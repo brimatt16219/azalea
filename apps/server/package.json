@@ -23,6 +23,7 @@
     "@colyseus/core": "^0.18.30",
     "@colyseus/schema": "^5.0.52",
     "@colyseus/ws-transport": "^0.18.5",
+    "@sentry/node": "^11.22.0",
     "@supabase/supabase-js": "^2.120.0",
     "express": "^5.3.0",
     "jose": "^6.2.19",

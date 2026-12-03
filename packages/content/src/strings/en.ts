@@ -15,6 +15,7 @@ export const en = {
   "ui.title.wakingUp": "The island is still waking up. Check back soon!",
 
   "ui.dev.sprites.open": "Sprite gallery",
+  "ui.dev.sprites.testError": "Send a test error",
   "ui.dev.sprites.title": "Sprite gallery",
   "ui.dev.sprites.count": "{count} sprites",
   "ui.dev.sprites.scale": "Size {scale}x",

@@ -12,6 +12,8 @@ test("reads settings and applies defaults", () => {
     supabaseUrl: "https://example.supabase.co",
     supabaseSecretKey: "sb_secret_test",
     clientOrigins: ["http://localhost:5173"],
+    sentryDsn: null,
+    release: "dev",
   });
   const custom = loadConfig({
     ...good,

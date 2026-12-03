@@ -53,6 +53,15 @@ export function SpriteGallery() {
       <Panel>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => navigate({ screen: "title" })}>{t("ui.common.back")}</Button>
+          {/* Proves error reporting works end to end. Harmless: nothing else happens. */}
+          <Button
+            quiet
+            onClick={() => {
+              throw new Error("Azalea test error, sent on purpose from the sprite gallery");
+            }}
+          >
+            {t("ui.dev.sprites.testError")}
+          </Button>
           <h1 className="mr-auto text-2xl font-extrabold">{t("ui.dev.sprites.title")}</h1>
           <span className="text-ink-2">
             {t("ui.dev.sprites.count", { count: spriteIds.length })}
