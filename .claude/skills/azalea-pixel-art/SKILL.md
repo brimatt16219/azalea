@@ -25,7 +25,7 @@ If a tool is missing (Dotquill tools not loaded, ComfyUI not set up), stop and t
 2. Sizes: tiles and items 16x16, characters 16x24, large objects in multiples of 16.
 3. Light from the top left. Highlights on top and left edges, shadows on bottom and right.
 4. No pure black or white. Items, characters and creatures get a full 1 pixel outline in the darkest tone of the object's own ramp. Tiles get none.
-5. 3 to 4 tones per material. No gradients built from many near-identical colors.
+5. 3 to 4 tones per material, not counting the outline tone. No gradients built from many near-identical colors.
 6. Tile top faces must tile seamlessly. Check with the 3x3 preview.
 7. Hold new art next to the style target before calling it done: `packages/art/pixel/style/` (the axe, the character facing down) and the grass block (`block/grass/top`, `block/grass/front`). The owner approved those, and touched up the character by hand. Match their level of detail, not more and not less.
 

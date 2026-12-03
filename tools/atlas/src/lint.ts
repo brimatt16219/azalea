@@ -135,11 +135,14 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     for (const color of grid.flat()) {
       if (color === null) continue;
       const { ramp, index } = rampOf(color);
-      tones.set(ramp, (tones.get(ramp) ?? new Set()).add(index));
+      // The darkest tone is the outline, not a shade of the material.
+      if (index > 1) tones.set(ramp, (tones.get(ramp) ?? new Set()).add(index));
     }
     for (const [ramp, indexes] of tones) {
       if (indexes.size > 4) {
-        problems.push(`${where}uses ${indexes.size} tones of ${ramp} (3 to 4 per material)`);
+        problems.push(
+          `${where}uses ${indexes.size} tones of ${ramp} besides the outline tone (3 to 4 per material)`,
+        );
       }
     }
   });
