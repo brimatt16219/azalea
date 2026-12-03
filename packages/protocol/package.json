@@ -5,13 +5,16 @@
   "type": "module",
   "description": "Message schemas, Colyseus Schema classes and the protocol version.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./colyseus": "./src/colyseus.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "@azalea/content": "workspace:*"
+    "@azalea/content": "workspace:*",
+    "@colyseus/schema": "^5.0.52",
+    "zod": "^4.6.7"
   }
 }
