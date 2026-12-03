@@ -29,6 +29,8 @@ export function createBus<Events extends Record<string, unknown>>(): Bus<Events>
 /** Events the game layer sends to the UI. Extended per milestone. */
 export interface GameEvents extends Record<string, unknown> {
   "game:ready": { renderer: "webgl" | "canvas" };
+  /** Sent twice a second while the world is shown in debug mode (the renderer check). */
+  "world:stats": { fps: number; drawCalls: number; faces: number };
 }
 
 export const gameBus = createBus<GameEvents>();

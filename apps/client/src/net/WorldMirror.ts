@@ -1,0 +1,283 @@
+import { HOME_TEMPLATE, blocks, structures, tileEntities, zoneTemplates } from "@azalea/content";
+import type {
+  Activity,
+  Appearance,
+  ChatLine,
+  ItemStack,
+  PublicTileEntity,
+  ServerMessage,
+} from "@azalea/protocol";
+import {
+  CHUNK_SIZE,
+  blockAt,
+  cellKey,
+  chunkCoord,
+  chunkKey,
+  createZoneLookups,
+  decodeChunk,
+  setBlocks,
+  type Chunk,
+  type Grid,
+  type ZoneBounds,
+  type ZoneLookups,
+  type ZoneView,
+} from "@azalea/sim";
+
+/** The lookups every client module shares: block numbers and tile entity definitions. */
+export const lookups: ZoneLookups = createZoneLookups({ blocks, tileEntities, structures });
+
+export interface CellRef {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** What a message changed in the mirror, so the scene redraws only that. */
+export type MirrorChange =
+  | { kind: "welcome" }
+  | { kind: "chunk"; cx: number; cy: number }
+  | { kind: "blocks"; cells: CellRef[] }
+  | { kind: "tileEntities"; cells: CellRef[] }
+  | { kind: "inventory" }
+  | { kind: "container" };
+
+export interface OpenContainer extends CellRef {
+  slots: (ItemStack | null)[];
+}
+
+/**
+ * The client's copy of the world it is in: blocks, tile entities, the
+ * player's own inventory and the container they have open. It only ever
+ * changes by applying a message from the host (rule 1), and tells its
+ * listeners what changed.
+ */
+export interface WorldMirror {
+  readonly zoneId: string | null;
+  readonly bounds: ZoneBounds | null;
+  readonly grid: Grid;
+  readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
+  readonly inventory: readonly (ItemStack | null)[];
+  readonly selected: number;
+  readonly appearance: Appearance | null;
+  readonly activity: Activity | null;
+  readonly container: OpenContainer | null;
+  readonly chat: readonly ChatLine[];
+  /** Every chunk inside the zone bounds. Empty before the welcome. */
+  chunkCoords(): { cx: number; cy: number }[];
+  /** True once the welcome and every chunk of the zone have arrived. */
+  readonly ready: boolean;
+  /** The zone as movement sees it. Always reads the latest blocks. */
+  readonly view: ZoneView;
+  apply(message: ServerMessage): void;
+  onChange(listener: (change: MirrorChange) => void): () => void;
+}
+
+export function createWorldMirror(): WorldMirror {
+  const { blockTable } = lookups;
+  let zoneId: string | null = null;
+  let bounds: ZoneBounds | null = null;
+  let grid: Grid = { chunks: new Map() };
+  const entities = new Map<string, PublicTileEntity>();
+  const arrived = new Set<string>();
+  let inventory: (ItemStack | null)[] = [];
+  let selected = 0;
+  let appearance: Appearance | null = null;
+  let activity: Activity | null = null;
+  let container: OpenContainer | null = null;
+  let chat: ChatLine[] = [];
+  const listeners = new Set<(change: MirrorChange) => void>();
+
+  const emit = (change: MirrorChange) => {
+    for (const listener of [...listeners]) listener(change);
+  };
+
+  const chunkCoords = () => {
+    if (!bounds) return [];
+    const coords: { cx: number; cy: number }[] = [];
+    for (let cy = chunkCoord(bounds.minY); cy <= chunkCoord(bounds.maxY); cy++) {
+      for (let cx = chunkCoord(bounds.minX); cx <= chunkCoord(bounds.maxX); cx++) {
+        coords.push({ cx, cy });
+      }
+    }
+    return coords;
+  };
+
+  const defAt = (x: number, y: number, z: number) => blockTable.defOf(blockAt(grid, x, y, z));
+  const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn ?? {
+    x: 0,
+    y: 0,
+    h: 0,
+  };
+  // Same answers as the host's view of the zone (sim/world/zone.ts), read from the mirror.
+  const view: ZoneView = {
+    solidity(x, y, z) {
+      const def = defAt(x, y, z);
+      if (!def?.solid) return "empty";
+      return def.shape === "slab" ? "slab" : "cube";
+    },
+    walkableTop(x, y, z) {
+      const def = defAt(x, y, z);
+      if (!def?.solid || !def.walkableTop) return null;
+      return def.shape === "slab" ? 2 * z + 1 : 2 * z + 2;
+    },
+    blockedByEntity(x, y, z) {
+      const entity = entities.get(cellKey(x, y, z));
+      return entity !== undefined && lookups.tileEntityDef(entity.def)?.blocksMovement === true;
+    },
+    spawn,
+  };
+
+  const apply = (message: ServerMessage) => {
+    switch (message.type) {
+      case "welcome": {
+        const { payload } = message;
+        zoneId = payload.zoneId;
+        bounds = payload.bounds;
+        grid = { chunks: new Map() };
+        entities.clear();
+        arrived.clear();
+        inventory = [...payload.character.inventory];
+        selected = payload.character.selected;
+        appearance = payload.character.appearance;
+        activity = payload.character.activity;
+        container = null;
+        chat = [...payload.chat];
+        emit({ kind: "welcome" });
+        return;
+      }
+      case "chunk": {
+        const { cx, cy, bytes } = message.payload;
+        if (message.payload.zoneId !== zoneId) return;
+        const decoded = decodeChunk(bytes, blockTable);
+        // Bytes we cannot read are left out. The chunk stays as it was.
+        if (!decoded.ok) return;
+        const chunks = new Map<string, Chunk>(grid.chunks);
+        if (decoded.cells.some((cell) => cell !== 0)) {
+          chunks.set(chunkKey(cx, cy), { cx, cy, cells: decoded.cells });
+        } else {
+          chunks.delete(chunkKey(cx, cy));
+        }
+        grid = { chunks };
+        for (const [key, entity] of entities) {
+          if (chunkCoord(entity.x) === cx && chunkCoord(entity.y) === cy) entities.delete(key);
+        }
+        for (const entity of message.payload.tileEntities) {
+          entities.set(cellKey(entity.x, entity.y, entity.z), entity);
+        }
+        arrived.add(chunkKey(cx, cy));
+        emit({ kind: "chunk", cx, cy });
+        return;
+      }
+      case "blockDelta": {
+        if (message.payload.zoneId !== zoneId) return;
+        const { changes } = message.payload;
+        grid = setBlocks(
+          grid,
+          changes.map(({ x, y, z, block }) => ({
+            x,
+            y,
+            z,
+            block: block ? blockTable.numberOf(block) : 0,
+          })),
+        );
+        emit({ kind: "blocks", cells: changes.map(({ x, y, z }) => ({ x, y, z })) });
+        return;
+      }
+      case "tileEntityDelta": {
+        if (message.payload.zoneId !== zoneId) return;
+        for (const change of message.payload.changes) {
+          const key = cellKey(change.x, change.y, change.z);
+          if ("removed" in change) entities.delete(key);
+          else entities.set(key, change);
+        }
+        emit({
+          kind: "tileEntities",
+          cells: message.payload.changes.map(({ x, y, z }) => ({ x, y, z })),
+        });
+        return;
+      }
+      case "inventoryDelta": {
+        const { container: where, slots } = message.payload;
+        if (where === "inv") {
+          const next = [...inventory];
+          for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
+          inventory = next;
+          emit({ kind: "inventory" });
+        } else if (container && container.x === where.x && container.y === where.y) {
+          if (container.z !== where.z) return;
+          const next = [...container.slots];
+          for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
+          container = { ...container, slots: next };
+          emit({ kind: "container" });
+        }
+        return;
+      }
+      case "containerOpen": {
+        const { x, y, z, slots } = message.payload;
+        container = { x, y, z, slots: [...slots] };
+        emit({ kind: "container" });
+        return;
+      }
+      case "containerClosed":
+        container = null;
+        emit({ kind: "container" });
+        return;
+      case "event":
+        if (message.payload.kind === "activity") activity = message.payload.data.activity;
+        return;
+      case "chat":
+        chat = [...chat, message.payload];
+        return;
+      case "pong":
+      case "reject":
+        return;
+    }
+  };
+
+  return {
+    get zoneId() {
+      return zoneId;
+    },
+    get bounds() {
+      return bounds;
+    },
+    get grid() {
+      return grid;
+    },
+    tileEntities: entities,
+    get inventory() {
+      return inventory;
+    },
+    get selected() {
+      return selected;
+    },
+    get appearance() {
+      return appearance;
+    },
+    get activity() {
+      return activity;
+    },
+    get container() {
+      return container;
+    },
+    get chat() {
+      return chat;
+    },
+    chunkCoords,
+    get ready() {
+      const wanted = chunkCoords();
+      return wanted.length > 0 && wanted.every(({ cx, cy }) => arrived.has(chunkKey(cx, cy)));
+    },
+    view,
+    apply,
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+/** The world rows a chunk covers, as cell coordinates. */
+export function chunkRows(cy: number): { from: number; to: number } {
+  return { from: cy * CHUNK_SIZE, to: cy * CHUNK_SIZE + CHUNK_SIZE - 1 };
+}

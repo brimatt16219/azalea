@@ -8,6 +8,7 @@ import { JoinScreen } from "./ui/JoinScreen";
 import { LobbyScreen } from "./ui/LobbyScreen";
 import { NameScreen } from "./ui/NameScreen";
 import { SpriteGallery } from "./ui/SpriteGallery";
+import { TerrainCheck } from "./ui/TerrainCheck";
 import { TitleScreen } from "./ui/TitleScreen";
 import { WorldsScreen } from "./ui/WorldsScreen";
 
@@ -41,6 +42,8 @@ export function App() {
 
   // The sprite gallery is a tool, open to anyone.
   if (route.screen === "sprites") return <SpriteGallery />;
+  // So is the renderer check: a filled island with nobody behind it.
+  if (route.screen === "terrain") return <TerrainCheck />;
 
   // Who you are comes first. The address stays put, so an invite link survives signing in.
   switch (status) {

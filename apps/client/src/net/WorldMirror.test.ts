@@ -1,0 +1,134 @@
+import { HOME_ZONE } from "@azalea/content";
+import { blockAt, cellKey } from "@azalea/sim";
+import { describe, expect, test, vi } from "vitest";
+import { homeMessages, homeMirror } from "../testing/world";
+import { createWorldMirror, lookups, type MirrorChange } from "./WorldMirror";
+
+const idAt = (mirror: ReturnType<typeof homeMirror>, x: number, y: number, z: number) =>
+  lookups.blockTable.defOf(blockAt(mirror.grid, x, y, z))?.id ?? null;
+
+describe("world mirror", () => {
+  test("knows nothing before the welcome", () => {
+    const mirror = createWorldMirror();
+    expect(mirror.ready).toBe(false);
+    expect(mirror.chunkCoords()).toEqual([]);
+  });
+
+  test("the welcome names every chunk of the zone, and they fit one request", () => {
+    const mirror = createWorldMirror();
+    mirror.apply(homeMessages().welcome);
+    expect(mirror.zoneId).toBe(HOME_ZONE);
+    expect(mirror.chunkCoords()).toHaveLength(16);
+    expect(mirror.inventory).toHaveLength(36);
+    expect(mirror.ready).toBe(false);
+  });
+
+  test("is ready only when every chunk has arrived, empty ones included", () => {
+    const mirror = createWorldMirror();
+    const { welcome, chunks } = homeMessages();
+    mirror.apply(welcome);
+    for (const chunk of chunks.slice(0, -1)) mirror.apply(chunk);
+    expect(mirror.ready).toBe(false);
+    const last = chunks.at(-1);
+    if (last) mirror.apply(last);
+    expect(mirror.ready).toBe(true);
+  });
+
+  test("holds the island the host sent", () => {
+    const mirror = homeMirror();
+    expect(idAt(mirror, 2, 4, 8)).toBe("block.grass");
+    expect(idAt(mirror, 2, 1, 9)).toBe("block.heartwood_log");
+    expect(idAt(mirror, 10, 10, 8)).toBeNull();
+    expect(mirror.tileEntities.get(cellKey(2, 3, 9))?.def).toBe("te.azalea_bud");
+  });
+
+  test("movement sees the same ground the host does", () => {
+    const { view } = homeMirror();
+    expect(view.walkableTop(2, 4, 8)).toBe(18);
+    expect(view.solidity(2, 1, 9)).toBe("cube");
+    expect(view.solidity(9, 9, 8)).toBe("empty");
+    expect(view.spawn).toEqual({ x: 2.5, y: 4.5, h: 18 });
+  });
+
+  test("a block delta changes blocks and says which cells", () => {
+    const mirror = homeMirror();
+    const changes: MirrorChange[] = [];
+    mirror.onChange((change) => changes.push(change));
+    mirror.apply({
+      type: "blockDelta",
+      payload: {
+        zoneId: HOME_ZONE,
+        changes: [
+          { x: 2, y: 4, z: 8, block: null },
+          { x: 6, y: 4, z: 8, block: "block.dirt" },
+        ],
+      },
+    });
+    expect(idAt(mirror, 2, 4, 8)).toBeNull();
+    expect(idAt(mirror, 6, 4, 8)).toBe("block.dirt");
+    expect(changes).toEqual([
+      {
+        kind: "blocks",
+        cells: [
+          { x: 2, y: 4, z: 8 },
+          { x: 6, y: 4, z: 8 },
+        ],
+      },
+    ]);
+  });
+
+  test("tile entities come, change and go", () => {
+    const mirror = homeMirror();
+    const chest = { def: "te.wood_chest", x: 1, y: 4, z: 9, state: {} };
+    mirror.apply({ type: "tileEntityDelta", payload: { zoneId: HOME_ZONE, changes: [chest] } });
+    expect(mirror.tileEntities.get(cellKey(1, 4, 9))?.def).toBe("te.wood_chest");
+    expect(mirror.view.blockedByEntity(1, 4, 9)).toBe(true);
+    mirror.apply({
+      type: "tileEntityDelta",
+      payload: { zoneId: HOME_ZONE, changes: [{ x: 1, y: 4, z: 9, removed: true }] },
+    });
+    expect(mirror.tileEntities.has(cellKey(1, 4, 9))).toBe(false);
+  });
+
+  test("messages about another zone are left alone", () => {
+    const mirror = homeMirror();
+    const listener = vi.fn();
+    mirror.onChange(listener);
+    mirror.apply({
+      type: "blockDelta",
+      payload: { zoneId: "elsewhere", changes: [{ x: 2, y: 4, z: 8, block: null }] },
+    });
+    expect(idAt(mirror, 2, 4, 8)).toBe("block.grass");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("the bag and an open chest follow their deltas", () => {
+    const mirror = homeMirror();
+    const log = { item: "item.heartwood_log", count: 3 };
+    mirror.apply({
+      type: "inventoryDelta",
+      payload: { container: "inv", slots: [{ slot: 2, stack: log }] },
+    });
+    expect(mirror.inventory[2]).toEqual(log);
+
+    mirror.apply({
+      type: "containerOpen",
+      payload: { x: 1, y: 4, z: 9, slots: [null, null] },
+    });
+    mirror.apply({
+      type: "inventoryDelta",
+      payload: { container: { x: 1, y: 4, z: 9 }, slots: [{ slot: 1, stack: log }] },
+    });
+    expect(mirror.container?.slots).toEqual([null, log]);
+    mirror.apply({ type: "containerClosed", payload: { x: 1, y: 4, z: 9 } });
+    expect(mirror.container).toBeNull();
+  });
+
+  test("a new welcome starts over", () => {
+    const mirror = homeMirror();
+    mirror.apply(homeMessages().welcome);
+    expect(mirror.ready).toBe(false);
+    expect(idAt(mirror, 2, 4, 8)).toBeNull();
+    expect(mirror.tileEntities.size).toBe(0);
+  });
+});

@@ -19,6 +19,12 @@ const playersList = (page: Page) =>
     .getByRole("heading", { name: en["ui.lobby.players"] })
     .locator("xpath=following-sibling::ul[1]");
 
+/** The island shows first. Who is here, inviting and leaving are in the menu over it. */
+async function openMenu(page: Page): Promise<void> {
+  await page.getByRole("button", { name: en["ui.world.menu"] }).click();
+  await expect(page.getByRole("heading", { name: "Petal Rock" })).toBeVisible();
+}
+
 test("two guests end up in one world and each sees both names", async ({ browser }) => {
   // One phone-sized window and one desktop-sized, the two sizes every screen must work at.
   const ada = await guest(browser, "Ada", { width: 360, height: 640 });
@@ -29,7 +35,7 @@ test("two guests end up in one world and each sees both names", async ({ browser
   await signInAndName(ada.page, ada.name);
   await ada.page.getByRole("textbox", { name: en["ui.worlds.namePlaceholder"] }).fill("Petal Rock");
   await ada.page.getByRole("button", { name: en["ui.worlds.create"] }).click();
-  await expect(ada.page.getByRole("heading", { name: "Petal Rock" })).toBeVisible();
+  await openMenu(ada.page);
   await expect(playersList(ada.page).getByRole("listitem")).toHaveText([/Ada/]);
 
   // Solo check: one player alone has a whole, working world.
@@ -44,7 +50,7 @@ test("two guests end up in one world and each sees both names", async ({ browser
   // Ben opens the link while signed out. It survives signing in and naming.
   await ben.page.goto(inviteUrl.pathname);
   await signInAndName(ben.page, ben.name);
-  await expect(ben.page.getByRole("heading", { name: "Petal Rock" })).toBeVisible();
+  await openMenu(ben.page);
 
   // Each sees both.
   await expect(playersList(ada.page).getByRole("listitem")).toHaveText([/Ada/, /Ben/]);
@@ -56,6 +62,10 @@ test("two guests end up in one world and each sees both names", async ({ browser
   await ben.page.getByRole("button", { name: en["ui.lobby.leave"] }).click();
   await expect(playersList(ada.page).getByRole("listitem")).toHaveText([/Ada/]);
   await expect(ben.page.getByRole("button", { name: /Petal Rock/ })).toBeVisible();
+
+  // Back on the island, the menu is one button (or Esc) away again.
+  await ada.page.getByRole("button", { name: en["ui.world.backToIsland"] }).click();
+  await expect(ada.page.getByRole("button", { name: en["ui.world.menu"] })).toBeVisible();
 
   await ada.context.close();
   await ben.context.close();

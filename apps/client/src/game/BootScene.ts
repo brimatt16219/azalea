@@ -1,6 +1,7 @@
 import { numColor } from "@azalea/art";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
+import { ATLAS, ATLAS_DATA, ATLAS_IMAGE } from "./atlas";
 
 /** Size of one backdrop pixel on screen. Whole numbers only, like every sprite. */
 const PIXEL = 4;
@@ -21,7 +22,8 @@ interface Cloud {
 
 /**
  * The first scene: an open sky with drifting clouds, shown behind the menus.
- * It holds no game state. The world scene replaces it in milestone v0.1.
+ * It holds no game state, and stays on as the sky behind the world. It also
+ * fetches the atlas, so the world can start the moment an island arrives.
  */
 export class BootScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.Graphics;
@@ -35,6 +37,9 @@ export class BootScene extends Phaser.Scene {
     this.sky = this.add.graphics();
     this.clouds = CLOUDS.map((shape, i) => this.makeCloud(shape, i));
     this.layout();
+    // After the sky is up, so a slow network never leaves the screen blank.
+    this.load.atlas(ATLAS, ATLAS_IMAGE, ATLAS_DATA);
+    this.load.start();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);

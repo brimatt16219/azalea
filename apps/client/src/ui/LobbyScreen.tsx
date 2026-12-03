@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
-import { config, useLobby, useSession, useWorlds } from "../services";
+import { config, useLobby, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
+import { WorldHud } from "./WorldHud";
 
-/** Inside a world: who is here, and (for the owner) a way to invite friends. */
+/**
+ * Inside a world. While the island arrives this is a waiting screen. After
+ * that the world itself shows, and this panel (who is here, inviting, leaving)
+ * is the menu over it.
+ */
 export function LobbyScreen({ worldId }: { worldId: string }) {
   const navigate = useRouter((state) => state.navigate);
   const isGuest = useSession((state) => state.me?.isGuest ?? false);
@@ -22,7 +27,16 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const enter = useLobby((state) => state.enter);
   const leave = useLobby((state) => state.leave);
   const createInvite = useLobby((state) => state.createInvite);
+  const link = useLobby((state) => state.link);
+  const show = useWorldView((state) => state.show);
+  const menuOpen = useWorldView((state) => state.menuOpen);
+  const setMenuOpen = useWorldView((state) => state.setMenuOpen);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    show(link);
+    return () => show(null);
+  }, [link, show]);
 
   useEffect(() => {
     void enter(worldId);
@@ -75,7 +89,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
     );
   }
 
-  if (status !== "connected") {
+  if (status !== "connected" || !link) {
     return (
       <Screen>
         <Waiting message="ui.lobby.connecting" />
@@ -83,10 +97,14 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
     );
   }
 
+  if (!menuOpen) return <WorldHud />;
+
   return (
     <Screen>
       <h1 className="text-2xl font-bold break-words">{world?.name ?? t("app.name")}</h1>
-      <p className="mt-1 text-ink-2">{t("ui.title.wakingUp")}</p>
+      <Button autoFocus className="mt-4 w-full" onClick={() => setMenuOpen(false)}>
+        {t("ui.world.backToIsland")}
+      </Button>
 
       <h2 className="mt-5 text-lg font-bold">{t("ui.lobby.players")}</h2>
       <ul className="mt-2 flex flex-col gap-2">

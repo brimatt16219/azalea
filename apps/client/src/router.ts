@@ -7,12 +7,14 @@ export type Route =
   | { screen: "name" }
   | { screen: "world"; worldId: string }
   | { screen: "join"; code: string }
-  | { screen: "sprites" };
+  | { screen: "sprites" }
+  | { screen: "terrain" };
 
 /** Maps a URL path to a screen. Unknown paths go to the title screen, never to an error page. */
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/dev/sprites") return { screen: "sprites" };
+  if (path === "/dev/terrain") return { screen: "terrain" };
   if (path === "/worlds") return { screen: "worlds" };
   if (path === "/name") return { screen: "name" };
   const world = /^\/world\/([0-9a-fA-F-]{36})$/.exec(path);
@@ -37,6 +39,8 @@ export function pathOf(route: Route): string {
       return `/join/${route.code}`;
     case "sprites":
       return "/dev/sprites";
+    case "terrain":
+      return "/dev/terrain";
   }
 }
 

@@ -1,6 +1,7 @@
 import { hexColor } from "@azalea/art";
 import Phaser from "phaser";
 import { BootScene } from "./BootScene";
+import { WorldScene } from "./WorldScene";
 
 /**
  * Creates the Phaser game behind the React overlay.
@@ -21,6 +22,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     // Menus are plain DOM. Phaser must not swallow keys or touches meant for them.
     input: { keyboard: false, mouse: false, touch: false },
     banner: false,
-    scene: [BootScene],
+    // Only the first scene starts by itself. The world scene runs on top of the sky
+    // once a world is ready (see worldRuntime).
+    scene: [BootScene, WorldScene],
   });
 }

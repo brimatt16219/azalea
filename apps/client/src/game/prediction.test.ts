@@ -1,0 +1,150 @@
+import { HOME_ZONE, balance } from "@azalea/content";
+import { moveConfig, stepMovement, bodyAt } from "@azalea/sim";
+import { describe, expect, test } from "vitest";
+import { homeMirror } from "../testing/world";
+import { createTrack } from "./interpolation";
+import { INPUT_STEP_MS, createPrediction, type HeldInput } from "./prediction";
+
+const config = moveConfig(balance);
+const SPAWN = { x: 2.5, y: 4.5, h: 18, lastSeq: 0, falling: false };
+const LEFT: HeldInput = { dx: -1, dy: 0, leap: false };
+const STILL: HeldInput = { dx: 0, dy: 0, leap: false };
+const hostAt = (body: { x: number; y: number; h: number }, lastSeq: number) => ({
+  x: body.x,
+  y: body.y,
+  h: body.h,
+  lastSeq,
+  falling: false,
+});
+
+describe("movement prediction (7.5)", () => {
+  test("standing still sends nothing", () => {
+    const prediction = createPrediction(SPAWN, config);
+    expect(prediction.step(STILL, homeMirror().view)).toBeNull();
+    expect(prediction.pendingCount).toBe(0);
+  });
+
+  test("a held direction moves us at once and sends the same input", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    const message = prediction.step(LEFT, view);
+    expect(message).toEqual({
+      type: "input",
+      payload: { seq: 1, dx: -1, dy: 0, leap: false, dtMs: INPUT_STEP_MS },
+    });
+    const expected = stepMovement(
+      bodyAt(2.5, 4.5, 18),
+      { ...LEFT, dtMs: INPUT_STEP_MS },
+      view,
+      config,
+    );
+    expect(prediction.body).toEqual(expected);
+    expect(prediction.body.x).toBeLessThan(2.5);
+    expect(prediction.previous.x).toBe(2.5);
+  });
+
+  test("the count carries on from what the host already has", () => {
+    const prediction = createPrediction({ ...SPAWN, lastSeq: 41 }, config);
+    expect(prediction.step(LEFT, homeMirror().view)?.payload.seq).toBe(42);
+  });
+
+  test("a host that agrees changes nothing", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    prediction.step(LEFT, view);
+    const afterFirst = prediction.body;
+    prediction.step(LEFT, view);
+    prediction.step(LEFT, view);
+    const ahead = prediction.body;
+
+    expect(prediction.reconcile(hostAt(afterFirst, 1), view)).toBe(false);
+    expect(prediction.body).toEqual(ahead);
+    expect(prediction.pendingCount).toBe(2);
+  });
+
+  test("a host that is only behind does not pull us back", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    prediction.step(LEFT, view);
+    const ahead = prediction.body;
+    expect(prediction.reconcile(SPAWN, view)).toBe(false);
+    expect(prediction.body).toEqual(ahead);
+  });
+
+  test("a host that disagrees wins, and what it has not seen is replayed", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    for (let i = 0; i < 4; i++) prediction.step(LEFT, view);
+
+    // The host says the first two inputs left us where we started.
+    expect(prediction.reconcile(hostAt(SPAWN, 2), view)).toBe(true);
+    let expected = bodyAt(2.5, 4.5, 18);
+    for (let i = 0; i < 2; i++) {
+      expected = stepMovement(expected, { ...LEFT, dtMs: INPUT_STEP_MS }, view, config);
+    }
+    expect(prediction.body).toEqual(expected);
+    expect(prediction.pendingCount).toBe(2);
+    // The next answer matches the replay, so nothing moves again.
+    expect(prediction.reconcile(hostAt(expected, 4), view)).toBe(false);
+  });
+
+  test("with nothing on its way, the host has the last word (a respawn)", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction({ ...SPAWN, x: 1.5 }, config);
+    expect(prediction.reconcile(SPAWN, view)).toBe(true);
+    expect(prediction.body).toMatchObject({ x: 2.5, y: 4.5, h: 18 });
+  });
+
+  test("the edge guard holds here as it does on the host", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    for (let i = 0; i < 40; i++) prediction.step(LEFT, view);
+    expect(prediction.body.x).toBeGreaterThan(0);
+    expect(prediction.body.fallMs).toBe(0);
+  });
+
+  test("leaping off the edge falls, and keeps sending until it is over", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    for (let i = 0; i < 40; i++) prediction.step({ ...LEFT, leap: true }, view);
+    expect(prediction.body.fallMs).toBeGreaterThan(0);
+    expect(prediction.step(STILL, view)).not.toBeNull();
+  });
+
+  test("when the ground under us is broken we drop, as the host drops us", () => {
+    const mirror = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    mirror.apply({
+      type: "blockDelta",
+      payload: { zoneId: HOME_ZONE, changes: [{ x: 2, y: 4, z: 8, block: null }] },
+    });
+    prediction.settle(mirror.view);
+    expect(prediction.body.h).toBe(16);
+  });
+});
+
+describe("other players (7.5)", () => {
+  test("are drawn a little in the past, between two patches", () => {
+    const track = createTrack(100);
+    track.push(0, 0, 0, 18);
+    track.push(100, 1, 0, 18);
+    expect(track.at(150)).toMatchObject({ x: 0.5, y: 0 });
+    expect(track.at(100)).toMatchObject({ x: 0 });
+    expect(track.at(900)).toMatchObject({ x: 1 });
+  });
+
+  test("heights step instead of sliding", () => {
+    const track = createTrack(100);
+    track.push(0, 0, 0, 18);
+    track.push(100, 1, 0, 16);
+    expect(track.at(130).h).toBe(18);
+    expect(track.at(180).h).toBe(16);
+  });
+
+  test("a respawn is a jump, not a slide across the sky", () => {
+    const track = createTrack(100);
+    track.push(0, 20, 20, 18);
+    track.push(100, 2.5, 4.5, 18);
+    expect(track.at(150)).toMatchObject({ x: 2.5, y: 4.5 });
+  });
+});

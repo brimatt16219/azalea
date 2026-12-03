@@ -1,8 +1,9 @@
-import type { MeResponse, PlayerPresence, WorldSummary } from "@azalea/protocol";
+import type { ClientMessage, MeResponse, PlayerPresence, WorldSummary } from "@azalea/protocol";
 import { describe, expect, test, vi } from "vitest";
 import type { Api, ApiError, ApiResult } from "../net/api";
 import type { AuthClient } from "../net/auth";
 import type { GameConnection, JoinOutcome, WorldSessionHandlers } from "../net/GameConnection";
+import { homeMessages } from "../testing/world";
 import { createLobbyStore } from "./lobby";
 import { createSessionStore } from "./session";
 import { createWorldsStore } from "./worlds";
@@ -177,7 +178,8 @@ describe("worlds", () => {
 function fakeConnection() {
   const joins: { worldId: string; token: string; handlers: WorldSessionHandlers }[] = [];
   const leave = vi.fn();
-  let outcome: JoinOutcome = { ok: true, session: { sessionId: "s1", leave } };
+  const send = vi.fn<(message: ClientMessage) => void>();
+  let outcome: JoinOutcome = { ok: true, session: { sessionId: "s1", send, leave } };
   const connection: GameConnection = {
     join: (worldId, token, handlers) => {
       joins.push({ worldId, token, handlers });
@@ -188,6 +190,7 @@ function fakeConnection() {
     connection,
     joins,
     leave,
+    send,
     refuseWith: (reason: Extract<JoinOutcome, { ok: false }>["reason"]) => {
       outcome = { ok: false, reason };
     },
@@ -211,6 +214,56 @@ describe("lobby", () => {
 
     fake.joins[0]?.handlers.onPlayers([player("s1", "Ada"), player("s2", "Ben")]);
     expect(store.getState().players.map((p) => p.name)).toEqual(["Ada", "Ben"]);
+  });
+
+  test("asks for the island once, and shows the world when all of it is here", async () => {
+    const fake = fakeConnection();
+    const store = createLobbyStore({ api: fakeApi(), connection: fake.connection });
+    await store.getState().enter(WORLD.id);
+    const { welcome, chunks } = homeMessages();
+    const handlers = fake.joins[0]?.handlers;
+
+    handlers?.onMessage(welcome);
+    expect(fake.send).toHaveBeenCalledOnce();
+    const asked = fake.send.mock.calls[0]?.[0];
+    expect(asked?.type === "requestChunks" && asked.payload.coords).toHaveLength(16);
+    expect(store.getState().link).toBeNull();
+
+    for (const chunk of chunks) handlers?.onMessage(chunk);
+    expect(fake.send).toHaveBeenCalledOnce();
+    const { link } = store.getState();
+    expect(link?.sessionId).toBe("s1");
+    expect(link?.mirror.ready).toBe(true);
+
+    const patch = { tick: 5, players: [], drops: [] };
+    handlers?.onState(patch);
+    expect(link?.snapshot()).toBe(patch);
+    link?.send({ type: "ping", payload: { seq: 1 } });
+    expect(fake.send).toHaveBeenCalledTimes(2);
+  });
+
+  test("a welcome that beats the join answer still gets its chunks asked for", async () => {
+    const fake = fakeConnection();
+    const { welcome } = homeMessages();
+    const join = fake.connection.join;
+    fake.connection.join = (worldId, token, handlers) => {
+      handlers.onMessage(welcome);
+      return join(worldId, token, handlers);
+    };
+    const store = createLobbyStore({ api: fakeApi(), connection: fake.connection });
+    await store.getState().enter(WORLD.id);
+    expect(fake.send).toHaveBeenCalledOnce();
+  });
+
+  test("leaving takes the world down", async () => {
+    const fake = fakeConnection();
+    const store = createLobbyStore({ api: fakeApi(), connection: fake.connection });
+    await store.getState().enter(WORLD.id);
+    const { welcome, chunks } = homeMessages();
+    for (const message of [welcome, ...chunks]) fake.joins[0]?.handlers.onMessage(message);
+    expect(store.getState().link).not.toBeNull();
+    store.getState().leave();
+    expect(store.getState().link).toBeNull();
   });
 
   test("a non-member is told so and never opens a connection", async () => {

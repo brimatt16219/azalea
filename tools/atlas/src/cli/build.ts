@@ -3,18 +3,19 @@ import { join } from "node:path";
 import { blit, createImage, writePng } from "../image";
 import { pack } from "../pack";
 import { artDir, atlasOutDir, clientGeneratedDir, loadProject, reportProblems } from "../project";
-import { categoryOf, frameNames, renderFrame, type ResolvedSprite } from "../sprite";
+import { frameNames, renderFrame, type ResolvedSprite } from "../sprite";
+
+/** The name of the one atlas page: `atlas.png` and `atlas.json`. */
+const ATLAS_PAGE = "atlas";
 
 const project = loadProject();
 if (!reportProblems("art:build", project.errors)) {
   rmSync(atlasOutDir, { recursive: true, force: true });
   mkdirSync(atlasOutDir, { recursive: true });
 
-  const byCategory = new Map<string, ResolvedSprite[]>();
-  for (const sprite of project.sprites) {
-    const category = categoryOf(sprite.id);
-    byCategory.set(category, [...(byCategory.get(category) ?? []), sprite]);
-  }
+  // One page for everything (D-043). Terrain, characters and items then draw in
+  // one batch, also on phones, where a batch holds a single texture.
+  const byCategory = new Map<string, ResolvedSprite[]>([[ATLAS_PAGE, project.sprites]]);
 
   for (const [category, sprites] of byCategory) {
     const images = sprites.flatMap((sprite) =>
@@ -23,7 +24,6 @@ if (!reportProblems("art:build", project.errors)) {
         image: renderFrame(sprite, frame, project.palette),
       })),
     );
-    // One page per category. Tile faces must share a single texture (D-034).
     const packed = pack(images.map(({ name, image }) => ({ name, ...sizeOf(image) })));
     const page = createImage(packed.width, packed.height);
     const frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }> = {};
@@ -55,7 +55,7 @@ if (!reportProblems("art:build", project.errors)) {
   const entries = project.sprites.map((sprite) => {
     const { size, anchor, frameMs } = sprite.source;
     const meta =
-      `atlas: "${categoryOf(sprite.id)}", size: [${size.join(", ")}], ` +
+      `atlas: "${ATLAS_PAGE}", size: [${size.join(", ")}], ` +
       `anchor: [${anchor.join(", ")}], frames: ${sprite.frames.length}, frameMs: ${frameMs}`;
     return `  "${sprite.id}": { ${meta} },`;
   });

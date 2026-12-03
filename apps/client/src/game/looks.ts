@@ -1,0 +1,92 @@
+import { CHAR_GUIDE, SPRITES, type SpriteId } from "@azalea/art";
+import type { TileEntityDef } from "@azalea/content";
+import { FACINGS, PLAYER_ACTIONS, fromCode, type PublicTileEntity } from "@azalea/protocol";
+
+const isSprite = (id: string): id is SpriteId => Object.hasOwn(SPRITES, id);
+
+/** The atlas frame of a sprite at a moment in time. Still sprites have one frame. */
+export function frameAt(sprite: string, timeMs: number): string {
+  if (!isSprite(sprite)) return sprite;
+  const { frames, frameMs } = SPRITES[sprite];
+  if (frames <= 1) return sprite;
+  return `${sprite}#${Math.floor(timeMs / Math.max(1, frameMs)) % frames}`;
+}
+
+/**
+ * Which sprite shows a tile entity, from what everyone may know about it
+ * (docs/20-milestone-v0.1-spec.md, 10). Falls back to the look at rest.
+ */
+export function tileEntityLook(
+  def: Pick<TileEntityDef, "sprite" | "looks">,
+  state: PublicTileEntity["state"],
+): { sprite: string; mark: string | null } {
+  const looks: Record<string, string> = def.looks ?? {};
+  let sprite: string = def.sprite;
+  if (state.growable && state.growable.stage >= 2) {
+    sprite = looks[`stage${state.growable.stage}`] ?? sprite;
+  }
+  if (state.accumulator) {
+    const { units, working, hasOutput } = state.accumulator;
+    if (hasOutput) sprite = looks["ready"] ?? sprite;
+    else if (working) sprite = looks["working"] ?? sprite;
+    else if (units > 0) sprite = looks["filling"] ?? sprite;
+  }
+  return { sprite, mark: state.growable?.thirsty ? (looks["thirsty"] ?? null) : null };
+}
+
+type AnimName = keyof typeof CHAR_GUIDE.anims;
+
+export interface CharacterPose {
+  /** Frame names of the stacked layers, bottom first. */
+  body: string;
+  outfit: string;
+  hair: string;
+  /** Right is left, mirrored (docs/12-art-direction.md). */
+  mirrored: boolean;
+  /** Where a held item goes on this frame. */
+  hold: (typeof CHAR_GUIDE.anims)[AnimName]["frames"][number];
+}
+
+/** The frames that draw a character, from the numbers the host syncs. */
+export function characterPose(
+  look: { hair: number; outfit: number },
+  facingCode: number,
+  actionCode: number,
+  timeMs: number,
+): CharacterPose {
+  const facing = fromCode(FACINGS, facingCode);
+  const action = fromCode(PLAYER_ACTIONS, actionCode);
+  const verb = action === "walk" ? "walk" : action === "tool" ? "tool" : "idle";
+  const direction = facing === "right" ? "left" : facing;
+  const anim: AnimName = `${verb}_${direction}`;
+  const guide = CHAR_GUIDE.anims[anim];
+  const index = Math.floor(timeMs / guide.frameMs) % guide.frames.length;
+  const hold = guide.frames[index] ?? guide.frames[0];
+
+  const outfit = CHAR_GUIDE.outfits[look.outfit] ?? CHAR_GUIDE.outfits[0];
+  const hair = CHAR_GUIDE.hairStyles[look.hair] ?? CHAR_GUIDE.hairStyles[0];
+  // The first outfit is the drawn one. The others are its recolors.
+  const outfitSprite =
+    outfit === CHAR_GUIDE.outfits[0]
+      ? `${CHAR_GUIDE.outfit}.${anim}`
+      : `${CHAR_GUIDE.outfit}.${anim}@${outfit}`;
+  return {
+    body: `${CHAR_GUIDE.body}.${anim}#${index}`,
+    outfit: `${outfitSprite}#${index}`,
+    hair: `${CHAR_GUIDE.hair}.${hair}.${anim}#${index}`,
+    mirrored: facing === "right",
+    hold,
+  };
+}
+
+/**
+ * Where the middle of a held 16x16 icon goes inside the 16x24 character frame,
+ * so that its grip pixel lands on the hand after the flip and the turn.
+ */
+export function heldItemCenter(hold: CharacterPose["hold"]): { x: number; y: number } {
+  const size = 16;
+  let [gx, gy]: readonly [number, number] = hold.grip;
+  if (hold.flip) gx = size - 1 - gx;
+  for (let i = 0; i < hold.turn; i++) [gx, gy] = [size - 1 - gy, gx];
+  return { x: hold.hand[0] - gx + size / 2, y: hold.hand[1] - gy + size / 2 };
+}

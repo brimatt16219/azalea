@@ -2,19 +2,23 @@ import {
   PROTOCOL_VERSION,
   RejectReasonSchema,
   WORLD_ROOM_NAME,
+  parseServerMessage,
   rejectForCloseCode,
+  serverMessages,
   type JoinOptions,
   type PlayerPresence,
 } from "@azalea/protocol";
 import type { WorldRoomState } from "@azalea/protocol/colyseus";
 import { ColyseusSDK } from "@colyseus/sdk";
-import type { GameConnection, JoinOutcome } from "./GameConnection";
+import type { GameConnection, JoinOutcome, RoomSnapshot } from "./GameConnection";
+
+/** A character waiting out a disconnect is still in the world, but nobody is behind it. */
+const isAway = (sessionId: string) => sessionId.startsWith("away:");
 
 function playersOf(state: Partial<WorldRoomState> | undefined): PlayerPresence[] {
   const players: PlayerPresence[] = [];
   state?.players?.forEach((player, sessionId) => {
-    // A character waiting out a disconnect is still in the world, but not in the lobby.
-    if (sessionId.startsWith("away:")) return;
+    if (isAway(sessionId)) return;
     players.push({
       sessionId,
       profileId: player.profileId,
@@ -23,6 +27,38 @@ function playersOf(state: Partial<WorldRoomState> | undefined): PlayerPresence[]
     });
   });
   return players;
+}
+
+function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
+  const snapshot: RoomSnapshot = { tick: state?.tick ?? 0, players: [], drops: [] };
+  state?.players?.forEach((player, sessionId) => {
+    snapshot.players.push({
+      sessionId,
+      profileId: player.profileId,
+      name: player.name,
+      x: player.x,
+      y: player.y,
+      h: player.h,
+      facing: player.facing,
+      action: player.action,
+      held: player.held,
+      hair: player.hair,
+      outfit: player.outfit,
+      lastSeq: player.lastSeq,
+    });
+  });
+  state?.drops?.forEach((drop, id) => {
+    snapshot.drops.push({
+      id,
+      item: drop.item,
+      count: drop.count,
+      x: drop.x,
+      y: drop.y,
+      h: drop.h,
+      blink: drop.blink,
+    });
+  });
+  return snapshot;
 }
 
 /** GameConnection over a Colyseus room on the live server. */
@@ -37,20 +73,30 @@ export function createColyseusConnection(serverUrl: string): GameConnection {
         const room = await sdk.joinOrCreate<WorldRoomState>(WORLD_ROOM_NAME, options);
         let left = false;
 
-        room.onStateChange((state) => handlers.onPlayers(playersOf(state)));
-        // Messages the lobby does not use yet. Registered so the SDK stays quiet.
-        room.onMessage("welcome", () => undefined);
-        room.onMessage("pong", () => undefined);
-        room.onMessage("reject", () => undefined);
+        room.onStateChange((state) => {
+          handlers.onPlayers(playersOf(state));
+          handlers.onState(snapshotOf(state));
+        });
+        for (const type of Object.keys(serverMessages)) {
+          room.onMessage(type, (payload: unknown) => {
+            // The host is trusted, but a message we cannot read must not crash a screen.
+            const parsed = parseServerMessage(type, payload);
+            if (parsed.ok) handlers.onMessage(parsed.message);
+          });
+        }
         room.onLeave((code) => {
           if (!left) handlers.onEnd(rejectForCloseCode(code) ?? "lost");
         });
         handlers.onPlayers(playersOf(room.state));
+        handlers.onState(snapshotOf(room.state));
 
         return {
           ok: true,
           session: {
             sessionId: room.sessionId,
+            send: (message) => {
+              if (!left) room.send(message.type, message.payload);
+            },
             leave: () => {
               left = true;
               void room.leave();
