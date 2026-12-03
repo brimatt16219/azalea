@@ -1,13 +1,23 @@
 import { balance } from "@azalea/content";
-import { FACINGS, PLAYER_ACTIONS, codeOf } from "@azalea/protocol";
+import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
 import { cellKey, chunkCoord, moveConfig } from "@azalea/sim";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
-import type { MoveSource } from "../input/keyboard";
+import { rejectKey } from "../errors";
+import type { InputAction, InputHub } from "../input/hub";
 import type { RoomSnapshot, SyncedPlayer } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import { chunkRows, lookups, type CellRef, type MirrorChange } from "../net/WorldMirror";
+import {
+  footLayer,
+  pickAt,
+  pickInFront,
+  resolveTarget,
+  type Cell,
+  type Pick,
+  type Target,
+} from "./aim";
 import { CharacterView } from "./CharacterView";
 import { createTrack, type Track } from "./interpolation";
 import { characterPose, frameAt, tileEntityLook } from "./looks";
@@ -28,7 +38,7 @@ export const WORLD_SCENE = "world";
 
 export interface WorldSceneData {
   link: WorldLink;
-  input: MoveSource;
+  input: InputHub;
   /** Shows frames a second and draw calls, for the renderer check (11.2). */
   debug: boolean;
 }
@@ -68,7 +78,7 @@ const config = moveConfig(balance);
  */
 export class WorldScene extends Phaser.Scene {
   private link!: WorldLink;
-  private moveSource!: MoveSource;
+  private hub!: InputHub;
   private debug = false;
 
   private strips = new Map<string, Strip>();
@@ -85,13 +95,40 @@ export class WorldScene extends Phaser.Scene {
   private drawCalls = 0;
   private statsAtMs = 0;
 
+  private target: Target | null = null;
+  private ghost!: Phaser.GameObjects.Image;
+  private cracks!: Phaser.GameObjects.Image;
+  /** What we are breaking, since when, and with which slot in hand. */
+  private breaking: { cell: Cell; startMs: number; seconds: number; slot: number } | null = null;
+  /** A cell the host said no to. Not tried again until the button is let go. */
+  private refused: string | null = null;
+  /**
+   * What this press of the button is breaking. Holding on carries over to the
+   * next thing of the same kind (up a trunk, through leaves) and no further,
+   * so nobody digs a hole through the island by holding a moment too long.
+   */
+  private digging: string | null = null;
+  /** Layers above or below the usual one for placing (Q and Z). */
+  private layerShift = 0;
+  private wasPrimary = false;
+  private steppedAtMs = 0;
+  private promptKey = "";
+
   constructor() {
     super(WORLD_SCENE);
   }
 
   init(data: WorldSceneData): void {
     this.link = data.link;
-    this.moveSource = data.input;
+    this.hub = data.input;
+    this.target = null;
+    this.breaking = null;
+    this.refused = null;
+    this.digging = null;
+    this.steppedAtMs = performance.now();
+    this.layerShift = 0;
+    this.wasPrimary = false;
+    this.promptKey = "";
     this.debug = data.debug;
     this.strips = new Map();
     this.entities = new Map();
@@ -113,6 +150,17 @@ export class WorldScene extends Phaser.Scene {
     const snapshot = this.link.snapshot();
     if (snapshot) this.onSnapshot(snapshot);
 
+    // Over everything, like marks on the glass.
+    this.ghost = this.add.image(0, 0, ATLAS, "ui.ghost_ok").setOrigin(0, 0).setDepth(1e6);
+    this.cracks = this.add
+      .image(0, 0, ATLAS, "ui.crack.1")
+      .setOrigin(0, 0)
+      .setDepth(1e6 + 1);
+    this.ghost.setVisible(false);
+    this.cracks.setVisible(false);
+    this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
+    this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null }));
+
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.cleanups.push(() => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
@@ -123,9 +171,10 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  override update(timeMs: number, deltaMs: number): void {
-    this.stepSelf(deltaMs);
+  override update(timeMs: number): void {
+    this.stepSelf();
     this.drawSelf(timeMs);
+    this.aim(timeMs);
     this.drawOthers(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
@@ -189,6 +238,12 @@ export class WorldScene extends Phaser.Scene {
         }
         // The host re-seats a body when the ground under it changes. So do we.
         this.prediction?.settle(this.link.mirror.view);
+        return;
+      case "reject":
+        // Whatever we were breaking, the host is not having it.
+        if (this.breaking)
+          this.refused = cellKey(this.breaking.cell.x, this.breaking.cell.y, this.breaking.cell.z);
+        this.breaking = null;
         return;
       case "tileEntities":
         for (const cell of change.cells) this.syncEntity(cell);
@@ -312,18 +367,26 @@ export class WorldScene extends Phaser.Scene {
     this.prediction.reconcile(host, this.link.mirror.view);
   }
 
-  private stepSelf(deltaMs: number): void {
+  private stepSelf(): void {
+    // The real clock, not the frame time: Phaser caps a slow frame, which would
+    // make a slow phone walk slower than the host allows for.
+    const now = performance.now();
+    const deltaMs = now - this.steppedAtMs;
+    this.steppedAtMs = now;
     if (!this.prediction) return;
     this.backlogMs = Math.min(this.backlogMs + deltaMs, MAX_BACKLOG_MS);
     while (this.backlogMs >= INPUT_STEP_MS) {
       this.backlogMs -= INPUT_STEP_MS;
-      const held = this.moveSource.held();
+      const held = this.hub.held();
       // The same rule the host uses, so everyone sees us face the same way.
       if (held.dx !== 0 || held.dy !== 0) {
         this.facing = held.dx < 0 ? "left" : held.dx > 0 ? "right" : held.dy < 0 ? "up" : "down";
       }
       const message = this.prediction.step(held, this.link.mirror.view);
-      if (message) this.link.send(message);
+      if (message) {
+        this.link.send(message);
+        gameBus.emit("world:moved", { x: this.prediction.body.x, y: this.prediction.body.y });
+      }
     }
   }
 
@@ -337,7 +400,8 @@ export class WorldScene extends Phaser.Scene {
     const y = previous.y + (body.y - previous.y) * t;
     const moving = body.x !== previous.x || body.y !== previous.y;
     const hostAction = PLAYER_ACTIONS[this.self.latest.action] ?? "idle";
-    const action = body.fallMs > 0 ? "falling" : moving ? "walk" : hostAction;
+    const action =
+      body.fallMs > 0 ? "falling" : moving ? "walk" : this.breaking ? "tool" : hostAction;
 
     const { px, py } = this.snap(worldToPixel(x, y, body.h));
     const pose = characterPose(
@@ -406,6 +470,154 @@ export class WorldScene extends Phaser.Scene {
         });
       }
     }
+  }
+
+  // Aiming, breaking, placing and using (11.3)
+
+  /** What the aim rests on right now, or null before we have a body. */
+  private pick(): Pick | null {
+    if (!this.prediction) return null;
+    const { body } = this.prediction;
+    const { mirror } = this.link;
+    const aim = this.hub.aim();
+    if (aim.kind === "front") return pickInFront(mirror, body, this.facing);
+    if (aim.kind === "point") {
+      const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
+      return pickAt(mirror, lookups, at.x, at.y);
+    }
+    // The right stick: a point up to our reach away, on the ground we stand on.
+    const reach = config.reach;
+    const feet = worldToPixel(body.x + aim.dx * reach, body.y + aim.dy * reach, body.h);
+    return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2);
+  }
+
+  private resolve(): Target | null {
+    const pick = this.pick();
+    if (!pick || !this.prediction || this.prediction.body.fallMs > 0) return null;
+    const { mirror } = this.link;
+    const { body } = this.prediction;
+    const others = [...this.others.values()].map((other) => other.latest);
+    return resolveTarget(
+      mirror,
+      lookups,
+      config,
+      balance.tools,
+      {
+        body,
+        held: mirror.inventory[mirror.selected] ?? null,
+        busy: mirror.activity !== null,
+        bodies: [body, ...others],
+      },
+      pick,
+      this.layerShift,
+    );
+  }
+
+  private aim(timeMs: number): void {
+    const target = this.resolve();
+    this.target = target;
+    const use = target?.use ?? null;
+    const breaks = target?.break ?? null;
+
+    // Breaking: hold to start, let go or look away to stop.
+    const primary = this.hub.primary();
+    if (!primary) {
+      this.refused = null;
+      this.digging = null;
+    }
+    const { selected } = this.link.mirror;
+    const key = breaks ? cellKey(breaks.cell.x, breaks.cell.y, breaks.cell.z) : "";
+    const ours = breaks !== null && (this.digging === null || this.digging === breaks.what);
+    const want =
+      primary && breaks && ours && !breaks.reject && key !== this.refused ? breaks : null;
+    if (want) {
+      this.digging = want.what;
+      const now = this.breaking;
+      const same =
+        now && cellKey(now.cell.x, now.cell.y, now.cell.z) === key && now.slot === selected;
+      if (!same) {
+        this.link.send({ type: "breakStart", payload: { seq: this.link.nextSeq(), ...want.cell } });
+        this.breaking = { cell: want.cell, startMs: timeMs, seconds: want.seconds, slot: selected };
+      }
+    } else if (this.breaking) {
+      this.link.send({ type: "breakCancel", payload: {} });
+      this.breaking = null;
+    }
+    if (primary && !this.wasPrimary && breaks?.reject) this.say(breaks.reject);
+    this.wasPrimary = primary;
+
+    // The marks: cracks on what is being broken, a ghost on what would be placed or used.
+    if (this.breaking && breaks) {
+      const done = (timeMs - this.breaking.startMs) / (this.breaking.seconds * 1000);
+      const step = Math.min(4, 1 + Math.floor(Math.max(0, done) * 4));
+      this.cracks.setFrame(`ui.crack.${step}`).setPosition(breaks.px, breaks.py).setVisible(true);
+    } else {
+      this.cracks.setVisible(false);
+    }
+    // What could be broken is only marked under a pointer, or while the button is down,
+    // and never in red for things that just are not for breaking.
+    const pointing = this.hub.aim().kind === "point";
+    const breakMark = breaks && (primary || (pointing && !breaks.reject)) ? breaks : null;
+    const mark = use ?? breakMark;
+    if (mark && !this.breaking) {
+      this.ghost
+        .setFrame(mark.reject ? "ui.ghost_blocked" : "ui.ghost_ok")
+        .setPosition(mark.px, mark.py)
+        .setVisible(true);
+    } else {
+      this.ghost.setVisible(false);
+    }
+
+    // The words: only when they changed.
+    const prompt = use && !use.reject ? use.prompt : null;
+    const promptKey = prompt ? JSON.stringify(prompt) : "";
+    if (promptKey !== this.promptKey) {
+      this.promptKey = promptKey;
+      gameBus.emit("world:prompt", { prompt });
+    }
+  }
+
+  private onAction(action: InputAction): void {
+    if (action.type === "layerUp" || action.type === "layerDown") {
+      const next = this.layerShift + (action.type === "layerUp" ? 1 : -1);
+      this.layerShift = Math.max(-3, Math.min(3, next));
+      const ground = this.prediction ? footLayer(this.prediction.body.h) : 0;
+      gameBus.emit("world:toast", {
+        key: "ui.toast.layer",
+        vars: { layer: ground + this.layerShift + 1 },
+      });
+      return;
+    }
+    if (action.type !== "secondary") return;
+    // A tap aims and presses in one go, so look again instead of trusting the last frame.
+    const use = this.resolve()?.use;
+    if (!use) return;
+    if (use.reject) {
+      this.say(use.reject);
+      return;
+    }
+    const seq = this.link.nextSeq();
+    switch (use.action.kind) {
+      case "place":
+        this.link.send({
+          type: "place",
+          payload: { seq, slot: this.link.mirror.selected, ...use.action.cell },
+        });
+        return;
+      case "interact":
+        this.link.send({
+          type: "interact",
+          payload: { seq, verb: use.action.verb, ...use.action.cell },
+        });
+        return;
+      case "station":
+        gameBus.emit("world:station", { cell: use.action.cell });
+        return;
+    }
+  }
+
+  private say(reason: RejectReason): void {
+    gameBus.emit("world:toast", { key: rejectKey(reason), vars: {} });
   }
 
   // Camera

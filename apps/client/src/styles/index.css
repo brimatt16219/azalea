@@ -79,6 +79,8 @@ textarea {
   position: fixed;
   inset: 0;
   z-index: 0;
+  /* A finger on the world plays. It never scrolls or zooms the page. */
+  touch-action: none;
 }
 
 #game canvas {
@@ -86,7 +88,15 @@ textarea {
   image-rendering: pixelated;
 }
 
+/* The overlay lets the world behind it be touched wherever no screen or button is. */
+@layer base {
+  :where(#root > *) {
+    pointer-events: auto;
+  }
+}
+
 #root {
+  pointer-events: none;
   position: relative;
   z-index: 10;
   min-height: 100dvh;

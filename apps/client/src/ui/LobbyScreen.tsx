@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
 import { config, useLobby, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
-import { WorldHud } from "./WorldHud";
+import { PlayOverlay } from "./PlayOverlay";
 
 /**
  * Inside a world. While the island arrives this is a waiting screen. After
@@ -97,7 +97,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
     );
   }
 
-  if (!menuOpen) return <WorldHud />;
+  if (!menuOpen) return <PlayOverlay />;
 
   return (
     <Screen>

@@ -1,0 +1,288 @@
+import { balance, en, type StringKey } from "@azalea/content";
+import type { Activity, Appearance, ChatLine, ItemStack, RejectReason } from "@azalea/protocol";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { rejectKey } from "../errors";
+import type { Cell, Prompt } from "../game/aim";
+import type { Device } from "../input/hub";
+import type { StickView } from "../input/touch";
+import type { WorldLink } from "../net/WorldLink";
+import { lookups, type OpenContainer } from "../net/WorldMirror";
+
+/** The screen over the world, if any. The chest opens and closes with the host's word. */
+export type PlayPanel =
+  { kind: "bag" } | { kind: "chat" } | { kind: "chest" } | { kind: "workbench"; cell: Cell };
+
+export interface Toast {
+  id: number;
+  key: StringKey;
+  vars: Record<string, string | number>;
+  /** An item to show beside the line (a pickup). */
+  item: string | null;
+  /** How many of that item so far: pickups of one kind add up in one line. */
+  count: number;
+}
+
+export interface PlayState {
+  /** True while a world is attached. */
+  active: boolean;
+  inventory: readonly (ItemStack | null)[];
+  selected: number;
+  container: OpenContainer | null;
+  activity: Activity | null;
+  /** The host tick when the activity began and the latest tick, for the bar. */
+  activityFromTick: number;
+  tick: number;
+  appearance: Appearance | null;
+  chat: readonly ChatLine[];
+  /** When the last chat line arrived, so the log can fade when idle. */
+  chatAtMs: number;
+  toasts: readonly Toast[];
+  panel: PlayPanel | null;
+  /** What the secondary button would do right now, from the scene. */
+  prompt: Prompt | null;
+  device: Device;
+  stick: StickView | null;
+
+  attach(link: WorldLink | null): void;
+  select(slot: number): void;
+  cycle(by: 1 | -1): void;
+  open(panel: PlayPanel): void;
+  close(): void;
+  craft(recipeId: string, count: number): void;
+  repair(slot: number): void;
+  /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
+  move(from: SlotRef, to: SlotRef): void;
+  drop(slot: number): void;
+  setLook(look: Appearance): void;
+  say(text: string): void;
+  toast(key: StringKey, vars?: Record<string, string | number>): void;
+  setPrompt(prompt: Prompt | null): void;
+  setDevice(device: Device): void;
+  setStick(stick: StickView | null): void;
+}
+
+export interface SlotRef {
+  c: "inv" | "container";
+  slot: number;
+}
+
+const TOAST_MS = 3000;
+const MAX_TOASTS = 4;
+/** Refusals that say nothing: they are about pace, not about what the player tried (7.4). */
+const QUIET: readonly RejectReason[] = ["too_fast", "rate_limited", "bad_message"];
+
+const rest = {
+  active: false,
+  inventory: [],
+  selected: 0,
+  container: null,
+  activity: null,
+  activityFromTick: 0,
+  tick: 0,
+  appearance: null,
+  chat: [],
+  chatAtMs: 0,
+  toasts: [],
+  panel: null,
+  prompt: null,
+  stick: null,
+} as const satisfies Partial<PlayState>;
+
+/**
+ * Everything the HUD and the screens show, and everything they can ask for
+ * (11.1, 11.4). It follows the world mirror and sends intents through the
+ * link. Screens read this and nothing else.
+ */
+export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<PlayState> {
+  return createStore<PlayState>((set, get) => {
+    let link: WorldLink | null = null;
+    let detach: (() => void)[] = [];
+    let nextToast = 1;
+
+    const expire = (id: number) => {
+      setTimeout(() => {
+        set({ toasts: get().toasts.filter((toast) => toast.id !== id) });
+      }, TOAST_MS);
+    };
+    const addToast = (toast: Omit<Toast, "id">) => {
+      const id = nextToast++;
+      set({ toasts: [...get().toasts, { ...toast, id }].slice(-MAX_TOASTS) });
+      expire(id);
+    };
+    const pickedUp = (item: string, count: number) => {
+      const name = lookups.item(item)?.name as StringKey | undefined;
+      if (!name) return;
+      const same = get().toasts.find((toast) => toast.item === item);
+      if (!same) {
+        addToast({ key: "ui.toast.pickup", vars: { count }, item, count });
+        return;
+      }
+      // One line per kind of thing: the count grows and the line stays a while longer.
+      const id = nextToast++;
+      const total = same.count + count;
+      set({
+        toasts: get().toasts.map((toast) =>
+          toast === same ? { ...toast, id, count: total, vars: { count: total } } : toast,
+        ),
+      });
+      expire(id);
+    };
+
+    const sync = () => {
+      if (!link) return;
+      const { mirror } = link;
+      set({
+        inventory: mirror.inventory,
+        selected: mirror.selected,
+        container: mirror.container,
+        appearance: get().appearance ?? mirror.appearance,
+      });
+    };
+
+    return {
+      ...rest,
+      device: firstDevice,
+
+      attach(next) {
+        if (next === link) return;
+        for (const stop of detach) stop();
+        detach = [];
+        link = next;
+        if (!next) {
+          set({ ...rest });
+          return;
+        }
+        const { mirror } = next;
+        set({
+          ...rest,
+          active: true,
+          inventory: mirror.inventory,
+          selected: mirror.selected,
+          appearance: mirror.appearance,
+          activity: mirror.activity,
+          chat: mirror.chat,
+          tick: next.snapshot()?.tick ?? 0,
+          activityFromTick: next.snapshot()?.tick ?? 0,
+        });
+        detach.push(
+          mirror.onChange((change) => {
+            switch (change.kind) {
+              case "inventory":
+                sync();
+                return;
+              case "container": {
+                sync();
+                const { panel } = get();
+                if (mirror.container && panel?.kind !== "chest") set({ panel: { kind: "chest" } });
+                if (!mirror.container && panel?.kind === "chest") set({ panel: null });
+                return;
+              }
+              case "activity":
+                set({ activity: mirror.activity, activityFromTick: get().tick });
+                return;
+              case "chat":
+                set({ chat: mirror.chat, chatAtMs: Date.now() });
+                return;
+              case "reject":
+                if (!QUIET.includes(change.reason)) get().toast(rejectKey(change.reason));
+                return;
+              case "event": {
+                const { event } = change;
+                if (event.kind === "pickup") pickedUp(event.data.item, event.data.count);
+                if (event.kind === "toast" && Object.hasOwn(en, event.data.text)) {
+                  get().toast(event.data.text as StringKey);
+                }
+                if (event.kind === "saveTrouble") {
+                  get().toast(event.data.ok ? "ui.toast.saveOk" : "ui.toast.saveTrouble");
+                }
+                if (event.kind === "gift") get().toast("ui.toast.gift");
+                return;
+              }
+              default:
+                return;
+            }
+          }),
+          // The bar only moves while something is being made.
+          next.onSnapshot((snapshot) => {
+            if (get().activity) set({ tick: snapshot.tick });
+            else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
+              set({ tick: snapshot.tick });
+          }),
+        );
+      },
+
+      select(slot) {
+        if (!link || slot === get().selected) return;
+        if (slot < 0 || slot >= balance.inventory.hotbarSlots) return;
+        link.mirror.select(slot);
+        link.send({ type: "selectSlot", payload: { slot } });
+      },
+      cycle(by) {
+        const slots = balance.inventory.hotbarSlots;
+        get().select((get().selected + by + slots) % slots);
+      },
+
+      open(panel) {
+        if (!get().active) return;
+        set({ panel });
+      },
+      close() {
+        const { panel } = get();
+        if (panel?.kind === "chest") link?.send({ type: "containerClose", payload: {} });
+        set({ panel: null });
+      },
+
+      craft(recipeId, count) {
+        const { panel } = get();
+        if (!link) return;
+        const station = panel?.kind === "workbench" ? panel.cell : {};
+        link.send({
+          type: "craft",
+          payload: { seq: link.nextSeq(), recipeId, count, ...station },
+        });
+      },
+      repair(slot) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({ type: "repair", payload: { seq: link.nextSeq(), slot, ...panel.cell } });
+      },
+      move(from, to) {
+        if (!link) return;
+        const slots = from.c === "inv" ? get().inventory : (get().container?.slots ?? []);
+        const stack = slots[from.slot];
+        if (!stack) return;
+        link.send({
+          type: "moveItem",
+          payload: { seq: link.nextSeq(), from, to, count: Math.min(stack.count, 99) },
+        });
+      },
+      drop(slot) {
+        const stack = get().inventory[slot];
+        if (!link || !stack) return;
+        link.send({
+          type: "dropItem",
+          payload: { seq: link.nextSeq(), slot, count: Math.min(stack.count, 99) },
+        });
+      },
+      setLook(look) {
+        if (!link) return;
+        set({ appearance: look });
+        link.send({ type: "setAppearance", payload: look });
+      },
+      say(text) {
+        const trimmed = text.trim();
+        if (!link || trimmed === "") return;
+        link.send({ type: "chat", payload: { seq: link.nextSeq(), text: trimmed } });
+      },
+
+      toast(key, vars = {}) {
+        // The same line twice in a row says nothing new.
+        if (get().toasts.at(-1)?.key === key && key !== "ui.toast.layer") return;
+        addToast({ key, vars, item: null, count: 0 });
+      },
+      setPrompt: (prompt) => set({ prompt }),
+      setDevice: (device) => set({ device }),
+      setStick: (stick) => set({ stick }),
+    };
+  });
+}

@@ -22,7 +22,7 @@ import {
   type MoveInput,
 } from "@azalea/sim";
 import type { SyncedPlayer } from "./GameConnection";
-import { createSnapshotFeed, type WorldLink } from "./WorldLink";
+import { createSeq, createSnapshotFeed, type WorldLink } from "./WorldLink";
 import { createWorldMirror, lookups } from "./WorldMirror";
 
 /** 3 by 3 chunks, every column filled: the terrain the renderer check asks for (11.2). */
@@ -277,7 +277,14 @@ export function createDemoWorld(): DemoWorld {
   };
 
   return {
-    link: { mirror, sessionId: SELF, send, snapshot: feed.snapshot, onSnapshot: feed.onSnapshot },
+    link: {
+      mirror,
+      sessionId: SELF,
+      send,
+      nextSeq: createSeq(),
+      snapshot: feed.snapshot,
+      onSnapshot: feed.onSnapshot,
+    },
     stop: () => clearInterval(timer),
   };
 }

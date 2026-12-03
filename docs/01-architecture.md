@@ -88,8 +88,8 @@ Every system in the design is content on top of one or more of these. Build each
 
 - `game/`: Phaser scenes. `WorldScene` renders the current zone. `strips.ts` flattens each chunk into one strip of visible faces per world row, and the scene rebuilds a strip when a block in it changes (D-043, details in the v0.1 spec). Every sprite shares one atlas texture. Dynamic entities are depth sorted by `(y, z)`. `prediction.ts` moves the local player ahead of the host with the movement rules from `sim`.
 - `net/`: `GameConnection` interface with `ColyseusConnection` and `LocalWorkerConnection`. Applies snapshots and deltas into a client world mirror (`WorldMirror`). A `WorldLink` (the mirror, the shared state and a way to send intents) is all the scene knows of a session.
-- `input/`: device-agnostic actions (`move`, `primary`, `secondary`, `interact`, `layerUp`, `layerDown`, `hotbarN`, `openInventory`, ...) mapped from keyboard and mouse, touch and gamepad.
-- `ui/`: React screens and HUD. UI never reads Phaser objects directly, only the Zustand stores.
+- `input/`: device-agnostic actions (`move`, `primary`, `secondary`, `layerUp`, `layerDown`, `hotbarN`, `openBag`, ...) mapped from keyboard and mouse, touch and gamepad. Devices write into one `InputHub`, and the scene and the HUD read only that.
+- `ui/`: React screens and HUD. UI never reads Phaser objects directly, only the Zustand stores. While playing that is the `play` store, which follows the world mirror and sends intents.
 - `platform/`: thin adapters for storage, haptics, safe areas and deep links per platform. Safe areas use standard CSS `env(safe-area-inset-*)` (Capacitor 9 no longer injects its own variables by default).
 
 ## Server structure

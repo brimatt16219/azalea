@@ -12,7 +12,11 @@ const SERVER_URL = `http://localhost:${SERVER_PORT}`;
  */
 export default defineConfig({
   testDir: "tests",
-  timeout: 60_000,
+  // One at a time: two worlds drawn without a graphics card starve each other.
+  workers: 1,
+  // The world is drawn without a graphics card here, which is slow going.
+  timeout: 180_000,
+  expect: { timeout: 15_000 },
   retries: process.env["CI"] ? 1 : 0,
   reporter: process.env["CI"] ? [["github"], ["list"]] : "list",
   use: { baseURL: CLIENT_URL, trace: "retain-on-failure" },

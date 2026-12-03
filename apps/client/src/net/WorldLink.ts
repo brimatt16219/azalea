@@ -12,9 +12,17 @@ export interface WorldLink {
   /** Our own key in the snapshot's players. */
   readonly sessionId: string;
   send(message: ClientMessage): void;
+  /** A fresh number for a message that changes something, so a refusal can be matched (7). */
+  nextSeq(): number;
   /** The latest patch, or null before the first one. */
   snapshot(): RoomSnapshot | null;
   onSnapshot(listener: (snapshot: RoomSnapshot) => void): () => void;
+}
+
+/** Counts up from 1. One per link, shared by everything that sends through it. */
+export function createSeq(): () => number {
+  let seq = 0;
+  return () => ++seq;
 }
 
 /** The moving half of a link: holds the latest snapshot and tells listeners about new ones. */
