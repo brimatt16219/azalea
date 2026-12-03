@@ -116,6 +116,20 @@ describe("placing (6.5)", () => {
   const place = (x: number, y: number, z: number, slot = 0) =>
     ({ type: "place", slot, x, y, z }) as const;
 
+  test("a shape whose rules have not arrived stays in the bag: slabs go down, stairs and ladders wait", () => {
+    const world = World.of([LAWN]).join("a", 1.5, 1.5, [
+      ...stacks("item.plank_stairs", 4),
+      ...stacks("item.ladder", 3),
+      ...stacks("item.plank_fence", 3),
+      ...stacks("item.cobble_slab", 6),
+    ]);
+    const before = world.state;
+    for (const slot of [0, 1, 2]) expect(world.act("a", place(2, 1, 9, slot))).toBe("not_allowed");
+    expect(world.state).toBe(before);
+    expect(world.act("a", place(2, 1, 9, 3))).toBeUndefined();
+    expect(world.block(2, 1, 9)).toBe("block.cobble_slab");
+  });
+
   test("refused out of reach, in a taken cell, in mid air, outside the bounds and inside a player (acceptance test 8)", () => {
     const world = World.of([LAWN]).join("a", 1.5, 1.5, stacks("item.dirt", 9)).join("b", 3.5, 1.5);
     expect(world.act("a", place(6, 4, 9))).toBe("too_far");

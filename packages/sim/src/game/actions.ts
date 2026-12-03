@@ -1,4 +1,4 @@
-import type { ItemDef, LootTable, RecipeDef } from "@azalea/content";
+import { PLACEABLE_SHAPES, type ItemDef, type LootTable, type RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, inReach, stepMovement } from "../movement";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
@@ -166,6 +166,8 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
 
   const block = draft.lookups.blockDef(places);
   if (block) {
+    // Stairs, ladders and fences wait for their rules.
+    if (!PLACEABLE_SHAPES.includes(block.shape)) return "not_allowed";
     const touches = SIDES.some(
       ([dx, dy, dz]) => blockAt(zone.grid, a.x + dx, a.y + dy, a.z + dz) !== 0,
     );

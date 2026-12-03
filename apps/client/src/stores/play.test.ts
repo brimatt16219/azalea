@@ -387,6 +387,7 @@ describe("the recipe lookup (11.1)", () => {
     expect(waysToGet("item.heartwood_planks")).toEqual([
       { kind: "recipe", recipe: recipe("recipe.planks") },
       { kind: "reward", quest: TIMBER },
+      { kind: "reward", quest: "quest.sprout.up_and_over" },
     ]);
     const kinds = (item: string) => waysToGet(item).map((way) => way.kind);
     expect(waysToGet("item.sapling")).toContainEqual({

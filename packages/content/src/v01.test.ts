@@ -73,8 +73,9 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
     expect(sapling?.pity).toBeLessThan(leafCount);
   });
 
-  test("only the bedrock root and the bud cannot be broken", () => {
+  test("only the bedrock root, still water and the bud cannot be broken", () => {
     expect(blocks.filter((b) => "unbreakable" in b).map((b) => b.id)).toEqual([
+      "block.water",
       "block.bedrock_root",
     ]);
     expect(tileEntities.filter((te) => !("breakable" in te)).map((te) => te.id)).toEqual([

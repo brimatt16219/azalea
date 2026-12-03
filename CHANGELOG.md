@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Stage B content, part 3 (Shapes): cobble and brick slabs, plank and cobble stairs, ladders, plank fences and a door, with their recipes and the quest Up and over. Slabs and doors can be placed now. Stairs, ladders and fences can be crafted and start working with the next PR.
 - Fix: a screen taller than the window (the workbench, now that it has many recipes) lost its top above the scroll area on a desktop. It now scrolls from the title down.
 - Stage B content, part 2 (Water and fire): water and magma, the rain barrel, kiln, campfire, crucible and stone spring, clay blocks, bricks and glass, charcoal, clay buckets, torches and lanterns, the fine satchel, and the Water and fire chapter of the Almanac (8 quests). The recipe lookup shows fluids and says "something to burn" where any fuel will do. The machines can be built and placed now and start working with the next PRs.
 - Stage B content, part 1 (Stone): cobblestone, gravel, sand and dust, the sieve and its two meshes, pebbles, flint, clay, bone meal, a wooden pickaxe, five stone tools, and the Stone chapter of the Almanac (7 quests). The sieve and the hammer start working with the next PR.

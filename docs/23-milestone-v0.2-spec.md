@@ -142,7 +142,7 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | New `VillagerDef` | `{ id; name; role; arrival: Condition; look: { hair; outfit }; lines: Record<"morning" \| "day" \| "evening" \| "rain" \| "home_broken", StringKey[]>; station: StationId }` | Villagers |
 | New `BloomDef` | `{ id; index; name; capstone: QuestId; flags: string[]; plotCap: number; helperCap: number }` | Blooming |
 
-`content:validate` gains: every new reference exists, quest `needs` has no cycle and every quest is reachable from one with no needs, every objective points at a real key, every reward item exists, a `rotates` block has four front sprites, every generator has a container, every trade's villager exists. The reachability check learns the new sources: sieve loot, `dropsWith`, generators, block harvests, flower harvests, planters, plot features, satchels, pods, quest rewards and trades (trades and Bram's Land Seeds only count after `bloom.1`). **A new check walks the Sprout tab in order and fails if any quest needs an item that is only reachable after it.**
+`content:validate` gains: every new reference exists, quest `needs` has no cycle and every quest is reachable from one with no needs, every objective points at a real key, every reward item exists, a `rotates` block has a sprite for each of its four facings (`blockSprites`), every generator has a container, every trade's villager exists. The reachability check learns the new sources: sieve loot, `dropsWith`, generators, block harvests, flower harvests, planters, plot features, satchels, pods, quest rewards and trades (trades and Bram's Land Seeds only count after `bloom.1`). **A new check walks the Sprout tab in order and fails if any quest needs an item that is only reachable after it.**
 
 ## 5. Content
 
@@ -706,6 +706,16 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage B, PR 4c (content, part 3: Shapes).**
+  - **In it:** cobble and brick slabs, plank and cobble stairs, the ladder, the plank fence, the door (`te.door`), `block.water`, 7 recipes at the workbench, quest 28 (Up and over) and 30 sprites. Schema: `rotates` on a block.
+  - **Only cubes and slabs can be placed until PR 5.** Stairs, ladders and fences can be crafted and carried, but `place` answers `not_allowed` for a shape whose walking rules do not exist yet, and the ghost shows the same. The list is `PLACEABLE_SHAPES` in content, and PR 5 grows it. A door can be placed now: it stands closed like a wall and can be broken. Opening it is PR 5.
+  - **One function says which sprites a block needs:** `blockSprites(block)`. A cube or slab has a top and a front. A `rotates` block has four fronts, `<sprite>.front.n`, `.e`, `.s` and `.w`, and may not set `faces.front`. A ladder has `<sprite>.n` to `.w` and no top. A fence has `<sprite>.post` and `<sprite>.arm.n` to `.w`, and the client draws the post with an arm toward each neighbor it joins. The validator and the client both read this function.
+  - **Ladders and fences live in a new sprite category, `shape`.** A `block.*` sprite is a tile: it must be opaque and its seams are checked. A ladder and a fence are see-through, so they cannot be `block.*`.
+  - **Stairs reuse their material's top and have fronts at slab height** (16x8). Facing is the low side: `s` shows two risers, `n` the plain back, `e` and `w` the step in profile. How the high half is drawn is PR 6.
+  - **Quest 28 takes either kind of stairs** (4 plank or 4 cobble) and one door. It is the first quest of the Days chapter, so that chapter's name is in the strings now.
+  - **Water has no item.** `block.water` is not breakable and drops nothing. It arrives with ponds (stage D), and a bucket fills from it by its `water` tag.
+  - **A ladder or a fence may not be both solid and `walkableTop`:** the validator refuses it, since nothing stands on either (6.2).
 
 - **Stage B, PR 4b (content, part 2: Water and fire).**
   - **In it:** fluids as a content family (water and magma), clay, bricks and glass blocks, the rain barrel, kiln, campfire, crucible, stone spring, torch and lantern, brick, charcoal, the clay buckets, the fine satchel, 17 recipes, quests 18 to 25, and 41 sprites. Schemas: `FluidDef`, the `tank`, `heat`, `generator` and `light` components, `auto` and `needsHeat` on a processor, `fluidIn` and `fluidOut` on a recipe, the `pour` use, and `holds`, `fills` and `light` on an item.

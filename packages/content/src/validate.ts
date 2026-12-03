@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { checkReachability } from "./reachability";
 import {
+  blockSprites,
   BlockDefSchema,
   FluidDefSchema,
   ItemDefSchema,
@@ -275,12 +276,15 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const block of blocks) {
     const path = `blocks[${block.id}]`;
     checkString(`${path}.name`, block.name);
-    const top = block.faces?.top ?? `${block.sprite}.top`;
-    checkSprite(`${path}.sprite`, top);
-    for (let look = 2; look <= (block.topVariants ?? 1); look++) {
-      checkSprite(`${path}.topVariants`, `${top}.${look}`);
+    for (const sprite of blockSprites(block)) {
+      checkSprite(`${path}.${/\.top\.\d+$/.test(sprite) ? "topVariants" : "sprite"}`, sprite);
     }
-    checkSprite(`${path}.sprite`, block.faces?.front ?? `${block.sprite}.front`);
+    if (block.rotates && block.faces?.front) {
+      report("schema", `${path}.faces.front`, "a block that rotates has a front for each facing");
+    }
+    if ((block.shape === "ladder" || block.shape === "fence") && block.solid && block.walkableTop) {
+      report("schema", `${path}.walkableTop`, "nothing stands on a ladder or a fence");
+    }
     checkLoot(`${path}.drops`, block.drops);
     for (const [kind, table] of Object.entries(block.dropsWith ?? {})) {
       checkLoot(`${path}.dropsWith.${kind}`, table);

@@ -133,6 +133,13 @@ export const ZONE_LAYERS = 16;
 /** Columns along each side of a chunk, the unit the world is saved and sent in. */
 export const CHUNK_SIZE = 16;
 
+/** The four ways a block that `rotates` can face. North is up the screen. */
+export const FACINGS = ["n", "e", "s", "w"] as const;
+export type Facing = (typeof FACINGS)[number];
+
+/** Block shapes whose rules have arrived. A block of any other shape cannot be placed yet. */
+export const PLACEABLE_SHAPES: readonly string[] = ["cube", "slab"];
+
 /** What a tool-like item does when used with the secondary action. */
 export const ItemUseSchema = z.discriminatedUnion("kind", [
   /** Turns the block into its `becomes.hoe` block. */
@@ -185,7 +192,15 @@ export const BlockDefSchema = z.strictObject({
   xp: XpSchema.optional(),
   /** Nothing can break it (the bedrock root). */
   unbreakable: z.boolean().optional(),
-  /** Base sprite id. The faces are `<sprite>.top` and `<sprite>.front` unless `faces` says otherwise. */
+  /**
+   * A placed block faces the way its player faces, and is stored as `<id>@n`,
+   * `@e`, `@s` or `@w` (stairs, ladders).
+   */
+  rotates: z.boolean().optional(),
+  /**
+   * Base sprite id. The faces are `<sprite>.top` and `<sprite>.front` unless
+   * `faces` says otherwise. `blockSprites` lists what each shape needs.
+   */
   sprite: SpriteRefSchema,
   /** Full sprite ids for faces that reuse another block's art. */
   faces: z
@@ -220,6 +235,29 @@ export const BlockDefSchema = z.strictObject({
   replaceable: z.boolean().optional(),
 });
 export type BlockDef = z.infer<typeof BlockDefSchema>;
+
+/**
+ * Every sprite a block is drawn with, by shape:
+ * - a ladder is a flat thing on a side of its cell: `<sprite>.n`, `.e`, `.s`, `.w`
+ * - a fence is a post and an arm toward each neighbor it joins: `<sprite>.post`, `<sprite>.arm.n` ...
+ * - everything else has a top (with its variants) and a front, and a block
+ *   that rotates has a front for each facing: `<sprite>.front.n` ...
+ */
+export function blockSprites(block: BlockDef): string[] {
+  if (block.shape === "ladder") return FACINGS.map((facing) => `${block.sprite}.${facing}`);
+  if (block.shape === "fence") {
+    return [`${block.sprite}.post`, ...FACINGS.map((facing) => `${block.sprite}.arm.${facing}`)];
+  }
+  const top = block.faces?.top ?? `${block.sprite}.top`;
+  const sprites = [top];
+  for (let look = 2; look <= (block.topVariants ?? 1); look++) sprites.push(`${top}.${look}`);
+  if (block.rotates) {
+    sprites.push(...FACINGS.map((facing) => `${block.sprite}.front.${facing}`));
+  } else {
+    sprites.push(block.faces?.front ?? `${block.sprite}.front`);
+  }
+  return sprites;
+}
 
 export const ItemDefSchema = z.strictObject({
   id: ItemIdSchema,
