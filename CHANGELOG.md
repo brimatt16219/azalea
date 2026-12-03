@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Fix: the live site stopped updating after some merges. The art build writes the atlas and the palette into the client's folders, and when the build cache skipped it on a fresh checkout those files were missing and the client build failed. The art build now always runs. The client build also declares the Sentry and release variables it reads, so source maps upload again.
 - Content, stage A: the shapes for quests, objectives, skills and stat modifiers, the four first skills (Farming, Foraging, Mining, Smithing), the first Almanac chapter (Roots, ten quests that walk through the first tree, the workbench, compost, dirt and the first turnip), the common satchel, and XP on logs, leaves, tall grass, turnips and tool making. `content:validate` now checks that the Almanac has no loops and that no quest asks for something only a later quest gives. Nothing of this is playable until the sim, host and client PRs of the stage land.
 
 ## Unreleased (v0.1 First Tree)
