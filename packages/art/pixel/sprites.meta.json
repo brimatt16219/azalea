@@ -1,0 +1,11 @@
+{
+  "block.grass.top": {
+    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+  },
+  "block.grass.top.2": {
+    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+  },
+  "block.grass.top.3": {
+    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+  }
+}

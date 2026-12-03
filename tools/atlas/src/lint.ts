@@ -5,6 +5,8 @@ import { categoryOf, type ResolvedSprite } from "./sprite";
 const OUTLINED = new Set(["item", "char", "creature"]);
 /** A few lone pixels are fine (a glint, an eye). More than this reads as noise. */
 export const MAX_LONE_PIXELS = 3;
+/** Tiles may carry a few single pixels on purpose (a blade tip, a crumb). More reads as noise. */
+export const MAX_LONE_PIXELS_TILE = 16;
 
 type Grid = (string | null)[][];
 
@@ -106,7 +108,7 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     const where = sprite.frames.length > 1 ? `frame ${f}: ` : "";
 
     const lone = countLonePixels(grid, tile, wrapY);
-    const allowed = tile ? 0 : MAX_LONE_PIXELS;
+    const allowed = tile ? MAX_LONE_PIXELS_TILE : MAX_LONE_PIXELS;
     if (lone > allowed) {
       problems.push(
         `${where}${lone} lone pixels (at most ${allowed}). Shade with clusters of 3 or more.`,

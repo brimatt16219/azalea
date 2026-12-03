@@ -10,6 +10,13 @@ import {
   type PaletteFile,
 } from "./palette";
 import { CharGuideSchema, expandHair, type CharGuide } from "./character";
+import {
+  DotquillFileSchema,
+  SpriteMetaFileSchema,
+  spriteFromDotquill,
+  spriteIdOfPixelFile,
+  type SpriteMetaFile,
+} from "./dotquill";
 import { SpriteSourceSchema, expandVariants, validateSprite, type ResolvedSprite } from "./sprite";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -17,6 +24,10 @@ export const artDir = join(repoRoot, "packages/art");
 export const atlasOutDir = join(repoRoot, "apps/client/public/atlas");
 export const clientGeneratedDir = join(repoRoot, "apps/client/src/generated");
 export const previewDir = join(repoRoot, "tmp/preview");
+/** The Dotquill workspace: where art is drawn (D-050). */
+export const pixelDir = join(artDir, "pixel");
+/** Folders of the workspace that hold no sprites: Dotquill's own state, its exports, and approved style targets. */
+const NOT_SPRITES = new Set([".dotquill", "exports", "style"]);
 export const charGuidePath = join(artDir, "src/char/char.guide.json");
 
 export interface Project {
@@ -30,11 +41,20 @@ export interface Project {
   errors: string[];
 }
 
-function findSpriteFiles(dir: string): string[] {
+function findFiles(dir: string, ending: string): string[] {
+  if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".sprite.json"))
+    .filter((entry) => entry.isFile() && entry.name.endsWith(ending))
     .map((entry) => join(entry.parentPath, entry.name))
     .sort();
+}
+const findSpriteFiles = (dir: string) => findFiles(dir, ".sprite.json");
+
+function findPixelFiles(): string[] {
+  return findFiles(pixelDir, ".pixel.json").filter((file) => {
+    const top = relative(pixelDir, file).replaceAll("\\", "/").split("/")[0] ?? "";
+    return !NOT_SPRITES.has(top);
+  });
 }
 
 /** Loads and validates the palette and every sprite source. Never throws on bad art. */
@@ -83,6 +103,54 @@ export function loadProject(): Project {
     errors.push(...problems.map((p) => `${name}: ${p}`));
     if (problems.length === 0) sprites.push(...expandVariants(source));
   }
+  let meta: SpriteMetaFile = {};
+  const metaPath = join(pixelDir, "sprites.meta.json");
+  if (existsSync(metaPath)) {
+    const parsedMeta = SpriteMetaFileSchema.safeParse(JSON.parse(readFileSync(metaPath, "utf8")));
+    if (parsedMeta.success) meta = parsedMeta.data;
+    else
+      errors.push(
+        ...parsedMeta.error.issues.map(
+          (i) => `sprites.meta.json: ${i.path.join(".")}: ${i.message}`,
+        ),
+      );
+  }
+  const pixelIds = new Set<string>();
+  for (const file of findPixelFiles()) {
+    const name = relative(repoRoot, file).replaceAll("\\", "/");
+    const id = spriteIdOfPixelFile(relative(pixelDir, file));
+    pixelIds.add(id);
+    const parsed = DotquillFileSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
+    if (!parsed.success) {
+      errors.push(
+        `${name}: not a Dotquill file (${parsed.error.issues[0]?.message ?? "bad shape"})`,
+      );
+      continue;
+    }
+    const other = seen.get(id);
+    if (other) errors.push(`${name}: id "${id}" is already used by ${other}`);
+    seen.set(id, name);
+    const result = spriteFromDotquill(id, parsed.data, paletteFile, meta[id]);
+    if ("errors" in result) {
+      errors.push(...result.errors.map((p) => `${name}: ${p}`));
+      continue;
+    }
+    const source = SpriteSourceSchema.safeParse(result.source);
+    if (!source.success) {
+      errors.push(
+        `${name}: "${id}" is not a valid sprite id (lowercase letters, digits and "_" in folders)`,
+      );
+      continue;
+    }
+    const problems = validateSprite(source.data, palette);
+    errors.push(...problems.map((p) => `${name}: ${p}`));
+    if (problems.length === 0) sprites.push(...expandVariants(source.data));
+  }
+  for (const id of Object.keys(meta)) {
+    if (!pixelIds.has(id))
+      errors.push(`sprites.meta.json: "${id}" is not a sprite in packages/art/pixel`);
+  }
+
   sprites.sort((a, b) => a.id.localeCompare(b.id));
   if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, errors };
 

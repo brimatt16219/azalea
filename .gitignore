@@ -24,3 +24,6 @@ supabase/.temp/
 # Playwright output
 tools/smoke/test-results/
 tools/smoke/playwright-report/
+
+# Dotquill exports (the .pixel.json files are the sources)
+packages/art/pixel/exports/

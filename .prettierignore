@@ -11,3 +11,6 @@ packages/art/src/spriteIds.ts
 packages/art/src/charGuide.ts
 apps/client/src/generated
 supabase/config.jsonc
+
+# Dotquill writes these files in its own layout
+packages/art/pixel
