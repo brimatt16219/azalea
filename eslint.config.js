@@ -130,7 +130,7 @@ export default defineConfig(
   ),
   forbidImports(
     ["packages/host/**/*.ts"],
-    ["@azalea/server", "@azalea/client", ...engineLibs],
+    ["@azalea/server", "@azalea/client", "@azalea/protocol/colyseus", ...engineLibs],
     "host is transport-agnostic: no Colyseus, Supabase or client code.",
   ),
   forbidImports(

@@ -262,6 +262,12 @@ importers:
       '@azalea/content':
         specifier: workspace:*
         version: link:../content
+      '@colyseus/schema':
+        specifier: ^5.0.52
+        version: 5.0.52(typescript@6.0.3)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/sim:
     dependencies:
@@ -286,6 +292,15 @@ packages:
 
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
+
+  '@colyseus/schema@5.0.52':
+    resolution: {integrity: sha512-oOGFdzcCb1a8rKCxYdHg8uS4bXsCU7WoNivgMbOQNIkYV08NqIoOUKC/3umWnIwv6f9YlaATUOFeM5uM+9Sefw==}
+    hasBin: true
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -1305,6 +1320,10 @@ snapshots:
     dependencies:
       hashery: 1.5.1
       keyv: 5.6.0
+
+  '@colyseus/schema@5.0.52(typescript@6.0.3)':
+    optionalDependencies:
+      typescript: 6.0.3
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true
