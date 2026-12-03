@@ -2,6 +2,10 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
+## Unreleased (v0.1 First Tree)
+
+- Content for v0.1: 9 blocks, 19 items, 11 recipes, 7 tile entities, the Heartwood tree and the turnip, and the starter island, all as data. The content schemas gained species, structures, zone templates, an accumulator component (the compost barrel), break and place rules for tile entities, and a pity count on loot rolls. `content:validate` now follows growing, harvesting, composting, tilling and watering when it checks that everything can be reached from the starter island.
+
 ## Unreleased (M0 Foundation)
 
 - Monorepo scaffold: pnpm workspaces, Turborepo, strict TypeScript, ESLint, Prettier, Vitest.

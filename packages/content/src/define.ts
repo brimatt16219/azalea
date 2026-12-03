@@ -1,4 +1,12 @@
-import type { BlockDef, ItemDef, RecipeDef, TileEntityDef } from "./schema";
+import type {
+  BlockDef,
+  ItemDef,
+  RecipeDef,
+  SpeciesDef,
+  StructureDef,
+  TileEntityDef,
+  ZoneTemplateDef,
+} from "./schema";
 
 /**
  * Definition helpers. They return the definition unchanged but keep the literal
@@ -15,5 +23,14 @@ export function defineRecipe<const T extends RecipeDef>(def: T): T {
   return def;
 }
 export function defineTileEntity<const T extends TileEntityDef>(def: T): T {
+  return def;
+}
+export function defineSpecies<const T extends SpeciesDef>(def: T): T {
+  return def;
+}
+export function defineStructure<const T extends StructureDef>(def: T): T {
+  return def;
+}
+export function defineZoneTemplate<const T extends ZoneTemplateDef>(def: T): T {
   return def;
 }

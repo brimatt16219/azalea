@@ -1,27 +1,85 @@
-import type { BlockDef, ItemDef, RecipeDef, TileEntityDef } from "./schema";
+import { blocks } from "./defs/blocks";
+import { species, structures } from "./defs/growth";
+import { items } from "./defs/items";
+import { recipes } from "./defs/recipes";
+import { tileEntities } from "./defs/tileEntities";
+import { zoneTemplates } from "./defs/zones";
+import type {
+  BlockDef,
+  ItemDef,
+  RecipeDef,
+  SpeciesDef,
+  StructureDef,
+  TileEntityDef,
+  ZoneTemplateDef,
+} from "./schema";
 import { en } from "./strings/en";
 
 /**
- * Every shipped definition, by family. Empty in M0: the first real content
- * arrives with milestone v0.1. Add definitions with the defineX helpers so the
- * id unions below pick them up.
+ * Every shipped definition, by family. Add definitions with the defineX
+ * helpers in `defs/` so the id unions below pick them up.
  */
-export const blocks = [] as const satisfies readonly BlockDef[];
-export const items = [] as const satisfies readonly ItemDef[];
-export const recipes = [] as const satisfies readonly RecipeDef[];
-export const tileEntities = [] as const satisfies readonly TileEntityDef[];
+export { blocks, items, recipes, species, structures, tileEntities, zoneTemplates };
 
-/** String literal unions of every shipped id. `never` while a family is empty. */
+// Checked here, once, so that a definition with a wrong shape fails typecheck.
+blocks satisfies readonly BlockDef[];
+items satisfies readonly ItemDef[];
+recipes satisfies readonly RecipeDef[];
+tileEntities satisfies readonly TileEntityDef[];
+species satisfies readonly SpeciesDef[];
+structures satisfies readonly StructureDef[];
+zoneTemplates satisfies readonly ZoneTemplateDef[];
+
+/** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
 export type ItemId = (typeof items)[number]["id"];
 export type RecipeId = (typeof recipes)[number]["id"];
 export type TileEntityId = (typeof tileEntities)[number]["id"];
+export type SpeciesId = (typeof species)[number]["id"];
+export type StructureId = (typeof structures)[number]["id"];
+export type ZoneTemplateId = (typeof zoneTemplates)[number]["id"];
+
+/** The template every new world's home island is made from. */
+export const HOME_TEMPLATE: ZoneTemplateId = "zone.home_start";
+
+export interface Starter {
+  blocks: readonly string[];
+  tileEntities: readonly string[];
+  items: readonly string[];
+}
+
+/** What a zone made from this template contains before anyone touches it. */
+export function starterOf(
+  template: ZoneTemplateDef | undefined,
+  allStructures: readonly StructureDef[],
+): Starter {
+  if (!template) return { blocks: [], tileEntities: [], items: [] };
+  const blockIds = new Set(template.fills.map((fill) => fill.block));
+  for (const placed of template.structures) {
+    const structure = allStructures.find((s) => s.id === placed.structure);
+    for (const cell of structure?.cells ?? []) blockIds.add(cell.block);
+  }
+  return {
+    blocks: [...blockIds],
+    tileEntities: [...new Set(template.tileEntities.map((te) => te.def))],
+    items: [],
+  };
+}
 
 /** What a brand new world contains. Seeds the reachability check. */
-export const starter = {
-  blocks: [] as readonly string[],
-  tileEntities: [] as readonly string[],
-  items: [] as readonly string[],
-};
+export const starter = starterOf(
+  zoneTemplates.find((zone) => zone.id === HOME_TEMPLATE),
+  structures,
+);
 
-export const content = { blocks, items, recipes, tileEntities, strings: en, starter };
+export const content = {
+  blocks,
+  items,
+  recipes,
+  tileEntities,
+  species,
+  structures,
+  zoneTemplates,
+  strings: en,
+  starter,
+};

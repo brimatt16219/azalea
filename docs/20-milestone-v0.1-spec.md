@@ -130,15 +130,18 @@ Generic additions to the Zod schemas, made before any v0.1 content is written (r
 | `LootTable` roll | `pity?: number` (guaranteed after this many misses in a row, counted per world) | Sapling roll |
 | `ItemDef.tool` | `repair?: { item: ItemId; count: number }` | Wood tools |
 | `ItemDef` | `charges?: { max: number; emptyItem: ItemId }` | Filled bucket |
-| `ItemDef` | `use?: "till" \| "fill" \| "water"` (what secondary does with this item in hand) | Hoe, buckets |
+| `ItemDef` | `use?: { kind: "till" } \| { kind: "fill"; becomes: ItemId } \| { kind: "water" }` (what secondary does with this item in hand) | Hoe, buckets |
 | `TileEntityDef` | `blocksMovement: boolean` | All |
 | `TileEntityDef` | `placeOn?: Tag[]` (tags the block below must have, default any cube) | Sapling, seeds |
 | `TileEntityDef` | `breakable?: { hardness; tool; minTier; drops: LootTable; requiresEmpty?: boolean }` (absent means it cannot be broken) | All |
 | `ComponentDef` | `{ kind: "accumulator"; values: Record<ItemId, number>; threshold: number; timeSec: number; output: { item: ItemId; count: number } }` | Compost barrel |
 | New `SpeciesDef` | `{ id; kind: "tree"; growSec; retrySec; structure: StructureId }` or `{ id; kind: "crop"; stages; stageSec; needsWater; harvest: LootTable; unripeDrops: LootTable }` | Sapling, turnip |
 | New `StructureDef` | `{ id; cells: { dx; dy; dz; block: BlockId }[] }` | Tree shape |
-| New `ZoneTemplateDef` | `{ id; bounds; spawn; blocks: fixed layout; tileEntities; structures }` | Starter island |
+| New `ZoneTemplateDef` | `{ id; bounds; spawn; fills: boxes of one block; structures; tileEntities; giftsBeside?; gifts: { item; whenNone }[] }` | Starter island, safety nets (6.9) |
 | `BlockDef` | `becomes?: { hoe?: BlockId; water?: BlockId; dry?: BlockId; idle?: { block: BlockId; sec: number }; spread?: BlockId }` | Grass, dirt, farmland |
+| `BlockDef` | `sprouts?: TileEntityId` (what may grow on top by itself) | Tall grass on grass |
+| `BlockDef` | `unbreakable?: boolean` | Bedrock root |
+| `BlockDef` | `sprite` is a base id with faces `<sprite>.top` and `<sprite>.front`. `faces?: { top?; front? }` borrows another block's art | Farmland uses the dirt front |
 
 `content:validate` gains: every structure, species and template reference exists, every accumulator value points at a real item, every `becomes` target exists, and the reachability check learns three new sources (loot from breakable tile entities, accumulator outputs, crop harvests).
 
@@ -227,7 +230,7 @@ breaking: { forgetSec: 2 },
 rules:   { grassSpreadEverySec: 60, grassSpreadChance: 0.25,
            tallGrassEverySec: 120, tallGrassChance: 0.02, tallGrassPerGrass: 6,
            leafDecayMinSec: 20, leafDecayMaxSec: 40, leafLogRange: 4,
-           budGiftEverySec: 60 },
+           giftEverySec: 60 },
 bucket:  { fillSec: 2 },
 chat:    { maxLength: 200, historyOnJoin: 50, keptLines: 200 },
 net:     { patchHz: 10, interpolationMs: 100, maxInputDtMs: 100, inputCreditCapMs: 250,
@@ -596,7 +599,7 @@ One PR each, in this order. Art PRs run alongside from step 1.
 
 | # | PR | Contains | Passes |
 |---|---|---|---|
-| 1 | Content | Schema extensions (section 4), all definitions, balance, strings, validator changes | Test 38 |
+| 1 | Content | Schema extensions (section 4), all definitions, balance, strings, validator changes. From here until step 10, `content:validate` lists sprites that are not drawn yet as art still to do instead of failing | Test 38 |
 | 2 | Sim: world | Grid, chunk codec, starter island, movement, reach | 1, 2, 33 |
 | 3 | Sim: rules | Event queue, inventory, break, place, craft, activities, growables, compost, grass, leaves, drops, safety nets | 7, 12, 22, 24, 37 |
 | 4 | Protocol v2 | Messages, refusal reasons, Schema classes | Message shape tests |
@@ -605,7 +608,7 @@ One PR each, in this order. Art PRs run alongside from step 1.
 | 7 | Art | Section 10, in a few PRs | `art:lint` |
 | 8 | Client: world | Mirror, scene, strips, prediction, other players, keyboard and mouse | Renderer check (11.2) |
 | 9 | Client: play | Targeting, break and place, HUD, bag, workbench, chest, chat, touch and gamepad | 39, 40 |
-| 10 | Wrap-up | Load script, playtest, balance pass, changelog, decisions, open the v0.2 hardening pass | Section 14, manual scripts |
+| 10 | Wrap-up | Load script, playtest, balance pass, changelog, decisions, open the v0.2 hardening pass. CI runs `content:validate --strict-art`, so a missing sprite fails again | Section 14, manual scripts |
 
 ## 16. Definition of done
 
