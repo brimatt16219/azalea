@@ -1,4 +1,41 @@
-import type { PlayerPresence, RejectReason, ServerMessage } from "@azalea/protocol";
+import type { RejectReason, ServerMessage } from "@azalea/protocol";
+
+/** One character as every player sees it (docs/20-milestone-v0.1-spec.md, 7.3). */
+export interface SyncPlayer {
+  readonly profileId: string;
+  readonly name: string;
+  readonly isGuest: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  /** Index into the protocol's `FACINGS`. */
+  readonly facing: number;
+  /** Index into the protocol's `PLAYER_ACTIONS`. */
+  readonly action: number;
+  /** The held item id, or an empty string. */
+  readonly held: string;
+  readonly hair: number;
+  readonly outfit: number;
+  readonly lastSeq: number;
+}
+
+export interface SyncDrop {
+  readonly item: string;
+  readonly count: number;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly blink: boolean;
+}
+
+/** The state shared with everyone, as a whole. The transport works out what changed. */
+export interface SyncView {
+  readonly tick: number;
+  /** Keyed by session id. A character waiting out a disconnect is keyed `away:<profileId>`. */
+  readonly players: ReadonlyMap<string, SyncPlayer>;
+  /** Keyed by drop id. */
+  readonly drops: ReadonlyMap<string, SyncDrop>;
+}
 
 /**
  * How a WorldHost talks to players. The server implements this with a Colyseus
@@ -7,10 +44,8 @@ import type { PlayerPresence, RejectReason, ServerMessage } from "@azalea/protoc
 export interface Transport {
   /** Send a message to one player. */
   send(sessionId: string, message: ServerMessage): void;
-  /** A player is now in the world. Everyone should see them in the players list. */
-  playerJoined(presence: PlayerPresence): void;
-  /** A player is gone from the world. */
-  playerLeft(sessionId: string): void;
   /** Disconnect a session that the host no longer wants connected. */
   close(sessionId: string, reason: RejectReason): void;
+  /** Called about 10 times a second, and at once when someone joins or leaves. */
+  sync(view: SyncView): void;
 }

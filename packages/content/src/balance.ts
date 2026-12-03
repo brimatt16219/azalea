@@ -6,10 +6,14 @@ export const balance = {
   world: {
     /** Members per world (D-018). */
     maxMembers: 8,
-    /** A world with nobody in it keeps running this long, then saves and sleeps. */
+    /** A world with nobody in it stays in memory this long, frozen, so a quick return finds it loaded. */
     emptyLingerSec: 60,
     /** How often a world with players in it saves. */
     saveIntervalSec: 60,
+    /** A save that fails is tried again after 1 s, then 2, 4 and so on, up to this. */
+    saveRetryMaxSec: 30,
+    /** Players are told once saving has failed for this long. */
+    saveTroubleAfterSec: 300,
   },
   accounts: {
     /** A guest who is in no world is removed after this many days away. Guests in a world are kept forever. */

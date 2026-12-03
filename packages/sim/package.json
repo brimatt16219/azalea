@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Pure deterministic game rules. No IO, no clock, no randomness of its own.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/game.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

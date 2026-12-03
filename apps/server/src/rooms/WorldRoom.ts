@@ -1,7 +1,13 @@
 import { balance } from "@azalea/content";
-import { WorldHost, type Transport } from "@azalea/host";
+import {
+  WorldHost,
+  type SyncDrop,
+  type SyncPlayer,
+  type SyncView,
+  type Transport,
+} from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
-import { PlayerState, WorldRoomState } from "@azalea/protocol/colyseus";
+import { DropState, PlayerState, WorldRoomState } from "@azalea/protocol/colyseus";
 import { SIM_TICK_MS } from "@azalea/sim";
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { z } from "zod";
@@ -18,6 +24,29 @@ export interface WorldRoomDeps {
 
 /** Only what the room itself needs. The host checks the protocol version. */
 const RoomOptionsSchema = z.object({ worldId: z.uuid(), protocolVersion: z.unknown() });
+
+const PLAYER_FIELDS = [
+  "profileId",
+  "name",
+  "isGuest",
+  "x",
+  "y",
+  "h",
+  "facing",
+  "action",
+  "held",
+  "hair",
+  "outfit",
+  "lastSeq",
+] as const satisfies readonly (keyof SyncPlayer)[];
+const DROP_FIELDS = [
+  "item",
+  "count",
+  "x",
+  "y",
+  "h",
+  "blink",
+] as const satisfies readonly (keyof SyncDrop)[];
 
 /** Join refusals reach the client as an error whose message is a RejectReason. */
 const JOIN_REFUSED = 4000;
@@ -59,19 +88,10 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         send: (sessionId, message) => {
           this.sockets.get(sessionId)?.send(message.type, message.payload);
         },
-        playerJoined: (presence) => {
-          const player = new PlayerState();
-          player.profileId = presence.profileId;
-          player.name = presence.name;
-          player.isGuest = presence.isGuest;
-          this.state.players.set(presence.sessionId, player);
-        },
-        playerLeft: (sessionId) => {
-          this.state.players.delete(sessionId);
-        },
         close: (sessionId, reason) => {
           this.sockets.get(sessionId)?.leave(closeCodeForReject(reason));
         },
+        sync: (view) => this.applyView(view),
       };
 
       const host = await WorldHost.create({
@@ -80,13 +100,13 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         storage: deps.repo,
         seed,
         nowMs: deps.nowMs(),
+        onSaveError: (error) => {
+          deps.log.error("world_save_failed", { worldId, message: String(error) });
+        },
       });
       this.host = host;
 
       this.setSimulationInterval(() => host.advance(deps.nowMs()), SIM_TICK_MS);
-      this.clock.setInterval(() => {
-        if (host.playerCount > 0) this.save(host);
-      }, balance.world.saveIntervalSec * 1000);
       this.onMessage("*", (client, type, payload: unknown) => {
         host.handleMessage(client.sessionId, type, payload, deps.nowMs());
       });
@@ -95,12 +115,12 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       deps.log.info("world_awake", { worldId });
     }
 
-    override onJoin(client: Client, options: unknown, auth: JoinClaims): void {
+    override async onJoin(client: Client, options: unknown, auth: JoinClaims): Promise<void> {
       const host = this.host;
       if (!host) throw new ServerError(JOIN_REFUSED, "not_allowed");
       const parsed = RoomOptionsSchema.safeParse(options);
       this.sockets.set(client.sessionId, client);
-      const result = host.join(
+      const result = await host.join(
         {
           sessionId: client.sessionId,
           profileId: auth.profileId,
@@ -120,7 +140,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
 
     override onLeave(client: Client): void {
       this.sockets.delete(client.sessionId);
-      this.host?.leave(client.sessionId);
+      this.host?.leave(client.sessionId, deps.nowMs());
       if (this.host?.playerCount === 0) this.startLinger();
     }
 
@@ -135,18 +155,47 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       }
     }
 
-    /** An empty world keeps running briefly, so a quick reconnect finds it awake. */
+    /**
+     * Copies the host's shared state into the synced Schema, touching only
+     * what changed so Colyseus sends small patches.
+     */
+    applyView(view: SyncView): void {
+      const { players, drops } = this.state;
+      this.state.tick = view.tick;
+      for (const key of [...players.keys()]) if (!view.players.has(key)) players.delete(key);
+      for (const [key, from] of view.players) {
+        let to = players.get(key);
+        if (!to) {
+          to = new PlayerState();
+          Object.assign(to, from);
+          players.set(key, to);
+          continue;
+        }
+        for (const field of PLAYER_FIELDS) {
+          if (to[field] !== from[field]) (to[field] as SyncPlayer[typeof field]) = from[field];
+        }
+      }
+      for (const key of [...drops.keys()]) if (!view.drops.has(key)) drops.delete(key);
+      for (const [key, from] of view.drops) {
+        let to = drops.get(key);
+        if (!to) {
+          to = new DropState();
+          Object.assign(to, from);
+          drops.set(key, to);
+          continue;
+        }
+        for (const field of DROP_FIELDS) {
+          if (to[field] !== from[field]) (to[field] as SyncDrop[typeof field]) = from[field];
+        }
+      }
+    }
+
+    /** The room outlives its last player briefly, so a quick reconnect finds the world loaded. The world itself is frozen meanwhile (D-046). */
     startLinger(): void {
       this.linger?.clear();
       this.linger = this.clock.setTimeout(() => {
         void this.disconnect();
       }, balance.world.emptyLingerSec * 1000);
-    }
-
-    save(host: WorldHost): void {
-      host.save().catch((error: unknown) => {
-        deps.log.error("world_save_failed", { worldId: host.worldId, message: String(error) });
-      });
     }
   };
 }

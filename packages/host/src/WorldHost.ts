@@ -1,35 +1,71 @@
-import { HOME_TEMPLATE, HOME_ZONE, balance, content } from "@azalea/content";
+import { HOME_ZONE, balance, content } from "@azalea/content";
 import {
-  INVENTORY_SLOTS,
+  FACINGS,
+  PLAYER_ACTIONS,
   PROTOCOL_VERSION,
+  RATE_CLASS,
+  codeOf,
   parseClientMessage,
+  type Appearance,
+  type ChatLine,
+  type ClientMessage,
+  type Facing,
   type PlayerPresence,
+  type PublicTileEntity,
+  type RateClass,
   type RejectReason,
+  type ServerMessage,
 } from "@azalea/protocol";
 import {
   SIM_TICK_MS,
-  applyAction,
+  SIM_TICK_RATE,
+  bodyAt,
+  chunkCoord,
+  chunkKey,
+  createPlayer,
   createRng,
-  createWorldState,
+  moveConfig,
+  standsAt,
+  stepGame,
+  ticks,
+  viewZone,
+  gameLookups,
+  type Cell,
+  type GameAction,
+  type GameEvent,
+  type GameState,
+  type ItemStack,
+  type Player,
   type Rng,
-  type WorldState,
+  type TileEntity,
 } from "@azalea/sim";
+import { migrateWorldState } from "./migrations/index";
 import { TokenBucket } from "./rateLimiter";
+import {
+  chunkBytes,
+  chunksOf,
+  entitiesInChunk,
+  gameFromSave,
+  newGame,
+  worldStateOf,
+  type CharacterState,
+  type SaveDelta,
+} from "./save";
 import type { Storage } from "./storage";
-import type { Transport } from "./transport";
+import type { SyncDrop, SyncPlayer, Transport } from "./transport";
 
-/** Message allowance per player: a burst of 20, refilled at 10 per second. */
-export const MESSAGE_BURST = 20;
-export const MESSAGE_REFILL_PER_SEC = 10;
-/** The limits of the home zone, from its template. */
-const HOME_BOUNDS = content.zoneTemplates.find((zone) => zone.id === HOME_TEMPLATE)?.bounds ?? {
-  minX: 0,
-  minY: 0,
-  maxX: 0,
-  maxY: 0,
-};
 /** After a stall, run at most this many catch-up ticks per advance and drop the rest. */
 export const MAX_CATCH_UP_TICKS = 10;
+
+const VALUES = { content, balance };
+const LOOKUPS = gameLookups(content);
+const MOVE = moveConfig(balance);
+/** Ticks between two syncs of the shared state. */
+const SYNC_EVERY = Math.max(1, Math.round(SIM_TICK_RATE / balance.net.patchHz));
+/** A character counts as walking for this many ticks after its last moving input. */
+const WALK_TICKS = 3;
+/** Where new characters are tried, east and west of the spawn point, until one is free. */
+const SPAWN_NUDGES = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 
 export interface WorldHostOptions {
   worldId: string;
@@ -39,6 +75,8 @@ export interface WorldHostOptions {
   seed: number;
   /** Current time in milliseconds, from whoever drives the host. The host never reads a clock. */
   nowMs: number;
+  /** Told about every save that fails. The host retries on its own. */
+  onSaveError?: (error: unknown) => void;
 }
 
 export interface JoinRequest {
@@ -54,36 +92,124 @@ export type JoinResult = { ok: true } | { ok: false; reason: RejectReason };
 
 interface Session {
   presence: PlayerPresence;
-  bucket: TokenBucket;
+  buckets: Record<RateClass, TokenBucket>;
+  /** Chunks this player has asked for, as `zone|cx,cy`. Deltas go only to these. */
+  chunks: Set<string>;
+  /** Movement time this player may still spend, in milliseconds (7.5). */
+  credit: number;
+  creditAtMs: number;
+  strikes: number[];
+  /** The inventory as this player last heard it, to send only what changed. */
+  sentInventory: readonly (ItemStack | null)[];
+}
+
+/** What the host knows about a character in the world that the rules do not need. */
+interface CharacterMeta {
+  name: string;
+  isGuest: boolean;
+  appearance: Appearance;
+  lastSeq: number;
+  facing: Facing;
+  movedAtTick: number;
+}
+
+function subscriptionKey(zoneId: string, cx: number, cy: number): string {
+  return `${zoneId}|${chunkKey(cx, cy)}`;
+}
+
+function keyOfCell(zoneId: string, cell: { x: number; y: number }): string {
+  return subscriptionKey(zoneId, chunkCoord(cell.x), chunkCoord(cell.y));
+}
+
+/** A tile entity as everyone may see it: what a container holds is left out (3.3). */
+export function publicEntity(entity: TileEntity): PublicTileEntity {
+  const { accumulator, growable } = entity.state;
+  return {
+    def: entity.def,
+    x: entity.x,
+    y: entity.y,
+    z: entity.z,
+    state: {
+      ...(accumulator
+        ? {
+            accumulator: {
+              units: accumulator.units,
+              working: accumulator.readyAtTick !== null,
+              hasOutput: accumulator.output !== null,
+            },
+          }
+        : {}),
+      ...(growable ? { growable } : {}),
+    },
+  };
+}
+
+/** Trims a chat line and drops control characters (7.6). */
+function cleanChat(text: string): string {
+  let clean = "";
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code >= 32 && code !== 127) clean += char;
+  }
+  return clean.trim();
 }
 
 /**
  * Runs one world: owns its state, steps the simulation at a fixed rate,
- * validates what players send, and saves. It knows nothing about Colyseus or
- * Postgres. Those sit behind Transport and Storage, so the same host runs on
- * the server and in an offline worker.
+ * validates what players send, tells them what changed, and saves. It knows
+ * nothing about Colyseus or Postgres. Those sit behind Transport and Storage,
+ * so the same host runs on the server and in an offline worker.
  */
 export class WorldHost {
   private readonly sessions = new Map<string, Session>();
+  /** The session playing each character. A character with none is waiting out a disconnect. */
+  private readonly sessionOf = new Map<string, string>();
+  private readonly metas = new Map<string, CharacterMeta>();
+  /** Characters whose player dropped, and when they give up waiting. */
+  private readonly away = new Map<string, number>();
+  /** Characters that have left the world and are not saved yet. */
+  private readonly parked = new Map<string, CharacterState>();
+  private readonly dirtyChunks = new Set<string>();
+  private readonly dirtyEntityChunks = new Set<string>();
   private readonly rng: Rng;
-  private state: WorldState;
   private lastAdvanceMs: number;
   private accumulatorMs = 0;
   private stopped = false;
 
+  private nextSaveAtMs: number;
+  private saving: Promise<boolean> | null = null;
+  private failingSinceMs: number | null = null;
+  private retryDelayMs = 0;
+  private troubleTold = false;
+
   private constructor(
     private readonly options: WorldHostOptions,
-    state: WorldState,
+    private game: GameState,
+    private readonly seed: number,
+    rngState: number,
+    private readonly chat: ChatLine[],
   ) {
-    this.state = state;
-    this.rng = createRng(state.rngState);
+    this.rng = createRng(rngState);
     this.lastAdvanceMs = options.nowMs;
+    this.nextSaveAtMs = options.nowMs + balance.world.saveIntervalSec * 1000;
   }
 
   /** Loads the world from storage, or starts a new one if it has never been saved. */
   static async create(options: WorldHostOptions): Promise<WorldHost> {
     const saved = await options.storage.loadWorld(options.worldId);
-    return new WorldHost(options, saved ?? createWorldState(options.seed));
+    const chat = await options.storage.loadChat(options.worldId, balance.chat.historyOnJoin);
+    if (!saved) {
+      const seed = options.seed >>> 0;
+      const host = new WorldHost(options, newGame(VALUES), seed, seed, chat);
+      host.markAllDirty();
+      return host;
+    }
+    const state = migrateWorldState(saved.state);
+    const game = gameFromSave({ ...saved, state }, VALUES);
+    const host = new WorldHost(options, game, state.seed, state.rngState, chat);
+    // An older save had no island: the one just made for it needs writing.
+    if (saved.chunks.length === 0) host.markAllDirty();
+    return host;
   }
 
   get worldId(): string {
@@ -91,9 +217,10 @@ export class WorldHost {
   }
 
   get tick(): number {
-    return this.state.time.tick;
+    return this.game.tick;
   }
 
+  /** Connected players. A character waiting out a disconnect does not count. */
   get playerCount(): number {
     return this.sessions.size;
   }
@@ -102,88 +229,386 @@ export class WorldHost {
     return [...this.sessions.values()].map((s) => s.presence);
   }
 
+  /** The live game, for tests and tools. Never change it. */
+  get state(): GameState {
+    return this.game;
+  }
+
+  // Joining and leaving (section 8)
+
   /** A player asks to enter the world. Membership is checked before this, by the server. */
-  join(request: JoinRequest, nowMs: number): JoinResult {
+  async join(request: JoinRequest, nowMs: number): Promise<JoinResult> {
     if (this.stopped) return { ok: false, reason: "not_allowed" };
     if (request.protocolVersion !== PROTOCOL_VERSION) {
       return { ok: false, reason: "protocol_mismatch" };
     }
     if (this.sessions.has(request.sessionId)) return { ok: false, reason: "not_allowed" };
+    const { profileId } = request;
 
-    // One body per profile: a second tab or device takes over from the first.
-    const previous = [...this.sessions.values()].find(
-      (s) => s.presence.profileId === request.profileId,
-    );
-    if (previous) {
-      this.options.transport.close(previous.presence.sessionId, "signed_in_elsewhere");
-      this.leave(previous.presence.sessionId);
+    let saved: CharacterState | null = null;
+    if (!this.game.players.has(profileId)) {
+      saved =
+        this.parked.get(profileId) ??
+        (await this.options.storage.loadCharacter(this.options.worldId, profileId));
+      if (this.stopped) return { ok: false, reason: "not_allowed" };
+      if (this.sessions.has(request.sessionId)) return { ok: false, reason: "not_allowed" };
     }
 
+    // One body per profile: a second tab or device takes over from the first.
+    const previous = this.sessionOf.get(profileId);
+    if (previous !== undefined) {
+      this.options.transport.close(previous, "signed_in_elsewhere");
+      this.sessions.delete(previous);
+      this.sessionOf.delete(profileId);
+    }
     if (this.sessions.size >= balance.world.maxMembers) return { ok: false, reason: "world_full" };
+
+    const wasEmpty = this.sessions.size === 0;
+    if (!this.game.players.has(profileId)) {
+      const meta: CharacterMeta = {
+        name: request.name,
+        isGuest: request.isGuest,
+        // A new character gets a look of its own. It can be changed at any time.
+        appearance: saved?.appearance ?? { hair: this.rng.int(0, 2), outfit: this.rng.int(0, 2) },
+        lastSeq: 0,
+        facing: "down",
+        movedAtTick: -WALK_TICKS - 1,
+      };
+      this.metas.set(profileId, meta);
+      this.parked.delete(profileId);
+      this.apply({ type: "join", player: this.playerFrom(profileId, saved) });
+    }
+    const meta = this.metas.get(profileId);
+    const player = this.game.players.get(profileId);
+    if (!meta || !player) return { ok: false, reason: "not_allowed" };
+    meta.name = request.name;
+    meta.isGuest = request.isGuest;
+    this.away.delete(profileId);
+
+    if (wasEmpty) {
+      // The world was asleep. It resumes from the tick it stopped at, owing no time.
+      this.lastAdvanceMs = nowMs;
+      this.accumulatorMs = 0;
+    }
 
     const presence: PlayerPresence = {
       sessionId: request.sessionId,
-      profileId: request.profileId,
+      profileId,
       name: request.name,
       isGuest: request.isGuest,
     };
+    const rates = balance.net.rates;
+    const bucket = (rate: RateClass) =>
+      new TokenBucket(rates[rate].burst, rates[rate].perSec, nowMs);
     this.sessions.set(request.sessionId, {
       presence,
-      bucket: new TokenBucket(MESSAGE_BURST, MESSAGE_REFILL_PER_SEC, nowMs),
+      buckets: {
+        move: bucket("move"),
+        action: bucket("action"),
+        chunks: bucket("chunks"),
+        chat: bucket("chat"),
+      },
+      chunks: new Set(),
+      credit: balance.net.inputCreditCapMs,
+      creditAtMs: nowMs,
+      strikes: [],
+      sentInventory: player.inventory,
     });
-    this.options.transport.playerJoined(presence);
+    this.sessionOf.set(profileId, request.sessionId);
+
+    const zone = this.game.zones[player.zoneId];
     this.options.transport.send(request.sessionId, {
       type: "welcome",
       payload: {
         protocolVersion: PROTOCOL_VERSION,
         sessionId: request.sessionId,
-        profileId: request.profileId,
+        profileId,
         worldId: this.options.worldId,
-        // The host does not run the v0.1 rules yet (that is the next PR), so a
-        // character has nothing: the home zone's limits and empty hands.
-        zoneId: HOME_ZONE,
-        bounds: HOME_BOUNDS,
-        tick: this.state.time.tick,
+        zoneId: player.zoneId,
+        bounds: zone?.bounds ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+        tick: this.game.tick,
         character: {
-          inventory: Array<null>(INVENTORY_SLOTS).fill(null),
-          selected: 0,
-          appearance: { hair: 0, outfit: 0 },
-          activity: null,
+          inventory: [...player.inventory],
+          selected: player.selected,
+          appearance: meta.appearance,
+          activity: player.activity,
         },
-        chat: [],
+        chat: this.chat.slice(-balance.chat.historyOnJoin),
       },
     });
+    this.sync();
     return { ok: true };
   }
 
-  leave(sessionId: string): void {
-    if (!this.sessions.delete(sessionId)) return;
-    this.options.transport.playerLeft(sessionId);
+  /**
+   * A player's connection is gone. While others are here the character waits
+   * for a while in case they come back. When nobody is left the world goes to
+   * sleep at once: everyone still in it leaves, and it saves (rule 5, D-046).
+   */
+  leave(sessionId: string, nowMs: number): void {
+    const session = this.sessions.get(sessionId);
+    if (!session) return;
+    this.sessions.delete(sessionId);
+    const { profileId } = session.presence;
+    if (this.sessionOf.get(profileId) === sessionId) this.sessionOf.delete(profileId);
+
+    if (this.sessions.size === 0) {
+      for (const id of [...this.game.players.keys()]) this.removeCharacter(id);
+      this.sync();
+      this.startSave(nowMs);
+      return;
+    }
+    if (this.game.players.has(profileId) && !this.sessionOf.has(profileId)) {
+      this.away.set(profileId, nowMs + balance.player.disconnectGraceSec * 1000);
+    }
+    this.sync();
   }
 
-  /** Handles one raw message from a player: rate limit, validate, then act. */
+  private removeCharacter(profileId: string): void {
+    this.away.delete(profileId);
+    // The rules hand back the character as it left, which `route` parks for saving.
+    this.apply({ type: "leave", profileId });
+  }
+
+  /** The body and belongings a character enters the world with. */
+  private playerFrom(profileId: string, saved: CharacterState | null): Player {
+    const zoneId = saved && this.game.zones[saved.zoneId] ? saved.zoneId : HOME_ZONE;
+    const zone = this.game.zones[zoneId];
+    if (!zone) throw new Error(`world ${this.options.worldId} has no ${zoneId} zone`);
+    const view = viewZone(zone, LOOKUPS);
+    const fresh = createPlayer(profileId, zoneId, zone, balance.inventory);
+
+    const others = [...this.game.players.values()].filter((other) => other.zoneId === zoneId);
+    const free = SPAWN_NUDGES.map((dx) =>
+      bodyAt(zone.spawn.x + dx, zone.spawn.y, zone.spawn.h),
+    ).find(
+      (body) =>
+        standsAt(body, view, MOVE) &&
+        !others.some((other) => Math.hypot(other.body.x - body.x, other.body.y - body.y) < 0.6),
+    );
+    const spawn = free ?? fresh.body;
+    if (!saved) return { ...fresh, body: spawn };
+
+    // Back where it was, unless that spot is no longer somewhere to stand.
+    const body = bodyAt(saved.pos.x, saved.pos.y, saved.pos.h);
+    const inventory = fresh.inventory.map((empty, slot) => saved.inventory[slot] ?? empty);
+    return {
+      ...fresh,
+      body: saved.zoneId === zoneId && standsAt(body, view, MOVE) ? body : spawn,
+      inventory,
+      selected: saved.selected,
+      activity: saved.activity,
+    };
+  }
+
+  private characterOf(player: Player, meta: CharacterMeta): CharacterState {
+    return {
+      profileId: player.profileId,
+      name: meta.name,
+      appearance: meta.appearance,
+      zoneId: player.zoneId,
+      pos: { x: player.body.x, y: player.body.y, h: player.body.h },
+      inventory: player.inventory,
+      selected: player.selected,
+      activity: player.activity,
+    };
+  }
+
+  // The rules, and telling players what they did
+
+  private apply(action: GameAction): RejectReason | undefined {
+    const result = stepGame(this.game, action, { rng: this.rng, content, balance });
+    this.game = result.state;
+    this.route(result.events);
+    return result.reject;
+  }
+
+  private send(sessionId: string | undefined, message: ServerMessage): void {
+    if (sessionId !== undefined && this.sessions.has(sessionId)) {
+      this.options.transport.send(sessionId, message);
+    }
+  }
+
+  private broadcast(message: ServerMessage): void {
+    for (const sessionId of this.sessions.keys()) this.options.transport.send(sessionId, message);
+  }
+
+  private containerSlots(zoneId: string, cell: Cell): readonly (ItemStack | null)[] {
+    const entity = this.game.zones[zoneId]?.tileEntities.get(`${cell.x},${cell.y},${cell.z}`);
+    return entity?.state.container?.slots ?? [];
+  }
+
+  /** Turns what one step of the rules reported into messages and dirty marks. */
+  private route(events: readonly GameEvent[]): void {
+    if (events.length === 0) return;
+    // The last change to a cell in a step is the one that counts.
+    const blocks = new Map<
+      string,
+      Map<string, { x: number; y: number; z: number; block: string | null }>
+    >();
+    const entities = new Map<string, Map<string, Cell & { entity: TileEntity | null }>>();
+    const inventories = new Set<string>();
+    const containers = new Map<string, { zoneId: string; cell: Cell }>();
+    const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
+    const into = <T>(map: Map<string, Map<string, T>>, zoneId: string) => {
+      const list = map.get(zoneId) ?? new Map<string, T>();
+      map.set(zoneId, list);
+      return list;
+    };
+
+    for (const event of events) {
+      switch (event.type) {
+        case "block": {
+          const { x, y, z, block } = event;
+          into(blocks, event.zoneId).set(cellId(event), { x, y, z, block });
+          this.dirtyChunks.add(keyOfCell(event.zoneId, event));
+          break;
+        }
+        case "tileEntity": {
+          const { x, y, z, entity } = event;
+          into(entities, event.zoneId).set(cellId(event), { x, y, z, entity });
+          this.dirtyEntityChunks.add(keyOfCell(event.zoneId, event));
+          break;
+        }
+        case "container": {
+          const cell = { x: event.x, y: event.y, z: event.z };
+          containers.set(`${event.zoneId}|${cellId(cell)}`, { zoneId: event.zoneId, cell });
+          this.dirtyEntityChunks.add(keyOfCell(event.zoneId, event));
+          break;
+        }
+        case "inventory":
+          inventories.add(event.profileId);
+          break;
+        case "containerOpened": {
+          const zoneId = this.game.players.get(event.profileId)?.zoneId ?? HOME_ZONE;
+          const cell = { x: event.x, y: event.y, z: event.z };
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "containerOpen",
+            payload: { ...cell, slots: [...this.containerSlots(zoneId, cell)] },
+          });
+          break;
+        }
+        case "containerClosed":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "containerClosed",
+            payload: { x: event.x, y: event.y, z: event.z },
+          });
+          break;
+        case "pickup":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "pickup", data: { item: event.item, count: event.count } },
+          });
+          break;
+        case "activity":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: {
+              kind: "activity",
+              data: { activity: this.game.players.get(event.profileId)?.activity ?? null },
+            },
+          });
+          break;
+        case "gift":
+          this.broadcast({
+            type: "event",
+            payload: {
+              kind: "gift",
+              data: { item: event.item, x: event.x, y: event.y, z: event.z },
+            },
+          });
+          break;
+        case "left": {
+          const meta = this.metas.get(event.player.profileId);
+          if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
+          this.metas.delete(event.player.profileId);
+          break;
+        }
+      }
+    }
+
+    for (const [sessionId, session] of this.sessions) {
+      const subscribed = (zoneId: string, cell: { x: number; y: number }) =>
+        session.chunks.has(keyOfCell(zoneId, cell));
+      for (const [zoneId, cells] of blocks) {
+        const changes = [...cells.values()].filter((change) => subscribed(zoneId, change));
+        if (changes.length > 0) {
+          this.options.transport.send(sessionId, {
+            type: "blockDelta",
+            payload: { zoneId, changes },
+          });
+        }
+      }
+      for (const [zoneId, cells] of entities) {
+        const changes = [...cells.values()]
+          .filter((change) => subscribed(zoneId, change))
+          .map(({ x, y, z, entity }) =>
+            entity ? publicEntity(entity) : { x, y, z, removed: true as const },
+          );
+        if (changes.length > 0) {
+          this.options.transport.send(sessionId, {
+            type: "tileEntityDelta",
+            payload: { zoneId, changes },
+          });
+        }
+      }
+
+      const player = this.game.players.get(session.presence.profileId);
+      if (!player) continue;
+      // What a container holds goes only to the players who have it open.
+      const open = player.open;
+      if (open && containers.has(`${player.zoneId}|${cellId(open)}`)) {
+        const slots = this.containerSlots(player.zoneId, open).map((stack, slot) => ({
+          slot,
+          stack,
+        }));
+        if (slots.length > 0) {
+          this.options.transport.send(sessionId, {
+            type: "inventoryDelta",
+            payload: { container: { x: open.x, y: open.y, z: open.z }, slots },
+          });
+        }
+      }
+      if (inventories.has(player.profileId)) {
+        const slots = player.inventory
+          .map((stack, slot) => ({ slot, stack }))
+          .filter(({ stack, slot }) => stack !== session.sentInventory[slot]);
+        session.sentInventory = player.inventory;
+        if (slots.length > 0) {
+          this.options.transport.send(sessionId, {
+            type: "inventoryDelta",
+            payload: { container: "inv", slots },
+          });
+        }
+      }
+    }
+  }
+
+  // Messages from players (section 7)
+
+  /** Handles one raw message from a player: validate, rate limit, then act. */
   handleMessage(sessionId: string, type: unknown, payload: unknown, nowMs: number): void {
     const session = this.sessions.get(sessionId);
     if (!session || this.stopped) return;
 
-    if (!session.bucket.tryTake(nowMs)) {
-      this.options.transport.send(sessionId, {
-        type: "reject",
-        payload: { reason: "rate_limited" },
-      });
+    const parsed = parseClientMessage(type, payload);
+    const rate = parsed.ok ? RATE_CLASS[parsed.message.type] : "action";
+    if (!session.buckets[rate].tryTake(nowMs)) {
+      this.refuse(sessionId, "rate_limited", parsed.ok ? seqOf(parsed.message) : undefined);
       return;
     }
-
-    const parsed = parseClientMessage(type, payload);
     if (!parsed.ok) {
-      this.options.transport.send(sessionId, {
-        type: "reject",
-        payload: { reason: "bad_message" },
-      });
+      this.refuse(sessionId, "bad_message");
       return;
     }
 
     const { message } = parsed;
+    const { profileId } = session.presence;
+    const act = (action: GameAction, seq?: number) => {
+      const reject = this.apply(action);
+      if (reject) this.refuse(sessionId, reject, seq);
+    };
+
     switch (message.type) {
       case "ping":
         this.options.transport.send(sessionId, {
@@ -191,48 +616,395 @@ export class WorldHost {
           payload: { seq: message.payload.seq },
         });
         return;
+      case "input":
+        this.input(session, message.payload, nowMs);
+        return;
+      case "requestChunks":
+        this.sendChunks(session, message.payload);
+        return;
+      case "selectSlot":
+        act({ type: "selectSlot", profileId, slot: message.payload.slot });
+        return;
+      case "breakStart": {
+        const { seq, ...cell } = message.payload;
+        act({ type: "breakStart", profileId, ...cell }, seq);
+        return;
+      }
+      case "breakCancel":
+        act({ type: "breakCancel", profileId });
+        return;
+      case "place": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "place", profileId, ...rest }, seq);
+        return;
+      }
+      case "interact": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "interact", profileId, ...rest }, seq);
+        return;
+      }
+      case "containerClose":
+        act({ type: "containerClose", profileId });
+        return;
+      case "craft": {
+        const { seq, recipeId, count, x, y, z } = message.payload;
+        const station =
+          x !== undefined && y !== undefined && z !== undefined ? { x, y, z } : undefined;
+        act({ type: "craft", profileId, recipeId, count, ...(station ? { station } : {}) }, seq);
+        return;
+      }
+      case "repair": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "repair", profileId, ...rest }, seq);
+        return;
+      }
+      case "moveItem": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "moveItem", profileId, ...rest }, seq);
+        return;
+      }
+      case "dropItem": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "dropItem", profileId, ...rest }, seq);
+        return;
+      }
+      case "setAppearance": {
+        const meta = this.metas.get(profileId);
+        if (meta) meta.appearance = message.payload;
+        return;
+      }
+      case "chat":
+        this.say(session, message.payload, nowMs);
+        return;
     }
   }
+
+  private refuse(sessionId: string, reason: RejectReason, seq?: number): void {
+    this.options.transport.send(sessionId, {
+      type: "reject",
+      payload: seq === undefined ? { reason } : { seq, reason },
+    });
+  }
+
+  /** Movement, with a check that nobody spends more time than has passed (7.5). */
+  private input(
+    session: Session,
+    input: Extract<ClientMessage, { type: "input" }>["payload"],
+    nowMs: number,
+  ): void {
+    const { profileId, sessionId } = session.presence;
+    const meta = this.metas.get(profileId);
+    const before = this.game.players.get(profileId);
+    if (!meta || !before) return;
+    meta.lastSeq = input.seq;
+
+    const { net } = balance;
+    session.credit = Math.min(
+      net.inputCreditCapMs,
+      session.credit + Math.max(0, nowMs - session.creditAtMs),
+    );
+    session.creditAtMs = Math.max(session.creditAtMs, nowMs);
+    if (session.credit < input.dtMs) {
+      // Dropped: the player stays where the host has them, at real speed.
+      session.strikes = session.strikes.filter(
+        (at) => nowMs - at < net.speedStrikeWindowSec * 1000,
+      );
+      session.strikes.push(nowMs);
+      if (session.strikes.length >= net.speedStrikes) {
+        session.strikes = [];
+        this.refuse(sessionId, "too_fast");
+      }
+      return;
+    }
+    session.credit -= input.dtMs;
+
+    const { dx, dy, leap, dtMs } = input;
+    this.apply({ type: "move", profileId, input: { dx, dy, leap, dtMs } });
+    if (input.dx !== 0 || input.dy !== 0) {
+      meta.movedAtTick = this.game.tick;
+      meta.facing = input.dx < 0 ? "left" : input.dx > 0 ? "right" : input.dy < 0 ? "up" : "down";
+    }
+    const after = this.game.players.get(profileId);
+    if (before.body.fallMs > 0 && after?.body.fallMs === 0) {
+      this.options.transport.send(sessionId, {
+        type: "event",
+        payload: { kind: "respawn", data: {} },
+      });
+    }
+  }
+
+  private sendChunks(
+    session: Session,
+    request: Extract<ClientMessage, { type: "requestChunks" }>["payload"],
+  ): void {
+    const { sessionId, profileId } = session.presence;
+    const zoneId = this.game.players.get(profileId)?.zoneId;
+    const zone = zoneId === request.zoneId ? this.game.zones[request.zoneId] : undefined;
+    if (!zone) {
+      this.refuse(sessionId, "not_allowed");
+      return;
+    }
+    for (const { cx, cy } of request.coords) {
+      session.chunks.add(subscriptionKey(request.zoneId, cx, cy));
+      this.options.transport.send(sessionId, {
+        type: "chunk",
+        payload: {
+          zoneId: request.zoneId,
+          cx,
+          cy,
+          bytes: chunkBytes(zone.grid, cx, cy, content) ?? new Uint8Array(0),
+          tileEntities: entitiesInChunk(zone, cx, cy).map(publicEntity),
+        },
+      });
+    }
+  }
+
+  private say(
+    session: Session,
+    chat: Extract<ClientMessage, { type: "chat" }>["payload"],
+    nowMs: number,
+  ): void {
+    const { sessionId, profileId } = session.presence;
+    const text = cleanChat(chat.text);
+    if (text.length === 0) {
+      this.refuse(sessionId, "bad_message", chat.seq);
+      return;
+    }
+    if (text.length > balance.chat.maxLength) {
+      this.refuse(sessionId, "chat_too_long", chat.seq);
+      return;
+    }
+    // The host stamps the name and the time. A client never says who it is.
+    const line: ChatLine = {
+      from: { profileId, name: this.metas.get(profileId)?.name ?? session.presence.name },
+      text,
+      ts: Math.max(0, Math.floor(nowMs)),
+    };
+    this.chat.push(line);
+    if (this.chat.length > balance.chat.keptLines) {
+      this.chat.splice(0, this.chat.length - balance.chat.keptLines);
+    }
+    this.broadcast({ type: "chat", payload: line });
+    // Chat is kept on a best effort: a lost line must never trouble the world.
+    this.options.storage.appendChat(this.options.worldId, line).catch(() => undefined);
+  }
+
+  // Time
 
   /**
    * Moves the world forward to `nowMs` in fixed steps. Call this often (the
    * server calls it from the room's timer). Returns the number of ticks run.
+   * A world with nobody connected does not move at all (D-046).
    */
   advance(nowMs: number): number {
     if (this.stopped) return 0;
+    this.driveSaves(nowMs);
+    if (this.sessions.size === 0) {
+      this.lastAdvanceMs = Math.max(this.lastAdvanceMs, nowMs);
+      this.accumulatorMs = 0;
+      return 0;
+    }
     this.accumulatorMs += Math.max(0, nowMs - this.lastAdvanceMs);
     this.lastAdvanceMs = Math.max(this.lastAdvanceMs, nowMs);
 
-    let ticks = 0;
-    while (this.accumulatorMs >= SIM_TICK_MS && ticks < MAX_CATCH_UP_TICKS) {
+    let count = 0;
+    while (this.accumulatorMs >= SIM_TICK_MS && count < MAX_CATCH_UP_TICKS) {
       this.accumulatorMs -= SIM_TICK_MS;
-      const result = applyAction(
-        this.state,
-        { type: "tick" },
-        {
-          clock: { tick: this.state.time.tick + 1, dtMs: SIM_TICK_MS },
-          rng: this.rng,
-          content,
-          balance,
-        },
-      );
-      this.state = result.state;
-      ticks += 1;
+      for (const [profileId, leaveAtMs] of [...this.away]) {
+        if (nowMs >= leaveAtMs) this.removeCharacter(profileId);
+      }
+      this.apply({ type: "tick" });
+      if (this.game.tick % SYNC_EVERY === 0) this.sync();
+      count += 1;
     }
     // Time is never owed after a stall: a hiccup must not fast-forward the world.
     if (this.accumulatorMs >= SIM_TICK_MS) this.accumulatorMs = 0;
-    return ticks;
+    return count;
   }
 
-  async save(): Promise<void> {
-    await this.options.storage.saveWorld(this.options.worldId, this.state);
+  /** Hands the transport the state everyone shares (7.3). */
+  private sync(): void {
+    const players = new Map<string, SyncPlayer>();
+    const sorted = [...this.game.players.values()].sort((a, b) =>
+      a.profileId < b.profileId ? -1 : 1,
+    );
+    for (const player of sorted) {
+      const meta = this.metas.get(player.profileId);
+      if (!meta) continue;
+      const walking = this.game.tick - meta.movedAtTick <= WALK_TICKS;
+      const action =
+        player.body.fallMs > 0 ? "falling" : player.breaking ? "tool" : walking ? "walk" : "idle";
+      players.set(this.sessionOf.get(player.profileId) ?? `away:${player.profileId}`, {
+        profileId: player.profileId,
+        name: meta.name,
+        isGuest: meta.isGuest,
+        x: player.body.x,
+        y: player.body.y,
+        h: player.body.h,
+        facing: codeOf(FACINGS, meta.facing),
+        action: codeOf(PLAYER_ACTIONS, action),
+        held: player.inventory[player.selected]?.item ?? "",
+        hair: meta.appearance.hair,
+        outfit: meta.appearance.outfit,
+        lastSeq: meta.lastSeq,
+      });
+    }
+
+    const drops = new Map<string, SyncDrop>();
+    const blinkTicks = ticks(balance.drops.blinkSec);
+    for (const zoneId of Object.keys(this.game.zones).sort()) {
+      for (const drop of this.game.zones[zoneId]?.drops ?? []) {
+        drops.set(zoneId === HOME_ZONE ? String(drop.id) : `${zoneId}:${drop.id}`, {
+          item: drop.stack.item,
+          count: drop.stack.count,
+          x: drop.x,
+          y: drop.y,
+          h: drop.h,
+          blink: drop.despawnAtTick - this.game.tick <= blinkTicks,
+        });
+      }
+    }
+    this.options.transport.sync({ tick: this.game.tick, players, drops });
+  }
+
+  // Saving (section 8)
+
+  private markAllDirty(): void {
+    for (const [zoneId, zone] of Object.entries(this.game.zones)) {
+      for (const { cx, cy } of chunksOf(zone.bounds)) {
+        const key = subscriptionKey(zoneId, cx, cy);
+        this.dirtyChunks.add(key);
+        this.dirtyEntityChunks.add(key);
+      }
+    }
+  }
+
+  /** Everything that changed since the last save that worked. */
+  private buildDelta(): SaveDelta {
+    const split = (key: string) => {
+      const [zoneId = "", coords = ""] = key.split("|");
+      const [cx = 0, cy = 0] = coords.split(",").map(Number);
+      return { zoneId, cx, cy, zone: this.game.zones[zoneId] };
+    };
+    const chunks: SaveDelta["chunks"][number][] = [];
+    const removedChunks: SaveDelta["removedChunks"][number][] = [];
+    for (const key of this.dirtyChunks) {
+      const { zoneId, cx, cy, zone } = split(key);
+      const bytes = zone ? chunkBytes(zone.grid, cx, cy, content) : null;
+      if (bytes) chunks.push({ zoneId, cx, cy, bytes });
+      else removedChunks.push({ zoneId, cx, cy });
+    }
+    const tileEntityChunks: SaveDelta["tileEntityChunks"][number][] = [];
+    for (const key of this.dirtyEntityChunks) {
+      const { zoneId, cx, cy, zone } = split(key);
+      tileEntityChunks.push({
+        zoneId,
+        cx,
+        cy,
+        entities: zone ? entitiesInChunk(zone, cx, cy) : [],
+      });
+    }
+    const characters: CharacterState[] = [...this.parked.values()];
+    for (const player of this.game.players.values()) {
+      const meta = this.metas.get(player.profileId);
+      if (meta) characters.push(this.characterOf(player, meta));
+    }
+    return {
+      state: worldStateOf(this.game, this.seed, this.rng.state),
+      chunks,
+      removedChunks,
+      tileEntityChunks,
+      characters,
+    };
+  }
+
+  /**
+   * Starts a save unless one is running. A save that fails loses nothing: what
+   * it meant to write is marked again and goes out with the next try, which
+   * comes sooner and sooner apart (1, 2, 4, up to 30 s).
+   */
+  private startSave(nowMs: number): Promise<boolean> {
+    if (this.saving) return this.saving;
+    const delta = this.buildDelta();
+    const chunkKeys = [...this.dirtyChunks];
+    const entityKeys = [...this.dirtyEntityChunks];
+    this.dirtyChunks.clear();
+    this.dirtyEntityChunks.clear();
+    const { world } = balance;
+
+    const attempt = this.options.storage.saveWorld(this.options.worldId, delta).then(
+      () => {
+        for (const character of delta.characters) {
+          // Saved, unless it changed again while the save was on its way.
+          if (this.parked.get(character.profileId) === character)
+            this.parked.delete(character.profileId);
+        }
+        if (this.troubleTold) {
+          this.broadcast({ type: "event", payload: { kind: "saveTrouble", data: { ok: true } } });
+        }
+        this.failingSinceMs = null;
+        this.retryDelayMs = 0;
+        this.troubleTold = false;
+        this.nextSaveAtMs = nowMs + world.saveIntervalSec * 1000;
+        return true;
+      },
+      (error: unknown) => {
+        this.options.onSaveError?.(error);
+        for (const key of chunkKeys) this.dirtyChunks.add(key);
+        for (const key of entityKeys) this.dirtyEntityChunks.add(key);
+        this.failingSinceMs ??= nowMs;
+        this.retryDelayMs = Math.min(
+          world.saveRetryMaxSec * 1000,
+          this.retryDelayMs === 0 ? 1000 : this.retryDelayMs * 2,
+        );
+        this.nextSaveAtMs = nowMs + this.retryDelayMs;
+        if (!this.troubleTold && nowMs - this.failingSinceMs >= world.saveTroubleAfterSec * 1000) {
+          this.troubleTold = true;
+          this.broadcast({ type: "event", payload: { kind: "saveTrouble", data: { ok: false } } });
+        }
+        return false;
+      },
+    );
+    this.saving = attempt;
+    void attempt.then(() => {
+      if (this.saving === attempt) this.saving = null;
+    });
+    return attempt;
+  }
+
+  /** Saves on the minute while players are here, and retries after a failure even when not. */
+  private driveSaves(nowMs: number): void {
+    if (this.saving || nowMs < this.nextSaveAtMs) return;
+    if (this.sessions.size === 0 && this.failingSinceMs === null) return;
+    void this.startSave(nowMs);
+  }
+
+  /** Resolves when no save is on its way. Never rejects. */
+  async settled(): Promise<void> {
+    while (this.saving) await this.saving;
+  }
+
+  /** Saves now. Rejects if the save did not work (it will still be retried). */
+  async save(nowMs: number = this.lastAdvanceMs): Promise<void> {
+    await this.settled();
+    if (!(await this.startSave(nowMs))) throw new Error("world save failed");
   }
 
   /** Saves and shuts down. The host accepts nothing afterwards. */
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
-    for (const sessionId of [...this.sessions.keys()]) this.leave(sessionId);
+    for (const sessionId of [...this.sessions.keys()]) {
+      const profileId = this.sessions.get(sessionId)?.presence.profileId;
+      this.sessions.delete(sessionId);
+      if (profileId !== undefined) this.sessionOf.delete(profileId);
+    }
+    for (const profileId of [...this.game.players.keys()]) this.removeCharacter(profileId);
+    this.sync();
     await this.save();
   }
+}
+
+function seqOf(message: ClientMessage): number | undefined {
+  return "seq" in message.payload ? message.payload.seq : undefined;
 }

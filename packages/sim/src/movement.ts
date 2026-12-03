@@ -214,6 +214,12 @@ export function settleBody(body: Body, view: ZoneView, config: MoveConfig): Body
   return { ...body, h: column.h, pauseMs };
 }
 
+/** True when a body can stand exactly where it is: ground under its feet and room for all of it. */
+export function standsAt(body: Body, view: ZoneView, config: MoveConfig): boolean {
+  const column = readColumn(view, Math.floor(body.x), Math.floor(body.y), body.h, config);
+  return column.kind === "surface" && column.h === body.h;
+}
+
 /**
  * True when a cell is close enough to break, place or use
  * (docs/20-milestone-v0.1-spec.md, 6.3). Measured from the body's center to

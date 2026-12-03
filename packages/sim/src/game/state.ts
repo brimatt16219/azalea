@@ -182,7 +182,8 @@ export type GameEvent =
       readonly count: number;
     }
   | { readonly type: "activity"; readonly profileId: string }
-  | { readonly type: "gift"; readonly zoneId: string; readonly item: string }
+  /** A gift appeared. The cell is the one it appeared beside (the bud), for the sparkle. */
+  | ({ readonly type: "gift"; readonly zoneId: string; readonly item: string } & Cell)
   /** The character as it left, for the host to save. */
   | { readonly type: "left"; readonly player: Player };
 

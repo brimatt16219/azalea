@@ -1,12 +1,16 @@
-import type { WorldState } from "@azalea/sim";
+import type { CharacterState, ChatLine, SaveDelta, WorldSave } from "./save";
 
 /**
- * How a WorldHost loads and saves. The server implements this with Postgres,
- * offline worlds with IndexedDB. Chunks, characters and chat are added to this
- * interface by the milestones that need them (docs/02-netcode.md).
+ * How a WorldHost loads and saves (docs/20-milestone-v0.1-spec.md, section 8).
+ * The server implements this with Postgres, offline worlds with IndexedDB.
  */
 export interface Storage {
-  /** The saved state of a world, or null if it has never been saved. */
-  loadWorld(worldId: string): Promise<WorldState | null>;
-  saveWorld(worldId: string, state: WorldState): Promise<void>;
+  /** The world state with all chunks and tile entities of all zones, or null if never saved. */
+  loadWorld(worldId: string): Promise<WorldSave | null>;
+  /** One transaction: everything in the delta is written, or nothing is (D-046). */
+  saveWorld(worldId: string, delta: SaveDelta): Promise<void>;
+  loadCharacter(worldId: string, profileId: string): Promise<CharacterState | null>;
+  appendChat(worldId: string, line: ChatLine): Promise<void>;
+  /** The most recent lines, oldest first. */
+  loadChat(worldId: string, limit: number): Promise<ChatLine[]>;
 }

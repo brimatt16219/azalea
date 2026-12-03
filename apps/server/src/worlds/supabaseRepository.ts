@@ -1,5 +1,5 @@
 import { MemberRoleSchema, type MemberRole, type WorldSummary } from "@azalea/protocol";
-import { SAVE_VERSION, type WorldState } from "@azalea/sim";
+import type { WorldSave } from "@azalea/host";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { NewInvite, Profile, RedeemResult, WorldRepository } from "./repository";
@@ -17,7 +17,7 @@ const RedeemRow = z.object({
   world_id: z.string().nullable(),
 });
 const SavedState = z.object({
-  saveVersion: z.literal(SAVE_VERSION),
+  saveVersion: z.number().int().min(1),
   seed: z.number(),
   rngState: z.number(),
   time: z.object({ tick: z.number().int().min(0) }),
@@ -144,7 +144,10 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
       return z.number().int().parse(data);
     },
 
-    async loadWorld(worldId): Promise<WorldState | null> {
+    // Until the v0.1 server PR adds the chunk, tile entity, character and chat
+    // tables, only a world's seed and clock are kept. Its island is made anew
+    // each time it wakes, and nobody can change it yet (the client cannot act).
+    async loadWorld(worldId): Promise<WorldSave | null> {
       const { data, error } = await db
         .from("worlds")
         .select("state, save_version")
@@ -154,11 +157,13 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
       if (data === null) return null;
       const row = StateRow.parse(data);
       if (row.state === null) return null;
-      // Save migrations arrive with the first save format change (packages/host/src/migrations).
-      return SavedState.parse(row.state);
+      const { seed, rngState, time } = SavedState.parse(row.state);
+      // Handed over in the oldest shape: the host's migrations bring it up to date.
+      return { state: { saveVersion: 1, seed, rngState, time }, chunks: [], tileEntities: [] };
     },
 
-    async saveWorld(worldId, state) {
+    async saveWorld(worldId, delta) {
+      const state = { ...delta.state, zones: {}, pity: {} };
       const { error } = await db
         .from("worlds")
         .update({
@@ -169,5 +174,9 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
         .eq("id", worldId);
       check(error, "saveWorld");
     },
+
+    loadCharacter: () => Promise.resolve(null),
+    appendChat: () => Promise.resolve(),
+    loadChat: () => Promise.resolve([]),
   };
 }

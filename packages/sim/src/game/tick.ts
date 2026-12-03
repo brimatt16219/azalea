@@ -255,7 +255,14 @@ function gift(draft: Draft, zone: ZoneDraft): void {
     for (const stack of draft.stacksOf(entry.item, 1)) {
       zone.spawnDrop(stack, origin.x + dx, origin.y + dy, h);
     }
-    draft.out.push({ type: "gift", zoneId: zone.id, item: entry.item });
+    draft.out.push({
+      type: "gift",
+      zoneId: zone.id,
+      item: entry.item,
+      x: beside.x,
+      y: beside.y,
+      z: beside.z,
+    });
   }
 }
 

@@ -71,6 +71,15 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       return { state, events: [], reject: "not_allowed" };
     }
     draft.setPlayer(player);
+    // A character saved part-way through something picks it up where it was.
+    if (player.activity) {
+      draft.zone(player.zoneId)?.schedule({
+        atTick: Math.max(player.activity.endsAtTick, state.tick + 1),
+        key: `activity:${player.profileId}`,
+        kind: "activityDone",
+        profileId: player.profileId,
+      });
+    }
     return { state: draft.finish(), events: draft.out };
   }
   if (action.type === "leave") {
