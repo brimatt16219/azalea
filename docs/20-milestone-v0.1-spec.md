@@ -617,6 +617,10 @@ Other
 - Network under 20 KB a second per client in steady play.
 - Client holds 60 fps with all 9 chunks filled, on a mid-range laptop and a mid-range phone.
 
+**How the load script works (D-051).** `pnpm load` puts 8 bots on one `WorldHost` with in-memory storage, on the real starter island, and sends everything through `handleMessage`, the same door real players use. They wander, break what is in reach and put down what they hold. The 10 minutes are game time: the 12,000 ticks run back to back and each is timed on its own, so the run takes seconds and gives the same play every time for one seed. The network figure is a ceiling: messages are counted as JSON, and the shared state as the JSON of what changed at each sync. The real server packs both tighter.
+
+**Result (2026-12-03, dev desktop):** mean tick 0.13 ms, 99th percentile 0.37 ms, worst 3.1 ms (budget 2 ms and 10 ms). At most 12.2 KB a second per client (budget 20 KB). 227 blocks broken, 188 placed, 11 saves, nobody dropped. The frame rate on a real phone is still to be checked by the owner (11.2).
+
 ## 15. Build order
 
 One PR each, in this order. Art PRs run alongside from step 1.
@@ -632,8 +636,35 @@ One PR each, in this order. Art PRs run alongside from step 1.
 | 7 | Art | Section 10, in a few PRs | `art:lint` |
 | 8 | Client: world | Mirror, scene, strips, prediction, other players, keyboard movement (the mouse comes with targeting in step 9) | Renderer check (11.2) |
 | 9 | Client: play | Targeting, break and place, HUD, bag, workbench, chest, chat, touch and gamepad | 39, 40 |
-| 10 | Wrap-up | Load script, playtest, balance pass, changelog, decisions, open the v0.2 hardening pass. CI runs `content:validate --strict-art`, so a missing sprite fails again | Section 14, manual scripts |
+| 10 | Wrap-up | Load script, a scripted solo play-through, changelog, decisions. CI runs `content:validate --strict-art`, so a missing sprite fails again. The playtest with people, the balance pass that follows from it, and the v0.2 hardening pass come after, with the owner (section 17) | Section 14 |
 
 ## 16. Definition of done
 
 All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site. No new Sentry errors during the playtest. `CHANGELOG.md` and the decisions log are updated. The v0.2 hardening pass is opened.
+
+## 17. v0.1 exit checklist
+
+- [x] Build order steps 1 to 10 merged, CI green on `main`
+- [x] Acceptance tests 1 to 40 pass in CI
+- [x] Load script inside its budget (section 14)
+- [x] Every sprite that content points at is drawn. CI runs `content:validate --strict-art`
+- [x] A scripted solo play-through with mouse and keyboard: fell the tree, planks, a workbench, a chest, something put in the chest (`tools/smoke/tests/solo.spec.ts`)
+- [ ] Solo check on the live site by the owner: from a fresh world, reach 100 tiles and harvest a turnip, once on keyboard and mouse and once on a phone
+- [ ] Playtest script on the live site with friends (section 13)
+- [ ] No new Sentry errors during the playtest
+- [ ] 60 fps on a real mid-range phone (`/dev/terrain?debug`)
+- [ ] Balance pass from what the playtest shows, numbers changed only in `balance.ts`
+- [ ] v0.2 hardening pass opened
+
+### What changed from the plan while building
+
+- Art is drawn in Dotquill, not typed as grids (D-050), and all of v0.1 was redrawn.
+- One `play` store on the client where the plan listed four.
+- Screens move whole stacks by "pick a thing, then pick where it goes". Dragging and splitting a stack wait for a later milestone.
+- The load script runs on the host in game time, not as 8 browser clients for 10 real minutes (D-051).
+- The smoke tests run one at a time with long timeouts, because CI draws the world without a graphics card.
+
+### Found while playing it through in the wrap-up
+
+- Nothing showed that a craft was running while the workbench screen was open, since the screen covers the HUD. The bar now shows in the recipe list too.
+- The upper logs of a tree are drawn behind its leaves, so the leaves in front go first. That is how the picture is built, and it reads as "clear the leaves to reach the wood". To be judged by people in the playtest.

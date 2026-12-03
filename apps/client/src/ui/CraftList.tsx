@@ -2,6 +2,7 @@ import type { StringKey } from "@azalea/content";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
+import { ActivityBar } from "./ActivityBar";
 import { Button } from "./controls";
 import { itemName } from "./ItemSlot";
 import { have, sortedRecipes, type RecipeInput } from "./recipes";
@@ -17,49 +18,54 @@ export function CraftList({ station }: { station: string }) {
   const craft = usePlay((state) => state.craft);
 
   return (
-    <ul className="mt-2 flex flex-col gap-2">
-      {sortedRecipes(inventory, station).map(({ recipe, times }) => {
-        const output = recipe.outputs[0];
-        if (!output) return null;
-        const counts = [...new Set([1, Math.min(5, times), times])].filter((n) => n >= 1);
-        return (
-          <li
-            key={recipe.id}
-            className={`px-frame flex flex-wrap items-center gap-x-3 gap-y-2 bg-sky-4 px-3 py-2 [--frame:var(--color-wood-4)] ${times > 0 ? "" : "text-ink-3"}`}
-          >
-            <Sprite id={output.item} scale={2} />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold break-words">
-                {t("ui.craft.gives", { count: output.count, name: itemName(output.item) })}
-              </p>
-              <p className="text-sm break-words">
-                {recipe.inputs
-                  .map((input) =>
-                    t("ui.craft.needs", {
-                      have: Math.min(have(inventory, input), input.count),
-                      count: input.count,
-                      name: inputName(input),
-                    }),
-                  )
-                  .join(", ")}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              {counts.map((count) => (
-                <Button
-                  key={count}
-                  disabled={busy || times < count}
-                  aria-label={`${t("ui.craft.make", { count })} ${itemName(output.item)}`}
-                  onClick={() => craft(recipe.id, count)}
-                >
-                  {count > 5 ? t("ui.craft.makeAll") : t("ui.craft.make", { count })}
-                </Button>
-              ))}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <div className="mt-2 flex min-h-[2.75rem] items-center">
+        <ActivityBar />
+      </div>
+      <ul className="flex flex-col gap-2">
+        {sortedRecipes(inventory, station).map(({ recipe, times }) => {
+          const output = recipe.outputs[0];
+          if (!output) return null;
+          const counts = [...new Set([1, Math.min(5, times), times])].filter((n) => n >= 1);
+          return (
+            <li
+              key={recipe.id}
+              className={`px-frame flex flex-wrap items-center gap-x-3 gap-y-2 bg-sky-4 px-3 py-2 [--frame:var(--color-wood-4)] ${times > 0 ? "" : "text-ink-3"}`}
+            >
+              <Sprite id={output.item} scale={2} />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold break-words">
+                  {t("ui.craft.gives", { count: output.count, name: itemName(output.item) })}
+                </p>
+                <p className="text-sm break-words">
+                  {recipe.inputs
+                    .map((input) =>
+                      t("ui.craft.needs", {
+                        have: Math.min(have(inventory, input), input.count),
+                        count: input.count,
+                        name: inputName(input),
+                      }),
+                    )
+                    .join(", ")}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {counts.map((count) => (
+                  <Button
+                    key={count}
+                    disabled={busy || times < count}
+                    aria-label={`${t("ui.craft.make", { count })} ${itemName(output.item)}`}
+                    onClick={() => craft(recipe.id, count)}
+                  >
+                    {count > 5 ? t("ui.craft.makeAll") : t("ui.craft.make", { count })}
+                  </Button>
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 

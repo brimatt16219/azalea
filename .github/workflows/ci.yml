@@ -41,7 +41,8 @@ jobs:
             echo "The client bundle mentions a secret key."
             exit 1
           fi
-      - run: pnpm content:validate
+      # From the v0.1 wrap-up on, a sprite that content points at and nobody drew fails the build.
+      - run: pnpm content:validate --strict-art
       - run: pnpm art:build
       - name: Generated sprite list is committed
         run: git diff --exit-code packages/art/src/spriteIds.ts

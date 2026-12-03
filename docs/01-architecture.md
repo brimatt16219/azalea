@@ -44,6 +44,8 @@ azalea/
   tools/
     atlas/           # compiles packages/art into atlases
     content-validate/
+    load/            # 8 bots on one host, tick budget checked (D-051)
+    smoke/           # Playwright tests against a local stack
     worldgen-preview/
   supabase/
     migrations/
@@ -113,7 +115,7 @@ Every system in the design is content on top of one or more of these. Build each
 - **Host integration tests**: scripted players over the in-memory transport ("two players break the same block in the same tick, exactly one gets the drop").
 - **Content validation**: every referenced id exists, every recipe is reachable from the starter island (reachability test over the recipe graph), no orphan items.
 - **Playwright smoke**: log in as guest, create world, break a log, craft planks, see a second client observe it.
-- **Load script**: 8 bot clients walking and acting for 10 minutes, assert tick time budget.
+- **Load script** (`pnpm load`): 8 bots walking, breaking and placing on one host for 10 minutes of game time, with the tick time and network budgets checked (D-051).
 
 ## Security and fairness
 
