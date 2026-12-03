@@ -1,0 +1,46 @@
+# 14. Decisions Log
+
+Append new entries at the bottom. Format: id, date, decision, why, alternatives considered. Never rewrite history. To reverse a decision, add a new entry that supersedes the old one.
+
+| Id | Date | Decision | Why | Alternatives |
+|---|---|---|---|---|
+| D-001 | 2026-12-02 | Game is named **Azalea** | Owner's choice. Ties to the flower theme and Chrysanthemum | |
+| D-002 | 2026-12-02 | World is a **2D tile grid with 16 height layers**, drawn as 3/4 top-down pixel art | Keeps true pixel art sprites and skyblock building, far less work than 3D | True 3D voxels with orthographic camera, flat 2D |
+| D-003 | 2026-12-02 | **One TypeScript codebase for browser, mobile and desktop**: Phaser plus React client, wrapped with Capacitor and Tauri | Owner wants all three platforms. Friends can join by link. Strongest fit for Claude Code and existing skills | Godot, separate native clients |
+| D-004 | 2026-12-02 | **Colyseus authoritative server**, Supabase Postgres and Auth | Mature room and state sync model, known persistence stack from Chrysanthemum | SpacetimeDB (elegant but newer paradigm), Nakama, custom WebSocket server |
+| D-005 | 2026-12-02 | **Shared co-op home island** per world. Solo is a world with one member | Most social, simplest netcode | Island per player with visiting, personal islands in one sky |
+| D-006 | 2026-12-02 | **Shared world progress, personal character** (skills, gear, inventory, friendship) | Nobody is left behind, players keep identity | All shared, all personal |
+| D-007 | 2026-12-02 | **Hybrid time**: in-game days while live, capped banked time for crops and machines only while empty. Calendar never advances offline | Rewards check-ins without offline punishment | Online-only, full real-time |
+| D-008 | 2026-12-02 | **Cozy-first combat**: danger is off-island, raids are forecast and opt-in, builds cannot be destroyed | Top pillar | Terraria-style spawns and raids, no combat |
+| D-009 | 2026-12-02 | **Forgiving death**: keep items, small Petal loss, woozy debuff, edge guard. Harsher mode is a world setting | Top pillar | Graves, item loss |
+| D-010 | 2026-12-02 | **Linear ages (Seedling, Stone, Copper, Wind), then parallel branches**, convergent endgame | Shared early journey, specialization later | Fully linear, fully open |
+| D-011 | 2026-12-02 | **Cozy reskin** for dark-inspired systems (Heartcraft, Kindred Shrines, Underside) | One consistent mood | Keep dark, per-world toggle |
+| D-012 | 2026-12-02 | **Tiebreaker pillar is cozy co-op with friends** | Owner's choice when systems conflict | Modpack depth first, adventure first |
+| D-013 | 2026-12-02 | **Free, code-drawn pixel art** from palette-indexed sources, guided by a project skill | Owner wants no paid tools | PixelLab MCP, Aseprite MCP, asset packs |
+| D-014 | 2026-12-02 | **v1.0 includes every system in the bible.** Roadmap orders them across milestones v0.1 to v0.12 | Owner's decision | Smaller v1.0 with post-launch updates |
+| D-015 | 2026-12-02 | Docs: full bible for all systems, **build-ready spec written per milestone** in a hardening pass (v0.1 spec is included now) | Numbers change after playtests, avoids rewriting specs | Build-ready detail for everything up front |
+| D-016 | 2026-12-02 | Systems are built on **13 shared engines** | 40 systems are only feasible if they share engines | One-off implementations |
+| D-017 | 2026-12-02 | World host logic lives in a **transport-agnostic `host` package** so the same code runs on the server and in a local worker | Enables offline single-player with identical rules | Server-only, separate offline implementation |
+| D-018 | 2026-12-02 | Up to **8 players per world**, 16x16 tiles, 16x24 characters, Google sign-in plus guest | Friend-group scale and readability | |
+| D-019 | 2026-12-02 | **No romance or marriage** with villagers in v1.0. Friendship caps at 10 hearts | Keeps co-op simple and tone gentle. Proposed default, owner may reverse | Stardew-style marriage |
+| D-020 | 2026-12-02 | **No built-in voice chat** in v1.0 | Friends already have their own, large cost | WebRTC voice |
+| D-021 | 2026-12-03 | Game renamed to **Azalea** (supersedes D-001) | Owner's choice | Cosmos, Anemone, Edelweiss |
+| D-022 | 2026-12-03 | Progression is **five Blooms** (Sprout, Hearth, Gale, Canopy, Full Bloom), one per azalea petal, each ending in a Blooming event (refines D-010) | An azalea has five petals. Fewer, bigger stages | Eight ages |
+| D-023 | 2026-12-03 | **100 percent soloable** is a hard rule. All scaling starts at one player | Owner requirement | Co-op only content |
+| D-024 | 2026-12-03 | **Callings** are switchable for free with separate ranks | Works for solo and for groups | Main plus secondary, permanent choice |
+| D-025 | 2026-12-03 | **Cooking is a pillar**: freeform cooking, variety hearts, connected kitchen, feasts, the cafe | Owner priority | Simple recipe list |
+| D-026 | 2026-12-03 | Sprout adds resource orchards, sky nets, land plots, tiny helpers, bonsai pots, compressed blocks, mystery pods, reward satchels | Make Bloom 1 big | |
+| D-027 | 2026-12-03 | Hearth adds community projects, craft minigames, licenses and Merit, storage and home upgrades, villager quest chains | Make Bloom 2 big | |
+| D-028 | 2026-12-03 | Gale adds sailing the home island and moving contraptions. Creature taming ranch and second settlements were **not** selected | Owner's picks | |
+| D-029 | 2026-12-03 | Canopy adds town districts, research tree, recipe modes, void quarry, realm weaving, signals and logic, villager workshops | Owner's picks | |
+| D-030 | 2026-12-03 | Full Bloom adds Reseed (optional prestige) and Tempests. Starward voyage and alternate world types were **not** selected | Owner's picks | |
+| D-031 | 2026-12-03 | Endgame cozy play relies on **content variety** (events, blocks, furniture, villager slice of life and quests), not new sandbox systems. Dream plot, landscaping powers, showcase tours and event builder are out of scope | Owner judged them excessive | |
+| D-032 | 2026-12-03 | Flower-magic resource is named **Nectar** (was Bloom) | Avoids a clash with the Bloom stages | |
+| D-033 | 2026-12-03 | **32 villagers**, at least one per system, each with a quest chain across the Blooms | Owner request | 26 villagers |
+
+## Open questions for the owner
+
+1. D-019: confirm no romance, or add it to scope.
+2. Should offline local worlds be uploadable to online worlds freely, or only before any market use (to prevent item injection into the shared market)? Current plan: uploaded worlds are flagged and cannot list on the global market.
+3. Monetization: none planned. Confirm the game stays free for friends, which affects store listing choices.
+4. Final villager names and personalities are placeholders. Owner may want to write these personally.

@@ -1,0 +1,129 @@
+# 01. Architecture
+
+## Stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Language | TypeScript (strict) everywhere | One language for sim, server, client, tools |
+| Monorepo | pnpm workspaces + Turborepo | |
+| World rendering | Phaser (WebGL) | Pin the latest stable major at scaffold time and read its current docs first |
+| UI | React + Tailwind as a DOM overlay above the canvas | State via Zustand, fed by a typed event bus from the game layer |
+| Game server | Colyseus on Node LTS | Rooms, presence, Schema state sync. Pin latest stable, client package is `@colyseus/sdk` |
+| Persistence | Supabase Postgres | Server writes with the service role key. Clients never write game tables |
+| Auth | Supabase Auth, Google OAuth plus anonymous guest that can be upgraded | Same approach as Chrysanthemum |
+| Validation | Zod | Content definitions and every network message |
+| Tests | Vitest (unit, integration), Playwright (smoke) | |
+| Mobile | Capacitor (iOS, Android) wrapping the web client | |
+| Desktop | Tauri wrapping the web client | |
+| Web | Vite build, installable PWA | Hosted on Vercel |
+| Server hosting | One always-on container (Fly.io, Railway or a small VPS) | One process handles many worlds at friend-group scale |
+| Monitoring | Sentry on client and server | |
+
+Before scaffolding, check current versions and breaking changes for Phaser, Colyseus, Capacitor and Tauri in their official docs. Do not rely on remembered APIs.
+
+## Repository layout
+
+```
+azalea/
+  CLAUDE.md
+  docs/
+  .claude/skills/azalea-pixel-art/
+  apps/
+    client/          # Vite + React + Phaser
+    server/          # Colyseus app, HTTP endpoints, persistence
+    mobile/          # Capacitor shell
+    desktop/         # Tauri shell
+  packages/
+    sim/             # pure deterministic game rules (no IO)
+    content/         # all definitions, balance, strings, zod schemas
+    protocol/        # message schemas, Colyseus Schema classes, shared types
+    host/            # WorldHost: runs sim for a world, transport-agnostic
+    art/             # sprite sources (palette-indexed), palette
+  tools/
+    atlas/           # compiles packages/art into atlases
+    content-validate/
+    worldgen-preview/
+  supabase/
+    migrations/
+```
+
+## Layering rules
+
+```
+content  <-  sim  <-  host  <-  server (Colyseus adapter, persistence)
+                  \        \<-  client local worker (offline worlds)
+protocol <- host, client
+client: phaser scene layer  <->  event bus  <->  react ui
+```
+
+- `sim` depends only on `content`. It exposes pure functions of the form `(state, action, ctx) => { state, events }` and system tick functions. `ctx` carries the clock, a seeded RNG and content lookups.
+- `host` owns a world's live state, the tick loop, action validation, interest management and save scheduling. It talks to the outside through two interfaces: `Transport` (send to player, broadcast to zone) and `Storage` (load and save).
+- `server` implements `Transport` with a Colyseus room and `Storage` with Postgres.
+- The client can also run `host` inside a Web Worker with an in-memory `Transport` and an IndexedDB `Storage`. That is how offline single-player worlds work, with the same rules as the live server.
+- The client never imports `host` code paths that mutate state except through that worker. For movement prediction it imports the movement functions from `sim`.
+
+## The 13 engines
+
+Every system in the design is content on top of one or more of these. Build each engine once, generically.
+
+| # | Engine | Used by |
+|---|---|---|
+| 1 | **World and tiles**: chunks, height layers, collision, placement rules, room detection | Building, islands, housing validity, multiblock detection |
+| 2 | **Entities and containers**: tile entities, inventories, item stacks with instance data | Chests, machines, players, villagers, vehicles |
+| 3 | **Recipes and processing**: station type, inputs, outputs, time, energy cost, unlock condition | Crafting, smelting, sieving, cooking, brewing, infusion, rituals, artisan goods |
+| 4 | **Networks**: typed graphs of producers, consumers, storage and conduits | Torque, Spark, item ducts, fluid pipes, the Archive, Nectar, Vitality |
+| 5 | **Item properties**: tags, aspects, Worth, quality, traits, modifiers | Modular tools, enchanting, Aspectry, transmutation, cooking quality |
+| 6 | **Growth and genetics**: growth stages, genomes, crossbreeding, mutation | Crops, trees, flowers, animals, bees |
+| 7 | **Quests and unlocks**: condition trees, rewards, unlock flags | Almanac, research, codex, museum, achievements, villager arrival |
+| 8 | **Stats and modifiers**: base stats, stacked modifiers with sources and durations | Skills, perks, gear, food buffs, potions, attunement, weather |
+| 9 | **Combat and AI**: hitboxes, damage, status effects, behavior trees, spawners | Enemies, bosses, raids, golems, familiars, pets |
+| 10 | **NPCs**: schedules, pathing, dialogue, friendship, jobs | Villagers, merchants |
+| 11 | **Calendar and events**: time, seasons, weather, scheduled and conditional events | Festivals, raids, caravans, drifting islands, banked time |
+| 12 | **Zones and instances**: zone lifecycle, generation, travel, permissions | Home island, biome islands, dungeons, realms, pocket rooms, visiting |
+| 13 | **Social services**: chat, mail, market, leaderboards, profiles | Out-of-world features backed by HTTP endpoints |
+
+## Client structure
+
+- `game/`: Phaser scenes. `WorldScene` renders the current zone. `ChunkRenderer` bakes each chunk into static layers and re-bakes on change. Dynamic entities are depth sorted by `(y, z)`.
+- `net/`: `GameConnection` interface with `ColyseusConnection` and `LocalWorkerConnection`. Applies snapshots and deltas into a client world mirror.
+- `input/`: device-agnostic actions (`move`, `primary`, `secondary`, `interact`, `layerUp`, `layerDown`, `hotbarN`, `openInventory`, ...) mapped from keyboard and mouse, touch and gamepad.
+- `ui/`: React screens and HUD. UI never reads Phaser objects directly, only the Zustand stores.
+- `platform/`: thin adapters for storage, haptics, safe areas and deep links per platform.
+
+## Server structure
+
+- `rooms/WorldRoom.ts`: one room per active world. Creates a `WorldHost`, adapts messages.
+- `storage/`: Postgres implementation of `Storage`, with write-behind queue and retries.
+- `http/`: REST endpoints for world list, create and join world, invites, market, mail, leaderboards.
+- `auth/`: verifies the Supabase JWT on join, maps to profile and character.
+- `jobs/`: scheduled tasks (market expiry, leaderboard rollups).
+
+## Performance budgets
+
+- Server: 20 Hz sim tick, under 10 ms per tick for a world with 8 players and 2,000 active tile entities. Machines use event scheduling (next completion time), never per-tick polling.
+- Client: 60 fps on a mid-range phone. At most 2 draw calls per chunk layer. Atlas pages at most 2048x2048.
+- Network: under 20 KB/s per client in steady state.
+- Simulation distance: zones with no players are paused and advanced by scheduled catch-up when re-entered (same mechanism as banked time).
+
+## Testing strategy
+
+- **Sim unit tests**: every rule, recipe resolver, growth step, network solver. Seeded RNG for determinism.
+- **Host integration tests**: scripted players over the in-memory transport ("two players break the same block in the same tick, exactly one gets the drop").
+- **Content validation**: every referenced id exists, every recipe is reachable from the starter island (reachability test over the recipe graph), no orphan items.
+- **Playwright smoke**: log in as guest, create world, break a log, craft planks, see a second client observe it.
+- **Load script**: 8 bot clients walking and acting for 10 minutes, assert tick time budget.
+
+## Security and fairness
+
+- Validate every message with Zod, then validate against game state (reach, cooldown, ownership, inventory contents).
+- Rate limit actions per player (token bucket per action class).
+- Server-side movement validation with a speed envelope, snap back on violation.
+- Chat: length cap, rate limit, basic profanity filter toggle per world, mute and kick for the world owner.
+- Row Level Security on all tables. Clients get read access only to their own profile and public market and leaderboard views.
+
+## Deployment
+
+- `main` deploys client to Vercel and server to the container host through GitHub Actions.
+- Supabase migrations run in CI before server deploy.
+- Protocol version constant in `packages/protocol`. Server rejects mismatched clients with a "please refresh" message.
+- Save data carries a `saveVersion`. Migrations for save data live in `packages/host/src/migrations` with tests.

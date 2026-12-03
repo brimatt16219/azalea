@@ -1,0 +1,111 @@
+# 12. Art Direction and Asset Pipeline
+
+## Decision
+
+All art is **free, code-drawn pixel art**: sprites are stored in the repo as palette-indexed text sources and compiled into atlases by a build script. No paid generators. The `azalea-pixel-art` project skill (`.claude/skills/azalea-pixel-art/SKILL.md`) holds the working rules for drawing and reviewing sprites. This chapter holds the direction and the pipeline.
+
+## Look
+
+- Cozy, soft, readable. Rounded shapes, warm light, gentle saturation. Think a hand-knitted sky world.
+- 3/4 top-down view. Light comes from the top left. Shadows fall down and to the right.
+- No pure black and no pure white. Outlines use the darkest color of the object's own ramp (selective outlining), slightly darker on the bottom and right.
+- Flat-ish shading with 3 to 4 tones per material. Dithering only for large natural surfaces and sparingly.
+
+## Sizes
+
+| Asset | Size |
+|---|---|
+| Tile top face, tile front face | 16x16 each |
+| Items and icons | 16x16 |
+| Small tile entities (sieve, barrel, crop) | 16x16 or 16x24 (may overlap the tile behind) |
+| Large tile entities and multiblock parts | Multiples of 16 |
+| Characters (players, villagers) | 16x24 frame, feet anchored at bottom center |
+| Small creatures | 16x16. Large creatures 32x32. Bosses up to 64x64 |
+| UI pixel elements | 9-slice panels on an 8px grid |
+
+Display scale is an integer (3x on typical phones, 3x to 5x on desktop). Never scale sprites by non-integer factors. Nearest-neighbor filtering everywhere.
+
+## Palette
+
+- One master palette, `packages/art/palette.json`, of 48 named colors organized as ramps: `grass_1..5`, `leaf_1..4`, `wood_1..5`, `stone_1..5`, `soil_1..4`, `water_1..4`, `sky_1..4`, `metal_1..5`, `warm_1..5` (reds to golds), `petal_1..5` (pinks to purples), `skin_1..6`, `ink_1..3`, `glow_1..3`.
+- Ramps are hue-shifted: shadows lean cool (toward blue-purple), highlights lean warm (toward yellow).
+- **Milestone M0 task:** generate the palette, render a swatch sheet and three sample tiles, and get owner approval. After approval the palette is locked. Adding a color needs a decision log entry.
+- Flower mutations and dye recolors are done by ramp swap tables at build time, not by new art.
+
+## Sprite source format
+
+Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
+
+```json
+{
+  "id": "block.grass.top",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "a": "grass_2", "b": "grass_3", "c": "grass_4", "d": "leaf_1" },
+  "frames": [
+    [
+      "bbbcbbbbbbbbcbbb",
+      "bcbbbbabbbbbbbbb",
+      "... 16 rows of 16 characters ..."
+    ]
+  ],
+  "frameMs": 0,
+  "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+}
+```
+
+- One character per pixel. The legend maps characters to palette color names. `.` is transparent.
+- `frames` holds animation frames. `variants` are ramp swaps compiled into extra atlas entries.
+- Characters use a shared body template with separate layers (body, hair, top, bottom, hat, held item) composed at build time, so customization and villagers reuse the same frames.
+
+## Pipeline
+
+- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants, packs atlases by category (max 2048x2048), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed `spriteIds.ts`.
+- `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review.
+- `pnpm art:lint`: checks palette compliance, stray single-pixel noise, missing outlines on characters and items, tile edge seams for tileable sprites.
+- CI runs `art:build` and `art:lint`.
+- Use plain Node with `pngjs` (or equivalent) so the pipeline has no native or paid dependencies.
+
+## Tile rules
+
+- Top faces must tile seamlessly in all directions. Provide 2 to 4 random variants for natural blocks to break repetition.
+- Front faces show the material's side with a 1 pixel darker lip at the top edge where it meets the top face, and darken slightly toward the bottom.
+- Edges between different blocks are handled by the renderer with a 1 pixel shade line, not by transition tiles, to keep the tile count low. Grass gets an optional overhang strip sprite on its front face.
+- Liquids animate with 4 frames at 250 ms.
+
+## Character rules (kept simple on purpose)
+
+Code-drawn animation is the weak point of this pipeline, so characters are deliberately economical:
+
+- 4 directions (down, up, left, right; right is the left frames mirrored).
+- Idle: 2 frames. Walk: 4 frames. Tool use: 3 frames with the tool as a separate overlay sprite. Hurt, sleep, sit, cheer: 1 to 2 frames each.
+- Big head, small body proportions (head about 10 of the 24 pixels) for readable faces and easy hats.
+- Creatures: 2 frame idle, 2 to 4 frame move, 1 to 2 frame attack telegraph.
+
+## Animation and effects
+
+- Most life comes from the engine, not frames: squash and stretch tweens, bobbing, particles (leaves, petals, sparkles, dust), wind sway on plants through a vertex shader or row offset, day and night tint, soft drop shadows.
+- Particles are 1 to 4 pixel sprites from the palette.
+
+## UI art
+
+- Warm paper and wood panels, rounded 9-slice frames, petal accents. Icons at 16x16 drawn in the same palette.
+- HTML and CSS render panels using the pixel 9-slice images with `image-rendering: pixelated`.
+
+## Naming
+
+`<category>.<name>[.<part>][.<state>]`, matching content ids: `block.grass.top`, `block.grass.front`, `item.wood_axe`, `te.sieve.idle`, `te.sieve.working`, `crop.turnip.stage3`, `char.body.walk_down`, `creature.puffbun.idle`.
+
+## Optional free references
+
+Community tools that take a similar code-drawn approach and may be worth reading for ideas. Review the source and license of each before installing anything:
+
+- `game-assets` skill in the `game-creator` plugin (palette-index arrays rendered at runtime, Phaser oriented).
+- `pixel-art-studio` skill (JSON to PNG renderer with a quality check script).
+- `pixel-mcp` by adrianoamaral (simple drawing MCP server via npx).
+
+The project skill is the source of truth for Azalea's style regardless of which helpers are used.
+
+## Audio assets (for completeness)
+
+Music and sound are out of scope for code generation. Use permissively licensed packs (CC0 preferred), tracked in `assets/CREDITS.md` with license and source for every file.
