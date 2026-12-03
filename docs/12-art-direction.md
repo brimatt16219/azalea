@@ -87,6 +87,20 @@ Code-drawn animation is the weak point of this pipeline, so characters are delib
 - Most life comes from the engine, not frames: squash and stretch tweens, bobbing, particles (leaves, petals, sparkles, dust), wind sway on plants through a Phaser 4 filter or row offset, day and night tint, soft drop shadows.
 - Particles are 1 to 4 pixel sprites from the palette.
 
+### Lighting (D-049)
+
+- Lighting is a client-only layer made with Phaser 4 filters. It never changes what the rules see. The light level that matters in dungeons, the Underside and realms (`04-world.md`) is a separate, simulated number.
+- Day and night is a tint over the world, warm at dawn and dusk, cool at night, never so dark that a player cannot see their own island.
+- Light sources (lanterns, furnaces, glowing flowers, spells) are content: a tile entity or item declares a light color from the `glow` and `warm` ramps and a radius. At night they lift the tint around them, in stepped rings, not smooth gradients, to stay pixel art.
+- Players can turn lighting effects down in settings. The low setting keeps the day and night tint only.
+
+### Larger effects (D-049)
+
+- Effects bigger than a few particles (weather, a Blooming, spell casts, pickups, machine bursts) are sprite sheets in the atlas, played by the client.
+- **pixelfx** (MIT) is the candidate source. Its effects are code that draws pixel frames, with a palette option and a sprite sheet export. An effect is baked at build time by a tool in `tools/`, with its palette set to colors from `palette.json`, checked by `art:lint` like any other sprite, and packed into the atlas. The library is a pinned dev dependency and is never shipped to players.
+- Baked sheets are listed with their source and license in `assets/CREDITS.md`.
+- The trial in v0.2 checks three things before it is adopted: the baked effects sit well next to the hand-drawn art, every pixel can be mapped onto the locked palette, and the atlas stays inside its page budget.
+
 ## UI art
 
 - Warm paper and wood panels, pixel 9-slice frames with stepped corners, petal accents. Icons at 16x16 drawn in the same palette.

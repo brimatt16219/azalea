@@ -54,6 +54,7 @@ Build-ready spec: `20-milestone-v0.1-spec.md`.
 - Resource orchards and grafting. Sky nets. Tiny helpers. Bonsai pots. Compressed blocks. Mystery pods.
 - Land plots. Slabs, stairs, ladders, fences, doors. Beds and sleeping.
 - Day and night, calendar, seasons, weather v1 (clear, rain, windy).
+- Lighting v1 (D-049): day and night tint, soft drop shadows, glow from light sources at night. Effects trial: a handful of pixelfx effects baked into the atlas (rain, a pickup sparkle, the Blooming), to decide whether to adopt it.
 - Almanac v1 with reward satchels and the claim tray. Skills v1. Recipe lookup UI.
 - Banked time and the "while you were away" summary.
 - The Azalea, Blooming ritual framework, first Blooming with Fern, Bram, Pip and Wren arriving (basic homes and shops only).
@@ -158,6 +159,7 @@ Build-ready spec: `20-milestone-v0.1-spec.md`.
 - Tempests. Reseed and Seed Points.
 - Forever-game content targets met: 600 or more blocks and decor pieces, 12 furniture sets, 32 villagers with full chains and 10-heart stories, 8 festivals and the small event rotation.
 - Full balance pass in all three recipe modes. Onboarding and accessibility passes. Localization-ready strings.
+- Lighting and effects polish pass over every zone, machine, spell and festival (D-049).
 - Performance and load targets on all three platforms. Save migration tests from every prior version.
 - Store builds: PWA, Android, iOS, desktop installers. Credits and licenses.
 - **Done when:** the v1.0 success criteria in the vision doc are met and a solo player can go from first tree to Full Bloom.
@@ -168,6 +170,7 @@ Build-ready spec: `20-milestone-v0.1-spec.md`.
 
 - Art: sprites for all new content through the pixel art skill, contact sheet review.
 - Audio: music layer and effects for new zones and machines.
+- Lighting and effects: each new system ships with its light sources and effects (D-049), inside the client draw call and frame budgets.
 - Tests: sim, host integration, content reachability, smoke, solo check.
 - Docs: design chapter updated to match what shipped, decisions logged.
 - Playtest and a short feedback note per release.
