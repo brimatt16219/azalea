@@ -22,6 +22,88 @@ export const balance = {
     /** Enough for a whole friend group from one link. */
     uses: 8,
   },
+  // v0.1 "First Tree" starting values (docs/20-milestone-v0.1-spec.md, 5.6).
+  // Lengths are in tiles, heights in half layers, times in seconds.
+  player: {
+    /** Tiles per second. */
+    moveSpeed: 4,
+    /** How far away a player can break, place and use things, in tiles. */
+    reach: 4,
+    /** The body is a square this far from its center to each side. */
+    bodyHalfWidth: 0.3,
+    /** Clear cells needed above the ground to stand there. */
+    headroomCells: 2,
+    /** Highest step up without stairs: one half layer (a slab). */
+    maxStepUpHalf: 1,
+    /** Deepest hop down without Leap: 3 layers. */
+    maxHopDownHalf: 6,
+    /** Drops deeper than this come with a short landing pause. */
+    softLandingHalf: 2,
+    landingPauseSec: 0.2,
+    leapLandingPauseSec: 0.4,
+    /** Time between falling into the void and standing at spawn again. */
+    respawnSec: 1.5,
+    /** A disconnected character stays this long so a reconnect can resume. */
+    disconnectGraceSec: 30,
+  },
+  tools: {
+    handPower: 1,
+    /** Breaking with the wrong kind of tool takes this many times longer, and still drops. */
+    wrongToolFactor: 3,
+  },
+  inventory: {
+    hotbarSlots: 9,
+    bagSlots: 27,
+  },
+  drops: {
+    /** Drops drift toward a player this close. */
+    magnetRadius: 2,
+    pickupRadius: 0.5,
+    /** Tiles per second while drifting. */
+    magnetSpeed: 6,
+    mergeRadius: 1,
+    /** v0.1 only: a drop nobody picks up fades after this much live time. */
+    despawnSec: 600,
+    /** It blinks for this long first. */
+    blinkSec: 30,
+    /** The player who dropped it cannot pick it up again for this long. */
+    ownDropDelaySec: 2,
+  },
+  breaking: {
+    /** A half-broken thing nobody touches for this long is whole again. */
+    forgetSec: 2,
+  },
+  rules: {
+    grassSpreadEverySec: 60,
+    grassSpreadChance: 0.25,
+    tallGrassEverySec: 120,
+    tallGrassChance: 0.02,
+    /** At most one tall grass per this many grass blocks. */
+    tallGrassPerGrass: 6,
+    leafDecayMinSec: 20,
+    leafDecayMaxSec: 40,
+    /** Leaves stay while a log is within this many cells. */
+    leafLogRange: 4,
+    /** How often the safety net checks whether the island needs a gift (D-045). */
+    giftEverySec: 60,
+  },
+  bucket: {
+    fillSec: 2,
+  },
+  chat: {
+    maxLength: 200,
+    historyOnJoin: 50,
+    keptLines: 200,
+  },
+  net: {
+    patchHz: 10,
+    interpolationMs: 100,
+    maxInputDtMs: 100,
+    inputCreditCapMs: 250,
+    /** This many inputs faster than real time, inside the window, and the player is told. */
+    speedStrikes: 3,
+    speedStrikeWindowSec: 5,
+  },
   bankedTime: {
     /** Cap on offline progress for crops and machines, in real seconds (docs/02-netcode.md). */
     baseCapSec: 60 * 60,

@@ -19,7 +19,7 @@ export function validFixture() {
         walkableTop: true,
         shape: "cube",
         drops: { rolls: [{ item: "item.test_pebble", min: 1, max: 2, chance: 1 }] },
-        sprite: "block.test_soil.top",
+        sprite: "block.test_soil",
         tags: ["soil"],
       }),
     ],
@@ -72,6 +72,7 @@ export function validFixture() {
         id: "te.test_bench",
         name: "test.bench.name",
         footprint: [1, 1],
+        blocksMovement: true,
         components: [{ kind: "processor", station: "station.test_bench" }],
         sprite: "te.test_bench.idle",
         tags: [],
@@ -92,6 +93,7 @@ export function validFixture() {
 
 export const fixtureSpriteIds = new Set([
   "block.test_soil.top",
+  "block.test_soil.front",
   "item.test_pebble",
   "item.test_bench",
   "item.test_charm",

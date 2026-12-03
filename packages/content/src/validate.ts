@@ -4,13 +4,21 @@ import {
   BlockDefSchema,
   ItemDefSchema,
   RecipeDefSchema,
+  SpeciesDefSchema,
+  StructureDefSchema,
   TileEntityDefSchema,
+  ZONE_LAYERS,
+  ZoneTemplateDefSchema,
   type BlockDef,
   type Condition,
   type ItemDef,
   type ItemRef,
+  type LootTable,
   type RecipeDef,
+  type SpeciesDef,
+  type StructureDef,
   type TileEntityDef,
+  type ZoneTemplateDef,
 } from "./schema";
 
 export type ContentIssueCode =
@@ -29,6 +37,9 @@ export interface RawContent {
   items: readonly unknown[];
   recipes: readonly unknown[];
   tileEntities: readonly unknown[];
+  species?: readonly unknown[];
+  structures?: readonly unknown[];
+  zoneTemplates?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -45,13 +56,23 @@ export interface ValidateOptions {
 export interface ValidationResult {
   ok: boolean;
   issues: ContentIssue[];
-  counts: { blocks: number; items: number; recipes: number; tileEntities: number; strings: number };
+  counts: {
+    blocks: number;
+    items: number;
+    recipes: number;
+    tileEntities: number;
+    species: number;
+    structures: number;
+    zoneTemplates: number;
+    strings: number;
+  };
 }
 
 /**
  * Validates a whole content set: shape of every definition, unique ids,
- * every referenced id, string key and sprite exists, and every item and
- * recipe is reachable from the starter island.
+ * every referenced id, string key and sprite exists, zone templates fit
+ * inside their own limits, and every item and recipe is reachable from the
+ * starter island.
  */
 export function validateContent(raw: RawContent, options: ValidateOptions = {}): ValidationResult {
   const issues: ContentIssue[] = [];
@@ -93,11 +114,25 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     TileEntityDefSchema,
     raw.tileEntities,
   );
+  const species = parseFamily<SpeciesDef>("species", SpeciesDefSchema, raw.species ?? []);
+  const structures = parseFamily<StructureDef>(
+    "structures",
+    StructureDefSchema,
+    raw.structures ?? [],
+  );
+  const zoneTemplates = parseFamily<ZoneTemplateDef>(
+    "zoneTemplates",
+    ZoneTemplateDefSchema,
+    raw.zoneTemplates ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const itemIds = new Set(items.map((i) => i.id));
   const tileEntityIds = new Set(tileEntities.map((t) => t.id));
+  const speciesIds = new Set(species.map((s) => s.id));
+  const structureIds = new Set(structures.map((s) => s.id));
   const itemTags = new Set(items.flatMap((i) => i.tags));
+  const blockTags = new Set(blocks.flatMap((b) => b.tags));
   const stations = new Set(
     tileEntities.flatMap((te) =>
       te.components.flatMap((c) => (c.kind === "processor" ? [c.station] : [])),
@@ -110,6 +145,23 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const checkPlaceable = (path: string, id: string) => {
     const known = id.startsWith("block.") ? blockIds.has(id) : tileEntityIds.has(id);
     if (!known) report("dangling_ref", path, `"${id}" is not defined`);
+  };
+  const checkBlock = (path: string, id: string) => {
+    if (!blockIds.has(id)) report("dangling_ref", path, `block "${id}" is not defined`);
+  };
+  const checkTileEntity = (path: string, id: string) => {
+    if (!tileEntityIds.has(id)) {
+      report("dangling_ref", path, `tile entity "${id}" is not defined`);
+    }
+  };
+  const checkBlockTag = (path: string, tag: string) => {
+    if (!blockTags.has(tag)) report("dangling_ref", path, `no block has the tag "${tag}"`);
+  };
+  const checkLoot = (path: string, table: LootTable) => {
+    table.rolls.forEach((roll, i) => {
+      checkItem(`${path}.rolls[${i}].item`, roll.item);
+      checkCondition(`${path}.rolls[${i}].requires`, roll.requires);
+    });
   };
   const checkItemRef = (path: string, ref: ItemRef) => {
     if ("item" in ref) checkItem(path, ref.item);
@@ -143,11 +195,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const block of blocks) {
     const path = `blocks[${block.id}]`;
     checkString(`${path}.name`, block.name);
-    checkSprite(`${path}.sprite`, block.sprite);
-    block.drops.rolls.forEach((roll, i) => {
-      checkItem(`${path}.drops.rolls[${i}].item`, roll.item);
-      checkCondition(`${path}.drops.rolls[${i}].requires`, roll.requires);
-    });
+    checkSprite(`${path}.sprite`, block.faces?.top ?? `${block.sprite}.top`);
+    checkSprite(`${path}.sprite`, block.faces?.front ?? `${block.sprite}.front`);
+    checkLoot(`${path}.drops`, block.drops);
+    const becomes = block.becomes;
+    if (becomes?.hoe) checkBlock(`${path}.becomes.hoe`, becomes.hoe);
+    if (becomes?.water) checkBlock(`${path}.becomes.water`, becomes.water);
+    if (becomes?.dry) checkBlock(`${path}.becomes.dry`, becomes.dry);
+    if (becomes?.idle) checkBlock(`${path}.becomes.idle.block`, becomes.idle.block);
+    if (becomes?.spread) checkBlock(`${path}.becomes.spread`, becomes.spread);
+    if (block.sprouts) checkTileEntity(`${path}.sprouts`, block.sprouts);
   }
 
   for (const item of items) {
@@ -156,6 +213,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkString(`${path}.description`, item.description);
     checkSprite(`${path}.sprite`, item.sprite);
     if (item.places !== undefined) checkPlaceable(`${path}.places`, item.places);
+    if (item.tool?.repair) checkItem(`${path}.tool.repair.item`, item.tool.repair.item);
+    if (item.charges) checkItem(`${path}.charges.emptyItem`, item.charges.emptyItem);
+    if (item.use?.kind === "fill") checkItem(`${path}.use.becomes`, item.use.becomes);
+    if (item.maxStack > 1 && (item.tool || item.charges)) {
+      report("schema", `${path}.maxStack`, "items with durability or charges cannot stack");
+    }
   }
 
   for (const recipe of recipes) {
@@ -176,6 +239,110 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const path = `tileEntities[${te.id}]`;
     checkString(`${path}.name`, te.name);
     checkSprite(`${path}.sprite`, te.sprite);
+    te.placeOn?.forEach((tag, i) => checkBlockTag(`${path}.placeOn[${i}]`, tag));
+    if (te.breakable) checkLoot(`${path}.breakable.drops`, te.breakable.drops);
+    te.components.forEach((component, i) => {
+      const at = `${path}.components[${i}]`;
+      if (component.kind === "growable" && !speciesIds.has(component.species)) {
+        report("dangling_ref", `${at}.species`, `species "${component.species}" is not defined`);
+      }
+      if (component.kind === "accumulator") {
+        for (const id of Object.keys(component.values)) checkItem(`${at}.values[${id}]`, id);
+        checkItem(`${at}.output.item`, component.output.item);
+        const smallest = Math.min(...Object.values(component.values));
+        if (smallest > component.threshold) {
+          report("schema", `${at}.threshold`, "no accepted item fits under the threshold");
+        }
+      }
+    });
+  }
+
+  for (const grown of species) {
+    const path = `species[${grown.id}]`;
+    if (grown.kind === "tree") {
+      if (!structureIds.has(grown.structure)) {
+        report(
+          "dangling_ref",
+          `${path}.structure`,
+          `structure "${grown.structure}" is not defined`,
+        );
+      }
+    } else {
+      checkLoot(`${path}.harvest`, grown.harvest);
+      checkLoot(`${path}.unripeDrops`, grown.unripeDrops);
+    }
+  }
+
+  for (const structure of structures) {
+    const path = `structures[${structure.id}]`;
+    const seen = new Set<string>();
+    structure.cells.forEach((cell, i) => {
+      checkBlock(`${path}.cells[${i}].block`, cell.block);
+      const key = `${cell.dx},${cell.dy},${cell.dz}`;
+      if (seen.has(key)) report("schema", `${path}.cells[${i}]`, "two blocks in one cell");
+      seen.add(key);
+    });
+  }
+
+  for (const zone of zoneTemplates) {
+    const path = `zoneTemplates[${zone.id}]`;
+    const { bounds } = zone;
+    const checkCell = (at: string, [x, y]: readonly [number, number, number]) => {
+      if (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) {
+        report("schema", at, "is outside the zone bounds");
+      }
+    };
+    zone.fills.forEach((fill, i) => {
+      checkBlock(`${path}.fills[${i}].block`, fill.block);
+      checkCell(`${path}.fills[${i}].from`, fill.from);
+      checkCell(`${path}.fills[${i}].to`, fill.to);
+      if (fill.from.some((value, axis) => value > (fill.to[axis] ?? value))) {
+        report("schema", `${path}.fills[${i}]`, "from must not be past to on any axis");
+      }
+    });
+    zone.structures.forEach((placed, i) => {
+      const at = `${path}.structures[${i}]`;
+      const structure = structures.find((s) => s.id === placed.structure);
+      if (!structure) {
+        report("dangling_ref", `${at}.structure`, `structure "${placed.structure}" is not defined`);
+        return;
+      }
+      const [x, y, z] = placed.at;
+      for (const cell of structure.cells) {
+        checkCell(at, [x + cell.dx, y + cell.dy, z + cell.dz]);
+        if (z + cell.dz >= ZONE_LAYERS) report("schema", at, "reaches above the top layer");
+      }
+    });
+    zone.tileEntities.forEach((placed, i) => {
+      checkTileEntity(`${path}.tileEntities[${i}].def`, placed.def);
+      checkCell(`${path}.tileEntities[${i}].at`, placed.at);
+    });
+    if (zone.spawn.x < bounds.minX || zone.spawn.x > bounds.maxX + 1) {
+      report("schema", `${path}.spawn`, "is outside the zone bounds");
+    }
+    if (zone.spawn.y < bounds.minY || zone.spawn.y > bounds.maxY + 1) {
+      report("schema", `${path}.spawn`, "is outside the zone bounds");
+    }
+    if (zone.giftsBeside) {
+      checkTileEntity(`${path}.giftsBeside`, zone.giftsBeside);
+      if (!zone.tileEntities.some((te) => te.def === zone.giftsBeside)) {
+        report("dangling_ref", `${path}.giftsBeside`, "the zone does not place this tile entity");
+      }
+    } else if (zone.gifts.length > 0) {
+      report("schema", `${path}.giftsBeside`, "gifts need a tile entity to appear beside");
+    }
+    zone.gifts.forEach((gift, i) => {
+      const at = `${path}.gifts[${i}]`;
+      checkItem(`${at}.item`, gift.item);
+      gift.whenNone.items.forEach((id, j) => checkItem(`${at}.whenNone.items[${j}]`, id));
+      gift.whenNone.blocks?.forEach((id, j) => checkBlock(`${at}.whenNone.blocks[${j}]`, id));
+      gift.whenNone.blockTags?.forEach((tag, j) =>
+        checkBlockTag(`${at}.whenNone.blockTags[${j}]`, tag),
+      );
+      gift.whenNone.tileEntities?.forEach((id, j) =>
+        checkTileEntity(`${at}.whenNone.tileEntities[${j}]`, id),
+      );
+    });
   }
 
   const starter = raw.starter ?? { blocks: [], tileEntities: [], items: [] };
@@ -184,8 +351,17 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   starter.items.forEach((id, i) => checkItem(`starter.items[${i}]`, id));
 
   // Reachability is only meaningful once references resolve.
-  if (issues.length === 0) {
-    const reach = checkReachability({ blocks, items, recipes, tileEntities, starter });
+  // Missing art does not change what can be reached, so it does not hide these.
+  if (issues.every((issue) => issue.code === "missing_sprite")) {
+    const reach = checkReachability({
+      blocks,
+      items,
+      recipes,
+      tileEntities,
+      species,
+      structures,
+      starter,
+    });
     for (const id of reach.unreachableItems) {
       report("unreachable", `items[${id}]`, "cannot be obtained from the starter island");
     }
@@ -202,6 +378,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       items: items.length,
       recipes: recipes.length,
       tileEntities: tileEntities.length,
+      species: species.length,
+      structures: structures.length,
+      zoneTemplates: zoneTemplates.length,
       strings: Object.keys(raw.strings).length,
     },
   };
