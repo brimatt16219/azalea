@@ -1,9 +1,9 @@
 # Fly.io settings for the game server (D-037). Deployed by .github/workflows/deploy-server.yml.
 # Secrets are not here: SUPABASE_SECRET_KEY is set with `fly secrets set`.
 
-# Filled in when the owner creates the app (see docs/22-deploy-runbook.md).
-app = "REPLACE_WITH_FLY_APP_NAME"
-primary_region = "REPLACE_WITH_FLY_REGION"
+# The app and region the owner created (see docs/22-deploy-runbook.md).
+app = "azalea-brian"
+primary_region = "iad"
 
 # Rooms save as they close on SIGTERM. Give them time to finish.
 kill_signal = "SIGTERM"
@@ -16,7 +16,7 @@ kill_timeout = "30s"
   PORT = "2567"
   # Public values only.
   SUPABASE_URL = "https://qjybponqyiclrcaffbgr.supabase.co"
-  CLIENT_ORIGINS = "REPLACE_WITH_SITE_URL"
+  CLIENT_ORIGINS = "https://azalea-rose.vercel.app"
 
 [http_service]
   internal_port = 2567
