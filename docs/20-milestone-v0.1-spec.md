@@ -436,7 +436,6 @@ interface Storage {
 
 - **Shared state:** the host hands the transport one whole view (tick, players, drops) every second tick, and at once when someone joins or leaves. The transport works out what changed.
 - **Saving:** the host schedules its own saves (the room has no save timer): every 60 s while players are connected, when the last player leaves, and on shutdown. Every character in the world is written with each save. A failed save keeps its delta, merges it into the next one, and retries with backoff (1, 2, 4, up to 30 s). After 5 minutes of failures everyone gets a `saveTrouble` event, and again when saving recovers.
-- **Until the server PR (build step 6):** the Postgres storage keeps only a world's seed and clock, as in M0. The island is made anew each time a world wakes, and characters and chat are not kept. Nobody can change a world before the client PRs, so nothing is lost.
 
 ## 9. Server and database
 
@@ -453,10 +452,12 @@ chat_log      (id bigint generated always as identity primary key, world_id uuid
                profile_id uuid, name text, body text check (char_length(body) between 1 and 200))
 ```
 
-- All four reference `worlds` with `on delete cascade`, have Row Level Security on, and have **no** policies for clients. Only the server reads and writes them.
-- `save_world(p_world_id, p_state, p_save_version, p_chunks, p_removed_chunks, p_tile_entities, p_characters)`: service role only, one transaction, also sets `last_active_at`.
-- `append_chat(p_world_id, p_profile_id, p_name, p_body)`: inserts and trims the world to its newest 200 lines.
-- `WorldRoom` adapts the new messages and state. `SIGTERM` saves every room before exit (already true in M0, now covered by a test).
+- All four reference `worlds` with `on delete cascade`, have Row Level Security on, and have **no** policies for clients. Only the server reads and writes them. `characters` and `chat_log` also reference `profiles` with `on delete cascade`. A `tile_entities` row holds the JSON list of every tile entity in that chunk, and a chunk with none has no row.
+- `save_world(p_world_id, p_state, p_save_version, p_chunks, p_removed_chunks, p_tile_entities, p_characters)`: service role only, one transaction, also sets `last_active_at`. The lists are JSON, with chunk bytes in base64. A character whose account is gone is skipped, so it can never block a save.
+- `load_world(p_world_id)`: service role only. Returns the state, every chunk and every tile entity as one JSON value, so the pieces always come from the same moment.
+- `append_chat(p_world_id, p_profile_id, p_name, p_body, p_keep)`: inserts and trims the world to its newest lines (200, passed in from `balance.ts`). The database stamps the time.
+- Everything the server reads back is checked with Zod (`apps/server/src/worlds/worldRows.ts`), so a row it cannot understand fails loudly.
+- `WorldRoom` adapts the new messages and state. `SIGTERM` saves every room before exit (already true in M0, now covered by a test that closes a room under its players).
 - No new HTTP endpoints.
 
 ## 10. Art checklist

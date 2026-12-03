@@ -31,7 +31,8 @@ const server = createGameServer({
   log,
 });
 
-// On SIGTERM Colyseus closes every room first, and each room saves as it closes.
+// On SIGTERM Colyseus closes every room first, and each room saves its world
+// and everyone in it as it closes.
 server.onShutdown(async () => {
   log.info("server_stopped");
   await stopMonitoring();
