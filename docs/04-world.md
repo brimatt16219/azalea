@@ -27,7 +27,7 @@
   - Targeting empty void next to an existing block at the character's foot layer places at that layer (bridge mode). This is how the island grows outward.
   - Layer Up and Layer Down actions shift the target layer explicitly. A ghost preview shows the exact cell and turns red when invalid.
 - Blocks need support: a new block must touch an existing block (face adjacent). There is no gravity for terrain, floating builds are fine once anchored, matching the sky theme.
-- Breaking takes `hardness / toolPower` seconds, needs the right tool kind and tier for drops, and drops items as entities that drift toward the nearest player. Drops never fall into the void, they hover at the edge.
+- Breaking takes `hardness / toolPower` seconds. The wrong tool kind takes 3 times as long and still drops (cozy). A tool below the block's minimum tier drops nothing. Broken blocks drop items as entities that drift toward the nearest player. Drops never fall into the void, they hover at the edge.
 - Blueprint tool (later milestone): select a region, save, share, and place as a ghost that players fill in or that golems build.
 
 ## Zones

@@ -1,138 +1,611 @@
 # 20. Milestone v0.1 "First Tree": Build-Ready Spec
 
-Prerequisite: M0 Foundation is done (see roadmap). This spec is the template for later milestone specs.
+Prerequisite: M0 Foundation is done. This spec is the template for later milestone specs.
+
+Status: **hardened draft, waiting for owner approval.** Nothing in here is built until this document is merged. Section 1 lists the calls the owner should look at first.
+
+All numbers are starting values and live in `packages/content/src/balance.ts` (rules) or in content definitions (per block, item, recipe), never inline.
 
 ## Goal
 
-Two to four friends join a world by invite, stand on a 25 tile island with one tree, and together grow it: gather wood, craft tools, make dirt, bridge outward, plant saplings and a first crop, chat, log off and come back to the same island.
+One to four friends join a world by invite, stand on a 25 tile island with one tree, and together grow it: gather wood, craft tools, make dirt, bridge outward, plant saplings and a first crop, chat, log off and come back to the same island.
 
-## In scope
+**Done when:** four friends (or one player alone) can grow the island past 100 tiles, harvest a turnip, log off and find everything intact the next day.
 
-Tile world with height, chunk sync, movement, break and place, drops, inventory, crafting, tree growth, compost barrel, grass spread, first crop, chest, chat, persistence.
+## 1. Calls made in this pass
 
-## Out of scope (do not build yet)
+These are the places where the design docs were silent, disagreed with each other, or disagreed with the code. Each has a recommended answer already written into this spec. Entries marked **owner** change scope or feel and deserve a real look.
 
-Day and night, seasons, weather, skills, Almanac, villagers, combat, sieving, touch controls polish (keyboard and mouse first, but use the input action layer so touch can be added without refactoring).
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 1 | The old spec said "keyboard and mouse first". Rule 6 says every screen works on all three inputs | v0.1 is fully playable with keyboard and mouse, touch, and gamepad. Polish items (build mode, remapping, quick chat wheel, one-handed layout) wait. See section 12 | **owner** (D-044) |
+| 2 | A first tree can roll zero saplings (19 percent chance), which would end the world | Two safety nets: a pity counter on the sapling roll, and a gift from the Azalea bud when the world has no way left to get a tree or dirt. See section 6.9 | **owner** (D-045) |
+| 3 | With one tree and an 8 minute sapling, a group of four has nothing to do for the first 8 minutes | Sapling time lowered to **4 minutes** for v0.1. Later Blooms add other things to do and can raise it again | **owner** |
+| 4 | Chunk rendering technique (D-034 left it to this spec) | Row strips drawn through the normal quad batch. See section 11.2 | D-043 |
+| 5 | `emote`, daily backups, the profanity filter and per-client view filtering are in the netcode chapter but not in the v0.1 scope line | Deferred. v0.1 has one small zone that every player can see whole. See "Out of scope" | **owner** (D-047) |
+| 6 | What ticks while a world is empty | Nothing. The 60 second linger keeps the world in memory but frozen. Banked time arrives in v0.2 | D-046 |
+| 7 | A crash between two separate writes could duplicate or lose items | Each save is one database transaction | D-046 |
+| 8 | Wrong tool: `04-world.md` says the right tool is needed for drops, the old spec says wrong tool is slower and still drops | Slower and still drops (cozy). `04-world.md` is corrected in the same PR | |
+| 9 | Watered farmland needs to be stored somewhere | A second block, `block.farmland_wet`. No engine change | |
+| 10 | The compost barrel was "custom" | A generic `accumulator` component, reusable later (rain barrel, feed trough) | |
+| 11 | Breaking something that holds things | A chest must be empty to be picked up. A barrel can be picked up when its output is empty, and partly filled compost is lost (at most 7 units, said in the prompt) | |
+| 12 | `item.leaves` | Placeable as a block. Placed leaves do not decay unless a log is later removed near them | |
+| 13 | Tool repair and crafting time | Crafting takes the inputs at once and hands over the result when the time is up. Walking away does not cancel it. One job per player | |
+| 14 | Looks | Hair and outfit are picked at random for a new character and can be changed from the bag screen | |
+| 15 | Home island size | 48x48 columns centered on the starter island, as `04-world.md` says for Bloom 1 | |
 
-## Starter island
+## 2. Scope
 
-- Zone `home`, surface at `z = 8`.
-- 5x5 `block.grass` at x 0..4, y 0..4, z 8. Two layers of `block.dirt` beneath (z 7, 6), tapering: 3x3 at z 6. One `block.bedrock_root` at (2, 2, 5) (unbreakable).
-- Heartwood Tree at (2, 1): trunk `block.heartwood_log` at z 9, 10, 11, canopy of `block.heartwood_leaves` 3x3 at z 11 and 12 minus corners at z 12.
-- `te.azalea_bud` at (2, 3) on z 9 (decorative in v0.1, not breakable).
-- Spawn points around (2, 4).
+**In:** tile world with height, chunk sync, movement with prediction and edge guard, break and place, bridge mode, drops, inventory and hotbar, hand and workbench crafting, wood tools and repair, tree growth, compost barrel, grass spread, tall grass, hoe, bucket, turnips, chest, text chat, persistence and autosave, basic touch and gamepad play.
+
+**Out (do not build yet):** day and night, seasons, weather, skills, Almanac, villagers, combat, health and energy, sieving, banked time, Petals, build mode, control remapping, emotes, world backups, profanity filter, per-client view filtering, offline local worlds, a second zone.
+
+## 3. World model
+
+### 3.1 Coordinates
+
+- Cells are `(x, y, z)`: x east, y south, z up, all integers. `z` is 0 to 15.
+- Chunk = 16 x 16 columns x 16 layers. `cx = floor(x / 16)`, `cy = floor(y / 16)`. Negative coordinates are normal.
+- Zone `home` is bounded to columns `-22 <= x <= 25`, `-22 <= y <= 25` (48x48, centered on the starter island). That is 9 chunks (`cx`, `cy` in -2..1 hold land, requests outside are refused).
+- Heights for standing are measured in **half layers** `h`. The top of a cube at layer `z` is `h = 2z + 2`. The top of a slab at layer `z` is `h = 2z + 1`.
+
+### 3.2 Chunk bytes
+
+Used for both the wire and the database, so there is one codec (in `packages/sim`, pure).
+
+```
+u8   format version (1)
+u16  palette length P            (entry 0 is always "empty" and is not written)
+P-1 x { u8 length, utf8 bytes }  block ids for palette entries 1..P-1
+u16  run count R
+R x  { u16 run length, u16 palette index }   cells in order i = (z * 16 + y) * 16 + x
+```
+
+Runs must add up to exactly 4,096 cells. A decoder rejects anything else. A chunk that is entirely empty is not stored and is sent as zero bytes.
+
+### 3.3 Tile entities
+
+- A tile entity sits in one air cell, on top of a cube. Its identity is its cell, so there are no tile entity ids. All v0.1 footprints are 1x1.
+- Saved and sent as `{ def, x, y, z, state }`. `state` holds one entry per component that has state:
+
+```ts
+type TileEntityState = {
+  container?: { slots: (ItemStack | null)[] };
+  accumulator?: { units: number; readyAtTick: number | null; output: ItemStack | null };
+  growable?: { stage: number; thirsty: boolean };
+};
+```
+
+- Public state (sent to everyone with the chunk): `accumulator.units`, whether `readyAtTick` is set, whether `output` is set, and all of `growable`. Container contents go only to players who have the container open.
+
+### 3.4 World and character state
+
+```ts
+interface WorldState {            // saveVersion 2
+  saveVersion: number; seed: number; rngState: number;
+  time: { tick: number };         // advances only while at least one player is connected
+  zones: Record<ZoneId, ZoneMeta>;
+  pity: Record<string, number>;   // "block.heartwood_leaves>item.sapling" -> misses so far
+}
+interface ZoneMeta {
+  template: ZoneTemplateId;                       // "zone.home_start"
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+  spawn: { x: number; y: number; h: number };
+  events: ScheduledEvent[];                       // section 6.1
+  drops: Drop[];                                  // section 6.6
+  nextDropId: number;
+}
+interface CharacterState {        // one per (world, profile)
+  profileId: string; name: string;
+  appearance: { hair: 0 | 1 | 2; outfit: 0 | 1 | 2 };
+  zoneId: ZoneId; pos: { x: number; y: number; h: number };
+  inventory: (ItemStack | null)[];                // 36 slots: 0 to 8 hotbar, 9 to 35 bag
+  selected: number;                               // 0 to 8
+  activity: { kind: "craft"; recipe: RecipeId; count: number; endsAtTick: number }
+          | { kind: "fill"; slot: number; endsAtTick: number } | null;
+}
+interface ItemStack { item: ItemId; count: number; inst?: { durability: number } | { charges: number } }
+```
+
+Fields from `03-data-model.md` that belong to later systems (health, skills, Petals, quests, weather) are added by the milestones that bring them.
+
+Migration `1 -> 2` (`packages/host/src/migrations`, with a test): adds `zones` and `pity`. A world with no chunks for `home` gets the starter island generated on first load, so every M0 world becomes a v0.1 world.
+
+### 3.5 Starter island
+
+Generated by `sim/worldgen` from template `zone.home_start`. Fixed, not random.
+
+- 5x5 `block.grass` at x 0..4, y 0..4, z 8. 5x5 `block.dirt` at z 7. 3x3 `block.dirt` at x 1..3, y 1..3, z 6. One `block.bedrock_root` at (2, 2, 5).
+- Heartwood Tree with its trunk at (2, 1): `structure.heartwood_tree` placed at z 9 (section 5.4).
+- `te.azalea_bud` at (2, 3, 9).
+- Spawn at (2.5, 4.5), `h = 18`. Players who would overlap are nudged along the south row.
 - Everything else is void.
 
-## Content
+## 4. Engine extensions to `packages/content`
 
-### Blocks
+Generic additions to the Zod schemas, made before any v0.1 content is written (rule 3).
 
-| Id | Hardness (s) | Tool | Min tier | Drops |
-|---|---|---|---|---|
-| `block.grass` | 0.6 | shovel | 0 | 1 dirt |
-| `block.dirt` | 0.5 | shovel | 0 | 1 dirt |
-| `block.farmland` | 0.5 | shovel | 0 | 1 dirt |
-| `block.heartwood_log` | 2.0 | axe | 0 | 1 heartwood log |
-| `block.heartwood_leaves` | 0.3 | any | 0 | sapling 12%, twig 25%, leaves 100% |
-| `block.heartwood_planks` | 1.5 | axe | 0 | 1 planks |
-| `block.plank_slab` | 1.0 | axe | 0 | 1 plank slab |
-| `block.bedrock_root` | unbreakable | | | |
-
-Tool rule: breaking with the wrong tool kind takes 3x as long and still drops (cozy). Breaking below `minTier` drops nothing. Tool power: hand 1.0, wood 2.0.
-
-### Tile entities
-
-| Id | Components | Notes |
+| Where | Addition | Used by |
 |---|---|---|
-| `te.workbench` | processor(station.workbench) | |
-| `te.wood_chest` | container(18) | |
-| `te.compost_barrel` | container(1 output), custom compost counter | Accepts items tagged `compostable`. 8 compost units make 1 dirt after 10 s |
-| `te.sapling` | growable(species.heartwood) | Grows into a tree after 8 real minutes if a 3x3x4 space above is clear, else retries each minute |
-| `te.tall_grass` | | Spawns on grass. Break for fiber 60%, turnip seeds 15% |
-| `te.crop_turnip` | growable(species.turnip) | 4 stages, 2 real minutes per stage, needs farmland that has been watered since the last stage |
-| `te.azalea_bud` | | Decorative |
+| `LootTable` roll | `pity?: number` (guaranteed after this many misses in a row, counted per world) | Sapling roll |
+| `ItemDef.tool` | `repair?: { item: ItemId; count: number }` | Wood tools |
+| `ItemDef` | `charges?: { max: number; emptyItem: ItemId }` | Filled bucket |
+| `ItemDef` | `use?: "till" \| "fill" \| "water"` (what secondary does with this item in hand) | Hoe, buckets |
+| `TileEntityDef` | `blocksMovement: boolean` | All |
+| `TileEntityDef` | `placeOn?: Tag[]` (tags the block below must have, default any cube) | Sapling, seeds |
+| `TileEntityDef` | `breakable?: { hardness; tool; minTier; drops: LootTable; requiresEmpty?: boolean }` (absent means it cannot be broken) | All |
+| `ComponentDef` | `{ kind: "accumulator"; values: Record<ItemId, number>; threshold: number; timeSec: number; output: { item: ItemId; count: number } }` | Compost barrel |
+| New `SpeciesDef` | `{ id; kind: "tree"; growSec; retrySec; structure: StructureId }` or `{ id; kind: "crop"; stages; stageSec; needsWater; harvest: LootTable; unripeDrops: LootTable }` | Sapling, turnip |
+| New `StructureDef` | `{ id; cells: { dx; dy; dz; block: BlockId }[] }` | Tree shape |
+| New `ZoneTemplateDef` | `{ id; bounds; spawn; blocks: fixed layout; tileEntities; structures }` | Starter island |
+| `BlockDef` | `becomes?: { hoe?: BlockId; water?: BlockId; dry?: BlockId; idle?: { block: BlockId; sec: number }; spread?: BlockId }` | Grass, dirt, farmland |
 
-Compost units: leaves 1, sapling 2, twig 1, fiber 1, turnip 2, tall grass seeds 1.
+`content:validate` gains: every structure, species and template reference exists, every accumulator value points at a real item, every `becomes` target exists, and the reachability check learns three new sources (loot from breakable tile entities, accumulator outputs, crop harvests).
 
-### Items
+## 5. Content
 
-`item.heartwood_log`, `item.heartwood_planks`, `item.plank_slab`, `item.twig`, `item.leaves`, `item.sapling`, `item.fiber`, `item.dirt`, `item.turnip_seeds`, `item.turnip`, `item.rope`, `item.workbench`, `item.wood_chest`, `item.compost_barrel`, `item.wood_axe`, `item.wood_shovel`, `item.wood_hoe`, `item.wood_bucket`, `item.wood_bucket_water`.
+### 5.1 Blocks
 
-Stack size 99 except tools (1) and buckets (1). Wood tool durability 120. A worn tool cannot be used and is repaired at the workbench with 1 planks.
+| Id | Hardness (s) | Tool | Min tier | Shape | Tags | Drops |
+|---|---|---|---|---|---|---|
+| `block.grass` | 0.6 | shovel | 0 | cube | `soil`, `grass` | 1 dirt |
+| `block.dirt` | 0.5 | shovel | 0 | cube | `soil` | 1 dirt |
+| `block.farmland` | 0.5 | shovel | 0 | cube | `farmland` | 1 dirt |
+| `block.farmland_wet` | 0.5 | shovel | 0 | cube | `farmland`, `wet` | 1 dirt |
+| `block.heartwood_log` | 2.0 | axe | 0 | cube | `log`, `wood` | 1 heartwood log |
+| `block.heartwood_leaves` | 0.3 | any | 0 | cube | `leaves` | leaves 100%, twig 25%, sapling 12% (pity 10) |
+| `block.heartwood_planks` | 1.5 | axe | 0 | cube | `wood` | 1 planks |
+| `block.plank_slab` | 1.0 | axe | 0 | slab | `wood` | 1 plank slab |
+| `block.bedrock_root` | cannot be broken | | | cube | | |
 
-### Recipes
+All are solid with a walkable top. `becomes`: grass and dirt turn into farmland with a hoe. Dirt spreads to grass. Farmland turns wet with water, wet turns dry when a crop drinks, and either turns to dirt after 300 s with nothing on it.
 
-| Recipe | Station | Inputs | Output | Time |
+Tool tiers: 0 hand, 1 wood. Tool power: hand 1.0, wood 2.0.
+
+### 5.2 Tile entities
+
+| Id | Components | Blocks movement | Place on | Break (hardness, tool) | Drops |
+|---|---|---|---|---|---|
+| `te.workbench` | processor(`station.workbench`) | yes | any cube | 1.0, axe | 1 workbench |
+| `te.wood_chest` | container(18) | yes | any cube | 1.0, axe, must be empty | 1 wood chest |
+| `te.compost_barrel` | accumulator (below) | yes | any cube | 1.0, axe, output must be empty | 1 compost barrel |
+| `te.sapling` | growable(`species.heartwood`) | no | `soil` | 0.2, any | 1 sapling |
+| `te.tall_grass` | | no | `grass` | 0.2, any | fiber 60%, turnip seeds 15% |
+| `te.crop_turnip` | growable(`species.turnip`) | no | `farmland` | 0.2, any | by stage (5.4) |
+| `te.azalea_bud` | | yes | | cannot be broken | |
+
+Compost accumulator: threshold 8 units, 10 s, output 1 dirt. Values: leaves 1, twig 1, fiber 1, turnip seeds 1, sapling 2, turnip 2.
+
+### 5.3 Items
+
+| Id | Stack | Notes |
+|---|---|---|
+| `item.heartwood_log`, `item.heartwood_planks`, `item.plank_slab`, `item.dirt`, `item.leaves` | 99 | Place their block (`item.dirt` places `block.dirt`) |
+| `item.twig`, `item.fiber`, `item.rope`, `item.turnip` | 99 | |
+| `item.sapling` | 99 | Places `te.sapling` |
+| `item.turnip_seeds` | 99 | Places `te.crop_turnip` |
+| `item.workbench`, `item.wood_chest`, `item.compost_barrel` | 99 | Place their tile entity |
+| `item.wood_axe`, `item.wood_shovel` | 1 | Tool, tier 1, power 2.0, durability 120, repair 1 planks |
+| `item.wood_hoe` | 1 | Same, `use: till` |
+| `item.wood_bucket` | 1 | `use: fill` |
+| `item.wood_bucket_water` | 1 | `use: water`, 4 charges, empties into `item.wood_bucket` |
+
+### 5.4 Species and structures
+
+- `species.heartwood`: tree, `growSec` 240, `retrySec` 60, structure `structure.heartwood_tree`.
+- `structure.heartwood_tree`, relative to the sapling cell: logs at dz 0, 1, 2. Leaves at dz 2 in the 8 cells around the trunk. Leaves at dz 3 in a plus shape (center and 4 sides). 3 logs and 13 leaves, the same shape as the starter tree.
+- `species.turnip`: crop, 4 stages, `stageSec` 120, needs water. Harvest at stage 4: 1 turnip and 1 to 2 turnip seeds. Broken earlier: 1 turnip seeds.
+
+### 5.5 Recipes
+
+| Id | Station | Inputs | Output | Time |
 |---|---|---|---|---|
-| Planks | hand | 1 log | 4 planks | 0 s |
-| Twigs | hand | 1 planks | 4 twigs | 0 s |
-| Workbench | hand | 4 planks | 1 workbench | 0 s |
-| Rope | hand | 3 fiber | 1 rope | 0 s |
-| Wood axe | workbench | 3 planks, 2 twigs | 1 | 2 s |
-| Wood shovel | workbench | 1 planks, 2 twigs | 1 | 2 s |
-| Wood hoe | workbench | 2 planks, 2 twigs | 1 | 2 s |
-| Wood bucket | workbench | 3 planks, 1 rope | 1 | 2 s |
-| Compost barrel | workbench | 6 planks, 1 plank slab | 1 | 3 s |
-| Wood chest | workbench | 8 planks | 1 | 3 s |
-| Plank slab | workbench | 3 planks | 6 slabs | 1 s |
+| `recipe.planks` | hand | 1 log | 4 planks | 0 s |
+| `recipe.twigs` | hand | 1 planks | 4 twigs | 0 s |
+| `recipe.workbench` | hand | 4 planks | 1 workbench | 0 s |
+| `recipe.rope` | hand | 3 fiber | 1 rope | 0 s |
+| `recipe.wood_axe` | workbench | 3 planks, 2 twigs | 1 | 2 s |
+| `recipe.wood_shovel` | workbench | 1 planks, 2 twigs | 1 | 2 s |
+| `recipe.wood_hoe` | workbench | 2 planks, 2 twigs | 1 | 2 s |
+| `recipe.wood_bucket` | workbench | 3 planks, 1 rope | 1 | 2 s |
+| `recipe.compost_barrel` | workbench | 6 planks, 1 plank slab | 1 | 3 s |
+| `recipe.wood_chest` | workbench | 8 planks | 1 | 3 s |
+| `recipe.plank_slab` | workbench | 3 planks | 6 slabs | 1 s |
 
-### Rules
+### 5.6 Balance values (`balance.ts`)
 
-- **Grass spread:** every 60 s each dirt block with empty air above and an adjacent grass block has a 25% chance to become grass.
-- **Tall grass:** every 120 s each grass block with empty air above has a 2% chance to grow tall grass, capped at 1 tall grass per 6 grass blocks.
-- **Hoe:** use on grass or dirt with air above to make farmland. Farmland with nothing on it for 5 minutes reverts to dirt.
-- **Bucket:** use at the island edge facing void to fill from the clouds (2 s). Use on farmland to water 1 tile (it stays watered until the next growth stage). 4 uses per fill.
-- **Leaves decay:** leaves with no log within 4 blocks decay after 20 to 40 s and roll their drops.
-- **Tree chopping:** logs are broken one at a time in v0.1.
-- **Drops:** item entities drift toward the nearest player within 2 tiles, merge with same-type drops, never leave the island edge, and despawn after 10 minutes (v0.1 only, with a 30 s warning blink).
-- **Inventory:** 27 slots plus 9 hotbar. Picking up fills existing stacks first.
-- **Reach:** 4 tiles. **Move speed:** 4 tiles per second.
+```ts
+player:  { moveSpeed: 4, reach: 4, bodyHalfWidth: 0.3, headroomCells: 2,
+           maxStepUpHalf: 1, maxHopDownHalf: 6, softLandingHalf: 2,
+           landingPauseSec: 0.2, leapLandingPauseSec: 0.4, respawnSec: 1.5,
+           disconnectGraceSec: 30 },
+tools:   { handPower: 1, wrongToolFactor: 3 },
+inventory: { hotbarSlots: 9, bagSlots: 27 },
+drops:   { magnetRadius: 2, pickupRadius: 0.5, magnetSpeed: 6, mergeRadius: 1,
+           despawnSec: 600, blinkSec: 30, ownDropDelaySec: 2 },
+breaking: { forgetSec: 2 },
+rules:   { grassSpreadEverySec: 60, grassSpreadChance: 0.25,
+           tallGrassEverySec: 120, tallGrassChance: 0.02, tallGrassPerGrass: 6,
+           leafDecayMinSec: 20, leafDecayMaxSec: 40, leafLogRange: 4,
+           budGiftEverySec: 60 },
+bucket:  { fillSec: 2 },
+chat:    { maxLength: 200, historyOnJoin: 50, keptLines: 200 },
+net:     { patchHz: 10, interpolationMs: 100, maxInputDtMs: 100, inputCreditCapMs: 250,
+           speedStrikes: 3, speedStrikeWindowSec: 5 },
+```
 
-## Systems to build
+### 5.7 Balance check (so the done line is reachable)
 
-1. `sim`: world grid and chunk structures, movement and collision with height rules and edge guard, break and place validation, inventory operations, recipe resolution, growables on a scheduled event queue, compost, grass and leaf rules, loot rolls with seeded RNG.
-2. `host`: world lifecycle, tick loop, action queue, interest management, dirty tracking, autosave, `Transport` and `Storage` interfaces, in-memory implementations for tests.
-3. `server`: `WorldRoom`, join token flow, Postgres `Storage`, world create, invite and join endpoints.
-4. `client`: login and world list screens, `WorldScene` with `ChunkRenderer`, entity rendering and interpolation, prediction and reconciliation, targeting with ghost preview and layer keys, HUD (hotbar, toasts, chat), inventory, crafting and container screens.
-5. `content`: everything listed above plus strings.
-6. Art: all sprites listed in the art checklist below, through the pixel art skill.
+- One tree gives 3 logs and 13 leaves. One log is 4 planks, 4 plank blocks, 8 slabs, or 16 twigs (2 dirt through the barrel). A tree fully composted is about 8 dirt.
+- First tree: 12 planks. Workbench (4), axe (3 and 1 for twigs), shovel (1), leaving 3. The barrel (9 planks) needs the second tree.
+- Going from 25 to 100 tiles needs 75 walkable columns: about 10 logs as slabs, or about 10 trees as dirt.
+- Saplings: 13 leaves at 12 percent with pity 10 gives at least 1 and about 1.7 a tree, so the grove grows by about 1.7 times every 4 minutes. A solo player passes 100 tiles in well under 45 minutes.
+- Turnip: tall grass appears about once every 4 minutes on the starter island, 15 percent of those give seeds, and a turnip takes 6 minutes and 3 waterings. Expect the first turnip around 30 to 40 minutes in. This is slow on purpose for now and is the first thing to watch in the playtest.
 
-## Messages
+## 6. Rules (`packages/sim`)
 
-The v0.1 set in `02-netcode.md`, all implemented.
+Every rule here is a pure function with a unit test. Randomness comes from the world's seeded generator. Iteration order is always fixed (chunks sorted by `cy`, `cx`, cells by index) so two runs with one seed match.
 
-## Art checklist
+### 6.1 Scheduled events
 
-Tiles (top and front): grass (3 top variants), dirt, farmland (dry, watered), heartwood log (top rings, bark front), leaves (2 variants), planks, plank slab, bedrock root.
-Tile entities: workbench, chest (closed, open), compost barrel (empty, filling, ready), sapling, tall grass (2 frames sway), turnip stages 1 to 4, azalea bud.
-Items: one icon each for every item id.
-Character: body template with idle, walk and tool-use frames in 4 directions, 3 hair styles, 3 outfits.
-UI: panel 9-slice, slot, hotbar highlight, cursor ghost, chat bubble.
+```ts
+interface ScheduledEvent { atTick: number; key: string; kind: EventKind; x?: number; y?: number; z?: number }
+```
 
-## Acceptance tests
+- One queue per zone, ordered by `atTick`, then by insertion. Saved with the zone.
+- Keys are unique. Scheduling a key that exists replaces it. Events can be cancelled by key.
+- Each tick, due events run in order. An event checks the world again when it runs and does nothing if the world no longer fits (the leaf is gone, the farmland has a crop).
+- Kinds in v0.1: `grow` (key `grow:x,y,z`), `leafDecay`, `farmlandIdle`, `accumulatorDone`, `dropDespawn`, `activityDone` (key `activity:profileId`), and three repeating rule ticks `grassSpread`, `tallGrass`, `budGift`.
 
-Automated (host integration unless noted):
+### 6.2 Movement
 
-1. Two players break the same log at once. It breaks once, in less time than solo, and exactly one drop exists.
-2. A player cannot place a block outside reach, in an occupied cell, or unsupported in open void.
-3. Bridge mode: placing dirt in void adjacent to the island at foot level succeeds and extends walkable area.
-4. Edge guard: walking into void without Leap does not move the player off the island. With Leap, the player falls and respawns at spawn with inventory intact.
-5. Crafting consumes exact inputs and fails atomically when inputs are missing, including under simultaneous chest withdrawals by another player.
-6. 8 compost units produce exactly 1 dirt. Overfilling is rejected.
-7. A sapling grows into a full tree after the configured time when space is clear, and not when blocked.
-8. A turnip advances a stage only if watered. Harvest gives 1 turnip and 1 to 2 seeds.
-9. Movement: a client that sends inputs exceeding the speed envelope is snapped back.
-10. Save and load round trip: world state, chunks, tile entities and characters are identical after shutdown and restart (deep equality in test).
-11. Content reachability (sim): every v0.1 item is obtainable starting from the starter island.
-12. Chat messages over the length cap or rate limit are rejected with a reason.
+`stepMovement(body, input, grid) -> body`, shared by host and client.
 
-Manual playtest script (4 people, 45 minutes): join by invite, each craft an axe, build one barrel, reach 100 island tiles, plant 4 trees, harvest 4 turnips, disconnect all, rejoin after 10 minutes, verify state.
+- `input = { dx, dy, leap, dtMs }`. `dx` and `dy` are each -1, 0 or 1. Diagonals are normalized. `dtMs` is 1 to 100.
+- The body is a square 0.6 wide. Moves are resolved on x, then on y, so players slide along walls.
+- For a column, the **standing surface** seen from height `h` is the highest walkable top at or below `h + maxStepUpHalf` with 2 clear cells above it. A column holding a tile entity that blocks movement has no surface.
+- The column under the body's **center** decides the new height. A move is allowed if that column's surface is between `h - 6` and `h + 1`. Columns touched only by the body's corners block the move if their surface is above `h + 1`, and are otherwise ignored (so a player can lean 0.3 over an edge).
+- Dropping more than 2 half layers adds a 0.2 s landing pause (no movement).
+- **Edge guard:** a center column with no surface, or one lower than `h - 6`, blocks the move. With `leap` held the move is allowed. Landing on a lower surface is always safe (0.4 s pause). No surface means a fall into the void.
+- **Void fall:** the player is placed at the zone spawn after 1.5 s with everything they carry. Nothing is lost in v0.1.
+- If the block under a player is removed, the same rules apply on the next tick with `leap` treated as held.
+- Going up needs a slab step: ground, slab (`+1`), full block (`+2`).
 
-## Performance checks
+### 6.3 Reach and targets
 
-- Server tick under 2 ms average with 4 players on the starter island.
-- Client holds 60 fps on a mid-range laptop with 16 chunks visible.
+A cell is in reach when the distance from the player's center to the cell's center on the x, y plane is at most `reach + 0.5`, and the cell's layer is within 4 of the player's feet. No line of sight is needed. Every action below checks reach on the host.
 
-## Definition of done
+### 6.4 Breaking
 
-All acceptance tests pass in CI, the manual script succeeds on the deployed environment, no Sentry errors during the playtest, `CHANGELOG.md` and the decisions log are updated, and the v0.2 hardening pass is opened.
+- `breakStart { x, y, z }` targets the tile entity in that cell if there is one, otherwise the block.
+- A player breaks one thing at a time. A new `breakStart` replaces the old one. `breakCancel`, leaving reach, changing the held slot or disconnecting stops it.
+- Each tick, a target gains `sum over its breakers of power / (hardness * factor) / 20`. `power` is the held tool's power, or hand power when the held item is not a tool or is worn out. `factor` is 3 when the target needs a tool kind the breaker is not holding, otherwise 1. A target that wants `any` never has the factor.
+- At 1.0 the target is removed, drops are rolled once, and every breaker whose tool kind matched loses 1 durability. A tool at 0 durability stays in the bag, counts as a bare hand, and shows as worn.
+- Drops roll if the best tier among the breakers is at least `minTier` (always true in v0.1).
+- A target nobody has touched for 2 s loses its progress.
+- Refused: bedrock root, the bud, a chest with anything in it, a barrel with output waiting, and a block with a movement-blocking tile entity on top (`supports_something`). A block with a small tile entity on top (sapling, tall grass, crop) can be broken, and the thing on top pops with its own drops.
+- Removing a log schedules decay checks (6.8). Removing farmland or a crop updates the idle timer (6.7).
+
+### 6.5 Placing
+
+`place { slot, x, y, z }`. The item in `slot` must have `places`.
+
+- The cell must be inside the zone bounds, empty (no block, no tile entity), and in reach.
+- **Block:** must share a face with an existing block. No player's body may overlap the cell if the block is solid.
+- **Tile entity:** the cell below must be a cube with a walkable top, carrying one of the `placeOn` tags if the definition has any. No player may overlap it if it blocks movement.
+- On success one item is taken, the cell is set, and timers start (sapling `grow`, crop stage, farmland idle cancelled).
+- "Bridge mode" is only how the client picks the cell (section 11.3). The host applies the same rules to every placement.
+
+### 6.6 Inventory, drops and containers
+
+- 36 slots. Slots 0 to 8 are the hotbar. `selectSlot { slot }` sets the held item, which other players can see.
+- **Adding items** fills matching stacks first (lowest slot first), then the first empty slot. Items with `inst` never stack.
+- `moveItem { from, to, count }` where a side is `{ c: "inv" | "te", x?, y?, z?, slot }`. `slot: -1` on the `to` side means "wherever it fits" (used by tap to transfer). Moving onto the same item merges up to the stack size. Moving a whole stack onto a different item swaps. Anything else is refused. A container must be open for that player.
+- `dropItem { slot, count }` makes a drop at the player's feet. The dropper cannot pick it up for 2 s.
+- **Drops** are `{ id, item, count, inst?, x, y, h, despawnAtTick }`. They merge with a same-item drop within 1 tile (not tools). They drift at 6 tiles a second toward the nearest connected player within 2 tiles who has room, and are picked up at 0.5 tiles. They never move past a walkable edge. They blink for their last 30 s and are removed at 600 s (v0.1 only). Time only counts while someone is connected.
+- **Containers:** `interact open` on a chest sends its contents and marks it open for that player. It closes on `containerClose`, on leaving reach, or on disconnect. Several players can have one chest open. Every change goes to all of them.
+
+### 6.7 Crafting, tools and farming
+
+- `craft { recipeId, count, x?, y?, z? }`. `count` is 1 to 99. Station recipes need the cell of a tile entity with that station, in reach. All inputs for all `count` are taken from the player's inventory at once, or nothing happens. The outputs must fit in the inventory as it will be after the inputs leave, or it is refused (`inventory_full`).
+  - Time 0: outputs are added in the same tick.
+  - Otherwise the player gets an activity ending after `count * timeSec`. Outputs are added when it ends, even if the player has walked off or disconnected. If they no longer fit, the rest becomes a drop at the player's feet.
+  - One activity at a time (`busy`).
+- `repair { slot, x, y, z }` at a workbench: takes the tool's repair cost and sets durability to full. Refused if the tool is already full.
+- **Hoe** (`interact till`): a block with a `becomes.hoe` target and nothing solid above becomes farmland. A small tile entity on top pops. Costs 1 durability. Starts the idle timer.
+- **Idle farmland:** farmland with no tile entity on it for 300 s becomes dirt. Planting cancels the timer. Harvesting or breaking the crop restarts it.
+- **Bucket fill** (`interact fill`): the target column must be inside reach and hold no block at any layer. Starts a 2 s activity. When it ends, if the bucket is still in that slot it becomes a water bucket with 4 charges.
+- **Bucket water** (`interact water`): dry farmland in reach becomes wet. 1 charge. At 0 the item becomes the empty bucket. If the crop on it was thirsty, it advances at once.
+- **Crops:** planting schedules `grow` after 120 s. When it runs: wet farmland below means the stage goes up by 1, the farmland dries, and the next `grow` is scheduled unless the crop is ripe. Dry farmland means the crop is marked thirsty and waits for water. Stage 1 to stage 4 takes 3 waterings and at least 6 minutes.
+- **Harvest** (`interact harvest`, or breaking it): a ripe crop gives its harvest drops straight into the player's inventory (overflow becomes drops) and is removed.
+- **Compost** (`interact deposit` with a compostable item held): adds as many of the held stack as fit without going over 8 units. An item whose value does not fit is refused (`not_empty`). At 8 units the barrel schedules `accumulatorDone` after 10 s, which sets the output to 1 dirt and the units to 0. No deposits while it is working or holds output. `interact collect` moves the output to the player's inventory.
+
+### 6.8 Trees, leaves and grass
+
+- **Sapling:** `grow` runs after 240 s. The tree appears if every cell of the structure (other than the sapling's own) is empty, inside bounds and at most layer 15, and no player overlaps the trunk cells. Otherwise it tries again every 60 s.
+- **Leaf decay:** when a log is removed, every leaf block within 4 cells (largest of the three axis distances) that now has no log within 4 gets a `leafDecay` event 20 to 40 s out. When it runs and there is still no log in range, the leaf is removed and rolls its drops as drops on the ground. Placed leaves are never checked unless a log is removed near them.
+- **Grass spread:** every 60 s, each dirt block with an empty cell above and a grass block on one of its 4 sides at the same layer has a 25 percent chance to become grass.
+- **Tall grass:** every 120 s, if the zone has fewer than `floor(grassCount / 6)` tall grass, each grass block with an empty cell above and no player on it has a 2 percent chance to grow one, stopping at the cap.
+- **Tree chopping:** logs break one at a time. Floating logs and leaves stay where they are.
+
+### 6.9 Safety nets (pillar 2, rule 5)
+
+- **Pity:** the sapling roll on leaves has `pity: 10`. The world counts misses in a row for that roll. After 10 misses the next one succeeds. Every tree has 13 leaves, so every tree gives at least one sapling.
+- **Bud gift:** every 60 s the host checks the zone. Each gift is one item dropped beside the Azalea bud with a small sparkle.
+  - A sapling, if there are no leaf blocks, no planted saplings, no sapling drops, and no sapling in any connected player's inventory or any chest.
+  - A dirt, if there are no blocks tagged `soil` or `farmland`, no dirt drops, and no dirt in any connected player's inventory or any chest.
+- Only the bud and the bedrock root cannot be broken. A group can dig up the whole starter island and still recover from the bud, because a block can always be placed against the bedrock root.
+
+## 7. Network protocol (`packages/protocol`, version 2)
+
+Every payload is a strict Zod object. Integers are checked for range (cells inside the zone bounds, slots 0 to 35, counts 1 to 99). Messages that change something carry `seq` so a refusal can be matched.
+
+### 7.1 Client to server
+
+| Message | Payload | Rate class |
+|---|---|---|
+| `ping` | `seq` | action |
+| `input` | `seq, dx, dy, leap, dtMs` | move |
+| `requestChunks` | `zoneId, coords[{cx, cy}]` (at most 16) | chunks |
+| `selectSlot` | `slot` | action |
+| `breakStart` | `seq, x, y, z` | action |
+| `breakCancel` | | action |
+| `place` | `seq, slot, x, y, z` | action |
+| `interact` | `seq, verb, x, y, z` with verb `open`, `till`, `fill`, `water`, `harvest`, `deposit`, `collect` | action |
+| `containerClose` | | action |
+| `craft` | `seq, recipeId, count, x?, y?, z?` | action |
+| `repair` | `seq, slot, x, y, z` | action |
+| `moveItem` | `seq, from, to, count` | action |
+| `dropItem` | `seq, slot, count` | action |
+| `setAppearance` | `hair, outfit` | action |
+| `chat` | `seq, text` | chat |
+
+Rate classes (token buckets per player): move 40 burst and 30 a second, action 20 and 10, chunks 16 and 4, chat 5 and 0.5.
+
+### 7.2 Server to client
+
+| Message | Payload |
+|---|---|
+| `welcome` | `protocolVersion, sessionId, profileId, worldId, zoneId, bounds, tick, character { inventory, selected, appearance, activity }, chat[]` |
+| `chunk` | `zoneId, cx, cy, bytes, tileEntities[]` |
+| `blockDelta` | `zoneId, changes[{ x, y, z, block }]` (`block` is an id or null), batched per tick |
+| `tileEntityDelta` | `zoneId, changes[{ x, y, z, def, state } or { x, y, z, removed: true }]`, batched per tick |
+| `inventoryDelta` | `container ("inv" or { x, y, z }), slots[{ slot, stack }]` |
+| `containerOpen` | `x, y, z, slots[]` |
+| `containerClosed` | `x, y, z` |
+| `event` | `kind, data`. Kinds: `toast`, `pickup`, `activity`, `respawn`, `saveTrouble` |
+| `chat` | `from { profileId, name }, text, ts` |
+| `pong` | `seq` |
+| `reject` | `seq?, reason` |
+
+### 7.3 Synced state (Colyseus Schema, patched at 10 Hz)
+
+```
+WorldRoomState { players: map<PlayerState>, drops: map<DropState>, tick: uint32 }
+PlayerState    { profileId, name, isGuest, x: float32, y: float32, h: int8,
+                 facing: uint8, action: uint8 (idle, walk, tool, falling),
+                 held: string, hair: uint8, outfit: uint8, lastSeq: uint32 }
+DropState      { item: string, count: uint8, x: float32, y: float32, h: int8, blink: boolean }
+```
+
+Every connected player sees all of it. The zone is 48x48, so there is nothing to filter yet.
+
+### 7.4 Refusal reasons
+
+Kept from M0: `protocol_mismatch`, `bad_message`, `rate_limited`, `world_full`, `not_allowed`, `signed_in_elsewhere`. New: `too_far`, `blocked`, `no_support`, `out_of_bounds`, `not_empty`, `supports_something`, `missing_items`, `inventory_full`, `busy`, `wrong_target`, `too_fast`, `chat_too_long`. Each has a warm one-line string in `strings/en.ts`. Most show as a small toast, movement and chunk refusals show nothing.
+
+### 7.5 Movement sync
+
+- The client steps its own body every 50 ms with `stepMovement`, sends the same input, and keeps unacknowledged inputs.
+- The host gives each player input credit: real elapsed milliseconds, capped at 250. Each input spends `dtMs`. An input with no credit is dropped and counts as a strike. 3 strikes in 5 s sends `reject { reason: "too_fast" }`.
+- `lastSeq` in the player's state acknowledges inputs. On each patch the client resets to the host's position and replays what is not yet acknowledged.
+- Other players are drawn 100 ms in the past, interpolated between patches.
+
+### 7.6 Chat
+
+One channel. Text is trimmed, must be 1 to 200 characters, and control characters are removed. The host stamps the name and time. The last 200 lines per world are kept, and the last 50 are sent on join. Over the length cap or rate limit is refused with a reason.
+
+## 8. Host (`packages/host`)
+
+- **Join:** loads or creates the character. A new character gets a random look and the spawn position. A returning one is placed at its saved position, or at spawn if that spot is no longer standable.
+- **Disconnect:** the character stays for 30 s (it cannot be pushed or harmed, there is nothing to harm it yet), then leaves. Reconnecting inside the window resumes it.
+- **Empty world:** when the last player leaves, the host saves and stops stepping the simulation. The 60 s linger from M0 keeps it in memory. A player joining inside the linger resumes from the same tick.
+- **Chunk subscriptions:** a player is subscribed to every chunk they have requested. Deltas go to subscribers only.
+- **Dirty tracking:** per chunk (blocks), per chunk (tile entities), per character, plus world state. A save writes only what changed.
+- **Storage interface** (replaces the M0 one, `02-netcode.md` updated to match):
+
+```ts
+interface Storage {
+  loadWorld(worldId): Promise<WorldSave | null>;       // state, all chunks and tile entities of all zones
+  saveWorld(worldId, delta: SaveDelta): Promise<void>; // one transaction: state, changed chunks, removed chunks, changed characters
+  loadCharacter(worldId, profileId): Promise<CharacterState | null>;
+  appendChat(worldId, line): Promise<void>;
+  loadChat(worldId, limit): Promise<ChatLine[]>;
+}
+```
+
+- **Saving:** every 60 s while players are connected, when the last player leaves, and on shutdown. A failed save keeps its delta, merges it into the next one, and retries with backoff (1, 2, 4, up to 30 s). After 5 minutes of failures everyone gets a `saveTrouble` event, and again when saving recovers.
+
+## 9. Server and database
+
+New migration (with pgTAP tests, run in CI):
+
+```sql
+chunks        (world_id uuid, zone_id text, cx int, cy int, data bytea not null, updated_at timestamptz,
+               primary key (world_id, zone_id, cx, cy))
+tile_entities (world_id uuid, zone_id text, cx int, cy int, data jsonb not null,
+               primary key (world_id, zone_id, cx, cy))
+characters    (world_id uuid, profile_id uuid, data jsonb not null, updated_at timestamptz,
+               primary key (world_id, profile_id))
+chat_log      (id bigint generated always as identity primary key, world_id uuid, ts timestamptz,
+               profile_id uuid, name text, body text check (char_length(body) between 1 and 200))
+```
+
+- All four reference `worlds` with `on delete cascade`, have Row Level Security on, and have **no** policies for clients. Only the server reads and writes them.
+- `save_world(p_world_id, p_state, p_save_version, p_chunks, p_removed_chunks, p_tile_entities, p_characters)`: service role only, one transaction, also sets `last_active_at`.
+- `append_chat(p_world_id, p_profile_id, p_name, p_body)`: inserts and trims the world to its newest 200 lines.
+- `WorldRoom` adapts the new messages and state. `SIGTERM` saves every room before exit (already true in M0, now covered by a test).
+- No new HTTP endpoints.
+
+## 10. Art checklist
+
+Made through the `azalea-pixel-art` skill, reviewed with `art:preview`, and kept on **one atlas page** for v0.1 (tiles, tile entities, characters and drops together).
+
+- **Tiles (top and front):** grass (3 top variants), dirt, farmland dry and wet (top only differs), heartwood log (rings on top, bark front), leaves (2 variants), planks, plank slab (top, half-height front), bedrock root.
+- **Tile entities:** workbench, chest (closed, open), compost barrel (empty, filling, working, ready), sapling, tall grass (2 frame sway), turnip stages 1 to 4, thirsty mark, azalea bud.
+- **Items:** one 16x16 icon for each of the 19 item ids, plus a worn-tool overlay.
+- **Character:** body template with idle (2), walk (4) and tool-use (3) frames in 4 directions (right is left mirrored), 3 hair styles, 3 outfits, held-item overlay.
+- **UI:** panel 9-slice, slot, hotbar highlight, target ghost (ok and blocked), break cracks (4 steps), chat bubble, touch stick and buttons, button glyphs for keyboard, touch and gamepad.
+
+Already done in M0: grass top, dirt front, planks top.
+
+## 11. Client
+
+### 11.1 Structure
+
+- `net/`: `GameConnection` grows the v0.1 messages. A `WorldMirror` holds chunks, tile entities, the player's inventory and open container. It applies deltas and feeds the stores and the scene through the event bus.
+- `game/WorldScene`: camera, terrain, entities, target ghost. `game/prediction.ts`: the local body, pending inputs and replay.
+- `stores/`: `hud` (hotbar, held item, toasts, activity), `inventory`, `container`, `chat`. Screens read stores only.
+- The lobby screen from M0 becomes the loading step. Once `welcome` and the first chunks arrive, the world shows.
+
+### 11.2 Terrain rendering (D-043)
+
+Because a face is always drawn on a 16 pixel grid (`sx = x * 16`, `sy = (y - z) * 16`), terrain can be flattened ahead of time.
+
+- For each chunk and each world row `y`, build a **strip**: the faces of blocks in that row that are not covered by a block of the same row. Top faces only where the cell above is empty, front faces only where the cell to the south is empty.
+- A strip has depth `y`. An entity with its feet in row `y` is drawn after strip `y` and before strip `y + 1`. That ordering alone gives correct hiding behind walls and trees.
+- Strips are plain quads from the one atlas page, drawn through Phaser 4's normal quad batch. A block change rebuilds only the strips of its row and the row north of it.
+- Faces that hide the local player (drawn after the player and overlapping the player's sprite, within 2 tiles) are drawn at 40 percent.
+- Why not the GPU layers: `TilemapGPULayer` is one flat orthogonal layer, so entities could not sit between rows. `SpriteGPULayer` wants all members added at once and is meant for static content, and this terrain is edited constantly.
+- **Check in the first client PR:** 9 full chunks of terrain hold 60 fps at 1920x1080 on a mid-range laptop and at 360x640 on a mid-range phone, and the frame stays under 60 draw calls. If it does not, the fallback is to bake each strip into a texture. The "2 draw calls per chunk layer" line in `01-architecture.md` is reworded to this measured target.
+
+Camera: follows the player, whole-number zoom `clamp(floor(shortSide / 176), 2, 6)` (2 on a 360 wide phone, 6 at 1080p).
+
+### 11.3 Targeting
+
+- The pointer picks the face drawn under it (each strip keeps a small lookup from screen tile to cell and face).
+- With a placeable item held: pointing at a top face targets the cell above it. Pointing at empty sky next to the island at the player's foot layer targets that cell (bridge mode). Otherwise the nearest cell at foot layer that shares a face with a block.
+- Layer up and layer down shift the target layer by one and show "Layer N" for a moment.
+- The ghost is green when the host would accept (the client runs the same `sim` checks) and red with a reason when not.
+- A context prompt names what secondary will do ("Open", "Water", "Harvest", "Add to compost 5/8", "Pick up (compost inside will be lost)").
+
+### 11.4 Screens and HUD
+
+- **HUD:** hotbar (9 slots, 6 with swipe under 480 wide), held item name, toasts for gains (merged), activity bar (crafting, filling), chat (fades when idle), a menu button.
+- **Bag:** 27 slots and the hotbar, hand recipes listed beside it (craftable first, greyed with what is missing otherwise), the look picker.
+- **Workbench:** recipe list with counts (1, 5, all), repair row for worn tools in the bag.
+- **Chest:** chest slots above bag slots. Tap or click moves a stack across. Drag, or select then pick a slot, places it exactly.
+- **Menu:** resume, invite (owner only, from M0), leave world.
+- All strings come from `strings/en.ts`.
+
+## 12. Input on the three platforms
+
+All input goes through the action layer (`move`, `aim`, `primary`, `secondary`, `layerUp`, `layerDown`, `leap`, `hotbarN`, `hotbarNext`, `hotbarPrev`, `openBag`, `openChat`, `menu`, `back`). Screens never read a device.
+
+| Action | Keyboard and mouse | Touch | Gamepad |
+|---|---|---|---|
+| Move | WASD or arrows | Left stick that appears under the thumb | Left stick |
+| Aim | Mouse | Tap or drag on the world. With no touch on the world, the nearest valid cell in the facing direction | Right stick moves a reticle inside reach. Released, it snaps to the cell in front |
+| Primary (break) | Hold left button | Hold the A button, or hold on the tile | RT |
+| Secondary (place, use) | Right button or E | B button, or tap the tile | A |
+| Layer up, down | Q, Z | Two arrows by the buttons | D-pad up, down |
+| Leap | Hold Shift | Hold the Leap button | LB |
+| Hotbar | 1 to 9, wheel | Tap a slot, swipe the bar | D-pad left, right |
+| Bag | Tab or I | Bag button | Y |
+| Chat | Enter | Chat button (system keyboard) | View button (system keyboard where there is one) |
+| Menu, back | Esc | Menu button | Start, B |
+
+- Menus use the focus navigation from M0. Every slot and button is at least 44x44 CSS pixels on touch.
+- Nothing depends on hover. Item names show on focus, on tap, and under the bag.
+- The HUD glyphs follow the last device used.
+- Checked at 360x640 and 1920x1080.
+- Waiting for later milestones: build mode, remapping, quick chat wheel, one-handed layout, haptics.
+
+## 13. Acceptance tests
+
+Automated. **S** is a sim unit test, **H** a host integration test over the in-memory transport, **D** a database test, **E** the two-browser smoke test.
+
+Movement
+1. S: walking onto a slab then a block climbs. Walking into a full block one layer up is blocked.
+2. S: hop down 1 has no pause, hop down 3 has the landing pause, a drop of 4 is blocked without Leap.
+3. H: walking into void without Leap leaves the player on the island. With Leap the player falls, respawns at spawn after 1.5 s, and the inventory is unchanged.
+4. H: a client that sends more input time than has passed is dropped to real speed, and gets `too_fast` after 3 strikes.
+5. H: removing the block under a standing player drops them by the same rules.
+
+Breaking and placing
+6. H: two players break the same log at once. It breaks once, sooner than solo, exactly one drop exists, and each axe loses 1 durability.
+7. S: an axe breaks a log in 1 s and a bare hand in 6 s (half the power, three times slower for the wrong tool). A bare hand breaks leaves in 0.3 s with no penalty.
+8. H: placing is refused out of reach, in an occupied cell, with no neighbor block, outside the bounds, and inside a player.
+9. H: placing dirt in void beside the island at foot level works and the new column can be walked on.
+10. H: a chest with items in it cannot be broken. An empty one returns the chest item.
+11. H: bedrock root and the bud cannot be broken.
+
+Inventory and crafting
+12. S: adding items fills stacks first, tools never stack, 36 full slots refuses more.
+13. H: crafting takes exactly the inputs and gives exactly the outputs. With one input short, nothing changes.
+14. H: two players take the same stack from a chest in one tick. One gets it. If the loser then crafts with it, the craft is refused and nothing changes.
+15. H: a 2 s craft delivers after 40 ticks, also when the player disconnects in between.
+16. H: a worn axe breaks at hand speed. Repair takes 1 planks and restores 120.
+17. H: `moveItem` with `slot: -1` merges into matching stacks, then uses an empty slot.
+
+Growing
+18. H: a sapling becomes a full tree after 240 s with space, and waits while a block is in the way, then grows once it is removed.
+19. H: a turnip advances only when its farmland is wet, dries the farmland, and a thirsty crop advances as soon as it is watered. Harvest gives 1 turnip and 1 to 2 seeds.
+20. H: farmland left empty for 300 s becomes dirt. Farmland with a crop does not. The timer restarts after harvest.
+21. H: 8 compost units make exactly 1 dirt after 10 s. A ninth unit is refused. A sapling (2 units) is refused at 7 units.
+22. S: grass spreads only to dirt with air above and grass beside it. Tall grass never passes its cap.
+23. H: leaves with no log within 4 are gone within 40 s of the last log, and leaves near another trunk stay.
+24. S: with a seed that misses 10 sapling rolls in a row, the 11th succeeds. Every one of 1,000 seeded trees gives at least one sapling.
+25. H: a world with no saplings and no leaves gets one sapling from the bud within 60 s, and not a second one.
+26. H: a bucket fills only when aimed at void, takes 2 s, waters 4 tiles, then is empty again.
+
+Drops
+27. H: a drop drifts to a player with room, is picked up, and never crosses the island edge. A full inventory leaves it floating.
+28. H: a drop is removed after 600 s of live time and not at all while the world is empty.
+
+Saving
+29. H: after save, shutdown and load, world state, every chunk, every tile entity, the event queue, drops and characters are deeply equal.
+30. H: an M0 save (version 1) loads as version 2 with the starter island.
+31. H: a failed save is retried and nothing is lost. After 5 minutes players are told, and told again when it recovers.
+32. H: nothing changes in a world during the empty linger.
+33. S: the chunk codec round-trips random chunks, and rejects truncated bytes, bad run totals and unknown palette indexes.
+34. D: clients cannot read or write `chunks`, `tile_entities`, `characters` or `chat_log`. `save_world` is all or nothing. `append_chat` keeps 200 lines.
+
+Other
+35. H: chat over 200 characters or over the rate limit is refused with a reason. A new joiner gets the last 50 lines.
+36. H: every client message with a bad shape, a cell outside the bounds or a slot outside 0 to 35 is refused and changes nothing.
+37. S: with one seed and one list of actions, two runs give identical state.
+38. Content: every v0.1 item is reachable from the starter island. Every string and sprite exists.
+39. E: two browsers (360x640 touch and 1920x1080 mouse). Both join, one breaks a log, crafts planks and places one, and the other sees the log vanish and the plank appear. One sends a chat line and the other reads it. Both reload and the plank is still there.
+40. E: the same break and place done with a gamepad (Playwright's gamepad emulation, or a scripted `navigator.getGamepads` stand-in if that is not available).
+
+**Solo check (manual, 1 person):** from a fresh world, reach 100 tiles and harvest a turnip, alone, once on keyboard and mouse and once on a phone.
+
+**Playtest script (manual, 4 people, 45 minutes, on the live site):** join by invite, each craft an axe, build one barrel, reach 100 island tiles, plant 4 trees, harvest 4 turnips, everyone disconnects, rejoin after 10 minutes, check that everything is as it was.
+
+## 14. Performance checks
+
+- Load script: 8 bots walking, breaking and placing for 10 minutes. Server tick under 2 ms on average and under 10 ms at worst.
+- Network under 20 KB a second per client in steady play.
+- Client holds 60 fps with all 9 chunks filled, on a mid-range laptop and a mid-range phone.
+
+## 15. Build order
+
+One PR each, in this order. Art PRs run alongside from step 1.
+
+| # | PR | Contains | Passes |
+|---|---|---|---|
+| 1 | Content | Schema extensions (section 4), all definitions, balance, strings, validator changes | Test 38 |
+| 2 | Sim: world | Grid, chunk codec, starter island, movement, reach | 1, 2, 33 |
+| 3 | Sim: rules | Event queue, inventory, break, place, craft, activities, growables, compost, grass, leaves, drops, safety nets | 7, 12, 22, 24, 37 |
+| 4 | Protocol v2 | Messages, refusal reasons, Schema classes | Message shape tests |
+| 5 | Host | Characters, actions, subscriptions, saving, migration 1 to 2 | All H tests |
+| 6 | Server | Migration, Postgres storage, room adapter, chat log | 34, server tests |
+| 7 | Art | Section 10, in a few PRs | `art:lint` |
+| 8 | Client: world | Mirror, scene, strips, prediction, other players, keyboard and mouse | Renderer check (11.2) |
+| 9 | Client: play | Targeting, break and place, HUD, bag, workbench, chest, chat, touch and gamepad | 39, 40 |
+| 10 | Wrap-up | Load script, playtest, balance pass, changelog, decisions, open the v0.2 hardening pass | Section 14, manual scripts |
+
+## 16. Definition of done
+
+All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site. No new Sentry errors during the playtest. `CHANGELOG.md` and the decisions log are updated. The v0.2 hardening pass is opened.
