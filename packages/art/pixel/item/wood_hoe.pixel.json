@@ -75,8 +75,8 @@
       "cels": {
         "main": [
           "................",
-          "....9999999999..",
-          "...9ddddcccccb9.",
+          ".....999999999..",
+          "....9dddcccccb9.",
           "...9dcc99999ba9.",
           "...9dc9...9ba9..",
           "...9cb9..9ba9...",
@@ -96,6 +96,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T14:38:01.752Z",
-  "updated": "2026-12-03T14:38:01.753Z",
+  "updated": "2026-12-03T14:46:18.176Z",
   "notes": "Wooden hoe: same handle as the axe, a bar across the top with a blade turned down on the left."
 }

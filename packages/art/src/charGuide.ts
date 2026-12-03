@@ -396,7 +396,7 @@ export const CHAR_GUIDE = {
           ],
           "hand": [
             11,
-            18
+            17
           ],
           "grip": [
             3,
@@ -451,8 +451,8 @@ export const CHAR_GUIDE = {
             0
           ],
           "hand": [
-            13,
-            16
+            11,
+            17
           ],
           "grip": [
             3,
@@ -508,7 +508,7 @@ export const CHAR_GUIDE = {
           ],
           "hand": [
             4,
-            18
+            17
           ],
           "grip": [
             3,
