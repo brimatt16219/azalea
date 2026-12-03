@@ -1,4 +1,4 @@
-import type { balance } from "@azalea/content";
+import type { Balance } from "./context";
 import { ZONE_LAYERS } from "./world/grid";
 import type { ZoneView } from "./world/zone";
 
@@ -29,10 +29,10 @@ export interface MoveInput {
   readonly dtMs: number;
 }
 
-export type MoveConfig = typeof balance.player & { readonly maxInputDtMs: number };
+export type MoveConfig = Balance["player"] & { readonly maxInputDtMs: number };
 
 export function moveConfig(values: {
-  player: typeof balance.player;
+  player: Balance["player"];
   net: { maxInputDtMs: number };
 }): MoveConfig {
   return { ...values.player, maxInputDtMs: values.net.maxInputDtMs };

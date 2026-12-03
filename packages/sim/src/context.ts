@@ -16,3 +16,17 @@ export interface SimContext {
   readonly content: typeof content;
   readonly balance: typeof balance;
 }
+
+type Widen<T> = T extends number
+  ? number
+  : T extends string
+    ? string
+    : T extends boolean
+      ? boolean
+      : { readonly [K in keyof T]: Widen<T[K]> };
+
+/**
+ * The shape of the balance table with plain numbers, so a test or a world
+ * setting can pass its own values to the rules.
+ */
+export type Balance = Widen<typeof balance>;
