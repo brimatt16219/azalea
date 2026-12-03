@@ -1,5 +1,6 @@
 /**
- * Colyseus Schema classes for synced room state.
+ * Colyseus Schema classes for synced room state
+ * (docs/20-milestone-v0.1-spec.md, 7.3). Patched to every client at 10 Hz.
  *
  * This is a separate entry point (@azalea/protocol/colyseus) so that host and
  * sim never pull in Colyseus. Only the server adapter and the client import it.
@@ -7,20 +8,54 @@
  */
 import { schema, t, type SchemaType } from "@colyseus/schema";
 
-export const PlayerPresenceState = schema(
+/** One connected character: who it is, where it stands and what it is doing. */
+export const PlayerState = schema(
   {
     profileId: t.string(),
     name: t.string(),
     isGuest: t.boolean(),
+    x: t.float32(),
+    y: t.float32(),
+    /** Height of the feet in half layers. */
+    h: t.int8(),
+    /** Index into `FACINGS`. */
+    facing: t.uint8(),
+    /** Index into `PLAYER_ACTIONS`. */
+    action: t.uint8(),
+    /** The item id in the held hotbar slot, or an empty string for empty hands. */
+    held: t.string(),
+    hair: t.uint8(),
+    outfit: t.uint8(),
+    /** The last movement input the host has applied, so the client can replay the rest. */
+    lastSeq: t.uint32(),
   },
-  "PlayerPresenceState",
+  "PlayerState",
 );
-export type PlayerPresenceState = SchemaType<typeof PlayerPresenceState>;
+export type PlayerState = SchemaType<typeof PlayerState>;
+
+/** An item floating in the world. */
+export const DropState = schema(
+  {
+    item: t.string(),
+    /** Drops of one item merge, so a pile can pass a stack. */
+    count: t.uint16(),
+    x: t.float32(),
+    y: t.float32(),
+    h: t.int8(),
+    /** True for its last moments, so it can flicker before it goes. */
+    blink: t.boolean(),
+  },
+  "DropState",
+);
+export type DropState = SchemaType<typeof DropState>;
 
 export const WorldRoomState = schema(
   {
     /** Keyed by session id. */
-    players: t.map(PlayerPresenceState),
+    players: t.map(PlayerState),
+    /** Keyed by drop id. */
+    drops: t.map(DropState),
+    tick: t.uint32(),
   },
   "WorldRoomState",
 );

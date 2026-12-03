@@ -131,6 +131,17 @@ export const en = {
   "error.world.notMember": "You're not part of that world yet. Ask for an invite.",
   "error.tooFast": "Easy there! Give it a second and try again.",
   "error.signedInElsewhere": "You opened Azalea somewhere else, so this window is taking a nap.",
+  "refuse.tooFar": "That's a little out of reach.",
+  "refuse.blocked": "Something's in the way there.",
+  "refuse.noSupport": "That needs something to rest against.",
+  "refuse.outOfBounds": "The sky is too thin out there to build on.",
+  "refuse.notEmpty": "There's still something inside. Empty it first.",
+  "refuse.supportsSomething": "Something is standing on that. Move it first.",
+  "refuse.missingItems": "You don't have everything for that yet.",
+  "refuse.inventoryFull": "Your bag is full.",
+  "refuse.busy": "One thing at a time! Your hands are full.",
+  "refuse.wrongTarget": "That doesn't work here.",
+  "refuse.chatTooLong": "That message is a bit long. Try a shorter one.",
 } as const;
 
 export type StringKey = keyof typeof en;

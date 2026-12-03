@@ -366,20 +366,22 @@ Every payload is a strict Zod object. Integers are checked for range (cells insi
 | `setAppearance` | `hair, outfit` | action |
 | `chat` | `seq, text` | chat |
 
-Rate classes (token buckets per player): move 40 burst and 30 a second, action 20 and 10, chunks 16 and 4, chat 5 and 0.5.
+Rate classes (token buckets per player): move 40 burst and 30 a second, action 20 and 10, chunks 16 and 4, chat 5 and 0.5. The numbers are in `balance.net.rates`, and the class of each message is `RATE_CLASS` in the protocol package.
+
+Details the schemas settle: cells are checked against the widest bounds of any zone template (the host checks the actual zone). A `moveItem` side is `{ c: "inv" | "container", slot }`, and only the `to` side may use slot -1. A `craft` sends `x, y, z` together or not at all. A `chat` text may be up to 2,000 characters on the wire, so the host can refuse a long line with `chat_too_long` instead of `bad_message`.
 
 ### 7.2 Server to client
 
 | Message | Payload |
 |---|---|
 | `welcome` | `protocolVersion, sessionId, profileId, worldId, zoneId, bounds, tick, character { inventory, selected, appearance, activity }, chat[]` |
-| `chunk` | `zoneId, cx, cy, bytes, tileEntities[]` |
+| `chunk` | `zoneId, cx, cy, bytes, tileEntities[]` (`bytes` is a `Uint8Array`, tile entities in their public form) |
 | `blockDelta` | `zoneId, changes[{ x, y, z, block }]` (`block` is an id or null), batched per tick |
-| `tileEntityDelta` | `zoneId, changes[{ x, y, z, def, state } or { x, y, z, removed: true }]`, batched per tick |
+| `tileEntityDelta` | `zoneId, changes[{ x, y, z, def, state } or { x, y, z, removed: true }]`, batched per tick. `state` is the public form: `accumulator { units, working, hasOutput }` and `growable { stage, thirsty }`, never container contents |
 | `inventoryDelta` | `container ("inv" or { x, y, z }), slots[{ slot, stack }]` |
 | `containerOpen` | `x, y, z, slots[]` |
 | `containerClosed` | `x, y, z` |
-| `event` | `kind, data`. Kinds: `toast`, `pickup`, `activity`, `respawn`, `saveTrouble` |
+| `event` | `kind, data`. Kinds: `toast { text }` (a string key), `pickup { item, count }`, `activity { activity or null }`, `respawn {}`, `saveTrouble { ok }`, `gift { item, x, y, z }` (the bud's cell, for the sparkle) |
 | `chat` | `from { profileId, name }, text, ts` |
 | `pong` | `seq` |
 | `reject` | `seq?, reason` |
@@ -391,8 +393,10 @@ WorldRoomState { players: map<PlayerState>, drops: map<DropState>, tick: uint32 
 PlayerState    { profileId, name, isGuest, x: float32, y: float32, h: int8,
                  facing: uint8, action: uint8 (idle, walk, tool, falling),
                  held: string, hair: uint8, outfit: uint8, lastSeq: uint32 }
-DropState      { item: string, count: uint8, x: float32, y: float32, h: int8, blink: boolean }
+DropState      { item: string, count: uint16, x: float32, y: float32, h: int8, blink: boolean }
 ```
+
+`facing` is an index into `down, up, left, right` and `action` into `idle, walk, tool, falling` (`FACINGS` and `PLAYER_ACTIONS` in the protocol package). `held` is an item id, or an empty string. Drops are keyed by their id. A drop's `count` is 16 bits because same-item drops merge and a pile can pass 255.
 
 Every connected player sees all of it. The zone is 48x48, so there is nothing to filter yet.
 

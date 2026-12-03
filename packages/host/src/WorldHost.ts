@@ -1,5 +1,6 @@
-import { balance, content } from "@azalea/content";
+import { HOME_TEMPLATE, HOME_ZONE, balance, content } from "@azalea/content";
 import {
+  INVENTORY_SLOTS,
   PROTOCOL_VERSION,
   parseClientMessage,
   type PlayerPresence,
@@ -20,6 +21,13 @@ import type { Transport } from "./transport";
 /** Message allowance per player: a burst of 20, refilled at 10 per second. */
 export const MESSAGE_BURST = 20;
 export const MESSAGE_REFILL_PER_SEC = 10;
+/** The limits of the home zone, from its template. */
+const HOME_BOUNDS = content.zoneTemplates.find((zone) => zone.id === HOME_TEMPLATE)?.bounds ?? {
+  minX: 0,
+  minY: 0,
+  maxX: 0,
+  maxY: 0,
+};
 /** After a stall, run at most this many catch-up ticks per advance and drop the rest. */
 export const MAX_CATCH_UP_TICKS = 10;
 
@@ -131,6 +139,18 @@ export class WorldHost {
         sessionId: request.sessionId,
         profileId: request.profileId,
         worldId: this.options.worldId,
+        // The host does not run the v0.1 rules yet (that is the next PR), so a
+        // character has nothing: the home zone's limits and empty hands.
+        zoneId: HOME_ZONE,
+        bounds: HOME_BOUNDS,
+        tick: this.state.time.tick,
+        character: {
+          inventory: Array<null>(INVENTORY_SLOTS).fill(null),
+          selected: 0,
+          appearance: { hair: 0, outfit: 0 },
+          activity: null,
+        },
+        chat: [],
       },
     });
     return { ok: true };
