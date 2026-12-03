@@ -3,7 +3,10 @@ import { checkReachability } from "./reachability";
 import {
   BlockDefSchema,
   ItemDefSchema,
+  ModifierDefSchema,
+  QuestDefSchema,
   RecipeDefSchema,
+  SkillDefSchema,
   SpeciesDefSchema,
   StructureDefSchema,
   TileEntityDefSchema,
@@ -14,7 +17,11 @@ import {
   type ItemDef,
   type ItemRef,
   type LootTable,
+  type ModifierDef,
+  type Objective,
+  type QuestDef,
   type RecipeDef,
+  type SkillDef,
   type SpeciesDef,
   type StructureDef,
   type TileEntityDef,
@@ -22,7 +29,13 @@ import {
 } from "./schema";
 
 export type ContentIssueCode =
-  "schema" | "duplicate_id" | "dangling_ref" | "missing_string" | "missing_sprite" | "unreachable";
+  | "schema"
+  | "duplicate_id"
+  | "dangling_ref"
+  | "missing_string"
+  | "missing_sprite"
+  | "unreachable"
+  | "cycle";
 
 export interface ContentIssue {
   code: ContentIssueCode;
@@ -40,6 +53,9 @@ export interface RawContent {
   species?: readonly unknown[];
   structures?: readonly unknown[];
   zoneTemplates?: readonly unknown[];
+  skills?: readonly unknown[];
+  modifiers?: readonly unknown[];
+  quests?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -64,6 +80,9 @@ export interface ValidationResult {
     species: number;
     structures: number;
     zoneTemplates: number;
+    skills: number;
+    modifiers: number;
+    quests: number;
     strings: number;
   };
 }
@@ -71,8 +90,8 @@ export interface ValidationResult {
 /**
  * Validates a whole content set: shape of every definition, unique ids,
  * every referenced id, string key and sprite exists, zone templates fit
- * inside their own limits, and every item and recipe is reachable from the
- * starter island.
+ * inside their own limits, the Almanac has no loops, and every item, recipe
+ * and quest is reachable from the starter island.
  */
 export function validateContent(raw: RawContent, options: ValidateOptions = {}): ValidationResult {
   const issues: ContentIssue[] = [];
@@ -126,7 +145,15 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     raw.zoneTemplates ?? [],
   );
 
+  const skills = parseFamily<SkillDef>("skills", SkillDefSchema, raw.skills ?? []);
+  const modifiers = parseFamily<ModifierDef>("modifiers", ModifierDefSchema, raw.modifiers ?? []);
+  const quests = parseFamily<QuestDef>("quests", QuestDefSchema, raw.quests ?? []);
+
   const blockIds = new Set(blocks.map((b) => b.id));
+  const skillIds = new Set(skills.map((s) => s.id));
+  const questIds = new Set(quests.map((q) => q.id));
+  const recipeIds = new Set(recipes.map((r) => r.id));
+  const tileEntityTags = new Set(tileEntities.flatMap((te) => te.tags));
   const itemIds = new Set(items.map((i) => i.id));
   const tileEntityIds = new Set(tileEntities.map((t) => t.id));
   const speciesIds = new Set(species.map((s) => s.id));
@@ -178,8 +205,40 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     else if ("hasItem" in condition) checkItemRef(`${path}.hasItem`, condition.hasItem);
     else if ("crafted" in condition) checkItem(`${path}.crafted`, condition.crafted);
     else if ("placed" in condition) checkPlaceable(`${path}.placed`, condition.placed);
-    // Flags, skills, seasons, weather, villagers, codex sets and creatures are
+    else if ("skill" in condition) checkSkill(`${path}.skill`, condition.skill);
+    // Flags, seasons, weather, villagers, codex sets and creatures are
     // checked here once those definition families exist.
+  };
+  const checkSkill = (path: string, id: string) => {
+    if (!skillIds.has(id)) report("dangling_ref", path, `skill "${id}" is not defined`);
+  };
+  const checkXp = (path: string, xp: { skill: string } | undefined) => {
+    if (xp) checkSkill(`${path}.skill`, xp.skill);
+  };
+  const checkObjective = (path: string, objective: Objective) => {
+    if ("any" in objective) {
+      objective.any.forEach((o, i) => checkObjective(`${path}.any[${i}]`, o));
+    } else if ("have" in objective) checkItemRef(`${path}.have`, objective.have);
+    else if ("count" in objective) {
+      const of = objective.count.split(":")[1];
+      const known =
+        of === undefined ||
+        itemIds.has(of) ||
+        speciesIds.has(of) ||
+        blockIds.has(of) ||
+        tileEntityIds.has(of);
+      if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
+    } else if ("distinct" in objective) {
+      if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {
+        report("dangling_ref", `${path}.tag`, `no tile entity has the tag "${objective.tag}"`);
+      }
+    } else if ("standing" in objective) {
+      const id = objective.standing;
+      if (id.startsWith("block.") || id.startsWith("te.")) checkPlaceable(`${path}.standing`, id);
+      else if (!blockTags.has(id) && !tileEntityTags.has(id)) {
+        report("dangling_ref", `${path}.standing`, `nothing has the tag "${id}"`);
+      }
+    }
   };
   const checkString = (path: string, key: string) => {
     if (!(key in raw.strings)) {
@@ -202,6 +261,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     checkSprite(`${path}.sprite`, block.faces?.front ?? `${block.sprite}.front`);
     checkLoot(`${path}.drops`, block.drops);
+    checkXp(`${path}.xp`, block.xp);
     const becomes = block.becomes;
     if (becomes?.hoe) checkBlock(`${path}.becomes.hoe`, becomes.hoe);
     if (becomes?.water) checkBlock(`${path}.becomes.water`, becomes.water);
@@ -220,6 +280,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.tool?.repair) checkItem(`${path}.tool.repair.item`, item.tool.repair.item);
     if (item.charges) checkItem(`${path}.charges.emptyItem`, item.charges.emptyItem);
     if (item.use?.kind === "fill") checkItem(`${path}.use.becomes`, item.use.becomes);
+    if (item.use?.kind === "open") {
+      item.use.table.entries.forEach((entry, i) =>
+        checkItem(`${path}.use.table.entries[${i}].item`, entry.item),
+      );
+    }
     if (item.maxStack > 1 && (item.tool || item.charges)) {
       report("schema", `${path}.maxStack`, "items with durability or charges cannot stack");
     }
@@ -237,6 +302,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     recipe.inputs.forEach((input, i) => checkItemRef(`${path}.inputs[${i}]`, input.ref));
     recipe.outputs.forEach((output, i) => checkItem(`${path}.outputs[${i}].item`, output.item));
     checkCondition(`${path}.requires`, recipe.requires);
+    checkXp(`${path}.xp`, recipe.xp);
   }
 
   for (const te of tileEntities) {
@@ -248,6 +314,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     te.placeOn?.forEach((tag, i) => checkBlockTag(`${path}.placeOn[${i}]`, tag));
     if (te.breakable) checkLoot(`${path}.breakable.drops`, te.breakable.drops);
+    checkXp(`${path}.breakable.xp`, te.breakable?.xp);
     te.components.forEach((component, i) => {
       const at = `${path}.components[${i}]`;
       if (component.kind === "growable" && !speciesIds.has(component.species)) {
@@ -275,6 +342,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
 
   for (const grown of species) {
     const path = `species[${grown.id}]`;
+    checkXp(`${path}.xp`, grown.xp);
     if (grown.kind === "tree") {
       if (!structureIds.has(grown.structure)) {
         report(
@@ -361,6 +429,58 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
   }
 
+  for (const skill of skills) {
+    const path = `skills[${skill.id}]`;
+    checkString(`${path}.name`, skill.name);
+    checkString(`${path}.description`, skill.description);
+    checkSprite(`${path}.icon`, skill.icon);
+  }
+
+  for (const modifier of modifiers) {
+    checkString(`modifiers[${modifier.id}].name`, modifier.name);
+  }
+
+  const questsById = new Map(quests.map((q) => [q.id, q]));
+  const takenSpots = new Set<string>();
+  for (const quest of quests) {
+    const path = `quests[${quest.id}]`;
+    checkString(`${path}.name`, quest.name);
+    checkString(`${path}.text`, quest.text);
+    checkString(`${path}.tab`, `almanac.tab.${quest.tab}`);
+    checkString(`${path}.chapter`, `almanac.chapter.${quest.tab}.${quest.chapter}`);
+    checkSprite(`${path}.icon`, quest.icon);
+    quest.needs.forEach((need, i) => {
+      if (!questIds.has(need)) {
+        report("dangling_ref", `${path}.needs[${i}]`, `quest "${need}" is not defined`);
+      } else if (questsById.get(need)?.tab !== quest.tab) {
+        report("schema", `${path}.needs[${i}]`, "a quest can only need quests of its own tab");
+      }
+    });
+    quest.objectives.forEach((o, i) => checkObjective(`${path}.objectives[${i}]`, o));
+    quest.rewards.items?.forEach((reward, i) =>
+      checkItem(`${path}.rewards.items[${i}].item`, reward.item),
+    );
+    quest.guide?.forEach((id, i) => {
+      const known = id.startsWith("recipe.") ? recipeIds.has(id) : itemIds.has(id);
+      if (!known) report("dangling_ref", `${path}.guide[${i}]`, `"${id}" is not defined`);
+    });
+    const spot = `${quest.tab}:${quest.pos.x},${quest.pos.y}`;
+    if (takenSpots.has(spot)) report("schema", `${path}.pos`, "another quest already sits here");
+    takenSpots.add(spot);
+  }
+  // A quest that needs itself, however far around, could never open.
+  const settled = new Set<string>();
+  const visit = (id: string, trail: readonly string[]): void => {
+    if (settled.has(id)) return;
+    if (trail.includes(id)) {
+      report("cycle", `quests[${id}].needs`, `needs itself through ${trail.join(", ")}`);
+      return;
+    }
+    for (const need of questsById.get(id)?.needs ?? []) visit(need, [...trail, id]);
+    settled.add(id);
+  };
+  for (const quest of quests) visit(quest.id, []);
+
   const starter = raw.starter ?? { blocks: [], tileEntities: [], items: [] };
   starter.blocks.forEach((id, i) => checkPlaceable(`starter.blocks[${i}]`, id));
   starter.tileEntities.forEach((id, i) => checkPlaceable(`starter.tileEntities[${i}]`, id));
@@ -376,6 +496,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       tileEntities,
       species,
       structures,
+      quests,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -383,6 +504,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     for (const id of reach.unreachableRecipes) {
       report("unreachable", `recipes[${id}]`, "can never be crafted from the starter island");
+    }
+    for (const id of reach.unreachableQuests) {
+      report(
+        "unreachable",
+        `quests[${id}]`,
+        "can never be completed with what the island and the quests before it give",
+      );
     }
   }
 
@@ -397,6 +525,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       species: species.length,
       structures: structures.length,
       zoneTemplates: zoneTemplates.length,
+      skills: skills.length,
+      modifiers: modifiers.length,
+      quests: quests.length,
       strings: Object.keys(raw.strings).length,
     },
   };

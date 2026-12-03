@@ -2,6 +2,10 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
+## Unreleased (v0.2 Sprout)
+
+- Content, stage A: the shapes for quests, objectives, skills and stat modifiers, the four first skills (Farming, Foraging, Mining, Smithing), the first Almanac chapter (Roots, ten quests that walk through the first tree, the workbench, compost, dirt and the first turnip), the common satchel, and XP on logs, leaves, tall grass, turnips and tool making. `content:validate` now checks that the Almanac has no loops and that no quest asks for something only a later quest gives. Nothing of this is playable until the sim, host and client PRs of the stage land.
+
 ## Unreleased (v0.1 First Tree)
 
 - Docs: the build-ready spec for v0.2 "Sprout" (`docs/23-milestone-v0.2-spec.md`). It covers the Almanac, skills, the stone chain, machines, days and weather, sleeping, banked time, lighting, land plots, orchards, nets, helpers, the first Blooming and the first four villagers, with 49 new acceptance tests and a build order in five playable stages. Decisions D-052 to D-059. Nothing of v0.2 is built yet.

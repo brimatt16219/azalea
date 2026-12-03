@@ -22,12 +22,17 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   test("has everything the spec lists", () => {
     expect(blocks).toHaveLength(9);
     expect(tileEntities).toHaveLength(7);
-    expect(items).toHaveLength(19);
+    // 19 from v0.1 and the common satchel of v0.2.
+    expect(items).toHaveLength(20);
     expect(recipes).toHaveLength(11);
   });
 
   test("every item can be reached from the starter island (acceptance test 38)", () => {
-    expect(checkReachability(content)).toEqual({ unreachableItems: [], unreachableRecipes: [] });
+    expect(checkReachability(content)).toEqual({
+      unreachableItems: [],
+      unreachableRecipes: [],
+      unreachableQuests: [],
+    });
   });
 
   test("the starter island is read from the home template", () => {

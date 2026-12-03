@@ -66,4 +66,22 @@ export const items = [
     charges: { max: 4, emptyItem: "item.wood_bucket" },
     use: { kind: "water" },
   }),
+  // v0.2 stage A (docs/23-milestone-v0.2-spec.md, 5.3 and 5.7). The table grows with each stage.
+  defineItem({
+    ...basic("item.satchel_common", ["satchel"]),
+    use: {
+      kind: "open",
+      picks: 1,
+      table: {
+        entries: [
+          { item: "item.twig", min: 6, max: 8, weight: 3 },
+          { item: "item.fiber", min: 4, max: 6, weight: 3 },
+          { item: "item.turnip_seeds", min: 3, max: 3, weight: 3 },
+          { item: "item.rope", min: 2, max: 2, weight: 2 },
+          { item: "item.dirt", min: 2, max: 2, weight: 2 },
+          { item: "item.sapling", min: 1, max: 1, weight: 1 },
+        ],
+      },
+    },
+  }),
 ] as const;

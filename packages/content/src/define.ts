@@ -1,7 +1,10 @@
 import type {
   BlockDef,
   ItemDef,
+  ModifierDef,
+  QuestDef,
   RecipeDef,
+  SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
@@ -29,6 +32,15 @@ export function defineSpecies<const T extends SpeciesDef>(def: T): T {
   return def;
 }
 export function defineStructure<const T extends StructureDef>(def: T): T {
+  return def;
+}
+export function defineSkill<const T extends SkillDef>(def: T): T {
+  return def;
+}
+export function defineModifier<const T extends ModifierDef>(def: T): T {
+  return def;
+}
+export function defineQuest<const T extends QuestDef>(def: T): T {
   return def;
 }
 export function defineZoneTemplate<const T extends ZoneTemplateDef>(def: T): T {

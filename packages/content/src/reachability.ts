@@ -3,6 +3,8 @@ import type {
   ItemDef,
   ItemRef,
   LootTable,
+  Objective,
+  QuestDef,
   RecipeDef,
   SpeciesDef,
   StructureDef,
@@ -16,6 +18,7 @@ export interface ReachabilityInput {
   tileEntities: readonly TileEntityDef[];
   species?: readonly SpeciesDef[];
   structures?: readonly StructureDef[];
+  quests?: readonly QuestDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -27,6 +30,8 @@ export interface ReachabilityInput {
 export interface ReachabilityResult {
   unreachableItems: string[];
   unreachableRecipes: string[];
+  /** Quests that can never be completed, in the order a player would meet them. */
+  unreachableQuests: string[];
 }
 
 /**
@@ -40,8 +45,11 @@ export interface ReachabilityResult {
  * Sources it follows: block drops, breaking tile entities, placing things
  * (on a block with the right tag), recipes, tools turning one block into
  * another, blocks changing by themselves, things sprouting, trees growing
- * into their structure, crop harvests, accumulator outputs, and items that
- * fill up or run empty. Sources from later engines (fishing, creature loot)
+ * into their structure, crop harvests, accumulator outputs, items that
+ * fill up or run empty, things that open into other things, and the rewards
+ * of quests. A quest counts once the quests it needs count and each of its
+ * objectives names something that can exist, so a quest that asks for an item
+ * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
  * get added here when those engines arrive.
  */
 export function checkReachability(input: ReachabilityInput): ReachabilityResult {
@@ -49,6 +57,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const worldBlocks = new Set(input.starter.blocks);
   const worldTileEntities = new Set(input.starter.tileEntities);
   const doneRecipes = new Set<string>();
+  const doneQuests = new Set<string>();
+  const flags = new Set<string>();
 
   const itemsById = new Map(input.items.map((item) => [item.id, item]));
   const blocksById = new Map(input.blocks.map((block) => [block.id, block]));
@@ -84,6 +94,43 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (blocksById.get(id)?.tags.some((tag) => tags.includes(tag))) return true;
     }
     return false;
+  };
+
+  const worldHas = (id: string): boolean => {
+    if (id.startsWith("block.")) return worldBlocks.has(id);
+    if (id.startsWith("te.")) return worldTileEntities.has(id);
+    for (const te of worldTileEntities)
+      if (tileEntitiesById.get(te)?.tags.includes(id)) return true;
+    for (const block of worldBlocks) if (blocksById.get(block)?.tags.includes(id)) return true;
+    return false;
+  };
+
+  /** Species with a tile entity in the world that grows them, of this tag if given. */
+  const growing = (tag?: string): Set<string> => {
+    const found = new Set<string>();
+    for (const id of worldTileEntities) {
+      const te = tileEntitiesById.get(id);
+      if (!te || (tag !== undefined && !te.tags.includes(tag))) continue;
+      for (const c of te.components) if (c.kind === "growable") found.add(c.species);
+    }
+    return found;
+  };
+
+  const possible = (objective: Objective): boolean => {
+    if ("any" in objective) return objective.any.some(possible);
+    if ("have" in objective) return hasRef(objective.have);
+    if ("count" in objective) {
+      const of = objective.count.split(":")[1];
+      if (of === undefined) return true;
+      if (of.startsWith("item.")) return haveItems.has(of);
+      if (of.startsWith("species.")) return growing().has(of);
+      return worldHas(of);
+    }
+    if ("distinct" in objective) return growing(objective.tag).size >= objective.atLeast;
+    if ("standing" in objective) return worldHas(objective.standing);
+    if ("flag" in objective) return flags.has(objective.flag);
+    // Tiles and plots are a matter of time, not of what exists.
+    return true;
   };
 
   let changed = true;
@@ -142,6 +189,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (!item) continue;
       if (item.use?.kind === "fill") add(haveItems, item.use.becomes);
       if (item.charges) add(haveItems, item.charges.emptyItem);
+      if (item.use?.kind === "open") {
+        for (const entry of item.use.table.entries) add(haveItems, entry.item);
+      }
       const places = item.places;
       if (places === undefined) continue;
       if (places.startsWith("block.")) {
@@ -159,10 +209,20 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       add(doneRecipes, recipe.id);
       for (const output of recipe.outputs) add(haveItems, output.item);
     }
+
+    for (const quest of input.quests ?? []) {
+      if (doneQuests.has(quest.id)) continue;
+      if (!quest.needs.every((need) => doneQuests.has(need))) continue;
+      if (!quest.objectives.every(possible)) continue;
+      add(doneQuests, quest.id);
+      for (const reward of quest.rewards.items ?? []) add(haveItems, reward.item);
+      for (const flag of quest.rewards.flags ?? []) add(flags, flag);
+    }
   }
 
   return {
     unreachableItems: input.items.map((i) => i.id).filter((id) => !haveItems.has(id)),
     unreachableRecipes: input.recipes.map((r) => r.id).filter((id) => !doneRecipes.has(id)),
+    unreachableQuests: (input.quests ?? []).map((q) => q.id).filter((id) => !doneQuests.has(id)),
   };
 }

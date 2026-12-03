@@ -26,6 +26,9 @@ export const TileEntityIdSchema = idSchema("te");
 export const SpeciesIdSchema = idSchema("species");
 export const StructureIdSchema = idSchema("structure");
 export const ZoneTemplateIdSchema = idSchema("zone");
+export const SkillIdSchema = idSchema("skill");
+export const QuestIdSchema = idSchema("quest");
+export const ModifierIdSchema = idSchema("modifier");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -39,6 +42,10 @@ export type ItemRef = z.infer<typeof ItemRefSchema>;
 
 const count = z.number().int().positive();
 const otherId = z.string().regex(DOTTED, "must be a lowercase dotted id");
+
+/** Skill experience given by doing something (docs/23-milestone-v0.2-spec.md, 5.8). */
+export const XpSchema = z.strictObject({ skill: SkillIdSchema, amount: z.number().positive() });
+export type Xp = z.infer<typeof XpSchema>;
 
 export type Condition =
   | { all: Condition[] }
@@ -63,7 +70,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ any: z.array(ConditionSchema).min(1) }),
     z.strictObject({ not: ConditionSchema }),
     z.strictObject({ flag: otherId }),
-    z.strictObject({ skill: otherId, level: count }),
+    z.strictObject({ skill: SkillIdSchema, level: count }),
     z.strictObject({ hasItem: ItemRefSchema, count }),
     z.strictObject({ crafted: ItemIdSchema, count }),
     z.strictObject({ placed: z.union([BlockIdSchema, TileEntityIdSchema]), count }),
@@ -94,6 +101,28 @@ export const LootTableSchema = z.strictObject({
 });
 export type LootTable = z.infer<typeof LootTableSchema>;
 
+/**
+ * A table that is picked from, not rolled: each pick takes one entry, by
+ * weight (a reward satchel).
+ */
+export const WeightedTableSchema = z.strictObject({
+  entries: z
+    .array(
+      z
+        .strictObject({
+          item: ItemIdSchema,
+          min: count,
+          max: count,
+          weight: z.number().positive(),
+        })
+        .refine((entry) => entry.min <= entry.max, {
+          message: "min must not be greater than max",
+        }),
+    )
+    .min(1),
+});
+export type WeightedTable = z.infer<typeof WeightedTableSchema>;
+
 export const ToolKindSchema = z.enum(["axe", "pickaxe", "shovel", "hoe"]);
 export type ToolKind = z.infer<typeof ToolKindSchema>;
 
@@ -111,6 +140,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("fill"), becomes: ItemIdSchema }),
   /** Turns the block into its `becomes.water` block and spends one charge. */
   z.strictObject({ kind: z.literal("water") }),
+  /** Used up when opened, and gives this many picks from the table (a satchel). */
+  z.strictObject({ kind: z.literal("open"), picks: count, table: WeightedTableSchema }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -126,6 +157,8 @@ export const BlockDefSchema = z.strictObject({
   walkableTop: z.boolean(),
   shape: z.enum(["cube", "slab", "stairs", "ladder", "fence", "liquid"]),
   drops: LootTableSchema,
+  /** Given to whoever breaks it. */
+  xp: XpSchema.optional(),
   /** Nothing can break it (the bedrock root). */
   unbreakable: z.boolean().optional(),
   /** Base sprite id. The faces are `<sprite>.top` and `<sprite>.front` unless `faces` says otherwise. */
@@ -206,7 +239,7 @@ export const RecipeDefSchema = z.strictObject({
     .min(1),
   timeSec: z.number().min(0),
   requires: ConditionSchema.optional(),
-  xp: z.strictObject({ skill: otherId, amount: z.number().positive() }).optional(),
+  xp: XpSchema.optional(),
 });
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 
@@ -265,6 +298,7 @@ export const TileEntityDefSchema = z.strictObject({
       tool: z.union([ToolKindSchema, z.literal("any")]),
       minTier: z.number().int().min(0),
       drops: LootTableSchema,
+      xp: XpSchema.optional(),
       /** Refuse to break while it holds anything (cozy: nothing spills or is lost). */
       requiresEmpty: z.boolean().optional(),
     })
@@ -319,6 +353,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     /** How long to wait before trying again when there is no room. */
     retrySec: z.number().positive(),
     structure: StructureIdSchema,
+    /** Given to whoever planted it, when it grows. */
+    xp: XpSchema.optional(),
   }),
   z.strictObject({
     id: SpeciesIdSchema,
@@ -330,6 +366,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     harvest: LootTableSchema,
     /** Given when broken before it is ripe. */
     unripeDrops: LootTableSchema,
+    /** Given for a ripe harvest. */
+    xp: XpSchema.optional(),
   }),
 ]);
 export type SpeciesDef = z.infer<typeof SpeciesDefSchema>;
@@ -367,3 +405,113 @@ export const ZoneTemplateDefSchema = z.strictObject({
   ),
 });
 export type ZoneTemplateDef = z.infer<typeof ZoneTemplateDefSchema>;
+
+/** The numbers that modifiers change (engine 8). More arrive with their systems. */
+export const StatIdSchema = z.enum([
+  "moveSpeed",
+  "breakSpeed",
+  "breakSpeed.axe",
+  "breakSpeed.pickaxe",
+  "breakSpeed.shovel",
+  "cropYield",
+  "toolWear",
+]);
+export type StatId = z.infer<typeof StatIdSchema>;
+
+/** A named change to one stat, stacked with others by whoever holds it. */
+export const ModifierDefSchema = z.strictObject({
+  id: ModifierIdSchema,
+  name: StringKeySchema,
+  stat: StatIdSchema,
+  /** `add` adds the value, `mul` multiplies by it. */
+  op: z.enum(["add", "mul"]),
+  value: z.number(),
+});
+export type ModifierDef = z.infer<typeof ModifierDefSchema>;
+
+/** A use-based skill. Each level adds `perLevel` to its stat. */
+export const SkillDefSchema = z.strictObject({
+  id: SkillIdSchema,
+  name: StringKeySchema,
+  /** What the passive does, in words. */
+  description: StringKeySchema,
+  icon: SpriteRefSchema,
+  passive: z.strictObject({ stat: StatIdSchema, perLevel: z.number() }),
+});
+export type SkillDef = z.infer<typeof SkillDefSchema>;
+
+/** What the world counts as it is played. A quest reads them as `kind` or `kind:id`. */
+export const COUNTER_KINDS = [
+  "crafted",
+  "harvested",
+  "grown",
+  "caught",
+  "picked",
+  "potted",
+  "slept",
+] as const;
+export type CounterKind = (typeof COUNTER_KINDS)[number];
+
+const counterKey = z
+  .string()
+  .regex(
+    new RegExp(`^(${COUNTER_KINDS.join("|")})(:${SEGMENT}(\\.${SEGMENT})+)?$`),
+    "must be a counter like crafted:item.name",
+  );
+
+/** One thing a quest asks for (docs/23-milestone-v0.2-spec.md, section 4). */
+export type Objective =
+  | { any: Objective[] }
+  /** One online member holds this many. */
+  | { have: ItemRef; count: number }
+  /** A world counter has reached this. */
+  | { count: string; atLeast: number }
+  /** This many different things have been harvested ripe, of this tag if given. */
+  | { distinct: "harvested"; tag?: string | undefined; atLeast: number }
+  /** This many of a block, a tile entity, or anything with a tag stand in the world now. */
+  | { standing: string; atLeast: number; perPlayer?: boolean | undefined }
+  /** Columns of the home island that can be stood on. */
+  | { tiles: number }
+  | { plots: number }
+  | { flag: string };
+
+export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
+  z.union([
+    z.strictObject({ any: z.array(ObjectiveSchema).min(2) }),
+    z.strictObject({ have: ItemRefSchema, count }),
+    z.strictObject({ count: counterKey, atLeast: count }),
+    z.strictObject({ distinct: z.literal("harvested"), tag: TagSchema.optional(), atLeast: count }),
+    z.strictObject({ standing: otherId, atLeast: count, perPlayer: z.boolean().optional() }),
+    z.strictObject({ tiles: count }),
+    z.strictObject({ plots: count }),
+    z.strictObject({ flag: otherId }),
+  ]),
+);
+
+const word = z.string().regex(new RegExp(`^${SEGMENT}$`), "must be one lowercase word");
+
+/** A node of the Almanac (engine 7). World quests are shared, rewards are per member. */
+export const QuestDefSchema = z.strictObject({
+  id: QuestIdSchema,
+  /** The Almanac tab, named by the string `almanac.tab.<tab>`. */
+  tab: word,
+  /** A group inside the tab, named by `almanac.chapter.<tab>.<chapter>`. */
+  chapter: word,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  /** Quests that must be done before this one opens. */
+  needs: z.array(QuestIdSchema),
+  objectives: z.array(ObjectiveSchema).min(1),
+  rewards: z.strictObject({
+    /** Given to each member, once, when they claim. */
+    items: z.array(z.strictObject({ item: ItemIdSchema, count })).optional(),
+    /** Set for the world when the quest completes. */
+    flags: z.array(otherId).optional(),
+  }),
+  /** Where the node sits in the tab's graph, in grid steps. */
+  pos: z.strictObject({ x: z.number().int().min(0), y: z.number().int().min(0) }),
+  icon: SpriteRefSchema,
+  /** Items and recipes the quest's guide page shows. */
+  guide: z.array(z.union([ItemIdSchema, RecipeIdSchema])).optional(),
+});
+export type QuestDef = z.infer<typeof QuestDefSchema>;

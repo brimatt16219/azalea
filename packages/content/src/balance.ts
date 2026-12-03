@@ -115,6 +115,23 @@ export const balance = {
       chat: { burst: 5, perSec: 0.5 },
     },
   },
+  // v0.2 "Sprout" starting values (docs/23-milestone-v0.2-spec.md, 5.11). Each stage adds its own.
+  skills: {
+    /** XP to the next level is round(xpBase * level ^ xpPower). */
+    xpBase: 60,
+    xpPower: 1.7,
+    cap: 50,
+    /** A perk point every this many levels. Counted from v0.2, spent later. */
+    perkEvery: 5,
+    /** Smithing XP for bringing a worn tool back to full. */
+    repairXp: 2,
+  },
+  almanac: {
+    /** Quests a character can pin to the HUD. */
+    pins: 3,
+    /** How often the slow objectives (tiles, plots, beds per player) are counted. */
+    censusEverySec: 5,
+  },
   bankedTime: {
     /** Cap on offline progress for crops and machines, in real seconds (docs/02-netcode.md). */
     baseCapSec: 60 * 60,
