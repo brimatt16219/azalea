@@ -1,0 +1,17 @@
+{
+  "name": "@azalea/tool-content-validate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod validation and referential integrity for all content ids.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@azalea/content": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

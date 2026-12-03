@@ -13,7 +13,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "content:validate": "node tools/stub.mjs content:validate",
+    "content:validate": "pnpm --filter @azalea/tool-content-validate start",
     "art:build": "node tools/stub.mjs art:build",
     "art:preview": "node tools/stub.mjs art:preview",
     "art:lint": "node tools/stub.mjs art:lint"
