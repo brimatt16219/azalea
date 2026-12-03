@@ -17,7 +17,7 @@ No paid generators. Sources live in the repo as palette-indexed files and are co
 - Cozy, soft, readable. Rounded shapes, warm light, gentle saturation. Think a hand-knitted sky world.
 - 3/4 top-down view. Light comes from the top left. Shadows fall down and to the right.
 - No pure black and no pure white. Outlines use the darkest color of the object's own ramp (selective outlining), slightly darker on the bottom and right.
-- Shading in 3 to 4 tones per material, placed as clusters that follow the form. A rim of the lightest tone on the top left edge of an object, just inside the outline. Dithering only in thin strips on large natural surfaces, and sparingly.
+- Shading in 3 to 4 tones per material (the outline tone is not counted), placed as clusters that follow the form. A rim of the lightest tone on the top left edge of an object, just inside the outline. Dithering only in thin strips on large natural surfaces, and sparingly.
 - Surfaces have texture you can name: grass has tufts of mixed sizes, dirt has pebbles and clods, wood has grain. A tile that is one flat color with a few dots is not finished.
 - **Style target.** The approved references are in `packages/art/pixel/style` (a tool and the character facing down) and the grass block (`block/grass/top`, `block/grass/front`). New art is held next to them before it is called done.
 
