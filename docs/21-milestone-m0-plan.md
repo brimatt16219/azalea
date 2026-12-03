@@ -36,7 +36,7 @@ Versions are the `latest` npm dist-tags on this date. Docs read: Phaser 4 migrat
 | Node | 24 or 26 LTS line | Capacitor 9 needs 24 or newer, Colyseus needs 22 or newer. Dev machine has 26.13.1 |
 | pnpm | 12.x | Not installed on the dev machine yet |
 | Turborepo | 2.11.x | |
-| TypeScript | 7.0.x | New major (native compiler). See A6 |
+| TypeScript | 6.0.x | 7.0 is out, but typescript-eslint 8.74 supports only below 6.1. Found in PR 1. Revisit between milestones |
 | Vite / Vitest | 8.4.x / 5.1.x | |
 | React / Zustand | 19.3.x / 5.1.x | |
 | Tailwind CSS | 4.3.x | CSS-first config, no `tailwind.config.js` by default |
