@@ -9,10 +9,28 @@ export interface SpriteMeta {
 }
 
 export const SPRITES = {
+  "block.bedrock_root.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.bedrock_root.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.dirt.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.dirt.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.farmland_wet.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.farmland.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.grass.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.grass.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.grass.top.2": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.grass.top.2@autumn": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.grass.top.3": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.grass.top.3@autumn": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.grass.top@autumn": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_leaves.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_leaves.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_leaves.top.2": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_log.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_log.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.heartwood_planks.front": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.heartwood_planks.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.plank_slab.front": { atlas: "block", size: [16, 8], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "block.plank_slab.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
 } as const satisfies Record<string, SpriteMeta>;
 
 export type SpriteId = keyof typeof SPRITES;

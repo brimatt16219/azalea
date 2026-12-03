@@ -1,0 +1,36 @@
+{
+  "id": "block.grass.front",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": {
+    ".": null,
+    "A": "grass_2",
+    "B": "grass_3",
+    "C": "grass_4",
+    "a": "soil_1",
+    "b": "soil_2",
+    "c": "soil_3",
+    "d": "soil_4"
+  },
+  "frames": [
+    [
+      "AAAAAAAAAAAAAAAA",
+      "BBBBBBBBBBBBBBBB",
+      "BBCCBBBBBBBCCBBB",
+      "BBBBBBBBBBBBBBBB",
+      "AABAAABBAAABBAAB",
+      "bAAbbAAAbbAAAbAA",
+      "cbbccbbbccbbbcbb",
+      "cccccccccccccccc",
+      "cccddccccccccccc",
+      "cccddcccccccbbcc",
+      "cccccccccccccbcc",
+      "ccccccccddcccccc",
+      "bccccccccdcccccb",
+      "bbccccbbccccccbb",
+      "bbbbbbbbbbbbbbbb",
+      "aabbbbbbaabbbbaa"
+    ]
+  ],
+  "frameMs": 0
+}

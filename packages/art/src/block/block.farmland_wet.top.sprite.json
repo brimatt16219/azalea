@@ -1,0 +1,27 @@
+{
+  "id": "block.farmland_wet.top",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "a": "soil_1", "b": "soil_2", "c": "soil_3", "w": "water_2" },
+  "frames": [
+    [
+      "bcccccbbccccbbcc",
+      "bbbccbbbbbbbbbbb",
+      "bbbbbbbbbbbaabbb",
+      "aaaaabbaaawwaaaa",
+      "cccbbcccccccbccc",
+      "bbbbbbbbbccbbbbb",
+      "bbaabbbbbbbbbbbb",
+      "aaaaaaaaaaabbaaa",
+      "ccbbbcccbbcccccc",
+      "bbbbbbbbbbbbbccb",
+      "bbbbbbbbaabbbbbb",
+      "aabbaawwaaaaaaaa",
+      "ccccccbcccccbbcc",
+      "bccbbbbbbbbbbbbb",
+      "bbbbbaabbbbbbbbb",
+      "aaaaaaaabbaaaaaa"
+    ]
+  ],
+  "frameMs": 0
+}

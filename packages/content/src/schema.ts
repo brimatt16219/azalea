@@ -134,6 +134,12 @@ export const BlockDefSchema = z.strictObject({
   faces: z
     .strictObject({ top: SpriteRefSchema.optional(), front: SpriteRefSchema.optional() })
     .optional(),
+  /**
+   * How many looks the top face has, to break up repetition. Look 1 is the top
+   * sprite itself, the others are `<top>.2`, `<top>.3` and so on. The renderer
+   * picks one per cell from the cell's position.
+   */
+  topVariants: z.number().int().min(2).max(4).optional(),
   tags: z.array(TagSchema),
   /** What this block turns into, and when. */
   becomes: z

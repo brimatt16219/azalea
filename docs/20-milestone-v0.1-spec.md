@@ -472,6 +472,8 @@ Made through the `azalea-pixel-art` skill, reviewed with `art:preview`, and kept
 
 Already done in M0: grass top, dirt front, planks top.
 
+Tile details settled while drawing: a block with more than one top look says so with `topVariants` (grass 3, leaves 2), and the extra looks are the sprites `<top>.2`, `<top>.3`. The renderer picks one per cell from the cell's position. The slab's front face is a 16x8 sprite (tiles have no transparent pixels). The log's front has no top lip, so a trunk reads as one piece. The second leaves look and the third grass look carry small pink blossoms.
+
 ## 11. Client
 
 ### 11.1 Structure

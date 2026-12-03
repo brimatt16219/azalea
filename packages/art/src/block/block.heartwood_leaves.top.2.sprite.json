@@ -1,0 +1,35 @@
+{
+  "id": "block.heartwood_leaves.top.2",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": {
+    ".": null,
+    "a": "leaf_1",
+    "b": "leaf_2",
+    "c": "leaf_3",
+    "d": "leaf_4",
+    "p": "petal_4",
+    "q": "petal_5"
+  },
+  "frames": [
+    [
+      "cccbbccccccddccc",
+      "ccbbacccccddcccc",
+      "ccbaacccccccccbb",
+      "dccbbccqqcccccba",
+      "ddcccccppccccbba",
+      "cccccccccccccbbc",
+      "ccccddcccbbccccc",
+      "cccddcccbbaccccc",
+      "bcccccccbaaccccc",
+      "bbccccccbbcccddc",
+      "abbcccccccccddcc",
+      "aabccqqccccccccc",
+      "bbcccppcccbbcccc",
+      "cccccccccbbacccc",
+      "ccddcccccbaaccdd",
+      "cddcccccccbbccdc"
+    ]
+  ],
+  "frameMs": 0
+}
