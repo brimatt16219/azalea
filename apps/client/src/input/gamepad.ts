@@ -8,11 +8,13 @@ const TRIGGER_THRESHOLD = 0.4;
 /** Standard mapping button numbers (12). */
 const BUTTON = {
   a: 0,
+  x: 2,
   y: 3,
   lb: 4,
   rt: 7,
   view: 8,
   start: 9,
+  rightStick: 11,
   up: 12,
   down: 13,
   left: 14,
@@ -22,7 +24,9 @@ const BUTTON = {
 const PRESSES: readonly (readonly [number, InputAction])[] = [
   [BUTTON.a, { type: "secondary" }],
   [BUTTON.y, { type: "openBag" }],
-  [BUTTON.view, { type: "openChat" }],
+  [BUTTON.x, { type: "openChat" }],
+  [BUTTON.view, { type: "openAlmanac" }],
+  [BUTTON.rightStick, { type: "lookUp" }],
   [BUTTON.start, { type: "menu" }],
   [BUTTON.up, { type: "layerUp" }],
   [BUTTON.down, { type: "layerDown" }],
@@ -55,7 +59,8 @@ export function readWorldPad(pad: PadLike) {
  * The gamepad in the world (12): left stick to move, right stick to aim
  * inside reach (let go and the aim is what is in front), RT to break, A to
  * place and use, the d-pad for layers and the hotbar, LB to leap, Y for the
- * bag, View to chat, Start for the menu. While a menu is open the focus
+ * bag, X to chat, View (Select) for the Almanac, a click of the right stick to
+ * look up the thing in hand, Start for the menu. While a menu is open the focus
  * navigation from M0 has the pad instead.
  */
 export function startGamepad(hub: InputHub): () => void {

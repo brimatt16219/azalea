@@ -10,11 +10,22 @@ interface RoundButtonProps {
   /** Called with true when the finger goes down and false when it lifts. */
   onHold?: (down: boolean) => void;
   onPress?: () => void;
+  /** A small number on the corner: things waiting behind the button. */
+  badge?: number;
+  /** Read out instead of the label, when the badge has something to say. */
+  title?: string | undefined;
   children: ReactNode;
 }
 
 /** A round touch button, 48 pixels across. It sinks while a finger is on it. */
-function RoundButton({ label, onHold, onPress, children }: RoundButtonProps) {
+export function RoundButton({
+  label,
+  onHold,
+  onPress,
+  badge = 0,
+  title,
+  children,
+}: RoundButtonProps) {
   const [down, setDown] = useState(false);
   const set = (next: boolean) => {
     setDown(next);
@@ -23,7 +34,7 @@ function RoundButton({ label, onHold, onPress, children }: RoundButtonProps) {
   return (
     <button
       type="button"
-      aria-label={t(label)}
+      aria-label={title ?? t(label)}
       className="px-focus pointer-events-auto relative flex h-12 w-12 touch-none items-center justify-center select-none"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -42,7 +53,20 @@ function RoundButton({ label, onHold, onPress, children }: RoundButtonProps) {
       <span className={`relative font-bold text-ink-1 ${down ? "translate-y-[2px]" : ""}`}>
         {children}
       </span>
+      {badge > 0 && <Badge count={badge} />}
     </button>
+  );
+}
+
+/** The number waiting, on the corner of a button. */
+export function Badge({ count }: { count: number }) {
+  return (
+    <span
+      aria-hidden
+      className="px-frame absolute -top-1 -right-1 min-w-5 bg-petal-4 px-1 text-center text-sm leading-5 font-bold text-ink-1 [--frame:var(--color-petal-1)]"
+    >
+      {count}
+    </span>
   );
 }
 
@@ -50,7 +74,7 @@ const press = (action: InputAction) => () => input.press("touch", action);
 
 /**
  * The buttons a phone needs (12): break, place or use, leap, layer up and
- * down, bag and chat. The stick is not here: it appears under the thumb
+ * down, bag and chat. The Almanac's book sits at the top, beside the menu. The stick is not here: it appears under the thumb
  * wherever it lands on the left half of the world.
  */
 export function TouchControls() {

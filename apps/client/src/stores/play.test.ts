@@ -1,9 +1,12 @@
+import { en, type QuestDef, type RecipeDef } from "@azalea/content";
 import { INVENTORY_SLOTS, type ClientMessage, type ItemStack } from "@azalea/protocol";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { rejectKey } from "../errors";
 import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink";
 import { homeMirror } from "../testing/world";
+import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
+import { lockOf, usesOf, waysToGet } from "../ui/lookup";
 import { craftable, sortedRecipes } from "../ui/recipes";
 import { lookups } from "../net/WorldMirror";
 import { createPlayStore } from "./play";
@@ -254,5 +257,180 @@ describe("recipes on screen (11.4)", () => {
     expect(order).toHaveLength(36);
     expect(order[0]).toBe(9);
     expect(order.slice(-9)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+const LEAVES = "quest.sprout.first_leaves";
+const TREE = "quest.sprout.next_tree";
+const TIMBER = "quest.sprout.timber";
+
+describe("the Almanac in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", () => {
+  test("follows quests and skills, and says so when a quest completes or a skill levels", () => {
+    const { mirror, state } = setup();
+    mirror.apply({ type: "questDelta", payload: { done: [LEAVES], progress: { [TIMBER]: [0] } } });
+    mirror.apply({ type: "event", payload: { kind: "questDone", data: { questId: LEAVES } } });
+    expect(state().quests.done).toEqual([LEAVES]);
+    expect(waitingClaims(state().quests)).toBe(1);
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.questDone",
+      vars: { name: en["quest.sprout.first_leaves.name"] },
+    });
+
+    mirror.apply({
+      type: "skillDelta",
+      payload: { skill: "skill.foraging", level: 2, xp: 4, gained: 6 },
+    });
+    mirror.apply({
+      type: "event",
+      payload: { kind: "levelUp", data: { skill: "skill.foraging", level: 2 } },
+    });
+    expect(state().skills["skill.foraging"]).toEqual({ level: 2, xp: 4 });
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.levelUp",
+      vars: { name: en["skill.foraging.name"], level: 2 },
+    });
+    mirror.apply({ type: "flagDelta", payload: { set: ["age.sprout"] } });
+    expect(state().flags).toEqual(["age.sprout"]);
+  });
+
+  test("claiming, pinning and opening a satchel only ask the host", () => {
+    const { sent, give, state } = setup();
+    state().claim(LEAVES);
+    state().pin(TREE, true);
+    give(4, { item: "item.satchel_common", count: 1 });
+    state().useItem(4);
+    state().useItem(5);
+    expect(sent).toEqual([
+      { type: "claimQuest", payload: { seq: 1, questId: LEAVES } },
+      { type: "pinQuest", payload: { questId: TREE, pinned: true } },
+      { type: "interact", payload: { seq: 2, verb: "use", slot: 4 } },
+    ]);
+    // Nothing is taken for granted: the book changes when the host says so.
+    expect(state().quests).toEqual({ done: [], claimed: [], pins: [], progress: {} });
+  });
+
+  test("closing goes back a step: a quest's page to the graph, a lookup to where it was asked", () => {
+    const { state } = setup();
+    state().open({ kind: "almanac", questId: TIMBER });
+    state().lookUp("item.heartwood_planks");
+    state().lookUp("item.twig");
+    expect(state().panel).toEqual({
+      kind: "lookup",
+      item: "item.twig",
+      back: { kind: "almanac", questId: TIMBER },
+    });
+    state().close();
+    expect(state().panel).toEqual({ kind: "almanac", questId: TIMBER });
+    state().close();
+    expect(state().panel).toEqual({ kind: "almanac" });
+    state().close();
+    expect(state().panel).toBeNull();
+    state().lookUp("item.nothing_at_all");
+    expect(state().panel).toBeNull();
+  });
+});
+
+describe("what the Almanac screens work out", () => {
+  const quest = (id: string) => {
+    const found = lookups.quest(id);
+    if (!found) throw new Error(`no quest ${id}`);
+    return found;
+  };
+  const book = {
+    done: [LEAVES],
+    claimed: [] as string[],
+    pins: [],
+    progress: { [TREE]: [0], [TIMBER]: [0] },
+  };
+
+  test("a quest is locked, open, done or claimed", () => {
+    expect(questState(book, quest(LEAVES))).toBe("done");
+    expect(questState({ ...book, claimed: [LEAVES] }, quest(LEAVES))).toBe("claimed");
+    expect(questState(book, quest(TIMBER))).toBe("open");
+    expect(questState(book, quest("quest.sprout.workbench"))).toBe("locked");
+  });
+
+  test("objectives read as words with how far along they are, full once the quest is done", () => {
+    const open = { ...book, done: [], progress: { [LEAVES]: [3] } };
+    expect(objectiveLines(open, quest(LEAVES))).toEqual([
+      { text: `Hold 4 ${en["item.leaves.name"]}`, value: 3, target: 4 },
+    ]);
+    expect(objectiveLines(book, quest(LEAVES))[0]).toMatchObject({ value: 4, target: 4 });
+    expect(objectiveLines(book, quest(TREE))[0]?.text).toBe(
+      `Hold 1 ${en["item.sapling.name"]} or 1 ${en["te.sapling.name"]} standing on the island`,
+    );
+    expect(objectiveLines(book, quest("quest.sprout.first_harvest"))[0]?.text).toBe(
+      `Harvest 1 ${en["item.turnip.name"]}`,
+    );
+  });
+
+  test('"What now?" lists up to three open quests, the furthest along first', () => {
+    expect(whatNow(book).map((next) => next.id)).toEqual([TREE, TIMBER]);
+    expect(
+      whatNow({ ...book, progress: { [TREE]: [0], [TIMBER]: [1] } }).map((next) => next.id),
+    ).toEqual([TIMBER, TREE]);
+    const far = lookups.quests.filter((entry) => entry.id !== "quest.sprout.first_harvest");
+    const late = { ...book, done: far.map((entry) => entry.id) };
+    expect(whatNow(late).map((next) => next.id)).toEqual(["quest.sprout.first_harvest"]);
+    expect(whatNow({ ...book, done: [] }).map((next) => next.id)).toEqual([LEAVES]);
+  });
+});
+
+describe("the recipe lookup (11.1)", () => {
+  const recipe = (id: string): RecipeDef => {
+    const found = lookups.recipe(id);
+    if (!found) throw new Error(`no recipe ${id}`);
+    return found;
+  };
+
+  test("says how a thing is come by: recipes, drops, harvests, the barrel, satchels and rewards", () => {
+    expect(waysToGet("item.heartwood_planks")).toEqual([
+      { kind: "recipe", recipe: recipe("recipe.planks") },
+      { kind: "reward", quest: TIMBER },
+    ]);
+    const kinds = (item: string) => waysToGet(item).map((way) => way.kind);
+    expect(waysToGet("item.sapling")).toContainEqual({
+      kind: "drop",
+      from: "block.heartwood_leaves",
+      sure: false,
+    });
+    expect(kinds("item.dirt")).toEqual([
+      "drop",
+      "drop",
+      "drop",
+      "accumulator",
+      "satchel",
+      "reward",
+    ]);
+    expect(waysToGet("item.turnip")).toEqual([
+      { kind: "harvest", species: "species.turnip", ripe: true },
+    ]);
+    // A chest gives itself back when it is broken, which is no way to come by one.
+    expect(kinds("item.wood_chest")).toEqual(["recipe"]);
+  });
+
+  test("says what a thing goes into, by item and by tag", () => {
+    expect(usesOf("item.leaves")).toContainEqual({ kind: "feeds", entity: "te.compost_barrel" });
+    const into = usesOf("item.heartwood_planks").flatMap((use) =>
+      use.kind === "recipe" ? use.recipe.id : [],
+    );
+    expect(into).toEqual(expect.arrayContaining(["recipe.twigs", "recipe.workbench"]));
+  });
+
+  test("a locked recipe names the quest that opens it", () => {
+    const locked: RecipeDef = { ...recipe("recipe.planks"), requires: { flag: "tech.kiln" } };
+    const first = lookups.quests[0];
+    if (!first) throw new Error("no quests");
+    const opener: QuestDef = { ...first, rewards: { flags: ["tech.kiln"] } };
+    const known = { flags: [], skills: {} };
+    expect(lockOf(recipe("recipe.planks"), known)).toBeNull();
+    expect(lockOf(locked, known, [opener])).toEqual({ quest: opener });
+    expect(lockOf(locked, known)).toEqual({ quest: undefined });
+    expect(lockOf(locked, { ...known, flags: ["tech.kiln"] }, [opener])).toBeNull();
+    const skilled: RecipeDef = { ...locked, requires: { skill: "skill.smithing", level: 3 } };
+    expect(lockOf(skilled, known)).toEqual({ quest: undefined });
+    expect(
+      lockOf(skilled, { flags: [], skills: { "skill.smithing": { level: 3, xp: 0 } } }),
+    ).toBeNull();
   });
 });

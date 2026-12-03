@@ -145,8 +145,20 @@ describe("gamepad focus", () => {
   test("a held button acts once", () => {
     const idle = readPad(pad());
     const held = readPad(pad([0, 13]));
-    expect(padEdges(idle, held)).toEqual({ direction: "next", confirm: true, back: false });
-    expect(padEdges(held, held)).toEqual({ direction: null, confirm: false, back: false });
+    expect(padEdges(idle, held)).toEqual({
+      direction: "next",
+      confirm: true,
+      back: false,
+      lookUp: false,
+    });
+    expect(padEdges(held, held)).toEqual({
+      direction: null,
+      confirm: false,
+      back: false,
+      lookUp: false,
+    });
+    // A click of the right stick asks about the thing in focus, once.
+    expect(padEdges(idle, readPad(pad([11]))).lookUp).toBe(true);
   });
 
   test("a gamepad with missing buttons or axes reads as idle", () => {
@@ -154,6 +166,7 @@ describe("gamepad focus", () => {
       direction: null,
       confirm: false,
       back: false,
+      lookUp: false,
     });
   });
 

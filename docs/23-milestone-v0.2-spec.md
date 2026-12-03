@@ -593,6 +593,7 @@ Client only. It never changes what the rules see.
 |---|---|---|---|
 | Almanac | J | Book button | Select |
 | Recipe lookup | R on a slot or the thing in hand | Long press a slot | Right stick click |
+| Chat | Enter | Chat button | X (it was View in v0.1, which is the Select that now opens the Almanac) |
 | Quick deposit, work, pour, talk, sleep, harvest | Secondary (right click or E), the HUD names it | B button or tap | A |
 | Quick collect | Secondary with an empty hand | The same | The same |
 | Stay up (vote) | Button, or N | Button | B |
@@ -706,6 +707,17 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 Notes from building:
 
 - **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
+- **Stage A, PR 3.** What was settled while building the screens:
+  - **The quest graph** places each quest at its `pos` and joins it to the quests it needs with straight pieces. It scrolls inside its frame: a finger or a held mouse drags it, the arrows go to the nearest quest in that direction, and a gamepad steps through the quests in order. The quest in focus is always brought into view. A locked quest can be opened and read, and says which quest comes first.
+  - **Objectives are worded from their shape** ("Hold 4 Leaves", "1 Workbench standing on the island"), so a new quest needs no objective text of its own.
+  - **The claim badge** is on the Almanac button of the HUD. On a phone that is a book button at the top, beside the menu (the bottom right is full, and the prompt line covers the bottom middle).
+  - **A pinned quest on the HUD opens its page**, and the heading folds the pins away.
+  - **Closing goes back one step:** a quest's page to the graph, a lookup to the screen it was asked from.
+  - **The lookup reads recipes, block and tile entity drops, crop harvests, things that turn what they are fed into something (the compost barrel), satchels and Almanac rewards.** A block or thing that only gives itself back is left out. Everything named on it can be pressed to look that up in turn. On a screen, R (or a click of the right stick) asks about the slot or thing in focus, and a slot that is picked in the bag also gets a "Recipes" button, so no input is left to a long press alone.
+  - **A locked recipe** shows the quest whose flag opens it, as a button to that quest. The lookup can only judge `flag` and `skill` conditions: the others are the host's. No shipped recipe is locked before stage B.
+  - **Satchels open from the bag:** a picked slot that holds one gets an "Open" button, which sends `interact` with `use`.
+  - **The art drawn here** is the book icon and two quest marks (reward waiting, done). Quest frames, connectors, the tray and the XP bar are hard-edged CSS in palette colors, as the rest of the UI (D-048), and quests use item icons. The cover, page 9-slice and quest icons of their own listed in section 14 are left until a quest needs one.
+  - **Gamepad:** Select opens the Almanac as the table in 12 says, so chat moved to X.
 - **Stage A, PR 2.** What was settled while building the rules:
   - **Save version 3 carries every field of 3.1 now.** Only `flags`, `counters`, `seen` and `quests` are run by rules yet. The calendar, weather, blooms, plots, villagers, helpers and daily counts sit at their starting values and the host carries them from load to save, so stages C to E need no migration of their own. `lastActiveAt` is already written when the last player leaves. `doneOnDay` is 1 until stage C brings the calendar.
   - **`te.azalea_bud` keeps its name until stage E**, which brings `te.azalea` and renames it in the same PR as the content.

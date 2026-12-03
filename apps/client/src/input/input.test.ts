@@ -83,4 +83,8 @@ describe("reading a gamepad in the world (12)", () => {
     expect(now.pressed).toEqual([0, 15]);
     expect(readWorldPad(pad([0, 0, 0, 0], [], { 7: 0.2 })).primary).toBe(false);
   });
+
+  test("X is chat, View is the Almanac and a click of the right stick is the lookup", () => {
+    expect(readWorldPad(pad([0, 0, 0, 0], [2, 8, 11])).pressed).toEqual([2, 8, 11]);
+  });
 });

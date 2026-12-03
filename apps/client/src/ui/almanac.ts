@@ -1,0 +1,117 @@
+import type { Objective, QuestDef, StringKey } from "@azalea/content";
+import { t } from "../i18n";
+import { lookups, type QuestBook } from "../net/WorldMirror";
+
+/**
+ * What the Almanac screens work out from the quest definitions and the
+ * mirror's quest book (docs/23-milestone-v0.2-spec.md, 11.1). Nothing here
+ * decides anything: the host says what is done and what was claimed.
+ */
+
+export type QuestState = "locked" | "open" | "done" | "claimed";
+
+export function questState(book: QuestBook, quest: QuestDef): QuestState {
+  if (book.claimed.includes(quest.id)) return "claimed";
+  if (book.done.includes(quest.id)) return "done";
+  return quest.needs.every((need) => book.done.includes(need)) ? "open" : "locked";
+}
+
+/** The name of anything a quest or a recipe can point at. */
+export function thingName(id: string): string {
+  const species = lookups.species(id);
+  const main = species?.kind === "crop" ? species.harvest.rolls[0]?.item : undefined;
+  const key =
+    lookups.item(main ?? id)?.name ??
+    lookups.tileEntityDef(id)?.name ??
+    lookups.blockDef(id)?.name ??
+    lookups.quest(id)?.name ??
+    lookups.skill(id)?.name;
+  return key ? t(key as StringKey) : id;
+}
+
+const COUNT_KEYS: Record<string, StringKey> = {
+  harvested: "ui.almanac.obj.harvested",
+  crafted: "ui.almanac.obj.crafted",
+  grown: "ui.almanac.obj.grown",
+};
+
+/** How much an objective asks for, as the host counts it. */
+export function objectiveTarget(objective: Objective): number {
+  if ("any" in objective || "flag" in objective) return 1;
+  if ("have" in objective) return objective.count;
+  if ("tiles" in objective) return objective.tiles;
+  if ("plots" in objective) return objective.plots;
+  return objective.atLeast;
+}
+
+export function objectiveText(objective: Objective): string {
+  if ("any" in objective) return objective.any.map(objectiveText).join(t("ui.almanac.obj.or"));
+  if ("have" in objective) {
+    const name = "item" in objective.have ? thingName(objective.have.item) : objective.have.tag;
+    return t("ui.almanac.obj.have", { count: objective.count, name });
+  }
+  if ("count" in objective) {
+    const [kind = "", ...rest] = objective.count.split(":");
+    const name = rest.length > 0 ? thingName(rest.join(":")) : kind;
+    return t(COUNT_KEYS[kind] ?? "ui.almanac.obj.count", { count: objective.atLeast, name });
+  }
+  if ("distinct" in objective) return t("ui.almanac.obj.distinct", { count: objective.atLeast });
+  if ("standing" in objective) {
+    return t("ui.almanac.obj.standing", {
+      count: objective.atLeast,
+      name: thingName(objective.standing),
+    });
+  }
+  if ("tiles" in objective) return t("ui.almanac.obj.tiles", { count: objective.tiles });
+  if ("plots" in objective) return t("ui.almanac.obj.plots", { count: objective.plots });
+  return t("ui.almanac.obj.flag");
+}
+
+export interface ObjectiveLine {
+  text: string;
+  value: number;
+  target: number;
+}
+
+/** A quest's objectives with how far along each is. A finished quest shows them all full. */
+export function objectiveLines(book: QuestBook, quest: QuestDef): ObjectiveLine[] {
+  const finished = book.done.includes(quest.id);
+  const progress = book.progress[quest.id];
+  return quest.objectives.map((objective, index) => {
+    const target = objectiveTarget(objective);
+    const value = finished ? target : Math.min(progress?.[index] ?? 0, target);
+    return { text: objectiveText(objective), value, target };
+  });
+}
+
+/** How far along a quest is, from 0 to 1. */
+export function questProgress(book: QuestBook, quest: QuestDef): number {
+  const lines = objectiveLines(book, quest);
+  const total = lines.reduce((sum, line) => sum + line.target, 0);
+  return total === 0 ? 0 : lines.reduce((sum, line) => sum + line.value, 0) / total;
+}
+
+/** "What now?": up to three open quests, the ones with the most progress first. */
+export function whatNow(book: QuestBook, quests: readonly QuestDef[] = lookups.quests): QuestDef[] {
+  return quests
+    .filter((quest) => questState(book, quest) === "open")
+    .map((quest, order) => ({ quest, order, progress: questProgress(book, quest) }))
+    .sort((a, b) => b.progress - a.progress || a.order - b.order)
+    .slice(0, 3)
+    .map(({ quest }) => quest);
+}
+
+/** How many completed quests still hold a reward for this character. */
+export function waitingClaims(book: QuestBook): number {
+  return book.done.filter((id) => !book.claimed.includes(id)).length;
+}
+
+/** The quests of one tab, in the order they are defined. */
+export function questsOfTab(tab: string): QuestDef[] {
+  return lookups.quests.filter((quest) => quest.tab === tab);
+}
+
+/** Every tab that has a quest, in the order they first appear. */
+export function almanacTabs(): string[] {
+  return [...new Set(lookups.quests.map((quest) => quest.tab))];
+}

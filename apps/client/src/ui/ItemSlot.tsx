@@ -1,5 +1,6 @@
 import type { StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
+import { useRef } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { Sprite } from "./sprites";
@@ -25,13 +26,26 @@ interface ItemSlotProps {
   /** In hand (the hotbar), or picked up to be moved (a screen). */
   chosen?: boolean;
   onPick?: () => void;
+  /** Asked for by a long press (a finger has no R key). */
+  onLookUp?: (item: string) => void;
 }
+
+/** How long a finger rests on a slot before it means "tell me about this". */
+const LONG_PRESS_MS = 500;
 
 /**
  * One inventory slot. A real button, so touch, mouse, keyboard focus and the
  * gamepad all press it the same way. Never smaller than 44 by 44 (12).
  */
-export function ItemSlot({ stack, index, scale, chosen = false, onPick }: ItemSlotProps) {
+export function ItemSlot({ stack, index, scale, chosen = false, onPick, onLookUp }: ItemSlotProps) {
+  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({
+    timer: null,
+    long: false,
+  });
+  const rest = () => {
+    if (press.current.timer) clearTimeout(press.current.timer);
+    press.current.timer = null;
+  };
   const size = Math.max(44, 20 * scale);
   const worn = stack ? condition(stack) : null;
   const charges = stack?.inst && "charges" in stack.inst ? stack.inst.charges : null;
@@ -44,8 +58,26 @@ export function ItemSlot({ stack, index, scale, chosen = false, onPick }: ItemSl
       aria-label={label}
       aria-pressed={chosen}
       title={stack ? itemName(stack.item) : undefined}
-      onClick={onPick}
-      className="px-focus relative flex shrink-0 items-center justify-center"
+      data-item={stack?.item}
+      onPointerDown={() => {
+        rest();
+        press.current.long = false;
+        if (!stack || !onLookUp) return;
+        press.current.timer = setTimeout(() => {
+          press.current.long = true;
+          onLookUp(stack.item);
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={rest}
+      onPointerLeave={rest}
+      onPointerCancel={rest}
+      onContextMenu={(event) => event.preventDefault()}
+      onClick={() => {
+        // The press that asked about the thing does not also pick it.
+        if (press.current.long) press.current.long = false;
+        else onPick?.();
+      }}
+      className="px-focus relative flex shrink-0 touch-manipulation items-center justify-center"
       style={{ width: size, height: size }}
     >
       <Sprite id="ui.slot" scale={scale} className="absolute" />

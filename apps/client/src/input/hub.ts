@@ -13,6 +13,9 @@ export type InputAction =
   | { type: "hotbarPrev" }
   | { type: "openBag" }
   | { type: "openChat" }
+  | { type: "openAlmanac" }
+  /** Tell me about the thing in hand. */
+  | { type: "lookUp" }
   | { type: "menu" };
 
 /**

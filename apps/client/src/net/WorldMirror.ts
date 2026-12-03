@@ -4,10 +4,12 @@ import type {
   Appearance,
   ChatLine,
   GameEventMessage,
+  HeldModifier,
   ItemStack,
   PublicTileEntity,
   RejectReason,
   ServerMessage,
+  SkillState,
 } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
@@ -43,6 +45,10 @@ export type MirrorChange =
   | { kind: "inventory" }
   | { kind: "container" }
   | { kind: "activity" }
+  | { kind: "almanac" }
+  | { kind: "skills" }
+  | { kind: "flags" }
+  | { kind: "modifiers" }
   | { kind: "chat"; line: ChatLine }
   | { kind: "event"; event: GameEventMessage }
   | { kind: "reject"; reason: RejectReason };
@@ -50,6 +56,19 @@ export type MirrorChange =
 export interface OpenContainer extends CellRef {
   slots: (ItemStack | null)[];
 }
+
+/** The Almanac as one member sees it: what the world did, and what is their own. */
+export interface QuestBook {
+  /** Quests the world has completed. */
+  readonly done: readonly string[];
+  /** Completed quests whose rewards this character took. */
+  readonly claimed: readonly string[];
+  readonly pins: readonly string[];
+  /** Open quests: one number for each objective, in order. */
+  readonly progress: Readonly<Record<string, readonly number[]>>;
+}
+
+const NO_QUESTS: QuestBook = { done: [], claimed: [], pins: [], progress: {} };
 
 /**
  * The client's copy of the world it is in: blocks, tile entities, the
@@ -68,6 +87,12 @@ export interface WorldMirror {
   readonly activity: Activity | null;
   readonly container: OpenContainer | null;
   readonly chat: readonly ChatLine[];
+  readonly quests: QuestBook;
+  /** The character's skills. One that is missing is at level 1. */
+  readonly skills: Readonly<Record<string, SkillState>>;
+  /** World flags that are set. */
+  readonly flags: readonly string[];
+  readonly modifiers: readonly HeldModifier[];
   /** Every chunk inside the zone bounds. Empty before the welcome. */
   chunkCoords(): { cx: number; cy: number }[];
   /** True once the welcome and every chunk of the zone have arrived. */
@@ -96,6 +121,10 @@ export function createWorldMirror(): WorldMirror {
   let activity: Activity | null = null;
   let container: OpenContainer | null = null;
   let chat: ChatLine[] = [];
+  let quests: QuestBook = NO_QUESTS;
+  let skills: Readonly<Record<string, SkillState>> = {};
+  let flags: readonly string[] = [];
+  let modifiers: readonly HeldModifier[] = [];
   const listeners = new Set<(change: MirrorChange) => void>();
 
   const emit = (change: MirrorChange) => {
@@ -153,6 +182,10 @@ export function createWorldMirror(): WorldMirror {
         activity = payload.character.activity;
         container = null;
         chat = [...payload.chat];
+        quests = payload.quests;
+        skills = payload.skills;
+        flags = payload.flags;
+        modifiers = payload.modifiers;
         emit({ kind: "welcome" });
         return;
       }
@@ -233,6 +266,38 @@ export function createWorldMirror(): WorldMirror {
         container = null;
         emit({ kind: "container" });
         return;
+      case "questDelta": {
+        const { done, progress, claimed, pins } = message.payload;
+        // A quest that completed is no longer open, so its progress goes.
+        const open = Object.entries({ ...quests.progress, ...progress }).filter(
+          ([id]) => !done.includes(id) && !quests.done.includes(id),
+        );
+        quests = {
+          done: [...quests.done, ...done.filter((id) => !quests.done.includes(id))],
+          claimed: claimed ?? quests.claimed,
+          pins: pins ?? quests.pins,
+          progress: Object.fromEntries(open),
+        };
+        emit({ kind: "almanac" });
+        return;
+      }
+      case "flagDelta":
+        flags = [...new Set([...flags, ...message.payload.set])];
+        emit({ kind: "flags" });
+        return;
+      case "skillDelta": {
+        const { skill, level, xp } = message.payload;
+        skills = { ...skills, [skill]: { level, xp } };
+        emit({ kind: "skills" });
+        return;
+      }
+      case "modifierDelta": {
+        const { added, removed } = message.payload;
+        const gone = new Set([...removed, ...added.map((held) => held.id)]);
+        modifiers = [...modifiers.filter((held) => !gone.has(held.id)), ...added];
+        emit({ kind: "modifiers" });
+        return;
+      }
       case "event":
         if (message.payload.kind === "activity") {
           activity = message.payload.data.activity;
@@ -281,6 +346,18 @@ export function createWorldMirror(): WorldMirror {
     },
     get chat() {
       return chat;
+    },
+    get quests() {
+      return quests;
+    },
+    get skills() {
+      return skills;
+    },
+    get flags() {
+      return flags;
+    },
+    get modifiers() {
+      return modifiers;
     },
     chunkCoords,
     get ready() {
