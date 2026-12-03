@@ -129,6 +129,21 @@ describe("validateContent", () => {
     ]);
   });
 
+  test("every extra look of a block's top face needs its own sprite", () => {
+    const set = validFixture();
+    const blocks = set.blocks.map((block) => ({ ...block, topVariants: 3 }));
+    const sprites = new Set([...fixtureSpriteIds, "block.test_soil.top.2"]);
+    const result = validateContent({ ...set, blocks }, { spriteIds: sprites });
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        code: "missing_sprite",
+        path: "blocks[block.test_soil].topVariants",
+      }),
+    ]);
+    sprites.add("block.test_soil.top.3");
+    expect(validateContent({ ...set, blocks }, { spriteIds: sprites }).issues).toEqual([]);
+  });
+
   test("reports items and recipes that cannot be reached from the starter island", () => {
     const set = validFixture();
     const result = validateContent({

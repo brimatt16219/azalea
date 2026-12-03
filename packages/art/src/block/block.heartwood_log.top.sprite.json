@@ -1,0 +1,27 @@
+{
+  "id": "block.heartwood_log.top",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "a": "wood_2", "b": "wood_3", "c": "wood_4", "d": "wood_5" },
+  "frames": [
+    [
+      "aaaaaaaaaaaaaaaa",
+      "acccccccccccccca",
+      "accbbbbbbbbbbcca",
+      "acbccccccccccbca",
+      "acbccccccccccbca",
+      "acbccbbbbbbccbca",
+      "acbcbccccccbcbca",
+      "acbcbccddccbcbca",
+      "acbcbccddccbcbca",
+      "acbcbccccccbcbca",
+      "acbccbbbbbbccbca",
+      "acbccccccccccbca",
+      "acbccccccccccbca",
+      "accbbbbbbbbbbcca",
+      "acccccccccccccca",
+      "aaaaaaaaaaaaaaaa"
+    ]
+  ],
+  "frameMs": 0
+}

@@ -68,7 +68,7 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 
 ## Tile rules
 
-- Top faces must tile seamlessly in all directions. Provide 2 to 4 random variants for natural blocks to break repetition.
+- Top faces must tile seamlessly in all directions. Provide 2 to 4 random variants for natural blocks to break repetition. Variants are named `<top>.2`, `<top>.3` and so on, and the block's `topVariants` field says how many there are.
 - Front faces show the material's side with a 1 pixel darker lip at the top edge where it meets the top face, and darken slightly toward the bottom.
 - Edges between different blocks are handled by the renderer with a 1 pixel shade line, not by transition tiles, to keep the tile count low. Grass gets an optional overhang strip sprite on its front face.
 - Liquids animate with 4 frames at 250 ms.

@@ -1,0 +1,27 @@
+{
+  "id": "block.plank_slab.top",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "b": "wood_3", "c": "wood_4", "d": "wood_5" },
+  "frames": [
+    [
+      "cccbcccbcccbcccb",
+      "cccbccbbcccbcccb",
+      "cdcbcdbbcccbcccb",
+      "cdcbcdbbccbbbbbb",
+      "cdcbcdcbccbbcccb",
+      "cdcbcccbccbbcccb",
+      "cccbcccbccbbcccb",
+      "cccbcccbcccbcccb",
+      "cccbcccbcccbcccb",
+      "ccbbcccbcdcbcdcb",
+      "ccbbbbbbcdcbcdcb",
+      "ccbbcccbcdcbcdcb",
+      "ccbbcccbcdcbccbb",
+      "cccbcccbcccbccbb",
+      "cccbcccbcccbccbb",
+      "cccbcccbcccbcccb"
+    ]
+  ],
+  "frameMs": 0
+}

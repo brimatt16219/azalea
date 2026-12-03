@@ -18,6 +18,7 @@ export const blocks = [
     tool: "shovel",
     drops: one("item.dirt"),
     sprite: "block.grass",
+    topVariants: 3,
     tags: ["soil", "grass"],
     becomes: { hoe: "block.farmland" },
     sprouts: "te.tall_grass",
@@ -88,6 +89,7 @@ export const blocks = [
       ],
     },
     sprite: "block.heartwood_leaves",
+    topVariants: 2,
     tags: ["leaves"],
   }),
   defineBlock({

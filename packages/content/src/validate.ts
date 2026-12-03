@@ -195,7 +195,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const block of blocks) {
     const path = `blocks[${block.id}]`;
     checkString(`${path}.name`, block.name);
-    checkSprite(`${path}.sprite`, block.faces?.top ?? `${block.sprite}.top`);
+    const top = block.faces?.top ?? `${block.sprite}.top`;
+    checkSprite(`${path}.sprite`, top);
+    for (let look = 2; look <= (block.topVariants ?? 1); look++) {
+      checkSprite(`${path}.topVariants`, `${top}.${look}`);
+    }
     checkSprite(`${path}.sprite`, block.faces?.front ?? `${block.sprite}.front`);
     checkLoot(`${path}.drops`, block.drops);
     const becomes = block.becomes;

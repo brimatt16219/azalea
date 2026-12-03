@@ -1,0 +1,41 @@
+{
+  "id": "block.grass.top.3",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": {
+    ".": null,
+    "a": "grass_2",
+    "b": "grass_3",
+    "c": "grass_4",
+    "p": "petal_4",
+    "q": "petal_5"
+  },
+  "frames": [
+    [
+      "bbbbbbbbbbbbbbbb",
+      "bbbbbbbbbbccbbbb",
+      "bbabbbbbbbbcbbbb",
+      "bbabbbbbbbbbbbbb",
+      "baabbbbqqbbbbbbb",
+      "bbbbbbbppbbbbbab",
+      "bbbbbbbbbbbbbbab",
+      "bbbbbbbbbbbbbaab",
+      "bbbccbbbbbbbbbbb",
+      "bbbbcbbbbabbbbbb",
+      "bbbbbbbbbabbbbbb",
+      "bbbbbbbbaabbbbbb",
+      "bcbbbbbbbbbbbccb",
+      "bccbbbbbbbbbbbcb",
+      "bbbbbbbbbbbbbbbb",
+      "bbbbbbbbbbbbbbbb"
+    ]
+  ],
+  "frameMs": 0,
+  "variants": {
+    "autumn": {
+      "grass_2": "warm_2",
+      "grass_3": "warm_3",
+      "grass_4": "warm_4"
+    }
+  }
+}
