@@ -1,0 +1,18 @@
+{
+  "note": "Master palette. Index 1 is the darkest tone of each ramp. Shadows lean cool, highlights lean warm. Locked after owner approval: adding a color needs a decision log entry.",
+  "ramps": {
+    "grass": ["#2f5d4a", "#3f7d4e", "#5a9e4f", "#84bf55", "#b5d96a"],
+    "leaf": ["#24503f", "#2f6f45", "#4a9148", "#7db552"],
+    "wood": ["#4a2f3a", "#6b4338", "#8f5e3c", "#b5834a", "#d9ad6a"],
+    "stone": ["#3e4257", "#5a607a", "#7f869c", "#a8adba", "#d0d2d6"],
+    "soil": ["#3d2a35", "#5c3d3a", "#7d5642", "#9c7550"],
+    "water": ["#2b4a7a", "#3a72a8", "#5aa3c9", "#9bd4e0"],
+    "sky": ["#6f9fd8", "#9cc4ea", "#c8e2f2", "#edf6f7"],
+    "metal": ["#3a3f55", "#5b6680", "#8793a8", "#b4c0cc", "#e1e8ea"],
+    "warm": ["#8c2f3f", "#c4443c", "#e2733a", "#f0a53c", "#f7d568"],
+    "petal": ["#5a3470", "#8a4a94", "#c563a8", "#ea8fbd", "#f7c3d6"],
+    "skin": ["#5a3432", "#7d4a3c", "#a86b4c", "#cf9364", "#e8b98a", "#f6dcbd"],
+    "ink": ["#2a2238", "#453a54", "#6b5f78"],
+    "glow": ["#f2c14a", "#f9e48a", "#fdf7cf"]
+  }
+}

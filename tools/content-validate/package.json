@@ -9,7 +9,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@azalea/content": "workspace:*"
+    "@azalea/content": "workspace:*",
+    "@azalea/art": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15"

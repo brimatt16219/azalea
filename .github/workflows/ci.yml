@@ -36,4 +36,6 @@ jobs:
       - run: pnpm build
       - run: pnpm content:validate
       - run: pnpm art:build
+      - name: Generated sprite list is committed
+        run: git diff --exit-code packages/art/src/spriteIds.ts
       - run: pnpm art:lint

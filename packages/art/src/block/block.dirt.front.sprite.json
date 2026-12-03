@@ -1,0 +1,27 @@
+{
+  "id": "block.dirt.front",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "a": "soil_1", "b": "soil_2", "c": "soil_3", "d": "soil_4" },
+  "frames": [
+    [
+      "bbbbbbbbbbbbbbbb",
+      "cccccccccccccccc",
+      "cccddccccccccccc",
+      "cccddcccccccbbcc",
+      "cccccccccccccbcc",
+      "cccccccccccccccc",
+      "ccccccccddcccccc",
+      "ccbccccccdcccccc",
+      "cbbccccccccccccc",
+      "cccccccccccccccc",
+      "ccccccccccccddcc",
+      "bcccccbbcccccdcb",
+      "bbccccbcccccccbb",
+      "bbbbcccccbbbbbbb",
+      "bbbbbbbbbbbbbbbb",
+      "aabbbbbbaabbbbaa"
+    ]
+  ],
+  "frameMs": 0
+}
