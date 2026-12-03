@@ -1,0 +1,45 @@
+{
+  "id": "te.tall_grass.idle",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "e": "grass_1", "a": "grass_2", "b": "grass_3", "c": "grass_4" },
+  "frames": [
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      "....c......c....",
+      "....c..c...c....",
+      "...ab..c..ab....",
+      "...ab..b..ab.c..",
+      ".c.ab.ab..ab.c..",
+      ".c.ab.ab.aab.b..",
+      ".b.aabab.abbab..",
+      ".babbbabaabbab..",
+      ".eabbbabbabbae..",
+      "..eeabbbbbaee...",
+      "....eeeeeee.....",
+      "................"
+    ],
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      ".....c......c...",
+      ".....c..c...c...",
+      "....ab..c..ab...",
+      "....ab..b..ab.c.",
+      ".c.ab.ab..ab.c..",
+      ".c.ab.ab.aab.b..",
+      ".b.aabab.abbab..",
+      ".babbbabaabbab..",
+      ".eabbbabbabbae..",
+      "..eeabbbbbaee...",
+      "....eeeeeee.....",
+      "................"
+    ]
+  ],
+  "frameMs": 600
+}

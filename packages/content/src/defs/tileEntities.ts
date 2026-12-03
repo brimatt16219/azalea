@@ -39,6 +39,7 @@ export const tileEntities = [
     breakable: furniture("item.wood_chest", true),
     components: [{ kind: "container", slots: 18 }],
     sprite: "te.wood_chest.closed",
+    looks: { open: "te.wood_chest.open" },
     tags: [],
   }),
   defineTileEntity({
@@ -65,6 +66,11 @@ export const tileEntities = [
       },
     ],
     sprite: "te.compost_barrel.empty",
+    looks: {
+      filling: "te.compost_barrel.filling",
+      working: "te.compost_barrel.working",
+      ready: "te.compost_barrel.ready",
+    },
     tags: [],
   }),
   defineTileEntity({
@@ -104,6 +110,12 @@ export const tileEntities = [
     breakable: plant({ rolls: [] }),
     components: [{ kind: "growable", species: "species.turnip" }],
     sprite: "crop.turnip.stage1",
+    looks: {
+      stage2: "crop.turnip.stage2",
+      stage3: "crop.turnip.stage3",
+      stage4: "crop.turnip.stage4",
+      thirsty: "te.thirsty_mark",
+    },
     tags: ["plant", "crop"],
   }),
   defineTileEntity({

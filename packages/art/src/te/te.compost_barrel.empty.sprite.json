@@ -1,0 +1,35 @@
+{
+  "id": "te.compost_barrel.empty",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": {
+    ".": null,
+    "a": "wood_1",
+    "b": "wood_2",
+    "c": "wood_3",
+    "d": "wood_4",
+    "m": "metal_2",
+    "n": "metal_3"
+  },
+  "frames": [
+    [
+      "................",
+      "....aaaaaaaa....",
+      "..aaddddddddaa..",
+      ".adaaaaaaaaaada.",
+      ".adaaaaaaaaaada.",
+      ".addddddddddddd.",
+      ".ammnnnnnnnnmma.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".ammnnnnnnnnmma.",
+      ".acccccccccbbba.",
+      ".abbbbbbbbbbbba.",
+      "..aabbbbbbbbaa..",
+      "....aaaaaaaa...."
+    ]
+  ],
+  "frameMs": 0
+}

@@ -1,0 +1,44 @@
+{
+  "id": "te.azalea_bud.idle",
+  "size": [16, 24],
+  "anchor": [8, 24],
+  "legend": {
+    ".": null,
+    "r": "petal_2",
+    "p": "petal_3",
+    "q": "petal_4",
+    "g": "glow_2",
+    "e": "leaf_1",
+    "s": "leaf_2",
+    "l": "leaf_3"
+  },
+  "frames": [
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      ".......rr.......",
+      "......rqqr......",
+      ".....rqggpr.....",
+      "....rqqqrppr....",
+      "....rqqqrppr....",
+      "...rqqqprpppr...",
+      "...rqqpprpppr...",
+      "...rqppprpppr...",
+      "....rppprppr....",
+      ".....rrrrrr.....",
+      "....elllllle....",
+      ".....eessee.....",
+      ".......ss.......",
+      "..ell..ss..lle..",
+      ".elllleessellle.",
+      "..eeee.ss.eeee..",
+      ".......ss.......",
+      "......esse......"
+    ]
+  ],
+  "frameMs": 0
+}

@@ -31,6 +31,21 @@ export const SPRITES = {
   "block.heartwood_planks.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.plank_slab.front": { atlas: "block", size: [16, 8], anchor: [8, 8], frames: 1, frameMs: 0 },
   "block.plank_slab.top": { atlas: "block", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "crop.turnip.stage1": { atlas: "crop", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "crop.turnip.stage2": { atlas: "crop", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "crop.turnip.stage3": { atlas: "crop", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "crop.turnip.stage4": { atlas: "crop", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.azalea_bud.idle": { atlas: "te", size: [16, 24], anchor: [8, 24], frames: 1, frameMs: 0 },
+  "te.compost_barrel.empty": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.compost_barrel.filling": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.compost_barrel.ready": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.compost_barrel.working": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 2, frameMs: 400 },
+  "te.sapling.idle": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.tall_grass.idle": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 2, frameMs: 600 },
+  "te.thirsty_mark": { atlas: "te", size: [8, 8], anchor: [4, 8], frames: 1, frameMs: 0 },
+  "te.wood_chest.closed": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.wood_chest.open": { atlas: "te", size: [16, 24], anchor: [8, 24], frames: 1, frameMs: 0 },
+  "te.workbench.idle": { atlas: "te", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
 } as const satisfies Record<string, SpriteMeta>;
 
 export type SpriteId = keyof typeof SPRITES;

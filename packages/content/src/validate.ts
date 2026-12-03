@@ -243,12 +243,24 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const path = `tileEntities[${te.id}]`;
     checkString(`${path}.name`, te.name);
     checkSprite(`${path}.sprite`, te.sprite);
+    for (const [look, sprite] of Object.entries(te.looks ?? {})) {
+      checkSprite(`${path}.looks.${look}`, sprite);
+    }
     te.placeOn?.forEach((tag, i) => checkBlockTag(`${path}.placeOn[${i}]`, tag));
     if (te.breakable) checkLoot(`${path}.breakable.drops`, te.breakable.drops);
     te.components.forEach((component, i) => {
       const at = `${path}.components[${i}]`;
       if (component.kind === "growable" && !speciesIds.has(component.species)) {
         report("dangling_ref", `${at}.species`, `species "${component.species}" is not defined`);
+      }
+      if (component.kind === "growable") {
+        // A crop shows every stage: stage 1 is the sprite, the rest are looks.
+        const grown = species.find((s) => s.id === component.species);
+        for (let stage = 2; stage <= (grown?.kind === "crop" ? grown.stages : 1); stage++) {
+          if (te.looks?.[`stage${stage}`] === undefined) {
+            report("schema", `${path}.looks.stage${stage}`, "a crop needs a look for every stage");
+          }
+        }
       }
       if (component.kind === "accumulator") {
         for (const id of Object.keys(component.values)) checkItem(`${at}.values[${id}]`, id);
