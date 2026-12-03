@@ -125,14 +125,13 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
 
       <Notice message={error} />
 
-      {isGuest && (
+      {/* Shown only when there is a way to act on it. Kind, never blocking. */}
+      {isGuest && config.googleSignIn && (
         <div className="mt-5 rounded-lg border-2 border-glow-1 bg-glow-2 p-3">
-          <p>{config.googleSignIn ? t("ui.lobby.saveProgress") : t("ui.welcome.guestNote")}</p>
-          {config.googleSignIn && (
-            <Button quiet className="mt-3 w-full" onClick={() => void linkGoogle()}>
-              {t("ui.lobby.linkGoogle")}
-            </Button>
-          )}
+          <p>{t("ui.lobby.saveProgress")}</p>
+          <Button quiet className="mt-3 w-full" onClick={() => void linkGoogle()}>
+            {t("ui.lobby.linkGoogle")}
+          </Button>
         </div>
       )}
 
