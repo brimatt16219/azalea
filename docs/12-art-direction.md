@@ -132,6 +132,8 @@ Hand-made animation is costly, so characters are deliberately economical:
 - All text uses the pixel font Pixelify Sans (open license, shipped with the app), also inside the Phaser canvas.
 - Until a 9-slice sprite exists for a surface, its frame is drawn in CSS with the shared `px-frame` styles, which follow the same rules.
 - HTML and CSS render panels using the pixel 9-slice images with `image-rendering: pixelated`.
+- The v0.1 set, all `ui` sprites: `ui.panel` (24x24, 8 pixel 9-slice margins), `ui.slot` and `ui.hotbar_highlight` (20x20, around a 16x16 icon), `ui.ghost_ok` and `ui.ghost_blocked`, `ui.crack.1` to `ui.crack.4`, `ui.chat_bubble` (16x16, 4 pixel 9-slice margins) and `ui.chat_bubble_tail`, `ui.touch.stick_base`, `ui.touch.stick_knob`, `ui.touch.button` and `ui.touch.button_pressed`, and the touch icons `ui.touch.icon.use`, `place`, `bag`, `chat` and `leap`.
+- Button glyphs are 16x16 `ui.glyph` sprites. Keyboard keys are blank caps (`ui.glyph.key`, and `ui.glyph.key_wide` at 32x16) with the letter drawn on top in the pixel font, so remapping needs no new art. The mouse has `mouse_left` and `mouse_right`. The gamepad set follows the Xbox layout: `ui.glyph.pad.a`, `b`, `x`, `y`, `lb`, `rb`, `lt`, `rt`, `stick`, `dpad` and `start`. On touch, a hint shows the same icon as the button to press.
 
 ## Naming
 
