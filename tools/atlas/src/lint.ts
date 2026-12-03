@@ -7,6 +7,8 @@ const OUTLINED = new Set(["item", "char", "creature"]);
 export const MAX_LONE_PIXELS = 3;
 /** Tiles may carry a few single pixels on purpose (a blade tip, a crumb). More reads as noise. */
 export const MAX_LONE_PIXELS_TILE = 16;
+/** A character layer carries small named marks at 16 pixels wide: a boot shine, a cheek, a buckle. */
+export const MAX_LONE_PIXELS_CHAR = 6;
 
 type Grid = (string | null)[][];
 
@@ -108,7 +110,11 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     const where = sprite.frames.length > 1 ? `frame ${f}: ` : "";
 
     const lone = countLonePixels(grid, tile, wrapY);
-    const allowed = tile ? MAX_LONE_PIXELS_TILE : MAX_LONE_PIXELS;
+    const allowed = tile
+      ? MAX_LONE_PIXELS_TILE
+      : category === "char"
+        ? MAX_LONE_PIXELS_CHAR
+        : MAX_LONE_PIXELS;
     if (lone > allowed) {
       problems.push(
         `${where}${lone} lone pixels (at most ${allowed}). Shade with clusters of 3 or more.`,

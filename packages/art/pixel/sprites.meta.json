@@ -1,11 +1,200 @@
 {
   "block.grass.top": {
-    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+    "variants": {
+      "autumn": {
+        "grass_2": "warm_2",
+        "grass_3": "warm_3",
+        "grass_4": "warm_4"
+      }
+    }
   },
   "block.grass.top.2": {
-    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+    "variants": {
+      "autumn": {
+        "grass_2": "warm_2",
+        "grass_3": "warm_3",
+        "grass_4": "warm_4"
+      }
+    }
   },
   "block.grass.top.3": {
-    "variants": { "autumn": { "grass_2": "warm_2", "grass_3": "warm_3", "grass_4": "warm_4" } }
+    "variants": {
+      "autumn": {
+        "grass_2": "warm_2",
+        "grass_3": "warm_3",
+        "grass_4": "warm_4"
+      }
+    }
+  },
+  "char.outfit.idle_down": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.idle_up": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.idle_left": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.walk_down": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.walk_up": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.walk_left": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.tool_down": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.tool_up": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
+  },
+  "char.outfit.tool_left": {
+    "variants": {
+      "tide": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "blossom": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4"
+      }
+    }
   }
 }
