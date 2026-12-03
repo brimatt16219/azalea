@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.1 First Tree)
 
+- Art, items: an icon for each of the 19 items (log, planks, slab, dirt, leaves, twig, fiber, rope, turnip, sapling, seed pouch, workbench, chest, barrel, the wooden axe, shovel and hoe, and the bucket empty and full), plus the mark shown on a worn tool. Every item in the game now has its art.
 - Art, tile entities: the workbench, the wood chest (closed and open), the compost barrel (empty, filling, working with rising wisps, ready with a sprout of fresh dirt), the sapling, swaying tall grass, the turnip in four stages, the thirsty mark and the Azalea bud. Tile entities can name their other looks in `looks`, and `content:validate` checks every one, including a look for each crop stage.
 - Art, tiles: every block of v0.1 now has its top and front face (grass with three looks, dirt, dry and wet farmland, the Heartwood log, leaves with two looks, planks, the plank slab and the bedrock root). Blocks can declare extra top looks with `topVariants`.
 - Server and database for v0.1: new tables for chunks, tile entities, characters and the chat log, readable and writable by the server only. A save is one database call that writes everything or nothing, a load is one call that reads a world from a single moment, and chat keeps each world's newest 200 lines. Islands, characters and chat now survive a server restart. Database tests cover all of it (acceptance test 34).

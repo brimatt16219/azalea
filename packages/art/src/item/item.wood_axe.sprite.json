@@ -1,0 +1,33 @@
+{
+  "id": "item.wood_axe",
+  "size": [16, 16],
+  "anchor": [8, 8],
+  "legend": {
+    ".": null,
+    "a": "wood_1",
+    "d": "wood_4",
+    "c": "wood_3",
+    "b": "wood_2"
+  },
+  "frames": [
+    [
+      ".......aaaaa....",
+      ".....aadddddaa..",
+      "....addddddddca.",
+      "...adddddddcbba.",
+      "...addddcaabba..",
+      "...adddcaabba...",
+      "....adcaabba....",
+      ".....aaabba.....",
+      "......abba......",
+      ".....abba.......",
+      "....abba........",
+      "...abba.........",
+      "..abba..........",
+      ".abba...........",
+      "..aa............",
+      "................"
+    ]
+  ],
+  "frameMs": 0
+}

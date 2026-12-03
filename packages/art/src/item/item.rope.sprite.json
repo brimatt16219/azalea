@@ -1,0 +1,33 @@
+{
+  "id": "item.rope",
+  "size": [16, 16],
+  "anchor": [8, 8],
+  "legend": {
+    ".": null,
+    "a": "wood_1",
+    "e": "wood_5",
+    "c": "wood_3",
+    "d": "wood_4"
+  },
+  "frames": [
+    [
+      "................",
+      "....aaaaaaaa....",
+      "...aeecddcdda...",
+      "..aecddcddcdda..",
+      ".aeecdaaaadddca.",
+      ".adcda....acdda.",
+      ".acdda....addca.",
+      ".adcda....acdda.",
+      ".addcdaaaadcdda.",
+      "..addcddcddcda..",
+      "...acddcddcda...",
+      "....aaaaacda....",
+      "........adda....",
+      ".........aa.....",
+      "................",
+      "................"
+    ]
+  ],
+  "frameMs": 0
+}
