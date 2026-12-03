@@ -1,0 +1,9 @@
+node_modules
+dist
+.turbo
+pnpm-lock.yaml
+tmp
+apps/client/public/atlas
+# Design docs keep their hand-formatted tables.
+*.md
+.claude

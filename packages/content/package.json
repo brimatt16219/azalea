@@ -1,0 +1,15 @@
+{
+  "name": "@azalea/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "All content definitions, balance, strings and Zod schemas.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {}
+}
