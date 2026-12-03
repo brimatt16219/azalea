@@ -1,0 +1,96 @@
+import { randomUUID } from "node:crypto";
+import type { MemberRole, WorldSummary } from "@azalea/protocol";
+import type { WorldState } from "@azalea/sim";
+import type { NewInvite, Profile, RedeemResult, WorldRepository } from "./repository";
+
+interface World {
+  id: string;
+  name: string;
+  seed: number;
+  state: WorldState | null;
+  members: Map<string, MemberRole>;
+}
+
+/** WorldRepository in plain maps, with the same rules as the database functions. For tests. */
+export class MemoryRepository implements WorldRepository {
+  readonly profiles = new Map<string, Profile>();
+  readonly worlds = new Map<string, World>();
+  readonly invites = new Map<string, NewInvite>();
+  saves = 0;
+
+  constructor(private readonly nowMs: () => number = Date.now) {}
+
+  addProfile(displayName: string): Profile {
+    const profile = { id: randomUUID(), displayName };
+    this.profiles.set(profile.id, profile);
+    return profile;
+  }
+
+  getProfile(profileId: string): Promise<Profile | null> {
+    return Promise.resolve(this.profiles.get(profileId) ?? null);
+  }
+
+  setDisplayName(profileId: string, displayName: string): Promise<void> {
+    const profile = this.profiles.get(profileId);
+    if (profile) profile.displayName = displayName;
+    return Promise.resolve();
+  }
+
+  listWorlds(profileId: string): Promise<WorldSummary[]> {
+    const list: WorldSummary[] = [];
+    for (const world of this.worlds.values()) {
+      const role = world.members.get(profileId);
+      if (role) list.push({ id: world.id, name: world.name, role });
+    }
+    return Promise.resolve(list);
+  }
+
+  createWorld(owner: string, name: string, seed: number): Promise<string> {
+    const id = randomUUID();
+    this.worlds.set(id, { id, name, seed, state: null, members: new Map([[owner, "owner"]]) });
+    return Promise.resolve(id);
+  }
+
+  getRole(worldId: string, profileId: string): Promise<MemberRole | null> {
+    return Promise.resolve(this.worlds.get(worldId)?.members.get(profileId) ?? null);
+  }
+
+  getSeed(worldId: string): Promise<number | null> {
+    return Promise.resolve(this.worlds.get(worldId)?.seed ?? null);
+  }
+
+  createInvite(invite: NewInvite): Promise<boolean> {
+    if (this.invites.has(invite.code)) return Promise.resolve(false);
+    this.invites.set(invite.code, { ...invite });
+    return Promise.resolve(true);
+  }
+
+  redeemInvite(code: string, profileId: string, maxMembers: number): Promise<RedeemResult> {
+    return Promise.resolve(this.redeem(code, profileId, maxMembers));
+  }
+
+  private redeem(code: string, profileId: string, maxMembers: number): RedeemResult {
+    const invite = this.invites.get(code);
+    const world = invite && this.worlds.get(invite.worldId);
+    if (!invite || !world) return { status: "invalid" };
+    if (world.members.has(profileId)) return { status: "already_member", worldId: world.id };
+    if (invite.expiresAt.getTime() <= this.nowMs() || invite.uses <= 0) {
+      return { status: "expired" };
+    }
+    if (world.members.size >= maxMembers) return { status: "full" };
+    world.members.set(profileId, "member");
+    invite.uses -= 1;
+    return { status: "ok", worldId: world.id };
+  }
+
+  loadWorld(worldId: string): Promise<WorldState | null> {
+    return Promise.resolve(this.worlds.get(worldId)?.state ?? null);
+  }
+
+  saveWorld(worldId: string, state: WorldState): Promise<void> {
+    const world = this.worlds.get(worldId);
+    if (world) world.state = state;
+    this.saves += 1;
+    return Promise.resolve();
+  }
+}

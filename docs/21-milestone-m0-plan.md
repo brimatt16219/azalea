@@ -26,7 +26,7 @@ Versions are the `latest` npm dist-tags on this date. Docs read: Phaser 4 migrat
 | Tool | Version to pin | Notes |
 |---|---|---|
 | Phaser | 4.2.x | New major since the docs were written from memory of v3. See A1 |
-| colyseus (server) | 0.18.x | Needs Node 22 or newer. See A2 |
+| @colyseus/core and @colyseus/ws-transport (server) | 0.18.x | Needs Node 22 or newer. See A2. The umbrella `colyseus` package is not used: it pulls in uWebSockets.js from a git repository, which pnpm blocks, along with the modules D-035 leaves out |
 | @colyseus/sdk (client) | 0.18.x | Architecture doc already names this package correctly. `colyseus.js` stops at 0.16 |
 | @colyseus/schema | 5.0.x | Required by 0.18. At most 63 fields per Schema class |
 | @supabase/supabase-js | 2.x | v3 is prerelease only. See A3 |

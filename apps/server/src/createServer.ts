@@ -1,0 +1,34 @@
+import { WORLD_ROOM_NAME } from "@azalea/protocol";
+import { Server, matchMaker } from "@colyseus/core";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+import { type HttpDeps, mountHttp } from "./http/app";
+import { createWorldRoom } from "./rooms/WorldRoom";
+
+export type ServerDeps = HttpDeps;
+
+/** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */
+export function createGameServer(deps: ServerDeps): Server {
+  // Colyseus answers every browser origin by default. Only the game's own site may call.
+  matchMaker.controller.getCorsHeaders = (headers) => {
+    const origin = headers.get("origin");
+    const allowed = origin !== null && deps.clientOrigins.includes(origin);
+    return {
+      "Access-Control-Allow-Origin": allowed ? origin : (deps.clientOrigins[0] ?? "null"),
+      Vary: "Origin",
+    };
+  };
+
+  const server = new Server({
+    greet: false,
+    transport: new WebSocketTransport(),
+    express: (app) => {
+      // One proxy (the host's edge) sits in front of the server.
+      app.set("trust proxy", 1);
+      app.disable("x-powered-by");
+      mountHttp(app, deps);
+    },
+  });
+  // joinOrCreate with a worldId finds that world's room, or wakes the world up.
+  server.define(WORLD_ROOM_NAME, createWorldRoom(deps)).filterBy(["worldId"]);
+  return server;
+}

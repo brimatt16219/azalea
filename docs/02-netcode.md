@@ -108,6 +108,7 @@ The same routine catches up a zone that had no players while the world was live,
 ## Joining and identity
 
 - Client authenticates with Supabase, gets a JWT, calls `POST /worlds/:id/join-token`, then joins the room with that token.
+- The join token is a ticket that says "this player is a member of this world". It lasts 60 seconds and is signed with a key the server process makes at start and never stores (D-041). The room checks it in `static onAuth` before giving a seat, so the room never needs the Supabase token.
 - The room verifies the token, loads or creates the character for `(worldId, profileId)`.
 - Worlds are invite-only. The owner creates invite codes. Roles: owner, member, guest (guest is used for cross-world visiting, with build and container permissions off by default).
 

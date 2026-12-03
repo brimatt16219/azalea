@@ -16,6 +16,7 @@ const id = z.string().min(1).max(64);
 
 /** Options a client passes when joining a world room. */
 export const JoinOptionsSchema = z.strictObject({
+  worldId: id,
   protocolVersion: z.number().int().min(1),
 });
 export type JoinOptions = z.infer<typeof JoinOptionsSchema>;
