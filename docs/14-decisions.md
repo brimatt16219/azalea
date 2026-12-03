@@ -37,6 +37,12 @@ Append new entries at the bottom. Format: id, date, decision, why, alternatives 
 | D-031 | 2026-12-03 | Endgame cozy play relies on **content variety** (events, blocks, furniture, villager slice of life and quests), not new sandbox systems. Dream plot, landscaping powers, showcase tours and event builder are out of scope | Owner judged them excessive | |
 | D-032 | 2026-12-03 | Flower-magic resource is named **Nectar** (was Bloom) | Avoids a clash with the Bloom stages | |
 | D-033 | 2026-12-03 | **32 villagers**, at least one per system, each with a quest chain across the Blooms | Owner request | 26 villagers |
+| D-034 | 2026-12-03 | Rendering uses **Phaser 4**. The chunk rendering technique is chosen in the v0.1 spec | It is the current stable major, v3 pipelines are gone | Stay on Phaser 3 |
+| D-035 | 2026-12-03 | **Colyseus 0.18 for rooms and Schema sync only.** Its built-in netcode, database, admin and auth modules are not used | Prediction must live in `sim` and `host` so the offline worker runs the same rules (D-017). Persistence and auth stay on Supabase (D-004) | Adopt Colyseus netcode and database |
+| D-036 | 2026-12-03 | Supabase uses **publishable and secret keys** and **asymmetric JWT verification through JWKS**. Legacy `anon` and `service_role` keys are never used | Supabase is retiring the legacy keys and the shared JWT secret | Legacy keys, shared secret verification |
+| D-037 | 2026-12-03 | Game server is hosted on **Fly.io**, one always-on instance. Region to be confirmed by the owner at deploy time | Always-on container with WebSockets at low cost. Approved as the plan's recommendation | Railway, small VPS |
+| D-038 | 2026-12-03 | **Toolchain majors are pinned in M0** (see `21-milestone-m0-plan.md`) and upgraded only between milestones | Many tools shipped new majors recently, stability during a milestone matters more than being current | Float on latest |
+| D-039 | 2026-12-03 | M0 includes a **basic invite code flow** (`world_invites`) | The M0 done check needs a second player to join the same world, and worlds are invite-only | Open join by world id |
 
 ## Open questions for the owner
 

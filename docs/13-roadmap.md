@@ -30,7 +30,7 @@ Every milestone must pass a **solo check**: one player can complete everything t
 ## M0. Foundation
 
 - Monorepo scaffold, strict TypeScript, lint, Vitest, Turborepo, GitHub Actions CI.
-- Supabase project, migrations for profiles, worlds, members. Google and guest auth.
+- Supabase project, migrations for profiles, worlds, members, invites (basic invite code flow). Google and guest auth.
 - Colyseus server deployed. Client deployed to Vercel. Sentry on both.
 - `packages/content` with Zod schemas and `content:validate`. `packages/protocol` with versioning.
 - Art pipeline (`art:build`, `art:preview`, `art:lint`), palette proposed and approved, sprite gallery page.
