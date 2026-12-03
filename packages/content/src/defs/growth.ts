@@ -54,5 +54,6 @@ export const species = [
       ],
     },
     unripeDrops: { rolls: [{ item: "item.turnip_seeds", min: 1, max: 1, chance: 1 }] },
+    xp: { skill: "skill.farming", amount: 6 },
   }),
 ] as const;

@@ -183,6 +183,51 @@ export const en = {
   "ui.chat.send": "Send",
   "ui.chat.says": "{name}: {text}",
 
+  "item.satchel_common.name": "Common satchel",
+  "item.satchel_common.desc": "A little bag of something useful. Open it and see.",
+
+  "skill.farming.name": "Farming",
+  "skill.farming.desc": "Each level: 1% chance of one more from a harvest.",
+  "skill.foraging.name": "Foraging",
+  "skill.foraging.desc": "Each level: chop 1% faster.",
+  "skill.mining.name": "Mining",
+  "skill.mining.desc": "Each level: mine 1% faster.",
+  "skill.smithing.name": "Smithing",
+  "skill.smithing.desc": "Each level: 1% chance a tool takes no wear.",
+
+  "almanac.tab.sprout": "Sprout",
+  "almanac.chapter.sprout.roots": "Roots",
+  "quest.sprout.first_leaves.name": "A handful of leaves",
+  "quest.sprout.first_leaves.text":
+    "Everything here starts with the Heartwood Tree. Pluck some leaves from it, bare hands will do.",
+  "quest.sprout.next_tree.name": "The next tree",
+  "quest.sprout.next_tree.text":
+    "Now and then a leaf hides a sapling. Keep plucking until one turns up, then plant it on grass or dirt.",
+  "quest.sprout.timber.name": "Timber",
+  "quest.sprout.timber.text":
+    "Chop a log from the trunk. It is slow by hand, and the tree will not mind. Your sapling has it covered.",
+  "quest.sprout.workbench.name": "A place to work",
+  "quest.sprout.workbench.text":
+    "Split a log into planks in your bag, turn four planks into a workbench, and set it down somewhere handy.",
+  "quest.sprout.wood_axe.name": "Sharper than hands",
+  "quest.sprout.wood_axe.text":
+    "Planks split into twigs. Planks and twigs make an axe at the workbench, and an axe makes short work of logs.",
+  "quest.sprout.chest.name": "Somewhere to put it",
+  "quest.sprout.chest.text":
+    "Bags fill up fast. Build a chest and share it. Everyone on the island can use it.",
+  "quest.sprout.compost.name": "Rot is good",
+  "quest.sprout.compost.text":
+    "A compost barrel turns leaves, twigs and other green things into dirt. Build one and feed it.",
+  "quest.sprout.first_dirt.name": "Ground from nothing",
+  "quest.sprout.first_dirt.text":
+    "Eight handfuls of green make one dirt. Collect it from the barrel when it is ready.",
+  "quest.sprout.room_to_breathe.name": "Room to breathe",
+  "quest.sprout.room_to_breathe.text":
+    "Place dirt or slabs out over the edge and the island grows. Reach 40 tiles to stand on.",
+  "quest.sprout.first_harvest.name": "First harvest",
+  "quest.sprout.first_harvest.text":
+    "Tall grass sometimes drops turnip seeds. Till some soil with a hoe, plant, water from a bucket, and wait.",
+
   "ui.join.joining": "Joining your friend's world...",
   "ui.refresh.button": "Refresh",
 

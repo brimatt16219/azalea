@@ -683,8 +683,8 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 
 | # | Stage | PR | Contains | Passes |
 |---|---|---|---|---|
-| 1 | A Almanac | Content and schemas | Quest, objective, skill and modifier schemas, the quests that v0.1 content can already satisfy (Roots), satchels, validator changes, save version 3 shapes | 45 |
-| 2 | | Sim and host | Quests, counters, claims, skills, modifiers, satchels, migration 2 to 3, protocol 3 | 41 to 44, 46 |
+| 1 | A Almanac | Content and schemas | Quest, objective, skill and modifier schemas, the quests that v0.1 content can already satisfy (Roots), the common satchel, XP on v0.1 actions, validator changes, and the five sprites it needs | 45 |
+| 2 | | Sim and host | Save version 3 shapes, quests, counters, claims, skills, modifiers, satchels, migration 2 to 3, protocol 3 | 41 to 44, 46 |
 | 3 | | Client | Almanac, pins, claim tray, skills tab, recipe lookup | 86 |
 | 4 | B Stone | Content | Stone chain, fluids, machines, shapes, their quests | 84 for stage B |
 | 5 | | Sim and host | Auto processors, tanks, generators, heat, sieve, hammer, stairs, ladders, fences, doors, protocol 4 | 47 to 55 |
@@ -702,6 +702,10 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 17 | Wrap-up | | Load script on a v0.2 island, a scripted solo run of the first two chapters, strict art, changelog, exit checklist | Section 14 |
 
 Art: one or two PRs for each stage (section 10), each through `art:lint`.
+
+Notes from building:
+
+- **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. Whether later stages draw first or relax the check until their art PR is the owner's call. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
 
 ## 16. Definition of done
 

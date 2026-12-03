@@ -6,13 +6,14 @@ test("an empty content set has nothing unreachable", () => {
   const empty = { blocks: [], tileEntities: [], items: [] };
   expect(
     checkReachability({ blocks: [], items: [], recipes: [], tileEntities: [], starter: empty }),
-  ).toEqual({ unreachableItems: [], unreachableRecipes: [] });
+  ).toEqual({ unreachableItems: [], unreachableRecipes: [], unreachableQuests: [] });
 });
 
 test("follows drops, placing and stations through a multi-step chain", () => {
   expect(checkReachability(validFixture())).toEqual({
     unreachableItems: [],
     unreachableRecipes: [],
+    unreachableQuests: [],
   });
 });
 

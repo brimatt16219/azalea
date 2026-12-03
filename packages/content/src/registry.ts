@@ -1,13 +1,17 @@
 import { blocks } from "./defs/blocks";
 import { species, structures } from "./defs/growth";
 import { items } from "./defs/items";
+import { quests } from "./defs/quests";
 import { recipes } from "./defs/recipes";
+import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { zoneTemplates } from "./defs/zones";
 import type {
   BlockDef,
   ItemDef,
+  QuestDef,
   RecipeDef,
+  SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
@@ -19,7 +23,7 @@ import { en } from "./strings/en";
  * Every shipped definition, by family. Add definitions with the defineX
  * helpers in `defs/` so the id unions below pick them up.
  */
-export { blocks, items, recipes, species, structures, tileEntities, zoneTemplates };
+export { blocks, items, quests, recipes, skills, species, structures, tileEntities, zoneTemplates };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
 blocks satisfies readonly BlockDef[];
@@ -29,6 +33,8 @@ tileEntities satisfies readonly TileEntityDef[];
 species satisfies readonly SpeciesDef[];
 structures satisfies readonly StructureDef[];
 zoneTemplates satisfies readonly ZoneTemplateDef[];
+skills satisfies readonly SkillDef[];
+quests satisfies readonly QuestDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -38,6 +44,8 @@ export type TileEntityId = (typeof tileEntities)[number]["id"];
 export type SpeciesId = (typeof species)[number]["id"];
 export type StructureId = (typeof structures)[number]["id"];
 export type ZoneTemplateId = (typeof zoneTemplates)[number]["id"];
+export type SkillId = (typeof skills)[number]["id"];
+export type QuestId = (typeof quests)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -83,6 +91,8 @@ export const content = {
   species,
   structures,
   zoneTemplates,
+  skills,
+  quests,
   strings: en,
   starter,
 };

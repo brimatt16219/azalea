@@ -2,6 +2,9 @@ import { defineRecipe } from "../define";
 
 const WORKBENCH = "station.workbench";
 
+/** Making a tool teaches a little smithing (docs/23-milestone-v0.2-spec.md, 5.5). */
+const TOOL_XP = { skill: "skill.smithing", amount: 8 } as const;
+
 const input = (item: string, count: number) => ({ ref: { item }, count });
 const output = (item: string, count = 1) => [{ item, count }];
 
@@ -41,6 +44,7 @@ export const recipes = [
     inputs: [input("item.heartwood_planks", 3), input("item.twig", 2)],
     outputs: output("item.wood_axe"),
     timeSec: 2,
+    xp: TOOL_XP,
   }),
   defineRecipe({
     id: "recipe.wood_shovel",
@@ -48,6 +52,7 @@ export const recipes = [
     inputs: [input("item.heartwood_planks", 1), input("item.twig", 2)],
     outputs: output("item.wood_shovel"),
     timeSec: 2,
+    xp: TOOL_XP,
   }),
   defineRecipe({
     id: "recipe.wood_hoe",
@@ -55,6 +60,7 @@ export const recipes = [
     inputs: [input("item.heartwood_planks", 2), input("item.twig", 2)],
     outputs: output("item.wood_hoe"),
     timeSec: 2,
+    xp: TOOL_XP,
   }),
   defineRecipe({
     id: "recipe.wood_bucket",
@@ -62,6 +68,7 @@ export const recipes = [
     inputs: [input("item.heartwood_planks", 3), input("item.rope", 1)],
     outputs: output("item.wood_bucket"),
     timeSec: 2,
+    xp: TOOL_XP,
   }),
   defineRecipe({
     id: "recipe.compost_barrel",

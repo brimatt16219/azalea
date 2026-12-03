@@ -90,12 +90,15 @@ export const tileEntities = [
     footprint: [1, 1],
     blocksMovement: false,
     placeOn: ["grass"],
-    breakable: plant({
-      rolls: [
-        { item: "item.fiber", min: 1, max: 1, chance: 0.6 },
-        { item: "item.turnip_seeds", min: 1, max: 1, chance: 0.15 },
-      ],
-    }),
+    breakable: {
+      ...plant({
+        rolls: [
+          { item: "item.fiber", min: 1, max: 1, chance: 0.6 },
+          { item: "item.turnip_seeds", min: 1, max: 1, chance: 0.15 },
+        ],
+      }),
+      xp: { skill: "skill.foraging", amount: 1 },
+    },
     components: [],
     sprite: "te.tall_grass.idle",
     tags: ["plant"],
