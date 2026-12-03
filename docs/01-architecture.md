@@ -6,20 +6,22 @@
 |---|---|---|
 | Language | TypeScript (strict) everywhere | One language for sim, server, client, tools |
 | Monorepo | pnpm workspaces + Turborepo | |
-| World rendering | Phaser (WebGL) | Pin the latest stable major at scaffold time and read its current docs first |
+| World rendering | Phaser 4 (WebGL) | Render nodes and filters, not v3 pipelines. Read the docs shipped in the package (`phaser/skills`) before writing renderer code (D-034) |
 | UI | React + Tailwind as a DOM overlay above the canvas | State via Zustand, fed by a typed event bus from the game layer |
-| Game server | Colyseus on Node LTS | Rooms, presence, Schema state sync. Pin latest stable, client package is `@colyseus/sdk` |
-| Persistence | Supabase Postgres | Server writes with the service role key. Clients never write game tables |
-| Auth | Supabase Auth, Google OAuth plus anonymous guest that can be upgraded | Same approach as Chrysanthemum |
+| Game server | Colyseus 0.18 on Node LTS | Rooms, presence, Schema state sync only. Client package is `@colyseus/sdk`. Its built-in netcode, database, admin and auth modules are not used (D-035) |
+| Persistence | Supabase Postgres | Server writes with the secret key (`sb_secret_...`). Clients use the publishable key and never write game tables. Legacy `anon` and `service_role` keys are not used (D-036) |
+| Auth | Supabase Auth, Google OAuth plus anonymous guest that can be upgraded | Same approach as Chrysanthemum. Guests have the `authenticated` role with an `is_anonymous` claim, so RLS must account for them |
 | Validation | Zod | Content definitions and every network message |
 | Tests | Vitest (unit, integration), Playwright (smoke) | |
 | Mobile | Capacitor (iOS, Android) wrapping the web client | |
 | Desktop | Tauri wrapping the web client | |
 | Web | Vite build, installable PWA | Hosted on Vercel |
-| Server hosting | One always-on container (Fly.io, Railway or a small VPS) | One process handles many worlds at friend-group scale |
+| Server hosting | One always-on container on Fly.io | One process handles many worlds at friend-group scale (D-037) |
 | Monitoring | Sentry on client and server | |
 
 Before scaffolding, check current versions and breaking changes for Phaser, Colyseus, Capacitor and Tauri in their official docs. Do not rely on remembered APIs.
+
+Pinned versions: the root `package.json` and the lockfile are the source of truth. Toolchain majors are pinned in M0 and upgraded only between milestones (D-038). The version check from 2026-12-03 is in `21-milestone-m0-plan.md`.
 
 ## Repository layout
 
@@ -84,19 +86,19 @@ Every system in the design is content on top of one or more of these. Build each
 
 ## Client structure
 
-- `game/`: Phaser scenes. `WorldScene` renders the current zone. `ChunkRenderer` bakes each chunk into static layers and re-bakes on change. Dynamic entities are depth sorted by `(y, z)`.
+- `game/`: Phaser scenes. `WorldScene` renders the current zone. `ChunkRenderer` bakes each chunk into static GPU layers and re-bakes on change (technique chosen in the v0.1 spec, all tile faces share one atlas texture). Dynamic entities are depth sorted by `(y, z)`.
 - `net/`: `GameConnection` interface with `ColyseusConnection` and `LocalWorkerConnection`. Applies snapshots and deltas into a client world mirror.
 - `input/`: device-agnostic actions (`move`, `primary`, `secondary`, `interact`, `layerUp`, `layerDown`, `hotbarN`, `openInventory`, ...) mapped from keyboard and mouse, touch and gamepad.
 - `ui/`: React screens and HUD. UI never reads Phaser objects directly, only the Zustand stores.
-- `platform/`: thin adapters for storage, haptics, safe areas and deep links per platform.
+- `platform/`: thin adapters for storage, haptics, safe areas and deep links per platform. Safe areas use standard CSS `env(safe-area-inset-*)` (Capacitor 9 no longer injects its own variables by default).
 
 ## Server structure
 
 - `rooms/WorldRoom.ts`: one room per active world. Creates a `WorldHost`, adapts messages.
 - `storage/`: Postgres implementation of `Storage`, with write-behind queue and retries.
 - `http/`: REST endpoints for world list, create and join world, invites, market, mail, leaderboards.
-- `auth/`: verifies the Supabase JWT on join, maps to profile and character.
-- `jobs/`: scheduled tasks (market expiry, leaderboard rollups).
+- `auth/`: verifies the Supabase JWT against the project's JWKS endpoint (asymmetric signing keys, never the legacy shared secret), maps to profile and character.
+- `jobs/`: scheduled tasks (market expiry, leaderboard rollups, cleanup of old guest accounts that belong to no world).
 
 ## Performance budgets
 

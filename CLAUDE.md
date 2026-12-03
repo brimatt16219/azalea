@@ -27,6 +27,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 | Any sprite, tile, icon or animation | `docs/12-art-direction.md` and the `azalea-pixel-art` skill |
 | What to build next and what "done" means | `docs/13-roadmap.md` |
 | The first playable milestone | `docs/20-milestone-v0.1-spec.md` |
+| M0 Foundation plan, pinned versions | `docs/21-milestone-m0-plan.md` |
 
 ## Non-negotiable rules
 
@@ -37,12 +38,12 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 5. **Cozy tiebreaker.** When a design choice is unclear, pick the option that is kinder to a casual player hanging out with friends. Nothing destroys player builds. Nothing bad happens while a world is empty.
 6. **Three platforms always.** Every screen must work with keyboard and mouse, touch, and gamepad. No hover-only interactions. Test at 360x640 and 1920x1080.
 7. **Fully soloable.** Nothing may require two players. Anything that scales with players starts at one. Every milestone passes a solo check.
-8. **No secrets in the client.** The Supabase service role key lives only on the server.
+8. **No secrets in the client.** The Supabase secret key (`sb_secret_...`) lives only on the server. The client uses the publishable key.
 
 ## Workflow
 
 - Work one roadmap milestone at a time. Each milestone starts with a hardening pass: turn the design chapter sections for that milestone into a build-ready spec in `docs/2x-milestone-*.md` (schemas, formulas, message types, acceptance tests), get owner approval, then build.
-- Branch per feature, PR into `main`, conventional commits, CI must pass (`typecheck`, `lint`, `test`, `build`, `content:validate`).
+- Branch per feature, PR into `main`, conventional commits, CI must pass (`typecheck`, `lint`, `test`, `build`, `content:validate`, `art:build`, `art:lint`).
 - Every gameplay rule gets a sim unit test. Every network message gets a host integration test using the in-memory transport.
 - Record every significant decision in `docs/14-decisions.md` (date, decision, why, alternatives).
 - Keep `CHANGELOG.md` updated per release.
@@ -58,6 +59,7 @@ pnpm lint
 pnpm content:validate # zod validation + referential integrity of all content ids
 pnpm art:build        # compile sprite sources into atlases
 pnpm art:preview <id> # render one sprite at 8x to a PNG for visual review
+pnpm art:lint         # palette compliance, stray pixels, outlines, tile seams
 pnpm build
 ```
 

@@ -31,4 +31,5 @@ A cozy co-op sky-island game for browser, mobile and desktop. Start on 25 tiles 
 | `docs/13-roadmap.md` | Milestones M0 to v1.0 with done criteria |
 | `docs/14-decisions.md` | Decision log and open questions |
 | `docs/20-milestone-v0.1-spec.md` | Build-ready spec for the first playable |
+| `docs/21-milestone-m0-plan.md` | M0 Foundation plan, version check, PR split, owner checklist |
 | `.claude/skills/azalea-pixel-art/SKILL.md` | Project skill for drawing and reviewing sprites |

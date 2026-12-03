@@ -60,7 +60,7 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 
 ## Pipeline
 
-- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants, packs atlases by category (max 2048x2048), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed `spriteIds.ts`.
+- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants, packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed `spriteIds.ts`.
 - `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review.
 - `pnpm art:lint`: checks palette compliance, stray single-pixel noise, missing outlines on characters and items, tile edge seams for tileable sprites.
 - CI runs `art:build` and `art:lint`.
@@ -84,7 +84,7 @@ Code-drawn animation is the weak point of this pipeline, so characters are delib
 
 ## Animation and effects
 
-- Most life comes from the engine, not frames: squash and stretch tweens, bobbing, particles (leaves, petals, sparkles, dust), wind sway on plants through a vertex shader or row offset, day and night tint, soft drop shadows.
+- Most life comes from the engine, not frames: squash and stretch tweens, bobbing, particles (leaves, petals, sparkles, dust), wind sway on plants through a Phaser 4 filter or row offset, day and night tint, soft drop shadows.
 - Particles are 1 to 4 pixel sprites from the palette.
 
 ## UI art

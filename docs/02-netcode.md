@@ -36,6 +36,7 @@
 ## Interest management
 
 - Each player has a current `zoneId` and subscribes to chunks within a radius of 3 chunks of their position (7x7 chunks).
+- Per-client filtering uses Colyseus `StateView`. A Schema class holds at most 63 fields, so wide state is split into nested Schemas.
 - Entities are visible within 2.5 chunks. Players in the same zone are always visible on the minimap.
 - Zones with no players do not tick. They are caught up when entered (see Banked time).
 
