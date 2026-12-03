@@ -62,6 +62,7 @@ pnpm art:build        # compile sprite sources into atlases
 pnpm art:preview <id> # render one sprite at 8x to a PNG for visual review
 pnpm art:lint         # palette compliance, stray pixels, outlines, tile seams
 pnpm build
+pnpm smoke            # two-browser smoke test against a local stack
 ```
 
 ## Style

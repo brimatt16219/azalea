@@ -20,3 +20,7 @@ supabase/.branches/
 supabase/.temp/
 
 .claude/settings.local.json
+
+# Playwright output
+tools/smoke/test-results/
+tools/smoke/playwright-report/

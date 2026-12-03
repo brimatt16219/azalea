@@ -136,6 +136,14 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
       return { status: row.status };
     },
 
+    async cleanupStaleGuests(olderThanDays) {
+      const { data, error } = await db.rpc("cleanup_stale_guests", {
+        p_older_than: `${olderThanDays} days`,
+      });
+      check(error, "cleanupStaleGuests");
+      return z.number().int().parse(data);
+    },
+
     async loadWorld(worldId): Promise<WorldState | null> {
       const { data, error } = await db
         .from("worlds")

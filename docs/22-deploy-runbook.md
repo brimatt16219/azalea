@@ -34,6 +34,10 @@ Only public values are in the repo. Secrets live in the service that needs them 
 - **Never stopped when idle.** `fly.toml` turns auto-stop off.
 - A deploy restarts the server. Each world saves as it closes, players see the "can't reach the sky" screen, and Retry reconnects them once the new version is up (well under a minute).
 
+## Housekeeping
+
+Once a day the server removes guest accounts that are in no world and have been away 30 days (`balance.accounts.guestCleanupDays`). A guest in any world is never removed. Each run logs `job_done` with a count, or `job_failed`.
+
 ## Checking that it is healthy
 
 - `https://<app>.fly.dev/health` answers `{"ok":true,"protocolVersion":N}`.

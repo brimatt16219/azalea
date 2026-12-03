@@ -4,6 +4,8 @@ export interface ClientConfig {
   supabasePublishableKey: string;
   serverUrl: string;
   googleSignIn: boolean;
+  /** Local tests only: sign in through the in-memory dev server instead of Supabase. */
+  devAuth: boolean;
 }
 
 export function readConfig(env: Record<string, string | boolean | undefined>): ClientConfig {
@@ -27,5 +29,6 @@ export function readConfig(env: Record<string, string | boolean | undefined>): C
       "",
     ),
     googleSignIn: env["VITE_GOOGLE_SIGN_IN"] === "true",
+    devAuth: env["VITE_DEV_AUTH"] === "true",
   };
 }

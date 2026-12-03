@@ -1,0 +1,15 @@
+{
+  "name": "@azalea/tool-smoke",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Two-browser smoke test against a local stack.",
+  "scripts": {
+    "smoke": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@azalea/content": "workspace:*",
+    "@playwright/test": "^1.65.2"
+  }
+}

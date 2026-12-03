@@ -10,6 +10,19 @@ A cozy co-op sky-island game for browser, mobile and desktop. Start on 25 tiles 
 4. After M0: "Build milestone v0.1 from docs/20-milestone-v0.1-spec.md."
 5. For each later milestone, ask for the hardening pass first (a build-ready spec written from the design chapters), approve it, then build.
 
+## Running it locally
+
+Needs Node 24 or newer and pnpm 12.
+
+```bash
+pnpm install
+cp apps/client/.env.example apps/client/.env.local   # public values only
+pnpm --filter @azalea/server dev:memory              # server with worlds in memory, no secret needed
+pnpm --filter @azalea/client dev                     # http://localhost:5173
+```
+
+`pnpm dev` runs the client and the real server together. The real server needs `apps/server/.env` with the Supabase secret key (see `apps/server/.env.example`). `pnpm smoke` runs the two-browser smoke test. Deploying and rolling back are in `docs/22-deploy-runbook.md`.
+
 ## Contents
 
 | File | What it covers |
@@ -32,4 +45,5 @@ A cozy co-op sky-island game for browser, mobile and desktop. Start on 25 tiles 
 | `docs/14-decisions.md` | Decision log and open questions |
 | `docs/20-milestone-v0.1-spec.md` | Build-ready spec for the first playable |
 | `docs/21-milestone-m0-plan.md` | M0 Foundation plan, version check, PR split, owner checklist |
+| `docs/22-deploy-runbook.md` | Environments, settings, health checks, rolling back |
 | `.claude/skills/azalea-pixel-art/SKILL.md` | Project skill for drawing and reviewing sprites |

@@ -64,6 +64,22 @@ jobs:
       - run: pnpm exec supabase db start
       - run: pnpm exec supabase test db
 
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @azalea/tool-smoke exec playwright install --with-deps chromium
+      # Two browsers, two guests, one world, against a local stack. No network, no secrets.
+      - run: pnpm smoke
+
   server-image:
     name: server-image
     runs-on: ubuntu-latest
