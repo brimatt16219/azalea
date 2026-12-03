@@ -12,7 +12,7 @@ export function TitleScreen() {
   return (
     <Screen>
       <div className="text-center">
-        <h1 className="text-5xl font-extrabold tracking-tight text-petal-2">{t("app.name")}</h1>
+        <h1 className="text-5xl font-bold tracking-tight text-petal-2">{t("app.name")}</h1>
         <p className="mt-2 text-lg">{t("app.tagline")}</p>
         <div className="mt-6 flex flex-col gap-3">
           <Button autoFocus disabled={busy} onClick={() => void playAsGuest()}>

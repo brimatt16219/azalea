@@ -9,6 +9,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - Art pipeline: the approved, locked palette (58 colors in 13 ramps), `art:build` (validate, expand variants, pack atlases, generate sprite ids), `art:preview` and `art:lint`, with three sample tiles. Content validation now checks sprite references.
 - Client shell: Vite, React, Tailwind 4 and Zustand over a Phaser 4 sky scene, a title screen, and the `/dev/sprites` gallery. Menus work with keyboard, touch and gamepad focus navigation.
 - Supabase schema: profiles, worlds, members and invites with Row Level Security (clients read their own data and never write), a profile for every new account, and server-only functions to create a world and redeem an invite. Database tests run in CI, and migrations deploy from `main`.
+- Pixel art UI: all text uses the pixel font Pixelify Sans, and buttons, panels and fields have hard pixel edges instead of smooth ones.
 - Error reporting: Sentry on the client (with source maps) and the server, tagged by commit, off unless configured, with no personal details and no session recording.
 - Smoke test: `pnpm smoke` drives two browsers (one phone sized, one desktop sized) through sign-in, naming, creating a world, inviting and joining, against a local stack with test sign-in. Runs in CI.
 - Housekeeping: guest accounts that are in no world are removed after 30 days away. Guests in a world are never removed.

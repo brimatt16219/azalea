@@ -497,6 +497,7 @@ Camera: follows the player, whole-number zoom `clamp(floor(shortSide / 176), 2, 
 - **Chest:** chest slots above bag slots. Tap or click moves a stack across. Drag, or select then pick a slot, places it exactly.
 - **Menu:** resume, invite (owner only, from M0), leave world.
 - All strings come from `strings/en.ts`.
+- Every screen and HUD piece follows the pixel art UI rules in `12-art-direction.md` (D-048): the pixel font, hard notched frames, no smooth edges.
 
 ## 12. Input on the three platforms
 

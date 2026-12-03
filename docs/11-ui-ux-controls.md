@@ -4,7 +4,7 @@
 
 - One UI codebase (React) that adapts by breakpoint and input mode, not three separate UIs.
 - Every action is reachable by keyboard and mouse, touch, and gamepad. No hover-only information: tooltips also open on long press and on gamepad focus.
-- The game is readable at integer pixel zoom. Text uses a pixel font for headings and a clean, highly legible font for body text.
+- The game is readable at integer pixel zoom. **Everything on screen is pixel art, the React UI included** (D-048). All text, in menus, the HUD, chat and the canvas, uses one pixel font, Pixelify Sans, shipped with the app. Body text is never smaller than 16 CSS pixels so it stays readable. No rounded corners, blur, gradients or soft shadows.
 - Minimum touch target 44x44 CSS pixels. Respect device safe areas.
 
 ## Input map

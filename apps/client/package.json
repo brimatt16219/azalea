@@ -18,6 +18,7 @@
     "@azalea/sim": "workspace:*",
     "@colyseus/schema": "^5.0.52",
     "@colyseus/sdk": "^0.18.10",
+    "@fontsource-variable/pixelify-sans": "^5.3.0",
     "@sentry/react": "^11.22.0",
     "@supabase/supabase-js": "^2.120.0",
     "phaser": "^4.2.1",

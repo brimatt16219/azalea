@@ -1,9 +1,16 @@
 @import "tailwindcss";
+/* The one font, shipped with the app (no request to a font service). See D-048. */
+@import "@fontsource-variable/pixelify-sans";
 /* Palette colors as theme colors (bg-grass-3, text-ink-1, ...). Written by `pnpm art:build`. */
 @import "../generated/palette.css";
 
 @theme {
-  --font-sans: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Pixelify Sans Variable", ui-monospace, monospace;
+}
+
+/* One UI pixel. Every frame, lip and focus mark is a whole number of these. */
+:root {
+  --px: 3px;
 }
 
 html,
@@ -13,6 +20,58 @@ body {
   overscroll-behavior: none;
   background: var(--color-sky-2);
   color: var(--color-ink-1);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* Form controls do not inherit the font by default. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/*
+ * Pixel art frames (D-048). No rounded corners, blur or soft shadows anywhere.
+ * The frame is four hard shadows, one per side, which leaves each corner
+ * notched by one UI pixel. It is drawn outside the box, so leave a gap around it.
+ */
+@layer components {
+  .px-frame {
+    --frame: var(--color-wood-2);
+    --lip: var(--color-wood-1);
+    --edges:
+      calc(var(--px) * -1) 0 0 0 var(--frame), var(--px) 0 0 0 var(--frame),
+      0 calc(var(--px) * -1) 0 0 var(--frame), 0 var(--px) 0 0 var(--frame);
+    border-radius: 0;
+    box-shadow: var(--edges);
+  }
+
+  /* A raised look: one more UI pixel of darker edge under the frame. */
+  .px-lip {
+    box-shadow:
+      var(--edges),
+      0 calc(var(--px) * 2) 0 0 var(--lip);
+  }
+
+  /* Pressed in: moves down onto its lip. */
+  .px-press:active,
+  .px-pressed {
+    transform: translateY(var(--px));
+    box-shadow: var(--edges);
+  }
+
+  /* Keyboard and gamepad focus: a hard petal outline just outside the frame. */
+  .px-focus {
+    outline: none;
+  }
+
+  .px-focus:focus-visible {
+    outline: var(--px) solid var(--color-petal-3);
+    outline-offset: var(--px);
+  }
 }
 
 /* The Phaser canvas sits behind the React overlay and fills the window. */

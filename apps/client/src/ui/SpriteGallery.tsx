@@ -62,12 +62,12 @@ export function SpriteGallery() {
           >
             {t("ui.dev.sprites.testError")}
           </Button>
-          <h1 className="mr-auto text-2xl font-extrabold">{t("ui.dev.sprites.title")}</h1>
+          <h1 className="mr-auto text-2xl font-bold">{t("ui.dev.sprites.title")}</h1>
           <span className="text-ink-2">
             {t("ui.dev.sprites.count", { count: spriteIds.length })}
           </span>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-3">
           {SCALES.map((value) => (
             <Button key={value} active={scale === value} onClick={() => setScale(value)}>
               {t("ui.dev.sprites.scale", { scale: value })}
@@ -115,7 +115,7 @@ function SpriteCard({ id, pages, scale, tiled }: SpriteCardProps) {
   const style = frameStyle(page, frame, scale);
   const copies = tiled ? 9 : 1;
   return (
-    <li className="flex flex-col items-center gap-2 rounded-lg bg-sky-3 p-3">
+    <li className="flex flex-col items-center gap-2 px-frame bg-sky-3 p-3 [--frame:var(--color-sky-1)]">
       <div
         className="grid"
         style={{ gridTemplateColumns: `repeat(${tiled ? 3 : 1}, ${style.width}px)` }}
