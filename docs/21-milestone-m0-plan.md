@@ -234,13 +234,13 @@ Order: PR 0, then 1, then 2. After that, 3, 4 and 9 can go in any order. 5 needs
 
 ## M0 exit checklist
 
-- [ ] All PRs merged, CI green on `main` (PR 11 is the last)
+- [x] All PRs merged, CI green on `main` (the Sentry PR, #15, was the last code change)
 - [ ] Two real browsers, two guests, one world, both names visible on the deployed site. Checked on 2026-12-03 with one browser and one scripted guest. The owner still needs to try it from two devices
 - [x] Solo check passed (one guest alone signs in, names, creates and enters a world: server tests, the smoke test, and the live site)
 - [x] Palette approved and locked, decision logged (D-040)
 - [x] No secret key in the client bundle (CI check)
 - [x] Docs match what shipped, decisions D-034 onward recorded, `CHANGELOG.md` updated
-- [ ] Sentry on client and server. Code shipped. Still to do: the owner sets the DSNs, then a test error from each side is seen in Sentry
+- [x] Sentry on client and server. Checked on 2026-12-03: a test error from the live site and the server start note both showed up in Sentry
 
 ### What changed from the plan while building
 
