@@ -45,6 +45,7 @@ export const en = {
   "error.world.full": "That world is full (8 friends already live there).",
   "error.world.notMember": "You're not part of that world yet. Ask for an invite.",
   "error.tooFast": "Easy there! Give it a second and try again.",
+  "error.signedInElsewhere": "You opened Azalea somewhere else, so this window is taking a nap.",
 } as const;
 
 export type StringKey = keyof typeof en;
