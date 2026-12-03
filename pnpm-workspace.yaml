@@ -5,3 +5,5 @@ packages:
 allowBuilds:
   esbuild: true
   supabase: true
+  # Optional native speed-up for Colyseus message packing. The plain JavaScript path is used instead.
+  msgpackr-extract: false
