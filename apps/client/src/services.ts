@@ -63,6 +63,13 @@ input.onAction((action) => {
       return play().open({ kind: "bag" });
     case "openChat":
       return play().open({ kind: "chat" });
+    case "openAlmanac":
+      return play().open({ kind: "almanac" });
+    case "lookUp": {
+      const held = play().inventory[play().selected];
+      if (held) play().lookUp(held.item);
+      return;
+    }
     case "menu":
       return worldViewStore.getState().setMenuOpen(true);
     default:
@@ -73,6 +80,15 @@ input.onAction((action) => {
 gameBus.on("world:prompt", ({ prompt }) => play().setPrompt(prompt));
 gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));
 gameBus.on("world:station", ({ cell }) => play().open({ kind: "workbench", cell }));
+
+/**
+ * Looks up the thing in focus on a screen: a slot, or anything else that
+ * names an item (R on a keyboard, a click of the right stick on a gamepad).
+ */
+export function lookUpFocused(): void {
+  const item = (document.activeElement as HTMLElement | null)?.dataset["item"];
+  if (item) play().lookUp(item);
+}
 
 /** What the gamepad's B does in a menu: close the screen on top, else go back a page. */
 export function goBack(): void {

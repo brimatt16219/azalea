@@ -131,4 +131,58 @@ describe("world mirror", () => {
     expect(idAt(mirror, 2, 4, 8)).toBeNull();
     expect(mirror.tileEntities.size).toBe(0);
   });
+
+  test("the Almanac follows its deltas: what is done leaves the open quests, claims and pins are our own", () => {
+    const mirror = homeMirror();
+    const heard = vi.fn<(change: MirrorChange) => void>();
+    mirror.onChange(heard);
+    expect(mirror.quests).toEqual({ done: [], claimed: [], pins: [], progress: {} });
+
+    const LEAVES = "quest.sprout.first_leaves";
+    const TIMBER = "quest.sprout.timber";
+    mirror.apply({ type: "questDelta", payload: { done: [], progress: { [LEAVES]: [3] } } });
+    expect(mirror.quests.progress).toEqual({ [LEAVES]: [3] });
+    mirror.apply({
+      type: "questDelta",
+      payload: { done: [LEAVES], progress: { [TIMBER]: [0] } },
+    });
+    expect(mirror.quests.done).toEqual([LEAVES]);
+    expect(mirror.quests.progress).toEqual({ [TIMBER]: [0] });
+    // A list that is left out stays as it was.
+    mirror.apply({
+      type: "questDelta",
+      payload: { done: [], progress: {}, claimed: [LEAVES], pins: [TIMBER] },
+    });
+    mirror.apply({ type: "questDelta", payload: { done: [LEAVES], progress: {} } });
+    expect(mirror.quests).toEqual({
+      done: [LEAVES],
+      claimed: [LEAVES],
+      pins: [TIMBER],
+      progress: { [TIMBER]: [0] },
+    });
+    expect(heard).toHaveBeenCalledWith({ kind: "almanac" });
+  });
+
+  test("skills, flags and modifiers follow their deltas", () => {
+    const mirror = homeMirror();
+    mirror.apply({
+      type: "skillDelta",
+      payload: { skill: "skill.foraging", level: 2, xp: 4, gained: 6 },
+    });
+    expect(mirror.skills).toEqual({ "skill.foraging": { level: 2, xp: 4 } });
+
+    mirror.apply({ type: "flagDelta", payload: { set: ["age.sprout"] } });
+    mirror.apply({ type: "flagDelta", payload: { set: ["age.sprout", "bloom.1"] } });
+    expect(mirror.flags).toEqual(["age.sprout", "bloom.1"]);
+
+    const woozy = { id: "modifier.woozy", untilTick: 50 };
+    mirror.apply({ type: "modifierDelta", payload: { added: [woozy], removed: [] } });
+    mirror.apply({
+      type: "modifierDelta",
+      payload: { added: [{ ...woozy, untilTick: 90 }], removed: [] },
+    });
+    expect(mirror.modifiers).toEqual([{ id: "modifier.woozy", untilTick: 90 }]);
+    mirror.apply({ type: "modifierDelta", payload: { added: [], removed: ["modifier.woozy"] } });
+    expect(mirror.modifiers).toEqual([]);
+  });
 });

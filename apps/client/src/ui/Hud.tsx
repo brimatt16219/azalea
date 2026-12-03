@@ -1,12 +1,14 @@
 import { balance, type StringKey } from "@azalea/content";
+import { lookups } from "../net/WorldMirror";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
+import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { Sprite, useUiScale } from "./sprites";
-import { TouchControls } from "./TouchControls";
+import { Badge, RoundButton, TouchControls } from "./TouchControls";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -18,6 +20,7 @@ function Hotbar() {
   const inventory = usePlay((state) => state.inventory);
   const selected = usePlay((state) => state.selected);
   const select = usePlay((state) => state.select);
+  const lookUp = usePlay((state) => state.lookUp);
   const scale = useUiScale();
   const chosen = useRef<HTMLDivElement>(null);
   const held = inventory[selected] ?? null;
@@ -43,6 +46,7 @@ function Hotbar() {
               stack={inventory[slot] ?? null}
               chosen={slot === selected}
               onPick={() => select(slot)}
+              onLookUp={lookUp}
             />
           </div>
         ))}
@@ -90,6 +94,47 @@ function ChatLog() {
   );
 }
 
+/**
+ * Up to three pinned quests on the left edge, each with how far along it is
+ * (11.1). The heading folds them away, and a quest opens its page.
+ */
+function Pins() {
+  const book = usePlay((state) => state.quests);
+  const folded = usePlay((state) => state.pinsFolded);
+  const fold = usePlay((state) => state.foldPins);
+  const open = usePlay((state) => state.open);
+  const pinned = book.pins.flatMap((id) => lookups.quest(id) ?? []);
+  if (pinned.length === 0) return null;
+  return (
+    <div className="pointer-events-auto flex max-w-[55vw] flex-col items-start gap-1 sm:max-w-xs">
+      <button
+        type="button"
+        aria-expanded={!folded}
+        className={`${frame} px-focus min-h-11 px-2 text-sm font-bold`}
+        onClick={() => fold(!folded)}
+      >
+        {t("ui.hud.pins", { count: pinned.length })}
+      </button>
+      {!folded &&
+        pinned.map((quest) => (
+          <button
+            key={quest.id}
+            type="button"
+            className={`${frame} px-focus min-h-11 px-2 py-0.5 text-left text-sm`}
+            onClick={() => open({ kind: "almanac", questId: quest.id })}
+          >
+            <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
+            {objectiveLines(book, quest).map((line, index) => (
+              <span key={index} className="block break-words">
+                {line.text} {t("ui.almanac.progress", { ...line })}
+              </span>
+            ))}
+          </button>
+        ))}
+    </div>
+  );
+}
+
 const PROMPT_GLYPH = {
   keyboard: "ui.glyph.mouse_right",
   touch: "ui.touch.icon.place",
@@ -111,7 +156,8 @@ function PromptLine() {
 /**
  * What sits over the world while playing (11.4): the hotbar and the name of
  * the thing in hand, what the use button would do, gains and refusals, the
- * bar of something being made, the last chat lines, and a way to the menu.
+ * bar of something being made, the last chat lines, the pinned quests, the
+ * Almanac with the number of rewards waiting, and a way to the menu.
  * On a phone, the round buttons too.
  */
 export function Hud() {
@@ -119,6 +165,7 @@ export function Hud() {
   const stats = useWorldView((state) => state.stats);
   const device = usePlay((state) => state.device);
   const open = usePlay((state) => state.open);
+  const waiting = usePlay((state) => waitingClaims(state.quests));
 
   return (
     <div className="pointer-events-none fixed inset-0 p-[max(0.5rem,env(safe-area-inset-top))] select-none">
@@ -129,11 +176,33 @@ export function Hud() {
               {t("ui.world.stats", { ...stats })}
             </p>
           )}
+          <Pins />
           <ChatLog />
         </div>
         <div className="flex gap-2">
+          {device === "touch" && (
+            <RoundButton
+              label="ui.hud.almanac"
+              title={waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined}
+              badge={waiting}
+              onPress={() => open({ kind: "almanac" })}
+            >
+              <Sprite id="ui.touch.icon.almanac" scale={2} />
+            </RoundButton>
+          )}
           {device !== "touch" && (
             <>
+              <Button
+                quiet
+                aria-label={
+                  waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined
+                }
+                className="pointer-events-auto relative"
+                onClick={() => open({ kind: "almanac" })}
+              >
+                {t("ui.hud.almanac")}
+                {waiting > 0 && <Badge count={waiting} />}
+              </Button>
               <Button quiet className="pointer-events-auto" onClick={() => open({ kind: "chat" })}>
                 {t("ui.hud.chat")}
               </Button>

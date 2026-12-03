@@ -1,0 +1,134 @@
+import type { RecipeDef, StringKey } from "@azalea/content";
+import { t } from "../i18n";
+import { usePlay } from "../services";
+import { thingName } from "./almanac";
+import { Button } from "./controls";
+import { itemDescription } from "./CraftList";
+import { itemName } from "./ItemSlot";
+import { lockOf, stationEntity, usesOf, waysToGet, type Use, type Way } from "./lookup";
+import { Sheet } from "./Sheet";
+import { Sprite } from "./sprites";
+
+const row =
+  "px-frame flex flex-wrap items-center gap-2 bg-sky-4 px-3 py-2 [--frame:var(--color-wood-4)]";
+
+/** A thing with its picture and name. Pressing it looks that thing up. */
+export function ThingButton({ item, count }: { item: string; count?: number }) {
+  const lookUp = usePlay((state) => state.lookUp);
+  const name = itemName(item);
+  return (
+    <Button
+      quiet
+      data-item={item}
+      className="flex items-center gap-2 px-2 text-left"
+      onClick={() => lookUp(item)}
+    >
+      <Sprite id={item} scale={2} />
+      <span>{count === undefined ? name : t("ui.lookup.stack", { count, name })}</span>
+    </Button>
+  );
+}
+
+function stationLabel(station: string): string {
+  if (station === "hand") return t("ui.lookup.byHand");
+  return t("ui.lookup.at", { name: thingName(stationEntity(station) ?? station) });
+}
+
+/** One recipe: where it is made, what goes in and what comes out, and what locks it. */
+export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
+  const flags = usePlay((state) => state.flags);
+  const skills = usePlay((state) => state.skills);
+  const open = usePlay((state) => state.open);
+  const lock = lockOf(recipe, { flags, skills });
+  return (
+    <div className={`${row} ${lock ? "text-ink-3" : ""}`}>
+      <span className="w-full text-sm font-bold">{stationLabel(recipe.station)}</span>
+      {recipe.inputs.map((input) =>
+        "item" in input.ref ? (
+          <ThingButton key={input.ref.item} item={input.ref.item} count={input.count} />
+        ) : (
+          <span key={input.ref.tag}>
+            {t("ui.lookup.stack", { count: input.count, name: input.ref.tag })}
+          </span>
+        ),
+      )}
+      <span className="text-ink-2">{t("ui.lookup.gives")}</span>
+      {recipe.outputs.map((output) => (
+        <ThingButton key={output.item} item={output.item} count={output.count} />
+      ))}
+      {lock &&
+        (lock.quest ? (
+          <Button
+            quiet
+            className="w-full text-left"
+            onClick={() => open({ kind: "almanac", questId: lock.quest?.id ?? "" })}
+          >
+            {t("ui.lookup.locked", { name: t(lock.quest.name as StringKey) })}
+          </Button>
+        ) : (
+          <span className="w-full">{t("ui.lookup.lockedPlain")}</span>
+        ))}
+    </div>
+  );
+}
+
+function wayText(way: Exclude<Way, { kind: "recipe" }>): string {
+  switch (way.kind) {
+    case "drop":
+      return t(way.sure ? "ui.lookup.drop" : "ui.lookup.dropSometimes", {
+        name: thingName(way.from),
+      });
+    case "harvest":
+      return t(way.ripe ? "ui.lookup.harvest" : "ui.lookup.unripe", {
+        name: thingName(way.species),
+      });
+    case "accumulator":
+      return t("ui.lookup.accumulator", { name: thingName(way.entity) });
+    case "satchel":
+      return t("ui.lookup.satchel", { name: thingName(way.item) });
+    case "reward":
+      return t("ui.lookup.reward", { name: thingName(way.quest) });
+  }
+}
+
+function Lines({ lines }: { lines: readonly (Way | Use)[] }) {
+  if (lines.length === 0) return <p className="text-ink-2">{t("ui.lookup.none")}</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {lines.map((line, index) => (
+        <li key={index}>
+          {line.kind === "recipe" ? (
+            <RecipeLine recipe={line.recipe} />
+          ) : (
+            <p className={row}>
+              {line.kind === "feeds"
+                ? t("ui.lookup.feeds", { name: thingName(line.entity) })
+                : wayText(line)}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The recipe lookup (11.1): how a thing is come by and what it goes into.
+ * Every thing named on it can be pressed to look that up in turn. Closing it
+ * goes back to the screen it was asked from.
+ */
+export function LookupScreen({ item }: { item: string }) {
+  const close = usePlay((state) => state.close);
+  return (
+    <Sheet title={t("ui.lookup.title", { name: itemName(item) })} onClose={close}>
+      <div className="mt-3 flex items-center gap-3">
+        <Sprite id={item} scale={3} />
+        <p className="min-w-0 break-words text-ink-2">{itemDescription(item)}</p>
+      </div>
+      <h2 className="mt-3 text-lg font-bold">{t("ui.lookup.madeBy")}</h2>
+      <Lines lines={waysToGet(item)} />
+      <h2 className="mt-3 text-lg font-bold">{t("ui.lookup.usedIn")}</h2>
+      <Lines lines={usesOf(item)} />
+    </Sheet>
+  );
+}

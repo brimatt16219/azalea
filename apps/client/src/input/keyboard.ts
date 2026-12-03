@@ -29,6 +29,8 @@ const PRESS_KEYS: Record<string, InputAction> = {
   Tab: { type: "openBag" },
   KeyI: { type: "openBag" },
   Enter: { type: "openChat" },
+  KeyJ: { type: "openAlmanac" },
+  KeyR: { type: "lookUp" },
   Escape: { type: "menu" },
 };
 
@@ -41,7 +43,7 @@ function isTyping(target: EventTarget | null): boolean {
  * Keyboard and mouse (12): WASD or the arrows, Shift to leap, the mouse to
  * aim, left button to break, right button or E to place and use, Q and Z for
  * layers, 1 to 9 and the wheel for the hotbar, Tab or I for the bag, Enter to
- * chat, Esc for the menu. `world` is the element the game is drawn in: only
+ * chat, J for the Almanac, R to look up the thing in hand, Esc for the menu. `world` is the element the game is drawn in: only
  * the mouse over it counts, never over a button of the HUD.
  */
 export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLElement): () => void {

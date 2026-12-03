@@ -1,8 +1,10 @@
 import { usePlay } from "../services";
+import { AlmanacScreen } from "./AlmanacScreen";
 import { BagScreen } from "./BagScreen";
 import { ChatBox } from "./ChatBox";
 import { ChestScreen } from "./ChestScreen";
 import { Hud } from "./Hud";
+import { LookupScreen } from "./LookupScreen";
 import { WorkbenchScreen } from "./WorkbenchScreen";
 
 /** Everything drawn over the world: the HUD, or the one screen that is open. */
@@ -17,6 +19,10 @@ export function PlayOverlay() {
       return <ChestScreen />;
     case "workbench":
       return <WorkbenchScreen />;
+    case "almanac":
+      return <AlmanacScreen questId={panel.questId} />;
+    case "lookup":
+      return <LookupScreen item={panel.item} />;
     default:
       return <Hud />;
   }

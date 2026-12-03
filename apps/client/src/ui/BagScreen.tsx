@@ -2,15 +2,18 @@ import { CHAR_GUIDE } from "@azalea/art";
 import type { StringKey } from "@azalea/content";
 import { useState } from "react";
 import { t } from "../i18n";
+import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
 import { CraftList, itemDescription } from "./CraftList";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
+import { SkillsTab } from "./SkillsTab";
 
 /**
- * The bag (11.4): every slot, the things made by hand, and the look picker.
+ * The bag (11.4): every slot, the things made by hand, and the look picker,
+ * with the skills on a tab of their own (11.1).
  * Pick a thing, then pick where it goes. No dragging needed, so it works the
  * same with a finger, a mouse, a keyboard and a gamepad.
  */
@@ -21,6 +24,9 @@ export function BagScreen() {
   const drop = usePlay((state) => state.drop);
   const setLook = usePlay((state) => state.setLook);
   const close = usePlay((state) => state.close);
+  const useItem = usePlay((state) => state.useItem);
+  const lookUp = usePlay((state) => state.lookUp);
+  const [tab, setTab] = useState<"things" | "skills">("things");
   const [picked, setPicked] = useState<number | null>(null);
   const pickedStack = picked === null ? null : (inventory[picked] ?? null);
 
@@ -33,8 +39,8 @@ export function BagScreen() {
     setPicked(null);
   };
 
-  return (
-    <Sheet title={t("ui.bag.title")} onClose={close}>
+  const things = (
+    <>
       <div className="mt-3 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9">
         {bagOrder(inventory.length).map((slot) => (
           <ItemSlot
@@ -44,6 +50,7 @@ export function BagScreen() {
             stack={inventory[slot] ?? null}
             chosen={picked === slot}
             onPick={() => pick(slot)}
+            onLookUp={lookUp}
           />
         ))}
       </div>
@@ -54,6 +61,19 @@ export function BagScreen() {
               <span className="font-bold">{itemName(pickedStack.item)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
+            {lookups.item(pickedStack.item)?.use?.kind === "open" && (
+              <Button
+                onClick={() => {
+                  useItem(picked);
+                  setPicked(null);
+                }}
+              >
+                {t("ui.bag.open")}
+              </Button>
+            )}
+            <Button quiet onClick={() => lookUp(pickedStack.item)}>
+              {t("ui.bag.lookUp")}
+            </Button>
             <Button
               quiet
               onClick={() => {
@@ -94,6 +114,19 @@ export function BagScreen() {
             ))}
           </div>
         ))}
+    </>
+  );
+
+  return (
+    <Sheet title={t("ui.bag.title")} onClose={close}>
+      <div className="mt-3 flex gap-2">
+        {(["things", "skills"] as const).map((id) => (
+          <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
+            {t(`ui.bag.tab.${id}`)}
+          </Button>
+        ))}
+      </div>
+      {tab === "skills" ? <SkillsTab /> : things}
     </Sheet>
   );
 }

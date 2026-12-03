@@ -10,6 +10,8 @@ export interface PadState {
   direction: PadDirection | null;
   confirm: boolean;
   back: boolean;
+  /** A click of the right stick: tell me about the thing in focus. */
+  lookUp: boolean;
 }
 
 /** The parts of a Gamepad we read, so tests do not need a real one. */
@@ -31,6 +33,7 @@ export function readPad(pad: PadLike): PadState {
     direction: prev === next ? null : prev ? "prev" : "next",
     confirm: pressed(pad, 0),
     back: pressed(pad, 1),
+    lookUp: pressed(pad, 11),
   };
 }
 
@@ -40,6 +43,7 @@ export function padEdges(previous: PadState, current: PadState): PadState {
     direction: current.direction !== previous.direction ? current.direction : null,
     confirm: current.confirm && !previous.confirm,
     back: current.back && !previous.back,
+    lookUp: current.lookUp && !previous.lookUp,
   };
 }
 
@@ -61,8 +65,9 @@ const FOCUSABLE =
 export function startGamepadFocus(
   onBack: () => void,
   paused: () => boolean = () => false,
+  onLookUp: () => void = () => undefined,
 ): () => void {
-  let previous: PadState = { direction: null, confirm: false, back: false };
+  let previous: PadState = { direction: null, confirm: false, back: false, lookUp: false };
   let frame = 0;
 
   const tick = () => {
@@ -84,6 +89,7 @@ export function startGamepadFocus(
       document.activeElement.click();
     }
     if (edges.back) onBack();
+    if (edges.lookUp) onLookUp();
   };
 
   frame = requestAnimationFrame(tick);

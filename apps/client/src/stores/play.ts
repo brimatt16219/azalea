@@ -1,16 +1,30 @@
 import { balance, en, type StringKey } from "@azalea/content";
-import type { Activity, Appearance, ChatLine, ItemStack, RejectReason } from "@azalea/protocol";
+import type {
+  Activity,
+  Appearance,
+  ChatLine,
+  ItemStack,
+  RejectReason,
+  SkillState,
+} from "@azalea/protocol";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { rejectKey } from "../errors";
 import type { Cell, Prompt } from "../game/aim";
 import type { Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import type { WorldLink } from "../net/WorldLink";
-import { lookups, type OpenContainer } from "../net/WorldMirror";
+import { lookups, type OpenContainer, type QuestBook } from "../net/WorldMirror";
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
-  { kind: "bag" } | { kind: "chat" } | { kind: "chest" } | { kind: "workbench"; cell: Cell };
+  | { kind: "bag" }
+  | { kind: "chat" }
+  | { kind: "chest" }
+  | { kind: "workbench"; cell: Cell }
+  /** The Almanac, on the graph or on one quest's sheet. */
+  | { kind: "almanac"; questId?: string }
+  /** How a thing is made and what it is used in. `back` is the screen it was asked from. */
+  | { kind: "lookup"; item: string; back: PlayPanel | null };
 
 export interface Toast {
   id: number;
@@ -37,6 +51,11 @@ export interface PlayState {
   /** When the last chat line arrived, so the log can fade when idle. */
   chatAtMs: number;
   toasts: readonly Toast[];
+  quests: QuestBook;
+  skills: Readonly<Record<string, SkillState>>;
+  flags: readonly string[];
+  /** Whether the pinned quests on the HUD are folded away. */
+  pinsFolded: boolean;
   panel: PlayPanel | null;
   /** What the secondary button would do right now, from the scene. */
   prompt: Prompt | null;
@@ -53,6 +72,13 @@ export interface PlayState {
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
   drop(slot: number): void;
+  /** Uses the thing in a bag slot: opens a satchel. */
+  useItem(slot: number): void;
+  claim(questId: string): void;
+  pin(questId: string, pinned: boolean): void;
+  foldPins(folded: boolean): void;
+  /** Opens the recipe lookup for an item, remembering the screen it came from. */
+  lookUp(item: string): void;
   setLook(look: Appearance): void;
   say(text: string): void;
   toast(key: StringKey, vars?: Record<string, string | number>): void;
@@ -71,6 +97,8 @@ const MAX_TOASTS = 4;
 /** Refusals that say nothing: they are about pace, not about what the player tried (7.4). */
 const QUIET: readonly RejectReason[] = ["too_fast", "rate_limited", "bad_message"];
 
+const PLAIN = { item: null, count: 0 } as const;
+
 const rest = {
   active: false,
   inventory: [],
@@ -83,6 +111,9 @@ const rest = {
   chat: [],
   chatAtMs: 0,
   toasts: [],
+  quests: { done: [], claimed: [], pins: [], progress: {} },
+  skills: {},
+  flags: [],
   panel: null,
   prompt: null,
   stick: null,
@@ -141,6 +172,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
 
     return {
       ...rest,
+      pinsFolded: false,
       device: firstDevice,
 
       attach(next) {
@@ -161,14 +193,30 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           appearance: mirror.appearance,
           activity: mirror.activity,
           chat: mirror.chat,
+          quests: mirror.quests,
+          skills: mirror.skills,
+          flags: mirror.flags,
           tick: next.snapshot()?.tick ?? 0,
           activityFromTick: next.snapshot()?.tick ?? 0,
         });
         detach.push(
           mirror.onChange((change) => {
             switch (change.kind) {
+              case "welcome":
+                set({ quests: mirror.quests, skills: mirror.skills, flags: mirror.flags });
+                sync();
+                return;
               case "inventory":
                 sync();
+                return;
+              case "almanac":
+                set({ quests: mirror.quests });
+                return;
+              case "skills":
+                set({ skills: mirror.skills });
+                return;
+              case "flags":
+                set({ flags: mirror.flags });
                 return;
               case "container": {
                 sync();
@@ -196,6 +244,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   get().toast(event.data.ok ? "ui.toast.saveOk" : "ui.toast.saveTrouble");
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
+                if (event.kind === "questDone") {
+                  const name = lookups.quest(event.data.questId)?.name as StringKey | undefined;
+                  if (name)
+                    addToast({ ...PLAIN, key: "ui.toast.questDone", vars: { name: en[name] } });
+                }
+                if (event.kind === "levelUp") {
+                  const name = lookups.skill(event.data.skill)?.name as StringKey | undefined;
+                  if (name) {
+                    const vars = { name: en[name], level: event.data.level };
+                    addToast({ ...PLAIN, key: "ui.toast.levelUp", vars });
+                  }
+                }
                 return;
               }
               default:
@@ -229,7 +289,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       close() {
         const { panel } = get();
         if (panel?.kind === "chest") link?.send({ type: "containerClose", payload: {} });
-        set({ panel: null });
+        // A lookup goes back to the screen it was asked from, a quest sheet to the graph.
+        if (panel?.kind === "lookup") set({ panel: panel.back });
+        else if (panel?.kind === "almanac" && panel.questId) set({ panel: { kind: "almanac" } });
+        else set({ panel: null });
       },
 
       craft(recipeId, count) {
@@ -262,6 +325,27 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({
           type: "dropItem",
           payload: { seq: link.nextSeq(), slot, count: Math.min(stack.count, 99) },
+        });
+      },
+      useItem(slot) {
+        if (!link || !get().inventory[slot]) return;
+        link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "use", slot } });
+      },
+      claim(questId) {
+        if (!link) return;
+        link.send({ type: "claimQuest", payload: { seq: link.nextSeq(), questId } });
+      },
+      pin(questId, pinned) {
+        if (!link) return;
+        link.send({ type: "pinQuest", payload: { questId, pinned } });
+      },
+      foldPins: (pinsFolded) => set({ pinsFolded }),
+      lookUp(item) {
+        if (!get().active || !lookups.item(item)) return;
+        const { panel } = get();
+        // One lookup from another keeps the first way back.
+        set({
+          panel: { kind: "lookup", item, back: panel?.kind === "lookup" ? panel.back : panel },
         });
       },
       setLook(look) {
