@@ -103,6 +103,13 @@ export const balance = {
     /** This many inputs faster than real time, inside the window, and the player is told. */
     speedStrikes: 3,
     speedStrikeWindowSec: 5,
+    /** Token buckets per player and message class: how many at once, and how many more each second. */
+    rates: {
+      move: { burst: 40, perSec: 30 },
+      action: { burst: 20, perSec: 10 },
+      chunks: { burst: 16, perSec: 4 },
+      chat: { burst: 5, perSec: 0.5 },
+    },
   },
   bankedTime: {
     /** Cap on offline progress for crops and machines, in real seconds (docs/02-netcode.md). */

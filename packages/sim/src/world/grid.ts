@@ -1,10 +1,8 @@
-import { ZONE_LAYERS, type BlockDef } from "@azalea/content";
+import { CHUNK_SIZE, ZONE_LAYERS, type BlockDef } from "@azalea/content";
 
-/** Columns along each side of a chunk. */
-export const CHUNK_SIZE = 16;
 /** Cells in one chunk: 16 x 16 columns x 16 layers. */
 export const CHUNK_CELLS = CHUNK_SIZE * CHUNK_SIZE * ZONE_LAYERS;
-export { ZONE_LAYERS };
+export { CHUNK_SIZE, ZONE_LAYERS };
 
 /** The chunk coordinate that holds a cell coordinate. Works for negative cells. */
 export function chunkCoord(cell: number): number {

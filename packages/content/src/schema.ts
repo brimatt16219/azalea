@@ -100,6 +100,9 @@ export type ToolKind = z.infer<typeof ToolKindSchema>;
 /** Layers per zone. Cell z runs from 0 to this minus 1 (docs/04-world.md). */
 export const ZONE_LAYERS = 16;
 
+/** Columns along each side of a chunk, the unit the world is saved and sent in. */
+export const CHUNK_SIZE = 16;
+
 /** What a tool-like item does when used with the secondary action. */
 export const ItemUseSchema = z.discriminatedUnion("kind", [
   /** Turns the block into its `becomes.hoe` block. */

@@ -39,6 +39,9 @@ export type SpeciesId = (typeof species)[number]["id"];
 export type StructureId = (typeof structures)[number]["id"];
 export type ZoneTemplateId = (typeof zoneTemplates)[number]["id"];
 
+/** The id of the zone every world starts with: the shared home island. */
+export const HOME_ZONE = "home";
+
 /** The template every new world's home island is made from. */
 export const HOME_TEMPLATE: ZoneTemplateId = "zone.home_start";
 

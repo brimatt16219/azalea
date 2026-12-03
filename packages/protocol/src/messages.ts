@@ -1,18 +1,187 @@
+import {
+  BlockIdSchema,
+  CHUNK_SIZE,
+  ItemIdSchema,
+  RecipeIdSchema,
+  TileEntityIdSchema,
+  ZONE_LAYERS,
+  balance,
+  zoneTemplates,
+} from "@azalea/content";
 import { z } from "zod";
+
+/**
+ * Every message between a client and a world host
+ * (docs/20-milestone-v0.1-spec.md, section 7). Each payload is a strict Zod
+ * object: unknown fields, wrong types and out-of-range numbers are refused
+ * before any rule sees them.
+ */
 
 /** Reasons the host gives when it refuses a join or a message. Each maps to a friendly string. */
 export const RejectReasonSchema = z.enum([
+  // Append only: a reason's place in this list is its WebSocket close code.
   "protocol_mismatch",
   "bad_message",
   "rate_limited",
   "world_full",
   "not_allowed",
   "signed_in_elsewhere",
+  "too_far",
+  "blocked",
+  "no_support",
+  "out_of_bounds",
+  "not_empty",
+  "supports_something",
+  "missing_items",
+  "inventory_full",
+  "busy",
+  "wrong_target",
+  "too_fast",
+  "chat_too_long",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
+// Shared pieces
+
 const seq = z.number().int().min(0);
 const id = z.string().min(1).max(64);
+const tick = z.number().int().min(0);
+
+/** The widest any zone can be: no cell outside this is ever worth a look. */
+const LIMITS = zoneTemplates.reduce(
+  (limits, zone) => ({
+    minX: Math.min(limits.minX, zone.bounds.minX),
+    minY: Math.min(limits.minY, zone.bounds.minY),
+    maxX: Math.max(limits.maxX, zone.bounds.maxX),
+    maxY: Math.max(limits.maxY, zone.bounds.maxY),
+  }),
+  { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+);
+
+const cellX = z.number().int().min(LIMITS.minX).max(LIMITS.maxX);
+const cellY = z.number().int().min(LIMITS.minY).max(LIMITS.maxY);
+const cellZ = z
+  .number()
+  .int()
+  .min(0)
+  .max(ZONE_LAYERS - 1);
+const cell = { x: cellX, y: cellY, z: cellZ };
+export const CellSchema = z.strictObject(cell);
+export type Cell = z.infer<typeof CellSchema>;
+
+const chunkX = z
+  .number()
+  .int()
+  .min(Math.floor(LIMITS.minX / CHUNK_SIZE))
+  .max(Math.floor(LIMITS.maxX / CHUNK_SIZE));
+const chunkY = z
+  .number()
+  .int()
+  .min(Math.floor(LIMITS.minY / CHUNK_SIZE))
+  .max(Math.floor(LIMITS.maxY / CHUNK_SIZE));
+
+/** Slots in a character's inventory: the hotbar, then the bag. */
+export const INVENTORY_SLOTS = balance.inventory.hotbarSlots + balance.inventory.bagSlots;
+const slot = z
+  .number()
+  .int()
+  .min(0)
+  .max(INVENTORY_SLOTS - 1);
+const hotbarSlot = z
+  .number()
+  .int()
+  .min(0)
+  .max(balance.inventory.hotbarSlots - 1);
+const count = z.number().int().min(1).max(99);
+
+export const ZoneBoundsSchema = z.strictObject({
+  minX: z.number().int(),
+  minY: z.number().int(),
+  maxX: z.number().int(),
+  maxY: z.number().int(),
+});
+
+export const ItemStackSchema = z.strictObject({
+  item: ItemIdSchema,
+  count: z.number().int().min(1).max(999),
+  inst: z
+    .union([
+      z.strictObject({ durability: z.number().int().min(0) }),
+      z.strictObject({ charges: z.number().int().min(0) }),
+    ])
+    .optional(),
+});
+export type ItemStack = z.infer<typeof ItemStackSchema>;
+
+const slots = z.array(ItemStackSchema.nullable());
+
+export const ActivitySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("craft"),
+    recipe: RecipeIdSchema,
+    count,
+    endsAtTick: tick,
+  }),
+  z.strictObject({ kind: z.literal("fill"), slot, endsAtTick: tick }),
+]);
+export type Activity = z.infer<typeof ActivitySchema>;
+
+/** The three looks a character can pick for each part in v0.1. */
+const look = z.number().int().min(0).max(2);
+export const AppearanceSchema = z.strictObject({ hair: look, outfit: look });
+export type Appearance = z.infer<typeof AppearanceSchema>;
+
+/** One side of an item move. `container` is the one container the player has open. */
+const slotSide = z.enum(["inv", "container"]);
+export const SlotRefSchema = z.strictObject({ c: slotSide, slot });
+/** On the receiving side, slot -1 means "wherever it fits". */
+export const SlotTargetSchema = z.strictObject({
+  c: slotSide,
+  slot: z
+    .number()
+    .int()
+    .min(-1)
+    .max(INVENTORY_SLOTS - 1),
+});
+
+export const InteractVerbSchema = z.enum([
+  "open",
+  "till",
+  "fill",
+  "water",
+  "harvest",
+  "deposit",
+  "collect",
+]);
+export type InteractVerb = z.infer<typeof InteractVerbSchema>;
+
+/**
+ * What everyone may know about a tile entity. What a container holds is left
+ * out: that goes only to the players who have it open.
+ */
+export const PublicTileEntitySchema = z.strictObject({
+  def: TileEntityIdSchema,
+  ...cell,
+  state: z.strictObject({
+    accumulator: z
+      .strictObject({
+        units: z.number().int().min(0),
+        working: z.boolean(),
+        hasOutput: z.boolean(),
+      })
+      .optional(),
+    growable: z.strictObject({ stage: z.number().int().min(1), thirsty: z.boolean() }).optional(),
+  }),
+});
+export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
+
+export const ChatLineSchema = z.strictObject({
+  from: z.strictObject({ profileId: id, name: z.string().min(1).max(32) }),
+  text: z.string().min(1).max(balance.chat.maxLength),
+  /** When the host received it, in milliseconds since 1970. */
+  ts: z.number().int().min(0),
+});
+export type ChatLine = z.infer<typeof ChatLineSchema>;
 
 /** Options a client passes when joining a world room. */
 export const JoinOptionsSchema = z.strictObject({
@@ -30,24 +199,168 @@ export const PlayerPresenceSchema = z.strictObject({
 });
 export type PlayerPresence = z.infer<typeof PlayerPresenceSchema>;
 
-/** Client to server. Extended per milestone (see docs/02-netcode.md). */
+// Client to server (7.1)
+
+const step = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
+
+/** A chat line may arrive longer than allowed so the host can answer with the kind reason. */
+const CHAT_HARD_CAP = 2000;
+/** Chunks one request may ask for. */
+export const MAX_CHUNKS_PER_REQUEST = 16;
+
 export const clientMessages = {
   ping: z.strictObject({ seq }),
+  input: z.strictObject({
+    seq,
+    dx: step,
+    dy: step,
+    leap: z.boolean(),
+    dtMs: z.number().int().min(1).max(balance.net.maxInputDtMs),
+  }),
+  requestChunks: z.strictObject({
+    zoneId: id,
+    coords: z
+      .array(z.strictObject({ cx: chunkX, cy: chunkY }))
+      .min(1)
+      .max(MAX_CHUNKS_PER_REQUEST),
+  }),
+  selectSlot: z.strictObject({ slot: hotbarSlot }),
+  breakStart: z.strictObject({ seq, ...cell }),
+  breakCancel: z.strictObject({}),
+  place: z.strictObject({ seq, slot, ...cell }),
+  interact: z.strictObject({ seq, verb: InteractVerbSchema, ...cell }),
+  containerClose: z.strictObject({}),
+  craft: z
+    .strictObject({
+      seq,
+      recipeId: RecipeIdSchema,
+      count,
+      x: cellX.optional(),
+      y: cellY.optional(),
+      z: cellZ.optional(),
+    })
+    .refine(
+      (craft) =>
+        (craft.x === undefined) === (craft.y === undefined) &&
+        (craft.y === undefined) === (craft.z === undefined),
+      { message: "a station cell needs x, y and z together" },
+    ),
+  repair: z.strictObject({ seq, slot, ...cell }),
+  moveItem: z.strictObject({ seq, from: SlotRefSchema, to: SlotTargetSchema, count }),
+  dropItem: z.strictObject({ seq, slot, count }),
+  setAppearance: AppearanceSchema,
+  chat: z.strictObject({ seq, text: z.string().min(1).max(CHAT_HARD_CAP) }),
 } as const;
 
-/** Server to client. */
+export type ClientMessageType = keyof typeof clientMessages;
+
+/** Token buckets a player's messages are counted against (7.1). */
+export type RateClass = "move" | "action" | "chunks" | "chat";
+
+export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
+  ping: "action",
+  input: "move",
+  requestChunks: "chunks",
+  selectSlot: "action",
+  breakStart: "action",
+  breakCancel: "action",
+  place: "action",
+  interact: "action",
+  containerClose: "action",
+  craft: "action",
+  repair: "action",
+  moveItem: "action",
+  dropItem: "action",
+  setAppearance: "action",
+  chat: "chat",
+};
+
+// Server to client (7.2)
+
+const tileEntityChange = z.union([
+  PublicTileEntitySchema,
+  z.strictObject({ ...cell, removed: z.literal(true) }),
+]);
+
+/** Small things the client shows or reacts to, that are not world state. */
+export const GameEventSchema = z.discriminatedUnion("kind", [
+  /** A line to show briefly. `text` is a key in the strings table. */
+  z.strictObject({ kind: z.literal("toast"), data: z.strictObject({ text: z.string().min(1) }) }),
+  z.strictObject({
+    kind: z.literal("pickup"),
+    data: z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }),
+  }),
+  /** The player's own activity began, or ended (null). */
+  z.strictObject({
+    kind: z.literal("activity"),
+    data: z.strictObject({ activity: ActivitySchema.nullable() }),
+  }),
+  z.strictObject({ kind: z.literal("respawn"), data: z.strictObject({}) }),
+  /** Saving has been failing for a while (`ok: false`), or works again (`ok: true`). */
+  z.strictObject({
+    kind: z.literal("saveTrouble"),
+    data: z.strictObject({ ok: z.boolean() }),
+  }),
+  /** The Azalea bud left a gift (D-045). The cell is the bud's, for the sparkle. */
+  z.strictObject({
+    kind: z.literal("gift"),
+    data: z.strictObject({ item: ItemIdSchema, ...cell }),
+  }),
+]);
+export type GameEventMessage = z.infer<typeof GameEventSchema>;
+
 export const serverMessages = {
   welcome: z.strictObject({
     protocolVersion: z.number().int().min(1),
     sessionId: id,
     profileId: id,
     worldId: id,
+    zoneId: id,
+    bounds: ZoneBoundsSchema,
+    tick,
+    character: z.strictObject({
+      inventory: slots.length(INVENTORY_SLOTS),
+      selected: hotbarSlot,
+      appearance: AppearanceSchema,
+      activity: ActivitySchema.nullable(),
+    }),
+    /** The most recent lines, oldest first. */
+    chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
   }),
+  chunk: z.strictObject({
+    zoneId: id,
+    cx: chunkX,
+    cy: chunkY,
+    /** The chunk in the sim's chunk format. Zero bytes for a chunk with nothing in it. */
+    bytes: z.instanceof(Uint8Array),
+    tileEntities: z.array(PublicTileEntitySchema),
+  }),
+  /** Every block that changed in one tick. */
+  blockDelta: z.strictObject({
+    zoneId: id,
+    changes: z.array(z.strictObject({ ...cell, block: BlockIdSchema.nullable() })).min(1),
+  }),
+  /** Every tile entity that changed in one tick. */
+  tileEntityDelta: z.strictObject({ zoneId: id, changes: z.array(tileEntityChange).min(1) }),
+  inventoryDelta: z.strictObject({
+    container: z.union([z.literal("inv"), CellSchema]),
+    slots: z
+      .array(
+        z.strictObject({
+          slot: z.number().int().min(0),
+          stack: ItemStackSchema.nullable(),
+        }),
+      )
+      .min(1),
+  }),
+  containerOpen: z.strictObject({ ...cell, slots }),
+  containerClosed: CellSchema,
+  event: GameEventSchema,
+  chat: ChatLineSchema,
   pong: z.strictObject({ seq }),
   reject: z.strictObject({ seq: seq.optional(), reason: RejectReasonSchema }),
 } as const;
 
-export type ClientMessageType = keyof typeof clientMessages;
 export type ServerMessageType = keyof typeof serverMessages;
 
 export type ClientMessage = {

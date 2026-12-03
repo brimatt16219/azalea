@@ -1,7 +1,7 @@
 import { balance } from "@azalea/content";
 import { WorldHost, type Transport } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
-import { PlayerPresenceState, WorldRoomState } from "@azalea/protocol/colyseus";
+import { PlayerState, WorldRoomState } from "@azalea/protocol/colyseus";
 import { SIM_TICK_MS } from "@azalea/sim";
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { z } from "zod";
@@ -60,7 +60,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
           this.sockets.get(sessionId)?.send(message.type, message.payload);
         },
         playerJoined: (presence) => {
-          const player = new PlayerPresenceState();
+          const player = new PlayerState();
           player.profileId = presence.profileId;
           player.name = presence.name;
           player.isGuest = presence.isGuest;

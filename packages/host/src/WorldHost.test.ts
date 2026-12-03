@@ -1,5 +1,5 @@
 import { balance } from "@azalea/content";
-import { PROTOCOL_VERSION } from "@azalea/protocol";
+import { PROTOCOL_VERSION, parseServerMessage } from "@azalea/protocol";
 import { SIM_TICK_MS } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import { MemoryStorage, MemoryTransport } from "./memory";
@@ -40,9 +40,18 @@ describe("joining and leaving", () => {
     const { host, transport } = await setup();
     host.join(player(1), 0);
     host.join(player(2), 0);
-    expect(transport.messages("s1", "welcome")).toEqual([
-      { protocolVersion: PROTOCOL_VERSION, sessionId: "s1", profileId: "p1", worldId: "w1" },
-    ]);
+    const welcomes = transport.messages("s1", "welcome");
+    expect(welcomes).toHaveLength(1);
+    expect(welcomes[0]).toMatchObject({
+      protocolVersion: PROTOCOL_VERSION,
+      sessionId: "s1",
+      profileId: "p1",
+      worldId: "w1",
+      zoneId: "home",
+      bounds: { minX: -22, minY: -22, maxX: 25, maxY: 25 },
+    });
+    // What the host sends must pass the same check the client runs on it.
+    expect(parseServerMessage("welcome", welcomes[0]).ok).toBe(true);
     expect(transport.messages("s2", "welcome")).toHaveLength(1);
   });
 
