@@ -16,9 +16,13 @@
     "@azalea/content": "workspace:*",
     "@azalea/protocol": "workspace:*",
     "@azalea/sim": "workspace:*",
+    "@colyseus/schema": "^5.0.52",
+    "@colyseus/sdk": "^0.18.10",
+    "@supabase/supabase-js": "^2.120.0",
     "phaser": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

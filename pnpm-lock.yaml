@@ -230,6 +230,15 @@ importers:
       '@azalea/sim':
         specifier: workspace:*
         version: link:../../packages/sim
+      '@colyseus/schema':
+        specifier: ^5.0.52
+        version: 5.0.52(typescript@6.0.3)
+      '@colyseus/sdk':
+        specifier: ^0.18.10
+        version: 0.18.10(@colyseus/core@0.18.30)(typescript@6.0.3)(zod@4.6.7)
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
       phaser:
         specifier: ^4.2.1
         version: 4.2.1
@@ -239,6 +248,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)

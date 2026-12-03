@@ -1,0 +1,24 @@
+import { useStore } from "zustand";
+import { readConfig } from "./config";
+import { createApi } from "./net/api";
+import { createSupabaseAuth } from "./net/auth";
+import { createColyseusConnection } from "./net/ColyseusConnection";
+import { createLobbyStore, type LobbyState } from "./stores/lobby";
+import { createSessionStore, type SessionState } from "./stores/session";
+import { createWorldsStore, type WorldsState } from "./stores/worlds";
+
+/** The real services, wired once. Tests build the stores with fakes instead. */
+export const config = readConfig(import.meta.env);
+const auth = createSupabaseAuth(config);
+const api = createApi({ baseUrl: config.serverUrl, getAccessToken: () => auth.getAccessToken() });
+
+const sessionStore = createSessionStore({ auth, api });
+const worldsStore = createWorldsStore(api);
+const lobbyStore = createLobbyStore({
+  api,
+  connection: createColyseusConnection(config.serverUrl),
+});
+
+export const useSession = <T>(pick: (state: SessionState) => T): T => useStore(sessionStore, pick);
+export const useWorlds = <T>(pick: (state: WorldsState) => T): T => useStore(worldsStore, pick);
+export const useLobby = <T>(pick: (state: LobbyState) => T): T => useStore(lobbyStore, pick);

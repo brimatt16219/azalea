@@ -56,6 +56,24 @@ describe("router", () => {
     expect(pathOf({ screen: "sprites" })).toBe("/dev/sprites");
     expect(pathOf({ screen: "title" })).toBe("/");
   });
+
+  test("world and invite links carry their ids", () => {
+    const worldId = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    expect(parseRoute(`/world/${worldId.toUpperCase()}`)).toEqual({ screen: "world", worldId });
+    expect(parseRoute("/world/not-an-id")).toEqual({ screen: "title" });
+    expect(parseRoute("/join/abcd2345")).toEqual({ screen: "join", code: "ABCD2345" });
+    expect(parseRoute("/join/has spaces")).toEqual({ screen: "title" });
+    expect(parseRoute("/join/WAYTOOLONGCODE99")).toEqual({ screen: "title" });
+  });
+
+  test.each([
+    { screen: "worlds" },
+    { screen: "name" },
+    { screen: "world", worldId: "0f8fad5b-d9cb-469f-a165-70867728950e" },
+    { screen: "join", code: "ABCD2345" },
+  ] as const)("$screen survives a round trip through its path", (route) => {
+    expect(parseRoute(pathOf(route))).toEqual(route);
+  });
 });
 
 describe("atlas", () => {

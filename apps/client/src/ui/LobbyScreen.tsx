@@ -1,0 +1,143 @@
+import { useEffect, useState } from "react";
+import { t } from "../i18n";
+import { pathOf, useRouter } from "../router";
+import { config, useLobby, useSession, useWorlds } from "../services";
+import { Button, Notice, Screen, Waiting } from "./controls";
+
+/** Inside a world: who is here, and (for the owner) a way to invite friends. */
+export function LobbyScreen({ worldId }: { worldId: string }) {
+  const navigate = useRouter((state) => state.navigate);
+  const isGuest = useSession((state) => state.me?.isGuest ?? false);
+  const linkGoogle = useSession((state) => state.linkGoogle);
+  const world = useWorlds((state) => state.worlds?.find((w) => w.id === worldId));
+  const worldsLoaded = useWorlds((state) => state.worlds !== null);
+  const loadWorlds = useWorlds((state) => state.load);
+  const status = useLobby((state) => state.status);
+  const players = useLobby((state) => state.players);
+  const selfSessionId = useLobby((state) => state.selfSessionId);
+  const error = useLobby((state) => state.error);
+  const needsRefresh = useLobby((state) => state.needsRefresh);
+  const inviteCode = useLobby((state) => state.inviteCode);
+  const inviteBusy = useLobby((state) => state.inviteBusy);
+  const enter = useLobby((state) => state.enter);
+  const leave = useLobby((state) => state.leave);
+  const createInvite = useLobby((state) => state.createInvite);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    void enter(worldId);
+    return leave;
+  }, [worldId, enter, leave]);
+
+  useEffect(() => {
+    if (!worldsLoaded) void loadWorlds();
+  }, [worldsLoaded, loadWorlds]);
+
+  const inviteLink = inviteCode
+    ? window.location.origin + pathOf({ screen: "join", code: inviteCode })
+    : "";
+
+  const invite = async () => {
+    setCopied(false);
+    const code = await createInvite();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(
+        window.location.origin + pathOf({ screen: "join", code }),
+      );
+      setCopied(true);
+    } catch {
+      // No clipboard (older browser, or permission refused). The code and link are on screen.
+    }
+  };
+
+  const backToWorlds = () => navigate({ screen: "worlds" });
+
+  if (status === "ended") {
+    return (
+      <Screen>
+        <Notice message={error} />
+        <div className="mt-5 flex flex-col gap-3">
+          {needsRefresh ? (
+            <Button autoFocus onClick={() => window.location.reload()}>
+              {t("ui.refresh.button")}
+            </Button>
+          ) : (
+            <Button autoFocus onClick={() => void enter(worldId)}>
+              {t("ui.common.retry")}
+            </Button>
+          )}
+          <Button quiet onClick={backToWorlds}>
+            {t("ui.lobby.backToWorlds")}
+          </Button>
+        </div>
+      </Screen>
+    );
+  }
+
+  if (status !== "connected") {
+    return (
+      <Screen>
+        <Waiting message="ui.lobby.connecting" />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <h1 className="text-2xl font-extrabold break-words">{world?.name ?? t("app.name")}</h1>
+      <p className="mt-1 text-ink-2">{t("ui.title.wakingUp")}</p>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.lobby.players")}</h2>
+      <ul className="mt-2 flex flex-col gap-2">
+        {players.map((player) => (
+          <li
+            key={player.sessionId}
+            className="rounded-lg border-2 border-wood-4 bg-sky-4 px-3 py-2 font-bold break-words"
+          >
+            {player.name}
+            {player.sessionId === selfSessionId && (
+              <span className="ml-2 font-normal text-ink-2">{t("ui.lobby.you")}</span>
+            )}
+            {player.isGuest && (
+              <span className="ml-2 font-normal text-ink-3">{t("ui.lobby.guest")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {world?.role === "owner" && (
+        <div className="mt-5">
+          <Button className="w-full" disabled={inviteBusy} onClick={() => void invite()}>
+            {t("ui.lobby.invite")}
+          </Button>
+          {inviteCode && (
+            <div role="status" className="mt-3 rounded-lg border-2 border-leaf-3 bg-sky-4 p-3">
+              <p>{copied ? t("ui.lobby.inviteCopied") : t("ui.lobby.inviteReady")}</p>
+              <p className="mt-2 text-ink-2">{t("ui.lobby.inviteCode")}</p>
+              <p className="text-2xl font-extrabold tracking-widest select-all">{inviteCode}</p>
+              <p className="mt-2 text-ink-2">{t("ui.lobby.inviteLink")}</p>
+              <p className="break-all select-all">{inviteLink}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <Notice message={error} />
+
+      {/* Shown only when there is a way to act on it. Kind, never blocking. */}
+      {isGuest && config.googleSignIn && (
+        <div className="mt-5 rounded-lg border-2 border-glow-1 bg-glow-2 p-3">
+          <p>{t("ui.lobby.saveProgress")}</p>
+          <Button quiet className="mt-3 w-full" onClick={() => void linkGoogle()}>
+            {t("ui.lobby.linkGoogle")}
+          </Button>
+        </div>
+      )}
+
+      <Button quiet className="mt-5 w-full" onClick={backToWorlds}>
+        {t("ui.lobby.leave")}
+      </Button>
+    </Screen>
+  );
+}
