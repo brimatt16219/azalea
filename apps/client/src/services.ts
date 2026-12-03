@@ -2,6 +2,7 @@ import { useStore } from "zustand";
 import { readConfig } from "./config";
 import { createApi } from "./net/api";
 import { createSupabaseAuth } from "./net/auth";
+import { createDevAuth } from "./net/devAuth";
 import { createColyseusConnection } from "./net/ColyseusConnection";
 import { createLobbyStore, type LobbyState } from "./stores/lobby";
 import { createSessionStore, type SessionState } from "./stores/session";
@@ -9,7 +10,7 @@ import { createWorldsStore, type WorldsState } from "./stores/worlds";
 
 /** The real services, wired once. Tests build the stores with fakes instead. */
 export const config = readConfig(import.meta.env);
-const auth = createSupabaseAuth(config);
+const auth = config.devAuth ? createDevAuth(config.serverUrl) : createSupabaseAuth(config);
 const api = createApi({ baseUrl: config.serverUrl, getAccessToken: () => auth.getAccessToken() });
 
 const sessionStore = createSessionStore({ auth, api });

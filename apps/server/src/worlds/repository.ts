@@ -32,6 +32,8 @@ export interface WorldRepository extends Storage {
   getSeed(worldId: string): Promise<number | null>;
   /** False if the code is already taken (the caller picks another). */
   createInvite(invite: NewInvite): Promise<boolean>;
+  /** Removes guest accounts that belong to no world and have been away this long. Returns how many. */
+  cleanupStaleGuests(olderThanDays: number): Promise<number>;
   /** Atomic: checks the code, the dates and the member cap, then adds the member. */
   redeemInvite(code: string, profileId: string, maxMembers: number): Promise<RedeemResult>;
 }

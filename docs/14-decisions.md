@@ -45,6 +45,7 @@ Append new entries at the bottom. Format: id, date, decision, why, alternatives 
 | D-039 | 2026-12-03 | M0 includes a **basic invite code flow** (`world_invites`) | The M0 done check needs a second player to join the same world, and worlds are invite-only | Open join by world id |
 | D-040 | 2026-12-03 | **Master palette approved and locked**: 58 colors in 13 ramps (`packages/art/palette.json`). Adding or changing a color needs a new decision entry | Owner approved the swatch sheet and three sample tiles. The earlier figure of 48 colors did not match the listed ramps | 48 colors with shorter ramps |
 | D-041 | 2026-12-03 | **Join tokens are signed with a key made fresh when the server process starts.** They last 60 seconds. The server uses `@colyseus/core` and `@colyseus/ws-transport` directly, not the umbrella `colyseus` package | One server process (D-037) means nothing else must read the tokens, so there is no extra secret to store or leak. A restart only makes clients ask for a new token. The umbrella package pulls in uWebSockets.js from git (blocked by pnpm) and the modules D-035 leaves out | A stored signing secret, verifying the Supabase token inside the room |
+| D-042 | 2026-12-03 | **Guest accounts in no world are removed after 30 days away.** A guest who is a member or owner of any world is never removed | Anyone can press Play as a guest, so empty accounts pile up. A guest in no world owns nothing, so nothing is lost (rule 5) | Never clean up, clean up all idle guests |
 
 ## Open questions for the owner
 

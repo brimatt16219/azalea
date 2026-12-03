@@ -11,6 +11,10 @@ export const balance = {
     /** How often a world with players in it saves. */
     saveIntervalSec: 60,
   },
+  accounts: {
+    /** A guest who is in no world is removed after this many days away. Guests in a world are kept forever. */
+    guestCleanupDays: 30,
+  },
   invites: {
     codeLength: 8,
     /** An invite works for a week. */

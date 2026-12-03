@@ -16,7 +16,8 @@
     "content:validate": "pnpm --filter @azalea/tool-content-validate start",
     "art:build": "pnpm --filter @azalea/tool-atlas build",
     "art:preview": "pnpm --filter @azalea/tool-atlas preview",
-    "art:lint": "pnpm --filter @azalea/tool-atlas lint"
+    "art:lint": "pnpm --filter @azalea/tool-atlas lint",
+    "smoke": "pnpm --filter @azalea/tool-smoke smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

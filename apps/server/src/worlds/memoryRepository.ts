@@ -90,6 +90,11 @@ export class MemoryRepository implements WorldRepository {
     return { status: "ok", worldId: world.id };
   }
 
+  cleanupStaleGuests(): Promise<number> {
+    // Memory worlds vanish on restart anyway.
+    return Promise.resolve(0);
+  }
+
   loadWorld(worldId: string): Promise<WorldState | null> {
     return Promise.resolve(this.worlds.get(worldId)?.state ?? null);
   }

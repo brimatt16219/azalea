@@ -1,10 +1,14 @@
 import { WORLD_ROOM_NAME } from "@azalea/protocol";
 import { Server, matchMaker } from "@colyseus/core";
+import type { Application } from "express";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { type HttpDeps, mountHttp } from "./http/app";
 import { createWorldRoom } from "./rooms/WorldRoom";
 
-export type ServerDeps = HttpDeps;
+export interface ServerDeps extends HttpDeps {
+  /** Extra routes for local development only. The production entry never sets this. */
+  extraRoutes?: (app: Application) => void;
+}
 
 /** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */
 export function createGameServer(deps: ServerDeps): Server {
@@ -26,6 +30,7 @@ export function createGameServer(deps: ServerDeps): Server {
       app.set("trust proxy", 1);
       app.disable("x-powered-by");
       mountHttp(app, deps);
+      deps.extraRoutes?.(app);
     },
   });
   // joinOrCreate with a worldId finds that world's room, or wakes the world up.

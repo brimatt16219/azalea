@@ -234,9 +234,17 @@ Order: PR 0, then 1, then 2. After that, 3, 4 and 9 can go in any order. 5 needs
 
 ## M0 exit checklist
 
-- [ ] All PRs merged, CI green on `main`
-- [ ] Two real browsers, two guests, one world, both names visible on the deployed site
-- [ ] Solo check passed
-- [ ] Palette approved and locked, decision logged
-- [ ] No secret key in the client bundle (CI check)
-- [ ] Docs match what shipped, decisions D-034 onward recorded, `CHANGELOG.md` updated
+- [ ] All PRs merged, CI green on `main` (PR 11 is the last)
+- [ ] Two real browsers, two guests, one world, both names visible on the deployed site. Checked on 2026-12-03 with one browser and one scripted guest. The owner still needs to try it from two devices
+- [x] Solo check passed (one guest alone signs in, names, creates and enters a world: server tests, the smoke test, and the live site)
+- [x] Palette approved and locked, decision logged (D-040)
+- [x] No secret key in the client bundle (CI check)
+- [x] Docs match what shipped, decisions D-034 onward recorded, `CHANGELOG.md` updated
+- [ ] Sentry on client and server. Not done: waiting for the owner to create a Sentry account. Everything else in PR 11 shipped
+
+### What changed from the plan while building
+
+- The server uses `@colyseus/core` and `@colyseus/ws-transport`, not the umbrella `colyseus` package (D-041).
+- The client deploys through Vercel's GitHub integration, not a GitHub Actions step. The server workflow applies migrations first.
+- The smoke test uses a local test sign-in (`DEV_AUTH=local` on the in-memory server), so CI makes no real accounts.
+- Database tests and the server image build run only in CI (no Docker on the dev machine).
