@@ -8,5 +8,6 @@ apps/client/public/atlas
 *.md
 .claude
 packages/art/src/spriteIds.ts
+packages/art/src/charGuide.ts
 apps/client/src/generated
 supabase/config.jsonc

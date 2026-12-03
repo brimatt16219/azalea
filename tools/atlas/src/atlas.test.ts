@@ -1,4 +1,15 @@
 import { describe, expect, test } from "vitest";
+import {
+  CharGuideSchema,
+  composeCharacter,
+  expandHair,
+  flipAndTurn,
+  heldOrigin,
+  lintCharacters,
+  outfitSpriteId,
+  shiftGrid,
+  stackGrids,
+} from "./character";
 import { countLonePixels, findOutlineGaps, findSeams, lintSprite } from "./lint";
 import { pack } from "./pack";
 import { PaletteFileSchema, buildPalette, lintPalette, paletteHash } from "./palette";
@@ -268,5 +279,166 @@ describe("lint rules", () => {
     expect(lintSprite(tile)).toContain("tiles cannot have transparent pixels");
     expect(lintSprite(item).join(" ")).toMatch(/edge pixels are not outlined/);
     expect(lintSprite(good)).toEqual([]);
+  });
+});
+
+describe("characters", () => {
+  const charPalette = buildPalette({
+    ramps: {
+      skin: ["#5a3432", "#e8b98a"],
+      leaf: ["#24503f", "#4a9148"],
+      wood: ["#4a2f3a", "#8f5e3c"],
+    },
+  });
+  const layer = (id: string, legend: Record<string, string>, frames: string[][], frameMs = 100) =>
+    SpriteSourceSchema.parse({
+      id,
+      size: [4, 4],
+      anchor: [2, 4],
+      legend: { ".": null, ...legend },
+      frames,
+      frameMs,
+    });
+  const frame = (head: [number, number]) => ({
+    head,
+    hand: [3, 2] as [number, number],
+    grip: [0, 3] as [number, number],
+    flip: false,
+    turn: 0 as const,
+    behind: false,
+  });
+  const guide = CharGuideSchema.parse({
+    body: "char.body",
+    outfit: "char.outfit",
+    hair: "char.hair",
+    outfits: ["plain", "dyed"],
+    hairStyles: ["cap"],
+    anims: { idle_down: { frameMs: 100, frames: [frame([0, 0]), frame([0, 1])] } },
+  });
+  const body = ["....", ".SS.", ".SS.", "...."];
+  const sources = [
+    layer("char.body.idle_down", { S: "skin_1" }, [body, body]),
+    {
+      ...layer("char.outfit.idle_down", { E: "leaf_1" }, [
+        ["....", "....", ".EE.", "...."],
+        ["....", "....", ".EE.", "...."],
+      ]),
+      variants: { dyed: { leaf_1: "wood_1" } },
+    },
+    layer("char.hair.cap.down", { w: "wood_1" }, [[".ww.", "....", "....", "...."]], 0),
+  ];
+  const sprites = sources.flatMap(expandVariants);
+
+  test("the fixture is valid art", () => {
+    expect(sources.flatMap((source) => validateSprite(source, charPalette))).toEqual([]);
+  });
+
+  test("a hair drawing becomes one sprite per animation, moved with the head", () => {
+    const { sprites: expanded, errors } = expandHair(sprites, guide);
+    expect(errors).toEqual([]);
+    expect(expanded.map((s) => s.id)).toEqual([
+      "char.body.idle_down",
+      "char.hair.cap.idle_down",
+      "char.outfit.idle_down",
+      "char.outfit.idle_down@dyed",
+    ]);
+    const hair = expanded.find((s) => s.id === "char.hair.cap.idle_down");
+    expect(hair?.source.frameMs).toBe(100);
+    expect(hair?.frames[0]?.[0]).toEqual([null, "wood_1", "wood_1", null]);
+    expect(hair?.frames[1]?.[0]).toEqual([null, null, null, null]);
+    expect(hair?.frames[1]?.[1]).toEqual([null, "wood_1", "wood_1", null]);
+  });
+
+  test("hair that the guide does not list is refused", () => {
+    const stray = layer("char.hair.wig.down", { w: "wood_1" }, [body.map(() => "....")], 0);
+    expect(expandHair(expandVariants(stray), guide).errors).toEqual([
+      expect.stringContaining('"wig" is not a hair style'),
+    ]);
+  });
+
+  test("layers stack body, outfit, hair, and an outfit look picks its variant", () => {
+    const expanded = expandHair(sprites, guide).sprites;
+    const result = composeCharacter(expanded, guide, { hair: "cap", outfit: "dyed" }, "idle_down");
+    if ("error" in result) throw new Error(result.error);
+    expect(result.frames[0]).toEqual([
+      [null, "wood_1", "wood_1", null],
+      [null, "skin_1", "skin_1", null],
+      [null, "wood_1", "wood_1", null],
+      [null, null, null, null],
+    ]);
+    expect(outfitSpriteId(guide, "plain", "idle_down")).toBe("char.outfit.idle_down");
+  });
+
+  test("the stacked character is what needs the outline, not each layer", () => {
+    const expanded = expandHair(sprites, guide).sprites;
+    expect(lintCharacters(expanded, guide)).toEqual([]);
+    const outfit = expanded.find((s) => s.id === "char.outfit.idle_down");
+    expect(outfit && lintSprite(outfit).filter((p) => p.includes("outlined"))).toEqual([]);
+
+    const pale = sources.map((source) =>
+      source.id === "char.body.idle_down"
+        ? layer(source.id, { S: "skin_1", T: "skin_2" }, [
+            ["....", ".ST.", ".SS.", "...."],
+            ["....", ".ST.", ".SS.", "...."],
+          ])
+        : source,
+    );
+    const problems = lintCharacters(expandHair(pale.flatMap(expandVariants), guide).sprites, guide);
+    expect(problems[0]).toContain("character (cap, plain) idle_down frame 0: 1 edge pixels");
+  });
+
+  test("a missing layer or a wrong frame count is reported", () => {
+    const expanded = expandHair(sprites, guide).sprites;
+    const noOutfit = expanded.filter((s) => !s.id.startsWith("char.outfit."));
+    expect(lintCharacters(noOutfit, guide)).toEqual([
+      "character (cap, plain) idle_down: char.outfit.idle_down is missing",
+      "character (cap, dyed) idle_down: char.outfit.idle_down@dyed is missing",
+    ]);
+    const short = sources.map((source) =>
+      source.id === "char.body.idle_down" ? layer(source.id, { S: "skin_1" }, [body]) : source,
+    );
+    expect(
+      lintCharacters(expandHair(short.flatMap(expandVariants), guide).sprites, guide)[0],
+    ).toContain("has 1 frame(s), the guide lists 2");
+  });
+
+  test("a held icon is flipped, turned and placed by its grip", () => {
+    const icon = [
+      ["a", "b"],
+      ["c", "d"],
+    ];
+    expect(flipAndTurn(icon, true, 0)).toEqual([
+      ["b", "a"],
+      ["d", "c"],
+    ]);
+    expect(flipAndTurn(icon, false, 1)).toEqual([
+      ["c", "a"],
+      ["d", "b"],
+    ]);
+    // The grip is the bottom left pixel. It must land on the hand whatever the turn.
+    const hand: [number, number] = [5, 7];
+    const grip: [number, number] = [0, 1];
+    for (const flip of [false, true]) {
+      for (const turn of [0, 1, 2, 3] as const) {
+        const [x, y] = heldOrigin({ hand, grip, flip, turn }, 2);
+        expect(flipAndTurn(icon, flip, turn)[hand[1] - y]?.[hand[0] - x]).toBe("c");
+      }
+    }
+    expect(shiftGrid(icon, 1, 0)).toEqual([
+      [null, "a"],
+      [null, "c"],
+    ]);
+    expect(
+      stackGrids([
+        icon,
+        [
+          [null, "x"],
+          [null, null],
+        ],
+      ]),
+    ).toEqual([
+      ["a", "x"],
+      ["c", "d"],
+    ]);
   });
 });

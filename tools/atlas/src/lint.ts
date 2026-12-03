@@ -8,6 +8,11 @@ export const MAX_LONE_PIXELS = 3;
 
 type Grid = (string | null)[][];
 
+/** Layers on top of the body have no full outline of their own. The stacked character is checked instead. */
+export function isCharacterLayer(id: string): boolean {
+  return id.startsWith("char.outfit.") || id.startsWith("char.hair.");
+}
+
 const isTileable = (id: string) => categoryOf(id) === "block";
 const tilesVertically = (id: string) => isTileable(id) && id.split("@")[0]?.endsWith(".top");
 
@@ -113,7 +118,7 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
       problems.push(...findSeams(grid, wrapY).map((p) => where + p));
     }
 
-    if (OUTLINED.has(category)) {
+    if (OUTLINED.has(category) && !isCharacterLayer(sprite.id)) {
       const gaps = findOutlineGaps(grid);
       const first = gaps[0];
       if (first) {

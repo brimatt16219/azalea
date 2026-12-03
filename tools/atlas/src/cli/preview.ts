@@ -1,9 +1,10 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { composeCharacter, directionOf, flipAndTurn, heldOrigin } from "../character";
 import { blit, createImage, fillRect, scale, writePng } from "../image";
 import { parseHex, type Rgb } from "../palette";
 import { loadProject, previewDir, reportProblems, type Project } from "../project";
-import { categoryOf, renderFrame, type Image, type ResolvedSprite } from "../sprite";
+import { categoryOf, renderFrame, renderGrid, type Image, type ResolvedSprite } from "../sprite";
 
 const SCALE = 8;
 /** Neutral backdrop so both dark outlines and light highlights can be judged. */
@@ -18,6 +19,8 @@ const { values, positionals } = parseArgs({
     sheet: { type: "string" },
     palette: { type: "boolean", default: false },
     out: { type: "string" },
+    compose: { type: "string" },
+    held: { type: "string" },
   },
 });
 
@@ -50,10 +53,13 @@ function main(project: Project) {
     );
   }
 
+  if (values.compose) return save(composeName(), composeSheet(project, find));
+
   const id = positionals[0];
   if (!id) {
     throw new Error(
-      "Usage: pnpm art:preview <id> [--tile] [--strip] [--with <id>] | --sheet <category> | --palette",
+      "Usage: pnpm art:preview <id> [--tile] [--strip] [--with <id>] | --sheet <category> | --palette" +
+        " | char --compose body,<hair>,<outfit> [--held <item id>]",
     );
   }
   const sprite = find(id);
@@ -74,6 +80,61 @@ function main(project: Project) {
   }
   const all = [sprite, ...values.with.map(find)];
   save(id, row(all.map((s) => renderFrame(s, 0, project.palette))));
+}
+
+function composeName() {
+  return `char.${(values.compose ?? "").replaceAll(",", ".")}${values.held ? `.${values.held}` : ""}`;
+}
+
+/** One row per direction, every animation frame in order, with room around for a held item. */
+function composeSheet(project: Project, find: (id: string) => ResolvedSprite): Image {
+  const guide = project.guide;
+  if (!guide)
+    throw new Error("There is no character guide (packages/art/src/char/char.guide.json).");
+  const [, hair, outfit] = (values.compose ?? "").split(",");
+  if (!hair || !outfit) throw new Error("Use --compose body,<hair>,<outfit>.");
+  const held = values.held ? find(values.held) : undefined;
+  const pad = held ? 12 : 2;
+  const [width, height] = [16, 24];
+  const directions = [...new Set(Object.keys(guide.anims).map(directionOf))];
+  const perRow = directions.map((direction) =>
+    Object.keys(guide.anims)
+      .filter((anim) => directionOf(anim) === direction)
+      .flatMap((anim) => {
+        const result = composeCharacter(project.sprites, guide, { hair, outfit }, anim);
+        if ("error" in result) throw new Error(result.error);
+        return result.frames.map((grid, f) => ({ grid, frame: guide.anims[anim]?.frames[f] }));
+      }),
+  );
+  const cellW = width + pad * 2;
+  const cellH = height + pad * 2;
+  const sheet = createImage(
+    Math.max(...perRow.map((cells) => cells.length)) * cellW,
+    perRow.length * cellH,
+    BACKDROP,
+  );
+  perRow.forEach((cells, rowIndex) =>
+    cells.forEach(({ grid, frame }, i) => {
+      const x = i * cellW + pad;
+      const y = rowIndex * cellH + pad;
+      const body = renderGrid(grid, project.palette);
+      const drawHeld = () => {
+        const icon = held?.frames[0];
+        if (!icon || !frame) return;
+        const [hx, hy] = heldOrigin(frame, icon.length);
+        blit(
+          sheet,
+          renderGrid(flipAndTurn(icon, frame.flip, frame.turn), project.palette),
+          x + hx,
+          y + hy,
+        );
+      };
+      if (frame?.behind) drawHeld();
+      blit(sheet, body, x, y);
+      if (!frame?.behind) drawHeld();
+    }),
+  );
+  return scale(sheet, SCALE);
 }
 
 /** Sprites side by side at 8x with a small gap, bottoms aligned. */

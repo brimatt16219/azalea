@@ -119,8 +119,17 @@ export function frameNames(sprite: ResolvedSprite): string[] {
 
 export function renderFrame(sprite: ResolvedSprite, frame: number, palette: Palette): Image {
   const [width, height] = sprite.source.size;
+  return renderGrid(sprite.frames[frame] ?? [], palette, width, height);
+}
+
+/** Draws a grid of palette color names. */
+export function renderGrid(
+  rows: (string | null)[][],
+  palette: Palette,
+  width = rows[0]?.length ?? 0,
+  height = rows.length,
+): Image {
   const data = new Uint8Array(width * height * 4);
-  const rows = sprite.frames[frame] ?? [];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const name = rows[y]?.[x] ?? null;

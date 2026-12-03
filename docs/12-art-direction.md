@@ -61,7 +61,7 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 ## Pipeline
 
 - `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants (named `id@variant`, animation frames `id#n`), packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed, committed `packages/art/src/spriteIds.ts`.
-- `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review. `--sheet <category>` renders a contact sheet and `--palette` the swatch sheet.
+- `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review. `--sheet <category>` renders a contact sheet and `--palette` the swatch sheet. `char --compose body,<hair>,<outfit>` renders every frame of one character look, one row per direction, and `--held <item id>` adds an item in hand.
 - `pnpm art:lint`: checks palette compliance, stray single-pixel noise, missing outlines on characters and items, tile edge seams for tileable sprites.
 - CI runs `art:build` and `art:lint`.
 - Use plain Node with `pngjs` (or equivalent) so the pipeline has no native or paid dependencies.
@@ -80,6 +80,12 @@ Code-drawn animation is the weak point of this pipeline, so characters are delib
 - 4 directions (down, up, left, right; right is the left frames mirrored).
 - Idle: 2 frames. Walk: 4 frames. Tool use: 3 frames with the tool as a separate overlay sprite. Hurt, sleep, sit, cheer: 1 to 2 frames each.
 - Big head, small body proportions (head about 10 of the 24 pixels) for readable faces and easy hats.
+- **Layers.** A character is body, then outfit, then hair, stacked in the same 16x24 frame. Every layer has the same frame names (`char.body.walk_down`, `char.outfit.walk_down`, `char.hair.tuft.walk_down`), and the client draws them on top of each other. Layers are not baked into one sprite per look, because the looks would multiply with every new hair, outfit and hat.
+- **The guide** (`packages/art/src/char/char.guide.json`) lists the animations, the outfit looks and the hair styles. For every frame it gives the head offset and the hand: where the held item's icon goes, which pixel of the icon sits there (`grip`), whether the icon is mirrored (`flip`), how many quarter turns clockwise it gets (`turn`, after the flip), and whether it is drawn under the body (`behind`). `art:build` writes the guide to `packages/art/src/charGuide.ts`.
+- **Hair** is drawn once per style and direction (`char.hair.<style>.<direction>`). `art:build` turns each drawing into one sprite per animation, moved with the head.
+- **Outfits** are drawn once over the body frames. Other looks of the same cut are ramp swaps (`char.outfit.walk_down@tide`). The first name in the guide's `outfits` list is the drawing itself.
+- **A held item is the item's own icon**, placed by the guide. It is held by the handle end during tool use and by the middle, slung on the back, while idle or walking, so it never covers the face.
+- `art:lint` checks the outline on the stacked character for every look, animation and frame. An outfit or hair layer alone has no full outline and is not checked for one.
 - Creatures: 2 frame idle, 2 to 4 frame move, 1 to 2 frame attack telegraph.
 
 ## Animation and effects

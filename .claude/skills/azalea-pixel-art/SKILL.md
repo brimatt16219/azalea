@@ -54,7 +54,7 @@ Azalea's art is code-drawn: each sprite is a text grid of palette color keys in 
 
 - Draw onto the shared body template layers. Never redraw the body for an outfit.
 - A new hair, hat or outfit must provide every direction the template lists. Use the template's guide file for exact pixel bounds.
-- Test with `pnpm art:preview char --compose body,<hair>,<top>,<bottom> --strip`.
+- Test with `pnpm art:preview char --compose body,<hair>,<outfit>` (add `--held <item id>` to see an item in hand). It shows every frame, one row per direction.
 
 ## Variants
 

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,6 +9,7 @@ import {
   type Palette,
   type PaletteFile,
 } from "./palette";
+import { CharGuideSchema, expandHair, type CharGuide } from "./character";
 import { SpriteSourceSchema, expandVariants, validateSprite, type ResolvedSprite } from "./sprite";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -16,12 +17,15 @@ export const artDir = join(repoRoot, "packages/art");
 export const atlasOutDir = join(repoRoot, "apps/client/public/atlas");
 export const clientGeneratedDir = join(repoRoot, "apps/client/src/generated");
 export const previewDir = join(repoRoot, "tmp/preview");
+export const charGuidePath = join(artDir, "src/char/char.guide.json");
 
 export interface Project {
   paletteFile: PaletteFile;
   palette: Palette;
   /** Base sprites and their variants, sorted by id. */
   sprites: ResolvedSprite[];
+  /** Where the head and hand are on every character frame. Absent until characters exist. */
+  guide?: CharGuide;
   /** Problems that make the art unusable: bad shape, unknown colors, wrong sizes. */
   errors: string[];
 }
@@ -80,7 +84,18 @@ export function loadProject(): Project {
     if (problems.length === 0) sprites.push(...expandVariants(source));
   }
   sprites.sort((a, b) => a.id.localeCompare(b.id));
-  return { paletteFile, palette, sprites, errors };
+  if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, errors };
+
+  const guide = CharGuideSchema.safeParse(JSON.parse(readFileSync(charGuidePath, "utf8")));
+  if (!guide.success) {
+    for (const issue of guide.error.issues) {
+      errors.push(`char.guide.json: ${issue.path.join(".")}: ${issue.message}`);
+    }
+    return { paletteFile, palette, sprites, errors };
+  }
+  const withHair = expandHair(sprites, guide.data);
+  errors.push(...withHair.errors);
+  return { paletteFile, palette, sprites: withHair.sprites, guide: guide.data, errors };
 }
 
 /** Prints problems and sets a failing exit code. Returns true when there were any. */

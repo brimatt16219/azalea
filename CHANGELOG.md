@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.1 First Tree)
 
+- Art, character: the player character as three stacked layers (body, outfit, hair) with idle, walk and tool-use frames facing down, up and left. Three hair styles (tuft, bob, tail) and three outfits (meadow, tide, blossom). A guide file places the hair and the held item on every frame, so any item icon can be shown in hand. `art:build` places hair per frame, `art:lint` checks the outline of the stacked character, and `art:preview char --compose` shows a whole look.
 - Art, items: an icon for each of the 19 items (log, planks, slab, dirt, leaves, twig, fiber, rope, turnip, sapling, seed pouch, workbench, chest, barrel, the wooden axe, shovel and hoe, and the bucket empty and full), plus the mark shown on a worn tool. Every item in the game now has its art.
 - Art, tile entities: the workbench, the wood chest (closed and open), the compost barrel (empty, filling, working with rising wisps, ready with a sprout of fresh dirt), the sapling, swaying tall grass, the turnip in four stages, the thirsty mark and the Azalea bud. Tile entities can name their other looks in `looks`, and `content:validate` checks every one, including a look for each crop stage.
 - Art, tiles: every block of v0.1 now has its top and front face (grass with three looks, dirt, dry and wet farmland, the Heartwood log, leaves with two looks, planks, the plank slab and the bedrock root). Blocks can declare extra top looks with `topVariants`.
