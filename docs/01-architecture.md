@@ -86,8 +86,8 @@ Every system in the design is content on top of one or more of these. Build each
 
 ## Client structure
 
-- `game/`: Phaser scenes. `WorldScene` renders the current zone. `ChunkRenderer` flattens each chunk into one strip of visible faces per world row and rebuilds a strip when a block in it changes (D-043, details in the v0.1 spec). All tile faces share one atlas texture. Dynamic entities are depth sorted by `(y, z)`.
-- `net/`: `GameConnection` interface with `ColyseusConnection` and `LocalWorkerConnection`. Applies snapshots and deltas into a client world mirror.
+- `game/`: Phaser scenes. `WorldScene` renders the current zone. `strips.ts` flattens each chunk into one strip of visible faces per world row, and the scene rebuilds a strip when a block in it changes (D-043, details in the v0.1 spec). Every sprite shares one atlas texture. Dynamic entities are depth sorted by `(y, z)`. `prediction.ts` moves the local player ahead of the host with the movement rules from `sim`.
+- `net/`: `GameConnection` interface with `ColyseusConnection` and `LocalWorkerConnection`. Applies snapshots and deltas into a client world mirror (`WorldMirror`). A `WorldLink` (the mirror, the shared state and a way to send intents) is all the scene knows of a session.
 - `input/`: device-agnostic actions (`move`, `primary`, `secondary`, `interact`, `layerUp`, `layerDown`, `hotbarN`, `openInventory`, ...) mapped from keyboard and mouse, touch and gamepad.
 - `ui/`: React screens and HUD. UI never reads Phaser objects directly, only the Zustand stores.
 - `platform/`: thin adapters for storage, haptics, safe areas and deep links per platform. Safe areas use standard CSS `env(safe-area-inset-*)` (Capacitor 9 no longer injects its own variables by default).
@@ -103,7 +103,7 @@ Every system in the design is content on top of one or more of these. Build each
 ## Performance budgets
 
 - Server: 20 Hz sim tick, under 10 ms per tick for a world with 8 players and 2,000 active tile entities. Machines use event scheduling (next completion time), never per-tick polling.
-- Client: 60 fps on a mid-range phone. Under 60 draw calls a frame at 1920x1080 (terrain strips share one atlas page so they batch together). Atlas pages at most 2048x2048.
+- Client: 60 fps on a mid-range phone. Under 60 draw calls a frame at 1920x1080 (everything shares one atlas page so it batches together: measured at 2 draw calls for 9 full chunks in v0.1). Atlas pages at most 2048x2048.
 - Network: under 20 KB/s per client in steady state.
 - Simulation distance: zones with no players are paused and advanced by scheduled catch-up when re-entered (same mechanism as banked time).
 

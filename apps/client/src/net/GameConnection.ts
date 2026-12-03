@@ -1,11 +1,54 @@
-import type { PlayerPresence, RejectReason } from "@azalea/protocol";
+import type { ClientMessage, PlayerPresence, RejectReason, ServerMessage } from "@azalea/protocol";
 
 /** Why a world session is over. "lost" is anything unplanned (network, server restart). */
 export type ConnectionEnd = RejectReason | "left" | "lost";
 
+/** One character as the host last described it (docs/20-milestone-v0.1-spec.md, 7.3). */
+export interface SyncedPlayer {
+  sessionId: string;
+  profileId: string;
+  name: string;
+  x: number;
+  y: number;
+  /** Height of the feet in half layers. */
+  h: number;
+  /** Index into `FACINGS`. */
+  facing: number;
+  /** Index into `PLAYER_ACTIONS`. */
+  action: number;
+  /** Item id in hand, or an empty string. */
+  held: string;
+  hair: number;
+  outfit: number;
+  /** The last movement input the host applied for this player. */
+  lastSeq: number;
+}
+
+/** An item floating in the world. */
+export interface SyncedDrop {
+  id: string;
+  item: string;
+  count: number;
+  x: number;
+  y: number;
+  h: number;
+  blink: boolean;
+}
+
+/** Everything every player sees, as of one patch from the host. */
+export interface RoomSnapshot {
+  tick: number;
+  players: SyncedPlayer[];
+  drops: SyncedDrop[];
+}
+
 export interface WorldSessionHandlers {
   /** The full players list, every time it changes. */
   onPlayers(players: PlayerPresence[]): void;
+  /** The shared state, on every patch (10 a second). */
+  onState(snapshot: RoomSnapshot): void;
+  /** A message from the host, already checked against the protocol. */
+  onMessage(message: ServerMessage): void;
   /** Called once, when the session is over for any reason other than leave(). */
   onEnd(reason: ConnectionEnd): void;
 }
@@ -13,6 +56,7 @@ export interface WorldSessionHandlers {
 export interface WorldSession {
   /** Our own id in the players list. */
   sessionId: string;
+  send(message: ClientMessage): void;
   leave(): void;
 }
 

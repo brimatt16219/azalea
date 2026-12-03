@@ -1,9 +1,11 @@
 import type { StringKey } from "@azalea/content";
-import type { PlayerPresence } from "@azalea/protocol";
+import { MAX_CHUNKS_PER_REQUEST, type PlayerPresence } from "@azalea/protocol";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { apiErrorKey, endKey } from "../errors";
 import type { Api } from "../net/api";
 import type { ConnectionEnd, GameConnection, WorldSession } from "../net/GameConnection";
+import { createSnapshotFeed, type WorldLink } from "../net/WorldLink";
+import { createWorldMirror } from "../net/WorldMirror";
 
 export type LobbyStatus = "idle" | "connecting" | "connected" | "ended";
 
@@ -12,6 +14,8 @@ export interface LobbyState {
   worldId: string | null;
   players: PlayerPresence[];
   selfSessionId: string | null;
+  /** The world itself, once the island has fully arrived. Null while it loads. */
+  link: WorldLink | null;
   /** Why the session ended, as a string to show. Null while things are fine. */
   error: StringKey | null;
   /** True when the only fix is a page refresh (the game was updated). */
@@ -33,6 +37,7 @@ const idle = {
   worldId: null,
   players: [],
   selfSessionId: null,
+  link: null,
   error: null,
   needsRefresh: false,
   inviteCode: null,
@@ -51,6 +56,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
         status: "ended",
         players: [],
         selfSessionId: null,
+        link: null,
         error,
         needsRefresh: reason === "protocol_mismatch",
       });
@@ -72,9 +78,51 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
           return;
         }
 
+        const mirror = createWorldMirror();
+        const feed = createSnapshotFeed();
+        let joinedSession: WorldSession | null = null;
+        let asked = false;
+        // The welcome can arrive before the join call returns, so both paths end here.
+        const progress = () => {
+          const live = joinedSession;
+          if (mine !== attempt || !live) return;
+          if (!asked && mirror.zoneId !== null) {
+            asked = true;
+            const coords = mirror.chunkCoords();
+            for (let i = 0; i < coords.length; i += MAX_CHUNKS_PER_REQUEST) {
+              live.send({
+                type: "requestChunks",
+                payload: {
+                  zoneId: mirror.zoneId,
+                  coords: coords.slice(i, i + MAX_CHUNKS_PER_REQUEST),
+                },
+              });
+            }
+          }
+          if (mirror.ready && !get().link) {
+            set({
+              link: {
+                mirror,
+                sessionId: live.sessionId,
+                send: (message) => live.send(message),
+                snapshot: feed.snapshot,
+                onSnapshot: feed.onSnapshot,
+              },
+            });
+          }
+        };
+
         const joined = await connection.join(worldId, ticket.data.token, {
           onPlayers: (players) => {
             if (mine === attempt) set({ players });
+          },
+          onState: (snapshot) => {
+            if (mine === attempt) feed.push(snapshot);
+          },
+          onMessage: (message) => {
+            if (mine !== attempt) return;
+            mirror.apply(message);
+            progress();
           },
           onEnd: (reason) => {
             if (mine === attempt) end(reason, endKey(reason));
@@ -89,7 +137,9 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
           return;
         }
         session = joined.session;
+        joinedSession = joined.session;
         set({ status: "connected", selfSessionId: joined.session.sessionId });
+        progress();
       },
 
       leave() {

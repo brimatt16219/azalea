@@ -487,12 +487,14 @@ Tile details settled while drawing: a block with more than one top look says so 
 
 Because a face is always drawn on a 16 pixel grid (`sx = x * 16`, `sy = (y - z) * 16`), terrain can be flattened ahead of time.
 
-- For each chunk and each world row `y`, build a **strip**: the faces of blocks in that row that are not covered by a block of the same row. Top faces only where the cell above is empty, front faces only where the cell to the south is empty.
+- For each chunk and each world row `y`, build a **strip**: the faces of blocks in that row that are not covered by a block of the same row. Top faces only where the cell above is empty, front faces only where no full block stands in the cell to the south (a slab there is half as tall, so the front behind it still shows).
 - A strip has depth `y`. An entity with its feet in row `y` is drawn after strip `y` and before strip `y + 1`. That ordering alone gives correct hiding behind walls and trees.
 - Strips are plain quads from the one atlas page, drawn through Phaser 4's normal quad batch. A block change rebuilds only the strips of its row and the row north of it.
 - Faces that hide the local player (drawn after the player and overlapping the player's sprite, within 2 tiles) are drawn at 40 percent.
 - Why not the GPU layers: `TilemapGPULayer` is one flat orthogonal layer, so entities could not sit between rows. `SpriteGPULayer` wants all members added at once and is meant for static content, and this terrain is edited constantly.
 - **Check in the first client PR:** 9 full chunks of terrain hold 60 fps at 1920x1080 on a mid-range laptop and at 360x640 on a mid-range phone, and the frame stays under 60 draw calls. If it does not, the fallback is to bake each strip into a texture. The "2 draw calls per chunk layer" line in `01-architecture.md` is reworded to this measured target.
+- **Result (2026-12-03):** the page `/dev/terrain?debug` shows 9 filled chunks (3,187 faces, with trees, terraces, tile entities, a drop and a second player) and prints frames a second and draw calls. On a desktop with a GTX 1080 the whole frame is **2 draw calls** at both 1920x1080 and 360x640, at the full refresh rate of the screen. Because everything is on one atlas page, terrain, tile entities, drops and characters all go out in one batch. Baking strips is not needed. The same page is to be opened on a real mid-range phone during the wrap-up playtest, since a desktop at phone size says nothing about the speed of a phone.
+- The camera lands on whole screen pixels. Half a pixel off and thin lines show between tiles.
 
 Camera: follows the player, whole-number zoom `clamp(floor(shortSide / 176), 2, 6)` (2 on a 360 wide phone, 6 at 1080p).
 
@@ -618,7 +620,7 @@ One PR each, in this order. Art PRs run alongside from step 1.
 | 5 | Host | Characters, actions, subscriptions, saving, migration 1 to 2 | All H tests |
 | 6 | Server | Migration, Postgres storage, room adapter, chat log | 34, server tests |
 | 7 | Art | Section 10, in a few PRs | `art:lint` |
-| 8 | Client: world | Mirror, scene, strips, prediction, other players, keyboard and mouse | Renderer check (11.2) |
+| 8 | Client: world | Mirror, scene, strips, prediction, other players, keyboard movement (the mouse comes with targeting in step 9) | Renderer check (11.2) |
 | 9 | Client: play | Targeting, break and place, HUD, bag, workbench, chest, chat, touch and gamepad | 39, 40 |
 | 10 | Wrap-up | Load script, playtest, balance pass, changelog, decisions, open the v0.2 hardening pass. CI runs `content:validate --strict-art`, so a missing sprite fails again | Section 14, manual scripts |
 

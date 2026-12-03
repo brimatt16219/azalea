@@ -1,0 +1,283 @@
+import { HOME_ZONE, balance } from "@azalea/content";
+import {
+  FACINGS,
+  INVENTORY_SLOTS,
+  PLAYER_ACTIONS,
+  PROTOCOL_VERSION,
+  codeOf,
+  type ClientMessage,
+  type PublicTileEntity,
+} from "@azalea/protocol";
+import {
+  CHUNK_SIZE,
+  EMPTY_GRID,
+  bodyAt,
+  encodeChunk,
+  moveConfig,
+  setBlocks,
+  sortedChunks,
+  stepMovement,
+  type BlockChange,
+  type Body,
+  type MoveInput,
+} from "@azalea/sim";
+import type { SyncedPlayer } from "./GameConnection";
+import { createSnapshotFeed, type WorldLink } from "./WorldLink";
+import { createWorldMirror, lookups } from "./WorldMirror";
+
+/** 3 by 3 chunks, every column filled: the terrain the renderer check asks for (11.2). */
+const SIZE = CHUNK_SIZE * 3;
+const GROUND = 8;
+const SELF = "demo-self";
+const FRIEND = "demo-friend";
+const PATCH_MS = 1000 / balance.net.patchHz;
+const STEP_MS = 50;
+
+/** A fixed scramble of a column, so the island is the same on every visit. */
+function scramble(x: number, y: number): number {
+  let n = (x * 374761393 + y * 668265263) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+function buildIsland(): { changes: BlockChange[]; entities: PublicTileEntity[] } {
+  const block = (id: string) => lookups.blockTable.numberOf(id);
+  const dirt = block("block.dirt");
+  const grass = block("block.grass");
+  const planks = block("block.heartwood_planks");
+  const slab = block("block.plank_slab");
+  const tree = lookups.structure("structure.heartwood_tree");
+  const changes: BlockChange[] = [];
+  const entities: PublicTileEntity[] = [];
+  const taken = new Set<string>();
+
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      changes.push({ x, y, z: GROUND - 2, block: dirt }, { x, y, z: GROUND - 1, block: dirt });
+      changes.push({ x, y, z: GROUND, block: grass });
+    }
+  }
+  // Two raised terraces with slab steps, to see heights, fronts and hiding.
+  for (const [x0, y0] of [
+    [6, 8],
+    [30, 28],
+  ] as const) {
+    for (let y = y0; y < y0 + 5; y++) {
+      for (let x = x0; x < x0 + 7; x++) {
+        changes.push({ x, y, z: GROUND + 1, block: planks });
+        taken.add(`${x},${y}`);
+      }
+    }
+    for (let x = x0 + 2; x < x0 + 5; x++) {
+      changes.push({ x, y: y0 + 5, z: GROUND + 1, block: slab });
+      taken.add(`${x},${y0 + 5}`);
+    }
+  }
+  // Trees on a loose grid, away from the middle where the player starts.
+  for (let y = 4; y < SIZE - 3; y += 6) {
+    for (let x = 4; x < SIZE - 3; x += 6) {
+      const tx = x + Math.floor(scramble(x, y) * 3) - 1;
+      const ty = y + Math.floor(scramble(y, x) * 3) - 1;
+      if (!tree || taken.has(`${tx},${ty}`) || Math.hypot(tx - 24, ty - 24) < 4) continue;
+      if (Math.hypot(tx - 2, ty - 4) < 3) continue;
+      taken.add(`${tx},${ty}`);
+      for (const cell of tree.cells) {
+        changes.push({
+          x: tx + cell.dx,
+          y: ty + cell.dy,
+          z: GROUND + 1 + cell.dz,
+          block: block(cell.block),
+        });
+      }
+    }
+  }
+  const place = (def: string, x: number, y: number, state: PublicTileEntity["state"] = {}) => {
+    if (taken.has(`${x},${y}`)) return;
+    taken.add(`${x},${y}`);
+    entities.push({ def, x, y, z: GROUND + 1, state });
+  };
+  place("te.workbench", 21, 21);
+  place("te.wood_chest", 22, 21);
+  place("te.compost_barrel", 23, 21, {
+    accumulator: { units: 3, working: true, hasOutput: false },
+  });
+  place("te.azalea_bud", 24, 21);
+  place("te.sapling", 26, 21);
+  for (let stage = 1; stage <= 4; stage++) {
+    place("te.crop_turnip", 26 + stage, 23, { growable: { stage, thirsty: stage === 2 } });
+  }
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (scramble(x + 100, y + 100) < 0.06) place("te.tall_grass", x, y);
+    }
+  }
+  return { changes, entities };
+}
+
+export interface DemoWorld {
+  link: WorldLink;
+  stop(): void;
+}
+
+/**
+ * A world with nobody behind it: a filled island, a tiny stand-in for the
+ * host that moves us by the shared rules, and a friend walking in circles.
+ * Only for looking at the renderer (the /dev/terrain page). It speaks the
+ * same messages as a real session, so the scene cannot tell the difference.
+ */
+export function createDemoWorld(): DemoWorld {
+  const config = moveConfig(balance);
+  const mirror = createWorldMirror();
+  const feed = createSnapshotFeed();
+  const island = buildIsland();
+
+  mirror.apply({
+    type: "welcome",
+    payload: {
+      protocolVersion: PROTOCOL_VERSION,
+      sessionId: SELF,
+      profileId: SELF,
+      worldId: "demo",
+      zoneId: HOME_ZONE,
+      bounds: { minX: 0, minY: 0, maxX: SIZE - 1, maxY: SIZE - 1 },
+      tick: 0,
+      character: {
+        inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
+        selected: 0,
+        appearance: { hair: 0, outfit: 0 },
+        activity: null,
+      },
+      chat: [],
+    },
+  });
+  for (const chunk of sortedChunks(setBlocks(EMPTY_GRID, island.changes))) {
+    mirror.apply({
+      type: "chunk",
+      payload: {
+        zoneId: HOME_ZONE,
+        cx: chunk.cx,
+        cy: chunk.cy,
+        bytes: new Uint8Array(encodeChunk(chunk.cells, lookups.blockTable)),
+        tileEntities: island.entities.filter(
+          (entity) =>
+            Math.floor(entity.x / CHUNK_SIZE) === chunk.cx &&
+            Math.floor(entity.y / CHUNK_SIZE) === chunk.cy,
+        ),
+      },
+    });
+  }
+
+  const standing = 2 * GROUND + 2;
+  let self: Body = bodyAt(24.5, 24.5, standing);
+  let selfSeq = 0;
+  let selfFacing: (typeof FACINGS)[number] = "down";
+  let selfMovedAt = -Infinity;
+  let friend: Body = bodyAt(18.5, 26.5, standing);
+  let friendLeg = 0;
+  let friendSteps = 0;
+  let tick = 0;
+  let now = 0;
+
+  const facingOf = (dx: number, dy: number, before: (typeof FACINGS)[number]) =>
+    dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "up" : dy > 0 ? "down" : before;
+
+  const legs: readonly (readonly [-1 | 0 | 1, -1 | 0 | 1])[] = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ];
+  const stepFriend = () => {
+    const [dx, dy] = legs[friendLeg % legs.length] ?? [0, 0];
+    friend = stepMovement(friend, { dx, dy, leap: false, dtMs: STEP_MS }, mirror.view, config);
+    friendSteps += 1;
+    if (friendSteps >= 60) {
+      friendSteps = 0;
+      friendLeg += 1;
+    }
+  };
+
+  const player = (
+    sessionId: string,
+    name: string,
+    body: Body,
+    facing: (typeof FACINGS)[number],
+    walking: boolean,
+    look: { hair: number; outfit: number },
+    held: string,
+    lastSeq: number,
+  ): SyncedPlayer => ({
+    sessionId,
+    profileId: sessionId,
+    name,
+    x: body.x,
+    y: body.y,
+    h: body.h,
+    facing: codeOf(FACINGS, facing),
+    action: codeOf(PLAYER_ACTIONS, body.fallMs > 0 ? "falling" : walking ? "walk" : "idle"),
+    held,
+    hair: look.hair,
+    outfit: look.outfit,
+    lastSeq,
+  });
+
+  const patch = () => {
+    now += PATCH_MS;
+    tick += 2;
+    for (let i = 0; i < PATCH_MS / STEP_MS; i++) stepFriend();
+    const [fdx, fdy] = legs[friendLeg % legs.length] ?? [0, 0];
+    feed.push({
+      tick,
+      players: [
+        player(
+          SELF,
+          "You",
+          self,
+          selfFacing,
+          now - selfMovedAt <= PATCH_MS,
+          { hair: 0, outfit: 0 },
+          "item.wood_axe",
+          selfSeq,
+        ),
+        player(
+          FRIEND,
+          "Friend",
+          friend,
+          facingOf(fdx, fdy, "down"),
+          true,
+          { hair: 1, outfit: 1 },
+          "",
+          0,
+        ),
+      ],
+      drops: [
+        {
+          id: "demo-drop",
+          item: "item.heartwood_log",
+          count: 1,
+          x: 25.5,
+          y: 26.5,
+          h: standing,
+          blink: false,
+        },
+      ],
+    });
+  };
+  patch();
+  const timer = setInterval(patch, PATCH_MS);
+
+  const send = (message: ClientMessage) => {
+    if (message.type !== "input") return;
+    const input: MoveInput = message.payload;
+    const before = self;
+    self = stepMovement(self, input, mirror.view, config);
+    selfSeq = message.payload.seq;
+    selfFacing = facingOf(input.dx, input.dy, selfFacing);
+    if (self.x !== before.x || self.y !== before.y) selfMovedAt = now;
+  };
+
+  return {
+    link: { mirror, sessionId: SELF, send, snapshot: feed.snapshot, onSnapshot: feed.onSnapshot },
+    stop: () => clearInterval(timer),
+  };
+}

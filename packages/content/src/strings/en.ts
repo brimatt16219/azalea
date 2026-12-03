@@ -117,6 +117,9 @@ export const en = {
   "ui.lobby.leave": "Leave world",
   "ui.lobby.saveProgress": "Playing as a guest. Link an account to keep this island safe.",
   "ui.lobby.linkGoogle": "Link Google account",
+  "ui.world.menu": "Menu",
+  "ui.world.backToIsland": "Back to the island",
+  "ui.world.stats": "{fps} fps, {drawCalls} draws, {faces} faces",
 
   "ui.join.joining": "Joining your friend's world...",
   "ui.refresh.button": "Refresh",
