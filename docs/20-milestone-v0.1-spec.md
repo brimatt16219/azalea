@@ -465,7 +465,7 @@ chat_log      (id bigint generated always as identity primary key, world_id uuid
 Made through the `azalea-pixel-art` skill, reviewed with `art:preview`, and kept on **one atlas page** for v0.1 (tiles, tile entities, characters and drops together).
 
 - **Tiles (top and front):** grass (3 top variants), dirt, farmland dry and wet (top only differs), heartwood log (rings on top, bark front), leaves (2 variants), planks, plank slab (top, half-height front), bedrock root.
-- **Tile entities:** workbench, chest (closed, open), compost barrel (empty, filling, working, ready), sapling, tall grass (2 frame sway), turnip stages 1 to 4, thirsty mark, azalea bud.
+- **Tile entities:** workbench, chest (closed, open), compost barrel (empty, filling, working, ready), sapling, tall grass (2 frame sway), turnip stages 1 to 4, thirsty mark, azalea bud. A tile entity's `sprite` is its look at rest. Its other looks are named in `looks` (`open`, `filling`, `working`, `ready`, `stage2` and up, `thirsty`), and `content:validate` checks that each has a sprite and that a crop has a look for every stage. The open chest and the bud are 16x24 and stand taller than their cell.
 - **Items:** one 16x16 icon for each of the 19 item ids, plus a worn-tool overlay.
 - **Character:** body template with idle (2), walk (4) and tool-use (3) frames in 4 directions (right is left mirrored), 3 hair styles, 3 outfits, held-item overlay.
 - **UI:** panel 9-slice, slot, hotbar highlight, target ghost (ok and blocked), break cracks (4 steps), chat bubble, touch stick and buttons, button glyphs for keyboard, touch and gamepad.

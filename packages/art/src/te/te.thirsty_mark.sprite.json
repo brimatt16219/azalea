@@ -1,0 +1,10 @@
+{
+  "id": "te.thirsty_mark",
+  "size": [8, 8],
+  "anchor": [4, 8],
+  "legend": { ".": null, "o": "water_1", "w": "water_2", "x": "water_4" },
+  "frames": [
+    ["...oo...", "..oxwo..", "..oxwo..", ".oxwwwo.", ".oxwwwo.", ".owwwwo.", "..owwo..", "...oo..."]
+  ],
+  "frameMs": 0
+}

@@ -144,6 +144,55 @@ describe("validateContent", () => {
     expect(validateContent({ ...set, blocks }, { spriteIds: sprites }).issues).toEqual([]);
   });
 
+  test("every look of a tile entity needs its sprite, and a crop needs a look per stage", () => {
+    const set = validFixture();
+    const sprout = {
+      id: "te.test_sprout",
+      name: "test.bench.name",
+      footprint: [1, 1],
+      blocksMovement: false,
+      components: [{ kind: "growable", species: "species.test_sprout" }],
+      sprite: "te.test_bench.idle",
+      looks: { stage2: "crop.test_sprout.stage2", thirsty: "te.test_thirsty" },
+      tags: [],
+    };
+    const content = {
+      ...set,
+      tileEntities: [...set.tileEntities, sprout],
+      species: [
+        {
+          id: "species.test_sprout",
+          kind: "crop",
+          stages: 3,
+          stageSec: 10,
+          needsWater: false,
+          harvest: { rolls: [] },
+          unripeDrops: { rolls: [] },
+        },
+      ],
+    };
+    const sprites = new Set([...fixtureSpriteIds, "crop.test_sprout.stage2"]);
+    expect(validateContent(content, { spriteIds: sprites }).issues).toEqual([
+      expect.objectContaining({
+        code: "missing_sprite",
+        path: "tileEntities[te.test_sprout].looks.thirsty",
+      }),
+      expect.objectContaining({
+        code: "schema",
+        path: "tileEntities[te.test_sprout].looks.stage3",
+      }),
+    ]);
+    sprites.add("te.test_thirsty").add("crop.test_sprout.stage3");
+    const fixed = {
+      ...content,
+      tileEntities: [
+        ...set.tileEntities,
+        { ...sprout, looks: { ...sprout.looks, stage3: "crop.test_sprout.stage3" } },
+      ],
+    };
+    expect(validateContent(fixed, { spriteIds: sprites }).issues).toEqual([]);
+  });
+
   test("reports items and recipes that cannot be reached from the starter island", () => {
     const set = validFixture();
     const result = validateContent({

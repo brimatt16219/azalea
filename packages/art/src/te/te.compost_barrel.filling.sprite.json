@@ -1,0 +1,41 @@
+{
+  "id": "te.compost_barrel.filling",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": {
+    ".": null,
+    "a": "wood_1",
+    "b": "wood_2",
+    "c": "wood_3",
+    "d": "wood_4",
+    "m": "metal_2",
+    "n": "metal_3",
+    "l": "leaf_2",
+    "k": "leaf_3",
+    "s": "soil_3",
+    "t": "soil_2",
+    "g": "glow_2",
+    "G": "grass_4"
+  },
+  "frames": [
+    [
+      "................",
+      "....aaaaaaaa....",
+      "..aaddddddddaa..",
+      ".adaaaaaaaaaada.",
+      ".adallssllssada.",
+      ".addddddddddddd.",
+      ".ammnnnnnnnnmma.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".acdccdccdccbba.",
+      ".ammnnnnnnnnmma.",
+      ".acccccccccbbba.",
+      ".abbbbbbbbbbbba.",
+      "..aabbbbbbbbaa..",
+      "....aaaaaaaa...."
+    ]
+  ],
+  "frameMs": 0
+}

@@ -270,7 +270,15 @@ export const TileEntityDefSchema = z.strictObject({
     })
     .optional(),
   components: z.array(ComponentDefSchema),
+  /** How it looks at rest. */
   sprite: SpriteRefSchema,
+  /**
+   * Other looks, by name, picked by the renderer from the public state:
+   * `open` (a container someone has open), `filling`, `working` and `ready`
+   * (an accumulator), `stage2` and up (a crop past its first stage), and
+   * `thirsty` (a small mark drawn above a crop that waits for water).
+   */
+  looks: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), SpriteRefSchema).optional(),
   tags: z.array(TagSchema),
 });
 export type TileEntityDef = z.infer<typeof TileEntityDefSchema>;
