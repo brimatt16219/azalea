@@ -8,3 +8,5 @@ All notable changes to Azalea are recorded here, one section per release.
 - CI on GitHub Actions: typecheck, lint, test, build, content and art checks on every PR and on `main`.
 - `packages/content`: Zod schemas for blocks, items, recipes and tile entities, define helpers, id unions, balance and English strings. `pnpm content:validate` checks shapes, duplicate ids, dangling references, missing strings and sprites, and reachability from the starter island.
 - `packages/protocol`: protocol version, Zod-validated message registry (welcome, ping, pong, reject), and Colyseus Schema classes for the connected-players list.
+- `packages/sim`: seeded random numbers, the simulation context (injected clock, randomness, content) and the pure `applyAction` reducer.
+- `packages/host`: `WorldHost` with `Transport` and `Storage` interfaces, in-memory implementations, a 20 Hz fixed-step loop, join and leave, protocol version check and per-player rate limiting.

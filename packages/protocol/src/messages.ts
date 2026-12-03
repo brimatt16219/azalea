@@ -7,6 +7,7 @@ export const RejectReasonSchema = z.enum([
   "rate_limited",
   "world_full",
   "not_allowed",
+  "signed_in_elsewhere",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
