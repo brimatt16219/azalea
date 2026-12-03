@@ -419,6 +419,58 @@ describe("world room", () => {
     expect(repo.storage.saves).toBeGreaterThan(0);
   });
 
+  test("a player asks for a chunk, breaks a leaf and sees it go, over the real connection", async () => {
+    const ada = await player("Ada");
+    const worldId = await createWorld(ada);
+    const room = await enter(worldId, ada);
+    const got: Record<string, unknown[]> = { chunk: [], blockDelta: [], reject: [] };
+    for (const type of Object.keys(got)) {
+      room.onMessage(type, (payload: unknown) => got[type]?.push(payload));
+    }
+
+    room.send("requestChunks", { zoneId: "home", coords: [{ cx: 0, cy: 0 }] });
+    await until(() => got["chunk"]?.length === 1, "the chunk");
+    const chunk = parseServerMessage("chunk", got["chunk"]?.[0]);
+    if (!chunk.ok || chunk.message.type !== "chunk") throw new Error("the chunk did not parse");
+    expect(chunk.message.payload.bytes.byteLength).toBeGreaterThan(0);
+    expect(chunk.message.payload.tileEntities.map((entity) => entity.def)).toEqual([
+      "te.azalea_bud",
+    ]);
+
+    // The lowest leaf on the south side of the tree, in reach from spawn.
+    room.send("breakStart", { seq: 1, x: 2, y: 2, z: 11 });
+    await until(() => got["blockDelta"]?.length === 1, "the leaf to break");
+    expect(got["blockDelta"]?.[0]).toEqual({
+      zoneId: "home",
+      changes: [{ x: 2, y: 2, z: 11, block: null }],
+    });
+    expect(got["reject"]).toEqual([]);
+    // The leaf drifts over and lands in the inventory, and the shared state says so.
+    await until(() => room.state.players.get(room.sessionId)?.held === "item.leaves", "the pickup");
+    expect(room.state.tick).toBeGreaterThan(0);
+  });
+
+  test("a room that is closed under its players saves them first, as on shutdown", async () => {
+    const ada = await player("Ada");
+    const worldId = await createWorld(ada);
+    const room = await enter(worldId, ada);
+    let left = false;
+    room.onLeave(() => {
+      left = true;
+    });
+    room.send("setAppearance", { hair: 2, outfit: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // What Colyseus does to every room when the server gets SIGTERM.
+    await colyseus.getRoomById(room.roomId).disconnect();
+    await until(() => left, "the player to be sent away");
+    await until(() => repo.storage.worlds.has(worldId), "the save");
+    const saved = repo.storage.worlds.get(worldId);
+    expect(saved?.state.time.tick).toBeGreaterThan(0);
+    expect(saved?.characters.get(ada.profileId)?.appearance).toEqual({ hair: 2, outfit: 1 });
+    expect(saved?.chunks.size).toBe(1);
+  });
+
   test("a world saves when it goes to sleep and wakes where it left off", async () => {
     const ada = await player("Ada");
     const worldId = await createWorld(ada);
