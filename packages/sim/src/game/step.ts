@@ -3,6 +3,7 @@ import type { Balance } from "../context";
 import { bodyAt } from "../movement";
 import { generateZone } from "../world/zone";
 import { applyPlayerAction, closeContainer } from "./actions";
+import { settleAlmanac } from "./almanac";
 import { Draft, type GameContext } from "./draft";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
@@ -29,9 +30,29 @@ export function createZoneState(
   };
 }
 
+/** What a world has when nothing has happened in it yet. */
+export const EMPTY_WORLD = {
+  pity: {},
+  flags: {},
+  counters: {},
+  seen: {},
+  quests: {},
+  progress: {},
+} as const satisfies Partial<GameState>;
+
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
-  return { tick: 0, zones, players: new Map(), pity: {} };
+  return { tick: 0, zones, players: new Map(), ...EMPTY_WORLD };
 }
+
+/** What a character has before it has done anything. */
+export const NEW_CHARACTER = {
+  skills: {},
+  modifiers: [],
+  claimed: [],
+  pins: [],
+  bed: null,
+  hasSlept: false,
+} as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */
 export function createPlayer(
@@ -49,6 +70,7 @@ export function createPlayer(
     activity: null,
     breaking: null,
     open: null,
+    ...NEW_CHARACTER,
   };
 }
 
@@ -60,8 +82,9 @@ export function createPlayer(
 export function stepGame(state: GameState, action: GameAction, ctx: GameContext): GameResult {
   if (action.type === "tick") {
     const draft = new Draft(state, ctx, state.tick + 1);
+    draft.ticked = true;
     runTick(draft);
-    return { state: draft.finish(), events: draft.out };
+    return settled(draft);
   }
 
   const draft = new Draft(state, ctx, state.tick);
@@ -80,7 +103,9 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
         profileId: player.profileId,
       });
     }
-    return { state: draft.finish(), events: draft.out };
+    // Who is here changes what "someone holds this" finds.
+    draft.almanacDirty = true;
+    return settled(draft);
   }
   if (action.type === "leave") {
     const leaving = draft.player(action.profileId);
@@ -92,10 +117,16 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     const player = { ...closeContainer(draft, current), activity: null, breaking: null };
     draft.removePlayer(player.profileId);
     draft.out.push({ type: "left", player });
-    return { state: draft.finish(), events: draft.out };
+    return settled(draft);
   }
 
   const reject = applyPlayerAction(draft, action);
   if (reject) return { state, events: [], reject };
+  return settled(draft);
+}
+
+/** Ends a step: quests are checked against what it changed, then the state is made. */
+function settled(draft: Draft): GameResult {
+  settleAlmanac(draft);
   return { state: draft.finish(), events: draft.out };
 }

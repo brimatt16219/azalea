@@ -1,6 +1,6 @@
 import { MemberRoleSchema, type MemberRole, type WorldSummary } from "@azalea/protocol";
 import { balance } from "@azalea/content";
-import type { CharacterState, ChatLine, WorldSave } from "@azalea/host";
+import type { ChatLine, SavedCharacter, WorldSave } from "@azalea/host";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { NewInvite, Profile, RedeemResult, WorldRepository } from "./repository";
@@ -150,7 +150,7 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
       check(error, "saveWorld");
     },
 
-    async loadCharacter(worldId, profileId): Promise<CharacterState | null> {
+    async loadCharacter(worldId, profileId): Promise<SavedCharacter | null> {
       const { data, error } = await db
         .from("characters")
         .select("data")

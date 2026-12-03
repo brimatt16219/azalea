@@ -1,4 +1,12 @@
-import { SAVE_VERSION, type SavedWorldState, type WorldState } from "../save";
+import { CATCH_UP_FLAG, NEW_CHARACTER } from "@azalea/sim";
+import {
+  NEW_WORLD_REST,
+  SAVE_VERSION,
+  type CharacterState,
+  type SavedCharacter,
+  type SavedWorldState,
+  type WorldState,
+} from "../save";
 
 /**
  * Brings a saved world state up to the current version, one step at a time.
@@ -12,10 +20,35 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
     // purpose: a world with no chunks gets the starter island when it loads.
     state = { ...state, saveVersion: 2, zones: {}, pity: {} };
   }
+  if (state.saveVersion === 2) {
+    // 2 -> 3 (v0.2): day 1 of spring at 6:00 under a clear sky, no blooms,
+    // and an Almanac with nothing in it yet. An island that was played in
+    // v0.1 is not asked to hold its first leaves and logs again: the flag
+    // lets the first quest check count what stands on it (rule 5).
+    const { clock, ...rest } = NEW_WORLD_REST;
+    state = {
+      ...state,
+      saveVersion: 3,
+      time: { tick: state.time.tick, ...clock },
+      ...rest,
+      flags: saved.saveVersion === 2 ? { [CATCH_UP_FLAG]: true } : {},
+      counters: {},
+      seen: {},
+      quests: {},
+    };
+  }
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(
       `save version ${String((saved as { saveVersion: unknown }).saveVersion)} is not supported`,
     );
   }
   return state;
+}
+
+/**
+ * A saved character with everything v0.2 added. One from v0.1 starts every
+ * skill at level 1, with no bed, nothing claimed and nothing pinned.
+ */
+export function migrateCharacter(saved: SavedCharacter): CharacterState {
+  return { ...NEW_CHARACTER, ...saved };
 }

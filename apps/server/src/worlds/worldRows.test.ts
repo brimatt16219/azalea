@@ -44,7 +44,7 @@ test("a save goes to the database and comes back the same", async () => {
   const delta = await firstSave();
   const args = saveWorldArgs(WORLD, delta);
   expect(args.p_world_id).toBe(WORLD);
-  expect(args.p_save_version).toBe(2);
+  expect(args.p_save_version).toBe(3);
   expect(args.p_chunks).toHaveLength(1);
   expect(typeof args.p_chunks[0]?.data).toBe("string");
   expect(args.p_characters).toEqual([{ profile_id: ADA, data: delta.characters[0] }]);
@@ -94,7 +94,7 @@ test("states saved before v0.1 still load", () => {
 test("rows the server cannot understand fail loudly", async () => {
   const delta = await firstSave();
   const good = rowAfter(saveWorldArgs(WORLD, delta)) as Record<string, unknown>;
-  expect(() => worldSaveFromRow({ ...good, state: { saveVersion: 3 } })).toThrow();
+  expect(() => worldSaveFromRow({ ...good, state: { saveVersion: 4 } })).toThrow();
   expect(() => worldSaveFromRow({ ...good, chunks: [{ zone_id: "home", cx: 0 }] })).toThrow();
   expect(() =>
     worldSaveFromRow({
@@ -109,6 +109,31 @@ test("a character comes back as it was saved, and a broken one is refused", asyn
   expect(characterFromRow(throughJson(character))).toEqual(character);
   expect(() => characterFromRow({ ...character, inventory: [] })).toThrow();
   expect(() => characterFromRow({ ...character, selected: 9 })).toThrow();
+});
+
+test("a character saved by v0.1 still loads, and one from v0.2 keeps its Almanac", async () => {
+  const [character] = (await firstSave()).characters;
+  if (!character) throw new Error("no character");
+  const { skills, bed, hasSlept, modifiers, claimed, pins, ...old } = character;
+  expect({ skills, bed, hasSlept, modifiers, claimed, pins }).toEqual({
+    skills: {},
+    bed: null,
+    hasSlept: false,
+    modifiers: [],
+    claimed: [],
+    pins: [],
+  });
+  expect(characterFromRow(throughJson(old))).toEqual(old);
+  const grown = {
+    ...character,
+    skills: { "skill.foraging": { level: 3, xp: 12 } },
+    claimed: ["quest.sprout.first_leaves"],
+    pins: ["quest.sprout.timber"],
+  };
+  expect(characterFromRow(throughJson(grown))).toEqual(grown);
+  expect(() =>
+    characterFromRow({ ...character, skills: { "skill.foraging": { level: 0, xp: 0 } } }),
+  ).toThrow();
 });
 
 test("chat rows come back oldest first, stamped in milliseconds", () => {

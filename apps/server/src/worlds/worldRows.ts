@@ -1,10 +1,13 @@
 import { balance } from "@azalea/content";
-import type { CharacterState, ChatLine, SaveDelta, WorldSave } from "@azalea/host";
+import type { ChatLine, SaveDelta, SavedCharacter, WorldSave } from "@azalea/host";
 import {
   ActivitySchema,
   AppearanceSchema,
+  CellSchema,
+  HeldModifierSchema,
   INVENTORY_SLOTS,
   ItemStackSchema,
+  SkillStateSchema,
   ZoneBoundsSchema,
 } from "@azalea/protocol";
 import { z } from "zod";
@@ -75,6 +78,41 @@ const StateRow = z.discriminatedUnion("saveVersion", [
     zones: z.record(z.string(), ZoneMetaRow),
     pity: z.record(z.string(), int.min(0)),
   }),
+  // v0.2 (docs/23-milestone-v0.2-spec.md, 3.1)
+  z.object({
+    saveVersion: z.literal(3),
+    seed: z.number(),
+    rngState: z.number(),
+    time: z.object({ tick: int.min(0), day: int.min(1), tickOfDay: int.min(0) }),
+    lastActiveAt: z.number().nullable(),
+    weather: z.object({ today: z.string().min(1), current: int.min(0).max(3) }),
+    blooms: int.min(0).max(5),
+    zones: z.record(z.string(), ZoneMetaRow),
+    pity: z.record(z.string(), int.min(0)),
+    flags: z.record(z.string(), z.literal(true)),
+    counters: z.record(z.string(), z.number().min(0)),
+    seen: z.record(z.string(), z.array(z.string())),
+    quests: z.record(z.string(), z.object({ doneOnDay: int.min(1) })),
+    plots: z.record(
+      z.string(),
+      z.object({
+        raised: z.boolean(),
+        feature: z.string().optional(),
+        offer: z.array(z.string()).optional(),
+      }),
+    ),
+    villagers: z.record(
+      z.string(),
+      z.object({
+        arrivedOnDay: int.nullable(),
+        home: CellSchema.nullable(),
+        pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
+        goal: z.enum(["home", "plaza", "bed"]),
+      }),
+    ),
+    helpers: int.min(0),
+    daily: z.record(z.string(), int.min(0)),
+  }),
 ]);
 
 const chunkRef = { zone_id: z.string().min(1), cx: int, cy: int };
@@ -94,6 +132,13 @@ const CharacterRow = z.object({
   inventory: z.array(stack).length(INVENTORY_SLOTS),
   selected: int.min(0).max(balance.inventory.hotbarSlots - 1),
   activity: ActivitySchema.nullable(),
+  // From v0.2. A character saved before it has none of these, and the host fills them in.
+  skills: z.record(z.string(), SkillStateSchema).optional(),
+  bed: CellSchema.nullable().optional(),
+  hasSlept: z.boolean().optional(),
+  modifiers: z.array(HeldModifierSchema).optional(),
+  claimed: z.array(z.string()).optional(),
+  pins: z.array(z.string()).optional(),
 });
 
 const ChatRow = z.object({
@@ -154,8 +199,8 @@ export function worldSaveFromRow(data: unknown): WorldSave | null {
   return save as unknown as WorldSave;
 }
 
-export function characterFromRow(data: unknown): CharacterState {
-  return CharacterRow.parse(data) as unknown as CharacterState;
+export function characterFromRow(data: unknown): SavedCharacter {
+  return CharacterRow.parse(data) as unknown as SavedCharacter;
 }
 
 /** Rows of `chat_log`, newest first, as chat lines, oldest first. */

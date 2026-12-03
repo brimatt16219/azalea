@@ -125,6 +125,7 @@ export const balance = {
     perkEvery: 5,
     /** Smithing XP for bringing a worn tool back to full. */
     repairXp: 2,
+    repairSkill: "skill.smithing",
   },
   almanac: {
     /** Quests a character can pin to the HUD. */

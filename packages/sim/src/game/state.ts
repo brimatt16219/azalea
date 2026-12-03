@@ -15,6 +15,35 @@ export interface GameState {
   readonly players: ReadonlyMap<string, Player>;
   /** Misses in a row for loot rolls that have a pity count, by "source>item". */
   readonly pity: Readonly<Record<string, number>>;
+  /** Unlock flags of the world (docs/23-milestone-v0.2-spec.md, 3.1). */
+  readonly flags: Readonly<Record<string, true>>;
+  /** What the world has counted so far, by "kind" and "kind:id" ("crafted:item.rope"). */
+  readonly counters: Readonly<Record<string, number>>;
+  /** Different things the world has seen, by list ("harvested" holds species ids). */
+  readonly seen: Readonly<Record<string, readonly string[]>>;
+  /** Quests the world has completed. */
+  readonly quests: Readonly<Record<string, QuestDone>>;
+  /**
+   * How far along each open quest is, one number for each objective. Worked
+   * out from the rest of the state, so it is never saved.
+   */
+  readonly progress: Readonly<Record<string, readonly number[]>>;
+}
+
+export interface QuestDone {
+  readonly doneOnDay: number;
+}
+
+export interface SkillState {
+  readonly level: number;
+  /** XP gathered toward the next level. */
+  readonly xp: number;
+}
+
+/** A modifier a character holds until a tick (woozy, a meal's buff). */
+export interface HeldModifier {
+  readonly id: string;
+  readonly untilTick: number;
 }
 
 export interface ZoneState {
@@ -98,6 +127,16 @@ export interface Player {
   readonly breaking: Cell | null;
   /** The container this player has open. */
   readonly open: Cell | null;
+  /** Skills that have been used. One that is missing is at level 1. */
+  readonly skills: Readonly<Record<string, SkillState>>;
+  readonly modifiers: readonly HeldModifier[];
+  /** Quests whose rewards this character has taken. */
+  readonly claimed: readonly string[];
+  /** Quests pinned to the HUD. */
+  readonly pins: readonly string[];
+  /** Where this character sleeps, and whether it ever has (stage C). */
+  readonly bed: Cell | null;
+  readonly hasSlept: boolean;
 }
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
@@ -147,6 +186,15 @@ export type GameAction =
       readonly profileId: string;
       readonly slot: number;
       readonly count: number;
+    }
+  /** Uses up the thing in a slot (opens a satchel). */
+  | { readonly type: "useItem"; readonly profileId: string; readonly slot: number }
+  | { readonly type: "claimQuest"; readonly profileId: string; readonly questId: string }
+  | {
+      readonly type: "pinQuest";
+      readonly profileId: string;
+      readonly questId: string;
+      readonly pinned: boolean;
     };
 
 /** Why the simulation refused an action. Each maps to a friendly line on the client. */
@@ -161,7 +209,10 @@ export type GameReject =
   | "missing_items"
   | "inventory_full"
   | "busy"
-  | "wrong_target";
+  | "wrong_target"
+  | "locked"
+  | "not_done"
+  | "already_claimed";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -185,7 +236,31 @@ export type GameEvent =
   /** A gift appeared. The cell is the one it appeared beside (the bud), for the sparkle. */
   | ({ readonly type: "gift"; readonly zoneId: string; readonly item: string } & Cell)
   /** The character as it left, for the host to save. */
-  | { readonly type: "left"; readonly player: Player };
+  | { readonly type: "left"; readonly player: Player }
+  /** Quests that completed, and open quests whose progress changed. */
+  | {
+      readonly type: "quests";
+      readonly done: readonly string[];
+      readonly progress: Readonly<Record<string, readonly number[]>>;
+    }
+  | { readonly type: "flags"; readonly set: readonly string[] }
+  | {
+      readonly type: "skill";
+      readonly profileId: string;
+      readonly skill: string;
+      readonly level: number;
+      readonly xp: number;
+      readonly gained: number;
+      readonly leveled: boolean;
+    }
+  /** What a character has claimed or pinned changed. */
+  | { readonly type: "almanac"; readonly profileId: string }
+  | {
+      readonly type: "modifiers";
+      readonly profileId: string;
+      readonly added: readonly string[];
+      readonly removed: readonly string[];
+    };
 
 export interface GameResult {
   readonly state: GameState;

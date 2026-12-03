@@ -1,4 +1,4 @@
-import type { CharacterState, ChatLine, SaveDelta, WorldSave } from "./save";
+import type { ChatLine, SaveDelta, SavedCharacter, WorldSave } from "./save";
 
 /**
  * How a WorldHost loads and saves (docs/20-milestone-v0.1-spec.md, section 8).
@@ -9,7 +9,8 @@ export interface Storage {
   loadWorld(worldId: string): Promise<WorldSave | null>;
   /** One transaction: everything in the delta is written, or nothing is (D-046). */
   saveWorld(worldId: string, delta: SaveDelta): Promise<void>;
-  loadCharacter(worldId: string, profileId: string): Promise<CharacterState | null>;
+  /** As it was saved, which may be from an older version. */
+  loadCharacter(worldId: string, profileId: string): Promise<SavedCharacter | null>;
   appendChat(worldId: string, line: ChatLine): Promise<void>;
   /** The most recent lines, oldest first. */
   loadChat(worldId: string, limit: number): Promise<ChatLine[]>;

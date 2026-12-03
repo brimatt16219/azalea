@@ -253,6 +253,9 @@ export const en = {
   "refuse.wrongTarget": "That doesn't work here.",
   "refuse.chatTooLong": "That message is a bit long. Try a shorter one.",
   "refuse.notAllowed": "That one stays right where it is.",
+  "refuse.locked": "You haven't learned that one yet. The Almanac will show the way.",
+  "refuse.notDone": "That page of the Almanac isn't finished yet.",
+  "refuse.alreadyClaimed": "You've already taken that reward.",
 } as const;
 
 export type StringKey = keyof typeof en;

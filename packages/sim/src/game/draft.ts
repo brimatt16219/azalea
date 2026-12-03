@@ -19,9 +19,11 @@ import type {
   GameEvent,
   GameState,
   Player,
+  QuestDone,
   ScheduledEvent,
   ZoneState,
 } from "./state";
+import { conditionHolds } from "./skills";
 
 /** What a step of the game is allowed to know about the outside. `SimContext` fits. */
 export interface GameContext {
@@ -337,8 +339,7 @@ export class ZoneDraft {
     const { rng } = this.draft;
     const stacks: ItemStack[] = [];
     for (const roll of table.rolls) {
-      // Conditions arrive with the quest engine. Until then a conditional roll never hits.
-      if (roll.requires) continue;
+      if (roll.requires && !conditionHolds(this.draft, roll.requires)) continue;
       let hit: boolean;
       if (roll.pity === undefined) {
         hit = roll.chance >= 1 || rng.chance(roll.chance);
@@ -436,6 +437,15 @@ export class Draft {
   readonly out: GameEvent[] = [];
   players: ReadonlyMap<string, Player>;
   pity: Readonly<Record<string, number>>;
+  flags: Readonly<Record<string, true>>;
+  counters: Readonly<Record<string, number>>;
+  seen: Readonly<Record<string, readonly string[]>>;
+  quests: Readonly<Record<string, QuestDone>>;
+  progress: Readonly<Record<string, readonly number[]>>;
+  /** Set when something a quest can depend on changed without an event of its own. */
+  almanacDirty = false;
+  /** True for the step that moves time forward. */
+  ticked = false;
   private readonly zones = new Map<string, ZoneDraft>();
 
   constructor(
@@ -447,6 +457,31 @@ export class Draft {
     this.config = moveConfig(ctx.balance);
     this.players = base.players;
     this.pity = base.pity;
+    this.flags = base.flags;
+    this.counters = base.counters;
+    this.seen = base.seen;
+    this.quests = base.quests;
+    this.progress = base.progress;
+  }
+
+  /** Adds to a world counter, under its kind and under the kind with the id. */
+  count(kind: string, id: string, by = 1): void {
+    if (by <= 0) return;
+    const key = `${kind}:${id}`;
+    this.counters = {
+      ...this.counters,
+      [kind]: (this.counters[kind] ?? 0) + by,
+      [key]: (this.counters[key] ?? 0) + by,
+    };
+    this.almanacDirty = true;
+  }
+
+  /** Remembers that the world has seen a thing, once. */
+  see(list: string, id: string): void {
+    const known = this.seen[list] ?? [];
+    if (known.includes(id)) return;
+    this.seen = { ...this.seen, [list]: [...known, id] };
+    this.almanacDirty = true;
   }
 
   get rng(): Rng {
@@ -529,6 +564,16 @@ export class Draft {
       }
       if (zone.dirty) zones = { ...zones, [id]: zone.toState() };
     }
-    return { tick: this.tick, zones, players: this.players, pity: this.pity };
+    return {
+      tick: this.tick,
+      zones,
+      players: this.players,
+      pity: this.pity,
+      flags: this.flags,
+      counters: this.counters,
+      seen: this.seen,
+      quests: this.quests,
+      progress: this.progress,
+    };
   }
 }

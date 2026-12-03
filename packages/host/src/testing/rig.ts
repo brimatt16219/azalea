@@ -4,6 +4,7 @@ import {
   countWhere,
   forEachBlock,
   gameLookups,
+  NEW_CHARACTER,
   type GameState,
   type ItemStack,
   type Player,
@@ -23,7 +24,7 @@ import {
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 2;
+const PROTOCOL = 3;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -33,6 +34,8 @@ export interface Start {
   at: readonly [number, number];
   items?: readonly (ItemStack | null)[];
   h?: number;
+  /** Anything else the character had: skills, modifiers, what it claimed. */
+  more?: Partial<CharacterState>;
 }
 
 export function character(profileId: string, start: Start): CharacterState {
@@ -46,6 +49,8 @@ export function character(profileId: string, start: Start): CharacterState {
     inventory: Array.from({ length: 36 }, (_, slot) => items[slot] ?? null),
     selected: 0,
     activity: null,
+    ...NEW_CHARACTER,
+    ...start.more,
   };
 }
 
@@ -244,7 +249,14 @@ export class Client {
   send(type: ClientMessageType, payload: Record<string, unknown> = {}): RejectReason | undefined {
     const before = this.got("reject").length;
     const seq = ++this.rig.seq;
-    const bare = ["breakCancel", "containerClose", "selectSlot", "requestChunks", "setAppearance"];
+    const bare = [
+      "breakCancel",
+      "containerClose",
+      "selectSlot",
+      "requestChunks",
+      "setAppearance",
+      "pinQuest",
+    ];
     this.raw(type, bare.includes(type) ? payload : { seq, ...payload });
     const reject = this.got("reject")[before];
     if (reject && reject.seq !== undefined && reject.seq !== seq) {
