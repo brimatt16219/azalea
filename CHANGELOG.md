@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.1 First Tree)
 
+- Simulation, world: the tile grid with 16 layers and chunks, the chunk byte format used for saving and sending, the starter island built from its template, movement on heights (slab steps, hop downs, landing pauses, the edge guard, Leap and the forgiving fall), and reach. All pure and shared by server and client.
 - Content for v0.1: 9 blocks, 19 items, 11 recipes, 7 tile entities, the Heartwood tree and the turnip, and the starter island, all as data. The content schemas gained species, structures, zone templates, an accumulator component (the compost barrel), break and place rules for tile entities, and a pity count on loot rolls. `content:validate` now follows growing, harvesting, composting, tilling and watering when it checks that everything can be reached from the starter island.
 
 ## Unreleased (M0 Foundation)
