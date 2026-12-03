@@ -34,55 +34,83 @@ function cellHash(x: number, y: number, z: number): number {
 }
 
 /**
- * The faces of one chunk's blocks in one world row `y`, in drawing order
- * (D-043). A top face shows where the cell above is empty. A front face shows
- * unless a full block stands right in front of it, one row to the south.
+ * The visible faces of the block in one cell, in drawing order: the front,
+ * then the top (D-043). A top face shows where the cell above is empty. A
+ * front face shows unless a full block stands right in front of it, one row
+ * to the south.
  */
+export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z: number): Face[] {
+  const def = table.defOf(blockAt(grid, x, y, z));
+  if (!def) return [];
+  const faces: Face[] = [];
+  const slab = def.shape === "slab";
+  // A slab's top sits half a tile lower, and its front is half as tall.
+  const topPy = (y - z - 1) * TILE + (slab ? TILE / 2 : 0);
+  const frontHeight = slab ? TILE / 2 : TILE;
+
+  const south = table.defOf(blockAt(grid, x, y + 1, z));
+  if (!south || south.shape === "slab") {
+    faces.push({
+      kind: "front",
+      x,
+      y,
+      z,
+      frame: def.faces?.front ?? `${def.sprite}.front`,
+      px: x * TILE,
+      py: topPy + TILE,
+      width: TILE,
+      height: frontHeight,
+    });
+  }
+
+  if (blockAt(grid, x, y, z + 1) === 0) {
+    const top = def.faces?.top ?? `${def.sprite}.top`;
+    const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
+    faces.push({
+      kind: "top",
+      x,
+      y,
+      z,
+      frame: look === 0 ? top : `${top}.${look + 1}`,
+      px: x * TILE,
+      py: topPy,
+      width: TILE,
+      height: TILE,
+    });
+  }
+  return faces;
+}
+
+/** The faces of one chunk's blocks in one world row `y`, in drawing order (D-043). */
 export function buildStrip(grid: Grid, table: BlockTable, cx: number, y: number): Face[] {
   const faces: Face[] = [];
   const firstX = cx * CHUNK_SIZE;
   for (let z = 0; z < ZONE_LAYERS; z++) {
-    for (let x = firstX; x < firstX + CHUNK_SIZE; x++) {
-      const def = table.defOf(blockAt(grid, x, y, z));
-      if (!def) continue;
-      const slab = def.shape === "slab";
-      // A slab's top sits half a tile lower, and its front is half as tall.
-      const topPy = (y - z - 1) * TILE + (slab ? TILE / 2 : 0);
-      const frontHeight = slab ? TILE / 2 : TILE;
+    for (let x = firstX; x < firstX + CHUNK_SIZE; x++)
+      faces.push(...cellFaces(grid, table, x, y, z));
+  }
+  return faces;
+}
 
-      const south = table.defOf(blockAt(grid, x, y + 1, z));
-      if (!south || south.shape === "slab") {
-        faces.push({
-          kind: "front",
-          x,
-          y,
-          z,
-          frame: def.faces?.front ?? `${def.sprite}.front`,
-          px: x * TILE,
-          py: topPy + TILE,
-          width: TILE,
-          height: frontHeight,
-        });
-      }
-
-      if (blockAt(grid, x, y, z + 1) === 0) {
-        const top = def.faces?.top ?? `${def.sprite}.top`;
-        const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
-        faces.push({
-          kind: "top",
-          x,
-          y,
-          z,
-          frame: look === 0 ? top : `${top}.${look + 1}`,
-          px: x * TILE,
-          py: topPy,
-          width: TILE,
-          height: TILE,
-        });
+/**
+ * The face drawn on top at a point of the flat picture, in world pixels
+ * (11.3). Later rows cover earlier ones, higher layers cover lower ones, and
+ * a top covers its own front, so this looks in the reverse of drawing order.
+ */
+export function faceAt(grid: Grid, table: BlockTable, px: number, py: number): Face | null {
+  const x = Math.floor(px / TILE);
+  const row = Math.floor(py / TILE);
+  for (let y = row + ZONE_LAYERS + 1; y >= row; y--) {
+    // Only cells whose faces can reach this row of the picture.
+    for (let z = Math.min(ZONE_LAYERS - 1, y - row); z >= Math.max(0, y - row - 2); z--) {
+      const faces = cellFaces(grid, table, x, y, z);
+      for (let i = faces.length - 1; i >= 0; i--) {
+        const face = faces[i];
+        if (face && py >= face.py && py < face.py + face.height) return face;
       }
     }
   }
-  return faces;
+  return null;
 }
 
 /**

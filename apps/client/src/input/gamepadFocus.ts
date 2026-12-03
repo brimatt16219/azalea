@@ -53,8 +53,15 @@ export function nextFocusIndex(current: number, count: number, direction: PadDir
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
 
-/** Starts polling gamepads. Returns a function that stops it. */
-export function startGamepadFocus(onBack: () => void): () => void {
+/**
+ * Starts polling gamepads. Returns a function that stops it. `paused` is
+ * asked every frame: while it says true (the pad is steering the character)
+ * nothing is done, and buttons already down are not counted when it ends.
+ */
+export function startGamepadFocus(
+  onBack: () => void,
+  paused: () => boolean = () => false,
+): () => void {
   let previous: PadState = { direction: null, confirm: false, back: false };
   let frame = 0;
 
@@ -66,6 +73,7 @@ export function startGamepadFocus(onBack: () => void): () => void {
     const current = readPad(pad);
     const edges = padEdges(previous, current);
     previous = current;
+    if (paused()) return;
 
     if (edges.direction) {
       const controls = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)];

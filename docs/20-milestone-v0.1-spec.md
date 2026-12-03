@@ -480,7 +480,8 @@ Tile details settled while drawing: a block with more than one top look says so 
 
 - `net/`: `GameConnection` grows the v0.1 messages. A `WorldMirror` holds chunks, tile entities, the player's inventory and open container. It applies deltas and feeds the stores and the scene through the event bus.
 - `game/WorldScene`: camera, terrain, entities, target ghost. `game/prediction.ts`: the local body, pending inputs and replay.
-- `stores/`: `hud` (hotbar, held item, toasts, activity), `inventory`, `container`, `chat`. Screens read stores only.
+- `stores/play`: one store for everything on screen while playing (the bag, the open chest, the activity, chat, toasts, the open screen, the prompt, the device in use). It follows the mirror and sends intents through the link. Screens read it and nothing else. One store, not four, because they all change from the same mirror events.
+- `game/aim.ts`: pure targeting (11.3). `input/hub.ts`: the action layer (12).
 - The lobby screen from M0 becomes the loading step. Once `welcome` and the first chunks arrive, the world shows.
 
 ### 11.2 Terrain rendering (D-043)
@@ -500,10 +501,13 @@ Camera: follows the player, whole-number zoom `clamp(floor(shortSide / 176), 2, 
 
 ### 11.3 Targeting
 
-- The pointer picks the face drawn under it (each strip keeps a small lookup from screen tile to cell and face).
-- With a placeable item held: pointing at a top face targets the cell above it. Pointing at empty sky next to the island at the player's foot layer targets that cell (bridge mode). Otherwise the nearest cell at foot layer that shares a face with a block.
+- The pointer picks the face drawn under it (`faceAt` in `strips.ts` walks the same faces the strips draw, nearest first).
+- With a placeable item held: pointing at a top face targets the cell above it, and pointing at a front face targets the cell in front of it (one to the south). Pointing at empty sky next to the island at the player's foot layer targets that cell (bridge mode). Otherwise the nearest cell at foot layer that shares a face with a block.
 - Layer up and layer down shift the target layer by one and show "Layer N" for a moment.
-- The ghost is green when the host would accept (the client runs the same `sim` checks) and red with a reason when not.
+- The ghost is green when the host would accept and red with a reason when not. The checks in `sim` are tied to the host's working copy of the world, so `aim.ts` repeats them in the same order over the mirror, built from the same `sim` pieces (`inReach`, `bodyOverlapsCell`, the block table). The host still has the last word, and a refusal shows as a toast.
+- Breaking progress is not synced, so the cracks are the client's own estimate from hardness, tool and time held.
+- A held break carries on to the next block only when it is the same kind, so holding on a log does not dig on through the grass behind it.
+- The break mark shows under a pointer only on something that can be broken, and otherwise only while the button is held.
 - A context prompt names what secondary will do ("Open", "Water", "Harvest", "Add to compost 5/8", "Pick up (compost inside will be lost)").
 
 ### 11.4 Screens and HUD
@@ -511,7 +515,8 @@ Camera: follows the player, whole-number zoom `clamp(floor(shortSide / 176), 2, 
 - **HUD:** hotbar (9 slots, 6 with swipe under 480 wide), held item name, toasts for gains (merged), activity bar (crafting, filling), chat (fades when idle), a menu button.
 - **Bag:** 27 slots and the hotbar, hand recipes listed beside it (craftable first, greyed with what is missing otherwise), the look picker.
 - **Workbench:** recipe list with counts (1, 5, all), repair row for worn tools in the bag.
-- **Chest:** chest slots above bag slots. Tap or click moves a stack across. Drag, or select then pick a slot, places it exactly.
+- **Chest:** chest slots above bag slots. Tap or click moves a stack across. "Place by hand" switches to select, then pick a slot, to place it exactly.
+- Screens move things by "pick a thing, then pick where it goes", which works the same with a finger, a mouse, keyboard focus and a gamepad. Dragging and splitting a stack wait for a later milestone: whole stacks move in v0.1.
 - **Menu:** resume, invite (owner only, from M0), leave world.
 - All strings come from `strings/en.ts`.
 - Every screen and HUD piece follows the pixel art UI rules in `12-art-direction.md` (D-048): the pixel font, hard notched frames, no smooth edges.
@@ -535,11 +540,16 @@ All input goes through the action layer (`move`, `aim`, `primary`, `secondary`, 
 
 - Menus use the focus navigation from M0. Every slot and button is at least 44x44 CSS pixels on touch.
 - Nothing depends on hover. Item names show on focus, on tap, and under the bag.
-- The HUD glyphs follow the last device used.
+- The HUD glyphs follow the last device used. A phone starts with the touch buttons showing.
+- Touch: a finger on the left half that drags is the stick. Anywhere, a tap uses or places and a finger resting 300 ms breaks. The round buttons do the same for what is in front of the character.
+- The local character steps on the real clock, not the frame clock, so a slow device walks as fast as the host allows.
+- The React overlay lets touches through to the world wherever no screen or button is.
 - Checked at 360x640 and 1920x1080.
 - Waiting for later milestones: build mode, remapping, quick chat wheel, one-handed layout, haptics.
 
 ## 13. Acceptance tests
+
+The smoke tests cannot see inside the canvas, so a dev build of the client answers two questions for them (`__azalea.blockAt` and `__azalea.self`). Production builds do not have it.
 
 Automated. **S** is a sim unit test, **H** a host integration test over the in-memory transport, **D** a database test, **E** the two-browser smoke test.
 

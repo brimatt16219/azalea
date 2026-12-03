@@ -1,4 +1,5 @@
 import type { StringKey } from "@azalea/content";
+import type { RejectReason } from "@azalea/protocol";
 import type { ApiError } from "./net/api";
 import type { ConnectionEnd } from "./net/GameConnection";
 
@@ -41,6 +42,12 @@ const END: Record<ConnectionEnd, StringKey> = {
 /** The friendly string for a failed request. */
 export function apiErrorKey(error: ApiError): StringKey {
   return API[error];
+}
+
+/** The friendly string for something the host (or our own check) refused in the world. */
+export function rejectKey(reason: RejectReason): StringKey {
+  // Inside a world this means "that thing may not be touched", not "you may not come in".
+  return reason === "not_allowed" ? "refuse.notAllowed" : END[reason];
 }
 
 /** The friendly string for a world session that ended. */

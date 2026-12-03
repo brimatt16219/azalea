@@ -1,3 +1,4 @@
+import { blockAt } from "@azalea/sim";
 import { useStore } from "zustand";
 import { gameBus } from "./bus";
 import { readConfig } from "./config";
@@ -5,7 +6,10 @@ import { createApi } from "./net/api";
 import { createSupabaseAuth } from "./net/auth";
 import { createDevAuth } from "./net/devAuth";
 import { createColyseusConnection } from "./net/ColyseusConnection";
+import { createInputHub, type Device } from "./input/hub";
+import { lookups } from "./net/WorldMirror";
 import { createLobbyStore, type LobbyState } from "./stores/lobby";
+import { createPlayStore, type PlayState } from "./stores/play";
 import { createSessionStore, type SessionState } from "./stores/session";
 import { createWorldViewStore, type WorldViewState } from "./stores/worldView";
 import { createWorldsStore, type WorldsState } from "./stores/worlds";
@@ -26,6 +30,83 @@ const lobbyStore = createLobbyStore({
 export const worldViewStore = createWorldViewStore();
 gameBus.on("world:stats", (stats) => worldViewStore.getState().setStats(stats));
 
+/** A phone or tablet starts with the touch buttons showing. Any other device used takes over. */
+const firstDevice: Device = globalThis.matchMedia?.("(pointer: coarse)").matches
+  ? "touch"
+  : "keyboard";
+
+/** The action layer (12). Devices write into it in main.tsx, the game and the HUD read it. */
+export const input = createInputHub(firstDevice);
+/** What the HUD and the screens show and can ask for. */
+export const playStore = createPlayStore(firstDevice);
+
+const play = () => playStore.getState();
+worldViewStore.subscribe(({ link }) => play().attach(link));
+// The world listens only while nothing covers it.
+const listen = () => {
+  const { link, menuOpen } = worldViewStore.getState();
+  input.setEnabled(link !== null && !menuOpen && play().panel === null);
+};
+worldViewStore.subscribe(listen);
+playStore.subscribe(listen);
+
+input.onDevice((device) => play().setDevice(device));
+input.onAction((action) => {
+  switch (action.type) {
+    case "hotbar":
+      return play().select(action.slot);
+    case "hotbarNext":
+      return play().cycle(1);
+    case "hotbarPrev":
+      return play().cycle(-1);
+    case "openBag":
+      return play().open({ kind: "bag" });
+    case "openChat":
+      return play().open({ kind: "chat" });
+    case "menu":
+      return worldViewStore.getState().setMenuOpen(true);
+    default:
+      // The rest is for the world scene.
+      return;
+  }
+});
+gameBus.on("world:prompt", ({ prompt }) => play().setPrompt(prompt));
+gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));
+gameBus.on("world:station", ({ cell }) => play().open({ kind: "workbench", cell }));
+
+/** What the gamepad's B does in a menu: close the screen on top, else go back a page. */
+export function goBack(): void {
+  if (play().panel) play().close();
+  else if (worldViewStore.getState().menuOpen) worldViewStore.getState().setMenuOpen(false);
+  else globalThis.history?.back();
+}
+
+// The smoke tests cannot see inside the canvas, so a dev build lets them ask the mirror.
+if (import.meta.env.DEV) {
+  let moved: { x: number; y: number } | null = null;
+  gameBus.on("world:moved", (at) => {
+    moved = at;
+  });
+  worldViewStore.subscribe(({ link }) => {
+    if (!link) moved = null;
+  });
+  Object.assign(globalThis, {
+    __azalea: {
+      blockAt(x: number, y: number, z: number): string | null {
+        const link = worldViewStore.getState().link;
+        if (!link?.mirror.ready) return null;
+        return lookups.blockTable.defOf(blockAt(link.mirror.grid, x, y, z))?.id ?? "air";
+      },
+      self(): { x: number; y: number } | null {
+        const link = worldViewStore.getState().link;
+        const me = link?.snapshot()?.players.find((player) => player.sessionId === link.sessionId);
+        // Where we have walked to on this side, ahead of the host's word on it.
+        return moved ?? (me ? { x: me.x, y: me.y } : null);
+      },
+    },
+  });
+}
+
 /** True when the address asks for the renderer numbers (?debug). */
 export const debugMode = new URLSearchParams(globalThis.location?.search ?? "").has("debug");
 
@@ -34,3 +115,4 @@ export const useWorlds = <T>(pick: (state: WorldsState) => T): T => useStore(wor
 export const useLobby = <T>(pick: (state: LobbyState) => T): T => useStore(lobbyStore, pick);
 export const useWorldView = <T>(pick: (state: WorldViewState) => T): T =>
   useStore(worldViewStore, pick);
+export const usePlay = <T>(pick: (state: PlayState) => T): T => useStore(playStore, pick);

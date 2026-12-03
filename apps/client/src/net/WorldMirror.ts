@@ -1,10 +1,12 @@
-import { HOME_TEMPLATE, blocks, structures, tileEntities, zoneTemplates } from "@azalea/content";
+import { HOME_TEMPLATE, content, zoneTemplates } from "@azalea/content";
 import type {
   Activity,
   Appearance,
   ChatLine,
+  GameEventMessage,
   ItemStack,
   PublicTileEntity,
+  RejectReason,
   ServerMessage,
 } from "@azalea/protocol";
 import {
@@ -13,18 +15,18 @@ import {
   cellKey,
   chunkCoord,
   chunkKey,
-  createZoneLookups,
+  gameLookups,
   decodeChunk,
   setBlocks,
   type Chunk,
   type Grid,
   type ZoneBounds,
-  type ZoneLookups,
+  type GameLookups,
   type ZoneView,
 } from "@azalea/sim";
 
-/** The lookups every client module shares: block numbers and tile entity definitions. */
-export const lookups: ZoneLookups = createZoneLookups({ blocks, tileEntities, structures });
+/** The lookups every client module shares: block numbers and every definition by id. */
+export const lookups: GameLookups = gameLookups(content);
 
 export interface CellRef {
   x: number;
@@ -39,7 +41,11 @@ export type MirrorChange =
   | { kind: "blocks"; cells: CellRef[] }
   | { kind: "tileEntities"; cells: CellRef[] }
   | { kind: "inventory" }
-  | { kind: "container" };
+  | { kind: "container" }
+  | { kind: "activity" }
+  | { kind: "chat"; line: ChatLine }
+  | { kind: "event"; event: GameEventMessage }
+  | { kind: "reject"; reason: RejectReason };
 
 export interface OpenContainer extends CellRef {
   slots: (ItemStack | null)[];
@@ -69,6 +75,11 @@ export interface WorldMirror {
   /** The zone as movement sees it. Always reads the latest blocks. */
   readonly view: ZoneView;
   apply(message: ServerMessage): void;
+  /**
+   * The slot in hand. The host is told and has no answer for it, so this is
+   * the one thing set here directly.
+   */
+  select(slot: number): void;
   onChange(listener: (change: MirrorChange) => void): () => void;
 }
 
@@ -223,13 +234,21 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "container" });
         return;
       case "event":
-        if (message.payload.kind === "activity") activity = message.payload.data.activity;
+        if (message.payload.kind === "activity") {
+          activity = message.payload.data.activity;
+          emit({ kind: "activity" });
+        } else {
+          emit({ kind: "event", event: message.payload });
+        }
         return;
       case "chat":
         chat = [...chat, message.payload];
+        emit({ kind: "chat", line: message.payload });
+        return;
+      case "reject":
+        emit({ kind: "reject", reason: message.payload.reason });
         return;
       case "pong":
-      case "reject":
         return;
     }
   };
@@ -270,6 +289,11 @@ export function createWorldMirror(): WorldMirror {
     },
     view,
     apply,
+    select(slot) {
+      if (slot === selected || slot < 0 || slot >= inventory.length) return;
+      selected = slot;
+      emit({ kind: "inventory" });
+    },
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

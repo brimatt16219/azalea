@@ -1,18 +1,6 @@
 import { en } from "@azalea/content";
-import { expect, test, type Browser, type Page } from "@playwright/test";
-
-/** A separate browser context is a separate person: own storage, own sign-in. */
-async function guest(browser: Browser, name: string, size: { width: number; height: number }) {
-  const context = await browser.newContext({ viewport: size });
-  const page = await context.newPage();
-  return { context, page, name };
-}
-
-async function signInAndName(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: en["ui.welcome.playAsGuest"] }).click();
-  await page.getByRole("textbox", { name: en["ui.name.placeholder"] }).fill(name);
-  await page.getByRole("button", { name: en["ui.name.save"] }).click();
-}
+import { expect, test, type Page } from "@playwright/test";
+import { guest, signInAndName } from "./helpers";
 
 const playersList = (page: Page) =>
   page

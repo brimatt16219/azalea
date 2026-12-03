@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createDemoWorld } from "../net/demoWorld";
 import { useWorldView } from "../services";
-import { WorldHud } from "./WorldHud";
+import { PlayOverlay } from "./PlayOverlay";
 
 /**
  * The renderer check (docs/20-milestone-v0.1-spec.md, 11.2): 9 full chunks of
@@ -26,5 +26,5 @@ export function TerrainCheck() {
     if (menuOpen) setMenuOpen(false);
   }, [menuOpen, setMenuOpen]);
 
-  return <WorldHud />;
+  return <PlayOverlay />;
 }

@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { t } from "../i18n";
+import { usePlay } from "../services";
+import type { SlotRef } from "../stores/play";
+import { bagOrder } from "./bagOrder";
+import { Button } from "./controls";
+import { ItemSlot } from "./ItemSlot";
+import { Sheet } from "./Sheet";
+
+/**
+ * A chest (11.4): its slots above the bag. Picking a thing sends the whole
+ * stack across. With "Place by hand" on, pick a thing and then the exact
+ * slot it should go to, on either side.
+ */
+export function ChestScreen() {
+  const inventory = usePlay((state) => state.inventory);
+  const container = usePlay((state) => state.container);
+  const move = usePlay((state) => state.move);
+  const close = usePlay((state) => state.close);
+  const [byHand, setByHand] = useState(false);
+  const [picked, setPicked] = useState<SlotRef | null>(null);
+  if (!container) return null;
+
+  const pick = (ref: SlotRef, filled: boolean) => {
+    if (!byHand) {
+      if (filled) move(ref, { c: ref.c === "inv" ? "container" : "inv", slot: -1 });
+      return;
+    }
+    if (!picked) {
+      if (filled) setPicked(ref);
+      return;
+    }
+    if (picked.c !== ref.c || picked.slot !== ref.slot) move(picked, ref);
+    setPicked(null);
+  };
+  const isPicked = (ref: SlotRef) => picked?.c === ref.c && picked.slot === ref.slot;
+  const grid = "mt-2 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9";
+
+  return (
+    <Sheet title={t("ui.chest.title")} onClose={close}>
+      <div className={grid}>
+        {container.slots.map((stack, slot) => (
+          <ItemSlot
+            key={slot}
+            index={slot + 1}
+            scale={2}
+            stack={stack}
+            chosen={isPicked({ c: "container", slot })}
+            onPick={() => pick({ c: "container", slot }, stack !== null)}
+          />
+        ))}
+      </div>
+      <h2 className="mt-4 text-lg font-bold">{t("ui.chest.yours")}</h2>
+      <div className={grid}>
+        {bagOrder(inventory.length).map((slot) => (
+          <ItemSlot
+            key={slot}
+            index={slot + 1}
+            scale={2}
+            stack={inventory[slot] ?? null}
+            chosen={isPicked({ c: "inv", slot })}
+            onPick={() => pick({ c: "inv", slot }, inventory[slot] != null)}
+          />
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button
+          quiet
+          active={byHand}
+          onClick={() => {
+            setByHand(!byHand);
+            setPicked(null);
+          }}
+        >
+          {t("ui.chest.byHand")}
+        </Button>
+        <p className="min-w-0 flex-1 text-ink-2">
+          {t(byHand ? "ui.bag.pickHint" : "ui.chest.quickHint")}
+        </p>
+      </div>
+    </Sheet>
+  );
+}

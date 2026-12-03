@@ -1,0 +1,66 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { frameStyle, parseAtlas, type AtlasPage } from "../atlas";
+
+const ATLAS_URL = "/atlas";
+let page: AtlasPage | null = null;
+let loading: Promise<void> | null = null;
+const waiting = new Set<() => void>();
+
+function load(): void {
+  loading ??= fetch(`${ATLAS_URL}/atlas.json`)
+    .then((response) => response.json())
+    .then((json: unknown) => {
+      page = parseAtlas(json, ATLAS_URL);
+      for (const listener of [...waiting]) listener();
+    })
+    .catch(() => {
+      // Without the atlas the screens still work, with empty squares for pictures.
+      loading = null;
+    });
+}
+
+const subscribe = (listener: () => void) => {
+  waiting.add(listener);
+  load();
+  return () => {
+    waiting.delete(listener);
+  };
+};
+
+/** The atlas page, once it has loaded. Fetched once for the whole app. */
+export function useAtlas(): AtlasPage | null {
+  return useSyncExternalStore(subscribe, () => page);
+}
+
+/** Whole-number size for HUD pictures: bigger on big windows. */
+export function useUiScale(): 2 | 3 {
+  const pick = (): 2 | 3 => (window.innerWidth >= 900 && window.innerHeight >= 700 ? 3 : 2);
+  const [scale, setScale] = useState(pick);
+  useEffect(() => {
+    const onResize = () => setScale(pick());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return scale;
+}
+
+interface SpriteProps {
+  /** A sprite id. The first frame is shown for animated ones. */
+  id: string;
+  scale: number;
+  className?: string;
+}
+
+/** One sprite from the atlas, at a whole-number scale with hard pixels. */
+export function Sprite({ id, scale, className = "" }: SpriteProps) {
+  const atlas = useAtlas();
+  const frame = atlas?.frames[id] ?? atlas?.frames[`${id}#0`];
+  if (!atlas || !frame) return null;
+  return (
+    <span
+      aria-hidden
+      className={`pixelated pointer-events-none block shrink-0 ${className}`}
+      style={frameStyle(atlas, frame, scale)}
+    />
+  );
+}

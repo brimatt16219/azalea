@@ -4,7 +4,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { apiErrorKey, endKey } from "../errors";
 import type { Api } from "../net/api";
 import type { ConnectionEnd, GameConnection, WorldSession } from "../net/GameConnection";
-import { createSnapshotFeed, type WorldLink } from "../net/WorldLink";
+import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink";
 import { createWorldMirror } from "../net/WorldMirror";
 
 export type LobbyStatus = "idle" | "connecting" | "connected" | "ended";
@@ -105,6 +105,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
                 mirror,
                 sessionId: live.sessionId,
                 send: (message) => live.send(message),
+                nextSeq: createSeq(),
                 snapshot: feed.snapshot,
                 onSnapshot: feed.onSnapshot,
               },

@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { MoveSource } from "../input/keyboard";
+import type { InputHub } from "../input/hub";
 import type { WorldLink } from "../net/WorldLink";
 import { ATLAS } from "./atlas";
 import { WORLD_SCENE, type WorldSceneData } from "./WorldScene";
@@ -9,7 +9,7 @@ import { WORLD_SCENE, type WorldSceneData } from "./WorldScene";
  * again when there is not. The UI decides when (by handing over a link), and
  * never touches Phaser itself.
  */
-export function createWorldRuntime(game: Phaser.Game, input: MoveSource, debug: boolean) {
+export function createWorldRuntime(game: Phaser.Game, input: InputHub, debug: boolean) {
   let wanted: WorldLink | null = null;
   let shown: WorldLink | null = null;
   let queued = false;

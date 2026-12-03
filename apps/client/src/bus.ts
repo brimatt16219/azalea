@@ -1,3 +1,6 @@
+import type { StringKey } from "@azalea/content";
+import type { Cell, Prompt } from "./game/aim";
+
 /**
  * Typed event bus between the Phaser layer and the React UI.
  * The UI never reads Phaser objects directly: the game emits events here,
@@ -31,6 +34,14 @@ export interface GameEvents extends Record<string, unknown> {
   "game:ready": { renderer: "webgl" | "canvas" };
   /** Sent twice a second while the world is shown in debug mode (the renderer check). */
   "world:stats": { fps: number; drawCalls: number; faces: number };
+  /** What the secondary button would do now (11.3), or null for nothing. */
+  "world:prompt": { prompt: Prompt | null };
+  /** A short line to show: why something cannot be done, or which layer is aimed at. */
+  "world:toast": { key: StringKey; vars: Record<string, string | number> };
+  /** The player used a crafting station. The UI opens its screen. */
+  /** Our own predicted position, each time it changes. */
+  "world:moved": { x: number; y: number };
+  "world:station": { cell: Cell };
 }
 
 export const gameBus = createBus<GameEvents>();
