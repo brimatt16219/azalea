@@ -4,7 +4,7 @@
 
 - One **world** is one save: a home island plus its other zones. A world has 1 to 8 members.
 - While at least one member is connected, the world is **live**: a `WorldHost` runs it inside a Colyseus `WorldRoom`.
-- When the last member leaves, the host saves, records `lastActiveAt` and shuts down after a 60 second grace period.
+- When the last member leaves, the host saves, records `lastActiveAt`, stops stepping the simulation, and shuts down after a 60 second grace period. Nothing changes in a world with nobody in it (D-046). Banked time, from v0.2, is the only offline progress.
 - Solo play uses the same path: a live world with one member. Offline local worlds run the same `WorldHost` in a Web Worker (see architecture).
 
 ## Authority and flow
@@ -36,7 +36,7 @@
 ## Interest management
 
 - Each player has a current `zoneId` and subscribes to chunks within a radius of 3 chunks of their position (7x7 chunks).
-- Per-client filtering uses Colyseus `StateView`. A Schema class holds at most 63 fields, so wide state is split into nested Schemas.
+- Per-client filtering uses Colyseus `StateView`. It starts with the first milestone that has a second zone or a zone larger than the view radius. In v0.1 the single 48x48 zone is sent whole (D-047). A Schema class holds at most 63 fields, so wide state is split into nested Schemas.
 - Entities are visible within 2.5 chunks. Players in the same zone are always visible on the minimap.
 - Zones with no players do not tick. They are caught up when entered (see Banked time).
 
@@ -48,7 +48,9 @@
 - Client reconciles: rewinds to the acknowledged state and replays unacknowledged inputs. Other players are interpolated 100 ms in the past.
 - Host enforces a speed envelope. Three violations in 5 seconds cause a snap back.
 
-## Core messages (v0.1 set, extend per milestone)
+## Core messages (extend per milestone)
+
+The exact v0.1 payloads, rate classes and refusal reasons are in `20-milestone-v0.1-spec.md`, section 7. The tables here are the overview.
 
 Client to server:
 
@@ -56,14 +58,18 @@ Client to server:
 |---|---|
 | `input` | `seq, dx, dy, flags, dtMs` |
 | `requestChunks` | `zoneId, coords[]` |
+| `selectSlot` | `slot` (the held hotbar slot) |
 | `breakStart` / `breakCancel` | `x, y, z` |
-| `place` | `slot, x, y, z, rotation` |
+| `place` | `slot, x, y, z` (`rotation` is added with the first block that turns) |
 | `interact` | `targetKind, targetId or x,y,z, verb` |
-| `craft` | `recipeId, count, stationId?` |
+| `craft` | `recipeId, count`, and the station's cell for station recipes |
+| `repair` | `slot`, the station's cell |
+| `containerClose` | |
+| `setAppearance` | `hair, outfit` |
 | `moveItem` | `from {container, slot}, to {container, slot}, count` |
 | `dropItem` | `slot, count` |
 | `chat` | `channel, text` |
-| `emote` | `emoteId` |
+| `emote` | `emoteId` (not in v0.1, D-047) |
 
 Server to client:
 
@@ -74,6 +80,7 @@ Server to client:
 | `blockDelta` | `zoneId, changes[{x,y,z,blockId}]` |
 | `tileEntityDelta` | `zoneId, changes[]` |
 | `inventoryDelta` | `container, slots[]` |
+| `containerOpen` / `containerClosed` | the container's cell, and its slots on open |
 | `event` | `kind, data` (toasts, sounds, quest progress, level up) |
 | `chat` | `from, channel, text, ts` |
 | `reject` | `seq, reason` |
@@ -99,11 +106,11 @@ The same routine catches up a zone that had no players while the world was live,
 
 ## Persistence
 
-- `Storage` interface: `loadWorld`, `saveWorldState`, `loadChunk`, `saveChunks`, `loadCharacter`, `saveCharacter`, `appendChat`.
+- `Storage` interface: `loadWorld`, `saveWorld`, `loadCharacter`, `appendChat`, `loadChat`. `saveWorld` takes everything that changed (world state, chunks, tile entities, characters) and writes it in **one transaction**, so a crash can never save a chest without the character who emptied it (D-046).
 - Dirty tracking per chunk, per tile entity group, per character.
 - Autosave every 60 seconds and on last player leave, on zone unload and on graceful shutdown (SIGTERM handler flushes all rooms).
 - Write-behind queue with retry and backoff. If the database is unreachable for more than 5 minutes, the room warns players and keeps the state in memory.
-- Daily rolling backups of each world (7 kept), restorable by the world owner from the world settings screen.
+- Daily rolling backups of each world (7 kept), restorable by the world owner from the world settings screen (not in v0.1, D-047).
 
 ## Joining and identity
 
