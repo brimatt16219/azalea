@@ -121,6 +121,23 @@ export const tileEntities = [
     },
     tags: ["plant", "crop"],
   }),
+  // v0.2 stage B (docs/23-milestone-v0.2-spec.md, 5.2).
+  defineTileEntity({
+    id: "te.sieve",
+    name: "te.sieve.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.sieve", true),
+    components: [
+      { kind: "processor", station: "station.sieve" },
+      // The mesh sits in the sieve, so anyone can use it.
+      { kind: "container", slots: 1, filter: ["mesh"] },
+    ],
+    sprite: "te.sieve.idle",
+    // Two frames of the tray shaking.
+    looks: { working: "te.sieve.working" },
+    tags: [],
+  }),
   defineTileEntity({
     id: "te.azalea_bud",
     name: "te.azalea_bud.name",

@@ -401,9 +401,23 @@ describe("the recipe lookup (11.1)", () => {
       "accumulator",
       "satchel",
       "reward",
+      "reward",
     ]);
     expect(waysToGet("item.turnip")).toEqual([
       { kind: "harvest", species: "species.turnip", ripe: true },
+    ]);
+    // A sieve's table and a hammer's drop are ways too.
+    expect(
+      waysToGet("item.flint").map((way) => (way.kind === "recipe" ? way.recipe.id : way.kind)),
+    ).toEqual([
+      "recipe.sieve_dirt_string",
+      "recipe.sieve_dirt_flint",
+      "recipe.sieve_gravel_string",
+      "recipe.sieve_gravel_flint",
+      "reward",
+    ]);
+    expect(waysToGet("item.gravel")).toEqual([
+      { kind: "drop", from: "block.cobblestone", sure: true, tool: "hammer" },
     ]);
     // A chest gives itself back when it is broken, which is no way to come by one.
     expect(kinds("item.wood_chest")).toEqual(["recipe"]);

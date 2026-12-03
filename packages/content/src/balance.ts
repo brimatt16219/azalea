@@ -73,6 +73,11 @@ export const balance = {
     /** The player who dropped it cannot pick it up again for this long. */
     ownDropDelaySec: 2,
   },
+  // v0.2 "Sprout" stage B (docs/23-milestone-v0.2-spec.md, 5.11).
+  sieve: {
+    /** One shake of a sieve. */
+    workSec: 1.5,
+  },
   breaking: {
     /** A half-broken thing nobody touches for this long is whole again. */
     forgetSec: 2,

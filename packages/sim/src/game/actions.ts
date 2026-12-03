@@ -449,6 +449,8 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   const recipe = draft.lookups.recipe(a.recipeId);
   if (!recipe) return "wrong_target";
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
+  // A recipe with a table is worked at its station (a sieve), never made from a list.
+  if (recipe.loot) return "not_allowed";
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
   if (player.activity) return "busy";
   if (recipe.station !== "hand") {

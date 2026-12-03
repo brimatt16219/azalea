@@ -226,6 +226,17 @@ describe("crafting and repair (6.7)", () => {
     expect(world.has("a", "item.heartwood_planks")).toBe(8);
   });
 
+  test("a recipe with a loot table cannot be made from a list, and nothing is taken", () => {
+    const sieve = { def: "te.sieve", at: [2, 1, 9] } as const;
+    const world = World.of([LAWN], [sieve]);
+    world.join("a", 1.5, 1.5, [...stacks("item.dirt", 4), ...stacks("item.string_mesh")]);
+    const before = world.state;
+    expect(
+      world.act("a", { type: "craft", recipeId: "recipe.sieve_dirt_string", count: 1, station }),
+    ).toBe("not_allowed");
+    expect(world.state).toBe(before);
+  });
+
   test("a craft still delivers when its player leaves part-way", () => {
     const world = World.of([LAWN], [bench]).join("a", 1.5, 1.5, stacks("item.heartwood_planks", 8));
     world.act("a", { type: "craft", recipeId: "recipe.wood_chest", count: 1, station });

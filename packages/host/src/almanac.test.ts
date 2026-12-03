@@ -185,10 +185,11 @@ describe("a world from v0.1 (acceptance test 46)", () => {
         "quest.sprout.compost",
       ]),
     );
-    // The lawn is 35 tiles and nothing was ever harvested: those two wait.
+    // The lawn is 35 tiles and nothing was ever harvested: those two wait, and so does the sieve.
     expect(Object.keys(welcome(a).quests.progress).sort()).toEqual([
       "quest.sprout.first_harvest",
       "quest.sprout.room_to_breathe",
+      "quest.sprout.sieve",
     ]);
     expect(welcome(a).skills).toEqual({});
     expect(welcome(a).flags).toEqual([]);

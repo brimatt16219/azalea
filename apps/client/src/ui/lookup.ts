@@ -13,8 +13,9 @@ import { lookups } from "../net/WorldMirror";
 
 /**
  * The recipe lookup (docs/23-milestone-v0.2-spec.md, 11.1): how a thing is
- * made and what it is used in, read straight from content. Sieve tables,
- * hammer tables and trades join in as their stages arrive.
+ * made and what it is used in, read straight from content: recipes and their
+ * loot (a sieve), drops (a hammer's too), harvests, satchels and rewards.
+ * Trades join in when their stage arrives.
  */
 
 // Read as the plain definitions: the literal types of each entry say too much to loop over.
@@ -27,7 +28,7 @@ const items: readonly ItemDef[] = content.items;
 export type Way =
   | { kind: "recipe"; recipe: RecipeDef }
   /** Breaking a block or a thing that stands on one. */
-  | { kind: "drop"; from: string; sure: boolean }
+  | { kind: "drop"; from: string; sure: boolean; tool?: string }
   | { kind: "harvest"; species: string; ripe: boolean }
   /** A thing that turns what it is fed into this (the compost barrel). */
   | { kind: "accumulator"; entity: string }
@@ -44,14 +45,22 @@ export function waysToGet(item: string): Way[] {
   const ways: Way[] = [];
   const placed = lookups.item(item)?.places;
   for (const recipe of recipes) {
-    if (recipe.outputs.some((output) => output.item === item))
+    if (
+      recipe.outputs.some((output) => output.item === item) ||
+      (recipe.loot && gives(recipe.loot, item))
+    ) {
       ways.push({ kind: "recipe", recipe });
+    }
   }
   for (const block of blocks) {
     const roll = gives(block.drops, item);
     // What gives itself back when broken is no news.
     if (roll && placed !== block.id) {
       ways.push({ kind: "drop", from: block.id, sure: roll.chance >= 1 });
+    }
+    for (const [tool, table] of Object.entries(block.dropsWith ?? {})) {
+      const other = gives(table, item);
+      if (other) ways.push({ kind: "drop", from: block.id, sure: other.chance >= 1, tool });
     }
   }
   for (const entity of tileEntities) {

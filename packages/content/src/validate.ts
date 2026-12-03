@@ -261,6 +261,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     checkSprite(`${path}.sprite`, block.faces?.front ?? `${block.sprite}.front`);
     checkLoot(`${path}.drops`, block.drops);
+    for (const [kind, table] of Object.entries(block.dropsWith ?? {})) {
+      checkLoot(`${path}.dropsWith.${kind}`, table);
+      if (!items.some((item) => item.tool?.kind === kind)) {
+        report("dangling_ref", `${path}.dropsWith.${kind}`, `no tool is of the kind "${kind}"`);
+      }
+    }
     checkXp(`${path}.xp`, block.xp);
     const becomes = block.becomes;
     if (becomes?.hoe) checkBlock(`${path}.becomes.hoe`, becomes.hoe);
@@ -301,6 +307,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     recipe.inputs.forEach((input, i) => checkItemRef(`${path}.inputs[${i}]`, input.ref));
     recipe.outputs.forEach((output, i) => checkItem(`${path}.outputs[${i}].item`, output.item));
+    if (recipe.loot) checkLoot(`${path}.loot`, recipe.loot);
     checkCondition(`${path}.requires`, recipe.requires);
     checkXp(`${path}.xp`, recipe.xp);
   }
