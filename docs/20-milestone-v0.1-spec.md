@@ -654,7 +654,7 @@ All acceptance tests pass in CI. The solo check and the playtest script succeed 
 - [ ] No new Sentry errors during the playtest
 - [ ] 60 fps on a real mid-range phone (`/dev/terrain?debug`)
 - [ ] Balance pass from what the playtest shows, numbers changed only in `balance.ts`
-- [ ] v0.2 hardening pass opened
+- [x] v0.2 hardening pass opened (`23-milestone-v0.2-spec.md`)
 
 ### What changed from the plan while building
 

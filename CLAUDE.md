@@ -27,6 +27,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 | Any sprite, tile, icon or animation | `docs/12-art-direction.md` and the `azalea-pixel-art` skill |
 | What to build next and what "done" means | `docs/13-roadmap.md` |
 | The first playable milestone | `docs/20-milestone-v0.1-spec.md` |
+| The second milestone (Sprout, the first Blooming) | `docs/23-milestone-v0.2-spec.md` |
 | M0 Foundation plan, pinned versions | `docs/21-milestone-m0-plan.md` |
 | Deploying, environments, rolling back | `docs/22-deploy-runbook.md` |
 

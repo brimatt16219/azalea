@@ -57,7 +57,7 @@ The game must be 100 percent completable by a single player.
 
 - Signature structure: the Kiln Yard (kiln, stone spring and orchard terrace).
 - Capstone: island of 150 or more tiles across at least 3 land plots, a working stone spring, a kiln, 3 resource trees, 10 different crops or flowers grown, one bed per online player.
-- The Blooming brings: Fern (gardener), Bram (mason), Pip (courier), the Sprout Day festival, the notice board.
+- The Blooming brings: Fern (gardener), Bram (mason), Pip (courier), Wren (orchardist), the Sprout Day festival, the notice board.
 
 ## Bloom 2: Hearth
 

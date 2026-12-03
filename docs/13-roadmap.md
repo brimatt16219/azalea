@@ -50,6 +50,8 @@ Build-ready spec: `20-milestone-v0.1-spec.md`.
 
 ### v0.2 Sprout
 
+Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-052).
+
 - Sieve and meshes, hammer chain, rain barrel, crucible, stone spring, clay, kiln, stone tools.
 - Resource orchards and grafting. Sky nets. Tiny helpers. Bonsai pots. Compressed blocks. Mystery pods.
 - Land plots. Slabs, stairs, ladders, fences, doors. Beds and sleeping.
