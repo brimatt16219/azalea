@@ -1,0 +1,117 @@
+import type { StringKey } from "@azalea/content";
+import type { PlayerPresence } from "@azalea/protocol";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { apiErrorKey, endKey } from "../errors";
+import type { Api } from "../net/api";
+import type { ConnectionEnd, GameConnection, WorldSession } from "../net/GameConnection";
+
+export type LobbyStatus = "idle" | "connecting" | "connected" | "ended";
+
+export interface LobbyState {
+  status: LobbyStatus;
+  worldId: string | null;
+  players: PlayerPresence[];
+  selfSessionId: string | null;
+  /** Why the session ended, as a string to show. Null while things are fine. */
+  error: StringKey | null;
+  /** True when the only fix is a page refresh (the game was updated). */
+  needsRefresh: boolean;
+  inviteCode: string | null;
+  inviteBusy: boolean;
+  enter(worldId: string): Promise<void>;
+  leave(): void;
+  createInvite(): Promise<string | null>;
+}
+
+export interface LobbyDeps {
+  api: Api;
+  connection: GameConnection;
+}
+
+const idle = {
+  status: "idle",
+  worldId: null,
+  players: [],
+  selfSessionId: null,
+  error: null,
+  needsRefresh: false,
+  inviteCode: null,
+  inviteBusy: false,
+} as const satisfies Partial<LobbyState>;
+
+export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<LobbyState> {
+  return createStore<LobbyState>((set, get) => {
+    let session: WorldSession | null = null;
+    /** Bumped on every enter and leave, so a slow join that lost the race is thrown away. */
+    let attempt = 0;
+
+    const end = (reason: ConnectionEnd | "request", error: StringKey) => {
+      session = null;
+      set({
+        status: "ended",
+        players: [],
+        selfSessionId: null,
+        error,
+        needsRefresh: reason === "protocol_mismatch",
+      });
+    };
+
+    return {
+      ...idle,
+
+      async enter(worldId) {
+        session?.leave();
+        session = null;
+        const mine = ++attempt;
+        set({ ...idle, status: "connecting", worldId });
+
+        const ticket = await api.joinToken(worldId);
+        if (mine !== attempt) return;
+        if (!ticket.ok) {
+          end("request", apiErrorKey(ticket.error));
+          return;
+        }
+
+        const joined = await connection.join(worldId, ticket.data.token, {
+          onPlayers: (players) => {
+            if (mine === attempt) set({ players });
+          },
+          onEnd: (reason) => {
+            if (mine === attempt) end(reason, endKey(reason));
+          },
+        });
+        if (mine !== attempt) {
+          if (joined.ok) joined.session.leave();
+          return;
+        }
+        if (!joined.ok) {
+          end(joined.reason, endKey(joined.reason));
+          return;
+        }
+        session = joined.session;
+        set({ status: "connected", selfSessionId: joined.session.sessionId });
+      },
+
+      leave() {
+        attempt += 1;
+        session?.leave();
+        session = null;
+        set({ ...idle });
+      },
+
+      async createInvite() {
+        const { worldId, inviteBusy } = get();
+        if (!worldId || inviteBusy) return null;
+        set({ inviteBusy: true });
+        const result = await api.createInvite(worldId);
+        if (get().worldId !== worldId) return null;
+        if (!result.ok) {
+          set({ inviteBusy: false, error: apiErrorKey(result.error) });
+          return null;
+        }
+        set({ inviteBusy: false, inviteCode: result.data.code, error: null });
+        return result.data.code;
+      },
+    };
+  });
+}

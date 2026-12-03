@@ -26,6 +26,13 @@ export class MemoryRepository implements WorldRepository {
     return profile;
   }
 
+  /** Gives a known account id a profile if it has none, like the database trigger does. */
+  ensureProfile(id: string): void {
+    if (this.profiles.has(id)) return;
+    const digits = String(this.profiles.size + 1).padStart(4, "0");
+    this.profiles.set(id, { id, displayName: `Sprout ${digits}` });
+  }
+
   getProfile(profileId: string): Promise<Profile | null> {
     return Promise.resolve(this.profiles.get(profileId) ?? null);
   }

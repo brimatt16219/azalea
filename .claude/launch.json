@@ -4,8 +4,22 @@
     {
       "name": "client",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@azalea/client", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@azalea/client",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "server-memory",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@azalea/server",
+        "dev:memory"
+      ],
+      "port": 2567
     }
   ]
 }

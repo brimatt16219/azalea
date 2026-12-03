@@ -94,3 +94,11 @@ export function closeCodeForReject(reason: RejectReason): number {
 export function rejectForCloseCode(code: number): RejectReason | null {
   return RejectReasonSchema.options[code - CLOSE_CODE_BASE] ?? null;
 }
+
+/** The name every new account starts with (see the profile trigger in the database). */
+const PLACEHOLDER_NAME = /^Sprout \d{4}$/;
+
+/** True until the player has picked their own name. */
+export function isPlaceholderName(name: string): boolean {
+  return PLACEHOLDER_NAME.test(name);
+}

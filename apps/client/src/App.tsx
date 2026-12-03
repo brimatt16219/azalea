@@ -1,12 +1,23 @@
 import { useEffect } from "react";
+import { t } from "./i18n";
 import { startGamepadFocus } from "./input/gamepadFocus";
 import { useRouter } from "./router";
+import { useSession } from "./services";
+import { Button, Notice, Screen, Waiting } from "./ui/controls";
+import { JoinScreen } from "./ui/JoinScreen";
+import { LobbyScreen } from "./ui/LobbyScreen";
+import { NameScreen } from "./ui/NameScreen";
 import { SpriteGallery } from "./ui/SpriteGallery";
 import { TitleScreen } from "./ui/TitleScreen";
+import { WorldsScreen } from "./ui/WorldsScreen";
 
 export function App() {
   const route = useRouter((state) => state.route);
   const sync = useRouter((state) => state.sync);
+  const navigate = useRouter((state) => state.navigate);
+  const status = useSession((state) => state.status);
+  const error = useSession((state) => state.error);
+  const start = useSession((state) => state.start);
 
   useEffect(() => {
     const onPopState = () => sync(window.location.pathname);
@@ -18,10 +29,54 @@ export function App() {
     };
   }, [sync]);
 
-  switch (route.screen) {
-    case "sprites":
-      return <SpriteGallery />;
-    case "title":
+  useEffect(() => {
+    void start();
+  }, [start]);
+
+  // Signed in and on the front page: go to your worlds. Back should not bounce here again.
+  const atFront = route.screen === "title" && status === "ready";
+  useEffect(() => {
+    if (atFront) navigate({ screen: "worlds" }, { replace: true });
+  }, [atFront, navigate]);
+
+  // The sprite gallery is a tool, open to anyone.
+  if (route.screen === "sprites") return <SpriteGallery />;
+
+  // Who you are comes first. The address stays put, so an invite link survives signing in.
+  switch (status) {
+    case "loading":
+      return (
+        <Screen>
+          <Waiting />
+        </Screen>
+      );
+    case "unreachable":
+      return (
+        <Screen>
+          <Notice message={error} />
+          <Button autoFocus className="mt-5 w-full" onClick={() => void start()}>
+            {t("ui.common.retry")}
+          </Button>
+        </Screen>
+      );
+    case "signedOut":
       return <TitleScreen />;
+    case "needsName":
+      return <NameScreen />;
+    case "ready":
+      break;
+  }
+
+  const toWorlds = () => navigate({ screen: "worlds" });
+  switch (route.screen) {
+    case "title":
+    case "worlds":
+      return <WorldsScreen />;
+    case "name":
+      return <NameScreen onDone={toWorlds} onCancel={toWorlds} />;
+    case "world":
+      return <LobbyScreen key={route.worldId} worldId={route.worldId} />;
+    case "join":
+      return <JoinScreen key={route.code} code={route.code} />;
   }
 }

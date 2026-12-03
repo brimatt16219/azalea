@@ -30,6 +30,8 @@ export const en = {
 
   "ui.name.title": "What should we call you?",
   "ui.name.placeholder": "Your name",
+  "ui.name.save": "That's me",
+  "ui.name.hint": "2 to 16 letters. You can change it later.",
   "ui.name.tooShort": "A name needs at least 2 letters.",
   "ui.name.tooLong": "That name is a bit long. Try 16 letters or fewer.",
 
@@ -37,6 +39,10 @@ export const en = {
   "ui.worlds.empty": "No worlds yet. Start one, or join a friend.",
   "ui.worlds.create": "Start a new world",
   "ui.worlds.join": "Join with a code",
+  "ui.worlds.playingAs": "Playing as {name}",
+  "ui.worlds.changeName": "Change name",
+  "ui.worlds.yours": "yours",
+  "ui.worlds.nameNeeded": "Give your world a name first.",
   "ui.worlds.namePlaceholder": "World name",
   "ui.worlds.codePlaceholder": "Invite code",
 
@@ -45,10 +51,19 @@ export const en = {
   "ui.lobby.guest": "guest",
   "ui.lobby.invite": "Invite a friend",
   "ui.lobby.inviteCopied": "Invite link copied. Send it to a friend!",
+  "ui.lobby.connecting": "Flying to the island...",
+  "ui.lobby.inviteReady": "Here is an invite. Share the code or the link with a friend!",
+  "ui.lobby.inviteCode": "Invite code",
+  "ui.lobby.inviteLink": "Invite link",
+  "ui.lobby.backToWorlds": "Back to your worlds",
   "ui.lobby.leave": "Leave world",
   "ui.lobby.saveProgress": "Playing as a guest. Link an account to keep this island safe.",
   "ui.lobby.linkGoogle": "Link Google account",
 
+  "ui.join.joining": "Joining your friend's world...",
+  "ui.refresh.button": "Refresh",
+
+  "error.signIn": "Signing in didn't work. Please try again.",
   "error.generic": "Something went a little sideways. Please try again.",
   "error.offline": "Can't reach the sky right now. Check your connection.",
   "error.pleaseRefresh": "Azalea has been updated. Please refresh to keep playing.",
