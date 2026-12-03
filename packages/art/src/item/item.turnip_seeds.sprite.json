@@ -1,0 +1,38 @@
+{
+  "id": "item.turnip_seeds",
+  "size": [16, 16],
+  "anchor": [8, 8],
+  "legend": {
+    ".": null,
+    "S": "skin_1",
+    "U": "skin_6",
+    "T": "skin_5",
+    "V": "skin_4",
+    "c": "wood_3",
+    "h": "leaf_4",
+    "p": "petal_3",
+    "a": "wood_1",
+    "d": "wood_4"
+  },
+  "frames": [
+    [
+      "....SSSSSS......",
+      "...SUUTTTTS.....",
+      "...SUTTTTVS.....",
+      "...SSccccSS.....",
+      "..SUUTTTTTTS....",
+      ".SUUTTTTTTTVS...",
+      ".SUTTThhTTTVS...",
+      ".SUTTTppTTTVS...",
+      ".STTTppppTTVS...",
+      ".STTTTppTTVVS...",
+      "..SVVVVVVVVS....",
+      "...SSSSSSSS.....",
+      "...aa..aa..aa...",
+      "..addaaddaadda..",
+      "...aa..aa..aa...",
+      "................"
+    ]
+  ],
+  "frameMs": 0
+}

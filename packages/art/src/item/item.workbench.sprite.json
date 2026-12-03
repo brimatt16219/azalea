@@ -1,0 +1,34 @@
+{
+  "id": "item.workbench",
+  "size": [16, 16],
+  "anchor": [8, 8],
+  "legend": {
+    ".": null,
+    "a": "wood_1",
+    "d": "wood_4",
+    "M": "metal_3",
+    "b": "wood_2",
+    "c": "wood_3"
+  },
+  "frames": [
+    [
+      "................",
+      "................",
+      "..aaaaaaaaaaaa..",
+      ".adddddddddddda.",
+      ".adddMMddddddda.",
+      ".adddMMbbbbddda.",
+      ".acccccccccccca.",
+      ".aaaaaaaaaaaaaa.",
+      ".abbbbbbbbbbbba.",
+      ".abccccbbccccba.",
+      ".abbbbbbbbbbbba.",
+      ".abbaaaaaaaabba.",
+      ".abba......abba.",
+      "..aa........aa..",
+      "................",
+      "................"
+    ]
+  ],
+  "frameMs": 0
+}
