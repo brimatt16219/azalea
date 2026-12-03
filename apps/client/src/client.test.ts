@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { frameStyle, parseAtlas } from "./atlas";
 import { createBus } from "./bus";
@@ -162,5 +164,28 @@ describe("gamepad focus", () => {
     expect(nextFocusIndex(-1, 3, "next")).toBe(0);
     expect(nextFocusIndex(-1, 3, "prev")).toBe(2);
     expect(nextFocusIndex(0, 0, "next")).toBe(-1);
+  });
+});
+
+describe("pixel art UI (D-048)", () => {
+  const uiDir = join(import.meta.dirname, "ui");
+  const sources = readdirSync(uiDir)
+    .filter((name) => name.endsWith(".tsx"))
+    .map((name) => ({ name, text: readFileSync(join(uiDir, name), "utf8") }));
+
+  test.each([
+    ["rounded corners", /\brounded\b/],
+    ["soft shadows", /\bshadow-/],
+    ["blur", /\bblur\b/],
+    ["soft focus rings", /\bring-/],
+    ["another font", /\bfont-(serif|mono|\[)/],
+  ])("no screen uses %s", (_what, pattern) => {
+    const offenders = sources.filter((source) => pattern.test(source.text)).map((s) => s.name);
+    expect(offenders).toEqual([]);
+  });
+
+  test("the one font is the pixel font", () => {
+    const css = readFileSync(join(import.meta.dirname, "styles", "index.css"), "utf8");
+    expect(css).toMatch(/--font-sans:\s*"Pixelify Sans Variable"/);
   });
 });

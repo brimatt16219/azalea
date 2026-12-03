@@ -85,7 +85,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
 
   return (
     <Screen>
-      <h1 className="text-2xl font-extrabold break-words">{world?.name ?? t("app.name")}</h1>
+      <h1 className="text-2xl font-bold break-words">{world?.name ?? t("app.name")}</h1>
       <p className="mt-1 text-ink-2">{t("ui.title.wakingUp")}</p>
 
       <h2 className="mt-5 text-lg font-bold">{t("ui.lobby.players")}</h2>
@@ -93,7 +93,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
         {players.map((player) => (
           <li
             key={player.sessionId}
-            className="rounded-lg border-2 border-wood-4 bg-sky-4 px-3 py-2 font-bold break-words"
+            className="px-frame bg-sky-4 px-3 py-2 font-bold break-words [--frame:var(--color-wood-4)]"
           >
             {player.name}
             {player.sessionId === selfSessionId && (
@@ -112,10 +112,10 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
             {t("ui.lobby.invite")}
           </Button>
           {inviteCode && (
-            <div role="status" className="mt-3 rounded-lg border-2 border-leaf-3 bg-sky-4 p-3">
+            <div role="status" className="px-frame mt-3 bg-sky-4 p-3 [--frame:var(--color-leaf-3)]">
               <p>{copied ? t("ui.lobby.inviteCopied") : t("ui.lobby.inviteReady")}</p>
               <p className="mt-2 text-ink-2">{t("ui.lobby.inviteCode")}</p>
-              <p className="text-2xl font-extrabold tracking-widest select-all">{inviteCode}</p>
+              <p className="text-2xl font-bold tracking-widest select-all">{inviteCode}</p>
               <p className="mt-2 text-ink-2">{t("ui.lobby.inviteLink")}</p>
               <p className="break-all select-all">{inviteLink}</p>
             </div>
@@ -127,7 +127,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
 
       {/* Shown only when there is a way to act on it. Kind, never blocking. */}
       {isGuest && config.googleSignIn && (
-        <div className="mt-5 rounded-lg border-2 border-glow-1 bg-glow-2 p-3">
+        <div className="px-frame mt-5 bg-glow-2 p-3 [--frame:var(--color-glow-1)]">
           <p>{t("ui.lobby.saveProgress")}</p>
           <Button quiet className="mt-3 w-full" onClick={() => void linkGoogle()}>
             {t("ui.lobby.linkGoogle")}

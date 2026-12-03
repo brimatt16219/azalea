@@ -44,7 +44,7 @@ export function WorldsScreen() {
         </Button>
       </div>
 
-      <h1 className="mt-4 text-2xl font-extrabold">{t("ui.worlds.title")}</h1>
+      <h1 className="mt-4 text-2xl font-bold">{t("ui.worlds.title")}</h1>
       {worlds === null && !error && (
         <div className="mt-3">
           <Waiting />

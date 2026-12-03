@@ -89,7 +89,10 @@ Code-drawn animation is the weak point of this pipeline, so characters are delib
 
 ## UI art
 
-- Warm paper and wood panels, rounded 9-slice frames, petal accents. Icons at 16x16 drawn in the same palette.
+- Warm paper and wood panels, pixel 9-slice frames with stepped corners, petal accents. Icons at 16x16 drawn in the same palette.
+- The UI is pixel art like the world (D-048): one UI pixel is 3 CSS pixels, every edge, lip and focus mark is a whole number of UI pixels, and corners are notched, never curved. No blur, gradients or soft shadows. Colors come from the palette only.
+- All text uses the pixel font Pixelify Sans (open license, shipped with the app), also inside the Phaser canvas.
+- Until a 9-slice sprite exists for a surface, its frame is drawn in CSS with the shared `px-frame` styles, which follow the same rules.
 - HTML and CSS render panels using the pixel 9-slice images with `image-rendering: pixelated`.
 
 ## Naming

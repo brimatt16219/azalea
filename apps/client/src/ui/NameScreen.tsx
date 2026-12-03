@@ -22,7 +22,7 @@ export function NameScreen({ onDone, onCancel }: { onDone?: () => void; onCancel
   return (
     <Screen>
       <form onSubmit={submit}>
-        <h1 className="text-2xl font-extrabold">{t("ui.name.title")}</h1>
+        <h1 className="text-2xl font-bold">{t("ui.name.title")}</h1>
         <TextField
           className="mt-4"
           label={t("ui.name.placeholder")}
