@@ -28,6 +28,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 | What to build next and what "done" means | `docs/13-roadmap.md` |
 | The first playable milestone | `docs/20-milestone-v0.1-spec.md` |
 | M0 Foundation plan, pinned versions | `docs/21-milestone-m0-plan.md` |
+| Deploying, environments, rolling back | `docs/22-deploy-runbook.md` |
 
 ## Non-negotiable rules
 
