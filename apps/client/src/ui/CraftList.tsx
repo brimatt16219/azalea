@@ -5,11 +5,11 @@ import { usePlay } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { Button } from "./controls";
 import { itemName } from "./ItemSlot";
-import { have, sortedRecipes, type RecipeInput } from "./recipes";
+import { have, sortedRecipes, tagName, type RecipeInput } from "./recipes";
 import { Sprite } from "./sprites";
 
 const inputName = (input: RecipeInput): string =>
-  "item" in input.ref ? itemName(input.ref.item) : input.ref.tag;
+  "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
 
 /** The recipe list of the bag (by hand) and of the workbench (11.4). */
 export function CraftList({ station }: { station: string }) {

@@ -7,7 +7,7 @@ import { homeMirror } from "../testing/world";
 import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
 import { lockOf, usesOf, waysToGet } from "../ui/lookup";
-import { craftable, sortedRecipes } from "../ui/recipes";
+import { craftable, sortedRecipes, tagName } from "../ui/recipes";
 import { lookups } from "../net/WorldMirror";
 import { createPlayStore } from "./play";
 
@@ -414,10 +414,19 @@ describe("the recipe lookup (11.1)", () => {
       "recipe.sieve_dirt_flint",
       "recipe.sieve_gravel_string",
       "recipe.sieve_gravel_flint",
+      "satchel",
       "reward",
     ]);
     expect(waysToGet("item.gravel")).toEqual([
       { kind: "drop", from: "block.cobblestone", sure: true, tool: "hammer" },
+    ]);
+    // A spring makes stone by itself, and a bucket is filled from a tank.
+    expect(waysToGet("item.cobblestone")).toContainEqual({
+      kind: "generator",
+      entity: "te.stone_spring",
+    });
+    expect(waysToGet("item.clay_bucket_magma")).toEqual([
+      { kind: "fill", from: "item.clay_bucket", fluid: "fluid.magma" },
     ]);
     // A chest gives itself back when it is broken, which is no way to come by one.
     expect(kinds("item.wood_chest")).toEqual(["recipe"]);
@@ -425,6 +434,18 @@ describe("the recipe lookup (11.1)", () => {
 
   test("says what a thing goes into, by item and by tag", () => {
     expect(usesOf("item.leaves")).toContainEqual({ kind: "feeds", entity: "te.compost_barrel" });
+    // Charcoal is fuel, so every kiln recipe takes it. A bucket of water pours into the barrel.
+    expect(
+      usesOf("item.charcoal").flatMap((use) => (use.kind === "recipe" ? use.recipe.id : [])),
+    ).toEqual(expect.arrayContaining(["recipe.brick", "recipe.glass", "recipe.torch"]));
+    expect(usesOf("item.wood_bucket_water")).toEqual([
+      { kind: "recipe", recipe: recipe("recipe.stone_spring") },
+      { kind: "pours", entity: "te.rain_barrel" },
+    ]);
+    expect(tagName("fuel")).toBe("something to burn");
+    expect(sortedRecipes([], "station.workbench").map((entry) => entry.recipe.id)).not.toContain(
+      "recipe.stone_spring",
+    );
     const into = usesOf("item.heartwood_planks").flatMap((use) =>
       use.kind === "recipe" ? use.recipe.id : [],
     );

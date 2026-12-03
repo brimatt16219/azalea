@@ -256,7 +256,8 @@ function useTarget(
       });
       for (const component of def.components) {
         if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
-        if (component.kind === "processor" && hasCraftList(component.station)) {
+        // A machine has its own screen, which arrives with its rules.
+        if (component.kind === "processor" && !component.auto && hasCraftList(component.station)) {
           return {
             action: { kind: "station", cell },
             ...at,

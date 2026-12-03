@@ -34,8 +34,10 @@ export function Sheet({
   }, [onClose]);
 
   return (
-    <main className="fixed inset-0 flex items-start justify-center overflow-y-auto p-3 sm:items-center">
-      <Panel className="w-full max-w-2xl">
+    // Centered with auto margins, not `items-center`: a panel taller than the
+    // screen would otherwise lose its top above the scroll area.
+    <main className="fixed inset-0 flex items-start justify-center overflow-y-auto p-3">
+      <Panel className="w-full max-w-2xl sm:my-auto">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">{title}</h1>
           <Button quiet autoFocus onClick={onClose}>

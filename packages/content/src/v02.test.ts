@@ -2,7 +2,17 @@ import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { checkReachability } from "./reachability";
-import { blocks, content, items, quests, recipes, skills, species } from "./registry";
+import {
+  blocks,
+  content,
+  fluids,
+  items,
+  quests,
+  recipes,
+  skills,
+  species,
+  tileEntities,
+} from "./registry";
 import {
   ObjectiveSchema,
   QuestDefSchema,
@@ -10,6 +20,7 @@ import {
   type ItemDef,
   type QuestDef,
   type RecipeDef,
+  type TileEntityDef,
 } from "./schema";
 import { validFixture } from "./testing/fixtures";
 import { validateContent, type RawContent } from "./validate";
@@ -378,5 +389,294 @@ describe("validateContent, loot recipes and tool drops", () => {
     const drops = { rolls: [{ item: "item.test_pebble", min: 1, max: 1, chance: 1 }] };
     const raw = { ...set, blocks: [{ ...set.blocks[0], dropsWith: { hammer: drops } }] };
     expect(issuesOf(raw)).toEqual(["dangling_ref blocks[block.test_soil].dropsWith.hammer"]);
+  });
+});
+
+describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
+  const allItems: readonly ItemDef[] = items;
+  const allRecipes: readonly RecipeDef[] = recipes;
+  const allEntities: readonly TileEntityDef[] = tileEntities;
+  const item = (id: string) => allItems.find((i) => i.id === id);
+  const recipe = (id: string) => allRecipes.find((r) => r.id === id);
+  const parts = (id: string) => allEntities.find((te) => te.id === id)?.components ?? [];
+  const reach = (over: Partial<Parameters<typeof checkReachability>[0]>) =>
+    checkReachability({ ...content, ...over });
+
+  test("there are two fluids, and they are measured in charges of a bucket", () => {
+    expect(fluids.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma"]);
+    expect(balance.fluids.bucketMb).toBe(4 * balance.fluids.chargeMb);
+    expect(recipe("recipe.clay")?.fluidIn).toEqual({ fluid: "fluid.water", mb: 250 });
+    expect(recipe("recipe.magma")?.fluidOut).toEqual({ fluid: "fluid.magma", mb: 250 });
+  });
+
+  test("the machines have the parts the spec gives them", () => {
+    expect(parts("te.rain_barrel")).toEqual([
+      {
+        kind: "tank",
+        capacityMb: 4000,
+        accepts: ["fluid.water"],
+        rain: { fluid: "fluid.water", mbPerMin: 1000 },
+      },
+      { kind: "processor", station: "station.barrel", auto: { inSlots: 1, outSlots: 1 } },
+    ]);
+    expect(parts("te.kiln")).toContainEqual({
+      kind: "processor",
+      station: "station.kiln",
+      auto: { inSlots: 2, outSlots: 1 },
+    });
+    expect(parts("te.kiln")).toContainEqual({
+      kind: "light",
+      value: 2,
+      color: "warm",
+      when: "working",
+    });
+    expect(parts("te.crucible")).toContainEqual({
+      kind: "processor",
+      station: "station.crucible",
+      auto: { inSlots: 1, outSlots: 0 },
+      needsHeat: 1,
+    });
+    expect(parts("te.crucible")).toContainEqual({
+      kind: "tank",
+      capacityMb: 1000,
+      accepts: ["fluid.magma"],
+    });
+    expect(parts("te.campfire")).toContainEqual({ kind: "heat", value: 1 });
+    // Three cobblestone a minute, into one slot.
+    expect(parts("te.stone_spring")).toEqual([
+      expect.objectContaining({ kind: "generator", everySec: 20 }),
+      { kind: "container", slots: 1, filter: ["stone"] },
+    ]);
+  });
+
+  test("lights: campfire 4, torch 3, lantern 5, and 2 for a torch in the hand", () => {
+    const radius = (id: string) =>
+      parts(id).flatMap((part) => (part.kind === "light" ? [part.value] : []));
+    expect(radius("te.campfire")).toEqual([4]);
+    expect(radius("te.torch")).toEqual([3]);
+    expect(radius("te.lantern")).toEqual([5]);
+    expect(item("item.torch")?.light).toEqual({ value: 2, color: "warm" });
+  });
+
+  test("the kiln bakes five things, each with one piece of fuel", () => {
+    const baked = allRecipes.filter((r) => r.station === "station.kiln");
+    expect(baked.map((r) => r.outputs[0]?.item)).toEqual([
+      "item.brick",
+      "item.glass",
+      "item.charcoal",
+      "item.clay_bucket",
+      "item.crucible",
+    ]);
+    for (const r of baked) {
+      expect(r.inputs[1]).toEqual({ ref: { tag: "fuel" }, count: 1 });
+      expect(r.timeSec).toBe(12);
+      expect(r.xp).toEqual({ skill: "skill.smithing", amount: 3 });
+    }
+    expect(allItems.filter((i) => i.tags.includes("fuel")).map((i) => i.id)).toEqual([
+      "item.heartwood_log",
+      "item.heartwood_planks",
+      "item.twig",
+      "item.charcoal",
+    ]);
+  });
+
+  test("a wooden bucket holds water, a clay one holds magma too", () => {
+    expect(item("item.wood_bucket")?.fills).toEqual({ "fluid.water": "item.wood_bucket_water" });
+    expect(item("item.clay_bucket")?.fills).toEqual({
+      "fluid.water": "item.clay_bucket_water",
+      "fluid.magma": "item.clay_bucket_magma",
+    });
+    for (const id of ["item.wood_bucket_water", "item.clay_bucket_water"]) {
+      expect(item(id)?.holds).toBe("fluid.water");
+      expect(item(id)?.tags).toContain("bucket_water");
+      // Both still water the garden.
+      expect(item(id)?.use).toEqual({ kind: "water" });
+    }
+    expect(item("item.clay_bucket_magma")).toMatchObject({
+      holds: "fluid.magma",
+      use: { kind: "pour" },
+      charges: { max: 4, emptyItem: "item.clay_bucket" },
+    });
+  });
+
+  test("the stone spring gives both buckets back", () => {
+    expect(recipe("recipe.stone_spring")?.inputs).toEqual([
+      { ref: { item: "item.clay_bucket_magma" }, count: 1, emptied: true },
+      { ref: { tag: "bucket_water" }, count: 1, emptied: true },
+      { ref: { item: "item.cobblestone" }, count: 4 },
+    ]);
+  });
+
+  test("the Water and fire chapter follows the spec", () => {
+    const all: readonly QuestDef[] = quests;
+    const water = all.filter((q) => q.chapter === "water");
+    const short = (id: string) => id.replace("quest.sprout.", "");
+    expect(water.map((q) => [short(q.id), q.needs.map(short)])).toEqual([
+      ["rain_barrel", ["chest"]],
+      ["mud_pies", ["smaller", "rain_barrel"]],
+      ["kiln", ["mud_pies"]],
+      ["bricks", ["kiln"]],
+      ["crucible", ["kiln"]],
+      ["magma", ["crucible"]],
+      ["stone_spring", ["magma"]],
+      ["lantern", ["kiln"]],
+    ]);
+    const reward = (key: string) => all.find((q) => short(q.id) === key)?.rewards.items;
+    expect(reward("bricks")).toEqual([{ item: "item.land_seed", count: 1 }]);
+    expect(reward("stone_spring")).toEqual([{ item: "item.satchel_fine", count: 1 }]);
+  });
+
+  test("magma needs a fire, and only a clay bucket can carry it", () => {
+    const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
+    expect(noFire.unreachableRecipes).toEqual(["recipe.magma", "recipe.stone_spring"]);
+    expect(noFire.unreachableItems).toEqual([
+      "item.clay_bucket_magma",
+      "item.campfire",
+      "item.stone_spring",
+      "item.satchel_fine",
+    ]);
+    expect(noFire.unreachableQuests).toEqual([
+      "quest.sprout.crucible",
+      "quest.sprout.magma",
+      "quest.sprout.stone_spring",
+    ]);
+
+    const noClayBucket = reach({
+      recipes: allRecipes.filter((r) => r.id !== "recipe.clay_bucket"),
+      quests: [],
+    });
+    expect(noClayBucket.unreachableItems).toContain("item.clay_bucket_magma");
+    expect(noClayBucket.unreachableItems).not.toContain("item.wood_bucket_water");
+  });
+
+  test("clay needs water in a tank: rain, or a bucket poured in", () => {
+    const dry = (list: readonly TileEntityDef[]) =>
+      list.map((te) => ({
+        ...te,
+        components: te.components.map((part) =>
+          part.kind === "tank"
+            ? { kind: part.kind, capacityMb: part.capacityMb, accepts: part.accepts }
+            : part,
+        ),
+      }));
+    // No rain: a bucket filled from the sky still carries water to the barrel.
+    expect(reach({ tileEntities: dry(allEntities) }).unreachableRecipes).toEqual([]);
+    // No rain and nothing that holds water: the barrel stays dry.
+    const noBuckets = reach({
+      tileEntities: dry(allEntities),
+      items: allItems.map((i) => {
+        if (i.holds !== "fluid.water") return i;
+        const { holds, ...rest } = i;
+        void holds;
+        return rest;
+      }),
+    });
+    expect(noBuckets.unreachableRecipes).toContain("recipe.clay");
+  });
+});
+
+describe("validateContent, machines and fluids", () => {
+  const sap = { id: "fluid.test_sap", name: "test.soil.name", sprite: "ui.test_sap" };
+  const drops = { rolls: [{ item: "item.test_pebble", min: 1, max: 1, chance: 1 }] };
+  /** The fixture with its bench changed: other parts added, or its processor changed. */
+  function withBench(
+    extra: unknown[],
+    processor: Record<string, unknown> = {},
+    over: Partial<RawContent> = {},
+  ): RawContent {
+    const set = validFixture();
+    const bench = set.tileEntities[0];
+    if (!bench) throw new Error("the fixture has no bench");
+    const components = [{ ...bench.components[0], ...processor }, ...extra];
+    return { ...set, fluids: [sap], tileEntities: [{ ...bench, components }], ...over };
+  }
+  const tank = (rain = true) => ({
+    kind: "tank",
+    capacityMb: 1000,
+    accepts: [sap.id],
+    ...(rain ? { rain: { fluid: sap.id, mbPerMin: 10 } } : {}),
+  });
+  const charmWith = (over: Record<string, unknown>) => {
+    const [bench, charm] = validFixture().recipes;
+    return [bench, { ...charm, ...over }];
+  };
+
+  test("a generator needs a container to fill", () => {
+    const generator = { kind: "generator", loot: drops, everySec: 5 };
+    expect(issuesOf(withBench([generator]))).toEqual([
+      "schema tileEntities[te.test_bench].components[1]",
+    ]);
+    expect(issuesOf(withBench([generator, { kind: "container", slots: 1 }]))).toEqual([]);
+  });
+
+  test("a recipe's fluid must exist and fit a tank of its station", () => {
+    const wet = { recipes: charmWith({ fluidIn: { fluid: sap.id, mb: 100 } }) };
+    expect(issuesOf(withBench([], {}, wet))).toEqual(["schema recipes[recipe.test_charm].fluidIn"]);
+    expect(issuesOf(withBench([tank()], {}, wet))).toEqual([]);
+    const ghost = { recipes: charmWith({ fluidIn: { fluid: "fluid.test_ghost", mb: 100 } }) };
+    expect(issuesOf(withBench([tank()], {}, ghost))).toEqual([
+      "dangling_ref recipes[recipe.test_charm].fluidIn.fluid",
+    ]);
+    const flood = { recipes: charmWith({ fluidOut: { fluid: sap.id, mb: 5000 } }) };
+    expect(issuesOf(withBench([tank()], {}, flood))).toEqual([
+      "schema recipes[recipe.test_charm].fluidOut",
+    ]);
+  });
+
+  test("a fluid nothing ever makes leaves its recipes out of reach", () => {
+    const wet = { recipes: charmWith({ fluidIn: { fluid: sap.id, mb: 100 } }) };
+    expect(issuesOf(withBench([tank(false)], {}, wet))).toEqual([
+      "unreachable items[item.test_charm]",
+      "unreachable recipes[recipe.test_charm]",
+    ]);
+  });
+
+  test("a recipe may give only a fluid", () => {
+    const melt = { recipes: charmWith({ outputs: [], fluidOut: { fluid: sap.id, mb: 100 } }) };
+    // The charm itself is then made by nothing.
+    expect(issuesOf(withBench([tank(false)], {}, melt))).toEqual([
+      "unreachable items[item.test_charm]",
+    ]);
+  });
+
+  test("a machine's recipes must fit its slots", () => {
+    expect(issuesOf(withBench([], { auto: { inSlots: 1, outSlots: 0 } }))).toEqual([
+      "schema recipes[recipe.test_charm].station",
+    ]);
+    expect(issuesOf(withBench([], { auto: { inSlots: 1, outSlots: 1 } }))).toEqual([]);
+  });
+
+  test("a machine that needs heat needs something warm to exist", () => {
+    expect(issuesOf(withBench([], { needsHeat: 1 }))).toEqual([
+      "schema tileEntities[te.test_bench].components[0].needsHeat",
+    ]);
+    expect(issuesOf(withBench([{ kind: "heat", value: 1 }], { needsHeat: 1 }))).toEqual([]);
+  });
+
+  test("a tank only takes rain it accepts", () => {
+    const wrong = { ...tank(), rain: { fluid: "fluid.test_other", mbPerMin: 10 } };
+    expect(issuesOf(withBench([wrong]))).toEqual([
+      "schema tileEntities[te.test_bench].components[1].rain.fluid",
+    ]);
+  });
+
+  test("an item that holds a fluid needs charges, and one that pours must hold something", () => {
+    const set = validFixture();
+    const [pebble, ...rest] = set.items;
+    expect(
+      issuesOf({ ...set, fluids: [sap], items: [{ ...pebble, holds: sap.id }, ...rest] }),
+    ).toEqual(["schema items[item.test_pebble].holds"]);
+    expect(issuesOf({ ...set, items: [{ ...pebble, use: { kind: "pour" } }, ...rest] })).toEqual([
+      "schema items[item.test_pebble].use",
+    ]);
+  });
+
+  test("a recipe that takes any item of a kind needs words for that kind", () => {
+    const set = validFixture();
+    const { "ui.tag.stone.small": gone, ...strings } = set.strings;
+    void gone;
+    expect(issuesOf({ ...set, strings })).toEqual([
+      "missing_string recipes[recipe.test_charm].inputs[0].ref.tag",
+    ]);
   });
 });

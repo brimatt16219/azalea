@@ -207,4 +207,87 @@ export const quests = [
       guide: ["recipe.flint_mesh", "recipe.sieve_gravel_string"],
     }),
   ),
+  // Stage B: Water and fire. Rain makes clay, clay makes the kiln, and the
+  // kiln makes everything that needs baking.
+  defineQuest(
+    sprout("water", "rain_barrel", {
+      needs: ["chest"],
+      objectives: [standing("te.rain_barrel")],
+      items: { "item.wood_bucket": 1 },
+      pos: [10, 6],
+      icon: "item.rain_barrel",
+      guide: ["recipe.rain_barrel"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "mud_pies", {
+      needs: ["smaller", "rain_barrel"],
+      objectives: [have("item.clay", 4)],
+      items: { "item.dust": 4 },
+      pos: [11, 6],
+      icon: "item.clay",
+      guide: ["recipe.clay"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "kiln", {
+      needs: ["mud_pies"],
+      objectives: [standing("te.kiln")],
+      items: { "item.charcoal": 4 },
+      pos: [12, 6],
+      icon: "item.kiln",
+      guide: ["recipe.kiln"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "bricks", {
+      needs: ["kiln"],
+      objectives: [crafted("item.brick", 8)],
+      items: { "item.land_seed": 1 },
+      pos: [13, 5],
+      icon: "item.brick",
+      guide: ["recipe.brick", "recipe.bricks"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "crucible", {
+      needs: ["kiln"],
+      // The crucible only works with the fire beside it. The text says so.
+      objectives: [standing("te.crucible"), standing("te.campfire")],
+      items: { "item.clay_bucket": 1 },
+      pos: [13, 6],
+      icon: "item.crucible",
+      guide: ["recipe.crucible_raw", "recipe.crucible", "recipe.campfire"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "magma", {
+      needs: ["crucible"],
+      objectives: [have("item.clay_bucket_magma")],
+      items: { "item.cobblestone": 4 },
+      pos: [14, 6],
+      icon: "item.clay_bucket_magma",
+      guide: ["recipe.magma", "recipe.clay_bucket_raw", "recipe.clay_bucket"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "stone_spring", {
+      needs: ["magma"],
+      objectives: [standing("te.stone_spring")],
+      items: { "item.satchel_fine": 1 },
+      pos: [15, 6],
+      icon: "item.stone_spring",
+      guide: ["recipe.stone_spring"],
+    }),
+  ),
+  defineQuest(
+    sprout("water", "lantern", {
+      needs: ["kiln"],
+      objectives: [standing("te.lantern")],
+      items: { "item.torch": 4 },
+      pos: [13, 7],
+      icon: "item.lantern",
+      guide: ["recipe.charcoal", "recipe.torch", "recipe.glass", "recipe.lantern"],
+    }),
+  ),
 ] as const;

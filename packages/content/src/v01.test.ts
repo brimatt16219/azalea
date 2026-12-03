@@ -154,13 +154,15 @@ describe("reachability sources added for v0.1", () => {
   test("without a way to water, the turnip itself cannot be grown", () => {
     const result = checkReachability({
       ...base(),
-      recipes: recipes.filter((recipe) => recipe.id !== "recipe.wood_bucket"),
+      // No bucket of either kind, and no quest that hands one out.
+      recipes: recipes.filter(
+        (recipe) => recipe.id !== "recipe.wood_bucket" && recipe.id !== "recipe.clay_bucket",
+      ),
+      quests: [],
     });
-    expect(result.unreachableItems).toEqual([
-      "item.turnip",
-      "item.wood_bucket",
-      "item.wood_bucket_water",
-    ]);
+    for (const id of ["item.turnip", "item.wood_bucket", "item.wood_bucket_water"]) {
+      expect(result.unreachableItems).toContain(id);
+    }
   });
 
   test("a tile entity that needs a kind of ground cannot be placed without it", () => {

@@ -41,12 +41,15 @@ const tool = <const Id extends string>(
 
 /** v0.1 items (docs/20-milestone-v0.1-spec.md, 5.3). */
 export const items = [
-  defineItem({ ...basic("item.heartwood_log", ["wood"]), places: "block.heartwood_log" }),
-  defineItem({ ...basic("item.heartwood_planks", ["wood"]), places: "block.heartwood_planks" }),
+  defineItem({ ...basic("item.heartwood_log", ["wood", "fuel"]), places: "block.heartwood_log" }),
+  defineItem({
+    ...basic("item.heartwood_planks", ["wood", "fuel"]),
+    places: "block.heartwood_planks",
+  }),
   defineItem({ ...basic("item.plank_slab", ["wood"]), places: "block.plank_slab" }),
   defineItem({ ...basic("item.dirt"), places: "block.dirt" }),
   defineItem({ ...basic("item.leaves", ["plant"]), places: "block.heartwood_leaves" }),
-  defineItem(basic("item.twig", ["plant"])),
+  defineItem(basic("item.twig", ["plant", "fuel"])),
   defineItem(basic("item.fiber", ["plant"])),
   defineItem(basic("item.rope")),
   defineItem(basic("item.turnip", ["plant", "crop"])),
@@ -78,12 +81,14 @@ export const items = [
     ...basic("item.wood_bucket", ["tool"]),
     maxStack: 1,
     use: { kind: "fill", becomes: "item.wood_bucket_water" },
+    fills: { "fluid.water": "item.wood_bucket_water" },
   }),
   defineItem({
-    ...basic("item.wood_bucket_water", ["tool"]),
+    ...basic("item.wood_bucket_water", ["tool", "bucket_water"]),
     maxStack: 1,
     charges: { max: 4, emptyItem: "item.wood_bucket" },
     use: { kind: "water" },
+    holds: "fluid.water",
   }),
   // v0.2 stage A (docs/23-milestone-v0.2-spec.md, 5.3 and 5.7). The table grows with each stage.
   defineItem({
@@ -126,4 +131,60 @@ export const items = [
   defineItem(tool("item.stone_hammer", "hammer", STONE_TOOL)),
   // Raises a land plot once plots arrive in stage D. Until then it is kept safe in the bag.
   defineItem(basic("item.land_seed")),
+  // v0.2 stage B, water and fire (5.1 to 5.3).
+  defineItem({ ...basic("item.clay_block"), places: "block.clay" }),
+  defineItem({ ...basic("item.bricks", ["stone"]), places: "block.bricks" }),
+  defineItem({ ...basic("item.glass"), places: "block.glass" }),
+  defineItem(basic("item.brick")),
+  defineItem(basic("item.charcoal", ["fuel"])),
+  defineItem({ ...basic("item.clay_bucket_raw"), maxStack: 1 }),
+  // Fired clay does not mind heat, so this one carries magma as well as water.
+  defineItem({
+    ...basic("item.clay_bucket", ["tool"]),
+    maxStack: 1,
+    use: { kind: "fill", becomes: "item.clay_bucket_water" },
+    fills: { "fluid.water": "item.clay_bucket_water", "fluid.magma": "item.clay_bucket_magma" },
+  }),
+  defineItem({
+    ...basic("item.clay_bucket_water", ["tool", "bucket_water"]),
+    maxStack: 1,
+    charges: { max: 4, emptyItem: "item.clay_bucket" },
+    use: { kind: "water" },
+    holds: "fluid.water",
+  }),
+  defineItem({
+    ...basic("item.clay_bucket_magma", ["tool"]),
+    maxStack: 1,
+    charges: { max: 4, emptyItem: "item.clay_bucket" },
+    use: { kind: "pour" },
+    holds: "fluid.magma",
+  }),
+  defineItem({ ...basic("item.crucible_raw"), maxStack: 1 }),
+  defineItem({ ...basic("item.rain_barrel"), places: "te.rain_barrel" }),
+  defineItem({ ...basic("item.kiln"), places: "te.kiln" }),
+  defineItem({ ...basic("item.campfire"), places: "te.campfire" }),
+  defineItem({ ...basic("item.crucible"), places: "te.crucible" }),
+  defineItem({ ...basic("item.stone_spring"), places: "te.stone_spring" }),
+  defineItem({
+    ...basic("item.torch"),
+    places: "te.torch",
+    light: { value: 2, color: "warm" },
+  }),
+  defineItem({ ...basic("item.lantern"), places: "te.lantern" }),
+  // Seeds the world has not grown yet and mystery pods join this table in stage D.
+  defineItem({
+    ...basic("item.satchel_fine", ["satchel"]),
+    use: {
+      kind: "open",
+      picks: 2,
+      table: {
+        entries: [
+          { item: "item.cobblestone", min: 8, max: 8, weight: 3 },
+          { item: "item.clay", min: 6, max: 6, weight: 3 },
+          { item: "item.flint", min: 4, max: 4, weight: 2 },
+          { item: "item.charcoal", min: 2, max: 2, weight: 2 },
+        ],
+      },
+    },
+  }),
 ] as const;

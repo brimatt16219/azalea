@@ -34,6 +34,17 @@ function sieving<const Id extends string>(id: Id, block: string, mesh: string, r
   });
 }
 
+/** Baking in the kiln (5.5): one thing and one piece of fuel, and a little smithing. */
+const firing = <const Id extends string>(id: Id, from: string, makes: string) =>
+  defineRecipe({
+    id,
+    station: "station.kiln",
+    inputs: [input(from, 1), { ref: { tag: "fuel" }, count: 1 }],
+    outputs: output(makes),
+    timeSec: 12,
+    xp: { skill: "skill.smithing", amount: 3 },
+  });
+
 const stoneTool = <const Id extends string>(id: Id, item: string, cobblestone: number) =>
   defineRecipe({
     id,
@@ -200,4 +211,101 @@ export const recipes = [
     roll("bone_meal", 0.3),
     roll("clay", 0.25),
   ]),
+  // Water and fire (5.5). The barrel, kiln and crucible recipes run by themselves.
+  defineRecipe({
+    id: "recipe.rain_barrel",
+    station: WORKBENCH,
+    inputs: [input("item.heartwood_planks", 6), input("item.rope", 1)],
+    outputs: output("item.rain_barrel"),
+    timeSec: 3,
+  }),
+  defineRecipe({
+    id: "recipe.clay",
+    station: "station.barrel",
+    inputs: [input("item.dust", 1)],
+    fluidIn: { fluid: "fluid.water", mb: balance.fluids.chargeMb },
+    outputs: output("item.clay"),
+    timeSec: 10,
+  }),
+  defineRecipe({
+    id: "recipe.clay_block",
+    station: WORKBENCH,
+    inputs: [input("item.clay", 4)],
+    outputs: output("item.clay_block"),
+    timeSec: 1,
+  }),
+  defineRecipe({
+    id: "recipe.kiln",
+    station: WORKBENCH,
+    inputs: [input("item.cobblestone", 8), input("item.clay", 4)],
+    outputs: output("item.kiln"),
+    timeSec: 3,
+  }),
+  defineRecipe({
+    id: "recipe.campfire",
+    station: WORKBENCH,
+    inputs: [input("item.cobblestone", 4), input("item.heartwood_log", 2)],
+    outputs: output("item.campfire"),
+    timeSec: 3,
+  }),
+  firing("recipe.brick", "item.clay", "item.brick"),
+  firing("recipe.glass", "item.sand", "item.glass"),
+  firing("recipe.charcoal", "item.heartwood_log", "item.charcoal"),
+  firing("recipe.clay_bucket", "item.clay_bucket_raw", "item.clay_bucket"),
+  firing("recipe.crucible", "item.crucible_raw", "item.crucible"),
+  defineRecipe({
+    id: "recipe.clay_bucket_raw",
+    station: WORKBENCH,
+    inputs: [input("item.clay", 3)],
+    outputs: output("item.clay_bucket_raw"),
+    timeSec: 1,
+  }),
+  defineRecipe({
+    id: "recipe.crucible_raw",
+    station: WORKBENCH,
+    inputs: [input("item.clay", 6)],
+    outputs: output("item.crucible_raw"),
+    timeSec: 1,
+  }),
+  defineRecipe({
+    id: "recipe.magma",
+    station: "station.crucible",
+    inputs: [input("item.cobblestone", 1)],
+    outputs: [],
+    fluidOut: { fluid: "fluid.magma", mb: balance.fluids.chargeMb },
+    timeSec: 20,
+  }),
+  // Magma meets water, forever. Both buckets come back empty.
+  defineRecipe({
+    id: "recipe.stone_spring",
+    station: WORKBENCH,
+    inputs: [
+      { ref: { item: "item.clay_bucket_magma" }, count: 1, emptied: true },
+      { ref: { tag: "bucket_water" }, count: 1, emptied: true },
+      input("item.cobblestone", 4),
+    ],
+    outputs: output("item.stone_spring"),
+    timeSec: 3,
+  }),
+  defineRecipe({
+    id: "recipe.bricks",
+    station: WORKBENCH,
+    inputs: [input("item.brick", 4)],
+    outputs: output("item.bricks", 4),
+    timeSec: 1,
+  }),
+  defineRecipe({
+    id: "recipe.torch",
+    station: WORKBENCH,
+    inputs: [input("item.charcoal", 1), input("item.twig", 1)],
+    outputs: output("item.torch", 4),
+    timeSec: 1,
+  }),
+  defineRecipe({
+    id: "recipe.lantern",
+    station: WORKBENCH,
+    inputs: [input("item.torch", 1), input("item.glass", 2)],
+    outputs: output("item.lantern"),
+    timeSec: 1,
+  }),
 ] as const;

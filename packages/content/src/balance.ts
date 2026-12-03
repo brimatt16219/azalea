@@ -78,6 +78,16 @@ export const balance = {
     /** One shake of a sieve. */
     workSec: 1.5,
   },
+  fluids: {
+    /** A full bucket, and what a tank gives an empty one. */
+    bucketMb: 1000,
+    /** What one charge of a bucket pours. */
+    chargeMb: 250,
+  },
+  machines: {
+    /** A heat source warms machines this many cells away, in the four directions. */
+    heatRange: 1,
+  },
   breaking: {
     /** A half-broken thing nobody touches for this long is whole again. */
     forgetSec: 2,
