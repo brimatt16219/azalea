@@ -2,7 +2,10 @@ import {
   BlockIdSchema,
   CHUNK_SIZE,
   ItemIdSchema,
+  ModifierIdSchema,
+  QuestIdSchema,
   RecipeIdSchema,
+  SkillIdSchema,
   TileEntityIdSchema,
   ZONE_LAYERS,
   balance,
@@ -12,7 +15,7 @@ import { z } from "zod";
 
 /**
  * Every message between a client and a world host
- * (docs/20-milestone-v0.1-spec.md, section 7). Each payload is a strict Zod
+ * (docs/20-milestone-v0.1-spec.md and docs/23-milestone-v0.2-spec.md, section 7). Each payload is a strict Zod
  * object: unknown fields, wrong types and out-of-range numbers are refused
  * before any rule sees them.
  */
@@ -38,6 +41,10 @@ export const RejectReasonSchema = z.enum([
   "wrong_target",
   "too_fast",
   "chat_too_long",
+  // v0.2 stage A
+  "locked",
+  "not_done",
+  "already_claimed",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -155,6 +162,23 @@ export const InteractVerbSchema = z.enum([
 ]);
 export type InteractVerb = z.infer<typeof InteractVerbSchema>;
 
+/** A skill as its owner sees it. */
+export const SkillStateSchema = z.strictObject({
+  level: z.number().int().min(1).max(balance.skills.cap),
+  /** XP gathered toward the next level. */
+  xp: z.number().min(0),
+});
+export type SkillState = z.infer<typeof SkillStateSchema>;
+
+/** A modifier a character holds until a tick. */
+export const HeldModifierSchema = z.strictObject({ id: ModifierIdSchema, untilTick: tick });
+export type HeldModifier = z.infer<typeof HeldModifierSchema>;
+
+/** How far along open quests are: one number for each objective, in order. */
+const questProgress = z.record(QuestIdSchema, z.array(z.number().min(0)).min(1));
+const questIds = z.array(QuestIdSchema);
+const pins = questIds.max(balance.almanac.pins);
+
 /**
  * What everyone may know about a tile entity. What a container holds is left
  * out: that goes only to the players who have it open.
@@ -228,7 +252,11 @@ export const clientMessages = {
   breakStart: z.strictObject({ seq, ...cell }),
   breakCancel: z.strictObject({}),
   place: z.strictObject({ seq, slot, ...cell }),
-  interact: z.strictObject({ seq, verb: InteractVerbSchema, ...cell }),
+  /** Aimed at a cell, or `use`: use up the thing in a slot (open a satchel). */
+  interact: z.union([
+    z.strictObject({ seq, verb: InteractVerbSchema, ...cell }),
+    z.strictObject({ seq, verb: z.literal("use"), slot }),
+  ]),
   containerClose: z.strictObject({}),
   craft: z
     .strictObject({
@@ -250,6 +278,9 @@ export const clientMessages = {
   dropItem: z.strictObject({ seq, slot, count }),
   setAppearance: AppearanceSchema,
   chat: z.strictObject({ seq, text: z.string().min(1).max(CHAT_HARD_CAP) }),
+  /** Take the rewards of a quest the world has completed. */
+  claimQuest: z.strictObject({ seq, questId: QuestIdSchema }),
+  pinQuest: z.strictObject({ questId: QuestIdSchema, pinned: z.boolean() }),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
@@ -273,6 +304,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   dropItem: "action",
   setAppearance: "action",
   chat: "chat",
+  claimQuest: "action",
+  pinQuest: "action",
 };
 
 // Server to client (7.2)
@@ -306,6 +339,16 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("gift"),
     data: z.strictObject({ item: ItemIdSchema, ...cell }),
   }),
+  /** One of the player's own skills reached a new level. */
+  z.strictObject({
+    kind: z.literal("levelUp"),
+    data: z.strictObject({ skill: SkillIdSchema, level: SkillStateSchema.shape.level }),
+  }),
+  /** The world completed a quest. */
+  z.strictObject({
+    kind: z.literal("questDone"),
+    data: z.strictObject({ questId: QuestIdSchema }),
+  }),
 ]);
 export type GameEventMessage = z.infer<typeof GameEventSchema>;
 
@@ -326,6 +369,18 @@ export const serverMessages = {
     }),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
+    /** Unlock flags the world has set. */
+    flags: z.array(z.string().min(1)),
+    /** The Almanac: what the world has done, and what this character has claimed and pinned. */
+    quests: z.strictObject({
+      done: questIds,
+      claimed: questIds,
+      pins,
+      progress: questProgress,
+    }),
+    /** This character's skills. One that is missing is at level 1. */
+    skills: z.record(SkillIdSchema, SkillStateSchema),
+    modifiers: z.array(HeldModifierSchema),
   }),
   chunk: z.strictObject({
     zoneId: id,
@@ -355,6 +410,28 @@ export const serverMessages = {
   }),
   containerOpen: z.strictObject({ ...cell, slots }),
   containerClosed: CellSchema,
+  /**
+   * Quests the world just completed and open quests whose progress changed,
+   * to everyone. `claimed` and `pins` are the whole lists, sent only to the
+   * character they belong to when one of them changed.
+   */
+  questDelta: z.strictObject({
+    done: questIds,
+    progress: questProgress,
+    claimed: questIds.optional(),
+    pins: pins.optional(),
+  }),
+  flagDelta: z.strictObject({ set: z.array(z.string().min(1)).min(1) }),
+  /** One of the player's own skills gained XP. */
+  skillDelta: z.strictObject({
+    skill: SkillIdSchema,
+    ...SkillStateSchema.shape,
+    gained: z.number().positive(),
+  }),
+  modifierDelta: z.strictObject({
+    added: z.array(HeldModifierSchema),
+    removed: z.array(ModifierIdSchema),
+  }),
   event: GameEventSchema,
   chat: ChatLineSchema,
   pong: z.strictObject({ seq }),

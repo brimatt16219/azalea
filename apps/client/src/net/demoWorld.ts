@@ -148,6 +148,10 @@ export function createDemoWorld(): DemoWorld {
         activity: null,
       },
       chat: [],
+      flags: [],
+      quests: { done: [], claimed: [], pins: [], progress: {} },
+      skills: {},
+      modifiers: [],
     },
   });
   for (const chunk of sortedChunks(setBlocks(EMPTY_GRID, island.changes))) {

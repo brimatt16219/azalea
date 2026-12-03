@@ -10,5 +10,7 @@ export * from "./game/lookups";
 export * from "./game/inventory";
 export * from "./game/draft";
 export * from "./game/step";
+export * from "./game/skills";
+export { CATCH_UP_FLAG, countTiles } from "./game/almanac";
 export { ruleEvents } from "./game/tick";
 export { breakTargetAt, holdsSomething } from "./game/actions";

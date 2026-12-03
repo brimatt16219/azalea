@@ -2,6 +2,7 @@ import { HOME_TEMPLATE, HOME_ZONE, type balance } from "@azalea/content";
 import type { Appearance, ChatLine } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
+  EMPTY_WORLD,
   chunkCoord,
   chunkKey,
   createZoneState,
@@ -9,22 +10,27 @@ import {
   encodeChunk,
   gameLookups,
   type Activity,
+  type Cell,
   type Drop,
   type GameContent,
   type GameState,
   type Grid,
+  type HeldModifier,
   type ItemStack,
+  type QuestDone,
   type ScheduledEvent,
+  type SkillState,
   type TileEntity,
   type ZoneBounds,
   type ZoneState,
 } from "@azalea/sim";
 
 /**
- * The saved shape of a world (docs/20-milestone-v0.1-spec.md, 3.4). Bumped
- * when the shape changes: migrations live in `./migrations`.
+ * The saved shape of a world (docs/20-milestone-v0.1-spec.md, 3.4, and
+ * docs/23-milestone-v0.2-spec.md, 3.1). Bumped when the shape changes:
+ * migrations live in `./migrations`.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** What M0 saved: a seed and a clock, nothing else. */
 export interface WorldStateV1 {
@@ -44,22 +50,102 @@ export interface ZoneMeta {
   readonly nextDropId: number;
 }
 
-export interface WorldState {
+/** What v0.1 saved: the island's zones and the pity counts. */
+export interface WorldStateV2 {
+  readonly saveVersion: 2;
+  readonly seed: number;
+  readonly rngState: number;
+  readonly time: { readonly tick: number };
+  readonly zones: Readonly<Record<string, ZoneMeta>>;
+  readonly pity: Readonly<Record<string, number>>;
+}
+
+export interface PlotState {
+  readonly raised: boolean;
+  readonly feature?: string;
+  readonly offer?: readonly string[];
+}
+
+export interface VillagerState {
+  readonly arrivedOnDay: number | null;
+  readonly home: Cell | null;
+  readonly pos: { readonly x: number; readonly y: number; readonly h: number };
+  readonly goal: "home" | "plaza" | "bed";
+}
+
+/**
+ * The parts of a world that later stages of v0.2 bring to life (the calendar
+ * in stage C, plots and helpers in D, blooms and villagers in E). They are in
+ * the save from version 3 on, so those stages need no migration of their own.
+ * Until then the host carries them from load to save as they are.
+ */
+export interface WorldRest {
+  /** Day counts from 1. `tickOfDay` 0 is 6:00. */
+  readonly clock: { readonly day: number; readonly tickOfDay: number };
+  /** Real milliseconds, set by the host when the last player leaves. */
+  readonly lastActiveAt: number | null;
+  /** `current` is the edge the drift comes from. */
+  readonly weather: { readonly today: string; readonly current: 0 | 1 | 2 | 3 };
+  /** Petals open, 0 to 5. */
+  readonly blooms: number;
+  /** By "px,py". */
+  readonly plots: Readonly<Record<string, PlotState>>;
+  readonly villagers: Readonly<Record<string, VillagerState>>;
+  /** Helpers at work in the world, for the cap. */
+  readonly helpers: number;
+  /** Counts that start again each morning (trade limits). */
+  readonly daily: Readonly<Record<string, number>>;
+}
+
+/** Day 1 of spring at 6:00 under a clear sky, with nothing begun. */
+export const NEW_WORLD_REST: WorldRest = {
+  clock: { day: 1, tickOfDay: 0 },
+  lastActiveAt: null,
+  weather: { today: "clear", current: 0 },
+  blooms: 0,
+  plots: {},
+  villagers: {},
+  helpers: 0,
+  daily: {},
+};
+
+export interface WorldState extends Omit<WorldRest, "clock"> {
   readonly saveVersion: typeof SAVE_VERSION;
   readonly seed: number;
   /** State of the seeded generator, so randomness resumes exactly after a save. */
   readonly rngState: number;
-  /** Advances only while at least one player is connected. */
-  readonly time: { readonly tick: number };
+  /** `tick` advances only while at least one player is connected. */
+  readonly time: { readonly tick: number; readonly day: number; readonly tickOfDay: number };
   readonly zones: Readonly<Record<string, ZoneMeta>>;
   /** Misses in a row for loot rolls with a pity count, by "source>item". */
   readonly pity: Readonly<Record<string, number>>;
+  readonly flags: Readonly<Record<string, true>>;
+  /** By "kind" and "kind:id", as in "crafted:item.rope". */
+  readonly counters: Readonly<Record<string, number>>;
+  /** "harvested" holds the species that have been harvested ripe. */
+  readonly seen: Readonly<Record<string, readonly string[]>>;
+  readonly quests: Readonly<Record<string, QuestDone>>;
 }
 
-export type SavedWorldState = WorldStateV1 | WorldState;
+export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldState;
 
-/** One character: a profile's body and belongings in one world. */
-export interface CharacterState {
+/** The later-stage parts of a saved world, to carry until the next save. */
+export function restOf(state: WorldState): WorldRest {
+  const { time, lastActiveAt, weather, blooms, plots, villagers, helpers, daily } = state;
+  return {
+    clock: { day: time.day, tickOfDay: time.tickOfDay },
+    lastActiveAt,
+    weather,
+    blooms,
+    plots,
+    villagers,
+    helpers,
+    daily,
+  };
+}
+
+/** A character as v0.1 saved it. */
+export interface CharacterStateV2 {
   readonly profileId: string;
   readonly name: string;
   readonly appearance: Appearance;
@@ -69,6 +155,23 @@ export interface CharacterState {
   readonly selected: number;
   readonly activity: Activity | null;
 }
+
+/** One character: a profile's body, belongings and progress in one world. */
+export interface CharacterState extends CharacterStateV2 {
+  /** Skills that have been used. One that is missing is at level 1. */
+  readonly skills: Readonly<Record<string, SkillState>>;
+  readonly bed: Cell | null;
+  readonly hasSlept: boolean;
+  readonly modifiers: readonly HeldModifier[];
+  /** Quests whose rewards this character has taken. */
+  readonly claimed: readonly string[];
+  /** At most 3. */
+  readonly pins: readonly string[];
+}
+
+/** A character as storage hands it back: it may be from before v0.2. */
+export type SavedCharacter = CharacterStateV2 &
+  Partial<Omit<CharacterState, keyof CharacterStateV2>>;
 
 export interface SavedChunk {
   readonly zoneId: string;
@@ -111,7 +214,12 @@ type Values = { content: GameContent; balance: typeof balance };
 
 /** A brand new world: the starter island and nothing else. */
 export function newGame(values: Values): GameState {
-  return { tick: 0, zones: { [HOME_ZONE]: starterZone(values, 0) }, players: new Map(), pity: {} };
+  return {
+    tick: 0,
+    zones: { [HOME_ZONE]: starterZone(values, 0) },
+    players: new Map(),
+    ...EMPTY_WORLD,
+  };
 }
 
 function starterZone(values: Values, tick: number): ZoneState {
@@ -158,11 +266,19 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       ? { ...fresh, events: home.events, drops: home.drops, nextDropId: home.nextDropId }
       : fresh;
   }
-  return { tick, zones, players: new Map(), pity: save.state.pity };
+  const { pity, flags, counters, seen, quests } = save.state;
+  // Quest progress is worked out again by the first check after loading.
+  return { tick, zones, players: new Map(), pity, flags, counters, seen, quests, progress: {} };
 }
 
 /** The part of the live game that is saved as world state. */
-export function worldStateOf(game: GameState, seed: number, rngState: number): WorldState {
+export function worldStateOf(
+  game: GameState,
+  seed: number,
+  rngState: number,
+  rest: WorldRest = NEW_WORLD_REST,
+): WorldState {
+  const { clock, ...carried } = rest;
   const zones: Record<string, ZoneMeta> = {};
   for (const [zoneId, zone] of Object.entries(game.zones)) {
     zones[zoneId] = {
@@ -178,9 +294,14 @@ export function worldStateOf(game: GameState, seed: number, rngState: number): W
     saveVersion: SAVE_VERSION,
     seed,
     rngState,
-    time: { tick: game.tick },
+    time: { tick: game.tick, ...clock },
     zones,
     pity: game.pity,
+    flags: game.flags,
+    counters: game.counters,
+    seen: game.seen,
+    quests: game.quests,
+    ...carried,
   };
 }
 

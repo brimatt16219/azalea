@@ -35,6 +35,9 @@ const END: Record<ConnectionEnd, StringKey> = {
   wrong_target: "refuse.wrongTarget",
   too_fast: "error.tooFast",
   chat_too_long: "refuse.chatTooLong",
+  locked: "refuse.locked",
+  not_done: "refuse.notDone",
+  already_claimed: "refuse.alreadyClaimed",
   left: "error.generic",
   lost: "error.offline",
 };

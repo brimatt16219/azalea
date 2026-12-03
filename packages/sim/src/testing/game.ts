@@ -2,7 +2,7 @@ import { balance, content } from "@azalea/content";
 import type { Balance } from "../context";
 import type { GameContext } from "../game/draft";
 import { countWhere, makeStacks } from "../game/inventory";
-import { gameLookups } from "../game/lookups";
+import { gameLookups, type GameContent } from "../game/lookups";
 import type {
   Drop,
   GameAction,
@@ -45,6 +45,8 @@ export interface WorldOptions {
   /** A hand-made generator, for tests that need luck to go one way. */
   rng?: Rng;
   balance?: Balance;
+  /** Content of the test's own, for rules that need a quest or recipe that does not ship. */
+  content?: GameContent;
   /** Run the repeating rules (grass, tall grass, gifts). Off by default so tests stay quiet. */
   rules?: boolean;
   drops?: Drop[];
@@ -60,7 +62,7 @@ export class World {
     this.state = state;
     this.ctx = {
       rng: options.rng ?? createRng(options.seed ?? 1),
-      content,
+      content: options.content ?? content,
       balance: options.balance ?? balance,
     };
   }
@@ -121,6 +123,14 @@ export class World {
     const inventory = fresh.inventory.map((slot, index) => items[index] ?? slot);
     const reject = this.step({ type: "join", player: { ...fresh, inventory } });
     if (reject) throw new Error(`join refused: ${reject}`);
+    return this;
+  }
+
+  /** Changes a character directly, to set up what would take long to earn. */
+  patch(profileId: string, change: Partial<Player>): this {
+    const players = new Map(this.state.players);
+    players.set(profileId, { ...this.player(profileId), ...change });
+    this.state = { ...this.state, players };
     return this;
   }
 

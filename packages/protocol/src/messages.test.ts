@@ -36,12 +36,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   dropItem: { seq: 1, slot: 4, count: 10 },
   setAppearance: { hair: 2, outfit: 0 },
   chat: { seq: 1, text: "hello!" },
+  claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
+  pinQuest: { questId: "quest.sprout.timber", pinned: true },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 15 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 17 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(15);
+    expect(types).toHaveLength(17);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -140,6 +142,20 @@ describe("client messages (7.1)", () => {
     expect(ok("moveItem", { ...move, to: { c: "container", slot: 0, x: 1 } })).toBe(false);
   });
 
+  test("an interaction is aimed at a cell, or uses the thing in a slot (v0.2, 7.1)", () => {
+    expect(ok("interact", { seq: 1, verb: "use", slot: 3 })).toBe(true);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 36 })).toBe(false);
+    expect(ok("interact", { seq: 1, verb: "use", ...cell })).toBe(false);
+    expect(ok("interact", { seq: 1, verb: "till", slot: 3 })).toBe(false);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 3, ...cell })).toBe(false);
+  });
+
+  test("a quest is named by a quest id", () => {
+    expect(ok("claimQuest", { seq: 1, questId: "first_leaves" })).toBe(false);
+    expect(ok("claimQuest", { questId: "quest.sprout.first_leaves" })).toBe(false);
+    expect(ok("pinQuest", { questId: "quest.sprout.timber", pinned: "yes" })).toBe(false);
+  });
+
   test("a craft names its station with a whole cell or not at all", () => {
     const craft = GOOD_CLIENT.craft as object;
     expect(ok("craft", { ...craft, ...cell })).toBe(true);
@@ -212,6 +228,15 @@ const welcome = {
     activity: { kind: "craft", recipe: "recipe.wood_hoe", count: 1, endsAtTick: 1240 },
   },
   chat: [line],
+  flags: ["bloom.one"],
+  quests: {
+    done: ["quest.sprout.first_leaves"],
+    claimed: ["quest.sprout.first_leaves"],
+    pins: ["quest.sprout.timber"],
+    progress: { "quest.sprout.timber": [0], "quest.sprout.next_tree": [1] },
+  },
+  skills: { "skill.foraging": { level: 3, xp: 12 } },
+  modifiers: [{ id: "modifier.woozy", untilTick: 2400 }],
 };
 const sapling = { def: "te.sapling", ...cell, state: { growable: { stage: 1, thirsty: false } } };
 const barrel = {
@@ -236,6 +261,15 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   inventoryDelta: { container: "inv", slots: [{ slot: 3, stack: axe }] },
   containerOpen: { ...cell, slots: [null, { item: "item.dirt", count: 99 }] },
   containerClosed: cell,
+  questDelta: {
+    done: ["quest.sprout.timber"],
+    progress: { "quest.sprout.workbench": [0] },
+    claimed: ["quest.sprout.first_leaves"],
+    pins: [],
+  },
+  flagDelta: { set: ["bloom.one"] },
+  skillDelta: { skill: "skill.foraging", level: 3, xp: 18, gained: 6 },
+  modifierDelta: { added: [], removed: ["modifier.woozy"] },
   event: { kind: "pickup", data: { item: "item.twig", count: 2 } },
   chat: line,
   pong: { seq: 3 },
@@ -245,7 +279,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
 describe("server messages (7.2)", () => {
   const parses = (type: string, payload: unknown) => parseServerMessage(type, payload).ok;
 
-  test("there are exactly these 11 messages", () => {
+  test("there are exactly these 15 messages", () => {
     expect(Object.keys(serverMessages).sort()).toEqual(
       [...Object.keys(GOOD_SERVER), "chunk"].sort(),
     );
@@ -338,6 +372,27 @@ describe("server messages (7.2)", () => {
     expect(parses("chat", { ...line, text: "a".repeat(balance.chat.maxLength + 1) })).toBe(false);
   });
 
+  test("the Almanac messages (v0.2, 7.2) take quest and skill ids only", () => {
+    const delta = GOOD_SERVER.questDelta as object;
+    expect(parses("questDelta", { done: [], progress: {} })).toBe(true);
+    expect(parses("questDelta", { ...delta, done: ["first_leaves"] })).toBe(false);
+    expect(parses("questDelta", { ...delta, progress: { "quest.sprout.timber": [] } })).toBe(false);
+    expect(parses("questDelta", { ...delta, progress: { timber: [1] } })).toBe(false);
+    const four = ["quest.a.a", "quest.a.b", "quest.a.c", "quest.a.d"];
+    expect(parses("questDelta", { ...delta, pins: four })).toBe(false);
+    expect(parses("flagDelta", { set: [] })).toBe(false);
+    const skill = GOOD_SERVER.skillDelta as object;
+    expect(parses("skillDelta", { ...skill, level: 51 })).toBe(false);
+    expect(parses("skillDelta", { ...skill, skill: "foraging" })).toBe(false);
+    expect(parses("event", { kind: "levelUp", data: { skill: "skill.mining", level: 2 } })).toBe(
+      true,
+    );
+    expect(parses("event", { kind: "questDone", data: { questId: "quest.sprout.timber" } })).toBe(
+      true,
+    );
+    expect(parses("event", { kind: "questDone", data: { questId: "timber" } })).toBe(false);
+  });
+
   test("reject only accepts known reasons", () => {
     expect(parses("reject", { reason: "protocol_mismatch" })).toBe(true);
     expect(parses("reject", { seq: 2, reason: "rate_limited" })).toBe(true);
@@ -355,7 +410,8 @@ describe("refusal reasons (7.4)", () => {
       "not_allowed",
       "signed_in_elsewhere",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(18);
+    expect(RejectReasonSchema.options.slice(18)).toEqual(["locked", "not_done", "already_claimed"]);
+    expect(RejectReasonSchema.options).toHaveLength(21);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -374,6 +430,9 @@ describe("refusal reasons (7.4)", () => {
       "refuse.busy",
       "refuse.wrongTarget",
       "refuse.chatTooLong",
+      "refuse.locked",
+      "refuse.notDone",
+      "refuse.alreadyClaimed",
     ] as const) {
       expect(en[key].length).toBeGreaterThan(5);
       expect(en[key]).not.toContain("—");
@@ -381,8 +440,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 2", () => {
-  expect(PROTOCOL_VERSION).toBe(2);
+test("the protocol is at version 3", () => {
+  expect(PROTOCOL_VERSION).toBe(3);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

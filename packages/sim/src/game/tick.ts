@@ -5,13 +5,15 @@ import { inBounds } from "../world/zone";
 import {
   breakTargetAt,
   closeContainer,
-  craftOutputs,
+  deliverCraft,
   growCrop,
   heldTool,
+  reap,
   wearTool,
 } from "./actions";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { addStack, hasRoomFor } from "./inventory";
+import { addXp, breakSpeedOf } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 
 /** Float sums of twenty 0.05s do not always reach exactly 1. */
@@ -47,7 +49,7 @@ function growTree(
   draft: Draft,
   zone: ZoneDraft,
   entity: TileEntity,
-  species: { retrySec: number; structure: string },
+  species: { id: string; retrySec: number; structure: string },
 ): void {
   const { x, y, z } = entity;
   const cells = (draft.lookups.structure(species.structure)?.cells ?? []).map((cell) => ({
@@ -76,6 +78,7 @@ function growTree(
   }
   zone.removeEntity(x, y, z);
   zone.setBlocks(cells);
+  draft.count("grown", species.id);
 }
 
 function grow(draft: Draft, zone: ZoneDraft, cell: Cell): void {
@@ -123,7 +126,7 @@ export function finishActivity(draft: Draft, profileId: string): void {
 
   if (activity.kind === "craft") {
     const recipe = draft.lookups.recipe(activity.recipe);
-    if (recipe) draft.give(profileId, craftOutputs(draft, recipe, activity.count, true));
+    if (recipe) deliverCraft(draft, profileId, recipe, activity.count);
     return;
   }
   // The bucket fills only if it is still where it was when the player began.
@@ -320,20 +323,28 @@ function completeBreak(
   const y = cell.y + 0.5;
   const h = 2 * cell.z;
 
+  // Everyone who helped learns from it.
+  const teach = (xp: { skill: string; amount: number } | undefined): void => {
+    for (const breaker of breakers) addXp(draft, breaker.profileId, xp);
+  };
+
   if (entity) {
     const loot = zone.entityLoot(entity);
+    const xp = zone.entityDef(entity)?.breakable?.xp;
     zone.removeEntity(cell.x, cell.y, cell.z);
     if (!earned) return;
-    const stacks = zone.roll(loot.table, loot.source);
     const first = breakers[0];
     // A ripe crop goes straight into the hands of whoever picked it (6.7).
-    if (loot.ripe && first) draft.give(first.profileId, stacks);
-    else zone.spawnDrops(stacks, x, y, h);
+    if (loot.ripe && first) reap(draft, zone, loot, first.profileId);
+    else zone.spawnDrops(zone.roll(loot.table, loot.source), x, y, h);
+    teach(xp);
     return;
   }
   const def = zone.blockDef(cell.x, cell.y, cell.z);
   zone.removeBlock(cell.x, cell.y, cell.z);
-  if (def && earned) zone.spawnDrops(zone.roll(def.drops, source), x, y, h);
+  if (!def || !earned) return;
+  zone.spawnDrops(zone.roll(def.drops, source), x, y, h);
+  teach(def.xp);
 }
 
 function breaking(draft: Draft): void {
@@ -364,7 +375,7 @@ function breaking(draft: Draft): void {
     for (const breaker of breakers) {
       const tool = heldTool(draft, breaker);
       const factor = wanted !== "any" && tool?.kind !== wanted ? tools.wrongToolFactor : 1;
-      const power = tool?.power ?? tools.handPower;
+      const power = (tool?.power ?? tools.handPower) * breakSpeedOf(draft, breaker, tool?.kind);
       gain += hardness <= 0 ? 1 : power / (hardness * factor) / ticks(1);
     }
     const progress = (zone.breaking.get(key)?.progress ?? 0) + gain;
@@ -468,8 +479,27 @@ function drops(draft: Draft, zone: ZoneDraft): void {
   if (changed) zone.setDrops(next);
 }
 
+/** A modifier whose time is up falls away. */
+function modifiers(draft: Draft): void {
+  for (const player of draft.sortedPlayers()) {
+    if (!player.modifiers.some((held) => held.untilTick <= draft.tick)) continue;
+    const removed = player.modifiers.filter((held) => held.untilTick <= draft.tick);
+    draft.setPlayer({
+      ...player,
+      modifiers: player.modifiers.filter((held) => held.untilTick > draft.tick),
+    });
+    draft.out.push({
+      type: "modifiers",
+      profileId: player.profileId,
+      added: [],
+      removed: removed.map((held) => held.id),
+    });
+  }
+}
+
 /** One tick of the world: due events, then breaking, then drops (6.1). */
 export function runTick(draft: Draft): void {
+  modifiers(draft);
   for (const zoneId of draft.zoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;

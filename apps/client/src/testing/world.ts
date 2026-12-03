@@ -30,6 +30,10 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
         activity: null,
       },
       chat: [],
+      flags: [],
+      quests: { done: [], claimed: [], pins: [], progress: {} },
+      skills: {},
+      modifiers: [],
     },
   };
 

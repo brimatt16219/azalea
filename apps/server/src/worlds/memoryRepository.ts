@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   MemoryStorage,
-  type CharacterState,
+  type SavedCharacter,
   type ChatLine,
   type SaveDelta,
   type WorldSave,
@@ -109,7 +109,7 @@ export class MemoryRepository implements WorldRepository {
     return this.storage.saveWorld(worldId, delta);
   }
 
-  loadCharacter(worldId: string, profileId: string): Promise<CharacterState | null> {
+  loadCharacter(worldId: string, profileId: string): Promise<SavedCharacter | null> {
     return this.storage.loadCharacter(worldId, profileId);
   }
 

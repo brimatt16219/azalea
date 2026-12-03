@@ -39,17 +39,21 @@ import {
   type Rng,
   type TileEntity,
 } from "@azalea/sim";
-import { migrateWorldState } from "./migrations/index";
+import { migrateCharacter, migrateWorldState } from "./migrations/index";
 import { TokenBucket } from "./rateLimiter";
 import {
   chunkBytes,
   chunksOf,
   entitiesInChunk,
+  NEW_WORLD_REST,
   gameFromSave,
   newGame,
+  restOf,
   worldStateOf,
   type CharacterState,
   type SaveDelta,
+  type SavedCharacter,
+  type WorldRest,
 } from "./save";
 import type { Storage } from "./storage";
 import type { SyncDrop, SyncPlayer, Transport } from "./transport";
@@ -188,6 +192,8 @@ export class WorldHost {
     private readonly seed: number,
     rngState: number,
     private readonly chat: ChatLine[],
+    /** What later stages of v0.2 will run. Carried from load to save until then. */
+    private rest: WorldRest,
   ) {
     this.rng = createRng(rngState);
     this.lastAdvanceMs = options.nowMs;
@@ -200,13 +206,13 @@ export class WorldHost {
     const chat = await options.storage.loadChat(options.worldId, balance.chat.historyOnJoin);
     if (!saved) {
       const seed = options.seed >>> 0;
-      const host = new WorldHost(options, newGame(VALUES), seed, seed, chat);
+      const host = new WorldHost(options, newGame(VALUES), seed, seed, chat, NEW_WORLD_REST);
       host.markAllDirty();
       return host;
     }
     const state = migrateWorldState(saved.state);
     const game = gameFromSave({ ...saved, state }, VALUES);
-    const host = new WorldHost(options, game, state.seed, state.rngState, chat);
+    const host = new WorldHost(options, game, state.seed, state.rngState, chat, restOf(state));
     // An older save had no island: the one just made for it needs writing.
     if (saved.chunks.length === 0) host.markAllDirty();
     return host;
@@ -245,7 +251,7 @@ export class WorldHost {
     if (this.sessions.has(request.sessionId)) return { ok: false, reason: "not_allowed" };
     const { profileId } = request;
 
-    let saved: CharacterState | null = null;
+    let saved: SavedCharacter | null = null;
     if (!this.game.players.has(profileId)) {
       saved =
         this.parked.get(profileId) ??
@@ -334,6 +340,15 @@ export class WorldHost {
           activity: player.activity,
         },
         chat: this.chat.slice(-balance.chat.historyOnJoin),
+        flags: Object.keys(this.game.flags).sort(),
+        quests: {
+          done: Object.keys(this.game.quests),
+          claimed: [...player.claimed],
+          pins: [...player.pins],
+          progress: progressOf(this.game.progress),
+        },
+        skills: { ...player.skills },
+        modifiers: [...player.modifiers],
       },
     });
     this.sync();
@@ -354,6 +369,7 @@ export class WorldHost {
 
     if (this.sessions.size === 0) {
       for (const id of [...this.game.players.keys()]) this.removeCharacter(id);
+      this.rest = { ...this.rest, lastActiveAt: Math.max(0, Math.floor(nowMs)) };
       this.sync();
       this.startSave(nowMs);
       return;
@@ -371,7 +387,8 @@ export class WorldHost {
   }
 
   /** The body and belongings a character enters the world with. */
-  private playerFrom(profileId: string, saved: CharacterState | null): Player {
+  private playerFrom(profileId: string, stored: SavedCharacter | null): Player {
+    const saved = stored ? migrateCharacter(stored) : null;
     const zoneId = saved && this.game.zones[saved.zoneId] ? saved.zoneId : HOME_ZONE;
     const zone = this.game.zones[zoneId];
     if (!zone) throw new Error(`world ${this.options.worldId} has no ${zoneId} zone`);
@@ -398,6 +415,13 @@ export class WorldHost {
       inventory,
       selected: saved.selected,
       activity: saved.activity,
+      skills: saved.skills,
+      modifiers: saved.modifiers,
+      // A quest that is no longer in the game is forgotten.
+      claimed: saved.claimed.filter((id) => LOOKUPS.quest(id)),
+      pins: saved.pins.filter((id) => LOOKUPS.quest(id)).slice(0, balance.almanac.pins),
+      bed: saved.bed,
+      hasSlept: saved.hasSlept,
     };
   }
 
@@ -411,6 +435,12 @@ export class WorldHost {
       inventory: player.inventory,
       selected: player.selected,
       activity: player.activity,
+      skills: player.skills,
+      modifiers: player.modifiers,
+      claimed: player.claimed,
+      pins: player.pins,
+      bed: player.bed,
+      hasSlept: player.hasSlept,
     };
   }
 
@@ -518,6 +548,53 @@ export class WorldHost {
             },
           });
           break;
+        case "quests":
+          // The Almanac is the world's: everyone hears of it (v0.2 spec, section 8).
+          this.broadcast({
+            type: "questDelta",
+            payload: { done: [...event.done], progress: progressOf(event.progress) },
+          });
+          for (const questId of event.done) {
+            this.broadcast({ type: "event", payload: { kind: "questDone", data: { questId } } });
+          }
+          break;
+        case "flags":
+          this.broadcast({ type: "flagDelta", payload: { set: [...event.set] } });
+          break;
+        case "skill": {
+          const { skill, level, xp, gained } = event;
+          const to = this.sessionOf.get(event.profileId);
+          this.send(to, { type: "skillDelta", payload: { skill, level, xp, gained } });
+          if (event.leveled) {
+            this.send(to, { type: "event", payload: { kind: "levelUp", data: { skill, level } } });
+          }
+          break;
+        }
+        case "almanac": {
+          const player = this.game.players.get(event.profileId);
+          if (!player) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "questDelta",
+            payload: {
+              done: [],
+              progress: {},
+              claimed: [...player.claimed],
+              pins: [...player.pins],
+            },
+          });
+          break;
+        }
+        case "modifiers": {
+          const held = this.game.players.get(event.profileId)?.modifiers ?? [];
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "modifierDelta",
+            payload: {
+              added: held.filter((one) => event.added.includes(one.id)),
+              removed: [...event.removed],
+            },
+          });
+          break;
+        }
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -639,7 +716,12 @@ export class WorldHost {
         return;
       }
       case "interact": {
-        const { seq, ...rest } = message.payload;
+        const { payload } = message;
+        if (payload.verb === "use") {
+          act({ type: "useItem", profileId, slot: payload.slot }, payload.seq);
+          return;
+        }
+        const { seq, ...rest } = payload;
         act({ type: "interact", profileId, ...rest }, seq);
         return;
       }
@@ -676,6 +758,17 @@ export class WorldHost {
       case "chat":
         this.say(session, message.payload, nowMs);
         return;
+      case "claimQuest":
+        act(
+          { type: "claimQuest", profileId, questId: message.payload.questId },
+          message.payload.seq,
+        );
+        return;
+      case "pinQuest": {
+        const { questId, pinned } = message.payload;
+        act({ type: "pinQuest", profileId, questId, pinned });
+        return;
+      }
     }
   }
 
@@ -910,7 +1003,7 @@ export class WorldHost {
       if (meta) characters.push(this.characterOf(player, meta));
     }
     return {
-      state: worldStateOf(this.game, this.seed, this.rng.state),
+      state: worldStateOf(this.game, this.seed, this.rng.state, this.rest),
       chunks,
       removedChunks,
       tileEntityChunks,
@@ -1003,6 +1096,13 @@ export class WorldHost {
     this.sync();
     await this.save();
   }
+}
+
+/** Quest progress as a message carries it. */
+function progressOf(progress: Readonly<Record<string, readonly number[]>>) {
+  const copy: Record<string, number[]> = {};
+  for (const [questId, numbers] of Object.entries(progress)) copy[questId] = [...numbers];
+  return copy;
 }
 
 function seqOf(message: ClientMessage): number | undefined {

@@ -93,7 +93,7 @@ type TileEntityState = {            // adds to v0.1
 
 Public state adds: `processor { working, hasOutput }`, `tank { fluid, mb }`, `generator { count }` (items waiting), `helper { id, napping }`, `planter { species, ready }`, `door { open }`.
 
-Migration `2 -> 3` (`packages/host/src/migrations`, with a test): day 1 of spring at 6:00, clear weather, no blooms, empty flags, counters, quests, plots and villagers. `te.azalea_bud` is renamed `te.azalea`. Characters get level 1 in each skill and no bed. The first Almanac chapter uses objectives that look at the world as it stands, so a v0.1 island completes them on its first morning without redoing anything.
+Migration `2 -> 3` (`packages/host/src/migrations`, with a test): day 1 of spring at 6:00, clear weather, no blooms, empty flags, counters, quests, plots and villagers. `te.azalea_bud` is renamed `te.azalea` (in stage E, with its content). Characters get level 1 in each skill and no bed. A world that was played in v0.1 gets the `almanac.catch_up` flag (D-060). The first Almanac chapter uses objectives that look at the world as it stands, so a v0.1 island completes them on its first morning without redoing anything.
 
 ### 3.2 Time
 
@@ -499,7 +499,7 @@ Version 3 with stage A, and one higher with each later stage that changes a mess
 | Message | Payload |
 |---|---|
 | `welcome` | gains `clock { day, tickOfDay }`, `weather`, `blooms`, `flags[]`, `quests { done[], claimed[], pins[], progress }`, `skills`, `modifiers[]`, `plots`, `away?` |
-| `questDelta` | `done[]`, `progress { questId: number[] }` (one number for each objective, only for open quests) |
+| `questDelta` | `done[]`, `progress { questId: number[] }` (one number for each objective, only for open quests), and for the character concerned `claimed[]?`, `pins[]?` |
 | `flagDelta` | `set[]` |
 | `skillDelta` | `skill, level, xp, gained` |
 | `modifierDelta` | `added[], removed[]` |
@@ -701,11 +701,25 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 16 | | Client | Villagers, talk and trade, the Blooming, the Azalea's looks | 89 |
 | 17 | Wrap-up | | Load script on a v0.2 island, a scripted solo run of the first two chapters, strict art, changelog, exit checklist | Section 14 |
 
-Art: one or two PRs for each stage (section 10), each through `art:lint`.
+Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
 
-- **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. Whether later stages draw first or relax the check until their art PR is the owner's call. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
+- **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
+- **Stage A, PR 2.** What was settled while building the rules:
+  - **Save version 3 carries every field of 3.1 now.** Only `flags`, `counters`, `seen` and `quests` are run by rules yet. The calendar, weather, blooms, plots, villagers, helpers and daily counts sit at their starting values and the host carries them from load to save, so stages C to E need no migration of their own. `lastActiveAt` is already written when the last player leaves. `doneOnDay` is 1 until stage C brings the calendar.
+  - **`te.azalea_bud` keeps its name until stage E**, which brings `te.azalea` and renames it in the same PR as the content.
+  - **A v0.1 island and "hold this" quests.** The first Roots quests ask a member to hold leaves and a log, and every later one needs them, so an island with a workbench but no leaves in anyone's bag would have had to pick leaves again. The migration from version 2 sets the flag `almanac.catch_up`. While it is set, `have` objectives count as met, and the first quest check (when the first member joins) clears it. Everything else is checked for real: a quest for a chest still needs a chest standing.
+  - **Skills that were never used are not stored.** A missing skill is at level 1 with 0 XP, in the save and in `welcome`.
+  - **A passive counts levels above the first:** level 1 is the plain number, level 50 is 49 percent. This keeps every v0.1 number as it was for a new character.
+  - **Who gets XP:** everyone who was breaking a block or tile entity when it broke (and only if their tool earned the drop), the one who picked a ripe crop, the one who crafted (once per craft). Tree species XP "for whoever planted it" needs the planter to be remembered, which arrives with planters in stage D.
+  - **Counters** are kept under the kind and under the kind with the id (`crafted` and `crafted:item.rope`). `crafted` counts items that came out, not crafts.
+  - **Quest progress** is worked out in `packages/sim` at the end of every step that changed an inventory, a block, a tile entity, a counter, a flag or who is online, so the offline worker runs the same code. The host only sends it on. Tiles are counted when a quest first opens and then every 5 s while an open quest asks for them.
+  - **`questDelta` also carries `claimed` and `pins`** (whole lists, optional), sent only to the character whose claim or pin just changed. Claiming a quest takes its pin off.
+  - **`use` is its own shape of `interact`:** `{ seq, verb: "use", slot }`, with no cell.
+  - **Unlock conditions work for the first time:** a recipe whose `requires` does not hold is refused with `locked`, and a loot roll with `requires` is skipped. `flag`, `skill`, `hasItem`, `crafted`, `all`, `any` and `not` are checked. The rest never hold until their systems exist.
+  - **Timed modifiers** are held, saved, sent and expire, but nothing gives one until woozy in stage C. `flagDelta` is sent when a quest sets a flag. No shipped quest has a flag reward before stage B, so it is covered by a rules test now and gets its host test then.
+  - `balance.skills.repairSkill` names the skill that repairing trains, next to `repairXp`.
 
 ## 16. Definition of done
 

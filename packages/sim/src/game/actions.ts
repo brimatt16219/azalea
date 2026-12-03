@@ -1,8 +1,9 @@
-import type { ItemDef, ItemRef, RecipeDef } from "@azalea/content";
+import type { ItemDef, LootTable, RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, inReach, stepMovement } from "../movement";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
+import { claimQuest, pinQuest, useItem } from "./almanac";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import {
   addStack,
@@ -16,6 +17,7 @@ import {
   withSlot,
   type Slots,
 } from "./inventory";
+import { addXp, chanceOf, conditionHolds, itemMatcher } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 
 type PlayerAction = Exclude<GameAction, { type: "tick" | "join" | "leave" }>;
@@ -104,11 +106,16 @@ export function heldTool(draft: Draft, player: Player): ItemDef["tool"] {
   return held && durabilityOf(held) > 0 ? draft.lookups.item(held.item)?.tool : undefined;
 }
 
-/** Takes one use off the tool in a slot. A tool at 0 stays in the bag, worn (6.4). */
+/**
+ * Takes one use off the tool in a slot. A tool at 0 stays in the bag, worn
+ * (6.4). A practiced hand sometimes spares the tool (the `toolWear` stat).
+ */
 export function wearTool(draft: Draft, player: Player, slot: number): Player {
   const stack = player.inventory[slot];
   const left = durabilityOf(stack);
   if (!stack || left < 1) return player;
+  const spare = chanceOf(draft, player, "toolWear", -1);
+  if (spare > 0 && draft.rng.chance(spare)) return player;
   return setInventory(
     draft,
     player,
@@ -299,13 +306,35 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   }
 }
 
+/**
+ * Hands a ripe harvest to whoever picked it (6.7): the loot, now and then one
+ * more of the main thing (the `cropYield` stat), the XP, and a count for the world.
+ */
+export function reap(
+  draft: Draft,
+  zone: ZoneDraft,
+  loot: { table: LootTable; source: string },
+  profileId: string,
+): void {
+  const stacks = zone.roll(loot.table, loot.source);
+  const picker = draft.player(profileId);
+  const main = loot.table.rolls[0]?.item;
+  const bonus = picker ? chanceOf(draft, picker, "cropYield") : 0;
+  if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
+  draft.give(profileId, stacks);
+  draft.count("harvested", loot.source);
+  draft.see("harvested", loot.source);
+  const species = draft.lookups.species(loot.source);
+  if (species?.kind === "crop") addXp(draft, profileId, species.xp);
+}
+
 function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const entity = zone.entity(cell.x, cell.y, cell.z);
   if (!entity) return "wrong_target";
   const loot = zone.entityLoot(entity);
   if (!loot.ripe) return "wrong_target";
   zone.removeEntity(cell.x, cell.y, cell.z);
-  draft.give(player.profileId, zone.roll(loot.table, loot.source));
+  reap(draft, zone, loot, player.profileId);
   return undefined;
 }
 
@@ -382,11 +411,6 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
 
 // Crafting and repair (6.7)
 
-function matcher(draft: Draft, ref: ItemRef): (itemId: string) => boolean {
-  if ("item" in ref) return (itemId) => itemId === ref.item;
-  return (itemId) => draft.lookups.item(itemId)?.tags.includes(ref.tag) === true;
-}
-
 /** The station a tile entity offers, if any. */
 function stationAt(zone: ZoneDraft, cell: Cell): string | undefined {
   const entity = zone.entity(cell.x, cell.y, cell.z);
@@ -408,11 +432,23 @@ export function craftOutputs(draft: Draft, recipe: RecipeDef, count: number, rol
   return stacks;
 }
 
+/** Hands over what a craft made, counts it for the world and gives its XP. */
+export function deliverCraft(
+  draft: Draft,
+  profileId: string,
+  recipe: RecipeDef,
+  count: number,
+): void {
+  const stacks = craftOutputs(draft, recipe, count, true);
+  draft.give(profileId, stacks);
+  for (const stack of stacks) draft.count("crafted", stack.item, stack.count);
+  addXp(draft, profileId, recipe.xp, count);
+}
+
 function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft">): Outcome {
   const recipe = draft.lookups.recipe(a.recipeId);
   if (!recipe) return "wrong_target";
-  // Unlock conditions arrive with the quest engine. Until then such a recipe stays locked.
-  if (recipe.requires) return "not_allowed";
+  if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
   if (player.activity) return "busy";
   if (recipe.station !== "hand") {
@@ -423,7 +459,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
 
   let inventory: Slots = player.inventory;
   for (const input of recipe.inputs) {
-    const matches = matcher(draft, input.ref);
+    const matches = itemMatcher(draft, input.ref);
     if (input.consumed === false) {
       if (countWhere(inventory, matches) < input.count) return "missing_items";
       continue;
@@ -442,7 +478,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
 
   const spent = setInventory(draft, player, inventory);
   if (recipe.timeSec <= 0) {
-    draft.give(player.profileId, craftOutputs(draft, recipe, a.count, true));
+    deliverCraft(draft, player.profileId, recipe, a.count);
     return undefined;
   }
   const endsAtTick = draft.tick + ticks(recipe.timeSec * a.count);
@@ -476,6 +512,8 @@ function repair(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"repa
     player,
     withSlot(paid, a.slot, { ...stack, inst: { durability: tool.durability } }),
   );
+  const { repairSkill, repairXp } = draft.balance.skills;
+  addXp(draft, player.profileId, { skill: repairSkill, amount: repairXp });
   return undefined;
 }
 
@@ -606,5 +644,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return moveItem(draft, player, zone, action);
     case "dropItem":
       return dropItem(draft, player, zone, action);
+    case "useItem":
+      return useItem(draft, player, action.slot);
+    case "claimQuest":
+      return claimQuest(draft, player, action.questId);
+    case "pinQuest":
+      return pinQuest(draft, player, action.questId, action.pinned);
   }
 }

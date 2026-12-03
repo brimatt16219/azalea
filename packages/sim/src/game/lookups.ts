@@ -1,7 +1,10 @@
 import type {
   BlockDef,
   ItemDef,
+  ModifierDef,
+  QuestDef,
   RecipeDef,
+  SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
@@ -18,6 +21,9 @@ export interface GameContent {
   readonly species: readonly SpeciesDef[];
   readonly structures: readonly StructureDef[];
   readonly zoneTemplates: readonly ZoneTemplateDef[];
+  readonly skills?: readonly SkillDef[];
+  readonly quests?: readonly QuestDef[];
+  readonly modifiers?: readonly ModifierDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -27,6 +33,13 @@ export interface GameLookups extends ZoneLookups {
   species(id: string): SpeciesDef | undefined;
   zoneTemplate(id: string): ZoneTemplateDef | undefined;
   blockDef(id: string): BlockDef | undefined;
+  skill(id: string): SkillDef | undefined;
+  quest(id: string): QuestDef | undefined;
+  modifier(id: string): ModifierDef | undefined;
+  readonly blocks: readonly BlockDef[];
+  readonly skills: readonly SkillDef[];
+  /** In the order they are defined, which is the order they are checked in. */
+  readonly quests: readonly QuestDef[];
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -42,6 +55,9 @@ export function gameLookups(content: GameContent): GameLookups {
   const species = byId(content.species);
   const zoneTemplates = byId(content.zoneTemplates);
   const blocks = byId(content.blocks);
+  const skills = byId(content.skills ?? []);
+  const quests = byId(content.quests ?? []);
+  const modifiers = byId(content.modifiers ?? []);
 
   const lookups: GameLookups = {
     ...createZoneLookups(content),
@@ -50,6 +66,12 @@ export function gameLookups(content: GameContent): GameLookups {
     species: (id) => species.get(id),
     zoneTemplate: (id) => zoneTemplates.get(id),
     blockDef: (id) => blocks.get(id),
+    skill: (id) => skills.get(id),
+    quest: (id) => quests.get(id),
+    modifier: (id) => modifiers.get(id),
+    blocks: content.blocks,
+    skills: content.skills ?? [],
+    quests: content.quests ?? [],
   };
   cache.set(content, lookups);
   return lookups;

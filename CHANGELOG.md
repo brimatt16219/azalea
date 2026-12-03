@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- The Almanac and skills work behind the scenes (stage A, PR 2). The world completes quests as you play, each friend claims a quest's reward once, satchels open, and Farming, Foraging, Mining and Smithing grow by doing. Worlds from v0.1 are brought up to save version 3 without redoing anything. Protocol version 3, so an old tab is asked to refresh. The Almanac screen itself comes next.
 - Content, stage A: the shapes for quests, objectives, skills and stat modifiers, the four first skills (Farming, Foraging, Mining, Smithing), the first Almanac chapter (Roots, ten quests that walk through the first tree, the workbench, compost, dirt and the first turnip), the common satchel, and XP on logs, leaves, tall grass, turnips and tool making. `content:validate` now checks that the Almanac has no loops and that no quest asks for something only a later quest gives. Nothing of this is playable until the sim, host and client PRs of the stage land.
 
 ## Unreleased (v0.1 First Tree)

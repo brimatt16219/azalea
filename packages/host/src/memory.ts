@@ -1,7 +1,7 @@
 import type { PlayerPresence, RejectReason, ServerMessage } from "@azalea/protocol";
 import { chunkKey } from "@azalea/sim";
 import type {
-  CharacterState,
+  SavedCharacter,
   ChatLine,
   SaveDelta,
   SavedChunk,
@@ -73,7 +73,7 @@ interface StoredWorld {
   state: WorldSave["state"];
   chunks: Map<string, SavedChunk>;
   tileEntities: Map<string, SavedTileEntity[]>;
-  characters: Map<string, CharacterState>;
+  characters: Map<string, SavedCharacter>;
   chat: ChatLine[];
 }
 
@@ -122,7 +122,7 @@ export class MemoryStorage implements Storage {
       state: delta.state,
       chunks: new Map<string, SavedChunk>(),
       tileEntities: new Map<string, SavedTileEntity[]>(),
-      characters: new Map<string, CharacterState>(),
+      characters: new Map<string, SavedCharacter>(),
       chat: [],
     };
     const key = (c: { zoneId: string; cx: number; cy: number }) =>
@@ -143,7 +143,7 @@ export class MemoryStorage implements Storage {
     return Promise.resolve();
   }
 
-  loadCharacter(worldId: string, profileId: string): Promise<CharacterState | null> {
+  loadCharacter(worldId: string, profileId: string): Promise<SavedCharacter | null> {
     return Promise.resolve(this.world(worldId)?.characters.get(profileId) ?? null);
   }
 
