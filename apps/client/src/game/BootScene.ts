@@ -1,0 +1,92 @@
+import { numColor } from "@azalea/art";
+import Phaser from "phaser";
+import { gameBus } from "../bus";
+
+/** Size of one backdrop pixel on screen. Whole numbers only, like every sprite. */
+const PIXEL = 4;
+
+/** Cloud shapes, one string per row, "#" is a cloud pixel. */
+const CLOUDS = [
+  ["...####.....", ".########...", "############", ".##########."],
+  ["..###...", "#######.", "########"],
+  ["....###.......", "..#######.....", ".##########...", "##############"],
+] as const;
+
+interface Cloud {
+  graphics: Phaser.GameObjects.Graphics;
+  width: number;
+  /** Screen pixels per second. Slow: the sky is calm. */
+  speed: number;
+}
+
+/**
+ * The first scene: an open sky with drifting clouds, shown behind the menus.
+ * It holds no game state. The world scene replaces it in milestone v0.1.
+ */
+export class BootScene extends Phaser.Scene {
+  private sky!: Phaser.GameObjects.Graphics;
+  private clouds: Cloud[] = [];
+
+  constructor() {
+    super("boot");
+  }
+
+  create(): void {
+    this.sky = this.add.graphics();
+    this.clouds = CLOUDS.map((shape, i) => this.makeCloud(shape, i));
+    this.layout();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+    });
+
+    gameBus.emit("game:ready", {
+      renderer: this.game.renderer.type === Phaser.WEBGL ? "webgl" : "canvas",
+    });
+  }
+
+  override update(_time: number, deltaMs: number): void {
+    const { width } = this.scale;
+    for (const cloud of this.clouds) {
+      cloud.graphics.x += (cloud.speed * deltaMs) / 1000;
+      if (cloud.graphics.x > width) cloud.graphics.x = -cloud.width;
+    }
+  }
+
+  private makeCloud(shape: readonly string[], index: number): Cloud {
+    const graphics = this.add.graphics();
+    shape.forEach((row, y) => {
+      [...row].forEach((char, x) => {
+        if (char !== "#") return;
+        // A soft shadow under the bottom row, lit from the top left like all Azalea art.
+        const bottom = shape[y + 1]?.[x] !== "#";
+        graphics.fillStyle(numColor(bottom ? "sky_3" : "sky_4"));
+        graphics.fillRect(x * PIXEL, y * PIXEL, PIXEL, PIXEL);
+      });
+    });
+    return {
+      graphics,
+      width: Math.max(...shape.map((row) => row.length)) * PIXEL,
+      speed: 6 + index * 3,
+    };
+  }
+
+  /** Paints the sky in four bands and spreads the clouds over the current window size. */
+  private layout(): void {
+    const { width, height } = this.scale;
+    const bands = ["sky_1", "sky_2", "sky_3", "sky_4"];
+    const bandHeight = Math.ceil(height / bands.length / PIXEL) * PIXEL;
+
+    this.sky.clear();
+    bands.forEach((color, i) => {
+      this.sky.fillStyle(numColor(color));
+      this.sky.fillRect(0, i * bandHeight, width, bandHeight);
+    });
+
+    this.clouds.forEach((cloud, i) => {
+      const snap = (value: number) => Math.round(value / PIXEL) * PIXEL;
+      cloud.graphics.x = snap(((i + 0.5) / this.clouds.length) * width - cloud.width / 2);
+      cloud.graphics.y = snap(height * (0.12 + i * 0.16));
+    });
+  }
+}

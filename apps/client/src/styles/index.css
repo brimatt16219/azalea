@@ -1,0 +1,42 @@
+@import "tailwindcss";
+/* Palette colors as theme colors (bg-grass-3, text-ink-1, ...). Written by `pnpm art:build`. */
+@import "../generated/palette.css";
+
+@theme {
+  --font-sans: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+  background: var(--color-sky-2);
+  color: var(--color-ink-1);
+}
+
+/* The Phaser canvas sits behind the React overlay and fills the window. */
+#game {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+#root {
+  position: relative;
+  z-index: 10;
+  min-height: 100dvh;
+  /* Standard safe areas on every platform (see docs/01-architecture.md). */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* Sprites are only ever shown at whole-number scales with hard pixels. */
+.pixelated {
+  image-rendering: pixelated;
+}
