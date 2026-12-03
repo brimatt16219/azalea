@@ -43,6 +43,7 @@ Append new entries at the bottom. Format: id, date, decision, why, alternatives 
 | D-037 | 2026-12-03 | Game server is hosted on **Fly.io**, one always-on instance. Region to be confirmed by the owner at deploy time | Always-on container with WebSockets at low cost. Approved as the plan's recommendation | Railway, small VPS |
 | D-038 | 2026-12-03 | **Toolchain majors are pinned in M0** (see `21-milestone-m0-plan.md`) and upgraded only between milestones | Many tools shipped new majors recently, stability during a milestone matters more than being current | Float on latest |
 | D-039 | 2026-12-03 | M0 includes a **basic invite code flow** (`world_invites`) | The M0 done check needs a second player to join the same world, and worlds are invite-only | Open join by world id |
+| D-040 | 2026-12-03 | **Master palette approved and locked**: 58 colors in 13 ramps (`packages/art/palette.json`). Adding or changing a color needs a new decision entry | Owner approved the swatch sheet and three sample tiles. The earlier figure of 48 colors did not match the listed ramps | 48 colors with shorter ramps |
 
 ## Open questions for the owner
 

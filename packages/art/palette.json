@@ -1,5 +1,5 @@
 {
-  "note": "Master palette. Index 1 is the darkest tone of each ramp. Shadows lean cool, highlights lean warm. Locked after owner approval: adding a color needs a decision log entry.",
+  "note": "Master palette. Index 1 is the darkest tone of each ramp. Shadows lean cool, highlights lean warm. Approved and locked on 2026-12-03 (D-040): changing it needs a decision log entry.",
   "ramps": {
     "grass": ["#2f5d4a", "#3f7d4e", "#5a9e4f", "#84bf55", "#b5d96a"],
     "leaf": ["#24503f", "#2f6f45", "#4a9148", "#7db552"],

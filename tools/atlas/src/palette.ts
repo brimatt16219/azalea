@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 export type Rgb = readonly [number, number, number];
@@ -59,4 +60,13 @@ export function lintPalette(file: PaletteFile): string[] {
     });
   }
   return problems;
+}
+
+/**
+ * Fingerprint of the colors. The approved value is stored in palette.lock, so
+ * a color cannot be added or changed without deliberately updating the lock
+ * (and logging a decision, see docs/12-art-direction.md).
+ */
+export function paletteHash(file: PaletteFile): string {
+  return createHash("sha256").update(JSON.stringify(file.ramps)).digest("hex");
 }

@@ -29,7 +29,7 @@ Display scale is an integer (3x on typical phones, 3x to 5x on desktop). Never s
 
 - One master palette, `packages/art/palette.json`, of 58 named colors organized as ramps (index 1 is the darkest tone): `grass_1..5`, `leaf_1..4`, `wood_1..5`, `stone_1..5`, `soil_1..4`, `water_1..4`, `sky_1..4`, `metal_1..5`, `warm_1..5` (reds to golds), `petal_1..5` (pinks to purples), `skin_1..6`, `ink_1..3`, `glow_1..3`.
 - Ramps are hue-shifted: shadows lean cool (toward blue-purple), highlights lean warm (toward yellow).
-- **Milestone M0 task:** generate the palette, render a swatch sheet and three sample tiles, and get owner approval. After approval the palette is locked. Adding a color needs a decision log entry.
+- **Locked.** The owner approved the palette on 2026-12-03 (D-040). Adding or changing a color needs a decision log entry. `pnpm art:lint` checks the palette file against its locked hash.
 - Flower mutations and dye recolors are done by ramp swap tables at build time, not by new art.
 
 ## Sprite source format

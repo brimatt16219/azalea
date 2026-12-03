@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  paletteHash,
   PaletteFileSchema,
   buildPalette,
   lintPalette,
@@ -38,6 +39,13 @@ export function loadProject(): Project {
     JSON.parse(readFileSync(join(artDir, "palette.json"), "utf8")),
   );
   errors.push(...lintPalette(paletteFile).map((p) => `palette.json: ${p}`));
+  const locked = readFileSync(join(artDir, "palette.lock"), "utf8").trim();
+  if (paletteHash(paletteFile) !== locked) {
+    errors.push(
+      "palette.json: colors differ from the approved palette (palette.lock). " +
+        "Changing the palette needs a decision log entry, then an updated lock.",
+    );
+  }
   const palette = buildPalette(paletteFile);
 
   const sprites: ResolvedSprite[] = [];

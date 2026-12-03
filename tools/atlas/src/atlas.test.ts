@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { countLonePixels, findOutlineGaps, findSeams, lintSprite } from "./lint";
 import { pack } from "./pack";
-import { PaletteFileSchema, buildPalette, lintPalette } from "./palette";
+import { PaletteFileSchema, buildPalette, lintPalette, paletteHash } from "./palette";
 import {
   SpriteSourceSchema,
   expandVariants,
@@ -50,6 +50,15 @@ describe("palette", () => {
       "stone_2 must be lighter than stone_1 (index 1 is the darkest)",
       "soil_1 is the same color as stone_2",
     ]);
+  });
+
+  test("the fingerprint changes with any color and ignores the note", () => {
+    const base = { ramps: { ink: ["#2a2238", "#453a54"] } };
+    expect(paletteHash({ ...base, note: "hello" })).toBe(paletteHash(base));
+    expect(paletteHash({ ramps: { ink: ["#2a2238", "#453a55"] } })).not.toBe(paletteHash(base));
+    expect(paletteHash({ ramps: { ink: ["#2a2238", "#453a54", "#6b5f78"] } })).not.toBe(
+      paletteHash(base),
+    );
   });
 
   test("the file schema refuses uppercase or short hex colors", () => {
