@@ -1,0 +1,15 @@
+{
+  "name": "@azalea/art",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Palette and palette-indexed sprite sources.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {}
+}

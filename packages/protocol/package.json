@@ -1,0 +1,17 @@
+{
+  "name": "@azalea/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Message schemas, Colyseus Schema classes and the protocol version.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@azalea/content": "workspace:*"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@azalea/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WorldHost: runs the sim for one world, transport-agnostic.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@azalea/content": "workspace:*",
+    "@azalea/protocol": "workspace:*",
+    "@azalea/sim": "workspace:*"
+  }
+}
