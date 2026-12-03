@@ -56,3 +56,24 @@ jobs:
       # Starts a local Postgres with every migration applied, then runs supabase/tests.
       - run: pnpm exec supabase db start
       - run: pnpm exec supabase test db
+
+  server-image:
+    name: server-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f apps/server/Dockerfile -t azalea-server .
+      # Placeholder settings: the server only needs them to look right to start.
+      - name: Container starts and answers /health
+        run: |
+          docker run -d --name server -p 2567:2567 \
+            -e SUPABASE_URL=https://example.supabase.co \
+            -e SUPABASE_SECRET_KEY=sb_secret_placeholder \
+            azalea-server
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:2567/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs server
+          exit 1

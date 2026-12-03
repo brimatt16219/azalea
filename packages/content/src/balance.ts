@@ -6,6 +6,17 @@ export const balance = {
   world: {
     /** Members per world (D-018). */
     maxMembers: 8,
+    /** A world with nobody in it keeps running this long, then saves and sleeps. */
+    emptyLingerSec: 60,
+    /** How often a world with players in it saves. */
+    saveIntervalSec: 60,
+  },
+  invites: {
+    codeLength: 8,
+    /** An invite works for a week. */
+    expiresSec: 7 * 24 * 60 * 60,
+    /** Enough for a whole friend group from one link. */
+    uses: 8,
   },
   bankedTime: {
     /** Cap on offline progress for crops and machines, in real seconds (docs/02-netcode.md). */

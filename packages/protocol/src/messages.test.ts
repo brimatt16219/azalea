@@ -66,8 +66,10 @@ describe("server messages", () => {
   });
 });
 
-test("join options require a protocol version and nothing else", () => {
-  expect(JoinOptionsSchema.safeParse({ protocolVersion: PROTOCOL_VERSION }).success).toBe(true);
-  expect(JoinOptionsSchema.safeParse({}).success).toBe(false);
-  expect(JoinOptionsSchema.safeParse({ protocolVersion: 1, name: "x" }).success).toBe(false);
+test("join options require a world and a protocol version, and nothing else", () => {
+  const good = { worldId: "w1", protocolVersion: PROTOCOL_VERSION };
+  expect(JoinOptionsSchema.safeParse(good).success).toBe(true);
+  expect(JoinOptionsSchema.safeParse({ worldId: "w1" }).success).toBe(false);
+  expect(JoinOptionsSchema.safeParse({ protocolVersion: 1 }).success).toBe(false);
+  expect(JoinOptionsSchema.safeParse({ ...good, name: "x" }).success).toBe(false);
 });
