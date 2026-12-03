@@ -1,236 +1,291 @@
 import { balance } from "@azalea/content";
-import { PROTOCOL_VERSION, parseServerMessage } from "@azalea/protocol";
-import { SIM_TICK_MS } from "@azalea/sim";
+import {
+  FACINGS,
+  PLAYER_ACTIONS,
+  PROTOCOL_VERSION,
+  fromCode,
+  parseServerMessage,
+} from "@azalea/protocol";
+import { decodeChunk } from "@azalea/sim";
+import { LAWN, defs, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
-import { MemoryStorage, MemoryTransport } from "./memory";
-import { MAX_CATCH_UP_TICKS, MESSAGE_BURST, WorldHost, type JoinRequest } from "./WorldHost";
+import { Rig, WORLD } from "./testing/rig";
 
-async function setup(storage = new MemoryStorage()) {
-  const transport = new MemoryTransport();
-  const host = await WorldHost.create({ worldId: "w1", transport, storage, seed: 42, nowMs: 0 });
-  return { host, transport, storage };
-}
+const HOME_CHUNK = { zoneId: "home", coords: [{ cx: 0, cy: 0 }] };
 
-const player = (n: number, overrides: Partial<JoinRequest> = {}): JoinRequest => ({
-  sessionId: `s${n}`,
-  profileId: `p${n}`,
-  name: `Player ${n}`,
-  isGuest: true,
-  protocolVersion: PROTOCOL_VERSION,
-  ...overrides,
-});
-
-describe("joining and leaving", () => {
-  test("two players join and both appear in the players list", async () => {
-    const { host, transport } = await setup();
-    expect(host.join(player(1, { name: "Fern" }), 0)).toEqual({ ok: true });
-    expect(host.join(player(2, { name: "Bram", isGuest: false }), 0)).toEqual({ ok: true });
-
-    expect(transport.names()).toEqual(["Bram", "Fern"]);
-    expect(transport.players.get("s2")).toEqual({
-      sessionId: "s2",
-      profileId: "p2",
-      name: "Bram",
-      isGuest: false,
-    });
-    expect(host.playerCount).toBe(2);
-  });
-
-  test("each player is welcomed with their own ids and the protocol version", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    host.join(player(2), 0);
-    const welcomes = transport.messages("s1", "welcome");
-    expect(welcomes).toHaveLength(1);
-    expect(welcomes[0]).toMatchObject({
+describe("joining (section 8)", () => {
+  test("a new player is welcomed onto the starter island with empty hands", async () => {
+    const rig = await Rig.fresh();
+    const ada = await rig.join("p1", { name: "Ada", guest: true });
+    const [welcome] = ada.got("welcome");
+    expect(parseServerMessage("welcome", welcome).ok).toBe(true);
+    expect(welcome).toMatchObject({
       protocolVersion: PROTOCOL_VERSION,
-      sessionId: "s1",
+      sessionId: ada.sessionId,
       profileId: "p1",
-      worldId: "w1",
+      worldId: WORLD,
       zoneId: "home",
       bounds: { minX: -22, minY: -22, maxX: 25, maxY: 25 },
+      tick: 0,
+      chat: [],
     });
-    // What the host sends must pass the same check the client runs on it.
-    expect(parseServerMessage("welcome", welcomes[0]).ok).toBe(true);
-    expect(transport.messages("s2", "welcome")).toHaveLength(1);
+    expect(welcome?.character.inventory).toEqual(Array.from({ length: 36 }, () => null));
+    expect(ada.player.body).toMatchObject({ x: 2.5, y: 4.5, h: 18 });
+    expect(rig.transport.view.players.get(ada.sessionId)).toMatchObject({
+      profileId: "p1",
+      name: "Ada",
+      isGuest: true,
+      x: 2.5,
+      y: 4.5,
+      h: 18,
+      held: "",
+    });
+    expect(rig.host.playerCount).toBe(1);
   });
 
-  test("when one player leaves, the other no longer sees them", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1, { name: "Fern" }), 0);
-    host.join(player(2, { name: "Bram" }), 0);
-    host.leave("s1");
-    expect(transport.names()).toEqual(["Bram"]);
-    expect(host.playerCount).toBe(1);
+  test("new characters are nudged apart along the south row", async () => {
+    const rig = await Rig.fresh();
+    const spots = [];
+    for (const id of ["a", "b", "c"]) {
+      const { body } = (await rig.join(id)).player;
+      spots.push([body.x, body.y]);
+    }
+    expect(spots).toEqual([
+      [2.5, 4.5],
+      [3.2, 4.5],
+      [1.8, 4.5],
+    ]);
   });
 
-  test("leaving twice, or leaving without joining, is harmless", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    host.leave("s1");
-    host.leave("s1");
-    host.leave("ghost");
-    expect(transport.players.size).toBe(0);
-  });
-
-  test("a solo player can join an empty world", async () => {
-    const { host, transport } = await setup();
-    expect(host.join(player(1), 0)).toEqual({ ok: true });
-    expect(transport.names()).toEqual(["Player 1"]);
-  });
-});
-
-describe("refusals", () => {
-  test.each([
-    ["an older version", PROTOCOL_VERSION - 1],
-    ["a newer version", PROTOCOL_VERSION + 1],
-    ["a missing version", undefined],
-    ["a version of the wrong type", String(PROTOCOL_VERSION)],
-  ])("a client with %s is asked to refresh", async (_name, protocolVersion) => {
-    const { host, transport } = await setup();
-    expect(host.join(player(1, { protocolVersion }), 0)).toEqual({
+  test("an old client is turned away, and so is a ninth player", async () => {
+    const rig = await Rig.fresh();
+    const request = { sessionId: "s", profileId: "p", name: "Old", isGuest: false };
+    expect(await rig.host.join({ ...request, protocolVersion: 1 }, rig.now)).toEqual({
       ok: false,
       reason: "protocol_mismatch",
     });
-    expect(transport.players.size).toBe(0);
-    expect(transport.sent.size).toBe(0);
+    for (let i = 0; i < balance.world.maxMembers; i++) await rig.join(`p${i}`);
+    expect(await rig.host.join({ ...request, protocolVersion: PROTOCOL_VERSION }, rig.now)).toEqual(
+      { ok: false, reason: "world_full" },
+    );
+    expect(rig.host.playerCount).toBe(8);
   });
 
-  test("a full world refuses the next player kindly and keeps everyone else", async () => {
-    const { host, transport } = await setup();
-    for (let n = 1; n <= balance.world.maxMembers; n++) {
-      expect(host.join(player(n), 0)).toEqual({ ok: true });
+  test("a second window takes over the same character", async () => {
+    const rig = await Rig.fresh();
+    const first = await rig.join("a");
+    first.walk(-1, 0, 3);
+    const stood = first.player.body;
+    const second = await rig.join("a");
+    expect(rig.transport.closed).toEqual([
+      { sessionId: first.sessionId, reason: "signed_in_elsewhere" },
+    ]);
+    expect([...rig.transport.view.players.keys()]).toEqual([second.sessionId]);
+    expect(second.player.body).toEqual(stood);
+    // The old window is not heard any more.
+    first.walk(-1, 0, 3);
+    expect(second.player.body).toEqual(stood);
+    expect(rig.host.playerCount).toBe(1);
+  });
+
+  test("a returning character stands where it was saved, or at spawn if that spot is gone", async () => {
+    const rig = await Rig.of([LAWN], [], {
+      a: { at: [3.5, 2.5], items: stacks("item.twig", 4) },
+      b: { at: [20.5, 20.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.player.body).toMatchObject({ x: 3.5, y: 2.5, h: 18 });
+    expect(a.got("welcome")[0]?.character.inventory[0]).toEqual({ item: "item.twig", count: 4 });
+    expect(b.player.body).toMatchObject({ x: 0.5, y: 0.5, h: 18 });
+  });
+
+  test("a look can be changed, is seen by everyone and is kept", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    expect(a.send("setAppearance", { hair: 2, outfit: 1 })).toBeUndefined();
+    rig.run(2);
+    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hair: 2, outfit: 1 });
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome").at(-1)?.character.appearance).toEqual({ hair: 2, outfit: 1 });
+  });
+});
+
+describe("leaving (section 8)", () => {
+  test("a dropped player's character waits 30 s while others are here, then leaves", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    await rig.join("b");
+    a.leave();
+    expect(rig.host.playerCount).toBe(1);
+    expect(rig.transport.view.players.has("away:a")).toBe(true);
+    rig.run(599);
+    expect(rig.host.state.players.has("a")).toBe(true);
+    rig.run(2);
+    expect(rig.host.state.players.has("a")).toBe(false);
+    expect(rig.transport.view.players.size).toBe(1);
+  });
+
+  test("coming back inside the window resumes the character where it stood", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    await rig.join("b");
+    a.walk(-1, 0, 4);
+    const stood = a.player.body;
+    a.leave();
+    rig.run(100);
+    const back = await rig.join("a");
+    expect(back.player.body).toEqual(stood);
+    expect([...rig.transport.view.players.keys()].sort()).toEqual(["b#2", back.sessionId].sort());
+    rig.run(700);
+    expect(rig.host.state.players.has("a")).toBe(true);
+  });
+});
+
+describe("messages (section 7)", () => {
+  test("a player gets the chunks they ask for, with what everyone may know", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    expect(a.send("requestChunks", HOME_CHUNK)).toBeUndefined();
+    const [chunk] = a.got("chunk");
+    expect(parseServerMessage("chunk", chunk).ok).toBe(true);
+    expect(decodeChunk(chunk?.bytes ?? new Uint8Array(), defs.blockTable).ok).toBe(true);
+    expect(chunk?.tileEntities).toEqual([{ def: "te.azalea_bud", x: 2, y: 3, z: 9, state: {} }]);
+    expect(a.send("requestChunks", { zoneId: "elsewhere", coords: [{ cx: 0, cy: 0 }] })).toBe(
+      "not_allowed",
+    );
+  });
+
+  test("ping is answered, and the shared state shows where a player faces and what they do", async () => {
+    const rig = await Rig.of([LAWN], [], { a: { at: [3.5, 2.5], items: stacks("item.wood_axe") } });
+    const a = await rig.join("a");
+    a.send("ping");
+    expect(a.got("pong")).toHaveLength(1);
+    a.walk(-1, 0, 1);
+    rig.run(2);
+    const seen = () => rig.transport.view.players.get(a.sessionId);
+    expect(fromCode(FACINGS, seen()?.facing ?? 0)).toBe("left");
+    expect(fromCode(PLAYER_ACTIONS, seen()?.action ?? 0)).toBe("walk");
+    expect(seen()?.held).toBe("item.wood_axe");
+    expect(seen()?.lastSeq).toBe(rig.seq);
+    rig.run(10);
+    expect(fromCode(PLAYER_ACTIONS, seen()?.action ?? 0)).toBe("idle");
+    expect(rig.transport.view.tick).toBe(rig.host.tick);
+  });
+
+  test("more input time than has passed is dropped, and three strikes are told (acceptance test 4)", async () => {
+    const rig = await Rig.of([LAWN], [], { a: { at: [1.5, 1.5] } });
+    const a = await rig.join("a");
+    const push = () => a.send("input", { dx: 1, dy: 0, leap: false, dtMs: 100 });
+    // 250 ms of credit covers two inputs. The next three are dropped.
+    expect([push(), push(), push(), push(), push()]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "too_fast",
+    ]);
+    expect(a.player.body.x).toBeCloseTo(2.3);
+    rig.wait(1);
+    expect(push()).toBeUndefined();
+    expect(a.player.body.x).toBeCloseTo(2.7);
+  });
+
+  test("the edge holds without Leap. With it the player falls and is back at spawn with everything (acceptance test 3)", async () => {
+    const rig = await Rig.of([LAWN], [], { a: { at: [6.5, 1.5], items: stacks("item.twig", 5) } });
+    const a = await rig.join("a");
+    a.walk(1, 0, 10);
+    expect(a.player.body.x).toBeLessThan(7);
+    expect(a.player.body.fallMs).toBe(0);
+
+    a.walk(1, 0, 2, true);
+    expect(a.player.body.fallMs).toBeGreaterThan(0);
+    rig.run(2);
+    const action = rig.transport.view.players.get(a.sessionId)?.action ?? 0;
+    expect(fromCode(PLAYER_ACTIONS, action)).toBe("falling");
+    a.walk(0, 0, 13);
+    expect(a.events("respawn")).toHaveLength(0);
+    a.walk(0, 0, 3);
+    expect(a.events("respawn")).toHaveLength(1);
+    expect(a.player.body).toMatchObject({ x: 0.5, y: 0.5, h: 18, fallMs: 0 });
+    expect(a.has("item.twig")).toBe(5);
+  });
+
+  test("bad shapes, far cells and slots past 35 are refused and change nothing (acceptance test 36)", async () => {
+    const rig = await Rig.of([LAWN], [], { a: { at: [1.5, 1.5], items: stacks("item.dirt", 3) } });
+    const a = await rig.join("a");
+    const before = rig.host.state;
+    const bad: [unknown, unknown][] = [
+      ["dance", {}],
+      [7, {}],
+      ["place", { seq: 1, slot: 36, x: 2, y: 1, z: 9 }],
+      ["place", { seq: 2, slot: 0, x: 999, y: 1, z: 9 }],
+      ["place", { seq: 3, slot: 0, x: 2, y: 1, z: 16 }],
+      ["breakStart", { seq: 4, x: 2, y: 1, z: 8, extra: true }],
+      ["input", { seq: 5, dx: 2, dy: 0, leap: false, dtMs: 100 }],
+      ["input", { seq: 6, dx: 1, dy: 0, leap: false, dtMs: 5000 }],
+      ["selectSlot", { slot: 9 }],
+      ["craft", { seq: 7, recipeId: "recipe.planks", count: 1, x: 2 }],
+      ["chat", null],
+    ];
+    for (const [type, payload] of bad) a.raw(type, payload);
+    expect(a.got("reject").map((reject) => reject.reason)).toEqual(bad.map(() => "bad_message"));
+    expect(rig.host.state).toBe(before);
+    // Someone who is not in the world is not heard at all.
+    rig.host.handleMessage("ghost", "place", { seq: 1, slot: 0, x: 2, y: 1, z: 9 }, rig.now);
+    expect(rig.host.state).toBe(before);
+  });
+
+  test("actions faster than the limit are refused until time has passed", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    const { burst } = balance.net.rates.action;
+    for (let i = 0; i < burst; i++) expect(a.send("selectSlot", { slot: i % 9 })).toBeUndefined();
+    expect(a.send("selectSlot", { slot: 0 })).toBe("rate_limited");
+    expect(a.player.selected).toBe((burst - 1) % 9);
+    rig.wait(1);
+    expect(a.send("selectSlot", { slot: 0 })).toBeUndefined();
+  });
+});
+
+describe("chat (7.6, acceptance test 35)", () => {
+  test("a line is cleaned, stamped by the host and sent to everyone", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a", { name: "Ada" });
+    const b = await rig.join("b");
+    expect(a.send("chat", { text: "  hi\u0007 there  " })).toBeUndefined();
+    const line = { from: { profileId: "a", name: "Ada" }, text: "hi there", ts: rig.now };
+    expect(a.got("chat")).toEqual([line]);
+    expect(b.got("chat")).toEqual([line]);
+    expect(a.send("chat", { text: "x".repeat(200) })).toBeUndefined();
+    expect(a.send("chat", { text: "x".repeat(201) })).toBe("chat_too_long");
+    expect(a.send("chat", { text: "   " })).toBe("bad_message");
+    expect(b.got("chat")).toHaveLength(2);
+  });
+
+  test("too many lines at once are refused, and a new joiner gets the last 50", async () => {
+    const rig = await Rig.of([LAWN]);
+    const a = await rig.join("a");
+    const { burst } = balance.net.rates.chat;
+    for (let i = 0; i < burst; i++) expect(a.send("chat", { text: "hello" })).toBeUndefined();
+    expect(a.send("chat", { text: "hello" })).toBe("rate_limited");
+
+    for (let i = 0; i < 60; i++) {
+      rig.wait(2);
+      expect(a.send("chat", { text: `line ${i}` })).toBeUndefined();
     }
-    expect(host.join(player(99), 0)).toEqual({ ok: false, reason: "world_full" });
-    expect(transport.players.size).toBe(balance.world.maxMembers);
-  });
+    const c = await rig.join("c");
+    const history = c.got("welcome")[0]?.chat ?? [];
+    expect(history).toHaveLength(50);
+    expect(history[0]?.text).toBe("line 10");
+    expect(history[49]?.text).toBe("line 59");
 
-  test("the same session cannot join twice", async () => {
-    const { host } = await setup();
-    host.join(player(1), 0);
-    expect(host.join(player(1), 0)).toEqual({ ok: false, reason: "not_allowed" });
-  });
-
-  test("a profile joining from a second tab takes over from the first", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    expect(host.join(player(1, { sessionId: "s1b" }), 0)).toEqual({ ok: true });
-    expect([...transport.players.keys()]).toEqual(["s1b"]);
-    expect(transport.closed).toEqual([{ sessionId: "s1", reason: "signed_in_elsewhere" }]);
-  });
-
-  test("taking over your own seat works even when the world is full", async () => {
-    const { host, transport } = await setup();
-    for (let n = 1; n <= balance.world.maxMembers; n++) host.join(player(n), 0);
-    expect(host.join(player(1, { sessionId: "s1b" }), 0)).toEqual({ ok: true });
-    expect(transport.players.size).toBe(balance.world.maxMembers);
-  });
-});
-
-describe("messages", () => {
-  test("ping is answered with a pong carrying the same sequence number", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    host.handleMessage("s1", "ping", { seq: 7 }, 0);
-    expect(transport.messages("s1", "pong")).toEqual([{ seq: 7 }]);
-  });
-
-  test.each([
-    ["an unknown type", "giveItems", { item: "item.gold", count: 999 }],
-    ["a malformed payload", "ping", { seq: "seven" }],
-    ["an extra field", "ping", { seq: 1, admin: true }],
-    ["a non-string type", 42, {}],
-  ])("%s is rejected and changes nothing", async (_name, type, payload) => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    host.handleMessage("s1", type, payload, 0);
-    expect(transport.messages("s1", "reject")).toEqual([{ reason: "bad_message" }]);
-    expect(transport.messages("s1", "pong")).toEqual([]);
-  });
-
-  test("messages from a session that never joined are ignored", async () => {
-    const { host, transport } = await setup();
-    host.handleMessage("stranger", "ping", { seq: 1 }, 0);
-    expect(transport.sent.size).toBe(0);
-  });
-
-  test("a flood is rate limited, and only for the player flooding", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    host.join(player(2), 0);
-    for (let i = 0; i < MESSAGE_BURST + 30; i++) host.handleMessage("s1", "ping", { seq: i }, 0);
-
-    expect(transport.messages("s1", "pong")).toHaveLength(MESSAGE_BURST);
-    expect(transport.messages("s1", "reject")).toHaveLength(30);
-    expect(transport.messages("s1", "reject")[0]).toEqual({ reason: "rate_limited" });
-
-    host.handleMessage("s2", "ping", { seq: 1 }, 0);
-    expect(transport.messages("s2", "pong")).toEqual([{ seq: 1 }]);
-  });
-
-  test("the allowance comes back after a short wait", async () => {
-    const { host, transport } = await setup();
-    host.join(player(1), 0);
-    for (let i = 0; i < MESSAGE_BURST; i++) host.handleMessage("s1", "ping", { seq: i }, 0);
-    host.handleMessage("s1", "ping", { seq: 100 }, 0);
-    host.handleMessage("s1", "ping", { seq: 101 }, 1000);
-    expect(transport.messages("s1", "pong").at(-1)).toEqual({ seq: 101 });
-  });
-});
-
-describe("tick loop", () => {
-  test("runs fixed steps for the time that has passed and keeps the remainder", async () => {
-    const { host } = await setup();
-    expect(host.advance(SIM_TICK_MS * 3)).toBe(3);
-    expect(host.advance(SIM_TICK_MS * 3 + 20)).toBe(0);
-    expect(host.advance(SIM_TICK_MS * 4)).toBe(1);
-    expect(host.tick).toBe(4);
-  });
-
-  test("a long stall does not fast-forward the world", async () => {
-    const { host } = await setup();
-    expect(host.advance(60_000)).toBe(MAX_CATCH_UP_TICKS);
-    expect(host.advance(60_000 + SIM_TICK_MS)).toBe(1);
-  });
-
-  test("a clock that goes backwards runs nothing", async () => {
-    const { host } = await setup();
-    host.advance(1000);
-    const before = host.tick;
-    expect(host.advance(500)).toBe(0);
-    expect(host.tick).toBe(before);
-  });
-});
-
-describe("saving", () => {
-  test("stop saves the world, removes players and refuses new ones", async () => {
-    const { host, transport, storage } = await setup();
-    host.join(player(1), 0);
-    host.advance(SIM_TICK_MS * 5);
-    await host.stop();
-
-    expect(storage.worlds.get("w1")?.time.tick).toBe(5);
-    expect(transport.players.size).toBe(0);
-    expect(host.join(player(2), 0)).toEqual({ ok: false, reason: "not_allowed" });
-    expect(host.advance(10_000)).toBe(0);
-  });
-
-  test("stopping twice saves once", async () => {
-    const { host, storage } = await setup();
-    await host.stop();
-    await host.stop();
-    expect(storage.saves).toBe(1);
-  });
-
-  test("a world resumes from its save, not from scratch", async () => {
-    const storage = new MemoryStorage();
-    const first = await setup(storage);
-    first.host.advance(SIM_TICK_MS * 8);
-    await first.host.stop();
-
-    const second = await setup(storage);
-    expect(second.host.tick).toBe(8);
-    second.host.advance(SIM_TICK_MS * 2);
-    expect(second.host.tick).toBe(10);
+    // The lines outlive the server.
+    await rig.restart();
+    const later = await rig.join("d");
+    expect(later.got("welcome")[0]?.chat.map((line) => line.text)).toEqual(
+      history.map((line) => line.text),
+    );
   });
 });

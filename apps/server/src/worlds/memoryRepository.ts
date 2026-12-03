@@ -1,13 +1,18 @@
 import { randomUUID } from "node:crypto";
+import {
+  MemoryStorage,
+  type CharacterState,
+  type ChatLine,
+  type SaveDelta,
+  type WorldSave,
+} from "@azalea/host";
 import type { MemberRole, WorldSummary } from "@azalea/protocol";
-import type { WorldState } from "@azalea/sim";
 import type { NewInvite, Profile, RedeemResult, WorldRepository } from "./repository";
 
 interface World {
   id: string;
   name: string;
   seed: number;
-  state: WorldState | null;
   members: Map<string, MemberRole>;
 }
 
@@ -16,7 +21,8 @@ export class MemoryRepository implements WorldRepository {
   readonly profiles = new Map<string, Profile>();
   readonly worlds = new Map<string, World>();
   readonly invites = new Map<string, NewInvite>();
-  saves = 0;
+  /** Where worlds are saved: the host's own in-memory storage. */
+  readonly storage = new MemoryStorage();
 
   constructor(private readonly nowMs: () => number = Date.now) {}
 
@@ -54,7 +60,7 @@ export class MemoryRepository implements WorldRepository {
 
   createWorld(owner: string, name: string, seed: number): Promise<string> {
     const id = randomUUID();
-    this.worlds.set(id, { id, name, seed, state: null, members: new Map([[owner, "owner"]]) });
+    this.worlds.set(id, { id, name, seed, members: new Map([[owner, "owner"]]) });
     return Promise.resolve(id);
   }
 
@@ -95,14 +101,23 @@ export class MemoryRepository implements WorldRepository {
     return Promise.resolve(0);
   }
 
-  loadWorld(worldId: string): Promise<WorldState | null> {
-    return Promise.resolve(this.worlds.get(worldId)?.state ?? null);
+  loadWorld(worldId: string): Promise<WorldSave | null> {
+    return this.storage.loadWorld(worldId);
   }
 
-  saveWorld(worldId: string, state: WorldState): Promise<void> {
-    const world = this.worlds.get(worldId);
-    if (world) world.state = state;
-    this.saves += 1;
-    return Promise.resolve();
+  saveWorld(worldId: string, delta: SaveDelta): Promise<void> {
+    return this.storage.saveWorld(worldId, delta);
+  }
+
+  loadCharacter(worldId: string, profileId: string): Promise<CharacterState | null> {
+    return this.storage.loadCharacter(worldId, profileId);
+  }
+
+  appendChat(worldId: string, line: ChatLine): Promise<void> {
+    return this.storage.appendChat(worldId, line);
+  }
+
+  loadChat(worldId: string, limit: number): Promise<ChatLine[]> {
+    return this.storage.loadChat(worldId, limit);
   }
 }

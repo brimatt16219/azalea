@@ -13,6 +13,8 @@ import type { GameConnection, JoinOutcome } from "./GameConnection";
 function playersOf(state: Partial<WorldRoomState> | undefined): PlayerPresence[] {
   const players: PlayerPresence[] = [];
   state?.players?.forEach((player, sessionId) => {
+    // A character waiting out a disconnect is still in the world, but not in the lobby.
+    if (sessionId.startsWith("away:")) return;
     players.push({
       sessionId,
       profileId: player.profileId,

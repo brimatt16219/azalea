@@ -93,7 +93,11 @@ async function enter(worldId: string, who: Player): Promise<WorldClientRoom> {
 function names(room: WorldClientRoom): string[] {
   // The first state sync can arrive a moment after the join resolves.
   const players = (room.state as Partial<WorldRoomState> | undefined)?.players;
-  return [...(players?.values() ?? [])].map((p) => p.name).sort();
+  // A character waiting out a disconnect is not in the room any more.
+  return [...(players?.entries() ?? [])]
+    .filter(([key]) => !key.startsWith("away:"))
+    .map(([, p]) => p.name)
+    .sort();
 }
 
 async function until(check: () => boolean, what: string): Promise<void> {
@@ -403,7 +407,7 @@ describe("world room", () => {
     expect([...second.state.players.keys()]).toEqual([second.sessionId]);
   });
 
-  test("a world stays awake for a moment after the last player leaves", async () => {
+  test("a world saves at once when the last player leaves, and its room waits a moment", async () => {
     const ada = await player("Ada");
     const worldId = await createWorld(ada);
     const first = await enter(worldId, ada);
@@ -412,7 +416,7 @@ describe("world room", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const back = await enter(worldId, ada);
     expect(back.roomId).toBe(roomId);
-    expect(repo.worlds.get(worldId)?.state).toBeNull();
+    expect(repo.storage.saves).toBeGreaterThan(0);
   });
 
   test("a world saves when it goes to sleep and wakes where it left off", async () => {
@@ -423,13 +427,15 @@ describe("world room", () => {
     await room.leave();
     await colyseus.cleanup();
 
-    const saved = repo.worlds.get(worldId)?.state;
+    const saved = repo.storage.worlds.get(worldId)?.state;
     expect(saved?.time.tick).toBeGreaterThan(0);
 
     const again = await enter(worldId, ada);
     await new Promise((resolve) => setTimeout(resolve, 200));
     await again.leave();
     await colyseus.cleanup();
-    expect(repo.worlds.get(worldId)?.state?.time.tick).toBeGreaterThan(saved?.time.tick ?? 0);
+    expect(repo.storage.worlds.get(worldId)?.state.time.tick).toBeGreaterThan(
+      saved?.time.tick ?? 0,
+    );
   });
 });

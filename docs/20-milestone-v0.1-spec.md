@@ -418,8 +418,8 @@ One channel. Text is trimmed, must be 1 to 200 characters, and control character
 ## 8. Host (`packages/host`)
 
 - **Join:** loads or creates the character. A new character gets a random look and the spawn position. A returning one is placed at its saved position, or at spawn if that spot is no longer standable.
-- **Disconnect:** the character stays for 30 s (it cannot be pushed or harmed, there is nothing to harm it yet), then leaves. Reconnecting inside the window resumes it.
-- **Empty world:** when the last player leaves, the host saves and stops stepping the simulation. The 60 s linger from M0 keeps it in memory. A player joining inside the linger resumes from the same tick.
+- **Disconnect:** the character stays for 30 s (it cannot be pushed or harmed, there is nothing to harm it yet), then leaves. Reconnecting inside the window resumes it. In the synced players map a waiting character is keyed `away:<profileId>` instead of a session id, so lobbies can leave it out. A second session for the same profile takes over the character and the first is closed with `signed_in_elsewhere`.
+- **Empty world:** when the last player leaves, every character still waiting out a disconnect leaves with them, the host saves and stops stepping the simulation. The 60 s linger from M0 keeps it in memory. A player joining inside the linger resumes from the same tick, and no time is owed for the wait.
 - **Chunk subscriptions:** a player is subscribed to every chunk they have requested. Deltas go to subscribers only.
 - **Dirty tracking:** per chunk (blocks), per chunk (tile entities), per character, plus world state. A save writes only what changed.
 - **Storage interface** (replaces the M0 one, `02-netcode.md` updated to match):
@@ -434,7 +434,9 @@ interface Storage {
 }
 ```
 
-- **Saving:** every 60 s while players are connected, when the last player leaves, and on shutdown. A failed save keeps its delta, merges it into the next one, and retries with backoff (1, 2, 4, up to 30 s). After 5 minutes of failures everyone gets a `saveTrouble` event, and again when saving recovers.
+- **Shared state:** the host hands the transport one whole view (tick, players, drops) every second tick, and at once when someone joins or leaves. The transport works out what changed.
+- **Saving:** the host schedules its own saves (the room has no save timer): every 60 s while players are connected, when the last player leaves, and on shutdown. Every character in the world is written with each save. A failed save keeps its delta, merges it into the next one, and retries with backoff (1, 2, 4, up to 30 s). After 5 minutes of failures everyone gets a `saveTrouble` event, and again when saving recovers.
+- **Until the server PR (build step 6):** the Postgres storage keeps only a world's seed and clock, as in M0. The island is made anew each time a world wakes, and characters and chat are not kept. Nobody can change a world before the client PRs, so nothing is lost.
 
 ## 9. Server and database
 
