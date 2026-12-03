@@ -1,0 +1,39 @@
+# Fly.io settings for the game server (D-037). Deployed by .github/workflows/deploy-server.yml.
+# Secrets are not here: SUPABASE_SECRET_KEY is set with `fly secrets set`.
+
+# Filled in when the owner creates the app (see docs/22-deploy-runbook.md).
+app = "REPLACE_WITH_FLY_APP_NAME"
+primary_region = "REPLACE_WITH_FLY_REGION"
+
+# Rooms save as they close on SIGTERM. Give them time to finish.
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[build]
+  dockerfile = "apps/server/Dockerfile"
+
+[env]
+  PORT = "2567"
+  # Public values only.
+  SUPABASE_URL = "https://qjybponqyiclrcaffbgr.supabase.co"
+  CLIENT_ORIGINS = "REPLACE_WITH_SITE_URL"
+
+[http_service]
+  internal_port = 2567
+  force_https = true
+  # One machine, always on. Worlds live in this process, so it must not be
+  # stopped when idle, and there must never be a second copy (D-037).
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

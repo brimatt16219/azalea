@@ -1,0 +1,53 @@
+name: Deploy server
+
+# Deploys the game server to Fly.io when server code lands on main, or by hand
+# from the Actions tab. Migrations are applied first, so the database is never
+# behind the server that reads it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/server/**"
+      - "packages/**"
+      - "supabase/migrations/**"
+      - "fly.toml"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: database
+    uses: ./.github/workflows/deploy-database.yml
+    secrets: inherit
+
+  server:
+    name: server
+    needs: database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      # --ha=false keeps it to one machine. Fly builds the image from apps/server/Dockerfile.
+      - name: Deploy
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: flyctl deploy --remote-only --ha=false
+      - name: Server answers /health
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          host="$(flyctl status --json | jq -r .Hostname)"
+          for i in $(seq 1 20); do
+            if curl -fsS "https://$host/health"; then exit 0; fi
+            sleep 3
+          done
+          exit 1

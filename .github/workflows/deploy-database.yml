@@ -1,11 +1,10 @@
 name: Deploy database
 
 # Applies new migrations to the hosted Supabase project.
-# Runs when a migration lands on main, or by hand from the Actions tab.
+# Runs before every server deploy (called by deploy-server.yml), or by hand from
+# the Actions tab. Applying migrations twice is harmless: done ones are skipped.
 on:
-  push:
-    branches: [main]
-    paths: ["supabase/migrations/**"]
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

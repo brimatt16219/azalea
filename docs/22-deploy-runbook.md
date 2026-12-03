@@ -1,0 +1,60 @@
+# 22. Deploy Runbook
+
+How Azalea gets from `main` to the internet, what is configured where, and how to roll back.
+
+## The pieces
+
+| Piece | Where it runs | Deployed by |
+|---|---|---|
+| Client (`apps/client`) | Vercel | Vercel's GitHub integration: every push to `main` goes live, every PR gets a preview |
+| Game server (`apps/server`) | Fly.io, one always-on machine (D-037) | `.github/workflows/deploy-server.yml` on pushes to `main` that touch server code |
+| Database | Supabase Postgres | `.github/workflows/deploy-database.yml`, run first by every server deploy |
+
+Order on `main`: migrations, then the server, with the client deployed by Vercel alongside. A migration must therefore keep working with the server version before it (add first, remove in a later release).
+
+## Settings
+
+Only public values are in the repo. Secrets live in the service that needs them and nowhere else.
+
+| Setting | Where | Secret? |
+|---|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Vercel project environment variables | No |
+| `VITE_SERVER_URL` (the Fly.io address, `https://<app>.fly.dev`) | Vercel project environment variables | No |
+| `VITE_GOOGLE_SIGN_IN` | Vercel, `true` once Google is set up in Supabase | No |
+| `SUPABASE_URL`, `PORT`, `CLIENT_ORIGINS` | `fly.toml` | No |
+| `SUPABASE_SECRET_KEY` | Fly.io secret (`fly secrets set`) | **Yes** |
+| `FLY_API_TOKEN` | GitHub Actions secret (a Fly deploy token for this one app) | **Yes** |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` | GitHub Actions secrets | **Yes** |
+
+`CLIENT_ORIGINS` is the list of sites allowed to call the server from a browser. It holds the live site address. Preview deploys have other addresses, so a preview can show screens but cannot sign in to the live server.
+
+## Rules that keep worlds safe
+
+- **One server machine, never two.** Worlds and join tokens live in the server process (D-041). Deploys use `--ha=false`. Do not run `fly scale count 2`.
+- **Never stopped when idle.** `fly.toml` turns auto-stop off.
+- A deploy restarts the server. Each world saves as it closes, players see the "can't reach the sky" screen, and Retry reconnects them once the new version is up (well under a minute).
+
+## Checking that it is healthy
+
+- `https://<app>.fly.dev/health` answers `{"ok":true,"protocolVersion":N}`.
+- `fly logs` shows one JSON line per event (`server_listening`, `world_awake`, `world_asleep`, `world_save_failed`).
+- `fly status` shows exactly one machine, started.
+
+## Rolling back
+
+| What broke | What to do |
+|---|---|
+| Client | Vercel dashboard, Deployments, pick the last good one, "Promote to Production". Then revert the commit on `main` |
+| Server | `fly releases` to list, then `fly deploy --image <image of the last good release> --ha=false`. Then revert the commit on `main` |
+| Database | Migrations are not undone automatically. Write a new migration that reverses the change and merge it |
+
+If the protocol version changed between the bad and good versions, clients on the wrong one are told to refresh.
+
+## First-time setup
+
+Done once by the owner. The steps are in the M0 conversation and summarized here.
+
+1. **Fly.io:** create the app, set the `SUPABASE_SECRET_KEY` secret, create a deploy token and save it as the `FLY_API_TOKEN` GitHub secret. Put the app name and region in `fly.toml`.
+2. **Vercel:** import the GitHub repository with Root Directory `apps/client`, set the four `VITE_` variables, deploy.
+3. Put the Vercel site address in `CLIENT_ORIGINS` in `fly.toml`.
+4. **Supabase:** Authentication, URL Configuration: set the Site URL to the Vercel address (needed for Google sign-in later).
