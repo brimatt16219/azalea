@@ -6,10 +6,15 @@ import { loadConfig } from "./config";
 import { createGameServer } from "./createServer";
 import { startDailyJob } from "./jobs/dailyJob";
 import { createLogger } from "./log";
+import { startMonitoring, stopMonitoring } from "./monitoring";
 import { createSupabaseRepository } from "./worlds/supabaseRepository";
 
-const log = createLogger((line) => console.log(line));
 const config = loadConfig(process.env);
+// Reporting starts before anything else, so a failure while starting is seen.
+const log = startMonitoring(
+  config,
+  createLogger((line) => console.log(line)),
+);
 const nowMs = () => Date.now();
 
 const repo = createSupabaseRepository(config.supabaseUrl, config.supabaseSecretKey);
@@ -27,7 +32,10 @@ const server = createGameServer({
 });
 
 // On SIGTERM Colyseus closes every room first, and each room saves as it closes.
-server.onShutdown(() => log.info("server_stopped"));
+server.onShutdown(async () => {
+  log.info("server_stopped");
+  await stopMonitoring();
+});
 
 startDailyJob(
   "cleanup_stale_guests",

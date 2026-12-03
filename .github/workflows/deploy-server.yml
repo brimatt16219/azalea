@@ -40,7 +40,8 @@ jobs:
       - name: Deploy
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --remote-only --ha=false
+        # RELEASE ties error reports to this commit.
+        run: flyctl deploy --remote-only --ha=false --env RELEASE=${{ github.sha }}
       - name: Server answers /health
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

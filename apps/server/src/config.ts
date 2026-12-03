@@ -7,6 +7,10 @@ const ConfigSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().startsWith("sb_secret_"),
   /** Comma separated list of sites allowed to call the HTTP endpoints. */
   CLIENT_ORIGINS: z.string().default("http://localhost:5173"),
+  /** Optional. Where error reports go. Empty means reporting is off. */
+  SENTRY_DSN: z.string().optional(),
+  /** Optional. The commit this build came from, set by the deploy workflow. */
+  RELEASE: z.string().optional(),
 });
 
 export interface ServerConfig {
@@ -14,6 +18,8 @@ export interface ServerConfig {
   supabaseUrl: string;
   supabaseSecretKey: string;
   clientOrigins: string[];
+  sentryDsn: string | null;
+  release: string;
 }
 
 /** Reads settings from the environment. Fails loudly at start, never later. */
@@ -31,5 +37,7 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
     clientOrigins: parsed.data.CLIENT_ORIGINS.split(",")
       .map((origin) => origin.trim())
       .filter((origin) => origin.length > 0),
+    sentryDsn: parsed.data.SENTRY_DSN || null,
+    release: parsed.data.RELEASE || "dev",
   };
 }

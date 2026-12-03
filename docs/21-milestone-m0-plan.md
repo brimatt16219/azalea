@@ -240,7 +240,7 @@ Order: PR 0, then 1, then 2. After that, 3, 4 and 9 can go in any order. 5 needs
 - [x] Palette approved and locked, decision logged (D-040)
 - [x] No secret key in the client bundle (CI check)
 - [x] Docs match what shipped, decisions D-034 onward recorded, `CHANGELOG.md` updated
-- [ ] Sentry on client and server. Not done: waiting for the owner to create a Sentry account. Everything else in PR 11 shipped
+- [ ] Sentry on client and server. Code shipped. Still to do: the owner sets the DSNs, then a test error from each side is seen in Sentry
 
 ### What changed from the plan while building
 

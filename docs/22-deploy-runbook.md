@@ -23,6 +23,9 @@ Only public values are in the repo. Secrets live in the service that needs them 
 | `VITE_GOOGLE_SIGN_IN` | Vercel, `true` once Google is set up in Supabase | No |
 | `SUPABASE_URL`, `PORT`, `CLIENT_ORIGINS` | `fly.toml` | No |
 | `SUPABASE_SECRET_KEY` | Fly.io secret (`fly secrets set`) | **Yes** |
+| `VITE_SENTRY_DSN` (client error reports) | Vercel project environment variables | No |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (source map upload during the client build) | Vercel project environment variables | Token: **Yes** |
+| `SENTRY_DSN` (server error reports) | Fly.io secret | No, but kept with the others |
 | `FLY_API_TOKEN` | GitHub Actions secret (a Fly deploy token for this one app) | **Yes** |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` | GitHub Actions secrets | **Yes** |
 
@@ -37,6 +40,15 @@ Only public values are in the repo. Secrets live in the service that needs them 
 ## Housekeeping
 
 Once a day the server removes guest accounts that are in no world and have been away 30 days (`balance.accounts.guestCleanupDays`). A guest in any world is never removed. Each run logs `job_done` with a count, or `job_failed`.
+
+## Error reports
+
+Sentry collects errors from both sides, tagged with the commit they came from. Reporting is off wherever the DSN is not set (local development, tests, CI).
+
+- **Client:** uncaught errors and errors inside React components. Source maps are uploaded during the Vercel build and then deleted, so they are never served.
+- **Server:** crashes, plus every `error` log line (failed saves, failed requests, failed jobs). One "Azalea server started" note per start marks each release.
+- Reports carry no names, emails or addresses. There is no session recording and no performance tracing.
+- To test the client: open `/dev/sprites` and press "Send a test error".
 
 ## Checking that it is healthy
 
