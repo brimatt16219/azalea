@@ -20,6 +20,25 @@ const WOOD_TOOL = {
   repair: { item: "item.heartwood_planks", count: 1 },
 } as const;
 
+/** Stone tools: faster than wood, and mended with a cobblestone (5.3). */
+const STONE_TOOL = {
+  tier: 2,
+  power: 3,
+  durability: 250,
+  repair: { item: "item.cobblestone", count: 1 },
+} as const;
+
+const tool = <const Id extends string>(
+  id: Id,
+  kind: "axe" | "pickaxe" | "shovel" | "hoe" | "hammer",
+  grade: typeof WOOD_TOOL | typeof STONE_TOOL,
+) => ({
+  ...basic(id, ["tool"]),
+  maxStack: 1,
+  tool: { kind, ...grade },
+  instanceSchema: "tool" as const,
+});
+
 /** v0.1 items (docs/20-milestone-v0.1-spec.md, 5.3). */
 export const items = [
   defineItem({ ...basic("item.heartwood_log", ["wood"]), places: "block.heartwood_log" }),
@@ -80,8 +99,31 @@ export const items = [
           { item: "item.rope", min: 2, max: 2, weight: 2 },
           { item: "item.dirt", min: 2, max: 2, weight: 2 },
           { item: "item.sapling", min: 1, max: 1, weight: 1 },
+          { item: "item.pebble", min: 8, max: 8, weight: 3 },
+          { item: "item.cobblestone", min: 4, max: 4, weight: 2 },
         ],
       },
     },
   }),
+  // v0.2 stage B, the stone chain (5.1, 5.3).
+  defineItem({ ...basic("item.cobblestone", ["stone"]), places: "block.cobblestone" }),
+  defineItem({ ...basic("item.gravel"), places: "block.gravel" }),
+  defineItem({ ...basic("item.sand"), places: "block.sand" }),
+  defineItem({ ...basic("item.dust"), places: "block.dust" }),
+  defineItem(basic("item.pebble")),
+  defineItem(basic("item.flint")),
+  defineItem(basic("item.clay")),
+  // Its use (a crop grows one stage) arrives with the garden in stage D.
+  defineItem(basic("item.bone_meal")),
+  defineItem({ ...basic("item.string_mesh", ["mesh"]), maxStack: 1 }),
+  defineItem({ ...basic("item.flint_mesh", ["mesh"]), maxStack: 1 }),
+  defineItem({ ...basic("item.sieve"), places: "te.sieve" }),
+  defineItem(tool("item.wood_pickaxe", "pickaxe", WOOD_TOOL)),
+  defineItem(tool("item.stone_axe", "axe", STONE_TOOL)),
+  defineItem(tool("item.stone_pickaxe", "pickaxe", STONE_TOOL)),
+  defineItem(tool("item.stone_shovel", "shovel", STONE_TOOL)),
+  defineItem({ ...tool("item.stone_hoe", "hoe", STONE_TOOL), use: { kind: "till" } }),
+  defineItem(tool("item.stone_hammer", "hammer", STONE_TOOL)),
+  // Raises a land plot once plots arrive in stage D. Until then it is kept safe in the bag.
+  defineItem(basic("item.land_seed")),
 ] as const;

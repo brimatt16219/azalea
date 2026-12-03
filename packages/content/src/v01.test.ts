@@ -12,6 +12,7 @@ import {
   tileEntities,
   zoneTemplates,
 } from "./registry";
+import type { ItemDef } from "./schema";
 import { validFixture } from "./testing/fixtures";
 import { validateContent, type RawContent } from "./validate";
 
@@ -20,11 +21,11 @@ const issuesOf = (raw: RawContent) =>
 
 describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   test("has everything the spec lists", () => {
-    expect(blocks).toHaveLength(9);
-    expect(tileEntities).toHaveLength(7);
-    // 19 from v0.1 and the common satchel of v0.2.
-    expect(items).toHaveLength(20);
-    expect(recipes).toHaveLength(11);
+    // Everything v0.1 shipped is still here: later milestones only add.
+    expect(blocks.length).toBeGreaterThanOrEqual(9);
+    expect(tileEntities.length).toBeGreaterThanOrEqual(7);
+    expect(items.length).toBeGreaterThanOrEqual(19);
+    expect(recipes.length).toBeGreaterThanOrEqual(11);
   });
 
   test("every item can be reached from the starter island (acceptance test 38)", () => {
@@ -94,11 +95,13 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   });
 
   test("wood tools: tier 1, power 2, 120 uses, mended with 1 planks", () => {
-    const tools = items.filter((item) => "tool" in item);
+    const all: readonly ItemDef[] = items;
+    const tools = all.filter((item) => item.tool && item.id.startsWith("item.wood_"));
     expect(tools.map((item) => item.id)).toEqual([
       "item.wood_axe",
       "item.wood_shovel",
       "item.wood_hoe",
+      "item.wood_pickaxe",
     ]);
     for (const item of tools) {
       expect(item.maxStack).toBe(1);

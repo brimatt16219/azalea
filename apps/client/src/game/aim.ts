@@ -1,4 +1,4 @@
-import type { StringKey } from "@azalea/content";
+import { recipes, type RecipeDef, type StringKey } from "@azalea/content";
 import type { InteractVerb, ItemStack, PublicTileEntity, RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
@@ -13,6 +13,15 @@ import {
   type ZoneBounds,
 } from "@azalea/sim";
 import { TILE, faceAt } from "./strips";
+
+/**
+ * Whether a station has a list to craft from. A station whose recipes are all
+ * worked by hand (a sieve) has none, so there is no screen to open at it.
+ */
+export function hasCraftList(station: string): boolean {
+  const all: readonly RecipeDef[] = recipes;
+  return all.some((recipe) => recipe.station === station && !recipe.loot);
+}
 
 export interface Cell {
   x: number;
@@ -247,7 +256,7 @@ function useTarget(
       });
       for (const component of def.components) {
         if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
-        if (component.kind === "processor") {
+        if (component.kind === "processor" && hasCraftList(component.station)) {
           return {
             action: { kind: "station", cell },
             ...at,

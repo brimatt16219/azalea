@@ -35,7 +35,7 @@ export function sortedRecipes(
 ): { recipe: RecipeDef; times: number }[] {
   const all: readonly RecipeDef[] = recipes;
   return all
-    .filter((recipe) => recipe.station === station && !recipe.requires)
+    .filter((recipe) => recipe.station === station && !recipe.requires && !recipe.loot)
     .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
     .sort((a, b) => Number(b.times > 0) - Number(a.times > 0));
 }

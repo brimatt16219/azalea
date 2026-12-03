@@ -123,7 +123,7 @@ export const WeightedTableSchema = z.strictObject({
 });
 export type WeightedTable = z.infer<typeof WeightedTableSchema>;
 
-export const ToolKindSchema = z.enum(["axe", "pickaxe", "shovel", "hoe"]);
+export const ToolKindSchema = z.enum(["axe", "pickaxe", "shovel", "hoe", "hammer"]);
 export type ToolKind = z.infer<typeof ToolKindSchema>;
 
 /** Layers per zone. Cell z runs from 0 to this minus 1 (docs/04-world.md). */
@@ -157,6 +157,8 @@ export const BlockDefSchema = z.strictObject({
   walkableTop: z.boolean(),
   shape: z.enum(["cube", "slab", "stairs", "ladder", "fence", "liquid"]),
   drops: LootTableSchema,
+  /** What it drops instead when broken with that kind of tool (a hammer crushes stone to gravel). */
+  dropsWith: z.partialRecord(ToolKindSchema, LootTableSchema).optional(),
   /** Given to whoever breaks it. */
   xp: XpSchema.optional(),
   /** Nothing can break it (the bedrock root). */
@@ -226,21 +228,26 @@ export const ItemDefSchema = z.strictObject({
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
 
-export const RecipeDefSchema = z.strictObject({
-  id: RecipeIdSchema,
-  station: z.union([StationIdSchema, z.literal("hand")]),
-  inputs: z
-    .array(z.strictObject({ ref: ItemRefSchema, count, consumed: z.boolean().optional() }))
-    .min(1),
-  outputs: z
-    .array(
+export const RecipeDefSchema = z
+  .strictObject({
+    id: RecipeIdSchema,
+    station: z.union([StationIdSchema, z.literal("hand")]),
+    inputs: z
+      .array(z.strictObject({ ref: ItemRefSchema, count, consumed: z.boolean().optional() }))
+      .min(1),
+    /** May be empty when the recipe has `loot`. */
+    outputs: z.array(
       z.strictObject({ item: ItemIdSchema, count, chance: z.number().gt(0).max(1).optional() }),
-    )
-    .min(1),
-  timeSec: z.number().min(0),
-  requires: ConditionSchema.optional(),
-  xp: XpSchema.optional(),
-});
+    ),
+    /** Rolled each time, as well as `outputs` (a sieve's table). */
+    loot: LootTableSchema.optional(),
+    timeSec: z.number().min(0),
+    requires: ConditionSchema.optional(),
+    xp: XpSchema.optional(),
+  })
+  .refine((recipe) => recipe.outputs.length > 0 || (recipe.loot?.rolls.length ?? 0) > 0, {
+    message: "a recipe must give something: outputs or loot",
+  });
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 
 export const ComponentDefSchema = z.discriminatedUnion("kind", [

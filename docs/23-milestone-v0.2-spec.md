@@ -706,6 +706,14 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 
 Notes from building:
 
+- **Stage B, PR 4 (content, part 1: Stone).** Stage B's content is split in three so each part stays reviewable with its art: Stone (this one), Water and fire, Shapes.
+  - **In it:** cobblestone, gravel, sand and dust, the sieve, both meshes, pebble, flint, clay and bone meal, the wood pickaxe and the five stone tools, the eight sieve recipes, quests 11 to 17, and 28 sprites. Schemas: the `hammer` tool kind, `BlockDef.dropsWith` and `RecipeDef.loot` (`outputs` may then be empty). The validator and the reachability check follow both.
+  - **Nothing works the sieve or the hammer yet.** Their rules are PR 5. Until then a sieve can be built and placed (quest 11 completes), a recipe with loot is refused by `craft`, a sieve offers no screen, and a hammer breaks cobblestone as a wrong tool would. Quests 12 to 17 wait for PR 5.
+  - **The sieve has no mesh slot yet.** The `container(1, mesh)` of 5.2 arrives with its rules in PR 5. The quest text already says to keep the mesh in the bag, which 6.5 allows.
+  - **The Land Seed exists from now on** as a plain item, so the one from quest 16 is not lost to a world that claims it before stage D gives it its use. Bone meal is the same: found now, used from stage D.
+  - **Sieve tables and the common satchel only name things that exist.** Seeds, worms, dew bugs and pods join the tables in stage D. The satchel gained pebbles and cobblestone.
+  - **The lookup reads sieve tables and hammer drops**, with "now and then" on a chance and "not used up" on the mesh.
+
 - **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
 - **Stage A, PR 3.** What was settled while building the screens:
   - **The quest graph** places each quest at its `pos` and joins it to the quests it needs with straight pieces. It scrolls inside its frame: a finger or a held mouse drags it, the arrows go to the nearest quest in that direction, and a gamepad steps through the quests in order. The quest in focus is always brought into view. A locked quest can be opened and read, and says which quest comes first.

@@ -3,7 +3,14 @@ import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { checkReachability } from "./reachability";
 import { blocks, content, items, quests, recipes, skills, species } from "./registry";
-import { ObjectiveSchema, QuestDefSchema, type BlockDef, type QuestDef } from "./schema";
+import {
+  ObjectiveSchema,
+  QuestDefSchema,
+  type BlockDef,
+  type ItemDef,
+  type QuestDef,
+  type RecipeDef,
+} from "./schema";
 import { validFixture } from "./testing/fixtures";
 import { validateContent, type RawContent } from "./validate";
 
@@ -51,8 +58,7 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
       "skill.mining",
       "skill.smithing",
     ]);
-    expect(quests).toHaveLength(10);
-    expect(new Set(quests.map((q) => q.chapter))).toEqual(new Set(["roots"]));
+    expect(quests.filter((q) => q.chapter === "roots")).toHaveLength(10);
   });
 
   test("the Almanac has no loop and every quest can be completed (acceptance test 45)", () => {
@@ -67,6 +73,7 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
 
   test("Roots only looks at the world as it stands, so a v0.1 island keeps its progress", () => {
     const sticky = quests
+      .filter((q) => q.chapter === "roots")
       .flatMap((q) => q.objectives)
       .filter((o) => "atLeast" in o && "count" in o);
     // The first harvest is the one thing an old island has to do again.
@@ -82,13 +89,15 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
       skill: "skill.farming",
       amount: 6,
     });
-    const smithing = recipes.filter((r) => "xp" in r).map((r) => r.id);
-    expect(smithing).toEqual([
+    const made: readonly RecipeDef[] = recipes;
+    const smithing = made.filter((r) => r.xp?.skill === "skill.smithing").map((r) => r.id);
+    expect(smithing.slice(0, 4)).toEqual([
       "recipe.wood_axe",
       "recipe.wood_shovel",
       "recipe.wood_hoe",
       "recipe.wood_bucket",
     ]);
+    for (const id of smithing) expect(made.find((r) => r.id === id)?.outputs).toHaveLength(1);
   });
 
   test("a common satchel gives one pick, and everything in it exists", () => {
@@ -265,5 +274,109 @@ describe("validateContent, quests and skills", () => {
     );
     expect(ObjectiveSchema.safeParse({ any: [{ tiles: 10 }] }).success).toBe(false);
     expect(QuestDefSchema.safeParse({ ...quest("a"), objectives: [] }).success).toBe(false);
+  });
+});
+
+describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
+  const allBlocks: readonly BlockDef[] = blocks;
+  const allItems: readonly ItemDef[] = items;
+  const allRecipes: readonly RecipeDef[] = recipes;
+  const block = (id: string) => allBlocks.find((b) => b.id === id);
+  const item = (id: string) => allItems.find((i) => i.id === id);
+
+  test("a hammer takes cobblestone to gravel, gravel to sand and sand to dust", () => {
+    const chain = ["cobblestone", "gravel", "sand", "dust"];
+    chain.slice(0, 3).forEach((name, index) => {
+      expect(block(`block.${name}`)?.dropsWith?.hammer?.rolls).toEqual([
+        { item: `item.${chain[index + 1]}`, min: 1, max: 1, chance: 1 },
+      ]);
+      // Any other tool gives the block back.
+      expect(block(`block.${name}`)?.drops.rolls[0]?.item).toBe(`item.${name}`);
+    });
+    expect(block("block.dust")?.dropsWith).toBeUndefined();
+    // A better tool is faster, never required (5.1).
+    for (const name of chain) expect(block(`block.${name}`)?.minTier).toBe(0);
+  });
+
+  test("stone tools are tier 2, power 3, 250 uses, and mended with a cobblestone", () => {
+    const kinds = ["axe", "pickaxe", "shovel", "hoe", "hammer"];
+    for (const kind of kinds) {
+      expect(item(`item.stone_${kind}`)?.tool).toEqual({
+        kind,
+        tier: 2,
+        power: 3,
+        durability: 250,
+        repair: { item: "item.cobblestone", count: 1 },
+      });
+    }
+    expect(item("item.wood_pickaxe")?.tool).toMatchObject({ kind: "pickaxe", tier: 1 });
+    const cost = (id: string) => allRecipes.find((r) => r.id === id)?.inputs[0]?.count;
+    expect(kinds.map((kind) => cost(`recipe.stone_${kind}`))).toEqual([3, 3, 1, 2, 2]);
+  });
+
+  test("every sievable block has a table for each mesh, and the mesh is never used up", () => {
+    const sieving = allRecipes.filter((r) => r.station === "station.sieve");
+    expect(sieving).toHaveLength(8);
+    for (const recipe of sieving) {
+      expect(recipe.outputs).toEqual([]);
+      expect(recipe.timeSec).toBe(balance.sieve.workSec);
+      expect(recipe.xp).toEqual({ skill: "skill.foraging", amount: 2 });
+      const [what, mesh] = recipe.inputs;
+      expect(what?.consumed).toBeUndefined();
+      expect(mesh?.consumed).toBe(false);
+      expect(
+        item("item" in (mesh?.ref ?? {}) ? (mesh?.ref as { item: string }).item : "")?.tags,
+      ).toContain("mesh");
+    }
+    // Dirt through a string mesh is 3 pebbles on average: 4 dirt make 3 cobblestone (5.12).
+    const dirt = sieving.find((r) => r.id === "recipe.sieve_dirt_string");
+    expect(dirt?.loot?.rolls[0]).toEqual({ item: "item.pebble", min: 2, max: 4, chance: 1 });
+  });
+
+  test("the Stone chapter follows Roots, and its Land Seed can be held from the day it is earned", () => {
+    const stone = quests.filter((q) => q.chapter === "stone");
+    expect(stone.map((q) => q.id.slice("quest.sprout.".length))).toEqual([
+      "sieve",
+      "pebbles",
+      "cobblestone",
+      "hammer",
+      "smaller",
+      "stone_age",
+      "finer_mesh",
+    ]);
+    expect(stone[0]?.needs).toEqual(["quest.sprout.first_dirt"]);
+    expect(stone.find((q) => q.id === "quest.sprout.stone_age")?.rewards.items).toEqual([
+      { item: "item.land_seed", count: 1 },
+    ]);
+    expect(checkReachability(content)).toEqual({
+      unreachableItems: [],
+      unreachableRecipes: [],
+      unreachableQuests: [],
+    });
+  });
+});
+
+describe("validateContent, loot recipes and tool drops", () => {
+  test("a recipe must give something, and its loot must exist", () => {
+    const set = validFixture();
+    const [bench, charm] = set.recipes;
+    const empty = { ...charm, outputs: [] };
+    expect(issuesOf({ ...set, recipes: [bench, empty] })).toContain(
+      "schema recipes[recipe.test_charm]",
+    );
+    const ghost = {
+      ...empty,
+      loot: { rolls: [{ item: "item.test_ghost", min: 1, max: 1, chance: 0.5 }] },
+    };
+    expect(issuesOf({ ...set, recipes: [bench, ghost] })).toEqual([
+      "dangling_ref recipes[recipe.test_charm].loot.rolls[0].item",
+    ]);
+  });
+
+  test("a drop for a kind of tool needs such a tool to exist", () => {
+    const set = validFixture();
+    const drops = { rolls: [{ item: "item.test_pebble", min: 1, max: 1, chance: 1 }] };
+    const raw = { ...set, blocks: [{ ...set.blocks[0], dropsWith: { hammer: drops } }] };
+    expect(issuesOf(raw)).toEqual(["dangling_ref blocks[block.test_soil].dropsWith.hammer"]);
   });
 });

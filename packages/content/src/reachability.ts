@@ -45,7 +45,8 @@ export interface ReachabilityResult {
  * Sources it follows: block drops, breaking tile entities, placing things
  * (on a block with the right tag), recipes, tools turning one block into
  * another, blocks changing by themselves, things sprouting, trees growing
- * into their structure, crop harvests, accumulator outputs, items that
+ * into their structure, crop harvests, accumulator outputs, the loot of
+ * recipes (a sieve), what a block drops to a kind of tool (a hammer), items that
  * fill up or run empty, things that open into other things, and the rewards
  * of quests. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
@@ -80,6 +81,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       const te = tileEntitiesById.get(id);
       if (te?.components.some((c) => c.kind === "processor" && c.station === station)) return true;
     }
+    return false;
+  };
+
+  const holdsTool = (kind: string): boolean => {
+    for (const id of haveItems) if (itemsById.get(id)?.tool?.kind === kind) return true;
     return false;
   };
 
@@ -150,7 +156,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     for (const id of [...worldBlocks]) {
       const block = blocksById.get(id);
       if (!block) continue;
-      if (!block.unbreakable) addLoot(block.drops);
+      if (!block.unbreakable) {
+        addLoot(block.drops);
+        for (const [kind, table] of Object.entries(block.dropsWith ?? {})) {
+          if (holdsTool(kind)) addLoot(table);
+        }
+      }
       const becomes = block.becomes;
       if (becomes?.hoe && holdsUse("till")) add(worldBlocks, becomes.hoe);
       if (becomes?.water && holdsUse("water")) add(worldBlocks, becomes.water);
@@ -208,6 +219,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (!recipe.inputs.every((input) => hasRef(input.ref))) continue;
       add(doneRecipes, recipe.id);
       for (const output of recipe.outputs) add(haveItems, output.item);
+      if (recipe.loot) addLoot(recipe.loot);
     }
 
     for (const quest of input.quests ?? []) {

@@ -31,6 +31,7 @@ function sprout<const Key extends string>(chapter: string, key: Key, node: Node)
 
 const have = (item: string, count = 1): Objective => ({ have: { item }, count });
 const standing = (id: string, atLeast = 1): Objective => ({ standing: id, atLeast });
+const crafted = (item: string, atLeast = 1): Objective => ({ count: `crafted:${item}`, atLeast });
 
 /**
  * The Almanac (docs/23-milestone-v0.2-spec.md, 5.9). Stage A has the first
@@ -134,6 +135,76 @@ export const quests = [
       pos: [5, 5],
       icon: "item.turnip",
       guide: ["recipe.wood_hoe", "recipe.wood_bucket"],
+    }),
+  ),
+  // Stage B: Stone. Dirt through a sieve gives pebbles, and pebbles give everything else.
+  defineQuest(
+    sprout("stone", "sieve", {
+      needs: ["first_dirt"],
+      objectives: [standing("te.sieve")],
+      items: { "item.string_mesh": 1, "item.dirt": 4 },
+      pos: [6, 4],
+      icon: "item.sieve",
+      guide: ["recipe.sieve", "recipe.string_mesh"],
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "pebbles", {
+      needs: ["sieve"],
+      objectives: [have("item.pebble", 8)],
+      items: { "item.pebble": 4 },
+      pos: [7, 4],
+      icon: "item.pebble",
+      guide: ["recipe.sieve_dirt_string"],
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "cobblestone", {
+      needs: ["pebbles"],
+      objectives: [crafted("item.cobblestone", 4)],
+      items: { "item.wood_pickaxe": 1 },
+      pos: [8, 4],
+      icon: "item.cobblestone",
+      guide: ["recipe.cobblestone"],
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "hammer", {
+      needs: ["cobblestone"],
+      objectives: [have("item.stone_hammer")],
+      items: { "item.cobblestone": 2 },
+      pos: [9, 4],
+      icon: "item.stone_hammer",
+      guide: ["recipe.stone_hammer"],
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "smaller", {
+      needs: ["hammer"],
+      objectives: [have("item.gravel"), have("item.sand"), have("item.dust")],
+      items: { "item.satchel_common": 1 },
+      pos: [10, 4],
+      icon: "item.sand",
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "stone_age", {
+      needs: ["cobblestone"],
+      objectives: [crafted("item.stone_axe"), crafted("item.stone_pickaxe")],
+      items: { "item.land_seed": 1 },
+      pos: [9, 3],
+      icon: "item.stone_pickaxe",
+      guide: ["recipe.stone_axe", "recipe.stone_pickaxe"],
+    }),
+  ),
+  defineQuest(
+    sprout("stone", "finer_mesh", {
+      needs: ["smaller"],
+      objectives: [have("item.flint_mesh")],
+      items: { "item.flint": 4 },
+      pos: [11, 4],
+      icon: "item.flint_mesh",
+      guide: ["recipe.flint_mesh", "recipe.sieve_gravel_string"],
     }),
   ),
 ] as const;

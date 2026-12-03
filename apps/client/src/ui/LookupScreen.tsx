@@ -13,7 +13,16 @@ const row =
   "px-frame flex flex-wrap items-center gap-2 bg-sky-4 px-3 py-2 [--frame:var(--color-wood-4)]";
 
 /** A thing with its picture and name. Pressing it looks that thing up. */
-export function ThingButton({ item, count }: { item: string; count?: number }) {
+export function ThingButton({
+  item,
+  count,
+  label,
+}: {
+  item: string;
+  count?: number;
+  /** Said in place of the count and name. */
+  label?: string;
+}) {
   const lookUp = usePlay((state) => state.lookUp);
   const name = itemName(item);
   return (
@@ -24,9 +33,19 @@ export function ThingButton({ item, count }: { item: string; count?: number }) {
       onClick={() => lookUp(item)}
     >
       <Sprite id={item} scale={2} />
-      <span>{count === undefined ? name : t("ui.lookup.stack", { count, name })}</span>
+      <span>{label ?? (count === undefined ? name : t("ui.lookup.stack", { count, name }))}</span>
     </Button>
   );
+}
+
+/** A loot roll in words: how many, and whether it is sure. */
+export function rollText(roll: { item: string; min: number; max: number; chance: number }): string {
+  const name = itemName(roll.item);
+  const text =
+    roll.min === roll.max
+      ? t("ui.lookup.stack", { count: roll.max, name })
+      : t("ui.lookup.range", { min: roll.min, max: roll.max, name });
+  return roll.chance >= 1 ? text : t("ui.lookup.sometimes", { text });
 }
 
 function stationLabel(station: string): string {
@@ -45,7 +64,14 @@ export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
       <span className="w-full text-sm font-bold">{stationLabel(recipe.station)}</span>
       {recipe.inputs.map((input) =>
         "item" in input.ref ? (
-          <ThingButton key={input.ref.item} item={input.ref.item} count={input.count} />
+          <ThingButton
+            key={input.ref.item}
+            item={input.ref.item}
+            count={input.count}
+            {...(input.consumed === false
+              ? { label: t("ui.lookup.keeps", { name: itemName(input.ref.item) }) }
+              : {})}
+          />
         ) : (
           <span key={input.ref.tag}>
             {t("ui.lookup.stack", { count: input.count, name: input.ref.tag })}
@@ -55,6 +81,9 @@ export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
       <span className="text-ink-2">{t("ui.lookup.gives")}</span>
       {recipe.outputs.map((output) => (
         <ThingButton key={output.item} item={output.item} count={output.count} />
+      ))}
+      {recipe.loot?.rolls.map((roll) => (
+        <ThingButton key={roll.item} item={roll.item} label={rollText(roll)} />
       ))}
       {lock &&
         (lock.quest ? (
@@ -75,6 +104,12 @@ export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
 function wayText(way: Exclude<Way, { kind: "recipe" }>): string {
   switch (way.kind) {
     case "drop":
+      if (way.tool) {
+        return t("ui.lookup.dropWith", {
+          name: thingName(way.from),
+          tool: t(`ui.tool.${way.tool}` as StringKey),
+        });
+      }
       return t(way.sure ? "ui.lookup.drop" : "ui.lookup.dropSometimes", {
         name: thingName(way.from),
       });
