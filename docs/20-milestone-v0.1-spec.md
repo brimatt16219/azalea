@@ -266,9 +266,9 @@ interface ScheduledEvent { atTick: number; key: string; kind: EventKind; x?: num
 
 - `input = { dx, dy, leap, dtMs }`. `dx` and `dy` are each -1, 0 or 1. Diagonals are normalized. `dtMs` is 1 to 100.
 - The body is a square 0.6 wide. Moves are resolved on x, then on y, so players slide along walls.
-- For a column, the **standing surface** seen from height `h` is the highest walkable top at or below `h + maxStepUpHalf` with 2 clear cells above it. A column holding a tile entity that blocks movement has no surface.
-- The column under the body's **center** decides the new height. A move is allowed if that column's surface is between `h - 6` and `h + 1`. Columns touched only by the body's corners block the move if their surface is above `h + 1`, and are otherwise ignored (so a player can lean 0.3 over an edge).
-- Dropping more than 2 half layers adds a 0.2 s landing pause (no movement).
+- For a column, the **standing surface** seen from height `h` is the highest walkable top at or below `h + maxStepUpHalf`. It only counts if the 2 cells above it are clear, and the way to it is clear too (nothing solid between it and the top of the body). If something is in that space the column is a **wall**. A tile entity that blocks movement fills its own cell like a cube. A block floating at body height over the void is also a wall, not a fall.
+- The column under the body's **center** decides the new height. A move is allowed if that column's surface is between `h - 6` and `h + 1`. Columns touched only by the body's corners block the move if they hold something solid above `h + 1` at body height, and are otherwise ignored (so a player can lean 0.3 over an edge). A column the body was already leaning over never blocks, so a body can always move away from what it touches.
+- Dropping more than 2 half layers adds a 0.2 s landing pause (no movement). Pauses and falls are counted down by the time in the player's own inputs, so the client keeps sending inputs (with no direction if none is held) until both are over. That keeps prediction exact.
 - **Edge guard:** a center column with no surface, or one lower than `h - 6`, blocks the move. With `leap` held the move is allowed. Landing on a lower surface is always safe (0.4 s pause). No surface means a fall into the void.
 - **Void fall:** the player is placed at the zone spawn after 1.5 s with everything they carry. Nothing is lost in v0.1.
 - If the block under a player is removed, the same rules apply on the next tick with `leap` treated as held.
@@ -399,7 +399,7 @@ Kept from M0: `protocol_mismatch`, `bad_message`, `rate_limited`, `world_full`, 
 
 ### 7.5 Movement sync
 
-- The client steps its own body every 50 ms with `stepMovement`, sends the same input, and keeps unacknowledged inputs.
+- The client steps its own body every 50 ms with `stepMovement`, sends the same input, and keeps unacknowledged inputs. It sends an input every step while a direction is held, and also while a landing pause or a fall is running.
 - The host gives each player input credit: real elapsed milliseconds, capped at 250. Each input spends `dtMs`. An input with no credit is dropped and counts as a strike. 3 strikes in 5 s sends `reject { reason: "too_fast" }`.
 - `lastSeq` in the player's state acknowledges inputs. On each patch the client resets to the host's position and replays what is not yet acknowledged.
 - Other players are drawn 100 ms in the past, interpolated between patches.

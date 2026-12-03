@@ -1,0 +1,157 @@
+import type { BlockDef, StructureDef, TileEntityDef, ZoneTemplateDef } from "@azalea/content";
+import {
+  EMPTY_GRID,
+  ZONE_LAYERS,
+  blockAt,
+  cellKey,
+  createBlockTable,
+  setBlocks,
+  type BlockChange,
+  type BlockTable,
+  type Grid,
+} from "./grid";
+import { createTileEntity, tileEntityAt, type TileEntities, type TileEntity } from "./tileEntities";
+
+/** The content a zone needs to answer questions about itself. */
+export interface ZoneContent {
+  readonly blocks: readonly BlockDef[];
+  readonly tileEntities: readonly TileEntityDef[];
+  readonly structures: readonly StructureDef[];
+}
+
+/** Lookups built once from content and shared by everything that reads a zone. */
+export interface ZoneLookups {
+  readonly blockTable: BlockTable;
+  tileEntityDef(id: string): TileEntityDef | undefined;
+  structure(id: string): StructureDef | undefined;
+}
+
+export function createZoneLookups(content: ZoneContent): ZoneLookups {
+  const tileEntityDefs = new Map(content.tileEntities.map((def) => [def.id, def]));
+  const structures = new Map(content.structures.map((def) => [def.id, def]));
+  return {
+    blockTable: createBlockTable(content.blocks),
+    tileEntityDef: (id) => tileEntityDefs.get(id),
+    structure: (id) => structures.get(id),
+  };
+}
+
+export interface ZoneBounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/** The blocks and tile entities of one zone, with its limits and spawn point. */
+export interface Zone {
+  readonly grid: Grid;
+  readonly tileEntities: TileEntities;
+  readonly bounds: ZoneBounds;
+  readonly spawn: { readonly x: number; readonly y: number; readonly h: number };
+}
+
+/** True for cells that may ever hold something: inside the columns and the layers. */
+export function inBounds(bounds: ZoneBounds, x: number, y: number, z: number): boolean {
+  return (
+    x >= bounds.minX &&
+    x <= bounds.maxX &&
+    y >= bounds.minY &&
+    y <= bounds.maxY &&
+    Number.isInteger(z) &&
+    z >= 0 &&
+    z < ZONE_LAYERS
+  );
+}
+
+/**
+ * Builds a zone from its template. Fixed, not random: the same template
+ * always gives the same zone. Fills go in order, then structures, then tile
+ * entities.
+ */
+export function generateZone(template: ZoneTemplateDef, lookups: ZoneLookups): Zone {
+  const { blockTable } = lookups;
+  const changes: BlockChange[] = [];
+  const numberOf = (id: string): number => {
+    const block = blockTable.numberOf(id);
+    if (block === 0) throw new Error(`zone template ${template.id} uses unknown block ${id}`);
+    return block;
+  };
+
+  for (const fill of template.fills) {
+    const block = numberOf(fill.block);
+    const [x0, y0, z0] = fill.from;
+    const [x1, y1, z1] = fill.to;
+    for (let z = z0; z <= z1; z++) {
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) changes.push({ x, y, z, block });
+      }
+    }
+  }
+
+  for (const placed of template.structures) {
+    const structure = lookups.structure(placed.structure);
+    if (!structure) {
+      throw new Error(`zone template ${template.id} uses unknown ${placed.structure}`);
+    }
+    const [x, y, z] = placed.at;
+    for (const cell of structure.cells) {
+      changes.push({ x: x + cell.dx, y: y + cell.dy, z: z + cell.dz, block: numberOf(cell.block) });
+    }
+  }
+
+  const tileEntities = new Map<string, TileEntity>();
+  for (const placed of template.tileEntities) {
+    const def = lookups.tileEntityDef(placed.def);
+    if (!def) throw new Error(`zone template ${template.id} uses unknown ${placed.def}`);
+    const [x, y, z] = placed.at;
+    tileEntities.set(cellKey(x, y, z), createTileEntity(def, x, y, z));
+  }
+
+  return {
+    grid: setBlocks(EMPTY_GRID, changes),
+    tileEntities,
+    bounds: template.bounds,
+    spawn: template.spawn,
+  };
+}
+
+/** What fills a cell, as far as bodies are concerned. */
+export type Solidity = "empty" | "cube" | "slab";
+
+/**
+ * The questions movement, reach and placement ask about a zone. Built once
+ * per step from a zone, so the rules never touch chunk arrays directly.
+ */
+export interface ZoneView {
+  /** How a cell blocks a body. Non-solid blocks and cells outside the layers are empty. */
+  solidity(x: number, y: number, z: number): Solidity;
+  /** The half-layer height of a cell's walkable top, or null if it has none. */
+  walkableTop(x: number, y: number, z: number): number | null;
+  /** True when a tile entity that blocks movement (a chest) is in the cell. */
+  blockedByEntity(x: number, y: number, z: number): boolean;
+  readonly spawn: Zone["spawn"];
+}
+
+export function viewZone(zone: Zone, lookups: ZoneLookups): ZoneView {
+  const { blockTable } = lookups;
+  const defAt = (x: number, y: number, z: number) => blockTable.defOf(blockAt(zone.grid, x, y, z));
+
+  return {
+    solidity(x, y, z) {
+      const def = defAt(x, y, z);
+      if (!def?.solid) return "empty";
+      return def.shape === "slab" ? "slab" : "cube";
+    },
+    walkableTop(x, y, z) {
+      const def = defAt(x, y, z);
+      if (!def?.solid || !def.walkableTop) return null;
+      return def.shape === "slab" ? 2 * z + 1 : 2 * z + 2;
+    },
+    blockedByEntity(x, y, z) {
+      const entity = tileEntityAt(zone.tileEntities, x, y, z);
+      return entity !== undefined && lookups.tileEntityDef(entity.def)?.blocksMovement === true;
+    },
+    spawn: zone.spawn,
+  };
+}
