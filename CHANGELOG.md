@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.1 First Tree)
 
+- Art, UI drawn in Dotquill: the paper and wood panel and the chat bubble (both stretch from their corners), the item slot and the petal frame for the chosen hotbar slot, the green and red target marks, break cracks in four steps, the touch stick and buttons with their five icons, and button glyphs for keyboard (blank key caps), mouse and gamepad. All the art of v0.1 is now drawn.
 - Art, character redrawn in Dotquill in the new style, built from the approved hero: body, outfit and hair layers with idle, walk and tool-use frames facing down, up and left, three hair styles (tuft, bob, tail) and three outfits (meadow, tide, blossom). Standing still facing down in the meadow outfit with tuft hair is the approved hero pixel for pixel. `art:lint` allows up to 6 single pixels on a character layer (boot shines, cheeks). The hoe and shovel icons carry the owner's touch-ups.
 - Art, items redrawn in Dotquill in the new style: all 19 icons and the worn tool mark. The axe is the approved style target. Placeable things (chest, workbench, barrel) now match how they look when placed. `art:lint` no longer counts the outline tone as one of a material's 3 to 4 shades.
 - Art, tile entities redrawn in Dotquill in the new style: the workbench with a hammer on top, the wood chest closed and open, the compost barrel in its four states, the sapling, tall grass, the turnip in four stages, the thirsty drop and the Azalea bud.
