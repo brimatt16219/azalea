@@ -1,0 +1,22 @@
+{
+  "name": "@azalea/tool-atlas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compiles packages/art sprite sources into atlases, previews and lint reports.",
+  "scripts": {
+    "build": "tsx src/cli/build.ts",
+    "preview": "tsx src/cli/preview.ts",
+    "lint": "tsx src/cli/lint.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5",
+    "tsx": "^4.23.15"
+  }
+}

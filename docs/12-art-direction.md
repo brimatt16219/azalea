@@ -27,9 +27,9 @@ Display scale is an integer (3x on typical phones, 3x to 5x on desktop). Never s
 
 ## Palette
 
-- One master palette, `packages/art/palette.json`, of 48 named colors organized as ramps: `grass_1..5`, `leaf_1..4`, `wood_1..5`, `stone_1..5`, `soil_1..4`, `water_1..4`, `sky_1..4`, `metal_1..5`, `warm_1..5` (reds to golds), `petal_1..5` (pinks to purples), `skin_1..6`, `ink_1..3`, `glow_1..3`.
+- One master palette, `packages/art/palette.json`, of 58 named colors organized as ramps (index 1 is the darkest tone): `grass_1..5`, `leaf_1..4`, `wood_1..5`, `stone_1..5`, `soil_1..4`, `water_1..4`, `sky_1..4`, `metal_1..5`, `warm_1..5` (reds to golds), `petal_1..5` (pinks to purples), `skin_1..6`, `ink_1..3`, `glow_1..3`.
 - Ramps are hue-shifted: shadows lean cool (toward blue-purple), highlights lean warm (toward yellow).
-- **Milestone M0 task:** generate the palette, render a swatch sheet and three sample tiles, and get owner approval. After approval the palette is locked. Adding a color needs a decision log entry.
+- **Locked.** The owner approved the palette on 2026-12-03 (D-040). Adding or changing a color needs a decision log entry. `pnpm art:lint` checks the palette file against its locked hash.
 - Flower mutations and dye recolors are done by ramp swap tables at build time, not by new art.
 
 ## Sprite source format
@@ -60,8 +60,8 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 
 ## Pipeline
 
-- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants, packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed `spriteIds.ts`.
-- `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review.
+- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants (named `id@variant`, animation frames `id#n`), packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed, committed `packages/art/src/spriteIds.ts`.
+- `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review. `--sheet <category>` renders a contact sheet and `--palette` the swatch sheet.
 - `pnpm art:lint`: checks palette compliance, stray single-pixel noise, missing outlines on characters and items, tile edge seams for tileable sprites.
 - CI runs `art:build` and `art:lint`.
 - Use plain Node with `pngjs` (or equivalent) so the pipeline has no native or paid dependencies.

@@ -1,7 +1,7 @@
+import { SPRITES } from "@azalea/art";
 import { content, validateContent } from "@azalea/content";
 
-// Sprite ids are passed in once the art pipeline generates them (M0 PR 9).
-const result = validateContent(content);
+const result = validateContent(content, { spriteIds: new Set(Object.keys(SPRITES)) });
 const { counts } = result;
 
 for (const issue of result.issues) {

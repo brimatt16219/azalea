@@ -61,7 +61,7 @@ export default defineConfig(
     rules: { "no-restricted-syntax": "off" },
   },
   {
-    files: ["tools/**/*.mjs", "*.config.js"],
+    files: ["tools/**/*.{mjs,ts}", "*.config.js"],
     languageOptions: { globals: { ...globals.node } },
   },
 

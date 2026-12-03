@@ -1,0 +1,27 @@
+{
+  "id": "block.heartwood_planks.top",
+  "size": [16, 16],
+  "anchor": [8, 16],
+  "legend": { ".": null, "b": "wood_3", "c": "wood_4", "d": "wood_5" },
+  "frames": [
+    [
+      "cccccccccccccccc",
+      "ccddddcccccccccc",
+      "cccccccccbbbbccc",
+      "bbbbbbbbbbbbbbbb",
+      "ccccccccccbccccc",
+      "ccdddcccccbccccc",
+      "cbbbccccccbccccc",
+      "bbbbbbbbbbbbbbbb",
+      "cccccccccccccccc",
+      "cccccccccddddccc",
+      "cccbbbbccccccccc",
+      "bbbbbbbbbbbbbbbb",
+      "cccbcccccccccccc",
+      "cccbcccccdddcccc",
+      "cccbccccccccbbbc",
+      "bbbbbbbbbbbbbbbb"
+    ]
+  ],
+  "frameMs": 0
+}

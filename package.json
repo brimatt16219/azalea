@@ -14,9 +14,9 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "content:validate": "pnpm --filter @azalea/tool-content-validate start",
-    "art:build": "node tools/stub.mjs art:build",
-    "art:preview": "node tools/stub.mjs art:preview",
-    "art:lint": "node tools/stub.mjs art:lint"
+    "art:build": "pnpm --filter @azalea/tool-atlas build",
+    "art:preview": "pnpm --filter @azalea/tool-atlas preview",
+    "art:lint": "pnpm --filter @azalea/tool-atlas lint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

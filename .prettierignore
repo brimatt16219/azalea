@@ -7,3 +7,4 @@ apps/client/public/atlas
 # Design docs keep their hand-formatted tables.
 *.md
 .claude
+packages/art/src/spriteIds.ts
