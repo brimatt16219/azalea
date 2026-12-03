@@ -10,6 +10,13 @@ import {
   shiftGrid,
   stackGrids,
 } from "./character";
+import {
+  DotquillFileSchema,
+  defaultAnchor,
+  spriteFromDotquill,
+  spriteIdOfPixelFile,
+  type DotquillFile,
+} from "./dotquill";
 import { countLonePixels, findOutlineGaps, findSeams, lintSprite } from "./lint";
 import { pack } from "./pack";
 import { PaletteFileSchema, buildPalette, lintPalette, paletteHash } from "./palette";
@@ -440,5 +447,105 @@ describe("characters", () => {
       ["a", "x"],
       ["c", "d"],
     ]);
+  });
+});
+
+describe("dotquill sources", () => {
+  const paletteFile = PaletteFileSchema.parse({
+    ramps: { grass: ["#2f5d4a", "#3f7d4e", "#5a9e4f"], ink: ["#2a2238", "#453a54", "#6b5f78"] },
+  });
+  const file = (over: Partial<DotquillFile> = {}): DotquillFile =>
+    DotquillFileSchema.parse({
+      format: "dotquill",
+      width: 3,
+      height: 2,
+      palette: ["#2F5D4A", "#3f7d4e", "#2a2238"],
+      layers: [{ name: "base", visible: true }],
+      frames: [{ duration: 100, cels: { base: ["010", ".2."] } }],
+      ...over,
+    });
+
+  test("the path under the pixel folder is the sprite id", () => {
+    expect(spriteIdOfPixelFile("block\\grass\\top.pixel.json")).toBe("block.grass.top");
+    expect(spriteIdOfPixelFile("block/grass/top/2.pixel.json")).toBe("block.grass.top.2");
+  });
+
+  test("things stand on their bottom center, icons and UI sit on their middle", () => {
+    expect(defaultAnchor("block.grass.top", 16, 16)).toEqual([8, 16]);
+    expect(defaultAnchor("char.body.idle_down", 16, 24)).toEqual([8, 24]);
+    expect(defaultAnchor("item.wood_axe", 16, 16)).toEqual([8, 8]);
+  });
+
+  test("palette indexes become our color names, whatever the letter case of the hex", () => {
+    const result = spriteFromDotquill("item.test", file(), paletteFile);
+    if (!("source" in result)) throw new Error(result.errors.join(", "));
+    const { source } = result;
+    expect(source.size).toEqual([3, 2]);
+    expect(source.frameMs).toBe(0);
+    const names = source.frames[0]?.map((row) => [...row].map((c) => source.legend[c] ?? null));
+    expect(names).toEqual([
+      ["grass_1", "grass_2", "grass_1"],
+      [null, "ink_1", null],
+    ]);
+    expect(SpriteSourceSchema.safeParse(source).success).toBe(true);
+  });
+
+  test("a color outside the locked palette is refused", () => {
+    const result = spriteFromDotquill(
+      "item.test",
+      file({ palette: ["#2f5d4a", "#ff00ff", "#2a2238"] }),
+      paletteFile,
+    );
+    if (!("errors" in result)) throw new Error("accepted");
+    expect(result.errors.join(" ")).toMatch(/#ff00ff, which is not in the locked palette/);
+  });
+
+  test("visible layers stack bottom to top, hidden layers are left out", () => {
+    const result = spriteFromDotquill(
+      "item.test",
+      file({
+        layers: [
+          { name: "base", visible: true },
+          { name: "top", visible: true },
+          { name: "sketch", visible: false },
+        ],
+        frames: [
+          {
+            duration: 100,
+            cels: { base: ["000", "000"], top: [".1.", "..."], sketch: ["222", "222"] },
+          },
+        ],
+      }),
+      paletteFile,
+    );
+    if (!("source" in result)) throw new Error(result.errors.join(", "));
+    const { source } = result;
+    const names = source.frames[0]?.map((row) => [...row].map((c) => source.legend[c]));
+    expect(names).toEqual([
+      ["grass_1", "grass_2", "grass_1"],
+      ["grass_1", "grass_1", "grass_1"],
+    ]);
+  });
+
+  test("an animation takes its speed from the first frame, and keeps anchor and variants from the meta file", () => {
+    const frame = { duration: 150, cels: { base: ["010", ".2."] } };
+    const result = spriteFromDotquill("te.test", file({ frames: [frame, frame] }), paletteFile, {
+      anchor: [1, 1],
+      variants: { autumn: { grass_1: "ink_1" } },
+    });
+    if (!("source" in result)) throw new Error(result.errors.join(", "));
+    expect(result.source.frameMs).toBe(150);
+    expect(result.source.frames).toHaveLength(2);
+    expect(result.source.anchor).toEqual([1, 1]);
+    expect(result.source.variants).toEqual({ autumn: { grass_1: "ink_1" } });
+  });
+
+  test("a layer of the wrong size is reported", () => {
+    const result = spriteFromDotquill(
+      "item.test",
+      file({ frames: [{ duration: 100, cels: { base: ["01", ".2."] } }] }),
+      paletteFile,
+    );
+    expect("errors" in result && result.errors[0]).toMatch(/is not 3x2/);
   });
 });

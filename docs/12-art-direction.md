@@ -2,14 +2,24 @@
 
 ## Decision
 
-All art is **free, code-drawn pixel art**: sprites are stored in the repo as palette-indexed text sources and compiled into atlases by a build script. No paid generators. The `azalea-pixel-art` project skill (`.claude/skills/azalea-pixel-art/SKILL.md`) holds the working rules for drawing and reviewing sprites. This chapter holds the direction and the pipeline.
+All art is **free pixel art in one locked palette**, and every asset is made with the tool for its kind (D-050). This is mandatory: no sprite is typed by hand as a text grid any more.
+
+| Asset | Tool | Notes |
+|---|---|---|
+| Tiles, items, icons, UI pieces, tile entities, crops, the player character | **Dotquill** (MIT, a local MCP server) | Drawn on a live canvas the owner can watch and touch up. Its files are the sources |
+| Effects larger than a few particles | **pixelfx** (MIT) | Baked to sprite sheets at build time (D-049) |
+| Detailed creatures, bosses, portraits | **Local diffusion in ComfyUI** | Set up when the first one is due. The output is cleaned up and mapped onto the palette in Dotquill, and the model and its license are recorded in `assets/CREDITS.md` |
+
+No paid generators. Sources live in the repo as palette-indexed files and are compiled into atlases by a build script. The `azalea-pixel-art` project skill (`.claude/skills/azalea-pixel-art/SKILL.md`) holds the working rules for drawing and reviewing sprites, including technique taken from the Codixel skill (MIT). This chapter holds the direction and the pipeline.
 
 ## Look
 
 - Cozy, soft, readable. Rounded shapes, warm light, gentle saturation. Think a hand-knitted sky world.
 - 3/4 top-down view. Light comes from the top left. Shadows fall down and to the right.
 - No pure black and no pure white. Outlines use the darkest color of the object's own ramp (selective outlining), slightly darker on the bottom and right.
-- Flat-ish shading with 3 to 4 tones per material. Dithering only for large natural surfaces and sparingly.
+- Shading in 3 to 4 tones per material, placed as clusters that follow the form. A rim of the lightest tone on the top left edge of an object, just inside the outline. Dithering only in thin strips on large natural surfaces, and sparingly.
+- Surfaces have texture you can name: grass has tufts of mixed sizes, dirt has pebbles and clods, wood has grain. A tile that is one flat color with a few dots is not finished.
+- **Style target.** The approved references are in `packages/art/pixel/style` (a tool and the character facing down) and the grass block (`block/grass/top`, `block/grass/front`). New art is held next to them before it is called done.
 
 ## Sizes
 
@@ -32,9 +42,17 @@ Display scale is an integer (3x on typical phones, 3x to 5x on desktop). Never s
 - **Locked.** The owner approved the palette on 2026-12-03 (D-040). Adding or changing a color needs a decision log entry. `pnpm art:lint` checks the palette file against its locked hash.
 - Flower mutations and dye recolors are done by ramp swap tables at build time, not by new art.
 
-## Sprite source format
+## Sprite sources
 
-Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
+**Dotquill files (the way art is made, D-050).** Each sprite is one `<name>.pixel.json` under `packages/art/pixel`, which is Dotquill's workspace. The path is the sprite id, with folders for the dots: `block/grass/top.pixel.json` is `block.grass.top`, and `block/grass/top/2.pixel.json` is `block.grass.top.2`. Dotquill does not allow dots in a name.
+
+- Every file carries the 58 colors of `palette.json` as its palette (make a new asset with the palette of an existing one). `art:build` maps each pixel back to a palette color name and fails on any color that is not in the locked palette.
+- Visible layers are flattened bottom to top. A hidden layer is a sketch and is left out.
+- Frames are the animation frames. The first frame's duration is the sprite's `frameMs`.
+- What a drawing cannot say goes in `packages/art/pixel/sprites.meta.json`, by sprite id: `anchor` (the default is bottom center, or the middle for `item` and `ui`) and `variants` (ramp swaps).
+- `style/` holds approved references, not sprites. `exports/` and `.dotquill/` are Dotquill's own and are not committed.
+
+**Text grids (older art, until it is redrawn).** A `.sprite.json` file in `packages/art/src/<category>/`. Both kinds become the same thing inside the atlas tool, and an id may exist in only one of them. No new `.sprite.json` art is added.
 
 ```json
 {
@@ -60,9 +78,9 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 
 ## Pipeline
 
-- `pnpm art:build` (`tools/atlas`): validates every sprite (size, legend colors exist in the palette, row lengths), expands variants (named `id@variant`, animation frames `id#n`), packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed, committed `packages/art/src/spriteIds.ts`.
+- `pnpm art:build` (`tools/atlas`): reads both kinds of source, validates every sprite (size, legend colors exist in the palette, row lengths), expands variants (named `id@variant`, animation frames `id#n`), packs atlases by category (max 2048x2048, with all tile faces on a single page so chunk layers can draw from one texture), writes PNG plus atlas JSON into `apps/client/public/atlas/`, and writes a typed, committed `packages/art/src/spriteIds.ts`.
 - `pnpm art:preview <id>`: writes an 8x scaled PNG (optionally tiled 3x3 for tiles, or as an animated strip) to `tmp/preview/` for visual review. `--sheet <category>` renders a contact sheet and `--palette` the swatch sheet. `char --compose body,<hair>,<outfit>` renders every frame of one character look, one row per direction, and `--held <item id>` adds an item in hand.
-- `pnpm art:lint`: checks palette compliance, stray single-pixel noise, missing outlines on characters and items, tile edge seams for tileable sprites.
+- `pnpm art:lint`: checks palette compliance, stray single-pixel noise (at most 3 lone pixels on a sprite, at most 16 on a tile, where a blade tip or a crumb is one pixel on purpose), missing outlines on characters and items, tile edge seams for tileable sprites. Dotquill's own `audit` is run on each asset while drawing, and `art:lint` is the gate in CI.
 - CI runs `art:build` and `art:lint`.
 - Use plain Node with `pngjs` (or equivalent) so the pipeline has no native or paid dependencies.
 
@@ -75,7 +93,7 @@ Each sprite is a `.sprite.json` file in `packages/art/src/<category>/`.
 
 ## Character rules (kept simple on purpose)
 
-Code-drawn animation is the weak point of this pipeline, so characters are deliberately economical:
+Hand-made animation is costly, so characters are deliberately economical:
 
 - 4 directions (down, up, left, right; right is the left frames mirrored).
 - Idle: 2 frames. Walk: 4 frames. Tool use: 3 frames with the tool as a separate overlay sprite. Hurt, sleep, sit, cheer: 1 to 2 frames each.
@@ -119,15 +137,14 @@ Code-drawn animation is the weak point of this pipeline, so characters are delib
 
 `<category>.<name>[.<part>][.<state>]`, matching content ids: `block.grass.top`, `block.grass.front`, `item.wood_axe`, `te.sieve.idle`, `te.sieve.working`, `crop.turnip.stage3`, `char.body.walk_down`, `creature.puffbun.idle`.
 
-## Optional free references
+## Tools and credit
 
-Community tools that take a similar code-drawn approach and may be worth reading for ideas. Review the source and license of each before installing anything:
+- **Dotquill** (MIT): the drawing tool. It runs on the owner's machine only and is not a dependency of the build. The build reads its files with a small reader in `tools/atlas`.
+- **Codixel** (MIT, github.com/mankidev/codixel): a pixel art skill. Its technique (hue-shifted ramps, a two-tone outline taken from the sprite's own colors, rim light, edge cleanup, a self-review checklist) is written into the project skill in our own words. Its code is not used.
+- **pixelfx** (MIT): effects, see above.
+- Any new tool is reviewed for source and license, and installed by the owner, before it is used.
 
-- `game-assets` skill in the `game-creator` plugin (palette-index arrays rendered at runtime, Phaser oriented).
-- `pixel-art-studio` skill (JSON to PNG renderer with a quality check script).
-- `pixel-mcp` by adrianoamaral (simple drawing MCP server via npx).
-
-The project skill is the source of truth for Azalea's style regardless of which helpers are used.
+The project skill is the source of truth for Azalea's style.
 
 ## Audio assets (for completeness)
 
