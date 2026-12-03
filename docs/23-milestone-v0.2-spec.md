@@ -1,0 +1,716 @@
+# 23. Milestone v0.2 "Sprout": Build-Ready Spec
+
+Prerequisite: v0.1 "First Tree" is merged (`20-milestone-v0.1-spec.md`). This spec follows the same layout and only describes what v0.2 adds or changes. Anything not mentioned works as in v0.1.
+
+Status: **hardened draft, waiting for owner approval.** Nothing in here is built until this document is merged. Section 1 lists the calls the owner should look at first.
+
+All numbers are starting values and live in `packages/content/src/balance.ts` (rules) or in content definitions (per block, item, recipe, quest), never inline.
+
+## Goal
+
+The one-tree island of v0.1 becomes a self-sustaining home: stone from nothing, water and fire, a kiln, an orchard that grows materials, nets on the edge, days and nights with weather, a bed to sleep in, and a quest book that explains all of it. It ends with the first Blooming: a petal of the Azalea opens and four villagers move in.
+
+**Done when:** a new player completes the Sprout capstone and triggers the first Blooming guided only by the Almanac. Target length: 6 to 10 hours alone, less with friends.
+
+## 1. Calls made in this pass
+
+Places where the design docs were silent, disagreed with each other, or asked for more than one milestone can hold. Each has a recommended answer already written into this spec. Entries marked **owner** change scope or feel and deserve a real look.
+
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 1 | v0.2 is about three times the size of v0.1 | Built in **five stages**, each one playable and deployed on its own: Almanac, Stone, Days, Growing, Blooming. About 20 PRs. See section 15 | **owner** (D-052) |
+| 2 | Chapter 05 says the first Blooming brings Fern, Bram and Pip. The roadmap and chapter 10 add Wren | All four arrive. Chapter 05 is corrected in this PR | **owner** (D-055) |
+| 3 | "Basic homes and shops only" for villagers | A villager claims a valid home, walks between home and the Azalea plaza by time of day, says a line, and trades. No friendship, gifts, quest chains, daily requests, festival, notice board or mail until v0.4. Sprout Day and the starter pet wait for v0.4 too | **owner** (D-055) |
+| 4 | Shops need a currency, and Petals arrive in v0.3 | v0.2 shops are **barter**: a trade is a recipe at the villager's station (engine 3, no new system). Petal prices are added in v0.3 | **owner** (D-055) |
+| 5 | The capstone asks for 10 different crops or flowers. v0.1 has one crop, and Farming v2 is v0.3 | v0.2 adds 4 simple crops and 6 wildflowers (11 kinds in all). No seasons per crop, no quality, no flower types yet | **owner** |
+| 6 | The day runs 6:00 to 2:00. What happens from 2:00 to 6:00 | One day is 20 real minutes and shows 6:00 to 2:00. The small hours pass in a blink: at 2:00 the screen fades and it is 6:00. Whoever was awake starts the day woozy for 2 game hours | D-053 |
+| 7 | A new world has no bed for its first hours, so everyone would be woozy every morning | A character who has never had a bed is never woozy (the Azalea shelters them). Woozy starts to matter once they sleep in a bed for the first time | **owner** (D-053) |
+| 8 | Seasons: winter stalls outdoor crops, and there is no greenhouse yet | In v0.2 a season changes the weather table, the look, and two gentle modifiers (spring trees grow 25 percent faster, winter crops 25 percent slower). No crop ever stalls or dies. Per-crop seasons come with Farming v2 | **owner** |
+| 9 | Fluids: flowing water and magma are a large system | Fluids live in **tanks** (barrel, crucible, bucket). `block.water` exists as a still block (ponds) that does not flow. The stone spring is a crafted tile entity (magma bucket, water bucket, cobble) that makes cobble over time | **owner** (D-054) |
+| 10 | Hammering: break a placed block, or a station | Breaking a placed block with a hammer drops the next step (cobble to gravel to sand to dust). Generic `dropsWith` on blocks | |
+| 11 | Machines that work by themselves (kiln, crucible, barrel) | A processor can be `auto`: it has its own input and output slots, starts when a recipe fits, and finishes on the event queue. This is the base of every later machine | D-056 |
+| 12 | Banked time and the night skip are the same problem | One function, `catchUp`, gives elapsed time to growables, machines and generators. Every other timer (leaf decay, farmland drying out, drops) is pushed back by the same amount, so nothing bad happens while away or asleep | D-057 |
+| 13 | Drops fade after 10 minutes ("v0.1 only") | A drop that would fade goes into a **lost and found basket** at the Azalea instead (27 slots). Only when the basket is full does a drop fade | **owner** (D-058) |
+| 14 | Tiny helpers: four kinds, and pebble crabs need a home of their own | Silk moths, compost worms and dew bugs in v0.2. Pebble crabs wait for v0.3. A helper with no food naps, it never leaves or dies | **owner** |
+| 15 | Compressed blocks: 5 materials times 4 tiers is 20 blocks | Tiers 1 and 2 in v0.2 (10 blocks). Tier 2 cobble is the furnace core of v0.3. Tiers 3 and 4 arrive when something needs them | **owner** |
+| 16 | Skills v1 | Four skills gain XP: Farming, Foraging, Mining, Smithing. The passive per level works. Perk points are counted but perks are not built yet. The other eight skills appear with their systems | **owner** |
+| 17 | Land plots on a 48x48 island | A 3x3 grid of 12x12 plots with the starter island in the middle one, and a 6 tile margin around it. 8 plots can be raised, the Bloom 1 cap of 6 applies. Raising a plot never replaces a block or tile entity that is already there | D-059 |
+| 18 | Rooms | Room detection v1 answers one question: is this bed in a valid home, and if not, what is missing. No comfort score yet | |
+| 19 | Beds and other furniture wider than one cell | Everything is still 1x1 in v0.2. A bed is drawn 16x24. Larger footprints come with v0.3 furniture | |
+| 20 | Weather vane and forecast | Later (v0.5 in the roadmap). The HUD shows today's weather only | |
+| 21 | The pixelfx trial needs a new dev dependency | The trial PR adds it only after the owner says go, pinned, in `tools/fx-bake`. Nothing of it ships in the game (D-049). If the trial fails, the three effects are drawn in Dotquill | **owner** |
+| 22 | Per-client view filtering | Still not needed: one 48x48 zone | |
+
+## 2. Scope
+
+**In:** Almanac v1 (quest graph, shared progress, claim tray, pins, satchels), skills v1, recipe lookup, stat modifiers. Sieve and two meshes, pebbles and cobble, hammer chain, stone tools, tanks and two fluids, rain barrel, clay, kiln, campfire, crucible, stone spring, glass, torches and lanterns. Stairs, ladders, fences, doors, more slabs. Clock, calendar, seasons, three weathers, beds, sleeping and the sleep vote, woozy, banked time and the away summary, lighting v1, the effects trial. Land plots with feature cards, grafting and three resource trees, sky nets and drift, three helpers, bonsai pots, compressed blocks (two tiers), mystery pods, 4 crops and 6 flowers, bone meal. The Azalea, the Blooming framework, the first Blooming, room detection v1, four villagers with homes and barter.
+
+**Out (do not build yet):** Petals, health, energy, combat, cooking, friendship, gifts, villager quests, festivals, notice board, mail, pets, pebble crabs, perks, crop seasons and quality, flower types and mutations, flowing fluids, item ducts, the weather vane, build mode, control remapping, emotes, world backups, offline local worlds, a second zone, per-client view filtering.
+
+## 3. World model
+
+### 3.1 Save version 3
+
+```ts
+interface WorldState {            // saveVersion 3
+  saveVersion: number; seed: number; rngState: number;
+  time: { tick: number; day: number; tickOfDay: number };   // day counts from 1, tickOfDay 0 is 6:00
+  lastActiveAt: number | null;    // real milliseconds, set by the host when the last player leaves
+  weather: { today: WeatherId; current: 0 | 1 | 2 | 3 };    // current: which edge the drift comes from
+  blooms: number;                 // 0 to 5, petals open
+  flags: Record<string, true>;
+  counters: Record<string, number>;      // "crafted:item.brick", "grown:species.claybark", ...
+  seen: Record<string, string[]>;        // "harvested" -> distinct species ids
+  quests: Record<QuestId, { doneOnDay: number }>;
+  plots: Record<string, PlotState>;      // key "px,py", px and py in 0..2
+  villagers: Record<VillagerId, VillagerState>;
+  helpers: number;                // helpers at work in the world, for the cap
+  daily: Record<string, number>;  // per-day counts (trade limits), cleared each morning
+  zones: Record<ZoneId, ZoneMeta>; pity: Record<string, number>;
+}
+interface PlotState { raised: boolean; feature?: PlotFeatureId; offer?: PlotFeatureId[] }
+interface VillagerState { arrivedOnDay: number | null; home: Cell | null; pos: { x: number; y: number; h: number }; goal: "home" | "plaza" | "bed" }
+interface CharacterState {        // adds to v0.1
+  skills: Record<SkillId, { level: number; xp: number }>;
+  bed: Cell | null; hasSlept: boolean;
+  modifiers: { id: ModifierId; untilTick: number }[];
+  claimed: QuestId[]; pins: QuestId[];   // at most 3 pins
+}
+```
+
+Tile entity state gains:
+
+```ts
+type TileEntityState = {            // adds to v0.1
+  processor?: { in: (ItemStack | null)[]; out: (ItemStack | null)[]; recipe: RecipeId | null; doneAtTick: number | null };
+  tank?: { fluid: FluidId | null; mb: number };
+  generator?: { nextAtTick: number | null };     // its buffer is the container
+  helper?: { id: HelperId; fedUntilTick: number } | null;
+  planter?: { species: SpeciesId; readyAtTick: number | null; ready: boolean } | null;
+  door?: { open: boolean };
+};
+```
+
+Public state adds: `processor { working, hasOutput }`, `tank { fluid, mb }`, `generator { count }` (items waiting), `helper { id, napping }`, `planter { species, ready }`, `door { open }`.
+
+Migration `2 -> 3` (`packages/host/src/migrations`, with a test): day 1 of spring at 6:00, clear weather, no blooms, empty flags, counters, quests, plots and villagers. `te.azalea_bud` is renamed `te.azalea`. Characters get level 1 in each skill and no bed. The first Almanac chapter uses objectives that look at the world as it stands, so a v0.1 island completes them on its first morning without redoing anything.
+
+### 3.2 Time
+
+- 20 ticks a second as before. One game hour is 1,200 ticks (one real minute). A day is 24,000 ticks and shows 6:00 to 2:00.
+- `time.tick` keeps counting up and drives the event queue. `day` and `tickOfDay` are the calendar. They only differ in how catch-up treats them (6.3).
+- Seasons are 28 days: spring, summer, autumn, winter. `season = floor((day - 1) / 28) % 4`.
+- Night is 20:00 to 6:00 (`tickOfDay >= 16,800`). The `time` condition reads this.
+
+### 3.3 Plot grid
+
+Home zone columns stay `-22..25`. Plot `(px, py)` covers `x = -16 + 12 * px` to `-5 + 12 * px` and the same in y, for `px, py` in 0..2. Plot (1, 1) holds the starter island and counts as raised from the start. The 6 tile margin outside the grid is open sky to build into.
+
+## 4. Engine extensions to `packages/content`
+
+Generic additions, made before the content that uses them (rule 3). Each stage's content PR brings its rows.
+
+| Where | Addition | Used by |
+|---|---|---|
+| New `QuestDef` | `{ id; tab; chapter; name; text; needs: QuestId[]; objectives: Objective[]; rewards: { items?: {item, count}[]; flags?: string[] }; pos: {x, y}; icon: SpriteRef; guide?: (ItemId \| RecipeId)[] }` | Almanac |
+| New `Objective` | `{ have: ItemRef; count }`, `{ count: counterKey; atLeast }`, `{ distinct: seenKey; tag?; atLeast }`, `{ standing: BlockId \| TileEntityId \| Tag; atLeast; perPlayer?: boolean }`, `{ tiles: number }`, `{ plots: number }`, `{ flag: string }` | Quests, capstone |
+| New `SkillDef` | `{ id; name; icon; passive: { stat: StatId; perLevel: number } }` | Skills |
+| New `ModifierDef` | `{ id; name; stat: StatId; op: "add" \| "mul"; value: number }`. Stats in v0.2: `moveSpeed`, `breakSpeed`, `breakSpeed.axe`, `breakSpeed.pickaxe`, `breakSpeed.shovel`, `cropYield`, `toolWear` | Skills, woozy, pods, seasons |
+| `BlockDef`, `SpeciesDef` crop, `TileEntityDef.breakable`, generator | `xp?: { skill; amount }` | Skills |
+| `ToolKind` | adds `hammer` | Hammer chain |
+| `BlockDef` | `dropsWith?: Partial<Record<ToolKind, LootTable>>` (drops when broken with that kind of tool) | Hammer chain |
+| `BlockDef` | `rotates?: boolean`. A placed block faces the way the player faces and is stored as `<id>@n`, `@e`, `@s` or `@w` in the chunk palette (the codec does not change) | Stairs, ladders |
+| `BlockDef` | `becomes.ripe?: { block; minSec; maxSec }` and `harvest?: { loot: LootTable; becomes: BlockId }` | Resource tree leaves |
+| New `FluidDef` | `{ id; name; sprite }` | Water, magma |
+| `ComponentDef` | `{ kind: "tank"; capacityMb; accepts: FluidId[]; rain?: { mbPerMin } }` | Rain barrel, crucible |
+| `ComponentDef` processor | `auto?: { inSlots; outSlots }` and `needsHeat?: number` | Kiln, crucible, barrel |
+| `ComponentDef` | `{ kind: "heat"; value }` | Campfire |
+| `RecipeDef` | `fluidIn?: { fluid; mb }`, `fluidOut?: { fluid; mb }`, `loot?: LootTable` (rolled as well as `outputs`, which may then be empty), `dailyLimit?: number` | Barrel, crucible, sieve, trades |
+| `ComponentDef` | `{ kind: "generator"; loot: LootTable; everySec; boosts?: { weather?: WeatherId; facingCurrent?: true; near?: Tag; factor }[] }`. Needs a `container` beside it as its buffer and stops when that is full | Stone spring, nets, silk moth |
+| `ComponentDef` | `{ kind: "helperSlot"; accepts: HelperId[] }` and `{ kind: "upkeep"; food: Tag; secPerItem; maxSec }` | Barrels, silk moth |
+| New `HelperDef` | `{ id; item; effect: { speed: number } \| { fillMb: number; at: "morning" } }` | Worms, dew bugs |
+| `ComponentDef` | `{ kind: "planter"; timeFactor; yieldFactor }` | Bonsai pot |
+| `ComponentDef` light | `{ kind: "light"; value: radius; color: "warm" \| "glow" }`. `ItemDef.light?` the same for a held item | Torch, lantern, campfire |
+| `TileEntityDef` | `needsOpenSide?: boolean` (one of the four columns beside it must be empty from top to bottom) | Sky nets |
+| `ItemUse` | `{ kind: "pour" }`, `{ kind: "open"; picks: number; table: WeightedTable }`, `{ kind: "pod" }`, `{ kind: "fertilize" }`, `{ kind: "plot" }` | Buckets, satchels, pods, bone meal, Land Seed |
+| `SpeciesDef` tree | `likes?: { near: Tag; within: number; factor: number }`, `tags` | Resource trees |
+| `SpeciesDef` | new kind `flower`: `{ growSec; harvest: LootTable }` (two looks, no water) | Wildflowers |
+| New `WeatherDef`, `SeasonDef` | weather: `{ id; name; icon; modifiers: ModifierId[]; wetsFarmland?: boolean }`. Season: `{ id; name; weather: { id; weight }[]; modifiers: ModifierId[] }` | Calendar |
+| New `PlotFeatureDef` | `{ id; name; text; icon; weight; minBloom; fills; structures; tileEntities }`, in plot coordinates 0..11 | Land plots |
+| New `PodOutcomeDef` | `{ id; name; weight; minBloom; effect: { kind: "items"; loot } \| { kind: "show"; fx } \| { kind: "buff"; modifier; sec } \| { kind: "grow"; radius } \| { kind: "gust"; radius } }` | Mystery pods |
+| New `VillagerDef` | `{ id; name; role; arrival: Condition; look: { hair; outfit }; lines: Record<"morning" \| "day" \| "evening" \| "rain" \| "home_broken", StringKey[]>; station: StationId }` | Villagers |
+| New `BloomDef` | `{ id; index; name; capstone: QuestId; flags: string[]; plotCap: number; helperCap: number }` | Blooming |
+
+`content:validate` gains: every new reference exists, quest `needs` has no cycle and every quest is reachable from one with no needs, every objective points at a real key, every reward item exists, a `rotates` block has four front sprites, every generator has a container, every trade's villager exists. The reachability check learns the new sources: sieve loot, `dropsWith`, generators, block harvests, flower harvests, planters, plot features, satchels, pods, quest rewards and trades (trades and Bram's Land Seeds only count after `bloom.1`). **A new check walks the Sprout tab in order and fails if any quest needs an item that is only reachable after it.**
+
+## 5. Content
+
+Ids only where the name does not say it. Every placeable has an item of the same name.
+
+### 5.1 Blocks
+
+| Id | Hardness (s) | Tool | Notes |
+|---|---|---|---|
+| `block.cobblestone` | 2.5 | pickaxe | Tags `stone`. Hammer: 1 gravel. Mining 4 XP |
+| `block.gravel` | 0.8 | shovel | Hammer: 1 sand |
+| `block.sand` | 0.6 | shovel | Tag `sand`. Hammer: 1 dust |
+| `block.dust` | 0.5 | shovel | |
+| `block.clay` | 0.8 | shovel | Drops 4 clay. Found in the clay bank, or 4 clay at the workbench |
+| `block.bricks` | 3.0 | pickaxe | Tag `stone` |
+| `block.glass` | 0.5 | any | Counts as a wall and a roof |
+| `block.cobble_slab`, `block.brick_slab` | 1.5, 2.0 | pickaxe | Slab |
+| `block.plank_stairs`, `block.cobble_stairs` | 1.5, 2.5 | axe, pickaxe | `rotates`. Walks like a slab (6.2) |
+| `block.ladder` | 0.4 | axe | `rotates`, not solid (6.2) |
+| `block.plank_fence` | 1.0 | axe | Shape `fence`: blocks movement, nothing stands on it, counts as a wall 2 high |
+| `block.water` | cannot be broken by hand | | Shape `liquid`, tag `water`. Still. A bucket fills from it at once and removes nothing |
+| `block.<mat>_x1`, `block.<mat>_x2` for cobblestone, dirt, gravel, sand, dust | twice and four times the base | as base | Compressed. Tier 2 cobble is the furnace core of v0.3 |
+| `block.claybark_leaves`, `block.flintthorn_leaves`, `block.sandwillow_leaves` | 0.3 | any | Do not decay. Ripen in 240 to 360 s into `..._ripe` |
+| the three `..._leaves_ripe` | 0.3 | any | `harvest`: 1 to 2 clay, 1 flint, 1 to 2 sand. Turns back to plain leaves. Foraging 3 XP |
+
+Breaking either kind of resource leaves drops leaves and, at 10 percent with pity 8, its grafted sapling. Stone tools are tier 2, power 3.0. No v0.2 block needs more than tier 0: a better tool is faster, never required.
+
+### 5.2 Tile entities
+
+| Id | Components | Notes |
+|---|---|---|
+| `te.sieve` | processor(`station.sieve`), container(1, `mesh`) | Worked by hand, one block at a time (6.5) |
+| `te.rain_barrel` | tank(4,000 mb, water, rain 1,000 mb a minute), processor(`station.barrel`, auto 1 in, 1 out), helperSlot(dew bug) | |
+| `te.kiln` | processor(`station.kiln`, auto 2 in, 1 out), light(2, warm) while working | |
+| `te.campfire` | heat(1), light(4, warm) | Always lit. Does not block movement, cannot be walked through either (it nudges the player around) |
+| `te.crucible` | processor(`station.crucible`, auto 1 in, needs heat 1), tank(1,000 mb, magma) | Needs a heat source in one of the 4 cells beside it |
+| `te.stone_spring` | generator(1 cobble every 20 s), container(1 slot, so 99 cobble) | Mining 2 XP for each cobble collected |
+| `te.torch`, `te.lantern` | light(3, warm), light(5, warm) | A torch in hand lights radius 2 |
+| `te.bed` | bed | 16x24 sprite |
+| `te.door` | door | Counts as a wall. Blocks movement while closed. Villagers open it for themselves |
+| `te.wood_table`, `te.wood_stool` | comfort | |
+| `te.grafting_bench` | processor(`station.grafting`) | Manual, like the workbench |
+| `te.twine_net`, `te.silk_net` | generator(drift table every 90 s and 60 s), container(6 and 9), `needsOpenSide` | Windy 1.5 times faster. Facing the current 1.5 times faster. Foraging 1 XP for each thing collected |
+| `te.silk_moth` | generator(1 silk every 300 s), container(1), upkeep(`plant`, 1,200 s an item, at most 3,600 s) | Placed on `leaves`. Counts as a helper |
+| `te.bonsai_pot` | planter(time 1.5, yield 0.5) | Takes any sapling, seed or flower seed |
+| `te.sapling_claybark`, `_flintthorn`, `_sandwillow` | growable | Placed on `soil` or `sand` |
+| `te.crop_carrot`, `_potato`, `_bean`, `_flax` | growable | Like the turnip |
+| `te.flower_daisy`, `_clover`, `_bluebell`, `_poppy`, `_marigold`, `_buttercup` | growable | Placed on `grass` or `soil`. Tag `decor` |
+| `te.azalea` | container(27, the lost and found basket) | Replaces `te.azalea_bud`. Looks `petal1` to `petal5` and `ready` |
+
+### 5.3 Items (new, besides one for each placeable above)
+
+- Materials: `pebble`, `flint`, `clay`, `brick`, `charcoal`, `bone_meal` (use `fertilize`: the crop or flower aimed at grows one stage), `silk`.
+- Meshes (tag `mesh`): `string_mesh`, `flint_mesh`.
+- Tools: `wood_pickaxe`, and stone `axe`, `shovel`, `pickaxe`, `hoe`, `hammer` (tier 2, power 3.0, durability 250, repair 1 cobblestone).
+- Clay: `clay_bucket_raw`, `clay_bucket` (use `fill`, holds water too), `clay_bucket_water` (4 charges), `clay_bucket_magma`, `crucible_raw`. A bucket pours 250 mb for each charge it holds (use `pour` on a tank), and a tank fills an empty bucket for 1,000 mb.
+- Farming: `carrot_seeds`, `carrot`, `potato` (planted as it is), `bean_seeds`, `bean`, `flax_seeds`, six `<flower>_seeds` and six flowers. Flax gives fiber. Everything grown has tag `plant` and a compost value (seeds 1, produce and flowers 2).
+- Growing: `sapling_claybark`, `sapling_flintthorn`, `sapling_sandwillow`, `silk_moth_cocoon` (places `te.silk_moth`), `compost_worm`, `dew_bug`, `land_seed` (use `plot`).
+- Surprises: `satchel_common`, `satchel_fine` (use `open`), `mystery_pod` (use `pod`). Rare and radiant satchels arrive with Hearth.
+- Fuel tag `fuel`: twig, planks, log, charcoal.
+
+### 5.4 Species
+
+| Species | Kind | Time | Harvest | XP |
+|---|---|---|---|---|
+| `carrot` | crop, 4 stages, water | 150 s a stage | 1 to 2 carrot, 1 to 2 seeds | Farming 6 |
+| `potato` | crop, 4 stages, water | 180 s | 2 to 3 potato | 6 |
+| `bean` | crop, 4 stages, water | 120 s | 2 to 3 bean, 1 seeds | 6 |
+| `flax` | crop, 3 stages, no water | 150 s | 2 to 4 fiber, 1 to 2 seeds | 5 |
+| six flowers | flower | 300 s | 1 flower, 60 percent 1 seeds | 4 |
+| `claybark`, `flintthorn`, `sandwillow` | tree, tag `resource_tree` | 600 s, retry 60 s | Structure like the Heartwood Tree with heartwood logs and its own leaves | Foraging 20 when it grows |
+
+The turnip gains Farming 6 XP. Resource trees like company: claybark within 3 tiles of `water` (a rain barrel counts), flintthorn near `stone`, sandwillow near `sand`. A tree that has what it likes ripens its leaves 1.5 times faster.
+
+### 5.5 Recipes
+
+Workbench unless noted. Times are 2 s for tools, 3 s for stations, 0 to 1 s for the rest. Recipes behind a flag show in the list as "???" with the name of the quest that opens them.
+
+| Makes | From |
+|---|---|
+| 1 cobblestone | 4 pebble (hand) |
+| string mesh, flint mesh | 2 rope and 4 twig. 4 flint, 2 rope and 4 twig |
+| sieve | 4 planks, 4 twig |
+| wood pickaxe. Stone axe, pickaxe, shovel, hoe, hammer | 3 planks, 2 twig. 3, 3, 1, 2, 2 cobblestone and 2 twig |
+| rain barrel | 6 planks, 1 rope |
+| 1 clay | 1 dust and 250 mb water (`station.barrel`, 10 s) |
+| kiln | 8 cobblestone, 4 clay |
+| campfire | 4 cobblestone, 2 log |
+| 1 brick, 1 glass, 1 charcoal, clay bucket, crucible | 1 clay, 1 sand, 1 log, raw bucket, raw crucible, each with 1 `fuel` (`station.kiln`, 12 s) |
+| raw clay bucket, raw crucible | 3 clay. 6 clay |
+| 250 mb magma | 1 cobblestone (`station.crucible`, 20 s, heat 1) |
+| stone spring | 1 magma bucket, 1 water bucket (either kind), 4 cobblestone. The empty buckets come back |
+| 4 bricks (block), 4 torch, lantern | 4 brick. 1 charcoal and 1 twig. 1 torch and 2 glass |
+| 6 slabs, 4 stairs, 3 ladder, 3 fence, door | 3 of the block. 6 of the block. 6 twig and 1 rope. 4 planks and 2 twig. 6 planks |
+| bed, table, stool | 6 planks and 6 fiber. 4 planks. 2 planks |
+| grafting bench | 6 planks, 2 flint, 1 rope |
+| grafted sapling | 1 sapling and 4 clay, 4 flint or 4 sand (`station.grafting`, 5 s). Foraging 10 XP |
+| twine net, silk net | 4 rope and 4 twig. 4 silk, 2 rope and 4 twig |
+| bonsai pot | 2 brick, 1 dirt |
+| compressed block, and back | 9 of the tier below. 1 gives 9 |
+| sieving (`station.sieve`, 1.5 s, Foraging 2 XP) | one recipe for each block and mesh, see 5.6 |
+
+Recipes that make tools give Smithing 8 XP, kiln recipes 3 XP.
+
+### 5.6 Sieve tables
+
+Each row is a recipe with the block as its input, the mesh as an input that is not used up, and a loot table.
+
+| Block | String mesh | Flint mesh adds or changes |
+|---|---|---|
+| Dirt | 2 to 4 pebble. 15% flint. 10% bone meal. 8% carrot seeds, 8% daisy seeds, 6% clover seeds, 5% flax seeds, 4% potato. 3% compost worm | 3 to 5 pebble. 25% flint. 6% bean seeds. 1% mystery pod |
+| Gravel | 60% 1 to 2 pebble. 30% flint | 45% flint. 5% 1 clay |
+| Sand | 30% pebble. 10% poppy seeds, 8% marigold seeds. 3% dew bug | 6% dew bug. 6% bluebell seeds |
+| Dust | 20% bone meal. 15% clay | 30% bone meal. 25% clay |
+
+Other sources: breaking Heartwood leaves gives a silk moth cocoon at 2 percent (pity 60). Tall grass also gives flax seeds at 5 percent and a dew bug at 2 percent in rain.
+
+### 5.7 Drift, satchels, pods, plots
+
+- **Drift table** (one roll each time a net catches): twig 30, fiber 20, leaves 15, pebble 10, a random seed 12, sapling 4, rope 3, bean seeds 3, bluebell seeds 2, mystery pod 1 (weights).
+- **Common satchel** (1 pick): 8 pebble, 4 cobblestone, 3 seeds of one kind, 4 rope, 2 bone meal, 4 clay. **Fine satchel** (2 picks): 8 cobblestone, 6 clay, 4 flint, 2 charcoal, 4 seeds of a kind not yet grown in this world if there is one, 1 mystery pod (weight 1 in 10).
+- **Pod outcomes:** seed shower (items: 6 to 10 mixed seeds around the player), rainbow (a show for 60 s), butterflies (every crop and flower within 4 tiles grows one stage), gust (loose drops within 6 tiles slide 2 tiles, nothing leaves the island). Never destructive.
+- **Plot features** (three different ones offered, by weight): pond (a 3x3 of water), grove (3 Heartwood Trees), clay bank (8 clay blocks), flower meadow (6 wildflowers of 3 kinds), hilltop (the middle one layer higher, with a slab path up), cove (a notch at the outer edge, one layer lower, good for nets), stone arch (9 cobblestone). Each plot rises with about 36 grass tiles in a rounded patch that touches its raised neighbor, plus the feature. Ore outcrop, old ruin and hot spring come with later Blooms (`minBloom`).
+
+### 5.8 Skills, modifiers, weather, seasons
+
+- `xpToNext(level) = round(60 * level ^ 1.7)`, cap 50, a perk point every 5 levels (counted, not spent yet).
+- Passives per level: Farming `cropYield` +1 percent (a chance of one more of the main harvest), Foraging `breakSpeed.axe` +1 percent, Mining `breakSpeed.pickaxe` +1 percent, Smithing `toolWear` -1 percent (a chance that a use costs no durability).
+- XP not listed above: log 6 Foraging, leaves 1, tall grass 1, hammering a block 3 Mining, repairing a tool 2 Smithing.
+- `modifier.woozy`: `moveSpeed` and `breakSpeed` times 0.8 for 2 game hours.
+- Weather: `clear`, `rain` (wets farmland under open sky, fills rain barrels, crops do not get thirsty), `windy` (nets faster). Weights by season: spring 55 clear, 30 rain, 15 windy. Summer 70, 15, 15. Autumn 45, 20, 35. Winter 60, 20, 20. Day 1 of a world is always clear.
+- Seasons: spring `treeGrowth` times 1.25, winter `cropGrowth` times 0.75 (two more stats, read by `grow` events when they are scheduled).
+
+### 5.9 The Sprout tab of the Almanac
+
+47 quests in 9 chapters. "Standing" means it exists in the world now. Rewards are for each member, once.
+
+| # | Quest | Needs | Objective | Reward |
+|---|---|---|---|---|
+| | **Roots** | | | |
+| 1 | A handful of leaves | | have 4 leaves | 2 twig |
+| 2 | The next tree | 1 | have or standing 1 sapling | 4 leaves |
+| 3 | Timber | 1 | have 1 log | 2 planks |
+| 4 | A place to work | 3 | standing workbench | 2 twig |
+| 5 | Sharper than hands | 4 | have a wood axe | common satchel |
+| 6 | Rot is good | 4 | standing compost barrel | 8 leaves |
+| 7 | Ground from nothing | 6 | have 1 dirt | 2 dirt |
+| 8 | Room to breathe | 7 | island of 40 tiles | common satchel |
+| 9 | First harvest | 7 | harvested 1 turnip | 3 carrot seeds |
+| 10 | Somewhere to put it | 4 | standing wood chest | 2 rope |
+| | **Stone** | | | |
+| 11 | Shake it out | 7 | standing sieve | string mesh, 4 dirt |
+| 12 | Little stones | 11 | have 8 pebble | 4 pebble |
+| 13 | Something solid | 12 | crafted 4 cobblestone | wood pickaxe |
+| 14 | The hammer | 13 | have a stone hammer | 2 cobblestone |
+| 15 | Smaller and smaller | 14 | have 1 gravel, 1 sand and 1 dust | common satchel |
+| 16 | Stone age | 13 | crafted a stone axe and a stone pickaxe | **Land Seed** |
+| 17 | A finer mesh | 15 | have a flint mesh | 4 flint |
+| | **Water and fire** | | | |
+| 18 | Catching rain | 10 | standing rain barrel | wood bucket |
+| 19 | Mud pies | 15, 18 | have 4 clay | 4 dust |
+| 20 | The kiln | 19 | standing kiln | 4 charcoal |
+| 21 | Bricks | 20 | crafted 8 brick | **Land Seed** |
+| 22 | A pot for fire | 20 | standing crucible beside a campfire | clay bucket |
+| 23 | Liquid stone | 22 | have a clay bucket of magma | 4 cobblestone |
+| 24 | The stone spring | 23 | standing stone spring | fine satchel |
+| 25 | Light the way | 20 | standing lantern | 4 torch |
+| | **Days** | | | |
+| 26 | A bed of your own | 9 | standing bed | common satchel |
+| 27 | Sleep on it | 26 | 1 night slept through | 2 torch |
+| 28 | Up and over | 5 | crafted 4 stairs and 1 door | 8 planks |
+| | **Garden** | | | |
+| 29 | A little of each | 9 | 3 different crops or flowers grown | 3 bean seeds |
+| 30 | A proper garden | 29 | 6 different grown | 4 bone meal, 2 buttercup seeds |
+| | **Growing** | | | |
+| 31 | New land | 16 | 1 plot raised | 3 marigold seeds |
+| 32 | Wide open | 8 | island of 100 tiles | **Land Seed** |
+| 33 | Three corners | 31 | 3 plots raised | fine satchel, **Land Seed** |
+| | **Orchard and sky** | | | |
+| 34 | The grafting bench | 17 | standing grafting bench | 2 sapling |
+| 35 | A tree with a purpose | 34 | 1 resource tree grown | bonsai pot |
+| 36 | Picking season | 35 | 6 ripe leaves harvested | fine satchel |
+| 37 | Tiny tree | 35 | 1 harvest from a bonsai pot | 2 brick |
+| 38 | Cast a net | 10 | standing twine net | 4 rope |
+| 39 | What the wind brings | 38 | 10 things collected from nets | mystery pod |
+| 40 | A guest on the leaves | 2 | standing silk moth | 8 leaves |
+| 41 | Silk | 40 | standing silk net | fine satchel |
+| 42 | Little helpers | 6 | 2 helpers at work | 1 compost worm |
+| 43 | Pack it tight | 13 | crafted 1 compressed cobblestone | 9 cobblestone |
+| | **The first Blooming** | | | |
+| 44 | Ready to bloom | 24, 30, 33, 35 | the capstone (below) | fine satchel |
+| 45 | The first petal | 44 | flag `bloom.1` | fine satchel, mystery pod |
+| | **Neighbors** | | | |
+| 46 | A home for a friend | 45 | 1 valid home that nobody lives in, or 1 villager moved in | door, 2 torch |
+| 47 | Full house | 46 | 4 villagers moved in | 2 fine satchel |
+
+**Capstone (quest 44):** island of 150 tiles, 3 plots raised, a stone spring standing, a kiln standing, 3 resource trees grown, 10 different crops or flowers grown, one bed standing for each player online.
+
+### 5.10 Villagers and trades
+
+| Villager | Arrives when | Trades (gives for takes, a day) |
+|---|---|---|
+| Fern, gardener | `bloom.1` | 3 seeds of any v0.2 crop for 4 turnip (6). 2 flower seeds for 4 of any flower (4). 4 bone meal for 6 carrot (2) |
+| Bram, mason | `bloom.1` | 1 Land Seed for 32 brick (1). 8 cobblestone for 8 clay (4). 4 glass for 8 sand (4) |
+| Pip, courier | `bloom.1` | 1 common satchel for 16 fiber (2). 1 fine satchel for 8 silk (1) |
+| Wren, orchardist | `bloom.1` and 1 resource tree grown | 1 grafted sapling of each kind for 2 sapling and 8 of its material (1 each). 1 bonsai pot for 4 brick (2) |
+
+Each has 3 lines for each time of day and for rain, and 2 for a home that needs fixing. Names and lines are placeholders for the owner (open question 4 in the decisions log).
+
+### 5.11 Balance values (`balance.ts`, new)
+
+```ts
+time:     { ticksPerHour: 1200, hoursPerDay: 20, dayStartHour: 6, nightStartHour: 20,
+            daysPerSeason: 28, woozyHours: 2 },
+sleep:    { fromHour: 20, voteSec: 60, settleSec: 3, restSec: 3 },
+bankedTime: { baseCapSec: 3600, maxCapSec: 43200 },              // already there
+fluids:   { bucketMb: 1000, chargeMb: 250 },
+machines: { heatRange: 1 },
+sieve:    { workSec: 1.5 },
+drift:    { windyFactor: 1.5, facingFactor: 1.5 },
+helpers:  { cap: [4, 8, 12, 16, 20] },                            // by blooms done
+plots:    { size: 12, cap: [6, 14, 24, 36, 999], offers: 3, startTiles: 36 },
+rooms:    { minTiles: 12, maxTiles: 120, wallHeight: 2, roofWithin: 6 },
+villagers:{ cap: [0, 4, 12, 20, 28, 32], plazaRadius: 5, moveSpeed: 2.5, pathNodes: 2000,
+            wakeHour: 6, outHour: 8, homeHour: 18, bedHour: 21 },
+skills:   { xpBase: 60, xpPower: 1.7, cap: 50, perkEvery: 5 },
+almanac:  { pins: 3, censusEverySec: 5 },
+bloom:    { ritualSec: 10 },
+drops:    { /* despawnSec now means "moves to the lost and found" */ },
+lighting: { /* client only, see 11.2 */ },
+```
+
+### 5.12 Balance check (so the done line is reachable alone)
+
+- **Dirt to stone.** A tree is about 8 dirt through the barrel. Dirt sieves into 3 pebbles on average, so 4 dirt make 3 cobblestone.
+- **Cobblestone needed before the spring runs:** hammer 2, pickaxe 3, axe 3, kiln 8, campfire 4, spring 4, magma 4, and 14 for clay (kiln 4, raw bucket 3, raw crucible 6, one spare): about 42, so 56 dirt, so 7 trees. With a grove of 6 to 8 trees from v0.1 play that is one or two sessions. After the spring, cobblestone is 3 a minute for nothing.
+- **Land Seeds before the Blooming:** four from quests 16, 21, 32 and 33. The capstone needs three. Bram trades more afterwards.
+- **150 tiles:** 25 to start, 3 plots at about 36 each is 133, the rest is built. Quest 32 already asks for 100 without plots.
+- **10 kinds:** turnip, carrot (quest 9), bean (quest 29), flax (tall grass), potato, daisy and clover (dirt), poppy and marigold (sand, quest 31), buttercup (quest 30), bluebell (drift). Seven of the eleven are handed out or come from common rolls, and a flower meadow plot gives three at once. Fine satchels lean toward kinds the world has not grown.
+- **3 resource trees:** each graft is a sapling and 4 of a material that the chain already gives. 10 minutes to grow.
+- **Skills:** a player who chops 60 logs and sieves 150 blocks is around Foraging 5. Nothing in v0.2 needs a level.
+- **Clock check:** the capstone list takes about 5 hours of doing with waits filled by other quests. With learning and wandering, 6 to 10 hours. This is the first thing to watch in the playtest.
+
+## 6. Rules (`packages/sim`)
+
+Every rule is a pure function with a unit test, as in v0.1. New event kinds: `processDone` (`proc:x,y,z`), `generate` (`gen:x,y,z`), `ripen` (`ripe:x,y,z`), `planterReady` (`pot:x,y,z`), `upkeepOut` (`nap:x,y,z`), `modifierEnd` (`mod:profileId:id`), `sleepVote`, `villagerStep` (repeating), `census` (repeating, only while quest 44 is open).
+
+### 6.1 Clock, weather and seasons
+
+- Each tick with a player connected adds 1 to `tick` and `tickOfDay`. At 24,000 the day ends: `day` goes up, `tickOfDay` is 0, `daily` is cleared, the weather and the current are rolled from the season's table with the world's generator, morning helpers act, waiting villagers try to move in (6.11), and every character that was not asleep and has `hasSlept` gets `modifier.woozy`.
+- Rain: while it rains, farmland with nothing solid above it is wet, crops on it are never thirsty, and tanks with `rain` fill. When rain starts mid-catch-up the same holds.
+- A season's and a weather's modifiers apply to every character and to the world stats for as long as they last.
+
+### 6.2 Movement additions
+
+- **Stairs** stand like a slab (`h = 2z + 1`) from every side. They are drawn as steps facing one way.
+- **Ladders:** a ladder cell is air that can be stood in. Moving out of a ladder cell onto a neighbor is allowed at any height from the bottom of the ladder's unbroken run to one layer above its top, up or down, with no landing pause. Moving into a ladder cell from above does the same in reverse.
+- **Fences** and closed **doors** block movement. An open door does not. `block.water` blocks movement like an edge (no swimming yet) and Leap does not enter it.
+- `moveSpeed` and `breakSpeed` read the character's modifiers. The client predicts with the same numbers.
+
+### 6.3 Catch-up (banked time and sleep)
+
+`catchUp(state, ticks, ctx, opts) -> { state, summary }`:
+
+1. Events of kind `grow`, `ripen`, `processDone`, `generate`, `planterReady`, `accumulatorDone` and `upkeepOut` that fall inside the window run in order, each at its own time, and whatever they schedule inside the window runs too. A machine stops when its inputs run out or its output is full. A thirsty crop waits unless it rains.
+2. Every other event and every drop's fade time moves later by `ticks`.
+3. `tick` goes up by `ticks`. The calendar moves only when `opts.calendar` is set (sleep), never for banked time.
+4. `summary` counts what happened: stages grown by species, trees grown, items made by machine, items caught, mb of rain.
+
+Banked time: on the first join after a world was empty, `elapsed = min(now - lastActiveAt, cap)` in ticks. Sleep: the ticks from now to 6:00, with the calendar.
+
+### 6.4 Machines, tanks and generators
+
+- **Auto processor:** when its input slots (and tank) satisfy exactly one recipe of its station, the output has room, and any `needsHeat` is met by a `heat` component within 1 cell, it takes the inputs and schedules `processDone`. On done it puts the output in and tries again. If two recipes fit, the one listed first in content wins (the validator warns).
+- Players put things in and take things out through the machine screen, or with the quick verbs: `deposit` (the held stack goes into the first input slot that takes it) and `collect`. A machine can be picked up only when all its slots and its tank are empty.
+- **Tanks:** `pour` moves 250 mb for each charge from a bucket and leaves the empty bucket. `fill` takes 1,000 mb into an empty bucket of a kind that can hold that fluid (magma needs the clay bucket). Rain adds 1,000 mb a minute to a tank under open sky.
+- **Generators** roll their loot into their container every `everySec` divided by their boosts, and stop while it is full. A `near` boost is checked when the next roll is scheduled.
+- **Helpers:** using a helper item on a tile entity with a matching, empty `helperSlot` puts it in, if the world is under its helper cap. A `speed` helper divides that machine's or accumulator's time. A `fillMb` helper adds water each morning. Breaking the tile entity or using an empty hand with the `collect` verb on the helper gives the item back. **Upkeep:** food sets `fedUntilTick`. Past it the helper or generator naps (no effect, a "Zzz" look) until fed. Nothing is ever lost.
+
+### 6.5 Sieve and hammer
+
+- `interact work` on a manual processor with an item in hand finds the one recipe of that station whose first input is that item and whose other inputs are in the player's bag or the station's container (the mesh), and starts it as the player's activity. Holding the button repeats it. Loot goes to the bag, or falls at the player's feet when the bag is full.
+- A block broken with a tool kind listed in its `dropsWith` drops that table instead.
+
+### 6.6 Farming additions
+
+- Flowers grow in one step and never need water. Harvesting a grown flower with secondary gives the flower and may give seeds, and leaves the plant as a sprout that blooms again. Breaking it removes it.
+- `fertilize` moves a crop to its next stage, a flower to bloom, or a sapling 60 s closer. One bone meal each.
+- Ripe resource leaves are harvested with secondary and turn back into plain leaves, which ripen again.
+- A planter takes a sapling or seed (it is used up), and is `ready` after the species' full time times 1.5. Harvest with secondary: half the species' usual harvest, rounded up, at least 1 (a tree gives logs and leaves as items). It then starts again by itself.
+- `seen.harvested` gets the species the first time each crop or flower is harvested ripe. This is what "different crops or flowers grown" counts.
+
+### 6.7 Almanac and skills
+
+- A quest is **open** when all its `needs` are done. Objectives of open quests are checked when something they depend on changes: an inventory (have), a counter, a `seen` list, a flag, a placed or removed tile entity or block (standing), and on the `census` tick (tiles, plots, standing with `perPlayer`). A `have` objective is met when any one online member holds the items. A quest that completes stays complete.
+- Counters go up on: an item crafted (by recipe output), a tree or planter grown, a harvest, a thing collected from a generator, a night slept, a plot raised.
+- `claimQuest` gives the rewards to the asking character if the quest is done and not in their `claimed`. It is refused with `inventory_full` if the items do not fit. Flags in `rewards` are set when the quest completes, not when it is claimed.
+- XP is added where the content says. On a level up the character gets an event, and the passive is a modifier computed from the level.
+- **Island tiles** are columns of the home zone whose top block has a walkable top.
+
+### 6.8 Satchels and pods
+
+Opening rolls with the world's generator. Items go to the bag or fall at the feet. A pod picks one outcome by weight among those the world's blooms allow. A `grow` outcome uses the `fertilize` rule on everything in range.
+
+### 6.9 Land plots
+
+- Using a Land Seed opens the plot picker. A plot can be raised when it is not raised, shares a side with a raised plot, and the world is under its plot cap.
+- The first time anyone looks at a plot, three features are drawn for it and stored in `offer`. They never change until it is raised.
+- `raisePlot(px, py, feature)` takes one Land Seed, writes the plot's grass patch and the feature into **empty cells only**, and sets `raised`. Any block or tile entity already there stays exactly as it is. A player standing in the way is lifted onto the new ground.
+- The patch is drawn from `(seed, px, py)`: a rounded shape of about 36 columns at z 8 with dirt below, always touching the side of the raised neighbor the player picked it from.
+
+### 6.10 Beds and sleeping
+
+- `interact sleep` on a bed nobody else lies in: the character lies down and the bed becomes theirs (`bed`, the respawn point after a fall, replacing any earlier one). Moving gets up. A bed a villager lives in cannot be used.
+- Lying for 3 s at any hour removes woozy and sets `hasSlept`.
+- From 20:00: when every online player lies in a bed, the night is skipped after 3 s. When at least one does and others do not, a 60 s vote starts and everyone else sees "Sleep through the night?". Anyone awake can answer "Stay up", which ends the vote until someone lies down again. With no objection the night is skipped. Players who were not in a bed are not woozy after a vote.
+- Skipping runs `catchUp` to 6:00 with the calendar, then the morning (6.1).
+- With one bed per sleeper there is never a fight over beds, and a solo player just lies down.
+
+### 6.11 Rooms and villagers
+
+- `findRoom(grid, bedCell) -> { valid, tiles, missing[] }`: flood fill over standable cells from the bed at its floor height, stopping at walls (solid cells, fences, glass, doors) that are at least 2 high. It fails as `open` if the fill leaves through a gap or passes 120 tiles, and reports `too_small` under 12, `no_door`, `no_roof` (a floor cell with nothing solid within 6 layers above), `no_light` (no `light` component inside), `no_comfort`.
+- Each morning, each villager that has not arrived, whose `arrival` holds, and for whom the world is under its villager cap, takes the first valid room whose bed belongs to no one, in the order the beds were placed. They appear at the Azalea and walk home.
+- **Day:** out to their spot in the plaza (a free standable cell within 5 tiles of the Azalea, by index) at 8:00, home at 18:00, in bed at 21:00, and home at once in rain.
+- **Walking:** A* over standable cells with the walking rules (half steps, stairs, ladders, doors), at most 2,000 nodes, replanned when blocked. With no path the villager takes a shortcut: a small puff, and they are there. They never fall, are never stuck and cannot be pushed off.
+- If the home stops being valid the villager stays, says a `home_broken` line, and `interact talk` lists what is missing. If the bed is removed they wait at the Azalea and take a home again the next morning.
+- `interact talk` gives a line for the hour and weather and opens their trades. A trade is a `craft` at their station, counted in `daily` against its limit.
+
+### 6.12 The Azalea and the Blooming
+
+- When a Bloom's capstone quest is done, the Azalea shows its `ready` look and everyone gets a toast.
+- `interact bloom` on it starts the ritual: 10 s in which nothing else changes for the Azalea, then `blooms` goes up, the Bloom's flags are set (`bloom.1`), its caps apply, and everyone online gets the `bloom` event. Players elsewhere on the island see the sky change and a line of text. It cannot fail or be interrupted.
+- `interact open` on the Azalea opens the lost and found basket. Anyone may take from it, nobody can put in.
+- **Lost and found:** a drop whose time is up moves into the basket, merging stacks. If the basket is full the drop blinks and fades as in v0.1.
+
+## 7. Network protocol (`packages/protocol`)
+
+Version 3 with stage A, and one higher with each later stage that changes a message (section 15). A client and server that differ get the "please refresh" message as today.
+
+### 7.1 Client to server (new)
+
+| Message | Payload | Class |
+|---|---|---|
+| `interact` | new verbs: `work`, `pour`, `sleep`, `wake`, `talk`, `bloom`, `toggle` (door), `helper`, `feed`, `plant`, `fertilize`, `use` (satchel, pod: uses `slot`, no cell) | action |
+| `machineMove` | `seq, x, y, z, from, to, count` (sides are `inv`, `in`, `out` with a slot) | action |
+| `craft` | gains `villager?: VillagerId` in place of a cell | action |
+| `claimQuest` | `seq, questId` | action |
+| `pinQuest` | `questId, pinned` | action |
+| `plotLook` | `seq, px, py` | action |
+| `plotRaise` | `seq, slot, px, py, feature` | action |
+| `sleepVote` | `stayUp: true` | action |
+
+### 7.2 Server to client (new)
+
+| Message | Payload |
+|---|---|
+| `welcome` | gains `clock { day, tickOfDay }`, `weather`, `blooms`, `flags[]`, `quests { done[], claimed[], pins[], progress }`, `skills`, `modifiers[]`, `plots`, `away?` |
+| `questDelta` | `done[]`, `progress { questId: number[] }` (one number for each objective, only for open quests) |
+| `flagDelta` | `set[]` |
+| `skillDelta` | `skill, level, xp, gained` |
+| `modifierDelta` | `added[], removed[]` |
+| `machineOpen`, `machineState`, `machineClosed` | `x, y, z, in[], out[], tank?, recipe?, doneAtTick?` to whoever has it open |
+| `plotOffer` | `px, py, features[3]` |
+| `plotRaised` | `px, py, feature` (the blocks follow as normal deltas) |
+| `talk` | `villager, line, trades[{ recipeId, left }]` |
+| `event` | new kinds: `away { summary }`, `morning { day, season, weather }`, `sleepVote { secondsLeft, sleepers }`, `nightSkipped {}`, `bloom { index }`, `pod { outcome, x, y }`, `levelUp { skill, level }`, `questDone { questId }`, `lostAndFound { item, count }` |
+
+### 7.3 Synced state
+
+```
+WorldRoomState adds { day: uint16, minute: uint16 (game minutes since 6:00), weather: string,
+                      current: uint8, blooms: uint8, villagers: map<VillagerSyncState> }
+PlayerState    adds  { action: sleep, woozy: boolean }
+VillagerSyncState    { x: float32, y: float32, h: int8, facing: uint8, action: uint8 }
+```
+
+### 7.4 Refusal reasons (new)
+
+`locked` (a recipe or plot behind a flag), `needs_heat`, `wrong_fluid`, `tank_full`, `tank_empty`, `not_done`, `already_claimed`, `helper_cap`, `plot_cap`, `not_adjacent`, `bed_taken`, `too_early` (sleep before 20:00 is a rest, this is for the skip), `sold_out`, `not_ready` (the Azalea). Each has a warm line in `strings/en.ts`.
+
+## 8. Host (`packages/host`)
+
+- **Clock in:** the host takes real time from an injected clock (never `Date.now()` in sim). It writes `lastActiveAt` when the last player leaves, and runs banked catch-up when the next one joins, before their `welcome`. That player's `welcome` carries the `away` summary, and anyone joining in the next 60 s gets it too. Under 2 minutes away shows nothing.
+- **Quest progress** is worked out on the host after each action from what changed, and sent as `questDelta` to everyone.
+- **Machine screens** work like containers: one viewer list per tile entity, state sent on change.
+- **Villagers** step on the `villagerStep` event (every 4 ticks). Their positions go into the shared view.
+- **Census** (tiles, plots, beds per online player) runs every 5 s only while the capstone quest is open.
+- **Saving** is unchanged: the new world fields ride in the world state, the new character fields in the character.
+- **Load script:** the 8 bots also sieve, feed a kiln and raise a plot, on an island that has every v0.2 machine and four villagers (section 14).
+
+## 9. Server and database
+
+- No new tables. One migration: `worlds.blooms smallint not null default 0` and `worlds.day int not null default 1`, written by `save_world`, so the world list can show petals and the day.
+- The world list and the world card show them.
+- RLS is unchanged. The database test checks the two new columns cannot be written by a client.
+
+## 10. Art checklist
+
+Made through the `azalea-pixel-art` skill, drawn in Dotquill (D-050), on the locked palette (D-040). About 300 new sprites. Each stage has its own art PRs, and `content:validate` lists what is still to draw until the stage's last PR.
+
+- **Stage A (Almanac):** the book (cover, page 9-slice, tab, node frames for locked, open, done and claimable, connector pieces), 47 quest icons where an item icon does not already fit (about 12 new), satchels (2), pin, claim tray, 4 skill icons, XP bar, lookup glyphs.
+- **Stage B (Stone):** tiles for cobblestone, gravel, sand, dust, clay, bricks, glass, 2 slabs, 2 stairs (4 facings), ladder, fence (post and 4 arms), water (2 frames). Tile entities: sieve (2 work frames), rain barrel (3 fill levels), kiln (idle, working, ready), campfire (3 frames), crucible (empty, 3 fill levels), stone spring (2 frames), torch, lantern, door (closed, open). About 40 item icons. The machine frame (slots, arrow, tank gauge, flame).
+- **Stage C (Days):** bed, table, stool, sleeping pose (2 frames), clock face, 4 season marks, 3 weather icons, "Zzz", woozy mark, stepped light rings (warm and glow, 3 sizes), drop shadow blobs (3 sizes), the away summary sheet.
+- **Stage D (Growing):** 3 resource leaves and their ripe looks, 3 grafted saplings, 4 crops (4 stages each), 6 flowers (sprout, bloom), nets (2, empty and full), silk moth (2 frames, napping), worm and dew bug marks on a barrel, bonsai pot (empty, growing, ready), 10 compressed tiles, plot picker and 7 feature cards, drift pieces (6 small sprites), mystery pod, Land Seed, about 45 item icons.
+- **Stage E (Blooming):** the Azalea (bud, ready, 5 petal looks, 16x32), 4 villagers as hair and outfit layers on the shared body with a walk and an idle, speech bubble tail, trade arrow, the shortcut puff.
+- **Effects (D-049):** rain, the pickup sparkle and the Blooming, from the pixelfx trial or from Dotquill (call 21). Butterflies, the rainbow and the gust are engine particles and one 48x16 rainbow sprite.
+
+One atlas page still holds it: 300 more 16x16 cells is far inside 2048x2048.
+
+## 11. Client
+
+### 11.1 Screens and HUD
+
+- **HUD:** top right gets the clock, day and season, and the weather icon. Left edge gets up to 3 pinned quests with their progress, collapsible. Level ups and quest completions are toast pills. The claim tray is a small badge on the Almanac button with the number waiting.
+- **Almanac** (J, book button, Select): tabs (only Sprout in v0.2), the quest graph with pan and focus movement, a quest sheet (text, objectives with progress, rewards, Claim, Pin, and the guide: the recipes the quest names, drawn by the lookup). A "What now?" button lists up to 3 open quests, the ones with the most progress first.
+- **Recipe lookup** (R on a slot, long press, right stick click): how the item is made and what it is used in, from content: recipes, sieve rows, hammer steps, drops, harvests, trades. Locked recipes show the quest that opens them.
+- **Machine frame:** one screen for every auto processor: input slots, arrow with progress, output slots, tank gauge, heat mark. Quick deposit and collect work without opening it.
+- **Skills:** a tab in the bag with the four skills, level, bar and passive.
+- **Plot picker:** the 3x3 map with raised plots, the ones that can be raised, then the three cards and Confirm.
+- **Talk:** a speech bubble with the line and a Trade button that opens the craft list for that villager, with what is left today.
+- **Away summary:** a sheet on join, warm and short ("While you were away: 6 turnips grew up, the kiln fired 12 bricks, the nets caught 9 things").
+- **Sleep:** the vote prompt with "Stay up" and a countdown, then a fade to morning with the day and weather.
+- **Settings:** lighting full or low.
+
+### 11.2 Lighting v1 (D-049)
+
+Client only. It never changes what the rules see.
+
+- **Day and night tint:** a color for each of dawn (6:00), day (8:00 to 17:00), dusk (19:00) and night (21:00 on), stepped between them in 8 steps, never dark enough to hide the island. A rainy day is a little cooler.
+- **Glow:** at dusk and night each light source lifts the tint around it in 3 stepped rings sized by its radius. A held torch does too.
+- **Shadows:** a small stepped blob under players, villagers, drops and tall tile entities, offset down and right.
+- **How:** a light map the size of the view (ambient color, rings drawn into it, multiplied over the world layer, UI untouched). The first lighting PR checks this against the Phaser 4 docs shipped in the package before any code (D-034). The fallback is a camera tint with additive ring sprites. Budget: 2 extra draw calls, 60 fps on a mid-range phone with 20 lights on screen.
+- The low setting keeps the tint only.
+
+### 11.3 Effects trial (D-049)
+
+`tools/fx-bake` bakes rain (a looping 4 frame sheet), a pickup sparkle and the Blooming burst to sprite sheets on the locked palette and hands them to the atlas tool. The trial passes when all three sit well beside the hand-drawn art, every pixel maps onto the palette, and the page budget holds. The result is a decision entry either way.
+
+### 11.4 World drawing
+
+- Stairs and ladders pick their front sprite from the facing. Fences join their neighbors with arm sprites. Water animates in 2 frames.
+- The drift: small sprites floating past the edge the current comes from, client only, a few on screen.
+- Villagers are drawn like other players, with a name and no tag.
+- A plot that rises is drawn rising for 1.5 s from the block deltas.
+
+## 12. Input on the three platforms
+
+| Action | Keyboard and mouse | Touch | Gamepad |
+|---|---|---|---|
+| Almanac | J | Book button | Select |
+| Recipe lookup | R on a slot or the thing in hand | Long press a slot | Right stick click |
+| Quick deposit, work, pour, talk, sleep, harvest | Secondary (right click or E), the HUD names it | B button or tap | A |
+| Quick collect | Secondary with an empty hand | The same | The same |
+| Stay up (vote) | Button, or N | Button | B |
+
+Every new screen is reachable and usable with focus movement on a gamepad and has 44 pixel targets on touch. The quest graph pans with drag, stick or arrows. Nothing is hover only: the quest sheet opens on select.
+
+## 13. Acceptance tests
+
+Automated. **S** sim, **H** host over the in-memory transport, **D** database, **E** browser smoke. Numbers continue from v0.1 (1 to 40).
+
+Almanac and skills
+41. S: a quest opens when its needs are done, completes when its objectives hold, and stays complete when they stop holding.
+42. H: two members, one crafts the item. The quest completes for the world, both can claim once, a second claim is refused, and a member who joins a week later can still claim.
+43. H: a claim with a full bag is refused and can be made again later.
+44. S: XP follows `round(60 * level ^ 1.7)`, the level stops at 50, and each passive changes its number (break time, a second harvest roll, durability).
+45. Content: the Sprout tab has no cycle, every quest is reachable, and no quest needs an item that only comes after it (5.9).
+46. H: a v0.1 save (version 2) loads as version 3, and an island that already has a workbench, barrel and chest completes those quests on the first check.
+
+Stone, water and fire
+47. S: a sieve with a string mesh turns dirt into the string table, and with a flint mesh into the flint table. Without a mesh it is refused.
+48. S: a hammer on cobblestone drops gravel, a pickaxe drops cobblestone. Gravel to sand to dust the same way.
+49. S: a kiln with clay and a twig makes a brick in 12 s, stops with no fuel, stops with a full output, and starts again when emptied.
+50. S: a crucible with no campfire beside it does nothing, and with one makes 250 mb of magma from each cobblestone up to 1,000.
+51. S: a bucket pours 250 mb for each charge, a wood bucket cannot take magma, a full tank refuses.
+52. S: a rain barrel under open sky fills in rain and not under a roof.
+53. S: a stone spring makes a cobblestone every 20 s and stops at a full slot.
+54. H: a machine with anything in it cannot be picked up. Emptied, it can, and nothing is lost.
+55. S: stairs climb like a slab. A ladder takes a player up 3 layers and down again with no pause. A fence and a closed door block, an open door does not.
+
+Days
+56. S: 24,000 ticks make a day, the season changes after 28, and the weather roll repeats for one seed.
+57. S: rain wets open farmland and crops under it do not get thirsty.
+58. S: `catchUp` over 30 minutes grows a watered crop through its stages until it is thirsty, runs a kiln until its fuel is gone, fills a net until it is full, and moves leaf decay, drying farmland and drop timers later by the same 30 minutes.
+59. H: a world left for 3 hours gets exactly 1 hour, the calendar has not moved, and the first player back gets the summary. A world left for 1 minute gets no summary.
+60. H: nothing changes during the empty linger (v0.1 test 32 still holds), and the time is owed on return.
+61. H: one player alone lies down at 21:00 and wakes at 6:00 the next day with crops grown. Lying down at noon changes no clock.
+62. H: of three players, one in bed starts a vote. "Stay up" ends it. With no answer in 60 s the night is skipped and nobody is woozy.
+63. H: a player who has slept before and is awake at 2:00 is woozy until 8:00 or until 3 s in a bed. One who never had a bed is not.
+64. H: a fall into the void respawns at the player's bed, or at the Azalea when the bed is gone.
+65. H: a drop left for 10 minutes is in the lost and found. With the basket full it fades.
+
+Growing
+66. S: a plot can be raised only beside a raised one and under the cap. The three offers are the same each time they are asked for.
+67. S: raising a plot over a player's chest, a planted crop and a plank bridge changes none of them.
+68. S: a grafted sapling grows into its tree, its leaves ripen, harvesting gives the material and they ripen again. Near what it likes it ripens 1.5 times faster.
+69. S: a net with no open side is refused. On a windy day facing the current it catches 2.25 times as fast.
+70. S: a silk moth with no food naps and makes nothing, and works again when fed. A worm halves the barrel's time. A fifth helper is refused in Bloom 1.
+71. S: a bonsai pot gives half a harvest at 1.5 times the time and starts again.
+72. S: 9 cobblestone compress and uncompress with nothing gained or lost, twice.
+73. S: every pod outcome leaves every block and tile entity as it was, and a gust moves no drop off the island.
+74. S: harvesting ten kinds counts ten, harvesting one kind ten times counts one.
+
+Blooming and villagers
+75. S: `findRoom` accepts a closed room of 12 tiles with a door, roof, bed, torch and stool, and names what is missing for each thing removed.
+76. H: the capstone completes only with all seven parts true, with one bed for each of two online players.
+77. H: `bloom` before the capstone is refused. After it, `blooms` is 1, the flag is set, both players get the event, and the save holds it.
+78. H: the next morning each villager with a free valid home moves in, in bed order. With two homes, two move in and two wait.
+79. S: a villager walks home through a door and up stairs. With the path walled off they arrive by shortcut. They never stand in the void.
+80. H: a trade takes and gives the right things, stops at its daily limit, and is back the next morning. Bram's Land Seed cannot pass the plot cap.
+81. H: removing a villager's wall keeps them, and talking lists what is missing.
+
+Other
+82. H: every new client message with a bad shape, a plot outside 0 to 2, an unknown quest or a villager out of reach is refused and changes nothing.
+83. S: with one seed and one list of actions, two runs through a full day, a night skip and a plot give identical state.
+84. Content: every v0.2 item is reachable from the starter island. Every string and sprite exists.
+85. D: clients cannot write `worlds.blooms` or `worlds.day`.
+86. E: phone and desktop. One opens the Almanac, claims a quest and pins the next. The other sees the quest done and claims too.
+87. E: one player works a sieve with touch, puts clay and a twig in a kiln with a mouse, and takes the brick out with a gamepad.
+88. E: a solo player lies down in a bed at night (dev clock set forward) and sees the morning. The clock and the night tint are on screen at 360x640 and 1920x1080.
+89. E: a scripted Blooming on a prepared island (dev hook): the petal opens for both browsers, and after a reload it is still open.
+
+**Solo check (manual, 1 person, on the live site):** from a fresh world, reach the first Blooming using only the Almanac for guidance. Note every moment of "what now?". Once on keyboard and mouse, and at least the first two chapters on a phone.
+
+**Playtest script (manual, 3 or 4 people, two sessions of an hour, a day apart):** finish Roots together, build a sieve and a kiln, each claim the same quests, sleep through a night by vote, raise a plot, leave, come back the next day and read the away summary. Check that nothing was lost and nobody was left behind.
+
+## 14. Performance checks
+
+- Load script on a full v0.2 island (every machine, 40 crops, 6 nets, 4 villagers, 8 bots): tick under 2 ms on average and under 10 ms at worst.
+- A banked hour (72,000 ticks of catch-up) finishes in under 200 ms.
+- A census takes under 1 ms. A villager path takes under 2 ms, and at most one path is planned a tick.
+- Network under 20 KB a second per client.
+- Client: 60 fps with lighting on full, 20 lights and rain, on a mid-range phone. Under 60 draw calls.
+- Machines, generators and growables never poll: everything is on the event queue.
+
+## 15. Build order
+
+One PR each, in this order. Each stage ends with a deploy that is fun on its own. Art PRs run alongside their stage.
+
+| # | Stage | PR | Contains | Passes |
+|---|---|---|---|---|
+| 1 | A Almanac | Content and schemas | Quest, objective, skill and modifier schemas, the quests that v0.1 content can already satisfy (Roots), satchels, validator changes, save version 3 shapes | 45 |
+| 2 | | Sim and host | Quests, counters, claims, skills, modifiers, satchels, migration 2 to 3, protocol 3 | 41 to 44, 46 |
+| 3 | | Client | Almanac, pins, claim tray, skills tab, recipe lookup | 86 |
+| 4 | B Stone | Content | Stone chain, fluids, machines, shapes, their quests | 84 for stage B |
+| 5 | | Sim and host | Auto processors, tanks, generators, heat, sieve, hammer, stairs, ladders, fences, doors, protocol 4 | 47 to 55 |
+| 6 | | Client | Machine frame, quick verbs, new shapes drawn | 87 |
+| 7 | C Days | Sim and host | Clock, calendar, seasons, weather, catch-up, banked time, beds, sleep, woozy, lost and found, protocol 5 | 56 to 65 |
+| 8 | | Client | HUD clock, sleep, away summary, lighting v1 | 88 |
+| 9 | | Effects trial | `tools/fx-bake`, three effects, the decision (after the owner's go) | 11.3 |
+| 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
+| 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
+| 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
+| 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
+| 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 7 | 75 to 83 |
+| 15 | | Server | Migration, world list petals and day | 85 |
+| 16 | | Client | Villagers, talk and trade, the Blooming, the Azalea's looks | 89 |
+| 17 | Wrap-up | | Load script on a v0.2 island, a scripted solo run of the first two chapters, strict art, changelog, exit checklist | Section 14 |
+
+Art: one or two PRs for each stage (section 10), each through `art:lint`.
+
+## 16. Definition of done
+
+All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site. No new Sentry errors during the playtest. The effects trial has its decision entry. `CHANGELOG.md` and the decisions log are updated. The v0.3 hardening pass is opened.
+
+## 17. Open after this spec
+
+Things this pass leaves for the owner or for the build:
+
+- Names and lines for Fern, Bram, Pip and Wren, and the wording of the 47 quests (the tone is in `CLAUDE.md`, the owner may want to write them).
+- Every number in 5.6 to 5.12, after the v0.1 balance pass and the first v0.2 playtest.
+- The Fly.io region and the live checks still open from the v0.1 exit checklist do not block v0.2 building.
