@@ -12,6 +12,18 @@ export const en = {
   "ui.common.loading": "One moment...",
   "ui.common.retry": "Try again",
 
+  "ui.title.wakingUp": "The island is still waking up. Check back soon!",
+
+  "ui.dev.sprites.open": "Sprite gallery",
+  "ui.dev.sprites.title": "Sprite gallery",
+  "ui.dev.sprites.count": "{count} sprites",
+  "ui.dev.sprites.scale": "Size {scale}x",
+  "ui.dev.sprites.tiled": "Tiled 3x3",
+  "ui.dev.sprites.single": "Single",
+  "ui.dev.sprites.frames": "{count} frames",
+  "ui.dev.sprites.empty": "No sprites yet.",
+  "ui.dev.sprites.loadFailed": "The sprite sheets did not load. Run pnpm art:build and refresh.",
+
   "ui.welcome.playAsGuest": "Play as a guest",
   "ui.welcome.signInGoogle": "Sign in with Google",
   "ui.welcome.guestNote": "You can save your progress to an account any time.",

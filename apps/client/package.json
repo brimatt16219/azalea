@@ -4,16 +4,30 @@
   "private": true,
   "type": "module",
   "description": "Vite, React and Phaser client.",
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "scripts": {
+    "dev": "pnpm --filter @azalea/tool-atlas build && vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
+    "@azalea/art": "workspace:*",
     "@azalea/content": "workspace:*",
     "@azalea/protocol": "workspace:*",
-    "@azalea/sim": "workspace:*"
+    "@azalea/sim": "workspace:*",
+    "phaser": "^4.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@azalea/tool-atlas": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1"
   }
 }

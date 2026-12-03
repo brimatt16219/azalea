@@ -14,6 +14,7 @@ import { SpriteSourceSchema, expandVariants, validateSprite, type ResolvedSprite
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const artDir = join(repoRoot, "packages/art");
 export const atlasOutDir = join(repoRoot, "apps/client/public/atlas");
+export const clientGeneratedDir = join(repoRoot, "apps/client/src/generated");
 export const previewDir = join(repoRoot, "tmp/preview");
 
 export interface Project {

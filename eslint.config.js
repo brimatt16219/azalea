@@ -43,12 +43,14 @@ export default defineConfig(
       "**/.turbo/**",
       "tmp/**",
       "apps/client/public/atlas/**",
+      "apps/client/src/generated/**",
     ],
   },
   js.configs.recommended,
   tseslint.configs.strict,
   {
     languageOptions: { globals: { ...globals.es2023 } },
+    linterOptions: { reportUnusedDisableDirectives: true },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": "error",
@@ -63,6 +65,11 @@ export default defineConfig(
   {
     files: ["tools/**/*.{mjs,ts}", "*.config.js"],
     languageOptions: { globals: { ...globals.node } },
+  },
+
+  {
+    files: ["apps/client/src/**/*.{ts,tsx}"],
+    languageOptions: { globals: { ...globals.browser } },
   },
 
   // content depends on nothing in the workspace.

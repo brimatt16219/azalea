@@ -8,3 +8,4 @@ apps/client/public/atlas
 *.md
 .claude
 packages/art/src/spriteIds.ts
+apps/client/src/generated
