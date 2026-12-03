@@ -411,6 +411,25 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  tools/load:
+    dependencies:
+      '@azalea/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+      '@azalea/host':
+        specifier: workspace:*
+        version: link:../../packages/host
+      '@azalea/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@azalea/sim':
+        specifier: workspace:*
+        version: link:../../packages/sim
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
   tools/smoke:
     devDependencies:
       '@azalea/content':
