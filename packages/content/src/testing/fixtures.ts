@@ -86,6 +86,7 @@ export function validFixture() {
       "test.bench.desc": "A bench for tests.",
       "test.charm.name": "Test Charm",
       "test.charm.desc": "Lucky, probably.",
+      "ui.tag.stone.small": "a small stone",
     } as Record<string, string>,
     starter: { blocks: ["block.test_soil"], tileEntities: [] as string[], items: [] as string[] },
   } satisfies RawContent;

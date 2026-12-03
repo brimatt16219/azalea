@@ -1,5 +1,6 @@
 import type {
   BlockDef,
+  FluidDef,
   ItemDef,
   ModifierDef,
   QuestDef,
@@ -17,6 +18,9 @@ import type {
  * are built from.
  */
 export function defineBlock<const T extends BlockDef>(def: T): T {
+  return def;
+}
+export function defineFluid<const T extends FluidDef>(def: T): T {
   return def;
 }
 export function defineItem<const T extends ItemDef>(def: T): T {

@@ -1,11 +1,20 @@
-import type { RecipeDef, StringKey } from "@azalea/content";
+import { content, type FluidDef, type RecipeDef, type StringKey } from "@azalea/content";
 import { t } from "../i18n";
 import { usePlay } from "../services";
 import { thingName } from "./almanac";
 import { Button } from "./controls";
 import { itemDescription } from "./CraftList";
 import { itemName } from "./ItemSlot";
-import { lockOf, stationEntity, usesOf, waysToGet, type Use, type Way } from "./lookup";
+import {
+  lockOf,
+  stationEntity,
+  stationNeedsHeat,
+  usesOf,
+  waysToGet,
+  type Use,
+  type Way,
+} from "./lookup";
+import { tagName } from "./recipes";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
@@ -48,6 +57,24 @@ export function rollText(roll: { item: string; min: number; max: number; chance:
   return roll.chance >= 1 ? text : t("ui.lookup.sometimes", { text });
 }
 
+const fluids: readonly FluidDef[] = content.fluids;
+const fluidOf = (id: string) => fluids.find((fluid) => fluid.id === id);
+const fluidName = (id: string): string => {
+  const key = fluidOf(id)?.name;
+  return key ? t(key as StringKey) : id;
+};
+
+/** An amount of a fluid, with its picture. It is not a thing to look up. */
+function FluidAmount({ fluid, mb }: { fluid: string; mb: number }) {
+  const sprite = fluidOf(fluid)?.sprite;
+  return (
+    <span className="flex items-center gap-2 px-2" data-fluid={fluid}>
+      {sprite && <Sprite id={sprite} scale={2} />}
+      <span>{t("ui.lookup.fluid", { mb, name: fluidName(fluid) })}</span>
+    </span>
+  );
+}
+
 function stationLabel(station: string): string {
   if (station === "hand") return t("ui.lookup.byHand");
   return t("ui.lookup.at", { name: thingName(stationEntity(station) ?? station) });
@@ -61,24 +88,34 @@ export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
   const lock = lockOf(recipe, { flags, skills });
   return (
     <div className={`${row} ${lock ? "text-ink-3" : ""}`}>
-      <span className="w-full text-sm font-bold">{stationLabel(recipe.station)}</span>
-      {recipe.inputs.map((input) =>
-        "item" in input.ref ? (
+      <span className="w-full text-sm font-bold">
+        {stationLabel(recipe.station)}
+        {stationNeedsHeat(recipe.station) && ` (${t("ui.lookup.heat")})`}
+      </span>
+      {recipe.inputs.map((input) => {
+        const plain = "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
+        const label =
+          input.consumed === false
+            ? t("ui.lookup.keeps", { name: plain })
+            : input.emptied
+              ? t("ui.lookup.emptied", { name: plain })
+              : undefined;
+        return "item" in input.ref ? (
           <ThingButton
             key={input.ref.item}
             item={input.ref.item}
             count={input.count}
-            {...(input.consumed === false
-              ? { label: t("ui.lookup.keeps", { name: itemName(input.ref.item) }) }
-              : {})}
+            {...(label ? { label } : {})}
           />
         ) : (
-          <span key={input.ref.tag}>
-            {t("ui.lookup.stack", { count: input.count, name: input.ref.tag })}
+          <span key={input.ref.tag} className="px-2">
+            {label ?? t("ui.lookup.stack", { count: input.count, name: plain })}
           </span>
-        ),
-      )}
+        );
+      })}
+      {recipe.fluidIn && <FluidAmount {...recipe.fluidIn} />}
       <span className="text-ink-2">{t("ui.lookup.gives")}</span>
+      {recipe.fluidOut && <FluidAmount {...recipe.fluidOut} />}
       {recipe.outputs.map((output) => (
         <ThingButton key={output.item} item={output.item} count={output.count} />
       ))}
@@ -119,6 +156,10 @@ function wayText(way: Exclude<Way, { kind: "recipe" }>): string {
       });
     case "accumulator":
       return t("ui.lookup.accumulator", { name: thingName(way.entity) });
+    case "generator":
+      return t("ui.lookup.generator", { name: thingName(way.entity) });
+    case "fill":
+      return t("ui.lookup.fill", { name: thingName(way.from), fluid: fluidName(way.fluid) });
     case "satchel":
       return t("ui.lookup.satchel", { name: thingName(way.item) });
     case "reward":
@@ -138,7 +179,9 @@ function Lines({ lines }: { lines: readonly (Way | Use)[] }) {
             <p className={row}>
               {line.kind === "feeds"
                 ? t("ui.lookup.feeds", { name: thingName(line.entity) })
-                : wayText(line)}
+                : line.kind === "pours"
+                  ? t("ui.lookup.pours", { name: thingName(line.entity) })
+                  : wayText(line)}
             </p>
           )}
         </li>

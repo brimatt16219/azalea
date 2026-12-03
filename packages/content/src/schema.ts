@@ -29,6 +29,7 @@ export const ZoneTemplateIdSchema = idSchema("zone");
 export const SkillIdSchema = idSchema("skill");
 export const QuestIdSchema = idSchema("quest");
 export const ModifierIdSchema = idSchema("modifier");
+export const FluidIdSchema = idSchema("fluid");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -142,8 +143,29 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("water") }),
   /** Used up when opened, and gives this many picks from the table (a satchel). */
   z.strictObject({ kind: z.literal("open"), picks: count, table: WeightedTableSchema }),
+  /** Aimed at a tank, pours what the item `holds` into it, a charge at a time. */
+  z.strictObject({ kind: z.literal("pour") }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
+
+/** Something that glows: how far in tiles, and in which of the two light colors (D-049). */
+const lightShape = {
+  value: z.number().int().min(1).max(15),
+  color: z.enum(["warm", "glow"]),
+};
+export const LightSchema = z.strictObject(lightShape);
+export type Light = z.infer<typeof LightSchema>;
+
+/** A liquid that lives in tanks and buckets, counted in millibuckets (D-054). */
+export const FluidDefSchema = z.strictObject({
+  id: FluidIdSchema,
+  name: StringKeySchema,
+  /** Its icon in a tank gauge and in the recipe lookup. */
+  sprite: SpriteRefSchema,
+});
+export type FluidDef = z.infer<typeof FluidDefSchema>;
+
+const fluidAmount = z.strictObject({ fluid: FluidIdSchema, mb: count });
 
 export const BlockDefSchema = z.strictObject({
   id: BlockIdSchema,
@@ -220,6 +242,15 @@ export const ItemDefSchema = z.strictObject({
   /** Uses before the item turns into `emptyItem` (a filled bucket). Stored on the stack. */
   charges: z.strictObject({ max: count, emptyItem: ItemIdSchema }).optional(),
   use: ItemUseSchema.optional(),
+  /**
+   * The fluid a filled bucket carries. Each charge pours `balance.fluids.chargeMb`
+   * into a tank that accepts it, and the last one leaves `charges.emptyItem`.
+   */
+  holds: FluidIdSchema.optional(),
+  /** What an empty bucket turns into when it is filled from a tank, by fluid. */
+  fills: z.record(FluidIdSchema, ItemIdSchema).optional(),
+  /** Light it gives while it is the held item (a torch). */
+  light: LightSchema.optional(),
   /** Transmutation value. */
   worth: z.number().min(0).optional(),
   /** 0..3 stars stored on the stack. */
@@ -233,7 +264,16 @@ export const RecipeDefSchema = z
     id: RecipeIdSchema,
     station: z.union([StationIdSchema, z.literal("hand")]),
     inputs: z
-      .array(z.strictObject({ ref: ItemRefSchema, count, consumed: z.boolean().optional() }))
+      .array(
+        z.strictObject({
+          ref: ItemRefSchema,
+          count,
+          /** False for something that is needed but stays (a mesh). */
+          consumed: z.boolean().optional(),
+          /** The item is emptied, not used up: its `charges.emptyItem` comes back (a bucket). */
+          emptied: z.boolean().optional(),
+        }),
+      )
       .min(1),
     /** May be empty when the recipe has `loot`. */
     outputs: z.array(
@@ -241,13 +281,21 @@ export const RecipeDefSchema = z
     ),
     /** Rolled each time, as well as `outputs` (a sieve's table). */
     loot: LootTableSchema.optional(),
+    /** Taken from the station's tank. */
+    fluidIn: fluidAmount.optional(),
+    /** Added to the station's tank. */
+    fluidOut: fluidAmount.optional(),
     timeSec: z.number().min(0),
     requires: ConditionSchema.optional(),
     xp: XpSchema.optional(),
   })
-  .refine((recipe) => recipe.outputs.length > 0 || (recipe.loot?.rolls.length ?? 0) > 0, {
-    message: "a recipe must give something: outputs or loot",
-  });
+  .refine(
+    (recipe) =>
+      recipe.outputs.length > 0 ||
+      (recipe.loot?.rolls.length ?? 0) > 0 ||
+      recipe.fluidOut !== undefined,
+    { message: "a recipe must give something: outputs, loot or a fluid" },
+  );
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 
 export const ComponentDefSchema = z.discriminatedUnion("kind", [
@@ -260,6 +308,41 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     kind: z.literal("processor"),
     station: StationIdSchema,
     parallel: count.optional(),
+    /**
+     * A machine (D-056): it has its own slots, starts by itself when exactly
+     * one recipe of its station fits, and finishes on the event queue.
+     * A machine whose recipes only make a fluid has no output slot.
+     */
+    auto: z.strictObject({ inSlots: count, outSlots: z.number().int().min(0) }).optional(),
+    /** Works only while a `heat` of at least this much is beside it. */
+    needsHeat: count.optional(),
+  }),
+  /** Holds one fluid at a time, in millibuckets. */
+  z.strictObject({
+    kind: z.literal("tank"),
+    capacityMb: count,
+    accepts: z.array(FluidIdSchema).min(1),
+    /** Fills by itself with this fluid while it rains and the sky above is open. */
+    rain: z.strictObject({ fluid: FluidIdSchema, mbPerMin: count }).optional(),
+  }),
+  /** Warms the processors within `balance.machines.heatRange` cells. */
+  z.strictObject({ kind: z.literal("heat"), value: count }),
+  /**
+   * Rolls its loot into the `container` of the same tile entity every
+   * `everySec`, and stops while that is full (a stone spring).
+   */
+  z.strictObject({
+    kind: z.literal("generator"),
+    loot: LootTableSchema,
+    everySec: z.number().positive(),
+    /** Given to whoever collects, for each thing collected. */
+    xp: XpSchema.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal("light"),
+    ...lightShape,
+    /** Lit only while its processor works (a kiln). Always lit when absent. */
+    when: z.literal("working").optional(),
   }),
   z.strictObject({
     kind: z.literal("networkNode"),
@@ -282,7 +365,7 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     output: z.strictObject({ item: ItemIdSchema, count }),
   }),
   z.strictObject({
-    kind: z.enum(["bed", "light", "door", "seat", "comfort"]),
+    kind: z.enum(["bed", "door", "seat", "comfort"]),
     value: z.number().optional(),
   }),
   z.strictObject({ kind: z.literal("multiblockController"), pattern: otherId }),

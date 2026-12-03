@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { checkReachability } from "./reachability";
 import {
   BlockDefSchema,
+  FluidDefSchema,
   ItemDefSchema,
   ModifierDefSchema,
   QuestDefSchema,
@@ -14,6 +15,7 @@ import {
   ZoneTemplateDefSchema,
   type BlockDef,
   type Condition,
+  type FluidDef,
   type ItemDef,
   type ItemRef,
   type LootTable,
@@ -56,6 +58,7 @@ export interface RawContent {
   skills?: readonly unknown[];
   modifiers?: readonly unknown[];
   quests?: readonly unknown[];
+  fluids?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -83,6 +86,7 @@ export interface ValidationResult {
     skills: number;
     modifiers: number;
     quests: number;
+    fluids: number;
     strings: number;
   };
 }
@@ -90,8 +94,9 @@ export interface ValidationResult {
 /**
  * Validates a whole content set: shape of every definition, unique ids,
  * every referenced id, string key and sprite exists, zone templates fit
- * inside their own limits, the Almanac has no loops, and every item, recipe
- * and quest is reachable from the starter island.
+ * inside their own limits, the Almanac has no loops, every machine can run
+ * the recipes of its station, and every item, recipe and quest is reachable
+ * from the starter island.
  */
 export function validateContent(raw: RawContent, options: ValidateOptions = {}): ValidationResult {
   const issues: ContentIssue[] = [];
@@ -148,9 +153,22 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const skills = parseFamily<SkillDef>("skills", SkillDefSchema, raw.skills ?? []);
   const modifiers = parseFamily<ModifierDef>("modifiers", ModifierDefSchema, raw.modifiers ?? []);
   const quests = parseFamily<QuestDef>("quests", QuestDefSchema, raw.quests ?? []);
+  const fluids = parseFamily<FluidDef>("fluids", FluidDefSchema, raw.fluids ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const skillIds = new Set(skills.map((s) => s.id));
+  const fluidIds = new Set(fluids.map((f) => f.id));
+  const itemsById = new Map(items.map((i) => [i.id, i]));
+  /** Every processor component, by station. */
+  const processors = tileEntities.flatMap((te) =>
+    te.components.flatMap((c) => (c.kind === "processor" ? [{ te, processor: c }] : [])),
+  );
+  const mostHeat = Math.max(
+    0,
+    ...tileEntities.flatMap((te) =>
+      te.components.flatMap((c) => (c.kind === "heat" ? [c.value] : [])),
+    ),
+  );
   const questIds = new Set(quests.map((q) => q.id));
   const recipeIds = new Set(recipes.map((r) => r.id));
   const tileEntityTags = new Set(tileEntities.flatMap((te) => te.tags));
@@ -172,6 +190,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const checkPlaceable = (path: string, id: string) => {
     const known = id.startsWith("block.") ? blockIds.has(id) : tileEntityIds.has(id);
     if (!known) report("dangling_ref", path, `"${id}" is not defined`);
+  };
+  const checkFluid = (path: string, id: string) => {
+    if (!fluidIds.has(id)) report("dangling_ref", path, `fluid "${id}" is not defined`);
   };
   const checkBlock = (path: string, id: string) => {
     if (!blockIds.has(id)) report("dangling_ref", path, `block "${id}" is not defined`);
@@ -291,6 +312,26 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         checkItem(`${path}.use.table.entries[${i}].item`, entry.item),
       );
     }
+    if (item.holds !== undefined) {
+      checkFluid(`${path}.holds`, item.holds);
+      if (!item.charges) {
+        report("schema", `${path}.holds`, "an item that holds a fluid needs charges to pour");
+      }
+    } else if (item.use?.kind === "pour") {
+      report("schema", `${path}.use`, "an item that pours must say what it holds");
+    }
+    for (const [fluid, filled] of Object.entries(item.fills ?? {})) {
+      checkFluid(`${path}.fills`, fluid);
+      checkItem(`${path}.fills[${fluid}]`, filled);
+      const full = itemsById.get(filled);
+      if (full && (full.holds !== fluid || full.charges?.emptyItem !== item.id)) {
+        report(
+          "schema",
+          `${path}.fills[${fluid}]`,
+          "the filled item must hold that fluid and run empty into this item",
+        );
+      }
+    }
     if (item.maxStack > 1 && (item.tool || item.charges)) {
       report("schema", `${path}.maxStack`, "items with durability or charges cannot stack");
     }
@@ -305,7 +346,54 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         `no tile entity provides the station "${recipe.station}"`,
       );
     }
-    recipe.inputs.forEach((input, i) => checkItemRef(`${path}.inputs[${i}]`, input.ref));
+    recipe.inputs.forEach((input, i) => {
+      checkItemRef(`${path}.inputs[${i}]`, input.ref);
+      // A recipe that takes any item of a kind has to be able to say which kind.
+      if ("tag" in input.ref)
+        checkString(`${path}.inputs[${i}].ref.tag`, `ui.tag.${input.ref.tag}`);
+      if (!input.emptied) return;
+      const ref = input.ref;
+      const matching = items.filter((item) =>
+        "item" in ref ? item.id === ref.item : item.tags.includes(ref.tag),
+      );
+      if (matching.some((item) => !item.charges)) {
+        report(
+          "schema",
+          `${path}.inputs[${i}].emptied`,
+          "everything that fits here must have an empty form to give back",
+        );
+      }
+    });
+    const at = processors.filter(({ processor }) => processor.station === recipe.station);
+    for (const [field, amount] of [
+      ["fluidIn", recipe.fluidIn],
+      ["fluidOut", recipe.fluidOut],
+    ] as const) {
+      if (!amount) continue;
+      checkFluid(`${path}.${field}.fluid`, amount.fluid);
+      const fits = at.some(({ te }) =>
+        te.components.some(
+          (c) => c.kind === "tank" && c.accepts.includes(amount.fluid) && c.capacityMb >= amount.mb,
+        ),
+      );
+      if (!fits && fluidIds.has(amount.fluid)) {
+        report(
+          "schema",
+          `${path}.${field}`,
+          "no tile entity with this station has a tank that takes this much of the fluid",
+        );
+      }
+    }
+    for (const { te, processor } of at) {
+      if (!processor.auto) continue;
+      const taken = recipe.inputs.filter((input) => input.consumed !== false).length;
+      if (taken > processor.auto.inSlots || recipe.outputs.length > processor.auto.outSlots) {
+        report("schema", `${path}.station`, `does not fit the slots of "${te.id}"`);
+      }
+      if (recipe.loot || recipe.inputs.some((input) => input.consumed === false || input.emptied)) {
+        report("schema", `${path}.station`, `"${te.id}" works by itself and cannot run this`);
+      }
+    }
     recipe.outputs.forEach((output, i) => checkItem(`${path}.outputs[${i}].item`, output.item));
     if (recipe.loot) checkLoot(`${path}.loot`, recipe.loot);
     checkCondition(`${path}.requires`, recipe.requires);
@@ -335,6 +423,29 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
             report("schema", `${path}.looks.stage${stage}`, "a crop needs a look for every stage");
           }
         }
+      }
+      if (component.kind === "tank") {
+        component.accepts.forEach((id, j) => checkFluid(`${at}.accepts[${j}]`, id));
+        if (component.rain && !component.accepts.includes(component.rain.fluid)) {
+          report("schema", `${at}.rain.fluid`, "the tank does not accept what the rain brings");
+        }
+      }
+      if (component.kind === "generator") {
+        checkLoot(`${at}.loot`, component.loot);
+        checkXp(`${at}.xp`, component.xp);
+        if (!te.components.some((c) => c.kind === "container")) {
+          report("schema", at, "a generator needs a container to fill");
+        }
+      }
+      if (component.kind === "processor" && (component.needsHeat ?? 0) > mostHeat) {
+        report("schema", `${at}.needsHeat`, "nothing gives this much heat");
+      }
+      if (
+        component.kind === "light" &&
+        component.when === "working" &&
+        !te.components.some((c) => c.kind === "processor" || c.kind === "accumulator")
+      ) {
+        report("schema", `${at}.when`, "only something that works can be lit while working");
       }
       if (component.kind === "accumulator") {
         for (const id of Object.keys(component.values)) checkItem(`${at}.values[${id}]`, id);
@@ -443,6 +554,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkSprite(`${path}.icon`, skill.icon);
   }
 
+  for (const fluid of fluids) {
+    checkString(`fluids[${fluid.id}].name`, fluid.name);
+    checkSprite(`fluids[${fluid.id}].sprite`, fluid.sprite);
+  }
+
   for (const modifier of modifiers) {
     checkString(`modifiers[${modifier.id}].name`, modifier.name);
   }
@@ -535,6 +651,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       skills: skills.length,
       modifiers: modifiers.length,
       quests: quests.length,
+      fluids: fluids.length,
       strings: Object.keys(raw.strings).length,
     },
   };

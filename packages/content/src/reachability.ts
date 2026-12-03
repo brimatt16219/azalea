@@ -47,8 +47,10 @@ export interface ReachabilityResult {
  * another, blocks changing by themselves, things sprouting, trees growing
  * into their structure, crop harvests, accumulator outputs, the loot of
  * recipes (a sieve), what a block drops to a kind of tool (a hammer), items that
- * fill up or run empty, things that open into other things, and the rewards
- * of quests. A quest counts once the quests it needs count and each of its
+ * fill up or run empty, things that open into other things, generators, fluids
+ * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
+ * filled from a tank), and the rewards of quests. A machine that needs heat
+ * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
  * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
  * get added here when those engines arrive.
@@ -60,6 +62,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const doneRecipes = new Set<string>();
   const doneQuests = new Set<string>();
   const flags = new Set<string>();
+  const fluids = new Set<string>();
 
   const itemsById = new Map(input.items.map((item) => [item.id, item]));
   const blocksById = new Map(input.blocks.map((block) => [block.id, block]));
@@ -75,11 +78,33 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     return false;
   };
 
+  const heatInWorld = (): number => {
+    let most = 0;
+    for (const id of worldTileEntities) {
+      for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        if (c.kind === "heat") most = Math.max(most, c.value);
+      }
+    }
+    return most;
+  };
+
   const stationAvailable = (station: string): boolean => {
     if (station === "hand") return true;
     for (const id of worldTileEntities) {
-      const te = tileEntitiesById.get(id);
-      if (te?.components.some((c) => c.kind === "processor" && c.station === station)) return true;
+      for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        if (c.kind !== "processor" || c.station !== station) continue;
+        if ((c.needsHeat ?? 0) <= heatInWorld()) return true;
+      }
+    }
+    return false;
+  };
+
+  /** Whether a tank that takes this fluid can stand in the world. */
+  const tankFor = (fluid: string): boolean => {
+    for (const id of worldTileEntities) {
+      for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        if (c.kind === "tank" && c.accepts.includes(fluid)) return true;
+      }
     }
     return false;
   };
@@ -176,6 +201,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (!te) continue;
       if (te.breakable) addLoot(te.breakable.drops);
       for (const component of te.components) {
+        if (component.kind === "generator") addLoot(component.loot);
+        if (component.kind === "tank" && component.rain) add(fluids, component.rain.fluid);
         if (component.kind === "accumulator") {
           if (Object.keys(component.values).some((item) => haveItems.has(item))) {
             add(haveItems, component.output.item);
@@ -200,6 +227,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (!item) continue;
       if (item.use?.kind === "fill") add(haveItems, item.use.becomes);
       if (item.charges) add(haveItems, item.charges.emptyItem);
+      if (item.holds) add(fluids, item.holds);
+      for (const [fluid, filled] of Object.entries(item.fills ?? {})) {
+        if (fluids.has(fluid) && tankFor(fluid)) add(haveItems, filled);
+      }
       if (item.use?.kind === "open") {
         for (const entry of item.use.table.entries) add(haveItems, entry.item);
       }
@@ -217,7 +248,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (doneRecipes.has(recipe.id)) continue;
       if (!stationAvailable(recipe.station)) continue;
       if (!recipe.inputs.every((input) => hasRef(input.ref))) continue;
+      if (recipe.fluidIn && !fluids.has(recipe.fluidIn.fluid)) continue;
       add(doneRecipes, recipe.id);
+      if (recipe.fluidOut) add(fluids, recipe.fluidOut.fluid);
       for (const output of recipe.outputs) add(haveItems, output.item);
       if (recipe.loot) addLoot(recipe.loot);
     }

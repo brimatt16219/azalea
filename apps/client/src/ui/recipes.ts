@@ -1,4 +1,4 @@
-import { recipes, type RecipeDef } from "@azalea/content";
+import { en, recipes, type RecipeDef } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
 import { lookups } from "../net/WorldMirror";
 
@@ -8,6 +8,11 @@ const matches = (input: RecipeInput, itemId: string): boolean =>
   "item" in input.ref
     ? itemId === input.ref.item
     : lookups.item(itemId)?.tags.includes(input.ref.tag) === true;
+
+/** A tag in words ("something to burn"), for a recipe that takes any item of a kind. */
+export function tagName(tag: string): string {
+  return (en as Readonly<Record<string, string>>)[`ui.tag.${tag}`] ?? tag;
+}
 
 export function have(inventory: readonly (ItemStack | null)[], input: RecipeInput): number {
   let total = 0;
@@ -34,8 +39,12 @@ export function sortedRecipes(
   station: string,
 ): { recipe: RecipeDef; times: number }[] {
   const all: readonly RecipeDef[] = recipes;
-  return all
-    .filter((recipe) => recipe.station === station && !recipe.requires && !recipe.loot)
-    .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
-    .sort((a, b) => Number(b.times > 0) - Number(a.times > 0));
+  return (
+    all
+      .filter((recipe) => recipe.station === station && !recipe.requires && !recipe.loot)
+      // A bucket that comes back empty needs the machine rules, which are not in yet.
+      .filter((recipe) => !recipe.inputs.some((input) => input.emptied))
+      .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
+      .sort((a, b) => Number(b.times > 0) - Number(a.times > 0))
+  );
 }

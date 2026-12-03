@@ -1,6 +1,7 @@
 import type { Objective, QuestDef, StringKey } from "@azalea/content";
 import { t } from "../i18n";
 import { lookups, type QuestBook } from "../net/WorldMirror";
+import { tagName } from "./recipes";
 
 /**
  * What the Almanac screens work out from the quest definitions and the
@@ -47,7 +48,8 @@ export function objectiveTarget(objective: Objective): number {
 export function objectiveText(objective: Objective): string {
   if ("any" in objective) return objective.any.map(objectiveText).join(t("ui.almanac.obj.or"));
   if ("have" in objective) {
-    const name = "item" in objective.have ? thingName(objective.have.item) : objective.have.tag;
+    const name =
+      "item" in objective.have ? thingName(objective.have.item) : tagName(objective.have.tag);
     return t("ui.almanac.obj.have", { count: objective.count, name });
   }
   if ("count" in objective) {

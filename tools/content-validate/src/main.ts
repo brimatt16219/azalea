@@ -31,7 +31,7 @@ const summary =
   `${counts.blocks} blocks, ${counts.items} items, ${counts.recipes} recipes, ` +
   `${counts.tileEntities} tile entities, ${counts.species} species, ` +
   `${counts.structures} structures, ${counts.zoneTemplates} zone templates, ` +
-  `${counts.skills} skills, ${counts.quests} quests, ${counts.strings} strings`;
+  `${counts.skills} skills, ${counts.quests} quests, ${counts.fluids} fluids, ${counts.strings} strings`;
 
 if (problems.length === 0) {
   console.log(`content:validate passed (${summary}).`);

@@ -411,10 +411,21 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
 
 // Crafting and repair (6.7)
 
-/** The station a tile entity offers, if any. */
+/** The station a tile entity offers to someone crafting at it, if any. A machine offers none. */
 function stationAt(zone: ZoneDraft, cell: Cell): string | undefined {
   const entity = zone.entity(cell.x, cell.y, cell.z);
-  return entity ? componentOf(zone.entityDef(entity), "processor")?.station : undefined;
+  const processor = entity ? componentOf(zone.entityDef(entity), "processor") : undefined;
+  return processor?.auto ? undefined : processor?.station;
+}
+
+/**
+ * Recipes a player cannot make from a list: a table is worked at its station
+ * (a sieve), and fluids and buckets that come back empty belong to the
+ * machines of stage B's rules.
+ */
+function madeFromList(recipe: RecipeDef): boolean {
+  if (recipe.loot || recipe.fluidIn || recipe.fluidOut) return false;
+  return !recipe.inputs.some((input) => input.emptied);
 }
 
 /** What `count` crafts give. Outputs with a chance are rolled once per craft. */
@@ -449,8 +460,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   const recipe = draft.lookups.recipe(a.recipeId);
   if (!recipe) return "wrong_target";
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
-  // A recipe with a table is worked at its station (a sieve), never made from a list.
-  if (recipe.loot) return "not_allowed";
+  if (!madeFromList(recipe)) return "not_allowed";
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
   if (player.activity) return "busy";
   if (recipe.station !== "hand") {

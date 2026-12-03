@@ -237,6 +237,32 @@ describe("crafting and repair (6.7)", () => {
     expect(world.state).toBe(before);
   });
 
+  test("a machine's recipe cannot be made from a list either", () => {
+    const kiln = { def: "te.kiln", at: [2, 1, 9] } as const;
+    const world = World.of([LAWN], [kiln]);
+    world.join("a", 1.5, 1.5, [...stacks("item.clay", 2), ...stacks("item.twig", 2)]);
+    const before = world.state;
+    // The kiln works by itself, so it offers no station to craft at.
+    expect(world.act("a", { type: "craft", recipeId: "recipe.brick", count: 1, station })).toBe(
+      "wrong_target",
+    );
+    expect(world.state).toBe(before);
+  });
+
+  test("a recipe that hands buckets back waits for the machine rules", () => {
+    const world = World.of([LAWN], [bench]);
+    world.join("a", 1.5, 1.5, [
+      ...stacks("item.clay_bucket_magma"),
+      ...stacks("item.wood_bucket_water"),
+      ...stacks("item.cobblestone", 4),
+    ]);
+    const before = world.state;
+    expect(
+      world.act("a", { type: "craft", recipeId: "recipe.stone_spring", count: 1, station }),
+    ).toBe("not_allowed");
+    expect(world.state).toBe(before);
+  });
+
   test("a craft still delivers when its player leaves part-way", () => {
     const world = World.of([LAWN], [bench]).join("a", 1.5, 1.5, stacks("item.heartwood_planks", 8));
     world.act("a", { type: "craft", recipeId: "recipe.wood_chest", count: 1, station });

@@ -11,6 +11,21 @@ const furniture = (item: string, requiresEmpty = false) => ({
   ...(requiresEmpty ? { requiresEmpty: true } : {}),
 });
 
+/** Things of stone and clay: a pickaxe is the right tool, and they give themselves back. */
+const stonework = (item: string, requiresEmpty = false) => ({
+  ...furniture(item, requiresEmpty),
+  hardness: 1.5,
+  tool: "pickaxe" as const,
+});
+
+/** Small lights: anything picks them up, at once. */
+const light = (item: string) => ({
+  hardness: 0.2,
+  tool: "any" as const,
+  minTier: 0,
+  drops: one(item),
+});
+
 /** Small plants: anything breaks them, quickly. */
 const plant = (drops: { rolls: { item: string; min: number; max: number; chance: number }[] }) => ({
   hardness: 0.2,
@@ -136,6 +151,114 @@ export const tileEntities = [
     sprite: "te.sieve.idle",
     // Two frames of the tray shaking.
     looks: { working: "te.sieve.working" },
+    tags: [],
+  }),
+  // Water and fire. These are machines (D-056): they work by themselves once
+  // they hold what a recipe needs.
+  defineTileEntity({
+    id: "te.rain_barrel",
+    name: "te.rain_barrel.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.rain_barrel", true),
+    components: [
+      {
+        kind: "tank",
+        capacityMb: 4000,
+        accepts: ["fluid.water"],
+        rain: { fluid: "fluid.water", mbPerMin: 1000 },
+      },
+      { kind: "processor", station: "station.barrel", auto: { inSlots: 1, outSlots: 1 } },
+    ],
+    sprite: "te.rain_barrel.empty",
+    looks: { low: "te.rain_barrel.low", half: "te.rain_barrel.half", full: "te.rain_barrel.full" },
+    // A claybark tree likes water close by, and a barrel counts.
+    tags: ["water"],
+  }),
+  defineTileEntity({
+    id: "te.kiln",
+    name: "te.kiln.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: stonework("item.kiln", true),
+    components: [
+      { kind: "processor", station: "station.kiln", auto: { inSlots: 2, outSlots: 1 } },
+      { kind: "light", value: 2, color: "warm", when: "working" },
+    ],
+    sprite: "te.kiln.idle",
+    looks: { working: "te.kiln.working", ready: "te.kiln.ready" },
+    tags: [],
+  }),
+  defineTileEntity({
+    id: "te.campfire",
+    name: "te.campfire.name",
+    footprint: [1, 1],
+    // It does not wall anyone in: the rules nudge a player around it instead.
+    blocksMovement: false,
+    breakable: stonework("item.campfire"),
+    components: [
+      { kind: "heat", value: 1 },
+      { kind: "light", value: 4, color: "warm" },
+    ],
+    sprite: "te.campfire.idle",
+    tags: [],
+  }),
+  defineTileEntity({
+    id: "te.crucible",
+    name: "te.crucible.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: stonework("item.crucible", true),
+    components: [
+      {
+        kind: "processor",
+        station: "station.crucible",
+        auto: { inSlots: 1, outSlots: 0 },
+        needsHeat: 1,
+      },
+      { kind: "tank", capacityMb: 1000, accepts: ["fluid.magma"] },
+    ],
+    sprite: "te.crucible.empty",
+    looks: { low: "te.crucible.low", half: "te.crucible.half", full: "te.crucible.full" },
+    tags: [],
+  }),
+  defineTileEntity({
+    id: "te.stone_spring",
+    name: "te.stone_spring.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: stonework("item.stone_spring", true),
+    components: [
+      {
+        kind: "generator",
+        loot: one("item.cobblestone"),
+        everySec: 20,
+        xp: { skill: "skill.mining", amount: 2 },
+      },
+      // One slot, so it rests once it holds a full stack.
+      { kind: "container", slots: 1, filter: ["stone"] },
+    ],
+    sprite: "te.stone_spring.idle",
+    tags: [],
+  }),
+  defineTileEntity({
+    id: "te.torch",
+    name: "te.torch.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: light("item.torch"),
+    components: [{ kind: "light", value: 3, color: "warm" }],
+    sprite: "te.torch.idle",
+    tags: [],
+  }),
+  defineTileEntity({
+    id: "te.lantern",
+    name: "te.lantern.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: light("item.lantern"),
+    components: [{ kind: "light", value: 5, color: "warm" }],
+    sprite: "te.lantern.idle",
     tags: [],
   }),
   defineTileEntity({

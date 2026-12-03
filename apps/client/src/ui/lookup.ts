@@ -32,10 +32,18 @@ export type Way =
   | { kind: "harvest"; species: string; ripe: boolean }
   /** A thing that turns what it is fed into this (the compost barrel). */
   | { kind: "accumulator"; entity: string }
+  /** A thing that makes this by itself (a stone spring). */
+  | { kind: "generator"; entity: string }
+  /** An empty bucket filled from a tank. */
+  | { kind: "fill"; from: string; fluid: string }
   | { kind: "satchel"; item: string }
   | { kind: "reward"; quest: string };
 
-export type Use = { kind: "recipe"; recipe: RecipeDef } | { kind: "feeds"; entity: string };
+export type Use =
+  | { kind: "recipe"; recipe: RecipeDef }
+  | { kind: "feeds"; entity: string }
+  /** A full bucket poured into a tank. */
+  | { kind: "pours"; entity: string };
 
 const gives = (table: { rolls: readonly { item: string; chance: number }[] }, item: string) =>
   table.rolls.find((roll) => roll.item === item);
@@ -72,6 +80,9 @@ export function waysToGet(item: string): Way[] {
       if (component.kind === "accumulator" && component.output.item === item) {
         ways.push({ kind: "accumulator", entity: entity.id });
       }
+      if (component.kind === "generator" && gives(component.loot, item)) {
+        ways.push({ kind: "generator", entity: entity.id });
+      }
     }
   }
   for (const species of allSpecies) {
@@ -83,6 +94,9 @@ export function waysToGet(item: string): Way[] {
     }
   }
   for (const other of items) {
+    for (const [fluid, filled] of Object.entries(other.fills ?? {})) {
+      if (filled === item) ways.push({ kind: "fill", from: other.id, fluid });
+    }
     if (
       other.use?.kind === "open" &&
       other.use.table.entries.some((entry) => entry.item === item)
@@ -101,6 +115,7 @@ export function waysToGet(item: string): Way[] {
 /** Everything an item goes into. */
 export function usesOf(item: string): Use[] {
   const tags = lookups.item(item)?.tags ?? [];
+  const holds = lookups.item(item)?.holds;
   const uses: Use[] = [];
   for (const recipe of recipes) {
     const wanted = recipe.inputs.some(({ ref }) =>
@@ -112,6 +127,9 @@ export function usesOf(item: string): Use[] {
     for (const component of entity.components) {
       if (component.kind === "accumulator" && item in component.values) {
         uses.push({ kind: "feeds", entity: entity.id });
+      }
+      if (component.kind === "tank" && holds !== undefined && component.accepts.includes(holds)) {
+        uses.push({ kind: "pours", entity: entity.id });
       }
     }
   }
@@ -158,6 +176,15 @@ export function lockOf(
   if (!recipe.requires || holds(recipe.requires, known)) return null;
   const missing = flagsIn(recipe.requires).filter((flag) => !known.flags.includes(flag));
   return { quest: quests.find((quest) => quest.rewards.flags?.some((f) => missing.includes(f))) };
+}
+
+/** Whether the station only works with a fire beside it (a crucible). */
+export function stationNeedsHeat(station: string): boolean {
+  return tileEntities.some((entity) =>
+    entity.components.some(
+      (c) => c.kind === "processor" && c.station === station && (c.needsHeat ?? 0) > 0,
+    ),
+  );
 }
 
 /** The thing that stands in the world and works as a station. */

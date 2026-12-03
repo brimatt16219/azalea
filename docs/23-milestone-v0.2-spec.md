@@ -122,17 +122,18 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | `BlockDef` | `rotates?: boolean`. A placed block faces the way the player faces and is stored as `<id>@n`, `@e`, `@s` or `@w` in the chunk palette (the codec does not change) | Stairs, ladders |
 | `BlockDef` | `becomes.ripe?: { block; minSec; maxSec }` and `harvest?: { loot: LootTable; becomes: BlockId }` | Resource tree leaves |
 | New `FluidDef` | `{ id; name; sprite }` | Water, magma |
-| `ComponentDef` | `{ kind: "tank"; capacityMb; accepts: FluidId[]; rain?: { mbPerMin } }` | Rain barrel, crucible |
+| `ComponentDef` | `{ kind: "tank"; capacityMb; accepts: FluidId[]; rain?: { fluid; mbPerMin } }` | Rain barrel, crucible |
 | `ComponentDef` processor | `auto?: { inSlots; outSlots }` and `needsHeat?: number` | Kiln, crucible, barrel |
 | `ComponentDef` | `{ kind: "heat"; value }` | Campfire |
-| `RecipeDef` | `fluidIn?: { fluid; mb }`, `fluidOut?: { fluid; mb }`, `loot?: LootTable` (rolled as well as `outputs`, which may then be empty), `dailyLimit?: number` | Barrel, crucible, sieve, trades |
+| `RecipeDef` | `fluidIn?: { fluid; mb }`, `fluidOut?: { fluid; mb }`, `inputs[].emptied?: boolean` (the bucket comes back empty), `loot?: LootTable` (rolled as well as `outputs`, which may then be empty), `dailyLimit?: number` | Barrel, crucible, sieve, trades |
 | `ComponentDef` | `{ kind: "generator"; loot: LootTable; everySec; boosts?: { weather?: WeatherId; facingCurrent?: true; near?: Tag; factor }[] }`. Needs a `container` beside it as its buffer and stops when that is full | Stone spring, nets, silk moth |
 | `ComponentDef` | `{ kind: "helperSlot"; accepts: HelperId[] }` and `{ kind: "upkeep"; food: Tag; secPerItem; maxSec }` | Barrels, silk moth |
 | New `HelperDef` | `{ id; item; effect: { speed: number } \| { fillMb: number; at: "morning" } }` | Worms, dew bugs |
 | `ComponentDef` | `{ kind: "planter"; timeFactor; yieldFactor }` | Bonsai pot |
-| `ComponentDef` light | `{ kind: "light"; value: radius; color: "warm" \| "glow" }`. `ItemDef.light?` the same for a held item | Torch, lantern, campfire |
+| `ComponentDef` light | `{ kind: "light"; value: radius; color: "warm" \| "glow"; when?: "working" }`. `ItemDef.light?` the same for a held item | Torch, lantern, campfire |
 | `TileEntityDef` | `needsOpenSide?: boolean` (one of the four columns beside it must be empty from top to bottom) | Sky nets |
 | `ItemUse` | `{ kind: "pour" }`, `{ kind: "open"; picks: number; table: WeightedTable }`, `{ kind: "pod" }`, `{ kind: "fertilize" }`, `{ kind: "plot" }` | Buckets, satchels, pods, bone meal, Land Seed |
+| `ItemDef` | `holds?: FluidId` (a full bucket), `fills?: Record<FluidId, ItemId>` (an empty one) | Buckets |
 | `SpeciesDef` tree | `likes?: { near: Tag; within: number; factor: number }`, `tags` | Resource trees |
 | `SpeciesDef` | new kind `flower`: `{ growSec; harvest: LootTable }` (two looks, no water) | Wildflowers |
 | New `WeatherDef`, `SeasonDef` | weather: `{ id; name; icon; modifiers: ModifierId[]; wetsFarmland?: boolean }`. Season: `{ id; name; weather: { id; weight }[]; modifiers: ModifierId[] }` | Calendar |
@@ -706,10 +707,24 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 
 Notes from building:
 
+- **Stage B, PR 4b (content, part 2: Water and fire).**
+  - **In it:** fluids as a content family (water and magma), clay, bricks and glass blocks, the rain barrel, kiln, campfire, crucible, stone spring, torch and lantern, brick, charcoal, the clay buckets, the fine satchel, 17 recipes, quests 18 to 25, and 41 sprites. Schemas: `FluidDef`, the `tank`, `heat`, `generator` and `light` components, `auto` and `needsHeat` on a processor, `fluidIn` and `fluidOut` on a recipe, the `pour` use, and `holds`, `fills` and `light` on an item.
+  - **None of the machines run yet.** Their rules are PR 5 and their screen is PR 6. Until then they can be built and placed, so quests 18, 20, 22, 24 and 25 can complete by placing, but nothing bakes, melts or fills. `craft` refuses a recipe with a fluid or with a bucket that comes back, a machine offers no station to craft at, and the stone spring recipe is left out of the workbench list. The spring's one slot opens like a chest for now.
+  - **`rain` names its fluid:** `rain: { fluid, mbPerMin }`, not only a rate, so a tank that takes two fluids is never ambiguous. Section 4 is updated.
+  - **A bucket is described by two fields.** A full one says what it `holds`, an empty one says what it `fills` into for each fluid. That is how a wooden bucket refuses magma. A water bucket keeps `water` as its use (the garden) and pours into a tank because of `holds`. `pour` as a use is for a bucket with nothing else to do (magma). A magma bucket has 4 charges like a water bucket.
+  - **A bucket that comes back** is a recipe input marked `emptied`: whatever was used gives its `charges.emptyItem` back. The stone spring takes any item tagged `bucket_water`, so either bucket works.
+  - **A light can be lit only `when: "working"`** (the kiln). The generator has `xp` and no `boosts` yet: those arrive with weather and the nets in stage D.
+  - **Quest 22** has two objectives, a crucible standing and a campfire standing. "Beside" is said in the text, and the crucible does nothing without it.
+  - **Fired clay is orange** (the `warm` ramp), unfired clay is grey like the clay item. The fluid icons are `ui.fluid.water` and `ui.fluid.magma`.
+  - **A recipe that takes "any item with a tag" needs words for the tag** (`ui.tag.<tag>`, "something to burn"). The validator checks it, and the craft list, the lookup and quest objectives use it.
+  - **New checks in `content:validate`:** a recipe's fluid exists and fits a tank of its station, a machine's recipes fit its slots, a generator has a container, a machine that needs heat has something warm to stand beside, rain is a fluid the tank accepts, a bucket's full and empty forms agree. Reachability follows fluids (rain, a poured bucket, a recipe), buckets filled from tanks, heat and generators.
+  - **A tall sheet scrolls from its top.** With 28 workbench recipes the list is taller than a 1080 screen, and a sheet centered with `items-center` cut its title and first rows off. `Sheet` centers with auto margins now. The solo smoke test caught it.
+  - **The lookup** shows fluids going in and out, "needs a fire beside it", buckets that come back, the stone spring as a source, how a bucket of magma is filled, and what a full bucket pours into.
+
 - **Stage B, PR 4 (content, part 1: Stone).** Stage B's content is split in three so each part stays reviewable with its art: Stone (this one), Water and fire, Shapes.
   - **In it:** cobblestone, gravel, sand and dust, the sieve, both meshes, pebble, flint, clay and bone meal, the wood pickaxe and the five stone tools, the eight sieve recipes, quests 11 to 17, and 28 sprites. Schemas: the `hammer` tool kind, `BlockDef.dropsWith` and `RecipeDef.loot` (`outputs` may then be empty). The validator and the reachability check follow both.
   - **Nothing works the sieve or the hammer yet.** Their rules are PR 5. Until then a sieve can be built and placed (quest 11 completes), a recipe with loot is refused by `craft`, a sieve offers no screen, and a hammer breaks cobblestone as a wrong tool would. Quests 12 to 17 wait for PR 5.
-  - **The sieve has no mesh slot yet.** The `container(1, mesh)` of 5.2 arrives with its rules in PR 5. The quest text already says to keep the mesh in the bag, which 6.5 allows.
+  - **The sieve's mesh slot is there but nothing reads it yet.** It is the `container(1, mesh)` of 5.2 and opens like a chest. The sieve's rules in PR 5 look in it. The quest text says to keep the mesh in the bag, which 6.5 also allows. (Corrected in the Water and fire PR: this note first said the slot was not there.)
   - **The Land Seed exists from now on** as a plain item, so the one from quest 16 is not lost to a world that claims it before stage D gives it its use. Bone meal is the same: found now, used from stage D.
   - **Sieve tables and the common satchel only name things that exist.** Seeds, worms, dew bugs and pods join the tables in stage D. The satchel gained pebbles and cobblestone.
   - **The lookup reads sieve tables and hammer drops**, with "now and then" on a chance and "not used up" on the mesh.
