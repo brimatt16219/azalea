@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // The atlas build writes into apps/client and packages/art, outside this package, where
+      // the cache cannot restore files. A cache hit used to skip the build and leave a fresh
+      // checkout without palette.css and the atlas. It takes a second, so it always runs.
+      "cache": false
+    }
+  }
+}
