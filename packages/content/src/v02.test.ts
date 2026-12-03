@@ -14,6 +14,7 @@ import {
   tileEntities,
 } from "./registry";
 import {
+  blockSprites,
   ObjectiveSchema,
   QuestDefSchema,
   type BlockDef,
@@ -677,6 +678,143 @@ describe("validateContent, machines and fluids", () => {
     void gone;
     expect(issuesOf({ ...set, strings })).toEqual([
       "missing_string recipes[recipe.test_charm].inputs[0].ref.tag",
+    ]);
+  });
+});
+
+describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
+  const allBlocks: readonly BlockDef[] = blocks;
+  const allRecipes: readonly RecipeDef[] = recipes;
+  const block = (id: string) => {
+    const found = allBlocks.find((b) => b.id === id);
+    if (!found) throw new Error(`no block ${id}`);
+    return found;
+  };
+  const gives = (id: string) => allRecipes.find((r) => r.id === id)?.outputs[0];
+
+  test("slabs and stairs are solid and stood on, a ladder is air, a fence is a wall", () => {
+    for (const id of ["block.cobble_slab", "block.brick_slab"]) {
+      expect(block(id)).toMatchObject({ shape: "slab", solid: true, walkableTop: true });
+    }
+    for (const id of ["block.plank_stairs", "block.cobble_stairs"]) {
+      expect(block(id)).toMatchObject({ shape: "stairs", rotates: true, walkableTop: true });
+    }
+    expect(block("block.ladder")).toMatchObject({ shape: "ladder", rotates: true, solid: false });
+    expect(block("block.plank_fence")).toMatchObject({
+      shape: "fence",
+      solid: true,
+      walkableTop: false,
+    });
+    expect(block("block.water")).toMatchObject({
+      shape: "liquid",
+      unbreakable: true,
+      tags: ["water"],
+    });
+    // A better tool is faster, never required (5.1).
+    for (const def of allBlocks) expect(def.minTier).toBe(0);
+  });
+
+  test("each shape is drawn with the sprites its kind needs", () => {
+    expect(blockSprites(block("block.cobble_slab"))).toEqual([
+      "block.cobblestone.top",
+      "block.cobble_slab.front",
+    ]);
+    expect(blockSprites(block("block.plank_stairs"))).toEqual([
+      "block.heartwood_planks.top",
+      "block.plank_stairs.front.n",
+      "block.plank_stairs.front.e",
+      "block.plank_stairs.front.s",
+      "block.plank_stairs.front.w",
+    ]);
+    expect(blockSprites(block("block.ladder"))).toEqual([
+      "shape.ladder.n",
+      "shape.ladder.e",
+      "shape.ladder.s",
+      "shape.ladder.w",
+    ]);
+    expect(blockSprites(block("block.plank_fence"))).toEqual([
+      "shape.plank_fence.post",
+      "shape.plank_fence.arm.n",
+      "shape.plank_fence.arm.e",
+      "shape.plank_fence.arm.s",
+      "shape.plank_fence.arm.w",
+    ]);
+    expect(blockSprites(block("block.grass"))).toEqual([
+      "block.grass.top",
+      "block.grass.top.2",
+      "block.grass.top.3",
+      "block.grass.front",
+    ]);
+  });
+
+  test("the workbench cuts 6 slabs, 4 stairs, 3 ladders, 3 fences and a door", () => {
+    expect(gives("recipe.cobble_slab")).toEqual({ item: "item.cobble_slab", count: 6 });
+    expect(gives("recipe.brick_slab")).toEqual({ item: "item.brick_slab", count: 6 });
+    expect(gives("recipe.plank_stairs")).toEqual({ item: "item.plank_stairs", count: 4 });
+    expect(gives("recipe.cobble_stairs")).toEqual({ item: "item.cobble_stairs", count: 4 });
+    expect(gives("recipe.ladder")).toEqual({ item: "item.ladder", count: 3 });
+    expect(gives("recipe.plank_fence")).toEqual({ item: "item.plank_fence", count: 3 });
+    expect(gives("recipe.door")).toEqual({ item: "item.door", count: 1 });
+  });
+
+  test("quest 28 opens Days: four stairs of either kind and a door", () => {
+    const all: readonly QuestDef[] = quests;
+    const quest = all.find((q) => q.id === "quest.sprout.up_and_over");
+    expect(quest).toMatchObject({
+      chapter: "days",
+      needs: ["quest.sprout.wood_axe"],
+      rewards: { items: [{ item: "item.heartwood_planks", count: 8 }] },
+    });
+    expect(quest?.objectives).toEqual([
+      {
+        any: [
+          { count: "crafted:item.plank_stairs", atLeast: 4 },
+          { count: "crafted:item.cobble_stairs", atLeast: 4 },
+        ],
+      },
+      { count: "crafted:item.door", atLeast: 1 },
+    ]);
+  });
+});
+
+describe("validateContent, shapes", () => {
+  const soil = () => {
+    const found = validFixture().blocks[0];
+    if (!found) throw new Error("the fixture has no block");
+    return found;
+  };
+  const missing = (block: unknown, sprites: string[]) =>
+    validateContent(
+      { ...validFixture(), blocks: [block] },
+      {
+        spriteIds: new Set([
+          ...sprites,
+          "item.test_pebble",
+          "item.test_bench",
+          "item.test_charm",
+          "te.test_bench.idle",
+        ]),
+      },
+    ).issues.map((issue) => `${issue.code} ${issue.message}`);
+
+  test("a block that rotates needs a front for each facing", () => {
+    const turning = { ...soil(), rotates: true };
+    expect(missing(turning, ["block.test_soil.top", "block.test_soil.front"])).toEqual(
+      ["n", "e", "s", "w"].map(
+        (facing) => `missing_sprite sprite "block.test_soil.front.${facing}" does not exist`,
+      ),
+    );
+    const one = { ...turning, faces: { front: "block.test_soil.front" } };
+    expect(issuesOf({ ...validFixture(), blocks: [one] })).toEqual([
+      "schema blocks[block.test_soil].faces.front",
+    ]);
+  });
+
+  test("a fence needs a post and four arms, and nothing stands on it", () => {
+    const fence = { ...soil(), shape: "fence", walkableTop: false };
+    expect(missing(fence, [])).toHaveLength(5);
+    expect(issuesOf({ ...validFixture(), blocks: [{ ...soil(), shape: "fence" }] })).toEqual([
+      "schema blocks[block.test_soil].walkableTop",
     ]);
   });
 });

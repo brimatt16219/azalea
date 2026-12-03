@@ -261,6 +261,18 @@ export const tileEntities = [
     sprite: "te.lantern.idle",
     tags: [],
   }),
+  // Closed, it is a wall. Opening it arrives with the shape rules.
+  defineTileEntity({
+    id: "te.door",
+    name: "te.door.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.door"),
+    components: [{ kind: "door" }],
+    sprite: "te.door.closed",
+    looks: { open: "te.door.open" },
+    tags: [],
+  }),
   defineTileEntity({
     id: "te.azalea_bud",
     name: "te.azalea_bud.name",

@@ -22,6 +22,13 @@ export const en = {
   "block.clay.name": "Clay",
   "block.bricks.name": "Bricks",
   "block.glass.name": "Glass",
+  "block.cobble_slab.name": "Cobblestone slab",
+  "block.brick_slab.name": "Brick slab",
+  "block.plank_stairs.name": "Plank stairs",
+  "block.cobble_stairs.name": "Cobblestone stairs",
+  "block.ladder.name": "Ladder",
+  "block.plank_fence.name": "Plank fence",
+  "block.water.name": "Water",
 
   "fluid.water.name": "Water",
   "fluid.magma.name": "Magma",
@@ -41,6 +48,7 @@ export const en = {
   "te.stone_spring.name": "Stone spring",
   "te.torch.name": "Torch",
   "te.lantern.name": "Lantern",
+  "te.door.name": "Door",
 
   "item.heartwood_log.name": "Heartwood log",
   "item.heartwood_log.desc": "Warm, sturdy wood. Splits into planks by hand.",
@@ -355,6 +363,20 @@ export const en = {
   "item.torch.desc": "A little light to carry or to set down.",
   "item.lantern.name": "Lantern",
   "item.lantern.desc": "A torch behind glass. Brighter, and it looks like home.",
+  "item.cobble_slab.name": "Cobblestone slab",
+  "item.cobble_slab.desc": "Half a block of cobblestone. An easy step up.",
+  "item.brick_slab.name": "Brick slab",
+  "item.brick_slab.desc": "Half a block of bricks. Tidy paths and low walls.",
+  "item.plank_stairs.name": "Plank stairs",
+  "item.plank_stairs.desc": "Steps that face the way you face when you set them down.",
+  "item.cobble_stairs.name": "Cobblestone stairs",
+  "item.cobble_stairs.desc": "Stone steps. They face the way you face when you set them down.",
+  "item.ladder.name": "Ladder",
+  "item.ladder.desc": "Straight up, straight down. Set it against something tall.",
+  "item.plank_fence.name": "Plank fence",
+  "item.plank_fence.desc": "Joins up with its neighbors. Keeps things in, or out.",
+  "item.door.name": "Door",
+  "item.door.desc": "Every home needs one.",
   "item.satchel_fine.name": "Fine satchel",
   "item.satchel_fine.desc": "Heavier than the plain kind. Two good things inside.",
 
@@ -371,6 +393,7 @@ export const en = {
   "almanac.chapter.sprout.roots": "Roots",
   "almanac.chapter.sprout.stone": "Stone",
   "almanac.chapter.sprout.water": "Water and fire",
+  "almanac.chapter.sprout.days": "Days",
   "quest.sprout.first_leaves.name": "A handful of leaves",
   "quest.sprout.first_leaves.text":
     "Everything here starts with the Heartwood Tree. Pluck some leaves from it, bare hands will do.",
@@ -422,6 +445,9 @@ export const en = {
   "quest.sprout.finer_mesh.name": "A finer mesh",
   "quest.sprout.finer_mesh.text":
     "Sieved gravel is full of flint. Four flint, rope and twigs make a mesh that finds more in every block.",
+  "quest.sprout.up_and_over.name": "Up and over",
+  "quest.sprout.up_and_over.text":
+    "Six planks cut into four stairs, and six more make a door. Slabs, ladders and fences come off the workbench too.",
   "quest.sprout.rain_barrel.name": "Catching rain",
   "quest.sprout.rain_barrel.text":
     "A rain barrel fills by itself under open sky. On dry days, pour a bucket of water in.",

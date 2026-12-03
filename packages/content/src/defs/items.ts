@@ -171,6 +171,14 @@ export const items = [
     light: { value: 2, color: "warm" },
   }),
   defineItem({ ...basic("item.lantern"), places: "te.lantern" }),
+  // Shapes (5.1, 5.2).
+  defineItem({ ...basic("item.cobble_slab", ["stone"]), places: "block.cobble_slab" }),
+  defineItem({ ...basic("item.brick_slab", ["stone"]), places: "block.brick_slab" }),
+  defineItem({ ...basic("item.plank_stairs", ["wood"]), places: "block.plank_stairs" }),
+  defineItem({ ...basic("item.cobble_stairs", ["stone"]), places: "block.cobble_stairs" }),
+  defineItem({ ...basic("item.ladder"), places: "block.ladder" }),
+  defineItem({ ...basic("item.plank_fence"), places: "block.plank_fence" }),
+  defineItem({ ...basic("item.door"), places: "te.door" }),
   // Seeds the world has not grown yet and mystery pods join this table in stage D.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),

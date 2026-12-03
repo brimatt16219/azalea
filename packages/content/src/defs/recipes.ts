@@ -45,6 +45,21 @@ const firing = <const Id extends string>(id: Id, from: string, makes: string) =>
     xp: { skill: "skill.smithing", amount: 3 },
   });
 
+/** Cutting a block into a shape at the workbench. */
+const shaped = <const Id extends string>(
+  id: Id,
+  from: Parameters<typeof input>[],
+  makes: string,
+  count: number,
+) =>
+  defineRecipe({
+    id,
+    station: WORKBENCH,
+    inputs: from.map((part) => input(...part)),
+    outputs: output(makes, count),
+    timeSec: 1,
+  });
+
 const stoneTool = <const Id extends string>(id: Id, item: string, cobblestone: number) =>
   defineRecipe({
     id,
@@ -308,4 +323,28 @@ export const recipes = [
     outputs: output("item.lantern"),
     timeSec: 1,
   }),
+  // Shapes (5.5).
+  shaped("recipe.cobble_slab", [["item.cobblestone", 3]], "item.cobble_slab", 6),
+  shaped("recipe.brick_slab", [["item.bricks", 3]], "item.brick_slab", 6),
+  shaped("recipe.plank_stairs", [["item.heartwood_planks", 6]], "item.plank_stairs", 4),
+  shaped("recipe.cobble_stairs", [["item.cobblestone", 6]], "item.cobble_stairs", 4),
+  shaped(
+    "recipe.ladder",
+    [
+      ["item.twig", 6],
+      ["item.rope", 1],
+    ],
+    "item.ladder",
+    3,
+  ),
+  shaped(
+    "recipe.plank_fence",
+    [
+      ["item.heartwood_planks", 4],
+      ["item.twig", 2],
+    ],
+    "item.plank_fence",
+    3,
+  ),
+  shaped("recipe.door", [["item.heartwood_planks", 6]], "item.door", 1),
 ] as const;

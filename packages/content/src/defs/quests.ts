@@ -290,4 +290,18 @@ export const quests = [
       guide: ["recipe.charcoal", "recipe.torch", "recipe.glass", "recipe.lantern"],
     }),
   ),
+  // The first quest of Days. The rest of the chapter arrives with the clock in stage C.
+  defineQuest(
+    sprout("days", "up_and_over", {
+      needs: ["wood_axe"],
+      objectives: [
+        { any: [crafted("item.plank_stairs", 4), crafted("item.cobble_stairs", 4)] },
+        crafted("item.door"),
+      ],
+      items: { "item.heartwood_planks": 8 },
+      pos: [4, 1],
+      icon: "item.plank_stairs",
+      guide: ["recipe.plank_stairs", "recipe.door", "recipe.ladder"],
+    }),
+  ),
 ] as const;

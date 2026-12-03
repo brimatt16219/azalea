@@ -1,4 +1,4 @@
-import { recipes, type RecipeDef, type StringKey } from "@azalea/content";
+import { PLACEABLE_SHAPES, recipes, type RecipeDef, type StringKey } from "@azalea/content";
 import type { InteractVerb, ItemStack, PublicTileEntity, RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
@@ -155,6 +155,7 @@ export function checkPlace(
 
   const block = lookups.blockDef(places);
   if (block) {
+    if (!PLACEABLE_SHAPES.includes(block.shape)) return "not_allowed";
     if (!touchesBlock(world, cell)) return "no_support";
     return block.solid && someoneIn() ? "blocked" : null;
   }

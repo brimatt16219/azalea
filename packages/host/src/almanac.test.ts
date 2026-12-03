@@ -186,12 +186,13 @@ describe("a world from v0.1 (acceptance test 46)", () => {
       ]),
     );
     // The lawn is 35 tiles and nothing was ever harvested: those two wait, and so do the
-    // sieve and the rain barrel, which open behind quests that are already done.
+    // sieve, the rain barrel and the stairs, which open behind quests that are already done.
     expect(Object.keys(welcome(a).quests.progress).sort()).toEqual([
       "quest.sprout.first_harvest",
       "quest.sprout.rain_barrel",
       "quest.sprout.room_to_breathe",
       "quest.sprout.sieve",
+      "quest.sprout.up_and_over",
     ]);
     expect(welcome(a).skills).toEqual({});
     expect(welcome(a).flags).toEqual([]);
