@@ -47,7 +47,7 @@ export const tileEntities = [
     footprint: [1, 1],
     blocksMovement: true,
     // Can be picked up once its finished dirt has been taken. Half-made compost is lost.
-    breakable: furniture("item.compost_barrel"),
+    breakable: furniture("item.compost_barrel", true),
     components: [
       {
         kind: "accumulator",

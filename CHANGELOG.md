@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.1 First Tree)
 
+- Simulation, rules: everything that can happen in a v0.1 world, as pure rules behind one entry point (`stepGame`). Breaking with tools, wear and shared progress, placing, the 36 slot inventory, chests, drops that drift to you and never fall off the edge, crafting by hand and at the workbench, repair, the hoe, the bucket, turnips that wait for water, the compost barrel, saplings that grow into trees, leaves that fade without a trunk, spreading grass and tall grass, and the two safety nets (a sure sapling, and gifts from the Azalea bud). The same seed and the same actions always give the same world.
 - Simulation, world: the tile grid with 16 layers and chunks, the chunk byte format used for saving and sending, the starter island built from its template, movement on heights (slab steps, hop downs, landing pauses, the edge guard, Leap and the forgiving fall), and reach. All pure and shared by server and client.
 - Content for v0.1: 9 blocks, 19 items, 11 recipes, 7 tile entities, the Heartwood tree and the turnip, and the starter island, all as data. The content schemas gained species, structures, zone templates, an accumulator component (the compost barrel), break and place rules for tile entities, and a pity count on loot rolls. `content:validate` now follows growing, harvesting, composting, tilling and watering when it checks that everything can be reached from the starter island.
 

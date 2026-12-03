@@ -252,13 +252,15 @@ Every rule here is a pure function with a unit test. Randomness comes from the w
 ### 6.1 Scheduled events
 
 ```ts
-interface ScheduledEvent { atTick: number; key: string; kind: EventKind; x?: number; y?: number; z?: number }
+interface ScheduledEvent { atTick: number; key: string; kind: EventKind; x?: number; y?: number; z?: number; profileId?: string }
 ```
 
 - One queue per zone, ordered by `atTick`, then by insertion. Saved with the zone.
 - Keys are unique. Scheduling a key that exists replaces it. Events can be cancelled by key.
-- Each tick, due events run in order. An event checks the world again when it runs and does nothing if the world no longer fits (the leaf is gone, the farmland has a crop).
-- Kinds in v0.1: `grow` (key `grow:x,y,z`), `leafDecay`, `farmlandIdle`, `accumulatorDone`, `dropDespawn`, `activityDone` (key `activity:profileId`), and three repeating rule ticks `grassSpread`, `tallGrass`, `budGift`.
+- Each tick, due events run in order, then breaking progress is added, then drops move. An event checks the world again when it runs and does nothing if the world no longer fits (the leaf is gone, the farmland has a crop).
+- Kinds in v0.1: `grow` (key `grow:x,y,z`), `leafDecay` (`leaf:x,y,z`), `idle` (`idle:x,y,z`, a block with `becomes.idle` left alone), `accumulatorDone` (`acc:x,y,z`), `activityDone` (`activity:profileId`), and three repeating rule ticks `grassSpread`, `sprout` and `gift` (keys `rule:...`). Drops carry their own `despawnAtTick` and need no event.
+- Seconds become ticks by rounding `sec * 20`, with a minimum of 1.
+- The rules live in `packages/sim/src/game`. The entry point is `stepGame(state, action, ctx) -> { state, events, reject? }`. A refused action returns the state it was given, untouched.
 
 ### 6.2 Movement
 
@@ -282,8 +284,9 @@ A cell is in reach when the distance from the player's center to the cell's cent
 
 - `breakStart { x, y, z }` targets the tile entity in that cell if there is one, otherwise the block.
 - A player breaks one thing at a time. A new `breakStart` replaces the old one. `breakCancel`, leaving reach, changing the held slot or disconnecting stops it.
-- Each tick, a target gains `sum over its breakers of power / (hardness * factor) / 20`. `power` is the held tool's power, or hand power when the held item is not a tool or is worn out. `factor` is 3 when the target needs a tool kind the breaker is not holding, otherwise 1. A target that wants `any` never has the factor.
+- Each tick, a target gains `sum over its breakers of power / (hardness * factor) / 20`. `power` is the held tool's power, or hand power when the held item is not a tool or is worn out. `factor` is 3 when the target needs a tool kind the breaker is not holding, otherwise 1. A target that wants `any` never has the factor, so any tool in hand speeds it up (leaves and plants) without wearing.
 - At 1.0 the target is removed, drops are rolled once, and every breaker whose tool kind matched loses 1 durability. A tool at 0 durability stays in the bag, counts as a bare hand, and shows as worn.
+- Drops appear in the middle of the broken cell and settle onto whatever is below. A ripe crop is the exception: its harvest goes straight to the breaker (the first by profile id if several).
 - Drops roll if the best tier among the breakers is at least `minTier` (always true in v0.1).
 - A target nobody has touched for 2 s loses its progress.
 - Refused: bedrock root, the bud, a chest with anything in it, a barrel with output waiting, and a block with a movement-blocking tile entity on top (`supports_something`). A block with a small tile entity on top (sapling, tall grass, crop) can be broken, and the thing on top pops with its own drops.
@@ -303,16 +306,16 @@ A cell is in reach when the distance from the player's center to the cell's cent
 
 - 36 slots. Slots 0 to 8 are the hotbar. `selectSlot { slot }` sets the held item, which other players can see.
 - **Adding items** fills matching stacks first (lowest slot first), then the first empty slot. Items with `inst` never stack.
-- `moveItem { from, to, count }` where a side is `{ c: "inv" | "te", x?, y?, z?, slot }`. `slot: -1` on the `to` side means "wherever it fits" (used by tap to transfer). Moving onto the same item merges up to the stack size. Moving a whole stack onto a different item swaps. Anything else is refused. A container must be open for that player.
+- `moveItem { from, to, count }` where a side is `{ c: "inv" | "container", slot }`. `container` always means the one container the player has open, so no cell is sent. `slot: -1` on the `to` side means "wherever it fits" (used by tap to transfer, only between the two sides) and moves as much as fits. Moving onto the same item merges up to the stack size. Moving a whole stack onto a different item swaps. Anything else is refused. A container must be open for that player.
 - `dropItem { slot, count }` makes a drop at the player's feet. The dropper cannot pick it up for 2 s.
-- **Drops** are `{ id, item, count, inst?, x, y, h, despawnAtTick }`. They merge with a same-item drop within 1 tile (not tools). They drift at 6 tiles a second toward the nearest connected player within 2 tiles who has room, and are picked up at 0.5 tiles. They never move past a walkable edge. They blink for their last 30 s and are removed at 600 s (v0.1 only). Time only counts while someone is connected.
+- **Drops** are `{ id, stack, x, y, h, despawnAtTick, heldFrom? }`, where `stack` is an `ItemStack` and `heldFrom` names the dropper and the tick their 2 s wait ends. A new drop joins a same-item drop within 1 tile (not tools, not hand-dropped ones). Drops rest on the highest walkable top at or below them, or hover where they are over the void. They drift at 6 tiles a second toward the nearest connected player within 2 tiles (and within 4 layers) who has room, and are picked up at 0.5 tiles. A player with room for only part of a drop takes that part. They never move past a walkable edge: a drop only enters a column that has ground no more than one layer above it. They blink for their last 30 s and are removed at 600 s (v0.1 only). Time only counts while someone is connected.
 - **Containers:** `interact open` on a chest sends its contents and marks it open for that player. It closes on `containerClose`, on leaving reach, or on disconnect. Several players can have one chest open. Every change goes to all of them.
 
 ### 6.7 Crafting, tools and farming
 
 - `craft { recipeId, count, x?, y?, z? }`. `count` is 1 to 99. Station recipes need the cell of a tile entity with that station, in reach. All inputs for all `count` are taken from the player's inventory at once, or nothing happens. The outputs must fit in the inventory as it will be after the inputs leave, or it is refused (`inventory_full`).
   - Time 0: outputs are added in the same tick.
-  - Otherwise the player gets an activity ending after `count * timeSec`. Outputs are added when it ends, even if the player has walked off or disconnected. If they no longer fit, the rest becomes a drop at the player's feet.
+  - Otherwise the player gets an activity ending after `count * timeSec`. Outputs are added when it ends, even if the player has walked off. If they no longer fit, the rest becomes a drop at the player's feet. If the character leaves the world first (the `leave` action, after the disconnect grace), the outputs are handed over at that moment, so the saved character has them.
   - One activity at a time (`busy`).
 - `repair { slot, x, y, z }` at a workbench: takes the tool's repair cost and sets durability to full. Refused if the tool is already full.
 - **Hoe** (`interact till`): a block with a `becomes.hoe` target and nothing solid above becomes farmland. A small tile entity on top pops. Costs 1 durability. Starts the idle timer.
@@ -325,7 +328,7 @@ A cell is in reach when the distance from the player's center to the cell's cent
 
 ### 6.8 Trees, leaves and grass
 
-- **Sapling:** `grow` runs after 240 s. The tree appears if every cell of the structure (other than the sapling's own) is empty, inside bounds and at most layer 15, and no player overlaps the trunk cells. Otherwise it tries again every 60 s.
+- **Sapling:** `grow` runs after 240 s. The tree appears if every cell of the structure (other than the sapling's own) is empty, inside bounds and at most layer 15, and no player overlaps any cell of it. Otherwise it tries again every 60 s.
 - **Leaf decay:** when a log is removed, every leaf block within 4 cells (largest of the three axis distances) that now has no log within 4 gets a `leafDecay` event 20 to 40 s out. When it runs and there is still no log in range, the leaf is removed and rolls its drops as drops on the ground. Placed leaves are never checked unless a log is removed near them.
 - **Grass spread:** every 60 s, each dirt block with an empty cell above and a grass block on one of its 4 sides at the same layer has a 25 percent chance to become grass.
 - **Tall grass:** every 120 s, if the zone has fewer than `floor(grassCount / 6)` tall grass, each grass block with an empty cell above and no player on it has a 2 percent chance to grow one, stopping at the cap.
@@ -334,9 +337,9 @@ A cell is in reach when the distance from the player's center to the cell's cent
 ### 6.9 Safety nets (pillar 2, rule 5)
 
 - **Pity:** the sapling roll on leaves has `pity: 10`. The world counts misses in a row for that roll. After 10 misses the next one succeeds. Every tree has 13 leaves, so every tree gives at least one sapling.
-- **Bud gift:** every 60 s the host checks the zone. Each gift is one item dropped beside the Azalea bud with a small sparkle.
+- **Bud gift:** every 60 s the host checks the zone. Each gift is one item dropped beside the Azalea bud with a small sparkle (on the first of its south, east, west and north sides that has ground, otherwise hovering just south of it).
   - A sapling, if there are no leaf blocks, no planted saplings, no sapling drops, and no sapling in any connected player's inventory or any chest.
-  - A dirt, if there are no blocks tagged `soil` or `farmland`, no dirt drops, and no dirt in any connected player's inventory or any chest.
+  - A dirt, if there are no blocks tagged `soil` or `farmland`, no dirt drops, and no dirt in any connected player's inventory, any chest or any barrel's output.
 - Only the bud and the bedrock root cannot be broken. A group can dig up the whole starter island and still recover from the bud, because a block can always be placed against the bedrock root.
 
 ## 7. Network protocol (`packages/protocol`, version 2)

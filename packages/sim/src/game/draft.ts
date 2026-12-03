@@ -1,0 +1,534 @@
+import type { BlockDef, ComponentDef, LootTable, TileEntityDef } from "@azalea/content";
+import { SIM_TICK_RATE, type Balance } from "../context";
+import { moveConfig, settleBody, type MoveConfig } from "../movement";
+import type { Rng } from "../rng";
+import { ZONE_LAYERS, blockAt, cellKey, setBlocks, type Grid } from "../world/grid";
+import {
+  withTileEntity,
+  withoutTileEntity,
+  type ItemStack,
+  type TileEntities,
+  type TileEntity,
+} from "../world/tileEntities";
+import { viewZone, type ZoneBounds, type ZoneView } from "../world/zone";
+import { addStacks, canMerge, makeStacks } from "./inventory";
+import { gameLookups, type GameContent, type GameLookups } from "./lookups";
+import type {
+  BreakProgress,
+  Drop,
+  GameEvent,
+  GameState,
+  Player,
+  ScheduledEvent,
+  ZoneState,
+} from "./state";
+
+/** What a step of the game is allowed to know about the outside. `SimContext` fits. */
+export interface GameContext {
+  readonly rng: Rng;
+  readonly content: GameContent;
+  readonly balance: Balance;
+}
+
+/** Blocks with this tag keep leaves alive. */
+export const LOG_TAG = "log";
+/** Blocks with this tag fade when no log is near. */
+export const LEAVES_TAG = "leaves";
+
+const EMPTY_LOOT: LootTable = { rolls: [] };
+
+/** Seconds as whole ticks. Anything that takes time takes at least one tick. */
+export function ticks(sec: number): number {
+  return Math.max(1, Math.round(sec * SIM_TICK_RATE));
+}
+
+type ComponentOf<K extends ComponentDef["kind"]> = Extract<ComponentDef, { kind: K }>;
+
+/** The component of one kind on a tile entity definition, if it has one. */
+export function componentOf<K extends ComponentDef["kind"]>(
+  def: TileEntityDef | undefined,
+  kind: K,
+): ComponentOf<K> | undefined {
+  return def?.components.find((c): c is ComponentOf<K> => c.kind === kind);
+}
+
+/**
+ * One zone while a step is being worked out. Rules change it through the
+ * methods here, which keep the event queue, the idle timers and the list of
+ * things to tell clients in step with every change. The zone it was made from
+ * is never touched: each change swaps in a new grid, map or list.
+ */
+export class ZoneDraft {
+  grid: Grid;
+  tileEntities: TileEntities;
+  readonly bounds: ZoneBounds;
+  readonly spawn: ZoneState["spawn"];
+  events: readonly ScheduledEvent[];
+  drops: readonly Drop[];
+  nextDropId: number;
+  breaking: ReadonlyMap<string, BreakProgress>;
+  /** Reads this draft as it is right now, not as it was when the step began. */
+  readonly view: ZoneView;
+  dirty = false;
+  blocksChanged = false;
+
+  constructor(
+    readonly id: string,
+    private readonly base: ZoneState,
+    private readonly draft: Draft,
+  ) {
+    this.grid = base.grid;
+    this.tileEntities = base.tileEntities;
+    this.bounds = base.bounds;
+    this.spawn = base.spawn;
+    this.events = base.events;
+    this.drops = base.drops;
+    this.nextDropId = base.nextDropId;
+    this.breaking = base.breaking;
+    this.view = viewZone(this, draft.lookups);
+  }
+
+  toState(): ZoneState {
+    if (!this.dirty) return this.base;
+    return {
+      template: this.base.template,
+      bounds: this.bounds,
+      spawn: this.spawn,
+      grid: this.grid,
+      tileEntities: this.tileEntities,
+      events: this.events,
+      drops: this.drops,
+      nextDropId: this.nextDropId,
+      breaking: this.breaking,
+    };
+  }
+
+  get template(): string {
+    return this.base.template;
+  }
+
+  // Reading
+
+  blockDef(x: number, y: number, z: number): BlockDef | undefined {
+    return this.draft.lookups.blockTable.defOf(blockAt(this.grid, x, y, z));
+  }
+
+  entity(x: number, y: number, z: number): TileEntity | undefined {
+    return this.tileEntities.get(cellKey(x, y, z));
+  }
+
+  entityDef(entity: TileEntity): TileEntityDef | undefined {
+    return this.draft.lookups.tileEntityDef(entity.def);
+  }
+
+  /** No block and no tile entity. */
+  isEmpty(x: number, y: number, z: number): boolean {
+    return blockAt(this.grid, x, y, z) === 0 && !this.entity(x, y, z);
+  }
+
+  // Scheduled events (docs/20-milestone-v0.1-spec.md, 6.1)
+
+  /** The tick that is `sec` seconds from now. */
+  after(sec: number): number {
+    return this.draft.tick + ticks(sec);
+  }
+
+  /** Adds an event, after any others due at the same tick. An event with the same key is replaced. */
+  schedule(event: ScheduledEvent): void {
+    const next = this.events.filter((other) => other.key !== event.key);
+    let index = next.length;
+    while (index > 0 && (next[index - 1]?.atTick ?? 0) > event.atTick) index--;
+    next.splice(index, 0, event);
+    this.events = next;
+    this.dirty = true;
+  }
+
+  cancel(key: string): void {
+    if (!this.hasEvent(key)) return;
+    this.events = this.events.filter((event) => event.key !== key);
+    this.dirty = true;
+  }
+
+  hasEvent(key: string): boolean {
+    return this.events.some((event) => event.key === key);
+  }
+
+  /** Removes and returns the next event that is due, if there is one. */
+  takeDueEvent(): ScheduledEvent | undefined {
+    const first = this.events[0];
+    if (!first || first.atTick > this.draft.tick) return undefined;
+    this.events = this.events.slice(1);
+    this.dirty = true;
+    return first;
+  }
+
+  // Blocks
+
+  /** Sets or clears cells. Does not pop what stands on them: see `removeBlock` for that. */
+  setBlocks(changes: readonly { x: number; y: number; z: number; block: string | null }[]): void {
+    if (changes.length === 0) return;
+    const table = this.draft.lookups.blockTable;
+    this.grid = setBlocks(
+      this.grid,
+      changes.map((c) => ({
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        block: c.block === null ? 0 : table.numberOf(c.block),
+      })),
+    );
+    this.dirty = true;
+    this.blocksChanged = true;
+    for (const c of changes) {
+      this.draft.out.push({ type: "block", zoneId: this.id, ...c });
+      this.clearBreaking(cellKey(c.x, c.y, c.z));
+      this.refreshIdle(c.x, c.y, c.z);
+    }
+  }
+
+  setBlock(x: number, y: number, z: number, block: string | null): void {
+    this.setBlocks([{ x, y, z, block }]);
+  }
+
+  /**
+   * Takes a block out of the world. A small thing standing on it pops with its
+   * own drops, and leaves that lose their last log start to fade (6.4, 6.8).
+   */
+  removeBlock(x: number, y: number, z: number): void {
+    const def = this.blockDef(x, y, z);
+    if (!def) return;
+    this.setBlock(x, y, z, null);
+    const above = this.entity(x, y, z + 1);
+    if (above) this.popEntity(above);
+    if (def.tags.includes(LOG_TAG)) this.scheduleLeafChecks(x, y, z);
+  }
+
+  /**
+   * Starts, keeps or stops the "left alone" timer of a block (idle farmland
+   * settling back into dirt). It runs only while nothing stands on the block.
+   */
+  refreshIdle(x: number, y: number, z: number): void {
+    const key = `idle:${cellKey(x, y, z)}`;
+    const idle = this.blockDef(x, y, z)?.becomes?.idle;
+    if (!idle || this.entity(x, y, z + 1)) {
+      this.cancel(key);
+    } else if (!this.hasEvent(key)) {
+      this.schedule({ atTick: this.after(idle.sec), key, kind: "idle", x, y, z });
+    }
+  }
+
+  private scheduleLeafChecks(x: number, y: number, z: number): void {
+    const rules = this.draft.balance.rules;
+    const range = rules.leafLogRange;
+    for (let cz = z - range; cz <= z + range; cz++) {
+      for (let cy = y - range; cy <= y + range; cy++) {
+        for (let cx = x - range; cx <= x + range; cx++) {
+          if (!this.blockDef(cx, cy, cz)?.tags.includes(LEAVES_TAG)) continue;
+          if (this.logNear(cx, cy, cz)) continue;
+          const wait = this.draft.rng.int(
+            ticks(rules.leafDecayMinSec),
+            ticks(rules.leafDecayMaxSec),
+          );
+          this.schedule({
+            atTick: this.draft.tick + wait,
+            key: `leaf:${cellKey(cx, cy, cz)}`,
+            kind: "leafDecay",
+            x: cx,
+            y: cy,
+            z: cz,
+          });
+        }
+      }
+    }
+  }
+
+  /** True when a log is within range of a cell (largest of the three axis distances). */
+  logNear(x: number, y: number, z: number): boolean {
+    const range = this.draft.balance.rules.leafLogRange;
+    for (let cz = z - range; cz <= z + range; cz++) {
+      for (let cy = y - range; cy <= y + range; cy++) {
+        for (let cx = x - range; cx <= x + range; cx++) {
+          if (this.blockDef(cx, cy, cz)?.tags.includes(LOG_TAG)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Tile entities
+
+  /**
+   * Adds a tile entity or replaces the one in its cell. Changes to what a
+   * container holds are reported as `container`, so the host can keep them to
+   * the players who have it open.
+   */
+  putEntity(entity: TileEntity, report: "tileEntity" | "container" = "tileEntity"): void {
+    this.tileEntities = withTileEntity(this.tileEntities, entity);
+    this.dirty = true;
+    const { x, y, z } = entity;
+    if (report === "container") {
+      this.draft.out.push({ type: "container", zoneId: this.id, x, y, z });
+    } else {
+      this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity });
+    }
+    this.refreshIdle(x, y, z - 1);
+  }
+
+  removeEntity(x: number, y: number, z: number): void {
+    if (!this.entity(x, y, z)) return;
+    this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
+    this.dirty = true;
+    this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
+    const key = cellKey(x, y, z);
+    this.cancel(`grow:${key}`);
+    this.cancel(`acc:${key}`);
+    this.clearBreaking(key);
+    this.refreshIdle(x, y, z - 1);
+  }
+
+  /** What a tile entity gives when it is broken or harvested right now. */
+  entityLoot(entity: TileEntity): { table: LootTable; source: string; ripe: boolean } {
+    const def = this.entityDef(entity);
+    const growable = componentOf(def, "growable");
+    const species = growable ? this.draft.lookups.species(growable.species) : undefined;
+    if (species?.kind === "crop") {
+      const ripe = (entity.state.growable?.stage ?? 1) >= species.stages;
+      return { table: ripe ? species.harvest : species.unripeDrops, source: species.id, ripe };
+    }
+    return { table: def?.breakable?.drops ?? EMPTY_LOOT, source: entity.def, ripe: false };
+  }
+
+  /** Removes a tile entity and leaves its drops on the ground. */
+  popEntity(entity: TileEntity): void {
+    const loot = this.entityLoot(entity);
+    this.removeEntity(entity.x, entity.y, entity.z);
+    this.spawnDrops(
+      this.roll(loot.table, loot.source),
+      entity.x + 0.5,
+      entity.y + 0.5,
+      2 * entity.z,
+    );
+  }
+
+  // Breaking progress
+
+  setBreaking(key: string, progress: BreakProgress): void {
+    const next = new Map(this.breaking);
+    next.set(key, progress);
+    this.breaking = next;
+    this.dirty = true;
+  }
+
+  clearBreaking(key: string): void {
+    if (!this.breaking.has(key)) return;
+    const next = new Map(this.breaking);
+    next.delete(key);
+    this.breaking = next;
+    this.dirty = true;
+  }
+
+  // Loot and drops
+
+  /**
+   * Rolls a loot table once. A roll with a pity count is sure to hit after
+   * that many misses in a row, counted per world (6.9).
+   */
+  roll(table: LootTable, source: string): ItemStack[] {
+    const { rng } = this.draft;
+    const stacks: ItemStack[] = [];
+    for (const roll of table.rolls) {
+      // Conditions arrive with the quest engine. Until then a conditional roll never hits.
+      if (roll.requires) continue;
+      let hit: boolean;
+      if (roll.pity === undefined) {
+        hit = roll.chance >= 1 || rng.chance(roll.chance);
+      } else {
+        const key = `${source}>${roll.item}`;
+        const misses = this.draft.pity[key] ?? 0;
+        hit = misses >= roll.pity || rng.chance(roll.chance);
+        this.draft.pity = { ...this.draft.pity, [key]: hit ? 0 : misses + 1 };
+      }
+      if (!hit) continue;
+      const count = roll.min === roll.max ? roll.min : rng.int(roll.min, roll.max);
+      stacks.push(...this.draft.stacksOf(roll.item, count));
+    }
+    return stacks;
+  }
+
+  /**
+   * The highest walkable top in a column at or below `h + up` (half layers),
+   * or null when the column has none there.
+   */
+  surface(x: number, y: number, h: number, up: number): number | null {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    for (let z = ZONE_LAYERS - 1; z >= 0; z--) {
+      const top = this.view.walkableTop(cx, cy, z);
+      if (top !== null && top <= h + up) return top;
+    }
+    return null;
+  }
+
+  /**
+   * Puts items on the ground. They settle onto whatever is below, or hover
+   * where they are over the void, and join a same-item drop close by (6.6).
+   */
+  spawnDrop(stack: ItemStack, x: number, y: number, h: number, heldFrom?: Drop["heldFrom"]): void {
+    if (stack.count < 1) return;
+    const rules = this.draft.balance.drops;
+    const rest = this.surface(x, y, h, 0) ?? h;
+    const despawnAtTick = this.after(rules.despawnSec);
+    this.dirty = true;
+
+    if (!heldFrom) {
+      const index = this.drops.findIndex(
+        (other) =>
+          !other.heldFrom &&
+          canMerge(other.stack, stack) &&
+          Math.hypot(other.x - x, other.y - y) <= rules.mergeRadius &&
+          Math.abs(other.h - rest) <= 2,
+      );
+      const other = this.drops[index];
+      if (other) {
+        const next = this.drops.slice();
+        next[index] = {
+          ...other,
+          stack: { ...other.stack, count: other.stack.count + stack.count },
+          despawnAtTick,
+        };
+        this.drops = next;
+        return;
+      }
+    }
+
+    const drop: Drop = {
+      id: this.nextDropId,
+      stack,
+      x,
+      y,
+      h: rest,
+      despawnAtTick,
+      ...(heldFrom ? { heldFrom } : {}),
+    };
+    this.nextDropId += 1;
+    this.drops = [...this.drops, drop];
+  }
+
+  spawnDrops(stacks: readonly ItemStack[], x: number, y: number, h: number): void {
+    for (const stack of stacks) this.spawnDrop(stack, x, y, h);
+  }
+
+  setDrops(drops: readonly Drop[]): void {
+    this.drops = drops;
+    this.dirty = true;
+  }
+}
+
+/**
+ * A whole world while one step is being worked out. Throwing a draft away
+ * leaves the state it was made from exactly as it was, which is how a refused
+ * action changes nothing.
+ */
+export class Draft {
+  readonly lookups: GameLookups;
+  readonly config: MoveConfig;
+  /** What to tell clients about, in the order it happened. */
+  readonly out: GameEvent[] = [];
+  players: ReadonlyMap<string, Player>;
+  pity: Readonly<Record<string, number>>;
+  private readonly zones = new Map<string, ZoneDraft>();
+
+  constructor(
+    private readonly base: GameState,
+    private readonly ctx: GameContext,
+    readonly tick: number,
+  ) {
+    this.lookups = gameLookups(ctx.content);
+    this.config = moveConfig(ctx.balance);
+    this.players = base.players;
+    this.pity = base.pity;
+  }
+
+  get rng(): Rng {
+    return this.ctx.rng;
+  }
+
+  get balance(): Balance {
+    return this.ctx.balance;
+  }
+
+  zone(id: string): ZoneDraft | undefined {
+    let zone = this.zones.get(id);
+    if (!zone) {
+      const base = this.base.zones[id];
+      if (!base) return undefined;
+      zone = new ZoneDraft(id, base, this);
+      this.zones.set(id, zone);
+    }
+    return zone;
+  }
+
+  /** Zone ids in the one fixed order every rule uses. */
+  zoneIds(): string[] {
+    return Object.keys(this.base.zones).sort();
+  }
+
+  player(profileId: string): Player | undefined {
+    return this.players.get(profileId);
+  }
+
+  setPlayer(player: Player): void {
+    const next = new Map(this.players);
+    next.set(player.profileId, player);
+    this.players = next;
+  }
+
+  removePlayer(profileId: string): void {
+    const next = new Map(this.players);
+    next.delete(profileId);
+    this.players = next;
+  }
+
+  /** Players in a fixed order (by profile id), in one zone or in all of them. */
+  sortedPlayers(zoneId?: string): Player[] {
+    return [...this.players.values()]
+      .filter((player) => zoneId === undefined || player.zoneId === zoneId)
+      .sort((a, b) => (a.profileId < b.profileId ? -1 : a.profileId > b.profileId ? 1 : 0));
+  }
+
+  /** New stacks of an item. Nothing for an id that does not exist. */
+  stacksOf(item: string, count: number): ItemStack[] {
+    const def = this.lookups.item(item);
+    return def && count > 0 ? makeStacks(def, count) : [];
+  }
+
+  /** Adds items to a player's inventory. Whatever does not fit lands at their feet. */
+  give(profileId: string, stacks: readonly ItemStack[]): void {
+    const player = this.player(profileId);
+    if (!player || stacks.length === 0) return;
+    const result = addStacks(player.inventory, stacks, this.lookups.item);
+    if (result.slots !== player.inventory) {
+      this.setPlayer({ ...player, inventory: result.slots });
+      this.out.push({ type: "inventory", profileId });
+    }
+    const zone = this.zone(player.zoneId);
+    for (const left of result.left) {
+      zone?.spawnDrop(left, player.body.x, player.body.y, player.body.h);
+    }
+  }
+
+  /** The state after this step. Players whose ground changed are re-seated (6.2). */
+  finish(): GameState {
+    let zones = this.base.zones;
+    for (const [id, zone] of this.zones) {
+      if (zone.blocksChanged) {
+        for (const player of this.sortedPlayers(id)) {
+          const body = settleBody(player.body, zone.view, this.config);
+          if (body !== player.body) this.setPlayer({ ...player, body });
+        }
+      }
+      if (zone.dirty) zones = { ...zones, [id]: zone.toState() };
+    }
+    return { tick: this.tick, zones, players: this.players, pity: this.pity };
+  }
+}
