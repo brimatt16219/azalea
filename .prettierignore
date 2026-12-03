@@ -9,3 +9,4 @@ apps/client/public/atlas
 .claude
 packages/art/src/spriteIds.ts
 apps/client/src/generated
+supabase/config.jsonc

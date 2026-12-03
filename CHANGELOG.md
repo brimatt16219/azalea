@@ -8,6 +8,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - CI on GitHub Actions: typecheck, lint, test, build, content and art checks on every PR and on `main`.
 - Art pipeline: the approved, locked palette (58 colors in 13 ramps), `art:build` (validate, expand variants, pack atlases, generate sprite ids), `art:preview` and `art:lint`, with three sample tiles. Content validation now checks sprite references.
 - Client shell: Vite, React, Tailwind 4 and Zustand over a Phaser 4 sky scene, a title screen, and the `/dev/sprites` gallery. Menus work with keyboard, touch and gamepad focus navigation.
+- Supabase schema: profiles, worlds, members and invites with Row Level Security (clients read their own data and never write), a profile for every new account, and server-only functions to create a world and redeem an invite. Database tests run in CI, and migrations deploy from `main`.
 - `packages/content`: Zod schemas for blocks, items, recipes and tile entities, define helpers, id unions, balance and English strings. `pnpm content:validate` checks shapes, duplicate ids, dangling references, missing strings and sprites, and reachability from the starter island.
 - `packages/protocol`: protocol version, Zod-validated message registry (welcome, ping, pong, reject), and Colyseus Schema classes for the connected-players list.
 - `packages/sim`: seeded random numbers, the simulation context (injected clock, randomness, content) and the pure `applyAction` reducer.
