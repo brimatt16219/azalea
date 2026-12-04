@@ -1,6 +1,6 @@
-import { PLACEABLE_SHAPES, type ItemDef, type LootTable, type RecipeDef } from "@azalea/content";
+import type { ItemDef, LootTable, RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, inReach, stepMovement } from "../movement";
-import { ZONE_LAYERS, blockAt } from "../world/grid";
+import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
@@ -17,10 +17,29 @@ import {
   withSlot,
   type Slots,
 } from "./inventory";
+import {
+  craftOutputs,
+  fillFromTank,
+  generatorCollect,
+  machineAt,
+  machineCollect,
+  machineDeposit,
+  machineMove,
+  pour,
+  settleAround,
+  toggleDoor,
+  tookFromGenerator,
+  work,
+} from "./machines";
 import { addXp, chanceOf, conditionHolds, itemMatcher } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 
-type PlayerAction = Exclude<GameAction, { type: "tick" | "join" | "leave" }>;
+export { craftOutputs };
+
+type PlayerAction = Exclude<
+  GameAction,
+  { type: "tick" | "join" | "leave" | "setRain" | "refresh" }
+>;
 type ActionOf<T extends PlayerAction["type"]> = Extract<PlayerAction, { type: T }>;
 type Outcome = GameReject | undefined;
 
@@ -58,11 +77,20 @@ function setInventory(draft: Draft, player: Player, inventory: Slots): Player {
   return next;
 }
 
-/** True when a tile entity holds something that breaking it would spill. */
+/**
+ * True when a tile entity holds something that breaking it would spill: items
+ * in any of its slots, something half made, or a fluid in its tank.
+ */
 export function holdsSomething(entity: TileEntity): boolean {
+  const { container, accumulator, processor, tank } = entity.state;
+  const any = (slots: Slots | undefined) => slots?.some((slot) => slot !== null) === true;
   return (
-    entity.state.container?.slots.some((slot) => slot !== null) === true ||
-    (entity.state.accumulator?.output ?? null) !== null
+    any(container?.slots) ||
+    (accumulator?.output ?? null) !== null ||
+    any(processor?.in) ||
+    any(processor?.out) ||
+    (processor?.recipe ?? null) !== null ||
+    (tank?.mb ?? 0) > 0
   );
 }
 
@@ -73,6 +101,8 @@ export interface BreakTarget {
   readonly hardness: number;
   readonly tool: string;
   readonly minTier: number;
+  /** Other kinds of tool that are right for it, each with drops of its own (a hammer on stone). */
+  readonly also: readonly string[];
 }
 
 /** What breaking a cell would break, or why it cannot be broken (6.4). */
@@ -87,7 +117,7 @@ export function breakTargetAt(
     if (breakable.requiresEmpty && holdsSomething(entity))
       return { ok: false, reject: "not_empty" };
     const { hardness, tool, minTier } = breakable;
-    return { ok: true, target: { entity, source: entity.def, hardness, tool, minTier } };
+    return { ok: true, target: { entity, source: entity.def, hardness, tool, minTier, also: [] } };
   }
   const def = zone.blockDef(cell.x, cell.y, cell.z);
   if (!def) return { ok: false, reject: "wrong_target" };
@@ -97,7 +127,8 @@ export function breakTargetAt(
     return { ok: false, reject: "supports_something" };
   }
   const { hardness, tool, minTier } = def;
-  return { ok: true, target: { entity: null, source: def.id, hardness, tool, minTier } };
+  const also = Object.keys(def.dropsWith ?? {});
+  return { ok: true, target: { entity: null, source: def.id, hardness, tool, minTier, also } };
 }
 
 /** The tool a player is breaking with, or undefined for a bare hand or a worn tool. */
@@ -166,15 +197,15 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
 
   const block = draft.lookups.blockDef(places);
   if (block) {
-    // Stairs, ladders and fences wait for their rules.
-    if (!PLACEABLE_SHAPES.includes(block.shape)) return "not_allowed";
     const touches = SIDES.some(
       ([dx, dy, dz]) => blockAt(zone.grid, a.x + dx, a.y + dy, a.z + dz) !== 0,
     );
     if (!touches) return "no_support";
     if (block.solid && anyoneIn(draft, zone, a)) return "blocked";
     setInventory(draft, player, taken.slots);
-    zone.setBlock(a.x, a.y, a.z, block.id);
+    // A block that rotates takes the way its player faces (stairs climb that way).
+    const id = block.rotates ? facedBlockId(block.id, a.facing ?? DEFAULT_FACING) : block.id;
+    zone.setBlock(a.x, a.y, a.z, id);
     return undefined;
   }
 
@@ -188,6 +219,7 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
   const entity = createTileEntity(def, a.x, a.y, a.z);
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
+  settleAround(draft, zone, a);
   return undefined;
 }
 
@@ -203,7 +235,8 @@ export function closeContainer(draft: Draft, player: Player): Player {
 
 function open(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const entity = zone.entity(cell.x, cell.y, cell.z);
-  if (!entity?.state.container) return "wrong_target";
+  // A chest shows its slots, a machine its own screen. Both are "open" to the rules.
+  if (!entity?.state.container && !machineAt(zone, cell)) return "wrong_target";
   const closed = closeContainer(draft, player);
   draft.setPlayer({ ...closed, open: cell });
   draft.out.push({ type: "containerOpened", profileId: player.profileId, ...cell });
@@ -234,6 +267,16 @@ function fill(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcom
   const item = held ? draft.lookups.item(held.item) : undefined;
   if (item?.use?.kind !== "fill") return "wrong_target";
   if (player.activity) return "busy";
+  // Still water fills a bucket at once and is never used up.
+  const water = zone.blockDef(cell.x, cell.y, cell.z)?.tags.includes("water") === true;
+  const filled = water ? draft.stacksOf(item.fills?.["fluid.water"] ?? "", 1)[0] : undefined;
+  if (held && filled) {
+    const taken = takeFromSlot(player.inventory, player.selected, 1);
+    const added = taken ? addStack(taken.slots, filled, draft.lookups.item) : undefined;
+    if (!added || added.left > 0) return "inventory_full";
+    setInventory(draft, player, added.slots);
+    return undefined;
+  }
   // Water is scooped out of the open sky: the whole column must be empty.
   for (let z = 0; z < ZONE_LAYERS; z++) {
     if (blockAt(zone.grid, cell.x, cell.y, z) !== 0) return "wrong_target";
@@ -341,6 +384,7 @@ function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
 }
 
 function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (machineAt(zone, cell)) return machineDeposit(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const component = entity ? componentOf(zone.entityDef(entity), "accumulator") : undefined;
   const state = entity?.state.accumulator;
@@ -374,7 +418,9 @@ function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
 }
 
 function collect(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (machineAt(zone, cell)) return machineCollect(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (entity?.state.generator) return generatorCollect(draft, player, zone, cell);
   const state = entity?.state.accumulator;
   if (!entity || !state?.output) return "wrong_target";
   const added = addStack(player.inventory, state.output, draft.lookups.item);
@@ -388,8 +434,11 @@ function collect(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
 function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"interact">): Outcome {
   if (!isCell(a)) return "wrong_target";
   const cell: Cell = { x: a.x, y: a.y, z: a.z };
-  // A bucket is filled from a column of open sky, so only the distance on the ground counts.
-  const aim = a.verb === "fill" ? { ...cell, z: Math.floor(player.body.h / 2) } : cell;
+  // A bucket is filled from a tank, from still water, or from a column of open
+  // sky, where only the distance on the ground counts.
+  const tank = zone.entity(cell.x, cell.y, cell.z)?.state.tank !== undefined;
+  const sky = a.verb === "fill" && !tank && !zone.blockDef(cell.x, cell.y, cell.z);
+  const aim = sky ? { ...cell, z: Math.floor(player.body.h / 2) } : cell;
   if (!reaches(draft, player, aim)) return "too_far";
   switch (a.verb) {
     case "open":
@@ -397,7 +446,13 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "till":
       return till(draft, player, zone, cell);
     case "fill":
-      return fill(draft, player, zone, cell);
+      return tank ? fillFromTank(draft, player, zone, cell) : fill(draft, player, zone, cell);
+    case "pour":
+      return pour(draft, player, zone, cell);
+    case "work":
+      return work(draft, player, zone, cell);
+    case "toggle":
+      return toggleDoor(draft, zone, cell);
     case "water":
       return water(draft, player, zone, cell);
     case "harvest":
@@ -422,27 +477,35 @@ function stationAt(zone: ZoneDraft, cell: Cell): string | undefined {
 
 /**
  * Recipes a player cannot make from a list: a table is worked at its station
- * (a sieve), and fluids and buckets that come back empty belong to the
- * machines of stage B's rules.
+ * (a sieve), and a recipe with a fluid belongs to a machine.
  */
 function madeFromList(recipe: RecipeDef): boolean {
-  if (recipe.loot || recipe.fluidIn || recipe.fluidOut) return false;
-  return !recipe.inputs.some((input) => input.emptied);
+  return !recipe.loot && !recipe.fluidIn && !recipe.fluidOut;
 }
 
-/** What `count` crafts give. Outputs with a chance are rolled once per craft. */
-export function craftOutputs(draft: Draft, recipe: RecipeDef, count: number, roll: boolean) {
-  const stacks: ItemStack[] = [];
-  for (const output of recipe.outputs) {
-    let total = 0;
-    for (let i = 0; i < count; i++) {
-      if (!roll || output.chance === undefined || draft.rng.chance(output.chance)) {
-        total += output.count;
-      }
-    }
-    stacks.push(...draft.stacksOf(output.item, total));
+/**
+ * Takes `count` things that are emptied, not used up (a full bucket). Returns
+ * the slots without them and what comes back, or null when there are too few.
+ */
+function takeEmptied(
+  draft: Draft,
+  slots: Slots,
+  matches: (itemId: string) => boolean,
+  count: number,
+): { slots: Slots; back: ItemStack[] } | null {
+  const next = slots.slice();
+  const back: ItemStack[] = [];
+  let left = count;
+  for (let i = 0; i < next.length && left > 0; i++) {
+    const held = next[i];
+    if (!held || !matches(held.item)) continue;
+    const taken = Math.min(left, held.count);
+    next[i] = taken === held.count ? null : { ...held, count: held.count - taken };
+    left -= taken;
+    const empty = draft.lookups.item(held.item)?.charges?.emptyItem;
+    if (empty) back.push(...draft.stacksOf(empty, taken));
   }
-  return stacks;
+  return left > 0 ? null : { slots: next, back };
 }
 
 /** Hands over what a craft made, counts it for the world and gives its XP. */
@@ -472,17 +535,29 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   }
 
   let inventory: Slots = player.inventory;
+  const back: ItemStack[] = [];
   for (const input of recipe.inputs) {
     const matches = itemMatcher(draft, input.ref);
     if (input.consumed === false) {
       if (countWhere(inventory, matches) < input.count) return "missing_items";
       continue;
     }
+    if (input.emptied) {
+      const emptied = takeEmptied(draft, inventory, matches, input.count * a.count);
+      if (!emptied) return "missing_items";
+      inventory = emptied.slots;
+      back.push(...emptied.back);
+      continue;
+    }
     const next = takeWhere(inventory, matches, input.count * a.count);
     if (!next) return "missing_items";
     inventory = next;
   }
-  // Everything the craft could give must fit once the inputs are gone.
+  // The empty buckets come back at once, and everything the craft could give
+  // must fit beside them.
+  const returned = addStacks(inventory, back, draft.lookups.item);
+  if (returned.left.length) return "inventory_full";
+  inventory = returned.slots;
   if (
     addStacks(inventory, craftOutputs(draft, recipe, a.count, false), draft.lookups.item).left
       .length
@@ -554,14 +629,16 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
 
   // A container that only takes some kinds of things refuses the rest.
   const filter = componentOf(chest ? zone.entityDef(chest) : undefined, "container")?.filter;
+  // A generator fills its own buffer: players only take from it.
+  const buffer = chest?.state.generator !== undefined;
   const allowed = (stack: ItemStack, side: SlotRef): boolean =>
     side.c !== "container" ||
-    !filter ||
-    filter.some((tag) => draft.lookups.item(stack.item)?.tags.includes(tag));
+    (!buffer &&
+      (!filter || filter.some((tag) => draft.lookups.item(stack.item)?.tags.includes(tag))));
   if (!allowed(source, a.to)) return "not_allowed";
 
   const maxStack = draft.lookups.item(source.item)?.maxStack ?? 1;
-  let moved: number;
+  let moved = 0;
   if (a.to.slot === -1) {
     const added = addStack(to, { ...source, count: a.count }, draft.lookups.item);
     moved = a.count - added.left;
@@ -602,6 +679,9 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
       { ...chest, state: { ...chest.state, container: { slots: container } } },
       "container",
     );
+    if (buffer && player.open && a.from.c === "container" && a.to.c === "inv") {
+      tookFromGenerator(draft, zone, player.profileId, player.open, moved);
+    }
   }
   return undefined;
 }
@@ -647,6 +727,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return place(draft, player, zone, action);
     case "interact":
       return interact(draft, player, zone, action);
+    case "machineMove":
+      if (!isCell(action)) return "wrong_target";
+      if (!reaches(draft, player, action)) return "too_far";
+      return machineMove(draft, player, zone, action, action);
     case "containerClose":
       closeContainer(draft, player);
       return undefined;

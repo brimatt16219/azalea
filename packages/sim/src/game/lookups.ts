@@ -37,6 +37,8 @@ export interface GameLookups extends ZoneLookups {
   quest(id: string): QuestDef | undefined;
   modifier(id: string): ModifierDef | undefined;
   readonly blocks: readonly BlockDef[];
+  /** The recipes of one station, in the order they are defined. */
+  recipesAt(station: string): readonly RecipeDef[];
   readonly skills: readonly SkillDef[];
   /** In the order they are defined, which is the order they are checked in. */
   readonly quests: readonly QuestDef[];
@@ -58,6 +60,12 @@ export function gameLookups(content: GameContent): GameLookups {
   const skills = byId(content.skills ?? []);
   const quests = byId(content.quests ?? []);
   const modifiers = byId(content.modifiers ?? []);
+  const byStation = new Map<string, RecipeDef[]>();
+  for (const recipe of content.recipes) {
+    const list = byStation.get(recipe.station) ?? [];
+    list.push(recipe);
+    byStation.set(recipe.station, list);
+  }
 
   const lookups: GameLookups = {
     ...createZoneLookups(content),
@@ -70,6 +78,7 @@ export function gameLookups(content: GameContent): GameLookups {
     quest: (id) => quests.get(id),
     modifier: (id) => modifiers.get(id),
     blocks: content.blocks,
+    recipesAt: (station) => byStation.get(station) ?? [],
     skills: content.skills ?? [],
     quests: content.quests ?? [],
   };

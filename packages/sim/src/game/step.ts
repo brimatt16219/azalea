@@ -8,6 +8,7 @@ import { Draft, type GameContext } from "./draft";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
 import type { GameAction, GameResult, GameState, Player, ZoneState } from "./state";
+import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
@@ -38,6 +39,7 @@ export const EMPTY_WORLD = {
   seen: {},
   quests: {},
   progress: {},
+  raining: false,
 } as const satisfies Partial<GameState>;
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
@@ -88,6 +90,14 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
   }
 
   const draft = new Draft(state, ctx, state.tick);
+  if (action.type === "setRain") {
+    draft.raining = action.raining;
+    return settled(draft);
+  }
+  if (action.type === "refresh") {
+    refreshMachines(draft);
+    return settled(draft);
+  }
   if (action.type === "join") {
     const { player } = action;
     if (draft.player(player.profileId) || !draft.zone(player.zoneId)) {
@@ -111,7 +121,9 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     const leaving = draft.player(action.profileId);
     if (!leaving) return { state, events: [], reject: "not_allowed" };
     // A craft under way is handed over now, so nothing is lost by leaving.
-    if (leaving.activity?.kind === "craft") finishActivity(draft, leaving.profileId);
+    if (leaving.activity && leaving.activity.kind !== "fill") {
+      finishActivity(draft, leaving.profileId);
+    }
     draft.zone(leaving.zoneId)?.cancel(`activity:${leaving.profileId}`);
     const current = draft.player(leaving.profileId) ?? leaving;
     const player = { ...closeContainer(draft, current), activity: null, breaking: null };

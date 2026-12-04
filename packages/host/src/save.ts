@@ -268,7 +268,19 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
   }
   const { pity, flags, counters, seen, quests } = save.state;
   // Quest progress is worked out again by the first check after loading.
-  return { tick, zones, players: new Map(), pity, flags, counters, seen, quests, progress: {} };
+  return {
+    tick,
+    zones,
+    players: new Map(),
+    pity,
+    flags,
+    counters,
+    seen,
+    quests,
+    progress: {},
+    // The weather arrives with the days (stage C). Until then the sky is clear after a load.
+    raining: false,
+  };
 }
 
 /** The part of the live game that is saved as world state. */

@@ -33,6 +33,13 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   craft: { seq: 1, recipeId: "recipe.planks", count: 99 },
   repair: { seq: 1, slot: 0, ...cell },
   moveItem: { seq: 1, from: { c: "inv", slot: 0 }, to: { c: "container", slot: -1 }, count: 1 },
+  machineMove: {
+    seq: 1,
+    ...cell,
+    from: { c: "inv", slot: 0 },
+    to: { c: "in", slot: -1 },
+    count: 8,
+  },
   dropItem: { seq: 1, slot: 4, count: 10 },
   setAppearance: { hair: 2, outfit: 0 },
   chat: { seq: 1, text: "hello!" },
@@ -41,9 +48,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 17 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 18 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(17);
+    expect(types).toHaveLength(18);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -125,7 +132,7 @@ describe("client messages (7.1)", () => {
   });
 
   test("counts are 1 to 99", () => {
-    for (const type of ["craft", "moveItem", "dropItem"] as const) {
+    for (const type of ["craft", "moveItem", "machineMove", "dropItem"] as const) {
       const good = GOOD_CLIENT[type] as object;
       expect(ok(type, { ...good, count: 1 })).toBe(true);
       expect(ok(type, { ...good, count: 0 })).toBe(false);
@@ -165,9 +172,23 @@ describe("client messages (7.1)", () => {
     expect(ok("craft", { ...craft, recipeId: "item.heartwood_planks" })).toBe(false);
   });
 
-  test("interact only knows its seven verbs", () => {
+  test("a move at a machine names its cell, and its sides are inv, in or out (v0.2, 7.1)", () => {
+    const move = GOOD_CLIENT.machineMove as object;
+    expect(
+      ok("machineMove", { ...move, from: { c: "out", slot: 0 }, to: { c: "inv", slot: 3 } }),
+    ).toBe(true);
+    expect(ok("machineMove", { ...move, from: { c: "container", slot: 0 } })).toBe(false);
+    expect(ok("machineMove", { ...move, from: { c: "in", slot: -1 } })).toBe(false);
+    expect(ok("machineMove", { ...move, z: 16 })).toBe(false);
+    expect(
+      ok("machineMove", { seq: 1, from: { c: "inv", slot: 0 }, to: { c: "in", slot: 0 } }),
+    ).toBe(false);
+  });
+
+  test("interact only knows its ten verbs", () => {
     const interact = GOOD_CLIENT.interact as object;
-    for (const verb of ["open", "till", "fill", "water", "harvest", "deposit", "collect"]) {
+    const verbs = ["open", "till", "fill", "water", "harvest", "deposit", "collect"];
+    for (const verb of [...verbs, "work", "pour", "toggle"]) {
       expect(ok("interact", { ...interact, verb })).toBe(true);
     }
     expect(ok("interact", { ...interact, verb: "explode" })).toBe(false);
@@ -254,6 +275,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     zoneId: "home",
     changes: [
       { ...cell, block: "block.dirt" },
+      { x: 3, y: 1, z: 9, block: "block.plank_stairs@n" },
       { x: 2, y: 1, z: 10, block: null },
     ],
   },
@@ -261,6 +283,16 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   inventoryDelta: { container: "inv", slots: [{ slot: 3, stack: axe }] },
   containerOpen: { ...cell, slots: [null, { item: "item.dirt", count: 99 }] },
   containerClosed: cell,
+  machineOpen: { ...cell, in: [null, { item: "item.clay", count: 3 }], out: [null] },
+  machineState: {
+    ...cell,
+    in: [null],
+    out: [{ item: "item.brick", count: 1 }],
+    tank: { fluid: "fluid.magma", mb: 250 },
+    recipe: "recipe.brick",
+    doneAtTick: 900,
+  },
+  machineClosed: cell,
   questDelta: {
     done: ["quest.sprout.timber"],
     progress: { "quest.sprout.workbench": [0] },
@@ -279,7 +311,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
 describe("server messages (7.2)", () => {
   const parses = (type: string, payload: unknown) => parseServerMessage(type, payload).ok;
 
-  test("there are exactly these 15 messages", () => {
+  test("there are exactly these 18 messages", () => {
     expect(Object.keys(serverMessages).sort()).toEqual(
       [...Object.keys(GOOD_SERVER), "chunk"].sort(),
     );
@@ -349,6 +381,39 @@ describe("server messages (7.2)", () => {
     expect(parses("tileEntityDelta", { zoneId: "home", changes: [readyAt] })).toBe(false);
   });
 
+  test("a machine shows everyone that it works, its tank and its door, never its slots (v0.2, 3.1)", () => {
+    const kiln = {
+      def: "te.kiln",
+      ...cell,
+      state: { processor: { working: true, hasOutput: false } },
+    };
+    const crucible = {
+      def: "te.crucible",
+      ...cell,
+      state: {
+        processor: { working: false, hasOutput: false },
+        tank: { fluid: "fluid.magma", mb: 500 },
+      },
+    };
+    const spring = { def: "te.stone_spring", ...cell, state: { generator: { count: 3 } } };
+    const door = { def: "te.plank_door", ...cell, state: { door: { open: true } } };
+    const changes = [kiln, crucible, spring, door];
+    expect(parses("tileEntityDelta", { zoneId: "home", changes })).toBe(true);
+    const leaky = { ...kiln, state: { processor: { in: [axe], out: [], recipe: null } } };
+    expect(parses("tileEntityDelta", { zoneId: "home", changes: [leaky] })).toBe(false);
+    const timed = { ...spring, state: { generator: { nextAtTick: 40 } } };
+    expect(parses("tileEntityDelta", { zoneId: "home", changes: [timed] })).toBe(false);
+  });
+
+  test("a block that turns may say which way it faces, and nothing else may follow an id", () => {
+    const delta = (block: unknown) =>
+      parses("blockDelta", { zoneId: "home", changes: [{ ...cell, block }] });
+    for (const facing of ["n", "e", "s", "w"]) expect(delta(`block.ladder@${facing}`)).toBe(true);
+    expect(delta("block.ladder@x")).toBe(false);
+    expect(delta("block.ladder@n@n")).toBe(false);
+    expect(delta("ladder@n")).toBe(false);
+  });
+
   test.each([
     { kind: "toast", data: { text: "refuse.tooFar" } },
     { kind: "pickup", data: { item: "item.dirt", count: 150 } },
@@ -410,8 +475,18 @@ describe("refusal reasons (7.4)", () => {
       "not_allowed",
       "signed_in_elsewhere",
     ]);
-    expect(RejectReasonSchema.options.slice(18)).toEqual(["locked", "not_done", "already_claimed"]);
-    expect(RejectReasonSchema.options).toHaveLength(21);
+    expect(RejectReasonSchema.options.slice(18, 21)).toEqual([
+      "locked",
+      "not_done",
+      "already_claimed",
+    ]);
+    expect(RejectReasonSchema.options.slice(21)).toEqual([
+      "needs_heat",
+      "wrong_fluid",
+      "tank_full",
+      "tank_empty",
+    ]);
+    expect(RejectReasonSchema.options).toHaveLength(25);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -433,6 +508,10 @@ describe("refusal reasons (7.4)", () => {
       "refuse.locked",
       "refuse.notDone",
       "refuse.alreadyClaimed",
+      "refuse.needsHeat",
+      "refuse.wrongFluid",
+      "refuse.tankFull",
+      "refuse.tankEmpty",
     ] as const) {
       expect(en[key].length).toBeGreaterThan(5);
       expect(en[key]).not.toContain("—");
@@ -440,8 +519,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 3", () => {
-  expect(PROTOCOL_VERSION).toBe(3);
+test("the protocol is at version 4", () => {
+  expect(PROTOCOL_VERSION).toBe(4);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

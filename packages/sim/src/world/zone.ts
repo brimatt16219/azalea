@@ -116,7 +116,7 @@ export function generateZone(template: ZoneTemplateDef, lookups: ZoneLookups): Z
   };
 }
 
-/** What fills a cell, as far as bodies are concerned. */
+/** What fills a cell, as far as bodies are concerned. Stairs stand like a slab (v0.2 spec, 6.2). */
 export type Solidity = "empty" | "cube" | "slab";
 
 /**
@@ -128,30 +128,66 @@ export interface ZoneView {
   solidity(x: number, y: number, z: number): Solidity;
   /** The half-layer height of a cell's walkable top, or null if it has none. */
   walkableTop(x: number, y: number, z: number): number | null;
-  /** True when a tile entity that blocks movement (a chest) is in the cell. */
+  /** True when a tile entity that blocks movement (a chest, a closed door) is in the cell. */
   blockedByEntity(x: number, y: number, z: number): boolean;
+  /** True when the cell holds a ladder: air that can be stood in and climbed. */
+  ladder(x: number, y: number, z: number): boolean;
   readonly spawn: Zone["spawn"];
+}
+
+/** What a view needs to read. The host reads a zone, the client its mirror of one. */
+export interface ZoneViewSource {
+  defAt(x: number, y: number, z: number): BlockDef | undefined;
+  /** The tile entity in a cell. Only whether its door is open matters here. */
+  entityAt(
+    x: number,
+    y: number,
+    z: number,
+  ):
+    | {
+        readonly def: string;
+        readonly state: { readonly door?: { readonly open: boolean } | undefined };
+      }
+    | undefined;
+  tileEntityDef(id: string): TileEntityDef | undefined;
+  readonly spawn: Zone["spawn"];
+}
+
+const half = (def: BlockDef) => def.shape === "slab" || def.shape === "stairs";
+
+/** The one place that says how blocks and tile entities stop, carry and lift a body. */
+export function zoneViewOf(source: ZoneViewSource): ZoneView {
+  return {
+    solidity(x, y, z) {
+      const def = source.defAt(x, y, z);
+      // Still water stops a body like a wall: nobody swims yet.
+      if (def?.shape === "liquid") return "cube";
+      if (!def?.solid) return "empty";
+      return half(def) ? "slab" : "cube";
+    },
+    walkableTop(x, y, z) {
+      const def = source.defAt(x, y, z);
+      if (!def?.solid || !def.walkableTop) return null;
+      return half(def) ? 2 * z + 1 : 2 * z + 2;
+    },
+    blockedByEntity(x, y, z) {
+      const entity = source.entityAt(x, y, z);
+      if (!entity || entity.state.door?.open) return false;
+      return source.tileEntityDef(entity.def)?.blocksMovement === true;
+    },
+    ladder(x, y, z) {
+      return source.defAt(x, y, z)?.shape === "ladder";
+    },
+    spawn: source.spawn,
+  };
 }
 
 export function viewZone(zone: Zone, lookups: ZoneLookups): ZoneView {
   const { blockTable } = lookups;
-  const defAt = (x: number, y: number, z: number) => blockTable.defOf(blockAt(zone.grid, x, y, z));
-
-  return {
-    solidity(x, y, z) {
-      const def = defAt(x, y, z);
-      if (!def?.solid) return "empty";
-      return def.shape === "slab" ? "slab" : "cube";
-    },
-    walkableTop(x, y, z) {
-      const def = defAt(x, y, z);
-      if (!def?.solid || !def.walkableTop) return null;
-      return def.shape === "slab" ? 2 * z + 1 : 2 * z + 2;
-    },
-    blockedByEntity(x, y, z) {
-      const entity = tileEntityAt(zone.tileEntities, x, y, z);
-      return entity !== undefined && lookups.tileEntityDef(entity.def)?.blocksMovement === true;
-    },
+  return zoneViewOf({
+    defAt: (x, y, z) => blockTable.defOf(blockAt(zone.grid, x, y, z)),
+    entityAt: (x, y, z) => tileEntityAt(zone.tileEntities, x, y, z),
+    tileEntityDef: lookups.tileEntityDef,
     spawn: zone.spawn,
-  };
+  });
 }

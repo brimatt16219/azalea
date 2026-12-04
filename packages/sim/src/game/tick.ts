@@ -13,6 +13,7 @@ import {
 } from "./actions";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { addStack, hasRoomFor } from "./inventory";
+import { finishWork, generate, machineAt, processDone, rainFall } from "./machines";
 import { addXp, breakSpeedOf } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 
@@ -127,6 +128,10 @@ export function finishActivity(draft: Draft, profileId: string): void {
   if (activity.kind === "craft") {
     const recipe = draft.lookups.recipe(activity.recipe);
     if (recipe) deliverCraft(draft, profileId, recipe, activity.count);
+    return;
+  }
+  if (activity.kind === "work") {
+    finishWork(draft, profileId, activity.recipe);
     return;
   }
   // The bucket fills only if it is still where it was when the player began.
@@ -281,6 +286,10 @@ function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): void {
       return idle(zone, cell);
     case "accumulatorDone":
       return accumulatorDone(draft, zone, cell);
+    case "processDone":
+      return processDone(draft, zone, cell);
+    case "generate":
+      return generate(draft, zone, cell);
     case "activityDone":
       if (event.profileId !== undefined) finishActivity(draft, event.profileId);
       return;
@@ -308,11 +317,14 @@ function completeBreak(
   breakers: readonly Player[],
   target: ReturnType<typeof breakTargetAt> & { ok: true },
 ): void {
-  const { entity, tool: wanted, minTier, source } = target.target;
+  const { entity, tool: wanted, minTier, source, also } = target.target;
   let bestTier = 0;
+  // The first helper whose tool has drops of its own decides what falls (a hammer).
+  let special: string | undefined;
   for (const breaker of breakers) {
     const tool = heldTool(draft, breaker);
-    const matches = tool !== undefined && tool.kind === wanted;
+    const matches = tool !== undefined && (tool.kind === wanted || also.includes(tool.kind));
+    if (tool && also.includes(tool.kind)) special ??= tool.kind;
     if (tool && (matches || wanted === "any")) bestTier = Math.max(bestTier, tool.tier);
     const current = draft.player(breaker.profileId) ?? breaker;
     const worn = matches ? wearTool(draft, current, current.selected) : current;
@@ -343,7 +355,8 @@ function completeBreak(
   const def = zone.blockDef(cell.x, cell.y, cell.z);
   zone.removeBlock(cell.x, cell.y, cell.z);
   if (!def || !earned) return;
-  zone.spawnDrops(zone.roll(def.drops, source), x, y, h);
+  const table = (special && def.dropsWith?.[special as keyof typeof def.dropsWith]) || def.drops;
+  zone.spawnDrops(zone.roll(table, source), x, y, h);
   teach(def.xp);
 }
 
@@ -370,11 +383,12 @@ function breaking(draft: Draft): void {
       zone.clearBreaking(key);
       continue;
     }
-    const { hardness, tool: wanted } = found.target;
+    const { hardness, tool: wanted, also } = found.target;
     let gain = 0;
     for (const breaker of breakers) {
       const tool = heldTool(draft, breaker);
-      const factor = wanted !== "any" && tool?.kind !== wanted ? tools.wrongToolFactor : 1;
+      const right = wanted === "any" || tool?.kind === wanted || also.includes(tool?.kind ?? "");
+      const factor = right ? 1 : tools.wrongToolFactor;
       const power = (tool?.power ?? tools.handPower) * breakSpeedOf(draft, breaker, tool?.kind);
       gain += hardness <= 0 ? 1 : power / (hardness * factor) / ticks(1);
     }
@@ -407,7 +421,9 @@ function keepInReach(draft: Draft): void {
     }
     const open = player.open;
     if (!open) continue;
-    const stillThere = zone.entity(open.x, open.y, open.z)?.state.container !== undefined;
+    const stillThere =
+      zone.entity(open.x, open.y, open.z)?.state.container !== undefined ||
+      machineAt(zone, open) !== undefined;
     if (!stillThere || !inReach(player.body, open.x, open.y, open.z, draft.config)) {
       closeContainer(draft, player);
     }
@@ -505,6 +521,13 @@ export function runTick(draft: Draft): void {
     if (!zone) continue;
     for (let event = zone.takeDueEvent(); event; event = zone.takeDueEvent()) {
       runEvent(draft, zone, event);
+    }
+  }
+  // Rain falls in small steps, not every tick (v0.2 spec, 6.1).
+  if (draft.raining && draft.tick % ticks(draft.balance.machines.rainEverySec) === 0) {
+    for (const zoneId of draft.zoneIds()) {
+      const zone = draft.zone(zoneId);
+      if (zone) rainFall(draft, zone);
     }
   }
   keepInReach(draft);

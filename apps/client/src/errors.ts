@@ -38,6 +38,10 @@ const END: Record<ConnectionEnd, StringKey> = {
   locked: "refuse.locked",
   not_done: "refuse.notDone",
   already_claimed: "refuse.alreadyClaimed",
+  needs_heat: "refuse.needsHeat",
+  wrong_fluid: "refuse.wrongFluid",
+  tank_full: "refuse.tankFull",
+  tank_empty: "refuse.tankEmpty",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -74,20 +74,20 @@
       "duration": 100,
       "cels": {
         "main": [
-          "aaaaaaaadddddddd",
-          "bccccbbadddddddd",
-          "bbbbbbbaddcddddd",
-          "bbbaabbacccccccc",
-          "bbbbbbbaaaaaaaaa",
-          "bbbbbbbbbccbbbbb",
-          "abbabbbbbbbbbaab",
+          "ddddddddaaaaaaaa",
+          "ddddddddabbccccb",
+          "dddddcddabbbbbbb",
+          "ccccccccabbaabbb",
+          "aaaaaaaaabbbbbbb",
+          "bbbbbccbbbbbbbbb",
+          "baabbbbbbbbbbbba",
           "9999999999999999"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:10.113Z",
-  "updated": "2026-12-03T23:26:10.115Z",
-  "notes": "Plank stairs facing east, side view: high step on the left, the lit tread of the low step on the right."
+  "created": "2026-12-03T23:26:10.159Z",
+  "updated": "2026-12-03T23:26:10.159Z",
+  "notes": "Plank stairs that climb east, side view: lit tread of the low step on the left, high step on the right."
 }

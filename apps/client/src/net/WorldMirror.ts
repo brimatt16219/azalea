@@ -19,6 +19,7 @@ import {
   chunkKey,
   gameLookups,
   decodeChunk,
+  zoneViewOf,
   setBlocks,
   type Chunk,
   type Grid,
@@ -149,23 +150,12 @@ export function createWorldMirror(): WorldMirror {
     h: 0,
   };
   // Same answers as the host's view of the zone (sim/world/zone.ts), read from the mirror.
-  const view: ZoneView = {
-    solidity(x, y, z) {
-      const def = defAt(x, y, z);
-      if (!def?.solid) return "empty";
-      return def.shape === "slab" ? "slab" : "cube";
-    },
-    walkableTop(x, y, z) {
-      const def = defAt(x, y, z);
-      if (!def?.solid || !def.walkableTop) return null;
-      return def.shape === "slab" ? 2 * z + 1 : 2 * z + 2;
-    },
-    blockedByEntity(x, y, z) {
-      const entity = entities.get(cellKey(x, y, z));
-      return entity !== undefined && lookups.tileEntityDef(entity.def)?.blocksMovement === true;
-    },
+  const view: ZoneView = zoneViewOf({
+    defAt,
+    entityAt: (x, y, z) => entities.get(cellKey(x, y, z)),
+    tileEntityDef: lookups.tileEntityDef,
     spawn,
-  };
+  });
 
   const apply = (message: ServerMessage) => {
     switch (message.type) {

@@ -74,20 +74,20 @@
       "duration": 100,
       "cels": {
         "main": [
-          "hhhhhhhheeffgggg",
-          "hhhhghhheegfffff",
-          "hhhhgghheeffffff",
-          "ggggggggeeefffff",
+          "ggggffeehhhhhhhh",
+          "fffffgeehhhghhhh",
+          "ffffffeehhgghhhh",
+          "fffffeeegggggggg",
           "eeeeeeeeeeeeeeee",
-          "efggeffffgeffggg",
-          "efffeeffffeeffff",
+          "gggffegffffeggfe",
+          "ffffeeffffeefffe",
           "eeeeeeeeeeeeeeee"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:10.306Z",
-  "updated": "2026-12-03T23:26:10.306Z",
-  "notes": "Cobble stairs facing west, side view: lit tread of the low step on the left, high step on the right."
+  "created": "2026-12-03T23:26:10.271Z",
+  "updated": "2026-12-03T23:26:10.271Z",
+  "notes": "Cobble stairs that climb west, side view: high step on the left, lit tread of the low step on the right."
 }

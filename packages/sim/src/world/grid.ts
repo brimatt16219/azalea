@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, ZONE_LAYERS, type BlockDef } from "@azalea/content";
+import { CHUNK_SIZE, FACINGS, ZONE_LAYERS, type BlockDef, type Facing } from "@azalea/content";
 
 /** Cells in one chunk: 16 x 16 columns x 16 layers. */
 export const CHUNK_CELLS = CHUNK_SIZE * CHUNK_SIZE * ZONE_LAYERS;
@@ -33,21 +33,50 @@ export function cellKey(x: number, y: number, z: number): string {
  * ids themselves (see chunkCodec), so adding a block never breaks a save.
  */
 export interface BlockTable {
-  /** 0 when the id is unknown. */
+  /**
+   * 0 when the id is unknown. A block that rotates has a number for each way
+   * it can face, written `<id>@n`, `@e`, `@s` and `@w`. Its bare id means the
+   * one facing south.
+   */
   numberOf(id: string): number;
+  /** The id as it is saved and sent, with its facing when the block rotates. */
   idOf(number: number): string | undefined;
   defOf(number: number): BlockDef | undefined;
+  /** The way a rotating block faces. Undefined for every other block. */
+  facingOf(number: number): Facing | undefined;
   /** Numbers in use, not counting 0. */
   readonly size: number;
 }
 
+/** The facing a rotating block has when nothing says otherwise. */
+export const DEFAULT_FACING: Facing = "s";
+
+/** A rotating block's id with the way it faces, as chunks and messages carry it. */
+export function facedBlockId(id: string, facing: Facing): string {
+  return `${id}@${facing}`;
+}
+
 export function createBlockTable(blocks: readonly BlockDef[]): BlockTable {
-  const numbers = new Map(blocks.map((block, index) => [block.id, index + 1]));
+  const entries: { id: string; def: BlockDef; facing?: Facing }[] = [];
+  const numbers = new Map<string, number>();
+  for (const def of blocks) {
+    if (!def.rotates) {
+      numbers.set(def.id, entries.push({ id: def.id, def }));
+      continue;
+    }
+    for (const facing of FACINGS) {
+      const id = facedBlockId(def.id, facing);
+      const number = entries.push({ id, def, facing });
+      numbers.set(id, number);
+      if (facing === DEFAULT_FACING) numbers.set(def.id, number);
+    }
+  }
   return {
     numberOf: (id) => numbers.get(id) ?? 0,
-    idOf: (number) => blocks[number - 1]?.id,
-    defOf: (number) => blocks[number - 1],
-    size: blocks.length,
+    idOf: (number) => entries[number - 1]?.id,
+    defOf: (number) => entries[number - 1]?.def,
+    facingOf: (number) => entries[number - 1]?.facing,
+    size: entries.length,
   };
 }
 

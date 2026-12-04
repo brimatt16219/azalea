@@ -75,15 +75,48 @@ function solidBetween(view: ZoneView, cx: number, cy: number, from: number, to: 
 }
 
 /**
+ * The floor a cell offers: its walkable top, or the foot of a ladder that
+ * starts in the cell above. A ladder cell is air that can be stood in, so the
+ * lowest cell of a ladder holds a body even with nothing under it.
+ */
+function floorTop(view: ZoneView, cx: number, cy: number, z: number): number | null {
+  const top = view.walkableTop(cx, cy, z);
+  if (top !== null) return top;
+  return view.ladder(cx, cy, z + 1) && !view.ladder(cx, cy, z) ? 2 * z + 2 : null;
+}
+
+/** The unbroken run of ladder cells through a cell, as its lowest and highest layer. */
+function ladderRun(
+  view: ZoneView,
+  cx: number,
+  cy: number,
+  z: number,
+): { bottom: number; top: number } | null {
+  if (z < 0 || z >= ZONE_LAYERS || !view.ladder(cx, cy, z)) return null;
+  let bottom = z;
+  while (bottom > 0 && view.ladder(cx, cy, bottom - 1)) bottom--;
+  let top = z;
+  while (top < ZONE_LAYERS - 1 && view.ladder(cx, cy, top + 1)) top++;
+  return { bottom, top };
+}
+
+/**
  * What a body at height `h` finds in a column: a surface it could stand on
  * (the highest walkable top it can step up to, with room above), a wall, or
  * nothing at all.
  */
-function readColumn(view: ZoneView, cx: number, cy: number, h: number, config: MoveConfig): Column {
+function readColumn(
+  view: ZoneView,
+  cx: number,
+  cy: number,
+  h: number,
+  config: MoveConfig,
+  up: number = config.maxStepUpHalf,
+): Column {
   const height = bodyHeight(config);
-  for (let z = ZONE_LAYERS - 1; z >= 0; z--) {
-    const top = view.walkableTop(cx, cy, z);
-    if (top === null || top > h + config.maxStepUpHalf) continue;
+  for (let z = ZONE_LAYERS - 1; z >= -1; z--) {
+    const top = floorTop(view, cx, cy, z);
+    if (top === null || top > h + up) continue;
     // The way there must be clear too: from the new floor up to the top of the
     // body, whichever of the old and new heights is higher.
     if (solidBetween(view, cx, cy, top, Math.max(h, top) + height)) return { kind: "wall" };
@@ -108,7 +141,11 @@ function sideColumns(x: number, y: number, config: MoveConfig): [number, number]
   return columns;
 }
 
-/** Tries to put the body at a new position. Returns the body unchanged when it cannot go. */
+/**
+ * Tries to put the body at a new position. Returns the body unchanged when it
+ * cannot go. A body on a ladder that is stopped by what the ladder leads up
+ * is carried over the edge instead: the climb starts where it touches the wall.
+ */
 function tryMove(
   body: Body,
   x: number,
@@ -117,7 +154,62 @@ function tryMove(
   view: ZoneView,
   config: MoveConfig,
 ): Body {
-  const column = readColumn(view, Math.floor(x), Math.floor(y), body.h, config);
+  const moved = tryStep(body, x, y, leap, view, config);
+  if (moved !== body) return moved;
+  const cx = Math.floor(body.x);
+  const cy = Math.floor(body.y);
+  if (!ladderRun(view, cx, cy, Math.floor(body.h / 2))) return body;
+  const dx = Math.sign(x - body.x);
+  const dy = Math.sign(y - body.y);
+  // Straight on only: a ladder is climbed facing where it leads.
+  if ((dx !== 0) === (dy !== 0)) return body;
+  const past = config.bodyHalfWidth + 0.01;
+  const over = (from: number, cell: number, way: number) =>
+    way === 0 ? from : way > 0 ? cell + 1 + past : cell - past;
+  return tryStep(body, over(body.x, cx, dx), over(body.y, cy, dy), leap, view, config);
+}
+
+function tryStep(
+  body: Body,
+  x: number,
+  y: number,
+  leap: boolean,
+  view: ZoneView,
+  config: MoveConfig,
+): Body {
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  const wasCenter = [Math.floor(body.x), Math.floor(body.y)] as const;
+  const crossing = cx !== wasCenter[0] || cy !== wasCenter[1];
+  const height = bodyHeight(config);
+  const step = config.maxStepUpHalf;
+
+  // Ladders (v0.2 spec, 6.2). A body in a ladder cell stands at the foot of
+  // the ladder's run. Stepping out of it, any floor up to the top of the run
+  // is one step away. Stepping onto a ladder from higher up goes down to its
+  // foot. Neither way needs Leap or costs a landing pause.
+  const own = crossing ? ladderRun(view, wasCenter[0], wasCenter[1], Math.floor(body.h / 2)) : null;
+  const up = own ? Math.max(step, 2 * own.top + 2 + step - body.h) : step;
+  let column = readColumn(view, cx, cy, body.h, config);
+  let climbed = false;
+  if (own && column.kind !== "surface") {
+    // A plain step comes first, so walking off the foot of a ladder stays a walk.
+    const high = readColumn(view, cx, cy, body.h, config, up);
+    if (high.kind === "surface" && high.h > body.h + step) {
+      column = high;
+      climbed = true;
+    }
+  }
+  if (crossing && !climbed) {
+    const under =
+      ladderRun(view, cx, cy, Math.floor((body.h - 1) / 2)) ??
+      ladderRun(view, cx, cy, Math.floor((body.h - 1 - step) / 2));
+    const foot = under ? 2 * under.bottom : body.h;
+    if (foot < body.h && !solidBetween(view, cx, cy, foot, foot + height)) {
+      column = { kind: "surface", h: foot };
+      climbed = true;
+    }
+  }
   if (column.kind === "wall") return body;
 
   if (column.kind === "void") {
@@ -127,26 +219,26 @@ function tryMove(
   }
 
   const drop = body.h - column.h;
-  const deep = drop > config.maxHopDownHalf;
+  const deep = !climbed && drop > config.maxHopDownHalf;
   if (deep && !leap) return body;
 
   // The center column decides the height. Columns the body only leans over are
   // ignored unless something in them is in the way. Columns it was already
   // leaning over never stop it (the ledge it is hopping down from, for one),
   // so a body can always move away from whatever it touches.
-  const height = bodyHeight(config);
-  const from = column.h + config.maxStepUpHalf;
-  const to = Math.max(body.h, column.h) + height;
+  // On a ladder only the place it arrives at has to be clear.
+  const from = column.h + step;
+  const to = (climbed ? column.h : Math.max(body.h, column.h)) + height;
   const before = sideColumns(body.x, body.y, config);
-  const wasCenter = [Math.floor(body.x), Math.floor(body.y)] as const;
-  for (const [cx, cy] of sideColumns(x, y, config)) {
-    if (cx === wasCenter[0] && cy === wasCenter[1]) continue;
-    if (before.some(([bx, by]) => bx === cx && by === cy)) continue;
-    if (solidBetween(view, cx, cy, from, to)) return body;
+  for (const [sx, sy] of sideColumns(x, y, config)) {
+    if (sx === wasCenter[0] && sy === wasCenter[1]) continue;
+    if (before.some(([bx, by]) => bx === sx && by === sy)) continue;
+    if (solidBetween(view, sx, sy, from, to)) return body;
   }
 
   let pauseMs = body.pauseMs;
-  if (deep) pauseMs = Math.max(pauseMs, config.leapLandingPauseSec * 1000);
+  if (climbed) pauseMs = body.pauseMs;
+  else if (deep) pauseMs = Math.max(pauseMs, config.leapLandingPauseSec * 1000);
   else if (drop > config.softLandingHalf)
     pauseMs = Math.max(pauseMs, config.landingPauseSec * 1000);
   return { ...body, x, y, h: column.h, pauseMs };

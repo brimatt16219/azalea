@@ -74,20 +74,20 @@
       "duration": 100,
       "cels": {
         "main": [
-          "ggggffeggfffffef",
-          "ffffffegffffffeg",
-          "fffffeeffffffeef",
-          "eeeeeeeggfeeeeee",
-          "gggffegffffeggfe",
-          "gffffefffffegffe",
-          "ffffeeffffeefffe",
+          "hhhhhhhhhhhhhhhh",
+          "ggggfegggffffegg",
+          "ffffeeffffffeeff",
+          "eeeeeeeeeeeeeeee",
+          "hhhhhhhhhhhhhhhh",
+          "gffegfffffffeggg",
+          "ffeeffffffffefff",
           "eeeeeeeeeeeeeeee"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:10.235Z",
-  "updated": "2026-12-03T23:26:10.235Z",
-  "notes": "Cobble stairs facing north, seen from the high side: a plain cobble back."
+  "created": "2026-12-03T23:26:10.199Z",
+  "updated": "2026-12-03T23:26:10.200Z",
+  "notes": "Cobble stairs that climb north: two stone risers, each with a lit lip."
 }

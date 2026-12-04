@@ -10,6 +10,7 @@ import {
   type ChatLine,
   type ClientMessage,
   type Facing,
+  type MachineView,
   type PlayerPresence,
   type PublicTileEntity,
   type RateClass,
@@ -33,6 +34,7 @@ import {
   type Cell,
   type GameAction,
   type GameEvent,
+  type BlockFacing,
   type GameState,
   type ItemStack,
   type Player,
@@ -105,6 +107,8 @@ interface Session {
   strikes: number[];
   /** The inventory as this player last heard it, to send only what changed. */
   sentInventory: readonly (ItemStack | null)[];
+  /** True while the thing this player has open is a machine, which has messages of its own. */
+  machine: boolean;
 }
 
 /** What the host knows about a character in the world that the rules do not need. */
@@ -125,9 +129,30 @@ function keyOfCell(zoneId: string, cell: { x: number; y: number }): string {
   return subscriptionKey(zoneId, chunkCoord(cell.x), chunkCoord(cell.y));
 }
 
-/** A tile entity as everyone may see it: what a container holds is left out (3.3). */
+/** The way a block put down by a character looking that way faces. */
+const BLOCK_FACING: Record<Facing, BlockFacing> = { up: "n", right: "e", down: "s", left: "w" };
+
+/** A machine as the players who have it open see it, or nothing for anything else. */
+function machineView(entity: TileEntity | undefined): MachineView | undefined {
+  const processor = entity?.state.processor;
+  if (!entity || !processor) return undefined;
+  const { tank } = entity.state;
+  return {
+    x: entity.x,
+    y: entity.y,
+    z: entity.z,
+    in: [...processor.in],
+    out: [...processor.out],
+    ...(tank ? { tank } : {}),
+    ...(processor.recipe !== null && processor.doneAtTick !== null
+      ? { recipe: processor.recipe, doneAtTick: processor.doneAtTick }
+      : {}),
+  };
+}
+
+/** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
-  const { accumulator, growable } = entity.state;
+  const { accumulator, growable, processor, tank, generator, door, container } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -144,6 +169,23 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
       ...(growable ? { growable } : {}),
+      ...(processor
+        ? {
+            processor: {
+              working: processor.recipe !== null,
+              hasOutput: processor.out.some((stack) => stack !== null),
+            },
+          }
+        : {}),
+      ...(tank ? { tank } : {}),
+      ...(generator
+        ? {
+            generator: {
+              count: (container?.slots ?? []).reduce((sum, stack) => sum + (stack?.count ?? 0), 0),
+            },
+          }
+        : {}),
+      ...(door ? { door } : {}),
     },
   };
 }
@@ -213,6 +255,8 @@ export class WorldHost {
     const state = migrateWorldState(saved.state);
     const game = gameFromSave({ ...saved, state }, VALUES);
     const host = new WorldHost(options, game, state.seed, state.rngState, chat, restOf(state));
+    // Machines find their timers again, and anything from before a rule existed catches up.
+    host.apply({ type: "refresh" });
     // An older save had no island: the one just made for it needs writing.
     if (saved.chunks.length === 0) host.markAllDirty();
     return host;
@@ -319,6 +363,7 @@ export class WorldHost {
       creditAtMs: nowMs,
       strikes: [],
       sentInventory: player.inventory,
+      machine: false,
     });
     this.sessionOf.set(profileId, request.sessionId);
 
@@ -463,9 +508,12 @@ export class WorldHost {
     for (const sessionId of this.sessions.keys()) this.options.transport.send(sessionId, message);
   }
 
+  private entityAt(zoneId: string, cell: Cell): TileEntity | undefined {
+    return this.game.zones[zoneId]?.tileEntities.get(`${cell.x},${cell.y},${cell.z}`);
+  }
+
   private containerSlots(zoneId: string, cell: Cell): readonly (ItemStack | null)[] {
-    const entity = this.game.zones[zoneId]?.tileEntities.get(`${cell.x},${cell.y},${cell.z}`);
-    return entity?.state.container?.slots ?? [];
+    return this.entityAt(zoneId, cell)?.state.container?.slots ?? [];
   }
 
   /** Turns what one step of the rules reported into messages and dirty marks. */
@@ -479,6 +527,10 @@ export class WorldHost {
     const entities = new Map<string, Map<string, Cell & { entity: TileEntity | null }>>();
     const inventories = new Set<string>();
     const containers = new Map<string, { zoneId: string; cell: Cell }>();
+    /** Every tile entity that changed in any way, for the players looking into a machine. */
+    const touched = new Set<string>();
+    /** Machines opened in this step: they have just been sent whole. */
+    const opened = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
     const into = <T>(map: Map<string, Map<string, T>>, zoneId: string) => {
       const list = map.get(zoneId) ?? new Map<string, T>();
@@ -497,12 +549,14 @@ export class WorldHost {
         case "tileEntity": {
           const { x, y, z, entity } = event;
           into(entities, event.zoneId).set(cellId(event), { x, y, z, entity });
+          touched.add(`${event.zoneId}|${cellId(event)}`);
           this.dirtyEntityChunks.add(keyOfCell(event.zoneId, event));
           break;
         }
         case "container": {
           const cell = { x: event.x, y: event.y, z: event.z };
           containers.set(`${event.zoneId}|${cellId(cell)}`, { zoneId: event.zoneId, cell });
+          touched.add(`${event.zoneId}|${cellId(cell)}`);
           this.dirtyEntityChunks.add(keyOfCell(event.zoneId, event));
           break;
         }
@@ -512,18 +566,31 @@ export class WorldHost {
         case "containerOpened": {
           const zoneId = this.game.players.get(event.profileId)?.zoneId ?? HOME_ZONE;
           const cell = { x: event.x, y: event.y, z: event.z };
-          this.send(this.sessionOf.get(event.profileId), {
-            type: "containerOpen",
-            payload: { ...cell, slots: [...this.containerSlots(zoneId, cell)] },
-          });
+          const to = this.sessionOf.get(event.profileId);
+          const machine = machineView(this.entityAt(zoneId, cell));
+          const session = to === undefined ? undefined : this.sessions.get(to);
+          if (session) session.machine = machine !== undefined;
+          if (machine) {
+            opened.add(event.profileId);
+            this.send(to, { type: "machineOpen", payload: machine });
+          } else {
+            this.send(to, {
+              type: "containerOpen",
+              payload: { ...cell, slots: [...this.containerSlots(zoneId, cell)] },
+            });
+          }
           break;
         }
-        case "containerClosed":
-          this.send(this.sessionOf.get(event.profileId), {
-            type: "containerClosed",
+        case "containerClosed": {
+          const to = this.sessionOf.get(event.profileId);
+          const session = to === undefined ? undefined : this.sessions.get(to);
+          this.send(to, {
+            type: session?.machine ? "machineClosed" : "containerClosed",
             payload: { x: event.x, y: event.y, z: event.z },
           });
+          if (session) session.machine = false;
           break;
+        }
         case "pickup":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
@@ -634,7 +701,12 @@ export class WorldHost {
       if (!player) continue;
       // What a container holds goes only to the players who have it open.
       const open = player.open;
-      if (open && containers.has(`${player.zoneId}|${cellId(open)}`)) {
+      if (open && session.machine && touched.has(`${player.zoneId}|${cellId(open)}`)) {
+        const machine = machineView(this.entityAt(player.zoneId, open));
+        if (machine && !opened.has(player.profileId)) {
+          this.options.transport.send(sessionId, { type: "machineState", payload: machine });
+        }
+      } else if (open && containers.has(`${player.zoneId}|${cellId(open)}`)) {
         const slots = this.containerSlots(player.zoneId, open).map((stack, slot) => ({
           slot,
           stack,
@@ -712,7 +784,8 @@ export class WorldHost {
         return;
       case "place": {
         const { seq, ...rest } = message.payload;
-        act({ type: "place", profileId, ...rest }, seq);
+        const facing = BLOCK_FACING[this.metas.get(profileId)?.facing ?? "down"];
+        act({ type: "place", profileId, ...rest, facing }, seq);
         return;
       }
       case "interact": {
@@ -743,6 +816,11 @@ export class WorldHost {
       case "moveItem": {
         const { seq, ...rest } = message.payload;
         act({ type: "moveItem", profileId, ...rest }, seq);
+        return;
+      }
+      case "machineMove": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "machineMove", profileId, ...rest }, seq);
         return;
       }
       case "dropItem": {

@@ -500,6 +500,10 @@ export const en = {
   "refuse.locked": "You haven't learned that one yet. The Almanac will show the way.",
   "refuse.notDone": "That page of the Almanac isn't finished yet.",
   "refuse.alreadyClaimed": "You've already taken that reward.",
+  "refuse.needsHeat": "It's stone cold. Light a campfire beside it first.",
+  "refuse.wrongFluid": "That doesn't go in there.",
+  "refuse.tankFull": "It's full to the brim.",
+  "refuse.tankEmpty": "Not enough in there for a bucket yet.",
 } as const;
 
 export type StringKey = keyof typeof en;

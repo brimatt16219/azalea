@@ -74,20 +74,20 @@
       "duration": 100,
       "cels": {
         "main": [
-          "cccccccccccccccc",
-          "bbbbbabbbbbbbbab",
-          "bbbbbabbbbbbbbab",
           "aaaaaaaaaaaaaaaa",
-          "cccccccccccccccc",
-          "bbabbbbbbbabbbbb",
-          "bbabbbbbbbabbbbb",
+          "bcccccbbbbabcccb",
+          "bbbbbbbbbbabbbbb",
+          "bbbbbbbbbbabbbbb",
+          "bbbaabbbbbabbaab",
+          "bbbbbbbbbbabbbbb",
+          "abbabbbbbaabbbba",
           "9999999999999999"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:10.009Z",
-  "updated": "2026-12-03T23:26:10.010Z",
-  "notes": "Plank stairs facing south (low side toward the camera): two risers, each with a lit lip."
+  "created": "2026-12-03T23:26:10.055Z",
+  "updated": "2026-12-03T23:26:10.057Z",
+  "notes": "Plank stairs that climb south, seen from the high side: one plain board back."
 }
