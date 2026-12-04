@@ -28,6 +28,11 @@ export interface GameState {
    * out from the rest of the state, so it is never saved.
    */
   readonly progress: Readonly<Record<string, readonly number[]>>;
+  /**
+   * True while it rains. Open tanks that take rain fill (v0.2 spec, 6.1).
+   * The calendar of stage C decides it. Until then nothing sets it but a test.
+   */
+  readonly raining: boolean;
 }
 
 export interface QuestDone {
@@ -68,7 +73,9 @@ export type EventKind =
   | "activityDone"
   | "grassSpread"
   | "sprout"
-  | "gift";
+  | "gift"
+  | "processDone"
+  | "generate";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -106,7 +113,9 @@ export type Activity =
       readonly count: number;
       readonly endsAtTick: number;
     }
-  | { readonly kind: "fill"; readonly slot: number; readonly endsAtTick: number };
+  | { readonly kind: "fill"; readonly slot: number; readonly endsAtTick: number }
+  /** Working a station by hand (a sieve). What went in is already spent. */
+  | ({ readonly kind: "work"; readonly recipe: string; readonly endsAtTick: number } & Cell);
 
 export interface Cell {
   readonly x: number;
@@ -146,7 +155,26 @@ export interface SlotRef {
   readonly slot: number;
 }
 
-export type InteractVerb = "open" | "till" | "fill" | "water" | "harvest" | "deposit" | "collect";
+export type InteractVerb =
+  | "open"
+  | "till"
+  | "fill"
+  | "water"
+  | "harvest"
+  | "deposit"
+  | "collect"
+  | "work"
+  | "pour"
+  | "toggle";
+
+/** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
+export interface MachineSlotRef {
+  readonly c: "inv" | "in" | "out";
+  /** -1 on the `to` side means "wherever it fits". */
+  readonly slot: number;
+}
+
+export type BlockFacing = "n" | "e" | "s" | "w";
 
 /** Everything that can happen to a world. Player intents carry who asked. */
 export type GameAction =
@@ -159,7 +187,24 @@ export type GameAction =
   | { readonly type: "selectSlot"; readonly profileId: string; readonly slot: number }
   | ({ readonly type: "breakStart"; readonly profileId: string } & Cell)
   | { readonly type: "breakCancel"; readonly profileId: string }
-  | ({ readonly type: "place"; readonly profileId: string; readonly slot: number } & Cell)
+  | ({
+      readonly type: "place";
+      readonly profileId: string;
+      readonly slot: number;
+      /** The way the character faces, which a rotating block takes. The host fills it in. */
+      readonly facing?: BlockFacing;
+    } & Cell)
+  | ({
+      readonly type: "machineMove";
+      readonly profileId: string;
+      readonly from: MachineSlotRef;
+      readonly to: MachineSlotRef;
+      readonly count: number;
+    } & Cell)
+  /** The weather turns. From the host, never from a player. */
+  | { readonly type: "setRain"; readonly raining: boolean }
+  /** After a load: every machine looks at what it holds and starts if it can. */
+  | { readonly type: "refresh" }
   | ({
       readonly type: "interact";
       readonly profileId: string;
@@ -212,7 +257,11 @@ export type GameReject =
   | "wrong_target"
   | "locked"
   | "not_done"
-  | "already_claimed";
+  | "already_claimed"
+  | "needs_heat"
+  | "wrong_fluid"
+  | "tank_full"
+  | "tank_empty";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =

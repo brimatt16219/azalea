@@ -284,6 +284,8 @@ export class ZoneDraft {
     const key = cellKey(x, y, z);
     this.cancel(`grow:${key}`);
     this.cancel(`acc:${key}`);
+    this.cancel(`proc:${key}`);
+    this.cancel(`gen:${key}`);
     this.clearBreaking(key);
     this.refreshIdle(x, y, z - 1);
   }
@@ -442,6 +444,7 @@ export class Draft {
   seen: Readonly<Record<string, readonly string[]>>;
   quests: Readonly<Record<string, QuestDone>>;
   progress: Readonly<Record<string, readonly number[]>>;
+  raining: boolean;
   /** Set when something a quest can depend on changed without an event of its own. */
   almanacDirty = false;
   /** True for the step that moves time forward. */
@@ -462,6 +465,7 @@ export class Draft {
     this.seen = base.seen;
     this.quests = base.quests;
     this.progress = base.progress;
+    this.raining = base.raining;
   }
 
   /** Adds to a world counter, under its kind and under the kind with the id. */
@@ -574,6 +578,7 @@ export class Draft {
       seen: this.seen,
       quests: this.quests,
       progress: this.progress,
+      raining: this.raining,
     };
   }
 }

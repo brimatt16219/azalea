@@ -1,6 +1,7 @@
 import {
   BlockIdSchema,
   CHUNK_SIZE,
+  FluidIdSchema,
   ItemIdSchema,
   ModifierIdSchema,
   QuestIdSchema,
@@ -45,6 +46,11 @@ export const RejectReasonSchema = z.enum([
   "locked",
   "not_done",
   "already_claimed",
+  // v0.2 stage B
+  "needs_heat",
+  "wrong_fluid",
+  "tank_full",
+  "tank_empty",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -130,6 +136,8 @@ export const ActivitySchema = z.discriminatedUnion("kind", [
     endsAtTick: tick,
   }),
   z.strictObject({ kind: z.literal("fill"), slot, endsAtTick: tick }),
+  /** A turn at a station worked by hand (the sieve). */
+  z.strictObject({ kind: z.literal("work"), recipe: RecipeIdSchema, endsAtTick: tick, ...cell }),
 ]);
 export type Activity = z.infer<typeof ActivitySchema>;
 
@@ -159,7 +167,38 @@ export const InteractVerbSchema = z.enum([
   "harvest",
   "deposit",
   "collect",
+  // v0.2 stage B
+  "work",
+  "pour",
+  "toggle",
 ]);
+
+/** One side of a move at a machine: the bag, what it works on, what it made. */
+const machineSide = z.enum(["inv", "in", "out"]);
+export const MachineSlotSchema = z.strictObject({ c: machineSide, slot });
+export const MachineTargetSchema = z.strictObject({
+  c: machineSide,
+  slot: z
+    .number()
+    .int()
+    .min(-1)
+    .max(INVENTORY_SLOTS - 1),
+});
+
+const mb = z.number().int().min(0);
+const tankState = z.strictObject({ fluid: FluidIdSchema.nullable(), mb });
+
+/**
+ * A block as a message names it. One that turns carries the way it faces
+ * (`block.plank_stairs@n`). With none it faces south.
+ */
+export const FACED_BLOCK = /@[nesw]$/;
+export const BlockRefSchema = z
+  .string()
+  .max(96)
+  .refine((ref) => BlockIdSchema.safeParse(ref.replace(FACED_BLOCK, "")).success, {
+    message: "must be a block id, with @n, @e, @s or @w after one that turns",
+  });
 export type InteractVerb = z.infer<typeof InteractVerbSchema>;
 
 /** A skill as its owner sees it. */
@@ -195,6 +234,12 @@ export const PublicTileEntitySchema = z.strictObject({
       })
       .optional(),
     growable: z.strictObject({ stage: z.number().int().min(1), thirsty: z.boolean() }).optional(),
+    /** A machine: what it holds goes only to whoever has it open. */
+    processor: z.strictObject({ working: z.boolean(), hasOutput: z.boolean() }).optional(),
+    tank: tankState.optional(),
+    /** How many things a generator has waiting. */
+    generator: z.strictObject({ count: z.number().int().min(0) }).optional(),
+    door: z.strictObject({ open: z.boolean() }).optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -275,6 +320,14 @@ export const clientMessages = {
     ),
   repair: z.strictObject({ seq, slot, ...cell }),
   moveItem: z.strictObject({ seq, from: SlotRefSchema, to: SlotTargetSchema, count }),
+  /** Moves items between the bag and a machine in reach: into its input, or out of either side. */
+  machineMove: z.strictObject({
+    seq,
+    ...cell,
+    from: MachineSlotSchema,
+    to: MachineTargetSchema,
+    count,
+  }),
   dropItem: z.strictObject({ seq, slot, count }),
   setAppearance: AppearanceSchema,
   chat: z.strictObject({ seq, text: z.string().min(1).max(CHAT_HARD_CAP) }),
@@ -301,6 +354,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   craft: "action",
   repair: "action",
   moveItem: "action",
+  machineMove: "action",
   dropItem: "action",
   setAppearance: "action",
   chat: "chat",
@@ -352,6 +406,18 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
 ]);
 export type GameEventMessage = z.infer<typeof GameEventSchema>;
 
+/** A machine as the players who have it open see it. */
+export const MachineViewSchema = z.strictObject({
+  ...cell,
+  in: slots,
+  out: slots,
+  tank: tankState.optional(),
+  /** What it is making, and the tick that is done. Left out while it rests. */
+  recipe: RecipeIdSchema.optional(),
+  doneAtTick: tick.optional(),
+});
+export type MachineView = z.infer<typeof MachineViewSchema>;
+
 export const serverMessages = {
   welcome: z.strictObject({
     protocolVersion: z.number().int().min(1),
@@ -393,7 +459,7 @@ export const serverMessages = {
   /** Every block that changed in one tick. */
   blockDelta: z.strictObject({
     zoneId: id,
-    changes: z.array(z.strictObject({ ...cell, block: BlockIdSchema.nullable() })).min(1),
+    changes: z.array(z.strictObject({ ...cell, block: BlockRefSchema.nullable() })).min(1),
   }),
   /** Every tile entity that changed in one tick. */
   tileEntityDelta: z.strictObject({ zoneId: id, changes: z.array(tileEntityChange).min(1) }),
@@ -410,6 +476,10 @@ export const serverMessages = {
   }),
   containerOpen: z.strictObject({ ...cell, slots }),
   containerClosed: CellSchema,
+  /** Everything about a machine, to whoever has it open: when they open it, and when it changes. */
+  machineOpen: MachineViewSchema,
+  machineState: MachineViewSchema,
+  machineClosed: CellSchema,
   /**
    * Quests the world just completed and open quests whose progress changed,
    * to everyone. `claimed` and `pins` are the whole lists, sent only to the

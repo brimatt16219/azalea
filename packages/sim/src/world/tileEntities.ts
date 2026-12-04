@@ -17,6 +17,17 @@ export interface TileEntityState {
     readonly output: ItemStack | null;
   };
   readonly growable?: { readonly stage: number; readonly thirsty: boolean };
+  /** A machine's own slots, and what it is making (docs/23-milestone-v0.2-spec.md, 3.1). */
+  readonly processor?: {
+    readonly in: readonly (ItemStack | null)[];
+    readonly out: readonly (ItemStack | null)[];
+    readonly recipe: string | null;
+    readonly doneAtTick: number | null;
+  };
+  readonly tank?: { readonly fluid: string | null; readonly mb: number };
+  /** When the next thing appears. Null while it rests on a full buffer. */
+  readonly generator?: { readonly nextAtTick: number | null };
+  readonly door?: { readonly open: boolean };
 }
 
 /** A thing standing in one air cell. Its cell is its identity. */
@@ -31,19 +42,51 @@ export interface TileEntity {
 /** The tile entities of one zone, keyed by `cellKey`. Immutable like the grid. */
 export type TileEntities = ReadonlyMap<string, TileEntity>;
 
-/** A freshly placed tile entity: empty slots, nothing composted, first growth stage. */
-export function createTileEntity(def: TileEntityDef, x: number, y: number, z: number): TileEntity {
+const empty = (count: number) => Array<null>(count).fill(null);
+
+/** The state a definition's components start with: empty slots, an empty tank, a closed door. */
+function freshState(def: TileEntityDef): TileEntityState {
   let state: TileEntityState = {};
   for (const component of def.components) {
     if (component.kind === "container") {
-      state = { ...state, container: { slots: Array<null>(component.slots).fill(null) } };
+      state = { ...state, container: { slots: empty(component.slots) } };
     } else if (component.kind === "accumulator") {
       state = { ...state, accumulator: { units: 0, readyAtTick: null, output: null } };
     } else if (component.kind === "growable") {
       state = { ...state, growable: { stage: 1, thirsty: false } };
+    } else if (component.kind === "processor" && component.auto) {
+      const { inSlots, outSlots } = component.auto;
+      state = {
+        ...state,
+        processor: { in: empty(inSlots), out: empty(outSlots), recipe: null, doneAtTick: null },
+      };
+    } else if (component.kind === "tank") {
+      state = { ...state, tank: { fluid: null, mb: 0 } };
+    } else if (component.kind === "generator") {
+      state = { ...state, generator: { nextAtTick: null } };
+    } else if (component.kind === "door") {
+      state = { ...state, door: { open: false } };
     }
   }
-  return { def: def.id, x, y, z, state };
+  return state;
+}
+
+/** A freshly placed tile entity: empty slots, nothing composted, first growth stage. */
+export function createTileEntity(def: TileEntityDef, x: number, y: number, z: number): TileEntity {
+  return { def: def.id, x, y, z, state: freshState(def) };
+}
+
+/**
+ * A tile entity with state for every component its definition has now. One
+ * that was saved before a component existed (a kiln from before machines ran)
+ * gets that part fresh. Returns the same object when nothing was missing.
+ */
+export function completeTileEntity(def: TileEntityDef, entity: TileEntity): TileEntity {
+  const fresh = freshState(def);
+  const missing = (Object.keys(fresh) as (keyof TileEntityState)[]).some(
+    (key) => entity.state[key] === undefined,
+  );
+  return missing ? { ...entity, state: { ...fresh, ...entity.state } } : entity;
 }
 
 export function tileEntityAt(

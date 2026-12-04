@@ -33,6 +33,17 @@ const TileEntityRow = z.object({
       .object({ units: int.min(0), readyAtTick: int.nullable(), output: stack })
       .optional(),
     growable: z.object({ stage: int.min(1), thirsty: z.boolean() }).optional(),
+    processor: z
+      .object({
+        in: z.array(stack),
+        out: z.array(stack),
+        recipe: z.string().nullable(),
+        doneAtTick: int.nullable(),
+      })
+      .optional(),
+    tank: z.object({ fluid: z.string().nullable(), mb: int.min(0) }).optional(),
+    generator: z.object({ nextAtTick: int.nullable() }).optional(),
+    door: z.object({ open: z.boolean() }).optional(),
   }),
 });
 

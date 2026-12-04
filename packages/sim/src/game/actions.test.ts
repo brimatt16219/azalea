@@ -116,20 +116,6 @@ describe("placing (6.5)", () => {
   const place = (x: number, y: number, z: number, slot = 0) =>
     ({ type: "place", slot, x, y, z }) as const;
 
-  test("a shape whose rules have not arrived stays in the bag: slabs go down, stairs and ladders wait", () => {
-    const world = World.of([LAWN]).join("a", 1.5, 1.5, [
-      ...stacks("item.plank_stairs", 4),
-      ...stacks("item.ladder", 3),
-      ...stacks("item.plank_fence", 3),
-      ...stacks("item.cobble_slab", 6),
-    ]);
-    const before = world.state;
-    for (const slot of [0, 1, 2]) expect(world.act("a", place(2, 1, 9, slot))).toBe("not_allowed");
-    expect(world.state).toBe(before);
-    expect(world.act("a", place(2, 1, 9, 3))).toBeUndefined();
-    expect(world.block(2, 1, 9)).toBe("block.cobble_slab");
-  });
-
   test("refused out of reach, in a taken cell, in mid air, outside the bounds and inside a player (acceptance test 8)", () => {
     const world = World.of([LAWN]).join("a", 1.5, 1.5, stacks("item.dirt", 9)).join("b", 3.5, 1.5);
     expect(world.act("a", place(6, 4, 9))).toBe("too_far");
@@ -263,18 +249,24 @@ describe("crafting and repair (6.7)", () => {
     expect(world.state).toBe(before);
   });
 
-  test("a recipe that hands buckets back waits for the machine rules", () => {
+  test("a recipe that takes what buckets hold hands the buckets back empty", () => {
     const world = World.of([LAWN], [bench]);
     world.join("a", 1.5, 1.5, [
       ...stacks("item.clay_bucket_magma"),
       ...stacks("item.wood_bucket_water"),
       ...stacks("item.cobblestone", 4),
     ]);
-    const before = world.state;
     expect(
       world.act("a", { type: "craft", recipeId: "recipe.stone_spring", count: 1, station }),
-    ).toBe("not_allowed");
-    expect(world.state).toBe(before);
+    ).toBeUndefined();
+    world.ticksUntil(() => world.player("a").activity === null, 200);
+    expect(world.has("a", "item.stone_spring")).toBe(1);
+    expect(world.has("a", "item.clay_bucket")).toBe(1);
+    expect(world.has("a", "item.wood_bucket")).toBe(1);
+    expect(
+      world.has("a", "item.clay_bucket_magma") + world.has("a", "item.wood_bucket_water"),
+    ).toBe(0);
+    expect(world.has("a", "item.cobblestone")).toBe(0);
   });
 
   test("a craft still delivers when its player leaves part-way", () => {

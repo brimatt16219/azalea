@@ -87,6 +87,8 @@ export const balance = {
   machines: {
     /** A heat source warms machines this many cells away, in the four directions. */
     heatRange: 1,
+    /** While it rains, open tanks get their share of rain this often. */
+    rainEverySec: 3,
   },
   breaking: {
     /** A half-broken thing nobody touches for this long is whole again. */
