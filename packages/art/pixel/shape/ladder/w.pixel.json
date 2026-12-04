@@ -74,28 +74,28 @@
       "duration": 100,
       "cels": {
         "main": [
-          ".............cb.",
-          "...........cccb.",
-          "...........aacb.",
-          ".............cb.",
-          ".............cb.",
-          "...........cccb.",
-          "...........aacb.",
-          ".............cb.",
-          ".............cb.",
-          "...........cccb.",
-          "...........aacb.",
-          ".............cb.",
-          ".............cb.",
-          "...........cccb.",
-          "...........aacb.",
-          ".............cb."
+          ".cb.............",
+          ".cbcc...........",
+          ".cbaa...........",
+          ".cb.............",
+          ".cb.............",
+          ".cbcc...........",
+          ".cbaa...........",
+          ".cb.............",
+          ".cb.............",
+          ".cbcc...........",
+          ".cbaa...........",
+          ".cb.............",
+          ".cb.............",
+          ".cbcc...........",
+          ".cbaa...........",
+          ".cb............."
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:38.705Z",
-  "updated": "2026-12-03T23:26:38.706Z",
-  "notes": "Ladder facing west, seen from the side: one rail on the right edge with rung ends pointing left."
+  "created": "2026-12-03T23:26:38.657Z",
+  "updated": "2026-12-03T23:26:38.659Z",
+  "notes": "Ladder on a west wall (facing w), seen from the side: one rail on the left edge, against the wall, with rung ends pointing right."
 }

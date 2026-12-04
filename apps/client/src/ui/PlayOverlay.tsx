@@ -3,6 +3,7 @@ import { AlmanacScreen } from "./AlmanacScreen";
 import { BagScreen } from "./BagScreen";
 import { ChatBox } from "./ChatBox";
 import { ChestScreen } from "./ChestScreen";
+import { MachineScreen } from "./MachineScreen";
 import { Hud } from "./Hud";
 import { LookupScreen } from "./LookupScreen";
 import { WorkbenchScreen } from "./WorkbenchScreen";
@@ -17,6 +18,8 @@ export function PlayOverlay() {
       return <ChatBox />;
     case "chest":
       return <ChestScreen />;
+    case "machine":
+      return <MachineScreen />;
     case "workbench":
       return <WorkbenchScreen />;
     case "almanac":

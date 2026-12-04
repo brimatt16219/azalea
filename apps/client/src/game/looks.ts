@@ -17,8 +17,10 @@ export function frameAt(sprite: string, timeMs: number): string {
  * (docs/20-milestone-v0.1-spec.md, 10). Falls back to the look at rest.
  */
 export function tileEntityLook(
-  def: Pick<TileEntityDef, "sprite" | "looks">,
+  def: Pick<TileEntityDef, "sprite" | "looks" | "components">,
   state: PublicTileEntity["state"],
+  /** True while we are working at it ourselves (a sieve shakes for whoever shakes it). */
+  busy = false,
 ): { sprite: string; mark: string | null } {
   const looks: Record<string, string> = def.looks ?? {};
   let sprite: string = def.sprite;
@@ -31,6 +33,16 @@ export function tileEntityLook(
     else if (working) sprite = looks["working"] ?? sprite;
     else if (units > 0) sprite = looks["filling"] ?? sprite;
   }
+  if (state.processor?.hasOutput) sprite = looks["ready"] ?? sprite;
+  else if (state.processor?.working || busy) sprite = looks["working"] ?? sprite;
+  if (state.tank && state.tank.mb > 0) {
+    // A tank shows how full it is in thirds.
+    const tank = def.components.find((component) => component.kind === "tank");
+    const share = state.tank.mb / Math.max(1, tank?.kind === "tank" ? tank.capacityMb : 1);
+    const level = share > 2 / 3 ? "full" : share > 1 / 3 ? "half" : "low";
+    sprite = looks[level] ?? sprite;
+  }
+  if (state.door?.open) sprite = looks["open"] ?? sprite;
   return { sprite, mark: state.growable?.thirsty ? (looks["thirsty"] ?? null) : null };
 }
 

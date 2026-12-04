@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Stage B on screen (client): every machine has its screen, with what goes in, a bar for what it is making, what came out, its tank and whether it is warm. The use button does the quick thing: put in what you hold, take out what is done, pour or fill a bucket, shake the sieve, open a door. Stairs, ladders, fences and doors are drawn and can be placed, stairs and ladders facing the way you look. With this, stage B (Stone) is complete.
 - Stage B rules (sim and host, protocol 4): the kiln, rain barrel and crucible work by themselves, buckets pour into tanks and fill from them, a campfire warms the crucible beside it, the stone spring makes cobblestone, the sieve shakes loot out of dirt, gravel, sand and dust, and a hammer crushes stone down the chain. Stairs, ladders, fences and doors follow their walking rules, and blocks that turn face the way you looked. Everyone must refresh. The machine screen and the new shapes on screen come with the next PR.
 - Stage B content, part 3 (Shapes): cobble and brick slabs, plank and cobble stairs, ladders, plank fences and a door, with their recipes and the quest Up and over. Slabs and doors can be placed now. Stairs, ladders and fences can be crafted and start working with the next PR.
 - Fix: a screen taller than the window (the workbench, now that it has many recipes) lost its top above the scroll area on a desktop. It now scrolls from the title down.

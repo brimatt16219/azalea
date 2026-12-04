@@ -39,6 +39,7 @@ export async function inviteLink(page: Page): Promise<string> {
 interface Hook {
   blockAt(x: number, y: number, z: number): string | null;
   self(): { x: number; y: number } | null;
+  entityAt(x: number, y: number, z: number): { def: string; state: object } | null;
 }
 declare global {
   var __azalea: Hook;
@@ -47,6 +48,10 @@ declare global {
 /** The canvas is opaque to the test, so a dev build answers questions about the mirror. */
 export const blockAt = (page: Page, x: number, y: number, z: number) =>
   page.evaluate(([bx, by, bz]) => globalThis.__azalea.blockAt(bx, by, bz), [x, y, z] as const);
+
+/** The tile entity in a cell as everyone sees it, or null. */
+export const entityAt = (page: Page, x: number, y: number, z: number) =>
+  page.evaluate(([ex, ey, ez]) => globalThis.__azalea.entityAt(ex, ey, ez), [x, y, z] as const);
 
 export const self = (page: Page) => page.evaluate(() => globalThis.__azalea.self());
 

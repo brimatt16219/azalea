@@ -1,4 +1,4 @@
-import { blockAt } from "@azalea/sim";
+import { blockAt, cellKey } from "@azalea/sim";
 import { useStore } from "zustand";
 import { gameBus } from "./bus";
 import { readConfig } from "./config";
@@ -112,6 +112,10 @@ if (import.meta.env.DEV) {
         const link = worldViewStore.getState().link;
         if (!link?.mirror.ready) return null;
         return lookups.blockTable.defOf(blockAt(link.mirror.grid, x, y, z))?.id ?? "air";
+      },
+      entityAt(x: number, y: number, z: number): { def: string; state: object } | null {
+        const entity = worldViewStore.getState().link?.mirror.tileEntities.get(cellKey(x, y, z));
+        return entity ? { def: entity.def, state: entity.state } : null;
       },
       self(): { x: number; y: number } | null {
         const link = worldViewStore.getState().link;

@@ -6,6 +6,7 @@ import type {
   GameEventMessage,
   HeldModifier,
   ItemStack,
+  MachineView,
   PublicTileEntity,
   RejectReason,
   ServerMessage,
@@ -45,6 +46,7 @@ export type MirrorChange =
   | { kind: "tileEntities"; cells: CellRef[] }
   | { kind: "inventory" }
   | { kind: "container" }
+  | { kind: "machine" }
   | { kind: "activity" }
   | { kind: "almanac" }
   | { kind: "skills" }
@@ -87,6 +89,8 @@ export interface WorldMirror {
   readonly appearance: Appearance | null;
   readonly activity: Activity | null;
   readonly container: OpenContainer | null;
+  /** The machine we have open: its slots, its tank and what it is making. */
+  readonly machine: MachineView | null;
   readonly chat: readonly ChatLine[];
   readonly quests: QuestBook;
   /** The character's skills. One that is missing is at level 1. */
@@ -121,6 +125,7 @@ export function createWorldMirror(): WorldMirror {
   let appearance: Appearance | null = null;
   let activity: Activity | null = null;
   let container: OpenContainer | null = null;
+  let machine: MachineView | null = null;
   let chat: ChatLine[] = [];
   let quests: QuestBook = NO_QUESTS;
   let skills: Readonly<Record<string, SkillState>> = {};
@@ -171,6 +176,7 @@ export function createWorldMirror(): WorldMirror {
         appearance = payload.character.appearance;
         activity = payload.character.activity;
         container = null;
+        machine = null;
         chat = [...payload.chat];
         quests = payload.quests;
         skills = payload.skills;
@@ -256,6 +262,15 @@ export function createWorldMirror(): WorldMirror {
         container = null;
         emit({ kind: "container" });
         return;
+      case "machineOpen":
+      case "machineState":
+        machine = message.payload;
+        emit({ kind: "machine" });
+        return;
+      case "machineClosed":
+        machine = null;
+        emit({ kind: "machine" });
+        return;
       case "questDelta": {
         const { done, progress, claimed, pins } = message.payload;
         // A quest that completed is no longer open, so its progress goes.
@@ -333,6 +348,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get container() {
       return container;
+    },
+    get machine() {
+      return machine;
     },
     get chat() {
       return chat;

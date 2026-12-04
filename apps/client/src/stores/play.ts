@@ -4,12 +4,14 @@ import type {
   Appearance,
   ChatLine,
   ItemStack,
+  MachineView,
   RejectReason,
   SkillState,
 } from "@azalea/protocol";
+import { cellKey } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { rejectKey } from "../errors";
-import type { Cell, Prompt } from "../game/aim";
+import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import type { WorldLink } from "../net/WorldLink";
@@ -20,6 +22,8 @@ export type PlayPanel =
   | { kind: "bag" }
   | { kind: "chat" }
   | { kind: "chest" }
+  /** A kiln, a barrel, a crucible. Opens and closes with the host's word, like the chest. */
+  | { kind: "machine" }
   | { kind: "workbench"; cell: Cell }
   /** The Almanac, on the graph or on one quest's sheet. */
   | { kind: "almanac"; questId?: string }
@@ -42,6 +46,12 @@ export interface PlayState {
   inventory: readonly (ItemStack | null)[];
   selected: number;
   container: OpenContainer | null;
+  /** The tile entity definition of the open container (a chest, a sieve), for its name. */
+  containerDef: string | null;
+  machine: MachineView | null;
+  /** The tile entity definition of the open machine, and whether it is warm enough to work. */
+  machineDef: string | null;
+  machineWarm: boolean;
   activity: Activity | null;
   /** The host tick when the activity began and the latest tick, for the bar. */
   activityFromTick: number;
@@ -71,6 +81,8 @@ export interface PlayState {
   repair(slot: number): void;
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
+  /** Moves a whole stack between the bag and the open machine. */
+  machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
   /** Uses the thing in a bag slot: opens a satchel. */
   useItem(slot: number): void;
@@ -92,6 +104,11 @@ export interface SlotRef {
   slot: number;
 }
 
+export interface MachineSlot {
+  c: "inv" | "in" | "out";
+  slot: number;
+}
+
 const TOAST_MS = 3000;
 const MAX_TOASTS = 4;
 /** Refusals that say nothing: they are about pace, not about what the player tried (7.4). */
@@ -104,6 +121,10 @@ const rest = {
   inventory: [],
   selected: 0,
   container: null,
+  containerDef: null,
+  machine: null,
+  machineDef: null,
+  machineWarm: true,
   activity: null,
   activityFromTick: 0,
   tick: 0,
@@ -159,6 +180,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       expire(id);
     };
 
+    const defAt = (cell: { x: number; y: number; z: number } | null) =>
+      (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
+
     const sync = () => {
       if (!link) return;
       const { mirror } = link;
@@ -166,6 +190,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         inventory: mirror.inventory,
         selected: mirror.selected,
         container: mirror.container,
+        containerDef: defAt(mirror.container),
         appearance: get().appearance ?? mirror.appearance,
       });
     };
@@ -225,6 +250,24 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 if (!mirror.container && panel?.kind === "chest") set({ panel: null });
                 return;
               }
+              case "machine": {
+                const { machine } = mirror;
+                set({
+                  machine,
+                  machineDef: defAt(machine),
+                  machineWarm: machine ? warmEnough(mirror, lookups, machine) : true,
+                });
+                const { panel } = get();
+                if (machine && panel?.kind !== "machine") set({ panel: { kind: "machine" } });
+                if (!machine && panel?.kind === "machine") set({ panel: null });
+                return;
+              }
+              case "tileEntities": {
+                // A campfire lit or put out beside the open machine.
+                const { machine } = get();
+                if (machine) set({ machineWarm: warmEnough(mirror, lookups, machine) });
+                return;
+              }
               case "activity":
                 set({ activity: mirror.activity, activityFromTick: get().tick });
                 return;
@@ -264,7 +307,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           }),
           // The bar only moves while something is being made.
           next.onSnapshot((snapshot) => {
-            if (get().activity) set({ tick: snapshot.tick });
+            if (get().activity || get().machine?.recipe) set({ tick: snapshot.tick });
             else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
               set({ tick: snapshot.tick });
           }),
@@ -288,7 +331,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       close() {
         const { panel } = get();
-        if (panel?.kind === "chest") link?.send({ type: "containerClose", payload: {} });
+        if (panel?.kind === "chest" || panel?.kind === "machine") {
+          link?.send({ type: "containerClose", payload: {} });
+        }
         // A lookup goes back to the screen it was asked from, a quest sheet to the graph.
         if (panel?.kind === "lookup") set({ panel: panel.back });
         else if (panel?.kind === "almanac" && panel.questId) set({ panel: { kind: "almanac" } });
@@ -317,6 +362,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({
           type: "moveItem",
           payload: { seq: link.nextSeq(), from, to, count: Math.min(stack.count, 99) },
+        });
+      },
+      machineMove(from, to) {
+        const { machine } = get();
+        if (!link || !machine) return;
+        const slots = from.c === "inv" ? get().inventory : machine[from.c];
+        const stack = slots[from.slot];
+        if (!stack) return;
+        const { x, y, z } = machine;
+        link.send({
+          type: "machineMove",
+          payload: { seq: link.nextSeq(), x, y, z, from, to, count: Math.min(stack.count, 99) },
         });
       },
       drop(slot) {

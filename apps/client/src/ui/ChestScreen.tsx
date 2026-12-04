@@ -1,5 +1,7 @@
+import type { StringKey } from "@azalea/content";
 import { useState } from "react";
 import { t } from "../i18n";
+import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import type { SlotRef } from "../stores/play";
 import { bagOrder } from "./bagOrder";
@@ -15,6 +17,7 @@ import { Sheet } from "./Sheet";
 export function ChestScreen() {
   const inventory = usePlay((state) => state.inventory);
   const container = usePlay((state) => state.container);
+  const def = usePlay((state) => state.containerDef);
   const move = usePlay((state) => state.move);
   const close = usePlay((state) => state.close);
   const [byHand, setByHand] = useState(false);
@@ -34,10 +37,12 @@ export function ChestScreen() {
     setPicked(null);
   };
   const isPicked = (ref: SlotRef) => picked?.c === ref.c && picked.slot === ref.slot;
+  // Whatever holds things opens here: a chest, and the sieve with its mesh.
+  const name = (def ? lookups.tileEntityDef(def)?.name : undefined) as StringKey | undefined;
   const grid = "mt-2 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9";
 
   return (
-    <Sheet title={t("ui.chest.title")} onClose={close}>
+    <Sheet title={t(name ?? "ui.chest.title")} onClose={close}>
       <div className={grid}>
         {container.slots.map((stack, slot) => (
           <ItemSlot

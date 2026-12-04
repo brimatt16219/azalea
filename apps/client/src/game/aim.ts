@@ -1,10 +1,11 @@
-import { PLACEABLE_SHAPES, recipes, type RecipeDef, type StringKey } from "@azalea/content";
+import { balance, en, recipes, type RecipeDef, type StringKey } from "@azalea/content";
 import type { InteractVerb, ItemStack, PublicTileEntity, RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
   blockAt,
   bodyOverlapsCell,
   cellKey,
+  componentOf,
   inBounds,
   inReach,
   type GameLookups,
@@ -22,6 +23,43 @@ export function hasCraftList(station: string): boolean {
   const all: readonly RecipeDef[] = recipes;
   return all.some((recipe) => recipe.station === station && !recipe.loot);
 }
+
+const FLAT_SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/**
+ * Whether the machine in a cell is warm enough to work: the same rule as the
+ * host's (6.3), read from the mirror. A machine that needs no heat always is.
+ */
+export function warmEnough(
+  world: { readonly tileEntities: AimWorld["tileEntities"] },
+  lookups: GameLookups,
+  cell: Cell,
+): boolean {
+  const entity = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const needs = componentOf(entity && lookups.tileEntityDef(entity.def), "processor")?.needsHeat;
+  if (needs === undefined) return true;
+  for (const [dx, dy] of FLAT_SIDES) {
+    for (let far = 1; far <= balance.machines.heatRange; far++) {
+      const source = world.tileEntities.get(cellKey(cell.x + dx * far, cell.y + dy * far, cell.z));
+      const heat = componentOf(source && lookups.tileEntityDef(source.def), "heat");
+      if (heat && heat.value >= needs) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether an item is something a recipe input asks for. */
+function fits(lookups: GameLookups, ref: RecipeDef["inputs"][number]["ref"], item: string) {
+  return "item" in ref ? ref.item === item : lookups.item(item)?.tags.includes(ref.tag) === true;
+}
+
+/** The way a block put down now would face: the way its builder looks. */
+const WAY = { up: "n", right: "e", down: "s", left: "w" } as const;
 
 export interface Cell {
   x: number;
@@ -48,6 +86,8 @@ export interface Actor {
   /** The stack in the selected slot. */
   held: ItemStack | null;
   busy: boolean;
+  /** The way the body looks. A block that turns is placed facing this way. */
+  facing?: "down" | "up" | "left" | "right";
   /** Every body in the zone, ours included: nobody may be built into. */
   bodies: readonly { x: number; y: number; h: number }[];
 }
@@ -155,7 +195,6 @@ export function checkPlace(
 
   const block = lookups.blockDef(places);
   if (block) {
-    if (!PLACEABLE_SHAPES.includes(block.shape)) return "not_allowed";
     if (!touchesBlock(world, cell)) return "no_support";
     return block.solid && someoneIn() ? "blocked" : null;
   }
@@ -196,8 +235,8 @@ function breakTarget(
     what = entity.def;
     const breakable = lookups.tileEntityDef(entity.def)?.breakable;
     if (!breakable) reject = "not_allowed";
-    // What a chest holds is not ours to know. A barrel says when its dirt is waiting.
-    else if (breakable.requiresEmpty && entity.state.accumulator?.hasOutput) reject = "not_empty";
+    // What a chest holds is not ours to know. A barrel or a machine says when it holds something.
+    else if (breakable.requiresEmpty && showsContents(entity.state)) reject = "not_empty";
     hardness = breakable?.hardness ?? 1;
     wants = breakable?.tool ?? "any";
   } else {
@@ -255,10 +294,77 @@ function useTarget(
         reject: reject ?? reach(cell),
         prompt,
       });
-      for (const component of def.components) {
-        if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
-        // A machine has its own screen, which arrives with its rules.
-        if (component.kind === "processor" && !component.auto && hasCraftList(component.station)) {
+      const { state } = entity;
+      if (state.door) {
+        // A door will not close on anyone.
+        const inTheWay =
+          state.door.open &&
+          actor.bodies.some((body) => bodyOverlapsCell(body, cell.x, cell.y, cell.z, config));
+        return interact(
+          "toggle",
+          { key: state.door.open ? "ui.prompt.doorClose" : "ui.prompt.doorOpen" },
+          inTheWay ? "blocked" : null,
+        );
+      }
+
+      // A bucket and a tank: pour in what it holds, or fill it up.
+      const tankDef = componentOf(def, "tank");
+      if (tankDef && state.tank && held && item) {
+        const { fluid, mb } = state.tank;
+        if (item.holds && item.charges && "charges" in (held.inst ?? {})) {
+          const wrong = !tankDef.accepts.includes(item.holds) || (mb > 0 && fluid !== item.holds);
+          const full = tankDef.capacityMb - mb < balance.fluids.chargeMb;
+          return interact(
+            "pour",
+            { key: "ui.prompt.pour" },
+            wrong ? "wrong_fluid" : full ? "tank_full" : null,
+          );
+        }
+        if (item.fills && mb > 0) {
+          const short = !fluid || mb < balance.fluids.bucketMb;
+          const wrong = fluid !== null && item.fills[fluid] === undefined;
+          return interact(
+            "fill",
+            { key: "ui.prompt.fill" },
+            short ? "tank_empty" : wrong ? "wrong_fluid" : null,
+          );
+        }
+      }
+
+      const processor = componentOf(def, "processor");
+      if (processor?.auto) {
+        // A machine: what it can use goes straight in, what it made comes straight out.
+        const takes =
+          held !== null &&
+          lookups
+            .recipesAt(processor.station)
+            .some((recipe) => recipe.inputs.some((input) => fits(lookups, input.ref, held.item)));
+        if (takes) {
+          const cold = !warmEnough(world, lookups, cell);
+          return interact("deposit", { key: "ui.prompt.putIn" }, cold ? "needs_heat" : null);
+        }
+        if (state.processor?.hasOutput) return interact("collect", { key: "ui.prompt.takeOut" });
+        return interact("open", { key: "ui.prompt.open" });
+      }
+      if (processor) {
+        // A station worked by hand (a sieve): one turn with the thing in hand.
+        const works =
+          held !== null &&
+          lookups
+            .recipesAt(processor.station)
+            .some(
+              (recipe) =>
+                recipe.loot && recipe.inputs[0] && fits(lookups, recipe.inputs[0].ref, held.item),
+            );
+        if (works) {
+          const name = en[def.name as StringKey];
+          return interact(
+            "work",
+            { key: "ui.prompt.work", vars: { name } },
+            actor.busy ? "busy" : null,
+          );
+        }
+        if (hasCraftList(processor.station)) {
           return {
             action: { kind: "station", cell },
             ...at,
@@ -266,6 +372,16 @@ function useTarget(
             prompt: { key: "ui.prompt.craft" },
           };
         }
+      }
+      if (componentOf(def, "generator")) {
+        // Nothing goes into a spring by hand. What it made comes out.
+        return state.generator && state.generator.count > 0
+          ? interact("collect", { key: "ui.prompt.takeOut" })
+          : null;
+      }
+
+      for (const component of def.components) {
+        if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
         if (component.kind === "accumulator") {
           const state = entity.state.accumulator;
           if (state?.hasOutput) return interact("collect", { key: "ui.prompt.collect" });
@@ -366,8 +482,24 @@ function useTarget(
     action: { kind: "place", cell },
     ...drawnAt(cell, standing),
     reject: check(cell),
-    prompt: { key: "ui.prompt.place" },
+    prompt: lookups.blockDef(places)?.rotates
+      ? {
+          key: "ui.prompt.placeFacing",
+          vars: { way: en[`ui.facing.${WAY[actor.facing ?? "down"]}`] },
+        }
+      : { key: "ui.prompt.place" },
   };
+}
+
+/** Whether a tile entity shows everyone that it holds something (so it cannot be picked up). */
+function showsContents(state: PublicTileEntity["state"]): boolean {
+  return (
+    state.accumulator?.hasOutput === true ||
+    state.processor?.working === true ||
+    state.processor?.hasOutput === true ||
+    (state.tank?.mb ?? 0) > 0 ||
+    (state.generator?.count ?? 0) > 0
+  );
 }
 
 /** Everything the two action buttons would do right now (11.3). */

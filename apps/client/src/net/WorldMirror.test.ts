@@ -124,6 +124,28 @@ describe("world mirror", () => {
     expect(mirror.container).toBeNull();
   });
 
+  test("an open machine follows what the host says about it", () => {
+    const mirror = homeMirror();
+    const seen: string[] = [];
+    mirror.onChange((change) => seen.push(change.kind));
+    const cell = { x: 3, y: 3, z: 9 };
+    mirror.apply({ type: "machineOpen", payload: { ...cell, in: [null, null], out: [null] } });
+    expect(mirror.machine?.in).toEqual([null, null]);
+    const working = {
+      ...cell,
+      in: [null, null],
+      out: [null],
+      recipe: "recipe.brick",
+      doneAtTick: 240,
+    };
+    mirror.apply({ type: "machineState", payload: working });
+    expect(mirror.machine).toEqual(working);
+    expect(mirror.container).toBeNull();
+    mirror.apply({ type: "machineClosed", payload: cell });
+    expect(mirror.machine).toBeNull();
+    expect(seen).toEqual(["machine", "machine", "machine"]);
+  });
+
   test("a new welcome starts over", () => {
     const mirror = homeMirror();
     mirror.apply(homeMessages().welcome);

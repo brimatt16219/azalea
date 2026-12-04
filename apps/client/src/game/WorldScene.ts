@@ -47,6 +47,8 @@ interface Strip {
   blitter: Phaser.GameObjects.Blitter;
   faces: Face[];
   bobs: Phaser.GameObjects.Bob[];
+  /** The bobs whose sprite has more than one frame (water), with that sprite. */
+  moving: { bob: Phaser.GameObjects.Bob; sprite: string; frame: string }[];
   y: number;
 }
 
@@ -89,6 +91,8 @@ export class WorldScene extends Phaser.Scene {
   private prediction: Prediction | null = null;
   private backlogMs = 0;
   private facing: (typeof FACINGS)[number] = "down";
+  /** The station we are working at ourselves, if any. */
+  private workedAt: CellRef | null = null;
   private faded: Phaser.GameObjects.Bob[] = [];
   private fadedAt = "";
   private cleanups: (() => void)[] = [];
@@ -214,6 +218,7 @@ export class WorldScene extends Phaser.Scene {
         blitter: this.add.blitter(0, 0, ATLAS).setDepth(stripDepth(y)),
         faces: [],
         bobs: [],
+        moving: [],
         y,
       };
       this.strips.set(key, strip);
@@ -221,6 +226,10 @@ export class WorldScene extends Phaser.Scene {
     strip.blitter.clear();
     strip.faces = faces;
     strip.bobs = faces.map((face) => strip.blitter.create(face.px, face.py, face.frame));
+    strip.moving = faces.flatMap((face, i) => {
+      const bob = strip.bobs[i];
+      return face.anim && bob ? [{ bob, sprite: face.anim, frame: face.frame }] : [];
+    });
     // Bobs were replaced, so what was thinned is gone. Work it out again.
     this.fadedAt = "";
   }
@@ -248,6 +257,16 @@ export class WorldScene extends Phaser.Scene {
       case "tileEntities":
         for (const cell of change.cells) this.syncEntity(cell);
         return;
+      case "activity": {
+        // The sieve we work at shakes while we do, and rests when we stop.
+        const was = this.workedAt;
+        const { activity } = this.link.mirror;
+        this.workedAt =
+          activity?.kind === "work" ? { x: activity.x, y: activity.y, z: activity.z } : null;
+        if (was) this.syncEntity(was);
+        if (this.workedAt) this.syncEntity(this.workedAt);
+        return;
+      }
       default:
         return;
     }
@@ -277,7 +296,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
-    const look = tileEntityLook(def, entity.state);
+    const at = this.workedAt;
+    const look = tileEntityLook(def, entity.state, at?.x === x && at.y === y && at.z === z);
     // It stands on the floor of its cell, in the middle of its row.
     const px = (x + 0.5) * TILE;
     const py = (y + 1 - z) * TILE;
@@ -305,6 +325,14 @@ export class WorldScene extends Phaser.Scene {
     for (const view of this.entities.values()) {
       const frame = frameAt(view.sprite, timeMs);
       if (view.image.frame.name !== frame) view.image.setFrame(frame);
+    }
+    for (const strip of this.strips.values()) {
+      for (const part of strip.moving) {
+        const frame = frameAt(part.sprite, timeMs);
+        if (part.frame === frame) continue;
+        part.frame = frame;
+        part.bob.setFrame(frame);
+      }
     }
   }
 
@@ -506,6 +534,7 @@ export class WorldScene extends Phaser.Scene {
         body,
         held: mirror.inventory[mirror.selected] ?? null,
         busy: mirror.activity !== null,
+        facing: this.facing,
         bodies: [body, ...others],
       },
       pick,

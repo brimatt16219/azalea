@@ -707,6 +707,20 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 
 Notes from building:
 
+- **Stage B, PR 6 (client).**
+  - **In it:** the machine screen, the quick verbs on the use button, stairs, ladders, fences, doors and water drawn, and acceptance test 87. With this stage B is whole.
+  - **One screen for every machine.** `MachineScreen` reads the definition: input slots, a bar from the recipe's time and the tick it is done, output slots when it has any, a tank gauge when it has a tank, and a warm or cold line when it needs heat. Picking a stack sends all of it across, as at a chest. A later machine needs no new screen.
+  - **What the use button does at a thing, in this order:** a door opens or closes. A bucket that holds something pours into a tank, an empty one fills from it. A machine takes the thing in hand if any of its recipes uses it, else gives what it made, else opens. A station worked by hand (the sieve) takes a turn when the thing in hand is what one of its recipes sifts, else opens its own slot (the mesh). A stone spring only gives. The client says no before asking when it can know: a cold machine, the wrong fluid, a full or nearly empty tank, a door with someone in it, busy hands. The host still has the last word.
+  - **A prompt needs a resting pointer or a facing.** With a mouse or a gamepad the words for the use button show ("Put in", "Take out", "Place, facing east"). A tap aims and presses in one go, so touch sees no prompt before it, the same as in v0.1.
+  - **`PLACEABLE_SHAPES` is gone** from content and from the ghost. Every shape can be put down.
+  - **How the shapes are drawn.** Stairs are drawn as their low half, like a slab, with the front that shows which way they climb. The high half is not drawn yet, so stairs facing east and west look alike from the front. A ladder is one flat piece against the wall it hangs on, and one on a south wall is behind that wall, where it would be. A fence is a post plus an arm toward each fence or full block beside it. Ladders and fences do not hide the block under them or behind them. Water's top moves.
+  - **The ladder sprites for east and west swapped names**, so the rail sits against the wall the ladder hangs on. No pixels changed.
+  - **A block change now also rebuilds the row south of it and the next chunk over from an edge**, because a fence there may gain or lose an arm.
+  - **The sieve shakes only for whoever works it.** Working a sieve is the player's own activity, and the sieve itself has no state for everyone, so other players do not see it move. Left for the effects work.
+  - **The chest screen is named after what was opened**, so the sieve's mesh slot says Sieve.
+  - **A bag for the smoke test.** The local test server (`devMemory.ts` with `DEV_AUTH=local`, never the production entry) gives a newcomer to a world whose name starts with "Kit: " a sieve, a kiln and what goes in them. Test 87 uses it. The dev hook `__azalea` gained `entityAt`.
+  - **Still open:** filling a bucket from a `block.water` block (stage D brings water to the island), the campfire nudge of 7.4, and the Almanac quests that ask for these machines were not replayed end to end by hand.
+
 - **Stage B, PR 5 (sim and host).**
   - **In it:** machines that run by themselves (kiln, rain barrel, crucible), tanks and buckets, heat, the stone spring, the sieve, the hammer, stairs, ladders, fences, doors and protocol 4. Acceptance tests 47 to 55.
   - **Facing is the way the player looked.** Stairs climb that way, and a ladder hangs on the wall on that side. The host takes it from where the character faces, never from the client. The stair sprites of PR 4c were named by their low side, so they swapped names here (`n` with `s`, `e` with `w`): `front.n` now shows stairs that climb north, with the risers toward the camera.

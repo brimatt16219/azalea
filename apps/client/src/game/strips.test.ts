@@ -75,9 +75,11 @@ describe("terrain strips (D-043)", () => {
     expect(first).toHaveLength(15);
   });
 
-  test("a changed block rebuilds its own row and the row north of it", () => {
-    expect(stripsTouchedBy([{ x: 17, y: 3 }])).toEqual(new Set(["1,3", "1,2"]));
-    expect(stripsTouchedBy([{ x: -1, y: 0 }])).toEqual(new Set(["-1,0", "-1,-1"]));
+  test("a changed block rebuilds its own row and the rows beside it, and the next chunk over from an edge", () => {
+    expect(stripsTouchedBy([{ x: 17, y: 3 }])).toEqual(new Set(["1,2", "1,3", "1,4"]));
+    expect(stripsTouchedBy([{ x: -1, y: 0 }])).toEqual(
+      new Set(["-1,-1", "-1,0", "-1,1", "0,-1", "0,0", "0,1"]),
+    );
   });
 
   test("whoever stands in a row is drawn after its strip and before the next", () => {
@@ -101,5 +103,81 @@ describe("terrain strips (D-043)", () => {
     expect(zoomFor(3840, 2160)).toBe(6);
     expect(zoomFor(200, 200)).toBe(2);
     expect(zoomFor(1280, 720)).toBe(4);
+  });
+});
+
+describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
+  const drawn = (cells: Parameters<typeof grid>[0], y: number) =>
+    buildStrip(grid(cells), table, 0, y).map((face) => [face.frame, face.px, face.py, face.height]);
+
+  test("stairs stand half as high and show the way they climb", () => {
+    expect(drawn([[1, 2, 0, "block.plank_stairs@e"]], 2)).toEqual([
+      ["block.plank_stairs.front.e", 16, 40, 8],
+      ["block.heartwood_planks.top", 16, 24, 16],
+    ]);
+    // A block with no facing in its id faces south.
+    expect(drawn([[1, 2, 0, "block.plank_stairs"]], 2)[0]?.[0]).toBe("block.plank_stairs.front.s");
+  });
+
+  test("a ladder lies against the wall it hangs on, and hides nothing under it", () => {
+    const wall = [1, 1, 1, "block.dirt"] as const;
+    const floor = [1, 2, 0, "block.dirt"] as const;
+    const faces = drawn([wall, floor, [1, 2, 1, "block.ladder@n"]], 2);
+    expect(faces).toEqual([
+      ["block.dirt.front", 16, 32, 16],
+      ["block.dirt.top", 16, 16, 16],
+      // On the wall to the north: one tile up the screen, where that wall's front is.
+      ["shape.ladder.n", 16, 0, 16],
+    ]);
+    expect(drawn([[1, 2, 1, "block.ladder@e"]], 2)).toEqual([["shape.ladder.e", 16, 8, 16]]);
+    expect(drawn([[1, 2, 1, "block.ladder@s"]], 2)).toEqual([["shape.ladder.s", 16, 16, 16]]);
+  });
+
+  test("a fence is a post with an arm toward each fence and each full block beside it", () => {
+    const parts = (cells: Parameters<typeof grid>[0]) =>
+      drawn(cells, 2).flatMap(([frame]) =>
+        String(frame).startsWith("shape.plank_fence") ? [String(frame).slice(18)] : [],
+      );
+    const fence = [1, 2, 0, "block.plank_fence"] as const;
+    expect(parts([fence])).toEqual(["post"]);
+    expect(
+      parts([
+        fence,
+        [2, 2, 0, "block.plank_fence"],
+        [1, 1, 0, "block.dirt"],
+        [1, 3, 0, "block.plank_slab"],
+      ]),
+    ).toEqual(["arm.n", "arm.e", "post", "arm.w", "post"]);
+    // Far arm first, near arm last, so the post stands in front of one and behind the other.
+    expect(parts([fence, [1, 3, 0, "block.plank_fence"], [0, 2, 0, "block.dirt"]])).toEqual([
+      "arm.w",
+      "post",
+      "arm.s",
+    ]);
+    expect(drawn([fence], 2)[0]).toEqual(["shape.plank_fence.post", 16, 32, 16]);
+  });
+
+  test("water moves, and a front shows through anything that is not a full block", () => {
+    const [front, top] = buildStrip(grid([[0, 0, 0, "block.water"]]), table, 0, 0);
+    expect(front?.anim).toBeUndefined();
+    expect(top).toMatchObject({ frame: "block.water.top#0", anim: "block.water.top" });
+    for (const south of ["block.plank_stairs", "block.plank_fence", "block.ladder"]) {
+      const faces = drawn(
+        [
+          [0, 0, 0, "block.dirt"],
+          [0, 1, 0, south],
+        ],
+        0,
+      );
+      expect(faces[0]?.[0], south).toBe("block.dirt.front");
+    }
+    const under = drawn(
+      [
+        [0, 0, 0, "block.dirt"],
+        [0, 0, 1, "block.plank_fence"],
+      ],
+      0,
+    );
+    expect(under.map(([frame]) => frame)).toContain("block.dirt.top");
   });
 });

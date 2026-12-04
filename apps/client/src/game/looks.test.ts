@@ -73,6 +73,35 @@ describe("looks", () => {
     expect(look(0, false, true)).toBe(barrel.looks?.["ready"]);
   });
 
+  test("a machine shows that it works and that it is done, a tank how full it is, a door that it is open", () => {
+    const kiln = def("te.kiln");
+    const at = (working: boolean, hasOutput: boolean) =>
+      tileEntityLook(kiln, { processor: { working, hasOutput } }).sprite;
+    expect(at(false, false)).toBe(kiln.sprite);
+    expect(at(true, false)).toBe(kiln.looks?.["working"]);
+    expect(at(false, true)).toBe(kiln.looks?.["ready"]);
+
+    const barrel = def("te.rain_barrel");
+    const filled = (mb: number) =>
+      tileEntityLook(barrel, {
+        processor: { working: false, hasOutput: false },
+        tank: { fluid: mb > 0 ? "fluid.water" : null, mb },
+      }).sprite;
+    expect(filled(0)).toBe(barrel.sprite);
+    expect(filled(250)).toBe(barrel.looks?.["low"]);
+    expect(filled(2000)).toBe(barrel.looks?.["half"]);
+    expect(filled(4000)).toBe(barrel.looks?.["full"]);
+
+    const door = def("te.door");
+    expect(tileEntityLook(door, { door: { open: false } }).sprite).toBe(door.sprite);
+    expect(tileEntityLook(door, { door: { open: true } }).sprite).toBe(door.looks?.["open"]);
+
+    // A sieve has no state everyone sees: it shakes for whoever is shaking it.
+    const sieve = def("te.sieve");
+    expect(tileEntityLook(sieve, {}).sprite).toBe(sieve.sprite);
+    expect(tileEntityLook(sieve, {}, true).sprite).toBe(sieve.looks?.["working"]);
+  });
+
   test("a crop shows its stage, and asks for water when thirsty", () => {
     const turnip = def("te.crop_turnip");
     expect(tileEntityLook(turnip, { growable: { stage: 1, thirsty: false } })).toEqual({

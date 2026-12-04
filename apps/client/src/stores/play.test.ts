@@ -148,6 +148,55 @@ describe("the play store (11.4)", () => {
     expect(state().panel).toBeNull();
   });
 
+  test("the machine screen opens and closes with the host's word, and moves whole stacks", () => {
+    const { mirror, sent, store, give, state } = setup();
+    const cell = { x: 3, y: 3, z: 9 };
+    const crucible = { def: "te.crucible", ...cell, state: {} };
+    const put = (changes: object[]) =>
+      mirror.apply({
+        type: "tileEntityDelta",
+        payload: { zoneId: "home", changes },
+      } as Parameters<typeof mirror.apply>[0]);
+    put([crucible]);
+    give(0, { item: "item.cobblestone", count: 4 });
+    const view = { ...cell, in: [null], out: [], tank: { fluid: null, mb: 0 } };
+    mirror.apply({ type: "machineOpen", payload: view });
+    expect(state().panel).toEqual({ kind: "machine" });
+    expect(state().machineDef).toBe("te.crucible");
+    // Nothing burns beside it yet. A campfire one step away warms it.
+    expect(state().machineWarm).toBe(false);
+    put([{ def: "te.campfire", x: 4, y: 3, z: 9, state: {} }]);
+    expect(state().machineWarm).toBe(true);
+
+    state().machineMove({ c: "inv", slot: 0 }, { c: "in", slot: -1 });
+    expect(sent.at(-1)).toEqual({
+      type: "machineMove",
+      payload: {
+        seq: 1,
+        ...cell,
+        from: { c: "inv", slot: 0 },
+        to: { c: "in", slot: -1 },
+        count: 4,
+      },
+    });
+    state().machineMove({ c: "in", slot: 0 }, { c: "inv", slot: -1 });
+    expect(sent).toHaveLength(1);
+
+    // While it works the bar follows the host's tick.
+    mirror.apply({
+      type: "machineState",
+      payload: { ...view, recipe: "recipe.magma", doneAtTick: 900 },
+    });
+    expect(store.getState().machine?.recipe).toBe("recipe.magma");
+
+    state().close();
+    expect(sent.at(-1)).toEqual({ type: "containerClose", payload: {} });
+    mirror.apply({ type: "machineOpen", payload: view });
+    mirror.apply({ type: "machineClosed", payload: cell });
+    expect(state().panel).toBeNull();
+    expect(state().machine).toBeNull();
+  });
+
   test("pickups of one kind add up in one line, and lines go away", () => {
     const { mirror, state } = setup();
     const pickup = (item: string, count: number) =>

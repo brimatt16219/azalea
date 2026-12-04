@@ -1,0 +1,129 @@
+import type { StringKey } from "@azalea/content";
+import { componentOf, ticks } from "@azalea/sim";
+import { t } from "../i18n";
+import { lookups } from "../net/WorldMirror";
+import { usePlay } from "../services";
+import { bagOrder } from "./bagOrder";
+import { ItemSlot, itemName } from "./ItemSlot";
+import { Sheet } from "./Sheet";
+import { Sprite } from "./sprites";
+
+const bar = "h-[8px] bg-wood-2";
+
+/**
+ * A machine (v0.2 spec, 7.2 and 11): what goes in, how far along it is, what
+ * came out, its tank and whether it is warm, above the bag. Picking a thing
+ * sends the whole stack across, the same way as at a chest. Every machine
+ * shows this one screen: what it has is read from its definition.
+ */
+export function MachineScreen() {
+  const inventory = usePlay((state) => state.inventory);
+  const machine = usePlay((state) => state.machine);
+  const defId = usePlay((state) => state.machineDef);
+  const warm = usePlay((state) => state.machineWarm);
+  const tick = usePlay((state) => state.tick);
+  const move = usePlay((state) => state.machineMove);
+  const close = usePlay((state) => state.close);
+  if (!machine) return null;
+
+  const def = defId ? lookups.tileEntityDef(defId) : undefined;
+  const tankDef = componentOf(def, "tank");
+  const needsHeat = componentOf(def, "processor")?.needsHeat !== undefined;
+
+  const recipe = machine.recipe ? lookups.recipe(machine.recipe) : undefined;
+  const left = recipe && machine.doneAtTick !== undefined ? machine.doneAtTick - tick : 0;
+  const done = recipe ? Math.min(1, Math.max(0, 1 - left / Math.max(1, ticks(recipe.timeSec)))) : 0;
+  const makes = recipe?.outputs[0]?.item;
+  const status = !recipe
+    ? t("ui.machine.resting")
+    : makes
+      ? t("ui.hud.making", { name: itemName(makes) })
+      : t("ui.hud.working");
+
+  const tank = machine.tank;
+  const fluid = tank?.fluid ?? null;
+  const share = tankDef && tank ? Math.min(1, tank.mb / tankDef.capacityMb) : 0;
+  const grid = "mt-2 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9";
+
+  return (
+    <Sheet title={def ? t(def.name as StringKey) : ""} onClose={close}>
+      <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
+        <section aria-label={t("ui.machine.in")}>
+          <h2 className="text-sm text-ink-2">{t("ui.machine.in")}</h2>
+          <div className="flex gap-1">
+            {machine.in.map((stack, slot) => (
+              <ItemSlot
+                key={slot}
+                index={slot + 1}
+                scale={2}
+                stack={stack}
+                onPick={() => move({ c: "in", slot }, { c: "inv", slot: -1 })}
+              />
+            ))}
+          </div>
+        </section>
+        <div role="status" className="min-w-24 flex-1 pb-3">
+          <p className="text-sm">{status}</p>
+          <div className={`mt-1 ${bar}`}>
+            <div className="h-full bg-leaf-3" style={{ width: `${Math.round(done * 100)}%` }} />
+          </div>
+        </div>
+        {machine.out.length > 0 && (
+          <section aria-label={t("ui.machine.out")}>
+            <h2 className="text-sm text-ink-2">{t("ui.machine.out")}</h2>
+            <div className="flex gap-1">
+              {machine.out.map((stack, slot) => (
+                <ItemSlot
+                  key={slot}
+                  index={slot + 1}
+                  scale={2}
+                  stack={stack}
+                  onPick={() => move({ c: "out", slot }, { c: "inv", slot: -1 })}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {tankDef && tank && (
+        <div className="mt-3 flex items-center gap-2">
+          {fluid && <Sprite id={`ui.${fluid}`} scale={2} />}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm">
+              {fluid
+                ? t("ui.machine.tank", {
+                    name: t(`${fluid}.name` as StringKey),
+                    mb: tank.mb,
+                    capacity: tankDef.capacityMb,
+                  })
+                : t("ui.machine.tankEmpty", { capacity: tankDef.capacityMb })}
+            </p>
+            <div className={`mt-1 ${bar}`}>
+              <div className="h-full bg-sky-3" style={{ width: `${Math.round(share * 100)}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {needsHeat && (
+        <p className={`mt-3 text-sm ${warm ? "text-ink-2" : "text-ember-3"}`}>
+          {t(warm ? "ui.machine.warm" : "ui.machine.cold")}
+        </p>
+      )}
+
+      <h2 className="mt-4 text-lg font-bold">{t("ui.chest.yours")}</h2>
+      <div className={grid}>
+        {bagOrder(inventory.length).map((slot) => (
+          <ItemSlot
+            key={slot}
+            index={slot + 1}
+            scale={2}
+            stack={inventory[slot] ?? null}
+            onPick={() => move({ c: "inv", slot }, { c: "in", slot: -1 })}
+          />
+        ))}
+      </div>
+      <p className="mt-3 text-ink-2">{t("ui.chest.quickHint")}</p>
+    </Sheet>
+  );
+}
