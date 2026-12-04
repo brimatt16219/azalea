@@ -4,6 +4,7 @@ import type { GameContext } from "../game/draft";
 import { countWhere, makeStacks } from "../game/inventory";
 import { gameLookups, type GameContent } from "../game/lookups";
 import type {
+  CatchUpSummary,
   Drop,
   GameAction,
   GameEvent,
@@ -12,7 +13,7 @@ import type {
   Player,
   ZoneState,
 } from "../game/state";
-import { createGameState, createPlayer, createZoneState, stepGame } from "../game/step";
+import { catchUp, createGameState, createPlayer, createZoneState, stepGame } from "../game/step";
 import { ruleEvents } from "../game/tick";
 import { createRng, type Rng } from "../rng";
 import { blockAt } from "../world/grid";
@@ -50,6 +51,15 @@ export interface WorldOptions {
   /** Run the repeating rules (grass, tall grass, gifts). Off by default so tests stay quiet. */
   rules?: boolean;
   drops?: Drop[];
+  /** The hour of the day the world starts at (6 to 25.99, where 24 is midnight), and its day. */
+  hour?: number;
+  day?: number;
+  weather?: string;
+}
+
+/** Ticks since 6:00 at an hour of the day. Hours past midnight count on: 1:00 is 25. */
+export function tickOfDayAt(hour: number): number {
+  return Math.round((hour - balance.time.dayStartHour) * balance.time.ticksPerHour);
 }
 
 export class World {
@@ -81,7 +91,18 @@ export class World {
       nextDropId: (options.drops?.length ?? 0) + 1,
       breaking: new Map(),
     };
-    return new World(createGameState({ [HOME]: zone }), options);
+    const state = createGameState({ [HOME]: zone });
+    return new World(
+      {
+        ...state,
+        clock: {
+          day: options.day ?? state.clock.day,
+          tickOfDay: options.hour === undefined ? state.clock.tickOfDay : tickOfDayAt(options.hour),
+        },
+        weather: { ...state.weather, today: options.weather ?? state.weather.today },
+      },
+      options,
+    );
   }
 
   /** The real starter island, rules running. */
@@ -106,6 +127,14 @@ export class World {
   tick(count = 1): this {
     for (let i = 0; i < count; i++) this.step({ type: "tick" });
     return this;
+  }
+
+  /** Lets time pass at once, the way banked time and sleep do. */
+  catchUp(count: number, opts: { calendar?: boolean } = {}): CatchUpSummary {
+    const result = catchUp(this.state, count, this.ctx, opts);
+    this.state = result.state;
+    this.events.push(...result.events);
+    return result.summary;
   }
 
   /** Ticks until the check passes and returns how many ticks that took. */

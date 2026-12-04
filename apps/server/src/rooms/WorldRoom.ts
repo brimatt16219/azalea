@@ -38,6 +38,7 @@ const PLAYER_FIELDS = [
   "hair",
   "outfit",
   "lastSeq",
+  "woozy",
 ] as const satisfies readonly (keyof SyncPlayer)[];
 const DROP_FIELDS = [
   "item",
@@ -162,6 +163,10 @@ export function createWorldRoom(deps: WorldRoomDeps) {
     applyView(view: SyncView): void {
       const { players, drops } = this.state;
       this.state.tick = view.tick;
+      if (this.state.day !== view.day) this.state.day = view.day;
+      if (this.state.minute !== view.minute) this.state.minute = view.minute;
+      if (this.state.weather !== view.weather) this.state.weather = view.weather;
+      if (this.state.current !== view.current) this.state.current = view.current;
       for (const key of [...players.keys()]) if (!view.players.has(key)) players.delete(key);
       for (const [key, from] of view.players) {
         let to = players.get(key);

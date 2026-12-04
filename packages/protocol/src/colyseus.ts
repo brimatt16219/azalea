@@ -28,6 +28,8 @@ export const PlayerState = schema(
     outfit: t.uint8(),
     /** The last movement input the host has applied, so the client can replay the rest. */
     lastSeq: t.uint32(),
+    /** True while the character is woozy from a night without sleep. */
+    woozy: t.boolean(),
   },
   "PlayerState",
 );
@@ -56,6 +58,12 @@ export const WorldRoomState = schema(
     /** Keyed by drop id. */
     drops: t.map(DropState),
     tick: t.uint32(),
+    /** The calendar: the day, counted from 1, and game minutes since 6:00. */
+    day: t.uint16(),
+    minute: t.uint16(),
+    /** Today's weather id, and the edge the drift comes from (0 to 3). */
+    weather: t.string(),
+    current: t.uint8(),
   },
   "WorldRoomState",
 );

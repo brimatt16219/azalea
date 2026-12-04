@@ -4,6 +4,7 @@ import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/gri
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
+import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import {
   addStack,
@@ -31,14 +32,14 @@ import {
   tookFromGenerator,
   work,
 } from "./machines";
-import { addXp, chanceOf, conditionHolds, itemMatcher } from "./skills";
+import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf, worldStat } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 
 export { craftOutputs };
 
 type PlayerAction = Exclude<
   GameAction,
-  { type: "tick" | "join" | "leave" | "setRain" | "refresh" }
+  { type: "tick" | "join" | "leave" | "setWeather" | "setClock" | "refresh" }
 >;
 type ActionOf<T extends PlayerAction["type"]> = Extract<PlayerAction, { type: T }>;
 type Outcome = GameReject | undefined;
@@ -160,8 +161,13 @@ function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const species = growable ? draft.lookups.species(growable.species) : undefined;
   if (!species) return;
   const { x, y, z } = entity;
+  // The season decides how fast it goes, read when the timer starts (5.8).
+  const sec =
+    species.kind === "tree"
+      ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
+      : species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"));
   zone.schedule({
-    atTick: zone.after(species.kind === "tree" ? species.growSec : species.stageSec),
+    atTick: zone.after(sec),
     key: `grow:${x},${y},${z}`,
     kind: "grow",
     x,
@@ -317,6 +323,7 @@ function water(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outco
 /**
  * One growth step of a crop (6.7). On wet ground it grows a stage and the
  * ground dries. On dry ground it waits, thirsty, until someone waters it.
+ * Under rain it is never thirsty and the ground stays wet (6.1).
  */
 export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const growable = componentOf(zone.entityDef(entity), "growable");
@@ -325,8 +332,9 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   if (species?.kind !== "crop" || !state || state.stage >= species.stages) return;
   const { x, y, z } = entity;
 
+  const rained = draft.raining && zone.openSky(x, y, z);
   const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
-  if (species.needsWater && !dry) {
+  if (species.needsWater && !dry && !rained) {
     if (!state.thirsty) {
       zone.putEntity({
         ...entity,
@@ -338,10 +346,11 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
 
   const stage = state.stage + 1;
   zone.putEntity({ ...entity, state: { ...entity.state, growable: { stage, thirsty: false } } });
-  if (species.needsWater && dry) zone.setBlock(x, y, z - 1, dry);
+  draft.note("grown", species.id);
+  if (species.needsWater && dry && !rained) zone.setBlock(x, y, z - 1, dry);
   if (stage < species.stages) {
     zone.schedule({
-      atTick: zone.after(species.stageSec),
+      atTick: zone.after(species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"))),
       key: `grow:${x},${y},${z}`,
       kind: "grow",
       x,
@@ -431,8 +440,31 @@ function collect(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
   return undefined;
 }
 
+/** Lies down in a bed, which becomes this character's own (6.10). */
+function sleep(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (!bedAt(zone, cell)) return "wrong_target";
+  if (player.activity) return "busy";
+  if (bedTaken(draft, zone, cell, player.profileId)) return "bed_taken";
+  const again = player.lying && player.lying.x === cell.x && player.lying.y === cell.y;
+  if (again && player.lying?.z === cell.z) return undefined;
+  const closed = closeContainer(draft, player);
+  draft.setPlayer({
+    ...closed,
+    breaking: null,
+    bed: cell,
+    lying: { ...cell, sinceTick: draft.tick },
+  });
+  // Someone lying down asks the others again.
+  draft.sleep = { ...draft.sleep, stayUp: false };
+  return undefined;
+}
+
 function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"interact">): Outcome {
   if (!isCell(a)) return "wrong_target";
+  if (a.verb === "wake") {
+    getUp(draft, player);
+    return undefined;
+  }
   const cell: Cell = { x: a.x, y: a.y, z: a.z };
   // A bucket is filled from a tank, from still water, or from a column of open
   // sky, where only the distance on the ground counts.
@@ -461,6 +493,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return deposit(draft, player, zone, cell);
     case "collect":
       return collect(draft, player, zone, cell);
+    case "sleep":
+      return sleep(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
@@ -629,8 +663,12 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
 
   // A container that only takes some kinds of things refuses the rest.
   const filter = componentOf(chest ? zone.entityDef(chest) : undefined, "container")?.filter;
-  // A generator fills its own buffer: players only take from it.
-  const buffer = chest?.state.generator !== undefined;
+  // A generator fills its own buffer and the lost and found fills itself:
+  // players only take from them.
+  const generator = chest?.state.generator !== undefined;
+  const buffer =
+    generator ||
+    componentOf(chest ? zone.entityDef(chest) : undefined, "container")?.lostAndFound === true;
   const allowed = (stack: ItemStack, side: SlotRef): boolean =>
     side.c !== "container" ||
     (!buffer &&
@@ -679,7 +717,7 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
       { ...chest, state: { ...chest.state, container: { slots: container } } },
       "container",
     );
-    if (buffer && player.open && a.from.c === "container" && a.to.c === "inv") {
+    if (generator && player.open && a.from.c === "container" && a.to.c === "inv") {
       tookFromGenerator(draft, zone, player.profileId, player.open, moved);
     }
   }
@@ -706,12 +744,23 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
   if (!player || !zone) return "not_allowed";
 
   switch (action.type) {
-    case "move":
-      draft.setPlayer({
-        ...player,
-        body: stepMovement(player.body, action.input, zone.view, draft.config),
-      });
+    case "move": {
+      const moving = action.input.dx !== 0 || action.input.dy !== 0;
+      // Moving gets a character out of bed.
+      const mover = moving ? getUp(draft, player) : player;
+      const speed = moveSpeedOf(draft, mover);
+      const config =
+        speed === 1 ? draft.config : { ...draft.config, moveSpeed: draft.config.moveSpeed * speed };
+      // A fall ends beside the character's own bed, while it stands (6.10).
+      const view =
+        mover.body.fallMs > 0 && mover.bed
+          ? { ...zone.view, spawn: respawnOf(zone, mover) }
+          : zone.view;
+      draft.setPlayer({ ...mover, body: stepMovement(mover.body, action.input, view, config) });
       return undefined;
+    }
+    case "sleepVote":
+      return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":
       if (!Number.isInteger(action.slot) || action.slot < 0) return "not_allowed";
       if (action.slot >= draft.balance.inventory.hotbarSlots) return "not_allowed";

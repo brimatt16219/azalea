@@ -1,4 +1,4 @@
-import type { Condition, ItemRef } from "@azalea/content";
+import type { Condition, ItemRef, ModifierDef, SeasonDef } from "@azalea/content";
 import type { Draft } from "./draft";
 import { countWhere } from "./inventory";
 import type { Player, SkillState } from "./state";
@@ -57,6 +57,48 @@ export function addXp(
   });
 }
 
+/** The season a day falls in. Seasons follow each other in the order they are defined. */
+export function seasonOf(draft: Draft, day = draft.clock.day): SeasonDef | undefined {
+  const { seasons } = draft.lookups;
+  if (seasons.length === 0) return undefined;
+  const index = Math.floor((day - 1) / draft.balance.time.daysPerSeason) % seasons.length;
+  return seasons[index];
+}
+
+/** True from the evening until the morning. */
+export function isNight(draft: Draft): boolean {
+  const { nightStartHour, dayStartHour, ticksPerHour } = draft.balance.time;
+  return draft.clock.tickOfDay >= (nightStartHour - dayStartHour) * ticksPerHour;
+}
+
+/** What the season and the weather lay on the world and everyone in it. */
+function worldModifiers(draft: Draft): ModifierDef[] {
+  const ids = [
+    ...(seasonOf(draft)?.modifiers ?? []),
+    ...(draft.lookups.weather(draft.weather.today)?.modifiers ?? []),
+  ];
+  const found: ModifierDef[] = [];
+  for (const id of ids) {
+    const def = draft.lookups.modifier(id);
+    if (def) found.push(def);
+  }
+  return found;
+}
+
+/** A number of the world itself (how fast trees grow), 1 when nothing changes it. */
+export function worldStat(draft: Draft, stat: string): number {
+  let add = 0;
+  let mul = 1;
+  for (const def of worldModifiers(draft)) {
+    for (const effect of def.effects) {
+      if (effect.stat !== stat) continue;
+      if (effect.op === "add") add += effect.value;
+      else mul *= effect.value;
+    }
+  }
+  return Math.max(0, (1 + add) * mul);
+}
+
 /**
  * What a character's skills and modifiers do to some stats together: the sum
  * of everything added and the product of everything multiplied. A skill adds
@@ -74,11 +116,15 @@ export function statOf(
     if (!stats.includes(skill.passive.stat)) continue;
     add += skill.passive.perLevel * (skillOf(player, skill.id).level - 1);
   }
-  for (const held of player.modifiers) {
-    const def = draft.lookups.modifier(held.id);
-    if (!def || !stats.includes(def.stat)) continue;
-    if (def.op === "add") add += def.value;
-    else mul *= def.value;
+  const held: (ModifierDef | undefined)[] = player.modifiers.map((one) =>
+    draft.lookups.modifier(one.id),
+  );
+  for (const def of [...held, ...worldModifiers(draft)]) {
+    for (const effect of def?.effects ?? []) {
+      if (!stats.includes(effect.stat)) continue;
+      if (effect.op === "add") add += effect.value;
+      else mul *= effect.value;
+    }
   }
   return { add, mul };
 }
@@ -87,6 +133,12 @@ export function statOf(
 export function breakSpeedOf(draft: Draft, player: Player, toolKind: string | undefined): number {
   const stats = toolKind ? ["breakSpeed", `breakSpeed.${toolKind}`] : ["breakSpeed"];
   const { add, mul } = statOf(draft, player, stats);
+  return Math.max(0, (1 + add) * mul);
+}
+
+/** How much faster than plain a character walks (1 is plain). */
+export function moveSpeedOf(draft: Draft, player: Player): number {
+  const { add, mul } = statOf(draft, player, ["moveSpeed"]);
   return Math.max(0, (1 + add) * mul);
 }
 
@@ -103,7 +155,7 @@ export function itemMatcher(draft: Draft, ref: ItemRef): (itemId: string) => boo
 
 /**
  * Whether an unlock condition holds (engine 7). Conditions about systems that
- * do not exist yet (seasons, villagers, the codex) never hold.
+ * do not exist yet (villagers, the codex) never hold.
  */
 export function conditionHolds(draft: Draft, condition: Condition, player?: Player): boolean {
   if ("all" in condition) return condition.all.every((c) => conditionHolds(draft, c, player));
@@ -122,5 +174,8 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("crafted" in condition) {
     return (draft.counters[`crafted:${condition.crafted}`] ?? 0) >= condition.count;
   }
+  if ("season" in condition) return seasonOf(draft)?.id === condition.season;
+  if ("weather" in condition) return draft.weather.today === condition.weather;
+  if ("time" in condition) return isNight(draft) === (condition.time === "night");
   return false;
 }

@@ -5,10 +5,12 @@ import type {
   ModifierDef,
   QuestDef,
   RecipeDef,
+  SeasonDef,
   SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  WeatherDef,
   ZoneTemplateDef,
 } from "./schema";
 
@@ -42,6 +44,12 @@ export function defineSkill<const T extends SkillDef>(def: T): T {
   return def;
 }
 export function defineModifier<const T extends ModifierDef>(def: T): T {
+  return def;
+}
+export function defineWeather<const T extends WeatherDef>(def: T): T {
+  return def;
+}
+export function defineSeason<const T extends SeasonDef>(def: T): T {
   return def;
 }
 export function defineQuest<const T extends QuestDef>(def: T): T {

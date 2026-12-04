@@ -1,0 +1,329 @@
+import { forEachBlock } from "../world/grid";
+import { growCrop } from "./actions";
+import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { rainFall } from "./machines";
+import { seasonOf } from "./skills";
+import type { CatchUpSummary, Cell, Player } from "./state";
+import { runEvent } from "./tick";
+
+/**
+ * Days (docs/23-milestone-v0.2-spec.md, 3.2, 6.1, 6.3 and 6.10): the clock,
+ * the morning, the weather, beds and sleeping through the night, and the one
+ * catch-up that serves both sleep and banked time (D-053, D-057).
+ */
+
+const NO_SUMMARY: CatchUpSummary = { grown: {}, trees: 0, made: {}, caught: {}, rainMb: 0 };
+
+/** Ticks in one day. */
+export function dayTicks(draft: Draft): number {
+  const { hoursPerDay, ticksPerHour } = draft.balance.time;
+  return hoursPerDay * ticksPerHour;
+}
+
+// Weather
+
+/**
+ * Rain on a zone: farmland under open sky is wet, and a crop that was waiting
+ * for water drinks.
+ */
+export function rainWets(draft: Draft, zone: ZoneDraft): void {
+  const table = draft.lookups.blockTable;
+  const changes: { x: number; y: number; z: number; block: string }[] = [];
+  forEachBlock(zone.grid, (x, y, z, block) => {
+    const wet = table.defOf(block)?.becomes?.water;
+    if (wet && zone.openSky(x, y, z)) changes.push({ x, y, z, block: wet });
+  });
+  zone.setBlocks(changes);
+  for (const entity of [...zone.tileEntities.values()]) {
+    if (!entity.state.growable?.thirsty) continue;
+    if (zone.openSky(entity.x, entity.y, entity.z)) growCrop(draft, zone, entity);
+  }
+}
+
+function eachZone(draft: Draft): ZoneDraft[] {
+  const zones: ZoneDraft[] = [];
+  for (const id of draft.zoneIds()) {
+    const zone = draft.zone(id);
+    if (zone) zones.push(zone);
+  }
+  return zones;
+}
+
+/** One step of rain: tanks fill a little and the ground is wet. */
+export function rainStep(draft: Draft): void {
+  for (const zone of eachZone(draft)) {
+    rainFall(draft, zone);
+    rainWets(draft, zone);
+  }
+}
+
+/** The weather turns. Rain wets the ground the moment it starts. */
+export function setWeather(draft: Draft, today: string, current = draft.weather.current): void {
+  if (!draft.lookups.weather(today)) return;
+  draft.weather = { today, current };
+  draft.almanacDirty = true;
+  if (draft.raining) for (const zone of eachZone(draft)) rainWets(draft, zone);
+}
+
+// Modifiers a character holds for a while
+
+function without(draft: Draft, player: Player, id: string): Player {
+  if (!player.modifiers.some((held) => held.id === id)) return player;
+  draft.out.push({ type: "modifiers", profileId: player.profileId, added: [], removed: [id] });
+  return { ...player, modifiers: player.modifiers.filter((held) => held.id !== id) };
+}
+
+function hold(draft: Draft, player: Player, id: string, untilTick: number): void {
+  if (!draft.lookups.modifier(id)) return;
+  const others = player.modifiers.filter((held) => held.id !== id);
+  draft.setPlayer({ ...player, modifiers: [...others, { id, untilTick }] });
+  draft.out.push({ type: "modifiers", profileId: player.profileId, added: [id], removed: [] });
+}
+
+// The clock (6.1)
+
+/**
+ * A new day: the calendar turns, the daily counts start again and the weather
+ * is rolled from the season's table. After a night nobody skipped, whoever
+ * was up and has slept in a bed before starts the day woozy (D-053).
+ */
+export function morning(draft: Draft, woozy: boolean): void {
+  const { time } = draft.balance;
+  const day = draft.clock.day + 1;
+  draft.clock = { day, tickOfDay: 0 };
+  draft.daily = {};
+
+  const season = seasonOf(draft, day);
+  let today = draft.weather.today;
+  if (season) {
+    const total = season.weather.reduce((sum, entry) => sum + entry.weight, 0);
+    let roll = draft.rng.next() * total;
+    for (const entry of season.weather) {
+      today = entry.id;
+      roll -= entry.weight;
+      if (roll < 0) break;
+    }
+  }
+  setWeather(draft, today, draft.rng.int(0, 3));
+
+  if (woozy) {
+    const untilTick = draft.tick + time.woozyHours * time.ticksPerHour;
+    for (const player of draft.sortedPlayers()) {
+      if (!player.lying && player.hasSlept) hold(draft, player, time.woozy, untilTick);
+    }
+  }
+  draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
+  draft.almanacDirty = true;
+}
+
+/** One tick of the calendar. At the end of the day the morning comes. */
+export function advanceClock(draft: Draft): void {
+  const tickOfDay = draft.clock.tickOfDay + 1;
+  if (tickOfDay >= dayTicks(draft)) morning(draft, true);
+  else draft.clock = { ...draft.clock, tickOfDay };
+}
+
+// Catch-up (6.3)
+
+/**
+ * Lets `count` ticks pass at once. Growth and machines go on, each event at
+ * its own time, and whatever they schedule inside the window runs too. Every
+ * other timer starts again where it was when the catch-up is over, so nothing
+ * decays, dries or fades meanwhile. The calendar moves only when asked to
+ * (sleep), never for banked time.
+ */
+export function catchUpDraft(draft: Draft, count: number, calendar: boolean): CatchUpSummary {
+  if (!Number.isInteger(count) || count <= 0) return NO_SUMMARY;
+  const end = draft.tick + count;
+  const summary = { grown: {}, trees: 0, made: {}, caught: {}, rainMb: 0 };
+  draft.catchUpEnd = end;
+  draft.summary = summary;
+
+  const zones = eachZone(draft);
+  for (const zone of zones) zone.pushLater(count);
+  // What a character holds or is busy with waits too.
+  for (const player of draft.sortedPlayers()) {
+    if (player.modifiers.length === 0 && !player.activity) continue;
+    draft.setPlayer({
+      ...player,
+      modifiers: player.modifiers.map((held) => ({ ...held, untilTick: held.untilTick + count })),
+      activity: player.activity
+        ? { ...player.activity, endsAtTick: player.activity.endsAtTick + count }
+        : null,
+    });
+  }
+
+  const rainEvery = ticks(draft.balance.machines.rainEverySec);
+  let nextRain = draft.raining ? (Math.floor(draft.tick / rainEvery) + 1) * rainEvery : Infinity;
+  if (draft.raining) for (const zone of zones) rainWets(draft, zone);
+
+  for (;;) {
+    let first: ZoneDraft | undefined;
+    let firstAt = Infinity;
+    for (const zone of zones) {
+      const at = zone.nextLiveTick();
+      if (at !== undefined && at < firstAt) {
+        first = zone;
+        firstAt = at;
+      }
+    }
+    if (Math.min(firstAt, nextRain) > end) break;
+    if (nextRain <= firstAt) {
+      draft.tick = Math.max(draft.tick, nextRain);
+      rainStep(draft);
+      nextRain += rainEvery;
+      continue;
+    }
+    draft.tick = Math.max(draft.tick, firstAt);
+    const event = first?.takeLiveEvent(end);
+    if (first && event) runEvent(draft, first, event);
+  }
+
+  draft.tick = end;
+  draft.catchUpEnd = null;
+  draft.summary = null;
+  if (calendar) draft.clock = { ...draft.clock, tickOfDay: draft.clock.tickOfDay + count };
+  return summary;
+}
+
+// Beds and sleeping (6.10)
+
+const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && a.z === b.z;
+
+/** True when a bed stands in the cell. */
+export function bedAt(zone: ZoneDraft, cell: Cell): boolean {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  return entity !== undefined && componentOf(zone.entityDef(entity), "bed") !== undefined;
+}
+
+/** True when someone else lies in the bed. */
+export function bedTaken(draft: Draft, zone: ZoneDraft, cell: Cell, profileId: string): boolean {
+  return draft
+    .sortedPlayers(zone.id)
+    .some((other) => other.profileId !== profileId && other.lying && sameCell(other.lying, cell));
+}
+
+/** Gets a character out of bed. */
+export function getUp(draft: Draft, player: Player): Player {
+  if (!player.lying) return player;
+  const next = { ...player, lying: null };
+  draft.setPlayer(next);
+  return next;
+}
+
+/**
+ * Where a fall brings a character back: beside their bed while it stands and
+ * has free ground next to it, otherwise the zone's own spawn (the Azalea).
+ */
+export function respawnOf(zone: ZoneDraft, player: Player): ZoneDraft["spawn"] {
+  const bed = player.bed;
+  if (!bed || !bedAt(zone, bed)) return zone.spawn;
+  const sides = [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ] as const;
+  for (const [dx, dy] of sides) {
+    const x = bed.x + dx;
+    const y = bed.y + dy;
+    const top = zone.view.walkableTop(x, y, bed.z - 1);
+    if (top !== 2 * bed.z) continue;
+    if (!zone.isEmpty(x, y, bed.z) || !zone.isEmpty(x, y, bed.z + 1)) continue;
+    return { x: x + 0.5, y: y + 0.5, h: top };
+  }
+  return zone.spawn;
+}
+
+function tellVote(draft: Draft, secondsLeft: number, sleepers: readonly Player[]): void {
+  draft.out.push({
+    type: "sleepVote",
+    secondsLeft,
+    sleepers: sleepers.map((player) => player.profileId),
+  });
+}
+
+/** "Stay up": the vote ends, and no new one starts until someone lies down again. */
+export function stayUp(draft: Draft, player: Player): boolean {
+  if (player.lying || !draft.sleep.vote) return false;
+  draft.sleep = { vote: null, stayUp: true };
+  tellVote(draft, 0, []);
+  return true;
+}
+
+/** The night passes at once: catch-up to 6:00 with the calendar, then the morning. */
+function skipNight(draft: Draft, sleepers: readonly Player[]): void {
+  const { time } = draft.balance;
+  catchUpDraft(draft, dayTicks(draft) - draft.clock.tickOfDay, true);
+  draft.out.push({ type: "nightSkipped" });
+  // Nobody is woozy after a night that was skipped, in a bed or not.
+  morning(draft, false);
+  for (const sleeper of sleepers) {
+    const current = draft.player(sleeper.profileId);
+    if (!current) continue;
+    draft.setPlayer({ ...without(draft, current, time.woozy), lying: null, hasSlept: true });
+  }
+  draft.sleep = { vote: null, stayUp: false };
+  draft.count("slept", "night");
+}
+
+/**
+ * Beds, once a tick. Lying a moment at any hour is a rest. From the evening
+ * on, the night is skipped when everyone online is in bed, or when a vote
+ * runs out with nobody saying "Stay up".
+ */
+export function sleepTick(draft: Draft): void {
+  const { sleep: rules, time } = draft.balance;
+  const everyone = draft.sortedPlayers();
+  const sleepers: Player[] = [];
+  for (const listed of everyone) {
+    if (!listed.lying) continue;
+    const zone = draft.zone(listed.zoneId);
+    if (!zone || !bedAt(zone, listed.lying)) {
+      getUp(draft, listed);
+      continue;
+    }
+    let player = listed;
+    const lain = draft.tick - listed.lying.sinceTick;
+    const woozy = player.modifiers.some((held) => held.id === time.woozy);
+    if (lain >= ticks(rules.restSec) && (woozy || !player.hasSlept)) {
+      player = { ...without(draft, player, time.woozy), hasSlept: true };
+      draft.setPlayer(player);
+    }
+    sleepers.push(player);
+  }
+
+  const vote = draft.sleep.vote;
+  const night = draft.clock.tickOfDay >= (rules.fromHour - time.dayStartHour) * time.ticksPerHour;
+  if (!night || sleepers.length === 0) {
+    if (vote) tellVote(draft, 0, []);
+    if (vote || (!night && draft.sleep.stayUp)) {
+      draft.sleep = { vote: null, stayUp: night && draft.sleep.stayUp };
+    }
+    return;
+  }
+
+  const settled = ticks(rules.settleSec);
+  if (sleepers.length === everyone.length) {
+    const all = sleepers.every(
+      (player) => player.lying && draft.tick - player.lying.sinceTick >= settled,
+    );
+    if (all) return skipNight(draft, sleepers);
+    if (!vote) return;
+  } else if (draft.sleep.stayUp) {
+    return;
+  }
+
+  if (!vote) {
+    draft.sleep = {
+      vote: { endsAtTick: draft.tick + ticks(rules.voteSec), sleepers: sleepers.length },
+      stayUp: false,
+    };
+    tellVote(draft, rules.voteSec, sleepers);
+  } else if (draft.tick >= vote.endsAtTick) {
+    skipNight(draft, sleepers);
+  } else if (vote.sleepers !== sleepers.length) {
+    draft.sleep = { vote: { ...vote, sleepers: sleepers.length }, stayUp: false };
+    tellVote(draft, Math.ceil((vote.endsAtTick - draft.tick) / ticks(1)), sleepers);
+  }
+}

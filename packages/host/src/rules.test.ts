@@ -296,7 +296,7 @@ describe("growing", () => {
   const use = (who: Client, verb: string, x: number, y: number, z = 8) =>
     who.send("interact", { verb, ...at(x, y, z) });
 
-  test("a sapling becomes a tree after 240 s, and everyone watching sees it (acceptance test 18)", async () => {
+  test("a sapling becomes a tree after 240 s (192 s in spring), and everyone watching sees it (acceptance test 18)", async () => {
     const rig = await Rig.of([LAWN], [], { a: { at: [0.5, 4.5], items: stacks("item.sapling") } });
     const a = await rig.join("a");
     a.send("requestChunks", HOME_CHUNK);
@@ -309,7 +309,7 @@ describe("growing", () => {
         ],
       },
     ]);
-    rig.run(4799);
+    rig.run(3839);
     expect(rig.entity(2, 2, 9)?.def).toBe("te.sapling");
     rig.run(1);
     expect(rig.entity(2, 2, 9)).toBeUndefined();

@@ -1,4 +1,5 @@
 import type { StringKey } from "@azalea/content";
+import { componentOf } from "@azalea/sim";
 import { useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -24,7 +25,15 @@ export function ChestScreen() {
   const [picked, setPicked] = useState<SlotRef | null>(null);
   if (!container) return null;
 
+  const entityDef = def ? lookups.tileEntityDef(def) : undefined;
+  // The lost and found basket only gives (D-058).
+  const takeOnly = componentOf(entityDef, "container")?.lostAndFound === true;
+
   const pick = (ref: SlotRef, filled: boolean) => {
+    if (takeOnly) {
+      if (filled && ref.c === "container") move(ref, { c: "inv", slot: -1 });
+      return;
+    }
     if (!byHand) {
       if (filled) move(ref, { c: ref.c === "inv" ? "container" : "inv", slot: -1 });
       return;
@@ -38,7 +47,7 @@ export function ChestScreen() {
   };
   const isPicked = (ref: SlotRef) => picked?.c === ref.c && picked.slot === ref.slot;
   // Whatever holds things opens here: a chest, and the sieve with its mesh.
-  const name = (def ? lookups.tileEntityDef(def)?.name : undefined) as StringKey | undefined;
+  const name = entityDef?.name as StringKey | undefined;
   const grid = "mt-2 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9";
 
   return (
@@ -69,18 +78,22 @@ export function ChestScreen() {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button
-          quiet
-          active={byHand}
-          onClick={() => {
-            setByHand(!byHand);
-            setPicked(null);
-          }}
-        >
-          {t("ui.chest.byHand")}
-        </Button>
+        {!takeOnly && (
+          <Button
+            quiet
+            active={byHand}
+            onClick={() => {
+              setByHand(!byHand);
+              setPicked(null);
+            }}
+          >
+            {t("ui.chest.byHand")}
+          </Button>
+        )}
         <p className="min-w-0 flex-1 text-ink-2">
-          {t(byHand ? "ui.bag.pickHint" : "ui.chest.quickHint")}
+          {t(
+            takeOnly ? "ui.chest.lostAndFound" : byHand ? "ui.bag.pickHint" : "ui.chest.quickHint",
+          )}
         </p>
       </div>
     </Sheet>

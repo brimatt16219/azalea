@@ -57,13 +57,13 @@ describe("scheduled events (6.1)", () => {
 });
 
 describe("trees and leaves (6.8)", () => {
-  test("a sapling becomes a whole tree after 240 s (acceptance test 18)", () => {
+  test("a sapling becomes a whole tree after 240 s, 192 s in spring (acceptance test 18)", () => {
     const world = World.of([LAWN], [{ def: "te.sapling", at: [3, 2, 9] }]);
     world.join("a", 0.5, 4.5, stacks("item.sapling"));
     // Planted by hand, so its timer starts like any other.
     world.act("a", { type: "place", slot: 0, x: 3, y: 2, z: 9 });
     expect(world.act("a", { type: "place", slot: 0, x: 2, y: 2, z: 9 })).toBeUndefined();
-    world.tick(4799);
+    world.tick(3839);
     expect(world.entity(2, 2, 9)?.def).toBe("te.sapling");
     world.tick(1);
     expect(world.entity(2, 2, 9)).toBeUndefined();

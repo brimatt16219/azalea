@@ -30,6 +30,8 @@ export const SkillIdSchema = idSchema("skill");
 export const QuestIdSchema = idSchema("quest");
 export const ModifierIdSchema = idSchema("modifier");
 export const FluidIdSchema = idSchema("fluid");
+export const WeatherIdSchema = idSchema("weather");
+export const SeasonIdSchema = idSchema("season");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -75,8 +77,8 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ hasItem: ItemRefSchema, count }),
     z.strictObject({ crafted: ItemIdSchema, count }),
     z.strictObject({ placed: z.union([BlockIdSchema, TileEntityIdSchema]), count }),
-    z.strictObject({ season: otherId }),
-    z.strictObject({ weather: otherId }),
+    z.strictObject({ season: SeasonIdSchema }),
+    z.strictObject({ weather: WeatherIdSchema }),
     z.strictObject({ time: z.enum(["day", "night"]) }),
     z.strictObject({ villager: otherId, hearts: z.number().int().min(0).max(10) }),
     z.strictObject({ islandRating: z.number().min(0) }),
@@ -338,6 +340,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     kind: z.literal("container"),
     slots: count,
     filter: z.array(TagSchema).optional(),
+    /**
+     * The lost and found basket (D-058): a drop that would fade is put in
+     * here instead. Players only take from it.
+     */
+    lostAndFound: z.boolean().optional(),
   }),
   z.strictObject({
     kind: z.literal("processor"),
@@ -540,19 +547,50 @@ export const StatIdSchema = z.enum([
   "breakSpeed.shovel",
   "cropYield",
   "toolWear",
+  // How fast trees and crops grow. A season changes them for the whole world.
+  "treeGrowth",
+  "cropGrowth",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
-/** A named change to one stat, stacked with others by whoever holds it. */
+/** A named change to one or more stats, stacked with others by whoever holds it. */
 export const ModifierDefSchema = z.strictObject({
   id: ModifierIdSchema,
   name: StringKeySchema,
-  stat: StatIdSchema,
-  /** `add` adds the value, `mul` multiplies by it. */
-  op: z.enum(["add", "mul"]),
-  value: z.number(),
+  effects: z
+    .array(
+      z.strictObject({
+        stat: StatIdSchema,
+        /** `add` adds the value, `mul` multiplies by it. */
+        op: z.enum(["add", "mul"]),
+        value: z.number(),
+      }),
+    )
+    .min(1),
 });
 export type ModifierDef = z.infer<typeof ModifierDefSchema>;
+
+/** A kind of day (docs/23-milestone-v0.2-spec.md, 5.8). */
+export const WeatherDefSchema = z.strictObject({
+  id: WeatherIdSchema,
+  name: StringKeySchema,
+  /** Held by the world and everyone in it while the weather lasts. */
+  modifiers: z.array(ModifierIdSchema),
+  /** Rain: wets farmland under open sky, keeps crops from thirst and fills tanks that take rain. */
+  wetsFarmland: z.boolean().optional(),
+});
+export type WeatherDef = z.infer<typeof WeatherDefSchema>;
+
+/** A season. They follow each other in the order they are defined. */
+export const SeasonDefSchema = z.strictObject({
+  id: SeasonIdSchema,
+  name: StringKeySchema,
+  /** How likely each kind of day is, as weights. */
+  weather: z.array(z.strictObject({ id: WeatherIdSchema, weight: z.number().positive() })).min(1),
+  /** Held by the world and everyone in it for the whole season. */
+  modifiers: z.array(ModifierIdSchema),
+});
+export type SeasonDef = z.infer<typeof SeasonDefSchema>;
 
 /** A use-based skill. Each level adds `perLevel` to its stat. */
 export const SkillDefSchema = z.strictObject({

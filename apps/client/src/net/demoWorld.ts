@@ -152,6 +152,8 @@ export function createDemoWorld(): DemoWorld {
       quests: { done: [], claimed: [], pins: [], progress: {} },
       skills: {},
       modifiers: [],
+      clock: { day: 1, tickOfDay: 0 },
+      weather: { today: "weather.clear", current: 0 },
     },
   });
   for (const chunk of sortedChunks(setBlocks(EMPTY_GRID, island.changes))) {

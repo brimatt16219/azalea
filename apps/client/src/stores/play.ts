@@ -287,6 +287,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   get().toast(event.data.ok ? "ui.toast.saveOk" : "ui.toast.saveTrouble");
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
+                if (event.kind === "lostAndFound") get().toast("ui.toast.lostAndFound");
                 if (event.kind === "questDone") {
                   const name = lookups.quest(event.data.questId)?.name as StringKey | undefined;
                   if (name)

@@ -208,4 +208,34 @@ describe("validateContent", () => {
       "recipes[recipe.test_charm]",
     ]);
   });
+
+  test("reports a season that brings a weather or a modifier that does not exist", () => {
+    const set = validFixture();
+    const strings = { ...set.strings, "weather.test.name": "Test sky", "season.test.name": "Test" };
+    const weather = { id: "weather.test", name: "weather.test.name", modifiers: [] };
+    const season = {
+      id: "season.test",
+      name: "season.test.name",
+      weather: [{ id: "weather.test", weight: 1 }],
+      modifiers: [],
+    };
+    const good = validateContent({ ...set, strings, weathers: [weather], seasons: [season] });
+    expect(good.issues).toEqual([]);
+    expect(good.counts).toMatchObject({ weathers: 1, seasons: 1 });
+
+    const lost = { ...season, weather: [{ id: "weather.nope", weight: 1 }] };
+    const heavy = { ...weather, modifiers: ["modifier.nope"] };
+    const bad = validateContent({ ...set, strings, weathers: [heavy], seasons: [lost] });
+    expect(bad.issues.map((issue) => issue.path)).toEqual(
+      expect.arrayContaining(["weathers[weather.test].modifiers", "seasons[season.test].weather"]),
+    );
+    // A season with no weather to bring is refused by its shape.
+    const empty = validateContent({
+      ...set,
+      strings,
+      weathers: [weather],
+      seasons: [{ ...season, weather: [] }],
+    });
+    expect(empty.ok).toBe(false);
+  });
 });

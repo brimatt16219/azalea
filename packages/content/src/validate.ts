@@ -8,10 +8,12 @@ import {
   ModifierDefSchema,
   QuestDefSchema,
   RecipeDefSchema,
+  SeasonDefSchema,
   SkillDefSchema,
   SpeciesDefSchema,
   StructureDefSchema,
   TileEntityDefSchema,
+  WeatherDefSchema,
   ZONE_LAYERS,
   ZoneTemplateDefSchema,
   type BlockDef,
@@ -24,10 +26,12 @@ import {
   type Objective,
   type QuestDef,
   type RecipeDef,
+  type SeasonDef,
   type SkillDef,
   type SpeciesDef,
   type StructureDef,
   type TileEntityDef,
+  type WeatherDef,
   type ZoneTemplateDef,
 } from "./schema";
 
@@ -60,6 +64,8 @@ export interface RawContent {
   modifiers?: readonly unknown[];
   quests?: readonly unknown[];
   fluids?: readonly unknown[];
+  weathers?: readonly unknown[];
+  seasons?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -88,6 +94,8 @@ export interface ValidationResult {
     modifiers: number;
     quests: number;
     fluids: number;
+    weathers: number;
+    seasons: number;
     strings: number;
   };
 }
@@ -155,6 +163,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const modifiers = parseFamily<ModifierDef>("modifiers", ModifierDefSchema, raw.modifiers ?? []);
   const quests = parseFamily<QuestDef>("quests", QuestDefSchema, raw.quests ?? []);
   const fluids = parseFamily<FluidDef>("fluids", FluidDefSchema, raw.fluids ?? []);
+  const weathers = parseFamily<WeatherDef>("weathers", WeatherDefSchema, raw.weathers ?? []);
+  const seasons = parseFamily<SeasonDef>("seasons", SeasonDefSchema, raw.seasons ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const skillIds = new Set(skills.map((s) => s.id));
@@ -567,6 +577,32 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkString(`modifiers[${modifier.id}].name`, modifier.name);
   }
 
+  // The calendar: every weather a season can bring exists, and so does every modifier named.
+  const modifierIds = new Set(modifiers.map((m) => m.id));
+  const weatherIds = new Set(weathers.map((w) => w.id));
+  const checkModifiers = (path: string, ids: readonly string[]) => {
+    for (const id of ids) {
+      if (!modifierIds.has(id)) report("dangling_ref", path, `modifier "${id}" does not exist`);
+    }
+  };
+  for (const weather of weathers) {
+    checkString(`weathers[${weather.id}].name`, weather.name);
+    checkModifiers(`weathers[${weather.id}].modifiers`, weather.modifiers);
+  }
+  for (const season of seasons) {
+    const path = `seasons[${season.id}]`;
+    checkString(`${path}.name`, season.name);
+    checkModifiers(`${path}.modifiers`, season.modifiers);
+    for (const entry of season.weather) {
+      if (!weatherIds.has(entry.id)) {
+        report("dangling_ref", `${path}.weather`, `weather "${entry.id}" does not exist`);
+      }
+    }
+  }
+  if (seasons.length > 0 && weathers.length === 0) {
+    report("dangling_ref", "weathers", "a calendar with seasons needs at least one weather");
+  }
+
   const questsById = new Map(quests.map((q) => [q.id, q]));
   const takenSpots = new Set<string>();
   for (const quest of quests) {
@@ -656,6 +692,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       modifiers: modifiers.length,
       quests: quests.length,
       fluids: fluids.length,
+      weathers: weathers.length,
+      seasons: seasons.length,
       strings: Object.keys(raw.strings).length,
     },
   };

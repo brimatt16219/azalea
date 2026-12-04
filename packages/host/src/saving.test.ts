@@ -214,7 +214,7 @@ describe("saving (section 8)", () => {
 });
 
 describe("an empty world (D-046)", () => {
-  test("nothing changes while nobody is here, and it resumes from the same tick (acceptance test 32)", async () => {
+  test("nothing changes while nobody is here, and the time is owed on return (acceptance tests 32 and 60)", async () => {
     const rig = await Rig.starter({ a: { at: [2.5, 4.5], items: stacks("item.sapling") } });
     const a = await rig.join("a");
     a.send("place", { slot: 0, ...at(0, 4, 9) });
@@ -231,12 +231,16 @@ describe("an empty world (D-046)", () => {
     expect(rig.host.tick).toBe(100);
     expect(rig.storage.saves).toBe(1);
 
+    // The ten minutes away are banked: growth gets them at once, the calendar does not.
+    const clock = asleep.clock;
     const back = await rig.join("a");
-    expect(back.got("welcome")[0]?.tick).toBe(100);
-    // No time is owed for the wait.
+    expect(back.got("welcome")[0]?.tick).toBe(100 + 600 * 20);
+    expect(back.got("welcome")[0]?.clock).toEqual(clock);
+    expect(rig.entity(0, 4, 9)).toBeUndefined();
+    expect(rig.block(0, 4, 9)).toBe("block.heartwood_log");
+    expect(back.got("welcome")[0]?.away).toMatchObject({ awaySec: 600, bankedSec: 600, trees: 1 });
     rig.run(1);
-    expect(rig.host.tick).toBe(101);
-    expect(rig.entity(0, 4, 9)?.def).toBe("te.sapling");
+    expect(rig.host.tick).toBe(100 + 600 * 20 + 1);
   });
 
   test("a drop fades after 600 s of live time, and not at all while the world is empty (acceptance test 28)", async () => {

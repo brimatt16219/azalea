@@ -34,6 +34,8 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       quests: { done: [], claimed: [], pins: [], progress: {} },
       skills: {},
       modifiers: [],
+      clock: { day: 1, tickOfDay: 0 },
+      weather: { today: "weather.clear", current: 0 },
     },
   };
 

@@ -11,9 +11,10 @@ import {
   reap,
   wearTool,
 } from "./actions";
+import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { addStack, hasRoomFor } from "./inventory";
-import { finishWork, generate, machineAt, processDone, rainFall } from "./machines";
+import { finishWork, generate, machineAt, processDone } from "./machines";
 import { addXp, breakSpeedOf } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 
@@ -80,6 +81,7 @@ function growTree(
   zone.removeEntity(x, y, z);
   zone.setBlocks(cells);
   draft.count("grown", species.id);
+  if (draft.summary) draft.summary.trees += 1;
 }
 
 function grow(draft: Draft, zone: ZoneDraft, cell: Cell): void {
@@ -111,6 +113,7 @@ function accumulatorDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const component = entity ? componentOf(zone.entityDef(entity), "accumulator") : undefined;
   if (!entity || !component || entity.state.accumulator?.readyAtTick == null) return;
   const output = draft.stacksOf(component.output.item, component.output.count)[0] ?? null;
+  draft.note("made", component.output.item, component.output.count);
   zone.putEntity({
     ...entity,
     state: { ...entity.state, accumulator: { units: 0, readyAtTick: null, output } },
@@ -274,7 +277,7 @@ function gift(draft: Draft, zone: ZoneDraft): void {
   }
 }
 
-function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): void {
+export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): void {
   const { rules } = draft.balance;
   const cell: Cell = { x: event.x ?? 0, y: event.y ?? 0, z: event.z ?? 0 };
   switch (event.kind) {
@@ -432,6 +435,36 @@ function keepInReach(draft: Draft): void {
 
 // Drops (6.6)
 
+/**
+ * A drop nobody took goes to the zone's lost and found basket (D-058).
+ * Returns how many did not fit: those fade.
+ */
+function keepSafe(draft: Draft, zone: ZoneDraft, drop: Drop): number {
+  let basket: TileEntity | undefined;
+  for (const entity of zone.tileEntities.values()) {
+    if (!componentOf(zone.entityDef(entity), "container")?.lostAndFound) continue;
+    const first =
+      !basket ||
+      entity.z < basket.z ||
+      (entity.z === basket.z &&
+        (entity.y < basket.y || (entity.y === basket.y && entity.x < basket.x)));
+    if (first) basket = entity;
+  }
+  const slots = basket?.state.container?.slots;
+  if (!basket || !slots) return drop.stack.count;
+  const added = addStack(slots, drop.stack, draft.lookups.item);
+  const kept = drop.stack.count - added.left;
+  if (kept < 1) return added.left;
+  zone.putEntity(
+    { ...basket, state: { ...basket.state, container: { slots: added.slots } } },
+    "container",
+  );
+  draft.out.push({ type: "lostAndFound", zoneId: zone.id, item: drop.stack.item, count: kept });
+  // What is in the basket counts as something the island still has.
+  draft.almanacDirty = true;
+  return added.left;
+}
+
 function drops(draft: Draft, zone: ZoneDraft): void {
   if (zone.drops.length === 0) return;
   const rules = draft.balance.drops;
@@ -443,6 +476,7 @@ function drops(draft: Draft, zone: ZoneDraft): void {
   for (const original of zone.drops) {
     if (draft.tick >= original.despawnAtTick) {
       changed = true;
+      keepSafe(draft, zone, original);
       continue;
     }
     let drop = original;
@@ -513,8 +547,9 @@ function modifiers(draft: Draft): void {
   }
 }
 
-/** One tick of the world: due events, then breaking, then drops (6.1). */
+/** One tick of the world: the clock, due events, beds, then breaking, then drops (6.1). */
 export function runTick(draft: Draft): void {
+  advanceClock(draft);
   modifiers(draft);
   for (const zoneId of draft.zoneIds()) {
     const zone = draft.zone(zoneId);
@@ -525,11 +560,9 @@ export function runTick(draft: Draft): void {
   }
   // Rain falls in small steps, not every tick (v0.2 spec, 6.1).
   if (draft.raining && draft.tick % ticks(draft.balance.machines.rainEverySec) === 0) {
-    for (const zoneId of draft.zoneIds()) {
-      const zone = draft.zone(zoneId);
-      if (zone) rainFall(draft, zone);
-    }
+    rainStep(draft);
   }
+  sleepTick(draft);
   keepInReach(draft);
   breaking(draft);
   for (const zoneId of draft.zoneIds()) {

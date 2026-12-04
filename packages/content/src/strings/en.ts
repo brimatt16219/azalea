@@ -49,6 +49,7 @@ export const en = {
   "te.torch.name": "Torch",
   "te.lantern.name": "Lantern",
   "te.door.name": "Door",
+  "te.bed.name": "Bed",
 
   "item.heartwood_log.name": "Heartwood log",
   "item.heartwood_log.desc": "Warm, sturdy wood. Splits into planks by hand.",
@@ -171,6 +172,7 @@ export const en = {
   "ui.toast.pickup": "+{count}",
   "ui.toast.layer": "Layer {layer}",
   "ui.toast.gift": "The Azalea bud left you a little gift.",
+  "ui.toast.lostAndFound": "Something left on the ground is waiting at the Azalea.",
   "ui.toast.saveTrouble": "Saving is having a hiccup. Your island is safe while you stay.",
   "ui.toast.saveOk": "Saving works again. All tucked in.",
   "ui.toast.questDone": "Almanac: {name} is done!",
@@ -297,6 +299,7 @@ export const en = {
   "ui.chest.yours": "Your bag",
   "ui.chest.byHand": "Place by hand",
   "ui.chest.quickHint": "Pick a thing to send it across.",
+  "ui.chest.lostAndFound": "Things left on the ground wait here. Pick one to take it back.",
   "ui.machine.in": "Goes in",
   "ui.machine.out": "Comes out",
   "ui.machine.resting": "Waiting for something to do",
@@ -396,6 +399,18 @@ export const en = {
   "item.plank_fence.desc": "Joins up with its neighbors. Keeps things in, or out.",
   "item.door.name": "Door",
   "item.door.desc": "Every home needs one.",
+  "item.bed.name": "Bed",
+  "item.bed.desc": "Lie down in it and it's yours. Sleep through the night, wake up fresh.",
+  "weather.clear.name": "Clear",
+  "weather.rain.name": "Rain",
+  "weather.windy.name": "Windy",
+  "season.spring.name": "Spring",
+  "season.summer.name": "Summer",
+  "season.autumn.name": "Autumn",
+  "season.winter.name": "Winter",
+  "modifier.woozy.name": "Woozy",
+  "modifier.spring_growth.name": "Spring in the trees",
+  "modifier.winter_rest.name": "Winter rest",
   "item.satchel_fine.name": "Fine satchel",
   "item.satchel_fine.desc": "Heavier than the plain kind. Two good things inside.",
 
@@ -467,6 +482,12 @@ export const en = {
   "quest.sprout.up_and_over.name": "Up and over",
   "quest.sprout.up_and_over.text":
     "Six planks cut into four stairs, and six more make a door. Slabs, ladders and fences come off the workbench too.",
+  "quest.sprout.bed.name": "A bed of your own",
+  "quest.sprout.bed.text":
+    "Six planks and six fiber make a bed. Lie down in it once and it is yours: a fall brings you back to it, and after dark it lets you sleep the night away.",
+  "quest.sprout.sleep.name": "Sleep on it",
+  "quest.sprout.sleep.text":
+    "After 20:00, lie down. If everyone on the island is in bed, morning comes at once, and the crops and machines have done a night's work.",
   "quest.sprout.rain_barrel.name": "Catching rain",
   "quest.sprout.rain_barrel.text":
     "A rain barrel fills by itself under open sky. On dry days, pour a bucket of water in.",
@@ -523,6 +544,7 @@ export const en = {
   "refuse.wrongFluid": "That doesn't go in there.",
   "refuse.tankFull": "It's full to the brim.",
   "refuse.tankEmpty": "Not enough in there for a bucket yet.",
+  "refuse.bedTaken": "Someone is already tucked in there.",
 } as const;
 
 export type StringKey = keyof typeof en;

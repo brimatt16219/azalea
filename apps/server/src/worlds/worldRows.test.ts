@@ -53,7 +53,15 @@ test("a save goes to the database and comes back the same", async () => {
   expect(loaded?.state).toEqual(delta.state);
   expect(loaded?.chunks).toEqual(delta.chunks);
   expect(loaded?.tileEntities).toEqual([
-    { def: "te.azalea_bud", x: 2, y: 3, z: 9, state: {}, zoneId: "home" },
+    {
+      def: "te.azalea_bud",
+      x: 2,
+      y: 3,
+      z: 9,
+      // The lost and found basket (D-058).
+      state: { container: { slots: Array(27).fill(null) } },
+      zoneId: "home",
+    },
   ]);
 });
 

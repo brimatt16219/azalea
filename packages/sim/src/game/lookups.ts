@@ -4,10 +4,12 @@ import type {
   ModifierDef,
   QuestDef,
   RecipeDef,
+  SeasonDef,
   SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  WeatherDef,
   ZoneTemplateDef,
 } from "@azalea/content";
 import { createZoneLookups, type ZoneLookups } from "../world/zone";
@@ -24,6 +26,8 @@ export interface GameContent {
   readonly skills?: readonly SkillDef[];
   readonly quests?: readonly QuestDef[];
   readonly modifiers?: readonly ModifierDef[];
+  readonly weathers?: readonly WeatherDef[];
+  readonly seasons?: readonly SeasonDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -36,6 +40,9 @@ export interface GameLookups extends ZoneLookups {
   skill(id: string): SkillDef | undefined;
   quest(id: string): QuestDef | undefined;
   modifier(id: string): ModifierDef | undefined;
+  weather(id: string): WeatherDef | undefined;
+  /** In the order they follow each other. */
+  readonly seasons: readonly SeasonDef[];
   readonly blocks: readonly BlockDef[];
   /** The recipes of one station, in the order they are defined. */
   recipesAt(station: string): readonly RecipeDef[];
@@ -60,6 +67,7 @@ export function gameLookups(content: GameContent): GameLookups {
   const skills = byId(content.skills ?? []);
   const quests = byId(content.quests ?? []);
   const modifiers = byId(content.modifiers ?? []);
+  const weathers = byId(content.weathers ?? []);
   const byStation = new Map<string, RecipeDef[]>();
   for (const recipe of content.recipes) {
     const list = byStation.get(recipe.station) ?? [];
@@ -77,6 +85,8 @@ export function gameLookups(content: GameContent): GameLookups {
     skill: (id) => skills.get(id),
     quest: (id) => quests.get(id),
     modifier: (id) => modifiers.get(id),
+    weather: (id) => weathers.get(id),
+    seasons: content.seasons ?? [],
     blocks: content.blocks,
     recipesAt: (station) => byStation.get(station) ?? [],
     skills: content.skills ?? [],

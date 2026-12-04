@@ -1,3 +1,4 @@
+import type { ModifierDef } from "@azalea/content";
 import type { ClientMessage } from "@azalea/protocol";
 import {
   bodyAt,
@@ -8,6 +9,26 @@ import {
   type MoveInput,
   type ZoneView,
 } from "@azalea/sim";
+
+/**
+ * What the modifiers a character holds make of its walking speed (1 is
+ * plain), worked out the way the host does it.
+ */
+export function moveSpeedOf(
+  held: readonly { readonly id: string }[],
+  modifier: (id: string) => ModifierDef | undefined,
+): number {
+  let add = 0;
+  let mul = 1;
+  for (const one of held) {
+    for (const effect of modifier(one.id)?.effects ?? []) {
+      if (effect.stat !== "moveSpeed") continue;
+      if (effect.op === "add") add += effect.value;
+      else mul *= effect.value;
+    }
+  }
+  return Math.max(0, (1 + add) * mul);
+}
 
 /** The client steps its own body at this pace and sends the same input (7.5). */
 export const INPUT_STEP_MS = 50;
@@ -33,6 +54,8 @@ export interface HostPosition {
 interface Pending {
   seq: number;
   input: MoveInput;
+  /** How fast the character walked for this input (1 is plain, less when woozy). */
+  speed: number;
   /** Where this input left our own body. */
   after: Body;
 }
@@ -48,8 +71,16 @@ export interface Prediction {
   /** The body one step earlier, for drawing between steps. */
   readonly previous: Body;
   readonly pendingCount: number;
-  /** One fixed step. Returns the input to send, or null when there is nothing to do. */
-  step(held: HeldInput, view: ZoneView): Extract<ClientMessage, { type: "input" }> | null;
+  /**
+   * One fixed step. Returns the input to send, or null when there is nothing
+   * to do. `speed` is what the character's modifiers make of its walking
+   * speed, the same number the host uses (v0.2 spec, 6.2).
+   */
+  step(
+    held: HeldInput,
+    view: ZoneView,
+    speed?: number,
+  ): Extract<ClientMessage, { type: "input" }> | null;
   /** Takes in a patch from the host. Returns true when our body had to be corrected. */
   reconcile(host: HostPosition, view: ZoneView): boolean;
   /** The world changed around us: drop to whatever is under our feet now, as the host does. */
@@ -65,6 +96,9 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // when a character is picked up again after a reload.
   let nextSeq = start.lastSeq + 1;
 
+  const at = (speed: number): MoveConfig =>
+    speed === 1 ? config : { ...config, moveSpeed: config.moveSpeed * speed };
+
   const samePlace = (a: Pick<Body, "x" | "y" | "h">, b: HostPosition) =>
     Math.abs(a.x - b.x) < SAME_PLACE && Math.abs(a.y - b.y) < SAME_PLACE && a.h === b.h;
 
@@ -79,7 +113,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       return pending.length;
     },
 
-    step(held, view) {
+    step(held, view, speed = 1) {
       previous = body;
       // Pauses and falls are counted down by our own inputs, so keep sending
       // (with no direction) until both are over.
@@ -87,9 +121,9 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       if (held.dx === 0 && held.dy === 0 && !busy) return null;
 
       const input: MoveInput = { ...held, dtMs: INPUT_STEP_MS };
-      body = stepMovement(body, input, view, config);
+      body = stepMovement(body, input, view, at(speed));
       const seq = nextSeq++;
-      pending.push({ seq, input, after: body });
+      pending.push({ seq, input, speed, after: body });
       return { type: "input", payload: { seq, ...held, dtMs: INPUT_STEP_MS } };
     },
 
@@ -119,7 +153,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
         fallMs: host.falling ? Math.max(acked.after.fallMs, 1) : 0,
       };
       for (const entry of pending) {
-        body = stepMovement(body, entry.input, view, config);
+        body = stepMovement(body, entry.input, view, at(entry.speed));
         entry.after = body;
       }
       previous = body;

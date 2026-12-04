@@ -273,12 +273,24 @@ export const tileEntities = [
     looks: { open: "te.door.open" },
     tags: [],
   }),
+  // Lying down in it makes it yours: where you wake, and where a fall brings you back.
+  defineTileEntity({
+    id: "te.bed",
+    name: "te.bed.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.bed"),
+    components: [{ kind: "bed" }],
+    sprite: "te.bed.idle",
+    tags: [],
+  }),
   defineTileEntity({
     id: "te.azalea_bud",
     name: "te.azalea_bud.name",
     footprint: [1, 1],
     blocksMovement: true,
-    components: [],
+    // The lost and found basket (D-058): what would fade from the ground waits here.
+    components: [{ kind: "container", slots: 27, lostAndFound: true }],
     sprite: "te.azalea_bud.idle",
     tags: [],
   }),

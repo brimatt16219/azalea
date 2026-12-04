@@ -115,7 +115,7 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | New `QuestDef` | `{ id; tab; chapter; name; text; needs: QuestId[]; objectives: Objective[]; rewards: { items?: {item, count}[]; flags?: string[] }; pos: {x, y}; icon: SpriteRef; guide?: (ItemId \| RecipeId)[] }` | Almanac |
 | New `Objective` | `{ have: ItemRef; count }`, `{ count: counterKey; atLeast }`, `{ distinct: seenKey; tag?; atLeast }`, `{ standing: BlockId \| TileEntityId \| Tag; atLeast; perPlayer?: boolean }`, `{ tiles: number }`, `{ plots: number }`, `{ flag: string }` | Quests, capstone |
 | New `SkillDef` | `{ id; name; icon; passive: { stat: StatId; perLevel: number } }` | Skills |
-| New `ModifierDef` | `{ id; name; stat: StatId; op: "add" \| "mul"; value: number }`. Stats in v0.2: `moveSpeed`, `breakSpeed`, `breakSpeed.axe`, `breakSpeed.pickaxe`, `breakSpeed.shovel`, `cropYield`, `toolWear` | Skills, woozy, pods, seasons |
+| New `ModifierDef` | `{ id; name; effects: { stat: StatId; op: "add" \| "mul"; value: number }[] }`: one modifier can change several stats (woozy slows walking and breaking, D-062). Stats in v0.2: `moveSpeed`, `breakSpeed`, `breakSpeed.axe`, `breakSpeed.pickaxe`, `breakSpeed.shovel`, `cropYield`, `toolWear`, `treeGrowth`, `cropGrowth` | Skills, woozy, pods, seasons |
 | `BlockDef`, `SpeciesDef` crop, `TileEntityDef.breakable`, generator | `xp?: { skill; amount }` | Skills |
 | `ToolKind` | adds `hammer` | Hammer chain |
 | `BlockDef` | `dropsWith?: Partial<Record<ToolKind, LootTable>>` (drops when broken with that kind of tool) | Hammer chain |
@@ -136,7 +136,7 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | `ItemDef` | `holds?: FluidId` (a full bucket), `fills?: Record<FluidId, ItemId>` (an empty one) | Buckets |
 | `SpeciesDef` tree | `likes?: { near: Tag; within: number; factor: number }`, `tags` | Resource trees |
 | `SpeciesDef` | new kind `flower`: `{ growSec; harvest: LootTable }` (two looks, no water) | Wildflowers |
-| New `WeatherDef`, `SeasonDef` | weather: `{ id; name; icon; modifiers: ModifierId[]; wetsFarmland?: boolean }`. Season: `{ id; name; weather: { id; weight }[]; modifiers: ModifierId[] }` | Calendar |
+| New `WeatherDef`, `SeasonDef` | weather: `{ id; name; modifiers: ModifierId[]; wetsFarmland?: boolean }` (its `icon` comes with the HUD in PR 8). Season: `{ id; name; weather: { id; weight }[]; modifiers: ModifierId[] }` | Calendar |
 | New `PlotFeatureDef` | `{ id; name; text; icon; weight; minBloom; fills; structures; tileEntities }`, in plot coordinates 0..11 | Land plots |
 | New `PodOutcomeDef` | `{ id; name; weight; minBloom; effect: { kind: "items"; loot } \| { kind: "show"; fx } \| { kind: "buff"; modifier; sec } \| { kind: "grow"; radius } \| { kind: "gust"; radius } }` | Mystery pods |
 | New `VillagerDef` | `{ id; name; role; arrival: Condition; look: { hair; outfit }; lines: Record<"morning" \| "day" \| "evening" \| "rain" \| "home_broken", StringKey[]>; station: StationId }` | Villagers |
@@ -521,7 +521,7 @@ VillagerSyncState    { x: float32, y: float32, h: int8, facing: uint8, action: u
 
 ### 7.4 Refusal reasons (new)
 
-`locked` (a recipe or plot behind a flag), `needs_heat`, `wrong_fluid`, `tank_full`, `tank_empty`, `not_done`, `already_claimed`, `helper_cap`, `plot_cap`, `not_adjacent`, `bed_taken`, `too_early` (sleep before 20:00 is a rest, this is for the skip), `sold_out`, `not_ready` (the Azalea). Each has a warm line in `strings/en.ts`.
+`locked` (a recipe or plot behind a flag), `needs_heat`, `wrong_fluid`, `tank_full`, `tank_empty`, `not_done`, `already_claimed`, `helper_cap`, `plot_cap`, `not_adjacent`, `bed_taken`, `too_early` (not used after all: lying down before 20:00 is simply a rest, so nothing is refused), `sold_out`, `not_ready` (the Azalea). Each has a warm line in `strings/en.ts`.
 
 ## 8. Host (`packages/host`)
 
@@ -706,6 +706,22 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage C, PR 7 (sim and host).**
+  - **In it:** the clock and the calendar, seasons, weather, rain, `catchUp`, banked time, beds, sleeping through the night with its vote, woozy, the lost and found, protocol 5, and acceptance tests 56 to 65. The HUD clock, the sleep prompt and vote, the away sheet and lighting come with PR 8. Until then a bed can be crafted and placed but not lain in from the client.
+  - **The calendar lives in the game state now** (`clock`, `weather`, `daily`), not in the part of the save the host only carried. The save shape did not change (still version 3). A v0.1 world was migrated with the weather written as a plain `clear`: it is read as `weather.clear`.
+  - **Order within a tick:** the clock, modifiers that ran out, due events, rain, beds, reach, breaking, drops. The morning is part of the clock step.
+  - **Rain** is the weather whose definition says `wetsFarmland`. When it starts, and every 5 s while it lasts, farmland with no block anywhere above it turns wet, and a thirsty crop on it grows at once. A crop under open sky in the rain is never thirsty and does not dry its ground. A roof is any block above, at any height.
+  - **Season and weather modifiers** are held by the world and by every character while they last. `treeGrowth` and `cropGrowth` divide the time of a growth step when its timer starts, so a sapling planted in spring takes 192 s (the v0.1 tests that said 240 s now say so). A tree's retry when something is in the way is not changed.
+  - **Catch-up:** `grow`, `processDone`, `generate` and `accumulatorDone` run inside the window in the order they fall due. Everything else waits: other events, drop fade times, the wait before a dropped thing can be picked up again, the healing of something part-way broken, and for characters who are online (sleep) their modifiers and whatever they are busy with. A timer that starts inside the window starts counting when the window ends. Rain falls through the window in its usual 5 s steps. `ripen`, `planterReady` and `upkeepOut` join the list with stage D. A test runs the same half hour tick by tick and by catch-up and compares the crop, the kiln and the spring.
+  - **Test 58 uses the stone spring** for "fills a net until it is full": nets come with stage D, and both are generators.
+  - **Banked time** is given before the first player's character enters, so nobody's own timers are touched by it. The cap is `bankedTime.baseCapSec` (one hour). The `away` summary rides in the `welcome` (there is no separate `away` event sent yet, though the event kind exists for the client to use): `awaySec`, `bankedSec`, stages grown by species, trees, items made and caught by item, and mb of rain. A world that restarts while empty still owes the time.
+  - **Beds.** `te.bed` is one tile and blocks movement. Lying down does not move the body: the character stays beside the bed with `lying` set, and PR 8 draws it in the bed. `lying` is never saved. Any moving input gets up, and so does `interact wake`. A bed that is broken wakes its sleeper and stays the character's `bed` until they lie in another: the respawn rule checks that it still stands.
+  - **The vote.** From 20:00, once a tick: everyone in bed for 3 s skips the night. Otherwise the first sleeper opens a 60 s vote, told to everyone as `sleepVote { secondsLeft: 60, sleepers }`. "Stay up" (the `sleepVote` message, only from someone not in bed) ends it with `sleepVote { secondsLeft: 0, sleepers: [] }`, and so does the last sleeper getting up. No new vote starts until someone lies down again. When the vote runs out the night is skipped. The skip is a catch-up to 6:00 with the calendar, then the morning with nobody woozy. Only those in bed get `hasSlept`, and the world counter `slept` goes up by one (the quest "A good night").
+  - **Respawn:** a fall ends on free ground beside the character's bed (south, east, west, then north of it), or at the zone's spawn when the bed is gone or boxed in. The client still predicts the zone's spawn and is corrected by the host. PR 8 tidies that.
+  - **Woozy speed:** the host walks a character at `moveSpeed` times its modifiers, and the client predicts with the same number from the modifiers it was told.
+  - **The lost and found is `te.azalea_bud`** until stage E renames it: a 27 slot container marked `lostAndFound`, which only gives. An island saved before this gets the slots through the `refresh` step after loading. An island with no bud (a test zone) lets drops fade as before. The chest screen shows it with a line of its own and takes nothing from the bag.
+  - **Left for later:** the table and the stool of the stage C art list (no rule needs them yet), the weather and season icons (PR 8), the campfire's nudge (still open, see stage B PR 5).
 
 - **Stage B, PR 6 (client).**
   - **In it:** the machine screen, the quick verbs on the use button, stairs, ladders, fences, doors and water drawn, and acceptance test 87. With this stage B is whole.
