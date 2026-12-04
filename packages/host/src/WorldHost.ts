@@ -11,6 +11,7 @@ import {
   type ClientMessage,
   type Facing,
   type MachineView,
+  type AwaySummary,
   type PlayerPresence,
   type PublicTileEntity,
   type RateClass,
@@ -21,6 +22,7 @@ import {
   SIM_TICK_MS,
   SIM_TICK_RATE,
   bodyAt,
+  catchUp,
   chunkCoord,
   chunkKey,
   createPlayer,
@@ -227,6 +229,8 @@ export class WorldHost {
   private failingSinceMs: number | null = null;
   private retryDelayMs = 0;
   private troubleTold = false;
+  /** What the island did while it was empty, and until when to tell whoever joins. */
+  private awayNote: { summary: AwaySummary; untilMs: number } | null = null;
 
   private constructor(
     private readonly options: WorldHostOptions,
@@ -314,6 +318,7 @@ export class WorldHost {
     if (this.sessions.size >= balance.world.maxMembers) return { ok: false, reason: "world_full" };
 
     const wasEmpty = this.sessions.size === 0;
+    if (wasEmpty) this.wake(nowMs);
     if (!this.game.players.has(profileId)) {
       const meta: CharacterMeta = {
         name: request.name,
@@ -368,6 +373,7 @@ export class WorldHost {
     this.sessionOf.set(profileId, request.sessionId);
 
     const zone = this.game.zones[player.zoneId];
+    const away = this.awayNote && nowMs <= this.awayNote.untilMs ? this.awayNote.summary : null;
     this.options.transport.send(request.sessionId, {
       type: "welcome",
       payload: {
@@ -394,10 +400,46 @@ export class WorldHost {
         },
         skills: { ...player.skills },
         modifiers: [...player.modifiers],
+        clock: this.game.clock,
+        weather: this.game.weather,
+        ...(away ? { away } : {}),
       },
     });
     this.sync();
     return { ok: true };
+  }
+
+  /**
+   * The world wakes for its first player after being empty: crops and
+   * machines get the time it was away, up to the cap, and the calendar stays
+   * where it was (banked time, D-007 and D-057).
+   */
+  private wake(nowMs: number): void {
+    const since = this.rest.lastActiveAt;
+    if (since === null) return;
+    this.rest = { ...this.rest, lastActiveAt: null };
+    const awayMs = Math.max(0, nowMs - since);
+    const bankedMs = Math.min(awayMs, balance.bankedTime.baseCapSec * 1000);
+    const count = Math.floor(bankedMs / SIM_TICK_MS);
+    if (count < 1) return;
+    const result = catchUp(this.game, count, { rng: this.rng, content, balance });
+    this.game = result.state;
+    this.route(result.events);
+    const note = balance.away;
+    if (awayMs < note.summaryAfterSec * 1000) return;
+    const { grown, trees, made, caught, rainMb } = result.summary;
+    this.awayNote = {
+      summary: {
+        awaySec: Math.floor(awayMs / 1000),
+        bankedSec: Math.floor(bankedMs / 1000),
+        grown: { ...grown },
+        trees,
+        made: { ...made },
+        caught: { ...caught },
+        rainMb,
+      },
+      untilMs: nowMs + note.summaryForSec * 1000,
+    };
   }
 
   /**
@@ -662,6 +704,33 @@ export class WorldHost {
           });
           break;
         }
+        case "morning": {
+          const { day, season, weather } = event;
+          if (!LOOKUPS.weather(weather) || season === "") break;
+          this.broadcast({
+            type: "event",
+            payload: { kind: "morning", data: { day, season, weather } },
+          });
+          break;
+        }
+        case "sleepVote":
+          this.broadcast({
+            type: "event",
+            payload: {
+              kind: "sleepVote",
+              data: { secondsLeft: event.secondsLeft, sleepers: [...event.sleepers] },
+            },
+          });
+          break;
+        case "nightSkipped":
+          this.broadcast({ type: "event", payload: { kind: "nightSkipped", data: {} } });
+          break;
+        case "lostAndFound":
+          this.broadcast({
+            type: "event",
+            payload: { kind: "lostAndFound", data: { item: event.item, count: event.count } },
+          });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -847,6 +916,9 @@ export class WorldHost {
         act({ type: "pinQuest", profileId, questId, pinned });
         return;
       }
+      case "sleepVote":
+        act({ type: "sleepVote", profileId });
+        return;
     }
   }
 
@@ -1004,7 +1076,15 @@ export class WorldHost {
       if (!meta) continue;
       const walking = this.game.tick - meta.movedAtTick <= WALK_TICKS;
       const action =
-        player.body.fallMs > 0 ? "falling" : player.breaking ? "tool" : walking ? "walk" : "idle";
+        player.body.fallMs > 0
+          ? "falling"
+          : player.lying
+            ? "sleep"
+            : player.breaking
+              ? "tool"
+              : walking
+                ? "walk"
+                : "idle";
       players.set(this.sessionOf.get(player.profileId) ?? `away:${player.profileId}`, {
         profileId: player.profileId,
         name: meta.name,
@@ -1018,6 +1098,7 @@ export class WorldHost {
         hair: meta.appearance.hair,
         outfit: meta.appearance.outfit,
         lastSeq: meta.lastSeq,
+        woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
       });
     }
 
@@ -1035,7 +1116,16 @@ export class WorldHost {
         });
       }
     }
-    this.options.transport.sync({ tick: this.game.tick, players, drops });
+    const { clock, weather } = this.game;
+    this.options.transport.sync({
+      tick: this.game.tick,
+      day: clock.day,
+      minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),
+      weather: weather.today,
+      current: weather.current,
+      players,
+      drops,
+    });
   }
 
   // Saving (section 8)

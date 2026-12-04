@@ -15,12 +15,15 @@ import { addStacks, canMerge, makeStacks } from "./inventory";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
 import type {
   BreakProgress,
+  Clock,
   Drop,
   GameEvent,
   GameState,
   Player,
   QuestDone,
   ScheduledEvent,
+  SleepState,
+  Weather,
   ZoneState,
 } from "./state";
 import { conditionHolds } from "./skills";
@@ -38,6 +41,17 @@ export const LOG_TAG = "log";
 export const LEAVES_TAG = "leaves";
 
 const EMPTY_LOOT: LootTable = { rolls: [] };
+
+/**
+ * The kinds of event that go on working through a catch-up (v0.2 spec, 6.3):
+ * growing and machines. Every other timer waits the catch-up out.
+ */
+export const LIVE_EVENTS: ReadonlySet<string> = new Set([
+  "grow",
+  "processDone",
+  "generate",
+  "accumulatorDone",
+]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
 export function ticks(sec: number): number {
@@ -123,6 +137,14 @@ export class ZoneDraft {
     return this.draft.lookups.tileEntityDef(entity.def);
   }
 
+  /** True when no block is anywhere above a cell: rain reaches it. */
+  openSky(x: number, y: number, z: number): boolean {
+    for (let above = z + 1; above < ZONE_LAYERS; above++) {
+      if (blockAt(this.grid, x, y, above) !== 0) return false;
+    }
+    return true;
+  }
+
   /** No block and no tile entity. */
   isEmpty(x: number, y: number, z: number): boolean {
     return blockAt(this.grid, x, y, z) === 0 && !this.entity(x, y, z);
@@ -135,8 +157,14 @@ export class ZoneDraft {
     return this.draft.tick + ticks(sec);
   }
 
-  /** Adds an event, after any others due at the same tick. An event with the same key is replaced. */
-  schedule(event: ScheduledEvent): void {
+  /**
+   * Adds an event, after any others due at the same tick. An event with the
+   * same key is replaced. During a catch-up a timer that is not growth or a
+   * machine starts counting only when the catch-up is over.
+   */
+  schedule(given: ScheduledEvent): void {
+    const wait = LIVE_EVENTS.has(given.kind) ? 0 : this.draft.owed;
+    const event = wait > 0 ? { ...given, atTick: given.atTick + wait } : given;
     const next = this.events.filter((other) => other.key !== event.key);
     let index = next.length;
     while (index > 0 && (next[index - 1]?.atTick ?? 0) > event.atTick) index--;
@@ -380,7 +408,7 @@ export class ZoneDraft {
     if (stack.count < 1) return;
     const rules = this.draft.balance.drops;
     const rest = this.surface(x, y, h, 0) ?? h;
-    const despawnAtTick = this.after(rules.despawnSec);
+    const despawnAtTick = this.after(rules.despawnSec) + this.draft.owed;
     this.dirty = true;
 
     if (!heldFrom) {
@@ -425,6 +453,49 @@ export class ZoneDraft {
     this.drops = drops;
     this.dirty = true;
   }
+
+  /**
+   * Moves every timer that waits out a catch-up later by `by` ticks: events
+   * that are not growth or a machine, drops, and things part-way broken.
+   */
+  pushLater(by: number): void {
+    const moved = this.events.map((event) =>
+      LIVE_EVENTS.has(event.kind) ? event : { ...event, atTick: event.atTick + by },
+    );
+    // A stable sort keeps events of one tick in the order they were scheduled.
+    this.events = moved
+      .map((event, index) => ({ event, index }))
+      .sort((a, b) => a.event.atTick - b.event.atTick || a.index - b.index)
+      .map(({ event }) => event);
+    this.drops = this.drops.map((drop) => ({
+      ...drop,
+      despawnAtTick: drop.despawnAtTick + by,
+      ...(drop.heldFrom
+        ? { heldFrom: { ...drop.heldFrom, untilTick: drop.heldFrom.untilTick + by } }
+        : {}),
+    }));
+    const breaking = new Map<string, BreakProgress>();
+    for (const [key, entry] of this.breaking) {
+      breaking.set(key, { ...entry, lastTouchedTick: entry.lastTouchedTick + by });
+    }
+    this.breaking = breaking;
+    this.dirty = true;
+  }
+
+  /** Removes and returns the first growth or machine event due by `tick`, if there is one. */
+  takeLiveEvent(tick: number): ScheduledEvent | undefined {
+    const index = this.events.findIndex((event) => LIVE_EVENTS.has(event.kind));
+    const found = this.events[index];
+    if (!found || found.atTick > tick) return undefined;
+    this.events = this.events.filter((_, at) => at !== index);
+    this.dirty = true;
+    return found;
+  }
+
+  /** When the next growth or machine event is due. */
+  nextLiveTick(): number | undefined {
+    return this.events.find((event) => LIVE_EVENTS.has(event.kind))?.atTick;
+  }
 }
 
 /**
@@ -444,7 +515,22 @@ export class Draft {
   seen: Readonly<Record<string, readonly string[]>>;
   quests: Readonly<Record<string, QuestDone>>;
   progress: Readonly<Record<string, readonly number[]>>;
-  raining: boolean;
+  clock: Clock;
+  weather: Weather;
+  daily: Readonly<Record<string, number>>;
+  sleep: SleepState;
+  /** The tick being worked out. Only a catch-up moves it within a step. */
+  tick: number;
+  /** While a catch-up runs: the tick it ends at. */
+  catchUpEnd: number | null = null;
+  /** While a catch-up runs: what it did so far. */
+  summary: {
+    grown: Record<string, number>;
+    trees: number;
+    made: Record<string, number>;
+    caught: Record<string, number>;
+    rainMb: number;
+  } | null = null;
   /** Set when something a quest can depend on changed without an event of its own. */
   almanacDirty = false;
   /** True for the step that moves time forward. */
@@ -454,8 +540,9 @@ export class Draft {
   constructor(
     private readonly base: GameState,
     private readonly ctx: GameContext,
-    readonly tick: number,
+    tick: number,
   ) {
+    this.tick = tick;
     this.lookups = gameLookups(ctx.content);
     this.config = moveConfig(ctx.balance);
     this.players = base.players;
@@ -465,7 +552,26 @@ export class Draft {
     this.seen = base.seen;
     this.quests = base.quests;
     this.progress = base.progress;
-    this.raining = base.raining;
+    this.clock = base.clock;
+    this.weather = base.weather;
+    this.daily = base.daily;
+    this.sleep = base.sleep;
+  }
+
+  /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
+  get owed(): number {
+    return this.catchUpEnd === null ? 0 : Math.max(0, this.catchUpEnd - this.tick);
+  }
+
+  /** True while the weather is one that wets the ground. */
+  get raining(): boolean {
+    return this.lookups.weather(this.weather.today)?.wetsFarmland === true;
+  }
+
+  /** Notes something for the catch-up summary. Nothing outside a catch-up. */
+  note(list: "grown" | "made" | "caught", id: string, by = 1): void {
+    if (!this.summary || by <= 0) return;
+    this.summary[list][id] = (this.summary[list][id] ?? 0) + by;
   }
 
   /** Adds to a world counter, under its kind and under the kind with the id. */
@@ -578,7 +684,10 @@ export class Draft {
       seen: this.seen,
       quests: this.quests,
       progress: this.progress,
-      raining: this.raining,
+      clock: this.clock,
+      weather: this.weather,
+      daily: this.daily,
+      sleep: this.sleep,
     };
   }
 }

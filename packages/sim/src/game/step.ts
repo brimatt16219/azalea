@@ -7,7 +7,8 @@ import { settleAlmanac } from "./almanac";
 import { Draft, type GameContext } from "./draft";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
-import type { GameAction, GameResult, GameState, Player, ZoneState } from "./state";
+import type { CatchUpSummary, GameAction, GameResult, GameState, Player, ZoneState } from "./state";
+import { catchUpDraft, dayTicks, setWeather } from "./days";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 
@@ -39,7 +40,10 @@ export const EMPTY_WORLD = {
   seen: {},
   quests: {},
   progress: {},
-  raining: false,
+  clock: { day: 1, tickOfDay: 0 },
+  weather: { today: "weather.clear", current: 0 },
+  daily: {},
+  sleep: { vote: null, stayUp: false },
 } as const satisfies Partial<GameState>;
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
@@ -54,6 +58,7 @@ export const NEW_CHARACTER = {
   pins: [],
   bed: null,
   hasSlept: false,
+  lying: null,
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */
@@ -90,8 +95,17 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
   }
 
   const draft = new Draft(state, ctx, state.tick);
-  if (action.type === "setRain") {
-    draft.raining = action.raining;
+  if (action.type === "setWeather") {
+    setWeather(draft, action.weather);
+    return settled(draft);
+  }
+  if (action.type === "setClock") {
+    const last = dayTicks(draft) - 1;
+    draft.clock = {
+      day: Math.max(1, Math.floor(action.day ?? draft.clock.day)),
+      tickOfDay: Math.min(last, Math.max(0, Math.floor(action.tickOfDay))),
+    };
+    draft.almanacDirty = true;
     return settled(draft);
   }
   if (action.type === "refresh") {
@@ -126,7 +140,12 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     }
     draft.zone(leaving.zoneId)?.cancel(`activity:${leaving.profileId}`);
     const current = draft.player(leaving.profileId) ?? leaving;
-    const player = { ...closeContainer(draft, current), activity: null, breaking: null };
+    const player = {
+      ...closeContainer(draft, current),
+      activity: null,
+      breaking: null,
+      lying: null,
+    };
     draft.removePlayer(player.profileId);
     draft.out.push({ type: "left", player });
     return settled(draft);
@@ -135,6 +154,21 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
   const reject = applyPlayerAction(draft, action);
   if (reject) return { state, events: [], reject };
   return settled(draft);
+}
+
+/**
+ * Lets time pass at once (v0.2 spec, 6.3): banked time when a world wakes,
+ * with the calendar left alone. Sleep uses the same rule from inside a tick.
+ */
+export function catchUp(
+  state: GameState,
+  count: number,
+  ctx: GameContext,
+  opts: { calendar?: boolean } = {},
+): GameResult & { summary: CatchUpSummary } {
+  const draft = new Draft(state, ctx, state.tick);
+  const summary = catchUpDraft(draft, count, opts.calendar === true);
+  return { ...settled(draft), summary };
 }
 
 /** Ends a step: quests are checked against what it changed, then the state is made. */

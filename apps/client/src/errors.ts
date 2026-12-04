@@ -42,6 +42,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   wrong_fluid: "refuse.wrongFluid",
   tank_full: "refuse.tankFull",
   tank_empty: "refuse.tankEmpty",
+  bed_taken: "refuse.bedTaken",
   left: "error.generic",
   lost: "error.offline",
 };

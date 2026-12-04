@@ -66,7 +66,10 @@ export const balance = {
     /** Tiles per second while drifting. */
     magnetSpeed: 6,
     mergeRadius: 1,
-    /** v0.1 only: a drop nobody picks up fades after this much live time. */
+    /**
+     * A drop nobody picks up for this much live time goes to the lost and
+     * found basket (D-058). It fades only when the basket has no room.
+     */
     despawnSec: 600,
     /** It blinks for this long first. */
     blinkSec: 30,
@@ -149,6 +152,35 @@ export const balance = {
     pins: 3,
     /** How often the slow objectives (tiles, plots, beds per player) are counted. */
     censusEverySec: 5,
+  },
+  // Stage C, Days (docs/23-milestone-v0.2-spec.md, 3.2 and 5.11).
+  time: {
+    /** One game hour is one real minute. */
+    ticksPerHour: 1200,
+    /** A day shows 6:00 to 2:00. The small hours pass in a blink (D-053). */
+    hoursPerDay: 20,
+    dayStartHour: 6,
+    nightStartHour: 20,
+    daysPerSeason: 28,
+    /** How long a night without sleep is felt. */
+    woozyHours: 2,
+    woozy: "modifier.woozy",
+  },
+  sleep: {
+    /** The night can be skipped from this hour on. */
+    fromHour: 20,
+    /** How long the others have to say "Stay up". */
+    voteSec: 60,
+    /** Everyone in bed: the night is skipped after this long. */
+    settleSec: 3,
+    /** Lying down for this long, at any hour, takes woozy away. */
+    restSec: 3,
+  },
+  away: {
+    /** Coming back after less than this shows no summary. */
+    summaryAfterSec: 120,
+    /** Whoever joins this soon after the first one back gets the summary too. */
+    summaryForSec: 60,
   },
   bankedTime: {
     /** Cap on offline progress for crops and machines, in real seconds (docs/02-netcode.md). */

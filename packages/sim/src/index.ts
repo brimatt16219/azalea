@@ -13,5 +13,6 @@ export * from "./game/step";
 export * from "./game/skills";
 export { CATCH_UP_FLAG, countTiles } from "./game/almanac";
 export { ruleEvents } from "./game/tick";
+export { dayTicks } from "./game/days";
 export { breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";

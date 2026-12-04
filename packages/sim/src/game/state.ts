@@ -28,11 +28,43 @@ export interface GameState {
    * out from the rest of the state, so it is never saved.
    */
   readonly progress: Readonly<Record<string, readonly number[]>>;
-  /**
-   * True while it rains. Open tanks that take rain fill (v0.2 spec, 6.1).
-   * The calendar of stage C decides it. Until then nothing sets it but a test.
-   */
-  readonly raining: boolean;
+  /** The calendar (v0.2 spec, 3.2). Day counts from 1, `tickOfDay` 0 is 6:00. */
+  readonly clock: Clock;
+  /** Today's weather, and the edge the drift comes from. */
+  readonly weather: Weather;
+  /** Counts that start again each morning (trade limits). */
+  readonly daily: Readonly<Record<string, number>>;
+  /** The vote on sleeping through the night, while one is open (6.10). */
+  readonly sleep: SleepState;
+}
+
+export interface Clock {
+  readonly day: number;
+  readonly tickOfDay: number;
+}
+
+export interface Weather {
+  readonly today: string;
+  readonly current: number;
+}
+
+export interface SleepState {
+  /** The open vote: when it ends, and how many were in bed when everyone was last told. */
+  readonly vote: { readonly endsAtTick: number; readonly sleepers: number } | null;
+  /** Someone said "Stay up". No new vote until someone lies down again. */
+  readonly stayUp: boolean;
+}
+
+/** What a catch-up did, for the "while you were away" note (6.3). */
+export interface CatchUpSummary {
+  /** Growth stages gained, by species. */
+  readonly grown: Readonly<Record<string, number>>;
+  readonly trees: number;
+  /** Items machines made, by item. */
+  readonly made: Readonly<Record<string, number>>;
+  /** Items generators caught, by item. */
+  readonly caught: Readonly<Record<string, number>>;
+  readonly rainMb: number;
 }
 
 export interface QuestDone {
@@ -146,6 +178,8 @@ export interface Player {
   /** Where this character sleeps, and whether it ever has (stage C). */
   readonly bed: Cell | null;
   readonly hasSlept: boolean;
+  /** The bed this character lies in right now, and since when. Never saved. */
+  readonly lying: (Cell & { readonly sinceTick: number }) | null;
 }
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
@@ -165,7 +199,9 @@ export type InteractVerb =
   | "collect"
   | "work"
   | "pour"
-  | "toggle";
+  | "toggle"
+  | "sleep"
+  | "wake";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -201,8 +237,12 @@ export type GameAction =
       readonly to: MachineSlotRef;
       readonly count: number;
     } & Cell)
-  /** The weather turns. From the host, never from a player. */
-  | { readonly type: "setRain"; readonly raining: boolean }
+  /** The weather turns. From the host or a test, never from a player. */
+  | { readonly type: "setWeather"; readonly weather: string }
+  /** The clock is set (a test, the dev clock). The calendar's rules do not run. */
+  | { readonly type: "setClock"; readonly tickOfDay: number; readonly day?: number }
+  /** "Stay up": ends the vote on sleeping through the night. */
+  | { readonly type: "sleepVote"; readonly profileId: string }
   /** After a load: every machine looks at what it holds and starts if it can. */
   | { readonly type: "refresh" }
   | ({
@@ -261,7 +301,8 @@ export type GameReject =
   | "needs_heat"
   | "wrong_fluid"
   | "tank_full"
-  | "tank_empty";
+  | "tank_empty"
+  | "bed_taken";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -309,6 +350,27 @@ export type GameEvent =
       readonly profileId: string;
       readonly added: readonly string[];
       readonly removed: readonly string[];
+    }
+  /** A new day began. */
+  | {
+      readonly type: "morning";
+      readonly day: number;
+      readonly season: string;
+      readonly weather: string;
+    }
+  /** The vote on sleeping through the night: open with time left, or over at 0. */
+  | {
+      readonly type: "sleepVote";
+      readonly secondsLeft: number;
+      readonly sleepers: readonly string[];
+    }
+  | { readonly type: "nightSkipped" }
+  /** A drop nobody took went into the lost and found basket. */
+  | {
+      readonly type: "lostAndFound";
+      readonly zoneId: string;
+      readonly item: string;
+      readonly count: number;
     };
 
 export interface GameResult {

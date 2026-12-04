@@ -6,8 +6,10 @@ import {
   ModifierIdSchema,
   QuestIdSchema,
   RecipeIdSchema,
+  SeasonIdSchema,
   SkillIdSchema,
   TileEntityIdSchema,
+  WeatherIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -51,6 +53,8 @@ export const RejectReasonSchema = z.enum([
   "wrong_fluid",
   "tank_full",
   "tank_empty",
+  // v0.2 stage C
+  "bed_taken",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -171,6 +175,9 @@ export const InteractVerbSchema = z.enum([
   "work",
   "pour",
   "toggle",
+  // v0.2 stage C
+  "sleep",
+  "wake",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -212,6 +219,38 @@ export type SkillState = z.infer<typeof SkillStateSchema>;
 /** A modifier a character holds until a tick. */
 export const HeldModifierSchema = z.strictObject({ id: ModifierIdSchema, untilTick: tick });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
+
+/** The calendar: the day, counted from 1, and ticks since 6:00. */
+export const ClockSchema = z.strictObject({
+  day: z.number().int().min(1),
+  tickOfDay: z
+    .number()
+    .int()
+    .min(0)
+    .max(balance.time.hoursPerDay * balance.time.ticksPerHour),
+});
+
+/** Today's weather, and the edge the drift comes from. */
+export const WeatherSchema = z.strictObject({
+  today: WeatherIdSchema,
+  current: z.number().int().min(0).max(3),
+});
+
+const tally = z.record(z.string().min(1), z.number().int().min(1));
+/** What the island did while nobody was here (banked time, D-007). */
+export const AwaySummarySchema = z.strictObject({
+  /** Real seconds the world was empty, and how many of them it was given. */
+  awaySec: z.number().int().min(0),
+  bankedSec: z.number().int().min(0),
+  /** Growth stages gained, by species. */
+  grown: tally,
+  trees: z.number().int().min(0),
+  /** Items machines made and generators caught, by item. */
+  made: tally,
+  caught: tally,
+  rainMb: z.number().int().min(0),
+});
+export type AwaySummary = z.infer<typeof AwaySummarySchema>;
 
 /** How far along open quests are: one number for each objective, in order. */
 const questProgress = z.record(QuestIdSchema, z.array(z.number().min(0)).min(1));
@@ -334,6 +373,8 @@ export const clientMessages = {
   /** Take the rewards of a quest the world has completed. */
   claimQuest: z.strictObject({ seq, questId: QuestIdSchema }),
   pinQuest: z.strictObject({ questId: QuestIdSchema, pinned: z.boolean() }),
+  /** "Stay up": the answer to the vote on sleeping through the night. */
+  sleepVote: z.strictObject({ stayUp: z.literal(true) }),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
@@ -360,6 +401,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   chat: "chat",
   claimQuest: "action",
   pinQuest: "action",
+  sleepVote: "action",
 };
 
 // Server to client (7.2)
@@ -402,6 +444,32 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("questDone"),
     data: z.strictObject({ questId: QuestIdSchema }),
+  }),
+  /** What the island did while it was empty, to whoever comes back first. */
+  z.strictObject({ kind: z.literal("away"), data: z.strictObject({ summary: AwaySummarySchema }) }),
+  /** A new day began. */
+  z.strictObject({
+    kind: z.literal("morning"),
+    data: z.strictObject({
+      day: ClockSchema.shape.day,
+      season: SeasonIdSchema,
+      weather: WeatherIdSchema,
+    }),
+  }),
+  /** The vote on sleeping through the night: open with seconds left, or over at 0. */
+  z.strictObject({
+    kind: z.literal("sleepVote"),
+    data: z.strictObject({
+      secondsLeft: z.number().int().min(0),
+      /** Profile ids of whoever is in bed. */
+      sleepers: z.array(id),
+    }),
+  }),
+  z.strictObject({ kind: z.literal("nightSkipped"), data: z.strictObject({}) }),
+  /** A drop nobody took went into the lost and found basket (D-058). */
+  z.strictObject({
+    kind: z.literal("lostAndFound"),
+    data: z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }),
   }),
 ]);
 export type GameEventMessage = z.infer<typeof GameEventSchema>;
@@ -447,6 +515,10 @@ export const serverMessages = {
     /** This character's skills. One that is missing is at level 1. */
     skills: z.record(SkillIdSchema, SkillStateSchema),
     modifiers: z.array(HeldModifierSchema),
+    clock: ClockSchema,
+    weather: WeatherSchema,
+    /** Set when the island was left alone for a while before this join. */
+    away: AwaySummarySchema.optional(),
   }),
   chunk: z.strictObject({
     zoneId: id,

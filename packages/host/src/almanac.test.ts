@@ -204,8 +204,9 @@ describe("a world from v0.1 (acceptance test 46)", () => {
     const saved = rig.storage.worlds.get(WORLD);
     expect(saved?.state).toMatchObject({
       saveVersion: 3,
-      time: { tick: time.tick, day: 1, tickOfDay: 0 },
-      weather: { today: "clear", current: 0 },
+      // The calendar started on day 1 at 6:00 and has run since, under a clear sky.
+      time: { tick: time.tick, day: 1, tickOfDay: rig.host.state.clock.tickOfDay },
+      weather: { today: "weather.clear", current: 0 },
       blooms: 0,
       flags: {},
       lastActiveAt: rig.now,

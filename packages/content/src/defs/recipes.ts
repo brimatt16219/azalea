@@ -347,4 +347,14 @@ export const recipes = [
     3,
   ),
   shaped("recipe.door", [["item.heartwood_planks", 6]], "item.door", 1),
+  // Days (5.5).
+  shaped(
+    "recipe.bed",
+    [
+      ["item.heartwood_planks", 6],
+      ["item.fiber", 6],
+    ],
+    "item.bed",
+    1,
+  ),
 ] as const;

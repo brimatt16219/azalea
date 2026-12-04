@@ -22,7 +22,15 @@ export class MemoryTransport implements Transport {
   readonly sent = new Map<string, ServerMessage[]>();
   readonly closed: { sessionId: string; reason: RejectReason }[] = [];
   /** The latest shared state. */
-  view: SyncView = { tick: 0, players: new Map(), drops: new Map() };
+  view: SyncView = {
+    tick: 0,
+    day: 1,
+    minute: 0,
+    weather: "weather.clear",
+    current: 0,
+    players: new Map(),
+    drops: new Map(),
+  };
   syncs = 0;
 
   send(sessionId: string, message: ServerMessage): void {

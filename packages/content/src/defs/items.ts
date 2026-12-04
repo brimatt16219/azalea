@@ -179,6 +179,8 @@ export const items = [
   defineItem({ ...basic("item.ladder"), places: "block.ladder" }),
   defineItem({ ...basic("item.plank_fence"), places: "block.plank_fence" }),
   defineItem({ ...basic("item.door"), places: "te.door" }),
+  // Days (5.2).
+  defineItem({ ...basic("item.bed"), places: "te.bed" }),
   // Seeds the world has not grown yet and mystery pods join this table in stage D.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),

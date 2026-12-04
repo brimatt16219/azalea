@@ -1,4 +1,5 @@
 import { blocks } from "./defs/blocks";
+import { modifiers, seasons, weathers } from "./defs/calendar";
 import { fluids } from "./defs/fluids";
 import { species, structures } from "./defs/growth";
 import { items } from "./defs/items";
@@ -11,12 +12,15 @@ import type {
   BlockDef,
   FluidDef,
   ItemDef,
+  ModifierDef,
   QuestDef,
   RecipeDef,
+  SeasonDef,
   SkillDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  WeatherDef,
   ZoneTemplateDef,
 } from "./schema";
 import { en } from "./strings/en";
@@ -29,12 +33,15 @@ export {
   blocks,
   fluids,
   items,
+  modifiers,
   quests,
   recipes,
+  seasons,
   skills,
   species,
   structures,
   tileEntities,
+  weathers,
   zoneTemplates,
 };
 
@@ -49,6 +56,9 @@ zoneTemplates satisfies readonly ZoneTemplateDef[];
 skills satisfies readonly SkillDef[];
 quests satisfies readonly QuestDef[];
 fluids satisfies readonly FluidDef[];
+modifiers satisfies readonly ModifierDef[];
+weathers satisfies readonly WeatherDef[];
+seasons satisfies readonly SeasonDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -61,6 +71,9 @@ export type ZoneTemplateId = (typeof zoneTemplates)[number]["id"];
 export type SkillId = (typeof skills)[number]["id"];
 export type QuestId = (typeof quests)[number]["id"];
 export type FluidId = (typeof fluids)[number]["id"];
+export type ModifierId = (typeof modifiers)[number]["id"];
+export type WeatherId = (typeof weathers)[number]["id"];
+export type SeasonId = (typeof seasons)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -107,8 +120,11 @@ export const content = {
   structures,
   zoneTemplates,
   skills,
+  modifiers,
   quests,
   fluids,
+  weathers,
+  seasons,
   strings: en,
   starter,
 };

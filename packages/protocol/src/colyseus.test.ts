@@ -97,8 +97,18 @@ test("drops and the tick are synced, and a merged pile can pass 255", () => {
   drop.blink = false;
   server.drops.set("7", drop);
   server.tick = 4_000_000;
+  server.day = 300;
+  server.minute = 1199;
+  server.weather = "weather.rain";
+  server.current = 3;
   patch();
   expect(client.tick).toBe(4_000_000);
+  expect([client.day, client.minute, client.weather, client.current]).toEqual([
+    300,
+    1199,
+    "weather.rain",
+    3,
+  ]);
   expect(client.drops.get("7")?.item).toBe("item.leaves");
   expect(client.drops.get("7")?.count).toBe(300);
 
@@ -112,7 +122,7 @@ test("drops and the tick are synced, and a merged pile can pass 255", () => {
 
 test("facings and actions keep their numbers, and unknown numbers read as the first", () => {
   expect(FACINGS).toEqual(["down", "up", "left", "right"]);
-  expect(PLAYER_ACTIONS).toEqual(["idle", "walk", "tool", "falling"]);
+  expect(PLAYER_ACTIONS).toEqual(["idle", "walk", "tool", "falling", "sleep"]);
   expect(codeOf(PLAYER_ACTIONS, "falling")).toBe(3);
   expect(fromCode(FACINGS, 3)).toBe("right");
   expect(fromCode(FACINGS, 9)).toBe("down");

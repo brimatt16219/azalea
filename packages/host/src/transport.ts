@@ -17,6 +17,7 @@ export interface SyncPlayer {
   readonly hair: number;
   readonly outfit: number;
   readonly lastSeq: number;
+  readonly woozy: boolean;
 }
 
 export interface SyncDrop {
@@ -31,6 +32,11 @@ export interface SyncDrop {
 /** The state shared with everyone, as a whole. The transport works out what changed. */
 export interface SyncView {
   readonly tick: number;
+  readonly day: number;
+  /** Game minutes since 6:00. */
+  readonly minute: number;
+  readonly weather: string;
+  readonly current: number;
   /** Keyed by session id. A character waiting out a disconnect is keyed `away:<profileId>`. */
   readonly players: ReadonlyMap<string, SyncPlayer>;
   /** Keyed by drop id. */

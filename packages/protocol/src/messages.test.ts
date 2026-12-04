@@ -45,12 +45,13 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   chat: { seq: 1, text: "hello!" },
   claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
   pinQuest: { questId: "quest.sprout.timber", pinned: true },
+  sleepVote: { stayUp: true },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 18 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 19 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(18);
+    expect(types).toHaveLength(19);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -185,13 +186,19 @@ describe("client messages (7.1)", () => {
     ).toBe(false);
   });
 
-  test("interact only knows its ten verbs", () => {
+  test("interact only knows its twelve verbs", () => {
     const interact = GOOD_CLIENT.interact as object;
     const verbs = ["open", "till", "fill", "water", "harvest", "deposit", "collect"];
-    for (const verb of [...verbs, "work", "pour", "toggle"]) {
+    for (const verb of [...verbs, "work", "pour", "toggle", "sleep", "wake"]) {
       expect(ok("interact", { ...interact, verb })).toBe(true);
     }
     expect(ok("interact", { ...interact, verb: "explode" })).toBe(false);
+  });
+
+  test("the only answer to the sleep vote is to stay up", () => {
+    expect(ok("sleepVote", { stayUp: true })).toBe(true);
+    expect(ok("sleepVote", { stayUp: false })).toBe(false);
+    expect(ok("sleepVote", {})).toBe(false);
   });
 
   test("a chunk request asks for 1 to 16 chunks that can exist", () => {
@@ -258,6 +265,17 @@ const welcome = {
   },
   skills: { "skill.foraging": { level: 3, xp: 12 } },
   modifiers: [{ id: "modifier.woozy", untilTick: 2400 }],
+  clock: { day: 3, tickOfDay: 16_800 },
+  weather: { today: "weather.rain", current: 2 },
+};
+const summary = {
+  awaySec: 10_800,
+  bankedSec: 3600,
+  grown: { "species.turnip": 3 },
+  trees: 1,
+  made: { "item.brick": 4 },
+  caught: { "item.twig": 2 },
+  rainMb: 1500,
 };
 const sapling = { def: "te.sapling", ...cell, state: { growable: { stage: 1, thirsty: false } } };
 const barrel = {
@@ -458,6 +476,38 @@ describe("server messages (7.2)", () => {
     expect(parses("event", { kind: "questDone", data: { questId: "timber" } })).toBe(false);
   });
 
+  test("the days: the clock, the weather, the vote and the away note (stage C)", () => {
+    expect(parses("welcome", { ...welcome, away: summary })).toBe(true);
+    expect(parses("welcome", { ...welcome, clock: { day: 0, tickOfDay: 0 } })).toBe(false);
+    expect(parses("welcome", { ...welcome, clock: { day: 1, tickOfDay: 24_001 } })).toBe(false);
+    expect(parses("welcome", { ...welcome, weather: { today: "rain", current: 0 } })).toBe(false);
+    expect(parses("welcome", { ...welcome, weather: { today: "weather.rain", current: 4 } })).toBe(
+      false,
+    );
+    expect(parses("event", { kind: "away", data: { summary } })).toBe(true);
+    expect(parses("event", { kind: "away", data: { summary: { ...summary, trees: -1 } } })).toBe(
+      false,
+    );
+    const morning = { day: 2, season: "season.spring", weather: "weather.clear" };
+    expect(parses("event", { kind: "morning", data: morning })).toBe(true);
+    expect(parses("event", { kind: "morning", data: { ...morning, season: "spring" } })).toBe(
+      false,
+    );
+    expect(
+      parses("event", { kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p1"] } }),
+    ).toBe(true);
+    expect(parses("event", { kind: "sleepVote", data: { secondsLeft: -1, sleepers: [] } })).toBe(
+      false,
+    );
+    expect(parses("event", { kind: "nightSkipped", data: {} })).toBe(true);
+    expect(parses("event", { kind: "lostAndFound", data: { item: "item.leaves", count: 3 } })).toBe(
+      true,
+    );
+    expect(parses("event", { kind: "lostAndFound", data: { item: "item.leaves", count: 0 } })).toBe(
+      false,
+    );
+  });
+
   test("reject only accepts known reasons", () => {
     expect(parses("reject", { reason: "protocol_mismatch" })).toBe(true);
     expect(parses("reject", { seq: 2, reason: "rate_limited" })).toBe(true);
@@ -485,8 +535,9 @@ describe("refusal reasons (7.4)", () => {
       "wrong_fluid",
       "tank_full",
       "tank_empty",
+      "bed_taken",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(25);
+    expect(RejectReasonSchema.options).toHaveLength(26);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -519,8 +570,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 4", () => {
-  expect(PROTOCOL_VERSION).toBe(4);
+test("the protocol is at version 5", () => {
+  expect(PROTOCOL_VERSION).toBe(5);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

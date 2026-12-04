@@ -74,18 +74,14 @@ export interface VillagerState {
 }
 
 /**
- * The parts of a world that later stages of v0.2 bring to life (the calendar
- * in stage C, plots and helpers in D, blooms and villagers in E). They are in
+ * The parts of a world that later stages of v0.2 bring to life (plots and
+ * helpers in D, blooms and villagers in E). They are in
  * the save from version 3 on, so those stages need no migration of their own.
  * Until then the host carries them from load to save as they are.
  */
 export interface WorldRest {
-  /** Day counts from 1. `tickOfDay` 0 is 6:00. */
-  readonly clock: { readonly day: number; readonly tickOfDay: number };
   /** Real milliseconds, set by the host when the last player leaves. */
   readonly lastActiveAt: number | null;
-  /** `current` is the edge the drift comes from. */
-  readonly weather: { readonly today: string; readonly current: 0 | 1 | 2 | 3 };
   /** Petals open, 0 to 5. */
   readonly blooms: number;
   /** By "px,py". */
@@ -93,29 +89,31 @@ export interface WorldRest {
   readonly villagers: Readonly<Record<string, VillagerState>>;
   /** Helpers at work in the world, for the cap. */
   readonly helpers: number;
-  /** Counts that start again each morning (trade limits). */
-  readonly daily: Readonly<Record<string, number>>;
 }
 
-/** Day 1 of spring at 6:00 under a clear sky, with nothing begun. */
+/** Nothing begun. */
 export const NEW_WORLD_REST: WorldRest = {
-  clock: { day: 1, tickOfDay: 0 },
   lastActiveAt: null,
-  weather: { today: "clear", current: 0 },
   blooms: 0,
   plots: {},
   villagers: {},
   helpers: 0,
-  daily: {},
 };
 
-export interface WorldState extends Omit<WorldRest, "clock"> {
+export interface WorldState extends WorldRest {
   readonly saveVersion: typeof SAVE_VERSION;
   readonly seed: number;
   /** State of the seeded generator, so randomness resumes exactly after a save. */
   readonly rngState: number;
-  /** `tick` advances only while at least one player is connected. */
+  /**
+   * `tick` advances only while at least one player is connected. Day counts
+   * from 1, and `tickOfDay` 0 is 6:00.
+   */
   readonly time: { readonly tick: number; readonly day: number; readonly tickOfDay: number };
+  /** `today` is a weather id (v0.1 worlds were migrated with a plain "clear"). `current` is the edge the drift comes from. */
+  readonly weather: { readonly today: string; readonly current: number };
+  /** Counts that start again each morning (trade limits). */
+  readonly daily: Readonly<Record<string, number>>;
   readonly zones: Readonly<Record<string, ZoneMeta>>;
   /** Misses in a row for loot rolls with a pity count, by "source>item". */
   readonly pity: Readonly<Record<string, number>>;
@@ -131,17 +129,8 @@ export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldState;
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
-  const { time, lastActiveAt, weather, blooms, plots, villagers, helpers, daily } = state;
-  return {
-    clock: { day: time.day, tickOfDay: time.tickOfDay },
-    lastActiveAt,
-    weather,
-    blooms,
-    plots,
-    villagers,
-    helpers,
-    daily,
-  };
+  const { lastActiveAt, blooms, plots, villagers, helpers } = state;
+  return { lastActiveAt, blooms, plots, villagers, helpers };
 }
 
 /** A character as v0.1 saved it. */
@@ -266,7 +255,11 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       ? { ...fresh, events: home.events, drops: home.drops, nextDropId: home.nextDropId }
       : fresh;
   }
-  const { pity, flags, counters, seen, quests } = save.state;
+  const { pity, flags, counters, seen, quests, time, weather, daily } = save.state;
+  const lookups = gameLookups(values.content);
+  // A save from before the weather had definitions names it plainly ("clear").
+  const today = [weather.today, `weather.${weather.today}`].find((id) => lookups.weather(id));
+  const dayTicks = values.balance.time.hoursPerDay * values.balance.time.ticksPerHour;
   // Quest progress is worked out again by the first check after loading.
   return {
     tick,
@@ -278,8 +271,14 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     seen,
     quests,
     progress: {},
-    // The weather arrives with the days (stage C). Until then the sky is clear after a load.
-    raining: false,
+    clock: {
+      day: Math.max(1, time.day),
+      tickOfDay: Math.min(dayTicks - 1, Math.max(0, time.tickOfDay)),
+    },
+    weather: { today: today ?? EMPTY_WORLD.weather.today, current: weather.current },
+    daily,
+    // A vote does not outlive the world going to sleep.
+    sleep: EMPTY_WORLD.sleep,
   };
 }
 
@@ -290,7 +289,6 @@ export function worldStateOf(
   rngState: number,
   rest: WorldRest = NEW_WORLD_REST,
 ): WorldState {
-  const { clock, ...carried } = rest;
   const zones: Record<string, ZoneMeta> = {};
   for (const [zoneId, zone] of Object.entries(game.zones)) {
     zones[zoneId] = {
@@ -306,14 +304,16 @@ export function worldStateOf(
     saveVersion: SAVE_VERSION,
     seed,
     rngState,
-    time: { tick: game.tick, ...clock },
+    time: { tick: game.tick, ...game.clock },
+    weather: game.weather,
+    daily: game.daily,
     zones,
     pity: game.pity,
     flags: game.flags,
     counters: game.counters,
     seen: game.seen,
     quests: game.quests,
-    ...carried,
+    ...rest,
   };
 }
 

@@ -264,7 +264,8 @@ describe("the starter island (spec 3.5)", () => {
       x: 2,
       y: 3,
       z: 9,
-      state: {},
+      // The lost and found basket (D-058).
+      state: { container: { slots: Array(27).fill(null) } },
     });
     expect(island.tileEntities.size).toBe(1);
   });

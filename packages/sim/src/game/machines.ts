@@ -1,6 +1,5 @@
 import type { ComponentDef, RecipeDef, TileEntityDef } from "@azalea/content";
 import { bodyOverlapsCell } from "../movement";
-import { ZONE_LAYERS, blockAt } from "../world/grid";
 import { completeTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import {
@@ -183,7 +182,10 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     out = added.slots;
     // Room was kept for it when it began. Should that ever fail, nothing is lost.
     zone.spawnDrops(added.left, x + 0.5, y + 0.5, 2 * z);
-    for (const stack of made) draft.count("crafted", stack.item, stack.count);
+    for (const stack of made) {
+      draft.count("crafted", stack.item, stack.count);
+      draft.note("made", stack.item, stack.count);
+    }
     const capacity = componentOf(machine.def, "tank")?.capacityMb ?? 0;
     if (recipe.fluidOut && tank) {
       tank = {
@@ -347,7 +349,9 @@ export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const slots = found?.entity.state.container?.slots;
   if (!found || !generator || !slots) return;
   const { x, y, z } = found.entity;
-  const added = addStacks(slots, zone.roll(generator.loot, found.entity.def), draft.lookups.item);
+  const caught = zone.roll(generator.loot, found.entity.def);
+  for (const stack of caught) draft.note("caught", stack.item, stack.count);
+  const added = addStacks(slots, caught, draft.lookups.item);
   zone.spawnDrops(added.left, x + 0.5, y + 0.5, 2 * z);
   zone.putEntity({
     ...found.entity,
@@ -472,15 +476,12 @@ export function rainFall(draft: Draft, zone: ZoneDraft): void {
     if (tank.mb >= tankDef.capacityMb) continue;
     if (tank.mb > 0 && tank.fluid !== tankDef.rain.fluid) continue;
     const { x, y, z } = found.entity;
-    let open = true;
-    for (let above = z + 1; above < ZONE_LAYERS && open; above++) {
-      open = blockAt(zone.grid, x, y, above) === 0;
-    }
-    if (!open) continue;
+    if (!zone.openSky(x, y, z)) continue;
     const mb = Math.min(
       tankDef.capacityMb,
       tank.mb + Math.round((tankDef.rain.mbPerMin * everySec) / 60),
     );
+    if (draft.summary) draft.summary.rainMb += mb - tank.mb;
     zone.putEntity({
       ...found.entity,
       state: { ...found.entity.state, tank: { fluid: tankDef.rain.fluid, mb } },

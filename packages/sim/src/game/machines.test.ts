@@ -349,14 +349,14 @@ describe("rain (6.4, acceptance test 52)", () => {
 
   test("a barrel under open sky fills in the rain, one under a roof does not", () => {
     const wet = world();
-    wet.step({ type: "setRain", raining: true });
+    wet.step({ type: "setWeather", weather: "weather.rain" });
     wet.tick(60 * 20);
     expect(tank(wet)).toEqual({ fluid: "fluid.water", mb: 1000 });
     expect(tank(wet, 4)).toEqual({ fluid: null, mb: 0 });
     wet.tick(4 * 60 * 20);
     expect(tank(wet)).toEqual({ fluid: "fluid.water", mb: 4000 });
 
-    wet.step({ type: "setRain", raining: false });
+    wet.step({ type: "setWeather", weather: "weather.clear" });
     setState(wet, { tank: { fluid: null, mb: 0 } });
     wet.tick(60 * 20);
     expect(tank(wet)).toEqual({ fluid: null, mb: 0 });

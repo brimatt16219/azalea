@@ -21,7 +21,7 @@ import {
 import { CharacterView } from "./CharacterView";
 import { createTrack, type Track } from "./interpolation";
 import { characterPose, frameAt, tileEntityLook } from "./looks";
-import { INPUT_STEP_MS, createPrediction, type Prediction } from "./prediction";
+import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import {
   TILE,
   buildStrip,
@@ -410,7 +410,11 @@ export class WorldScene extends Phaser.Scene {
       if (held.dx !== 0 || held.dy !== 0) {
         this.facing = held.dx < 0 ? "left" : held.dx > 0 ? "right" : held.dy < 0 ? "up" : "down";
       }
-      const message = this.prediction.step(held, this.link.mirror.view);
+      const message = this.prediction.step(
+        held,
+        this.link.mirror.view,
+        moveSpeedOf(this.link.mirror.modifiers, lookups.modifier),
+      );
       if (message) {
         this.link.send(message);
         gameBus.emit("world:moved", { x: this.prediction.body.x, y: this.prediction.body.y });

@@ -151,8 +151,9 @@ describe("placing (6.5)", () => {
     expect(world.act("a", place(2, 1, 10))).toBe("no_support");
     expect(world.act("a", place(2, 1, 9))).toBeUndefined();
     expect(world.entity(2, 1, 9)?.def).toBe("te.sapling");
+    // 240 s, a quarter faster in spring (v0.2 spec, 5.8).
     expect(world.zone.events).toEqual([
-      { atTick: 4800, key: "grow:2,1,9", kind: "grow", x: 2, y: 1, z: 9 },
+      { atTick: 3840, key: "grow:2,1,9", kind: "grow", x: 2, y: 1, z: 9 },
     ]);
   });
 

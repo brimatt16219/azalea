@@ -304,4 +304,23 @@ export const quests = [
       guide: ["recipe.plank_stairs", "recipe.door", "recipe.ladder"],
     }),
   ),
+  defineQuest(
+    sprout("days", "bed", {
+      needs: ["first_harvest"],
+      objectives: [standing("te.bed")],
+      items: { "item.satchel_common": 1 },
+      pos: [6, 6],
+      icon: "item.bed",
+      guide: ["recipe.bed"],
+    }),
+  ),
+  defineQuest(
+    sprout("days", "sleep", {
+      needs: ["bed"],
+      objectives: [{ count: "slept", atLeast: 1 }],
+      items: { "item.torch": 2 },
+      pos: [7, 6],
+      icon: "item.torch",
+    }),
+  ),
 ] as const;
