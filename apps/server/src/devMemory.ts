@@ -8,8 +8,13 @@
  *   - default: real Supabase sign-ins, checked against the project's public keys.
  *   - DEV_AUTH=local: the server hands out its own guest tokens at POST /dev/guest,
  *     so tests need no network and create no accounts. The smoke test uses this.
+ *     In this mode a world whose name starts with "Kit: " gives each newcomer a
+ *     bag of machines to try, so a test need not play an hour to reach a kiln.
  */
 import { randomBytes, randomUUID } from "node:crypto";
+import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
+import type { SavedCharacter } from "@azalea/host";
+import { NEW_CHARACTER } from "@azalea/sim";
 import {
   type AccessTokenVerifier,
   createAccessTokenVerifier,
@@ -27,12 +32,45 @@ const port = Number(process.env["PORT"] ?? 2567);
 const nowMs = () => Date.now();
 const repo = new MemoryRepository(nowMs);
 
+/** What a newcomer to a "Kit: " world carries, from the first hotbar slot on. */
+const KIT_WORLD = "Kit: ";
+const KIT = [
+  { item: "item.sieve", count: 1 },
+  { item: "item.dirt", count: 4 },
+  { item: "item.string_mesh", count: 1 },
+  { item: "item.kiln", count: 1 },
+  { item: "item.clay", count: 1 },
+  { item: "item.twig", count: 1 },
+];
+
+function kitFor(worldId: string, profileId: string): SavedCharacter | null {
+  const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn;
+  if (!spawn || !repo.worlds.get(worldId)?.name.startsWith(KIT_WORLD)) return null;
+  return {
+    ...NEW_CHARACTER,
+    profileId,
+    name: "",
+    appearance: { hair: 0, outfit: 0 },
+    zoneId: HOME_ZONE,
+    pos: spawn,
+    inventory: Array.from(
+      { length: balance.inventory.hotbarSlots + balance.inventory.bagSlots },
+      (_, slot) => KIT[slot] ?? null,
+    ),
+    selected: 0,
+    activity: null,
+  };
+}
+
 let verify: AccessTokenVerifier;
 let extraRoutes: ServerDeps["extraRoutes"];
 
 if (process.env["DEV_AUTH"] === "local") {
   const auth = await createTestAuth();
   verify = createAccessTokenVerifier({ issuer: TEST_ISSUER, keys: auth.keys });
+  const load = repo.loadCharacter.bind(repo);
+  repo.loadCharacter = async (worldId, profileId) =>
+    (await load(worldId, profileId)) ?? kitFor(worldId, profileId);
   extraRoutes = (app) => {
     app.post("/dev/guest", (_req, res) => {
       void auth.accessToken(randomUUID(), { isGuest: true }).then((token) => res.json({ token }));

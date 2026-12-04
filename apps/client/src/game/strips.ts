@@ -1,4 +1,6 @@
+import type { BlockDef } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
+import { frameAt } from "./looks";
 
 /** Pixels in one tile. */
 export const TILE = 16;
@@ -12,6 +14,8 @@ export interface Face {
   z: number;
   /** Atlas frame name. */
   frame: string;
+  /** The sprite the frame belongs to, when it has more than one frame (water). */
+  anim?: string;
   /** Top left corner in world pixels. */
   px: number;
   py: number;
@@ -40,45 +44,91 @@ function cellHash(x: number, y: number, z: number): number {
  * to the south.
  */
 export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z: number): Face[] {
-  const def = table.defOf(blockAt(grid, x, y, z));
+  const block = blockAt(grid, x, y, z);
+  const def = table.defOf(block);
   if (!def) return [];
-  const faces: Face[] = [];
-  const slab = def.shape === "slab";
-  // A slab's top sits half a tile lower, and its front is half as tall.
-  const topPy = (y - z - 1) * TILE + (slab ? TILE / 2 : 0);
-  const frontHeight = slab ? TILE / 2 : TILE;
+  const facing = table.facingOf(block) ?? "s";
+  const at = { x, y, z, px: x * TILE, width: TILE };
 
-  const south = table.defOf(blockAt(grid, x, y + 1, z));
-  if (!south || south.shape === "slab") {
+  if (def.shape === "ladder") {
+    // Flat against the wall it hangs on: the far side of its cell, the near
+    // side, or standing along the east or west edge.
+    const rise = facing === "n" ? 1 : facing === "s" ? 0 : 0.5;
+    const py = (y - z - rise) * TILE;
+    return [{ ...at, kind: "front", frame: `${def.sprite}.${facing}`, py, height: TILE }];
+  }
+  if (def.shape === "fence") {
+    // A post, and an arm toward each neighbor it joins. Far arm first, near arm last.
+    const joins = (dx: number, dy: number) =>
+      fenceJoins(table.defOf(blockAt(grid, x + dx, y + dy, z)));
+    const parts = [
+      joins(0, -1) ? "arm.n" : null,
+      joins(-1, 0) ? "arm.w" : null,
+      joins(1, 0) ? "arm.e" : null,
+      "post",
+      joins(0, 1) ? "arm.s" : null,
+    ];
+    return parts.flatMap((part) =>
+      part
+        ? [
+            {
+              ...at,
+              kind: "front" as const,
+              frame: `${def.sprite}.${part}`,
+              py: (y - z) * TILE,
+              height: TILE,
+            },
+          ]
+        : [],
+    );
+  }
+
+  const faces: Face[] = [];
+  // A slab and stairs stand half as high: the top sits half a tile lower, and the front is half as tall.
+  const half = def.shape === "slab" || def.shape === "stairs";
+  const topPy = (y - z - 1) * TILE + (half ? TILE / 2 : 0);
+
+  if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)))) {
+    const front = def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`;
     faces.push({
+      ...at,
       kind: "front",
-      x,
-      y,
-      z,
-      frame: def.faces?.front ?? `${def.sprite}.front`,
-      px: x * TILE,
+      frame: def.faces?.front ?? front,
       py: topPy + TILE,
-      width: TILE,
-      height: frontHeight,
+      height: half ? TILE / 2 : TILE,
     });
   }
 
-  if (blockAt(grid, x, y, z + 1) === 0) {
+  if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)))) {
     const top = def.faces?.top ?? `${def.sprite}.top`;
     const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
+    const sprite = look === 0 ? top : `${top}.${look + 1}`;
+    const frame = frameAt(sprite, 0);
     faces.push({
+      ...at,
       kind: "top",
-      x,
-      y,
-      z,
-      frame: look === 0 ? top : `${top}.${look + 1}`,
-      px: x * TILE,
+      frame,
+      ...(frame === sprite ? {} : { anim: sprite }),
       py: topPy,
-      width: TILE,
       height: TILE,
     });
   }
   return faces;
+}
+
+/** A full block right in front hides a front face. Anything lower or thinner does not. */
+function coversFront(south: BlockDef | undefined): boolean {
+  return south?.shape === "cube" || south?.shape === "liquid";
+}
+
+/** Whatever fills the cell above hides a top face. A ladder or a fence there does not. */
+function coversTop(above: BlockDef | undefined): boolean {
+  return above !== undefined && above.shape !== "ladder" && above.shape !== "fence";
+}
+
+/** A fence reaches out to another fence and to a full block. */
+function fenceJoins(neighbor: BlockDef | undefined): boolean {
+  return neighbor?.shape === "fence" || (neighbor?.shape === "cube" && neighbor.solid);
 }
 
 /** The faces of one chunk's blocks in one world row `y`, in drawing order (D-043). */
@@ -114,16 +164,18 @@ export function faceAt(grid: Grid, table: BlockTable, px: number, py: number): F
 }
 
 /**
- * The strips to rebuild after a block changed: its own row and the row north
- * of it (whose front faces it may now cover or uncover), in its own chunk
- * column. Returned as "cx,y" keys.
+ * The strips to rebuild after a block changed: its own row, the row north of
+ * it (whose front faces it may now cover or uncover) and the row south of it
+ * (a fence there may reach for it), in its own chunk column and in the next
+ * one when it sits on the edge. Returned as "cx,y" keys.
  */
 export function stripsTouchedBy(cells: readonly { x: number; y: number }[]): Set<string> {
   const keys = new Set<string>();
   for (const { x, y } of cells) {
-    const cx = Math.floor(x / CHUNK_SIZE);
-    keys.add(stripKey(cx, y));
-    keys.add(stripKey(cx, y - 1));
+    // A fence beside it, in the next chunk over or the next row down, may gain or lose an arm.
+    for (const cx of new Set([x - 1, x, x + 1].map((near) => Math.floor(near / CHUNK_SIZE)))) {
+      for (const row of [y - 1, y, y + 1]) keys.add(stripKey(cx, row));
+    }
   }
   return keys;
 }

@@ -137,9 +137,6 @@ export const CHUNK_SIZE = 16;
 export const FACINGS = ["n", "e", "s", "w"] as const;
 export type Facing = (typeof FACINGS)[number];
 
-/** Block shapes whose rules have arrived. A block of any other shape cannot be placed yet. */
-export const PLACEABLE_SHAPES: readonly string[] = ["cube", "slab"];
-
 /** What a tool-like item does when used with the secondary action. */
 export const ItemUseSchema = z.discriminatedUnion("kind", [
   /** Turns the block into its `becomes.hoe` block. */

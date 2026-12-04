@@ -232,3 +232,116 @@ describe("what the use button would do (6.5, 6.7)", () => {
     expect(resolve(world(), actor(bucket), GRASS).use).toBeNull();
   });
 });
+
+describe("machines, tanks and doors under the use button (docs/23-milestone-v0.2-spec.md, 7 and 11)", () => {
+  const idle = { processor: { working: false, hasOutput: false } };
+  const use = (w: AimWorld, held: ItemStack | null, who: Partial<Actor> = {}) =>
+    resolve(w, { ...actor(held), ...who }, GRASS).use;
+  const says = (w: AimWorld, held: ItemStack | null, who: Partial<Actor> = {}) => {
+    const found = use(w, held, who);
+    const verb = found?.action.kind === "interact" ? found.action.verb : found?.action.kind;
+    return [verb, found?.reject ?? null];
+  };
+
+  test("a kiln takes what it can use straight from the hand, gives what it made, and opens otherwise", () => {
+    const kiln = world(standing("te.kiln", idle));
+    expect(says(kiln, stack("item.clay"))).toEqual(["deposit", null]);
+    // Anything that burns is fuel.
+    expect(says(kiln, stack("item.twig"))).toEqual(["deposit", null]);
+    expect(says(kiln, stack("item.pebble"))).toEqual(["open", null]);
+    expect(says(kiln, null)).toEqual(["open", null]);
+    const done = world(standing("te.kiln", { processor: { working: false, hasOutput: true } }));
+    expect(says(done, null)).toEqual(["collect", null]);
+    expect(use(done, null)?.prompt).toEqual({ key: "ui.prompt.takeOut" });
+  });
+
+  test("a cold crucible says so before anything is sent, a warm one takes the stone", () => {
+    const crucible = standing("te.crucible", { ...idle, tank: { fluid: null, mb: 0 } });
+    const stone = stack("item.cobblestone", 4);
+    expect(says(world(crucible), stone)).toEqual(["deposit", "needs_heat"]);
+    const fire: PublicTileEntity = { def: "te.campfire", x: 3, y: 2, z: 9, state: {} };
+    expect(says(world(crucible, fire), stone)).toEqual(["deposit", null]);
+    // Two steps away, or across a corner, is too far to warm it.
+    expect(says(world(crucible, { ...fire, y: 1 }), stone)[1]).toBe("needs_heat");
+    expect(says(world(crucible, { ...fire, x: 4 }), stone)[1]).toBe("needs_heat");
+  });
+
+  test("a bucket pours into a tank that takes it and has room, and fills from one that has enough", () => {
+    const barrel = (mb: number) =>
+      world(
+        standing("te.rain_barrel", { ...idle, tank: { fluid: mb ? "fluid.water" : null, mb } }),
+      );
+    const water = stack("item.wood_bucket_water", 1, { charges: 4 });
+    expect(says(barrel(0), water)).toEqual(["pour", null]);
+    expect(says(barrel(3900), water)).toEqual(["pour", "tank_full"]);
+    const crucible = world(standing("te.crucible", { ...idle, tank: { fluid: null, mb: 0 } }));
+    expect(says(crucible, water)).toEqual(["pour", "wrong_fluid"]);
+
+    const empty = stack("item.wood_bucket");
+    expect(says(barrel(1000), empty)).toEqual(["fill", null]);
+    expect(says(barrel(750), empty)).toEqual(["fill", "tank_empty"]);
+    // A dry barrel has nothing to say to an empty bucket: it opens.
+    expect(says(barrel(0), empty)).toEqual(["open", null]);
+    // Wood does not carry magma.
+    const magma = world(
+      standing("te.crucible", { ...idle, tank: { fluid: "fluid.magma", mb: 1000 } }),
+    );
+    expect(says(magma, empty)).toEqual(["fill", "wrong_fluid"]);
+    expect(says(magma, stack("item.clay_bucket"))).toEqual(["fill", null]);
+  });
+
+  test("a sieve is worked with what it sifts in hand, and opened with anything else", () => {
+    const sieve = world(standing("te.sieve"));
+    expect(use(sieve, stack("item.dirt"))).toMatchObject({
+      action: { kind: "interact", verb: "work" },
+      reject: null,
+      prompt: { key: "ui.prompt.work", vars: { name: "Sieve" } },
+    });
+    expect(says(sieve, stack("item.dirt"), { busy: true })).toEqual(["work", "busy"]);
+    expect(says(sieve, stack("item.string_mesh"))).toEqual(["open", null]);
+    expect(says(sieve, null)).toEqual(["open", null]);
+  });
+
+  test("a stone spring only gives, and a door opens and will not close on anyone", () => {
+    const spring = (count: number) => world(standing("te.stone_spring", { generator: { count } }));
+    expect(says(spring(3), null)).toEqual(["collect", null]);
+    expect(use(spring(0), null)).toBeNull();
+
+    const shut = world(standing("te.door", { door: { open: false } }));
+    expect(use(shut, null)?.prompt).toEqual({ key: "ui.prompt.doorOpen" });
+    const open = world(standing("te.door", { door: { open: true } }));
+    expect(says(open, null)).toEqual(["toggle", null]);
+    const inIt = { x: 3.5, y: 3.5, h: 18 };
+    expect(says(open, null, { bodies: [SPAWN, inIt] })).toEqual(["toggle", "blocked"]);
+  });
+
+  test("a machine that shows it holds something is emptied before it is picked up", () => {
+    const states: PublicTileEntity["state"][] = [
+      { processor: { working: true, hasOutput: false } },
+      { processor: { working: false, hasOutput: true } },
+      { ...idle, tank: { fluid: "fluid.water", mb: 250 } },
+    ];
+    for (const state of states) {
+      const barrel = world(standing("te.rain_barrel", state));
+      expect(resolve(barrel, actor(), GRASS).break?.reject).toBe("not_empty");
+    }
+    const rest = world(standing("te.rain_barrel", { ...idle, tank: { fluid: null, mb: 0 } }));
+    expect(resolve(rest, actor(), GRASS).break?.reject).toBeNull();
+    const spring = world(standing("te.stone_spring", { generator: { count: 1 } }));
+    expect(resolve(spring, actor(), GRASS).break?.reject).toBe("not_empty");
+  });
+
+  test("every shape can be put down, and one that turns says which way it will face", () => {
+    const sky: Pick = { kind: "sky", x: 2, row: -4 };
+    for (const item of ["item.plank_stairs", "item.ladder", "item.plank_fence"]) {
+      expect(resolve(world(), actor(stack(item)), sky).use?.reject, item).toBeNull();
+    }
+    const stairs = (facing: NonNullable<Actor["facing"]>) =>
+      resolve(world(), { ...actor(stack("item.plank_stairs")), facing }, sky).use?.prompt;
+    expect(stairs("right")).toEqual({ key: "ui.prompt.placeFacing", vars: { way: "east" } });
+    expect(stairs("up")).toEqual({ key: "ui.prompt.placeFacing", vars: { way: "north" } });
+    expect(resolve(world(), actor(stack("item.plank_fence")), sky).use?.prompt).toEqual({
+      key: "ui.prompt.place",
+    });
+  });
+});
