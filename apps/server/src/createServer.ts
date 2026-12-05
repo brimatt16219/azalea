@@ -10,6 +10,8 @@ export interface ServerDeps extends HttpDeps {
   extraRoutes?: (app: Application) => void;
   /** Local development only: the hour a world wakes up at (the smoke test's night). */
   startHour?: (worldId: string) => number | undefined;
+  /** Local development only: the weather a world wakes up to (the smoke test's rain). */
+  startWeather?: (worldId: string) => string | undefined;
 }
 
 /** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */

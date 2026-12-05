@@ -1,0 +1,106 @@
+import { describe, expect, test } from "vitest";
+import {
+  GLINTS,
+  RAIN,
+  countFor,
+  glintBurst,
+  glintTravel,
+  hash01,
+  rainDrop,
+  rainSplash,
+  type View,
+} from "./particles";
+
+const view: View = { left: 40, top: -200, width: 320, height: 180 };
+
+describe("engine particles (D-064)", () => {
+  test("the steady number is steady, and spread between 0 and 1", () => {
+    expect(hash01(3, 7)).toBe(hash01(3, 7));
+    const many = Array.from({ length: 500 }, (_, i) => hash01(i, 1));
+    expect(Math.min(...many)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...many)).toBeLessThan(1);
+    const mean = many.reduce((sum, value) => sum + value, 0) / many.length;
+    expect(mean).toBeGreaterThan(0.4);
+    expect(mean).toBeLessThan(0.6);
+  });
+
+  test("a bigger view holds more, the low setting half", () => {
+    expect(countFor(view, 100, false)).toBe(100);
+    expect(countFor({ ...view, width: 640 }, 100, false)).toBe(200);
+    expect(countFor(view, 100, true)).toBe(50);
+    expect(countFor({ ...view, width: 1, height: 1 }, 100, false)).toBe(1);
+  });
+});
+
+describe("rain (D-064)", () => {
+  test("every drop stays on screen, give or take its own height", () => {
+    for (let i = 0; i < 200; i++) {
+      for (const timeMs of [0, 333, 5_000, 987_654]) {
+        const { px, py } = rainDrop(i, timeMs, view);
+        expect(px).toBeGreaterThanOrEqual(view.left - RAIN.margin);
+        expect(px).toBeLessThanOrEqual(view.left + view.width + RAIN.margin);
+        expect(py).toBeGreaterThanOrEqual(view.top - RAIN.margin);
+        expect(py).toBeLessThanOrEqual(view.top + view.height + RAIN.margin);
+      }
+    }
+  });
+
+  test("a drop falls, and leans the way its sprite leans", () => {
+    const before = rainDrop(1, 1000, view);
+    const after = rainDrop(1, 1050, view);
+    const fell = after.py - before.py;
+    // Unless it just wrapped around, it went down by its speed and a little to the left.
+    if (fell > 0) {
+      expect(fell).toBeGreaterThanOrEqual(Math.floor(RAIN.speed[0] * 0.05) - 1);
+      expect(fell).toBeLessThanOrEqual(Math.ceil(RAIN.speed[1] * 0.05) + 1);
+      expect(after.px).toBeLessThanOrEqual(before.px);
+    }
+  });
+
+  test("rain belongs to the world: when the camera moves, a drop does not move with it", () => {
+    const here = rainDrop(5, 2000, view);
+    const there = rainDrop(5, 2000, { ...view, left: view.left + 3 });
+    // The same place in the world, unless the move pushed it over the edge and around.
+    const span = view.width + 2 * RAIN.margin;
+    expect([0, span, -span]).toContain(there.px - here.px);
+  });
+
+  test("a splash spot stays put for one turn, then moves", () => {
+    const first = rainSplash(2, 10_000, view);
+    const soon = rainSplash(2, 10_000 + 50, view);
+    if (soon.turn === first.turn) {
+      expect([soon.px, soon.py]).toEqual([first.px, first.py]);
+      expect(soon.ageMs).toBeCloseTo(first.ageMs + 50);
+    }
+    const later = rainSplash(2, 10_000 + RAIN.splashEveryMs, view);
+    expect(later.turn).toBe(first.turn + 1);
+    expect([later.px, later.py]).not.toEqual([first.px, first.py]);
+    expect(first.ageMs).toBeGreaterThanOrEqual(0);
+    expect(first.ageMs).toBeLessThan(RAIN.splashEveryMs);
+  });
+});
+
+describe("pickup glints (D-064)", () => {
+  test("a few fly out, upward, each pickup a little differently", () => {
+    const burst = glintBurst(42);
+    expect(burst).toHaveLength(GLINTS.count);
+    for (const { vx, vy } of burst) {
+      expect(vy).toBeLessThan(0);
+      const speed = Math.hypot(vx, vy);
+      expect(speed).toBeGreaterThanOrEqual(GLINTS.speed[0]);
+      expect(speed).toBeLessThanOrEqual(GLINTS.speed[1]);
+    }
+    // Some go left and some go right.
+    expect(burst.some(({ vx }) => vx < 0) && burst.some(({ vx }) => vx > 0)).toBe(true);
+    expect(glintBurst(42)).toEqual(burst);
+    expect(glintBurst(43)).not.toEqual(burst);
+  });
+
+  test("a glint starts fast and is still when it fades", () => {
+    expect(glintTravel(0)).toBe(0);
+    const early = glintTravel(60) - glintTravel(0);
+    const late = glintTravel(GLINTS.lifeMs) - glintTravel(GLINTS.lifeMs - 60);
+    expect(early).toBeGreaterThan(late * 3);
+    expect(glintTravel(GLINTS.lifeMs + 500)).toBe(glintTravel(GLINTS.lifeMs));
+  });
+});

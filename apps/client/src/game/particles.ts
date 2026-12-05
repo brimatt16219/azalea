@@ -1,0 +1,109 @@
+/**
+ * Engine particles (D-064): the small and screen-wide effects, moved by the
+ * client with a few Dotquill sprites. Drawing only, and all of it is a plain
+ * function of time, so nothing here keeps state or rolls dice.
+ */
+
+/** The part of the world on screen, in world pixels. */
+export interface View {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export const RAIN = {
+  /** Drops on a 320x180 view. A bigger view gets more, so the rain is as thick everywhere. */
+  per320x180: 110,
+  /** How far a drop leans for each pixel it falls: the same lean as its sprite. */
+  slant: -0.25,
+  /** Pixels a second, slowest and fastest. */
+  speed: [170, 250],
+  /** A drop is this tall, so it starts and ends off screen. */
+  margin: 8,
+  /** Splashes on a 320x180 view, and how long each spot waits before the next one. */
+  splashesPer320x180: 10,
+  splashEveryMs: 620,
+} as const;
+
+/** A steady number from 0 to 1 for a pair of whole numbers. */
+export function hash01(a: number, b: number): number {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+const mod = (value: number, by: number) => ((value % by) + by) % by;
+
+/** How many of something a view holds, when a 320x180 view holds `per320x180`. Half on the low setting. */
+export function countFor(view: View, per320x180: number, low: boolean): number {
+  const share = (view.width * view.height) / (320 * 180);
+  return Math.max(1, Math.round(per320x180 * share * (low ? 0.5 : 1)));
+}
+
+/**
+ * Where raindrop `i` is at a moment. Each drop falls on its own line through
+ * the world, so the rain stays put when the camera moves, and wraps around
+ * the view so the same few sprites rain forever.
+ */
+export function rainDrop(i: number, timeMs: number, view: View): { px: number; py: number } {
+  const [slow, fast] = RAIN.speed;
+  const speed = slow + (fast - slow) * hash01(i, 1);
+  const spanX = view.width + 2 * RAIN.margin;
+  const spanY = view.height + 2 * RAIN.margin;
+  const fallen = hash01(i, 2) * spanY + (speed * timeMs) / 1000;
+  const across = hash01(i, 3) * spanX + RAIN.slant * fallen;
+  return {
+    px: Math.round(view.left - RAIN.margin + mod(across - view.left, spanX)),
+    py: Math.round(view.top - RAIN.margin + mod(fallen - view.top, spanY)),
+  };
+}
+
+/**
+ * Splash spot `i` at a moment: where it is this time around, how long ago it
+ * landed, and which time around it is (the scene looks up the ground once a
+ * turn). A spot moves each turn.
+ */
+export function rainSplash(
+  i: number,
+  timeMs: number,
+  view: View,
+): { px: number; py: number; ageMs: number; turn: number } {
+  const shifted = timeMs + hash01(i, 4) * RAIN.splashEveryMs;
+  const turn = Math.floor(shifted / RAIN.splashEveryMs);
+  return {
+    px: Math.round(view.left + hash01(i, turn * 2 + 5) * view.width),
+    py: Math.round(view.top + hash01(i, turn * 2 + 6) * view.height),
+    ageMs: shifted - turn * RAIN.splashEveryMs,
+    turn,
+  };
+}
+
+export const GLINTS = {
+  count: 5,
+  /** Pixels a second at the start. They slow to a stop as they fade. */
+  speed: [26, 44],
+  /** How long a glint flies, the same as its three frames. */
+  lifeMs: 360,
+} as const;
+
+/**
+ * The glints that fly out when something is picked up: a fan, mostly upward,
+ * a little different for each pickup. Velocities in pixels a second.
+ */
+export function glintBurst(seed: number): { vx: number; vy: number }[] {
+  const [slow, fast] = GLINTS.speed;
+  return Array.from({ length: GLINTS.count }, (_, i) => {
+    // From up and to the left around to up and to the right, with a wobble.
+    const share = (i + 0.5) / GLINTS.count + (hash01(seed, i) - 0.5) * 0.12;
+    const angle = Math.PI * (1.1 + 0.8 * share);
+    const speed = slow + (fast - slow) * hash01(seed, i + 16);
+    return { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
+  });
+}
+
+/** How far a glint has gone after a while: fast at first, still at the end of its life. */
+export function glintTravel(ageMs: number): number {
+  const u = Math.min(1, Math.max(0, ageMs / GLINTS.lifeMs));
+  return (GLINTS.lifeMs / 1000) * (u - (u * u) / 2);
+}

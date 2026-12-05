@@ -610,6 +610,12 @@ Budget for both: 60 fps on a mid-range phone with 20 lights on screen, at most 4
 - **Lint:** sprites in the `fx` category are held to the palette and to nothing else. Sparks are lone pixels by nature.
 - **In the client:** `effectFrame` plays a baked effect once, and the scene can play one over the world. A dev build has `__azalea.effect(sprite, x, y, z, hold?)` to look at one.
 
+**Engine particles** (PR 9c, D-064): the small and screen-wide effects. Each one is a plain function of the time (`apps/client/src/game/particles.ts`), so the client keeps nothing but the sprites, and all of them share the atlas.
+
+- **Rain.** While the weather wets farmland, drops fall across the whole view: 110 on a 320x180 view and as thick on any other, half on the low setting. Each drop falls on its own line through the world at 170 to 250 pixels a second, leaning with its sprite, so the rain stays put when the camera moves. About 10 spots at a time show a two frame splash, only where a drop would meet the top of a block. Rain comes and goes over 1.5 seconds. It is drawn in the world, so the night dims it. Sprites: `fx.rain_drop`, `fx.rain_splash`.
+- **Pickup glints.** When a drop vanishes within 1.6 tiles of a player, five small golden glints fly up and out from where it was and fade in 0.36 seconds (`fx.glint`, three frames). A drop that fades into the lost and found, far from anyone, does not glint.
+- The local test server wakes a world named "Kit: Rain..." to rain (`WorldHost.setWeather`, beside `setHour`).
+
 ### 11.4 World drawing
 
 - Stairs and ladders pick their front sprite from the facing. Fences join their neighbors with arm sprites. Water animates in 2 frames.
@@ -724,7 +730,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 8 | | Client | HUD clock, sleep, away summary, light and depth: the base | 88 |
 | 9 | | Client | Light and depth: the look (11.2) | 88 (the layer beside the prompt) |
 | 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (D-064) | 11.3 |
-| 9c | | Client | Engine particles: rain on screen, pickup glints (11.3) | |
+| 9c | | Client | Engine particles: rain on screen, pickup glints (11.3) | 88 (a rainy world runs) |
 | 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
 | 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
 | 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
@@ -737,6 +743,11 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage C, PR 9c (engine particles).**
+  - **In it:** rain on screen with splashes, glints when something is picked up, three small sprites drawn in Dotquill, and a rainy world on the local test server.
+  - **No state:** a raindrop's place is worked out from its number and the time, so there is no list of particles to step, and a tab that slept does not have to catch up.
+  - **Left for later:** rain does not stop under a roof (it is drawn over the whole view), wind has no look yet, and there is no sound.
 
 - **Stage C, PR 9b (effects trial).**
   - **In it:** `tools/fx-bake`, the Blooming burst baked and packed (`fx.bloom_burst`), the client's one-shot effect player, the lint rule for effects, and the decision (D-064). The table of results is in 11.3.

@@ -10,7 +10,8 @@
  *     so tests need no network and create no accounts. The smoke test uses this.
  *     In this mode a world whose name starts with "Kit: " gives each newcomer a
  *     bag of machines to try, so a test need not play an hour to reach a kiln.
- *     A world whose name starts with "Kit: Night" wakes up at 20:00.
+ *     A world whose name starts with "Kit: Night" wakes up at 20:00, and one
+ *     whose name starts with "Kit: Rain" wakes up to rain.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
@@ -36,6 +37,7 @@ const repo = new MemoryRepository(nowMs);
 /** What a newcomer to a "Kit: " world carries, from the first hotbar slot on. */
 const KIT_WORLD = "Kit: ";
 const NIGHT_WORLD = "Kit: Night";
+const RAIN_WORLD = "Kit: Rain";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -69,6 +71,7 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
 let verify: AccessTokenVerifier;
 let extraRoutes: ServerDeps["extraRoutes"];
 let startHour: ServerDeps["startHour"];
+let startWeather: ServerDeps["startWeather"];
 
 if (process.env["DEV_AUTH"] === "local") {
   const auth = await createTestAuth();
@@ -78,6 +81,8 @@ if (process.env["DEV_AUTH"] === "local") {
     (await load(worldId, profileId)) ?? kitFor(worldId, profileId);
   startHour = (worldId) =>
     repo.worlds.get(worldId)?.name.startsWith(NIGHT_WORLD) ? balance.sleep.fromHour : undefined;
+  startWeather = (worldId) =>
+    repo.worlds.get(worldId)?.name.startsWith(RAIN_WORLD) ? "weather.rain" : undefined;
   extraRoutes = (app) => {
     app.post("/dev/guest", (_req, res) => {
       void auth.accessToken(randomUUID(), { isGuest: true }).then((token) => res.json({ token }));
@@ -107,6 +112,7 @@ const server = createGameServer({
   log,
   ...(extraRoutes ? { extraRoutes } : {}),
   ...(startHour ? { startHour } : {}),
+  ...(startWeather ? { startWeather } : {}),
 });
 
 await server.listen(port, "0.0.0.0");

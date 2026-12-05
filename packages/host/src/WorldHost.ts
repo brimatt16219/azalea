@@ -289,6 +289,11 @@ export class WorldHost {
     this.apply({ type: "setClock", tickOfDay: Math.round((hour - dayStartHour) * ticksPerHour) });
   }
 
+  /** Turns the weather. For local tools and the smoke test, never for players. */
+  setWeather(weather: string): void {
+    this.apply({ type: "setWeather", weather });
+  }
+
   /** The live game, for tests and tools. Never change it. */
   get state(): GameState {
     return this.game;

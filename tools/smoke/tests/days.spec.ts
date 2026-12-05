@@ -74,4 +74,15 @@ test("88: a night slept through, the clock and the night on a desktop and a phon
   await startWorld(phone.page, "Pip", "Kit: Night Light");
   await seesTheNight(phone.page);
   await phone.page.screenshot({ path: "test-results/days-night-phone.png" });
+
+  // And a rainy morning: the rain icon is beside the clock, and the world keeps running under the rain.
+  const wet = await guest(browser, "Wren", { width: 1920, height: 1080 });
+  const errors: string[] = [];
+  wet.page.on("pageerror", (error) => errors.push(error.message));
+  await startWorld(wet.page, "Wren", "Kit: Rain Day");
+  await expect.poll(() => blockAt(wet.page, 2, 4, 8), { timeout: 20_000 }).toBe("block.grass");
+  await expect.poll(async () => (await sky(wet.page))?.weather).toBe("weather.rain");
+  await wet.page.waitForTimeout(2000);
+  await wet.page.screenshot({ path: "test-results/days-rain.png" });
+  expect(errors).toEqual([]);
 });
