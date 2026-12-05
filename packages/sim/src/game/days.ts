@@ -1,6 +1,7 @@
 import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
 import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
@@ -108,6 +109,8 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   setWeather(draft, today, draft.rng.int(0, 3));
+  // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
+  fieldsMorning(draft);
 
   if (woozy) {
     const untilTick = draft.tick + time.woozyHours * time.ticksPerHour;

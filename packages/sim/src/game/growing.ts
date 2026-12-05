@@ -1,9 +1,23 @@
 import type { LootTable, SpeciesDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
-import type { ItemStack, TileEntity } from "../world/tileEntities";
+import type { GrowableState, ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import {
+  UNTENDED,
+  growsNow,
+  inGreenhouse,
+  inSeason,
+  luckOf,
+  markHarvest,
+  rollMutation,
+  rollStars,
+  sprinklerCells,
+  sprinkled,
+  starOdds,
+  type Tended,
+} from "./fields";
 import { takeFromSlot, type Slots } from "./inventory";
-import { addXp, chanceOf, worldStat } from "./skills";
+import { addXp, chanceOf, seasonOf, worldStat } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
 type Outcome = GameReject | undefined;
@@ -24,24 +38,89 @@ function speciesOf(draft: Draft, zone: ZoneDraft, entity: TileEntity): SpeciesDe
   return growable ? draft.lookups.species(growable.species) : undefined;
 }
 
+type CropSpecies = Extract<SpeciesDef, { kind: "crop" }>;
+
+/** Seconds of one crop stage now: the season's pace, and speed feed on the tile (6.4). */
+function stageSecOf(
+  draft: Draft,
+  species: CropSpecies,
+  fed: boolean | undefined,
+  sec = species.stageSec,
+): number {
+  const feed = fed ? draft.balance.farming.speedFeed : 1;
+  return sec / Math.max(0.01, worldStat(draft, "cropGrowth")) / feed;
+}
+
+/** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */
+function grownState(state: GrowableState, stage: number, thirsty: boolean): GrowableState {
+  return {
+    stage,
+    thirsty,
+    ...(state.fed ? { fed: true } : {}),
+    ...(state.loam !== undefined ? { loam: state.loam } : {}),
+    ...(state.parched ? { parched: true } : {}),
+  };
+}
+
+function putGrowable(zone: ZoneDraft, entity: TileEntity, growable: GrowableState): TileEntity {
+  const next = { ...entity, state: { ...entity.state, growable } };
+  zone.putEntity(next);
+  return next;
+}
+
+/** A crop out of its season rests: no timer, and the ticks its stage still needs are kept (3.2). */
+function rest(zone: ZoneDraft, entity: TileEntity, left: number): void {
+  const state = entity.state.growable;
+  if (!state) return;
+  zone.cancel(growKey(entity));
+  putGrowable(zone, entity, { ...state, rest: Math.max(1, left) });
+}
+
+/** The next crop stage in `sec` seconds, or a rest of that long when it is out of season. */
+function scheduleCrop(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  species: CropSpecies,
+  sec: number,
+): void {
+  if (!growsNow(draft, zone, entity, species)) {
+    rest(zone, entity, ticks(sec));
+    return;
+  }
+  const { x, y, z } = entity;
+  zone.schedule({ atTick: zone.after(sec), key: growKey(entity), kind: "grow", x, y, z });
+}
+
 /** Starts the growth timer of something that was just planted. */
 export function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const species = speciesOf(draft, zone, entity);
   if (!species) return;
   const { x, y, z } = entity;
+  // A seed planted out of season is planted all the same, and rests (6.4).
+  if (species.kind === "crop") {
+    scheduleCrop(
+      draft,
+      zone,
+      entity,
+      species,
+      stageSecOf(draft, species, entity.state.growable?.fed),
+    );
+    return;
+  }
   // The season decides how fast it goes, read when the timer starts (5.8).
   const sec =
     species.kind === "tree"
       ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
-      : (species.kind === "flower" ? species.growSec : species.stageSec) /
-        Math.max(0.01, worldStat(draft, "cropGrowth"));
+      : species.growSec / Math.max(0.01, worldStat(draft, "cropGrowth"));
   zone.schedule({ atTick: zone.after(sec), key: growKey(entity), kind: "grow", x, y, z });
 }
 
 /**
  * One growth step of a crop (6.7). On wet ground it grows a stage and the
  * ground dries. On dry ground it waits, thirsty, until someone waters it.
- * Under rain it is never thirsty and the ground stays wet (6.1).
+ * Under rain or beside a sprinkler it is never thirsty and the ground stays
+ * wet (6.1, 6.4). Out of season, and not in a greenhouse, it rests (3.2).
  */
 export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const species = speciesOf(draft, zone, entity);
@@ -49,25 +128,29 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   if (species?.kind !== "crop" || !state || state.stage >= species.stages) return;
   const { x, y, z } = entity;
 
-  const rained = draft.raining && zone.openSky(x, y, z);
+  const sky = zone.openSky(x, y, z);
+  // Only somewhere roofed can be a greenhouse: open sky saves the room fill.
+  const glass = !sky && inGreenhouse(draft, zone, entity);
+  if (!glass && !inSeason(draft, species)) {
+    rest(zone, entity, ticks(stageSecOf(draft, species, state.fed)));
+    return;
+  }
+  const watered = (draft.raining && sky) || sprinkled(zone, entity);
   const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
-  if (species.needsWater && !dry && !rained) {
-    if (!state.thirsty) {
-      zone.putEntity({
-        ...entity,
-        state: { ...entity.state, growable: { ...state, thirsty: true } },
-      });
-    }
+  if (species.needsWater && !dry && !watered) {
+    if (!state.thirsty)
+      putGrowable(zone, entity, { ...grownState(state, state.stage, true), parched: true });
     return;
   }
 
   const stage = state.stage + 1;
-  zone.putEntity({ ...entity, state: { ...entity.state, growable: { stage, thirsty: false } } });
+  putGrowable(zone, entity, grownState(state, stage, false));
   draft.note("grown", species.id);
-  if (species.needsWater && dry && !rained) zone.setBlock(x, y, z - 1, dry);
+  if (glass) draft.count("greenhouse", species.id);
+  if (species.needsWater && dry && !watered) zone.setBlock(x, y, z - 1, dry);
   if (stage < species.stages) {
     zone.schedule({
-      atTick: zone.after(species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"))),
+      atTick: zone.after(stageSecOf(draft, species, state.fed)),
       key: growKey(entity),
       kind: "grow",
       x,
@@ -89,25 +172,61 @@ export function growFlower(draft: Draft, zone: ZoneDraft, entity: TileEntity): v
   draft.note("grown", species.id);
 }
 
+/** What was done to a crop's tile, as its stars see it. Loam counts only in the season it went down in. */
+export function tendedOf(draft: Draft, state: GrowableState | undefined): Tended {
+  if (!state) return UNTENDED;
+  return {
+    fed: state.fed === true,
+    loam: state.loam !== undefined && state.loam === seasonOf(draft)?.id,
+    everyDay: state.parched !== true,
+  };
+}
+
 /**
  * Hands a ripe harvest to whoever picked it (6.7): the loot, now and then one
- * more of the main thing (the `cropYield` stat), the XP, and a count for the world.
+ * more of the main thing (the `cropYield` stat), the XP, and a count for the
+ * world. A crop or a flower rolls its stars, then its mutation, and every
+ * item of the harvest shares them (6.5).
  */
 export function reap(
   draft: Draft,
   zone: ZoneDraft,
   loot: { table: LootTable; source: string },
   profileId: string,
+  at?: { cell: Cell; tended: Tended },
 ): void {
-  const stacks = zone.roll(loot.table, loot.source);
+  let stacks = zone.roll(loot.table, loot.source);
   const picker = draft.player(profileId);
   const main = loot.table.rolls[0]?.item;
   const bonus = picker ? chanceOf(draft, picker, "cropYield") : 0;
   if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
+  const species = draft.lookups.species(loot.source);
+  if (species?.kind === "crop" || species?.kind === "flower") {
+    const tended = at?.tended ?? UNTENDED;
+    const qualityBonus = species.kind === "crop" ? (species.qualityBonus ?? 0) : 0;
+    const stars = rollStars(draft, starOdds(draft, picker, qualityBonus, tended));
+    const mutation = at
+      ? rollMutation(draft, {
+          zone,
+          cell: at.cell,
+          stars,
+          fed: tended.fed,
+          luck: luckOf(draft, picker),
+        })
+      : undefined;
+    stacks = markHarvest(draft, stacks, stars, mutation);
+    const season = seasonOf(draft);
+    if (season) draft.count("harvested_in", season.id);
+    if (stars > 0) draft.count("stars", String(stars));
+    if (mutation) {
+      draft.count("mutation", mutation.id);
+      const item = stacks.find((stack) => draft.lookups.item(stack.item)?.hasQuality)?.item;
+      if (item) draft.out.push({ type: "mutation", profileId, item, mutation: mutation.id });
+    }
+  }
   draft.give(profileId, stacks);
   draft.count("harvested", loot.source);
   draft.see("harvested", loot.source);
-  const species = draft.lookups.species(loot.source);
   if (species?.kind === "crop" || species?.kind === "flower") addXp(draft, profileId, species.xp);
 }
 
@@ -117,7 +236,13 @@ function pick(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcom
   if (!def?.harvest) return "wrong_target";
   // The plain block starts ripening again as it is set.
   zone.setBlock(cell.x, cell.y, cell.z, def.harvest.becomes);
-  draft.give(player.profileId, zone.roll(def.harvest.loot, def.id));
+  // Fruit has stars too, from the plain odds and the picker's Farming (6.5).
+  const stars = rollStars(draft, starOdds(draft, player, 0, UNTENDED));
+  const fruit = markHarvest(draft, zone.roll(def.harvest.loot, def.id), stars, undefined);
+  if (stars > 0 && fruit.some((stack) => draft.lookups.item(stack.item)?.hasQuality)) {
+    draft.count("stars", String(stars));
+  }
+  draft.give(player.profileId, fruit);
   draft.count("picked", def.id);
   addXp(draft, player.profileId, def.harvest.xp);
   return undefined;
@@ -141,20 +266,174 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
     };
     zone.putEntity(sprout);
     startGrowth(draft, zone, sprout);
-    reap(draft, zone, { table: species.harvest, source: species.id }, player.profileId);
+    reap(draft, zone, { table: species.harvest, source: species.id }, player.profileId, {
+      cell,
+      tended: UNTENDED,
+    });
     return undefined;
   }
   const loot = zone.entityLoot(entity);
   if (!loot.ripe) return "wrong_target";
-  zone.removeEntity(cell.x, cell.y, cell.z);
-  reap(draft, zone, loot, player.profileId);
+  const state = entity.state.growable;
+  const tended = tendedOf(draft, state);
+  if (species?.kind === "crop" && species.regrowSec !== undefined && state) {
+    // It stays, a stage short of ripe, and ripens again. Speed feed is used up (6.4).
+    const again = putGrowable(
+      zone,
+      entity,
+      grownState({ ...state, fed: false, parched: false }, species.stages - 1, false),
+    );
+    scheduleCrop(draft, zone, again, species, stageSecOf(draft, species, false, species.regrowSec));
+  } else {
+    zone.removeEntity(cell.x, cell.y, cell.z);
+  }
+  reap(draft, zone, loot, player.profileId, { cell, tended });
   return undefined;
 }
 
-/** A block that was ripening is ripe. */
-export function ripen(zone: ZoneDraft, cell: Cell): void {
+const FACES = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+] as const;
+
+/**
+ * A block that was ripening is ripe. Fruit comes only in its season and on
+ * a leaf with an open face (6.6): out of season it waits for the morning its
+ * season begins, and a leaf shut in tries again later.
+ */
+export function ripen(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const ripe = zone.blockDef(cell.x, cell.y, cell.z)?.becomes?.ripe;
-  if (ripe) zone.setBlock(cell.x, cell.y, cell.z, ripe.block);
+  if (!ripe) return;
+  const season = seasonOf(draft)?.id;
+  if (ripe.seasons && (!season || !ripe.seasons.includes(season))) return;
+  const open = FACES.some(([dx, dy, dz]) => !zone.blockDef(cell.x + dx, cell.y + dy, cell.z + dz));
+  if (!open) {
+    zone.refreshRipe(cell.x, cell.y, cell.z);
+    return;
+  }
+  zone.setBlock(cell.x, cell.y, cell.z, ripe.block);
+}
+
+// The morning (6.4)
+
+/**
+ * The 6:00 pass of the fields, once a morning (in a catch-up too, since the
+ * morning runs once for each it passes). Sprinklers wet their farmland and
+ * give a thirsty crop its drink. A crop out of season stops where it is, one
+ * back in season (or under glass) goes on from there, rich loam from another
+ * season lapses, and fruit leaves start ripening when their season begins.
+ */
+export function fieldsMorning(draft: Draft): void {
+  const season = seasonOf(draft)?.id;
+  for (const zoneId of draft.zoneIds()) {
+    const zone = draft.zone(zoneId);
+    if (!zone) continue;
+    const wet: { x: number; y: number; z: number; block: string }[] = [];
+    const drink: Cell[] = [];
+    for (const entity of zone.tileEntities.values()) {
+      for (const cell of sprinklerCells(zone, entity)) {
+        const water = zone.blockDef(cell.x, cell.y, cell.z - 1)?.becomes?.water;
+        if (water) wet.push({ x: cell.x, y: cell.y, z: cell.z - 1, block: water });
+        if (zone.entity(cell.x, cell.y, cell.z)?.state.growable?.thirsty) drink.push(cell);
+      }
+    }
+    zone.setBlocks(wet);
+    for (const cell of drink) {
+      const crop = zone.entity(cell.x, cell.y, cell.z);
+      if (crop?.state.growable?.thirsty) growCrop(draft, zone, crop);
+    }
+
+    for (const listed of [...zone.tileEntities.values()]) {
+      let entity = listed;
+      const species = speciesOf(draft, zone, entity);
+      const state = entity.state.growable;
+      if (species?.kind !== "crop" || !state) continue;
+      if (state.loam !== undefined && state.loam !== season) {
+        const { stage, thirsty } = state;
+        entity = putGrowable(zone, entity, {
+          stage,
+          thirsty,
+          ...(state.rest !== undefined ? { rest: state.rest } : {}),
+          ...(state.fed ? { fed: true } : {}),
+          ...(state.parched ? { parched: true } : {}),
+        });
+      }
+      const key = growKey(entity);
+      const grows = growsNow(draft, zone, entity, species);
+      const now = entity.state.growable ?? state;
+      if (now.rest !== undefined && grows) {
+        const { x, y, z } = entity;
+        putGrowable(zone, entity, grownState(now, now.stage, now.thirsty));
+        zone.schedule({ atTick: draft.tick + now.rest, key, kind: "grow", x, y, z });
+      } else if (now.rest === undefined && !grows) {
+        const at = zone.eventTick(key);
+        if (at !== undefined) rest(zone, entity, at - draft.tick);
+      }
+    }
+
+    const cells: Cell[] = [];
+    forEachBlock(zone.grid, (x, y, z, block) => {
+      if (draft.lookups.blockTable.defOf(block)?.becomes?.ripe?.seasons) cells.push({ x, y, z });
+    });
+    for (const cell of cells) zone.refreshRipe(cell.x, cell.y, cell.z);
+  }
+}
+
+// Speed feed and rich loam (6.4)
+
+/** The crop a fertilizer is aimed at: the one in the cell, or on the farmland in it. */
+function cropAt(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+): { entity: TileEntity; species: CropSpecies } | undefined {
+  for (const z of [cell.z, cell.z + 1]) {
+    const entity = zone.entity(cell.x, cell.y, z);
+    const species = entity ? speciesOf(draft, zone, entity) : undefined;
+    if (entity?.state.growable && species?.kind === "crop") return { entity, species };
+  }
+  return undefined;
+}
+
+/**
+ * Puts the speed feed or rich loam in hand on a crop's tile. Speed feed makes
+ * every stage `1 / speedFeed` as long, the one under way included, until the
+ * harvest. Rich loam swaps in its star odds until the season changes.
+ */
+export function enrich(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const held = player.inventory[player.selected];
+  const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (use?.kind !== "enrich") return "wrong_target";
+  const found = cropAt(draft, zone, cell);
+  const state = found?.entity.state.growable;
+  if (!found || !state) return "wrong_target";
+  const season = seasonOf(draft)?.id;
+  if (use.effect === "speed" ? state.fed : !season || state.loam === season) return "not_empty";
+  const taken = takeFromSlot(player.inventory, player.selected, 1);
+  if (!taken) return "missing_items";
+  setInventory(draft, player, taken.slots);
+  const { entity } = found;
+  if (use.effect === "loam") {
+    putGrowable(zone, entity, { ...state, loam: season ?? "" });
+    return undefined;
+  }
+  const speed = draft.balance.farming.speedFeed;
+  putGrowable(zone, entity, {
+    ...state,
+    fed: true,
+    ...(state.rest !== undefined ? { rest: Math.max(1, Math.ceil(state.rest / speed)) } : {}),
+  });
+  const key = growKey(entity);
+  const at = zone.eventTick(key);
+  if (at !== undefined) {
+    const { x, y, z } = entity;
+    const atTick = draft.tick + Math.max(1, Math.ceil((at - draft.tick) / speed));
+    zone.schedule({ atTick, key, kind: "grow", x, y, z });
+  }
+  return undefined;
 }
 
 // Bone meal (6.6)
@@ -188,19 +467,11 @@ export function fertilizeAt(draft: Draft, zone: ZoneDraft, cell: Cell): boolean 
   }
   if (state.stage >= species.stages) return false;
   const stage = state.stage + 1;
-  zone.putEntity({ ...entity, state: { ...entity.state, growable: { stage, thirsty: false } } });
+  const grown = putGrowable(zone, entity, grownState(state, stage, false));
   draft.note("grown", species.id);
+  zone.cancel(key);
   if (stage < species.stages) {
-    zone.schedule({
-      atTick: zone.after(species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"))),
-      key,
-      kind: "grow",
-      x,
-      y,
-      z,
-    });
-  } else {
-    zone.cancel(key);
+    scheduleCrop(draft, zone, grown, species, stageSecOf(draft, species, state.fed));
   }
   return true;
 }

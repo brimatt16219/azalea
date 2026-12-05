@@ -74,6 +74,23 @@ export interface FoundryState {
   readonly pausedTicks: number | null;
 }
 
+/**
+ * A crop, flower or sapling (docs/24-milestone-v0.3-spec.md, 3.2 and 6.4).
+ * `rest` is set while a crop waits out a season it does not like: the ticks
+ * its stage still needs, kept until a season it likes begins. `fed` is speed
+ * feed on the tile (used up at harvest), `loam` the season rich loam was put
+ * down in (it lapses when that season ends), and `parched` is set once it has
+ * gone thirsty, which costs the stars of a tile watered every day.
+ */
+export interface GrowableState {
+  readonly stage: number;
+  readonly thirsty: boolean;
+  readonly rest?: number;
+  readonly fed?: boolean;
+  readonly loam?: string;
+  readonly parched?: boolean;
+}
+
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
   readonly container?: { readonly slots: readonly (ItemStack | null)[] };
@@ -82,7 +99,7 @@ export interface TileEntityState {
     readonly readyAtTick: number | null;
     readonly output: ItemStack | null;
   };
-  readonly growable?: { readonly stage: number; readonly thirsty: boolean };
+  readonly growable?: GrowableState;
   /** A machine's own slots, and what it is making (docs/23-milestone-v0.2-spec.md, 3.1). */
   readonly processor?: {
     readonly in: readonly (ItemStack | null)[];

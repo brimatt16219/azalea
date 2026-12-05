@@ -273,7 +273,8 @@ export const blocks = [
     drops: one("item.glass"),
     sprite: "block.glass",
     clear: true,
-    tags: [],
+    // A room roofed with it is a greenhouse (6.4).
+    tags: ["glass"],
   }),
   // v0.2 stage B, shapes (5.1). Their movement rules are in 6.2.
   defineBlock({

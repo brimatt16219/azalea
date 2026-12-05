@@ -399,18 +399,18 @@ describe("farming (6.7)", () => {
     expect(world.block(2, 1, 8)).toBe("block.farmland");
 
     world.tick(2400);
-    expect(stage()).toEqual({ stage: 2, thirsty: true });
+    expect(stage()).toMatchObject({ stage: 2, thirsty: true });
     world.tick(5000);
-    expect(stage()).toEqual({ stage: 2, thirsty: true });
+    expect(stage()).toMatchObject({ stage: 2, thirsty: true });
     expect(world.act("a", use("harvest", 2, 1, 9))).toBe("wrong_target");
 
     expect(world.act("a", use("water", 2, 1))).toBeUndefined();
-    expect(stage()).toEqual({ stage: 3, thirsty: false });
+    expect(stage()).toMatchObject({ stage: 3, thirsty: false });
     expect(world.block(2, 1, 8)).toBe("block.farmland");
     world.act("a", use("water", 2, 1));
     expect(world.block(2, 1, 8)).toBe("block.farmland_wet");
     world.tick(2400);
-    expect(stage()).toEqual({ stage: 4, thirsty: false });
+    expect(stage()).toMatchObject({ stage: 4, thirsty: false });
     // Ripe: it stops growing and the ground has nothing waiting on it.
     expect(world.zone.events).toEqual([]);
 

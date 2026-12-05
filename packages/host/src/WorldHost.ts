@@ -843,6 +843,12 @@ export class WorldHost {
             payload: { kind: "varietyHeart", data: { hearts: event.hearts } },
           });
           break;
+        case "mutation":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "mutation", data: { item: event.item, mutation: event.mutation } },
+          });
+          break;
         case "toolLevel":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",

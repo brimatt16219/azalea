@@ -134,16 +134,19 @@ describe("the clock (3.2 and 6.1, acceptance test 56)", () => {
 
   test("trees grow a quarter faster in spring, crops a quarter slower in winter (5.8)", () => {
     const farm = [LAWN, { block: "block.farmland_wet", from: [2, 1, 8] }] as const;
-    const items = [...stacks("item.sapling"), ...stacks("item.turnip_seeds")];
-    const growAt = (day: number) => {
+    const growAt = (day: number, seeds = "item.turnip_seeds") => {
+      const items = [...stacks("item.sapling"), ...stacks(seeds)];
       const world = World.of(farm, [], { day }).join("a", 1.5, 1.5, items);
       world.act("a", place(0, 4, 3));
       world.act("a", place(1, 2, 1));
       return world.zone.events.filter((event) => event.kind === "grow").map((e) => e.atTick);
     };
     expect(growAt(1)).toEqual([2400, 3840]);
-    expect(growAt(29)).toEqual([2400, 4800]);
-    expect(growAt(85)).toEqual([3200, 4800]);
+    // A turnip rests in summer and winter (v0.3, 3.2): only the tree's timer runs.
+    expect(growAt(29)).toEqual([4800]);
+    // The sugar beet likes winter: a stage of 180 seconds takes a quarter longer.
+    expect(growAt(57, "item.sugar_beet_seeds")).toEqual([3600, 4800]);
+    expect(growAt(85, "item.sugar_beet_seeds")).toEqual([4800, 4800]);
   });
 });
 
@@ -169,7 +172,7 @@ describe("rain (6.1, acceptance test 57)", () => {
     expect(stage(world, 2, 1)).toEqual({ stage: 4, thirsty: false });
     expect(world.block(2, 1, 8)).toBe("block.farmland_wet");
     // Under the roof it waits for water like on any dry day.
-    expect(stage(world, 4, 1)).toEqual({ stage: 1, thirsty: true });
+    expect(stage(world, 4, 1)).toMatchObject({ stage: 1, thirsty: true });
   });
 
   test("a crop that was waiting drinks when the rain starts, and farmland tilled in the rain gets wet", () => {
@@ -177,9 +180,9 @@ describe("rain (6.1, acceptance test 57)", () => {
     world.join("a", 3.5, 2.5, [...stacks("item.turnip_seeds"), ...stacks("item.wood_hoe")]);
     world.act("a", place(0, 2, 1));
     world.tick(120 * 20);
-    expect(stage(world, 2, 1)).toEqual({ stage: 1, thirsty: true });
+    expect(stage(world, 2, 1)).toMatchObject({ stage: 1, thirsty: true });
     world.step({ type: "setWeather", weather: "weather.rain" });
-    expect(stage(world, 2, 1)).toEqual({ stage: 2, thirsty: false });
+    expect(stage(world, 2, 1)).toMatchObject({ stage: 2, thirsty: false });
 
     world.act("a", { type: "selectSlot", slot: 1 });
     expect(world.act("a", interact("till", 3, 3, 8))).toBeUndefined();
@@ -252,7 +255,7 @@ describe("catch-up (6.3, acceptance test 58)", () => {
     expect(of(world, "morning")).toEqual([]);
 
     // The crop grew on its wet ground, dried it, and has waited thirsty since.
-    expect(stage(world, 2, 1)).toEqual({ stage: 2, thirsty: true });
+    expect(stage(world, 2, 1)).toMatchObject({ stage: 2, thirsty: true });
     expect(world.block(2, 1, 8)).toBe("block.farmland");
     // The kiln baked until its fuel was gone: two twigs, two bricks, one clay left.
     const kiln = world.entity(4, 1, 9)?.state.processor;
