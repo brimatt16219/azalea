@@ -36,6 +36,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:stats": { fps: number; drawCalls: number; faces: number };
   /** What the secondary button would do now (11.3), or null for nothing. */
   "world:prompt": { prompt: Prompt | null };
+  /** The layer of the cell aimed at, and how far above the ground underfoot it is (11.2). */
+  "world:aim": { aim: { layer: number; rise: number } | null };
   /** A short line to show: why something cannot be done, or which layer is aimed at. */
   "world:toast": { key: StringKey; vars: Record<string, string | number> };
   /** The player used a crafting station. The UI opens its screen. */

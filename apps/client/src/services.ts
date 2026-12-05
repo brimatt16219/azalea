@@ -78,6 +78,7 @@ input.onAction((action) => {
   }
 });
 gameBus.on("world:prompt", ({ prompt }) => play().setPrompt(prompt));
+gameBus.on("world:aim", ({ aim }) => play().setAim(aim));
 gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));
 gameBus.on("world:station", ({ cell }) => play().open({ kind: "workbench", cell }));
 

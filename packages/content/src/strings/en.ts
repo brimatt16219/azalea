@@ -150,6 +150,9 @@ export const en = {
 
   "ui.prompt.open": "Open",
   "ui.prompt.sleep": "Lie down",
+  "ui.aim.level": "Layer {layer}",
+  "ui.aim.up": "Layer {layer}, {n} up",
+  "ui.aim.down": "Layer {layer}, {n} down",
   "ui.prompt.craft": "Craft",
   "ui.prompt.collect": "Collect dirt",
   "ui.prompt.deposit": "Add to compost {units}/{threshold}",

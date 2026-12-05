@@ -6,6 +6,7 @@ const WIDTH = 16;
 const HEIGHT = 24;
 /** The rows of a frame that hold the head, down to the chin. */
 const HEAD_ROWS = 12;
+const SHADOW = "ui.shadow.m";
 /** How far the top of a tucked-in character's frame sits above the top of the bed. */
 export const TUCK_RISE = 4;
 
@@ -20,6 +21,7 @@ export class CharacterView {
   private readonly hair: Phaser.GameObjects.Image;
   private readonly item: Phaser.GameObjects.Image;
   private readonly zzz: Phaser.GameObjects.Image;
+  private readonly shadow: Phaser.GameObjects.Image;
   private tucked = false;
 
   constructor(
@@ -37,7 +39,10 @@ export class CharacterView {
       .setOrigin(0, 1)
       .setPosition(3, -HEIGHT + 3)
       .setVisible(false);
+    this.shadow = image().setVisible(false);
+    if (this.has(SHADOW)) this.shadow.setFrame(SHADOW);
     this.container = scene.add.container(0, 0, [
+      this.shadow,
       this.item,
       this.body,
       this.outfit,
@@ -68,9 +73,25 @@ export class CharacterView {
       .setPosition(x - WIDTH / 2, center.y - HEIGHT)
       .setFlipX(pose.hold.flip !== pose.mirrored)
       .setAngle(pose.hold.turn * 90 * (pose.mirrored ? -1 : 1));
-    // The container draws its children in list order.
-    if (pose.hold.behind) this.container.sendToBack(this.item);
+    // The container draws its children in list order. The shadow stays under everything.
+    if (pose.hold.behind) this.container.moveAbove(this.item, this.shadow);
     else this.container.bringToTop(this.item);
+  }
+
+  /**
+   * The shadow on the ground (11.2): `drop` pixels below the feet (more than
+   * none in a leap or a fall), a little to the right, as the light comes from
+   * the top left. Pass null where there is no ground to throw it on.
+   */
+  shade(drop: number | null, stretch: number, alpha: number): void {
+    const shown = drop !== null && !this.tucked && this.has(SHADOW);
+    this.shadow.setVisible(shown);
+    if (!shown) return;
+    const width = this.shadow.frame.width;
+    this.shadow
+      .setPosition(1, drop - 1)
+      .setScale(Math.round(width * stretch) / width, 1)
+      .setAlpha(alpha);
   }
 
   /**

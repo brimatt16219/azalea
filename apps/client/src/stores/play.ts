@@ -101,6 +101,8 @@ export interface PlayState {
   panel: PlayPanel | null;
   /** What the secondary button would do right now, from the scene. */
   prompt: Prompt | null;
+  /** The layer of the cell aimed at, and how far above the ground underfoot it is. */
+  aim: { layer: number; rise: number } | null;
   device: Device;
   stick: StickView | null;
 
@@ -129,6 +131,7 @@ export interface PlayState {
   say(text: string): void;
   toast(key: StringKey, vars?: Record<string, string | number>): void;
   setPrompt(prompt: Prompt | null): void;
+  setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
   setStick(stick: StickView | null): void;
 }
@@ -179,6 +182,7 @@ const rest = {
   away: null,
   panel: null,
   prompt: null,
+  aim: null,
   stick: null,
 } as const satisfies Partial<PlayState>;
 
@@ -534,6 +538,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         addToast({ key, vars, item: null, count: 0 });
       },
       setPrompt: (prompt) => set({ prompt }),
+      setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
       setStick: (stick) => set({ stick }),
     };

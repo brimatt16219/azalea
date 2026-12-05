@@ -46,6 +46,8 @@ test("88: a night slept through, the clock and the night on a desktop and a phon
   await slot(page, `2 ${name("item.torch.name")}`).click();
   const west = await topFaceOnScreen(page, 6, TORCH[0], TORCH[1]);
   await page.mouse.move(west.x, west.y);
+  // The layer aimed at is written beside the prompt: one above the grass underfoot (11.2).
+  await expect(page.getByTestId("aim-layer")).toHaveText("Layer 10, 1 up");
   await page.mouse.click(west.x, west.y, { button: "right" });
   await expect.poll(async () => (await entityAt(page, ...TORCH))?.def).toBe("te.torch");
   await expect.poll(async () => (await light(page))?.lights).toBeGreaterThanOrEqual(1);
