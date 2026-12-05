@@ -223,7 +223,6 @@ export const items = [
     defineItem({ ...basic(`item.${material}_x1`), places: `block.${material}_x1` }),
     defineItem({ ...basic(`item.${material}_x2`), places: `block.${material}_x2` }),
   ]),
-  // Seeds of a kind the world has not grown yet join this table with the stage D rules.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),
     use: {
@@ -231,13 +230,15 @@ export const items = [
       picks: 2,
       table: {
         entries: [
-          { item: "item.cobblestone", min: 8, max: 8, weight: 3 },
-          { item: "item.clay", min: 6, max: 6, weight: 3 },
+          { item: "item.cobblestone", min: 8, max: 8, weight: 2 },
+          { item: "item.clay", min: 6, max: 6, weight: 2 },
           { item: "item.flint", min: 4, max: 4, weight: 2 },
           { item: "item.charcoal", min: 2, max: 2, weight: 2 },
           { item: "item.mystery_pod", min: 1, max: 1, weight: 1 },
         ],
       },
+      // Something new to grow, while the world has not grown everything (5.7).
+      unseenSeeds: { weight: 2, count: 4 },
     },
   }),
 ] as const;

@@ -34,8 +34,20 @@ export interface GameState {
   readonly weather: Weather;
   /** Counts that start again each morning (trade limits). */
   readonly daily: Readonly<Record<string, number>>;
+  /** Petals open, 0 to 5. */
+  readonly blooms: number;
+  /** Land plots that were looked at or raised, by "px,py". */
+  readonly plots: Readonly<Record<string, PlotState>>;
   /** The vote on sleeping through the night, while one is open (6.10). */
   readonly sleep: SleepState;
+}
+
+/** A land plot of the home zone (docs/23-milestone-v0.2-spec.md, 3.1). */
+export interface PlotState {
+  readonly raised: boolean;
+  readonly feature?: string;
+  /** The features drawn for it the first time someone looked. */
+  readonly offer?: readonly string[];
 }
 
 export interface Clock {
@@ -283,6 +295,20 @@ export type GameAction =
   | { readonly type: "useItem"; readonly profileId: string; readonly slot: number }
   | { readonly type: "claimQuest"; readonly profileId: string; readonly questId: string }
   | {
+      readonly type: "plotLook";
+      readonly profileId: string;
+      readonly px: number;
+      readonly py: number;
+    }
+  | {
+      readonly type: "plotRaise";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly px: number;
+      readonly py: number;
+      readonly feature: string;
+    }
+  | {
       readonly type: "pinQuest";
       readonly profileId: string;
       readonly questId: string;
@@ -311,7 +337,9 @@ export type GameReject =
   | "tank_empty"
   | "bed_taken"
   | "helper_cap"
-  | "needs_open_side";
+  | "needs_open_side"
+  | "plot_cap"
+  | "not_adjacent";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -343,6 +371,28 @@ export type GameEvent =
       readonly progress: Readonly<Record<string, readonly number[]>>;
     }
   | { readonly type: "flags"; readonly set: readonly string[] }
+  /** The features a plot can rise with, to whoever looked. */
+  | {
+      readonly type: "plotOffer";
+      readonly profileId: string;
+      readonly px: number;
+      readonly py: number;
+      readonly features: readonly string[];
+    }
+  | {
+      readonly type: "plotRaised";
+      readonly px: number;
+      readonly py: number;
+      readonly feature: string;
+    }
+  /** A mystery pod opened, and where. */
+  | {
+      readonly type: "pod";
+      readonly zoneId: string;
+      readonly outcome: string;
+      readonly x: number;
+      readonly y: number;
+    }
   | {
       readonly type: "skill";
       readonly profileId: string;

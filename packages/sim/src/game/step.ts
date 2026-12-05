@@ -45,6 +45,8 @@ export const EMPTY_WORLD = {
   clock: { day: 1, tickOfDay: 0 },
   weather: { today: "weather.clear", current: 0 },
   daily: {},
+  blooms: 0,
+  plots: {},
   sleep: { vote: null, stayUp: false },
 } as const satisfies Partial<GameState>;
 

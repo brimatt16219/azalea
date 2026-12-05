@@ -10,6 +10,8 @@ import {
   SkillIdSchema,
   SpeciesIdSchema,
   TileEntityIdSchema,
+  PlotFeatureIdSchema,
+  PodOutcomeIdSchema,
   WeatherIdSchema,
   ZONE_LAYERS,
   balance,
@@ -59,12 +61,16 @@ export const RejectReasonSchema = z.enum([
   // v0.2 stage D
   "helper_cap",
   "needs_open_side",
+  "plot_cap",
+  "not_adjacent",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
 // Shared pieces
 
 const seq = z.number().int().min(0);
+/** A land plot's place in the grid of the home zone. */
+const plotIndex = z.number().int().min(0).max(15);
 const id = z.string().min(1).max(64);
 const tick = z.number().int().min(0);
 
@@ -388,6 +394,16 @@ export const clientMessages = {
   /** Take the rewards of a quest the world has completed. */
   claimQuest: z.strictObject({ seq, questId: QuestIdSchema }),
   pinQuest: z.strictObject({ questId: QuestIdSchema, pinned: z.boolean() }),
+  /** Look at a land plot that has not risen: the answer is its `plotOffer`. */
+  plotLook: z.strictObject({ seq, px: plotIndex, py: plotIndex }),
+  /** Raise a plot with one of its offered features, for the Land Seed in `slot`. */
+  plotRaise: z.strictObject({
+    seq,
+    slot,
+    px: plotIndex,
+    py: plotIndex,
+    feature: PlotFeatureIdSchema,
+  }),
   /** "Stay up": the answer to the vote on sleeping through the night. */
   sleepVote: z.strictObject({ stayUp: z.literal(true) }),
 } as const;
@@ -416,6 +432,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   chat: "chat",
   claimQuest: "action",
   pinQuest: "action",
+  plotLook: "action",
+  plotRaise: "action",
   sleepVote: "action",
 };
 
@@ -481,6 +499,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     }),
   }),
   z.strictObject({ kind: z.literal("nightSkipped"), data: z.strictObject({}) }),
+  /** A mystery pod opened here: what it did, for the show. */
+  z.strictObject({
+    kind: z.literal("pod"),
+    data: z.strictObject({ outcome: PodOutcomeIdSchema, x: z.number(), y: z.number() }),
+  }),
   /** A drop nobody took went into the lost and found basket (D-058). */
   z.strictObject({
     kind: z.literal("lostAndFound"),
@@ -579,6 +602,14 @@ export const serverMessages = {
     pins: pins.optional(),
   }),
   flagDelta: z.strictObject({ set: z.array(z.string().min(1)).min(1) }),
+  /** The features a plot can rise with, to whoever looked. They stay the same until it rises. */
+  plotOffer: z.strictObject({
+    px: plotIndex,
+    py: plotIndex,
+    features: z.array(PlotFeatureIdSchema).min(1),
+  }),
+  /** A plot rose, to everyone. Its blocks follow as normal deltas. */
+  plotRaised: z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema }),
   /** One of the player's own skills gained XP. */
   skillDelta: z.strictObject({
     skill: SkillIdSchema,

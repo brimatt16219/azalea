@@ -776,6 +776,8 @@ export const en = {
   "refuse.bedTaken": "Someone is already tucked in there.",
   "refuse.helperCap": "The island has all the little helpers it can look after for now.",
   "refuse.needsOpenSide": "A net needs open sky on one side to catch the drift.",
+  "refuse.plotCap": "The island is as wide as it can be until the Azalea opens another petal.",
+  "refuse.notAdjacent": "New land has to rise right beside land that is already there.",
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -150,7 +150,16 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   /** Turns the block into its `becomes.water` block and spends one charge. */
   z.strictObject({ kind: z.literal("water") }),
   /** Used up when opened, and gives this many picks from the table (a satchel). */
-  z.strictObject({ kind: z.literal("open"), picks: count, table: WeightedTableSchema }),
+  z.strictObject({
+    kind: z.literal("open"),
+    picks: count,
+    table: WeightedTableSchema,
+    /**
+     * One more entry: this many seeds of a crop or flower the world has not
+     * harvested yet. It is left out while there is no such seed.
+     */
+    unseenSeeds: z.strictObject({ weight: z.number().positive(), count }).optional(),
+  }),
   /** Aimed at a tank, pours what the item `holds` into it, a charge at a time. */
   z.strictObject({ kind: z.literal("pour") }),
   /** Used up on a growing thing: a crop grows a stage, a flower blooms (bone meal). */

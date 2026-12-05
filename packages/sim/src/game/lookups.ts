@@ -2,6 +2,8 @@ import type {
   BlockDef,
   ItemDef,
   ModifierDef,
+  PlotFeatureDef,
+  PodOutcomeDef,
   QuestDef,
   RecipeDef,
   SeasonDef,
@@ -28,6 +30,8 @@ export interface GameContent {
   readonly modifiers?: readonly ModifierDef[];
   readonly weathers?: readonly WeatherDef[];
   readonly seasons?: readonly SeasonDef[];
+  readonly plotFeatures?: readonly PlotFeatureDef[];
+  readonly podOutcomes?: readonly PodOutcomeDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -41,9 +45,13 @@ export interface GameLookups extends ZoneLookups {
   quest(id: string): QuestDef | undefined;
   modifier(id: string): ModifierDef | undefined;
   weather(id: string): WeatherDef | undefined;
+  plotFeature(id: string): PlotFeatureDef | undefined;
+  readonly plotFeatures: readonly PlotFeatureDef[];
+  readonly podOutcomes: readonly PodOutcomeDef[];
   /** In the order they follow each other. */
   readonly seasons: readonly SeasonDef[];
   readonly blocks: readonly BlockDef[];
+  readonly items: readonly ItemDef[];
   /** What makes a block ripen faster: what the tree it grows on likes (6.6). */
   likesOf(block: string): { near: string; within: number; factor: number } | undefined;
   /** The recipes of one station, in the order they are defined. */
@@ -70,6 +78,7 @@ export function gameLookups(content: GameContent): GameLookups {
   const quests = byId(content.quests ?? []);
   const modifiers = byId(content.modifiers ?? []);
   const weathers = byId(content.weathers ?? []);
+  const plotFeatures = byId(content.plotFeatures ?? []);
   const byStation = new Map<string, RecipeDef[]>();
   for (const recipe of content.recipes) {
     const list = byStation.get(recipe.station) ?? [];
@@ -97,8 +106,12 @@ export function gameLookups(content: GameContent): GameLookups {
     quest: (id) => quests.get(id),
     modifier: (id) => modifiers.get(id),
     weather: (id) => weathers.get(id),
+    plotFeature: (id) => plotFeatures.get(id),
+    plotFeatures: content.plotFeatures ?? [],
+    podOutcomes: content.podOutcomes ?? [],
     seasons: content.seasons ?? [],
     blocks: content.blocks,
+    items: content.items,
     likesOf: (block) => likes.get(block),
     recipesAt: (station) => byStation.get(station) ?? [],
     skills: content.skills ?? [],

@@ -74,7 +74,7 @@ function without(draft: Draft, player: Player, id: string): Player {
   return { ...player, modifiers: player.modifiers.filter((held) => held.id !== id) };
 }
 
-function hold(draft: Draft, player: Player, id: string, untilTick: number): void {
+export function hold(draft: Draft, player: Player, id: string, untilTick: number): void {
   if (!draft.lookups.modifier(id)) return;
   const others = player.modifiers.filter((held) => held.id !== id);
   draft.setPlayer({ ...player, modifiers: [...others, { id, untilTick }] });

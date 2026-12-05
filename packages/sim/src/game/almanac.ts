@@ -3,6 +3,8 @@ import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { helpersAtWork } from "./helpers";
+import { plotsRaised } from "./plots";
+import { openPod } from "./pods";
 import { itemMatcher } from "./skills";
 import type { GameEvent, GameReject, Player } from "./state";
 
@@ -140,8 +142,7 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     if (!check.slow && before !== undefined) return toward(before, objective.tiles);
     return toward(check.census.tilesOf(), objective.tiles);
   }
-  // Land plots arrive in stage D. Until then nobody has raised one.
-  if ("plots" in objective) return toward(0, objective.plots);
+  if ("plots" in objective) return toward(plotsRaised(draft), objective.plots);
   if ("helpers" in objective) return toward(helpersAtWork(draft), objective.helpers);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
@@ -278,20 +279,53 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (!Number.isInteger(slot) || slot < 0 || slot >= player.inventory.length) return "not_allowed";
   const held = player.inventory[slot];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
-  if (use?.kind !== "open") return "wrong_target";
+  const zone = draft.zone(player.zoneId);
+  if ((use?.kind !== "open" && use?.kind !== "pod") || !zone) return "wrong_target";
   const taken = takeFromSlot(player.inventory, slot, 1);
   if (!taken) return "missing_items";
-  draft.setPlayer({ ...player, inventory: taken.slots });
+  const emptied = { ...player, inventory: taken.slots };
+  draft.setPlayer(emptied);
   draft.out.push({ type: "inventory", profileId: player.profileId });
+  if (use.kind === "pod") {
+    openPod(draft, emptied, zone);
+    return undefined;
+  }
 
-  const { entries } = use.table;
+  // Seeds of something the world has not harvested yet, while there is such a thing.
+  const fresh = use.unseenSeeds ? unseenSeeds(draft) : [];
+  const entries = [
+    ...use.table.entries,
+    ...(use.unseenSeeds && fresh.length > 0
+      ? [
+          {
+            item: "",
+            min: use.unseenSeeds.count,
+            max: use.unseenSeeds.count,
+            weight: use.unseenSeeds.weight,
+          },
+        ]
+      : []),
+  ];
   const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
   for (let pick = 0; pick < use.picks; pick++) {
     let at = draft.rng.next() * total;
     const entry = entries.find((one) => (at -= one.weight) < 0) ?? entries[entries.length - 1];
     if (!entry) continue;
     const count = entry.min === entry.max ? entry.min : draft.rng.int(entry.min, entry.max);
-    draft.give(player.profileId, draft.stacksOf(entry.item, count));
+    const item = entry.item === "" ? fresh[draft.rng.int(0, fresh.length - 1)] : entry.item;
+    if (item) draft.give(player.profileId, draft.stacksOf(item, count));
   }
   return undefined;
+}
+
+/** Seeds of crops and flowers nobody in this world has harvested ripe yet. */
+function unseenSeeds(draft: Draft): string[] {
+  const seen = draft.seen["harvested"] ?? [];
+  return draft.lookups.items.flatMap((item) => {
+    const placed = item.places ? draft.lookups.tileEntityDef(item.places) : undefined;
+    const growable = placed?.components.find((component) => component.kind === "growable");
+    const species =
+      growable?.kind === "growable" ? draft.lookups.species(growable.species) : undefined;
+    return species && species.kind !== "tree" && !seen.includes(species.id) ? [item.id] : [];
+  });
 }
