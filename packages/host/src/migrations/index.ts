@@ -32,6 +32,8 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
       weather: { today: "clear", current: 0 },
       daily: {},
       ...NEW_WORLD_REST,
+      blooms: 0,
+      plots: {},
       flags: saved.saveVersion === 2 ? { [CATCH_UP_FLAG]: true } : {},
       counters: {},
       seen: {},

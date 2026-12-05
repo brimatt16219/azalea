@@ -36,6 +36,7 @@ import {
   tookFromGenerator,
   work,
 } from "./machines";
+import { plotLook, plotRaise } from "./plots";
 import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 
@@ -731,6 +732,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return useItem(draft, player, action.slot);
     case "claimQuest":
       return claimQuest(draft, player, action.questId);
+    case "plotLook":
+      return plotLook(draft, player, action.px, action.py);
+    case "plotRaise":
+      return plotRaise(draft, player, action.slot, action);
     case "pinQuest":
       return pinQuest(draft, player, action.questId, action.pinned);
   }

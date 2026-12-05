@@ -20,6 +20,7 @@ import type {
   GameEvent,
   GameState,
   Player,
+  PlotState,
   QuestDone,
   ScheduledEvent,
   SleepState,
@@ -569,6 +570,8 @@ export class Draft {
   clock: Clock;
   weather: Weather;
   daily: Readonly<Record<string, number>>;
+  blooms: number;
+  plots: Readonly<Record<string, PlotState>>;
   sleep: SleepState;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
@@ -606,6 +609,8 @@ export class Draft {
     this.clock = base.clock;
     this.weather = base.weather;
     this.daily = base.daily;
+    this.blooms = base.blooms;
+    this.plots = base.plots;
     this.sleep = base.sleep;
   }
 
@@ -745,6 +750,8 @@ export class Draft {
       clock: this.clock,
       weather: this.weather,
       daily: this.daily,
+      blooms: this.blooms,
+      plots: this.plots,
       sleep: this.sleep,
     };
   }

@@ -37,8 +37,7 @@ export function helpersAtWork(draft: Draft): number {
 /** How many helpers the world may have, by the petals it has opened. */
 export function helperCap(draft: Draft): number {
   const { cap } = draft.balance.helpers;
-  const blooms = [1, 2, 3, 4, 5].filter((n) => draft.flags[`bloom.${n}`] === true).length;
-  return cap[Math.min(blooms, cap.length - 1)] ?? 0;
+  return cap[Math.min(draft.blooms, cap.length - 1)] ?? 0;
 }
 
 /** The helper in hand moves into the slot of what the player points at (6.4). */

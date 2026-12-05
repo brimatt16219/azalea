@@ -1,4 +1,10 @@
-import { HOME_ZONE, balance, content } from "@azalea/content";
+import {
+  HOME_ZONE,
+  balance,
+  content,
+  type PlotFeatureId,
+  type PodOutcomeId,
+} from "@azalea/content";
 import {
   FACINGS,
   PLAYER_ACTIONS,
@@ -151,6 +157,11 @@ function machineView(entity: TileEntity | undefined): MachineView | undefined {
       : {}),
   };
 }
+
+const isPlotFeature = (id: string): id is PlotFeatureId =>
+  content.plotFeatures.some((def) => def.id === id);
+const isPodOutcome = (id: string): id is PodOutcomeId =>
+  content.podOutcomes.some((def) => def.id === id);
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
@@ -688,6 +699,28 @@ export class WorldHost {
         case "flags":
           this.broadcast({ type: "flagDelta", payload: { set: [...event.set] } });
           break;
+        case "plotOffer": {
+          const { px, py } = event;
+          const features = event.features.filter(isPlotFeature);
+          if (features.length === 0) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "plotOffer",
+            payload: { px, py, features },
+          });
+          break;
+        }
+        case "plotRaised": {
+          const { px, py, feature } = event;
+          if (!isPlotFeature(feature)) break;
+          this.broadcast({ type: "plotRaised", payload: { px, py, feature } });
+          break;
+        }
+        case "pod": {
+          const { outcome, x, y } = event;
+          if (!isPodOutcome(outcome)) break;
+          this.broadcast({ type: "event", payload: { kind: "pod", data: { outcome, x, y } } });
+          break;
+        }
         case "skill": {
           const { skill, level, xp, gained } = event;
           const to = this.sessionOf.get(event.profileId);
@@ -929,6 +962,16 @@ export class WorldHost {
           message.payload.seq,
         );
         return;
+      case "plotLook": {
+        const { seq, px, py } = message.payload;
+        act({ type: "plotLook", profileId, px, py }, seq);
+        return;
+      }
+      case "plotRaise": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "plotRaise", profileId, ...rest }, seq);
+        return;
+      }
       case "pinQuest": {
         const { questId, pinned } = message.payload;
         act({ type: "pinQuest", profileId, questId, pinned });

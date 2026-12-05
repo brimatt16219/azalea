@@ -45,6 +45,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   bed_taken: "refuse.bedTaken",
   helper_cap: "refuse.helperCap",
   needs_open_side: "refuse.needsOpenSide",
+  plot_cap: "refuse.plotCap",
+  not_adjacent: "refuse.notAdjacent",
   left: "error.generic",
   lost: "error.offline",
 };

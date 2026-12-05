@@ -46,12 +46,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
   pinQuest: { questId: "quest.sprout.timber", pinned: true },
   sleepVote: { stayUp: true },
+  plotLook: { seq: 1, px: 1, py: 0 },
+  plotRaise: { seq: 2, slot: 0, px: 1, py: 0, feature: "plot.pond" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 19 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 21 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(19);
+    expect(types).toHaveLength(21);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -318,6 +320,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     pins: [],
   },
   flagDelta: { set: ["bloom.one"] },
+  plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
+  plotRaised: { px: 1, py: 0, feature: "plot.pond" },
   skillDelta: { skill: "skill.foraging", level: 3, xp: 18, gained: 6 },
   modifierDelta: { added: [], removed: ["modifier.woozy"] },
   event: { kind: "pickup", data: { item: "item.twig", count: 2 } },
@@ -500,6 +504,12 @@ describe("server messages (7.2)", () => {
       false,
     );
     expect(parses("event", { kind: "nightSkipped", data: {} })).toBe(true);
+    expect(parses("event", { kind: "pod", data: { outcome: "pod.gust", x: 1.5, y: 2 } })).toBe(
+      true,
+    );
+    expect(parses("event", { kind: "pod", data: { outcome: "gust", x: 1.5, y: 2 } })).toBe(false);
+    expect(parses("plotOffer", { px: 1, py: 0, features: [] })).toBe(false);
+    expect(parses("plotRaised", { px: -1, py: 0, feature: "plot.pond" })).toBe(false);
     expect(parses("event", { kind: "lostAndFound", data: { item: "item.leaves", count: 3 } })).toBe(
       true,
     );
@@ -538,8 +548,10 @@ describe("refusal reasons (7.4)", () => {
       "bed_taken",
       "helper_cap",
       "needs_open_side",
+      "plot_cap",
+      "not_adjacent",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(28);
+    expect(RejectReasonSchema.options).toHaveLength(30);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }

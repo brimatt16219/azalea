@@ -17,6 +17,7 @@ import {
   type Grid,
   type HeldModifier,
   type ItemStack,
+  type PlotState,
   type QuestDone,
   type ScheduledEvent,
   type SkillState,
@@ -60,12 +61,6 @@ export interface WorldStateV2 {
   readonly pity: Readonly<Record<string, number>>;
 }
 
-export interface PlotState {
-  readonly raised: boolean;
-  readonly feature?: string;
-  readonly offer?: readonly string[];
-}
-
 export interface VillagerState {
   readonly arrivedOnDay: number | null;
   readonly home: Cell | null;
@@ -82,10 +77,6 @@ export interface VillagerState {
 export interface WorldRest {
   /** Real milliseconds, set by the host when the last player leaves. */
   readonly lastActiveAt: number | null;
-  /** Petals open, 0 to 5. */
-  readonly blooms: number;
-  /** By "px,py". */
-  readonly plots: Readonly<Record<string, PlotState>>;
   readonly villagers: Readonly<Record<string, VillagerState>>;
   /** Helpers at work in the world, for the cap. */
   readonly helpers: number;
@@ -94,8 +85,6 @@ export interface WorldRest {
 /** Nothing begun. */
 export const NEW_WORLD_REST: WorldRest = {
   lastActiveAt: null,
-  blooms: 0,
-  plots: {},
   villagers: {},
   helpers: 0,
 };
@@ -123,14 +112,18 @@ export interface WorldState extends WorldRest {
   /** "harvested" holds the species that have been harvested ripe. */
   readonly seen: Readonly<Record<string, readonly string[]>>;
   readonly quests: Readonly<Record<string, QuestDone>>;
+  /** Petals open, 0 to 5. */
+  readonly blooms: number;
+  /** Land plots that were looked at or raised, by "px,py". */
+  readonly plots: Readonly<Record<string, PlotState>>;
 }
 
 export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldState;
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
-  const { lastActiveAt, blooms, plots, villagers, helpers } = state;
-  return { lastActiveAt, blooms, plots, villagers, helpers };
+  const { lastActiveAt, villagers, helpers } = state;
+  return { lastActiveAt, villagers, helpers };
 }
 
 /** A character as v0.1 saved it. */
@@ -255,7 +248,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       ? { ...fresh, events: home.events, drops: home.drops, nextDropId: home.nextDropId }
       : fresh;
   }
-  const { pity, flags, counters, seen, quests, time, weather, daily } = save.state;
+  const { pity, flags, counters, seen, quests, time, weather, daily, blooms, plots } = save.state;
   const lookups = gameLookups(values.content);
   // A save from before the weather had definitions names it plainly ("clear").
   const today = [weather.today, `weather.${weather.today}`].find((id) => lookups.weather(id));
@@ -277,6 +270,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     },
     weather: { today: today ?? EMPTY_WORLD.weather.today, current: weather.current },
     daily,
+    blooms,
+    plots,
     // A vote does not outlive the world going to sleep.
     sleep: EMPTY_WORLD.sleep,
   };
@@ -313,6 +308,8 @@ export function worldStateOf(
     counters: game.counters,
     seen: game.seen,
     quests: game.quests,
+    blooms: game.blooms,
+    plots: game.plots,
     ...rest,
   };
 }
