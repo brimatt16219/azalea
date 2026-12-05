@@ -32,6 +32,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
     expect(checkReachability(content)).toEqual({
       unreachableItems: [],
       unreachableRecipes: [],
+      unreachableCookRecipes: [],
       unreachableQuests: [],
     });
   });

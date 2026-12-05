@@ -1,6 +1,8 @@
 import type {
   BloomDef,
   BlockDef,
+  CookNeed,
+  CookRecipeDef,
   FluidDef,
   ItemDef,
   ItemRef,
@@ -38,6 +40,7 @@ export interface ReachabilityInput {
   toolModifiers?: readonly ToolModifierDef[];
   fluids?: readonly FluidDef[];
   patterns?: readonly PatternDef[];
+  cookRecipes?: readonly CookRecipeDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -49,6 +52,8 @@ export interface ReachabilityInput {
 export interface ReachabilityResult {
   unreachableItems: string[];
   unreachableRecipes: string[];
+  /** Named recipes whose station or ingredients can never be had (acceptance test 123). */
+  unreachableCookRecipes: string[];
   /** Quests that can never be completed, in the order a player would meet them. */
   unreachableQuests: string[];
 }
@@ -71,7 +76,9 @@ export interface ReachabilityResult {
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
  * filled from a tank), the rewards of quests, the flags a Bloom sets once its
  * capstone is done, the trades of a villager who can arrive, tools built at
- * the Tool Bench from parts, and what a Silken tool lifts whole. A machine that needs heat
+ * the Tool Bench from parts, what a Silken tool lifts whole, and dishes: a
+ * station's plain dish from any food, a named one once its station stands
+ * (warm, if it needs heat) and something fills each of its needs. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
  * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
@@ -82,6 +89,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const worldBlocks = new Set(input.starter.blocks);
   const worldTileEntities = new Set(input.starter.tileEntities);
   const doneRecipes = new Set<string>();
+  const doneCooking = new Set<string>();
   const doneQuests = new Set<string>();
   const flags = new Set<string>();
   const fluids = new Set<string>();
@@ -131,6 +139,32 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     for (const id of worldTileEntities) {
       for (const c of tileEntitiesById.get(id)?.components ?? []) {
         if (c.kind === "tank" && c.accepts.includes(fluid)) return true;
+      }
+    }
+    return false;
+  };
+
+  /** Cooking stations that can stand and work in the world, by station. */
+  const cookingStations = (): Map<string, string> => {
+    const found = new Map<string, string>();
+    for (const id of worldTileEntities) {
+      for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        if (c.kind === "cooking" && (!c.needsHeat || heatInWorld() > 0)) {
+          found.set(c.station, c.plain);
+        }
+      }
+    }
+    return found;
+  };
+
+  /** Something held can fill this need of a named recipe. */
+  const fills = (need: CookNeed): boolean => {
+    if ("item" in need) return haveItems.has(need.item);
+    for (const id of haveItems) {
+      const item = itemsById.get(id);
+      if (!item?.food) continue;
+      if ("group" in need ? item.food.group === need.group : item.tags.includes(need.tag)) {
+        return true;
       }
     }
     return false;
@@ -194,7 +228,19 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if ("any" in objective) return objective.any.some(possible);
     if ("have" in objective) return hasRef(objective.have);
     if ("count" in objective) {
-      const of = objective.count.split(":")[1];
+      const [kind, of] = objective.count.split(":");
+      // Cooking, eating and discovering need a dish to be made.
+      if (kind === "cooked" || kind === "eaten" || kind === "discovered") {
+        return of === undefined
+          ? doneCooking.size > 0 || cookingStations().size > 0
+          : haveItems.has(of);
+      }
+      if (kind === "kitchen") {
+        // Pieces can be placed again and again, so one kind that stands is enough.
+        return [...worldTileEntities].some((id) =>
+          tileEntitiesById.get(id)?.tags.includes("kitchen"),
+        );
+      }
       if (of === undefined) return true;
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
@@ -376,6 +422,16 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (recipe.loot) addLoot(recipe.loot);
     }
 
+    const cooks = cookingStations();
+    const anyFood = [...haveItems].some((id) => itemsById.get(id)?.food !== undefined);
+    if (anyFood) for (const plain of cooks.values()) add(haveItems, plain);
+    for (const recipe of input.cookRecipes ?? []) {
+      if (doneCooking.has(recipe.id) || !cooks.has(recipe.station)) continue;
+      if (!recipe.needs.every(fills)) continue;
+      add(doneCooking, recipe.id);
+      add(haveItems, recipe.dish);
+    }
+
     if (stationAvailable(TOOL_BENCH) && holdsPart("handle") && holdsPart("binding")) {
       for (const item of input.items) {
         const tool = item.tool;
@@ -402,6 +458,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   return {
     unreachableItems: input.items.map((i) => i.id).filter((id) => !haveItems.has(id)),
     unreachableRecipes: input.recipes.map((r) => r.id).filter((id) => !doneRecipes.has(id)),
+    unreachableCookRecipes: (input.cookRecipes ?? [])
+      .map((r) => r.id)
+      .filter((id) => !doneCooking.has(id)),
     unreachableQuests: (input.quests ?? []).map((q) => q.id).filter((id) => !doneQuests.has(id)),
   };
 }

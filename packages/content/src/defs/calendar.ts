@@ -1,3 +1,4 @@
+import { kitchenModifiers } from "./kitchen";
 import { balance } from "../balance";
 import { defineModifier, defineSeason, defineWeather } from "../define";
 
@@ -33,6 +34,7 @@ export const modifiers = [
     name: "modifier.winter_rest.name",
     effects: [{ stat: "cropGrowth", op: "mul", value: 0.75 }],
   }),
+  ...kitchenModifiers,
 ] as const;
 
 export const weathers = [

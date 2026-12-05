@@ -1,5 +1,7 @@
+import { kitchenItems } from "./kitchen";
 import { defineItem } from "../define";
 import { fieldsItems } from "./fields";
+import { FOOD } from "./food";
 import { forgeItems } from "./forge";
 import { foundryItems } from "./foundry";
 
@@ -207,7 +209,11 @@ export const items = [
   defineItem({ ...basic("item.flax_seeds", ["plant", "seed"]), places: "te.crop_flax" }),
   ...FLOWERS.flatMap((name) => [
     // Produce and flowers carry stars from v0.3 (6.5). The potato is its own seed, so it does not.
-    defineItem({ ...basic(`item.${name}`, ["plant", "flower"]), hasQuality: true }),
+    defineItem({
+      ...basic(`item.${name}`, ["plant", "flower"]),
+      hasQuality: true,
+      food: FOOD.flower,
+    }),
     defineItem({
       ...basic(`item.${name}_seeds`, ["plant", "seed"]),
       places: `te.flower_${name}`,
@@ -255,4 +261,5 @@ export const items = [
   ...foundryItems,
   // v0.3 stage B, Fields in Season.
   ...fieldsItems,
+  ...kitchenItems,
 ] as const;

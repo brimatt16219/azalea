@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
+import { NAMED_DISHES } from "./defs/kitchen";
 import { checkReachability } from "./reachability";
 import {
   content,
+  cookRecipes,
   items,
   materials,
   mutations,
@@ -15,6 +17,7 @@ import {
   SpriteRefSchema,
   mutationLook,
   type BlockDef,
+  type CookRecipeDef,
   type ItemDef,
   type QuestDef,
   type RecipeDef,
@@ -489,5 +492,108 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     expect(rewards).toContain("item.rich_loam");
     const reach = validateContent(content);
     expect(reach.issues).toEqual([]);
+  });
+});
+
+describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
+  const allCook: readonly CookRecipeDef[] = cookRecipes;
+  const stationOf = (id: string) =>
+    tileEntities
+      .flatMap((te) => te.components)
+      .find((c) => c.kind === "cooking" && c.station === id);
+
+  test("every named recipe can be cooked from ingredients reachable in v0.3 (acceptance test 123)", () => {
+    expect(validateContent(content).issues).toEqual([]);
+    const reach = checkReachability(content);
+    expect(reach.unreachableCookRecipes).toEqual([]);
+    expect(reach.unreachableItems).toEqual([]);
+    expect(reach.unreachableQuests).toEqual([]);
+    // 26 in 5.6, less the four fish dishes, which come with the fish.
+    expect(allCook).toHaveLength(22);
+    expect(allCook.map((one) => one.dish)).toEqual(NAMED_DISHES.map((dish) => `item.${dish}`));
+  });
+
+  test("fifteen named dishes can be cooked before the Foundry (the done line, 5.12)", () => {
+    const reach = checkReachability({
+      ...content,
+      recipes: allRecipes.filter((one) => one.id !== "recipe.foundry"),
+    });
+    expect(reach.unreachableItems).toContain("item.iron_ingot");
+    const cooked = allCook.length - reach.unreachableCookRecipes.length;
+    expect(cooked).toBeGreaterThanOrEqual(15);
+  });
+
+  test("each station has a plain dish, and the pot, skillet and oven need heat", () => {
+    for (const [name, heat] of [
+      ["pot", true],
+      ["skillet", true],
+      ["oven", true],
+      ["mixing_bowl", false],
+    ] as const) {
+      const station = stationOf(`station.${name}`);
+      expect(station?.kind === "cooking" && station.needsHeat === true, name).toBe(heat);
+      expect(station?.kind === "cooking" && item(station.plain)?.dish, name).toBeTruthy();
+    }
+    expect(allItems.filter((one) => one.dish)).toHaveLength(26);
+  });
+
+  test("every dish has a buff named after it, and the three drinks say so", () => {
+    for (const one of allCook) {
+      const dish = one.dish.replace("item.", "");
+      expect(one.buffs.map((buff) => buff.modifier)).toEqual([`modifier.dish.${dish}`]);
+      expect(one.buffs[0]?.sec).toBe(balance.cooking.buffSec);
+    }
+    const drinks = allItems.filter((one) => one.dish?.drink).map((one) => one.id);
+    expect(drinks).toEqual(["item.flower_tea", "item.berry_juice", "item.pear_cooler"]);
+  });
+
+  test("every ingredient is food, and the quern grinds flour and sugar", () => {
+    for (const id of ["item.wheat", "item.apple", "item.chanterelle", "item.daisy", "item.flour"]) {
+      expect(item(id)?.food, id).toBeDefined();
+    }
+    expect(item("item.water_cup")?.food).toEqual({ group: "water", flavors: {}, energy: 0 });
+    expect(recipe("recipe.flour")?.station).toBe("station.quern");
+    expect(recipe("recipe.sugar")?.inputs).toEqual([
+      { ref: { item: "item.sugar_beet" }, count: 1 },
+    ]);
+    expect(recipe("recipe.water_cup")?.inputs).toEqual([]);
+  });
+
+  test("the validator checks a named recipe's station, needs, dish and buffs", () => {
+    const bad = {
+      id: "cook.bad",
+      station: "station.workbench",
+      needs: [{ item: "item.twig" }, { tag: "nothing_has_this" }],
+      dish: "item.wheat",
+      buffs: [{ modifier: "modifier.nope", sec: 10 }],
+      energyMul: 1,
+    };
+    const found = codes({ ...content, cookRecipes: [...content.cookRecipes, bad] } as RawContent);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        "dangling_ref cookRecipes[cook.bad].station",
+        "schema cookRecipes[cook.bad].needs[0]",
+        "dangling_ref cookRecipes[cook.bad].needs[1]",
+        "schema cookRecipes[cook.bad].dish",
+        "dangling_ref cookRecipes[cook.bad].buffs",
+      ]),
+    );
+  });
+
+  test("the Kitchen chapter: seven quests from a pot to fifteen dishes discovered", () => {
+    const chapter = hearth.filter((quest) => quest.chapter === "kitchen");
+    expect(chapter.map((quest) => quest.id.replace("quest.hearth.", ""))).toEqual([
+      "pot",
+      "quern",
+      "first_dish",
+      "five_dishes",
+      "kitchen",
+      "ten_eaten",
+      "fifteen_dishes",
+    ]);
+    const last = chapter.at(-1);
+    expect(last?.objectives).toEqual([{ count: "discovered", atLeast: 15 }]);
+    const rewards = chapter.flatMap((quest) => (quest.rewards.items ?? []).map((one) => one.item));
+    expect(rewards).toContain("item.pantry");
   });
 });

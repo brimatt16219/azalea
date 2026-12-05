@@ -6,6 +6,7 @@ import {
   blockSprites,
   BlockDefSchema,
   BloomDefSchema,
+  CookRecipeDefSchema,
   FluidDefSchema,
   ItemDefSchema,
   MaterialDefSchema,
@@ -28,6 +29,7 @@ import {
   ZoneTemplateDefSchema,
   type BlockDef,
   type BloomDef,
+  type CookRecipeDef,
   type Condition,
   type FluidDef,
   type ItemDef,
@@ -92,6 +94,7 @@ export interface RawContent {
   patterns?: readonly unknown[];
   toolModifiers?: readonly unknown[];
   mutations?: readonly unknown[];
+  cookRecipes?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -130,6 +133,7 @@ export interface ValidationResult {
     patterns: number;
     toolModifiers: number;
     mutations: number;
+    cookRecipes: number;
     strings: number;
   };
 }
@@ -219,6 +223,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     raw.toolModifiers ?? [],
   );
   const mutations = parseFamily<MutationDef>("mutations", MutationDefSchema, raw.mutations ?? []);
+  const cookRecipes = parseFamily<CookRecipeDef>(
+    "cookRecipes",
+    CookRecipeDefSchema,
+    raw.cookRecipes ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -605,6 +614,15 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (component.kind === "upkeep" && !itemTags.has(component.food)) {
         report("dangling_ref", `${at}.food`, `no item has the tag "${component.food}"`);
       }
+      if (component.kind === "cooking") {
+        checkItem(`${at}.plain`, component.plain);
+        if (itemIds.has(component.plain) && !itemsById.get(component.plain)?.dish) {
+          report("schema", `${at}.plain`, `"${component.plain}" is not a dish`);
+        }
+        if (component.needsHeat && mostHeat === 0) {
+          report("schema", `${at}.needsHeat`, "nothing gives heat");
+        }
+      }
       if (component.kind === "processor" && (component.needsHeat ?? 0) > mostHeat) {
         report("schema", `${at}.needsHeat`, "nothing gives this much heat");
       }
@@ -939,6 +957,47 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
   }
 
+  // Named recipes (5.6): a cooking station makes them, each need names food
+  // that exists, the dish is a dish and every buff is a modifier.
+  const cookingStations = new Set(
+    tileEntities.flatMap((te) =>
+      te.components.flatMap((c) => (c.kind === "cooking" ? [c.station] : [])),
+    ),
+  );
+  const foods = items.filter((item) => item.food !== undefined);
+  for (const recipe of cookRecipes) {
+    const path = `cookRecipes[${recipe.id}]`;
+    if (!cookingStations.has(recipe.station)) {
+      report("dangling_ref", `${path}.station`, `no cooking station is "${recipe.station}"`);
+    }
+    recipe.needs.forEach((need, i) => {
+      const at = `${path}.needs[${i}]`;
+      if ("item" in need) {
+        checkItem(at, need.item);
+        if (itemIds.has(need.item) && !itemsById.get(need.item)?.food) {
+          report("schema", at, `"${need.item}" is not food`);
+        }
+      } else if ("group" in need) {
+        if (!foods.some((food) => food.food?.group === need.group)) {
+          report("dangling_ref", at, `no food is in the group "${need.group}"`);
+        }
+      } else if (!foods.some((food) => food.tags.includes(need.tag))) {
+        report("dangling_ref", at, `no food has the tag "${need.tag}"`);
+      }
+    });
+    checkItem(`${path}.dish`, recipe.dish);
+    if (itemIds.has(recipe.dish) && !itemsById.get(recipe.dish)?.dish) {
+      report("schema", `${path}.dish`, `"${recipe.dish}" is not a dish`);
+    }
+    if (cookRecipes.some((other) => other !== recipe && other.dish === recipe.dish)) {
+      report("schema", `${path}.dish`, "another recipe makes this dish");
+    }
+    checkModifiers(
+      `${path}.buffs`,
+      recipe.buffs.map((buff) => buff.modifier),
+    );
+  }
+
   // Multiblocks (D-077): the controller stands at the origin, and every cell
   // asks for something that exists.
   for (const pattern of patterns) {
@@ -1052,6 +1111,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       toolModifiers,
       fluids,
       patterns,
+      cookRecipes,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1059,6 +1119,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     for (const id of reach.unreachableRecipes) {
       report("unreachable", `recipes[${id}]`, "can never be crafted from the starter island");
+    }
+    for (const id of reach.unreachableCookRecipes) {
+      report(
+        "unreachable",
+        `cookRecipes[${id}]`,
+        "can never be cooked from ingredients the island gives (acceptance test 123)",
+      );
     }
     for (const id of reach.unreachableQuests) {
       report(
@@ -1094,6 +1161,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       patterns: patterns.length,
       toolModifiers: toolModifiers.length,
       mutations: mutations.length,
+      cookRecipes: cookRecipes.length,
       strings: Object.keys(raw.strings).length,
     },
   };

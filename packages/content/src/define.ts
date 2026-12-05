@@ -1,5 +1,6 @@
 import type {
   BloomDef,
+  CookRecipeDef,
   BlockDef,
   FluidDef,
   ItemDef,
@@ -88,5 +89,8 @@ export function defineToolModifier<const T extends ToolModifierDef>(def: T): T {
   return def;
 }
 export function defineMutation<const T extends MutationDef>(def: T): T {
+  return def;
+}
+export function defineCookRecipe<const T extends CookRecipeDef>(def: T): T {
   return def;
 }

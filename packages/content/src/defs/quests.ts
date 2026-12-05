@@ -735,4 +735,71 @@ export const quests = [
       guide: ["recipe.speed_feed"],
     }),
   ),
+  // The Kitchen (5.9, quests 23 to 29). Fifteen dishes discovered is the
+  // roadmap's done line, and it counts every member's cookbook.
+  defineQuest(
+    hearth("kitchen", "pot", {
+      needs: ["first_ingot"],
+      objectives: [standing("te.pot")],
+      items: { "item.onion_seeds": 4 },
+      pos: [0, 12],
+      icon: "te.pot.idle",
+      guide: ["recipe.pot", "recipe.sink"],
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "quern", {
+      objectives: [standing("te.quern")],
+      items: { "item.wheat_seeds": 4 },
+      pos: [0, 13],
+      icon: "te.quern.idle",
+      guide: ["recipe.quern", "recipe.flour", "recipe.sugar"],
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "first_dish", {
+      needs: ["pot"],
+      objectives: [{ count: "cooked", atLeast: 1 }],
+      items: { "item.mixing_bowl": 1 },
+      pos: [1, 12],
+      icon: "item.dish.soup",
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "five_dishes", {
+      needs: ["first_dish"],
+      objectives: [{ count: "discovered", atLeast: 5 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 12],
+      icon: "item.dish.pie",
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "kitchen", {
+      needs: ["pot"],
+      objectives: [{ count: "kitchen", atLeast: 4 }],
+      items: { "item.pantry": 1 },
+      pos: [1, 13],
+      icon: "te.counter.idle",
+      guide: ["recipe.counter", "recipe.pantry"],
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "ten_eaten", {
+      needs: ["first_dish"],
+      objectives: [{ count: "eaten", atLeast: 10 }],
+      items: { "item.speed_feed": 2 },
+      pos: [2, 13],
+      icon: "item.dish.bread",
+    }),
+  ),
+  defineQuest(
+    hearth("kitchen", "fifteen_dishes", {
+      needs: ["five_dishes"],
+      objectives: [{ count: "discovered", atLeast: 15 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [3, 12],
+      icon: "item.dish.salad",
+    }),
+  ),
 ] as const;

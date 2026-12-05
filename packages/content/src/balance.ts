@@ -211,6 +211,29 @@ export const balance = {
     mushroomEveryDays: 2,
     mushroomMax: 4,
   },
+  /** The kitchen (docs/24-milestone-v0.3-spec.md, 5.6 and 6.7). */
+  cooking: {
+    /** Ingredient slots on a cooking station. */
+    slots: 5,
+    /** How long a dish takes at each station. The mixing bowl is at once. */
+    potSec: 30,
+    skilletSec: 10,
+    ovenSec: 45,
+    bowlSec: 0,
+    /** The quern: wheat to flour, sugar beet to sugar. */
+    quernSec: 2,
+    /** A named dish gives the energy of what it needs times this. */
+    energyMul: 1.5,
+    /** Each ingredient past what a recipe needs adds this much of its energy. */
+    extraIngredientEnergy: 0.5,
+    /** A plain dish gives this much of its ingredients' energy. */
+    plainEnergy: 0.8,
+    /** A dish's buff at 0 stars: 3 game hours. */
+    buffSec: 180,
+    starsPerCookingLevel: 0.1,
+    energyPerStar: 0.15,
+    buffSecPerStar: 0.25,
+  },
   plots: {
     /** A land plot is this many tiles on a side (D-059). */
     size: 12,

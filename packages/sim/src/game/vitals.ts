@@ -73,7 +73,7 @@ export function eat(draft: Draft, player: Player, slot: number): GameReject | un
   draft.out.push({ type: "inventory", profileId: player.profileId });
 
   if (buffs.length > 0) {
-    const from = def.food?.drink ? "drink" : "meal";
+    const from = def.food?.drink || def.dish?.drink ? "drink" : "meal";
     const removed = next.modifiers.filter((held) => held.from === from);
     const added: HeldModifier[] = buffs
       .filter((buff) => draft.lookups.modifier(buff.modifier))

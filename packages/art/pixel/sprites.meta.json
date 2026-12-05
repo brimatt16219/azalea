@@ -1628,5 +1628,158 @@
     "looks": [
       "mutation"
     ]
+  },
+  "item.flour": {
+    "variants": {
+      "sugar": {
+        "wood_1": "petal_1",
+        "wood_2": "petal_2",
+        "wood_3": "petal_3",
+        "wood_4": "petal_4",
+        "wood_5": "petal_5"
+      }
+    }
+  },
+  "item.dish.soup": {
+    "variants": {
+      "stew": {
+        "skin_3": "soil_2",
+        "skin_4": "soil_3",
+        "skin_5": "soil_4",
+        "skin_6": "wood_4"
+      },
+      "mushroom": {
+        "skin_3": "wood_2",
+        "skin_4": "wood_3",
+        "skin_5": "wood_4",
+        "skin_6": "wood_5"
+      },
+      "tomato": {
+        "skin_3": "warm_1",
+        "skin_4": "warm_2",
+        "skin_5": "warm_3",
+        "skin_6": "warm_4"
+      },
+      "pumpkin": {
+        "skin_3": "warm_2",
+        "skin_4": "warm_3",
+        "skin_5": "warm_4",
+        "skin_6": "warm_5"
+      },
+      "chili": {
+        "skin_3": "skin_1",
+        "skin_4": "skin_2",
+        "skin_5": "warm_1",
+        "skin_6": "warm_2"
+      },
+      "plain": {
+        "skin_3": "leaf_2",
+        "skin_4": "grass_2",
+        "skin_5": "grass_3",
+        "skin_6": "grass_4"
+      }
+    }
+  },
+  "item.dish.glass": {
+    "variants": {
+      "pear": {
+        "warm_1": "grass_2",
+        "warm_2": "grass_3",
+        "warm_3": "grass_4"
+      },
+      "water": {
+        "warm_1": "water_2",
+        "warm_2": "water_3",
+        "warm_3": "water_4"
+      }
+    }
+  },
+  "item.dish.plate": {
+    "variants": {
+      "mushroom": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_2",
+        "warm_3": "wood_3",
+        "warm_4": "wood_4",
+        "warm_5": "wood_5"
+      },
+      "greens": {
+        "warm_1": "leaf_1",
+        "warm_2": "leaf_2",
+        "warm_3": "leaf_3",
+        "warm_4": "grass_4",
+        "warm_5": "grass_5"
+      },
+      "carrot": {
+        "warm_4": "warm_3",
+        "warm_5": "warm_4"
+      },
+      "roots": {
+        "warm_1": "soil_1",
+        "warm_2": "soil_2",
+        "warm_3": "skin_3",
+        "warm_4": "skin_4",
+        "warm_5": "warm_4"
+      },
+      "plain": {
+        "warm_1": "skin_2",
+        "warm_2": "skin_3",
+        "warm_3": "skin_4",
+        "warm_4": "skin_5",
+        "warm_5": "skin_5"
+      }
+    }
+  },
+  "item.dish.bread": {
+    "variants": {
+      "flat": {
+        "wood_1": "skin_2",
+        "wood_3": "skin_4",
+        "wood_4": "skin_5",
+        "wood_5": "skin_6"
+      },
+      "plain": {
+        "wood_1": "soil_1",
+        "wood_3": "soil_3",
+        "wood_4": "soil_4",
+        "wood_5": "wood_4"
+      }
+    }
+  },
+  "item.dish.pie": {
+    "variants": {
+      "cherry": {
+        "glow_1": "warm_1",
+        "glow_2": "warm_2"
+      },
+      "pumpkin": {
+        "glow_1": "warm_3",
+        "glow_2": "warm_4"
+      }
+    }
+  },
+  "item.dish.salad": {
+    "variants": {
+      "fruit": {
+        "grass_1": "warm_1",
+        "grass_3": "warm_3",
+        "grass_4": "warm_4",
+        "grass_5": "warm_5",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3"
+      },
+      "petal": {
+        "warm_2": "petal_3",
+        "warm_3": "petal_4"
+      },
+      "plain": {
+        "grass_1": "leaf_1",
+        "grass_3": "leaf_2",
+        "grass_4": "leaf_3",
+        "grass_5": "leaf_4",
+        "warm_2": "grass_3",
+        "warm_3": "grass_4"
+      }
+    }
   }
 }
