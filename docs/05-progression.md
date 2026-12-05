@@ -75,7 +75,7 @@ The game must be 100 percent completable by a single player.
 | **Community projects** | The town proposes buildings, everyone contributes | 10 |
 | **Licenses and daily milestones** | Merit earned from small goals unlocks licenses | this chapter |
 | **Storage and home upgrades** | Chest tiers, drawers, backpacks, upgradeable houses | 06, 10 |
-| Fishing, shipping, Petals, order board, caravans | Economy | 07 |
+| Fishing, shipping, Pels, order board, caravans | Economy | 07 |
 
 - Signature structure: the Town Hearth (plaza with the communal oven, built as the first community project).
 - Capstone: Foundry built, 8 villagers housed, 3 community projects finished, 25 different dishes cooked, a feast hosted, and the Rootcellar dungeon cleared (boss: Old Mossback).
@@ -153,7 +153,7 @@ A second quest source, personal in tone, running through the whole game.
 
 - Every villager owns a **quest chain** of 8 to 12 steps spread across the Blooms. Steps unlock by friendship hearts and by Bloom, so a villager met in Sprout still has new requests in Full Bloom.
 - Villagers are the teachers of their system: the cook's chain walks through cooking, the heartwright's through Heartcraft, the tinkerer's through contraptions. Finishing a chain grants that villager's masterwork recipe.
-- **Daily requests** (1 to 3 per day across the town): small fetch, cook, craft, catch or decorate tasks for Petals, friendship and Merit.
+- **Daily requests** (1 to 3 per day across the town): small fetch, cook, craft, catch or decorate tasks for Pels, friendship and Merit.
 - Villager quests are per character for friendship rewards, but any world unlock they grant is shared.
 - Target for v1.0: 32 villagers, about 320 chain steps, plus the daily request generator.
 
@@ -224,7 +224,7 @@ Use-based. Per character. Level cap 50. `xpToNext(level) = round(60 * level ^ 1.
 | Exploration | Discovering zones and relics, sailing, travel | +0.5 percent move speed | Pathfinder, Cartographer |
 | Friendship | Talking, gifting, quests, festivals | Slightly better shop prices | Charmer, Welcome Wagon |
 
-- A perk point every 5 levels. Each skill has 3 lanes of 5 perks. Players can fill two lanes. Respec costs Petals.
+- A perk point every 5 levels. Each skill has 3 lanes of 5 perks. Players can fill two lanes. Respec costs Pels.
 
 ## Gear tiers
 

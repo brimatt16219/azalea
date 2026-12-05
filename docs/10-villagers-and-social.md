@@ -158,7 +158,7 @@ Two festivals per season plus smaller rotating events, so most real-life weeks i
 ## Cross-world features
 
 - **Visiting:** open the island by invite code or friends list. Visitors are guests: no building or containers unless granted a visit pass. They can shop, eat at the cafe, fish, play minigames and sign the guest book.
-- **Player market:** list item stacks for Petals, 5 percent tax, 72 hour expiry, server escrow. Accessed through Pip.
+- **Player market:** list item stacks for Pels, 5 percent tax, 72 hour expiry, server escrow. Accessed through Pip.
 - **Mail:** letters and limited attachments to friends.
 - **Friends list and profiles:** codex completion, achievements, island rating, featured builds.
 - World-bound progress items are not tradable.

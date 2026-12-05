@@ -54,7 +54,7 @@ Warm, gentle, a little whimsical. Halloween-level spooky at most. Systems inspir
 | Quest book (the Almanac), Blooms, unlock flags | Skills, perks, stats |
 | Villagers living on the island, island rating | Villager friendship, heart events |
 | Calendar, weather, festivals | Codex and achievements (island museum is shared) |
-| Machine networks, storage | Wallet (Petals), attunements, known spells |
+| Machine networks, storage | Wallet (Pels), attunements, known spells |
 
 ## Core loops
 

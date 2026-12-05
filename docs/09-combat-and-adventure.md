@@ -19,7 +19,7 @@
 
 ## Death and falling (forgiving)
 
-- At 0 health or on falling into the void: the character wakes at their bed (or the Azalea), keeps every item, loses 5 percent of carried Petals (cap 500), and has the **woozy** debuff (minus 20 percent move and work speed) for 2 in-game hours.
+- At 0 health or on falling into the void: the character wakes at their bed (or the Azalea), keeps every item, loses 5 percent of carried Pels (cap 500), and has the **woozy** debuff (minus 20 percent move and work speed) for 2 in-game hours.
 - In dungeons, teammates can revive a downed player within 20 seconds.
 - World setting "Harsher" changes this to dropping the non-equipped inventory in a recoverable satchel at the island edge or dungeon entrance. Nothing is ever deleted.
 

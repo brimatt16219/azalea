@@ -82,7 +82,7 @@ interface QuestDef {
   position: [x: number, y: number];      // layout in the Almanac graph
   requires: QuestId[];
   objectives: Condition[];               // "submit" objectives consume items
-  rewards: Reward[];                     // items, petals, xp, flags, recipes
+  rewards: Reward[];                     // items, pels, xp, flags, recipes
   scope: "world";                        // Almanac quests are shared
 }
 ```
@@ -134,7 +134,7 @@ interface CharacterState {
   zoneId: ZoneId; pos: { x: number; y: number; z: number };
   health: number; energy: number;
   inventory: ItemStack[]; hotbar: number; equipment: Record<EquipSlot, ItemStack | null>;
-  petals: number;
+  pels: number;
   skills: Record<SkillId, { xp: number; level: number; perks: PerkId[] }>;
   friendship: Record<VillagerId, number>;
   codex: Set<string>; achievements: Set<AchievementId>;
