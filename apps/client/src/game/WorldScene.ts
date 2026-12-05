@@ -118,6 +118,8 @@ interface Strip {
 interface EntityView {
   image: Phaser.GameObjects.Image;
   mark: Phaser.GameObjects.Image | null;
+  /** The sprite of the mark, which may have frames. */
+  markSprite: string | null;
   /** The shadow of a thing that stands tall enough to block the way. */
   shadow: Phaser.GameObjects.Image | null;
   sprite: string;
@@ -591,6 +593,7 @@ export class WorldScene extends Phaser.Scene {
       view = {
         image: image.setOrigin(0.5, 1).setDepth(depth),
         mark: null,
+        markSprite: null,
         shadow,
         sprite: look.sprite,
       };
@@ -599,11 +602,15 @@ export class WorldScene extends Phaser.Scene {
     view.sprite = look.sprite;
     view.image.setFrame(frameAt(look.sprite, this.time.now));
 
-    if (look.mark && view.mark && view.mark.frame.name !== look.mark) {
-      view.mark.setFrame(look.mark);
-    } else if (look.mark && !view.mark) {
+    // A mark can be animated (the nap's "zzz"): its frames are named `sprite#n`, and a
+    // bare name that is not a frame would draw the first frame of the atlas instead.
+    view.markSprite = look.mark;
+    const markFrame = look.mark ? frameAt(look.mark, this.time.now) : null;
+    if (markFrame && view.mark && view.mark.frame.name !== markFrame) {
+      view.mark.setFrame(markFrame);
+    } else if (markFrame && !view.mark) {
       view.mark = this.add
-        .image(px, py - TILE - 2, ATLAS, look.mark)
+        .image(px, py - TILE - 2, ATLAS, markFrame)
         .setOrigin(0.5, 1)
         .setDepth(depth + 0.0005);
     } else if (!look.mark && view.mark) {
@@ -646,6 +653,9 @@ export class WorldScene extends Phaser.Scene {
     for (const view of this.entities.values()) {
       const frame = frameAt(view.sprite, timeMs);
       if (view.image.frame.name !== frame) view.image.setFrame(frame);
+      if (!view.mark || !view.markSprite) continue;
+      const mark = frameAt(view.markSprite, timeMs);
+      if (view.mark.frame.name !== mark) view.mark.setFrame(mark);
     }
     for (const strip of this.strips.values()) {
       for (const part of strip.moving) {
