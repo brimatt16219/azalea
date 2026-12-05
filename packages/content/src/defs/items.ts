@@ -201,6 +201,19 @@ export const items = [
       places: `te.flower_${name}`,
     }),
   ]),
+  // The orchard and the sky (5.3).
+  defineItem({ ...basic("item.grafting_bench"), places: "te.grafting_bench" }),
+  ...(["claybark", "flintthorn", "sandwillow"] as const).map((name) =>
+    defineItem({ ...basic(`item.sapling_${name}`, ["plant"]), places: `te.sapling_${name}` }),
+  ),
+  defineItem({ ...basic("item.twine_net"), places: "te.twine_net" }),
+  defineItem({ ...basic("item.silk_net"), places: "te.silk_net" }),
+  defineItem({ ...basic("item.silk_moth_cocoon"), places: "te.silk_moth" }),
+  defineItem(basic("item.silk")),
+  // Tiny helpers (D-026): used on their home, they move in and work there.
+  defineItem({ ...basic("item.compost_worm"), helper: { speed: 2 } }),
+  defineItem({ ...basic("item.dew_bug"), helper: { fillMb: 1000, at: "morning" } }),
+  defineItem({ ...basic("item.bonsai_pot"), places: "te.bonsai_pot" }),
   // Seeds the world has not grown yet and mystery pods join this table later in stage D.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),

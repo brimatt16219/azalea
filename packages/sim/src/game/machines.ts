@@ -330,7 +330,8 @@ export function startGenerator(draft: Draft, zone: ZoneDraft, cell: Cell): void 
   const generator = componentOf(found?.def, "generator");
   const slots = found?.entity.state.container?.slots;
   if (!found || !generator || !slots || found.entity.state.generator?.nextAtTick != null) return;
-  const first = generator.loot.rolls[0]?.item;
+  // What drifts into a net is picked from a table: that arrives with the rest of stage D.
+  const first = generator.loot?.rolls[0]?.item;
   if (!first || !hasRoomFor(slots, { item: first, count: 1 }, draft.lookups.item)) return;
   const nextAtTick = zone.after(generator.everySec);
   const { x, y, z } = found.entity;
@@ -347,7 +348,7 @@ export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const found = whole(zone, cell);
   const generator = componentOf(found?.def, "generator");
   const slots = found?.entity.state.container?.slots;
-  if (!found || !generator || !slots) return;
+  if (!found || !generator?.loot || !slots) return;
   const { x, y, z } = found.entity;
   const caught = zone.roll(generator.loot, found.entity.def);
   for (const stack of caught) draft.note("caught", stack.item, stack.count);

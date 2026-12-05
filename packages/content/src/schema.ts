@@ -227,7 +227,25 @@ export const BlockDefSchema = z.strictObject({
       idle: z.strictObject({ block: BlockIdSchema, sec: z.number().positive() }).optional(),
       /** Over time, when this block is beside one of that kind (dirt beside grass). */
       spread: BlockIdSchema.optional(),
+      /** By itself, after a time between the two (the leaves of a resource tree). */
+      ripe: z
+        .strictObject({
+          block: BlockIdSchema,
+          minSec: z.number().positive(),
+          maxSec: z.number().positive(),
+        })
+        .refine((ripe) => ripe.minSec <= ripe.maxSec, {
+          message: "minSec must not be greater than maxSec",
+        })
+        .optional(),
     })
+    .optional(),
+  /**
+   * Picked with the secondary action: gives the loot and turns into another
+   * block, with nothing broken (ripe leaves).
+   */
+  harvest: z
+    .strictObject({ loot: LootTableSchema, becomes: BlockIdSchema, xp: XpSchema.optional() })
     .optional(),
   /** A tile entity that may grow on top by itself over time (tall grass on grass). */
   sprouts: TileEntityIdSchema.optional(),
@@ -292,6 +310,17 @@ export const ItemDefSchema = z.strictObject({
   fills: z.record(FluidIdSchema, ItemIdSchema).optional(),
   /** Light it gives while it is the held item (a torch). */
   light: LightSchema.optional(),
+  /**
+   * A tiny helper (D-026): put into a `helperSlot`, it works there. `speed`
+   * divides the time of what its home makes. `fillMb` adds that much to its
+   * home's tank every morning.
+   */
+  helper: z
+    .union([
+      z.strictObject({ speed: z.number().gt(1) }),
+      z.strictObject({ fillMb: count, at: z.literal("morning") }),
+    ])
+    .optional(),
   /** Transmutation value. */
   worth: z.number().min(0).optional(),
   /** 0..3 stars stored on the stack. */
@@ -377,12 +406,62 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * Rolls its loot into the `container` of the same tile entity every
    * `everySec`, and stops while that is full (a stone spring).
    */
+  z
+    .strictObject({
+      kind: z.literal("generator"),
+      /** Rolled each time. */
+      loot: LootTableSchema.optional(),
+      /** Or picked from each time, one entry by weight (what drifts into a net). */
+      table: WeightedTableSchema.optional(),
+      everySec: z.number().positive(),
+      /** Given to whoever collects, for each thing collected. */
+      xp: XpSchema.optional(),
+      /**
+       * What makes it faster. Each one that holds divides the time by its
+       * factor: the weather of the day, an open side that faces the current,
+       * or something with a tag close by.
+       */
+      boosts: z
+        .array(
+          z
+            .strictObject({
+              weather: WeatherIdSchema.optional(),
+              facingCurrent: z.literal(true).optional(),
+              near: TagSchema.optional(),
+              factor: z.number().gt(1),
+            })
+            .refine(
+              (boost) =>
+                [boost.weather, boost.facingCurrent, boost.near].filter((v) => v !== undefined)
+                  .length === 1,
+              { message: "a boost has exactly one cause" },
+            ),
+        )
+        .optional(),
+    })
+    .refine((generator) => (generator.loot === undefined) !== (generator.table === undefined), {
+      message: "a generator has either loot or a table",
+    }),
+  /** Holds one tiny helper, which works for this tile entity while it is in. */
+  z.strictObject({ kind: z.literal("helperSlot"), accepts: z.array(ItemIdSchema).min(1) }),
+  /**
+   * Needs feeding: each item with the tag keeps it going for `secPerItem`,
+   * and it holds at most `maxSec`. With nothing left it naps and makes nothing.
+   */
   z.strictObject({
-    kind: z.literal("generator"),
-    loot: LootTableSchema,
-    everySec: z.number().positive(),
-    /** Given to whoever collects, for each thing collected. */
-    xp: XpSchema.optional(),
+    kind: z.literal("upkeep"),
+    food: TagSchema,
+    secPerItem: z.number().positive(),
+    maxSec: z.number().positive(),
+  }),
+  /**
+   * Grows a sapling or a seed by itself, again and again: the species' whole
+   * time times `timeFactor`, and its usual harvest times `yieldFactor`.
+   */
+  z.strictObject({
+    kind: z.literal("planter"),
+    timeFactor: z.number().positive(),
+    yieldFactor: z.number().gt(0).max(1),
   }),
   z.strictObject({
     kind: z.literal("light"),
@@ -427,6 +506,8 @@ export const TileEntityDefSchema = z.strictObject({
   blocksMovement: z.boolean(),
   /** Tags the block below must carry (any one of them). Any cube when absent. */
   placeOn: z.array(TagSchema).min(1).optional(),
+  /** One of the four columns beside it must be empty from top to bottom (a sky net). */
+  needsOpenSide: z.boolean().optional(),
   /** How it is broken and what it gives back. Cannot be broken when absent. */
   breakable: z
     .strictObject({
@@ -491,6 +572,9 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     structure: StructureIdSchema,
     /** Given to whoever planted it, when it grows. */
     xp: XpSchema.optional(),
+    tags: z.array(TagSchema).optional(),
+    /** Its leaves ripen `factor` times faster with a block or tile entity of that tag this close. */
+    likes: z.strictObject({ near: TagSchema, within: count, factor: z.number().gt(1) }).optional(),
   }),
   z.strictObject({
     id: SpeciesIdSchema,
@@ -636,10 +720,11 @@ export const COUNTER_KINDS = [
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
+/** A kind alone, a kind with an id, or a kind with a tag ("grown:resource_tree"). */
 const counterKey = z
   .string()
   .regex(
-    new RegExp(`^(${COUNTER_KINDS.join("|")})(:${SEGMENT}(\\.${SEGMENT})+)?$`),
+    new RegExp(`^(${COUNTER_KINDS.join("|")})(:${SEGMENT}(\\.${SEGMENT})*)?$`),
     "must be a counter like crafted:item.name",
   );
 
@@ -657,6 +742,8 @@ export type Objective =
   /** Columns of the home island that can be stood on. */
   | { tiles: number }
   | { plots: number }
+  /** Tiny helpers at work in the world: in a slot, or standing and fed. */
+  | { helpers: number }
   | { flag: string };
 
 export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
@@ -668,6 +755,7 @@ export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
     z.strictObject({ standing: otherId, atLeast: count, perPlayer: z.boolean().optional() }),
     z.strictObject({ tiles: count }),
     z.strictObject({ plots: count }),
+    z.strictObject({ helpers: count }),
     z.strictObject({ flag: otherId }),
   ]),
 );

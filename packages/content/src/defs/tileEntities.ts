@@ -1,4 +1,6 @@
+import { balance } from "../balance";
 import { defineTileEntity } from "../define";
+import type { LootTable } from "../schema";
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
 
@@ -27,7 +29,7 @@ const light = (item: string) => ({
 });
 
 /** Small plants: anything breaks them, quickly. */
-const plant = (drops: { rolls: { item: string; min: number; max: number; chance: number }[] }) => ({
+const plant = (drops: LootTable) => ({
   hardness: 0.2,
   tool: "any" as const,
   minTier: 0,
@@ -57,6 +59,71 @@ function crop<const Name extends string>(name: Name, stages: 3 | 4, needsWater: 
     tags: ["plant", "crop"],
   });
 }
+
+/** The sapling of a resource tree (5.2). It also takes root in sand. */
+const graftedSapling = <const Name extends string>(name: Name) =>
+  defineTileEntity({
+    id: `te.sapling_${name}`,
+    name: `te.sapling_${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: false,
+    placeOn: ["soil", "sand"],
+    breakable: plant(one(`item.sapling_${name}`)),
+    components: [{ kind: "growable", species: `species.${name}` }],
+    sprite: `te.sapling_${name}.idle`,
+    tags: ["plant"],
+  });
+
+/** What drifts by on the wind (5.7). A net takes one of these each time it catches. */
+const DRIFT = {
+  entries: (
+    [
+      ["twig", 30],
+      ["fiber", 20],
+      ["leaves", 15],
+      ["pebble", 10],
+      // "A random seed", 12 in all.
+      ["turnip_seeds", 2],
+      ["carrot_seeds", 2],
+      ["flax_seeds", 2],
+      ["daisy_seeds", 2],
+      ["clover_seeds", 2],
+      ["poppy_seeds", 1],
+      ["marigold_seeds", 1],
+      ["sapling", 4],
+      ["rope", 3],
+      ["bean_seeds", 3],
+      ["bluebell_seeds", 2],
+    ] as const
+  ).map(([name, weight]) => ({ item: `item.${name}`, min: 1, max: 1, weight })),
+};
+
+/** A sky net (5.2): it wants an open side, and catches faster in wind and when it faces the current. */
+const skyNet = <const Name extends string>(name: Name, everySec: number, slots: number) =>
+  defineTileEntity({
+    id: `te.${name}`,
+    name: `te.${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture(`item.${name}`, true),
+    components: [
+      {
+        kind: "generator",
+        table: DRIFT,
+        everySec,
+        xp: { skill: "skill.foraging", amount: 1 },
+        boosts: [
+          { weather: "weather.windy", factor: balance.drift.windyFactor },
+          { facingCurrent: true, factor: balance.drift.facingFactor },
+        ],
+      },
+      { kind: "container", slots },
+    ],
+    needsOpenSide: true,
+    sprite: `te.${name}.empty`,
+    looks: { full: `te.${name}.full` },
+    tags: ["net"],
+  });
 
 /** v0.1 tile entities (docs/20-milestone-v0.1-spec.md, 5.2). */
 export const tileEntities = [
@@ -116,6 +183,8 @@ export const tileEntities = [
         timeSec: 10,
         output: { item: "item.dirt", count: 1 },
       },
+      // A compost worm moves in here and halves the wait (5.2).
+      { kind: "helperSlot", accepts: ["item.compost_worm"] },
     ],
     sprite: "te.compost_barrel.empty",
     looks: {
@@ -148,6 +217,14 @@ export const tileEntities = [
           { item: "item.fiber", min: 1, max: 1, chance: 0.6 },
           { item: "item.turnip_seeds", min: 1, max: 1, chance: 0.15 },
           { item: "item.flax_seeds", min: 1, max: 1, chance: 0.05 },
+          // Dew bugs come out in the rain.
+          {
+            item: "item.dew_bug",
+            min: 1,
+            max: 1,
+            chance: 0.02,
+            requires: { weather: "weather.rain" },
+          },
         ],
       }),
       xp: { skill: "skill.foraging", amount: 1 },
@@ -207,6 +284,8 @@ export const tileEntities = [
         rain: { fluid: "fluid.water", mbPerMin: 1000 },
       },
       { kind: "processor", station: "station.barrel", auto: { inSlots: 1, outSlots: 1 } },
+      // A dew bug lives on the rim and tops it up each morning.
+      { kind: "helperSlot", accepts: ["item.dew_bug"] },
     ],
     sprite: "te.rain_barrel.empty",
     looks: { low: "te.rain_barrel.low", half: "te.rain_barrel.half", full: "te.rain_barrel.full" },
@@ -350,6 +429,51 @@ export const tileEntities = [
     // The lost and found basket (D-058): what would fade from the ground waits here.
     components: [{ kind: "container", slots: 27, lostAndFound: true }],
     sprite: "te.azalea_bud.idle",
+    tags: [],
+  }),
+  // v0.2 stage D, the orchard and the sky (5.2).
+  defineTileEntity({
+    id: "te.grafting_bench",
+    name: "te.grafting_bench.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.grafting_bench"),
+    components: [{ kind: "processor", station: "station.grafting" }],
+    sprite: "te.grafting_bench.idle",
+    tags: [],
+  }),
+  graftedSapling("claybark"),
+  graftedSapling("flintthorn"),
+  graftedSapling("sandwillow"),
+  skyNet("twine_net", 90, 6),
+  skyNet("silk_net", 60, 9),
+  defineTileEntity({
+    id: "te.silk_moth",
+    name: "te.silk_moth.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    placeOn: ["leaves"],
+    // Picked up, it is a cocoon again. Nothing ever happens to the moth.
+    breakable: { ...plant(one("item.silk_moth_cocoon")), requiresEmpty: true },
+    components: [
+      { kind: "generator", loot: one("item.silk"), everySec: 300 },
+      { kind: "container", slots: 1 },
+      // It eats anything green. With nothing to eat it naps.
+      { kind: "upkeep", food: "plant", secPerItem: 1200, maxSec: 3600 },
+    ],
+    sprite: "te.silk_moth.idle",
+    looks: { napping: "te.silk_moth.napping" },
+    tags: ["helper"],
+  }),
+  defineTileEntity({
+    id: "te.bonsai_pot",
+    name: "te.bonsai_pot.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: stonework("item.bonsai_pot", true),
+    components: [{ kind: "planter", timeFactor: 1.5, yieldFactor: 0.5 }],
+    sprite: "te.bonsai_pot.empty",
+    looks: { growing: "te.bonsai_pot.growing", ready: "te.bonsai_pot.ready" },
     tags: [],
   }),
 ] as const;

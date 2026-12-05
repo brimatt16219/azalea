@@ -141,6 +141,8 @@ function measure(check: Check, objective: Objective, before: number | undefined)
   }
   // Land plots arrive in stage D. Until then nobody has raised one.
   if ("plots" in objective) return toward(0, objective.plots);
+  // So do tiny helpers.
+  if ("helpers" in objective) return toward(0, objective.helpers);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 

@@ -586,6 +586,13 @@ export class Draft {
     this.almanacDirty = true;
   }
 
+  /** Adds to one world counter by its whole key, and to nothing else. */
+  tally(key: string, by = 1): void {
+    if (by <= 0) return;
+    this.counters = { ...this.counters, [key]: (this.counters[key] ?? 0) + by };
+    this.almanacDirty = true;
+  }
+
   /** Remembers that the world has seen a thing, once. */
   see(list: string, id: string): void {
     const known = this.seen[list] ?? [];

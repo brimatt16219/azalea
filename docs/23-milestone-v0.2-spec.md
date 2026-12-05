@@ -85,7 +85,7 @@ type TileEntityState = {            // adds to v0.1
   processor?: { in: (ItemStack | null)[]; out: (ItemStack | null)[]; recipe: RecipeId | null; doneAtTick: number | null };
   tank?: { fluid: FluidId | null; mb: number };
   generator?: { nextAtTick: number | null };     // its buffer is the container
-  helper?: { id: HelperId; fedUntilTick: number } | null;
+  helper?: { id: ItemId; fedUntilTick: number } | null;
   planter?: { species: SpeciesId; readyAtTick: number | null; ready: boolean } | null;
   door?: { open: boolean };
 };
@@ -120,15 +120,17 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | `ToolKind` | adds `hammer` | Hammer chain |
 | `BlockDef` | `dropsWith?: Partial<Record<ToolKind, LootTable>>` (drops when broken with that kind of tool) | Hammer chain |
 | `BlockDef` | `rotates?: boolean`. A placed block faces the way the player faces and is stored as `<id>@n`, `@e`, `@s` or `@w` in the chunk palette (the codec does not change) | Stairs, ladders |
-| `BlockDef` | `becomes.ripe?: { block; minSec; maxSec }` and `harvest?: { loot: LootTable; becomes: BlockId }` | Resource tree leaves |
+| `BlockDef` | `becomes.ripe?: { block; minSec; maxSec }` and `harvest?: { loot: LootTable; becomes: BlockId; xp? }`. What a block ripens into must have a `harvest` | Resource tree leaves |
 | New `FluidDef` | `{ id; name; sprite }` | Water, magma |
 | `ComponentDef` | `{ kind: "tank"; capacityMb; accepts: FluidId[]; rain?: { fluid; mbPerMin } }` | Rain barrel, crucible |
 | `ComponentDef` processor | `auto?: { inSlots; outSlots }` and `needsHeat?: number` | Kiln, crucible, barrel |
 | `ComponentDef` | `{ kind: "heat"; value }` | Campfire |
 | `RecipeDef` | `fluidIn?: { fluid; mb }`, `fluidOut?: { fluid; mb }`, `inputs[].emptied?: boolean` (the bucket comes back empty), `loot?: LootTable` (rolled as well as `outputs`, which may then be empty), `dailyLimit?: number` | Barrel, crucible, sieve, trades |
-| `ComponentDef` | `{ kind: "generator"; loot: LootTable; everySec; boosts?: { weather?: WeatherId; facingCurrent?: true; near?: Tag; factor }[] }`. Needs a `container` beside it as its buffer and stops when that is full | Stone spring, nets, silk moth |
-| `ComponentDef` | `{ kind: "helperSlot"; accepts: HelperId[] }` and `{ kind: "upkeep"; food: Tag; secPerItem; maxSec }` | Barrels, silk moth |
-| New `HelperDef` | `{ id; item; effect: { speed: number } \| { fillMb: number; at: "morning" } }` | Worms, dew bugs |
+| `ComponentDef` | `{ kind: "generator"; loot?: LootTable; table?: WeightedTable; everySec; xp?; boosts?: { weather?: WeatherId; facingCurrent?: true; near?: Tag; factor }[] }`. Exactly one of `loot` (rolled each time) and `table` (one entry picked by weight each time). A boost has exactly one cause. Needs a `container` beside it as its buffer and stops when that is full | Stone spring, nets, silk moth |
+| `ComponentDef` | `{ kind: "helperSlot"; accepts: ItemId[] }` and `{ kind: "upkeep"; food: Tag; secPerItem; maxSec }` | Barrels, silk moth |
+| `ItemDef` | `helper?: { speed: number } \| { fillMb: number; at: "morning" }`. A helper is its item: there is no separate family of helper definitions, and a slot lists the items it takes | Worms, dew bugs |
+| `SpeciesDef` tree | `tags?: Tag[]` and `likes?: { near: Tag; within; factor }` (its leaves ripen that much faster with a block or tile entity of the tag within that many tiles) | Resource trees |
+| `Objective` | adds `{ helpers: number }`. A counter key may end in a tag instead of an id (`grown:resource_tree`): a tree counts once under its species and once under each of its tags | Quests 35 and 42 |
 | `ComponentDef` | `{ kind: "planter"; timeFactor; yieldFactor }` | Bonsai pot |
 | `ComponentDef` light | `{ kind: "light"; value: radius; color: "warm" \| "glow"; when?: "working" }`. `ItemDef.light?` the same for a held item | Torch, lantern, campfire |
 | `BlockDef.clear?` | `true` on a full block that light passes through. Drawing only (11.2) | Glass |
@@ -745,6 +747,16 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage D, PR 10b (content, part 2: orchard and sky).**
+  - **In it:** the grafting bench and its three grafts, claybark, flintthorn and sandwillow with their leaves (plain and ripe), saplings and structures, the twine and silk nets with the drift table, the silk moth and its cocoon, silk, the compost worm and the dew bug with their slots on the two barrels, the bonsai pot, quests 34 to 42, and 36 sprites.
+  - **What works already:** everything can be made, placed and picked up again, worms, dew bugs and cocoons drop where 5.6 says (the dew bug in tall grass only on a rainy day: a `requires` on the roll, which the sim already reads), and a grafted sapling grows into its tree, because trees were an engine already. Quests 34, 35, 38, 40 and 41 can be completed.
+  - **What waits for PR 11 (rules) and PR 12 (client):** leaves do not ripen and cannot be picked, a net catches nothing (the sim only rolls `loot` so far, a `table` is skipped), the moth makes silk without being fed (upkeep is not read yet), a helper cannot be put into its slot, the bonsai pot is furniture, `likes` and `needsOpenSide` are not read, and the counters `picked`, `potted` and `caught` and the `helpers` objective stay at 0. The grafting bench has no screen yet: the client only opens the workbench's list, so PR 12 makes that screen take any hand-worked station.
+  - **A helper is its item** (`ItemDef.helper`), not a definition family of its own as the first draft of section 4 had it. A slot lists item ids. One id less to keep in step, and adding a helper stays pure content.
+  - **Resource leaves have the tag `resource_leaves`, not `leaves`**, which is all it takes for them not to fade. A silk moth is placed on `leaves`, so it sits on Heartwood leaves only.
+  - **"A random seed" in the drift table** is its weight of 12 shared by seven kinds (turnip, carrot, flax, daisy, clover 2 each, poppy and marigold 1 each). The mystery pod (weight 1) joins in 10c, so the table sums to 99 for now. **Quest 39 gives a common satchel** until the pod exists. The dew bug adds 1,000 mb each morning.
+  - **Quest 35 counts `grown:resource_tree`.** A tree species can carry tags, and a grown tree is counted under each, so the quest shows "Grow 1 resource tree" and not three alternatives. This is the one rule this PR adds to the sim (three lines, with a test).
+  - **Art:** the three kinds of leaves are the Heartwood leaf drawing, claybark in the leaf ramp, flintthorn and sandwillow in the cooler and the paler ends of the grass ramp, with buds of the material that become lumps when ripe. The marks that show a worm or a dew bug on its barrel come with PR 12, where the client learns to draw them.
 
 - **Stage D, PR 10 (content, part 1: the garden).** Stage D's content is split in three so each part stays reviewable with its art: the garden (this one), orchard and sky, land and surprises.
   - **In it:** carrot, potato, bean and flax, the six wildflowers, their seeds and produce, the `flower` kind of species, the `fertilize` use on bone meal, the garden's seeds in the sieve tables, flax seeds from tall grass, quests 29 and 30, and 45 sprites.

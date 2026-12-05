@@ -21,6 +21,12 @@ export const en = {
   "block.dust.name": "Dust",
   "block.clay.name": "Clay",
   "block.bricks.name": "Bricks",
+  "block.claybark_leaves.name": "Claybark leaves",
+  "block.claybark_leaves_ripe.name": "Ripe claybark leaves",
+  "block.flintthorn_leaves.name": "Flintthorn leaves",
+  "block.flintthorn_leaves_ripe.name": "Ripe flintthorn leaves",
+  "block.sandwillow_leaves.name": "Sandwillow leaves",
+  "block.sandwillow_leaves_ripe.name": "Ripe sandwillow leaves",
   "block.glass.name": "Glass",
   "block.cobble_slab.name": "Cobblestone slab",
   "block.brick_slab.name": "Brick slab",
@@ -60,6 +66,14 @@ export const en = {
   "te.flower_poppy.name": "Poppy",
   "te.flower_marigold.name": "Marigold",
   "te.flower_buttercup.name": "Buttercup",
+  "te.sapling_claybark.name": "Claybark sapling",
+  "te.sapling_flintthorn.name": "Flintthorn sapling",
+  "te.sapling_sandwillow.name": "Sandwillow sapling",
+  "te.grafting_bench.name": "Grafting bench",
+  "te.twine_net.name": "Twine net",
+  "te.silk_net.name": "Silk net",
+  "te.silk_moth.name": "Silk moth",
+  "te.bonsai_pot.name": "Bonsai pot",
 
   "item.heartwood_log.name": "Heartwood log",
   "item.heartwood_log.desc": "Warm, sturdy wood. Splits into planks by hand.",
@@ -287,6 +301,10 @@ export const en = {
   "ui.almanac.obj.distinct": "Harvest {count} different kinds",
   "ui.almanac.obj.tiles": "{count} island tiles to stand on",
   "ui.almanac.obj.plots": "Raise {count} land plots",
+  "ui.almanac.obj.helpers": "{count} tiny helpers at work",
+  "ui.almanac.obj.picked": "Pick ripe leaves {count} times",
+  "ui.almanac.obj.potted": "Harvest from a bonsai pot {count} times",
+  "ui.almanac.obj.caught": "Collect {count} things from nets",
   "ui.almanac.obj.flag": "A milestone on the island",
   "ui.almanac.obj.or": " or ",
 
@@ -316,6 +334,7 @@ export const en = {
   "ui.lookup.fill": "Fill a {name} with {fluid}",
   "ui.lookup.pours": "Pours into the {name}",
   "ui.tag.fuel": "something to burn",
+  "ui.tag.resource_tree": "resource tree",
   "ui.tag.bucket_water": "Bucket of water",
   "ui.lookup.harvest": "Harvest {name}",
   "ui.lookup.unripe": "Dig up {name} early",
@@ -413,6 +432,32 @@ export const en = {
   "item.buttercup.desc": "Small, yellow and very shiny.",
   "item.buttercup_seeds.name": "Buttercup seeds",
   "item.buttercup_seeds.desc": "Plant on grass or dirt. No watering needed.",
+  "item.sapling_claybark.name": "Claybark sapling",
+  "item.sapling_claybark.desc": "Grows a tree whose leaves ripen into clay. Plant on dirt or sand.",
+  "item.sapling_flintthorn.name": "Flintthorn sapling",
+  "item.sapling_flintthorn.desc":
+    "Grows a tree whose leaves ripen into flint. Plant on dirt or sand.",
+  "item.sapling_sandwillow.name": "Sandwillow sapling",
+  "item.sapling_sandwillow.desc":
+    "Grows a tree whose leaves ripen into sand. Plant on dirt or sand.",
+  "item.grafting_bench.name": "Grafting bench",
+  "item.grafting_bench.desc": "Join a sapling with clay, flint or sand, and see what grows.",
+  "item.twine_net.name": "Twine net",
+  "item.twine_net.desc": "Catches what drifts by. Give it an open side at the island's edge.",
+  "item.silk_net.name": "Silk net",
+  "item.silk_net.desc": "Finer and wider than twine. Catches more, and sooner.",
+  "item.silk_moth_cocoon.name": "Silk moth cocoon",
+  "item.silk_moth_cocoon.desc": "Someone is asleep in there. Set it on leaves and it wakes up.",
+  "item.silk.name": "Silk",
+  "item.silk.desc": "A soft thread, a gift from a well-fed moth.",
+  "item.compost_worm.name": "Compost worm",
+  "item.compost_worm.desc":
+    "Loves a compost barrel. With a worm in it, dirt is done in half the time.",
+  "item.dew_bug.name": "Dew bug",
+  "item.dew_bug.desc": "Lives on a rain barrel and tops it up every morning.",
+  "item.bonsai_pot.name": "Bonsai pot",
+  "item.bonsai_pot.desc":
+    "Grows a tiny tree or plant again and again. Slower, and half the harvest.",
   "item.string_mesh.name": "String mesh",
   "item.string_mesh.desc": "Rope on a twig frame. Keep it in your bag and work a sieve.",
   "item.flint_mesh.name": "Flint mesh",
@@ -511,6 +556,7 @@ export const en = {
   "almanac.chapter.sprout.water": "Water and fire",
   "almanac.chapter.sprout.days": "Days",
   "almanac.chapter.sprout.garden": "Garden",
+  "almanac.chapter.sprout.orchard": "Orchard and sky",
   "quest.sprout.first_leaves.name": "A handful of leaves",
   "quest.sprout.first_leaves.text":
     "Everything here starts with the Heartwood Tree. Pluck some leaves from it, bare hands will do.",
@@ -577,6 +623,33 @@ export const en = {
   "quest.sprout.proper_garden.name": "A proper garden",
   "quest.sprout.proper_garden.text":
     "Six different kinds, harvested ripe or picked in bloom. A flower you pick stays and blooms again.",
+  "quest.sprout.grafting_bench.name": "The grafting bench",
+  "quest.sprout.grafting_bench.text":
+    "Six planks, two flint and a rope make a grafting bench. On it a plain sapling learns a new trick.",
+  "quest.sprout.resource_tree.name": "A tree with a purpose",
+  "quest.sprout.resource_tree.text":
+    "Graft a sapling with four clay, flint or sand, plant it and let it grow. Its leaves ripen into that material. Claybark likes water close by, flintthorn likes stone, sandwillow likes sand.",
+  "quest.sprout.picking_season.name": "Picking season",
+  "quest.sprout.picking_season.text":
+    "Ripe leaves are speckled. Pick them and they give their material, then ripen again. No need to break anything.",
+  "quest.sprout.tiny_tree.name": "Tiny tree",
+  "quest.sprout.tiny_tree.text":
+    "Two bricks and a dirt make a bonsai pot. Put a sapling or a seed in and it grows by itself, over and over.",
+  "quest.sprout.cast_a_net.name": "Cast a net",
+  "quest.sprout.cast_a_net.text":
+    "Four rope and four twigs make a twine net. Set it where one side is open to the sky, all the way down.",
+  "quest.sprout.wind_brings.name": "What the wind brings",
+  "quest.sprout.wind_brings.text":
+    "Twigs, seeds, now and then a sapling. A net catches more on a windy day, and more when it faces the current.",
+  "quest.sprout.leaf_guest.name": "A guest on the leaves",
+  "quest.sprout.leaf_guest.text":
+    "Sometimes a cocoon falls out of Heartwood leaves. Set it on top of leaves and feed the moth anything green. Hungry, it only naps.",
+  "quest.sprout.silk.name": "Silk",
+  "quest.sprout.silk.text":
+    "Four silk, two rope and four twigs make a net that catches faster and holds more.",
+  "quest.sprout.little_helpers.name": "Little helpers",
+  "quest.sprout.little_helpers.text":
+    "A compost worm from sieved dirt speeds up a compost barrel. A dew bug from sand tops up a rain barrel each morning. A silk moth counts too. Put two to work.",
   "quest.sprout.rain_barrel.name": "Catching rain",
   "quest.sprout.rain_barrel.text":
     "A rain barrel fills by itself under open sky. On dry days, pour a bucket of water in.",

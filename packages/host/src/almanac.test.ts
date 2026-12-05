@@ -187,8 +187,12 @@ describe("a world from v0.1 (acceptance test 46)", () => {
     );
     // The lawn is 35 tiles and nothing was ever harvested: those two wait, and so do the
     // sieve, the rain barrel and the stairs, which open behind quests that are already done.
+    // The net, the silk moth and the helpers open the same way.
     expect(Object.keys(welcome(a).quests.progress).sort()).toEqual([
+      "quest.sprout.cast_a_net",
       "quest.sprout.first_harvest",
+      "quest.sprout.leaf_guest",
+      "quest.sprout.little_helpers",
       "quest.sprout.rain_barrel",
       "quest.sprout.room_to_breathe",
       "quest.sprout.sieve",

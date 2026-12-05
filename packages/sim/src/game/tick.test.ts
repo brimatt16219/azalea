@@ -74,6 +74,23 @@ describe("trees and leaves (6.8)", () => {
     expect(world.block(1, 1, 11)).toBe("block.heartwood_leaves");
   });
 
+  test("a resource tree grows under its own leaves and counts as one of its kind", () => {
+    const world = World.of([LAWN]).join("a", 0.5, 4.5, stacks("item.sapling_claybark"));
+    expect(world.act("a", { type: "place", slot: 0, x: 2, y: 2, z: 9 })).toBeUndefined();
+    world.tick(600 * 20);
+    expect(countBlocks(world, "block.heartwood_log")).toBe(3);
+    expect(countBlocks(world, "block.claybark_leaves")).toBe(13);
+    // One tree: counted once in all, once as its species and once as a resource tree.
+    expect(world.state.counters).toMatchObject({
+      grown: 1,
+      "grown:species.claybark": 1,
+      "grown:resource_tree": 1,
+    });
+    // Its leaves have no trunk rule: they stay when the logs are gone.
+    world.tick(60 * 20);
+    expect(countBlocks(world, "block.claybark_leaves")).toBe(13);
+  });
+
   test("it waits while something is in the way, then grows once that is gone", () => {
     const world = World.of([LAWN, { block: "block.heartwood_planks", from: [3, 2, 11] }]);
     world.join("a", 2.5, 4.5, [...stacks("item.sapling"), ...stacks("item.wood_axe")]);

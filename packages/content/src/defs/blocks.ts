@@ -8,6 +8,53 @@ const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] })
 /** How long empty farmland lasts before it settles back into dirt. */
 const FARMLAND_IDLE_SEC = 300;
 
+/**
+ * The leaves of a resource tree (5.1), plain and ripe. They do not fade when
+ * the trunk is gone (no `leaves` tag). Plain leaves ripen by themselves, and
+ * ripe ones are picked, not broken: they give the tree's material and turn
+ * plain again. Broken, either kind gives leaves and now and then the grafted sapling.
+ */
+function resourceLeaves<const Tree extends string>(
+  tree: Tree,
+  material: string,
+  min: number,
+  max: number,
+) {
+  const base = () => ({
+    ...cube,
+    hardness: 0.3,
+    tool: "any" as const,
+    drops: {
+      rolls: [
+        { item: "item.leaves", min: 1, max: 1, chance: 1 },
+        { item: `item.sapling_${tree}`, min: 1, max: 1, chance: 0.1, pity: 8 },
+      ],
+    },
+    xp: { skill: "skill.foraging", amount: 1 },
+    tags: ["resource_leaves"],
+  });
+  return [
+    defineBlock({
+      ...base(),
+      id: `block.${tree}_leaves` as const,
+      name: `block.${tree}_leaves.name`,
+      sprite: `block.${tree}_leaves`,
+      becomes: { ripe: { block: `block.${tree}_leaves_ripe`, minSec: 240, maxSec: 360 } },
+    }),
+    defineBlock({
+      ...base(),
+      id: `block.${tree}_leaves_ripe` as const,
+      name: `block.${tree}_leaves_ripe.name`,
+      sprite: `block.${tree}_leaves_ripe`,
+      harvest: {
+        loot: { rolls: [{ item: material, min, max, chance: 1 }] },
+        becomes: `block.${tree}_leaves`,
+        xp: { skill: "skill.foraging", amount: 3 },
+      },
+    }),
+  ] as const;
+}
+
 /** v0.1 blocks (docs/20-milestone-v0.1-spec.md, 5.1). */
 export const blocks = [
   defineBlock({
@@ -87,6 +134,8 @@ export const blocks = [
         { item: "item.twig", min: 1, max: 1, chance: 0.25 },
         // Sure after 10 misses, so every tree gives at least one sapling (D-045).
         { item: "item.sapling", min: 1, max: 1, chance: 0.12, pity: 10 },
+        // Now and then a silk moth was sleeping in there (5.6).
+        { item: "item.silk_moth_cocoon", min: 1, max: 1, chance: 0.02, pity: 60 },
       ],
     },
     xp: { skill: "skill.foraging", amount: 1 },
@@ -300,4 +349,8 @@ export const blocks = [
     sprite: "block.bedrock_root",
     tags: [],
   }),
+  // v0.2 stage D, the orchard (5.1).
+  ...resourceLeaves("claybark", "item.clay", 1, 2),
+  ...resourceLeaves("flintthorn", "item.flint", 1, 1),
+  ...resourceLeaves("sandwillow", "item.sand", 1, 2),
 ] as const;
