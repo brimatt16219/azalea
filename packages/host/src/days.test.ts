@@ -103,6 +103,18 @@ describe("banked time (6.3 and section 8, acceptance test 59)", () => {
   });
 });
 
+describe("the dev clock and the dev weather", () => {
+  test("a tool can set the hour and the weather, and everyone is told", async () => {
+    const rig = await Rig.of([LAWN], [], { a: { at: [1.5, 1.5] } }, { hour: 9 });
+    await rig.join("a");
+    expect(rig.transport.view).toMatchObject({ minute: 3 * 60, weather: "weather.clear" });
+    rig.host.setHour(20);
+    rig.host.setWeather("weather.rain");
+    rig.runUntil(() => rig.transport.view?.weather === "weather.rain", 200);
+    expect(rig.transport.view).toMatchObject({ minute: 14 * 60, weather: "weather.rain" });
+  });
+});
+
 describe("sleeping (6.10)", () => {
   const camp = (hour: number, more: Record<string, object> = {}) =>
     Rig.of(

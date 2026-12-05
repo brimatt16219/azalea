@@ -22,6 +22,8 @@ export interface WorldRoomDeps {
   log: Logger;
   /** Local development only: the hour a world wakes up at. Production never sets this. */
   startHour?: (worldId: string) => number | undefined;
+  /** Local development only: the weather a world wakes up to. Production never sets this. */
+  startWeather?: (worldId: string) => string | undefined;
 }
 
 /** Only what the room itself needs. The host checks the protocol version. */
@@ -110,6 +112,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       this.host = host;
       const hour = deps.startHour?.(worldId);
       if (hour !== undefined) host.setHour(hour);
+      const weather = deps.startWeather?.(worldId);
+      if (weather !== undefined) host.setWeather(weather);
 
       this.setSimulationInterval(() => host.advance(deps.nowMs()), SIM_TICK_MS);
       this.onMessage("*", (client, type, payload: unknown) => {

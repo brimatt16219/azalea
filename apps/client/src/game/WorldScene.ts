@@ -36,12 +36,22 @@ import {
   type Rect,
 } from "./lighting";
 import { createTrack, type Track } from "./interpolation";
+import {
+  RAIN,
+  countFor,
+  glintBurst,
+  glintTravel,
+  rainDrop,
+  rainSplash,
+  type View,
+} from "./particles";
 import { characterPose, effectFrame, frameAt, spriteOrigin, tileEntityLook } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import {
   TILE,
   buildStrip,
   entityDepth,
+  faceAt,
   stripDepth,
   stripKey,
   stripsTouchedBy,
@@ -79,7 +89,24 @@ interface EntityView {
 interface DropView {
   image: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
+  /** Where it was last drawn, in tiles, for the glints when it is picked up. */
+  at: { x: number; y: number; h: number };
 }
+
+/** A spot where raindrops land. The ground under it is looked up once each time it moves. */
+interface SplashView {
+  image: Phaser.GameObjects.Image;
+  turn: number;
+  onGround: boolean;
+}
+
+const RAIN_DROP = "fx.rain_drop";
+const RAIN_SPLASH = "fx.rain_splash";
+const GLINT = "fx.glint";
+/** Rain comes and goes over this long. */
+const RAIN_FADE_MS = 1500;
+/** A drop that goes this close to someone was picked up, not lost. */
+const PICKUP_REACH = 1.6;
 
 /** A baked effect playing once (D-049). */
 interface EffectView {
@@ -88,6 +115,8 @@ interface EffectView {
   startMs: number;
   /** Dev only: stay on this frame for a while, to be looked at. */
   hold?: number;
+  /** A particle that flies: where it began and how fast, in pixels a second. */
+  fly?: { px: number; py: number; vx: number; vy: number };
 }
 
 const HOLD_MS = 4000;
@@ -156,6 +185,10 @@ export class WorldScene extends Phaser.Scene {
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
   private effects: EffectView[] = [];
+  private rainDrops: Phaser.GameObjects.Image[] = [];
+  private rainSplashes: SplashView[] = [];
+  /** How much of the rain is here, 0 to 1: it comes and goes softly. */
+  private rainShare = 0;
   /** The time of the frame being drawn. Effects count from it. */
   private frameAtMs = 0;
   private shadowLook = { stretch: 1, alpha: SHADOW_ALPHA };
@@ -258,6 +291,9 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => gameBus.emit("world:aim", { aim: null }));
     this.cleanups.push(() => {
       this.effects = [];
+      this.rainDrops = [];
+      this.rainSplashes = [];
+      this.rainShare = 0;
     });
     if (import.meta.env.DEV) {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
@@ -281,8 +317,9 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  override update(timeMs: number): void {
+  override update(timeMs: number, deltaMs: number): void {
     this.frameAtMs = timeMs;
+    this.drawRain(timeMs, deltaMs);
     this.stepSelf();
     this.drawSelf(timeMs);
     this.aim(timeMs);
@@ -499,6 +536,12 @@ export class WorldScene extends Phaser.Scene {
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
     for (const [id, view] of this.drops) {
       if (drops.has(id)) continue;
+      // Gone from beside someone: it was picked up, and that glints.
+      const { at } = view;
+      if (snapshot.players.some((p) => Math.hypot(p.x - at.x, p.y - at.y) <= PICKUP_REACH)) {
+        const { px, py } = worldToPixel(at.x, at.y, at.h);
+        this.glint(px, py - TILE / 2, Math.round(at.x * 16 + at.y * 256));
+      }
       view.image.destroy();
       view.shadow.destroy();
       this.drops.delete(id);
@@ -508,6 +551,7 @@ export class WorldScene extends Phaser.Scene {
       this.drops.set(drop.id, {
         image: this.add.image(0, 0, ATLAS, drop.item).setOrigin(0.5, 1),
         shadow: this.add.image(0, 0, ATLAS, "ui.shadow.s"),
+        at: { x: drop.x, y: drop.y, h: drop.h },
       });
     }
   }
@@ -888,6 +932,7 @@ export class WorldScene extends Phaser.Scene {
       const view = this.drops.get(drop.id);
       if (!view) continue;
       const { image, shadow } = view;
+      view.at = { x: drop.x, y: drop.y, h: drop.h };
       const { px, py } = this.snap(worldToPixel(drop.x, drop.y, drop.h));
       // A slow float, in whole pixels. A drop about to go blinks.
       const lift = Math.round(Math.sin(timeMs / 300 + drop.x * 3) * 1.5) + 3;
@@ -918,6 +963,83 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** A few glints fly out from where something was picked up (D-064). */
+  private glint(px: number, py: number, seed: number): void {
+    if (!this.textures.get(ATLAS).has(`${GLINT}#0`)) return;
+    for (const { vx, vy } of glintBurst(seed)) {
+      const image = this.add.image(px, py, ATLAS, `${GLINT}#0`).setDepth(1e6 - 2);
+      this.effects.push({ image, sprite: GLINT, startMs: this.frameAtMs, fly: { px, py, vx, vy } });
+    }
+  }
+
+  /** The part of the world this camera shows, in world pixels. */
+  private viewRect(): View {
+    const camera = this.cameras.main;
+    const width = camera.width / camera.zoom;
+    const height = camera.height / camera.zoom;
+    return {
+      left: camera.scrollX + (camera.width - width) / 2,
+      top: camera.scrollY + (camera.height - height) / 2,
+      width,
+      height,
+    };
+  }
+
+  /**
+   * Rain on screen (D-064): drops falling across the whole view and small
+   * splashes where they meet the ground. Engine particles: each one is a
+   * plain function of the time, so there is nothing to keep but the sprites.
+   */
+  private drawRain(timeMs: number, deltaMs: number): void {
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    const raining = lookups.weather(sky.weather)?.wetsFarmland === true;
+    const step = deltaMs / RAIN_FADE_MS;
+    this.rainShare = Math.min(1, Math.max(0, this.rainShare + (raining ? step : -step)));
+    const atlas = this.textures.get(ATLAS);
+    if (this.rainShare === 0 || !atlas.has(RAIN_DROP)) {
+      for (const drop of this.rainDrops) drop.setVisible(false);
+      for (const splash of this.rainSplashes) splash.image.setVisible(false);
+      return;
+    }
+
+    const view = this.viewRect();
+    const low = lightingLevel() === "low";
+    const drops = Math.round(countFor(view, RAIN.per320x180, low) * this.rainShare);
+    while (this.rainDrops.length < drops) {
+      this.rainDrops.push(
+        this.add
+          .image(0, 0, ATLAS, RAIN_DROP)
+          .setDepth(1e6 - 3)
+          .setAlpha(0.8),
+      );
+    }
+    this.rainDrops.forEach((drop, i) => {
+      drop.setVisible(i < drops);
+      if (i >= drops) return;
+      const { px, py } = rainDrop(i, timeMs, view);
+      drop.setPosition(px, py);
+    });
+
+    const splashes = Math.round(countFor(view, RAIN.splashesPer320x180, low) * this.rainShare);
+    while (this.rainSplashes.length < splashes) {
+      const image = this.add.image(0, 0, ATLAS, `${RAIN_SPLASH}#0`).setDepth(1e6 - 3);
+      this.rainSplashes.push({ image, turn: -1, onGround: false });
+    }
+    const { grid } = this.link.mirror;
+    this.rainSplashes.forEach((splash, i) => {
+      if (i >= splashes) return void splash.image.setVisible(false);
+      const { px, py, ageMs, turn } = rainSplash(i, timeMs, view);
+      if (turn !== splash.turn) {
+        splash.turn = turn;
+        // A drop lands on the top of something, never on a wall or in the open sky.
+        splash.onGround = faceAt(grid, lookups.blockTable, px, py)?.kind === "top";
+      }
+      const frame = effectFrame(RAIN_SPLASH, ageMs);
+      splash.image.setVisible(splash.onGround && frame !== null);
+      if (frame && splash.onGround) splash.image.setFrame(frame).setPosition(px, py);
+    });
+  }
+
   private animateEffects(timeMs: number): void {
     if (this.effects.length === 0) return;
     this.effects = this.effects.filter((effect) => {
@@ -933,6 +1055,13 @@ export class WorldScene extends Phaser.Scene {
         return false;
       }
       if (effect.image.frame.name !== frame) effect.image.setFrame(frame);
+      if (effect.fly) {
+        const travel = glintTravel(age);
+        effect.image.setPosition(
+          Math.round(effect.fly.px + effect.fly.vx * travel),
+          Math.round(effect.fly.py + effect.fly.vy * travel),
+        );
+      }
       return true;
     });
   }
