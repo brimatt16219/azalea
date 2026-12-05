@@ -14,13 +14,14 @@ describe("the load script (14)", () => {
     // Nobody is thrown out for moving too fast or flooding.
     expect(Object.keys(report.refused).filter((key) => key.startsWith("closed"))).toEqual([]);
     expect(overBudget(report)).toEqual([]);
-  });
+    // 1800 real ticks of a busy island: a few seconds here, more on a shared CI runner.
+  }, 60_000);
 
   test("the same seed gives the same run", async () => {
     const run = () => runLoad({ bots: 3, seconds: 20, seed: 11, clock: () => 0 });
     const [a, b] = [await run(), await run()];
     expect(a).toEqual(b);
-  });
+  }, 60_000);
 
   test("a slow or idle run is called out", () => {
     const report = {
