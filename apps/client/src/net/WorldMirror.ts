@@ -351,6 +351,8 @@ export function createWorldMirror(): WorldMirror {
           activity = message.payload.data.activity;
           emit({ kind: "activity" });
         } else {
+          // A petal opened: the count every later look and quest reads.
+          if (message.payload.kind === "bloom") blooms = message.payload.data.index;
           emit({ kind: "event", event: message.payload });
         }
         return;

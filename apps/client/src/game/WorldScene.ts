@@ -67,6 +67,7 @@ import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from ".
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
+import { azaleaLook, isAzalea } from "./azalea";
 import { RISE, riseAt } from "./rising";
 import {
   LAYER,
@@ -518,6 +519,14 @@ export class WorldScene extends Phaser.Scene {
         this.markRising(change.cells);
         for (const cell of change.cells) this.syncEntity(cell);
         return;
+      case "almanac":
+        // A capstone done: the Azalea is ready.
+        this.syncAzaleas();
+        return;
+      case "event":
+        if (change.event.kind === "ritual") this.ritual(change.event.data);
+        if (change.event.kind === "bloom") this.bloomed();
+        return;
       case "activity": {
         // The sieve we work at shakes while we do, and rests when we stop.
         const was = this.workedAt;
@@ -560,7 +569,12 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const at = this.workedAt;
-    const look = tileEntityLook(def, entity.state, at?.x === x && at.y === y && at.z === z);
+    const worked = at?.x === x && at.y === y && at.z === z;
+    const look = tileEntityLook(def, entity.state, worked);
+    if (isAzalea(def)) {
+      const stage = azaleaLook(this.link.mirror, lookups);
+      look.sprite = (stage && def.looks?.[stage]) ?? def.sprite;
+    }
     // It stands on the floor of its cell, in the middle of its row.
     const px = (x + 0.5) * TILE;
     const py = floorPy(y, z);
@@ -596,6 +610,36 @@ export class WorldScene extends Phaser.Scene {
       view.mark.destroy();
       view.mark = null;
     }
+  }
+
+  // The Azalea and the Blooming (6.12)
+
+  private syncAzaleas(): void {
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      const def = lookups.tileEntityDef(entity.def);
+      if (def && isAzalea(def)) this.syncEntity(entity);
+    }
+  }
+
+  /** The ritual began: the burst opens over the Azalea and holds until the petal does. */
+  private ritual({ x, y, z, seconds }: { x: number; y: number; z: number; seconds: number }) {
+    this.playEffect(
+      "fx.bloom_burst",
+      (x + 0.5) * TILE,
+      topPy(y, z) + TILE / 2,
+      undefined,
+      seconds * 1000,
+    );
+  }
+
+  /** A petal opened: the Azalea shows it, and the sky lights up for a moment. */
+  private bloomed(): void {
+    this.syncAzaleas();
+    for (const effect of this.effects) {
+      if (effect.sprite === "fx.bloom_burst") effect.untilMs = this.frameAtMs;
+    }
+    // Not for anyone who asked for less motion, like the swaying leaves.
+    if (swayAllowed()) this.cameras.main.flash(900, 247, 195, 214);
   }
 
   private animateEntities(timeMs: number): void {

@@ -3,7 +3,7 @@ import type { Balance } from "../context";
 import { bodyAt } from "../movement";
 import { generateZone } from "../world/zone";
 import { applyPlayerAction, closeContainer } from "./actions";
-import { settleAlmanac } from "./almanac";
+import { finishQuests, settleAlmanac } from "./almanac";
 import { Draft, type GameContext } from "./draft";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
@@ -111,6 +111,10 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       tickOfDay: Math.min(last, Math.max(0, Math.floor(action.tickOfDay))),
     };
     draft.almanacDirty = true;
+    return settled(draft);
+  }
+  if (action.type === "finishQuests") {
+    finishQuests(draft, action.quests);
     return settled(draft);
   }
   if (action.type === "refresh") {

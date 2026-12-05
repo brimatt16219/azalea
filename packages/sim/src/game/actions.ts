@@ -46,7 +46,7 @@ export { growCrop, reap } from "./growing";
 
 type PlayerAction = Exclude<
   GameAction,
-  { type: "tick" | "join" | "leave" | "setWeather" | "setClock" | "refresh" }
+  { type: "tick" | "join" | "leave" | "setWeather" | "setClock" | "finishQuests" | "refresh" }
 >;
 type ActionOf<T extends PlayerAction["type"]> = Extract<PlayerAction, { type: T }>;
 type Outcome = GameReject | undefined;

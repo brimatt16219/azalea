@@ -253,6 +253,33 @@ export function settleAlmanac(draft: Draft): void {
   }
 }
 
+/**
+ * Marks quests done, and every quest they need first, without looking at
+ * their objectives. Their flags are set as when they complete. Only for a
+ * prepared island (the dev hook of acceptance test 89).
+ */
+export function finishQuests(draft: Draft, ids: readonly string[]): void {
+  const done: string[] = [];
+  const flags: string[] = [];
+  const finish = (id: string): void => {
+    const quest = draft.lookups.quest(id);
+    if (!quest || draft.quests[id]) return;
+    for (const need of quest.needs) finish(need);
+    draft.quests = { ...draft.quests, [id]: { doneOnDay: draft.clock.day } };
+    draft.progress = without(draft.progress, id);
+    done.push(id);
+    for (const flag of quest.rewards.flags ?? []) {
+      if (draft.flags[flag]) continue;
+      draft.flags = { ...draft.flags, [flag]: true };
+      flags.push(flag);
+    }
+  };
+  for (const id of ids) finish(id);
+  if (flags.length > 0) draft.out.push({ type: "flags", set: flags });
+  if (done.length > 0) draft.out.push({ type: "quests", done, progress: {} });
+  draft.almanacDirty = true;
+}
+
 /** A member takes a completed quest's rewards, once (6.7). */
 export function claimQuest(draft: Draft, player: Player, questId: string): GameReject | undefined {
   const quest = draft.lookups.quest(questId);

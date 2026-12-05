@@ -317,6 +317,14 @@ export class WorldHost {
     this.apply({ type: "setWeather", weather, ...(current !== undefined ? { current } : {}) });
   }
 
+  /**
+   * Marks quests done, with every quest they need, as if their objectives had
+   * held. For local tools and the smoke test (a prepared island), never for players.
+   */
+  finishQuests(quests: readonly string[]): void {
+    this.apply({ type: "finishQuests", quests });
+  }
+
   /** The live game, for tests and tools. Never change it. */
   get state(): GameState {
     return this.game;
@@ -822,6 +830,15 @@ export class WorldHost {
           this.broadcast({ type: "event", payload: { kind: "puff", data: { villager, x, y } } });
           break;
         }
+        case "ritual":
+          this.broadcast({
+            type: "event",
+            payload: {
+              kind: "ritual",
+              data: { x: event.x, y: event.y, z: event.z, seconds: event.seconds },
+            },
+          });
+          break;
         case "bloom":
           this.broadcast({
             type: "event",

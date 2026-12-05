@@ -41,6 +41,7 @@ interface Hook {
   self(): { x: number; y: number } | null;
   entityAt(x: number, y: number, z: number): { def: string; state: object } | null;
   sky(): { day: number; minute: number; weather: string } | null;
+  blooms(): number | null;
   light(): { ambient: number; lights: number } | null;
 }
 declare global {
@@ -56,6 +57,9 @@ export const entityAt = (page: Page, x: number, y: number, z: number) =>
   page.evaluate(([ex, ey, ez]) => globalThis.__azalea.entityAt(ex, ey, ez), [x, y, z] as const);
 
 export const self = (page: Page) => page.evaluate(() => globalThis.__azalea.self());
+
+/** Petals the Azalea has opened, as this client knows it. */
+export const blooms = (page: Page) => page.evaluate(() => globalThis.__azalea.blooms());
 
 /** The calendar as the host last told it. */
 export const sky = (page: Page) => page.evaluate(() => globalThis.__azalea.sky());

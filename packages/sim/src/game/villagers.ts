@@ -539,6 +539,7 @@ export function startBloom(draft: Draft, zone: ZoneDraft, cell: Cell): Outcome {
     kind: "ritual",
     ...cell,
   });
+  draft.out.push({ type: "ritual", seconds: draft.balance.bloom.ritualSec, ...cell });
   return undefined;
 }
 
