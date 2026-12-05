@@ -36,7 +36,7 @@ const FIRST_PETAL: Objective = { flag: "bloom.1" };
 
 /**
  * The first four neighbors (5.10, D-055). They come after the first
- * Blooming, one a morning, to the first valid homes. Names and lines are
+ * Blooming, on the next morning, each to the first free valid home. Names and lines are
  * placeholders for the owner (open question 4 in the decisions log).
  */
 export const villagers = [

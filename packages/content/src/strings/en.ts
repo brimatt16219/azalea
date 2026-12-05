@@ -66,6 +66,7 @@ export const en = {
   "te.lantern.name": "Lantern",
   "te.door.name": "Door",
   "te.bed.name": "Bed",
+  "te.stool.name": "Stool",
   "te.crop_carrot.name": "Carrot",
   "te.crop_potato.name": "Potato",
   "te.crop_bean.name": "Beans",
@@ -588,6 +589,8 @@ export const en = {
   "item.door.desc": "Every home needs one.",
   "item.bed.name": "Bed",
   "item.bed.desc": "Lie down in it and it's yours. Sleep through the night, wake up fresh.",
+  "item.stool.name": "Stool",
+  "item.stool.desc": "A seat by the bed. A home for a neighbor wants one.",
   "weather.clear.name": "Clear",
   "weather.rain.name": "Rain",
   "weather.windy.name": "Windy",
@@ -883,6 +886,9 @@ export const en = {
   "refuse.needsOpenSide": "A net needs open sky on one side to catch the drift.",
   "refuse.plotCap": "The island is as wide as it can be until the Azalea opens another petal.",
   "refuse.notAdjacent": "New land has to rise right beside land that is already there.",
+  "refuse.soldOut": "That's all of those for today. Come back tomorrow!",
+  "refuse.notReady":
+    "The Azalea isn't ready to bloom yet. The Almanac knows what it's waiting for.",
   "refuse.needsPart":
     "It needs a part to work with first. A sieve takes a mesh, kept in your bag or set in it.",
 } as const;

@@ -1,5 +1,6 @@
 import type {
   BlockDef,
+  BloomDef,
   ItemDef,
   ModifierDef,
   PlotFeatureDef,
@@ -11,6 +12,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  VillagerDef,
   WeatherDef,
   ZoneTemplateDef,
 } from "@azalea/content";
@@ -32,6 +34,8 @@ export interface GameContent {
   readonly seasons?: readonly SeasonDef[];
   readonly plotFeatures?: readonly PlotFeatureDef[];
   readonly podOutcomes?: readonly PodOutcomeDef[];
+  readonly villagers?: readonly VillagerDef[];
+  readonly blooms?: readonly BloomDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -59,6 +63,11 @@ export interface GameLookups extends ZoneLookups {
   readonly skills: readonly SkillDef[];
   /** In the order they are defined, which is the order they are checked in. */
   readonly quests: readonly QuestDef[];
+  /** In the order they are defined, which is the order they move in. */
+  readonly villagers: readonly VillagerDef[];
+  villager(id: string): VillagerDef | undefined;
+  /** The Bloom that opens a petal, by its index (1 to 5). */
+  bloom(index: number): BloomDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -79,6 +88,8 @@ export function gameLookups(content: GameContent): GameLookups {
   const modifiers = byId(content.modifiers ?? []);
   const weathers = byId(content.weathers ?? []);
   const plotFeatures = byId(content.plotFeatures ?? []);
+  const villagers = byId(content.villagers ?? []);
+  const blooms = new Map((content.blooms ?? []).map((def) => [def.index, def]));
   const byStation = new Map<string, RecipeDef[]>();
   for (const recipe of content.recipes) {
     const list = byStation.get(recipe.station) ?? [];
@@ -116,6 +127,9 @@ export function gameLookups(content: GameContent): GameLookups {
     recipesAt: (station) => byStation.get(station) ?? [],
     skills: content.skills ?? [],
     quests: content.quests ?? [],
+    villagers: content.villagers ?? [],
+    villager: (id) => villagers.get(id),
+    bloom: (index) => blooms.get(index),
   };
   cache.set(content, lookups);
   return lookups;

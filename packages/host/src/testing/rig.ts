@@ -24,7 +24,7 @@ import {
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 8;
+const PROTOCOL = 9;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -109,9 +109,14 @@ export class Rig {
     players: Record<string, Start> = {},
     options: WorldOptions = {},
   ): Promise<Rig> {
+    return Rig.ofGame(World.of(boxes, entities, options).state, players);
+  }
+
+  /** A game set up by hand (villagers, Blooms, quests), saved first and then loaded. */
+  static async ofGame(game: GameState, players: Record<string, Start> = {}): Promise<Rig> {
     const storage = new MemoryStorage();
     const characters = Object.entries(players).map(([id, start]) => character(id, start));
-    await storage.saveWorld(WORLD, wholeSave(World.of(boxes, entities, options).state, characters));
+    await storage.saveWorld(WORLD, wholeSave(game, characters));
     storage.saves = 0;
     storage.attempts = 0;
     storage.deltas.length = 0;

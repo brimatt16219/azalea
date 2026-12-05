@@ -452,6 +452,8 @@ export const recipes = [
     "item.bed",
     1,
   ),
+  // Homes (6.11): a seat for a villager's room.
+  shaped("recipe.stool", [["item.heartwood_planks", 3]], "item.stool", 1),
   // v0.2 stage D, the orchard and the sky (5.5).
   defineRecipe({
     id: "recipe.grafting_bench",

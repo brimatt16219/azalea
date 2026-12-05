@@ -322,6 +322,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     pins: [],
   },
   flagDelta: { set: ["bloom.one"] },
+  talk: {
+    villager: "villager.fern",
+    line: "villager.fern.morning.1",
+    trades: [{ recipeId: "recipe.trade.fern.carrot_seeds", left: 6 }],
+    missing: ["no_light"],
+  },
   plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
   plotRaised: { px: 1, py: 0, feature: "plot.pond" },
   skillDelta: { skill: "skill.foraging", level: 3, xp: 18, gained: 6 },
@@ -553,8 +559,10 @@ describe("refusal reasons (7.4)", () => {
       "plot_cap",
       "not_adjacent",
       "needs_part",
+      "sold_out",
+      "not_ready",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(31);
+    expect(RejectReasonSchema.options).toHaveLength(33);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -587,8 +595,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 8", () => {
-  expect(PROTOCOL_VERSION).toBe(8);
+test("the protocol is at version 9", () => {
+  expect(PROTOCOL_VERSION).toBe(9);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

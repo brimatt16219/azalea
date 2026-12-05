@@ -127,6 +127,24 @@ function readColumn(
   return { kind: "void" };
 }
 
+/**
+ * Where a body standing at height `h` lands by walking into a column, without
+ * leaping: the height of its new floor, or null when a wall, the void or a
+ * drop too deep is there. Villagers plan their walks with this (v0.2 spec,
+ * 6.11), so they go only where a player could walk.
+ */
+export function walkInto(
+  view: ZoneView,
+  cx: number,
+  cy: number,
+  h: number,
+  config: MoveConfig,
+): number | null {
+  const column = readColumn(view, cx, cy, h, config);
+  if (column.kind !== "surface") return null;
+  return h - column.h > config.maxHopDownHalf ? null : column.h;
+}
+
 /** The columns the body's square touches at a position, other than its center column. */
 function sideColumns(x: number, y: number, config: MoveConfig): [number, number][] {
   const half = config.bodyHalfWidth;

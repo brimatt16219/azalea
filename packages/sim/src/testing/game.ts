@@ -20,6 +20,8 @@ import { blockAt } from "../world/grid";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { makeZone, type Box } from "./zones";
 
+export * from "./house";
+
 /** Test helpers: a small world to poke at, made of real v0.1 content. */
 export const HOME = "home";
 export const defs = gameLookups(content);

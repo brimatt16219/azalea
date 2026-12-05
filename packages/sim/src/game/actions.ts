@@ -39,6 +39,7 @@ import {
 import { plotLook, plotRaise } from "./plots";
 import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
+import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -432,6 +433,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return putHelper(draft, player, zone, cell);
     case "feed":
       return feed(draft, player, zone, cell);
+    case "talk":
+      return talk(draft, player, zone, cell);
+    case "bloom":
+      return startBloom(draft, zone, cell);
     default:
       return "not_allowed";
   }
@@ -499,7 +504,11 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   if (!madeFromList(recipe)) return "not_allowed";
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
   if (player.activity) return "busy";
-  if (recipe.station !== "hand") {
+  const trade = recipe.station.startsWith(VILLAGER_STATION);
+  if (trade) {
+    const refused = checkTrade(draft, player, recipe, a.villager, a.count);
+    if (refused) return refused;
+  } else if (recipe.station !== "hand") {
     if (!a.station || !isCell(a.station)) return "wrong_target";
     if (stationAt(zone, a.station) !== recipe.station) return "wrong_target";
     if (!reaches(draft, player, a.station)) return "too_far";
@@ -537,6 +546,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   }
 
   const spent = setInventory(draft, player, inventory);
+  if (trade) countTrade(draft, recipe, a.count);
   if (recipe.timeSec <= 0) {
     deliverCraft(draft, player.profileId, recipe, a.count);
     return undefined;

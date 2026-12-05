@@ -4,6 +4,8 @@ import {
   content,
   type PlotFeatureId,
   type PodOutcomeId,
+  type RecipeId,
+  type VillagerId,
 } from "@azalea/content";
 import {
   FACINGS,
@@ -66,7 +68,7 @@ import {
   type WorldRest,
 } from "./save";
 import type { Storage } from "./storage";
-import type { SyncDrop, SyncPlayer, Transport } from "./transport";
+import type { SyncDrop, SyncPlayer, SyncVillager, Transport } from "./transport";
 
 /** After a stall, run at most this many catch-up ticks per advance and drop the rest. */
 export const MAX_CATCH_UP_TICKS = 10;
@@ -162,6 +164,8 @@ const isPlotFeature = (id: string): id is PlotFeatureId =>
   content.plotFeatures.some((def) => def.id === id);
 const isPodOutcome = (id: string): id is PodOutcomeId =>
   content.podOutcomes.some((def) => def.id === id);
+const isVillager = (id: string): id is VillagerId => content.villagers.some((def) => def.id === id);
+const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => def.id === id);
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
@@ -789,6 +793,41 @@ export class WorldHost {
             payload: { kind: "lostAndFound", data: { item: event.item, count: event.count } },
           });
           break;
+        case "talk": {
+          const { villager, line, trades, missing } = event;
+          if (!isVillager(villager)) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "talk",
+            payload: {
+              villager,
+              line,
+              trades: trades.flatMap((trade) =>
+                isRecipe(trade.recipeId) ? [{ recipeId: trade.recipeId, left: trade.left }] : [],
+              ),
+              missing: [...missing],
+            },
+          });
+          break;
+        }
+        case "arrived":
+          if (!isVillager(event.villager)) break;
+          this.broadcast({
+            type: "event",
+            payload: { kind: "arrived", data: { villager: event.villager } },
+          });
+          break;
+        case "puff": {
+          const { villager, x, y } = event;
+          if (!isVillager(villager)) break;
+          this.broadcast({ type: "event", payload: { kind: "puff", data: { villager, x, y } } });
+          break;
+        }
+        case "bloom":
+          this.broadcast({
+            type: "event",
+            payload: { kind: "bloom", data: { index: event.index } },
+          });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -929,10 +968,20 @@ export class WorldHost {
         act({ type: "containerClose", profileId });
         return;
       case "craft": {
-        const { seq, recipeId, count, x, y, z } = message.payload;
+        const { seq, recipeId, count, x, y, z, villager } = message.payload;
         const station =
           x !== undefined && y !== undefined && z !== undefined ? { x, y, z } : undefined;
-        act({ type: "craft", profileId, recipeId, count, ...(station ? { station } : {}) }, seq);
+        act(
+          {
+            type: "craft",
+            profileId,
+            recipeId,
+            count,
+            ...(station ? { station } : {}),
+            ...(villager ? { villager } : {}),
+          },
+          seq,
+        );
         return;
       }
       case "repair": {
@@ -1184,6 +1233,19 @@ export class WorldHost {
         });
       }
     }
+    const villagers = new Map<string, SyncVillager>();
+    for (const [id, villager] of Object.entries(this.game.villagers).sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    )) {
+      const walking = villager.path !== null && villager.path.length > 0;
+      villagers.set(id, {
+        x: villager.pos.x,
+        y: villager.pos.y,
+        h: villager.pos.h,
+        facing: codeOf(FACINGS, villager.facing),
+        action: codeOf(PLAYER_ACTIONS, villager.asleep ? "sleep" : walking ? "walk" : "idle"),
+      });
+    }
     const { clock, weather } = this.game;
     this.options.transport.sync({
       tick: this.game.tick,
@@ -1193,6 +1255,8 @@ export class WorldHost {
       current: weather.current,
       players,
       drops,
+      blooms: this.game.blooms,
+      villagers,
     });
   }
 

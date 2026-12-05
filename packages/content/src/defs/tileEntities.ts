@@ -402,6 +402,17 @@ export const tileEntities = [
     sprite: "te.bed.idle",
     tags: [],
   }),
+  // A seat makes a room comfortable: one of the things a villager's home needs (6.11).
+  defineTileEntity({
+    id: "te.stool",
+    name: "te.stool.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: furniture("item.stool"),
+    components: [{ kind: "seat" }],
+    sprite: "te.stool.idle",
+    tags: [],
+  }),
   // v0.2 stage D, the garden (5.2).
   crop("carrot", 4, true),
   crop("potato", 4, true),

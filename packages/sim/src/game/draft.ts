@@ -24,6 +24,7 @@ import type {
   QuestDone,
   ScheduledEvent,
   SleepState,
+  Villager,
   Weather,
   ZoneState,
 } from "./state";
@@ -573,6 +574,7 @@ export class Draft {
   blooms: number;
   plots: Readonly<Record<string, PlotState>>;
   sleep: SleepState;
+  villagers: Readonly<Record<string, Villager>>;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -612,6 +614,7 @@ export class Draft {
     this.blooms = base.blooms;
     this.plots = base.plots;
     this.sleep = base.sleep;
+    this.villagers = base.villagers;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -753,6 +756,7 @@ export class Draft {
       blooms: this.blooms,
       plots: this.plots,
       sleep: this.sleep,
+      villagers: this.villagers,
     };
   }
 }

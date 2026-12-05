@@ -4,10 +4,11 @@ import {
   type SyncDrop,
   type SyncPlayer,
   type SyncView,
+  type SyncVillager,
   type Transport,
 } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
-import { DropState, PlayerState, WorldRoomState } from "@azalea/protocol/colyseus";
+import { DropState, PlayerState, VillagerState, WorldRoomState } from "@azalea/protocol/colyseus";
 import { SIM_TICK_MS } from "@azalea/sim";
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { z } from "zod";
@@ -52,6 +53,13 @@ const DROP_FIELDS = [
   "h",
   "blink",
 ] as const satisfies readonly (keyof SyncDrop)[];
+const VILLAGER_FIELDS = [
+  "x",
+  "y",
+  "h",
+  "facing",
+  "action",
+] as const satisfies readonly (keyof SyncVillager)[];
 
 /** Join refusals reach the client as an error whose message is a RejectReason. */
 const JOIN_REFUSED = 4000;
@@ -169,7 +177,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
      * what changed so Colyseus sends small patches.
      */
     applyView(view: SyncView): void {
-      const { players, drops } = this.state;
+      const { players, drops, villagers } = this.state;
+      if (this.state.blooms !== view.blooms) this.state.blooms = view.blooms;
       this.state.tick = view.tick;
       if (this.state.day !== view.day) this.state.day = view.day;
       if (this.state.minute !== view.minute) this.state.minute = view.minute;
@@ -199,6 +208,19 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         }
         for (const field of DROP_FIELDS) {
           if (to[field] !== from[field]) (to[field] as SyncDrop[typeof field]) = from[field];
+        }
+      }
+      for (const key of [...villagers.keys()]) if (!view.villagers.has(key)) villagers.delete(key);
+      for (const [key, from] of view.villagers) {
+        let to = villagers.get(key);
+        if (!to) {
+          to = new VillagerState();
+          Object.assign(to, from);
+          villagers.set(key, to);
+          continue;
+        }
+        for (const field of VILLAGER_FIELDS) {
+          if (to[field] !== from[field]) to[field] = from[field];
         }
       }
     }
