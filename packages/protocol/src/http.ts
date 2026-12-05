@@ -56,6 +56,10 @@ export const WorldSummarySchema = z.strictObject({
   id: uuid,
   name: z.string(),
   role: MemberRoleSchema,
+  /** Petals open on the Azalea, 0 to 5. */
+  blooms: z.number().int().min(0).max(5),
+  /** The world's calendar day, from 1. */
+  day: z.number().int().min(1),
 });
 export type WorldSummary = z.infer<typeof WorldSummarySchema>;
 

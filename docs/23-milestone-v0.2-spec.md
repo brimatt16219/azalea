@@ -751,6 +751,12 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+- **Stage E, PR 15 (server: petals and the day on the world list).**
+  - **The columns are copies, written by `save_world` from the state it is given.** It reads `blooms` and `time.day` out of `p_state`, so the server's save call and its arguments are unchanged, and the copies can never disagree with the save they came from (one transaction, D-046). A state without them (a v0.1 save) leaves them as they were. The migration fills them in for worlds already saved.
+  - **Checks in the database:** `blooms` is 0 to 5 and `day` is 1 or more. Members can read both, as they read a world's name. No client can write either, by the same grants as every other column of `worlds` (acceptance test 85, `supabase/tests/v02_world_progress.test.sql`).
+  - **The world list** shows each world's day and the Azalea under its name: "Day 12, 1 petal open", "the bud is closed" before the first Blooming, "in full bloom" at five. `WorldSummary` gains `blooms` and `day`. A new world reads day 1 with the bud closed until its first save.
+  - **There is no separate world card yet.** The world list row is the card. A fuller card (season, who is online) can come with the menu work of a later milestone.
+  - **An open page from before this deploy** still parses the world list with the old strict schema and will show an error there until it is refreshed. Joining a world is unaffected, so no protocol bump.
 - **Between stages, PR 14d (client and art: edges for every block, leaves with holes, see-through water, D-068).**
   - **Edge sets are made, not drawn.** `tools/atlas/src/edges.ts` lays the two masks over every block top and front at build time. The hand-drawn edge sets and the generic rim of PR 14c are gone, so the atlas page stays at 1024x1024 with an edge set for every full block. A front that turns with its facing has no edge set and is drawn plain.
   - **Rough edges never have holes.** The bites of the hand-drawn grass edge cut through to the sky along the sides of a block. A rough look now only thickens the outline.

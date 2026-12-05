@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { t } from "../i18n";
 import { useRouter } from "../router";
 import { useSession, useWorlds } from "../services";
+import { worldProgress } from "./worldProgress";
 import { Button, Notice, Screen, TextField, Waiting } from "./controls";
 
 /** Your worlds, with a way to start one and a way to join a friend's. */
@@ -60,6 +61,7 @@ export function WorldsScreen() {
                 {world.role === "owner" && (
                   <span className="ml-2 font-normal text-ink-2">({t("ui.worlds.yours")})</span>
                 )}
+                <span className="block text-sm font-normal text-ink-2">{worldProgress(world)}</span>
               </Button>
             </li>
           ))}

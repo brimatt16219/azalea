@@ -14,6 +14,9 @@ interface World {
   name: string;
   seed: number;
   members: Map<string, MemberRole>;
+  /** Copied out of each save, as save_world does. */
+  blooms: number;
+  day: number;
 }
 
 /** WorldRepository in plain maps, with the same rules as the database functions. For tests. */
@@ -53,14 +56,24 @@ export class MemoryRepository implements WorldRepository {
     const list: WorldSummary[] = [];
     for (const world of this.worlds.values()) {
       const role = world.members.get(profileId);
-      if (role) list.push({ id: world.id, name: world.name, role });
+      if (role) {
+        const { id, name, blooms, day } = world;
+        list.push({ id, name, role, blooms, day });
+      }
     }
     return Promise.resolve(list);
   }
 
   createWorld(owner: string, name: string, seed: number): Promise<string> {
     const id = randomUUID();
-    this.worlds.set(id, { id, name, seed, members: new Map([[owner, "owner"]]) });
+    this.worlds.set(id, {
+      id,
+      name,
+      seed,
+      members: new Map([[owner, "owner"]]),
+      blooms: 0,
+      day: 1,
+    });
     return Promise.resolve(id);
   }
 
@@ -106,6 +119,11 @@ export class MemoryRepository implements WorldRepository {
   }
 
   saveWorld(worldId: string, delta: SaveDelta): Promise<void> {
+    const world = this.worlds.get(worldId);
+    if (world) {
+      world.blooms = delta.state.blooms;
+      world.day = delta.state.time.day;
+    }
     return this.storage.saveWorld(worldId, delta);
   }
 

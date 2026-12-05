@@ -22,6 +22,8 @@ const WORLD: WorldSummary = {
   id: "00000000-0000-4000-8000-0000000000aa",
   name: "Petal Rock",
   role: "owner",
+  blooms: 0,
+  day: 1,
 };
 
 const ok = <T>(data: T): Promise<ApiResult<T>> => Promise.resolve({ ok: true, data });
