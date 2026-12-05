@@ -152,6 +152,7 @@ describe("machines (7.1 and 7.2)", () => {
         state: {
           processor: { working: false, hasOutput: false },
           tank: { fluid: "fluid.water", mb: 1000 },
+          helper: null,
         },
       },
     ]);

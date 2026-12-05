@@ -43,6 +43,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   tank_full: "refuse.tankFull",
   tank_empty: "refuse.tankEmpty",
   bed_taken: "refuse.bedTaken",
+  helper_cap: "refuse.helperCap",
+  needs_open_side: "refuse.needsOpenSide",
   left: "error.generic",
   lost: "error.offline",
 };

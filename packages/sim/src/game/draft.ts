@@ -53,6 +53,7 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "accumulatorDone",
   "ripen",
   "planterDone",
+  "nap",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -348,7 +349,12 @@ export class ZoneDraft {
   }
 
   removeEntity(x: number, y: number, z: number): void {
-    if (!this.entity(x, y, z)) return;
+    const gone = this.entity(x, y, z);
+    if (!gone) return;
+    // A helper that lived in it is never lost: it waits on the ground.
+    if (gone.state.helper) {
+      this.spawnDrops(this.draft.stacksOf(gone.state.helper.id, 1), x + 0.5, y + 0.5, 2 * z);
+    }
     this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
     this.dirty = true;
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
@@ -358,6 +364,7 @@ export class ZoneDraft {
     this.cancel(`proc:${key}`);
     this.cancel(`gen:${key}`);
     this.cancel(`pot:${key}`);
+    this.cancel(`nap:${key}`);
     this.clearBreaking(key);
     this.refreshIdle(x, y, z - 1);
   }

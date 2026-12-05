@@ -56,6 +56,9 @@ export const RejectReasonSchema = z.enum([
   "tank_empty",
   // v0.2 stage C
   "bed_taken",
+  // v0.2 stage D
+  "helper_cap",
+  "needs_open_side",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -287,6 +290,10 @@ export const PublicTileEntitySchema = z.strictObject({
     door: z.strictObject({ open: z.boolean() }).optional(),
     /** What grows in a pot, and whether it can be picked. Null for an empty pot. */
     planter: z.strictObject({ species: SpeciesIdSchema, ready: z.boolean() }).nullable().optional(),
+    /** The tiny helper living in this thing's slot. Null for an empty slot. */
+    helper: z.strictObject({ id: ItemIdSchema }).nullable().optional(),
+    /** Something that eats: whether it naps for want of food. */
+    upkeep: z.strictObject({ napping: z.boolean() }).optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;

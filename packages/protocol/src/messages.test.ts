@@ -536,8 +536,10 @@ describe("refusal reasons (7.4)", () => {
       "tank_full",
       "tank_empty",
       "bed_taken",
+      "helper_cap",
+      "needs_open_side",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(26);
+    expect(RejectReasonSchema.options).toHaveLength(28);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }

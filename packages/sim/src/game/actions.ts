@@ -7,6 +7,7 @@ import { claimQuest, pinQuest, useItem } from "./almanac";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { emptyPlanter, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
+import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
   addStack,
   addStacks,
@@ -23,10 +24,12 @@ import {
   craftOutputs,
   fillFromTank,
   generatorCollect,
+  helperSpeed,
   machineAt,
   machineCollect,
   machineDeposit,
   machineMove,
+  openSides,
   pour,
   settleAround,
   toggleDoor,
@@ -203,6 +206,10 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
   if (!below?.solid || below.shape !== "cube" || !below.walkableTop) return "no_support";
   if (def.placeOn && !def.placeOn.some((tag) => below.tags.includes(tag))) return "wrong_target";
   if (def.blocksMovement && anyoneIn(draft, zone, a)) return "blocked";
+  if (def.needsOpenSide && !openSides(zone, a).some(Boolean)) return "needs_open_side";
+  if (def.tags.includes(HELPER_TAG) && helpersAtWork(draft) >= helperCap(draft)) {
+    return "helper_cap";
+  }
   setInventory(draft, player, taken.slots);
   const entity = createTileEntity(def, a.x, a.y, a.z);
   zone.putEntity(entity);
@@ -320,7 +327,7 @@ function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
 
   const units = state.units + count * value;
   const full = units >= component.threshold;
-  const readyAtTick = full ? zone.after(component.timeSec) : null;
+  const readyAtTick = full ? zone.after(component.timeSec / helperSpeed(draft, entity)) : null;
   zone.putEntity({
     ...entity,
     state: { ...entity.state, accumulator: { units, readyAtTick, output: null } },
@@ -336,7 +343,17 @@ function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
   return undefined;
 }
 
+/** The quick verb: whatever is ready comes out. With nothing ready and an empty hand, the helper does. */
 function collect(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const result = collectReady(draft, player, zone, cell);
+  const helper = zone.entity(cell.x, cell.y, cell.z)?.state.helper;
+  if (result !== undefined && helper && !player.inventory[player.selected]) {
+    return takeHelper(draft, player, zone, cell);
+  }
+  return result;
+}
+
+function collectReady(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   if (machineAt(zone, cell)) return machineCollect(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
   if (entity?.state.generator) return generatorCollect(draft, player, zone, cell);
@@ -410,6 +427,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return fertilize(draft, player, zone, cell);
     case "plant":
       return plant(draft, player, zone, cell);
+    case "helper":
+      return putHelper(draft, player, zone, cell);
+    case "feed":
+      return feed(draft, player, zone, cell);
     default:
       return "not_allowed";
   }

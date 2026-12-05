@@ -85,13 +85,14 @@ type TileEntityState = {            // adds to v0.1
   processor?: { in: (ItemStack | null)[]; out: (ItemStack | null)[]; recipe: RecipeId | null; doneAtTick: number | null };
   tank?: { fluid: FluidId | null; mb: number };
   generator?: { nextAtTick: number | null };     // its buffer is the container
-  helper?: { id: ItemId; fedUntilTick: number } | null;
+  helper?: { id: ItemId } | null;                // the helper living in a helperSlot, null for an empty slot
+  upkeep?: { fedUntilTick: number; napping: boolean };   // something that eats (the silk moth)
   planter?: { species: SpeciesId; item: ItemId; readyAtTick: number | null; ready: boolean } | null;   // item: what was planted, handed back when the pot is emptied
   door?: { open: boolean };
 };
 ```
 
-Public state adds: `processor { working, hasOutput }`, `tank { fluid, mb }`, `generator { count }` (items waiting), `helper { id, napping }`, `planter { species, ready }`, `door { open }`.
+Public state adds: `processor { working, hasOutput }`, `tank { fluid, mb }`, `generator { count }` (items waiting), `helper { id }` (or null), `upkeep { napping }`, `planter { species, ready }`, `door { open }`.
 
 Migration `2 -> 3` (`packages/host/src/migrations`, with a test): day 1 of spring at 6:00, clear weather, no blooms, empty flags, counters, quests, plots and villagers. `te.azalea_bud` is renamed `te.azalea` (in stage E, with its content). Characters get level 1 in each skill and no bed. A world that was played in v0.1 gets the `almanac.catch_up` flag (D-060). The first Almanac chapter uses objectives that look at the world as it stands, so a v0.1 island completes them on its first morning without redoing anything.
 
@@ -524,7 +525,7 @@ VillagerSyncState    { x: float32, y: float32, h: int8, facing: uint8, action: u
 
 ### 7.4 Refusal reasons (new)
 
-`locked` (a recipe or plot behind a flag), `needs_heat`, `wrong_fluid`, `tank_full`, `tank_empty`, `not_done`, `already_claimed`, `helper_cap`, `plot_cap`, `not_adjacent`, `bed_taken`, `too_early` (not used after all: lying down before 20:00 is simply a rest, so nothing is refused), `sold_out`, `not_ready` (the Azalea). Each has a warm line in `strings/en.ts`.
+`locked` (a recipe or plot behind a flag), `needs_heat`, `wrong_fluid`, `tank_full`, `tank_empty`, `not_done`, `already_claimed`, `helper_cap`, `needs_open_side` (a net with a block on every side), `plot_cap`, `not_adjacent`, `bed_taken`, `too_early` (not used after all: lying down before 20:00 is simply a rest, so nothing is refused), `sold_out`, `not_ready` (the Azalea). Each has a warm line in `strings/en.ts`.
 
 ## 8. Host (`packages/host`)
 
@@ -750,6 +751,16 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 
 Notes from building:
 
+- **Stage D, PR 11b (rules, part 2: sky and helpers).**
+  - **A side is open when the column beside it is empty on every layer.** The four sides are read north, east, south, west, the same order as `weather.current`, so "facing the current" is one lookup. A net with a block on every side cannot be placed (`needs_open_side`). One that is walled in later stays, catches nothing, and looks again each time its wait ends: nothing is lost and nothing has to be watched.
+  - **What makes a generator faster is read when a wait starts**, not during it: the weather of the day, an open side toward the current, a tag nearby (3 cells). The factors multiply, so a twine net on a windy day facing the current waits 40 s instead of 90 (test 69). A catch that is already on its way keeps its time when the weather turns.
+  - **A net catches one entry of its table each time** and needs one empty slot for it, since it cannot know what will come. `caught` counts when someone takes the things out, like the XP of D-061, and only for a generator with a table: a spring's stone and a moth's silk are not caught.
+  - **A helper in a slot and upkeep are two pieces of state**, not the one `helper { id, fedUntilTick }` of the first 3.1. The worm and the dew bug live in a slot and never eat. The moth eats and has no slot. Public state follows: `helper { id }` and `upkeep { napping }`.
+  - **The moth arrives hungry.** Feeding takes one item of the food tag from the hand and adds its time, up to the most it holds. Food that would not fit is refused and stays in the bag. When the food runs out a `nap` event (a live one, so banked time and sleep use the food up fairly) sets `napping`, and a silk whose wait ended after the food did is not made.
+  - **Helpers at work** are the ones in a slot plus every tile entity tagged `helper`. The cap is `balance.helpers.cap` by the bloom flags a world has (`bloom.1` to `bloom.5`, set in stage E), so it is 4 until the first Blooming. At the cap, the `helper` verb and placing a moth are both refused with `helper_cap`. The `helpers` objective of quest 42 reads the same count.
+  - **Taking a helper out** is the `collect` verb with an empty hand when nothing else came out. Breaking its home drops it on the ground. A dew bug adds its water at the morning, before the day's first rain.
+  - **`setWeather` can carry the current** (0 to 3) for tests and the host. The morning roll is unchanged.
+  - **What waits for PR 12 (client):** the prompts for `helper` and `feed`, the look of a helper in its slot, the "Zzz" of a napping moth and the drift in the sky. The two new refusals already have their lines.
 - **Stage D, PR 11 (rules, part 1: farming and orchard).**
   - **PR 11 is three PRs**, as the content was: this one (flowers, bone meal, ripening and picking leaves, pots), 11b (nets, helpers, upkeep) and 11c (pods and plots). Each is small enough to review and leaves the game working.
   - **In it:** a flower blooms after its 5 minutes and is picked with `harvest`, staying as a sprout. Bone meal (`fertilize`) moves a crop one stage whatever the ground, makes a flower bloom and brings a sapling 60 s closer (`balance.growing.fertilizeTreeSec`). Used on anything it cannot help it is refused with `wrong_target` and stays in the bag. Leaves of resource trees ripen (a wait drawn once for each leaf, divided by 1.5 near what the tree likes, looked at when the wait starts) and are picked with `harvest`, which counts `picked`. The bonsai pot grows what is planted in it (`plant`), counts `potted`, and starts again. Acceptance tests 68, 71, 72 and 74.

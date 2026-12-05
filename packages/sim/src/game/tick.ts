@@ -6,6 +6,7 @@ import { breakTargetAt, closeContainer, deliverCraft, heldTool, wearTool } from 
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { growCrop, growFlower, planterDone, reap, ripen } from "./growing";
+import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { addXp, breakSpeedOf } from "./skills";
@@ -298,6 +299,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return ripen(zone, cell);
     case "planterDone":
       return planterDone(draft, zone, cell);
+    case "nap":
+      return nap(draft, zone, cell);
     case "activityDone":
       if (event.profileId !== undefined) finishActivity(draft, event.profileId);
       return;

@@ -10,6 +10,7 @@ import { gameLookups, type GameContent } from "./lookups";
 import type { CatchUpSummary, GameAction, GameResult, GameState, Player, ZoneState } from "./state";
 import { catchUpDraft, dayTicks, setWeather } from "./days";
 import { refreshGrowing } from "./growing";
+import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 
@@ -97,7 +98,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
 
   const draft = new Draft(state, ctx, state.tick);
   if (action.type === "setWeather") {
-    setWeather(draft, action.weather);
+    setWeather(draft, action.weather, action.current);
     return settled(draft);
   }
   if (action.type === "setClock") {
@@ -112,6 +113,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
   if (action.type === "refresh") {
     refreshMachines(draft);
     refreshGrowing(draft);
+    refreshHelpers(draft);
     return settled(draft);
   }
   if (action.type === "join") {

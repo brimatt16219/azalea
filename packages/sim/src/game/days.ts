@@ -1,6 +1,7 @@
 import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { morningHelpers } from "./helpers";
 import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
 import type { CatchUpSummary, Cell, Player } from "./state";
@@ -112,6 +113,7 @@ export function morning(draft: Draft, woozy: boolean): void {
       if (!player.lying && player.hasSlept) hold(draft, player, time.woozy, untilTick);
     }
   }
+  morningHelpers(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
   draft.almanacDirty = true;
 }
