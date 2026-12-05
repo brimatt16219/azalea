@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 32,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -89,13 +89,29 @@
           "141..........141",
           "141111....111141",
           "144441....144441",
+          "141111....111141",
+          "141..........141",
+          "141..........141",
+          "111..........111",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "111..........111",
+          "141..........141",
+          "141..........141",
+          "141111....111141",
+          "144441....144441",
           "111111....111111"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T15:15:30.219Z",
-  "updated": "2026-12-03T15:15:30.220Z",
-  "notes": "Target ghost, allowed: green corner brackets around a cell."
+  "created": "2026-12-05T00:55:48.497Z",
+  "updated": "2026-12-05T00:55:48.534Z",
+  "notes": "Target mark, allowed: green corner brackets around a whole cell. Rows 0 to 15 wrap the top face, rows 16 to 31 the front, so the height of the cell reads at a glance. The scene crops it to the top when a block hides the front."
 }

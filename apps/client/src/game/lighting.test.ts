@@ -1,6 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
-import { ambientAt, darkness, depthTint, hexOf, lightOf } from "./lighting";
+import { EMPTY_GRID, setBlocks, type Grid } from "@azalea/sim";
+import {
+  ambientAt,
+  darkness,
+  depthTint,
+  floodLight,
+  hexOf,
+  lightOf,
+  shadowAt,
+  stopsLight,
+  unlitRects,
+} from "./lighting";
 
 const at = (hour: number, raining = false) => ambientAt((hour - 6) * 60, raining);
 
@@ -65,5 +76,107 @@ describe("depth shading", () => {
     const red = depthTint(5, 8) >> 16;
     expect(blue).toBeGreaterThan(red);
     expect(depthTint(0, 8)).toBe(depthTint(2, 8));
+  });
+
+  test("fog of depth: far below, the red goes faster than it did near the top", () => {
+    const red = (z: number) => depthTint(z, 8) >> 16;
+    const near = red(6) / red(7);
+    const far = red(3) / red(4);
+    expect(far).toBeLessThan(near - 0.03);
+  });
+});
+
+const table = lookups.blockTable;
+const grid = (cells: readonly (readonly [number, number, number, string])[]): Grid =>
+  setBlocks(
+    EMPTY_GRID,
+    cells.map(([x, y, z, id]) => ({ x, y, z, block: table.numberOf(id) })),
+  );
+/** A floor of dirt from (0,0) to (10,10) on layer 0, with whatever stands on it. */
+const yard = (...on: (readonly [number, number, number, string])[]) => {
+  const cells: [number, number, number, string][] = [];
+  for (let x = 0; x <= 10; x++) for (let y = 0; y <= 10; y++) cells.push([x, y, 0, "block.dirt"]);
+  return grid([...cells, ...on]);
+};
+const wallAt = (x: number) =>
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((y) =>
+    [1, 2, 3, 4, 5].map((z) => [x, y, z, "block.cobblestone"] as const),
+  );
+
+describe("walls stop light (11.2)", () => {
+  const torch = { x: 3, y: 5, z: 1, value: 3 };
+  const flood = (world: Grid) => floodLight((x, y, z) => stopsLight(world, table, x, y, z), torch);
+
+  test("in the open, light reaches everything its pool covers", () => {
+    const reached = flood(yard());
+    expect(reached.has("3,5,1")).toBe(true);
+    expect(reached.has("6,5,1")).toBe(true);
+    expect(reached.has("3,2,1")).toBe(true);
+    // Not through the ground, and not past its reach.
+    expect(reached.has("3,5,0")).toBe(false);
+    expect(reached.has("9,5,1")).toBe(false);
+    expect(unlitRects(yard(), table, [torch])).toEqual([]);
+  });
+
+  test("no reach leaves a dark patch inside its own pool on open ground", () => {
+    for (const value of [1, 2, 3, 4, 5]) {
+      expect(unlitRects(yard(), table, [{ x: 5, y: 5, z: 1, value }])).toEqual([]);
+    }
+  });
+
+  test("a wall keeps the far side dark, and the picture there goes back to the hour", () => {
+    const world = yard(...wallAt(5));
+    const reached = flood(world);
+    expect(reached.has("4,5,1")).toBe(true);
+    expect(reached.has("6,5,1")).toBe(false);
+    const rects = unlitRects(world, table, [torch]);
+    expect(rects.length).toBeGreaterThan(0);
+    // Everything shaded lies east of the lit side of the wall.
+    for (const rect of rects) expect(rect.px).toBeGreaterThanOrEqual(5 * 16);
+    // The ground just behind the wall, at (6,5), is one of them.
+    const covers = (px: number, py: number) =>
+      rects.some(
+        (rect) =>
+          px >= rect.px && px < rect.px + rect.width && py >= rect.py && py < rect.py + rect.height,
+      );
+    expect(covers(6 * 16 + 8, 4 * 16 + 8)).toBe(true);
+    expect(covers(4 * 16 + 8, 4 * 16 + 8)).toBe(false);
+  });
+
+  test("a gap lets it through, and light bends around a post", () => {
+    const gap = wallAt(5).filter(([, y, z]) => !(y === 5 && z === 1));
+    expect(flood(yard(...gap)).has("6,5,1")).toBe(true);
+    const post = [1, 2, 3].map((z) => [5, 5, z, "block.cobblestone"] as const);
+    expect(flood(yard(...post)).has("6,5,1")).toBe(true);
+  });
+
+  test("a second light on the far side lights it again", () => {
+    const world = yard(...wallAt(5));
+    const both = unlitRects(world, table, [torch, { x: 7, y: 5, z: 1, value: 3 }]);
+    expect(both.some((rect) => rect.px === 6 * 16 && rect.py === 4 * 16)).toBe(false);
+  });
+
+  test("only a full block stops it: a slab, a fence and glass do not", () => {
+    expect(stopsLight(grid([[0, 0, 0, "block.glass"]]), table, 0, 0, 0)).toBe(false);
+    expect(stopsLight(grid([[0, 0, 0, "block.plank_slab"]]), table, 0, 0, 0)).toBe(false);
+    expect(stopsLight(grid([[0, 0, 0, "block.dirt"]]), table, 0, 0, 0)).toBe(true);
+    expect(stopsLight(grid([[0, 0, 0, "block.plank_fence"]]), table, 0, 0, 0)).toBe(false);
+    expect(stopsLight(grid([]), table, 0, 0, 0)).toBe(false);
+  });
+});
+
+describe("shadows under things (11.2)", () => {
+  const at = (hour: number) => shadowAt((hour - 6) * 60);
+
+  test("short at noon, long at dawn and at dusk", () => {
+    expect(at(12).stretch).toBe(1);
+    expect(at(6).stretch).toBeGreaterThan(1.3);
+    expect(at(18.5).stretch).toBeGreaterThan(1.3);
+  });
+
+  test("fainter at night, never gone", () => {
+    expect(at(23).alpha).toBeLessThan(at(12).alpha);
+    expect(at(23).alpha).toBeGreaterThan(0.1);
+    expect(at(23).stretch).toBe(1);
   });
 });

@@ -190,6 +190,7 @@ export const blocks = [
     tool: "any",
     drops: one("item.glass"),
     sprite: "block.glass",
+    clear: true,
     tags: [],
   }),
   // v0.2 stage B, shapes (5.1). Their movement rules are in 6.2.

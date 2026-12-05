@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 6,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -74,28 +74,18 @@
       "duration": 100,
       "cels": {
         "main": [
-          "AAAAAA....AAAAAA",
-          "ACCCCA....ACCCCA",
-          "ACAAAA....AAAACA",
-          "ACA..........ACA",
-          "ACA..........ACA",
-          "AAA..........AAA",
-          "......C..C......",
-          ".......CC.......",
-          ".......CC.......",
-          "......C..C......",
-          "AAA..........AAA",
-          "ACA..........ACA",
-          "ACA..........ACA",
-          "ACAAAA....AAAACA",
-          "ACCCCA....ACCCCA",
-          "AAAAAA....AAAAAA"
+          "....QQQQQQQQ....",
+          "..QQQQQQQQQQQQ..",
+          ".QQQQQQQQQQQQQQ.",
+          ".QQQQQQQQQQQQQQ.",
+          "..QQQQQQQQQQQQ..",
+          "....QQQQQQQQ...."
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T15:15:30.262Z",
-  "updated": "2026-12-03T15:15:30.263Z",
-  "notes": "Target ghost, blocked: red corner brackets with a small cross."
+  "created": "2026-12-05T00:55:48.655Z",
+  "updated": "2026-12-05T00:55:48.656Z",
+  "notes": "The shadow of a thing that stands on a tile (a chest, a kiln): a wide oval in ink that peeks out to the right and below, drawn by the scene at about a third alpha."
 }

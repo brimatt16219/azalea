@@ -156,6 +156,19 @@ function PromptLine() {
   );
 }
 
+/** The layer of the cell aimed at, and how far up or down it is from the ground underfoot (11.2). */
+function AimLine() {
+  const aim = usePlay((state) => state.aim);
+  const lying = usePlay((state) => state.lying);
+  if (!aim || lying) return null;
+  const key = aim.rise > 0 ? "ui.aim.up" : aim.rise < 0 ? "ui.aim.down" : "ui.aim.level";
+  return (
+    <p className={`${frame} px-2 py-0.5`} data-testid="aim-layer">
+      {t(key, { layer: aim.layer, n: Math.abs(aim.rise) })}
+    </p>
+  );
+}
+
 /**
  * What sits over the world while playing (11.4): the hotbar and the name of
  * the thing in hand, what the use button would do, gains and refusals, the
@@ -236,7 +249,10 @@ export function Hud() {
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
-        <PromptLine />
+        <div className="flex items-center gap-1">
+          <AimLine />
+          <PromptLine />
+        </div>
         <ActivityBar />
         <Hotbar />
       </div>

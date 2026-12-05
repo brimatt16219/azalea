@@ -131,6 +131,7 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | New `HelperDef` | `{ id; item; effect: { speed: number } \| { fillMb: number; at: "morning" } }` | Worms, dew bugs |
 | `ComponentDef` | `{ kind: "planter"; timeFactor; yieldFactor }` | Bonsai pot |
 | `ComponentDef` light | `{ kind: "light"; value: radius; color: "warm" \| "glow"; when?: "working" }`. `ItemDef.light?` the same for a held item | Torch, lantern, campfire |
+| `BlockDef.clear?` | `true` on a full block that light passes through. Drawing only (11.2) | Glass |
 | `TileEntityDef` | `needsOpenSide?: boolean` (one of the four columns beside it must be empty from top to bottom) | Sky nets |
 | `ItemUse` | `{ kind: "pour" }`, `{ kind: "open"; picks: number; table: WeightedTable }`, `{ kind: "pod" }`, `{ kind: "fertilize" }`, `{ kind: "plot" }` | Buckets, satchels, pods, bone meal, Land Seed |
 | `ItemDef` | `holds?: FluidId` (a full bucket), `fills?: Record<FluidId, ItemId>` (an empty one) | Buckets |
@@ -580,13 +581,14 @@ Client only. It never changes what the rules see. It comes in two PRs: 8 (the ba
 - **How:** a light map with one texel for each world pixel in view (the color of the hour, pools added into it), multiplied over the world camera's picture by a Phaser 4 Blend filter. The sky is another scene and is tinted on its own, so light never spills onto the air. Depth shade and thrown shadows are worked out when a strip is built, as a tint and one extra quad, and cost nothing per frame. By day the filter is off.
 - **The low setting** (the menu, kept on the device) keeps the color of the hour only.
 
-**In PR 9, the look** (after the owner has seen the base):
+**In PR 9, the look:**
 
-- **Walls stop light.** Light spreads from tile to tile and is blocked by full blocks, so a lantern in a hut leaves the far side of the wall dark.
-- **Shadows under things:** a soft blob under players, villagers, drops and tall tile entities, offset down and right, longer at dawn and dusk.
-- **Glow that blooms:** bright things (a flame, the Azalea, magma) spill a little light over their edges.
-- **A cursor that shows height:** the target mark wraps the whole cell (top and front), and the layer is written beside it.
-- **Fog of depth:** layers far below fade toward the sky color.
+- **Walls stop light.** Light flows from the cell of its source through every cell that is not a full block, and the way it takes counts against its reach (the reach plus one and a half tiles, stepping to a neighbor or across an edge). A wall leaves its far side dark, a gap or a doorway lets light through, and light bends around a post or the end of a wall but does not get far. Glass lets light pass (`BlockDef.clear`). What is drawn inside a pool but reached by no light is painted back to the color of the hour in the light map, half a tile at a time. It is worked out again only when a block changes or a light moves to another cell.
+- **Shadows under things:** an oval of ink at about a third alpha under every character and drop, and beside every tile entity that blocks the way, set a little to the right and down as the light comes from the top left. It is longer at dawn and at dusk and fainter at night. Under a character it stays on the ground in a leap, so the height of the leap shows.
+- **Glow that blooms:** each light source carries a small halo, added over the picture, so the flame spills a little past its own edges. It follows the calm flicker and shows only when it is dark. (The Azalea and magma get theirs when they become lights, in stage E and later.)
+- **A cursor that shows height:** the target mark is 16x32 and wraps the whole cell, the top and the front (`ui.cell_ok`, `ui.cell_blocked`). When a block in front hides the front of the cell, only the top is marked. Beside the prompt the HUD writes the layer aimed at and how far it is from the ground underfoot: "Layer 10, 1 up", "Layer 7, 2 down", or "Layer 9" when level. It shows with a pointer, a stick and touch alike, because it follows the aim and not the mouse.
+- **Fog of depth:** past 3 layers below the feet the depth shade also drifts toward the blue of the sky, on top of getting dimmer. It is part of the same tint, so it costs nothing.
+- **The low setting** keeps the shadows under things and the cursor, and leaves out the pools, the walls and the halos.
 
 Budget for both: 60 fps on a mid-range phone with 20 lights on screen, at most 4 extra draw calls.
 
@@ -706,7 +708,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 6 | | Client | Machine frame, quick verbs, new shapes drawn | 87 |
 | 7 | C Days | Sim and host | Clock, calendar, seasons, weather, catch-up, banked time, beds, sleep, woozy, lost and found, protocol 5 | 56 to 65 |
 | 8 | | Client | HUD clock, sleep, away summary, light and depth: the base | 88 |
-| 9 | | Client | Light and depth: the look (11.2) | |
+| 9 | | Client | Light and depth: the look (11.2) | 88 (the layer beside the prompt) |
 | 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (after the owner's go) | 11.3 |
 | 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
 | 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
@@ -720,6 +722,14 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage C, PR 9 (client): the look.**
+  - **In it:** walls that stop light, shadows under characters, drops and standing things, a halo on every flame, the target mark around the whole cell with the layer written beside the prompt, and the fog of depth (11.2, rewritten as built).
+  - **Light counts the way it takes.** A first version let light reach every open cell within its reach as the crow flies, which lit the far side of any wall shorter than the pool. Now the path counts, so a two block wall already throws a dark patch behind it.
+  - **`BlockDef.clear`** is new: light passes a full block that has it. Glass is the only one. The rules never read it.
+  - **The mark `ui.ghost_ok` and `ui.ghost_blocked` are gone**, replaced by `ui.cell_ok` and `ui.cell_blocked`. New art: those two and `ui.shadow.s`, `.m` and `.l`.
+  - **A fill into the light map after the pools is added to them**, like the pools were (Phaser keeps the blend mode). The dark patches are stamps of the plain white texture instead.
+  - **Left for later:** the marks still dim with the night (they are drawn in the world), shadows do not yet lie across a step down (the oval is drawn whole on the layer it falls on), and villagers get their shadow when they arrive in stage E, as they are drawn like players.
 
 - **Stage C, PR 8 (client).**
   - **In it:** the clock with the season and the weather beside it, the woozy mark, lying down in a bed and the tucked-in look, the bedtime sheet with "Stay up" and its countdown, the new day on screen, the away sheet, the base of light and depth (11.2), the lighting setting, and acceptance test 88.

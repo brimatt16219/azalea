@@ -21,7 +21,20 @@ import {
 import { CharacterView, TUCK_RISE } from "./CharacterView";
 import { FIRST_SKY } from "../net/GameConnection";
 import { lightingLevel, onLightingLevel } from "../settings";
-import { LIGHT_COLORS, ambientAt, darkness, depthTint, hexOf, lightOf } from "./lighting";
+import {
+  LIGHT_COLORS,
+  ambientAt,
+  darkness,
+  depthTint,
+  hexOf,
+  SHADOW_ALPHA,
+  lightOf,
+  shadowAt,
+  stopsLight,
+  unlitRects,
+  type LightCell,
+  type Rect,
+} from "./lighting";
 import { createTrack, type Track } from "./interpolation";
 import { characterPose, frameAt, tileEntityLook } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
@@ -58,7 +71,14 @@ interface Strip {
 interface EntityView {
   image: Phaser.GameObjects.Image;
   mark: Phaser.GameObjects.Image | null;
+  /** The shadow of a thing that stands tall enough to block the way. */
+  shadow: Phaser.GameObjects.Image | null;
   sprite: string;
+}
+
+interface DropView {
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
 }
 
 interface OtherPlayer {
@@ -75,15 +95,15 @@ const MAX_BACKLOG_MS = 250;
 
 const LIGHT_MAP = "lightmap";
 const GLOW = "glow";
+/** Phaser's own plain white texture. */
+const WHITE = "__WHITE";
 const GLOW_SIZE = 64;
 /** A character in bed is looked for in a bed this close to where the body stands. */
 const BED_REACH = 3;
 
-interface LightSpot {
+interface LightSpot extends LightCell {
   px: number;
   py: number;
-  /** Reach in tiles. */
-  value: number;
   color: keyof typeof LIGHT_COLORS;
 }
 
@@ -102,7 +122,7 @@ export class WorldScene extends Phaser.Scene {
 
   private strips = new Map<string, Strip>();
   private entities = new Map<string, EntityView>();
-  private drops = new Map<string, Phaser.GameObjects.Image>();
+  private drops = new Map<string, DropView>();
   private others = new Map<string, OtherPlayer>();
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
@@ -118,6 +138,14 @@ export class WorldScene extends Phaser.Scene {
   private lightBlend!: Phaser.Filters.Blend;
   /** Lights that stand in the world. Worked out again when a tile entity changes. */
   private fixedLights: LightSpot[] | null = null;
+  /** Where no light reaches inside the pools (walls stop light), and what it was worked out for. */
+  private unlit: Rect[] = [];
+  private unlitFor = "?";
+  private seenFaces = new Map<string, readonly string[] | null>();
+  /** A little glow on each flame, over its edges (11.2). */
+  private halos: Phaser.GameObjects.Image[] = [];
+  private shadowLook = { stretch: 1, alpha: SHADOW_ALPHA };
+  private aimTold = "";
   private lightTold = "";
   private fadedAt = "";
   private cleanups: (() => void)[] = [];
@@ -185,7 +213,7 @@ export class WorldScene extends Phaser.Scene {
     if (snapshot) this.onSnapshot(snapshot);
 
     // Over everything, like marks on the glass.
-    this.ghost = this.add.image(0, 0, ATLAS, "ui.ghost_ok").setOrigin(0, 0).setDepth(1e6);
+    this.ghost = this.add.image(0, 0, ATLAS, "ui.cell_ok").setOrigin(0, 0).setDepth(1e6);
     this.cracks = this.add
       .image(0, 0, ATLAS, "ui.crack.1")
       .setOrigin(0, 0)
@@ -213,6 +241,10 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(onLightingLevel(() => this.reshade()));
     this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
     this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null }));
+    this.cleanups.push(() => gameBus.emit("world:aim", { aim: null }));
+    this.cleanups.push(() => {
+      this.halos = [];
+    });
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -247,6 +279,7 @@ export class WorldScene extends Phaser.Scene {
   // Terrain
 
   private rebuildChunk(cx: number, cy: number): void {
+    this.forgetShadows();
     const rows = chunkRows(cy);
     for (let y = rows.from; y <= rows.to; y++) this.rebuildStrip(cx, y);
     // The row north of the chunk may have gained or lost front faces.
@@ -297,6 +330,7 @@ export class WorldScene extends Phaser.Scene {
         this.prediction?.settle(this.link.mirror.view);
         return;
       case "blocks":
+        this.forgetShadows();
         for (const key of stripsTouchedBy(change.cells)) {
           const [cx = 0, y = 0] = key.split(",").map(Number);
           this.rebuildStrip(cx, y);
@@ -349,6 +383,7 @@ export class WorldScene extends Phaser.Scene {
     if (!entity || !def) {
       view?.image.destroy();
       view?.mark?.destroy();
+      view?.shadow?.destroy();
       this.entities.delete(key);
       return;
     }
@@ -361,7 +396,19 @@ export class WorldScene extends Phaser.Scene {
     const depth = entityDepth(y + 0.5, 2 * z);
     if (!view) {
       const image = this.add.image(px, py, ATLAS, frameAt(look.sprite, this.time.now));
-      view = { image: image.setOrigin(0.5, 1).setDepth(depth), mark: null, sprite: look.sprite };
+      // The light comes from the top left: the shadow peeks out to the right.
+      const shadow = def.blocksMovement
+        ? this.add
+            .image(px + 2, py - 2, ATLAS, "ui.shadow.l")
+            .setDepth(depth - 0.0005)
+            .setAlpha(this.shadowLook.alpha)
+        : null;
+      view = {
+        image: image.setOrigin(0.5, 1).setDepth(depth),
+        mark: null,
+        shadow,
+        sprite: look.sprite,
+      };
       this.entities.set(key, view);
     }
     view.sprite = look.sprite;
@@ -423,14 +470,18 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
-    for (const [id, image] of this.drops) {
+    for (const [id, view] of this.drops) {
       if (drops.has(id)) continue;
-      image.destroy();
+      view.image.destroy();
+      view.shadow.destroy();
       this.drops.delete(id);
     }
     for (const drop of snapshot.drops) {
       if (this.drops.has(drop.id) || !this.textures.get(ATLAS).has(drop.item)) continue;
-      this.drops.set(drop.id, this.add.image(0, 0, ATLAS, drop.item).setOrigin(0.5, 1));
+      this.drops.set(drop.id, {
+        image: this.add.image(0, 0, ATLAS, drop.item).setOrigin(0.5, 1),
+        shadow: this.add.image(0, 0, ATLAS, "ui.shadow.s"),
+      });
     }
   }
 
@@ -505,6 +556,7 @@ export class WorldScene extends Phaser.Scene {
       this.self.view.tuck(null);
       this.self.view.draw(pose, this.self.latest.held, px, py, entityDepth(y, body.h));
     }
+    this.self.view.shade(this.dropTo(x, y, body.h), this.shadowLook.stretch, this.shadowLook.alpha);
     this.self.view.setAlpha(body.fallMs > 0 ? 0.5 : 1);
     this.follow(px, py - TILE);
     this.thinFacesOver(x, y, px, py);
@@ -524,6 +576,11 @@ export class WorldScene extends Phaser.Scene {
         other.view.tuck(null);
         other.view.draw(pose, latest.held, px, py, entityDepth(at.y, at.h));
       }
+      other.view.shade(
+        this.dropTo(at.x, at.y, at.h),
+        this.shadowLook.stretch,
+        this.shadowLook.alpha,
+      );
       other.view.setAlpha(PLAYER_ACTIONS[latest.action] === "falling" ? 0.5 : 1);
     }
   }
@@ -592,6 +649,24 @@ export class WorldScene extends Phaser.Scene {
     this.faded = [];
   }
 
+  /**
+   * How far below a pair of feet the ground is, in pixels: none while standing,
+   * more in a leap. Null over the edge, where there is nothing to throw a shadow on.
+   */
+  private dropTo(x: number, y: number, h: number): number | null {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const { grid } = this.link.mirror;
+    for (let z = Math.min(ZONE_LAYERS - 1, footLayer(h)); z >= 0; z--) {
+      const def = lookups.blockTable.defOf(blockAt(grid, cx, cy, z));
+      if (!def?.solid) continue;
+      const low = def.shape === "slab" || def.shape === "stairs";
+      const surface = 2 * z + (low ? 1 : 2);
+      return Math.max(0, Math.round(((h - surface) * TILE) / 2));
+    }
+    return null;
+  }
+
   /** A soft round light, drawn once. Lights are light, not sprites: no palette applies. */
   private makeGlow(): void {
     if (this.textures.exists(GLOW)) return;
@@ -609,6 +684,23 @@ export class WorldScene extends Phaser.Scene {
     canvas.refresh();
   }
 
+  /** A block changed: what each spot of the picture shows must be looked up again. */
+  private forgetShadows(): void {
+    this.seenFaces.clear();
+    this.unlitFor = "?";
+  }
+
+  /** Where the walls keep the light out, worked out again only when a light or a block moved. */
+  private shadows(spots: readonly LightSpot[]): Rect[] {
+    const key = spots.map((spot) => `${spot.x},${spot.y},${spot.z},${spot.value}`).join(";");
+    if (key !== this.unlitFor) {
+      this.unlitFor = key;
+      const { grid } = this.link.mirror;
+      this.unlit = unlitRects(grid, lookups.blockTable, spots, this.seenFaces);
+    }
+    return this.unlit;
+  }
+
   private lightSpots(): LightSpot[] {
     if (!this.fixedLights) {
       this.fixedLights = [];
@@ -619,6 +711,9 @@ export class WorldScene extends Phaser.Scene {
         this.fixedLights.push({
           px: (entity.x + 0.5) * TILE,
           py: (entity.y + 0.5 - entity.z) * TILE,
+          x: entity.x,
+          y: entity.y,
+          z: entity.z,
           ...light,
         });
       }
@@ -629,7 +724,12 @@ export class WorldScene extends Phaser.Scene {
       const light = held ? lookups.item(held)?.light : undefined;
       if (!light) return;
       const { px, py } = worldToPixel(x, y, h);
-      spots.push({ px, py: py - TILE / 2, ...light });
+      const cell = {
+        x: Math.floor(x),
+        y: Math.floor(y),
+        z: Math.min(ZONE_LAYERS - 1, footLayer(h)),
+      };
+      spots.push({ px, py: py - TILE / 2, ...cell, ...light });
     };
     if (this.self && this.prediction) {
       const { body } = this.prediction;
@@ -654,6 +754,11 @@ export class WorldScene extends Phaser.Scene {
     const raining = lookups.weather(sky.weather)?.wetsFarmland === true;
     const ambient = ambientAt(sky.minute, raining);
     const dark = darkness(ambient);
+    this.shadowLook = shadowAt(sky.minute);
+    for (const view of this.entities.values()) view.shadow?.setAlpha(this.shadowLook.alpha);
+    const full = lightingLevel() === "full";
+    const spots = full && dark >= 0.004 ? this.lightSpots() : [];
+    this.glowOn(spots, dark, timeMs);
     if (dark < 0.004) {
       this.lightBlend.active = false;
       this.tellLight(0xffffff, 0);
@@ -678,8 +783,8 @@ export class WorldScene extends Phaser.Scene {
     map.fill(hexOf(ambient));
 
     let lights = 0;
-    if (lightingLevel() === "full") {
-      for (const spot of this.lightSpots()) {
+    if (full) {
+      for (const spot of spots) {
         // A calm flicker.
         const flicker = 1 + 0.04 * Math.sin(timeMs / 190 + spot.px * 0.7 + spot.py * 1.3);
         const reach = (spot.value * 2 + 1) * TILE * flicker;
@@ -694,10 +799,51 @@ export class WorldScene extends Phaser.Scene {
         });
         lights += 1;
       }
+      // Walls stop light: what no light reaches goes back to the color of the hour.
+      const white = this.textures.getFrame(WHITE).width;
+      for (const rect of this.shadows(spots)) {
+        const x = (rect.px - left) * scaleX;
+        const y = (rect.py - top) * scaleY;
+        if (x > width || y > height || x + rect.width < 0 || y + rect.height < 0) continue;
+        // A stamp, not a fill: a fill after the pools would be added to them like the pools were.
+        map.stamp(WHITE, undefined, x, y, {
+          tint: hexOf(ambient),
+          scaleX: (rect.width * scaleX) / white,
+          scaleY: (rect.height * scaleY) / white,
+          originX: 0,
+          originY: 0,
+          blendMode: Phaser.BlendModes.NORMAL,
+        });
+      }
     }
     map.render();
     this.lightBlend.active = true;
     this.tellLight(hexOf(ambient), lights);
+  }
+
+  /**
+   * Glow that blooms (11.2): a small halo on each flame, added over the
+   * picture so the light spills a little past the edges of what gives it.
+   */
+  private glowOn(spots: readonly LightSpot[], dark: number, timeMs: number): void {
+    spots.forEach((spot, i) => {
+      let halo = this.halos[i];
+      if (!halo) {
+        halo = this.add
+          .image(0, 0, GLOW)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(1e6 - 1);
+        this.halos[i] = halo;
+      }
+      const flicker = 1 + 0.06 * Math.sin(timeMs / 140 + spot.px * 1.1 + spot.py * 0.9);
+      halo
+        .setVisible(true)
+        .setPosition(spot.px, spot.py)
+        .setTint(hexOf(LIGHT_COLORS[spot.color]))
+        .setAlpha(Math.min(0.55, dark * 1.1) * flicker)
+        .setScale(((1.5 + spot.value * 0.25) * TILE) / GLOW_SIZE);
+    });
+    for (let i = spots.length; i < this.halos.length; i++) this.halos[i]?.setVisible(false);
   }
 
   /** Says what the light is, when it changed. Only the dev hook listens. */
@@ -712,12 +858,18 @@ export class WorldScene extends Phaser.Scene {
     const snapshot = this.link.snapshot();
     if (!snapshot) return;
     for (const drop of snapshot.drops) {
-      const image = this.drops.get(drop.id);
-      if (!image) continue;
+      const view = this.drops.get(drop.id);
+      if (!view) continue;
+      const { image, shadow } = view;
       const { px, py } = this.snap(worldToPixel(drop.x, drop.y, drop.h));
       // A slow float, in whole pixels. A drop about to go blinks.
       const lift = Math.round(Math.sin(timeMs / 300 + drop.x * 3) * 1.5) + 3;
-      image.setPosition(px, py - lift).setDepth(entityDepth(drop.y, drop.h));
+      const depth = entityDepth(drop.y, drop.h);
+      image.setPosition(px, py - lift).setDepth(depth);
+      shadow
+        .setPosition(px + 1, py - 1)
+        .setDepth(depth - 0.0005)
+        .setAlpha(this.shadowLook.alpha);
       image.setAlpha(drop.blink && Math.floor(timeMs / 150) % 2 === 0 ? 0.3 : 1);
     }
   }
@@ -841,13 +993,29 @@ export class WorldScene extends Phaser.Scene {
     const pointing = this.hub.aim().kind === "point";
     const breakMark = breaks && (primary || (pointing && !breaks.reject)) ? breaks : null;
     const mark = use ?? breakMark;
-    if (mark && !this.breaking) {
+    // The mark wraps the whole cell, top and front, so its height reads at a glance (11.2).
+    const working = this.breaking && breaks ? breaks : null;
+    const cell = working ? working.cell : use ? use.action.cell : (breakMark?.cell ?? null);
+    if (cell) {
+      const { grid } = this.link.mirror;
+      // A block standing in front hides the front of the cell: mark the top alone.
+      const hidden = stopsLight(grid, lookups.blockTable, cell.x, cell.y + 1, cell.z);
       this.ghost
-        .setFrame(mark.reject ? "ui.ghost_blocked" : "ui.ghost_ok")
-        .setPosition(mark.px, mark.py)
+        .setFrame(!working && mark?.reject ? "ui.cell_blocked" : "ui.cell_ok")
+        .setPosition(cell.x * TILE, (cell.y - cell.z - 1) * TILE)
+        .setCrop(0, 0, TILE, hidden ? TILE : 2 * TILE)
         .setVisible(true);
     } else {
       this.ghost.setVisible(false);
+    }
+    // And the layer is written beside the prompt, with how far up or down it is from our feet.
+    const aimed = working || !mark?.reject ? cell : null;
+    const told = aimed ? `${aimed.z},${aimed.z - this.ground}` : "";
+    if (told !== this.aimTold) {
+      this.aimTold = told;
+      gameBus.emit("world:aim", {
+        aim: aimed ? { layer: aimed.z + 1, rise: aimed.z - this.ground } : null,
+      });
     }
 
     // The words: only when they changed.

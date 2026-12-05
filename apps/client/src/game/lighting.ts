@@ -1,5 +1,7 @@
 import { balance, type Light, type TileEntityDef } from "@azalea/content";
 import type { PublicTileEntity } from "@azalea/protocol";
+import { ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
+import { TILE, faceAt } from "./strips";
 
 /**
  * Light and depth (docs/23-milestone-v0.2-spec.md, 11.2). Drawing only: none
@@ -75,6 +77,9 @@ export function lightOf(
 /** Each layer below the feet is this much dimmer and cooler, down to `DEPTH_STEPS` layers. */
 const DEPTH: Rgb = { r: 0.87, g: 0.9, b: 0.96 };
 export const DEPTH_STEPS = 6;
+/** Fog of depth: past this many layers down, each one also drifts toward the blue of the sky. */
+const FOG_FROM = 3;
+const FOG: Rgb = { r: 0.9, g: 0.95, b: 1 };
 
 /**
  * The shade of a block by how far below the ground underfoot it lies, so a
@@ -83,5 +88,178 @@ export const DEPTH_STEPS = 6;
  */
 export function depthTint(z: number, ground: number): number {
   const steps = Math.min(DEPTH_STEPS, Math.max(0, ground - z));
-  return hexOf({ r: DEPTH.r ** steps, g: DEPTH.g ** steps, b: DEPTH.b ** steps });
+  const fog = Math.max(0, steps - FOG_FROM);
+  return hexOf({
+    r: DEPTH.r ** steps * FOG.r ** fog,
+    g: DEPTH.g ** steps * FOG.g ** fog,
+    b: DEPTH.b ** steps * FOG.b ** fog,
+  });
+}
+
+/** How dark the shadow under a thing is at noon. */
+export const SHADOW_ALPHA = 0.32;
+
+/**
+ * The shadow under a thing at an hour (11.2): longer while the sun is low, at
+ * dawn and at dusk, and fainter at night, when only the moon throws it.
+ * `stretch` is a share of its width, 1 at noon.
+ */
+export function shadowAt(minute: number): { stretch: number; alpha: number } {
+  const hour = balance.time.dayStartHour + minute / 60;
+  const low = Math.max(0, 1 - (hour - 6) / 2, Math.min(1, (hour - 17) / 2));
+  const night = Math.min(1, Math.max(0, (hour - 19) / 2));
+  return {
+    stretch: 1 + 0.5 * Math.min(1, low) * (1 - night),
+    alpha: SHADOW_ALPHA * (1 - 0.45 * night),
+  };
+}
+
+/** A light and the cell it shines from. */
+export interface LightCell {
+  x: number;
+  y: number;
+  z: number;
+  /** Reach in tiles. */
+  value: number;
+}
+
+export interface Rect {
+  px: number;
+  py: number;
+  width: number;
+  height: number;
+}
+
+const key3 = (x: number, y: number, z: number) => `${x},${y},${z}`;
+
+/** The steps light takes: to a neighbor, or across an edge when both cells beside the way are open. */
+const STEPS: readonly (readonly [number, number, number])[] = [-1, 0, 1]
+  .flatMap((dx) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dz) => [dx, dy, dz] as const)))
+  .filter(([dx, dy, dz]) => {
+    const axes = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+    return axes === 1 || axes === 2;
+  });
+
+/**
+ * The cells a light reaches (11.2): it flows from its own cell through
+ * everything that is not a full block, and the way it takes counts against
+ * its reach. So a wall leaves its far side dark, a gap lets light through,
+ * and light bends around a post or the end of a wall but does not get far.
+ */
+export function floodLight(
+  stops: (x: number, y: number, z: number) => boolean,
+  from: LightCell,
+): Set<string> {
+  const reach = from.value + 1.5;
+  const far = new Map([[key3(from.x, from.y, from.z), 0]]);
+  const queue: [number, number, number][] = [[from.x, from.y, from.z]];
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y, z] = queue[i] ?? [0, 0, 0];
+    const soFar = far.get(key3(x, y, z)) ?? 0;
+    for (const [dx, dy, dz] of STEPS) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const nz = z + dz;
+      if (nz < 0 || nz > ZONE_LAYERS) continue;
+      const across = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) === 2;
+      const next = soFar + (across ? Math.SQRT2 : 1);
+      const key = key3(nx, ny, nz);
+      if (next > reach || next >= (far.get(key) ?? Infinity) || stops(nx, ny, nz)) continue;
+      // No squeezing between two blocks that touch at an edge.
+      if (
+        across &&
+        ((dx !== 0 && stops(x + dx, y, z)) ||
+          (dy !== 0 && stops(x, y + dy, z)) ||
+          (dz !== 0 && stops(x, y, z + dz)))
+      ) {
+        continue;
+      }
+      far.set(key, next);
+      queue.push([nx, ny, nz]);
+    }
+  }
+  return new Set(far.keys());
+}
+
+/** Light is stopped by a full block and by nothing else, and glass lets it through. */
+export function stopsLight(
+  grid: Grid,
+  table: BlockTable,
+  x: number,
+  y: number,
+  z: number,
+): boolean {
+  const def = table.defOf(blockAt(grid, x, y, z));
+  return def?.shape === "cube" && !def.clear;
+}
+
+/**
+ * The parts of the picture that lie inside a pool of light but that no light
+ * reaches: the far side of a wall, the ground behind it, the inside of a
+ * closed room. Each is half a tile high, so a slab is cut right, and runs
+ * along a row are joined. The scene paints them back to the color of the hour.
+ *
+ * `seen` remembers which cells show at each spot of the picture. Hand the
+ * same map in again until a block changes.
+ */
+export function unlitRects(
+  grid: Grid,
+  table: BlockTable,
+  lights: readonly LightCell[],
+  seen = new Map<string, readonly string[] | null>(),
+): Rect[] {
+  const reached = new Set<string>();
+  for (const light of lights) {
+    for (const key of floodLight((x, y, z) => stopsLight(grid, table, x, y, z), light)) {
+      reached.add(key);
+    }
+  }
+  const half = TILE / 2;
+  const rows = new Map<number, Set<number>>();
+  for (const light of lights) {
+    const cx = (light.x + 0.5) * TILE;
+    const cy = (light.y + 0.5 - light.z) * TILE;
+    const radius = (light.value + 0.5) * TILE;
+    for (let hy = Math.floor((cy - radius) / half); hy * half < cy + radius; hy++) {
+      for (let gx = Math.floor((cx - radius) / TILE); gx * TILE < cx + radius; gx++) {
+        const px = gx * TILE + half;
+        const py = hy * half + half / 2;
+        if (Math.hypot(px - cx, py - cy) > radius) continue;
+        const spot = `${gx},${hy}`;
+        let cells = seen.get(spot);
+        if (cells === undefined) {
+          const face = faceAt(grid, table, px, py);
+          // What a face is lit by: the air it looks into, and its own cell when light passes it.
+          cells = face
+            ? [
+                face.kind === "top"
+                  ? key3(face.x, face.y, face.z + 1)
+                  : key3(face.x, face.y + 1, face.z),
+                ...(stopsLight(grid, table, face.x, face.y, face.z)
+                  ? []
+                  : [key3(face.x, face.y, face.z)]),
+              ]
+            : null;
+          seen.set(spot, cells);
+        }
+        // Open sky is another scene: nothing to shade.
+        if (!cells || cells.some((cell) => reached.has(cell))) continue;
+        const row = rows.get(hy) ?? new Set<number>();
+        row.add(gx);
+        rows.set(hy, row);
+      }
+    }
+  }
+  const rects: Rect[] = [];
+  for (const [hy, row] of rows) {
+    let run: Rect | null = null;
+    for (const gx of [...row].sort((a, b) => a - b)) {
+      if (run && run.px + run.width === gx * TILE) run.width += TILE;
+      else {
+        run = { px: gx * TILE, py: hy * half, width: TILE, height: half };
+        rects.push(run);
+      }
+    }
+  }
+  return rects;
 }
