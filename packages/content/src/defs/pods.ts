@@ -1,4 +1,5 @@
 import { definePodOutcome } from "../define";
+import { fieldsPods } from "./fields";
 
 const seeds = (name: string, min: number, max: number) => ({
   item: `item.${name}_seeds`,
@@ -51,4 +52,6 @@ export const podOutcomes = [
     minBloom: 0,
     effect: { kind: "gust", radius: 6, slide: 2 },
   }),
+  // v0.3 stage B: a fruit sapling, once the world has bloomed.
+  ...fieldsPods,
 ] as const;

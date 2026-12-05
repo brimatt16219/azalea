@@ -1,8 +1,24 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { checkReachability } from "./reachability";
-import { content, items, materials, quests, recipes, tileEntities } from "./registry";
-import { SpriteRefSchema, type ItemDef, type QuestDef, type RecipeDef } from "./schema";
+import {
+  content,
+  items,
+  materials,
+  mutations,
+  quests,
+  recipes,
+  species,
+  tileEntities,
+} from "./registry";
+import {
+  SpriteRefSchema,
+  type BlockDef,
+  type ItemDef,
+  type QuestDef,
+  type RecipeDef,
+  type SpeciesDef,
+} from "./schema";
 import { validFixture } from "./testing/fixtures";
 import { validateContent, type RawContent } from "./validate";
 
@@ -354,5 +370,110 @@ describe("v0.3 stage A content, the Foundry (5.1 to 5.5, 6.2)", () => {
       "iron_tool",
     ]);
     expect(chapter[0]?.needs).toEqual(["quest.hearth.first_ingot"]);
+  });
+});
+
+describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
+  const all: readonly { id: string; kind: string; seasons?: readonly string[] }[] = species;
+  const crops = all.filter((one) => one.kind === "crop");
+
+  test("every crop has a season, and every season has a crop to plant (acceptance test 115)", () => {
+    for (const crop of crops) expect(crop.seasons?.length, crop.id).toBeGreaterThan(0);
+    for (const season of content.seasons) {
+      const planted = crops.filter((crop) => crop.seasons?.includes(season.id));
+      expect(planted.length, season.id).toBeGreaterThan(0);
+    }
+    // Winter has the sugar beet, and anything in a greenhouse.
+    const winter = crops.filter((crop) => crop.seasons?.includes("season.winter"));
+    expect(winter.map((crop) => crop.id)).toEqual(["species.sugar_beet"]);
+  });
+
+  test("a crop grows for its table days, and three of them regrow", () => {
+    const grown: readonly SpeciesDef[] = species;
+    const crop = (name: string) => grown.find((one) => one.id === `species.${name}`);
+    const day = balance.farming.growthDaySec;
+    const pumpkin = crop("pumpkin");
+    expect(pumpkin?.kind === "crop" && pumpkin.stages * pumpkin.stageSec).toBe(9 * day);
+    const regrows = grown.flatMap((one) =>
+      one.kind === "crop" && one.regrowSec !== undefined ? [one.id] : [],
+    );
+    expect(regrows).toEqual(["species.tomato", "species.pepper", "species.strawberry"]);
+  });
+
+  test("every new seed can be sieved, the sugar beet only through copper", () => {
+    const sieved = (id: string) =>
+      (recipes as readonly RecipeDef[])
+        .filter((recipe) => recipe.id.startsWith("recipe.sieve_"))
+        .filter((recipe) => recipe.loot?.rolls.some((roll) => roll.item === id))
+        .map((recipe) => recipe.id);
+    expect(sieved("item.strawberry_seeds")).toEqual([
+      "recipe.sieve_dirt_flint",
+      "recipe.sieve_dirt_copper",
+    ]);
+    expect(sieved("item.sugar_beet_seeds")).toEqual(["recipe.sieve_dirt_copper"]);
+    expect(sieved("item.tomato_seeds")).toEqual(["recipe.sieve_sand_copper"]);
+    expect(sieved("item.glowcap_spore")).toEqual(["recipe.sieve_dust_copper"]);
+  });
+
+  test("fruit leaves ripen only in their season and give fruit back to the leaves", () => {
+    const blocks: readonly BlockDef[] = content.blocks;
+    const leaves = blocks.filter((block) => block.tags.includes("fruit_leaves"));
+    const ripen = leaves.flatMap((block) =>
+      block.becomes?.ripe ? [[block.id, block.becomes.ripe.seasons]] : [],
+    );
+    expect(ripen).toEqual([
+      ["block.apple_leaves", ["season.autumn"]],
+      ["block.pear_leaves", ["season.summer"]],
+      ["block.cherry_leaves", ["season.spring"]],
+    ]);
+    const apple = leaves.find((block) => block.id === "block.apple_leaves_fruit");
+    expect(apple?.harvest?.becomes).toBe("block.apple_leaves");
+    expect(apple?.harvest?.loot.rolls[0]).toMatchObject({ item: "item.apple", min: 3, max: 3 });
+  });
+
+  test("a spore turns a heartwood log into a mushroom log that wants shade", () => {
+    const spore = (items as readonly ItemDef[]).find((item) => item.id === "item.glowcap_spore");
+    expect(spore?.use).toEqual({
+      kind: "convert",
+      block: "block.heartwood_log",
+      into: "te.mushroom_log_glowcap",
+    });
+    const log = tileEntities.find((te) => te.id === "te.mushroom_log_glowcap");
+    const generator = log?.components.find((c) => c.kind === "generator");
+    expect(generator).toMatchObject({ max: 4, covered: 3 });
+  });
+
+  test("mutations: eight, rarer ones worth more, and each a look of its own", () => {
+    expect(mutations.map((one) => one.id.replace("mutation.", ""))).toEqual([
+      "wet",
+      "windstruck",
+      "moonlit",
+      "frozen",
+      "scorched",
+      "giant",
+      "golden",
+      "rainbow",
+    ]);
+    for (let i = 1; i < mutations.length; i++) {
+      const [before, now] = [mutations[i - 1], mutations[i]];
+      if (!before || !now) continue;
+      expect(now.chance).toBeLessThanOrEqual(before.chance);
+      expect(now.priceMul).toBeGreaterThanOrEqual(before.priceMul);
+    }
+    expect(new Set(mutations.map((one) => one.variant)).size).toBe(mutations.length);
+  });
+
+  test("the Fields chapter: three seasons, a greenhouse, a sprinkler, three stars, a fruit tree, a mutation", () => {
+    const all: readonly QuestDef[] = quests;
+    const chapter = all.filter((quest) => quest.chapter === "fields");
+    expect(chapter).toHaveLength(8);
+    expect(chapter.every((quest) => quest.opensWith === "bloom.1")).toBe(true);
+    const rewards = chapter.flatMap((quest) =>
+      (quest.rewards.items ?? []).map((item) => item.item),
+    );
+    expect(rewards).toContain("item.sapling_cherry");
+    expect(rewards).toContain("item.rich_loam");
+    const reach = validateContent(content);
+    expect(reach.issues).toEqual([]);
   });
 });

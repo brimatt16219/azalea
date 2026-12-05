@@ -78,7 +78,9 @@ describe("mystery pods (6.8, acceptance 73)", () => {
       }
     }
     // Sixty pods are enough to meet all of them.
-    expect([...seen.keys()].sort()).toEqual(content.podOutcomes.map((def) => def.id).sort());
+    // This world has not bloomed, so the fruit saplings of v0.3 stay out.
+    const open = content.podOutcomes.filter((def) => def.minBloom === 0);
+    expect([...seen.keys()].sort()).toEqual(open.map((def) => def.id).sort());
     expect(seen.get("pod.seed_shower")).toBeGreaterThan(seen.get("pod.gust") ?? 0);
   });
 

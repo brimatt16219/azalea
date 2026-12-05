@@ -1,5 +1,6 @@
 import { balance } from "../balance";
 import { defineTileEntity } from "../define";
+import { FIELD_CROPS, FRUITS, MUSHROOMS, fieldsTileEntities } from "./fields";
 import { forgeTileEntities } from "./forge";
 import { foundryTileEntities } from "./foundry";
 import type { LootTable } from "../schema";
@@ -175,6 +176,14 @@ export const tileEntities = [
           "item.carrot": 2,
           "item.potato": 2,
           "item.bean": 2,
+          // The Fields (v0.3): the same, and fruit and mushrooms are worth 2.
+          ...Object.fromEntries(
+            FIELD_CROPS.flatMap((name) => [
+              [`item.${name}_seeds`, 1],
+              [`item.${name}`, 2],
+            ]),
+          ),
+          ...Object.fromEntries([...FRUITS, ...MUSHROOMS].map((name) => [`item.${name}`, 2])),
           ...Object.fromEntries(
             FLOWERS.flatMap((name) => [
               [`item.${name}_seeds`, 1],
@@ -503,4 +512,6 @@ export const tileEntities = [
   // v0.3 stage A, the Forge.
   ...forgeTileEntities,
   ...foundryTileEntities,
+  // v0.3 stage B, Fields in Season.
+  ...fieldsTileEntities,
 ] as const;

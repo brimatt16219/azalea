@@ -670,4 +670,69 @@ export const quests = [
       guide: ["recipe.forge_iron_pickaxe_head", "recipe.cast_iron_pickaxe_head"],
     }),
   ),
+  // Fields in Season (5.9, quests 15 to 22). A harvest in each of three
+  // seasons stands alone, so a world can start the chapter in any season.
+  ...(
+    [
+      ["spring", { "item.rich_loam": 4 }, "item.strawberry"],
+      ["summer", { "item.tomato_seeds": 4 }, "item.tomato"],
+      ["autumn", { "item.pumpkin_seeds": 2 }, "item.pumpkin"],
+    ] as const
+  ).map(([season, items, icon], i) =>
+    defineQuest(
+      hearth("fields", `${season}_crop`, {
+        objectives: [{ count: `harvested_in:season.${season}`, atLeast: 1 }],
+        items,
+        pos: [0, 9 + i],
+        icon,
+      }),
+    ),
+  ),
+  defineQuest(
+    hearth("fields", "greenhouse", {
+      objectives: [{ count: "greenhouse", atLeast: 1 }],
+      items: { "item.sugar_beet_seeds": 4 },
+      pos: [1, 9],
+      icon: "item.glass",
+    }),
+  ),
+  defineQuest(
+    hearth("fields", "sprinkler", {
+      needs: ["first_ingot"],
+      objectives: [standing("sprinkler")],
+      items: { "item.sapling_cherry": 1 },
+      pos: [2, 9],
+      icon: "item.sprinkler",
+      guide: ["recipe.sprinkler_copper"],
+    }),
+  ),
+  defineQuest(
+    hearth("fields", "three_stars", {
+      needs: ["spring_crop"],
+      objectives: [{ count: "stars:3", atLeast: 1 }],
+      items: { "item.speed_feed": 4 },
+      pos: [1, 10],
+      icon: "item.rich_loam",
+      guide: ["recipe.rich_loam"],
+    }),
+  ),
+  defineQuest(
+    hearth("fields", "fruit_tree", {
+      needs: ["sprinkler"],
+      objectives: [{ count: "grown:fruit_tree", atLeast: 1 }],
+      items: { "item.sapling_pear": 1 },
+      pos: [3, 9],
+      icon: "item.apple",
+    }),
+  ),
+  defineQuest(
+    hearth("fields", "mutation", {
+      needs: ["three_stars"],
+      objectives: [{ count: "mutation", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 10],
+      icon: "item.speed_feed",
+      guide: ["recipe.speed_feed"],
+    }),
+  ),
 ] as const;

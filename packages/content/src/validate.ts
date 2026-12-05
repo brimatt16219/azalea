@@ -9,6 +9,7 @@ import {
   ItemDefSchema,
   MaterialDefSchema,
   ModifierDefSchema,
+  MutationDefSchema,
   PatternDefSchema,
   PlotFeatureDefSchema,
   PodOutcomeDefSchema,
@@ -33,6 +34,7 @@ import {
   type LootTable,
   type MaterialDef,
   type ModifierDef,
+  type MutationDef,
   type PatternDef,
   type Objective,
   type PlotFeatureDef,
@@ -88,6 +90,7 @@ export interface RawContent {
   materials?: readonly unknown[];
   patterns?: readonly unknown[];
   toolModifiers?: readonly unknown[];
+  mutations?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -125,6 +128,7 @@ export interface ValidationResult {
     materials: number;
     patterns: number;
     toolModifiers: number;
+    mutations: number;
     strings: number;
   };
 }
@@ -213,9 +217,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     ToolModifierDefSchema,
     raw.toolModifiers ?? [],
   );
+  const mutations = parseFamily<MutationDef>("mutations", MutationDefSchema, raw.mutations ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
+  const seasonIds = new Set(seasons.map((one) => one.id));
+  const checkSeasons = (path: string, ids: readonly string[] | undefined) =>
+    ids?.forEach((id, i) => {
+      if (!seasonIds.has(id))
+        report("dangling_ref", `${path}[${i}]`, `season "${id}" is not defined`);
+    });
   const skillIds = new Set(skills.map((s) => s.id));
   const fluidIds = new Set(fluids.map((f) => f.id));
   const itemsById = new Map(items.map((i) => [i.id, i]));
@@ -316,9 +327,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       objective.any.forEach((o, i) => checkObjective(`${path}.any[${i}]`, o));
     } else if ("have" in objective) checkItemRef(`${path}.have`, objective.have);
     else if ("count" in objective) {
-      const of = objective.count.split(":")[1];
+      const [kind, of] = objective.count.split(":");
       const known =
         of === undefined ||
+        (kind === "stars" && ["1", "2", "3", "4"].includes(of)) ||
+        seasonIds.has(of) ||
+        mutations.some((mutation) => mutation.id === of) ||
         itemIds.has(of) ||
         speciesIds.has(of) ||
         speciesTags.has(of) ||
@@ -378,6 +392,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (becomes?.spread) checkBlock(`${path}.becomes.spread`, becomes.spread);
     if (becomes?.ripe) {
       checkBlock(`${path}.becomes.ripe.block`, becomes.ripe.block);
+      checkSeasons(`${path}.becomes.ripe.seasons`, becomes.ripe.seasons);
       if (blocks.find((other) => other.id === becomes.ripe?.block)?.harvest === undefined) {
         report("schema", `${path}.becomes.ripe.block`, "what it ripens into cannot be picked");
       }
@@ -399,6 +414,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.places !== undefined) checkPlaceable(`${path}.places`, item.places);
     if (item.charges) checkItem(`${path}.charges.emptyItem`, item.charges.emptyItem);
     if (item.use?.kind === "fill") checkItem(`${path}.use.becomes`, item.use.becomes);
+    if (item.use?.kind === "convert") {
+      checkBlock(`${path}.use.block`, item.use.block);
+      checkTileEntity(`${path}.use.into`, item.use.into);
+    }
     if (item.helper && !helperHomes.has(item.id)) {
       report("schema", `${path}.helper`, "no tile entity has a slot for this helper");
     }
@@ -609,6 +628,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const grown of species) {
     const path = `species[${grown.id}]`;
     checkXp(`${path}.xp`, grown.xp);
+    if (grown.kind === "tree" || grown.kind === "crop")
+      checkSeasons(`${path}.seasons`, grown.seasons);
     if (grown.kind === "tree") {
       if (grown.likes) checkNear(`${path}.likes.near`, grown.likes.near);
       if (!structureIds.has(grown.structure)) {
@@ -902,6 +923,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     modifierItems.add(modifier.item);
   }
 
+  // Mutations (5.4): each names a weather and seasons that exist.
+  for (const mutation of mutations) {
+    const path = `mutations[${mutation.id}]`;
+    checkString(`${path}.name`, mutation.name);
+    if (mutation.weather !== undefined && !weatherIds.has(mutation.weather)) {
+      report("dangling_ref", `${path}.weather`, `weather "${mutation.weather}" is not defined`);
+    }
+    checkSeasons(`${path}.seasons`, mutation.seasons);
+  }
+
   // Multiblocks (D-077): the controller stands at the origin, and every cell
   // asks for something that exists.
   for (const pattern of patterns) {
@@ -1056,6 +1087,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       materials: materials.length,
       patterns: patterns.length,
       toolModifiers: toolModifiers.length,
+      mutations: mutations.length,
       strings: Object.keys(raw.strings).length,
     },
   };
