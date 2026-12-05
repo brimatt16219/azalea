@@ -1,13 +1,18 @@
 import { en } from "@azalea/content";
 import { expect, test, type Page } from "@playwright/test";
-import { blockAt, guest, startWorld, topFaceOnScreen } from "./helpers";
+import { blockAt, guest, self, startWorld, topFaceOnScreen } from "./helpers";
 
 const hotbar = (page: Page, text: string | RegExp) =>
   page.getByRole("group", { name: en["ui.hud.hotbar"] }).getByRole("button", { name: text });
 const make = (page: Page, count: number, name: string) =>
   page.getByRole("button", { name: `Make ${count} ${name}`, exact: true });
 
-/** Holds a key until our own position passes a line, the way `walkedPast` does for a stick. */
+/**
+ * Walks with a key until our own position passes a line, in short taps. One
+ * long hold overshoots by more than a tile when the browser draws only a dozen
+ * frames a second (a busy machine without a graphics card), because the key
+ * comes up a few frames after the line is crossed. A tap moves a few pixels.
+ */
 async function walk(
   page: Page,
   key: string,
@@ -15,20 +20,17 @@ async function walk(
   side: "under" | "over",
   limit: number,
 ) {
-  await page.keyboard.down(key);
-  await page.evaluate(
-    ([name, way, line]) =>
-      new Promise<void>((resolve) => {
-        const look = () => {
-          const me = globalThis.__azalea.self();
-          if (me && (way === "under" ? me[name] < line : me[name] > line)) resolve();
-          else setTimeout(look, 8);
-        };
-        look();
-      }),
-    [axis, side, limit] as const,
-  );
-  await page.keyboard.up(key);
+  const passed = async () => {
+    const me = await self(page);
+    return me !== null && (side === "under" ? me[axis] < limit : me[axis] > limit);
+  };
+  await expect(async () => {
+    if (await passed()) return;
+    await page.keyboard.down(key);
+    await page.waitForTimeout(40);
+    await page.keyboard.up(key);
+    expect(await passed()).toBe(true);
+  }).toPass({ timeout: 30_000, intervals: [0] });
 }
 
 test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", async ({
