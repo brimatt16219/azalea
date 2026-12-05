@@ -27,6 +27,8 @@ export interface WorldRoomDeps {
   startWeather?: (worldId: string) => string | undefined;
   /** Local development only: quests a world wakes up with done. */
   startQuests?: (worldId: string) => readonly string[] | undefined;
+  /** Local development only: world flags a world wakes up with (the smoke test's forge). */
+  startFlags?: (worldId: string) => readonly string[] | undefined;
 }
 
 /** Only what the room itself needs. The host checks the protocol version. */
@@ -128,6 +130,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       if (weather !== undefined) host.setWeather(weather);
       const quests = deps.startQuests?.(worldId);
       if (quests !== undefined) host.finishQuests(quests);
+      const flags = deps.startFlags?.(worldId);
+      if (flags !== undefined) host.finishQuests([], flags);
 
       this.setSimulationInterval(() => host.advance(deps.nowMs()), SIM_TICK_MS);
       this.onMessage("*", (client, type, payload: unknown) => {

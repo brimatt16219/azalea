@@ -369,6 +369,8 @@ function useTarget(
         if (pours && item.charges) return interact("pour", { key: "ui.prompt.pour" });
         if (item.fills) return interact("fill", { key: "ui.prompt.fill" });
       }
+      // Otherwise the drain opens its Foundry's screen. The host says if it is not formed.
+      if (componentOf(def, "drain")) return interact("open", { key: "ui.prompt.open" });
       // A Foundry takes anything that melts.
       if (componentOf(def, "foundry") && item?.melts) {
         return interact("deposit", { key: "ui.prompt.putIn" });

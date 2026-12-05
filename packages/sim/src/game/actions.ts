@@ -6,7 +6,7 @@ import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
-import { drainFill, drainPour, holdsMetal, toggleFaucet } from "./foundry";
+import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
@@ -272,7 +272,15 @@ export function closeContainer(draft: Draft, player: Player): Player {
   return next;
 }
 
-function open(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+function open(draft: Draft, player: Player, zone: ZoneDraft, at: Cell): Outcome {
+  // A Foundry's drain opens the Foundry it belongs to (11.1).
+  const there = zone.entity(at.x, at.y, at.z);
+  let cell = at;
+  if (there && componentOf(zone.entityDef(there), "drain")) {
+    const owner = ownerOf(draft, zone, at);
+    if (!owner) return "not_formed";
+    cell = { x: owner.entity.x, y: owner.entity.y, z: owner.entity.z };
+  }
   const entity = zone.entity(cell.x, cell.y, cell.z);
   // A chest shows its slots, a machine its own screen. Both are "open" to the rules.
   if (!entity?.state.container && !machineAt(zone, cell)) return "wrong_target";

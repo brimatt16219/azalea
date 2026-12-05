@@ -8,6 +8,7 @@ import type {
   MachineView,
   RejectReason,
   SkillState,
+  Vitals,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, plotKey } from "@azalea/sim";
@@ -100,6 +101,8 @@ export interface PlayState {
   sky: Sky;
   /** Up past 2:00: a little slow until rested (D-053). */
   woozy: boolean;
+  /** Our own hearts and energy (D-075). Energy shows 0 only while tired. */
+  vitals: Vitals | null;
   /** True while our own character lies in a bed. */
   lying: boolean;
   vote: SleepVote | null;
@@ -130,6 +133,10 @@ export interface PlayState {
   /** From a villager's talk to their trades. */
   trade(): void;
   repair(slot: number): void;
+  /** At the open Tool Bench: a head, a handle and a binding from the bag make a tool (6.3). */
+  buildTool(head: number, handle: number, binding: number): void;
+  /** At the open Tool Bench: the modifier item in `item` goes onto the tool in `tool`. */
+  modifyTool(tool: number, item: number): void;
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
   /** Moves a whole stack between the bag and the open machine. */
@@ -197,6 +204,7 @@ const rest = {
   flags: [],
   sky: FIRST_SKY,
   woozy: false,
+  vitals: null,
   lying: false,
   vote: null,
   morning: null,
@@ -340,6 +348,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           quests: mirror.quests,
           skills: mirror.skills,
           flags: mirror.flags,
+          vitals: mirror.vitals,
           blooms: mirror.blooms,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -352,7 +361,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           mirror.onChange((change) => {
             switch (change.kind) {
               case "welcome":
-                set({ quests: mirror.quests, skills: mirror.skills, flags: mirror.flags });
+                set({
+                  quests: mirror.quests,
+                  skills: mirror.skills,
+                  flags: mirror.flags,
+                  vitals: mirror.vitals,
+                });
                 sync();
                 syncPlots();
                 showAway();
@@ -371,6 +385,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "plots":
                 syncPlots();
+                return;
+              case "vitals":
+                set({ vitals: mirror.vitals });
                 return;
               case "plotRaised": {
                 const name = lookups.plotFeature(change.feature)?.name as StringKey | undefined;
@@ -597,6 +614,22 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const { panel } = get();
         if (!link || panel?.kind !== "workbench") return;
         link.send({ type: "repair", payload: { seq: link.nextSeq(), slot, ...panel.cell } });
+      },
+      buildTool(head, handle, binding) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({
+          type: "toolBuild",
+          payload: { seq: link.nextSeq(), ...panel.cell, head, handle, binding },
+        });
+      },
+      modifyTool(tool, item) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({
+          type: "toolModify",
+          payload: { seq: link.nextSeq(), ...panel.cell, tool, item },
+        });
       },
       move(from, to) {
         if (!link) return;

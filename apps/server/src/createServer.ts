@@ -14,6 +14,8 @@ export interface ServerDeps extends HttpDeps {
   startWeather?: (worldId: string) => string | undefined;
   /** Local development only: quests a world wakes up with done (the smoke test's Blooming). */
   startQuests?: (worldId: string) => readonly string[] | undefined;
+  /** Local development only: world flags a world wakes up with (the smoke test's forge). */
+  startFlags?: (worldId: string) => readonly string[] | undefined;
 }
 
 /** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */

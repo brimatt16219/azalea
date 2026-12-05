@@ -196,6 +196,16 @@ describe("forming (6.2, acceptance test 95)", () => {
   });
 });
 
+describe("the Foundry's screen (11.1)", () => {
+  test("opening the drain opens the Foundry it belongs to, once it is formed", () => {
+    const world = foundry();
+    expect(world.act("a", interact("open", drain()))).toBe("not_formed");
+    close(world);
+    expect(world.act("a", interact("open", drain()))).toBeUndefined();
+    expect(world.player("a").open).toEqual(C);
+  });
+});
+
 describe("melting (6.2, acceptance test 96)", () => {
   test("nothing melts without magma, a bucket of it starts the melt", () => {
     const world = foundry({ items: [one("item.copper_ingot", 2)] });

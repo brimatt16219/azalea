@@ -767,6 +767,15 @@ Notes from building:
   - **Left out for now:** ore outcrop blocks, an anvil reward in the Foundry chapter, bronze and iron can bodies, and melting a whole tool back down.
   - **Bronze is the golden wood and glow tones, iron the dark steel of the metal ramp,** as ramp swaps of every copper drawing. Metal blocks have their own faces, since edges are made from base sprites.
   - **Protocol 13.**
+- **PR 5 (client).**
+  - **The HUD shows hearts and the energy bar under the clock,** half a heart for each hit point short, and the tired mark while energy is at 0. Active buffs and Pels come with the stages that add them (Kitchen, and Waters and Pels).
+  - **The Tool Bench screen lists the bag's heads, handles and bindings** as rows of choices, picks the first of each, and shows what they make (tier, speed, uses, quality, traits) before the Build button. Below, a tool from the bag shows its level, XP to the next level, modifier slots and modifiers, with the bag's modifier items to add. Its own part recipes follow.
+  - **The anvil has Forge and Mend tabs.** Reworking a cast head and the hammer minigame wait for the session engine in stage D.
+  - **The Foundry screen draws its tank as one bar of stacked bands,** each metal in the color of its `gauge`, a new optional field on a fluid (a step of a palette ramp). **The drain opens its Foundry's screen** (`open` on a drain opens the formed controller it belongs to, `not_formed` otherwise). The furnace uses the common machine screen.
+  - **The craft list shows recipes whose condition holds** for the world's flags and the character's skills. Until now it hid every recipe with a `requires`, so nothing that waits for the first petal could be made from a list.
+  - **A new screen ignores the pointer for 250 ms.** A tap on a station opens its screen while the finger is still down, and the click of the same tap pressed a button under it.
+  - **An item drawn with another sprite** (a part in its material, the copper mesh) now shows in every slot: the UI asks for an item's own sprite when its id is not a frame.
+  - **Test 141 runs in a "Kit: Smith" world** that the local test server wakes after the first Blooming, with the stations, a chunk of ore, two ingots, a handle and a binding. `finishQuests` on the host can set world flags for such a prepared island.
 
 ## 16. Definition of done
 

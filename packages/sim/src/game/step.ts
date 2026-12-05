@@ -124,7 +124,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     return settled(draft);
   }
   if (action.type === "finishQuests") {
-    finishQuests(draft, action.quests);
+    finishQuests(draft, action.quests, action.flags);
     return settled(draft);
   }
   if (action.type === "refresh") {

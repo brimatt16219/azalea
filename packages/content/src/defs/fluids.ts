@@ -6,7 +6,17 @@ import { foundryFluids } from "./foundry";
  * tanks and buckets and are counted in millibuckets. Nothing flows.
  */
 export const fluids = [
-  defineFluid({ id: "fluid.water", name: "fluid.water.name", sprite: "ui.fluid.water" }),
-  defineFluid({ id: "fluid.magma", name: "fluid.magma.name", sprite: "ui.fluid.magma" }),
+  defineFluid({
+    id: "fluid.water",
+    name: "fluid.water.name",
+    sprite: "ui.fluid.water",
+    gauge: "water-3",
+  }),
+  defineFluid({
+    id: "fluid.magma",
+    name: "fluid.magma.name",
+    sprite: "ui.fluid.magma",
+    gauge: "warm-2",
+  }),
   ...foundryFluids,
 ] as const;

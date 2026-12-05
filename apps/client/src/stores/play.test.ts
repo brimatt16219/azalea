@@ -518,6 +518,11 @@ describe("the recipe lookup (11.1)", () => {
     expect(sortedRecipes([], "station.workbench").map((entry) => entry.recipe.id)).not.toContain(
       "recipe.stone_spring",
     );
+    // A recipe that waits for the first Blooming shows once the world has bloomed.
+    const anvil = (flags: string[]) =>
+      sortedRecipes([], "station.anvil", { flags, skills: {} }).map((entry) => entry.recipe.id);
+    expect(anvil([])).not.toContain("recipe.forge_copper_pickaxe_head");
+    expect(anvil(["bloom.1"])).toContain("recipe.forge_copper_pickaxe_head");
     const into = usesOf("item.heartwood_planks").flatMap((use) =>
       use.kind === "recipe" ? use.recipe.id : [],
     );

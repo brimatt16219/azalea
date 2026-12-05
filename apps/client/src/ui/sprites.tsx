@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { frameStyle, parseAtlas, type AtlasPage } from "../atlas";
+import { lookups } from "../net/WorldMirror";
 
 const ATLAS_URL = "/atlas";
 let page: AtlasPage | null = null;
@@ -54,7 +55,9 @@ interface SpriteProps {
 /** One sprite from the atlas, at a whole-number scale with hard pixels. */
 export function Sprite({ id, scale, className = "" }: SpriteProps) {
   const atlas = useAtlas();
-  const frame = atlas?.frames[id] ?? atlas?.frames[`${id}#0`];
+  // An item drawn with another sprite (a part in its material, a mesh) is asked for by its id.
+  const look = atlas && !(id in atlas.frames) ? (lookups.item(id)?.sprite ?? id) : id;
+  const frame = atlas?.frames[look] ?? atlas?.frames[`${look}#0`];
   if (!atlas || !frame) return null;
   return (
     <span

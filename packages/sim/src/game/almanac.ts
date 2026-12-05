@@ -257,10 +257,15 @@ export function settleAlmanac(draft: Draft): void {
 
 /**
  * Marks quests done, and every quest they need first, without looking at
- * their objectives. Their flags are set as when they complete. Only for a
- * prepared island (the dev hook of acceptance test 89).
+ * their objectives. Their flags are set as when they complete, and any
+ * `extraFlags`. Only for a prepared island (the dev hooks of acceptance
+ * tests 89 and 141).
  */
-export function finishQuests(draft: Draft, ids: readonly string[]): void {
+export function finishQuests(
+  draft: Draft,
+  ids: readonly string[],
+  extraFlags: readonly string[] = [],
+): void {
   const done: string[] = [];
   const flags: string[] = [];
   const finish = (id: string): void => {
@@ -277,6 +282,11 @@ export function finishQuests(draft: Draft, ids: readonly string[]): void {
     }
   };
   for (const id of ids) finish(id);
+  for (const flag of extraFlags) {
+    if (draft.flags[flag]) continue;
+    draft.flags = { ...draft.flags, [flag]: true };
+    flags.push(flag);
+  }
   if (flags.length > 0) draft.out.push({ type: "flags", set: flags });
   if (done.length > 0) draft.out.push({ type: "quests", done, progress: {} });
   draft.almanacDirty = true;

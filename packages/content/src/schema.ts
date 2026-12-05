@@ -221,6 +221,11 @@ export const FluidDefSchema = z.strictObject({
     .optional(),
   /** A molten metal glows: the drawing of its pour and its tank gauge (D-063). */
   molten: z.literal(true).optional(),
+  /** Its band in a tank gauge: a step of a palette ramp, such as `warm-3`. */
+  gauge: z
+    .string()
+    .regex(/^[a-z]+-[1-6]$/)
+    .optional(),
 });
 export type FluidDef = z.infer<typeof FluidDefSchema>;
 
