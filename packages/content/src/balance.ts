@@ -81,6 +81,17 @@ export const balance = {
     /** One shake of a sieve. */
     workSec: 1.5,
   },
+  // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
+  furnace: {
+    /** A chunk of ore to an ingot. */
+    smeltSec: 10,
+    /** Glass, brick and charcoal: what the kiln does in 12 s. */
+    quickSec: 6,
+  },
+  forge: {
+    /** Ingots in a tool head at the anvil. A handle or binding takes one. */
+    headIngots: 3,
+  },
   fluids: {
     /** A full bucket, and what a tank gives an empty one. */
     bucketMb: 1000,

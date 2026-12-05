@@ -1,4 +1,5 @@
 import { defineItem } from "../define";
+import { forgeItems } from "./forge";
 
 /** A plain stackable item. Names and descriptions follow the id. */
 function basic<const Id extends string>(id: Id, tags: readonly string[] = []) {
@@ -243,4 +244,6 @@ export const items = [
       unseenSeeds: { weight: 2, count: 4 },
     },
   }),
+  // v0.3 stage A, the Forge.
+  ...forgeItems,
 ] as const;

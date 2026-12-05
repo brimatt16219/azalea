@@ -1,0 +1,276 @@
+import { describe, expect, test } from "vitest";
+import { balance } from "./balance";
+import { checkReachability } from "./reachability";
+import { content, items, materials, quests, recipes, tileEntities } from "./registry";
+import { SpriteRefSchema, type ItemDef, type QuestDef, type RecipeDef } from "./schema";
+import { validFixture } from "./testing/fixtures";
+import { validateContent, type RawContent } from "./validate";
+
+const allItems: readonly ItemDef[] = items;
+const allRecipes: readonly RecipeDef[] = recipes;
+const hearth: readonly QuestDef[] = quests.filter((quest) => quest.tab === "hearth");
+const item = (id: string) => allItems.find((i) => i.id === id);
+const recipe = (id: string) => allRecipes.find((r) => r.id === id);
+
+function codes(raw: RawContent): string[] {
+  return validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
+}
+
+/** The fixture with one material, its parts and whatever a test adds. */
+function withMaterial(extra: Partial<RawContent> = {}): RawContent {
+  const base = validFixture();
+  return {
+    ...base,
+    materials: [
+      {
+        id: "material.test_stone",
+        name: "test.stone.name",
+        tier: 2,
+        head: { speed: 3, durability: 200 },
+        handle: { durabilityMul: 1 },
+        binding: { durability: 20 },
+        trait: {
+          name: "test.trait.name",
+          effects: [{ stat: "toolWear", op: "mul", value: 0.9 }],
+        },
+        repair: "item.test_pebble",
+      },
+    ],
+    strings: { ...base.strings, "test.stone.name": "Stone", "test.trait.name": "Rugged" },
+    ...extra,
+  };
+}
+
+describe("v0.3 schemas (docs/24-milestone-v0.3-spec.md, section 4)", () => {
+  test("a sprite can name a variant of another, and nothing more", () => {
+    expect(SpriteRefSchema.safeParse("item.part.axe_head@copper").success).toBe(true);
+    expect(SpriteRefSchema.safeParse("item.part.axe_head").success).toBe(true);
+    expect(SpriteRefSchema.safeParse("item.part@a@b").success).toBe(false);
+    expect(SpriteRefSchema.safeParse("item.part.axe_head@").success).toBe(false);
+  });
+
+  test("a material checks its strings and its repair item", () => {
+    expect(codes(withMaterial())).toEqual([]);
+    const broken = withMaterial();
+    const [material] = broken.materials as [Record<string, unknown>];
+    material["repair"] = "item.nothing";
+    expect(codes(broken)).toEqual(["dangling_ref materials[material.test_stone].repair"]);
+  });
+
+  test("a part names a material that exists, and a head names its kind", () => {
+    const part = (id: string, fields: Record<string, unknown>) => ({
+      id,
+      name: "test.pebble.name",
+      description: "test.pebble.desc",
+      maxStack: 16,
+      sprite: "item.test_pebble",
+      tags: ["part"],
+      ...fields,
+    });
+    const base = validFixture();
+    const raw = withMaterial({
+      items: [
+        ...base.items,
+        part("item.test_head", {
+          part: { slot: "head", kind: "axe", material: "material.test_stone" },
+        }),
+        part("item.test_handle", { part: { slot: "handle", material: "material.nope" } }),
+        part("item.test_binding", {
+          part: { slot: "binding", kind: "axe", material: "material.test_stone" },
+        }),
+      ],
+    });
+    expect(codes(raw)).toEqual([
+      "schema items[item.test_binding].part",
+      "dangling_ref items[item.test_handle].part.material",
+    ]);
+  });
+
+  test("a multiblock's controller points back at it, and its cells ask for real things", () => {
+    const base = validFixture();
+    const [bench] = base.tileEntities;
+    const controller = {
+      ...bench,
+      id: "te.test_controller",
+      components: [{ kind: "multiblockController", pattern: "pattern.test" }],
+    };
+    const pattern = {
+      id: "pattern.test",
+      controller: "te.test_controller",
+      rotates: true,
+      cells: [
+        { dx: 1, dy: 0, dz: 0, block: "block.test_soil" },
+        { dx: -1, dy: 0, dz: 0, tileEntity: "te.test_bench" },
+        { dx: 0, dy: 0, dz: 1, empty: true },
+      ],
+    };
+    expect(codes({ ...base, tileEntities: [bench, controller], patterns: [pattern] })).toEqual([]);
+
+    const wrong = {
+      ...pattern,
+      cells: [
+        { dx: 0, dy: 0, dz: 0, block: "block.test_soil" },
+        { dx: 1, dy: 0, dz: 0, block: "block.nothing" },
+        { dx: 1, dy: 0, dz: 0, tag: "nothing.has.it" },
+        { dx: 2, dy: 0, dz: 0, block: "block.test_soil", empty: true },
+      ],
+    };
+    // A cell that asks for two things fails the shape, before anything else is looked at.
+    expect(codes({ ...base, tileEntities: [bench, controller], patterns: [wrong] })).toEqual([
+      "schema patterns[pattern.test].cells.3",
+    ]);
+    expect(codes({ ...base, tileEntities: [bench], patterns: [pattern] })).toEqual([
+      "dangling_ref patterns[pattern.test].controller",
+    ]);
+    const noCell3 = { ...wrong, cells: wrong.cells.slice(0, 3) };
+    expect(codes({ ...base, tileEntities: [bench, controller], patterns: [noCell3] })).toEqual([
+      "schema patterns[pattern.test].cells[0]",
+      "dangling_ref patterns[pattern.test].cells[1].block",
+      "schema patterns[pattern.test].cells[2]",
+      "dangling_ref patterns[pattern.test].cells[2].tag",
+    ]);
+  });
+
+  test("a quest that opens with a flag needs something that sets it", () => {
+    const base = validFixture();
+    const quest = (fields: Record<string, unknown>) => ({
+      id: "quest.test.a",
+      tab: "test",
+      chapter: "one",
+      name: "test.pebble.name",
+      text: "test.pebble.desc",
+      needs: [],
+      objectives: [{ have: { item: "item.test_pebble" }, count: 1 }],
+      rewards: {},
+      pos: { x: 0, y: 0 },
+      icon: "item.test_pebble",
+      ...fields,
+    });
+    const strings = {
+      ...base.strings,
+      "almanac.tab.test": "Test",
+      "almanac.chapter.test.one": "One",
+    };
+    expect(codes({ ...base, strings, quests: [quest({ opensWith: "nobody.sets.this" })] })).toEqual(
+      ["dangling_ref quests[quest.test.a].opensWith"],
+    );
+    const setter = quest({
+      id: "quest.test.b",
+      pos: { x: 1, y: 0 },
+      rewards: { flags: ["test.open"] },
+    });
+    const raw = { ...base, strings, quests: [quest({ opensWith: "test.open" }), setter] };
+    expect(codes(raw)).toEqual([]);
+    // Until the flag is set, the quest cannot be reached.
+    const reach = checkReachability({
+      ...raw,
+      quests: [quest({ opensWith: "test.open" })],
+    } as never);
+    expect(reach.unreachableQuests).toEqual(["quest.test.a"]);
+  });
+});
+
+describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
+  test("every v0.3 item is reachable and every string exists (acceptance test 143, stage A)", () => {
+    expect(validateContent(content).issues).toEqual([]);
+    const reach = checkReachability(content);
+    expect(reach.unreachableItems).toEqual([]);
+    expect(reach.unreachableRecipes).toEqual([]);
+    expect(reach.unreachableQuests).toEqual([]);
+  });
+
+  test("ore comes from the sieve only after the first Blooming", () => {
+    const sieving = allRecipes.filter((r) => r.station === "station.sieve");
+    const ore = sieving.flatMap((r) =>
+      (r.loot?.rolls ?? []).filter((roll) => roll.item.endsWith("_piece")),
+    );
+    expect(ore.length).toBeGreaterThan(0);
+    for (const roll of ore) expect(roll.requires).toEqual({ flag: "bloom.1" });
+    // Flint finds copper and tin. Copper finds iron too.
+    const gravel = (mesh: string) =>
+      recipe(`recipe.sieve_gravel_${mesh}`)?.loot?.rolls.filter((roll) =>
+        roll.item.endsWith("_piece"),
+      );
+    expect(gravel("flint")?.map((r) => [r.item, r.chance])).toEqual([
+      ["item.copper_piece", 0.12],
+      ["item.tin_piece", 0.06],
+    ]);
+    expect(gravel("copper")?.map((r) => r.item)).toEqual([
+      "item.copper_piece",
+      "item.tin_piece",
+      "item.iron_piece",
+    ]);
+  });
+
+  test("four pieces make a chunk, and the furnace smelts copper and tin with fuel", () => {
+    for (const ore of ["copper", "tin", "iron"]) {
+      expect(recipe(`recipe.${ore}_chunk`)?.inputs).toEqual([
+        { ref: { item: `item.${ore}_piece` }, count: 4 },
+      ]);
+    }
+    for (const metal of ["copper", "tin"]) {
+      const smelt = recipe(`recipe.smelt_${metal}`);
+      expect(smelt?.station).toBe("station.furnace");
+      expect(smelt?.timeSec).toBe(balance.furnace.smeltSec);
+      expect(smelt?.inputs[1]).toEqual({ ref: { tag: "fuel" }, count: 1 });
+      expect(smelt?.outputs).toEqual([{ item: `item.${metal}_ingot`, count: 1 }]);
+    }
+    // Iron is too stubborn for a furnace: it waits for the Foundry.
+    expect(
+      allRecipes.some((r) =>
+        r.inputs.some((i) => "item" in i.ref && i.ref.item === "item.iron_chunk"),
+      ),
+    ).toBe(false);
+    const furnace = tileEntities.find((te) => te.id === "te.furnace");
+    expect(furnace?.components[0]).toMatchObject({
+      kind: "processor",
+      auto: { inSlots: 2, outSlots: 1 },
+    });
+  });
+
+  test("every Forge recipe waits for the first Blooming", () => {
+    const forge = allRecipes.filter((r) =>
+      ["station.furnace", "station.tool_bench", "station.anvil"].includes(r.station),
+    );
+    expect(forge.length).toBeGreaterThan(20);
+    for (const r of forge) expect(r.requires, r.id).toEqual({ flag: "bloom.1" });
+  });
+
+  test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
+    const parts = allItems.filter((i) => i.part !== undefined);
+    expect(parts).toHaveLength(4 * 5 + 2 * 2);
+    for (const material of materials) {
+      for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
+        const name = material.id.slice("material.".length);
+        const head = item(`item.${name}_${kind}_head`);
+        expect(head?.part).toEqual({ slot: "head", kind, material: material.id });
+        const variant = "variant" in material ? `@${material.variant}` : "";
+        expect(head?.sprite).toBe(`item.part.${kind}_head${variant}`);
+      }
+    }
+    expect(recipe("recipe.forge_copper_pickaxe_head")?.inputs).toEqual([
+      { ref: { item: "item.copper_ingot" }, count: balance.forge.headIngots },
+    ]);
+  });
+
+  test("the Ore and Fire chapter opens with the first Blooming and ends with a copper head", () => {
+    expect(hearth.map((q) => q.id.slice("quest.hearth.".length))).toEqual([
+      "a_glint",
+      "first_chunk",
+      "furnace",
+      "first_ingot",
+      "copper_mesh",
+      "tool_bench",
+      "copper_head",
+    ]);
+    for (const quest of hearth) {
+      expect(quest.chapter).toBe("ore_and_fire");
+      expect(quest.opensWith).toBe("bloom.1");
+    }
+    // Without the Blooming, none of it can be reached.
+    const noBloom = checkReachability({ ...content, blooms: [] });
+    expect(noBloom.unreachableQuests.filter((id) => id.startsWith("quest.hearth."))).toEqual(
+      hearth.map((q) => q.id),
+    );
+  });
+});

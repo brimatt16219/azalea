@@ -540,5 +540,204 @@
   },
   "block.sandwillow_leaves_ripe.front": {
     "holes": true
+  },
+  "item.part.axe_head": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.pickaxe_head": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.shovel_head": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.hoe_head": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.hammer_head": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.handle": {
+    "variants": {
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.part.binding": {
+    "variants": {
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      }
+    }
+  },
+  "item.ore_piece": {
+    "variants": {
+      "tin": {
+        "warm_3": "metal_4",
+        "warm_4": "metal_5"
+      },
+      "iron": {
+        "warm_3": "soil_3",
+        "warm_4": "soil_4"
+      }
+    }
+  },
+  "item.ore_chunk": {
+    "variants": {
+      "tin": {
+        "warm_3": "metal_4",
+        "warm_4": "metal_5"
+      },
+      "iron": {
+        "warm_3": "soil_3",
+        "warm_4": "soil_4"
+      }
+    }
+  },
+  "item.ingot": {
+    "variants": {
+      "tin": {
+        "warm_1": "metal_2",
+        "warm_2": "metal_3",
+        "warm_3": "metal_4",
+        "warm_4": "metal_5",
+        "warm_5": "sky_4"
+      }
+    }
+  },
+  "item.nugget": {
+    "variants": {
+      "tin": {
+        "warm_1": "metal_2",
+        "warm_2": "metal_3",
+        "warm_3": "metal_4",
+        "warm_4": "metal_5"
+      }
+    }
+  },
+  "item.flint_mesh": {
+    "variants": {
+      "copper": {
+        "stone_1": "warm_1",
+        "stone_4": "warm_3"
+      }
+    }
   }
 }

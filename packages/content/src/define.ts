@@ -3,7 +3,9 @@ import type {
   BlockDef,
   FluidDef,
   ItemDef,
+  MaterialDef,
   ModifierDef,
+  PatternDef,
   QuestDef,
   RecipeDef,
   SeasonDef,
@@ -72,5 +74,11 @@ export function defineVillager<const T extends VillagerDef>(def: T): T {
   return def;
 }
 export function defineBloom<const T extends BloomDef>(def: T): T {
+  return def;
+}
+export function defineMaterial<const T extends MaterialDef>(def: T): T {
+  return def;
+}
+export function definePattern<const T extends PatternDef>(def: T): T {
   return def;
 }

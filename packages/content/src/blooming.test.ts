@@ -12,7 +12,10 @@ import {
 import { en } from "./strings/en";
 import { validateContent, type RawContent } from "./validate";
 
-const { blooms, content, quests, villagers } = shipped;
+const { blooms, content, villagers } = shipped;
+/** The Sprout tab. The Hearth tab opens after the Blooming and has its own tests. */
+const quests = shipped.quests.filter((quest) => quest.tab === "sprout");
+const sprout = (ids: readonly string[]) => ids.filter((id) => id.startsWith("quest.sprout."));
 // Widened, so a test can look for fields some definitions leave out.
 const recipes: readonly RecipeDef[] = shipped.recipes;
 const tileEntities: readonly TileEntityDef[] = shipped.tileEntities;
@@ -168,14 +171,14 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(noBloom.unreachableRecipes).toEqual(
       recipes.filter((r) => r.dailyLimit !== undefined).map((r) => r.id),
     );
-    expect(noBloom.unreachableQuests).toEqual([
+    expect(sprout(noBloom.unreachableQuests)).toEqual([
       "quest.sprout.first_petal",
       "quest.sprout.home_for_a_friend",
       "quest.sprout.full_house",
     ]);
     // With nobody to move in, a full house can never happen.
     const nobody = checkReachability({ ...content, villagers: [] });
-    expect(nobody.unreachableQuests).toEqual(["quest.sprout.full_house"]);
+    expect(sprout(nobody.unreachableQuests)).toEqual(["quest.sprout.full_house"]);
     // Wren comes only once a resource tree can grow.
     const noOrchard = checkReachability({
       ...content,

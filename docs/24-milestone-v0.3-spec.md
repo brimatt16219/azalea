@@ -725,6 +725,15 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | P3 | | Input | Remapping, one-handed touch, haptics | 139 |
 | 17 | Wrap-up | | v0.3 load island, the solo run test extended to iron and 15 dishes, balance pass, changelog | section 14 |
 
+Notes from building:
+- **PR 1 (Stage A content and schemas).**
+  - **Material tiers follow the code, not the table in 5.2.** A tier is the `minTier` a block asks of a tool, so wood is 1, stone and flint 2, copper 3 and iron 4. A head's speed stands where the table says power (wood 2, stone 3).
+  - **The furnace burns one fuel item per recipe,** in its second input slot, as the kiln does. It is an auto processor (D-056) with two inputs and one output, so it needs no new fuel rule.
+  - **A quest can open with a flag** (`opensWith`). The Hearth tab opens with `bloom.1`, and a quest on it may only need quests on its own tab, so the Ore and Fire chapter has no needs across tabs. The Almanac shows a tab only once one of its quests has opened.
+  - **Parts come in wood, stone, flint and copper for now.** Bronze and iron materials arrive with the Foundry (PR 4). Every head is one sprite per shape, and its materials are ramp swaps named `<sprite>@<material>`.
+  - **The last Ore and Fire quest asks for a copper pickaxe head** until the Tool Bench makes whole tools in PR 3.
+  - **Ore is gated on the roll, not the recipe.** The sieve's ore rolls carry `requires: bloom.1`, so sieving keeps working the same before the first Blooming.
+
 ## 16. Definition of done
 
 All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site and on the Android test build. No new Sentry errors during the playtest. The roadmap's done line holds: on a phone, from the first tree to an iron tool, and 15 dishes discovered. `CHANGELOG.md` and the decisions log are updated. The v0.4 hardening pass is opened.

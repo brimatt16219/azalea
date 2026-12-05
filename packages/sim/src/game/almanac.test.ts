@@ -64,6 +64,7 @@ describe("quests (6.7)", () => {
   test("a quest opens when its needs are done, completes when its objectives hold, and stays complete (acceptance test 41)", () => {
     const world = World.of([LAWN]).join("a", 1.5, 1.5);
     // Only the quest with no needs is open, and it shows how far along it is.
+    // The Hearth tab waits for the first Blooming.
     expect(world.state.quests).toEqual({});
     expect(world.state.progress).toEqual({ [ROOT]: [0] });
 

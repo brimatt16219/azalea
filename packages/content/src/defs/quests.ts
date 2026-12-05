@@ -10,6 +10,20 @@ interface Node {
   guide?: string[];
 }
 
+/** A quest of the Hearth tab (docs/24-milestone-v0.3-spec.md, 5.9). Same shape as Sprout's. */
+function hearth<const Key extends string>(chapter: string, key: Key, node: Node) {
+  return {
+    ...sprout(chapter, key, { ...node, needs: [] }),
+    id: `quest.hearth.${key}` as const,
+    tab: "hearth",
+    name: `quest.hearth.${key}.name`,
+    text: `quest.hearth.${key}.text`,
+    needs: (node.needs ?? []).map((need) => `quest.hearth.${need}`),
+    // The whole tab opens with the first Blooming.
+    opensWith: "bloom.1",
+  };
+}
+
 /** A quest of the Sprout tab. Its name and text follow its id. */
 function sprout<const Key extends string>(chapter: string, key: Key, node: Node) {
   return {
@@ -515,6 +529,75 @@ export const quests = [
       items: { "item.satchel_fine": 2 },
       pos: [19, 4],
       icon: "item.bed",
+    }),
+  ),
+  // The Hearth tab opens with the first Blooming. v0.3 stage A: Ore and Fire.
+  defineQuest(
+    hearth("ore_and_fire", "a_glint", {
+      objectives: [{ any: [have("item.copper_piece"), have("item.tin_piece")] }],
+      items: { "item.gravel": 16 },
+      pos: [0, 2],
+      icon: "item.ore_piece",
+      guide: ["recipe.sieve_gravel_flint"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "first_chunk", {
+      needs: ["a_glint"],
+      objectives: [have("item.copper_chunk")],
+      items: { "item.charcoal": 2 },
+      pos: [1, 2],
+      icon: "item.ore_chunk",
+      guide: ["recipe.copper_chunk"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "furnace", {
+      needs: ["first_chunk"],
+      objectives: [standing("te.furnace")],
+      items: { "item.charcoal": 4 },
+      pos: [2, 2],
+      icon: "item.furnace",
+      guide: ["recipe.furnace", "recipe.compress_cobblestone_x2"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "first_ingot", {
+      needs: ["furnace"],
+      objectives: [have("item.copper_ingot")],
+      items: { "item.satchel_fine": 1 },
+      pos: [3, 2],
+      icon: "item.ingot",
+      guide: ["recipe.smelt_copper"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "copper_mesh", {
+      needs: ["first_ingot"],
+      objectives: [have("item.copper_mesh")],
+      items: { "item.gravel": 16, "item.dust": 16 },
+      pos: [4, 1],
+      icon: "item.flint_mesh@copper",
+      guide: ["recipe.copper_nuggets", "recipe.copper_mesh"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "tool_bench", {
+      objectives: [standing("te.tool_bench")],
+      items: { "item.flint": 4 },
+      pos: [1, 4],
+      icon: "item.tool_bench",
+      guide: ["recipe.tool_bench", "recipe.wood_handle", "recipe.wood_binding"],
+    }),
+  ),
+  defineQuest(
+    hearth("ore_and_fire", "copper_head", {
+      needs: ["first_ingot", "tool_bench"],
+      objectives: [have("item.copper_pickaxe_head")],
+      items: { "item.satchel_fine": 1 },
+      pos: [4, 3],
+      icon: "item.part.pickaxe_head@copper",
+      guide: ["recipe.anvil", "recipe.forge_copper_pickaxe_head"],
     }),
   ),
 ] as const;
