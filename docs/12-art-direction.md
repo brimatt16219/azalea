@@ -7,7 +7,7 @@ All art is **free pixel art in one locked palette**, and every asset is made wit
 | Asset | Tool | Notes |
 |---|---|---|
 | Tiles, items, icons, UI pieces, tile entities, crops, the player character | **Dotquill** (MIT, a local MCP server) | Drawn on a live canvas the owner can watch and touch up. Its files are the sources |
-| Effects larger than a few particles | **pixelfx** (MIT) | Baked to sprite sheets at build time (D-049) |
+| Set-piece effects (a Blooming, a boss entrance) | **pixelfx** (MIT) | Baked to sprites with `pnpm fx:bake`, on the locked palette (D-049, D-064). Small and screen-wide effects (rain, glints, dust) are engine particles with Dotquill sprites |
 | Detailed creatures, bosses, portraits | **Local diffusion in ComfyUI** | Set up when the first one is due. The output is cleaned up and mapped onto the palette in Dotquill, and the model and its license are recorded in `assets/CREDITS.md` |
 
 No paid generators. Sources live in the repo as palette-indexed files and are compiled into atlases by a build script. The `azalea-pixel-art` project skill (`.claude/skills/azalea-pixel-art/SKILL.md`) holds the working rules for drawing and reviewing sprites, including technique taken from the Codixel skill (MIT). This chapter holds the direction and the pipeline.
@@ -121,10 +121,10 @@ Hand-made animation is costly, so characters are deliberately economical:
 
 ### Larger effects (D-049)
 
-- Effects bigger than a few particles (weather, a Blooming, spell casts, pickups, machine bursts) are sprite sheets in the atlas, played by the client.
-- **pixelfx** (MIT) is the candidate source. Its effects are code that draws pixel frames, with a palette option and a sprite sheet export. An effect is baked at build time by a tool in `tools/`, with its palette set to colors from `palette.json`, checked by `art:lint` like any other sprite, and packed into the atlas. The library is a pinned dev dependency and is never shipped to players.
-- Baked sheets are listed with their source and license in `assets/CREDITS.md`.
-- The trial in v0.2 checks three things before it is adopted: the baked effects sit well next to the hand-drawn art, every pixel can be mapped onto the locked palette, and the atlas stays inside its page budget.
+- Set pieces (a Blooming, a boss entrance, a festival firework) are sprites in the atlas, played once by the client. Small and screen-wide effects (rain, pickup glints, dust, leaves) are engine particles with a few Dotquill sprites (D-064).
+- **pixelfx** (MIT) is the source of set pieces. `pnpm fx:bake` renders the effects listed in `tools/fx-bake/src/effects.ts` from a checkout of pixelfx at one pinned commit, with their colors set to names from `palette.json`, puts every pixel on the locked palette and writes sprite sources under `packages/art/pixel/fx`. The baked files are committed. pixelfx itself is never a dependency and is never shipped.
+- Baked effects are listed with their source and license in `assets/CREDITS.md`.
+- The trial in v0.2 (D-064) kept the Blooming burst and turned down the pickup burst (over four tiles wide) and the rain (a full-screen loop of 240 frames). The details are in the v0.2 spec, 11.3.
 
 ## UI art
 

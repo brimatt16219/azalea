@@ -287,6 +287,15 @@ describe("lint rules", () => {
     expect(lintSprite(item).join(" ")).toMatch(/edge pixels are not outlined/);
     expect(lintSprite(good)).toEqual([]);
   });
+
+  test("a baked effect is made of sparks: lone pixels are not held against it (D-049)", () => {
+    const sparks = [["a.a.", "....", "a.a.", "...."]];
+    const [item] = expandVariants(sprite({ size: [4, 4], frames: sparks }));
+    const [effect] = expandVariants(sprite({ id: "fx.test", size: [4, 4], frames: sparks }));
+    if (!item || !effect) throw new Error("no sprite");
+    expect(lintSprite(item).join(" ")).toMatch(/lone pixels/);
+    expect(lintSprite(effect)).toEqual([]);
+  });
 });
 
 describe("characters", () => {

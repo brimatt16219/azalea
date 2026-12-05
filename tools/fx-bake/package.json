@@ -1,0 +1,15 @@
+{
+  "name": "@azalea/tool-fx-bake",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bakes pixelfx effects to sprite sources on the locked palette (D-049). Run by hand, never in CI.",
+  "scripts": {
+    "bake": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

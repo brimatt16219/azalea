@@ -46,6 +46,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:station": { cell: Cell };
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
+  /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */
+  "dev:effect": { sprite: string; x: number; y: number; z: number; hold?: number };
 }
 
 export const gameBus = createBus<GameEvents>();

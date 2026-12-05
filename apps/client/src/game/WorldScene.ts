@@ -36,7 +36,7 @@ import {
   type Rect,
 } from "./lighting";
 import { createTrack, type Track } from "./interpolation";
-import { characterPose, frameAt, tileEntityLook } from "./looks";
+import { characterPose, effectFrame, frameAt, spriteOrigin, tileEntityLook } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import {
   TILE,
@@ -80,6 +80,17 @@ interface DropView {
   image: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
 }
+
+/** A baked effect playing once (D-049). */
+interface EffectView {
+  image: Phaser.GameObjects.Image;
+  sprite: string;
+  startMs: number;
+  /** Dev only: stay on this frame for a while, to be looked at. */
+  hold?: number;
+}
+
+const HOLD_MS = 4000;
 
 interface OtherPlayer {
   view: CharacterView;
@@ -144,6 +155,9 @@ export class WorldScene extends Phaser.Scene {
   private seenFaces = new Map<string, readonly string[] | null>();
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
+  private effects: EffectView[] = [];
+  /** The time of the frame being drawn. Effects count from it. */
+  private frameAtMs = 0;
   private shadowLook = { stretch: 1, alpha: SHADOW_ALPHA };
   private aimTold = "";
   private lightTold = "";
@@ -243,6 +257,17 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null }));
     this.cleanups.push(() => gameBus.emit("world:aim", { aim: null }));
     this.cleanups.push(() => {
+      this.effects = [];
+    });
+    if (import.meta.env.DEV) {
+      // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
+      this.cleanups.push(
+        gameBus.on("dev:effect", ({ sprite, x, y, z, hold }) =>
+          this.playEffect(sprite, (x + 0.5) * TILE, (y + 0.5 - z - 1) * TILE, hold),
+        ),
+      );
+    }
+    this.cleanups.push(() => {
       this.halos = [];
     });
 
@@ -257,12 +282,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   override update(timeMs: number): void {
+    this.frameAtMs = timeMs;
     this.stepSelf();
     this.drawSelf(timeMs);
     this.aim(timeMs);
     this.drawOthers(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
+    this.animateEffects(timeMs);
     this.drawLight(timeMs);
     if (this.debug && timeMs - this.statsAtMs > 500) {
       this.statsAtMs = timeMs;
@@ -872,6 +899,42 @@ export class WorldScene extends Phaser.Scene {
         .setAlpha(this.shadowLook.alpha);
       image.setAlpha(drop.blink && Math.floor(timeMs / 150) % 2 === 0 ? 0.3 : 1);
     }
+  }
+
+  /** Plays a baked effect once, its anchor at a point of the picture, over the world. */
+  private playEffect(sprite: string, px: number, py: number, hold?: number): void {
+    const first = effectFrame(sprite, 0);
+    if (!first || !this.textures.get(ATLAS).has(first)) return;
+    const origin = spriteOrigin(sprite);
+    const image = this.add
+      .image(Math.round(px), Math.round(py), ATLAS, first)
+      .setOrigin(origin.x, origin.y)
+      .setDepth(1e6 - 2);
+    this.effects.push({
+      image,
+      sprite,
+      startMs: this.frameAtMs,
+      ...(hold === undefined ? {} : { hold }),
+    });
+  }
+
+  private animateEffects(timeMs: number): void {
+    if (this.effects.length === 0) return;
+    this.effects = this.effects.filter((effect) => {
+      const age = timeMs - effect.startMs;
+      const frame =
+        effect.hold === undefined
+          ? effectFrame(effect.sprite, age)
+          : age < HOLD_MS
+            ? `${effect.sprite}#${effect.hold}`
+            : null;
+      if (!frame) {
+        effect.image.destroy();
+        return false;
+      }
+      if (effect.image.frame.name !== frame) effect.image.setFrame(frame);
+      return true;
+    });
   }
 
   /** Thins the faces drawn after the player and over the player's sprite (11.2). */

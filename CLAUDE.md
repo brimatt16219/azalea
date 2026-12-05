@@ -41,7 +41,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 6. **Three platforms always.** Every screen must work with keyboard and mouse, touch, and gamepad. No hover-only interactions. Test at 360x640 and 1920x1080.
 7. **Fully soloable.** Nothing may require two players. Anything that scales with players starts at one. Every milestone passes a solo check.
 8. **No secrets in the client.** The Supabase secret key (`sb_secret_...`) lives only on the server. The client uses the publishable key.
-9. **Art goes through its tool (D-050).** Tiles, items, icons, UI pieces and the player character are drawn in Dotquill, effects come from pixelfx, detailed creatures, bosses and portraits from local diffusion. Never type a sprite as a text grid. Always use the `azalea-pixel-art` skill, and only colors from the locked palette.
+9. **Art goes through its tool (D-050).** Tiles, items, icons, UI pieces and the player character are drawn in Dotquill, set-piece effects are baked from pixelfx and small effects are engine particles (D-064), detailed creatures, bosses and portraits from local diffusion. Never type a sprite as a text grid. Always use the `azalea-pixel-art` skill, and only colors from the locked palette.
 
 ## Workflow
 
@@ -63,6 +63,7 @@ pnpm content:validate # zod validation + referential integrity of all content id
 pnpm art:build        # compile sprite sources into atlases
 pnpm art:preview <id> # render one sprite at 8x to a PNG for visual review
 pnpm art:lint         # palette compliance, stray pixels, outlines, tile seams
+pnpm fx:bake [path]   # bake pixelfx set pieces to sprites (by hand, needs a pixelfx checkout, D-064)
 pnpm build
 pnpm smoke            # two-browser smoke test against a local stack
 pnpm load             # 8 bots on one host for 10 game minutes, tick budget checked

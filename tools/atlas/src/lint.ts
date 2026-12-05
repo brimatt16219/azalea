@@ -10,6 +10,13 @@ export const MAX_LONE_PIXELS_TILE = 16;
 /** A character layer carries small named marks at 16 pixels wide: a boot shine, a cheek, a buckle. */
 export const MAX_LONE_PIXELS_CHAR = 6;
 
+/**
+ * Effects baked from pixelfx (D-049) are sparks and motes: lone pixels are what
+ * they are made of, and a glow steps through a whole ramp. They are held to the
+ * palette like everything else, and to nothing more.
+ */
+const isEffect = (id: string) => categoryOf(id) === "fx";
+
 type Grid = (string | null)[][];
 
 /** Layers on top of the body have no full outline of their own. The stacked character is checked instead. */
@@ -105,6 +112,7 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
   const category = categoryOf(sprite.id);
   const tile = isTileable(sprite.id);
   const wrapY = Boolean(tilesVertically(sprite.id));
+  if (isEffect(sprite.id)) return problems;
 
   sprite.frames.forEach((grid, f) => {
     const where = sprite.frames.length > 1 ? `frame ${f}: ` : "";
