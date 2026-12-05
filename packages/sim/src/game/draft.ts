@@ -29,7 +29,7 @@ import type {
   Weather,
   ZoneState,
 } from "./state";
-import { conditionHolds } from "./skills";
+import { conditionHolds, seasonOf } from "./skills";
 
 /** What a step of the game is allowed to know about the outside. `SimContext` fits. */
 export interface GameContext {
@@ -269,7 +269,9 @@ export class ZoneDraft {
     const key = `ripe:${cellKey(x, y, z)}`;
     const def = this.blockDef(x, y, z);
     const ripe = def?.becomes?.ripe;
-    if (!def || !ripe) {
+    // Out of its season it rests, and starts again on the morning its season begins (6.6).
+    const season = seasonOf(this.draft)?.id;
+    if (!def || !ripe || (ripe.seasons && (!season || !ripe.seasons.includes(season)))) {
       this.cancel(key);
       return;
     }

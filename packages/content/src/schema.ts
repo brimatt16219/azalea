@@ -954,6 +954,8 @@ export const StatIdSchema = z.enum([
   // How fast trees and crops grow. A season changes them for the whole world.
   "treeGrowth",
   "cropGrowth",
+  /** Percent points added to every mutation chance above 0 (5.4). */
+  "luck",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 

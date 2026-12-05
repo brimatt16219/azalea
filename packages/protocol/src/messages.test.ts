@@ -193,7 +193,7 @@ describe("client messages (7.1)", () => {
   test("interact only knows its twelve verbs", () => {
     const interact = GOOD_CLIENT.interact as object;
     const verbs = ["open", "till", "fill", "water", "harvest", "deposit", "collect"];
-    for (const verb of [...verbs, "work", "pour", "toggle", "sleep", "wake"]) {
+    for (const verb of [...verbs, "work", "pour", "toggle", "sleep", "wake", "enrich", "convert"]) {
       expect(ok("interact", { ...interact, verb })).toBe(true);
     }
     expect(ok("interact", { ...interact, verb: "explode" })).toBe(false);
@@ -625,7 +625,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 13", () => {
-  expect(PROTOCOL_VERSION).toBe(13);
+  expect(PROTOCOL_VERSION).toBe(14);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

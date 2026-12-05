@@ -6,7 +6,7 @@ import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { foundryContents, holdsMetal } from "./foundry";
-import { growCrop, growFlower, planterDone, reap, ripen } from "./growing";
+import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./growing";
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
@@ -301,7 +301,7 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
     case "generate":
       return generate(draft, zone, cell);
     case "ripen":
-      return ripen(zone, cell);
+      return ripen(draft, zone, cell);
     case "planterDone":
       return planterDone(draft, zone, cell);
     case "nap":
@@ -374,8 +374,12 @@ function completeBreak(
     if (!earned) return;
     const first = breakers[0];
     // A ripe crop goes straight into the hands of whoever picked it (6.7).
-    if (loot.ripe && first) reap(draft, zone, loot, first.profileId);
-    else zone.spawnDrops(zone.roll(loot.table, loot.source), x, y, h);
+    if (loot.ripe && first) {
+      reap(draft, zone, loot, first.profileId, {
+        cell,
+        tended: tendedOf(draft, entity.state.growable),
+      });
+    } else zone.spawnDrops(zone.roll(loot.table, loot.source), x, y, h);
     teach(xp);
     return;
   }

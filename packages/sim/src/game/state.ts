@@ -267,7 +267,9 @@ export type InteractVerb =
   | "feed"
   | "talk"
   | "bloom"
-  | "cut";
+  | "cut"
+  | "enrich"
+  | "convert";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -549,6 +551,13 @@ export type GameEvent =
       readonly profileId: string;
       readonly slot: number;
       readonly level: number;
+    }
+  /** A harvest came with a mutation (v0.3, 6.5). */
+  | {
+      readonly type: "mutation";
+      readonly profileId: string;
+      readonly item: string;
+      readonly mutation: string;
     }
   /** A multiblock came together, or came apart (6.2). */
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell);

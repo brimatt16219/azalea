@@ -32,7 +32,16 @@ const TileEntityRow = z.object({
     accumulator: z
       .object({ units: int.min(0), readyAtTick: int.nullable(), output: stack })
       .optional(),
-    growable: z.object({ stage: int.min(1), thirsty: z.boolean() }).optional(),
+    growable: z
+      .object({
+        stage: int.min(1),
+        thirsty: z.boolean(),
+        rest: int.min(0).optional(),
+        fed: z.boolean().optional(),
+        loam: z.string().optional(),
+        parched: z.boolean().optional(),
+      })
+      .optional(),
     processor: z
       .object({
         in: z.array(stack),

@@ -7,7 +7,7 @@ import { claimQuest, pinQuest, useItem } from "./almanac";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
-import { emptyPlanter, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
+import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
   addStack,
@@ -411,6 +411,27 @@ function cut(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome
   return undefined;
 }
 
+/**
+ * A spore on a heartwood log in the world (6.6): the log becomes a mushroom
+ * log in its cell, which grows mushrooms by itself. Breaking it gives both back.
+ */
+function convert(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const held = player.inventory[player.selected];
+  const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (use?.kind !== "convert" || zone.blockDef(cell.x, cell.y, cell.z)?.id !== use.block) {
+    return "wrong_target";
+  }
+  const def = draft.lookups.tileEntityDef(use.into);
+  if (!def) return "not_allowed";
+  const taken = takeFromSlot(player.inventory, player.selected, 1);
+  if (!taken) return "missing_items";
+  setInventory(draft, player, taken.slots);
+  zone.removeBlock(cell.x, cell.y, cell.z);
+  zone.putEntity(createTileEntity(def, cell.x, cell.y, cell.z));
+  settleAround(draft, zone, cell);
+  return undefined;
+}
+
 function water(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const held = player.inventory[player.selected];
   if (held && draft.lookups.item(held.item)?.tool?.kind === "can") {
@@ -560,6 +581,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return sleep(draft, player, zone, cell);
     case "fertilize":
       return fertilize(draft, player, zone, cell);
+    case "enrich":
+      return enrich(draft, player, zone, cell);
+    case "convert":
+      return convert(draft, player, zone, cell);
     case "plant":
       return plant(draft, player, zone, cell);
     case "helper":

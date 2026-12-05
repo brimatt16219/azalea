@@ -3,6 +3,7 @@ import {
   CHUNK_SIZE,
   FluidIdSchema,
   ItemIdSchema,
+  MutationIdSchema,
   ModifierIdSchema,
   QuestIdSchema,
   RecipeIdSchema,
@@ -252,6 +253,9 @@ export const InteractVerbSchema = z.enum([
   "bloom",
   // v0.3 stage A: a sickle
   "cut",
+  // v0.3 stage B: speed feed and rich loam on a crop, a spore on a log
+  "enrich",
+  "convert",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -351,7 +355,16 @@ export const PublicTileEntitySchema = z.strictObject({
         hasOutput: z.boolean(),
       })
       .optional(),
-    growable: z.strictObject({ stage: z.number().int().min(1), thirsty: z.boolean() }).optional(),
+    growable: z
+      .strictObject({
+        stage: z.number().int().min(1),
+        thirsty: z.boolean(),
+        rest: z.number().int().min(0).optional(),
+        fed: z.boolean().optional(),
+        loam: SeasonIdSchema.optional(),
+        parched: z.boolean().optional(),
+      })
+      .optional(),
     /** A machine: what it holds goes only to whoever has it open. */
     processor: z.strictObject({ working: z.boolean(), hasOutput: z.boolean() }).optional(),
     tank: tankState.optional(),
@@ -623,6 +636,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("toolLevel"),
     data: z.strictObject({ slot, level: z.number().int().min(2) }),
+  }),
+  /** A harvest came with a mutation (v0.3, 6.5). */
+  z.strictObject({
+    kind: z.literal("mutation"),
+    data: z.strictObject({ item: ItemIdSchema, mutation: MutationIdSchema }),
   }),
 ]);
 

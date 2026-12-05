@@ -5,6 +5,7 @@ import type {
   ItemDef,
   MaterialDef,
   ModifierDef,
+  MutationDef,
   PatternDef,
   PlotFeatureDef,
   PodOutcomeDef,
@@ -44,6 +45,7 @@ export interface GameContent {
   readonly toolModifiers?: readonly ToolModifierDef[];
   readonly fluids?: readonly FluidDef[];
   readonly patterns?: readonly PatternDef[];
+  readonly mutations?: readonly MutationDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -86,6 +88,9 @@ export interface GameLookups extends ZoneLookups {
   /** Fluids that are alloys, in the order they are defined. */
   readonly alloys: readonly FluidDef[];
   pattern(id: string): PatternDef | undefined;
+  /** In the order they are defined, which is the order a harvest rolls them in (6.5). */
+  readonly mutations: readonly MutationDef[];
+  mutation(id: string): MutationDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -112,6 +117,7 @@ export function gameLookups(content: GameContent): GameLookups {
   const toolModifiers = byId(content.toolModifiers ?? []);
   const fluids = byId(content.fluids ?? []);
   const patterns = byId(content.patterns ?? []);
+  const mutations = byId(content.mutations ?? []);
   const modifierByItem = new Map((content.toolModifiers ?? []).map((def) => [def.item, def]));
   const toolItems = new Map<string, ItemDef>();
   for (const item of content.items) {
@@ -164,6 +170,8 @@ export function gameLookups(content: GameContent): GameLookups {
     fluid: (id) => fluids.get(id),
     alloys: (content.fluids ?? []).filter((fluid) => fluid.alloy !== undefined),
     pattern: (id) => patterns.get(id),
+    mutations: content.mutations ?? [],
+    mutation: (id) => mutations.get(id),
   };
   cache.set(content, lookups);
   return lookups;

@@ -130,7 +130,11 @@ describe("quests (6.7)", () => {
   test("a harvest is counted, remembered and gives Farming XP", () => {
     const world = ripeTurnip().join("a", 1.5, 1.5);
     expect(world.act("a", harvest)).toBeUndefined();
-    expect(world.state.counters).toEqual({ harvested: 1, "harvested:species.turnip": 1 });
+    expect(world.state.counters).toMatchObject({
+      harvested: 1,
+      "harvested:species.turnip": 1,
+      "harvested_in:season.spring": 1,
+    });
     expect(world.state.seen).toEqual({ harvested: ["species.turnip"] });
     expect(skillOf(world.player("a"), "skill.farming")).toEqual({ level: 1, xp: 6 });
   });
@@ -327,8 +331,10 @@ describe("skills (5.8, acceptance test 44)", () => {
   });
 
   test("Farming gives a chance of one more of the main harvest", () => {
+    // No mutations, so the luckiest roll is not a Giant (v0.3, 6.5).
+    const plain = { ...content, mutations: [] };
     const turnips = (level: number) => {
-      const world = ripeTurnip({ rng: lucky }).join("a", 1.5, 1.5);
+      const world = ripeTurnip({ rng: lucky, content: plain }).join("a", 1.5, 1.5);
       world.patch("a", { skills: { "skill.farming": { level, xp: 0 } } });
       world.act("a", harvest);
       return world.has("a", "item.turnip");

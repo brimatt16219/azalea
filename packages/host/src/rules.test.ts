@@ -345,19 +345,19 @@ describe("growing", () => {
     expect(stage()).toEqual({ stage: 2, thirsty: false });
     expect(rig.block(2, 1, 8)).toBe("block.farmland");
     rig.run(2400 + 5000);
-    expect(stage()).toEqual({ stage: 2, thirsty: true });
+    expect(stage()).toMatchObject({ stage: 2, thirsty: true });
     expect(use(a, "harvest", 2, 1, 9)).toBe("wrong_target");
 
     expect(use(a, "water", 2, 1)).toBeUndefined();
-    expect(stage()).toEqual({ stage: 3, thirsty: false });
+    expect(stage()).toMatchObject({ stage: 3, thirsty: false });
     use(a, "water", 2, 1);
     rig.run(2400);
-    expect(stage()).toEqual({ stage: 4, thirsty: false });
+    expect(stage()).toMatchObject({ stage: 4, thirsty: false });
     const shown = a.got("tileEntityDelta").flatMap((delta) => delta.changes);
     expect(shown).toContainEqual({
       def: "te.crop_turnip",
       ...at(2, 1, 9),
-      state: { growable: { stage: 2, thirsty: true } },
+      state: { growable: { stage: 2, thirsty: true, parched: true } },
     });
 
     expect(use(a, "harvest", 2, 1, 9)).toBeUndefined();

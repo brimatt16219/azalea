@@ -37,18 +37,24 @@ function hasComponent(zone: ZoneDraft, cell: Cell, kinds: readonly string[]): bo
   return def?.components.some((component) => kinds.includes(component.kind)) === true;
 }
 
+/** What a flood fill over a floor found: the tiles, and whether it got out or met a door. */
+interface Fill {
+  readonly open: boolean;
+  readonly door: boolean;
+  readonly tiles: readonly Cell[];
+}
+
 /**
- * Flood fills over the floor from a bed, on the layer the bed stands on, and
- * stops at walls that are at least `wallHeight` layers high. A door stops it
- * on its own, since anything above a door would leave no room to walk
- * through it. A block lower
- * than that is furniture inside the room (a counter), so the fill goes on
- * over it. The fill fails as `open` when it leaves through a gap in the
- * floor or passes `maxTiles`.
+ * Flood fills over the floor from a cell, on its layer, and stops at walls
+ * that are at least `wallHeight` layers high. A door stops it on its own,
+ * since anything above a door would leave no room to walk through it. A block
+ * lower than that is furniture inside the room (a counter), so the fill goes
+ * on over it. The fill is `open` when it leaves through a gap in the floor or
+ * passes `maxTiles`.
  */
-export function findRoom(draft: Draft, zone: ZoneDraft, bed: Cell): Room {
+export function fillRoom(draft: Draft, zone: ZoneDraft, from: Cell): Fill {
   const rules = draft.balance.rooms;
-  const { z } = bed;
+  const { z } = from;
   const isWall = (x: number, y: number): "wall" | "door" | null => {
     if (wallCell(zone, x, y, z) === "door") return "door";
     for (let up = 0; up < rules.wallHeight; up++) {
@@ -60,9 +66,9 @@ export function findRoom(draft: Draft, zone: ZoneDraft, bed: Cell): Room {
     zone.blockDef(x, y, z - 1)?.walkableTop === true ||
     zone.blockDef(x, y, z)?.walkableTop === true;
 
-  const seen = new Set<string>([`${bed.x},${bed.y}`]);
-  const queue: [number, number][] = [[bed.x, bed.y]];
-  let open = !floored(bed.x, bed.y);
+  const seen = new Set<string>([`${from.x},${from.y}`]);
+  const queue: [number, number][] = [[from.x, from.y]];
+  let open = !floored(from.x, from.y);
   let door = false;
   for (let at = 0; at < queue.length && !open; at++) {
     const [x, y] = queue[at] ?? [0, 0];
@@ -84,12 +90,19 @@ export function findRoom(draft: Draft, zone: ZoneDraft, bed: Cell): Room {
       queue.push([nx, ny]);
     }
   }
-  if (open) return { valid: false, tiles: seen.size, missing: ["open"] };
-
   const tiles = [...seen].map((key) => {
     const [x = 0, y = 0] = key.split(",").map(Number);
     return { x, y, z };
   });
+  return { open, door, tiles };
+}
+
+/** Whether a home stands around a bed, and if not, what it lacks. */
+export function findRoom(draft: Draft, zone: ZoneDraft, bed: Cell): Room {
+  const rules = draft.balance.rooms;
+  const { open, door, tiles } = fillRoom(draft, zone, bed);
+  if (open) return { valid: false, tiles: tiles.length, missing: ["open"] };
+
   const roofed = (cell: Cell) => {
     for (let up = 1; up <= rules.roofWithin; up++) {
       if (zone.blockDef(cell.x, cell.y, cell.z + up)?.solid) return true;

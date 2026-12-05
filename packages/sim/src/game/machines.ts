@@ -399,7 +399,9 @@ export function startGenerator(draft: Draft, zone: ZoneDraft, cell: Cell): void 
   const room = first
     ? hasRoomFor(slots, { item: first, count: 1 }, draft.lookups.item)
     : slots.some((slot) => slot === null);
-  if (!room) return;
+  // Some hold only a few, however big their slots are (a mushroom log holds 4).
+  const held = slots.reduce((sum, stack) => sum + (stack?.count ?? 0), 0);
+  if (!room || (generator.max !== undefined && held >= generator.max)) return;
   const { x, y, z } = found.entity;
   // What makes it faster is looked at now, when the wait starts (6.4).
   const sides = openSides(zone, found.entity);
@@ -422,6 +424,14 @@ export function startGenerator(draft: Draft, zone: ZoneDraft, cell: Cell): void 
   zone.schedule({ atTick: nextAtTick, key: eventOf("gen", cell), kind: "generate", x, y, z });
 }
 
+/** True when a block stands within `layers` layers above a cell. */
+function coveredAbove(zone: ZoneDraft, cell: Cell, layers: number): boolean {
+  for (let up = 1; up <= layers; up++) {
+    if (zone.blockDef(cell.x, cell.y, cell.z + up)) return true;
+  }
+  return false;
+}
+
 /** A generator's time has come: its loot goes into its buffer, and it goes again if there is room. */
 export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const found = whole(zone, cell);
@@ -434,8 +444,11 @@ export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   // So does something whose food ran out before this was made.
   const upkeep = found.entity.state.upkeep;
   const hungry = upkeep !== undefined && upkeep.fedUntilTick < draft.tick;
+  // Mushrooms want shade: a block within `covered` layers above (6.6).
+  const bare =
+    generator.covered !== undefined && !coveredAbove(zone, found.entity, generator.covered);
   const caught =
-    shut || hungry
+    shut || hungry || bare
       ? []
       : generator.loot
         ? zone.roll(generator.loot, found.entity.def)
