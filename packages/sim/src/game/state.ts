@@ -573,6 +573,8 @@ export type GameEvent =
     }
   /** A multiblock came together, or came apart (6.2). */
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
+  /** A dish went into a character's food journal for the first time (6.1). */
+  | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
   /** A character cooked a dish, and whether it was new to their cookbook (6.7). */
   | {
       readonly type: "dish";

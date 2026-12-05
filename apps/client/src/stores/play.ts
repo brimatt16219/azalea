@@ -4,6 +4,7 @@ import type {
   Appearance,
   AwaySummary,
   ChatLine,
+  HeldModifier,
   ItemStack,
   MachineView,
   RejectReason,
@@ -11,7 +12,7 @@ import type {
   Vitals,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
-import { cellKey, plotKey } from "@azalea/sim";
+import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
@@ -21,13 +22,21 @@ import type { Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import { FIRST_SKY, type Sky } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
-import { lookups, type OpenContainer, type QuestBook, type TalkAnswer } from "../net/WorldMirror";
+import {
+  lookups,
+  type KitchenOffer,
+  type OpenContainer,
+  type QuestBook,
+  type TalkAnswer,
+} from "../net/WorldMirror";
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
   | { kind: "bag" }
   | { kind: "chat" }
   | { kind: "chest" }
+  /** A cooking station: its slots, the Cook button and its kitchen's recipes (6.7). */
+  | { kind: "cook" }
   /** A kiln, a barrel, a crucible. Opens and closes with the host's word, like the chest. */
   | { kind: "machine" }
   /** Any station worked by hand that has a list to craft from (a workbench, a grafting bench). */
@@ -103,6 +112,16 @@ export interface PlayState {
   woozy: boolean;
   /** Our own hearts and energy (D-075). Energy shows 0 only while tired. */
   vitals: Vitals | null;
+  /** Buffs and other modifiers we hold, with the tick each ends. */
+  modifiers: readonly HeldModifier[];
+  /** Every distinct dish eaten, in order (6.1). */
+  journal: readonly string[];
+  /** Every dish cooked, named and plain (6.7). */
+  cookbook: readonly string[];
+  /** What the kitchen of the open cooking station can make. */
+  kitchen: KitchenOffer | null;
+  /** The tick the open cooking station's dish is done, while it cooks, and when it began. */
+  cooking: { readonly fromTick: number; readonly doneAtTick: number } | null;
   /** True while our own character lies in a bed. */
   lying: boolean;
   vote: SleepVote | null;
@@ -144,6 +163,10 @@ export interface PlayState {
   /** Moves a whole stack between the bag and the open machine. */
   machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
+  /** Cooks what lies in the open cooking station's slots. */
+  cook(): void;
+  /** Cooks a known recipe at the open station from its kitchen's pantries and counters. */
+  kitchenCook(recipeId: string): void;
   /** Uses the thing in a bag slot: opens a satchel or a pod, or a Land Seed's plot picker. */
   useItem(slot: number): void;
   /** Looks at a plot in the picker: its three features come from the host the first time. */
@@ -207,6 +230,11 @@ const rest = {
   sky: FIRST_SKY,
   woozy: false,
   vitals: null,
+  modifiers: [],
+  journal: [],
+  cookbook: [],
+  kitchen: null,
+  cooking: null,
   lying: false,
   vote: null,
   morning: null,
@@ -313,9 +341,29 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       });
     };
 
+    /** Whether the open cooking station is at work, from what everyone sees of it. */
+    const syncCooking = () => {
+      const open = link?.mirror.container;
+      const entity = open ? link?.mirror.tileEntities.get(cellKey(open.x, open.y, open.z)) : null;
+      const doneAtTick = entity?.state.cooking?.doneAtTick ?? null;
+      const now = get().cooking;
+      if (doneAtTick === null) {
+        if (now) set({ cooking: null });
+      } else if (now?.doneAtTick !== doneAtTick) {
+        // The dish began its station's time before it is done, whenever we heard of it.
+        const station = componentOf(
+          entity ? lookups.tileEntityDef(entity.def) : undefined,
+          "cooking",
+        );
+        const tick = link?.snapshot()?.tick ?? get().tick;
+        set({ tick, cooking: { fromTick: doneAtTick - ticks(station?.sec ?? 0), doneAtTick } });
+      }
+    };
+
     const sync = () => {
       if (!link) return;
       const { mirror } = link;
+      syncCooking();
       set({
         inventory: mirror.inventory,
         selected: mirror.selected,
@@ -352,6 +400,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           skills: mirror.skills,
           flags: mirror.flags,
           vitals: mirror.vitals,
+          modifiers: mirror.modifiers,
+          journal: mirror.journal,
+          cookbook: mirror.cookbook,
           blooms: mirror.blooms,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -369,6 +420,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   skills: mirror.skills,
                   flags: mirror.flags,
                   vitals: mirror.vitals,
+                  modifiers: mirror.modifiers,
+                  journal: mirror.journal,
+                  cookbook: mirror.cookbook,
                 });
                 sync();
                 syncPlots();
@@ -392,6 +446,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "vitals":
                 set({ vitals: mirror.vitals });
                 return;
+              case "modifiers":
+                set({ modifiers: mirror.modifiers });
+                return;
+              case "food":
+                set({ journal: mirror.journal, cookbook: mirror.cookbook });
+                return;
+              case "kitchen":
+                set({ kitchen: mirror.kitchen });
+                return;
               case "plotRaised": {
                 const name = lookups.plotFeature(change.feature)?.name as StringKey | undefined;
                 if (name)
@@ -409,8 +472,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "container": {
                 sync();
                 const { panel } = get();
-                if (mirror.container && panel?.kind !== "chest") set({ panel: { kind: "chest" } });
-                if (!mirror.container && panel?.kind === "chest") set({ panel: null });
+                // A cooking station has its own screen; anything else that holds things is a chest.
+                const def = defAt(mirror.container);
+                const cooking = componentOf(
+                  def ? lookups.tileEntityDef(def) : undefined,
+                  "cooking",
+                );
+                const kind = cooking ? "cook" : "chest";
+                set({ kitchen: mirror.kitchen });
+                if (mirror.container && panel?.kind !== kind) set({ panel: { kind } });
+                if (!mirror.container && (panel?.kind === "chest" || panel?.kind === "cook")) {
+                  set({ panel: null });
+                }
                 return;
               }
               case "machine": {
@@ -426,6 +499,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               }
               case "tileEntities": {
+                syncCooking();
                 // A campfire lit or put out beside the open machine.
                 const { machine } = get();
                 if (machine) set({ machineWarm: warmEnough(mirror, lookups, machine) });
@@ -523,6 +597,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     });
                   }
                 }
+                // A dish new to our cookbook (6.7), and a heart from the food journal (6.1).
+                if (event.kind === "dish" && event.data.discovered) {
+                  const name = lookups.item(event.data.dish)?.name as StringKey | undefined;
+                  if (name)
+                    addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
+                }
+                if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
                 if (event.kind === "puff") {
                   gameBus.emit("world:puff", { x: event.data.x, y: event.data.y });
                 }
@@ -568,8 +649,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             const woozy = me?.woozy ?? false;
             if (lying !== get().lying || woozy !== get().woozy) set({ lying, woozy });
             if (lying && get().panel?.kind === "sleepVote") set({ panel: null });
-            if (get().activity || get().machine?.recipe) set({ tick: snapshot.tick });
-            else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
+            if (get().activity || get().machine?.recipe || get().cooking) {
+              set({ tick: snapshot.tick });
+            } else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
               set({ tick: snapshot.tick });
           }),
         );
@@ -592,7 +674,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       close() {
         const { panel } = get();
-        if (panel?.kind === "chest" || panel?.kind === "machine") {
+        if (panel?.kind === "chest" || panel?.kind === "cook" || panel?.kind === "machine") {
           link?.send({ type: "containerClose", payload: {} });
         }
         // A lookup goes back to the screen it was asked from, a quest sheet to the graph.
@@ -679,6 +761,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           type: "dropItem",
           payload: { seq: link.nextSeq(), slot, count: Math.min(stack.count, 99) },
         });
+      },
+      cook() {
+        const { container } = get();
+        if (!link || !container) return;
+        const { x, y, z } = container;
+        link.send({ type: "cook", payload: { seq: link.nextSeq(), x, y, z } });
+      },
+      kitchenCook(recipeId) {
+        const { container } = get();
+        if (!link || !container) return;
+        const { x, y, z } = container;
+        link.send({ type: "kitchenCook", payload: { seq: link.nextSeq(), x, y, z, recipeId } });
       },
       useItem(slot) {
         const stack = get().inventory[slot];

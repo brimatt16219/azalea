@@ -45,6 +45,7 @@ export function SkyClock() {
         {weather && <Sprite id={weather.icon} scale={1} />}
       </p>
       <VitalsLine />
+      <BuffsLine />
       {woozy && (
         <p role="status" className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
           <Sprite id="ui.mark.woozy" scale={1} />
@@ -108,6 +109,47 @@ function VitalsLine() {
         </p>
       )}
     </>
+  );
+}
+
+/** The sprite for a food buff: the dish it came from, or a plain dish for a flavor's buff. */
+function buffSprite(id: string, from: "meal" | "drink" | undefined): string {
+  const dish = /^modifier\.dish\.(.+)$/.exec(id)?.[1];
+  if (dish) return `item.${dish}`;
+  return from === "drink" ? "item.dish.glass" : "item.plain_soup";
+}
+
+/**
+ * The meal and drink buffs we hold, under the hearts (11.1), with the game
+ * time each has left. Counted in game time.
+ */
+function BuffsLine() {
+  const modifiers = usePlay((state) => state.modifiers);
+  const tick = usePlay((state) => state.tick);
+  const buffs = modifiers.filter((held) => held.from !== undefined && held.untilTick > tick);
+  if (buffs.length === 0) return null;
+  return (
+    <ul
+      aria-label={t("ui.hud.buffs")}
+      className="flex flex-col items-end gap-1"
+      data-testid="buffs"
+    >
+      {buffs.map((held) => {
+        const key = lookups.modifier(held.id)?.name as StringKey | undefined;
+        const name = key ? t(key) : held.id;
+        const minutes = Math.ceil(((held.untilTick - tick) * 60) / balance.time.ticksPerHour);
+        const time =
+          minutes >= 60
+            ? t("ui.hud.hours", { n: Math.round(minutes / 60) })
+            : t("ui.hud.minutes", { n: Math.max(1, minutes) });
+        return (
+          <li key={held.id} className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
+            <Sprite id={buffSprite(held.id, held.from)} scale={1} />
+            <span>{t("ui.hud.buff", { name, time })}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -1,7 +1,8 @@
 import type { CookNeed, CookRecipeDef, Flavor, Food, TileEntityDef } from "@azalea/content";
 import { cellKey } from "../world/grid";
-import type { ItemStack, Stars, TileEntity } from "../world/tileEntities";
+import type { ItemInstance, ItemStack, Stars, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
+import type { GameLookups } from "./lookups";
 import { addStack, type Slots } from "./inventory";
 import { addXp, factorOf, reaches, skillOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
@@ -14,6 +15,11 @@ import type { Cell, GameReject, Player } from "./state";
  * Kitchen pieces that touch form a kitchen, which can cook a known recipe
  * from its pantries and counters.
  */
+
+/** What the matching rules read: the content lookups. A draft fits, and so does the client. */
+export interface CookLookups {
+  readonly lookups: GameLookups;
+}
 
 /** The tag every kitchen piece carries. */
 export const KITCHEN_TAG = "kitchen";
@@ -38,18 +44,23 @@ export interface CookPlan {
   readonly recipe: CookRecipeDef | undefined;
 }
 
-const starsOf = (stack: ItemStack): Stars =>
-  stack.inst !== undefined && "stars" in stack.inst ? stack.inst.stars : 0;
+/** Any stack shape, so the client's wire stacks fit as well as the host's. */
+type StackLike = { readonly item: string; readonly inst?: object | undefined };
+
+const starsOf = (stack: StackLike): Stars =>
+  stack.inst !== undefined && "stars" in stack.inst ? (stack.inst.stars as Stars) : 0;
 
 /** An item as an ingredient, if it is food. A cooked dish is not. */
-export function ingredientOf(draft: Draft, stack: ItemStack): Ingredient | undefined {
+export function ingredientOf(draft: CookLookups, stack: StackLike): Ingredient | undefined {
   const food = draft.lookups.item(stack.item)?.food;
-  if (!food || (stack.inst !== undefined && "dish" in stack.inst)) return undefined;
-  return { stack: { ...stack, count: 1 }, food, stars: starsOf(stack) };
+  const { item, inst } = stack;
+  if (!food || (inst !== undefined && "dish" in inst)) return undefined;
+  const one: ItemStack = inst ? { item, count: 1, inst: inst as ItemInstance } : { item, count: 1 };
+  return { stack: one, food, stars: starsOf(stack) };
 }
 
 /** True when an item fills a need: the item itself, any food of a group, or anything tagged. */
-export function fillsNeed(draft: Draft, need: CookNeed, item: string): boolean {
+export function fillsNeed(draft: CookLookups, need: CookNeed, item: string): boolean {
   const def = draft.lookups.item(item);
   if (!def?.food) return false;
   if ("item" in need) return item === need.item;
@@ -63,7 +74,7 @@ export function fillsNeed(draft: Draft, need: CookNeed, item: string): boolean {
  * broad need never takes the one ingredient a narrow need had to have.
  */
 export function matchNeeds(
-  draft: Draft,
+  draft: CookLookups,
   needs: readonly CookNeed[],
   items: readonly string[],
 ): number[] | null {
@@ -107,7 +118,7 @@ function strongestFlavor(ingredients: readonly Ingredient[]): Flavor | undefined
 }
 
 /** The two different items with the most energy, strongest first, earlier slots winning a tie. */
-function namesOf(ingredients: readonly Ingredient[]): string[] {
+export function namesOf(ingredients: readonly Ingredient[]): string[] {
   const best = new Map<string, number>();
   for (const one of ingredients) {
     best.set(one.stack.item, Math.max(best.get(one.stack.item) ?? 0, one.food.energy));
@@ -121,7 +132,7 @@ function namesOf(ingredients: readonly Ingredient[]): string[] {
 
 /** The best named recipe of a station for some ingredients: most needs, then content order. */
 export function bestRecipe(
-  draft: Draft,
+  draft: CookLookups,
   station: string,
   ingredients: readonly Ingredient[],
 ): { recipe: CookRecipeDef; picked: number[] } | undefined {
@@ -502,9 +513,13 @@ export function kitchenCook(
   if (refused) return refused;
   for (const [index, slots] of taken) {
     const piece = pieces[index];
-    if (piece)
+    if (piece) {
       zone.putEntity({ ...piece, state: { ...piece.state, container: { slots } } }, "container");
+    }
   }
+  // What the kitchen can make next has changed.
+  const cook = draft.player(player.profileId);
+  if (cook) tellKitchen(draft, cook, zone, cell);
   return undefined;
 }
 

@@ -656,6 +656,8 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("mutation"),
     data: z.strictObject({ item: ItemIdSchema, mutation: MutationIdSchema }),
   }),
+  /** A dish went into the player's food journal for the first time (6.1). */
+  z.strictObject({ kind: z.literal("journal"), data: z.strictObject({ dish: ItemIdSchema }) }),
   /** The player cooked a dish, and whether it was new to their cookbook (6.7). */
   z.strictObject({
     kind: z.literal("dish"),

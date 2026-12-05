@@ -528,6 +528,9 @@ function useTarget(
         return helperOut();
       }
 
+      // A cooking station opens its own screen: its slots, the mix and the Cook button (11.4).
+      if (componentOf(def, "cooking")) return interact("open", { key: "ui.prompt.open" });
+
       for (const component of def.components) {
         if (component.kind === "container") {
           // A Bloom's capstone is done: the Azalea opens a petal before it opens its basket.

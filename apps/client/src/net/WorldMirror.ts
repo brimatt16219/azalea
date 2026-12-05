@@ -1,4 +1,4 @@
-import { HOME_TEMPLATE, balance, content, zoneTemplates } from "@azalea/content";
+import { HOME_TEMPLATE, balance, content, zoneTemplates, type CookNeed } from "@azalea/content";
 import type {
   Activity,
   Appearance,
@@ -65,9 +65,15 @@ export type MirrorChange =
   | { kind: "event"; event: GameEventMessage }
   /** A villager answered us: a line, their trades and what their home lacks. */
   | { kind: "talk"; talk: TalkAnswer }
-  | { kind: "reject"; reason: RejectReason };
+  | { kind: "reject"; reason: RejectReason; missing?: readonly CookNeed[] }
+  /** The food journal or the cookbook grew (6.1, 6.7). */
+  | { kind: "food" }
+  /** What the kitchen of the open cooking station can make. */
+  | { kind: "kitchen" };
 
 export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
+/** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
+export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
 
 export interface OpenContainer extends CellRef {
   slots: (ItemStack | null)[];
@@ -121,6 +127,12 @@ export interface WorldMirror {
   readonly modifiers: readonly HeldModifier[];
   /** The player's own hearts and energy (v0.3). */
   readonly vitals: Vitals;
+  /** Every distinct dish eaten, in order (6.1). */
+  readonly journal: readonly string[];
+  /** Every dish cooked, named and plain, in the order found (6.7). */
+  readonly cookbook: readonly string[];
+  /** What the kitchen of the open cooking station can make, while one is open. */
+  readonly kitchen: KitchenOffer | null;
   /** What the island did while it was empty, when the welcome said so. */
   readonly away: AwaySummary | null;
   /** Petals the Azalea has opened. */
@@ -163,6 +175,9 @@ export function createWorldMirror(): WorldMirror {
   let flags: readonly string[] = [];
   let modifiers: readonly HeldModifier[] = [];
   let vitals: Vitals = NO_VITALS;
+  let journal: readonly string[] = [];
+  let cookbook: readonly string[] = [];
+  let kitchen: KitchenOffer | null = null;
   let away: AwaySummary | null = null;
   let blooms = 0;
   const plots = new Map<string, { feature?: string }>();
@@ -224,6 +239,9 @@ export function createWorldMirror(): WorldMirror {
           energy: payload.character.energy,
           maxEnergy: payload.character.maxEnergy,
         };
+        journal = payload.character.journal;
+        cookbook = payload.character.cookbook;
+        kitchen = null;
         away = payload.away ?? null;
         blooms = payload.blooms;
         plots.clear();
@@ -304,11 +322,14 @@ export function createWorldMirror(): WorldMirror {
       case "containerOpen": {
         const { x, y, z, slots } = message.payload;
         container = { x, y, z, slots: [...slots] };
+        // A kitchen's offer for this station follows, if it stands in one.
+        kitchen = null;
         emit({ kind: "container" });
         return;
       }
       case "containerClosed":
         container = null;
+        kitchen = null;
         emit({ kind: "container" });
         return;
       case "machineOpen":
@@ -383,9 +404,22 @@ export function createWorldMirror(): WorldMirror {
           activity = message.payload.data.activity;
           emit({ kind: "activity" });
         } else {
+          const event = message.payload;
           // A petal opened: the count every later look and quest reads.
-          if (message.payload.kind === "bloom") blooms = message.payload.data.index;
-          emit({ kind: "event", event: message.payload });
+          if (event.kind === "bloom") blooms = event.data.index;
+          if (event.kind === "journal" && !journal.includes(event.data.dish)) {
+            journal = [...journal, event.data.dish];
+            emit({ kind: "food" });
+          }
+          if (
+            event.kind === "dish" &&
+            event.data.discovered &&
+            !cookbook.includes(event.data.dish)
+          ) {
+            cookbook = [...cookbook, event.data.dish];
+            emit({ kind: "food" });
+          }
+          emit({ kind: "event", event });
         }
         return;
       case "chat":
@@ -395,8 +429,14 @@ export function createWorldMirror(): WorldMirror {
       case "talk":
         emit({ kind: "talk", talk: message.payload });
         return;
-      case "reject":
-        emit({ kind: "reject", reason: message.payload.reason });
+      case "reject": {
+        const { reason, missing } = message.payload;
+        emit({ kind: "reject", reason, ...(missing ? { missing } : {}) });
+        return;
+      }
+      case "kitchen":
+        kitchen = message.payload;
+        emit({ kind: "kitchen" });
         return;
       case "pong":
         return;
@@ -449,6 +489,15 @@ export function createWorldMirror(): WorldMirror {
     },
     get vitals() {
       return vitals;
+    },
+    get journal() {
+      return journal;
+    },
+    get cookbook() {
+      return cookbook;
+    },
+    get kitchen() {
+      return kitchen;
     },
     get away() {
       return away;

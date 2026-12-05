@@ -848,6 +848,12 @@ export class WorldHost {
             payload: { kind: "varietyHeart", data: { hearts: event.hearts } },
           });
           break;
+        case "journal":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "journal", data: { dish: event.dish } },
+          });
+          break;
         case "dish":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",

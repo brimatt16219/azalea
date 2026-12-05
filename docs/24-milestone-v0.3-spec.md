@@ -826,6 +826,15 @@ Notes from building:
   - **`kitchenCook` takes from pantries and counters only**, one item per need, needs naming an item first, the fewest stars first. A recipe the cook has not discovered is `locked`. The `missing` refusal carries the list in `reject.missing`, and opening a station of a kitchen of 2 or more pieces sends `kitchen` with each known recipe of that station and what it lacks.
   - **The Cooking skill** (`skill.cooking`): 5 XP a dish, 2 an ingredient, 25 for a named recipe found, and its passive is the new `dishEnergy` stat (+2 percent a level above the first). Eating a dish counts `eaten`. Protocol 15.
 
+- **PR 11 (Kitchen client).**
+  - **Protocol 16 adds the `journal` event** (`{ dish }`), sent to the eater when a dish first enters the food journal, so the bag can count toward the next variety heart without a new welcome. A `kitchenCook` also sends `kitchen` again, so the list of what is missing stays true after the larders give up their ingredients.
+  - **What the mix will make is worked out on the client with the host's own rules**: `ingredientOf`, `bestRecipe` and `namesOf` are exported from `sim`, so the preview and the host can never disagree. A finished dish waiting in the slots shows "Your dish is ready" instead of a preview, since the host will not cook with it there (PR 10).
+  - **The cooking bar runs from the station's time**, the way the machine screen does, not from when the client heard of the dish: a late snapshot would otherwise start it almost full.
+  - **An undiscovered card is the dish's own sprite as a silhouette** (a CSS filter to solid shade), with "???" and its station. No new art. The cookbook's total is counted from content (22 named and 4 plain now), so it reaches 30 when the fish dishes arrive in PR 12.
+  - **Buffs on the HUD** sit under hearts and energy: the dish's sprite and the game hours left. A plain dish's flavor buff shows the station's plain dish.
+  - **A cooking station opens with the use button**, with food in hand or not, like a chest. Eating stays in the bag (stage A).
+  - The `Kit: Kitchen` dev world hands out a pot, a campfire, a counter, a pantry and ingredients.
+
 ## 16. Definition of done
 
 All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site and on the Android test build. No new Sentry errors during the playtest. The roadmap's done line holds: on a phone, from the first tree to an iron tool, and 15 dishes discovered. `CHANGELOG.md` and the decisions log are updated. The v0.4 hardening pass is opened.

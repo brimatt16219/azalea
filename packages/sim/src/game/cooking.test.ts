@@ -392,6 +392,9 @@ describe("discovery, the cookbook and the skill (6.7)", () => {
     });
     expect(world.act("a", { type: "useItem", slot: 0 })).toBeUndefined();
     expect(world.state.counters).toMatchObject({ eaten: 1, "eaten:item.plain_salad": 1 });
+    expect(of(world, "journal")).toEqual([
+      { type: "journal", profileId: "a", dish: "item.plain_salad" },
+    ]);
   });
 });
 

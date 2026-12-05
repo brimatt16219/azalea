@@ -17,4 +17,13 @@ export { ruleEvents } from "./game/tick";
 export { dayTicks } from "./game/days";
 export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
+export {
+  KITCHEN_TAG,
+  bestRecipe,
+  fillsNeed,
+  ingredientOf,
+  namesOf,
+  type CookLookups,
+  type Ingredient,
+} from "./game/cooking";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
