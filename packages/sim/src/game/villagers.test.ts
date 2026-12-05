@@ -223,6 +223,26 @@ describe("walking (6.11, acceptance 79)", () => {
     expect(of(world, "puff")).toEqual([]);
   });
 
+  test("a plaza cell nobody can walk up to is never their spot (v0.2 spec, 14)", () => {
+    // Four blocks set round the Azalea's cell: their tops are a full step up from the lawn.
+    const home = house();
+    const pillars = [
+      [0, -1],
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+    ].map(([x = 0, y = 0]) => ({ block: "block.heartwood_planks", from: [x, y, 9] as const }));
+    const world = bloomed(
+      World.of([BIG_LAWN, ...home.boxes, ...pillars], home.entities, { hour: 7.99 }),
+    );
+    settle(world, FERN, home, { x: 7.5, y: 2.5, h: 18 });
+    world.ticksUntil(() => villager(world).goal === "plaza" && villager(world).path?.length === 0);
+    const [x, y, h] = cellOf(villager(world));
+    expect(h).toBe(18);
+    expect(Math.hypot(x, y)).toBeLessThanOrEqual(5);
+    expect(of(world, "puff")).toEqual([]);
+  });
+
   test("one seed and one day give the same walk", () => {
     const run = () => {
       const home = house();

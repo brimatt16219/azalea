@@ -28,14 +28,17 @@ export function ruleEvents(
   tick: number,
   rules: { grassSpreadEverySec: number; tallGrassEverySec: number; giftEverySec: number },
 ): ScheduledEvent[] {
+  // Each looks over the whole island, and their periods divide the hour, so started
+  // together they would all run on the hour, in the same tick the villagers set out.
+  // A few ticks apart, each has a tick of its own for good (a tick is 50 ms of game).
   return [
     {
-      atTick: tick + ticks(rules.grassSpreadEverySec),
+      atTick: tick + ticks(rules.grassSpreadEverySec) + 1,
       key: "rule:grassSpread",
       kind: "grassSpread",
     },
-    { atTick: tick + ticks(rules.giftEverySec), key: "rule:gift", kind: "gift" },
-    { atTick: tick + ticks(rules.tallGrassEverySec), key: "rule:sprout", kind: "sprout" },
+    { atTick: tick + ticks(rules.giftEverySec) + 2, key: "rule:gift", kind: "gift" },
+    { atTick: tick + ticks(rules.tallGrassEverySec) + 3, key: "rule:sprout", kind: "sprout" },
   ];
 }
 

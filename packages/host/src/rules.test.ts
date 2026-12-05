@@ -464,7 +464,7 @@ describe("growing", () => {
       { rules: true },
     );
     const a = await rig.join("a");
-    rig.run(1199);
+    rig.run(1201); // two ticks past the minute (ruleEvents)
     expect(a.events("gift")).toEqual([]);
     rig.run(1);
     const gifts = a.events("gift").map((event) => event.data);

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Neighbors no longer try to stand in a hole you dug by the Azalea or on a block you set there: they pick a spot in the plaza they can walk to. The island also keeps its busy moments apart, so a big island with every machine running, villagers about and eight friends stays smooth. A script now plays the first two chapters of the Almanac alone on a new island, from the first leaf to the flint mesh, to make sure they can always be finished solo.
 - The Azalea blooms. When the Sprout capstone is done it shows it is ready, and anyone can open its first petal. Everyone online sees the flower burst open over it, the sky lights up, and the petal stays open from then on.
 - A napping silk moth (or any resting helper) no longer shows a strange grey strip above it, dark blue at night. Its little "zzz" now shows and drifts as it should.
 - Villagers walk around the island. Talk to one to hear how their day is going and what their home still needs, then trade with them. Each trade has a few left per day. Everyone hears when someone new moves in, and a little puff of dust shows where a villager took a shortcut.

@@ -114,7 +114,10 @@ function readColumn(
   up: number = config.maxStepUpHalf,
 ): Column {
   const height = bodyHeight(config);
-  for (let z = ZONE_LAYERS - 1; z >= -1; z--) {
+  // A floor in layer z is at least 2z + 1 (a slab), so nothing above this layer could
+  // be stepped up to: start there instead of at the sky.
+  const highest = Math.min(ZONE_LAYERS - 1, Math.floor((h + up - 1) / 2));
+  for (let z = highest; z >= -1; z--) {
     const top = floorTop(view, cx, cy, z);
     if (top === null || top > h + up) continue;
     // The way there must be clear too: from the new floor up to the top of the

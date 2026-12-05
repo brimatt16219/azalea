@@ -32,7 +32,9 @@ describe("the load script (14)", () => {
       placed: 3,
       refused: {},
       saves: 1,
+      island: null,
+      bankedHourMs: 250,
     };
-    expect(overBudget(report)).toHaveLength(4);
+    expect(overBudget(report)).toHaveLength(5);
   });
 });

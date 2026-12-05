@@ -102,10 +102,25 @@ export function inLayers(z: number): boolean {
   return Number.isInteger(z) && z >= 0 && z < ZONE_LAYERS;
 }
 
+/**
+ * The chunk last read, kept because reads come in runs within one chunk (a
+ * column, a path, a scan). A grid never changes once made, so the grid itself
+ * says whether it still holds: this saves a key and a map lookup, and never
+ * changes an answer.
+ */
+let last: { grid: Grid; cx: number; cy: number; chunk: Chunk | undefined } | null = null;
+
+function chunkAt(grid: Grid, cx: number, cy: number): Chunk | undefined {
+  if (last && last.grid === grid && last.cx === cx && last.cy === cy) return last.chunk;
+  const chunk = grid.chunks.get(chunkKey(cx, cy));
+  last = { grid, cx, cy, chunk };
+  return chunk;
+}
+
 /** The block number in a cell. 0 for empty cells and for anything outside the layers. */
 export function blockAt(grid: Grid, x: number, y: number, z: number): number {
   if (!inLayers(z)) return 0;
-  const chunk = grid.chunks.get(chunkKey(chunkCoord(x), chunkCoord(y)));
+  const chunk = chunkAt(grid, chunkCoord(x), chunkCoord(y));
   return chunk?.cells[cellIndex(localCoord(x), localCoord(y), z)] ?? 0;
 }
 
@@ -166,13 +181,18 @@ export function forEachBlock(
   visit: (x: number, y: number, z: number, block: number) => void,
 ): void {
   for (const chunk of sortedChunks(grid)) {
-    for (let index = 0; index < CHUNK_CELLS; index++) {
-      const block = chunk.cells[index];
-      if (!block) continue;
-      const localX = index % CHUNK_SIZE;
-      const localY = Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE;
-      const z = Math.floor(index / (CHUNK_SIZE * CHUNK_SIZE));
-      visit(chunk.cx * CHUNK_SIZE + localX, chunk.cy * CHUNK_SIZE + localY, z, block);
+    const { cells } = chunk;
+    const x0 = chunk.cx * CHUNK_SIZE;
+    const y0 = chunk.cy * CHUNK_SIZE;
+    // Layer, then row, then column: the order of the cells in the array.
+    let index = 0;
+    for (let z = 0; z < ZONE_LAYERS; z++) {
+      for (let localY = 0; localY < CHUNK_SIZE; localY++) {
+        for (let localX = 0; localX < CHUNK_SIZE; localX++, index++) {
+          const block = cells[index];
+          if (block) visit(x0 + localX, y0 + localY, z, block);
+        }
+      }
     }
   }
 }

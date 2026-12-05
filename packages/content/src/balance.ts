@@ -233,7 +233,7 @@ export const balance = {
     /** Tiles a second. */
     moveSpeed: 2.5,
     /** A path search gives up after this many cells and takes a shortcut. */
-    pathNodes: 2000,
+    pathNodes: 400,
     wakeHour: 6,
     outHour: 8,
     homeHour: 18,

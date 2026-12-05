@@ -13,14 +13,9 @@ import {
 import { World, type WorldOptions } from "@azalea/sim/testing";
 import { WorldHost } from "../WorldHost";
 import { MemoryStorage, MemoryTransport, type PayloadOf } from "../memory";
-import {
-  chunkBytes,
-  chunksOf,
-  entitiesInChunk,
-  worldStateOf,
-  type CharacterState,
-  type SaveDelta,
-} from "../save";
+import { wholeSave, type CharacterState } from "../save";
+
+export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
@@ -56,27 +51,6 @@ export function character(profileId: string, start: Start): CharacterState {
     bed: NEW_CHARACTER.bed,
     hasSlept: NEW_CHARACTER.hasSlept,
     ...start.more,
-  };
-}
-
-/** A whole game as one save, the way a host writes a world for the first time. */
-export function wholeSave(game: GameState, characters: readonly CharacterState[] = []): SaveDelta {
-  const chunks: SaveDelta["chunks"][number][] = [];
-  const tileEntityChunks: SaveDelta["tileEntityChunks"][number][] = [];
-  for (const [zoneId, zone] of Object.entries(game.zones)) {
-    for (const { cx, cy } of chunksOf(zone.bounds)) {
-      const bytes = chunkBytes(zone.grid, cx, cy, content);
-      if (bytes) chunks.push({ zoneId, cx, cy, bytes });
-      const entities = entitiesInChunk(zone, cx, cy);
-      if (entities.length > 0) tileEntityChunks.push({ zoneId, cx, cy, entities });
-    }
-  }
-  return {
-    state: worldStateOf(game, 1, 1),
-    chunks,
-    removedChunks: [],
-    tileEntityChunks,
-    characters,
   };
 }
 
