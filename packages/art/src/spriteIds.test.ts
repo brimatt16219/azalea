@@ -17,7 +17,7 @@ const pixelDir = join(import.meta.dirname, "../pixel");
 const metaPath = join(pixelDir, "sprites.meta.json");
 const meta = (existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, "utf8")) : {}) as Record<
   string,
-  { variants?: Record<string, unknown> }
+  { variants?: Record<string, unknown>; edges?: string }
 >;
 const drawn: Source[] = readdirSync(pixelDir, { withFileTypes: true, recursive: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".pixel.json"))
@@ -27,7 +27,22 @@ const drawn: Source[] = readdirSync(pixelDir, { withFileTypes: true, recursive: 
     const id = path.replace(/\.pixel\.json$/, "").replaceAll("/", ".");
     return { id, ...(meta[id]?.variants ? { variants: meta[id].variants } : {}) };
   });
-const sources = [...legacy, ...drawn];
+// Edge sets are made by art:build from the masks, which are not packed (D-068):
+// one for every block top whose style is not "none", and one for its front
+// unless the style is foam. Each keeps the variants of the face it is made from.
+const faces = [...legacy, ...drawn];
+const byId = new Map(faces.map((source) => [source.id, source]));
+const edgeSets: Source[] = faces.flatMap((top) => {
+  const base = /^(block\.[a-z0-9_]+)\.top$/.exec(top.id)?.[1];
+  const style = meta[top.id]?.edges ?? "straight";
+  if (!base || style === "none") return [];
+  const front = byId.get(`${base}.front`);
+  return [
+    { ...top, id: `${base}.edge.top` },
+    ...(front && style !== "foam" ? [{ ...front, id: `${base}.edge.front` }] : []),
+  ];
+});
+const sources = [...faces.filter((source) => !source.id.startsWith("mask.")), ...edgeSets];
 
 test("the generated sprite list matches the sprite sources (run pnpm art:build if this fails)", () => {
   // A hair drawing (one per style and direction) becomes one sprite per animation of that direction.

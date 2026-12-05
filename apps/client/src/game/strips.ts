@@ -1,4 +1,4 @@
-import { edgesOf, type BlockDef } from "@azalea/content";
+import { edgeSprites, edgesOf, type BlockDef } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
 import { QUARTERS, frontSource, pieceFrame, topPieces, topSource } from "./edges";
 import { frameAt, frameCount } from "./looks";
@@ -16,27 +16,37 @@ export const LAYER = 12;
 /** One visible side of a block, placed in world pixels. */
 export interface Face {
   /**
-   * A shade is the shadow a taller neighbor throws on a top, and a rim the
-   * plain edge drawn over a block that has no edge set of its own (D-067).
-   * Both are drawn, never picked.
+   * A shade is the shadow a taller neighbor throws on a top. It is drawn,
+   * never picked.
    */
-  kind: "top" | "front" | "shade" | "rim";
+  kind: "top" | "front" | "shade";
   /** The cell the face belongs to. */
   x: number;
   y: number;
   z: number;
   /** Atlas frame name. */
   frame: string;
-  /** The sprite the frame belongs to, when it has more than one frame (water). */
+  /**
+   * The sprite the frame belongs to, when it has more than one frame (water).
+   * For a piece (`<frame>@x,y,w,h`) the same rectangle is cut from each frame.
+   */
   anim?: string;
+  /** Moves a little in the wind (D-068). */
+  sway?: true;
   /** Top left corner in world pixels. */
   px: number;
   py: number;
   width: number;
   height: number;
-  /** How solid it is drawn. Left out for 1. */
+  /** How solid it is drawn: a shade's darkness, or a see-through block's (D-068). Left out for 1. */
   alpha?: number;
 }
+
+/**
+ * How far water lies below the ground around it, in pixels (D-068). Its top
+ * is drawn this much lower, and the bank behind it shows above the water.
+ */
+export const WATER_DROP = 3;
 
 /** How dark a thrown shadow is. */
 export const SHADE_ALPHA = 0.3;
@@ -114,43 +124,53 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
   const faces: Face[] = [];
   // A slab and stairs stand half as high: the top sits half a layer lower, and the front is half as tall.
   const half = def.shape === "slab" || def.shape === "stairs";
-  const top = topPy(y, z) + (half ? LAYER / 2 : 0);
+  const liquid = def.shape === "liquid";
+  const top = topPy(y, z) + (half ? LAYER / 2 : 0) + (liquid ? WATER_DROP : 0);
+  // Water is see-through, and leaves sway (D-068). Leaves have holes of their own.
+  const look = {
+    ...(def.seeThrough === undefined ? {} : { alpha: def.seeThrough }),
+    ...(def.sways ? { sway: true as const } : {}),
+  };
 
-  // Where the ground ends, a full block shows an edge (D-067).
+  // Where the ground ends, a full block shows an edge (D-067). Water meets
+  // other water, and has foam where it meets anything else (D-068).
   const edges = edgesOf(def);
+  const edgeSheets = edgeSprites(def);
+  const joins = liquid ? joinsWater : joinsGround;
   const ground = (dx: number, dy: number, dz = 0) =>
-    joinsGround(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
+    joins(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
 
-  if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)))) {
-    const front = def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`;
+  if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)), def)) {
+    const front =
+      def.faces?.front ?? (def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`);
+    const height = half ? LAYER / 2 : liquid ? LAYER - WATER_DROP : LAYER;
     const plain: Face = {
       ...at,
+      ...look,
       kind: "front",
-      frame: def.faces?.front ?? front,
+      frame: liquid ? pieceFrame(front, 0, 0, TILE, height) : front,
       py: top + TILE,
-      height: half ? LAYER / 2 : LAYER,
+      height,
     };
     const west = ground(-1, 0);
     const east = ground(1, 0);
     const overNothing = !ground(0, 0, -1);
-    const plainEnough = west && east && !overNothing;
-    if (edges === "none" || plainEnough) {
+    const plainEnough = liquid || (west && east && !overNothing);
+    // A front with no edge set (a rotating one) is drawn plain.
+    const sheet = edgeSheets.front;
+    if (edges === "none" || plainEnough || !sheet || frameCount(sheet) === 0) {
       faces.push(plain);
     } else {
       // The ends and the underside, half by half.
-      const sheet = `${def.sprite}.edge.front`;
-      const rim = edges === "rim";
-      if (rim) faces.push(plain);
       for (const [side, joined] of [
         ["left", west],
         ["right", east],
       ] as const) {
-        if (rim && joined && !overNothing) continue;
         const [sx, sy] = frontSource(side, !joined, overNothing);
         faces.push({
           ...plain,
-          kind: rim ? "rim" : "front",
-          frame: pieceFrame(rim ? "ui.rim.front" : sheet, sx, sy, TILE / 2, LAYER),
+          kind: "front",
+          frame: pieceFrame(sheet, sx, sy, TILE / 2, LAYER),
           px: plain.px + (side === "left" ? 0 : TILE / 2),
           width: TILE / 2,
         });
@@ -158,57 +178,50 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     }
   }
 
-  if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)))) {
+  if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)), def)) {
     const name = def.faces?.top ?? `${def.sprite}.top`;
-    const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
-    const sprite = look === 0 ? name : `${name}.${look + 1}`;
+    const variant = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
+    const sprite = variant === 0 ? name : `${name}.${variant + 1}`;
     const frame = frameAt(sprite, 0);
     const plain: Face = {
       ...at,
+      ...look,
       kind: "top",
       frame,
       ...(frame === sprite ? {} : { anim: sprite }),
       py: top,
       height: TILE,
     };
-    const pieces = edges === "none" ? null : topPieces((dx, dy) => ground(dx, dy));
-    if (!pieces || QUARTERS.every(({ quarter }) => pieces[quarter] === "center")) {
+    const sheet = edgeSheets.top;
+    const pieces =
+      sheet === null || frameCount(sheet) === 0 ? null : topPieces((dx, dy) => ground(dx, dy));
+    if (!pieces || !sheet || QUARTERS.every(({ quarter }) => pieces[quarter] === "center")) {
       faces.push(plain);
-    } else if (edges === "rim") {
-      // The block's own top, and the plain rim over the quarters at an edge.
-      faces.push(plain);
-      for (const { quarter, dx, dy } of QUARTERS) {
-        const source = topSource(quarter, pieces[quarter]);
-        if (pieces[quarter] === "center" || !source) continue;
-        faces.push({
-          ...at,
-          kind: "rim",
-          frame: pieceFrame("ui.rim.top", source[0], source[1], TILE / 2, TILE / 2),
-          px: plain.px + dx,
-          py: top + dy,
-          width: TILE / 2,
-          height: TILE / 2,
-        });
-      }
     } else {
       // Quarter by quarter: the block's own top where the ground goes on, and
-      // a piece of its edge set where it ends. Each edge piece is one of the
-      // set's looks, so a long edge does not repeat.
-      const sheet = `${def.sprite}.edge.top`;
-      // Frames of an edge set are its looks, not an animation.
-      const looks = frameCount(sheet);
+      // a piece of its edge set where it ends. On ground each edge piece is one
+      // of the set's looks, so a long edge does not repeat. On water the
+      // frames are its animation, in step with the water's own.
+      const frames = frameCount(sheet);
       for (const { quarter, dx, dy } of QUARTERS) {
         const piece = pieces[quarter];
         const source = topSource(quarter, piece);
-        const look =
-          looks > 1 ? `${sheet}#${cellHash(x * 2 + dx / 8, y * 2 + dy / 8, z) % looks}` : sheet;
+        const edgeFrame =
+          frames <= 1
+            ? sheet
+            : liquid
+              ? frameAt(sheet, 0)
+              : `${sheet}#${cellHash(x * 2 + dx / 8, y * 2 + dy / 8, z) % frames}`;
+        const center = piece === "center" || !source;
+        const moves = center ? plain.anim : liquid && frames > 1 ? sheet : undefined;
         faces.push({
           ...at,
+          ...look,
           kind: "top",
-          frame:
-            piece === "center" || !source
-              ? pieceFrame(frame, dx, dy, TILE / 2, TILE / 2)
-              : pieceFrame(look, source[0], source[1], TILE / 2, TILE / 2),
+          ...(moves ? { anim: moves } : {}),
+          frame: center
+            ? pieceFrame(frame, dx, dy, TILE / 2, TILE / 2)
+            : pieceFrame(edgeFrame, source[0], source[1], TILE / 2, TILE / 2),
           px: plain.px + dx,
           py: top + dy,
           width: TILE / 2,
@@ -220,7 +233,7 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     // the west throws a shadow on this top, so a step up reads as a step up.
     const tall = (dx: number, dy: number) =>
       table.defOf(blockAt(grid, x + dx, y + dy, z + 1))?.shape === "cube";
-    if (!half && def.shape !== "liquid") {
+    if (!half && !liquid) {
       const north = tall(0, -1);
       const west = tall(-1, 0);
       const shade =
@@ -248,14 +261,30 @@ function joinsGround(neighbor: BlockDef | undefined): boolean {
   return neighbor?.shape === "cube" || neighbor?.shape === "liquid";
 }
 
-/** A full block right in front hides a front face. Anything lower or thinner does not. */
-function coversFront(south: BlockDef | undefined): boolean {
-  return south?.shape === "cube" || south?.shape === "liquid";
+/** Water joins only water: where it meets anything else it has foam (D-068). */
+function joinsWater(neighbor: BlockDef | undefined): boolean {
+  return neighbor?.shape === "liquid";
 }
 
-/** Whatever fills the cell above hides a top face. A ladder or a fence there does not. */
-function coversTop(above: BlockDef | undefined): boolean {
-  return above !== undefined && above.shape !== "ladder" && above.shape !== "fence";
+/**
+ * Whether a see-through neighbor lets a face show (D-068): leaves and water
+ * hide nothing behind them but more leaves and water.
+ */
+function seenThrough(neighbor: BlockDef, self: BlockDef): boolean {
+  if (neighbor.cutout) return true;
+  return neighbor.seeThrough !== undefined && self.seeThrough === undefined;
+}
+
+/** A full block right in front hides a front face. Anything lower, thinner or see-through does not. */
+function coversFront(south: BlockDef | undefined, self: BlockDef): boolean {
+  if (south?.shape !== "cube" && south?.shape !== "liquid") return false;
+  return !seenThrough(south, self);
+}
+
+/** Whatever fills the cell above hides a top face. A ladder, a fence or something see-through there does not. */
+function coversTop(above: BlockDef | undefined, self: BlockDef): boolean {
+  if (above === undefined || above.shape === "ladder" || above.shape === "fence") return false;
+  return !seenThrough(above, self);
 }
 
 /** A fence reaches out to another fence and to a full block. */
@@ -296,8 +325,10 @@ export function faceAt(
       const faces = cellFaces(grid, table, x, y, z);
       for (let i = faces.length - 1; i >= 0; i--) {
         const face = faces[i];
-        if (!face || face.kind === "shade" || face.kind === "rim") continue;
-        if (py >= face.py && py < face.py + face.height) return { ...face, kind: face.kind };
+        if (!face || face.kind === "shade") continue;
+        const inside = px >= face.px && px < face.px + face.width;
+        if (inside && py >= face.py && py < face.py + face.height)
+          return { ...face, kind: face.kind };
       }
     }
   }

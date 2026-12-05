@@ -17,15 +17,23 @@ import {
   spriteIdOfPixelFile,
   type DotquillFile,
 } from "./dotquill";
+import { MASK_FRONT, MASK_TOP, compose, edgeSets } from "./edges";
 import { countLonePixels, findOutlineGaps, findSeams, lintSprite } from "./lint";
 import { pack } from "./pack";
-import { PaletteFileSchema, buildPalette, lintPalette, paletteHash } from "./palette";
+import {
+  PaletteFileSchema,
+  buildPalette,
+  lintPalette,
+  paletteHash,
+  type PaletteFile,
+} from "./palette";
 import {
   SpriteSourceSchema,
   expandVariants,
   frameNames,
   renderFrame,
   validateSprite,
+  type ResolvedSprite,
   type SpriteSource,
 } from "./sprite";
 
@@ -565,5 +573,107 @@ describe("dotquill sources", () => {
       paletteFile,
     );
     expect("errors" in result && result.errors[0]).toMatch(/is not 3x2/);
+  });
+});
+
+describe("edge sets made at build (D-068)", () => {
+  const ramps: PaletteFile = {
+    ramps: { soil: ["#100000", "#200000", "#300000", "#400000", "#500000"] },
+  };
+  const solid = (width: number, height: number, color: string) =>
+    Array.from({ length: height }, () => Array.from({ length: width }, () => color));
+  const sprite = (id: string, frames: (string | null)[][][]): ResolvedSprite => ({
+    id,
+    frames,
+    source: {
+      id,
+      size: [frames[0]?.[0]?.length ?? 0, frames[0]?.length ?? 0],
+      anchor: [0, 0],
+      legend: {},
+      frames: [],
+      frameMs: frames.length > 1 ? 300 : 0,
+    },
+  });
+
+  test("the mask says what a pixel is for, and the color comes from the block's own pixel", () => {
+    const face = [["soil_4", "soil_5"]];
+    const mask = [["petal_3", "ink_1", "glow_2", "ink_2", null, "grass_2"]];
+    expect(compose(face, mask, ramps)).toEqual([
+      [null, "soil_2", "soil_5", "soil_4", "soil_4", "soil_5"],
+    ]);
+    // Foam is light all round: a light outline and no dark side.
+    expect(compose(face, mask, ramps, true)).toEqual([
+      [null, "soil_5", "soil_5", "soil_5", "soil_4", "soil_5"],
+    ]);
+  });
+
+  test("a face with holes keeps them, but its outline is closed over them", () => {
+    const leaves = [["soil_4", null]];
+    expect(compose(leaves, [["ink_1", "ink_1", null, null, "glow_2", "glow_2"]], ramps)).toEqual([
+      ["soil_1", "soil_1", "soil_4", null, "soil_5", null],
+    ]);
+  });
+
+  test("a face may have holes when it says so, as leaves do", () => {
+    const leaf = {
+      id: "block.moss.top",
+      frames: [
+        Array.from({ length: 16 }, (_, y) =>
+          Array.from({ length: 16 }, (_, x) => ((x * 3 + y * 5) % 7 === 0 ? null : "grass_3")),
+        ),
+      ],
+      source: {
+        id: "block.moss.top",
+        size: [16, 16],
+        anchor: [8, 16],
+        legend: {},
+        frames: [],
+        frameMs: 0,
+      },
+    } satisfies ResolvedSprite;
+    const hole = (problems: string[]) => problems.some((p) => p.includes("transparent"));
+    expect(hole(lintSprite(leaf))).toBe(true);
+    expect(hole(lintSprite(leaf, { holes: true }))).toBe(false);
+  });
+
+  test("a step along the ramp never leaves it", () => {
+    expect(compose([["soil_1"]], [["ink_1", "glow_2", "ink_2"]], ramps)).toEqual([
+      ["soil_1", "soil_2", "soil_1"],
+    ]);
+    expect(compose([["soil_5"]], [["glow_2"]], ramps)).toEqual([["soil_5"]]);
+  });
+
+  test("every block top gets an edge set in its style, and every block front one too", () => {
+    const masks = [
+      sprite(
+        MASK_TOP,
+        [0, 1, 2].map((look) => solid(4, 2, look === 0 ? "ink_1" : "ink_2")),
+      ),
+      sprite(MASK_FRONT, [solid(4, 2, "ink_1")]),
+    ];
+    const blocks = [
+      sprite("block.dirt.top", [solid(2, 2, "soil_4")]),
+      sprite("block.dirt.front", [solid(2, 2, "soil_3")]),
+      sprite("block.wood.top", [solid(2, 2, "soil_4")]),
+      sprite("block.pond.top", [solid(2, 2, "soil_2"), solid(2, 2, "soil_3")]),
+      sprite("block.moss.top", [solid(2, 2, "soil_4")]),
+    ];
+    const { sources, errors } = edgeSets([...masks, ...blocks], ramps, {
+      "block.dirt.top": "rough",
+      "block.pond.top": "foam",
+      "block.moss.top": "none",
+    });
+    expect(errors).toEqual([]);
+    expect(sources.map((source) => [source.id, source.frames.length, source.size])).toEqual([
+      ["block.dirt.edge.top", 2, [4, 2]],
+      ["block.dirt.edge.front", 1, [4, 2]],
+      ["block.wood.edge.top", 1, [4, 2]],
+      ["block.pond.edge.top", 2, [4, 2]],
+    ]);
+    expect(sources.find((source) => source.id === "block.pond.edge.top")?.frameMs).toBe(300);
+  });
+
+  test("with no masks there is nothing to make, and it says so", () => {
+    expect(edgeSets([], ramps, {}).errors).toHaveLength(1);
   });
 });

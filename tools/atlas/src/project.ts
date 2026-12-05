@@ -17,7 +17,14 @@ import {
   spriteIdOfPixelFile,
   type SpriteMetaFile,
 } from "./dotquill";
-import { SpriteSourceSchema, expandVariants, validateSprite, type ResolvedSprite } from "./sprite";
+import { edgeSets } from "./edges";
+import {
+  SpriteSourceSchema,
+  categoryOf,
+  expandVariants,
+  validateSprite,
+  type ResolvedSprite,
+} from "./sprite";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const artDir = join(repoRoot, "packages/art");
@@ -35,6 +42,8 @@ export interface Project {
   palette: Palette;
   /** Base sprites and their variants, sorted by id. */
   sprites: ResolvedSprite[];
+  /** Faces that have holes on purpose, such as leaves (D-068), by base id. */
+  holes: ReadonlySet<string>;
   /** Where the head and hand are on every character frame. Absent until characters exist. */
   guide?: CharGuide;
   /** Problems that make the art unusable: bad shape, unknown colors, wrong sizes. */
@@ -115,6 +124,12 @@ export function loadProject(): Project {
         ),
       );
   }
+  // Faces with holes on purpose (D-068), by base id.
+  const holes = new Set(
+    Object.entries(meta)
+      .filter(([, entry]) => entry.holes)
+      .map(([id]) => id),
+  );
   const pixelIds = new Set<string>();
   for (const file of findPixelFiles()) {
     const name = relative(repoRoot, file).replaceAll("\\", "/");
@@ -151,19 +166,40 @@ export function loadProject(): Project {
       errors.push(`sprites.meta.json: "${id}" is not a sprite in packages/art/pixel`);
   }
 
+  // Edge sets are made from each block's own faces and the edge masks (D-068).
+  // The masks are tools, not sprites: they never reach the atlas.
+  const styles = Object.fromEntries(Object.entries(meta).map(([id, m]) => [id, m.edges]));
+  const edges = edgeSets(
+    sprites.filter((sprite) => !sprite.id.includes("@")),
+    paletteFile,
+    styles,
+  );
+  errors.push(...edges.errors);
+  const kept = sprites.filter((sprite) => categoryOf(sprite.id) !== "mask");
+  sprites.length = 0;
+  sprites.push(...kept);
+  for (const source of edges.sources) {
+    const other = seen.get(source.id);
+    if (other)
+      errors.push(`${other}: "${source.id}" is made by art:build from the edge mask (D-068)`);
+    const problems = validateSprite(source, palette);
+    errors.push(...problems.map((p) => `${source.id} (made from the edge mask): ${p}`));
+    if (problems.length === 0) sprites.push(...expandVariants(source));
+  }
+
   sprites.sort((a, b) => a.id.localeCompare(b.id));
-  if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, errors };
+  if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, holes, errors };
 
   const guide = CharGuideSchema.safeParse(JSON.parse(readFileSync(charGuidePath, "utf8")));
   if (!guide.success) {
     for (const issue of guide.error.issues) {
       errors.push(`char.guide.json: ${issue.path.join(".")}: ${issue.message}`);
     }
-    return { paletteFile, palette, sprites, errors };
+    return { paletteFile, palette, sprites, holes, errors };
   }
   const withHair = expandHair(sprites, guide.data);
   errors.push(...withHair.errors);
-  return { paletteFile, palette, sprites: withHair.sprites, guide: guide.data, errors };
+  return { paletteFile, palette, sprites: withHair.sprites, holes, guide: guide.data, errors };
 }
 
 /** Prints problems and sets a failing exit code. Returns true when there were any. */

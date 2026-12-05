@@ -6,11 +6,13 @@ import { homeMirror } from "../testing/world";
 import {
   LAYER,
   SHADE_ALPHA,
+  WATER_DROP,
   buildStrip,
   entityDepth,
   faceAt,
   stripDepth,
   stripsTouchedBy,
+  topPy,
   worldToPixel,
   zoomFor,
 } from "./strips";
@@ -317,26 +319,112 @@ describe("edges where the ground ends (D-067)", () => {
     expect(frames()).toEqual(first);
   });
 
-  test("a block with no edge set of its own keeps its faces and gets the plain rim over them", () => {
+  test("every full block has an edge set: a built one is straight, with one look (D-068)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.bricks"]]), shipped, 0, 2);
     expect(faces.map((face) => [face.kind, face.frame])).toEqual([
-      ["front", "block.bricks.front"],
-      ["rim", "ui.rim.front@0,0,8,12"],
-      ["rim", "ui.rim.front@40,0,8,12"],
-      ["top", "block.bricks.top"],
-      ["rim", "ui.rim.top@0,0,8,8"],
-      ["rim", "ui.rim.top@40,0,8,8"],
-      ["rim", "ui.rim.top@0,24,8,8"],
-      ["rim", "ui.rim.top@40,24,8,8"],
+      ["front", "block.bricks.edge.front@0,0,8,12"],
+      ["front", "block.bricks.edge.front@40,0,8,12"],
+      ["top", "block.bricks.edge.top@0,0,8,8"],
+      ["top", "block.bricks.edge.top@40,0,8,8"],
+      ["top", "block.bricks.edge.top@0,24,8,8"],
+      ["top", "block.bricks.edge.top@40,24,8,8"],
     ]);
-    // A rim is drawn, never picked.
     expect(faceAt(grid([[1, 2, 0, "block.bricks"]]), shipped, 17, 21)?.frame).toBe(
-      "block.bricks.top",
+      "block.bricks.edge.top@0,0,8,8",
     );
   });
 
-  test("leaves are a canopy and have no edge", () => {
+  test("leaves have an edge too, a rough one (D-068)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.heartwood_leaves"]]), shipped, 0, 2);
-    expect(faces.map((face) => face.width)).toEqual([16, 16]);
+    expect(faces.map((face) => look(face.frame))).toEqual([
+      "block.heartwood_leaves.edge.front@0,0,8,12",
+      "block.heartwood_leaves.edge.front@40,0,8,12",
+      "block.heartwood_leaves.edge.top@0,0,8,8",
+      "block.heartwood_leaves.edge.top@40,0,8,8",
+      "block.heartwood_leaves.edge.top@0,24,8,8",
+      "block.heartwood_leaves.edge.top@40,24,8,8",
+    ]);
+  });
+});
+
+describe("leaves with holes, and see-through water (D-068)", () => {
+  const kinds = (cells: Parameters<typeof grid>[0], y: number, x: number, z: number) =>
+    buildStrip(grid(cells), table, 0, y)
+      .filter((face) => face.x === x && face.z === z)
+      .map((face) => face.kind);
+
+  test("leaves are drawn solid and sway, and the trunk under them shows through their holes", () => {
+    const cells = [
+      [1, 2, 0, "block.heartwood_log"],
+      [1, 2, 1, "block.heartwood_leaves"],
+    ] as const;
+    expect(kinds([...cells], 2, 1, 0)).toContain("top");
+    const leaves = buildStrip(grid([...cells]), table, 0, 2).filter((face) => face.z === 1);
+    for (const face of leaves) {
+      expect(face.alpha).toBeUndefined();
+      expect(face.sway).toBe(true);
+    }
+  });
+
+  test("leaves hide nothing, not even leaves, so a canopy shows its depth", () => {
+    const cells = [
+      [1, 2, 0, "block.heartwood_leaves"],
+      [1, 2, 1, "block.heartwood_leaves"],
+      [1, 3, 0, "block.heartwood_leaves"],
+    ] as const;
+    expect(kinds([...cells], 2, 1, 0)).toEqual(["front", "top"]);
+    // A solid block still hides the leaves behind it.
+    expect(
+      kinds(
+        [
+          [1, 2, 0, "block.heartwood_leaves"],
+          [1, 3, 0, "block.dirt"],
+        ],
+        2,
+        1,
+        0,
+      ),
+    ).toEqual(["top"]);
+  });
+
+  test("water sits lower, its front is cut short, and the bed and the bank show through it", () => {
+    const pond = [
+      [1, 1, 0, "block.dirt"],
+      [1, 2, 0, "block.water"],
+    ] as const;
+    const water = buildStrip(grid([[1, 2, 1, "block.water"]]), table, 0, 2).filter(
+      (face) => face.z === 1,
+    );
+    expect(water.map((face) => [face.kind, face.frame, face.py, face.height])).toEqual([
+      [
+        "front",
+        `block.water.front@0,0,16,${LAYER - WATER_DROP}`,
+        topPy(2, 1) + WATER_DROP + 16,
+        LAYER - WATER_DROP,
+      ],
+      ["top", "block.water.top#0", topPy(2, 1) + WATER_DROP, 16],
+    ]);
+    // The bed under the water.
+    expect(
+      kinds(
+        [
+          [1, 2, 0, "block.dirt"],
+          [1, 2, 1, "block.water"],
+        ],
+        2,
+        1,
+        0,
+      ),
+    ).toContain("top");
+    // The bank's front, behind the water to its south.
+    expect(kinds([...pond], 1, 1, 0)).toContain("front");
+  });
+
+  test("foam moves with the water", () => {
+    const foam = buildStrip(grid([[1, 2, 0, "block.water"]]), shipped, 0, 2).filter(
+      (face) => face.kind === "top",
+    );
+    expect(foam).toHaveLength(4);
+    for (const face of foam) expect(face.anim).toBe("block.water.edge.top");
   });
 });

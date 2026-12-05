@@ -8,7 +8,8 @@
   - Screen position: `sx = x * 16`, `sy = y * 16 - z * 12`. One layer up is 12 pixels up the screen.
   - Draw order: by `y`, then `z`. Entities sort with tiles by their feet `(y, z)`.
   - A top face is drawn only if the cell above is empty. A front face is drawn only if the cell to the south is empty.
-  - Where ground ends, its top and front get rounded corners and an outlined edge, picked from the neighbors (D-067). Ground joins ground of any kind, and water, on the same layer.
+  - Where ground ends, its top and front get rounded corners and an outlined edge, picked from the neighbors (D-067). Ground joins ground of any kind, and water, on the same layer. Every full block has one: rough for natural ground, cobblestone and leaves, straight for anything built, foam where water meets the land (D-068).
+  - Leaves have holes, so a trunk and the leaves deeper in a canopy show through them, and they sway in the wind. Water is see-through, so a pond shows its bed, and sits a little lower than the ground around it (D-068).
   - Height reads by shade: each layer below the ground underfoot is dimmer and cooler, and each layer above it is lighter, up to full color two layers up (D-067).
   - When the local player is hidden behind taller blocks, those blocks fade to 40 percent opacity within a 2 tile radius.
 - Shapes: cube, slab (half height), stairs (directional), ladder, fence, liquid. Tile entities (machines, crops, furniture) occupy the air cell on top of a solid block and may have multi-cell footprints.

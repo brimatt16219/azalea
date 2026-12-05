@@ -28,7 +28,9 @@ export function isCharacterLayer(id: string): boolean {
  * An edge set (D-067) is a template the client reads in pieces, not a tile
  * that repeats: its borders are transparent where the ground ends, and a
  * blob template holds 21 tiles of texture. Its lone pixels are counted per
- * 16 pixel tile, as a tile's would be.
+ * 16 pixel tile, as a tile's would be. It is made from the block's own faces
+ * (D-068), and its outline is a step of the block's ramp that the tone count
+ * would take for one more shade, so tones are not counted on it.
  */
 export const isEdgeSheet = (id: string) => /\.edge\.(top|front)$/.test(id.split("@")[0] ?? "");
 const isTileable = (id: string) => categoryOf(id) === "block" && !isEdgeSheet(id);
@@ -114,7 +116,7 @@ export function findSeams(grid: Grid, vertical: boolean): string[] {
 }
 
 /** Style rules for one sprite. Shape and palette errors are caught earlier by validateSprite. */
-export function lintSprite(sprite: ResolvedSprite): string[] {
+export function lintSprite(sprite: ResolvedSprite, options: { holes?: boolean } = {}): string[] {
   const problems: string[] = [];
   const category = categoryOf(sprite.id);
   const tile = isTileable(sprite.id);
@@ -140,7 +142,8 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     }
 
     if (tile) {
-      if (grid.flat().includes(null)) problems.push(`${where}tiles cannot have transparent pixels`);
+      if (!options.holes && grid.flat().includes(null))
+        problems.push(`${where}tiles cannot have transparent pixels`);
       problems.push(...findSeams(grid, wrapY).map((p) => where + p));
     }
 
@@ -155,6 +158,7 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
       }
     }
 
+    if (isEdgeSheet(sprite.id)) return;
     const tones = new Map<string, Set<number>>();
     for (const color of grid.flat()) {
       if (color === null) continue;

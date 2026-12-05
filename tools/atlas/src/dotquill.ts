@@ -37,6 +37,10 @@ export const SpriteMetaFileSchema = z.record(
     variants: z
       .record(z.string().regex(/^[a-z0-9_]+$/), z.record(z.string(), z.string()))
       .optional(),
+    /** On a block top: how the edge set made from it looks (D-068). Straight when left out. */
+    edges: z.enum(["straight", "rough", "foam", "none"]).optional(),
+    /** On a block face: it has holes on purpose, as leaves do (D-068), so the tile rules allow them. */
+    holes: z.boolean().optional(),
   }),
 );
 export type SpriteMetaFile = z.infer<typeof SpriteMetaFileSchema>;

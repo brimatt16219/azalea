@@ -31,8 +31,9 @@ function resourceLeaves<const Tree extends string>(
       ],
     },
     xp: { skill: "skill.foraging", amount: 1 },
-    // Leaves are a canopy, not ground: no edge.
-    edges: "none" as const,
+    // Leaves have holes, so what is behind them shows (D-068).
+    cutout: true,
+    sways: true,
     tags: ["resource_leaves"],
   });
   return [
@@ -92,7 +93,6 @@ export const blocks = [
     tool: "shovel",
     drops: one("item.dirt"),
     sprite: "block.grass",
-    edges: "own",
     topVariants: 3,
     tags: ["soil", "grass"],
     becomes: { hoe: "block.farmland" },
@@ -106,7 +106,6 @@ export const blocks = [
     tool: "shovel",
     drops: one("item.dirt"),
     sprite: "block.dirt",
-    edges: "own",
     tags: ["soil"],
     becomes: { hoe: "block.farmland", spread: "block.grass" },
   }),
@@ -169,7 +168,8 @@ export const blocks = [
     },
     xp: { skill: "skill.foraging", amount: 1 },
     sprite: "block.heartwood_leaves",
-    edges: "none",
+    cutout: true,
+    sways: true,
     topVariants: 2,
     tags: ["leaves"],
   }),
@@ -181,7 +181,6 @@ export const blocks = [
     tool: "axe",
     drops: one("item.heartwood_planks"),
     sprite: "block.heartwood_planks",
-    edges: "own",
     tags: ["wood"],
   }),
   defineBlock({
@@ -207,7 +206,6 @@ export const blocks = [
     dropsWith: { hammer: one("item.gravel") },
     xp: { skill: "skill.mining", amount: 4 },
     sprite: "block.cobblestone",
-    edges: "own",
     tags: ["stone"],
   }),
   defineBlock({
@@ -219,7 +217,6 @@ export const blocks = [
     drops: one("item.gravel"),
     dropsWith: { hammer: one("item.sand") },
     sprite: "block.gravel",
-    edges: "own",
     tags: [],
   }),
   defineBlock({
@@ -231,7 +228,6 @@ export const blocks = [
     drops: one("item.sand"),
     dropsWith: { hammer: one("item.dust") },
     sprite: "block.sand",
-    edges: "own",
     tags: ["sand"],
   }),
   defineBlock({
@@ -370,6 +366,7 @@ export const blocks = [
     drops: { rolls: [] },
     unbreakable: true,
     sprite: "block.water",
+    seeThrough: 0.78,
     tags: ["water"],
   }),
   defineBlock({
