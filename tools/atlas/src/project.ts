@@ -17,7 +17,14 @@ import {
   spriteIdOfPixelFile,
   type SpriteMetaFile,
 } from "./dotquill";
-import { SpriteSourceSchema, expandVariants, validateSprite, type ResolvedSprite } from "./sprite";
+import { edgeSets } from "./edges";
+import {
+  SpriteSourceSchema,
+  categoryOf,
+  expandVariants,
+  validateSprite,
+  type ResolvedSprite,
+} from "./sprite";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const artDir = join(repoRoot, "packages/art");
@@ -149,6 +156,27 @@ export function loadProject(): Project {
   for (const id of Object.keys(meta)) {
     if (!pixelIds.has(id))
       errors.push(`sprites.meta.json: "${id}" is not a sprite in packages/art/pixel`);
+  }
+
+  // Edge sets are made from each block's own faces and the edge masks (D-068).
+  // The masks are tools, not sprites: they never reach the atlas.
+  const styles = Object.fromEntries(Object.entries(meta).map(([id, m]) => [id, m.edges]));
+  const edges = edgeSets(
+    sprites.filter((sprite) => !sprite.id.includes("@")),
+    paletteFile,
+    styles,
+  );
+  errors.push(...edges.errors);
+  const kept = sprites.filter((sprite) => categoryOf(sprite.id) !== "mask");
+  sprites.length = 0;
+  sprites.push(...kept);
+  for (const source of edges.sources) {
+    const other = seen.get(source.id);
+    if (other)
+      errors.push(`${other}: "${source.id}" is made by art:build from the edge mask (D-068)`);
+    const problems = validateSprite(source, palette);
+    errors.push(...problems.map((p) => `${source.id} (made from the edge mask): ${p}`));
+    if (problems.length === 0) sprites.push(...expandVariants(source));
   }
 
   sprites.sort((a, b) => a.id.localeCompare(b.id));

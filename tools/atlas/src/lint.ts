@@ -28,7 +28,9 @@ export function isCharacterLayer(id: string): boolean {
  * An edge set (D-067) is a template the client reads in pieces, not a tile
  * that repeats: its borders are transparent where the ground ends, and a
  * blob template holds 21 tiles of texture. Its lone pixels are counted per
- * 16 pixel tile, as a tile's would be.
+ * 16 pixel tile, as a tile's would be. It is made from the block's own faces
+ * (D-068), and its outline is a step of the block's ramp that the tone count
+ * would take for one more shade, so tones are not counted on it.
  */
 export const isEdgeSheet = (id: string) => /\.edge\.(top|front)$/.test(id.split("@")[0] ?? "");
 const isTileable = (id: string) => categoryOf(id) === "block" && !isEdgeSheet(id);
@@ -155,6 +157,7 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
       }
     }
 
+    if (isEdgeSheet(sprite.id)) return;
     const tones = new Map<string, Set<number>>();
     for (const color of grid.flat()) {
       if (color === null) continue;

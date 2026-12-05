@@ -231,13 +231,23 @@ export const BlockDefSchema = z.strictObject({
    */
   topVariants: z.number().int().min(2).max(4).optional(),
   /**
-   * How the edges of a full block are drawn where the ground ends (D-067):
-   * `own` with its own edge set (`<sprite>.edge.top`, a blob template, and
-   * `<sprite>.edge.front`, the ends of a front), `rim` with the plain rim every
-   * block shares, `none` with no edge at all. A cube has `rim` unless it says
-   * otherwise. The renderer picks each piece from the neighbors.
+   * Whether a block shows an edge where it ends (D-067, D-068). A cube or a
+   * liquid does unless it says `none`. Its edge set is made by art:build from
+   * its own faces: `<top>.edge.top` beside its top sprite, a blob template,
+   * and `<front>.edge.front` beside its front, the ends of a front. How the
+   * edge looks (straight, rough or foam) is art, in `sprites.meta.json`. The
+   * renderer picks each piece from the neighbors.
    */
-  edges: z.enum(["own", "rim", "none"]).optional(),
+  edges: z.enum(["auto", "none"]).optional(),
+  /**
+   * Drawn see-through, this solid (D-068): leaves and water. A see-through
+   * block does not hide the faces behind it or under it, except those of
+   * another see-through block, so a canopy or a pond is not drawn twice over.
+   * Drawing only: it changes nothing in the rules.
+   */
+  seeThrough: z.number().min(0.5).lt(1).optional(),
+  /** Moves a little in the wind (D-068). Drawing only. */
+  sways: z.boolean().optional(),
   tags: z.array(TagSchema),
   /** What this block turns into, and when. */
   becomes: z
@@ -302,13 +312,28 @@ export function blockSprites(block: BlockDef): string[] {
   } else {
     sprites.push(block.faces?.front ?? `${block.sprite}.front`);
   }
-  if (block.edges === "own") sprites.push(`${block.sprite}.edge.top`, `${block.sprite}.edge.front`);
+  // Edge sets are not listed: art:build makes one from every top and front (D-068).
   return sprites;
 }
 
-/** How a block's edges are drawn: what it says, else a rim on a full block and none on anything else. */
-export function edgesOf(block: Pick<BlockDef, "edges" | "shape">): "own" | "rim" | "none" {
-  return block.edges ?? (block.shape === "cube" ? "rim" : "none");
+/** Whether a block shows edges: what it says, else yes for a cube or a liquid. */
+export function edgesOf(block: Pick<BlockDef, "edges" | "shape">): "auto" | "none" {
+  return block.edges ?? (block.shape === "cube" || block.shape === "liquid" ? "auto" : "none");
+}
+
+/**
+ * The edge sets a block is drawn with (D-068), made by art:build beside its
+ * faces. A liquid's front and a front that turns with its facing have none:
+ * they are drawn plain.
+ */
+export function edgeSprites(
+  block: Pick<BlockDef, "edges" | "shape" | "sprite" | "faces" | "rotates">,
+): { top: string | null; front: string | null } {
+  if (edgesOf(block) === "none") return { top: null, front: null };
+  const top = (block.faces?.top ?? `${block.sprite}.top`).replace(/\.top$/, ".edge.top");
+  const plainFront = block.shape !== "liquid" && !block.rotates;
+  const front = (block.faces?.front ?? `${block.sprite}.front`).replace(/\.front$/, ".edge.front");
+  return { top, front: plainFront ? front : null };
 }
 
 export const ItemDefSchema = z.strictObject({

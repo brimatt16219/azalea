@@ -6,7 +6,8 @@
         "grass_3": "warm_3",
         "grass_4": "warm_4"
       }
-    }
+    },
+    "edges": "rough"
   },
   "block.grass.top.2": {
     "variants": {
@@ -472,5 +473,41 @@
       37,
       104
     ]
+  },
+  "block.dirt.top": {
+    "edges": "rough"
+  },
+  "block.sand.top": {
+    "edges": "rough"
+  },
+  "block.gravel.top": {
+    "edges": "rough"
+  },
+  "block.cobblestone.top": {
+    "edges": "rough"
+  },
+  "block.water.top": {
+    "edges": "foam"
+  },
+  "block.claybark_leaves.top": {
+    "edges": "none"
+  },
+  "block.claybark_leaves_ripe.top": {
+    "edges": "none"
+  },
+  "block.flintthorn_leaves.top": {
+    "edges": "none"
+  },
+  "block.flintthorn_leaves_ripe.top": {
+    "edges": "none"
+  },
+  "block.heartwood_leaves.top": {
+    "edges": "none"
+  },
+  "block.sandwillow_leaves.top": {
+    "edges": "none"
+  },
+  "block.sandwillow_leaves_ripe.top": {
+    "edges": "none"
   }
 }

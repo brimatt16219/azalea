@@ -17,6 +17,7 @@ import {
 } from "./registry";
 import {
   blockSprites,
+  edgeSprites,
   ObjectiveSchema,
   QuestDefSchema,
   type BlockDef,
@@ -757,10 +758,14 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       "block.grass.top.2",
       "block.grass.top.3",
       "block.grass.front",
-      // Where the ground ends (D-067).
-      "block.grass.edge.top",
-      "block.grass.edge.front",
     ]);
+    // Its edge set is made by art:build from those faces (D-068).
+    expect(edgeSprites(block("block.grass"))).toEqual({
+      top: "block.grass.edge.top",
+      front: "block.grass.edge.front",
+    });
+    expect(edgeSprites(block("block.water"))).toEqual({ top: "block.water.edge.top", front: null });
+    expect(edgeSprites(block("block.heartwood_leaves"))).toEqual({ top: null, front: null });
   });
 
   test("the workbench cuts 6 slabs, 4 stairs, 3 ladders, 3 fences and a door", () => {

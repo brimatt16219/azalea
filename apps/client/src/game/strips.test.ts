@@ -6,11 +6,13 @@ import { homeMirror } from "../testing/world";
 import {
   LAYER,
   SHADE_ALPHA,
+  WATER_DROP,
   buildStrip,
   entityDepth,
   faceAt,
   stripDepth,
   stripsTouchedBy,
+  topPy,
   worldToPixel,
   zoomFor,
 } from "./strips";
@@ -317,26 +319,92 @@ describe("edges where the ground ends (D-067)", () => {
     expect(frames()).toEqual(first);
   });
 
-  test("a block with no edge set of its own keeps its faces and gets the plain rim over them", () => {
+  test("every full block has an edge set: a built one is straight, with one look (D-068)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.bricks"]]), shipped, 0, 2);
     expect(faces.map((face) => [face.kind, face.frame])).toEqual([
-      ["front", "block.bricks.front"],
-      ["rim", "ui.rim.front@0,0,8,12"],
-      ["rim", "ui.rim.front@40,0,8,12"],
-      ["top", "block.bricks.top"],
-      ["rim", "ui.rim.top@0,0,8,8"],
-      ["rim", "ui.rim.top@40,0,8,8"],
-      ["rim", "ui.rim.top@0,24,8,8"],
-      ["rim", "ui.rim.top@40,24,8,8"],
+      ["front", "block.bricks.edge.front@0,0,8,12"],
+      ["front", "block.bricks.edge.front@40,0,8,12"],
+      ["top", "block.bricks.edge.top@0,0,8,8"],
+      ["top", "block.bricks.edge.top@40,0,8,8"],
+      ["top", "block.bricks.edge.top@0,24,8,8"],
+      ["top", "block.bricks.edge.top@40,24,8,8"],
     ]);
-    // A rim is drawn, never picked.
     expect(faceAt(grid([[1, 2, 0, "block.bricks"]]), shipped, 17, 21)?.frame).toBe(
-      "block.bricks.top",
+      "block.bricks.edge.top@0,0,8,8",
     );
   });
 
   test("leaves are a canopy and have no edge", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.heartwood_leaves"]]), shipped, 0, 2);
     expect(faces.map((face) => face.width)).toEqual([16, 16]);
+  });
+});
+
+describe("see-through leaves and water (D-068)", () => {
+  const kinds = (cells: Parameters<typeof grid>[0], y: number, x: number, z: number) =>
+    buildStrip(grid(cells), table, 0, y)
+      .filter((face) => face.x === x && face.z === z)
+      .map((face) => face.kind);
+
+  test("leaves are see-through and sway, and the trunk under them is still drawn", () => {
+    const cells = [
+      [1, 2, 0, "block.heartwood_log"],
+      [1, 2, 1, "block.heartwood_leaves"],
+    ] as const;
+    expect(kinds([...cells], 2, 1, 0)).toContain("top");
+    const leaves = buildStrip(grid([...cells]), table, 0, 2).filter((face) => face.z === 1);
+    for (const face of leaves) {
+      expect(face.alpha).toBeLessThan(1);
+      expect(face.sway).toBe(true);
+    }
+  });
+
+  test("leaves on leaves hide each other, as any block does", () => {
+    const cells = [
+      [1, 2, 0, "block.heartwood_leaves"],
+      [1, 2, 1, "block.heartwood_leaves"],
+    ] as const;
+    expect(kinds([...cells], 2, 1, 0)).not.toContain("top");
+  });
+
+  test("water sits lower, its front is cut short, and the bed and the bank show through it", () => {
+    const pond = [
+      [1, 1, 0, "block.dirt"],
+      [1, 2, 0, "block.water"],
+    ] as const;
+    const water = buildStrip(grid([[1, 2, 1, "block.water"]]), table, 0, 2).filter(
+      (face) => face.z === 1,
+    );
+    expect(water.map((face) => [face.kind, face.frame, face.py, face.height])).toEqual([
+      [
+        "front",
+        `block.water.front@0,0,16,${LAYER - WATER_DROP}`,
+        topPy(2, 1) + WATER_DROP + 16,
+        LAYER - WATER_DROP,
+      ],
+      ["top", "block.water.top#0", topPy(2, 1) + WATER_DROP, 16],
+    ]);
+    // The bed under the water.
+    expect(
+      kinds(
+        [
+          [1, 2, 0, "block.dirt"],
+          [1, 2, 1, "block.water"],
+        ],
+        2,
+        1,
+        0,
+      ),
+    ).toContain("top");
+    // The bank's front, behind the water to its south.
+    expect(kinds([...pond], 1, 1, 0)).toContain("front");
+  });
+
+  test("foam moves with the water", () => {
+    const foam = buildStrip(grid([[1, 2, 0, "block.water"]]), shipped, 0, 2).filter(
+      (face) => face.kind === "top",
+    );
+    expect(foam).toHaveLength(4);
+    for (const face of foam) expect(face.anim).toBe("block.water.edge.top");
   });
 });

@@ -37,6 +37,8 @@ export const SpriteMetaFileSchema = z.record(
     variants: z
       .record(z.string().regex(/^[a-z0-9_]+$/), z.record(z.string(), z.string()))
       .optional(),
+    /** On a block top: how the edge set made from it looks (D-068). Straight when left out. */
+    edges: z.enum(["straight", "rough", "foam", "none"]).optional(),
   }),
 );
 export type SpriteMetaFile = z.infer<typeof SpriteMetaFileSchema>;

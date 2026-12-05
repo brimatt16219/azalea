@@ -56,7 +56,8 @@ import {
   tileEntityLook,
 } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
-import { subFrame } from "./edges";
+import { pieceFrame, subFrame } from "./edges";
+import { swayAt } from "./wind";
 import { RISE, riseAt } from "./rising";
 import {
   LAYER,
@@ -87,8 +88,18 @@ interface Strip {
   blitter: Phaser.GameObjects.Blitter;
   faces: Face[];
   bobs: Phaser.GameObjects.Bob[];
-  /** The bobs whose sprite has more than one frame (water), with that sprite. */
-  moving: { bob: Phaser.GameObjects.Bob; sprite: string; frame: string }[];
+  /**
+   * The bobs whose sprite has more than one frame (water), with that sprite,
+   * and the rectangle cut from each frame when the bob is a piece of it.
+   */
+  moving: {
+    bob: Phaser.GameObjects.Bob;
+    sprite: string;
+    frame: string;
+    cut: { x: number; y: number; width: number; height: number } | null;
+  }[];
+  /** The bobs that lean in the wind (D-068), with the cell they belong to. */
+  swaying: { bob: Phaser.GameObjects.Bob; px: number; x: number; y: number }[];
   /** The bobs of a plot that is rising (11.4): where each belongs, how solid, and since when. */
   risers: { bob: Phaser.GameObjects.Bob; py: number; alpha: number; startMs: number }[];
   y: number;
@@ -420,6 +431,7 @@ export class WorldScene extends Phaser.Scene {
         faces: [],
         bobs: [],
         moving: [],
+        swaying: [],
         risers: [],
         y,
       };
@@ -430,14 +442,22 @@ export class WorldScene extends Phaser.Scene {
     const shaded = lightingLevel() === "full";
     strip.bobs = faces.map((face) => {
       const bob = strip.blitter.create(face.px, face.py, this.piece(face.frame));
-      if (face.alpha !== undefined) bob.setAlpha(shaded ? face.alpha : 0);
+      bob.setAlpha(faceAlpha(face, shaded));
       if (shaded) bob.setTint(depthTint(face.z, this.ground));
       return bob;
     });
     strip.moving = faces.flatMap((face, i) => {
       const bob = strip.bobs[i];
-      return face.anim && bob ? [{ bob, sprite: face.anim, frame: face.frame }] : [];
+      if (!face.anim || !bob) return [];
+      const sub = subFrame(face.frame);
+      return [{ bob, sprite: face.anim, frame: face.frame, cut: sub && { ...sub } }];
     });
+    strip.swaying = swayAllowed()
+      ? faces.flatMap((face, i) => {
+          const bob = strip.bobs[i];
+          return face.sway && bob ? [{ bob, px: face.px, x: face.x, y: face.y }] : [];
+        })
+      : [];
     strip.risers = faces.flatMap((face, i) => {
       const bob = strip.bobs[i];
       const startMs = this.risingCells.get(cellKey(face.x, face.y, face.z));
@@ -565,10 +585,16 @@ export class WorldScene extends Phaser.Scene {
     }
     for (const strip of this.strips.values()) {
       for (const part of strip.moving) {
-        const frame = frameAt(part.sprite, timeMs);
+        const whole = frameAt(part.sprite, timeMs);
+        const { cut } = part;
+        const frame = cut ? pieceFrame(whole, cut.x, cut.y, cut.width, cut.height) : whole;
         if (part.frame === frame) continue;
         part.frame = frame;
-        part.bob.setFrame(frame);
+        part.bob.setFrame(this.piece(frame));
+      }
+      for (const leaf of strip.swaying) {
+        const px = leaf.px + swayAt(timeMs, leaf.x, leaf.y);
+        if (leaf.bob.x !== px) leaf.bob.x = px;
       }
     }
   }
@@ -782,7 +808,7 @@ export class WorldScene extends Phaser.Scene {
         const bob = strip.bobs[i];
         if (!bob) return;
         bob.setTint(shaded ? depthTint(face.z, this.ground) : 0xffffff);
-        if (face.alpha !== undefined) bob.setAlpha(shaded ? face.alpha : 0);
+        bob.setAlpha(faceAlpha(face, shaded));
       });
     }
     this.fadedAt = "";
@@ -1495,4 +1521,20 @@ export class WorldScene extends Phaser.Scene {
       renderer.drawInstancedArrays = drawInstancedArrays;
     });
   }
+}
+
+/**
+ * How solid a face is drawn. A shade shows only with full lighting; a
+ * see-through block is see-through either way (D-068).
+ */
+function faceAlpha(face: Face, shaded: boolean): number {
+  if (face.kind === "shade") return shaded ? (face.alpha ?? 1) : 0;
+  return face.alpha ?? 1;
+}
+
+/** Leaves stay still for anyone who asked their system for less motion. */
+function swayAllowed(): boolean {
+  return (
+    typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
