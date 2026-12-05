@@ -131,6 +131,11 @@ if (import.meta.env.DEV) {
         // Where we have walked to on this side, ahead of the host's word on it.
         return moved ?? (me ? { x: me.x, y: me.y } : null);
       },
+      /** Petals the Azalea has opened, as this client knows it. */
+      blooms(): number | null {
+        const link = worldViewStore.getState().link;
+        return link?.mirror.ready ? link.mirror.blooms : null;
+      },
       sky(): { day: number; minute: number; weather: string } | null {
         return worldViewStore.getState().link?.snapshot()?.sky ?? null;
       },

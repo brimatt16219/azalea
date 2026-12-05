@@ -25,6 +25,8 @@ export interface WorldRoomDeps {
   startHour?: (worldId: string) => number | undefined;
   /** Local development only: the weather a world wakes up to. Production never sets this. */
   startWeather?: (worldId: string) => string | undefined;
+  /** Local development only: quests a world wakes up with done. */
+  startQuests?: (worldId: string) => readonly string[] | undefined;
 }
 
 /** Only what the room itself needs. The host checks the protocol version. */
@@ -122,6 +124,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       if (hour !== undefined) host.setHour(hour);
       const weather = deps.startWeather?.(worldId);
       if (weather !== undefined) host.setWeather(weather);
+      const quests = deps.startQuests?.(worldId);
+      if (quests !== undefined) host.finishQuests(quests);
 
       this.setSimulationInterval(() => host.advance(deps.nowMs()), SIM_TICK_MS);
       this.onMessage("*", (client, type, payload: unknown) => {

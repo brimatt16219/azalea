@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   BIG_LAWN,
+  defs,
   HOME,
   house,
   World,
@@ -255,5 +256,39 @@ describe("talking (6.11)", () => {
     expect(world.act("ada", { type: "interact", verb: "talk", x: 2, y: 0, z: 9 })).toBe(
       "wrong_target",
     );
+  });
+});
+
+describe("the Blooming (6.12)", () => {
+  const CAPSTONE = "quest.sprout.ready_to_bloom";
+
+  test("a prepared island: finishing the capstone finishes every quest it needs, and sets their flags", () => {
+    const world = World.of([BIG_LAWN], []);
+    world.step({ type: "finishQuests", quests: [CAPSTONE, "quest.nobody"] });
+    expect(world.state.quests[CAPSTONE]).toBeDefined();
+    const quest = defs.quest(CAPSTONE);
+    const done = of(world, "quests").flatMap((event) => event.done);
+    // Each quest is done before the ones that need it.
+    for (const need of quest?.needs ?? []) {
+      expect(world.state.quests[need]).toBeDefined();
+      expect(done.indexOf(need)).toBeGreaterThanOrEqual(0);
+      expect(done.indexOf(need)).toBeLessThan(done.indexOf(CAPSTONE));
+    }
+    const flags = of(world, "flags").flatMap((event) => event.set);
+    for (const flag of flags) expect(world.state.flags[flag]).toBe(true);
+    // Done is done: nothing is finished twice.
+    world.events.length = 0;
+    world.step({ type: "finishQuests", quests: [CAPSTONE] });
+    expect(of(world, "quests")).toEqual([]);
+  });
+
+  test("the ritual tells everyone it began, where, and for how long", () => {
+    const world = World.of([BIG_LAWN], [{ def: "te.azalea", at: [3, 1, 9] }]).join("a", 1.5, 1.5);
+    world.step({ type: "finishQuests", quests: [CAPSTONE] });
+    expect(world.act("a", { type: "interact", verb: "bloom", x: 3, y: 1, z: 9 })).toBeUndefined();
+    expect(of(world, "ritual")).toEqual([
+      { type: "ritual", seconds: world.ctx.balance.bloom.ritualSec, x: 3, y: 1, z: 9 },
+    ]);
+    expect(of(world, "bloom")).toEqual([]);
   });
 });

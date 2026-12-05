@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- The Azalea blooms. When the Sprout capstone is done it shows it is ready, and anyone can open its first petal. Everyone online sees the flower burst open over it, the sky lights up, and the petal stays open from then on.
 - A napping silk moth (or any resting helper) no longer shows a strange grey strip above it, dark blue at night. Its little "zzz" now shows and drifts as it should.
 - Villagers walk around the island. Talk to one to hear how their day is going and what their home still needs, then trade with them. Each trade has a few left per day. Everyone hears when someone new moves in, and a little puff of dust shows where a villager took a shortcut.
 - Your worlds list now shows how far each world has come: its day, and how many of the Azalea's petals are open.

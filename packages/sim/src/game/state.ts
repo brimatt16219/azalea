@@ -290,6 +290,11 @@ export type GameAction =
   | { readonly type: "setWeather"; readonly weather: string; readonly current?: number }
   /** The clock is set (a test, the dev clock). The calendar's rules do not run. */
   | { readonly type: "setClock"; readonly tickOfDay: number; readonly day?: number }
+  /**
+   * Quests are done, with every quest they need, as if their objectives had held.
+   * For local tools and the smoke test (a prepared island), never from a player.
+   */
+  | { readonly type: "finishQuests"; readonly quests: readonly string[] }
   /** "Stay up": ends the vote on sleeping through the night. */
   | { readonly type: "sleepVote"; readonly profileId: string }
   /** After a load: every machine looks at what it holds and starts if it can. */
@@ -479,6 +484,8 @@ export type GameEvent =
   | { readonly type: "arrived"; readonly villager: string }
   /** A villager could find no way and took a shortcut: a small puff where they arrive. */
   | { readonly type: "puff"; readonly villager: string; readonly x: number; readonly y: number }
+  /** The Blooming ritual began at the Azalea: it ends with `bloom` after `seconds`. */
+  | ({ readonly type: "ritual"; readonly seconds: number } & Cell)
   /** The Blooming: a petal opened. */
   | { readonly type: "bloom"; readonly index: number };
 

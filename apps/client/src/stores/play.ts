@@ -490,6 +490,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   if (name)
                     addToast({ ...PLAIN, key: "ui.toast.questDone", vars: { name: en[name] } });
                 }
+                // A Bloom's capstone: the Azalea is ready to open its next petal (6.12).
+                if (
+                  event.kind === "questDone" &&
+                  content.blooms.some((bloom) => bloom.capstone === event.data.questId)
+                ) {
+                  get().toast("ui.toast.bloomReady");
+                }
+                if (event.kind === "ritual") get().toast("ui.toast.ritual");
+                if (event.kind === "bloom") {
+                  set({ blooms: mirror.blooms });
+                  get().toast("ui.toast.bloom");
+                }
                 if (event.kind === "levelUp") {
                   const name = lookups.skill(event.data.skill)?.name as StringKey | undefined;
                   if (name) {

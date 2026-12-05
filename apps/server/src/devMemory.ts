@@ -14,10 +14,12 @@
  *     whose name starts with "Kit: Rain" wakes up to rain. One that starts
  *     with "Kit: Garden" hands out the garden and sky things, and Land Seeds,
  *     instead. One that starts with "Kit: Build" hands out stacks of blocks
- *     and shapes, to look at how they are drawn.
+ *     and shapes, to look at how they are drawn. One that starts with
+ *     "Kit: Bloom" wakes up with the Sprout capstone done, ready for its
+ *     first Blooming (acceptance test 89).
  */
 import { randomBytes, randomUUID } from "node:crypto";
-import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
+import { HOME_TEMPLATE, HOME_ZONE, balance, content, zoneTemplates } from "@azalea/content";
 import type { SavedCharacter } from "@azalea/host";
 import { NEW_CHARACTER } from "@azalea/sim";
 import {
@@ -43,6 +45,7 @@ const NIGHT_WORLD = "Kit: Night";
 const RAIN_WORLD = "Kit: Rain";
 const GARDEN_WORLD = "Kit: Garden";
 const BUILD_WORLD = "Kit: Build";
+const BLOOM_WORLD = "Kit: Bloom";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -115,6 +118,7 @@ let verify: AccessTokenVerifier;
 let extraRoutes: ServerDeps["extraRoutes"];
 let startHour: ServerDeps["startHour"];
 let startWeather: ServerDeps["startWeather"];
+let startQuests: ServerDeps["startQuests"];
 
 if (process.env["DEV_AUTH"] === "local") {
   const auth = await createTestAuth();
@@ -126,6 +130,12 @@ if (process.env["DEV_AUTH"] === "local") {
     repo.worlds.get(worldId)?.name.startsWith(NIGHT_WORLD) ? balance.sleep.fromHour : undefined;
   startWeather = (worldId) =>
     repo.worlds.get(worldId)?.name.startsWith(RAIN_WORLD) ? "weather.rain" : undefined;
+  startQuests = (worldId) => {
+    const capstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
+    return repo.worlds.get(worldId)?.name.startsWith(BLOOM_WORLD) && capstone
+      ? [capstone]
+      : undefined;
+  };
   extraRoutes = (app) => {
     app.post("/dev/guest", (_req, res) => {
       void auth.accessToken(randomUUID(), { isGuest: true }).then((token) => res.json({ token }));
@@ -156,6 +166,7 @@ const server = createGameServer({
   ...(extraRoutes ? { extraRoutes } : {}),
   ...(startHour ? { startHour } : {}),
   ...(startWeather ? { startWeather } : {}),
+  ...(startQuests ? { startQuests } : {}),
 });
 
 await server.listen(port, "0.0.0.0");

@@ -100,6 +100,15 @@ describe("the capstone and the Blooming (6.12)", () => {
     expect(done(b)).toContain(CAPSTONE);
   });
 
+  test("a prepared island: the dev hook finishes the capstone and the quests before it", async () => {
+    const rig = await town(ready());
+    const a = await rig.join("a");
+    rig.host.finishQuests([CAPSTONE]);
+    rig.run(2);
+    expect(done(a)).toContain(CAPSTONE);
+    expect(a.send("interact", { verb: "bloom", ...azalea })).toBeUndefined();
+  });
+
   test("bloom is refused before the capstone. After it a petal opens for everyone, and the save holds it (acceptance 77)", async () => {
     const rig = await town(ready());
     const a = await rig.join("a");
@@ -115,6 +124,13 @@ describe("the capstone and the Blooming (6.12)", () => {
     expect(b.send("interact", { verb: "bloom", ...azalea })).toBeUndefined();
     expect(a.send("interact", { verb: "bloom", ...azalea })).toBe("busy");
     expect(rig.host.state.blooms).toBe(0);
+
+    // Both see the ritual begin at the Azalea.
+    for (const client of [a, b]) {
+      expect(client.events("ritual").map((event) => event.data)).toEqual([
+        { ...azalea, seconds: 10 },
+      ]);
+    }
 
     rig.runUntil(() => rig.host.state.blooms === 1, 400);
     for (const client of [a, b]) {

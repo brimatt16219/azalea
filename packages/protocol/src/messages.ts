@@ -541,6 +541,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("puff"),
     data: z.strictObject({ villager: VillagerIdSchema, x: z.number(), y: z.number() }),
   }),
+  /** The Blooming ritual began at the Azalea, and ends with `bloom` after `seconds`. */
+  z.strictObject({
+    kind: z.literal("ritual"),
+    data: z.strictObject({ ...cell, seconds: z.number().positive() }),
+  }),
   /** The Blooming: the Azalea opened a petal. */
   z.strictObject({
     kind: z.literal("bloom"),

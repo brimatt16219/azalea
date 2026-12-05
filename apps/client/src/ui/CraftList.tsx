@@ -68,10 +68,16 @@ export function CraftList({
                   <Button
                     key={count}
                     disabled={busy || times < count}
-                    aria-label={`${t("ui.craft.make", { count })} ${itemName(output.item)}`}
+                    aria-label={`${t(left ? "ui.trade.make" : "ui.craft.make", { count })} ${itemName(output.item)}`}
                     onClick={() => craft(recipe.id, count)}
                   >
-                    {count > 5 ? t("ui.craft.makeAll") : t("ui.craft.make", { count })}
+                    {left
+                      ? count > 5
+                        ? t("ui.trade.all")
+                        : t("ui.trade.make", { count })
+                      : count > 5
+                        ? t("ui.craft.makeAll")
+                        : t("ui.craft.make", { count })}
                   </Button>
                 ))}
               </div>

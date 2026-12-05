@@ -106,6 +106,22 @@ describe("what the break button would do (6.4)", () => {
     });
   });
 
+  test("the bud opens its basket, and once a Bloom's capstone is done it opens a petal instead (6.12)", () => {
+    const bud: Pick = { kind: "top", x: 2, y: 3, z: 8 };
+    expect(resolve(world(), actor(), bud).use?.action).toMatchObject({ verb: "open" });
+    const ready = { ...world(), blooms: 0, quests: { done: ["quest.sprout.ready_to_bloom"] } };
+    const use = resolve(ready, actor(), bud).use;
+    expect(use?.action).toMatchObject({
+      kind: "interact",
+      verb: "bloom",
+      cell: { x: 2, y: 3, z: 9 },
+    });
+    expect(use?.prompt).toEqual({ key: "ui.prompt.bloom" });
+    // Opened: the basket again.
+    const opened = { ...ready, blooms: 1 };
+    expect(resolve(opened, actor(), bud).use?.action).toMatchObject({ verb: "open" });
+  });
+
   test("out of reach is said before trying", () => {
     const far = actor(null, { x: 0.5, y: 4.5, h: 18 });
     const corner: Pick = { kind: "top", x: 4, y: 0, z: 8 };

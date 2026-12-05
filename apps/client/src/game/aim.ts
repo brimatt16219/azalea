@@ -14,6 +14,7 @@ import {
   type ZoneBounds,
 } from "@azalea/sim";
 import { LAYER, TILE, faceAt, topPy } from "./strips";
+import { bloomReady, type BloomProgress } from "./azalea";
 
 /**
  * Whether a station has a list to craft from. A station whose recipes are all
@@ -111,7 +112,7 @@ function faceTop(cell: Cell, kind: "top" | "front"): number {
 }
 
 /** The parts of the world the aim rules read. A `WorldMirror` fits. */
-export interface AimWorld {
+export interface AimWorld extends BloomProgress {
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
   readonly bounds: ZoneBounds | null;
@@ -456,7 +457,13 @@ function useTarget(
       }
 
       for (const component of def.components) {
-        if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
+        if (component.kind === "container") {
+          // A Bloom's capstone is done: the Azalea opens a petal before it opens its basket.
+          if (component.lostAndFound && bloomReady(world, lookups)) {
+            return interact("bloom", { key: "ui.prompt.bloom" });
+          }
+          return interact("open", { key: "ui.prompt.open" });
+        }
         if (component.kind === "bed") return interact("sleep", { key: "ui.prompt.sleep" });
         if (component.kind === "accumulator") {
           const state = entity.state.accumulator;

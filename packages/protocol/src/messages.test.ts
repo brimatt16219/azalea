@@ -595,8 +595,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 9", () => {
-  expect(PROTOCOL_VERSION).toBe(9);
+test("the protocol is at version 10", () => {
+  expect(PROTOCOL_VERSION).toBe(10);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

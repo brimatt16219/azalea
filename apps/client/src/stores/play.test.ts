@@ -803,3 +803,18 @@ describe("villagers in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", (
     });
   });
 });
+
+describe("the Blooming in the play store (6.12)", () => {
+  test("the capstone, the ritual and the petal each say so, and the petal count follows", () => {
+    const { mirror, state } = setup();
+    const event = (payload: GameEventMessage) => mirror.apply({ type: "event", payload });
+    event({ kind: "questDone", data: { questId: "quest.sprout.ready_to_bloom" } });
+    expect(state().toasts.map((toast) => toast.key)).toContain("ui.toast.bloomReady");
+    event({ kind: "ritual", data: { x: 2, y: 3, z: 9, seconds: 10 } });
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.ritual");
+    event({ kind: "bloom", data: { index: 1 } });
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.bloom");
+    expect(mirror.blooms).toBe(1);
+    expect(state().blooms).toBe(1);
+  });
+});
