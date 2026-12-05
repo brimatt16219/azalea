@@ -211,6 +211,16 @@ export const FluidDefSchema = z.strictObject({
   name: StringKeySchema,
   /** Its icon in a tank gauge and in the recipe lookup. */
   sprite: SpriteRefSchema,
+  /**
+   * An alloy (engine 3, 6.2): whenever a Foundry's tank holds every one of
+   * these, they become this fluid at once, in these parts, as far as all last.
+   */
+  alloy: z
+    .array(z.strictObject({ fluid: FluidIdSchema, parts: count }))
+    .min(2)
+    .optional(),
+  /** A molten metal glows: the drawing of its pour and its tank gauge (D-063). */
+  molten: z.literal(true).optional(),
 });
 export type FluidDef = z.infer<typeof FluidDefSchema>;
 
@@ -431,6 +441,8 @@ export const ItemDefSchema = z.strictObject({
    * into a tank that accepts it, and the last one leaves `charges.emptyItem`.
    */
   holds: FluidIdSchema.optional(),
+  /** What it becomes in a Foundry (6.2): a molten metal, so many millibuckets of it. */
+  melts: fluidAmount.optional(),
   /** What an empty bucket turns into when it is filled from a tank, by fluid. */
   fills: z.record(FluidIdSchema, ItemIdSchema).optional(),
   /** Light it gives while it is the held item (a torch). */
@@ -489,7 +501,8 @@ export const RecipeDefSchema = z
           emptied: z.boolean().optional(),
         }),
       )
-      .min(1),
+      // Empty only for a machine that works from its tank alone (a casting basin).
+      .min(0),
     /** May be empty when the recipe has `loot`. */
     outputs: z.array(
       z.strictObject({ item: ItemIdSchema, count, chance: z.number().gt(0).max(1).optional() }),
@@ -535,7 +548,9 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * one recipe of its station fits, and finishes on the event queue.
      * A machine whose recipes only make a fluid has no output slot.
      */
-    auto: z.strictObject({ inSlots: count, outSlots: z.number().int().min(0) }).optional(),
+    auto: z
+      .strictObject({ inSlots: z.number().int().min(0), outSlots: z.number().int().min(0) })
+      .optional(),
     /** Works only while a `heat` of at least this much is beside it. */
     needsHeat: count.optional(),
   }),
@@ -641,6 +656,15 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     value: z.number().optional(),
   }),
   z.strictObject({ kind: z.literal("multiblockController"), pattern: otherId }),
+  /**
+   * A Foundry (6.2): melts what its processor holds into a tank of several
+   * molten metals, heated by magma, and only while its pattern is formed.
+   */
+  z.strictObject({ kind: z.literal("foundry"), tankMb: count, magmaMb: count }),
+  /** A cell of a Foundry that takes and gives fluids by the bucket. */
+  z.strictObject({ kind: z.literal("drain") }),
+  /** A cell of a Foundry that pours, while open, onto a casting machine beside it. */
+  z.strictObject({ kind: z.literal("faucet") }),
   z.strictObject({ kind: z.literal("portal"), target: otherId }),
 ]);
 export type ComponentDef = z.infer<typeof ComponentDefSchema>;
@@ -935,6 +959,10 @@ export const COUNTER_KINDS = [
   "picked",
   "potted",
   "slept",
+  /** A multiblock came together, by pattern (the Foundry). */
+  "formed",
+  /** Fluid poured into a Foundry, by fluid (magma in). */
+  "poured",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1146,5 +1174,7 @@ export const PatternDefSchema = z.strictObject({
         ),
     )
     .min(1),
+  /** Tile entities the cells must hold at least so many of (a Foundry needs a drain). */
+  atLeast: z.array(z.strictObject({ tileEntity: TileEntityIdSchema, count })).optional(),
 });
 export type PatternDef = z.infer<typeof PatternDefSchema>;

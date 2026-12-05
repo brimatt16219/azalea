@@ -356,6 +356,24 @@ function useTarget(
         );
       }
 
+      // A Foundry faucet opens and closes (6.2).
+      if (state.faucet) {
+        return interact("toggle", {
+          key: state.faucet.open ? "ui.prompt.faucetClose" : "ui.prompt.faucetOpen",
+        });
+      }
+      // A Foundry drain: magma or metal in a bucket pours in, an empty bucket takes metal out.
+      if (componentOf(def, "drain") && held && item) {
+        const fluid = item.holds ? lookups.fluid(item.holds) : undefined;
+        const pours = item.holds === "fluid.magma" || fluid?.molten === true;
+        if (pours && item.charges) return interact("pour", { key: "ui.prompt.pour" });
+        if (item.fills) return interact("fill", { key: "ui.prompt.fill" });
+      }
+      // A Foundry takes anything that melts.
+      if (componentOf(def, "foundry") && item?.melts) {
+        return interact("deposit", { key: "ui.prompt.putIn" });
+      }
+
       // A tiny helper in hand moves into the slot made for it (6.4).
       const slot = componentOf(def, "helperSlot");
       if (slot && held && slot.accepts.includes(held.item) && !state.helper) {

@@ -6,7 +6,7 @@ import {
   defineTileEntity,
   defineToolModifier,
 } from "../define";
-import type { PatternDef, ToolKind } from "../schema";
+import type { ToolKind } from "../schema";
 
 /**
  * v0.3 stage A, the Forge (docs/24-milestone-v0.3-spec.md, 5 and 6.2 to
@@ -17,7 +17,7 @@ import type { PatternDef, ToolKind } from "../schema";
 
 const AFTER_BLOOM = { flag: "bloom.1" } as const;
 
-/** The materials of v0.3 stage A (5.3). Bronze and iron arrive with the Foundry. */
+/** The materials of v0.3 stage A (5.3). Bronze and iron come out of the Foundry. */
 export const materials = [
   defineMaterial({
     id: "material.wood",
@@ -76,6 +76,37 @@ export const materials = [
     repair: "item.copper_ingot",
     variant: "copper",
   }),
+  defineMaterial({
+    id: "material.bronze",
+    name: "material.bronze.name",
+    tier: 3,
+    head: { speed: 4.4, durability: 700 },
+    handle: { durabilityMul: 1.2 },
+    binding: { durability: 140 },
+    trait: {
+      name: "trait.steady.name",
+      effects: [{ stat: "toolWear", op: "mul", value: 0.75 }],
+    },
+    repair: "item.bronze_ingot",
+    variant: "bronze",
+  }),
+  defineMaterial({
+    id: "material.iron",
+    name: "material.iron.name",
+    tier: 4,
+    head: { speed: 5.3, durability: 1000 },
+    handle: { durabilityMul: 1.25 },
+    binding: { durability: 180 },
+    trait: {
+      name: "trait.sturdy.name",
+      effects: [
+        { stat: "toolWear", op: "mul", value: 0.85 },
+        { stat: "breakSpeed", op: "mul", value: 1.05 },
+      ],
+    },
+    repair: "item.iron_ingot",
+    variant: "iron",
+  }),
 ] as const;
 
 /**
@@ -107,9 +138,6 @@ export const toolModifiers = [
   }),
 ] as const;
 
-/** Multiblocks (D-077). The Foundry's pattern arrives with it in stage A PR 4. */
-export const patterns: readonly PatternDef[] = [];
-
 /** A plain stackable item. Names and descriptions follow the id. */
 function basic<const Id extends string>(id: Id, sprite: string = id, tags: readonly string[] = []) {
   const key = id.slice("item.".length);
@@ -125,15 +153,33 @@ function basic<const Id extends string>(id: Id, sprite: string = id, tags: reado
 
 /** Ores of v0.3, and how each one's drawing is recolored (5.3). */
 const ORES = ["copper", "tin", "iron"] as const;
-/** Metals made in v0.3 stage A. Bronze and iron need the Foundry. */
-const METALS = ["copper", "tin"] as const;
+/** Metals of v0.3. Bronze and iron come only out of the Foundry. */
+export const METALS = ["copper", "tin", "bronze", "iron"] as const;
+/** Metals the furnace smelts from a chunk (6.2). */
+const SMELTED = ["copper", "tin"] as const;
+/** Metals that make tool parts. Tin makes none. */
+export const PART_METALS = ["copper", "bronze", "iron"] as const;
+
+/** The molten form of a metal, in the Foundry and its buckets. */
+export const moltenOf = (metal: string) => `fluid.molten_${metal}`;
+/** What melting a thing gives (6.2). */
+const melts = (metal: string, mb: number) => ({ melts: { fluid: moltenOf(metal), mb } });
+const METAL_MB = { chunk: balance.foundry.mbPerChunk, ingot: balance.foundry.mbPerIngot };
+/** What a metal part is worth in the Foundry, the same as its cast takes. */
+export const PART_MB = {
+  head: balance.casting.headMb,
+  blade: balance.casting.bladeMb,
+  fitting: balance.casting.fittingMb,
+} as const;
+const isMetal = (material: string): boolean =>
+  (PART_METALS as readonly string[]).includes(material);
 
 /** Every head the five tool kinds of v0.2 take (5.3). */
 const HEADS = ["axe", "pickaxe", "shovel", "hoe", "hammer"] as const satisfies readonly ToolKind[];
 /** Materials a head can be made of in stage A, with the drawing each uses. */
-const HEAD_MATERIALS = ["wood", "stone", "flint", "copper"] as const;
-/** Handles and bindings: wood (a fiber cord) and copper (a wire wrap). */
-const FITTING_MATERIALS = ["wood", "copper"] as const;
+const HEAD_MATERIALS = ["wood", "stone", "flint", ...PART_METALS] as const;
+/** Handles and bindings: wood (a fiber cord) and the metals (a wire wrap). */
+const FITTING_MATERIALS = ["wood", ...PART_METALS] as const;
 
 const variantOf = (material: string) => (material === "wood" ? "" : `@${material}`);
 
@@ -144,6 +190,7 @@ function head<const M extends string, const K extends ToolKind>(material: M, kin
     ]),
     maxStack: 16,
     part: { slot: "head", kind, material: `material.${material}` },
+    ...(isMetal(material) ? melts(material, PART_MB.head) : {}),
   });
 }
 
@@ -155,6 +202,7 @@ function fitting<const M extends string, const S extends "handle" | "binding">(
     ...basic(`item.${material}_${slot}`, `item.part.${slot}${variantOf(material)}`, ["part"]),
     maxStack: 16,
     part: { slot, material: `material.${material}` },
+    ...(isMetal(material) ? melts(material, PART_MB.fitting) : {}),
   });
 }
 
@@ -169,7 +217,10 @@ const TOOL_KINDS = [...HEADS, "sickle"] as const;
 function modularTool<const M extends string, const K extends ToolKind>(material: M, kind: K) {
   const variant = material === "stone" ? "" : `@${material}`;
   return defineItem({
-    ...basic(`item.${material}_${kind}`, `item.stone_${kind}${variant}`, ["tool"]),
+    ...basic(`item.${material}_${kind}`, `item.stone_${kind}${variant}`, [
+      "tool",
+      `tool_${material}`,
+    ]),
     maxStack: 1,
     tool: {
       kind,
@@ -201,19 +252,24 @@ export const forgeItems = [
     defineItem(
       basic(`item.${ore}_piece`, `item.ore_piece${ore === "copper" ? "" : `@${ore}`}`, ["ore"]),
     ),
-    defineItem(
-      basic(`item.${ore}_chunk`, `item.ore_chunk${ore === "copper" ? "" : `@${ore}`}`, ["ore"]),
-    ),
+    defineItem({
+      ...basic(`item.${ore}_chunk`, `item.ore_chunk${ore === "copper" ? "" : `@${ore}`}`, ["ore"]),
+      ...melts(ore, METAL_MB.chunk),
+    }),
   ]),
   ...METALS.flatMap((metal) => [
-    defineItem(
-      basic(`item.${metal}_ingot`, `item.ingot${metal === "copper" ? "" : `@${metal}`}`, ["ingot"]),
-    ),
-    defineItem(
-      basic(`item.${metal}_nugget`, `item.nugget${metal === "copper" ? "" : `@${metal}`}`, [
+    defineItem({
+      ...basic(`item.${metal}_ingot`, `item.ingot${metal === "copper" ? "" : `@${metal}`}`, [
+        "ingot",
+      ]),
+      ...melts(metal, METAL_MB.ingot),
+    }),
+    defineItem({
+      ...basic(`item.${metal}_nugget`, `item.nugget${metal === "copper" ? "" : `@${metal}`}`, [
         "nugget",
       ]),
-    ),
+      ...melts(metal, balance.foundry.mbPerNugget),
+    }),
   ]),
   defineItem({ ...basic("item.copper_mesh", "item.flint_mesh@copper", ["mesh"]), maxStack: 1 }),
   defineItem({ ...basic("item.furnace"), places: "te.furnace" }),
@@ -232,12 +288,14 @@ export const forgeItems = [
       ]),
       maxStack: 16,
       part: { slot: "head", kind: "sickle", material: `material.${material}` },
+      ...(isMetal(material) ? melts(material, PART_MB.blade) : {}),
     }),
   ),
   defineItem({
     ...basic("item.copper_can_body", "item.part.can_body@copper", ["part"]),
     maxStack: 16,
     part: { slot: "head", kind: "can", material: "material.copper" },
+    ...melts("copper", PART_MB.blade),
   }),
   ...forgeTools,
   defineItem({
@@ -345,13 +403,15 @@ export const forgeRecipes = [
   ...ORES.map((ore) =>
     workbench(`recipe.${ore}_chunk`, [[`item.${ore}_piece`, 4]], `item.${ore}_chunk`),
   ),
-  ...METALS.flatMap((metal) => [
+  ...SMELTED.map((metal) =>
     smelting(
       `recipe.smelt_${metal}`,
       `item.${metal}_chunk`,
       `item.${metal}_ingot`,
       balance.furnace.smeltSec,
     ),
+  ),
+  ...METALS.flatMap((metal) => [
     workbench(`recipe.${metal}_nuggets`, [[`item.${metal}_ingot`, 1]], `item.${metal}_nugget`, 9),
     workbench(`recipe.${metal}_ingot`, [[`item.${metal}_nugget`, 9]], `item.${metal}_ingot`),
   ]),
@@ -442,39 +502,44 @@ export const forgeRecipes = [
   workbench("recipe.moth_silk_wrap", [["item.silk", 2]], "item.moth_silk_wrap"),
   // Metal parts are forged at the anvil (5.5). The hammer minigame and
   // quality come with the session engine in stage D.
-  ...HEADS.map((kind) =>
-    defineRecipe({
-      id: `recipe.forge_copper_${kind}_head`,
-      station: "station.anvil",
-      inputs: [input("item.copper_ingot", balance.forge.headIngots)],
-      outputs: output(`item.copper_${kind}_head`),
-      timeSec: 3,
-      requires: AFTER_BLOOM,
-      xp: SMITHING(5),
-    }),
-  ),
-  ...(["sickle_blade", "can_body"] as const).map((part) =>
-    defineRecipe({
-      id: `recipe.forge_copper_${part}`,
-      station: "station.anvil",
-      inputs: [input("item.copper_ingot", balance.forge.bladeIngots)],
-      outputs: output(`item.copper_${part}`),
-      timeSec: 3,
-      requires: AFTER_BLOOM,
-      xp: SMITHING(4),
-    }),
-  ),
-  ...(["handle", "binding"] as const).map((slot) =>
-    defineRecipe({
-      id: `recipe.forge_copper_${slot}`,
-      station: "station.anvil",
-      inputs: [input("item.copper_ingot", 1)],
-      outputs: output(`item.copper_${slot}`),
-      timeSec: 3,
-      requires: AFTER_BLOOM,
-      xp: SMITHING(5),
-    }),
-  ),
+  ...PART_METALS.flatMap((metal) => [
+    ...HEADS.map((kind) =>
+      defineRecipe({
+        id: `recipe.forge_${metal}_${kind}_head`,
+        station: "station.anvil",
+        inputs: [input(`item.${metal}_ingot`, balance.forge.headIngots)],
+        outputs: output(`item.${metal}_${kind}_head`),
+        timeSec: 3,
+        requires: AFTER_BLOOM,
+        xp: SMITHING(5),
+      }),
+    ),
+    ...(metal === "copper"
+      ? (["sickle_blade", "can_body"] as const)
+      : (["sickle_blade"] as const)
+    ).map((part) =>
+      defineRecipe({
+        id: `recipe.forge_${metal}_${part}`,
+        station: "station.anvil",
+        inputs: [input(`item.${metal}_ingot`, balance.forge.bladeIngots)],
+        outputs: output(`item.${metal}_${part}`),
+        timeSec: 3,
+        requires: AFTER_BLOOM,
+        xp: SMITHING(4),
+      }),
+    ),
+    ...(["handle", "binding"] as const).map((slot) =>
+      defineRecipe({
+        id: `recipe.forge_${metal}_${slot}`,
+        station: "station.anvil",
+        inputs: [input(`item.${metal}_ingot`, 1)],
+        outputs: output(`item.${metal}_${slot}`),
+        timeSec: 3,
+        requires: AFTER_BLOOM,
+        xp: SMITHING(5),
+      }),
+    ),
+  ]),
 ] as const;
 
 /** A loot roll that only happens once the first Blooming is done. */

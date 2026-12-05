@@ -232,3 +232,57 @@ describe("doors, sieves and blocks that turn", () => {
     expect(a.got("chunk")[0]?.bytes.length).toBeGreaterThan(0);
   });
 });
+
+describe("the Foundry (v0.3, 6.2)", () => {
+  // A Foundry on its floor of bricks, its controller at (4, 4, 9), one wall left out.
+  const C = { x: 4, y: 4, z: 9 };
+  const ground = { block: "block.grass", from: [0, 0, 8], to: [8, 8, 8] } as const;
+  const floor = { block: "block.foundry_brick", from: [3, 2, 8], to: [5, 4, 8] } as const;
+  const wall = (x: number, y: number) =>
+    ({ block: "block.foundry_brick", from: [x, y, 9] }) as const;
+  const LEFT_OUT = { x: 3, y: 3, z: 9 };
+  const DRAIN = { x: 5, y: 3, z: 9 };
+
+  test("breaking it with metal inside asks first, then the metal goes to the lost and found in buckets (acceptance test 99)", async () => {
+    const rig = await Rig.of(
+      [ground, floor, wall(3, 2), wall(4, 2), wall(5, 2), wall(5, 4), wall(3, 4)],
+      [
+        { def: "te.foundry", at: [C.x, C.y, C.z] },
+        { def: "te.foundry_drain", at: [DRAIN.x, DRAIN.y, DRAIN.z] },
+        { def: "te.azalea", at: [7, 7, 9] },
+      ],
+      {
+        a: {
+          at: [4.5, 5.5],
+          items: [
+            ...stacks("item.foundry_brick"),
+            { item: "item.clay_bucket_molten_copper", count: 1, inst: { charges: 3 } },
+          ],
+        },
+      },
+    );
+    const a = await rig.join("a");
+    a.send("requestChunks", HOME_CHUNK);
+    expect(a.send("place", { slot: 0, ...LEFT_OUT })).toBeUndefined();
+    expect(a.events("formed")).toEqual([{ kind: "formed", data: { ...C, formed: true } }]);
+    expect(a.send("selectSlot", { slot: 1 })).toBeUndefined();
+    expect(a.send("interact", { verb: "pour", ...DRAIN })).toBeUndefined();
+    expect(rig.entity(C.x, C.y, C.z)?.state.foundry?.tank).toEqual([
+      { fluid: "fluid.molten_copper", mb: 750 },
+    ]);
+
+    // Asked first: nothing happens until the player says yes.
+    expect(a.send("breakStart", C)).toBe("confirm_break");
+    rig.run(200);
+    expect(rig.entity(C.x, C.y, C.z)?.def).toBe("te.foundry");
+    expect(a.send("breakStart", { ...C, confirm: true })).toBeUndefined();
+    rig.runUntil(() => !rig.entity(C.x, C.y, C.z), 2000);
+    const basket = rig.entity(7, 7, 9)?.state.container?.slots ?? [];
+    expect(basket.filter((stack) => stack !== null)).toEqual([
+      { item: "item.clay_bucket_molten_copper", count: 1, inst: { charges: 3 } },
+    ]);
+    expect(a.events("lostAndFound")).toEqual([
+      { kind: "lostAndFound", data: { item: "item.clay_bucket_molten_copper", count: 1 } },
+    ]);
+  });
+});

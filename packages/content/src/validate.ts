@@ -323,7 +323,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         speciesIds.has(of) ||
         speciesTags.has(of) ||
         blockIds.has(of) ||
-        tileEntityIds.has(of);
+        tileEntityIds.has(of) ||
+        fluidIds.has(of) ||
+        patterns.some((pattern) => pattern.id === of);
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {
@@ -404,6 +406,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       item.use.table.entries.forEach((entry, i) =>
         checkItem(`${path}.use.table.entries[${i}].item`, entry.item),
       );
+    }
+    if (item.melts) {
+      checkFluid(`${path}.melts.fluid`, item.melts.fluid);
+      if (fluids.find((fluid) => fluid.id === item.melts?.fluid)?.molten !== true) {
+        report("schema", `${path}.melts.fluid`, "a thing melts only into a molten metal");
+      }
     }
     if (item.holds !== undefined) {
       checkFluid(`${path}.holds`, item.holds);
@@ -493,11 +501,17 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     for (const { te, processor } of at) {
       if (!processor.auto) continue;
-      const taken = recipe.inputs.filter((input) => input.consumed !== false).length;
-      if (taken > processor.auto.inSlots || recipe.outputs.length > processor.auto.outSlots) {
+      // What stays (a cast) sits in an input slot as well.
+      if (
+        recipe.inputs.length > processor.auto.inSlots ||
+        recipe.outputs.length > processor.auto.outSlots
+      ) {
         report("schema", `${path}.station`, `does not fit the slots of "${te.id}"`);
       }
-      if (recipe.loot || recipe.inputs.some((input) => input.consumed === false || input.emptied)) {
+      if (recipe.inputs.length === 0 && !recipe.fluidIn) {
+        report("schema", `${path}.inputs`, "a recipe with no inputs must take a fluid");
+      }
+      if (recipe.loot || recipe.inputs.some((input) => input.emptied)) {
         report("schema", `${path}.station`, `"${te.id}" works by itself and cannot run this`);
       }
     }
@@ -692,6 +706,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const fluid of fluids) {
     checkString(`fluids[${fluid.id}].name`, fluid.name);
     checkSprite(`fluids[${fluid.id}].sprite`, fluid.sprite);
+    fluid.alloy?.forEach((part, i) => {
+      checkFluid(`fluids[${fluid.id}].alloy[${i}].fluid`, part.fluid);
+      if (part.fluid === fluid.id) {
+        report("schema", `fluids[${fluid.id}].alloy[${i}]`, "an alloy cannot be made of itself");
+      }
+    });
   }
 
   for (const modifier of modifiers) {
@@ -910,6 +930,18 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         report("dangling_ref", `${path}.cells[${i}].tag`, `nothing has the tag "${cell.tag}"`);
       }
     });
+    pattern.atLeast?.forEach((need, i) => {
+      checkTileEntity(`${path}.atLeast[${i}].tileEntity`, need.tileEntity);
+      const te = tileEntities.find((one) => one.id === need.tileEntity);
+      const room = pattern.cells.filter(
+        (cell) =>
+          cell.tileEntity === need.tileEntity ||
+          (cell.tag !== undefined && te?.tags.includes(cell.tag)),
+      ).length;
+      if (te && room < need.count) {
+        report("schema", `${path}.atLeast[${i}]`, "the cells have no room for that many");
+      }
+    });
   }
 
   const questsById = new Map(quests.map((q) => [q.id, q]));
@@ -981,6 +1013,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       villagers,
       blooms,
       toolModifiers,
+      fluids,
+      patterns,
       starter,
     });
     for (const id of reach.unreachableItems) {

@@ -1,10 +1,12 @@
 import type {
   BloomDef,
   BlockDef,
+  FluidDef,
   ItemDef,
   ItemRef,
   LootTable,
   Objective,
+  PatternDef,
   PlotFeatureDef,
   PodOutcomeDef,
   QuestDef,
@@ -18,6 +20,8 @@ import type {
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
 export const TOOL_BENCH = "station.tool_bench";
+/** What heats a Foundry (6.2). */
+const MAGMA = "fluid.magma";
 
 export interface ReachabilityInput {
   blocks: readonly BlockDef[];
@@ -32,6 +36,8 @@ export interface ReachabilityInput {
   villagers?: readonly VillagerDef[];
   blooms?: readonly BloomDef[];
   toolModifiers?: readonly ToolModifierDef[];
+  fluids?: readonly FluidDef[];
+  patterns?: readonly PatternDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -192,6 +198,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (of === undefined) return true;
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
+      if (of.startsWith("fluid.")) return fluids.has(of);
+      if (of.startsWith("pattern.")) {
+        const controller = input.patterns?.find((one) => one.id === of)?.controller;
+        return controller !== undefined && worldTileEntities.has(controller);
+      }
       // A kind of tree, by its tag.
       for (const id of growing()) {
         const grown = speciesById.get(id);
@@ -312,6 +323,34 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         if (worldBlocks.size > 0) add(worldBlocks, places);
       } else if (worldHasTag(tileEntitiesById.get(places)?.placeOn)) {
         add(worldTileEntities, places);
+      }
+    }
+
+    // A Foundry (6.2) melts what it is given once its pattern can stand and
+    // magma can be poured in, and alloys what it holds.
+    for (const id of [...worldTileEntities]) {
+      const te = tileEntitiesById.get(id);
+      const foundry = te?.components.find((c) => c.kind === "foundry");
+      const controller = te?.components.find((c) => c.kind === "multiblockController");
+      if (!foundry || controller?.kind !== "multiblockController") continue;
+      const pattern = input.patterns?.find((one) => one.id === controller.pattern);
+      const formable =
+        pattern !== undefined &&
+        pattern.cells.every(
+          (cell) =>
+            cell.empty === true ||
+            (cell.block !== undefined && worldBlocks.has(cell.block)) ||
+            (cell.tileEntity !== undefined && worldTileEntities.has(cell.tileEntity)) ||
+            (cell.tag !== undefined && worldHasTag([cell.tag])),
+        ) &&
+        (pattern.atLeast ?? []).every((need) => worldTileEntities.has(need.tileEntity));
+      if (!formable || !fluids.has(MAGMA)) continue;
+      for (const held of [...haveItems]) {
+        const melts = itemsById.get(held)?.melts;
+        if (melts) add(fluids, melts.fluid);
+      }
+      for (const fluid of input.fluids ?? []) {
+        if (fluid.alloy?.every((part) => fluids.has(part.fluid))) add(fluids, fluid.id);
       }
     }
 

@@ -48,6 +48,32 @@ export interface DishInstance {
   readonly buffs: readonly { readonly modifier: string; readonly sec: number }[];
 }
 
+/** Some of one fluid, in millibuckets. */
+export interface FluidAmount {
+  readonly fluid: string;
+  readonly mb: number;
+}
+
+/**
+ * A Foundry's own state (6.2). What it is given to melt waits in its
+ * processor's input slots. Nothing here is lost when it unforms: the tank
+ * keeps, and melting picks up where it stopped when it forms again.
+ */
+export interface FoundryState {
+  readonly formed: boolean;
+  /** Which of the four turns of its pattern stands. Meaningful while formed. */
+  readonly rotation: number;
+  /** Molten metals, oldest first. */
+  readonly tank: readonly FluidAmount[];
+  readonly magmaMb: number;
+  /** One thing from each input slot, melting now. */
+  readonly melting: readonly ItemStack[];
+  /** When what is melting is done. Null while nothing melts or while it waits to form again. */
+  readonly doneAtTick: number | null;
+  /** Ticks of melting that were left when it unformed part way through. */
+  readonly pausedTicks: number | null;
+}
+
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
   readonly container?: { readonly slots: readonly (ItemStack | null)[] };
@@ -65,6 +91,10 @@ export interface TileEntityState {
     readonly doneAtTick: number | null;
   };
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
+  /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
+  readonly foundry?: FoundryState;
+  /** A Foundry faucet: whether it pours. */
+  readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */
   readonly generator?: { readonly nextAtTick: number | null };
   readonly door?: { readonly open: boolean };
@@ -127,6 +157,21 @@ function freshState(def: TileEntityDef): TileEntityState {
       state = { ...state, planter: null };
     } else if (component.kind === "door") {
       state = { ...state, door: { open: false } };
+    } else if (component.kind === "foundry") {
+      state = {
+        ...state,
+        foundry: {
+          formed: false,
+          rotation: 0,
+          tank: [],
+          magmaMb: 0,
+          melting: [],
+          doneAtTick: null,
+          pausedTicks: null,
+        },
+      };
+    } else if (component.kind === "faucet") {
+      state = { ...state, faucet: { open: false } };
     }
   }
   return state;

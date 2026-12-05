@@ -1,4 +1,4 @@
-import type { StringKey } from "@azalea/content";
+import { balance, type StringKey } from "@azalea/content";
 import { componentOf, ticks } from "@azalea/sim";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -31,14 +31,25 @@ export function MachineScreen() {
   const needsHeat = componentOf(def, "processor")?.needsHeat !== undefined;
 
   const recipe = machine.recipe ? lookups.recipe(machine.recipe) : undefined;
-  const left = recipe && machine.doneAtTick !== undefined ? machine.doneAtTick - tick : 0;
-  const done = recipe ? Math.min(1, Math.max(0, 1 - left / Math.max(1, ticks(recipe.timeSec)))) : 0;
+  // A Foundry melts on its own clock (6.2).
+  const foundry = machine.foundry;
+  const melting = foundry !== undefined && foundry.melting.length > 0;
+  const timeSec = recipe?.timeSec ?? (melting ? balance.foundry.meltSec : 0);
+  const left = timeSec > 0 && machine.doneAtTick !== undefined ? machine.doneAtTick - tick : 0;
+  const done = timeSec > 0 ? Math.min(1, Math.max(0, 1 - left / Math.max(1, ticks(timeSec)))) : 0;
   const makes = recipe?.outputs[0]?.item;
-  const status = !recipe
-    ? t("ui.machine.resting")
-    : makes
-      ? t("ui.hud.making", { name: itemName(makes) })
-      : t("ui.hud.working");
+  const status = foundry
+    ? !foundry.formed
+      ? t("ui.foundry.notFormed")
+      : melting
+        ? t("ui.foundry.melting")
+        : t("ui.machine.resting")
+    : !recipe
+      ? t("ui.machine.resting")
+      : makes
+        ? t("ui.hud.making", { name: itemName(makes) })
+        : t("ui.hud.working");
+  const fluidSprite = (id: string) => lookups.fluid(id)?.sprite ?? `ui.${id}`;
 
   const tank = machine.tank;
   const fluid = tank?.fluid ?? null;
@@ -88,7 +99,7 @@ export function MachineScreen() {
 
       {tankDef && tank && (
         <div className="mt-3 flex items-center gap-2">
-          {fluid && <Sprite id={`ui.${fluid}`} scale={2} />}
+          {fluid && <Sprite id={fluidSprite(fluid)} scale={2} />}
           <div className="min-w-0 flex-1">
             <p className="text-sm">
               {fluid
@@ -101,6 +112,51 @@ export function MachineScreen() {
             </p>
             <div className={`mt-1 ${bar}`}>
               <div className="h-full bg-sky-3" style={{ width: `${Math.round(share * 100)}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {foundry && (
+        <div className="mt-3 flex flex-col gap-2">
+          {foundry.tank.length === 0 && (
+            <p className="text-sm">{t("ui.foundry.noMetal", { capacity: foundry.capacityMb })}</p>
+          )}
+          {foundry.tank.map((metal) => (
+            <div key={metal.fluid} className="flex items-center gap-2">
+              <Sprite id={fluidSprite(metal.fluid)} scale={2} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm">
+                  {t("ui.machine.tank", {
+                    name: t(`${metal.fluid}.name` as StringKey),
+                    mb: metal.mb,
+                    capacity: foundry.capacityMb,
+                  })}
+                </p>
+                <div className={`mt-1 ${bar}`}>
+                  <div
+                    className="h-full bg-warm-3"
+                    style={{
+                      width: `${Math.round(Math.min(1, metal.mb / foundry.capacityMb) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="flex items-center gap-2">
+            <Sprite id={fluidSprite("fluid.magma")} scale={2} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">
+                {t("ui.foundry.magma", { mb: foundry.magmaMb, capacity: foundry.magmaCapacityMb })}
+              </p>
+              <div className={`mt-1 ${bar}`}>
+                <div
+                  className="h-full bg-warm-2"
+                  style={{
+                    width: `${Math.round(Math.min(1, foundry.magmaMb / foundry.magmaCapacityMb) * 100)}%`,
+                  }}
+                />
+              </div>
             </div>
           </div>
         </div>

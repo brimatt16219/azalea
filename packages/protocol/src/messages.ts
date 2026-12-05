@@ -75,6 +75,9 @@ export const RejectReasonSchema = z.enum([
   "no_slot",
   "cannot_modify",
   "worn",
+  // v0.3 stage A, the Foundry
+  "not_formed",
+  "confirm_break",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -361,6 +364,10 @@ export const PublicTileEntitySchema = z.strictObject({
     helper: z.strictObject({ id: ItemIdSchema }).nullable().optional(),
     /** Something that eats: whether it naps for want of food. */
     upkeep: z.strictObject({ napping: z.boolean() }).optional(),
+    /** A Foundry: whether it stands whole, and whether it melts now (6.2). */
+    foundry: z.strictObject({ formed: z.boolean(), working: z.boolean() }).optional(),
+    /** A Foundry faucet: whether it pours. */
+    faucet: z.strictObject({ open: z.boolean() }).optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -415,7 +422,8 @@ export const clientMessages = {
       .max(MAX_CHUNKS_PER_REQUEST),
   }),
   selectSlot: z.strictObject({ slot: hotbarSlot }),
-  breakStart: z.strictObject({ seq, ...cell }),
+  /** `confirm` says yes to breaking a Foundry that holds metal (6.2). */
+  breakStart: z.strictObject({ seq, ...cell, confirm: z.boolean().optional() }),
   breakCancel: z.strictObject({}),
   place: z.strictObject({ seq, slot, ...cell }),
   /** Aimed at a cell, or `use`: use up the thing in a slot (open a satchel). */
@@ -606,6 +614,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("varietyHeart"),
     data: z.strictObject({ hearts: z.number().int().min(1) }),
   }),
+  /** A Foundry stood whole, or came apart (6.2). */
+  z.strictObject({
+    kind: z.literal("formed"),
+    data: z.strictObject({ ...cell, formed: z.boolean() }),
+  }),
   /** A tool in the player's bag reached a new level (6.3). */
   z.strictObject({
     kind: z.literal("toolLevel"),
@@ -634,6 +647,17 @@ export const MachineViewSchema = z.strictObject({
   /** What it is making, and the tick that is done. Left out while it rests. */
   recipe: RecipeIdSchema.optional(),
   doneAtTick: tick.optional(),
+  /** A Foundry: its metals oldest first, its magma and what melts now (6.2). */
+  foundry: z
+    .strictObject({
+      formed: z.boolean(),
+      tank: z.array(z.strictObject({ fluid: FluidIdSchema, mb })),
+      capacityMb: mb,
+      magmaMb: mb,
+      magmaCapacityMb: mb,
+      melting: z.array(ItemStackSchema),
+    })
+    .optional(),
 });
 export type MachineView = z.infer<typeof MachineViewSchema>;
 

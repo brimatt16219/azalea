@@ -15,6 +15,7 @@ import {
   withSlot,
   type Slots,
 } from "./inventory";
+import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
@@ -183,8 +184,18 @@ function pickFrom(draft: Draft, table: WeightedTable): ItemStack[] {
  * for what that makes, and is warm enough. The inputs are taken at once.
  */
 export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
-  const machine = machineAt(zone, cell);
+  const at = zone.entity(cell.x, cell.y, cell.z);
+  if (at && componentOf(zone.entityDef(at), "foundry")) {
+    startFoundry(draft, zone, cell);
+    return;
+  }
+  let machine = machineAt(zone, cell);
   if (!machine || machine.state.recipe !== null) return;
+  // A casting machine takes metal from an open faucet beside it first (6.2).
+  if (machine.entity.state.tank && feedFromFaucets(draft, zone, cell)) {
+    machine = machineAt(zone, cell);
+    if (!machine) return;
+  }
   const { needsHeat } = machine.processor;
   if (needsHeat !== undefined && heatAt(draft, zone, cell) < needsHeat) return;
   const found = fit(draft, machine);
@@ -210,6 +221,11 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 
 /** A machine finishes: what it made goes into its output, and it tries to go again. */
 export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
+  const at = zone.entity(cell.x, cell.y, cell.z);
+  if (at && componentOf(zone.entityDef(at), "foundry")) {
+    foundryDone(draft, zone, cell);
+    return;
+  }
   const machine = machineAt(zone, cell);
   if (!machine) return;
   const recipe = machine.state.recipe ? draft.lookups.recipe(machine.state.recipe) : undefined;
@@ -250,6 +266,8 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 
 /** True when some recipe of the machine's station uses the item. */
 function takes(draft: Draft, machine: Machine, item: string): boolean {
+  // A Foundry takes anything that melts (6.2).
+  if (componentOf(machine.def, "foundry")) return draft.lookups.item(item)?.melts !== undefined;
   return draft.lookups
     .recipesAt(machine.processor.station)
     .some((recipe) => recipe.inputs.some((input) => itemMatcher(draft, input.ref)(item)));
@@ -688,6 +706,11 @@ export function refreshMachines(draft: Draft): void {
       const { processor, generator } = entity.state;
       if (processor?.recipe != null && !zone.hasEvent(eventOf("proc", entity))) {
         const atTick = Math.max(processor.doneAtTick ?? 0, draft.tick + 1);
+        zone.schedule({ atTick, key: eventOf("proc", entity), kind: "processDone", x, y, z });
+      }
+      const melting = entity.state.foundry?.doneAtTick;
+      if (melting != null && !zone.hasEvent(eventOf("proc", entity))) {
+        const atTick = Math.max(melting, draft.tick + 1);
         zone.schedule({ atTick, key: eventOf("proc", entity), kind: "processDone", x, y, z });
       }
       if (generator?.nextAtTick != null && !zone.hasEvent(eventOf("gen", entity))) {

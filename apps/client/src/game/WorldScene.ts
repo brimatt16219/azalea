@@ -263,6 +263,8 @@ export class WorldScene extends Phaser.Scene {
   private breaking: { cell: Cell; startMs: number; seconds: number; slot: number } | null = null;
   /** A cell the host said no to. Not tried again until the button is let go. */
   private refused: string | null = null;
+  /** A Foundry the host asked about before breaking it: pressing on it again says yes. */
+  private confirming: string | null = null;
   /**
    * What this press of the button is breaking. Holding on carries over to the
    * next thing of the same kind (up a trunk, through leaves) and no further,
@@ -513,8 +515,11 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "reject":
         // Whatever we were breaking, the host is not having it.
-        if (this.breaking)
+        if (this.breaking) {
           this.refused = cellKey(this.breaking.cell.x, this.breaking.cell.y, this.breaking.cell.z);
+          // A Foundry with metal in it asks first: the next press on it says yes (6.2).
+          if (change.reason === "confirm_break") this.confirming = this.refused;
+        }
         this.breaking = null;
         return;
       case "tileEntities":
@@ -1554,7 +1559,12 @@ export class WorldScene extends Phaser.Scene {
       const same =
         now && cellKey(now.cell.x, now.cell.y, now.cell.z) === key && now.slot === selected;
       if (!same) {
-        this.link.send({ type: "breakStart", payload: { seq: this.link.nextSeq(), ...want.cell } });
+        const confirm = key === this.confirming;
+        if (!confirm) this.confirming = null;
+        this.link.send({
+          type: "breakStart",
+          payload: { seq: this.link.nextSeq(), ...want.cell, ...(confirm ? { confirm } : {}) },
+        });
         this.breaking = { cell: want.cell, startMs: timeMs, seconds: want.seconds, slot: selected };
       }
     } else if (this.breaking) {

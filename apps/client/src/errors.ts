@@ -55,6 +55,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   no_slot: "refuse.noSlot",
   cannot_modify: "refuse.cannotModify",
   worn: "refuse.worn",
+  not_formed: "refuse.notFormed",
+  confirm_break: "refuse.confirmBreak",
   left: "error.generic",
   lost: "error.offline",
 };

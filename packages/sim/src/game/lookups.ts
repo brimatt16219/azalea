@@ -1,9 +1,11 @@
 import type {
   BlockDef,
   BloomDef,
+  FluidDef,
   ItemDef,
   MaterialDef,
   ModifierDef,
+  PatternDef,
   PlotFeatureDef,
   PodOutcomeDef,
   QuestDef,
@@ -40,6 +42,8 @@ export interface GameContent {
   readonly blooms?: readonly BloomDef[];
   readonly materials?: readonly MaterialDef[];
   readonly toolModifiers?: readonly ToolModifierDef[];
+  readonly fluids?: readonly FluidDef[];
+  readonly patterns?: readonly PatternDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -78,6 +82,10 @@ export interface GameLookups extends ZoneLookups {
   toolModifierOf(item: string): ToolModifierDef | undefined;
   /** The tool item of a kind with a head of a material: what the Tool Bench makes. */
   toolItem(kind: string, head: string): ItemDef | undefined;
+  fluid(id: string): FluidDef | undefined;
+  /** Fluids that are alloys, in the order they are defined. */
+  readonly alloys: readonly FluidDef[];
+  pattern(id: string): PatternDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -102,6 +110,8 @@ export function gameLookups(content: GameContent): GameLookups {
   const blooms = new Map((content.blooms ?? []).map((def) => [def.index, def]));
   const materials = byId(content.materials ?? []);
   const toolModifiers = byId(content.toolModifiers ?? []);
+  const fluids = byId(content.fluids ?? []);
+  const patterns = byId(content.patterns ?? []);
   const modifierByItem = new Map((content.toolModifiers ?? []).map((def) => [def.item, def]));
   const toolItems = new Map<string, ItemDef>();
   for (const item of content.items) {
@@ -151,6 +161,9 @@ export function gameLookups(content: GameContent): GameLookups {
     toolModifier: (id) => toolModifiers.get(id),
     toolModifierOf: (item) => modifierByItem.get(item),
     toolItem: (kind, head) => toolItems.get(`${kind} ${head}`),
+    fluid: (id) => fluids.get(id),
+    alloys: (content.fluids ?? []).filter((fluid) => fluid.alloy !== undefined),
+    pattern: (id) => patterns.get(id),
   };
   cache.set(content, lookups);
   return lookups;

@@ -80,7 +80,8 @@ export function tileEntityLook(
     const level = share > 2 / 3 ? "full" : share > 1 / 3 ? "half" : "low";
     sprite = looks[level] ?? sprite;
   }
-  if (state.door?.open) sprite = looks["open"] ?? sprite;
+  if (state.foundry?.working) sprite = looks["working"] ?? sprite;
+  if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
   const mark = state.growable?.thirsty
     ? (looks["thirsty"] ?? null)
     : state.upkeep?.napping

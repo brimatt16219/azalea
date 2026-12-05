@@ -1,6 +1,7 @@
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import { forgeRecipes, oreRoll } from "./forge";
+import { foundryRecipes } from "./foundry";
 
 const WORKBENCH = "station.workbench";
 
@@ -592,4 +593,5 @@ export const recipes = [
   }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
+  ...foundryRecipes,
 ] as const;

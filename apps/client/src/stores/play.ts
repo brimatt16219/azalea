@@ -444,6 +444,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
                 if (event.kind === "lostAndFound") get().toast("ui.toast.lostAndFound");
+                if (event.kind === "formed") {
+                  get().toast(
+                    event.data.formed ? "ui.toast.foundryFormed" : "ui.toast.foundryUnformed",
+                  );
+                }
                 if (event.kind === "pod") {
                   const pod = content.podOutcomes.find((one) => one.id === event.data.outcome);
                   if (pod) {

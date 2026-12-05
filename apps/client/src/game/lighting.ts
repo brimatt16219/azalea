@@ -68,7 +68,8 @@ export function lightOf(
 ): Light | null {
   for (const component of def.components) {
     if (component.kind !== "light") continue;
-    if (component.when === "working" && !state.processor?.working) continue;
+    const working = state.processor?.working === true || state.foundry?.working === true;
+    if (component.when === "working" && !working) continue;
     return { value: component.value, color: component.color };
   }
   return null;

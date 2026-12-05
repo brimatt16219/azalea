@@ -755,6 +755,18 @@ Notes from building:
   - **The last Ore and Fire quest asks for a copper pickaxe** now that the bench makes whole tools.
   - **Flint and copper tools are ramp swaps of the stone tool sprites,** and the wood hammer and sickle of theirs, so a new material needs no new tool art.
   - **Protocol 12.**
+- **PR 4 (the Foundry).**
+  - **A pattern is checked when a step settles.** Every block or tile entity that comes or goes is noted, and a controller within 2 cells looks at its pattern again in all four turns. Each forming counts `formed:<pattern>`, so forming it again counts again.
+  - **The Foundry keeps its own state beside a processor's input slots:** whether it stands, its turn, its metals oldest first, its magma and what is melting. Coming apart pauses melting where it stood and keeps everything.
+  - **One thing from each input slot melts at a time,** for 20 s, and each batch burns a third of a minute's magma (33.333 mb). Only things with `melts` go in. A full tank waits.
+  - **The faucet opens with the `toggle` verb,** as a door does. There is no `faucet` verb.
+  - **A faucet pours onto a casting machine beside it,** on its layer or one below, outside the ring. It pours the oldest metal the cast can use, exactly what one cast takes. A casting machine that empties asks its open faucets again.
+  - **Casting tables and basins are auto machines with a tank.** A table keeps its cast (`consumed: false`), a basin takes no item at all. A cast recipe still needs the first petal.
+  - **Breaking a controller that holds anything asks first** (`confirm_break`), and `breakStart` says yes with `confirm`. Everything goes to the lost and found: metal as buckets of 250 mb, what is too little for a charge as nuggets rounded up, magma as buckets rounded up, and the items waiting or melting. What does not fit drops where it stood.
+  - **The Foundry's view rides on the machine view** (a `foundry` field), not a message of its own.
+  - **Left out for now:** ore outcrop blocks, an anvil reward in the Foundry chapter, bronze and iron can bodies, and melting a whole tool back down.
+  - **Bronze is the golden wood and glow tones, iron the dark steel of the metal ramp,** as ramp swaps of every copper drawing. Metal blocks have their own faces, since edges are made from base sprites.
+  - **Protocol 13.**
 
 ## 16. Definition of done
 
