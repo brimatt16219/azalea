@@ -23,6 +23,8 @@ export function CraftList({
   const inventory = usePlay((state) => state.inventory);
   const busy = usePlay((state) => state.activity !== null);
   const craft = usePlay((state) => state.craft);
+  const flags = usePlay((state) => state.flags);
+  const skills = usePlay((state) => state.skills);
 
   return (
     <>
@@ -30,7 +32,7 @@ export function CraftList({
         <ActivityBar />
       </div>
       <ul className="flex flex-col gap-2">
-        {sortedRecipes(inventory, station).map(({ recipe, times: canMake }) => {
+        {sortedRecipes(inventory, station, { flags, skills }).map(({ recipe, times: canMake }) => {
           const output = recipe.outputs[0];
           const today = left?.get(recipe.id);
           if (!output || (left && today === undefined)) return null;

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { content } from "@azalea/content";
 import { describe, expect, test, vi } from "vitest";
 import { frameStyle, parseAtlas } from "./atlas";
 import { createBus } from "./bus";
@@ -195,6 +196,14 @@ describe("pixel art UI (D-048)", () => {
   ])("no screen uses %s", (_what, pattern) => {
     const offenders = sources.filter((source) => pattern.test(source.text)).map((s) => s.name);
     expect(offenders).toEqual([]);
+  });
+
+  test("every fluid's gauge band is a color of the locked palette (11.1)", () => {
+    const palette = readFileSync(join(import.meta.dirname, "generated", "palette.css"), "utf8");
+    for (const fluid of content.fluids) {
+      expect(fluid.gauge, fluid.id).toBeDefined();
+      expect(palette, fluid.id).toContain(`--color-${fluid.gauge ?? ""}:`);
+    }
   });
 
   test("the one font is the pixel font", () => {

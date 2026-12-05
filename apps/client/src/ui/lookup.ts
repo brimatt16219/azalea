@@ -8,8 +8,10 @@ import {
   type SpeciesDef,
   type TileEntityDef,
 } from "@azalea/content";
-import type { SkillState } from "@azalea/protocol";
 import { lookups } from "../net/WorldMirror";
+import { unlocked as holds, type Known } from "./recipes";
+
+export type { Known };
 
 /**
  * The recipe lookup (docs/23-milestone-v0.2-spec.md, 11.1): how a thing is
@@ -154,27 +156,6 @@ export function usesOf(item: string): Use[] {
     }
   }
   return uses;
-}
-
-export interface Known {
-  flags: readonly string[];
-  skills: Readonly<Record<string, SkillState>>;
-}
-
-/**
- * Whether a condition holds as far as this side can tell. Only flags and
- * skills are known here: anything else is the host's to judge and does not
- * lock a recipe in the lookup.
- */
-function holds(condition: Condition, known: Known): boolean {
-  if ("all" in condition) return condition.all.every((one) => holds(one, known));
-  if ("any" in condition) return condition.any.some((one) => holds(one, known));
-  if ("not" in condition) return !holds(condition.not, known);
-  if ("flag" in condition) return known.flags.includes(condition.flag);
-  if ("skill" in condition) {
-    return (known.skills[condition.skill]?.level ?? 1) >= condition.level;
-  }
-  return true;
 }
 
 function flagsIn(condition: Condition): string[] {

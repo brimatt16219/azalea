@@ -38,12 +38,21 @@ const { copper, tin } = balance.foundry.bronze;
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 const bronzeParts = gcd(copper, tin);
 
+/** The band each molten metal draws in a tank gauge. */
+const GAUGE: Record<(typeof METALS)[number], string> = {
+  copper: "warm-3",
+  tin: "metal-4",
+  bronze: "wood-4",
+  iron: "metal-2",
+};
+
 export const foundryFluids = METALS.map((metal) =>
   defineFluid({
     id: moltenOf(metal),
     name: `fluid.molten_${metal}.name`,
     sprite: `ui.fluid.molten${metal === "copper" ? "" : `@${metal}`}`,
     molten: true,
+    gauge: GAUGE[metal],
     ...(metal === "bronze"
       ? {
           alloy: [

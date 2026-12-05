@@ -3,12 +3,14 @@ import type { ItemStack } from "@azalea/protocol";
 import { toolOf, toolStats } from "@azalea/sim";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
+import { useState } from "react";
 import { usePlay } from "../services";
 import { Button } from "./controls";
 import { CraftList } from "./CraftList";
 import { itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
+import { ToolBench } from "./ToolBench";
 
 /** Stations that mend tools: the workbench, and the anvil from the Forge on (6.3). */
 const MENDS = new Set(["station.workbench", "station.anvil"]);
@@ -33,10 +35,24 @@ export function WorkbenchScreen() {
     return [{ stack, slot, cost: { item: material.repair, count } }];
   });
 
+  const [tab, setTab] = useState<"forge" | "mend">("forge");
+  const anvil = station === "station.anvil";
+
   return (
     <Sheet title={titleOf(station)} onClose={close}>
-      <CraftList station={station} />
-      {MENDS.has(station) && <Repairs worn={worn} repair={repair} />}
+      {station === "station.tool_bench" && <ToolBench />}
+      {/* The anvil forges and mends (11.1). Reworking comes with the hammer minigame (stage D). */}
+      {anvil && (
+        <div role="group" className="mb-3 flex gap-2">
+          {(["forge", "mend"] as const).map((one) => (
+            <Button key={one} active={tab === one} onClick={() => setTab(one)}>
+              {t(one === "forge" ? "ui.anvil.forge" : "ui.anvil.mend")}
+            </Button>
+          ))}
+        </div>
+      )}
+      {(!anvil || tab === "forge") && <CraftList station={station} />}
+      {MENDS.has(station) && (!anvil || tab === "mend") && <Repairs worn={worn} repair={repair} />}
     </Sheet>
   );
 }

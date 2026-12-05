@@ -18,7 +18,10 @@
  *     "Kit: Bloom" wakes up with the Sprout capstone done, ready for its
  *     first Blooming (acceptance test 89). One that starts with "Kit: Forge"
  *     hands out an axe and food to a character with half its energy, to try
- *     tool energy and eating (v0.3).
+ *     tool energy and eating (v0.3). One that starts with "Kit: Smith" wakes
+ *     up after the first Blooming and hands out a sieve, a furnace, an anvil,
+ *     a Tool Bench and a little ore, to smelt and build a copper pickaxe
+ *     (acceptance test 141).
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, content, zoneTemplates } from "@azalea/content";
@@ -49,6 +52,7 @@ const GARDEN_WORLD = "Kit: Garden";
 const BUILD_WORLD = "Kit: Build";
 const BLOOM_WORLD = "Kit: Bloom";
 const FORGE_WORLD = "Kit: Forge";
+const SMITH_WORLD = "Kit: Smith";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -81,6 +85,21 @@ const FORGE_KIT = [
   { item: "item.bean", count: 4 },
 ];
 
+/** Three ingots make a head: one comes from the furnace, two are in the bag. */
+const SMITH_KIT = [
+  { item: "item.sieve", count: 1 },
+  { item: "item.gravel", count: 4 },
+  { item: "item.furnace", count: 1 },
+  { item: "item.copper_chunk", count: 1 },
+  { item: "item.charcoal", count: 2 },
+  { item: "item.anvil", count: 1 },
+  { item: "item.tool_bench", count: 1 },
+  { item: "item.copper_ingot", count: 2 },
+  { item: "item.wood_handle", count: 1 },
+  { item: "item.wood_binding", count: 1 },
+  { item: "item.flint_mesh", count: 1 },
+];
+
 const BUILD_KIT = [
   "item.heartwood_planks",
   "item.cobblestone",
@@ -111,7 +130,9 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
       ? BUILD_KIT
       : forge
         ? FORGE_KIT
-        : KIT;
+        : name.startsWith(SMITH_WORLD)
+          ? SMITH_KIT
+          : KIT;
   return {
     ...NEW_CHARACTER,
     energy: forge ? NEW_CHARACTER.maxEnergy / 2 : NEW_CHARACTER.energy,
@@ -134,6 +155,7 @@ let extraRoutes: ServerDeps["extraRoutes"];
 let startHour: ServerDeps["startHour"];
 let startWeather: ServerDeps["startWeather"];
 let startQuests: ServerDeps["startQuests"];
+let startFlags: ServerDeps["startFlags"];
 
 if (process.env["DEV_AUTH"] === "local") {
   const auth = await createTestAuth();
@@ -151,6 +173,8 @@ if (process.env["DEV_AUTH"] === "local") {
       ? [capstone]
       : undefined;
   };
+  startFlags = (worldId) =>
+    repo.worlds.get(worldId)?.name.startsWith(SMITH_WORLD) ? ["bloom.1"] : undefined;
   extraRoutes = (app) => {
     app.post("/dev/guest", (_req, res) => {
       void auth.accessToken(randomUUID(), { isGuest: true }).then((token) => res.json({ token }));
@@ -182,6 +206,7 @@ const server = createGameServer({
   ...(startHour ? { startHour } : {}),
   ...(startWeather ? { startWeather } : {}),
   ...(startQuests ? { startQuests } : {}),
+  ...(startFlags ? { startFlags } : {}),
 });
 
 await server.listen(port, "0.0.0.0");

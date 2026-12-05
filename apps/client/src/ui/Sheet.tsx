@@ -1,8 +1,15 @@
 import type { StringKey } from "@azalea/content";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { lookUpFocused } from "../services";
 import { Button, Panel } from "./controls";
+
+/**
+ * How long a new screen ignores the pointer. A tap on a station opens its
+ * screen as the finger goes down, and the click that follows the same tap
+ * would otherwise press whatever button now sits under it.
+ */
+const SETTLE_MS = 250;
 
 /**
  * A screen over the world: one panel with a title and a way out. Esc closes
@@ -33,10 +40,18 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     // Centered with auto margins, not `items-center`: a panel taller than the
     // screen would otherwise lose its top above the scroll area.
-    <main className="fixed inset-0 flex items-start justify-center overflow-y-auto p-3">
+    <main
+      className={`fixed inset-0 flex items-start justify-center overflow-y-auto p-3 ${settled ? "" : "pointer-events-none"}`}
+    >
       <Panel className="w-full max-w-2xl sm:my-auto">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">{title}</h1>

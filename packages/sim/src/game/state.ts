@@ -316,7 +316,12 @@ export type GameAction =
    * Quests are done, with every quest they need, as if their objectives had held.
    * For local tools and the smoke test (a prepared island), never from a player.
    */
-  | { readonly type: "finishQuests"; readonly quests: readonly string[] }
+  | {
+      readonly type: "finishQuests";
+      readonly quests: readonly string[];
+      /** World flags to set as well, such as `bloom.1` for a prepared island. */
+      readonly flags?: readonly string[];
+    }
   /** "Stay up": ends the vote on sleeping through the night. */
   | { readonly type: "sleepVote"; readonly profileId: string }
   /** After a load: every machine looks at what it holds and starts if it can. */

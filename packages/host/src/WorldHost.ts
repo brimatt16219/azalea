@@ -358,8 +358,8 @@ export class WorldHost {
    * Marks quests done, with every quest they need, as if their objectives had
    * held. For local tools and the smoke test (a prepared island), never for players.
    */
-  finishQuests(quests: readonly string[]): void {
-    this.apply({ type: "finishQuests", quests });
+  finishQuests(quests: readonly string[], flags: readonly string[] = []): void {
+    this.apply({ type: "finishQuests", quests, flags });
   }
 
   /** The live game, for tests and tools. Never change it. */

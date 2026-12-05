@@ -10,6 +10,11 @@ import { Sprite } from "./sprites";
 
 const bar = "h-[8px] bg-wood-2";
 
+/** A fluid's band in a gauge, from its definition: a step of a palette ramp. */
+function gaugeColor(fluid: string): string {
+  return `var(--color-${lookups.fluid(fluid)?.gauge ?? "sky-3"})`;
+}
+
 /**
  * A machine (v0.2 spec, 7.2 and 11): what goes in, how far along it is, what
  * came out, its tank and whether it is warm, above the bag. Picking a thing
@@ -111,7 +116,13 @@ export function MachineScreen() {
                 : t("ui.machine.tankEmpty", { capacity: tankDef.capacityMb })}
             </p>
             <div className={`mt-1 ${bar}`}>
-              <div className="h-full bg-sky-3" style={{ width: `${Math.round(share * 100)}%` }} />
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.round(share * 100)}%`,
+                  background: fluid ? gaugeColor(fluid) : undefined,
+                }}
+              />
             </div>
           </div>
         </div>
@@ -121,28 +132,51 @@ export function MachineScreen() {
           {foundry.tank.length === 0 && (
             <p className="text-sm">{t("ui.foundry.noMetal", { capacity: foundry.capacityMb })}</p>
           )}
-          {foundry.tank.map((metal) => (
-            <div key={metal.fluid} className="flex items-center gap-2">
-              <Sprite id={fluidSprite(metal.fluid)} scale={2} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  {t("ui.machine.tank", {
-                    name: t(`${metal.fluid}.name` as StringKey),
-                    mb: metal.mb,
-                    capacity: foundry.capacityMb,
-                  })}
-                </p>
-                <div className={`mt-1 ${bar}`}>
+          {foundry.tank.length > 0 && (
+            <div>
+              <div
+                className={`flex ${bar}`}
+                data-testid="foundry-tank"
+                role="img"
+                aria-label={foundry.tank
+                  .map((metal) =>
+                    t("ui.foundry.band", {
+                      name: t(`${metal.fluid}.name` as StringKey),
+                      mb: metal.mb,
+                    }),
+                  )
+                  .join(", ")}
+              >
+                {foundry.tank.map((metal) => (
                   <div
-                    className="h-full bg-warm-3"
+                    key={metal.fluid}
+                    className="h-full"
                     style={{
-                      width: `${Math.round(Math.min(1, metal.mb / foundry.capacityMb) * 100)}%`,
+                      width: `${(Math.min(1, metal.mb / foundry.capacityMb) * 100).toFixed(2)}%`,
+                      background: gaugeColor(metal.fluid),
                     }}
                   />
-                </div>
+                ))}
               </div>
+              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                {foundry.tank.map((metal) => (
+                  <li key={metal.fluid} className="flex items-center gap-1 text-sm">
+                    <Sprite id={fluidSprite(metal.fluid)} scale={1} />
+                    {t("ui.foundry.band", {
+                      name: t(`${metal.fluid}.name` as StringKey),
+                      mb: metal.mb,
+                    })}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-ink-2">
+                {t("ui.foundry.room", {
+                  mb: foundry.tank.reduce((sum, metal) => sum + metal.mb, 0),
+                  capacity: foundry.capacityMb,
+                })}
+              </p>
             </div>
-          ))}
+          )}
           <div className="flex items-center gap-2">
             <Sprite id={fluidSprite("fluid.magma")} scale={2} />
             <div className="min-w-0 flex-1">
@@ -151,9 +185,10 @@ export function MachineScreen() {
               </p>
               <div className={`mt-1 ${bar}`}>
                 <div
-                  className="h-full bg-warm-2"
+                  className="h-full"
                   style={{
                     width: `${Math.round(Math.min(1, foundry.magmaMb / foundry.magmaCapacityMb) * 100)}%`,
+                    background: gaugeColor("fluid.magma"),
                   }}
                 />
               </div>
@@ -162,7 +197,7 @@ export function MachineScreen() {
         </div>
       )}
       {needsHeat && (
-        <p className={`mt-3 text-sm ${warm ? "text-ink-2" : "text-ember-3"}`}>
+        <p className={`mt-3 text-sm ${warm ? "text-ink-2" : "text-warm-1"}`}>
           {t(warm ? "ui.machine.warm" : "ui.machine.cold")}
         </p>
       )}

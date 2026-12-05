@@ -1,5 +1,5 @@
-import { en, recipes, type RecipeDef } from "@azalea/content";
-import type { ItemStack } from "@azalea/protocol";
+import { en, recipes, type Condition, type RecipeDef } from "@azalea/content";
+import type { ItemStack, SkillState } from "@azalea/protocol";
 import { lookups } from "../net/WorldMirror";
 
 export type RecipeInput = RecipeDef["inputs"][number];
@@ -33,15 +33,41 @@ export function craftable(inventory: readonly (ItemStack | null)[], recipe: Reci
   return times;
 }
 
+/** What this client knows of the world and the character, to tell if a recipe is open. */
+export interface Known {
+  readonly flags: readonly string[];
+  readonly skills: Readonly<Record<string, SkillState>>;
+}
+
+const NOTHING: Known = { flags: [], skills: {} };
+
+/**
+ * Whether a recipe's unlock condition holds, as far as the client can tell
+ * (engine 7). World flags and skill levels it knows. Anything else it cannot
+ * see is taken as open, and the host refuses with a reason if it is not.
+ */
+export function unlocked(condition: Condition | undefined, known: Known): boolean {
+  if (!condition) return true;
+  if ("all" in condition) return condition.all.every((one) => unlocked(one, known));
+  if ("any" in condition) return condition.any.some((one) => unlocked(one, known));
+  if ("not" in condition) return !unlocked(condition.not, known);
+  if ("flag" in condition) return known.flags.includes(condition.flag);
+  if ("skill" in condition) return (known.skills[condition.skill]?.level ?? 1) >= condition.level;
+  return true;
+}
+
 /** Recipes of one station: what can be made now first, the rest greyed with what is missing. */
 export function sortedRecipes(
   inventory: readonly (ItemStack | null)[],
   station: string,
+  known: Known = NOTHING,
 ): { recipe: RecipeDef; times: number }[] {
   const all: readonly RecipeDef[] = recipes;
   return (
     all
-      .filter((recipe) => recipe.station === station && !recipe.requires && !recipe.loot)
+      .filter(
+        (recipe) => recipe.station === station && !recipe.loot && unlocked(recipe.requires, known),
+      )
       // A bucket that comes back empty needs the machine rules, which are not in yet.
       .filter((recipe) => !recipe.inputs.some((input) => input.emptied))
       .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
