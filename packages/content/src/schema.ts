@@ -976,6 +976,8 @@ export const StatIdSchema = z.enum([
   // Fishing (5.7): the wait for a bite, and the size a catch rolls.
   "fishingBite",
   "fishingSize",
+  /** How much energy a character's dishes give (the Cooking passive, 6.7). */
+  "dishEnergy",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 

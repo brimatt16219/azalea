@@ -1,4 +1,4 @@
-import type { BlockDef, ComponentDef, LootTable, TileEntityDef } from "@azalea/content";
+import type { BlockDef, ComponentDef, CookNeed, LootTable, TileEntityDef } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
 import { moveConfig, settleBody, type MoveConfig } from "../movement";
 import type { Rng } from "../rng";
@@ -57,6 +57,7 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "ripen",
   "planterDone",
   "nap",
+  "cookDone",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -378,6 +379,7 @@ export class ZoneDraft {
     this.cancel(`gen:${key}`);
     this.cancel(`pot:${key}`);
     this.cancel(`nap:${key}`);
+    this.cancel(`cook:${key}`);
     this.clearBreaking(key);
     this.refreshIdle(x, y, z - 1);
   }
@@ -602,6 +604,8 @@ export class Draft {
   almanacDirty = false;
   /** True for the step that moves time forward. */
   ticked = false;
+  /** With a `missing` refusal: what a kitchen lacks (6.7). */
+  missing: readonly CookNeed[] | null = null;
   private readonly zones = new Map<string, ZoneDraft>();
 
   constructor(

@@ -10,6 +10,7 @@ import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./grow
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
+import { cookDone } from "./cooking";
 import { addXp, breakSpeedOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
@@ -304,6 +305,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return ripen(draft, zone, cell);
     case "planterDone":
       return planterDone(draft, zone, cell);
+    case "cookDone":
+      return cookDone(draft, zone, cell);
     case "nap":
       return nap(draft, zone, cell);
     case "ritual":

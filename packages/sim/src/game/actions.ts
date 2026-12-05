@@ -4,6 +4,7 @@ import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/gri
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
+import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
@@ -96,7 +97,7 @@ function setInventory(draft: Draft, player: Player, inventory: Slots): Player {
  * in any of its slots, something half made, or a fluid in its tank.
  */
 export function holdsSomething(entity: TileEntity): boolean {
-  const { container, accumulator, processor, tank, planter } = entity.state;
+  const { container, accumulator, processor, tank, planter, cooking } = entity.state;
   const any = (slots: Slots | undefined) => slots?.some((slot) => slot !== null) === true;
   return (
     any(container?.slots) ||
@@ -105,7 +106,8 @@ export function holdsSomething(entity: TileEntity): boolean {
     any(processor?.out) ||
     (processor?.recipe ?? null) !== null ||
     (tank?.mb ?? 0) > 0 ||
-    (planter ?? null) !== null
+    (planter ?? null) !== null ||
+    (cooking?.dish ?? null) !== null
   );
 }
 
@@ -287,6 +289,8 @@ function open(draft: Draft, player: Player, zone: ZoneDraft, at: Cell): Outcome 
   const closed = closeContainer(draft, player);
   draft.setPlayer({ ...closed, open: cell });
   draft.out.push({ type: "containerOpened", profileId: player.profileId, ...cell });
+  // A station in a kitchen also says what the kitchen can make (6.7).
+  tellKitchen(draft, closed, zone, cell);
   return undefined;
 }
 
@@ -875,6 +879,8 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   const chestSlots = chest?.state.container?.slots;
   const usesChest = a.from.c === "container" || a.to.c === "container";
   if (usesChest && (!chest || !chestSlots)) return "not_allowed";
+  // Nothing goes into a pot while it cooks (6.7).
+  if (a.to.c === "container" && (chest?.state.cooking?.doneAtTick ?? null) !== null) return "busy";
 
   const slotsOf = (ref: SlotRef): Slots =>
     ref.c === "inv" ? player.inventory : (chestSlots ?? []);
@@ -1033,5 +1039,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return plotRaise(draft, player, action.slot, action);
     case "pinQuest":
       return pinQuest(draft, player, action.questId, action.pinned);
+    case "cook":
+      if (!isCell(action)) return "wrong_target";
+      return cook(draft, player, zone, action);
+    case "kitchenCook":
+      if (!isCell(action)) return "wrong_target";
+      return kitchenCook(draft, player, zone, action, action.recipeId);
   }
 }

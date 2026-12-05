@@ -2,6 +2,7 @@ import {
   HOME_ZONE,
   balance,
   content,
+  type CookNeed,
   type PlotFeatureId,
   type PodOutcomeId,
   type RecipeId,
@@ -204,7 +205,7 @@ const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => d
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet } = entity.state;
+  const { helper, upkeep, foundry, faucet, cooking } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -244,6 +245,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         ? { foundry: { formed: foundry.formed, working: foundry.doneAtTick !== null } }
         : {}),
       ...(faucet ? { faucet } : {}),
+      ...(cooking ? { cooking: { doneAtTick: cooking.doneAtTick } } : {}),
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
@@ -271,6 +273,8 @@ export class WorldHost {
   private readonly sessions = new Map<string, Session>();
   /** The session playing each character. A character with none is waiting out a disconnect. */
   private readonly sessionOf = new Map<string, string>();
+  /** What the last refused step said a kitchen lacks, sent beside a `missing` refusal. */
+  private missing: readonly CookNeed[] | undefined;
   private readonly metas = new Map<string, CharacterMeta>();
   /** Characters whose player dropped, and when they give up waiting. */
   private readonly away = new Map<string, number>();
@@ -644,6 +648,7 @@ export class WorldHost {
     const result = stepGame(this.game, action, { rng: this.rng, content, balance });
     this.game = result.state;
     this.route(result.events);
+    this.missing = result.missing;
     return result.reject;
   }
 
@@ -843,6 +848,25 @@ export class WorldHost {
             payload: { kind: "varietyHeart", data: { hearts: event.hearts } },
           });
           break;
+        case "dish":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "dish", data: { dish: event.dish, discovered: event.discovered } },
+          });
+          break;
+        case "kitchen": {
+          const { x, y, z, can } = event;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "kitchen",
+            payload: {
+              x,
+              y,
+              z,
+              can: can.map((one) => ({ recipeId: one.recipeId, missing: [...one.missing] })),
+            },
+          });
+          break;
+        }
         case "mutation":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
@@ -1035,7 +1059,7 @@ export class WorldHost {
     const { profileId } = session.presence;
     const act = (action: GameAction, seq?: number) => {
       const reject = this.apply(action);
-      if (reject) this.refuse(sessionId, reject, seq);
+      if (reject) this.refuse(sessionId, reject, seq, this.missing);
     };
 
     switch (message.type) {
@@ -1160,13 +1184,32 @@ export class WorldHost {
       case "sleepVote":
         act({ type: "sleepVote", profileId });
         return;
+      case "cook": {
+        const { seq, ...cell } = message.payload;
+        act({ type: "cook", profileId, ...cell }, seq);
+        return;
+      }
+      case "kitchenCook": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "kitchenCook", profileId, ...rest }, seq);
+        return;
+      }
     }
   }
 
-  private refuse(sessionId: string, reason: RejectReason, seq?: number): void {
+  private refuse(
+    sessionId: string,
+    reason: RejectReason,
+    seq?: number,
+    missing?: readonly CookNeed[],
+  ): void {
     this.options.transport.send(sessionId, {
       type: "reject",
-      payload: seq === undefined ? { reason } : { seq, reason },
+      payload: {
+        ...(seq === undefined ? {} : { seq }),
+        reason,
+        ...(reason === "missing" && missing ? { missing: [...missing] } : {}),
+      },
     });
   }
 

@@ -13,7 +13,7 @@ import { FOOD } from "./food";
  * v0.3 stage C, the Kitchen (docs/24-milestone-v0.3-spec.md, 5.2, 5.3, 5.5
  * and 5.6): the quern, four cooking stations, the kitchen pieces, flour,
  * sugar and water cups, and every dish with its named recipe and its buff.
- * The rules that cook arrive in the next PR. The four fish dishes arrive
+ * The rules that cook are in packages/sim (cooking.ts). The four fish dishes arrive
  * with the fish (stage D), so that every recipe here can be cooked.
  */
 
@@ -65,12 +65,6 @@ const DISHES = {
     buff: [["energyUse", "mul", 0.9]],
     sprite: "item.dish.soup",
   },
-  garden_stew: {
-    station: "pot",
-    needs: [VEG, VEG, VEG],
-    buff: [["workSpeed", "mul", 1.1]],
-    sprite: "item.dish.soup@stew",
-  },
   mushroom_soup: {
     station: "pot",
     needs: [FUNGUS, FUNGUS, item("onion")],
@@ -101,6 +95,13 @@ const DISHES = {
     buff: [["moveSpeed", "mul", 1.1]],
     sprite: "item.dish.tea",
     drink: true,
+  },
+  // Any three vegetables: last, so a recipe that names its vegetables wins a tie.
+  garden_stew: {
+    station: "pot",
+    needs: [VEG, VEG, VEG],
+    buff: [["workSpeed", "mul", 1.1]],
+    sprite: "item.dish.soup@stew",
   },
   // The skillet.
   hash_browns: {
@@ -171,12 +172,6 @@ const DISHES = {
     sprite: "item.dish.bread@flat",
   },
   // The mixing bowl.
-  garden_salad: {
-    station: "mixing_bowl",
-    needs: [VEG, VEG, VEG],
-    buff: [["moveSpeed", "mul", 1.1]],
-    sprite: "item.dish.salad",
-  },
   fruit_salad: {
     station: "mixing_bowl",
     needs: [FRUIT, FRUIT, FRUIT],
@@ -202,6 +197,13 @@ const DISHES = {
     buff: [["workSpeed", "mul", 1.05]],
     sprite: "item.dish.glass@pear",
     drink: true,
+  },
+  // Last for the same reason as the stew.
+  garden_salad: {
+    station: "mixing_bowl",
+    needs: [VEG, VEG, VEG],
+    buff: [["moveSpeed", "mul", 1.1]],
+    sprite: "item.dish.salad",
   },
 } as const satisfies Record<string, DishSpec>;
 

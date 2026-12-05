@@ -233,6 +233,10 @@ export const balance = {
     starsPerCookingLevel: 0.1,
     energyPerStar: 0.15,
     buffSecPerStar: 0.25,
+    /** Cooking XP: for each dish, for each ingredient in it, and once for each named recipe found. */
+    xpPerDish: 5,
+    xpPerIngredient: 2,
+    xpDiscovery: 25,
   },
   plots: {
     /** A land plot is this many tiles on a side (D-059). */
