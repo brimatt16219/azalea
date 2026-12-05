@@ -36,10 +36,22 @@ export const PlotFeatureIdSchema = idSchema("plot");
 export const PodOutcomeIdSchema = idSchema("pod");
 export const VillagerIdSchema = idSchema("villager");
 export const BloomIdSchema = idSchema("bloom");
+export const MaterialIdSchema = idSchema("material");
+export const PatternIdSchema = idSchema("pattern");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
-export const SpriteRefSchema = z.string().regex(DOTTED, "must be a lowercase dotted sprite id");
+/**
+ * A sprite id, or a variant of one: `<id>@<variant>` names the recolor that
+ * art:build makes from the sprite's `variants` (a ramp swap). Parts of every
+ * material share one drawing this way (D-076).
+ */
+export const SpriteRefSchema = z
+  .string()
+  .regex(
+    new RegExp(`^${SEGMENT}(\\.${SEGMENT})*(@${SEGMENT})?$`),
+    "must be a lowercase dotted sprite id, with an optional @variant",
+  );
 
 export const ItemRefSchema = z.union([
   z.strictObject({ item: ItemIdSchema }),
@@ -342,6 +354,10 @@ export function edgeSprites(
   return { top, front: plainFront ? front : null };
 }
 
+/** Where a tool part goes on a modular tool (D-076). */
+export const PartSlotSchema = z.enum(["head", "handle", "binding"]);
+export type PartSlot = z.infer<typeof PartSlotSchema>;
+
 export const ItemDefSchema = z.strictObject({
   id: ItemIdSchema,
   name: StringKeySchema,
@@ -385,9 +401,27 @@ export const ItemDefSchema = z.strictObject({
     .optional(),
   /** Transmutation value. */
   worth: z.number().min(0).optional(),
+  /**
+   * A tool part (D-076, docs/24-milestone-v0.3-spec.md section 4). A head
+   * names the kind of tool it makes. Handles and bindings fit every kind.
+   */
+  part: z
+    .strictObject({
+      slot: PartSlotSchema,
+      kind: ToolKindSchema.optional(),
+      material: MaterialIdSchema,
+    })
+    .refine((part) => (part.slot === "head") === (part.kind !== undefined), {
+      message: "a head names its tool kind, a handle or binding does not",
+    })
+    .optional(),
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
-  instanceSchema: z.enum(["tool", "genome", "spell", "echo", "none"]).optional(),
+  /**
+   * What the stack's `inst` carries: a modular tool, quality stars (and a
+   * mutation) on produce, fish and flowers, or a cooked dish's numbers.
+   */
+  instanceSchema: z.enum(["tool", "quality", "dish", "genome", "spell", "echo", "none"]).optional(),
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
 
@@ -776,6 +810,11 @@ export const StatIdSchema = z.enum([
   "breakSpeed.shovel",
   "cropYield",
   "toolWear",
+  // Vitals (D-075): hearts and energy, and what eating and being tired change.
+  "maxHealth",
+  "maxEnergy",
+  "energyUse",
+  "workSpeed",
   // How fast trees and crops grow. A season changes them for the whole world.
   "treeGrowth",
   "cropGrowth",
@@ -907,6 +946,12 @@ export const QuestDefSchema = z.strictObject({
   text: StringKeySchema,
   /** Quests that must be done before this one opens. */
   needs: z.array(QuestIdSchema),
+  /**
+   * A world flag that must be set before this quest opens, as well as its
+   * needs. A later tab opens this way with the Blooming before it
+   * (docs/24-milestone-v0.3-spec.md, 5.9), since needs stay inside a tab.
+   */
+  opensWith: otherId.optional(),
   objectives: z.array(ObjectiveSchema).min(1),
   rewards: z.strictObject({
     /** Given to each member, once, when they claim. */
@@ -967,3 +1012,71 @@ export const BloomDefSchema = z.strictObject({
   flags: z.array(otherId).min(1),
 });
 export type BloomDef = z.infer<typeof BloomDefSchema>;
+
+/** One stat change, as a modifier holds it. */
+const effectShape = z.strictObject({
+  stat: StatIdSchema,
+  op: z.enum(["add", "mul"]),
+  value: z.number(),
+});
+
+/**
+ * What a tool's parts are made of (engine 5, D-076). `tier` is the
+ * `minTier` of the blocks a head of it can break (1 wood, 2 stone, 3 copper,
+ * 4 iron), `speed` takes the place of a fixed tool's `power`. Every distinct
+ * material in a tool adds its trait once.
+ */
+export const MaterialDefSchema = z.strictObject({
+  id: MaterialIdSchema,
+  name: StringKeySchema,
+  tier: z.number().int().min(1),
+  head: z.strictObject({ speed: z.number().positive(), durability: count }),
+  handle: z.strictObject({ durabilityMul: z.number().positive() }),
+  binding: z.strictObject({ durability: z.number().int().min(0) }),
+  trait: z.strictObject({
+    name: StringKeySchema,
+    effects: z.array(effectShape).min(1),
+    /** Only while this holds. Always when absent. */
+    when: z.enum(["day", "night", "rain", "healthy"]).optional(),
+  }),
+  /** What the anvil takes to mend a tool with a head of this material. */
+  repair: ItemIdSchema,
+  /** The variant of a part sprite this material is drawn with. None for the base drawing. */
+  variant: z
+    .string()
+    .regex(new RegExp(`^${SEGMENT}$`))
+    .optional(),
+});
+export type MaterialDef = z.infer<typeof MaterialDefSchema>;
+
+/**
+ * A multiblock (engine 1, D-077): the cells around its controller, which
+ * sits at 0, 0, 0. A cell asks for a block, a tile entity, anything with a
+ * tag, or nothing at all (the open middle of a Foundry). A pattern that
+ * `rotates` is checked in all four turns.
+ */
+export const PatternDefSchema = z.strictObject({
+  id: PatternIdSchema,
+  controller: TileEntityIdSchema,
+  rotates: z.boolean(),
+  cells: z
+    .array(
+      z
+        .strictObject({
+          dx: cell,
+          dy: cell,
+          dz: z.number().int(),
+          block: BlockIdSchema.optional(),
+          tileEntity: TileEntityIdSchema.optional(),
+          tag: TagSchema.optional(),
+          empty: z.literal(true).optional(),
+        })
+        .refine(
+          (c) =>
+            [c.block, c.tileEntity, c.tag, c.empty].filter((v) => v !== undefined).length === 1,
+          { message: "a cell asks for exactly one of block, tileEntity, tag or empty" },
+        ),
+    )
+    .min(1),
+});
+export type PatternDef = z.infer<typeof PatternDefSchema>;

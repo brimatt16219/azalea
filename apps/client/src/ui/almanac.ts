@@ -14,6 +14,8 @@ export type QuestState = "locked" | "open" | "done" | "claimed";
 export function questState(book: QuestBook, quest: QuestDef): QuestState {
   if (book.claimed.includes(quest.id)) return "claimed";
   if (book.done.includes(quest.id)) return "done";
+  // A quest that waits for a flag is open once the host tracks its progress.
+  if (quest.opensWith !== undefined && !(quest.id in book.progress)) return "locked";
   return quest.needs.every((need) => book.done.includes(need)) ? "open" : "locked";
 }
 
@@ -127,7 +129,14 @@ export function questsOfTab(tab: string): QuestDef[] {
   return lookups.quests.filter((quest) => quest.tab === tab);
 }
 
-/** Every tab that has a quest, in the order they first appear. */
-export function almanacTabs(): string[] {
-  return [...new Set(lookups.quests.map((quest) => quest.tab))];
+/**
+ * Every tab that has a quest, in the order they first appear. A tab whose
+ * quests all wait for a flag the world has not set (the Hearth tab before the
+ * first Blooming) is not shown yet.
+ */
+export function almanacTabs(flags: readonly string[] = []): string[] {
+  const opened = lookups.quests.filter(
+    (quest) => quest.opensWith === undefined || flags.includes(quest.opensWith),
+  );
+  return [...new Set(opened.map((quest) => quest.tab))];
 }

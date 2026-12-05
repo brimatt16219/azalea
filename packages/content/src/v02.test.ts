@@ -9,7 +9,7 @@ import {
   items,
   plotFeatures,
   podOutcomes,
-  quests,
+  quests as allQuests,
   recipes,
   skills,
   species,
@@ -30,6 +30,9 @@ import {
 } from "./schema";
 import { validFixture } from "./testing/fixtures";
 import { validateContent, type RawContent } from "./validate";
+
+/** The Sprout tab, the Almanac of v0.2. Later tabs have their own tests. */
+const quests = allQuests.filter((quest) => quest.tab === "sprout");
 
 const issuesOf = (raw: RawContent) =>
   validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
@@ -333,7 +336,8 @@ describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
 
   test("every sievable block has a table for each mesh, and the mesh is never used up", () => {
     const sieving = allRecipes.filter((r) => r.station === "station.sieve");
-    expect(sieving).toHaveLength(8);
+    // Four blocks, and a table for each of the three meshes (copper since v0.3).
+    expect(sieving).toHaveLength(12);
     for (const recipe of sieving) {
       expect(recipe.outputs).toEqual([]);
       expect(recipe.timeSec).toBe(balance.sieve.workSec);
@@ -546,7 +550,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "item.campfire",
       "item.stone_spring",
     ]);
-    expect(noFire.unreachableQuests).toEqual([
+    // The Hearth tab opens with the Blooming, so it is out of reach too.
+    const sproutQuests = noFire.unreachableQuests.filter((id) => id.startsWith("quest.sprout."));
+    expect(sproutQuests).toEqual([
       "quest.sprout.crucible",
       "quest.sprout.magma",
       "quest.sprout.stone_spring",

@@ -287,7 +287,8 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
   const book = usePlay((state) => state.quests);
   const open = usePlay((state) => state.open);
   const close = usePlay((state) => state.close);
-  const tabs = almanacTabs();
+  const flags = usePlay((state) => state.flags);
+  const tabs = almanacTabs(flags);
   const [tab, setTab] = useState(tabs[0] ?? "");
   const [asking, setAsking] = useState(false);
   const quest = questId ? lookups.quest(questId) : undefined;

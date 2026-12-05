@@ -2,6 +2,10 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
+## Unreleased (v0.3 Forge and Kitchen)
+
+- Stage A content, the Forge: after the first Blooming the sieve starts turning up copper and tin, and a copper mesh finds iron too. Four pieces of ore make a chunk, and a new furnace smelts copper and tin chunks into ingots with a bit of fuel. A Tool Bench and an anvil are written in, with tool heads, handles and bindings in wood, stone, flint and copper. The Almanac gains a Hearth tab with the Ore and Fire chapter, which opens with the first petal. The rules that use them arrive in the next updates.
+
 ## Unreleased (v0.2 Sprout)
 
 - Neighbors no longer try to stand in a hole you dug by the Azalea or on a block you set there: they pick a spot in the plaza they can walk to. The island also keeps its busy moments apart, so a big island with every machine running, villagers about and eight friends stays smooth. A script now plays the first two chapters of the Almanac alone on a new island, from the first leaf to the flint mesh, to make sure they can always be finished solo.

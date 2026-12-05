@@ -475,10 +475,15 @@ describe("the recipe lookup (11.1)", () => {
       "recipe.sieve_dirt_flint",
       "recipe.sieve_gravel_string",
       "recipe.sieve_gravel_flint",
+      "recipe.sieve_gravel_copper",
+      "recipe.sieve_dirt_copper",
       "satchel",
       "reward",
+      // The Hearth tab's Tool Bench quest.
+      "reward",
     ]);
-    expect(waysToGet("item.gravel")).toEqual([
+    // (Hearth quests give gravel too.)
+    expect(waysToGet("item.gravel").filter((way) => way.kind !== "reward")).toEqual([
       { kind: "drop", from: "block.cobblestone", sure: true, tool: "hammer" },
     ]);
     // A spring makes stone by itself, and a bucket is filled from a tank.

@@ -306,6 +306,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     for (const quest of input.quests ?? []) {
       if (doneQuests.has(quest.id)) continue;
       if (!quest.needs.every((need) => doneQuests.has(need))) continue;
+      if (quest.opensWith !== undefined && !flags.has(quest.opensWith)) continue;
       if (!quest.objectives.every(possible)) continue;
       add(doneQuests, quest.id);
       for (const reward of quest.rewards.items ?? []) add(haveItems, reward.item);

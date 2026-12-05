@@ -1,5 +1,6 @@
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
+import { forgeRecipes, oreRoll } from "./forge";
 
 const WORKBENCH = "station.workbench";
 
@@ -9,7 +10,13 @@ const TOOL_XP = { skill: "skill.smithing", amount: 8 } as const;
 const input = (item: string, count: number) => ({ ref: { item }, count });
 const output = (item: string, count = 1) => [{ item, count }];
 
-type Roll = { item: string; min: number; max: number; chance: number };
+type Roll = {
+  item: string;
+  min: number;
+  max: number;
+  chance: number;
+  requires?: { flag: string };
+};
 /** A loot roll: `chance` of between `min` and `max` of an item. */
 const roll = (item: string, chance: number, min = 1, max = min): Roll => ({
   item: `item.${item}`,
@@ -301,6 +308,17 @@ export const recipes = [
     roll("pebble", 0.6, 1, 2),
     roll("flint", 0.45),
     roll("clay", 0.05),
+    // Ore from the first Blooming on (docs/24-milestone-v0.3-spec.md, 5.13).
+    oreRoll("copper", 0.12),
+    oreRoll("tin", 0.06),
+  ]),
+  sieving("recipe.sieve_gravel_copper", "item.gravel", "item.copper_mesh", [
+    roll("pebble", 0.6, 1, 2),
+    roll("flint", 0.45),
+    roll("clay", 0.05),
+    oreRoll("copper", 0.18),
+    oreRoll("tin", 0.09),
+    oreRoll("iron", 0.08),
   ]),
   sieving("recipe.sieve_sand_string", "item.sand", "item.string_mesh", [
     roll("pebble", 0.3),
@@ -312,6 +330,15 @@ export const recipes = [
     ...SAND_SEEDS,
     roll("bluebell_seeds", 0.06),
     roll("dew_bug", 0.06),
+    oreRoll("copper", 0.05),
+  ]),
+  sieving("recipe.sieve_sand_copper", "item.sand", "item.copper_mesh", [
+    roll("pebble", 0.3),
+    ...SAND_SEEDS,
+    roll("bluebell_seeds", 0.06),
+    roll("dew_bug", 0.06),
+    oreRoll("copper", 0.08),
+    oreRoll("tin", 0.1),
   ]),
   sieving("recipe.sieve_dust_string", "item.dust", "item.string_mesh", [
     roll("bone_meal", 0.2),
@@ -320,6 +347,19 @@ export const recipes = [
   sieving("recipe.sieve_dust_flint", "item.dust", "item.flint_mesh", [
     roll("bone_meal", 0.3),
     roll("clay", 0.25),
+  ]),
+  sieving("recipe.sieve_dust_copper", "item.dust", "item.copper_mesh", [
+    roll("bone_meal", 0.3),
+    roll("clay", 0.25),
+    oreRoll("iron", 0.08),
+  ]),
+  sieving("recipe.sieve_dirt_copper", "item.dirt", "item.copper_mesh", [
+    roll("pebble", 1, 3, 5),
+    roll("flint", 0.25),
+    roll("bone_meal", 0.1),
+    ...DIRT_SEEDS,
+    roll("bean_seeds", 0.06),
+    roll("mystery_pod", 0.01),
   ]),
   // Water and fire (5.5). The barrel, kiln and crucible recipes run by themselves.
   defineRecipe({
@@ -548,4 +588,6 @@ export const recipes = [
     takes: [["item.brick", 4]],
     perDay: 2,
   }),
+  // v0.3 stage A, the Forge.
+  ...forgeRecipes,
 ] as const;

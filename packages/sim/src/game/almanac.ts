@@ -230,6 +230,7 @@ export function settleAlmanac(draft: Draft): void {
     for (const quest of quests) {
       if (draft.quests[quest.id]) continue;
       if (!quest.needs.every((need) => draft.quests[need])) continue;
+      if (quest.opensWith !== undefined && draft.flags[quest.opensWith] !== true) continue;
       const before = draft.progress[quest.id];
       const marks = quest.objectives.map((objective, index) =>
         measure(check, objective, before?.[index]),

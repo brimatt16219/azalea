@@ -7,7 +7,9 @@ import {
   BloomDefSchema,
   FluidDefSchema,
   ItemDefSchema,
+  MaterialDefSchema,
   ModifierDefSchema,
+  PatternDefSchema,
   PlotFeatureDefSchema,
   PodOutcomeDefSchema,
   QuestDefSchema,
@@ -28,7 +30,9 @@ import {
   type ItemDef,
   type ItemRef,
   type LootTable,
+  type MaterialDef,
   type ModifierDef,
+  type PatternDef,
   type Objective,
   type PlotFeatureDef,
   type PodOutcomeDef,
@@ -79,6 +83,8 @@ export interface RawContent {
   podOutcomes?: readonly unknown[];
   villagers?: readonly unknown[];
   blooms?: readonly unknown[];
+  materials?: readonly unknown[];
+  patterns?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -113,6 +119,8 @@ export interface ValidationResult {
     podOutcomes: number;
     villagers: number;
     blooms: number;
+    materials: number;
+    patterns: number;
     strings: number;
   };
 }
@@ -194,6 +202,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   );
   const villagers = parseFamily<VillagerDef>("villagers", VillagerDefSchema, raw.villagers ?? []);
   const blooms = parseFamily<BloomDef>("blooms", BloomDefSchema, raw.blooms ?? []);
+  const materials = parseFamily<MaterialDef>("materials", MaterialDefSchema, raw.materials ?? []);
+  const patterns = parseFamily<PatternDef>("patterns", PatternDefSchema, raw.patterns ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -796,6 +806,66 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
   }
 
+  // Materials and tool parts (D-076): every part is of a known material, and
+  // every material can be mended.
+  const materialIds = new Set(materials.map((m) => m.id));
+  const variants = new Set<string>();
+  for (const material of materials) {
+    const path = `materials[${material.id}]`;
+    checkString(`${path}.name`, material.name);
+    checkString(`${path}.trait.name`, material.trait.name);
+    checkItem(`${path}.repair`, material.repair);
+    const variant = material.variant ?? "";
+    if (variants.has(variant)) {
+      report("schema", `${path}.variant`, "another material is drawn with this variant");
+    }
+    variants.add(variant);
+  }
+  for (const item of items) {
+    if (!item.part) continue;
+    const path = `items[${item.id}].part`;
+    const material = materials.find((m) => m.id === item.part?.material);
+    if (!materialIds.has(item.part.material)) {
+      report("dangling_ref", `${path}.material`, `material "${item.part.material}" is not defined`);
+    } else if (material?.variant !== undefined && !item.sprite.endsWith(`@${material.variant}`)) {
+      report(
+        "schema",
+        `items[${item.id}].sprite`,
+        `a part of ${material.id} is drawn @${material.variant}`,
+      );
+    }
+  }
+
+  // Multiblocks (D-077): the controller stands at the origin, and every cell
+  // asks for something that exists.
+  for (const pattern of patterns) {
+    const path = `patterns[${pattern.id}]`;
+    checkTileEntity(`${path}.controller`, pattern.controller);
+    const controller = tileEntities.find((te) => te.id === pattern.controller);
+    const pointsBack = controller?.components.some(
+      (c) => c.kind === "multiblockController" && c.pattern === pattern.id,
+    );
+    if (controller && !pointsBack) {
+      report("schema", `${path}.controller`, "the controller has no multiblockController for it");
+    }
+    const spots = new Set<string>();
+    pattern.cells.forEach((cell, i) => {
+      const at = `${cell.dx},${cell.dy},${cell.dz}`;
+      if (at === "0,0,0") report("schema", `${path}.cells[${i}]`, "the origin is the controller's");
+      if (spots.has(at)) report("schema", `${path}.cells[${i}]`, "two cells at one spot");
+      spots.add(at);
+      if (cell.block) checkBlock(`${path}.cells[${i}].block`, cell.block);
+      if (cell.tileEntity) checkTileEntity(`${path}.cells[${i}].tileEntity`, cell.tileEntity);
+      if (
+        cell.tag &&
+        !blockTags.has(cell.tag) &&
+        !tileEntities.some((te) => te.tags.includes(cell.tag ?? ""))
+      ) {
+        report("dangling_ref", `${path}.cells[${i}].tag`, `nothing has the tag "${cell.tag}"`);
+      }
+    });
+  }
+
   const questsById = new Map(quests.map((q) => [q.id, q]));
   const takenSpots = new Set<string>();
   for (const quest of quests) {
@@ -805,6 +875,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkString(`${path}.tab`, `almanac.tab.${quest.tab}`);
     checkString(`${path}.chapter`, `almanac.chapter.${quest.tab}.${quest.chapter}`);
     checkSprite(`${path}.icon`, quest.icon);
+    if (
+      quest.opensWith !== undefined &&
+      !blooms.some((bloom) => bloom.flags.includes(quest.opensWith ?? "")) &&
+      !quests.some((other) => other.rewards.flags?.includes(quest.opensWith ?? ""))
+    ) {
+      report("dangling_ref", `${path}.opensWith`, `nothing sets the flag "${quest.opensWith}"`);
+    }
     quest.needs.forEach((need, i) => {
       if (!questIds.has(need)) {
         report("dangling_ref", `${path}.needs[${i}]`, `quest "${need}" is not defined`);
@@ -895,6 +972,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       podOutcomes: podOutcomes.length,
       villagers: villagers.length,
       blooms: blooms.length,
+      materials: materials.length,
+      patterns: patterns.length,
       strings: Object.keys(raw.strings).length,
     },
   };

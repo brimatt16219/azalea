@@ -1,5 +1,6 @@
 import { balance } from "../balance";
 import { defineTileEntity } from "../define";
+import { forgeTileEntities } from "./forge";
 import type { LootTable } from "../schema";
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
@@ -497,4 +498,6 @@ export const tileEntities = [
     looks: { growing: "te.bonsai_pot.growing", ready: "te.bonsai_pot.ready" },
     tags: [],
   }),
+  // v0.3 stage A, the Forge.
+  ...forgeTileEntities,
 ] as const;
