@@ -15,7 +15,7 @@ kill_timeout = "30s"
 [env]
   PORT = "2567"
   # Public values only.
-  SUPABASE_URL = "https://qjybponqyiclrcaffbgr.supabase.co"
+  SUPABASE_URL = "https://jqwspcdpbwcjufveepas.supabase.co"
   CLIENT_ORIGINS = "https://azalea-rose.vercel.app"
 
 [http_service]
