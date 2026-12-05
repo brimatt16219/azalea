@@ -296,6 +296,15 @@ describe("lint rules", () => {
     expect(lintSprite(item).join(" ")).toMatch(/lone pixels/);
     expect(lintSprite(effect)).toEqual([]);
   });
+
+  test("an edge set is a template with open borders, not a tile that repeats (D-067)", () => {
+    const frames = [["..aa", ".aaa", "aaaa", "aaaa"]];
+    const [tile] = expandVariants(sprite({ id: "block.test.top", size: [4, 4], frames }));
+    const [edges] = expandVariants(sprite({ id: "block.test.edge.top", size: [4, 4], frames }));
+    if (!tile || !edges) throw new Error("no sprite");
+    expect(lintSprite(tile)).toContain("tiles cannot have transparent pixels");
+    expect(lintSprite(edges)).toEqual([]);
+  });
 });
 
 describe("characters", () => {

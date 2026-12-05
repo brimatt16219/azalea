@@ -230,6 +230,14 @@ export const BlockDefSchema = z.strictObject({
    * picks one per cell from the cell's position.
    */
   topVariants: z.number().int().min(2).max(4).optional(),
+  /**
+   * How the edges of a full block are drawn where the ground ends (D-067):
+   * `own` with its own edge set (`<sprite>.edge.top`, a blob template, and
+   * `<sprite>.edge.front`, the ends of a front), `rim` with the plain rim every
+   * block shares, `none` with no edge at all. A cube has `rim` unless it says
+   * otherwise. The renderer picks each piece from the neighbors.
+   */
+  edges: z.enum(["own", "rim", "none"]).optional(),
   tags: z.array(TagSchema),
   /** What this block turns into, and when. */
   becomes: z
@@ -294,7 +302,13 @@ export function blockSprites(block: BlockDef): string[] {
   } else {
     sprites.push(block.faces?.front ?? `${block.sprite}.front`);
   }
+  if (block.edges === "own") sprites.push(`${block.sprite}.edge.top`, `${block.sprite}.edge.front`);
   return sprites;
+}
+
+/** How a block's edges are drawn: what it says, else a rim on a full block and none on anything else. */
+export function edgesOf(block: Pick<BlockDef, "edges" | "shape">): "own" | "rim" | "none" {
+  return block.edges ?? (block.shape === "cube" ? "rim" : "none");
 }
 
 export const ItemDefSchema = z.strictObject({

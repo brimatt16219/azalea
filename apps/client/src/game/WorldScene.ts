@@ -56,6 +56,7 @@ import {
   tileEntityLook,
 } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
+import { subFrame } from "./edges";
 import { RISE, riseAt } from "./rising";
 import {
   LAYER,
@@ -382,6 +383,28 @@ export class WorldScene extends Phaser.Scene {
     this.syncEntitiesIn(cx, cy);
   }
 
+  /**
+   * A frame of the atlas, adding it first when it is a piece of another frame
+   * (a quarter of an edge set, D-067). The atlas is packed untrimmed, so a
+   * piece is a plain offset into its frame.
+   */
+  private piece(name: string): string {
+    const texture = this.textures.get(ATLAS);
+    if (texture.has(name)) return name;
+    const sub = subFrame(name);
+    if (!sub || !texture.has(sub.frame)) return name;
+    const whole = texture.get(sub.frame);
+    texture.add(
+      name,
+      whole.sourceIndex,
+      whole.cutX + sub.x,
+      whole.cutY + sub.y,
+      sub.width,
+      sub.height,
+    );
+    return name;
+  }
+
   private rebuildStrip(cx: number, y: number): void {
     const key = stripKey(cx, y);
     const faces = buildStrip(this.link.mirror.grid, lookups.blockTable, cx, y);
@@ -406,7 +429,7 @@ export class WorldScene extends Phaser.Scene {
     strip.faces = faces;
     const shaded = lightingLevel() === "full";
     strip.bobs = faces.map((face) => {
-      const bob = strip.blitter.create(face.px, face.py, face.frame);
+      const bob = strip.blitter.create(face.px, face.py, this.piece(face.frame));
       if (face.alpha !== undefined) bob.setAlpha(shaded ? face.alpha : 0);
       if (shaded) bob.setTint(depthTint(face.z, this.ground));
       return bob;

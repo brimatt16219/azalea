@@ -1,6 +1,7 @@
-import type { BlockDef } from "@azalea/content";
+import { edgesOf, type BlockDef } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
-import { frameAt } from "./looks";
+import { QUARTERS, frontSource, pieceFrame, topPieces, topSource } from "./edges";
+import { frameAt, frameCount } from "./looks";
 
 /** Pixels in one tile: the width of a block, and the depth of its top face. */
 export const TILE = 16;
@@ -14,8 +15,12 @@ export const LAYER = 12;
 
 /** One visible side of a block, placed in world pixels. */
 export interface Face {
-  /** A shade is the shadow a taller neighbor throws on a top. It is drawn, never picked. */
-  kind: "top" | "front" | "shade";
+  /**
+   * A shade is the shadow a taller neighbor throws on a top, and a rim the
+   * plain edge drawn over a block that has no edge set of its own (D-067).
+   * Both are drawn, never picked.
+   */
+  kind: "top" | "front" | "shade" | "rim";
   /** The cell the face belongs to. */
   x: number;
   y: number;
@@ -111,15 +116,46 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
   const half = def.shape === "slab" || def.shape === "stairs";
   const top = topPy(y, z) + (half ? LAYER / 2 : 0);
 
+  // Where the ground ends, a full block shows an edge (D-067).
+  const edges = edgesOf(def);
+  const ground = (dx: number, dy: number, dz = 0) =>
+    joinsGround(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
+
   if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)))) {
     const front = def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`;
-    faces.push({
+    const plain: Face = {
       ...at,
       kind: "front",
       frame: def.faces?.front ?? front,
       py: top + TILE,
       height: half ? LAYER / 2 : LAYER,
-    });
+    };
+    const west = ground(-1, 0);
+    const east = ground(1, 0);
+    const overNothing = !ground(0, 0, -1);
+    const plainEnough = west && east && !overNothing;
+    if (edges === "none" || plainEnough) {
+      faces.push(plain);
+    } else {
+      // The ends and the underside, half by half.
+      const sheet = `${def.sprite}.edge.front`;
+      const rim = edges === "rim";
+      if (rim) faces.push(plain);
+      for (const [side, joined] of [
+        ["left", west],
+        ["right", east],
+      ] as const) {
+        if (rim && joined && !overNothing) continue;
+        const [sx, sy] = frontSource(side, !joined, overNothing);
+        faces.push({
+          ...plain,
+          kind: rim ? "rim" : "front",
+          frame: pieceFrame(rim ? "ui.rim.front" : sheet, sx, sy, TILE / 2, LAYER),
+          px: plain.px + (side === "left" ? 0 : TILE / 2),
+          width: TILE / 2,
+        });
+      }
+    }
   }
 
   if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)))) {
@@ -127,14 +163,59 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
     const sprite = look === 0 ? name : `${name}.${look + 1}`;
     const frame = frameAt(sprite, 0);
-    faces.push({
+    const plain: Face = {
       ...at,
       kind: "top",
       frame,
       ...(frame === sprite ? {} : { anim: sprite }),
       py: top,
       height: TILE,
-    });
+    };
+    const pieces = edges === "none" ? null : topPieces((dx, dy) => ground(dx, dy));
+    if (!pieces || QUARTERS.every(({ quarter }) => pieces[quarter] === "center")) {
+      faces.push(plain);
+    } else if (edges === "rim") {
+      // The block's own top, and the plain rim over the quarters at an edge.
+      faces.push(plain);
+      for (const { quarter, dx, dy } of QUARTERS) {
+        const source = topSource(quarter, pieces[quarter]);
+        if (pieces[quarter] === "center" || !source) continue;
+        faces.push({
+          ...at,
+          kind: "rim",
+          frame: pieceFrame("ui.rim.top", source[0], source[1], TILE / 2, TILE / 2),
+          px: plain.px + dx,
+          py: top + dy,
+          width: TILE / 2,
+          height: TILE / 2,
+        });
+      }
+    } else {
+      // Quarter by quarter: the block's own top where the ground goes on, and
+      // a piece of its edge set where it ends. Each edge piece is one of the
+      // set's looks, so a long edge does not repeat.
+      const sheet = `${def.sprite}.edge.top`;
+      // Frames of an edge set are its looks, not an animation.
+      const looks = frameCount(sheet);
+      for (const { quarter, dx, dy } of QUARTERS) {
+        const piece = pieces[quarter];
+        const source = topSource(quarter, piece);
+        const look =
+          looks > 1 ? `${sheet}#${cellHash(x * 2 + dx / 8, y * 2 + dy / 8, z) % looks}` : sheet;
+        faces.push({
+          ...at,
+          kind: "top",
+          frame:
+            piece === "center" || !source
+              ? pieceFrame(frame, dx, dy, TILE / 2, TILE / 2)
+              : pieceFrame(look, source[0], source[1], TILE / 2, TILE / 2),
+          px: plain.px + dx,
+          py: top + dy,
+          width: TILE / 2,
+          height: TILE / 2,
+        });
+      }
+    }
     // The light comes from the top left: a block one layer up to the north or
     // the west throws a shadow on this top, so a step up reads as a step up.
     const tall = (dx: number, dy: number) =>
@@ -157,6 +238,14 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     }
   }
   return faces;
+}
+
+/**
+ * Whether a neighbor carries the ground on at the same height, so no edge is
+ * drawn toward it (D-067): a full block, or water lying level with it.
+ */
+function joinsGround(neighbor: BlockDef | undefined): boolean {
+  return neighbor?.shape === "cube" || neighbor?.shape === "liquid";
 }
 
 /** A full block right in front hides a front face. Anything lower or thinner does not. */
@@ -207,7 +296,7 @@ export function faceAt(
       const faces = cellFaces(grid, table, x, y, z);
       for (let i = faces.length - 1; i >= 0; i--) {
         const face = faces[i];
-        if (!face || face.kind === "shade") continue;
+        if (!face || face.kind === "shade" || face.kind === "rim") continue;
         if (py >= face.py && py < face.py + face.height) return { ...face, kind: face.kind };
       }
     }

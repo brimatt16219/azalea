@@ -757,6 +757,9 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       "block.grass.top.2",
       "block.grass.top.3",
       "block.grass.front",
+      // Where the ground ends (D-067).
+      "block.grass.edge.top",
+      "block.grass.edge.front",
     ]);
   });
 

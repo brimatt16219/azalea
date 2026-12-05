@@ -24,7 +24,14 @@ export function isCharacterLayer(id: string): boolean {
   return id.startsWith("char.outfit.") || id.startsWith("char.hair.");
 }
 
-const isTileable = (id: string) => categoryOf(id) === "block";
+/**
+ * An edge set (D-067) is a template the client reads in pieces, not a tile
+ * that repeats: its borders are transparent where the ground ends, and a
+ * blob template holds 21 tiles of texture. Its lone pixels are counted per
+ * 16 pixel tile, as a tile's would be.
+ */
+export const isEdgeSheet = (id: string) => /\.edge\.(top|front)$/.test(id.split("@")[0] ?? "");
+const isTileable = (id: string) => categoryOf(id) === "block" && !isEdgeSheet(id);
 const tilesVertically = (id: string) => isTileable(id) && id.split("@")[0]?.endsWith(".top");
 
 function at(grid: Grid, x: number, y: number, wrapX: boolean, wrapY: boolean) {
@@ -118,11 +125,14 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     const where = sprite.frames.length > 1 ? `frame ${f}: ` : "";
 
     const lone = countLonePixels(grid, tile, wrapY);
-    const allowed = tile
-      ? MAX_LONE_PIXELS_TILE
-      : category === "char"
-        ? MAX_LONE_PIXELS_CHAR
-        : MAX_LONE_PIXELS;
+    const tiles = Math.ceil((grid[0]?.length ?? 0) / 16) * Math.ceil(grid.length / 16);
+    const allowed = isEdgeSheet(sprite.id)
+      ? MAX_LONE_PIXELS_TILE * tiles
+      : tile
+        ? MAX_LONE_PIXELS_TILE
+        : category === "char"
+          ? MAX_LONE_PIXELS_CHAR
+          : MAX_LONE_PIXELS;
     if (lone > allowed) {
       problems.push(
         `${where}${lone} lone pixels (at most ${allowed}). Shade with clusters of 3 or more.`,
