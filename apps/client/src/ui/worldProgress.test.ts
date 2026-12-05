@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { worldProgress } from "./WorldsScreen";
+import { worldProgress } from "./worldProgress";
 
 describe("the world list shows how far a world has come (9)", () => {
   test("the day and the Azalea's petals", () => {

@@ -1,8 +1,8 @@
-import type { WorldSummary } from "@azalea/protocol";
 import { useEffect, useState, type FormEvent } from "react";
 import { t } from "../i18n";
 import { useRouter } from "../router";
 import { useSession, useWorlds } from "../services";
+import { worldProgress } from "./worldProgress";
 import { Button, Notice, Screen, TextField, Waiting } from "./controls";
 
 /** Your worlds, with a way to start one and a way to join a friend's. */
@@ -101,17 +101,4 @@ export function WorldsScreen() {
       </form>
     </Screen>
   );
-}
-
-/** How far a world has come: its day and the Azalea's petals, as "Day 12, 1 petal open". */
-export function worldProgress({ blooms, day }: Pick<WorldSummary, "blooms" | "day">): string {
-  const petals =
-    blooms === 0
-      ? t("ui.worlds.bud")
-      : blooms === 1
-        ? t("ui.worlds.onePetal")
-        : blooms >= 5
-          ? t("ui.worlds.fullBloom")
-          : t("ui.worlds.petals", { petals: blooms });
-  return t("ui.worlds.progress", { day, petals });
 }
