@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Fix: working a sieve with no mesh used to say only "You don't have everything for that yet". Now it says the sieve needs a mesh, kept in your bag or set in the sieve. Protocol 8: please refresh.
 - Stage E content: the Azalea now has a look for when it is ready and one for each petal it opens. Four neighbors are written in, Fern the gardener, Bram the mason, Pip the courier and Wren the orchardist, each with their own look, things to say and trades, and the Almanac gains its last Sprout quests: Ready to bloom, The first petal, A home for a friend and Full house. They come to life in the next update.
 - Stage D client, land: a Land Seed in the bag opens the plot picker, a little map of the island's plots. Pick a spot beside the land you have, choose one of its three surprises, and watch the new ground rise out of the sky. Bits of drift float past from wherever the current comes from. Protocol 7: please refresh.
 - Stage D client, garden and sky: the place-or-use button now plants in a pot, sprinkles bone meal, picks flowers in bloom and ripe leaves, lets a worm or a dew bug move in (and takes it out again), feeds a silk moth and takes what a net caught. Flowers show their bloom, pots what grows in them, nets their catch, and a hungry moth naps with a little Zzz. Mystery pods open from the bag with a toast, and the rainbow hangs over the island for a minute. The grafting bench opens its own list.

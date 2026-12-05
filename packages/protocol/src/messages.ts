@@ -63,6 +63,8 @@ export const RejectReasonSchema = z.enum([
   "needs_open_side",
   "plot_cap",
   "not_adjacent",
+  // v0.2 fixes
+  "needs_part",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 

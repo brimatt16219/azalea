@@ -339,7 +339,8 @@ export type GameReject =
   | "helper_cap"
   | "needs_open_side"
   | "plot_cap"
-  | "not_adjacent";
+  | "not_adjacent"
+  | "needs_part";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =

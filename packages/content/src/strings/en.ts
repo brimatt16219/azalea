@@ -883,6 +883,8 @@ export const en = {
   "refuse.needsOpenSide": "A net needs open sky on one side to catch the drift.",
   "refuse.plotCap": "The island is as wide as it can be until the Azalea opens another petal.",
   "refuse.notAdjacent": "New land has to rise right beside land that is already there.",
+  "refuse.needsPart":
+    "It needs a part to work with first. A sieve takes a mesh, kept in your bag or set in it.",
 } as const;
 
 export type StringKey = keyof typeof en;
