@@ -2,7 +2,7 @@ import { blocks } from "./defs/blocks";
 import { modifiers, seasons, weathers } from "./defs/calendar";
 import { fluids } from "./defs/fluids";
 import { species, structures } from "./defs/growth";
-import { materials, patterns } from "./defs/forge";
+import { materials, patterns, toolModifiers } from "./defs/forge";
 import { items } from "./defs/items";
 import { plotFeatures } from "./defs/plots";
 import { podOutcomes } from "./defs/pods";
@@ -29,6 +29,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  ToolModifierDef,
   VillagerDef,
   WeatherDef,
   ZoneTemplateDef,
@@ -56,6 +57,7 @@ export {
   species,
   structures,
   tileEntities,
+  toolModifiers,
   villagers,
   weathers,
   zoneTemplates,
@@ -81,6 +83,7 @@ villagers satisfies readonly VillagerDef[];
 blooms satisfies readonly BloomDef[];
 materials satisfies readonly MaterialDef[];
 patterns satisfies readonly PatternDef[];
+toolModifiers satisfies readonly ToolModifierDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -101,6 +104,7 @@ export type PodOutcomeId = (typeof podOutcomes)[number]["id"];
 export type VillagerId = (typeof villagers)[number]["id"];
 export type BloomId = (typeof blooms)[number]["id"];
 export type MaterialId = (typeof materials)[number]["id"];
+export type ToolModifierId = (typeof toolModifiers)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -158,6 +162,7 @@ export const content = {
   blooms,
   materials,
   patterns,
+  toolModifiers,
   strings: en,
   starter,
 };

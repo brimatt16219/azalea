@@ -38,6 +38,7 @@ export const VillagerIdSchema = idSchema("villager");
 export const BloomIdSchema = idSchema("bloom");
 export const MaterialIdSchema = idSchema("material");
 export const PatternIdSchema = idSchema("pattern");
+export const ToolModifierIdSchema = idSchema("toolmod");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -142,7 +143,16 @@ export const WeightedTableSchema = z.strictObject({
 });
 export type WeightedTable = z.infer<typeof WeightedTableSchema>;
 
-export const ToolKindSchema = z.enum(["axe", "pickaxe", "shovel", "hoe", "hammer"]);
+/** Kinds of tool. The sickle and the watering can arrive in v0.3 (spec 6.3). */
+export const ToolKindSchema = z.enum([
+  "axe",
+  "pickaxe",
+  "shovel",
+  "hoe",
+  "hammer",
+  "sickle",
+  "can",
+]);
 export type ToolKind = z.infer<typeof ToolKindSchema>;
 
 /** Layers per zone. Cell z runs from 0 to this minus 1 (docs/04-world.md). */
@@ -161,8 +171,10 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("till") }),
   /** Aimed at open sky, turns into another item after a moment (an empty bucket fills). */
   z.strictObject({ kind: z.literal("fill"), becomes: ItemIdSchema }),
-  /** Turns the block into its `becomes.water` block and spends one charge. */
+  /** Turns the block into its `becomes.water` block and spends one charge. A can refills from water. */
   z.strictObject({ kind: z.literal("water") }),
+  /** Cuts tall grass, grown flowers and ripe crops in a 3x3 in front (a sickle, spec 6.3). */
+  z.strictObject({ kind: z.literal("cut") }),
   /** Used up when opened, and gives this many picks from the table (a satchel). */
   z.strictObject({
     kind: z.literal("open"),
@@ -218,6 +230,8 @@ export const BlockDefSchema = z.strictObject({
   drops: LootTableSchema,
   /** What it drops instead when broken with that kind of tool (a hammer crushes stone to gravel). */
   dropsWith: z.partialRecord(ToolKindSchema, LootTableSchema).optional(),
+  /** What it comes off as, whole, under a tool with the Silken modifier (spec 6.3). */
+  silken: ItemIdSchema.optional(),
   /** Given to whoever breaks it. */
   xp: XpSchema.optional(),
   /** Nothing can break it (the bedrock root). */
@@ -393,14 +407,20 @@ export const ItemDefSchema = z.strictObject({
   sprite: SpriteRefSchema,
   tags: z.array(TagSchema),
   places: z.union([BlockIdSchema, TileEntityIdSchema]).optional(),
+  /**
+   * A modular tool (D-076). Its power, speed, durability and traits come from
+   * the materials of its parts (spec 6.3). `parts` are what a fresh one from a
+   * recipe is made of. One built at the Tool Bench carries its own parts on
+   * its stack, and its item is the one whose head material and kind match.
+   */
   tool: z
     .strictObject({
       kind: ToolKindSchema,
-      tier: z.number().int().min(1),
-      power: z.number().positive(),
-      durability: z.number().int().positive(),
-      /** What a station takes to bring a worn tool back to full. */
-      repair: z.strictObject({ item: ItemIdSchema, count }).optional(),
+      parts: z.strictObject({
+        head: MaterialIdSchema,
+        handle: MaterialIdSchema,
+        binding: MaterialIdSchema,
+      }),
     })
     .optional(),
   /** Uses before the item turns into `emptyItem` (a filled bucket). Stored on the stack. */
@@ -839,6 +859,8 @@ export const StatIdSchema = z.enum([
   "breakSpeed.shovel",
   "cropYield",
   "toolWear",
+  /** Tiles further a character reaches (a glass lens). */
+  "reach",
   // Vitals (D-075): hearts and energy, and what eating and being tired change.
   "maxHealth",
   "maxEnergy",
@@ -1077,6 +1099,23 @@ export const MaterialDefSchema = z.strictObject({
     .optional(),
 });
 export type MaterialDef = z.infer<typeof MaterialDefSchema>;
+
+/**
+ * Something the Tool Bench adds to a tool, one level for each modifier slot
+ * it takes (spec 6.3). Each level adds `speed` to the tool's speed factor and
+ * applies `effects` while the tool is held. `silken` tools take blocks off
+ * whole.
+ */
+export const ToolModifierDefSchema = z.strictObject({
+  id: ToolModifierIdSchema,
+  name: StringKeySchema,
+  item: ItemIdSchema,
+  maxLevel: z.number().int().min(1),
+  speed: z.number().positive().optional(),
+  effects: z.array(effectShape).optional(),
+  silken: z.literal(true).optional(),
+});
+export type ToolModifierDef = z.infer<typeof ToolModifierDefSchema>;
 
 /**
  * A multiblock (engine 1, D-077): the cells around its controller, which

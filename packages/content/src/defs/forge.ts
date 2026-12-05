@@ -1,5 +1,11 @@
 import { balance } from "../balance";
-import { defineItem, defineMaterial, defineRecipe, defineTileEntity } from "../define";
+import {
+  defineItem,
+  defineMaterial,
+  defineRecipe,
+  defineTileEntity,
+  defineToolModifier,
+} from "../define";
 import type { PatternDef, ToolKind } from "../schema";
 
 /**
@@ -72,6 +78,35 @@ export const materials = [
   }),
 ] as const;
 
+/**
+ * What the Tool Bench adds to a tool, a level per modifier slot (6.3). The
+ * item is used up. Haste is quicker work, Reach a tile further, Silken takes
+ * blocks off whole.
+ */
+export const toolModifiers = [
+  defineToolModifier({
+    id: "toolmod.haste",
+    name: "toolmod.haste.name",
+    item: "item.ember_crystal",
+    maxLevel: balance.tools.hasteMax,
+    speed: balance.tools.haste,
+  }),
+  defineToolModifier({
+    id: "toolmod.reach",
+    name: "toolmod.reach.name",
+    item: "item.glass_lens",
+    maxLevel: 1,
+    effects: [{ stat: "reach", op: "add", value: balance.tools.reach }],
+  }),
+  defineToolModifier({
+    id: "toolmod.silken",
+    name: "toolmod.silken.name",
+    item: "item.moth_silk_wrap",
+    maxLevel: 1,
+    silken: true,
+  }),
+] as const;
+
 /** Multiblocks (D-077). The Foundry's pattern arrives with it in stage A PR 4. */
 export const patterns: readonly PatternDef[] = [];
 
@@ -123,6 +158,44 @@ function fitting<const M extends string, const S extends "handle" | "binding">(
   });
 }
 
+/** Kinds of tool with a head of each material, beside the sickle and the can (6.3). */
+const TOOL_KINDS = [...HEADS, "sickle"] as const;
+
+/**
+ * A whole tool. The Tool Bench makes the one whose kind and head material
+ * match the parts, and its stack carries the parts it was built from. Its
+ * drawing is the stone one, recolored to the head's material.
+ */
+function modularTool<const M extends string, const K extends ToolKind>(material: M, kind: K) {
+  const variant = material === "stone" ? "" : `@${material}`;
+  return defineItem({
+    ...basic(`item.${material}_${kind}`, `item.stone_${kind}${variant}`, ["tool"]),
+    maxStack: 1,
+    tool: {
+      kind,
+      parts: { head: `material.${material}`, handle: "material.wood", binding: "material.wood" },
+    },
+    instanceSchema: "tool",
+    ...(kind === "hoe" ? { use: { kind: "till" } } : {}),
+    ...(kind === "sickle" ? { use: { kind: "cut" } } : {}),
+  } as const);
+}
+
+/** Tools v0.2 already has (in `items.ts`): wood axe, shovel, hoe and pickaxe, and the five of stone. */
+const OLDER_TOOLS: readonly string[] = [
+  "wood_axe",
+  "wood_shovel",
+  "wood_hoe",
+  "wood_pickaxe",
+  ...HEADS.map((kind) => `stone_${kind}`),
+];
+
+export const forgeTools = HEAD_MATERIALS.flatMap((material) =>
+  TOOL_KINDS.filter((kind) => !OLDER_TOOLS.includes(`${material}_${kind}`)).map((kind) =>
+    modularTool(material, kind),
+  ),
+);
+
 export const forgeItems = [
   ...ORES.flatMap((ore) => [
     defineItem(
@@ -151,6 +224,37 @@ export const forgeItems = [
     fitting(material, "handle"),
     fitting(material, "binding"),
   ]),
+  // The sickle and the watering can (6.3).
+  ...HEAD_MATERIALS.map((material) =>
+    defineItem({
+      ...basic(`item.${material}_sickle_blade`, `item.part.sickle_blade${variantOf(material)}`, [
+        "part",
+      ]),
+      maxStack: 16,
+      part: { slot: "head", kind: "sickle", material: `material.${material}` },
+    }),
+  ),
+  defineItem({
+    ...basic("item.copper_can_body", "item.part.can_body@copper", ["part"]),
+    maxStack: 16,
+    part: { slot: "head", kind: "can", material: "material.copper" },
+  }),
+  ...forgeTools,
+  defineItem({
+    ...basic("item.copper_can", "item.copper_can", ["tool"]),
+    maxStack: 1,
+    tool: {
+      kind: "can",
+      parts: { head: "material.copper", handle: "material.wood", binding: "material.wood" },
+    },
+    instanceSchema: "tool",
+    use: { kind: "water" },
+  }),
+  // Tool modifiers (6.3) and what Silken takes whole.
+  defineItem(basic("item.ember_crystal", "item.ember_crystal", ["toolmod"])),
+  defineItem(basic("item.glass_lens", "item.glass_lens", ["toolmod"])),
+  defineItem(basic("item.moth_silk_wrap", "item.moth_silk_wrap", ["toolmod"])),
+  defineItem({ ...basic("item.grass", "item.grass"), places: "block.grass" }),
 ] as const;
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
@@ -323,6 +427,19 @@ export const forgeRecipes = [
     timeSec: 1,
     requires: AFTER_BLOOM,
   }),
+  ...(["wood", "stone", "flint"] as const).map((material) =>
+    defineRecipe({
+      id: `recipe.${material}_sickle_blade`,
+      station: "station.tool_bench",
+      inputs: [input(HEAD_FROM[material], 2)],
+      outputs: output(`item.${material}_sickle_blade`),
+      timeSec: 2,
+      requires: AFTER_BLOOM,
+      xp: SMITHING(2),
+    }),
+  ),
+  workbench("recipe.glass_lens", [["item.glass", 2]], "item.glass_lens"),
+  workbench("recipe.moth_silk_wrap", [["item.silk", 2]], "item.moth_silk_wrap"),
   // Metal parts are forged at the anvil (5.5). The hammer minigame and
   // quality come with the session engine in stage D.
   ...HEADS.map((kind) =>
@@ -334,6 +451,17 @@ export const forgeRecipes = [
       timeSec: 3,
       requires: AFTER_BLOOM,
       xp: SMITHING(5),
+    }),
+  ),
+  ...(["sickle_blade", "can_body"] as const).map((part) =>
+    defineRecipe({
+      id: `recipe.forge_copper_${part}`,
+      station: "station.anvil",
+      inputs: [input("item.copper_ingot", balance.forge.bladeIngots)],
+      outputs: output(`item.copper_${part}`),
+      timeSec: 3,
+      requires: AFTER_BLOOM,
+      xp: SMITHING(4),
     }),
   ),
   ...(["handle", "binding"] as const).map((slot) =>

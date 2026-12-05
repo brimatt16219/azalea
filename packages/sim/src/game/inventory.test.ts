@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { HOME, LAWN, World, defs, stacks } from "../testing/game";
-import { addStack, addStacks, emptySlots, hasRoomFor, takeWhere } from "./inventory";
+import { addStack, addStacks, durabilityOf, emptySlots, hasRoomFor, takeWhere } from "./inventory";
 
 const item = defs.item;
 
@@ -23,11 +23,9 @@ describe("adding items (acceptance test 12)", () => {
 
   test("tools never stack", () => {
     const result = addStacks(emptySlots(3), stacks("item.wood_axe", 2), item);
-    expect(result.slots).toEqual([
-      { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
-      { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
-      null,
-    ]);
+    const [axe] = stacks("item.wood_axe");
+    expect(result.slots).toEqual([axe, axe, null]);
+    expect(durabilityOf(axe)).toBe(120);
   });
 
   test("36 full slots refuse more, and say how much was left over", () => {

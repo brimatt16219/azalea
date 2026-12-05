@@ -318,18 +318,15 @@ describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
     for (const name of chain) expect(block(`block.${name}`)?.minTier).toBe(0);
   });
 
-  test("stone tools are tier 2, power 3, 250 uses, and mended with a cobblestone", () => {
+  test("stone tools have a stone head on a wood handle and binding (D-076)", () => {
     const kinds = ["axe", "pickaxe", "shovel", "hoe", "hammer"];
     for (const kind of kinds) {
       expect(item(`item.stone_${kind}`)?.tool).toEqual({
         kind,
-        tier: 2,
-        power: 3,
-        durability: 250,
-        repair: { item: "item.cobblestone", count: 1 },
+        parts: { head: "material.stone", handle: "material.wood", binding: "material.wood" },
       });
     }
-    expect(item("item.wood_pickaxe")?.tool).toMatchObject({ kind: "pickaxe", tier: 1 });
+    expect(item("item.wood_pickaxe")?.tool?.parts.head).toBe("material.wood");
     const cost = (id: string) => allRecipes.find((r) => r.id === id)?.inputs[0]?.count;
     expect(kinds.map((kind) => cost(`recipe.stone_${kind}`))).toEqual([3, 3, 1, 2, 2]);
   });

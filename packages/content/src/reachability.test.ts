@@ -44,7 +44,10 @@ test("a recipe's loot counts, and a block's other drops only with a tool of that
   const hammer = {
     ...item("item.test_hammer"),
     maxStack: 1,
-    tool: { kind: "hammer" as const, tier: 1, power: 2, durability: 10 },
+    tool: {
+      kind: "hammer" as const,
+      parts: { head: "material.wood", handle: "material.wood", binding: "material.wood" },
+    },
   };
   const [soil] = set.blocks;
   const [bench] = set.recipes;

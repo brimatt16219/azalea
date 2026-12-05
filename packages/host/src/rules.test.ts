@@ -227,11 +227,7 @@ describe("inventory and crafting", () => {
     const back = await rig.join("a");
     const { character } = back.got("welcome")[0] ?? {};
     expect(character?.activity).toBeNull();
-    expect(character?.inventory).toContainEqual({
-      item: "item.wood_axe",
-      count: 1,
-      inst: { durability: 120 },
-    });
+    expect(character?.inventory).toContainEqual(stacks("item.wood_axe")[0]);
   });
 
   test("a craft is not lost when its player is the last to leave", async () => {
@@ -249,9 +245,9 @@ describe("inventory and crafting", () => {
     expect(back.player.activity).toBeNull();
   });
 
-  test("a worn axe breaks at hand speed. Repair takes 1 planks and restores 120 (acceptance test 16)", async () => {
+  test("a worn axe breaks at hand speed. Repair brings back a quarter of 120 a plank (acceptance tests 16 and 102)", async () => {
     const rig = await Rig.of([LAWN, { block: "block.heartwood_log", from: [2, 2, 9] }], [bench], {
-      a: { at: [1.5, 1.5], items: [wornAxe, ...stacks("item.heartwood_planks", 2)] },
+      a: { at: [1.5, 1.5], items: [wornAxe, ...stacks("item.heartwood_planks", 5)] },
     });
     const a = await rig.join("a");
     expect(breakIt(rig, a, 2, 2, 9)).toBe(120);

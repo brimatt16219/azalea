@@ -11,14 +11,35 @@ export interface ItemStack {
   readonly inst?: ItemInstance;
 }
 
-/** What a stack carries of its own: wear, charges, quality stars or a dish's numbers. */
+/** What a stack carries of its own: wear, charges, a modular tool, quality stars or a dish's numbers. */
 export type ItemInstance =
   | { readonly durability: number }
   | { readonly charges: number }
+  | { readonly tool: ToolInstance }
   | { readonly stars: Stars; readonly mutation?: string }
   | { readonly dish: DishInstance };
 
 export type Stars = 0 | 1 | 2 | 3;
+
+/**
+ * A modular tool (docs/24-milestone-v0.3-spec.md, 3.1 and 6.3). Its numbers
+ * are worked out from its parts, quality, level and modifiers whenever they
+ * are needed. At 0 durability it is worn: it does nothing until repaired, and
+ * keeps everything else.
+ */
+export interface ToolInstance {
+  readonly kind: string;
+  readonly parts: { readonly head: string; readonly handle: string; readonly binding: string };
+  /** 1 to 3, from the forge. */
+  readonly quality: number;
+  readonly durability: number;
+  readonly xp: number;
+  /** 1 to `balance.tools.maxLevel`. */
+  readonly level: number;
+  readonly modifiers: readonly { readonly id: string; readonly level: number }[];
+  /** Waterings left in a can. */
+  readonly water?: number | undefined;
+}
 
 /** A dish's numbers, worked out once when it is cooked. */
 export interface DishInstance {

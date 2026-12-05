@@ -3,6 +3,7 @@ import type { Balance } from "../context";
 import type { GameContext } from "../game/draft";
 import { countWhere, makeStacks } from "../game/inventory";
 import { gameLookups, type GameContent } from "../game/lookups";
+import { freshTool } from "../game/tools";
 import type {
   CatchUpSummary,
   Drop,
@@ -37,7 +38,7 @@ export type Intent = DistributiveOmit<
 export function stacks(item: string, count = 1): ItemStack[] {
   const def = defs.item(item);
   if (!def) throw new Error(`unknown item ${item}`);
-  return makeStacks(def, count);
+  return makeStacks(def, count, (tool) => freshTool(defs, balance.tools, tool));
 }
 
 /** A 7x5 lawn at layer 8, so feet stand at h = 18. */

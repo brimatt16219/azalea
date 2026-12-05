@@ -743,6 +743,18 @@ Notes from building:
   - **Energy is sent in whole points, rounded up,** and `vitalsDelta` goes out only when a number the player would see changes. So 0 means tired, and a rest sends one message a point, not one a tick.
   - **Save version 4 holds every v0.3 field at once:** `sold` on the world and the eight new character fields, so the later stages need no migration of their own. Tools turn modular in PR 3.
   - **A worn or charged stack never merges,** even with an equal one, since it is one of a kind.
+- **PR 3 (modular tools).**
+  - **The Tool Bench works from the bag.** `toolBuild` names a head, a handle and a binding in the bag, and `toolModify` a tool and a modifier item in the bag, so nothing is ever left lying in the bench. The bench only has to be in reach.
+  - **Repair works at the workbench and the anvil,** with the head's material. Each item gives back a quarter of the tool's durability, and only as many are taken as it needs.
+  - **Every use of a tool rolls the wear chance,** even when no trait spares it. A rugged tool then changes only whether a use wears it, never the luck of what comes next.
+  - **Wood and stone tools are modular tools with fixed parts,** and their numbers come from the materials: a stone tool lasts 225 uses, not 250. A tool made before this reads as a fresh tool with the wear it had.
+  - **A worn tool still works, slowly,** at bare-hand speed with no traits, and a worn hoe, sickle or can refuses (`worn`). Nothing breaks.
+  - **The sickle cuts on the layer it aims at,** 3x3 around the target: tall grass and other plants tagged `cut`, and ripe crops, all into the bag.
+  - **The copper can fills from water blocks only** for now, for free. Filling from a tank and the iron can body that waters three in a row come later.
+  - **Silken works on grass only so far** (`block.grass` drops `item.grass`). Other blocks get a `silken` drop when they need one.
+  - **The last Ore and Fire quest asks for a copper pickaxe** now that the bench makes whole tools.
+  - **Flint and copper tools are ramp swaps of the stone tool sprites,** and the wood hammer and sickle of theirs, so a new material needs no new tool art.
+  - **Protocol 12.**
 
 ## 16. Definition of done
 

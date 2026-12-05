@@ -19,6 +19,7 @@ import {
   SpeciesDefSchema,
   StructureDefSchema,
   TileEntityDefSchema,
+  ToolModifierDefSchema,
   VillagerDefSchema,
   WeatherDefSchema,
   ZONE_LAYERS,
@@ -43,6 +44,7 @@ import {
   type SpeciesDef,
   type StructureDef,
   type TileEntityDef,
+  type ToolModifierDef,
   type VillagerDef,
   type WeatherDef,
   type ZoneTemplateDef,
@@ -85,6 +87,7 @@ export interface RawContent {
   blooms?: readonly unknown[];
   materials?: readonly unknown[];
   patterns?: readonly unknown[];
+  toolModifiers?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -121,6 +124,7 @@ export interface ValidationResult {
     blooms: number;
     materials: number;
     patterns: number;
+    toolModifiers: number;
     strings: number;
   };
 }
@@ -204,6 +208,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const blooms = parseFamily<BloomDef>("blooms", BloomDefSchema, raw.blooms ?? []);
   const materials = parseFamily<MaterialDef>("materials", MaterialDefSchema, raw.materials ?? []);
   const patterns = parseFamily<PatternDef>("patterns", PatternDefSchema, raw.patterns ?? []);
+  const toolModifiers = parseFamily<ToolModifierDef>(
+    "toolModifiers",
+    ToolModifierDefSchema,
+    raw.toolModifiers ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -377,6 +386,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       checkXp(`${path}.harvest.xp`, block.harvest.xp);
     }
     if (block.sprouts) checkTileEntity(`${path}.sprouts`, block.sprouts);
+    if (block.silken) checkItem(`${path}.silken`, block.silken);
   }
 
   for (const item of items) {
@@ -385,7 +395,6 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkString(`${path}.description`, item.description);
     checkSprite(`${path}.sprite`, item.sprite);
     if (item.places !== undefined) checkPlaceable(`${path}.places`, item.places);
-    if (item.tool?.repair) checkItem(`${path}.tool.repair.item`, item.tool.repair.item);
     if (item.charges) checkItem(`${path}.charges.emptyItem`, item.charges.emptyItem);
     if (item.use?.kind === "fill") checkItem(`${path}.use.becomes`, item.use.becomes);
     if (item.helper && !helperHomes.has(item.id)) {
@@ -836,6 +845,43 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
   }
 
+  // Whole tools (D-076): parts of known materials, and one item for each kind
+  // and head material, which is how a tool built at the Tool Bench is named.
+  const toolItems = new Set<string>();
+  for (const item of items) {
+    if (!item.tool) continue;
+    const path = `items[${item.id}].tool.parts`;
+    for (const [slot, material] of Object.entries(item.tool.parts)) {
+      if (!materialIds.has(material)) {
+        report("dangling_ref", `${path}.${slot}`, `material "${material}" is not defined`);
+      }
+    }
+    const key = `${item.tool.kind} ${item.tool.parts.head}`;
+    if (toolItems.has(key)) {
+      report("schema", path, `another tool is a ${item.tool.kind} with this head`);
+    }
+    toolItems.add(key);
+  }
+  for (const item of items) {
+    const part = item.part;
+    if (part?.slot !== "head" || !part.kind) continue;
+    if (!toolItems.has(`${part.kind} ${part.material}`)) {
+      report("dangling_ref", `items[${item.id}].part`, "no tool is built from this head");
+    }
+  }
+
+  // Tool modifiers (6.3): each is added with an item that exists.
+  const modifierItems = new Set<string>();
+  for (const modifier of toolModifiers) {
+    const path = `toolModifiers[${modifier.id}]`;
+    checkString(`${path}.name`, modifier.name);
+    checkItem(`${path}.item`, modifier.item);
+    if (modifierItems.has(modifier.item)) {
+      report("schema", `${path}.item`, "another modifier is added with this item");
+    }
+    modifierItems.add(modifier.item);
+  }
+
   // Multiblocks (D-077): the controller stands at the origin, and every cell
   // asks for something that exists.
   for (const pattern of patterns) {
@@ -934,6 +980,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       podOutcomes,
       villagers,
       blooms,
+      toolModifiers,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -974,6 +1021,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       blooms: blooms.length,
       materials: materials.length,
       patterns: patterns.length,
+      toolModifiers: toolModifiers.length,
       strings: Object.keys(raw.strings).length,
     },
   };

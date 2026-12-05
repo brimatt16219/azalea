@@ -1,11 +1,12 @@
 import { HOME_ZONE, type RecipeDef, type VillagerDef } from "@azalea/content";
-import { inReach, walkInto } from "../movement";
+import { walkInto } from "../movement";
 import type { ZoneView } from "../world/zone";
 import { objectivesHold } from "./almanac";
 import { bedAt } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { plotCap, plotsRaised } from "./plots";
 import { findRoom } from "./rooms";
+import { reaches } from "./skills";
 import type { Cell, GameReject, PathStep, Player, Villager, VillagerGoal } from "./state";
 
 /**
@@ -573,7 +574,7 @@ export function checkTrade(
   const villager = def ? draft.villagers[def.id] : undefined;
   if (!def || !villager || def.station !== recipe.station) return "wrong_target";
   const at = villagerCell(villager);
-  if (!inReach(player.body, at.x, at.y, at.z, draft.config)) return "too_far";
+  if (!reaches(draft, player, at)) return "too_far";
   const used = draft.daily[tradeKey(recipe)] ?? 0;
   if (used + count > (recipe.dailyLimit ?? Infinity)) return "sold_out";
   const landSeed = recipe.outputs.some(

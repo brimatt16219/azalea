@@ -266,7 +266,8 @@ export type InteractVerb =
   | "helper"
   | "feed"
   | "talk"
-  | "bloom";
+  | "bloom"
+  | "cut";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -331,6 +332,21 @@ export type GameAction =
       readonly villager?: string;
     }
   | ({ readonly type: "repair"; readonly profileId: string; readonly slot: number } & Cell)
+  /** Puts a tool together at a Tool Bench from three parts in the bag (6.3). */
+  | ({
+      readonly type: "toolBuild";
+      readonly profileId: string;
+      readonly head: number;
+      readonly handle: number;
+      readonly binding: number;
+    } & Cell)
+  /** Adds a modifier item from the bag to a tool in the bag, at a Tool Bench (6.3). */
+  | ({
+      readonly type: "toolModify";
+      readonly profileId: string;
+      readonly tool: number;
+      readonly item: number;
+    } & Cell)
   | {
       readonly type: "moveItem";
       readonly profileId: string;
@@ -396,7 +412,11 @@ export type GameReject =
   | "needs_part"
   | "sold_out"
   | "not_ready"
-  | "not_hungry";
+  | "not_hungry"
+  | "wrong_part"
+  | "no_slot"
+  | "cannot_modify"
+  | "worn";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -508,7 +528,14 @@ export type GameEvent =
   /** A character's hearts or energy changed (v0.3, 6.1). */
   | { readonly type: "vitals"; readonly profileId: string }
   /** The food journal gave a character more hearts. */
-  | { readonly type: "varietyHeart"; readonly profileId: string; readonly hearts: number };
+  | { readonly type: "varietyHeart"; readonly profileId: string; readonly hearts: number }
+  /** A tool in a character's slot reached a new level (6.3). */
+  | {
+      readonly type: "toolLevel";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly level: number;
+    };
 
 /** Why a bed is not a home (6.11). */
 export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";

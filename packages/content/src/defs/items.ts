@@ -14,29 +14,18 @@ function basic<const Id extends string>(id: Id, tags: readonly string[] = []) {
   };
 }
 
-const WOOD_TOOL = {
-  tier: 1,
-  power: 2,
-  durability: 120,
-  repair: { item: "item.heartwood_planks", count: 1 },
-} as const;
-
-/** Stone tools: faster than wood, and mended with a cobblestone (5.3). */
-const STONE_TOOL = {
-  tier: 2,
-  power: 3,
-  durability: 250,
-  repair: { item: "item.cobblestone", count: 1 },
-} as const;
+/** The parts a tool from a workbench recipe is made of: a head of its material, a wood handle and binding (D-076). */
+const parts = (head: "wood" | "stone") =>
+  ({ head: `material.${head}`, handle: "material.wood", binding: "material.wood" }) as const;
 
 const tool = <const Id extends string>(
   id: Id,
   kind: "axe" | "pickaxe" | "shovel" | "hoe" | "hammer",
-  grade: typeof WOOD_TOOL | typeof STONE_TOOL,
+  head: "wood" | "stone",
 ) => ({
   ...basic(id, ["tool"]),
   maxStack: 1,
-  tool: { kind, ...grade },
+  tool: { kind, parts: parts(head) },
   instanceSchema: "tool" as const,
 });
 
@@ -69,22 +58,13 @@ export const items = [
   defineItem({ ...basic("item.wood_chest"), places: "te.wood_chest" }),
   defineItem({ ...basic("item.compost_barrel"), places: "te.compost_barrel" }),
   defineItem({
-    ...basic("item.wood_axe", ["tool"]),
-    maxStack: 1,
-    tool: { kind: "axe", ...WOOD_TOOL },
-    instanceSchema: "tool",
+    ...tool("item.wood_axe", "axe", "wood"),
   }),
   defineItem({
-    ...basic("item.wood_shovel", ["tool"]),
-    maxStack: 1,
-    tool: { kind: "shovel", ...WOOD_TOOL },
-    instanceSchema: "tool",
+    ...tool("item.wood_shovel", "shovel", "wood"),
   }),
   defineItem({
-    ...basic("item.wood_hoe", ["tool"]),
-    maxStack: 1,
-    tool: { kind: "hoe", ...WOOD_TOOL },
-    instanceSchema: "tool",
+    ...tool("item.wood_hoe", "hoe", "wood"),
     use: { kind: "till" },
   }),
   defineItem({
@@ -135,12 +115,12 @@ export const items = [
   defineItem({ ...basic("item.string_mesh", ["mesh"]), maxStack: 1 }),
   defineItem({ ...basic("item.flint_mesh", ["mesh"]), maxStack: 1 }),
   defineItem({ ...basic("item.sieve"), places: "te.sieve" }),
-  defineItem(tool("item.wood_pickaxe", "pickaxe", WOOD_TOOL)),
-  defineItem(tool("item.stone_axe", "axe", STONE_TOOL)),
-  defineItem(tool("item.stone_pickaxe", "pickaxe", STONE_TOOL)),
-  defineItem(tool("item.stone_shovel", "shovel", STONE_TOOL)),
-  defineItem({ ...tool("item.stone_hoe", "hoe", STONE_TOOL), use: { kind: "till" } }),
-  defineItem(tool("item.stone_hammer", "hammer", STONE_TOOL)),
+  defineItem(tool("item.wood_pickaxe", "pickaxe", "wood")),
+  defineItem(tool("item.stone_axe", "axe", "stone")),
+  defineItem(tool("item.stone_pickaxe", "pickaxe", "stone")),
+  defineItem(tool("item.stone_shovel", "shovel", "stone")),
+  defineItem({ ...tool("item.stone_hoe", "hoe", "stone"), use: { kind: "till" } }),
+  defineItem(tool("item.stone_hammer", "hammer", "stone")),
   // Raises a land plot once plots arrive in stage D. Until then it is kept safe in the bag.
   defineItem({ ...basic("item.land_seed"), use: { kind: "plot" } }),
   // v0.2 stage B, water and fire (5.1 to 5.3).

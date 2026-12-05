@@ -823,6 +823,12 @@ export class WorldHost {
             payload: { kind: "varietyHeart", data: { hearts: event.hearts } },
           });
           break;
+        case "toolLevel":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "toolLevel", data: { slot: event.slot, level: event.level } },
+          });
+          break;
         case "modifiers": {
           const held = this.game.players.get(event.profileId)?.modifiers ?? [];
           this.send(this.sessionOf.get(event.profileId), {
@@ -1064,6 +1070,16 @@ export class WorldHost {
       case "repair": {
         const { seq, ...rest } = message.payload;
         act({ type: "repair", profileId, ...rest }, seq);
+        return;
+      }
+      case "toolBuild": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "toolBuild", profileId, ...rest }, seq);
+        return;
+      }
+      case "toolModify": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "toolModify", profileId, ...rest }, seq);
         return;
       }
       case "moveItem": {

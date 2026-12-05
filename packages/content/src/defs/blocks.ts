@@ -92,6 +92,7 @@ export const blocks = [
     hardness: 0.6,
     tool: "shovel",
     drops: one("item.dirt"),
+    silken: "item.grass",
     sprite: "block.grass",
     topVariants: 3,
     tags: ["soil", "grass"],
