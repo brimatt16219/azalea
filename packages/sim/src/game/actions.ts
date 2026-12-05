@@ -165,7 +165,8 @@ function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const sec =
     species.kind === "tree"
       ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
-      : species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"));
+      : (species.kind === "flower" ? species.growSec : species.stageSec) /
+        Math.max(0.01, worldStat(draft, "cropGrowth"));
   zone.schedule({
     atTick: zone.after(sec),
     key: `grow:${x},${y},${z}`,

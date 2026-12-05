@@ -731,7 +731,9 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 9 | | Client | Light and depth: the look (11.2) | 88 (the layer beside the prompt) |
 | 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (D-064) | 11.3 |
 | 9c | | Client | Engine particles: rain on screen, pickup glints (11.3) | 88 (a rainy world runs) |
-| 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
+| 10 | D Growing | Content: the garden | Crops, flowers, bone meal's use, the garden's seeds in the sieve tables, quests 29 and 30 | 84 so far |
+| 10b | | Content: orchard and sky | Grafting bench, resource trees, nets, silk moth, helpers, bonsai pot, quests 34 to 42 | 84 so far |
+| 10c | | Content: land and surprises | Plot features, the Land Seed's use, compressed blocks, mystery pods, quests 31 to 33 and 43 | 84 for stage D |
 | 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
 | 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
 | 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
@@ -743,6 +745,15 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage D, PR 10 (content, part 1: the garden).** Stage D's content is split in three so each part stays reviewable with its art: the garden (this one), orchard and sky, land and surprises.
+  - **In it:** carrot, potato, bean and flax, the six wildflowers, their seeds and produce, the `flower` kind of species, the `fertilize` use on bone meal, the garden's seeds in the sieve tables, flax seeds from tall grass, quests 29 and 30, and 45 sprites.
+  - **Flowers and bone meal do not work yet.** Their rules are PR 11. Until then a flower can be planted and stays a sprout, a flower broken gives its seeds back, and bone meal does nothing when used. PR 11 must start the timer of flowers planted before it (the `refresh` step).
+  - **A flower's tile entity** has the sprite of its sprout and one more look, `bloom`. The validator asks for it. Flower sprites live in the `crop` category (`crop.daisy.sprout`, `crop.daisy.bloom`).
+  - **Quest 9 gives carrot seeds now**, as 5.9 says. The two Garden quests count kinds with no tag: any crop or flower.
+  - **The common satchel** has turnip, carrot and flax seeds (the old weight of turnip seeds, shared by three) and bone meal. Worms, dew bugs and pods join the tables with their own PRs, and so does the fine satchel's "a kind not grown yet", which is a rule.
+  - **Everything grown feeds the compost barrel:** seeds count 1, produce and flowers 2. Flower items carry the tag `flower` for Fern's trade in stage E.
+  - **The lookup** shows what a flower gives when picked.
 
 - **Stage C, PR 9c (engine particles).**
   - **In it:** rain on screen with splashes, glints when something is picked up, three small sprites drawn in Dotquill, and a rainy world on the local test server.

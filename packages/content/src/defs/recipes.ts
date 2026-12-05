@@ -18,6 +18,16 @@ const roll = (item: string, chance: number, min = 1, max = min): Roll => ({
   chance,
 });
 
+/** What dirt and sand hide for the garden, through either mesh (5.6). */
+const DIRT_SEEDS = [
+  roll("carrot_seeds", 0.08),
+  roll("daisy_seeds", 0.08),
+  roll("clover_seeds", 0.06),
+  roll("flax_seeds", 0.05),
+  roll("potato", 0.04),
+];
+const SAND_SEEDS = [roll("poppy_seeds", 0.1), roll("marigold_seeds", 0.08)];
+
 /**
  * One shake of a sieve (5.6): a block goes in, the mesh stays, and the table
  * is rolled. The mesh is an input that is not used up.
@@ -195,17 +205,20 @@ export const recipes = [
   stoneTool("recipe.stone_shovel", "item.stone_shovel", 1),
   stoneTool("recipe.stone_hoe", "item.stone_hoe", 2),
   stoneTool("recipe.stone_hammer", "item.stone_hammer", 2),
-  // The tables only name things that exist so far. Seeds, worms, dew bugs and
-  // pods join them in stage D.
+  // The tables only name things that exist so far. The garden's seeds are in.
+  // Worms, dew bugs and pods join later in stage D.
   sieving("recipe.sieve_dirt_string", "item.dirt", "item.string_mesh", [
     roll("pebble", 1, 2, 4),
     roll("flint", 0.15),
     roll("bone_meal", 0.1),
+    ...DIRT_SEEDS,
   ]),
   sieving("recipe.sieve_dirt_flint", "item.dirt", "item.flint_mesh", [
     roll("pebble", 1, 3, 5),
     roll("flint", 0.25),
     roll("bone_meal", 0.1),
+    ...DIRT_SEEDS,
+    roll("bean_seeds", 0.06),
   ]),
   sieving("recipe.sieve_gravel_string", "item.gravel", "item.string_mesh", [
     roll("pebble", 0.6, 1, 2),
@@ -216,8 +229,15 @@ export const recipes = [
     roll("flint", 0.45),
     roll("clay", 0.05),
   ]),
-  sieving("recipe.sieve_sand_string", "item.sand", "item.string_mesh", [roll("pebble", 0.3)]),
-  sieving("recipe.sieve_sand_flint", "item.sand", "item.flint_mesh", [roll("pebble", 0.3)]),
+  sieving("recipe.sieve_sand_string", "item.sand", "item.string_mesh", [
+    roll("pebble", 0.3),
+    ...SAND_SEEDS,
+  ]),
+  sieving("recipe.sieve_sand_flint", "item.sand", "item.flint_mesh", [
+    roll("pebble", 0.3),
+    ...SAND_SEEDS,
+    roll("bluebell_seeds", 0.06),
+  ]),
   sieving("recipe.sieve_dust_string", "item.dust", "item.string_mesh", [
     roll("bone_meal", 0.2),
     roll("clay", 0.15),

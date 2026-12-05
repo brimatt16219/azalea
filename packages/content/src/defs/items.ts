@@ -39,6 +39,9 @@ const tool = <const Id extends string>(
   instanceSchema: "tool" as const,
 });
 
+/** The six wildflowers (5.4). */
+const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
+
 /** v0.1 items (docs/20-milestone-v0.1-spec.md, 5.3). */
 export const items = [
   defineItem({ ...basic("item.heartwood_log", ["wood", "fuel"]), places: "block.heartwood_log" }),
@@ -100,7 +103,10 @@ export const items = [
         entries: [
           { item: "item.twig", min: 6, max: 8, weight: 3 },
           { item: "item.fiber", min: 4, max: 6, weight: 3 },
-          { item: "item.turnip_seeds", min: 3, max: 3, weight: 3 },
+          { item: "item.turnip_seeds", min: 3, max: 3, weight: 1 },
+          { item: "item.carrot_seeds", min: 3, max: 3, weight: 1 },
+          { item: "item.flax_seeds", min: 3, max: 3, weight: 1 },
+          { item: "item.bone_meal", min: 2, max: 2, weight: 2 },
           { item: "item.rope", min: 2, max: 2, weight: 2 },
           { item: "item.dirt", min: 2, max: 2, weight: 2 },
           { item: "item.sapling", min: 1, max: 1, weight: 1 },
@@ -118,8 +124,7 @@ export const items = [
   defineItem(basic("item.pebble")),
   defineItem(basic("item.flint")),
   defineItem(basic("item.clay")),
-  // Its use (a crop grows one stage) arrives with the garden in stage D.
-  defineItem(basic("item.bone_meal")),
+  defineItem({ ...basic("item.bone_meal"), use: { kind: "fertilize" } }),
   defineItem({ ...basic("item.string_mesh", ["mesh"]), maxStack: 1 }),
   defineItem({ ...basic("item.flint_mesh", ["mesh"]), maxStack: 1 }),
   defineItem({ ...basic("item.sieve"), places: "te.sieve" }),
@@ -181,7 +186,22 @@ export const items = [
   defineItem({ ...basic("item.door"), places: "te.door" }),
   // Days (5.2).
   defineItem({ ...basic("item.bed"), places: "te.bed" }),
-  // Seeds the world has not grown yet and mystery pods join this table in stage D.
+  // v0.2 stage D, the garden (5.3). Everything grown is a `plant`, so the compost barrel takes it.
+  defineItem(basic("item.carrot", ["plant", "crop"])),
+  defineItem({ ...basic("item.carrot_seeds", ["plant", "seed"]), places: "te.crop_carrot" }),
+  // Planted as it is.
+  defineItem({ ...basic("item.potato", ["plant", "crop"]), places: "te.crop_potato" }),
+  defineItem(basic("item.bean", ["plant", "crop"])),
+  defineItem({ ...basic("item.bean_seeds", ["plant", "seed"]), places: "te.crop_bean" }),
+  defineItem({ ...basic("item.flax_seeds", ["plant", "seed"]), places: "te.crop_flax" }),
+  ...FLOWERS.flatMap((name) => [
+    defineItem(basic(`item.${name}`, ["plant", "flower"])),
+    defineItem({
+      ...basic(`item.${name}_seeds`, ["plant", "seed"]),
+      places: `te.flower_${name}`,
+    }),
+  ]),
+  // Seeds the world has not grown yet and mystery pods join this table later in stage D.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),
     use: {

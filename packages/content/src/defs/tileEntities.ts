@@ -34,6 +34,30 @@ const plant = (drops: { rolls: { item: string; min: number; max: number; chance:
   drops,
 });
 
+/** The six wildflowers (5.4). */
+const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
+
+/** A crop on farmland, like the turnip: a look for every stage, and a mark when it is thirsty. */
+function crop<const Name extends string>(name: Name, stages: 3 | 4, needsWater: boolean) {
+  const looks: Record<string, string> = {};
+  for (let stage = 2; stage <= stages; stage++)
+    looks[`stage${stage}`] = `crop.${name}.stage${stage}`;
+  if (needsWater) looks["thirsty"] = "te.thirsty_mark";
+  return defineTileEntity({
+    id: `te.crop_${name}`,
+    name: `te.crop_${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: false,
+    placeOn: ["farmland"],
+    // What it gives depends on how grown it is, so the drops come from the species.
+    breakable: plant({ rolls: [] }),
+    components: [{ kind: "growable", species: `species.${name}` }],
+    sprite: `crop.${name}.stage1`,
+    looks,
+    tags: ["plant", "crop"],
+  });
+}
+
 /** v0.1 tile entities (docs/20-milestone-v0.1-spec.md, 5.2). */
 export const tileEntities = [
   defineTileEntity({
@@ -74,6 +98,19 @@ export const tileEntities = [
           "item.turnip_seeds": 1,
           "item.sapling": 2,
           "item.turnip": 2,
+          // The garden (5.3): seeds are worth 1, what grew from them 2.
+          "item.carrot_seeds": 1,
+          "item.bean_seeds": 1,
+          "item.flax_seeds": 1,
+          "item.carrot": 2,
+          "item.potato": 2,
+          "item.bean": 2,
+          ...Object.fromEntries(
+            FLOWERS.flatMap((name) => [
+              [`item.${name}_seeds`, 1],
+              [`item.${name}`, 2],
+            ]),
+          ),
         },
         threshold: 8,
         timeSec: 10,
@@ -110,6 +147,7 @@ export const tileEntities = [
         rolls: [
           { item: "item.fiber", min: 1, max: 1, chance: 0.6 },
           { item: "item.turnip_seeds", min: 1, max: 1, chance: 0.15 },
+          { item: "item.flax_seeds", min: 1, max: 1, chance: 0.05 },
         ],
       }),
       xp: { skill: "skill.foraging", amount: 1 },
@@ -284,6 +322,26 @@ export const tileEntities = [
     sprite: "te.bed.idle",
     tags: [],
   }),
+  // v0.2 stage D, the garden (5.2).
+  crop("carrot", 4, true),
+  crop("potato", 4, true),
+  crop("bean", 4, true),
+  crop("flax", 3, false),
+  ...FLOWERS.map((name) =>
+    defineTileEntity({
+      id: `te.flower_${name}`,
+      name: `te.flower_${name}.name`,
+      footprint: [1, 1],
+      blocksMovement: false,
+      placeOn: ["grass", "soil"],
+      // Broken, it gives its seeds back. Picked in bloom, it stays and blooms again.
+      breakable: plant(one(`item.${name}_seeds`)),
+      components: [{ kind: "growable", species: `species.${name}` }],
+      sprite: `crop.${name}.sprout`,
+      looks: { bloom: `crop.${name}.bloom` },
+      tags: ["plant", "decor"],
+    }),
+  ),
   defineTileEntity({
     id: "te.azalea_bud",
     name: "te.azalea_bud.name",
