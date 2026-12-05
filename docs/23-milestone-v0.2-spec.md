@@ -743,7 +743,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 12 | | Client: garden and sky | Prompts for the new verbs, bloom, pot, net and nap looks, pods, the grafting bench screen | Manual check on three inputs |
 | 12b | | Client: land | Plot picker (protocol 7: `plots` and `blooms` in `welcome`), a plot rising, the drift | Manual check on three inputs |
 | 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
-| 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 8 | 75 to 83 |
+| 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 9 | 75 to 83 |
 | 15 | | Server | Migration, world list petals and day | 85 |
 | 16 | | Client | Villagers, talk and trade, the Blooming, the Azalea's looks | 89 |
 | 17 | Wrap-up | | Load script on a v0.2 island, a scripted solo run of the first two chapters, strict art, changelog, exit checklist | Section 14 |
@@ -751,6 +751,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+  - **A fix before PR 14: a sieve says when it needs a mesh (protocol 8).** A playtester could not sieve dirt. Sieving works, but with no mesh in the bag or in the sieve the refusal was `missing_items`, "You don't have everything for that yet", and nothing said a mesh was the missing part. `work` now refuses with the new reason `needs_part` when the thing in hand fits a recipe and only a part that is not used up is missing. The client cannot predict it, because what sits inside a sieve goes only to whoever has it open, so the cursor stays green and the host's answer names the part. A new refusal reason is a changed message, so the protocol moves to 8 and PR 14 to 9.
 - **Stage E, PR 13 (content: Blooms, villagers, trades, the last quests).**
   - **A villager's arrival is a list of objectives**, not a `Condition`: Wren waits for `bloom.1` and a resource tree grown, which is a world counter, and the Almanac already checks counters. The host will check arrivals with the same code as quests. Chapter 10 says so too.
   - **A Bloom holds no caps.** The plot, helper and villager caps were already numbers in `balance.ts` by Blooms done, so `BloomDef` is `{ id; index; name; capstone; flags }`. The stage E balance values are in: `rooms`, `villagers` and `bloom.ritualSec`.

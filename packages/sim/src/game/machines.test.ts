@@ -53,10 +53,10 @@ describe("the sieve (6.5, acceptance test 47)", () => {
     world.ticksUntil(() => world.player("a").activity === null, 100);
   };
 
-  test("with no mesh it is refused and nothing is taken", () => {
+  test("with no mesh it is refused, the player hears it needs a part, and nothing is taken", () => {
     const world = sieveWith(one("item.dirt", 5));
     const before = world.state;
-    expect(world.act("a", interact("work"))).toBe("missing_items");
+    expect(world.act("a", interact("work"))).toBe("needs_part");
     expect(world.state).toBe(before);
     // Something no sieve takes is not a sieving at all.
     const twigs = sieveWith(one("item.twig", 5), one("item.string_mesh"));

@@ -200,6 +200,16 @@ describe("doors, sieves and blocks that turn", () => {
     expect(a.has("item.dirt")).toBe(1);
   });
 
+  test("dirt in hand and no mesh: the sieve says it needs a part, and the dirt stays", async () => {
+    const rig = await Rig.of([LAWN], [{ def: "te.sieve", at: [2, 1, 9] }], {
+      a: { at: [1.5, 1.5], items: [one("item.dirt", 2)] },
+    });
+    const a = await rig.join("a");
+    expect(a.send("interact", { verb: "work", ...KILN })).toBe("needs_part");
+    expect(a.has("item.dirt")).toBe(2);
+    expect(a.player.activity).toBeNull();
+  });
+
   test("stairs face the way the player looked when placing them, and stay that way in a save", async () => {
     const rig = await Rig.of([LAWN], [], {
       a: { at: [1.5, 1.5], items: [one("item.plank_stairs", 2)] },

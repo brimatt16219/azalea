@@ -583,6 +583,8 @@ export function work(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
   const inStation = entity.state.container?.slots ?? [];
 
   let known = false;
+  // Whether the only thing missing was a part that stays (a mesh), so the player hears which.
+  let onlyPart = false;
   // What sits in the station decides first, then what the player carries.
   for (const fromBag of [false, true]) {
     for (const recipe of draft.lookups.recipesAt(processor.station)) {
@@ -591,18 +593,20 @@ export function work(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
       if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) continue;
       known = true;
       let inventory = takeFromSlot(player.inventory, player.selected, first.count)?.slots ?? null;
+      let partShort = false;
       for (const input of others) {
         if (!inventory) break;
         const matches = itemMatcher(draft, input.ref);
         if (input.consumed === false) {
           const have =
             countWhere(inStation, matches) + (fromBag ? countWhere(inventory, matches) : 0);
-          if (have < input.count) inventory = null;
+          if (have < input.count) partShort = true;
         } else {
           inventory = takeWhere(inventory, matches, input.count);
         }
       }
-      if (!inventory) continue;
+      if (inventory && partShort) onlyPart = true;
+      if (!inventory || partShort) continue;
 
       const endsAtTick = zone.after(recipe.timeSec);
       draft.setPlayer({
@@ -621,7 +625,8 @@ export function work(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
       return undefined;
     }
   }
-  return known ? "missing_items" : "wrong_target";
+  if (!known) return "wrong_target";
+  return onlyPart ? "needs_part" : "missing_items";
 }
 
 /** A turn at a station ends: its table is rolled into the bag, or onto the ground beside a full one. */
