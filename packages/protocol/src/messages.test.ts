@@ -32,6 +32,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   containerClose: {},
   craft: { seq: 1, recipeId: "recipe.planks", count: 99 },
   repair: { seq: 1, slot: 0, ...cell },
+  toolBuild: { seq: 1, ...cell, head: 0, handle: 1, binding: 2 },
+  toolModify: { seq: 1, ...cell, tool: 0, item: 3 },
   moveItem: { seq: 1, from: { c: "inv", slot: 0 }, to: { c: "container", slot: -1 }, count: 1 },
   machineMove: {
     seq: 1,
@@ -51,9 +53,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 21 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 23 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(21);
+    expect(types).toHaveLength(23);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -582,8 +584,12 @@ describe("refusal reasons (7.4)", () => {
       "sold_out",
       "not_ready",
       "not_hungry",
+      "wrong_part",
+      "no_slot",
+      "cannot_modify",
+      "worn",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(34);
+    expect(RejectReasonSchema.options).toHaveLength(38);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -616,8 +622,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 11", () => {
-  expect(PROTOCOL_VERSION).toBe(11);
+test("the protocol is at version 12", () => {
+  expect(PROTOCOL_VERSION).toBe(12);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

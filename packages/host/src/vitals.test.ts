@@ -22,7 +22,12 @@ const welcome = (client: Client) => {
 describe("hearts and energy (7.2 and 7.3)", () => {
   test("the welcome carries them, a tool use sends the new energy, and friends see hearts and tired", async () => {
     const rig = await Rig.of([LAWN, LOG], [], {
-      a: { at: [1.5, 1.5], items: [...stacks("item.wood_axe"), one("item.turnip")] },
+      // A wood axe is gentle (0.9 a use): from 99.5 one chop shows as 99.
+      a: {
+        at: [1.5, 1.5],
+        items: [...stacks("item.wood_axe"), one("item.turnip")],
+        more: { energy: 99.5 },
+      },
       b: { at: [1.5, 2.5] },
     });
     const a = await rig.join("a");
@@ -122,7 +127,7 @@ describe("a save from v0.2 (acceptance test 105)", () => {
     const rig = await Rig.fresh(storage);
     const a = await rig.join("a");
     expect(welcome(a).character).toMatchObject({ health: 10, energy: 100, maxEnergy: 100 });
-    // Tools are as they were until modular tools arrive.
+    // A tool saved before modular tools reads as one (D-076).
     expect(a.has("item.wood_axe")).toBe(1);
     a.leave();
     await rig.host.settled();

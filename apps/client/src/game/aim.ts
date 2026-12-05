@@ -8,9 +8,12 @@ import {
   componentOf,
   inBounds,
   inReach,
+  toolOf,
+  toolStats,
   type GameLookups,
   type Grid,
   type MoveConfig,
+  type ToolRules,
   type ZoneBounds,
 } from "@azalea/sim";
 import { LAYER, TILE, faceAt, topPy } from "./strips";
@@ -256,7 +259,7 @@ function breakTarget(
   world: AimWorld,
   lookups: GameLookups,
   config: MoveConfig,
-  balance: { handPower: number; wrongToolFactor: number },
+  rules: ToolRules,
   actor: Actor,
   pick: Pick,
 ): Target["break"] {
@@ -293,12 +296,11 @@ function breakTarget(
   }
   if (!inReach(actor.body, cell.x, cell.y, cell.z, config)) reject = "too_far";
 
-  const tool = actor.held ? lookups.item(actor.held.item)?.tool : undefined;
-  const worn =
-    actor.held?.inst && "durability" in actor.held.inst && actor.held.inst.durability < 1;
-  const inHand = tool && !worn ? tool : undefined;
-  const power = inHand?.power ?? balance.handPower;
-  const factor = wants !== "any" && inHand?.kind !== wants ? balance.wrongToolFactor : 1;
+  // A worn tool breaks like a bare hand (6.3). Traits and skills are the host's to add.
+  const tool = toolOf(lookups, rules, actor.held);
+  const inHand = tool && tool.durability > 0 ? tool : undefined;
+  const power = inHand ? toolStats(lookups, rules, inHand).speed : rules.handPower;
+  const factor = wants !== "any" && inHand?.kind !== wants ? rules.wrongToolFactor : 1;
   const at = entity ? drawnAt(cell, true) : { px: block.x * TILE, py: faceTop(block, pick.kind) };
   return { cell, what, ...at, reject, seconds: (hardness * factor) / power };
 }
@@ -380,6 +382,11 @@ function useTarget(
           key: "ui.prompt.fertilize",
           vars: { name: nameOf(item.id) },
         });
+      }
+
+      // A sickle cuts grass, flowers in bloom and ripe crops, three rows at a time (6.3).
+      if (item?.use?.kind === "cut" && cuttable(lookups, def, state)) {
+        return interact("cut", { key: "ui.prompt.cut" });
       }
 
       // A bucket and a tank: pour in what it holds, or fill it up.
@@ -528,6 +535,15 @@ function useTarget(
         prompt: { key: "ui.prompt.till" },
       };
     }
+    // A watering can fills up again from still water (6.3).
+    if (item.use.kind === "water" && item.tool?.kind === "can" && def?.tags.includes("water")) {
+      return {
+        action: { kind: "interact", verb: "fill", cell },
+        ...at,
+        reject: reach(cell),
+        prompt: { key: "ui.prompt.fillCan" },
+      };
+    }
     if (item.use.kind === "water" && def?.becomes?.water) {
       return {
         action: { kind: "interact", verb: "water", cell },
@@ -594,6 +610,20 @@ function useTarget(
   };
 }
 
+/** Whether a sickle has something to cut here: tall grass, a flower in bloom or a ripe crop. */
+function cuttable(
+  lookups: GameLookups,
+  def: NonNullable<ReturnType<GameLookups["tileEntityDef"]>>,
+  state: PublicTileEntity["state"],
+): boolean {
+  if (def.tags.includes("cut")) return true;
+  const growable = componentOf(def, "growable");
+  const species = growable ? lookups.species(growable.species) : undefined;
+  const stage = state.growable?.stage ?? 1;
+  if (species?.kind === "crop") return stage >= species.stages;
+  return species?.kind === "flower" && stage >= 2;
+}
+
 /** Whether a tile entity shows everyone that it holds something (so it cannot be picked up). */
 function showsContents(state: PublicTileEntity["state"]): boolean {
   return (
@@ -610,7 +640,7 @@ export function resolveTarget(
   world: AimWorld,
   lookups: GameLookups,
   config: MoveConfig,
-  tools: { handPower: number; wrongToolFactor: number },
+  tools: ToolRules,
   actor: Actor,
   pick: Pick,
   layerShift: number,

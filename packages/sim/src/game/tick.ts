@@ -1,15 +1,15 @@
-import { bodyOverlapsCell, inReach } from "../movement";
+import { bodyOverlapsCell } from "../movement";
 import { cellKey, forEachBlock } from "../world/grid";
 import { createTileEntity, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
-import { breakTargetAt, closeContainer, deliverCraft, heldTool, wearTool } from "./actions";
+import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { growCrop, growFlower, planterDone, reap, ripen } from "./growing";
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
-import { addXp, breakSpeedOf } from "./skills";
+import { addXp, breakSpeedOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
 
@@ -338,13 +338,16 @@ function completeBreak(
   let bestTier = 0;
   // The first helper whose tool has drops of its own decides what falls (a hammer).
   let special: string | undefined;
+  // A Silken tool that suits the block lifts it off whole (6.3).
+  let silken = false;
   for (const breaker of breakers) {
     const tool = heldTool(draft, breaker);
     const matches = tool !== undefined && (tool.kind === wanted || also.includes(tool.kind));
     if (tool && also.includes(tool.kind)) special ??= tool.kind;
     if (tool && (matches || wanted === "any")) bestTier = Math.max(bestTier, tool.tier);
+    if (tool?.silken && matches) silken = true;
     const current = draft.player(breaker.profileId) ?? breaker;
-    const worn = matches ? wearTool(draft, current, current.selected) : current;
+    const worn = matches ? useTool(draft, current, current.selected) : current;
     draft.setPlayer({ ...worn, breaking: null });
   }
   const earned = bestTier >= minTier;
@@ -372,6 +375,11 @@ function completeBreak(
   const def = zone.blockDef(cell.x, cell.y, cell.z);
   zone.removeBlock(cell.x, cell.y, cell.z);
   if (!def || !earned) return;
+  if (silken && def.silken) {
+    zone.spawnDrops(draft.stacksOf(def.silken, 1), x, y, h);
+    teach(def.xp);
+    return;
+  }
   const table = (special && def.dropsWith?.[special as keyof typeof def.dropsWith]) || def.drops;
   zone.spawnDrops(zone.roll(table, source), x, y, h);
   teach(def.xp);
@@ -432,7 +440,7 @@ function keepInReach(draft: Draft): void {
     const zone = draft.zone(player.zoneId);
     if (!zone) continue;
     const target = player.breaking;
-    if (target && !inReach(player.body, target.x, target.y, target.z, draft.config)) {
+    if (target && !reaches(draft, player, target)) {
       player = { ...player, breaking: null };
       draft.setPlayer(player);
     }
@@ -441,7 +449,7 @@ function keepInReach(draft: Draft): void {
     const stillThere =
       zone.entity(open.x, open.y, open.z)?.state.container !== undefined ||
       machineAt(zone, open) !== undefined;
-    if (!stillThere || !inReach(player.body, open.x, open.y, open.z, draft.config)) {
+    if (!stillThere || !reaches(draft, player, open)) {
       closeContainer(draft, player);
     }
   }

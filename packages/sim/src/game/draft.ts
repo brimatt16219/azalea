@@ -12,6 +12,7 @@ import {
 } from "../world/tileEntities";
 import { viewZone, type ZoneBounds, type ZoneView } from "../world/zone";
 import { addStacks, canMerge, makeStacks } from "./inventory";
+import { freshTool } from "./tools";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
 import type {
   BreakProgress,
@@ -710,7 +711,9 @@ export class Draft {
   /** New stacks of an item. Nothing for an id that does not exist. */
   stacksOf(item: string, count: number): ItemStack[] {
     const def = this.lookups.item(item);
-    return def && count > 0 ? makeStacks(def, count) : [];
+    return def && count > 0
+      ? makeStacks(def, count, (tool) => freshTool(this.lookups, this.balance.tools, tool))
+      : [];
   }
 
   /** Adds items to a player's inventory. Whatever does not fit lands at their feet. */

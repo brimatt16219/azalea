@@ -53,10 +53,11 @@ describe("energy (6.1, acceptance test 90)", () => {
   test("a tool use spends 1, a bare hand nothing, and the energyUse stat scales it", () => {
     const world = World.of([LAWN, LOG]).join("a", 1.5, 1.5, stacks("item.wood_axe"));
     chop(world);
-    expect(world.player("a").energy).toBe(99);
+    // A wood tool is gentle (6.3): 0.9 a use.
+    expect(world.player("a").energy).toBeCloseTo(99.1);
     expect(of(world, "vitals")).toEqual([{ type: "vitals", profileId: "a" }]);
 
-    // Gentle wood: 0.9 a use, and the fraction is kept.
+    // Another 0.9 on top, and the fraction is kept.
     world.patch("a", {
       modifiers: [{ id: "modifier.test_gentle", untilTick: 1e9 }],
     });
@@ -74,7 +75,7 @@ describe("energy (6.1, acceptance test 90)", () => {
       },
     });
     chop(gentle);
-    expect(gentle.player("a").energy).toBeCloseTo(98.1);
+    expect(gentle.player("a").energy).toBeCloseTo(99.1 - 0.81);
 
     const bare = World.of([LAWN, LOG]).join("a", 1.5, 1.5);
     chop(bare);

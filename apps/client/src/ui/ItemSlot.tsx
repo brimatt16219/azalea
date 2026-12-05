@@ -1,5 +1,6 @@
-import type { StringKey } from "@azalea/content";
+import { balance, type StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
+import { toolOf, toolStats } from "@azalea/sim";
 import { useRef } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -13,9 +14,9 @@ export function itemName(itemId: string): string {
 
 /** How worn a tool is, from 0 (worn out) to 1 (new), or null for things that do not wear. */
 function condition(stack: ItemStack): number | null {
-  const tool = lookups.item(stack.item)?.tool;
-  if (!tool || !stack.inst || !("durability" in stack.inst)) return null;
-  return stack.inst.durability / tool.durability;
+  const tool = toolOf(lookups, balance.tools, stack);
+  if (!tool) return null;
+  return tool.durability / toolStats(lookups, balance.tools, tool).maxDurability;
 }
 
 interface ItemSlotProps {

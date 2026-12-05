@@ -71,6 +71,10 @@ export const RejectReasonSchema = z.enum([
   "not_ready",
   // v0.3 stage A
   "not_hungry",
+  "wrong_part",
+  "no_slot",
+  "cannot_modify",
+  "worn",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -146,6 +150,24 @@ export const ItemStackSchema = z.strictObject({
       z.strictObject({ durability: z.number().int().min(0) }),
       z.strictObject({ charges: z.number().int().min(0) }),
       // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1)
+      z.strictObject({
+        tool: z.strictObject({
+          kind: z.string().min(1),
+          parts: z.strictObject({
+            head: z.string().min(1),
+            handle: z.string().min(1),
+            binding: z.string().min(1),
+          }),
+          quality: z.number().int().min(0).max(3),
+          durability: z.number().int().min(0),
+          xp: z.number().int().min(0),
+          level: z.number().int().min(1),
+          modifiers: z
+            .array(z.strictObject({ id: z.string().min(1), level: z.number().int().min(1) }))
+            .readonly(),
+          water: z.number().int().min(0).optional(),
+        }),
+      }),
       z.strictObject({ stars, mutation: z.string().min(1).optional() }),
       z.strictObject({
         dish: z.strictObject({
@@ -225,6 +247,8 @@ export const InteractVerbSchema = z.enum([
   // v0.2 stage E
   "talk",
   "bloom",
+  // v0.3 stage A: a sickle
+  "cut",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -421,6 +445,10 @@ export const clientMessages = {
       { message: "a station cell needs x, y and z together" },
     ),
   repair: z.strictObject({ seq, slot, ...cell }),
+  /** Builds a tool at the Tool Bench in reach from a head, a handle and a binding in the bag (6.3). */
+  toolBuild: z.strictObject({ seq, ...cell, head: slot, handle: slot, binding: slot }),
+  /** Adds the modifier item in `item` to the tool in `tool`, at the Tool Bench in reach (6.3). */
+  toolModify: z.strictObject({ seq, ...cell, tool: slot, item: slot }),
   moveItem: z.strictObject({ seq, from: SlotRefSchema, to: SlotTargetSchema, count }),
   /** Moves items between the bag and a machine in reach: into its input, or out of either side. */
   machineMove: z.strictObject({
@@ -467,6 +495,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   containerClose: "action",
   craft: "action",
   repair: "action",
+  toolBuild: "action",
+  toolModify: "action",
   moveItem: "action",
   machineMove: "action",
   dropItem: "action",
@@ -575,6 +605,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("varietyHeart"),
     data: z.strictObject({ hearts: z.number().int().min(1) }),
+  }),
+  /** A tool in the player's bag reached a new level (6.3). */
+  z.strictObject({
+    kind: z.literal("toolLevel"),
+    data: z.strictObject({ slot, level: z.number().int().min(2) }),
   }),
 ]);
 

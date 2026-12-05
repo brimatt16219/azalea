@@ -12,8 +12,12 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  ToolModifierDef,
   VillagerDef,
 } from "./schema";
+
+/** Where whole tools are put together from a head, a handle and a binding (D-076). */
+export const TOOL_BENCH = "station.tool_bench";
 
 export interface ReachabilityInput {
   blocks: readonly BlockDef[];
@@ -27,6 +31,7 @@ export interface ReachabilityInput {
   podOutcomes?: readonly PodOutcomeDef[];
   villagers?: readonly VillagerDef[];
   blooms?: readonly BloomDef[];
+  toolModifiers?: readonly ToolModifierDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -59,7 +64,8 @@ export interface ReachabilityResult {
  * that ripen and are picked, what a land plot rises with, what a pod showers, fluids
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
  * filled from a tank), the rewards of quests, the flags a Bloom sets once its
- * capstone is done, and the trades of a villager who can arrive. A machine that needs heat
+ * capstone is done, the trades of a villager who can arrive, tools built at
+ * the Tool Bench from parts, and what a Silken tool lifts whole. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
  * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
@@ -126,6 +132,22 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
 
   const holdsTool = (kind: string): boolean => {
     for (const id of haveItems) if (itemsById.get(id)?.tool?.kind === kind) return true;
+    return false;
+  };
+
+  /** A tool with the Silken modifier can be made: its item is held and the bench stands. */
+  const silken = (): boolean =>
+    stationAvailable(TOOL_BENCH) &&
+    (input.toolModifiers ?? []).some((mod) => mod.silken && haveItems.has(mod.item));
+
+  /** A part of this slot (and, for a head, this kind and material) is held. */
+  const holdsPart = (slot: string, kind?: string, material?: string): boolean => {
+    for (const id of haveItems) {
+      const part = itemsById.get(id)?.part;
+      if (!part || part.slot !== slot) continue;
+      if (kind !== undefined && (part.kind !== kind || part.material !== material)) continue;
+      return true;
+    }
     return false;
   };
 
@@ -220,6 +242,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
       if (becomes?.spread && worldBlocks.has(becomes.spread)) add(worldBlocks, becomes.spread);
       if (block.sprouts) add(worldTileEntities, block.sprouts);
+      if (block.silken && !block.unbreakable && silken()) add(haveItems, block.silken);
     }
 
     for (const id of [...worldTileEntities]) {
@@ -301,6 +324,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (recipe.fluidOut) add(fluids, recipe.fluidOut.fluid);
       for (const output of recipe.outputs) add(haveItems, output.item);
       if (recipe.loot) addLoot(recipe.loot);
+    }
+
+    if (stationAvailable(TOOL_BENCH) && holdsPart("handle") && holdsPart("binding")) {
+      for (const item of input.items) {
+        const tool = item.tool;
+        if (tool && holdsPart("head", tool.kind, tool.parts.head)) add(haveItems, item.id);
+      }
     }
 
     for (const quest of input.quests ?? []) {

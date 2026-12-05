@@ -2,6 +2,7 @@ import type {
   BlockDef,
   BloomDef,
   ItemDef,
+  MaterialDef,
   ModifierDef,
   PlotFeatureDef,
   PodOutcomeDef,
@@ -12,6 +13,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  ToolModifierDef,
   VillagerDef,
   WeatherDef,
   ZoneTemplateDef,
@@ -36,6 +38,8 @@ export interface GameContent {
   readonly podOutcomes?: readonly PodOutcomeDef[];
   readonly villagers?: readonly VillagerDef[];
   readonly blooms?: readonly BloomDef[];
+  readonly materials?: readonly MaterialDef[];
+  readonly toolModifiers?: readonly ToolModifierDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -68,6 +72,12 @@ export interface GameLookups extends ZoneLookups {
   villager(id: string): VillagerDef | undefined;
   /** The Bloom that opens a petal, by its index (1 to 5). */
   bloom(index: number): BloomDef | undefined;
+  material(id: string): MaterialDef | undefined;
+  toolModifier(id: string): ToolModifierDef | undefined;
+  /** The tool modifier an item adds at the Tool Bench. */
+  toolModifierOf(item: string): ToolModifierDef | undefined;
+  /** The tool item of a kind with a head of a material: what the Tool Bench makes. */
+  toolItem(kind: string, head: string): ItemDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -90,6 +100,13 @@ export function gameLookups(content: GameContent): GameLookups {
   const plotFeatures = byId(content.plotFeatures ?? []);
   const villagers = byId(content.villagers ?? []);
   const blooms = new Map((content.blooms ?? []).map((def) => [def.index, def]));
+  const materials = byId(content.materials ?? []);
+  const toolModifiers = byId(content.toolModifiers ?? []);
+  const modifierByItem = new Map((content.toolModifiers ?? []).map((def) => [def.item, def]));
+  const toolItems = new Map<string, ItemDef>();
+  for (const item of content.items) {
+    if (item.tool) toolItems.set(`${item.tool.kind} ${item.tool.parts.head}`, item);
+  }
   const byStation = new Map<string, RecipeDef[]>();
   for (const recipe of content.recipes) {
     const list = byStation.get(recipe.station) ?? [];
@@ -130,6 +147,10 @@ export function gameLookups(content: GameContent): GameLookups {
     villagers: content.villagers ?? [],
     villager: (id) => villagers.get(id),
     bloom: (index) => blooms.get(index),
+    material: (id) => materials.get(id),
+    toolModifier: (id) => toolModifiers.get(id),
+    toolModifierOf: (item) => modifierByItem.get(item),
+    toolItem: (kind, head) => toolItems.get(`${kind} ${head}`),
   };
   cache.set(content, lookups);
   return lookups;

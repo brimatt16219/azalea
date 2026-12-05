@@ -1,5 +1,5 @@
-import type { ItemDef, RecipeDef } from "@azalea/content";
-import { bodyOverlapsCell, inReach, stepMovement } from "../movement";
+import type { RecipeDef } from "@azalea/content";
+import { bodyOverlapsCell, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
@@ -14,7 +14,6 @@ import {
   canMerge,
   chargesOf,
   countWhere,
-  durabilityOf,
   takeFromSlot,
   takeWhere,
   withSlot,
@@ -37,7 +36,16 @@ import {
   work,
 } from "./machines";
 import { plotLook, plotRaise } from "./plots";
-import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf, workSpeedOf } from "./skills";
+import {
+  addXp,
+  conditionHolds,
+  itemMatcher,
+  moveSpeedOf,
+  reaches,
+  wearSpared,
+  workSpeedOf,
+} from "./skills";
+import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import { spendToolEnergy } from "./vitals";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
@@ -67,10 +75,6 @@ function isCell(cell: Cell): boolean {
 
 function validSlot(slots: Slots, slot: number): boolean {
   return Number.isInteger(slot) && slot >= 0 && slot < slots.length;
-}
-
-function reaches(draft: Draft, player: Player, cell: Cell): boolean {
-  return inReach(player.body, cell.x, cell.y, cell.z, draft.config);
 }
 
 function anyoneIn(draft: Draft, zone: ZoneDraft, cell: Cell): boolean {
@@ -141,29 +145,59 @@ export function breakTargetAt(
   return { ok: true, target: { entity: null, source: def.id, hardness, tool, minTier, also } };
 }
 
+/** What breaking reads of the tool in hand (6.3). */
+export interface HeldTool {
+  readonly kind: string;
+  readonly tier: number;
+  /** Takes the place of the bare hand's power. */
+  readonly power: number;
+  readonly silken: boolean;
+}
+
 /** The tool a player is breaking with, or undefined for a bare hand or a worn tool. */
-export function heldTool(draft: Draft, player: Player): ItemDef["tool"] {
-  const held = player.inventory[player.selected];
-  return held && durabilityOf(held) > 0 ? draft.lookups.item(held.item)?.tool : undefined;
+export function heldTool(draft: Draft, player: Player): HeldTool | undefined {
+  const tool = toolOf(draft.lookups, draft.balance.tools, player.inventory[player.selected]);
+  if (!tool || tool.durability <= 0) return undefined;
+  const stats = toolStats(draft.lookups, draft.balance.tools, tool);
+  return { kind: tool.kind, tier: stats.tier, power: stats.speed, silken: stats.silken };
 }
 
 /**
- * One use of the tool in a slot: it spends energy, and takes one use off the tool. A tool at 0 stays in the bag, worn
- * (6.4). A practiced hand sometimes spares the tool (the `toolWear` stat).
+ * One use of the tool in a slot (6.1, 6.3): it spends energy, takes one use
+ * off the tool (or none, by the `toolWear` stat) and gives it one XP, which
+ * may raise its level. A tool at 0 stays in the bag, worn, and keeps its
+ * level and modifiers.
  */
-export function wearTool(draft: Draft, listed: Player, slot: number): Player {
+export function useTool(draft: Draft, listed: Player, slot: number): Player {
   const stack = listed.inventory[slot];
-  const left = durabilityOf(stack);
-  if (!stack || left < 1) return listed;
+  const rules = draft.balance.tools;
+  const tool = toolOf(draft.lookups, rules, stack);
+  if (!stack || !tool || tool.durability < 1) return listed;
   // Every use of a tool costs energy, even one the tool is spared (6.1).
   const player = spendToolEnergy(draft, listed);
-  const spare = chanceOf(draft, player, "toolWear", -1);
-  if (spare > 0 && draft.rng.chance(spare)) return player;
+  const spare = wearSpared(draft, player);
+  // Every use rolls, spared or not, so a trait never shifts the rest of the world's luck.
+  const roll = draft.rng.chance(spare);
+  const spared = spare > 0 && roll;
+  const xp = tool.xp + 1;
+  const level = toolLevelFor(rules, xp);
+  const next = { ...tool, durability: spared ? tool.durability : tool.durability - 1, xp, level };
+  if (level > tool.level) {
+    draft.out.push({ type: "toolLevel", profileId: player.profileId, slot, level });
+  }
   return setInventory(
     draft,
     player,
-    withSlot(player.inventory, slot, { ...stack, inst: { durability: left - 1 } }),
+    withSlot(player.inventory, slot, { ...stack, inst: { tool: next } }),
   );
+}
+
+/** The tool in hand when it is of a kind and can still work, with its stack. */
+function workingTool(draft: Draft, player: Player, kind: string) {
+  const stack = player.inventory[player.selected];
+  const tool = toolOf(draft.lookups, draft.balance.tools, stack);
+  if (!stack || !tool || tool.kind !== kind) return undefined;
+  return { stack, tool };
 }
 
 // Breaking (6.4). Progress is added by the tick, here a player only picks a target.
@@ -246,7 +280,8 @@ function open(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcom
 function till(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const held = player.inventory[player.selected];
   const item = held ? draft.lookups.item(held.item) : undefined;
-  if (item?.use?.kind !== "till" || durabilityOf(held) < 1) return "wrong_target";
+  if (item?.use?.kind !== "till") return "wrong_target";
+  if ((toolOf(draft.lookups, draft.balance.tools, held)?.durability ?? 0) < 1) return "worn";
   const target = zone.blockDef(cell.x, cell.y, cell.z)?.becomes?.hoe;
   if (!target) return "wrong_target";
   const above = zone.entity(cell.x, cell.y, cell.z + 1);
@@ -258,7 +293,7 @@ function till(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcom
   }
   if (above) zone.popEntity(above);
   zone.setBlock(cell.x, cell.y, cell.z, target);
-  wearTool(draft, player, player.selected);
+  useTool(draft, player, player.selected);
   return undefined;
 }
 
@@ -293,8 +328,81 @@ function fill(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcom
   return undefined;
 }
 
+/**
+ * A watering can (6.3): it holds `canUses` waterings, and each one is a use
+ * of the tool. Aimed at still water it fills up again, for free.
+ */
+function waterWithCan(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const held = workingTool(draft, player, "can");
+  if (!held) return "wrong_target";
+  const { stack, tool } = held;
+  const def = zone.blockDef(cell.x, cell.y, cell.z);
+  if (def?.tags.includes("water")) {
+    const full = draft.balance.tools.canUses;
+    if ((tool.water ?? 0) >= full) return "not_allowed";
+    setInventory(
+      draft,
+      player,
+      withSlot(player.inventory, player.selected, {
+        ...stack,
+        inst: { tool: { ...tool, water: full } },
+      }),
+    );
+    return undefined;
+  }
+  const target = def?.becomes?.water;
+  if (!target) return "wrong_target";
+  if (tool.durability < 1) return "worn";
+  if ((tool.water ?? 0) < 1) return "tank_empty";
+  zone.setBlock(cell.x, cell.y, cell.z, target);
+  const poured = withSlot(player.inventory, player.selected, {
+    ...stack,
+    inst: { tool: { ...tool, water: (tool.water ?? 0) - 1 } },
+  });
+  useTool(draft, { ...player, inventory: poured }, player.selected);
+  const above = zone.entity(cell.x, cell.y, cell.z + 1);
+  if (above?.state.growable?.thirsty) growCrop(draft, zone, above);
+  return undefined;
+}
+
+/**
+ * A sickle (6.3): cuts tall grass, flowers in bloom and ripe crops in the 3x3
+ * around the cell aimed at, into the bag, for one use of the tool. Nothing
+ * to cut costs nothing.
+ */
+function cut(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const held = workingTool(draft, player, "sickle");
+  if (!held) return "wrong_target";
+  if (held.tool.durability < 1) return "worn";
+  let any = false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const at = { x: cell.x + dx, y: cell.y + dy, z: cell.z };
+      const entity = zone.entity(at.x, at.y, at.z);
+      if (!entity || entity.x !== at.x || entity.y !== at.y) continue;
+      const def = zone.entityDef(entity);
+      if (def?.tags.includes("cut")) {
+        const loot = zone.entityLoot(entity);
+        zone.removeEntity(at.x, at.y, at.z);
+        draft.give(player.profileId, zone.roll(loot.table, loot.source));
+        addXp(draft, player.profileId, def.breakable?.xp);
+        any = true;
+      } else if (componentOf(def, "growable") && harvest(draft, player, zone, at) === undefined) {
+        any = true;
+      }
+    }
+  }
+  if (!any) return "wrong_target";
+  const now = draft.player(player.profileId) ?? player;
+  useTool(draft, now, now.selected);
+  return undefined;
+}
+
 function water(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const held = player.inventory[player.selected];
+  if (held && draft.lookups.item(held.item)?.tool?.kind === "can") {
+    return waterWithCan(draft, player, zone, cell);
+  }
   const item = held ? draft.lookups.item(held.item) : undefined;
   const charges = chargesOf(held);
   if (!held || !item?.charges || item.use?.kind !== "water" || charges < 1) return "wrong_target";
@@ -411,7 +519,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "till":
       return till(draft, player, zone, cell);
     case "fill":
+      if (workingTool(draft, player, "can")) return waterWithCan(draft, player, zone, cell);
       return tank ? fillFromTank(draft, player, zone, cell) : fill(draft, player, zone, cell);
+    case "cut":
+      return cut(draft, player, zone, cell);
     case "pour":
       return pour(draft, player, zone, cell);
     case "work":
@@ -569,24 +680,147 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   return undefined;
 }
 
+/**
+ * Mends a tool at a station (6.3): each repair item of its head's material
+ * brings back `repairPerItem` of its max durability, as many as it takes to
+ * be whole and the bag holds. Its level and modifiers stay.
+ */
 function repair(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"repair">): Outcome {
   if (!validSlot(player.inventory, a.slot)) return "not_allowed";
   if (!isCell(a) || !stationAt(zone, a)) return "wrong_target";
   if (!reaches(draft, player, a)) return "too_far";
+  const rules = draft.balance.tools;
   const stack = player.inventory[a.slot];
-  const tool = stack ? draft.lookups.item(stack.item)?.tool : undefined;
-  if (!stack || !tool?.repair) return "wrong_target";
-  if (durabilityOf(stack) >= tool.durability) return "not_allowed";
-  const cost = tool.repair;
-  const paid = takeWhere(player.inventory, (itemId) => itemId === cost.item, cost.count);
+  const tool = toolOf(draft.lookups, rules, stack);
+  const material = tool ? draft.lookups.material(tool.parts.head) : undefined;
+  if (!stack || !tool || !material) return "wrong_target";
+  const max = toolStats(draft.lookups, rules, tool).maxDurability;
+  if (tool.durability >= max) return "not_allowed";
+  const per = Math.max(1, Math.round(rules.repairPerItem * max));
+  const held = countWhere(player.inventory, (itemId) => itemId === material.repair);
+  const count = Math.min(held, Math.ceil((max - tool.durability) / per));
+  const paid =
+    count > 0 ? takeWhere(player.inventory, (id) => id === material.repair, count) : null;
   if (!paid) return "missing_items";
+  const durability = Math.min(max, tool.durability + count * per);
   setInventory(
     draft,
     player,
-    withSlot(paid, a.slot, { ...stack, inst: { durability: tool.durability } }),
+    withSlot(paid, a.slot, { ...stack, inst: { tool: { ...tool, durability } } }),
   );
   const { repairSkill, repairXp } = draft.balance.skills;
   addXp(draft, player.profileId, { skill: repairSkill, amount: repairXp });
+  return undefined;
+}
+
+// The Tool Bench (6.3). It works from the bag, so nothing is ever left in it.
+
+/** Where whole tools are put together and modifiers added. */
+export const TOOL_BENCH = "station.tool_bench";
+
+function atToolBench(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (!isCell(cell) || stationAt(zone, cell) !== TOOL_BENCH) return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  return undefined;
+}
+
+/** True for distinct, valid slots of the bag. */
+function distinctSlots(player: Player, slots: readonly number[]): boolean {
+  return (
+    slots.every((slot) => validSlot(player.inventory, slot)) && new Set(slots).size === slots.length
+  );
+}
+
+/**
+ * A head, a handle and a binding from the bag make the tool whose kind and
+ * head material match (6.3). The tool starts at level 1 with full
+ * durability, and takes its quality from the head.
+ */
+function toolBuild(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  a: ActionOf<"toolBuild">,
+): Outcome {
+  const refused = atToolBench(draft, player, zone, a);
+  if (refused) return refused;
+  if (!distinctSlots(player, [a.head, a.handle, a.binding])) return "not_allowed";
+  const partIn = (slot: number) => {
+    const stack = player.inventory[slot];
+    return stack ? { stack, part: draft.lookups.item(stack.item)?.part } : undefined;
+  };
+  const head = partIn(a.head);
+  const handle = partIn(a.handle)?.part;
+  const binding = partIn(a.binding)?.part;
+  const kind = head?.part?.slot === "head" ? head.part.kind : undefined;
+  if (!head?.part || !kind || handle?.slot !== "handle" || binding?.slot !== "binding") {
+    return "wrong_part";
+  }
+  const item = draft.lookups.toolItem(kind, head.part.material);
+  if (!item?.tool) return "wrong_part";
+  const inst = head.stack.inst;
+  const quality = inst && "stars" in inst ? Math.max(1, inst.stars) : 1;
+  const rules = draft.balance.tools;
+  const tool = freshTool(
+    draft.lookups,
+    rules,
+    {
+      kind,
+      parts: { head: head.part.material, handle: handle.material, binding: binding.material },
+    },
+    quality,
+  );
+
+  let slots: Slots | undefined = player.inventory;
+  for (const slot of [a.head, a.handle, a.binding]) {
+    slots = slots ? takeFromSlot(slots, slot, 1)?.slots : undefined;
+  }
+  if (!slots) return "missing_items";
+  const added = addStack(slots, { item: item.id, count: 1, inst: { tool } }, draft.lookups.item);
+  if (added.left > 0) return "inventory_full";
+  setInventory(draft, player, added.slots);
+  draft.count("crafted", item.id, 1);
+  return undefined;
+}
+
+/**
+ * A modifier item from the bag goes onto a tool in the bag for one level of
+ * its modifier, if the tool has a free slot (6.3). An item that cannot apply
+ * is refused and kept.
+ */
+function toolModify(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  a: ActionOf<"toolModify">,
+): Outcome {
+  const refused = atToolBench(draft, player, zone, a);
+  if (refused) return refused;
+  if (!distinctSlots(player, [a.tool, a.item])) return "not_allowed";
+  const rules = draft.balance.tools;
+  const stack = player.inventory[a.tool];
+  const tool = toolOf(draft.lookups, rules, stack);
+  const extra = player.inventory[a.item];
+  const modifier = extra ? draft.lookups.toolModifierOf(extra.item) : undefined;
+  if (!stack || !tool) return "wrong_target";
+  if (!modifier) return "cannot_modify";
+  const level = tool.modifiers.find((held) => held.id === modifier.id)?.level ?? 0;
+  if (level >= modifier.maxLevel) return "cannot_modify";
+  const stats = toolStats(draft.lookups, rules, tool);
+  if (stats.usedSlots >= stats.slots) return "no_slot";
+  const taken = takeFromSlot(player.inventory, a.item, 1);
+  if (!taken) return "missing_items";
+  const modifiers =
+    level > 0
+      ? tool.modifiers.map((held) =>
+          held.id === modifier.id ? { ...held, level: level + 1 } : held,
+        )
+      : [...tool.modifiers, { id: modifier.id, level: 1 }];
+  setInventory(
+    draft,
+    player,
+    withSlot(taken.slots, a.tool, { ...stack, inst: { tool: { ...tool, modifiers } } }),
+  );
   return undefined;
 }
 
@@ -737,6 +971,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return craft(draft, player, zone, action);
     case "repair":
       return repair(draft, player, zone, action);
+    case "toolBuild":
+      return toolBuild(draft, player, zone, action);
+    case "toolModify":
+      return toolModify(draft, player, zone, action);
     case "moveItem":
       return moveItem(draft, player, zone, action);
     case "dropItem":

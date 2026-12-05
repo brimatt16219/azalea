@@ -203,11 +203,8 @@ describe("crafting and repair (6.7)", () => {
     world.tick(1);
     expect(world.has("a", "item.wood_axe")).toBe(1);
     expect(world.player("a").activity).toBeNull();
-    expect(world.player("a").inventory[2]).toEqual({
-      item: "item.wood_axe",
-      count: 1,
-      inst: { durability: 120 },
-    });
+    expect(world.player("a").inventory[2]).toEqual(stacks("item.wood_axe")[0]);
+    expect(durabilityOf(world.player("a").inventory[2])).toBe(120);
 
     const far = World.of([LAWN], [bench]).join("a", 6.5, 4.5, stacks("item.heartwood_planks", 8));
     expect(far.act("a", { type: "craft", recipeId: "recipe.wood_chest", count: 1, station })).toBe(
@@ -286,12 +283,12 @@ describe("crafting and repair (6.7)", () => {
     expect(world.step({ type: "leave", profileId: "a" })).toBe("not_allowed");
   });
 
-  test("repair takes 1 planks and restores 120, and refuses a tool that is whole (acceptance test 16)", () => {
+  test("repair takes planks, a quarter of 120 each, and refuses a tool that is whole (acceptance tests 16 and 102)", () => {
     const world = World.of([LAWN], [bench]);
     world.join("a", 1.5, 1.5, [wornAxe, ...stacks("item.wood_axe")]);
     const repair = { type: "repair", slot: 0, ...station } as const;
     expect(world.act("a", repair)).toBe("missing_items");
-    world.join("b", 3.5, 1.5, [wornAxe, ...stacks("item.heartwood_planks", 2)]);
+    world.join("b", 3.5, 1.5, [wornAxe, ...stacks("item.heartwood_planks", 5)]);
     expect(world.act("b", repair)).toBeUndefined();
     expect(durabilityOf(world.player("b").inventory[0])).toBe(120);
     expect(world.has("b", "item.heartwood_planks")).toBe(1);
@@ -344,7 +341,7 @@ describe("farming (6.7)", () => {
   test("a hoe does nothing under a block or with a worn head", () => {
     const world = World.of([LAWN, { block: "block.dirt", from: [2, 1, 9] }]);
     world.join("a", 1.5, 1.5, [{ item: "item.wood_hoe", count: 1, inst: { durability: 0 } }]);
-    expect(world.act("a", use("till", 3, 1))).toBe("wrong_target");
+    expect(world.act("a", use("till", 3, 1))).toBe("worn");
     world.join("b", 3.5, 1.5, stacks("item.wood_hoe"));
     expect(world.act("b", use("till", 2, 1))).toBe("blocked");
   });

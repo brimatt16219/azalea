@@ -54,6 +54,27 @@ export const balance = {
     handPower: 1,
     /** Breaking with the wrong kind of tool takes this many times longer, and still drops. */
     wrongToolFactor: 3,
+    // Modular tools (docs/24-milestone-v0.3-spec.md, 5.11 and 6.3).
+    maxLevel: 10,
+    /** Tool XP in all to reach levels 2 to 10. */
+    xpToLevel: [30, 80, 160, 280, 450, 680, 980, 1350, 1800],
+    /** A tool gains a modifier slot at each of these levels. */
+    modifierLevels: [2, 4, 6, 8, 10],
+    speedPerLevel: 0.03,
+    /** Speed and durability per quality step above 1. */
+    qualitySpeed: 0.1,
+    qualityDurability: 0.15,
+    /** Share of max durability one repair item brings back at the anvil. */
+    repairPerItem: 0.25,
+    /** Haste adds this much speed a level, up to `hasteMax` levels. */
+    haste: 0.1,
+    hasteMax: 3,
+    /** Tiles further a Reach tool reaches. */
+    reach: 1,
+    /** Waterings in a full can. */
+    canUses: 40,
+    /** The keen trait holds while a tool has more than this share of its durability. */
+    healthyAbove: 0.25,
   },
   inventory: {
     hotbarSlots: 9,
@@ -91,6 +112,8 @@ export const balance = {
   forge: {
     /** Ingots in a tool head at the anvil. A handle or binding takes one. */
     headIngots: 3,
+    /** Ingots in a sickle blade or a can body. */
+    bladeIngots: 2,
   },
   /** Hearts and energy (D-075, spec 6.1). */
   character: {

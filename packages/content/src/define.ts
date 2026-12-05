@@ -13,6 +13,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  ToolModifierDef,
   VillagerDef,
   PlotFeatureDef,
   PodOutcomeDef,
@@ -80,5 +81,8 @@ export function defineMaterial<const T extends MaterialDef>(def: T): T {
   return def;
 }
 export function definePattern<const T extends PatternDef>(def: T): T {
+  return def;
+}
+export function defineToolModifier<const T extends ToolModifierDef>(def: T): T {
   return def;
 }

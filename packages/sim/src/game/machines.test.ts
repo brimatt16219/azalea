@@ -2,6 +2,7 @@ import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { HOME, LAWN, World, defs, stacks } from "../testing/game";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
+import { durabilityOf } from "./inventory";
 import type { InteractVerb } from "./state";
 
 /**
@@ -139,12 +140,12 @@ describe("the hammer (6.5, acceptance test 48)", () => {
     expect(pick.world.onGround("item.gravel")).toBe(0);
     const hammer = smash("block.cobblestone", "item.stone_hammer");
     expect(hammer.took).toBe(pick.took);
-    const full = stacks("item.stone_hammer")[0]?.inst;
-    const left = hammer.world.player("a").inventory[0]?.inst;
-    expect(full && "durability" in full && left && "durability" in left).toBe(true);
-    if (full && "durability" in full && left && "durability" in left) {
-      expect(left.durability).toBe(full.durability - 1);
-    }
+    const full = durabilityOf(stacks("item.stone_hammer")[0]);
+    const left = durabilityOf(hammer.world.player("a").inventory[0]);
+    const picked = durabilityOf(pick.world.player("a").inventory[0]);
+    // One use each, unless the rugged stone spared it.
+    expect(left).toBe(picked);
+    expect([full - 1, full]).toContain(left);
   });
 });
 

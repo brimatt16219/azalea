@@ -593,10 +593,10 @@ export const quests = [
   defineQuest(
     hearth("ore_and_fire", "copper_head", {
       needs: ["first_ingot", "tool_bench"],
-      objectives: [have("item.copper_pickaxe_head")],
+      objectives: [have("item.copper_pickaxe")],
       items: { "item.satchel_fine": 1 },
       pos: [4, 3],
-      icon: "item.part.pickaxe_head@copper",
+      icon: "item.stone_pickaxe@copper",
       guide: ["recipe.anvil", "recipe.forge_copper_pickaxe_head"],
     }),
   ),

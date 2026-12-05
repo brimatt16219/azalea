@@ -51,6 +51,10 @@ const END: Record<ConnectionEnd, StringKey> = {
   sold_out: "refuse.soldOut",
   not_ready: "refuse.notReady",
   not_hungry: "refuse.notHungry",
+  wrong_part: "refuse.wrongPart",
+  no_slot: "refuse.noSlot",
+  cannot_modify: "refuse.cannotModify",
+  worn: "refuse.worn",
   left: "error.generic",
   lost: "error.offline",
 };

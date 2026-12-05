@@ -233,7 +233,8 @@ export const tileEntities = [
     },
     components: [],
     sprite: "te.tall_grass.idle",
-    tags: ["plant"],
+    // A sickle cuts it (spec 6.3).
+    tags: ["plant", "cut"],
   }),
   defineTileEntity({
     id: "te.crop_turnip",

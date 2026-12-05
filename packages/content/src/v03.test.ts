@@ -83,6 +83,8 @@ describe("v0.3 schemas (docs/24-milestone-v0.3-spec.md, section 4)", () => {
     expect(codes(raw)).toEqual([
       "schema items[item.test_binding].part",
       "dangling_ref items[item.test_handle].part.material",
+      // No axe of that material exists for the head to build.
+      "dangling_ref items[item.test_head].part",
     ]);
   });
 
@@ -238,7 +240,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
 
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
-    expect(parts).toHaveLength(4 * 5 + 2 * 2);
+    // Five heads and a sickle blade of each material, a can body, and two fittings of two.
+    expect(parts).toHaveLength(4 * 6 + 1 + 2 * 2);
     for (const material of materials) {
       for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
         const name = material.id.slice("material.".length);

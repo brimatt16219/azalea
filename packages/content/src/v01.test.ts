@@ -99,19 +99,22 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   test("wood tools: tier 1, power 2, 120 uses, mended with 1 planks", () => {
     const all: readonly ItemDef[] = items;
     const tools = all.filter((item) => item.tool && item.id.startsWith("item.wood_"));
+    // The hammer and sickle of wood came with the Tool Bench in v0.3.
     expect(tools.map((item) => item.id)).toEqual([
       "item.wood_axe",
       "item.wood_shovel",
       "item.wood_hoe",
       "item.wood_pickaxe",
+      "item.wood_hammer",
+      "item.wood_sickle",
     ]);
     for (const item of tools) {
       expect(item.maxStack).toBe(1);
-      expect(item.tool).toMatchObject({
-        tier: 1,
-        power: 2,
-        durability: 120,
-        repair: { item: "item.heartwood_planks", count: 1 },
+      // Modular since v0.3 (D-076): a wood head, handle and binding.
+      expect(item.tool?.parts).toEqual({
+        head: "material.wood",
+        handle: "material.wood",
+        binding: "material.wood",
       });
     }
   });
@@ -156,9 +159,12 @@ describe("reachability sources added for v0.1", () => {
   test("without a way to water, the turnip itself cannot be grown", () => {
     const result = checkReachability({
       ...base(),
-      // No bucket of either kind, and no quest that hands one out.
+      // No bucket of either kind, no watering can, and no quest that hands one out.
       recipes: recipes.filter(
-        (recipe) => recipe.id !== "recipe.wood_bucket" && recipe.id !== "recipe.clay_bucket",
+        (recipe) =>
+          recipe.id !== "recipe.wood_bucket" &&
+          recipe.id !== "recipe.clay_bucket" &&
+          recipe.id !== "recipe.forge_copper_can_body",
       ),
       quests: [],
     });
@@ -330,7 +336,10 @@ describe("validateContent, new checks", () => {
         {
           ...set.items[0],
           id: "item.test_pick",
-          tool: { kind: "pickaxe", tier: 1, power: 2, durability: 10 },
+          tool: {
+            kind: "pickaxe",
+            parts: { head: "material.wood", handle: "material.wood", binding: "material.wood" },
+          },
         },
       ],
     };

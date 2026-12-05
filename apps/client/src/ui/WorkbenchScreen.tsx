@@ -1,5 +1,6 @@
-import { content, type StringKey } from "@azalea/content";
+import { balance, content, type StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
+import { toolOf, toolStats } from "@azalea/sim";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
@@ -9,6 +10,9 @@ import { itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
+/** Stations that mend tools: the workbench, and the anvil from the Forge on (6.3). */
+const MENDS = new Set(["station.workbench", "station.anvil"]);
+
 /** The workbench (11.4): its recipes with counts, and a row to mend each worn tool in the bag. */
 export function WorkbenchScreen() {
   const panel = usePlay((state) => state.panel);
@@ -17,16 +21,22 @@ export function WorkbenchScreen() {
   const repair = usePlay((state) => state.repair);
   const close = usePlay((state) => state.close);
 
+  // Each repair item of the head's material brings back a quarter (6.3): this many make it whole.
   const worn = inventory.flatMap((stack, slot) => {
-    const tool = stack ? lookups.item(stack.item)?.tool : undefined;
-    if (!stack || !tool?.repair || !stack.inst || !("durability" in stack.inst)) return [];
-    return stack.inst.durability < tool.durability ? [{ stack, slot, cost: tool.repair }] : [];
+    const tool = toolOf(lookups, balance.tools, stack);
+    const material = tool ? lookups.material(tool.parts.head) : undefined;
+    if (!stack || !tool || !material) return [];
+    const max = toolStats(lookups, balance.tools, tool).maxDurability;
+    if (tool.durability >= max) return [];
+    const per = Math.max(1, Math.round(balance.tools.repairPerItem * max));
+    const count = Math.ceil((max - tool.durability) / per);
+    return [{ stack, slot, cost: { item: material.repair, count } }];
   });
 
   return (
     <Sheet title={titleOf(station)} onClose={close}>
       <CraftList station={station} />
-      {station === "station.workbench" && <Repairs worn={worn} repair={repair} />}
+      {MENDS.has(station) && <Repairs worn={worn} repair={repair} />}
     </Sheet>
   );
 }

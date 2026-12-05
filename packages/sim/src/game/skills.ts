@@ -1,7 +1,9 @@
-import type { Condition, ItemRef, ModifierDef, SeasonDef } from "@azalea/content";
+import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
+import { inReach } from "../movement";
 import type { Draft } from "./draft";
 import { countWhere } from "./inventory";
-import type { Player, SkillState } from "./state";
+import type { Cell, Player, SkillState } from "./state";
+import { toolOf, toolStats, type ToolStats } from "./tools";
 
 /**
  * Skills, stats and conditions (docs/23-milestone-v0.2-spec.md, 5.8 and 6.7).
@@ -99,6 +101,52 @@ export function worldStat(draft: Draft, stat: string): number {
   return Math.max(0, (1 + add) * mul);
 }
 
+type Effect = ModifierDef["effects"][number];
+
+/** Whether a material's trait holds right now (6.3). */
+function traitHolds(
+  draft: Draft,
+  when: MaterialDef["trait"]["when"],
+  durability: number,
+  stats: ToolStats,
+): boolean {
+  switch (when) {
+    case undefined:
+      return true;
+    case "day":
+      return !isNight(draft);
+    case "night":
+      return isNight(draft);
+    case "rain":
+      return draft.lookups.weather(draft.weather.today)?.wetsFarmland === true;
+    case "healthy":
+      return durability > draft.balance.tools.healthyAbove * stats.maxDurability;
+  }
+}
+
+/**
+ * What the tool in hand does to its holder while it can work (6.3): the trait
+ * of each distinct material in it, and its modifiers, each level counted. A
+ * worn tool does nothing.
+ */
+function heldToolEffects(draft: Draft, player: Player): Effect[] {
+  const tool = toolOf(draft.lookups, draft.balance.tools, player.inventory[player.selected]);
+  if (!tool || tool.durability <= 0) return [];
+  const stats = toolStats(draft.lookups, draft.balance.tools, tool);
+  const effects: Effect[] = [];
+  for (const material of stats.materials) {
+    if (traitHolds(draft, material.trait.when, tool.durability, stats)) {
+      effects.push(...material.trait.effects);
+    }
+  }
+  for (const { def, level } of stats.modifiers) {
+    for (const effect of def.effects ?? []) {
+      effects.push(effect.op === "add" ? { ...effect, value: effect.value * level } : effect);
+    }
+  }
+  return effects;
+}
+
 /**
  * What a character's skills and modifiers do to some stats together: the sum
  * of everything added and the product of everything multiplied. A skill adds
@@ -121,14 +169,31 @@ export function statOf(
   );
   // Tired is held for as long as energy is 0, never for a set time (D-075).
   if (isTired(player)) held.push(draft.lookups.modifier(draft.balance.character.tired));
-  for (const def of [...held, ...worldModifiers(draft)]) {
-    for (const effect of def?.effects ?? []) {
-      if (!stats.includes(effect.stat)) continue;
-      if (effect.op === "add") add += effect.value;
-      else mul *= effect.value;
-    }
+  const effects = [...held, ...worldModifiers(draft)].flatMap((def) => def?.effects ?? []);
+  for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
+    if (!stats.includes(effect.stat)) continue;
+    if (effect.op === "add") add += effect.value;
+    else mul *= effect.value;
   }
   return { add, mul };
+}
+
+/** How far a character reaches, in tiles: the plain reach and what adds to it (a glass lens). */
+export function reachOf(draft: Draft, player: Player): number {
+  return draft.config.reach + Math.max(0, statOf(draft, player, ["reach"]).add);
+}
+
+/** True when a cell is within a character's reach. */
+export function reaches(draft: Draft, player: Player, cell: Cell): boolean {
+  return inReach(player.body, cell.x, cell.y, cell.z, { reach: reachOf(draft, player) });
+}
+
+/**
+ * The share of tool uses that cost no durability: what the `toolWear` stat
+ * takes off 1 (a practiced hand, a rugged stone head).
+ */
+export function wearSpared(draft: Draft, player: Player): number {
+  return Math.min(1, Math.max(0, 1 - factorOf(draft, player, "toolWear")));
 }
 
 /** True at 0 energy: work is slower, nothing else (D-075). */

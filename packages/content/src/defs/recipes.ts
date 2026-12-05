@@ -352,6 +352,8 @@ export const recipes = [
     roll("bone_meal", 0.3),
     roll("clay", 0.25),
     oreRoll("iron", 0.08),
+    // The Haste modifier's crystal (docs/24-milestone-v0.3-spec.md, 5.13).
+    roll("ember_crystal", 0.01),
   ]),
   sieving("recipe.sieve_dirt_copper", "item.dirt", "item.copper_mesh", [
     roll("pebble", 1, 3, 5),

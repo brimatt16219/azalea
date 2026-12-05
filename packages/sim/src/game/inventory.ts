@@ -1,5 +1,5 @@
 import type { ItemDef } from "@azalea/content";
-import type { ItemStack } from "../world/tileEntities";
+import type { ItemStack, ToolInstance } from "../world/tileEntities";
 
 /**
  * Pure helpers for slot arrays (a player's inventory, a chest). Nothing here
@@ -22,7 +22,10 @@ export function canMerge(a: ItemStack, b: ItemStack): boolean {
 }
 
 function singular(stack: ItemStack): boolean {
-  return stack.inst !== undefined && ("durability" in stack.inst || "charges" in stack.inst);
+  return (
+    stack.inst !== undefined &&
+    ("durability" in stack.inst || "charges" in stack.inst || "tool" in stack.inst)
+  );
 }
 
 /** Deep equality of plain data: numbers, strings, arrays and objects, keys in any order. */
@@ -40,14 +43,20 @@ export function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * New stacks of an item, the way crafting and loot hand them out. Tools start
- * at full durability and charged items at full charges, one per stack.
+ * new (`newTool` works out their numbers) and charged items at full charges,
+ * one per stack.
  */
-export function makeStacks(def: ItemDef, count: number): ItemStack[] {
-  if (def.tool) {
+export function makeStacks(
+  def: ItemDef,
+  count: number,
+  newTool: (tool: NonNullable<ItemDef["tool"]>) => ToolInstance,
+): ItemStack[] {
+  const tool = def.tool;
+  if (tool) {
     return Array.from({ length: count }, () => ({
       item: def.id,
       count: 1,
-      inst: { durability: def.tool?.durability ?? 0 },
+      inst: { tool: newTool(tool) },
     }));
   }
   if (def.charges) {
@@ -160,9 +169,12 @@ export function withSlot(slots: Slots, slot: number, stack: ItemStack | null): S
   return next;
 }
 
-/** Tool uses left on a stack, or 0 when it is not a tool or is worn out. */
+/** Uses left on a stack with wear, or 0 when it has none or is worn out. */
 export function durabilityOf(stack: ItemStack | null | undefined): number {
-  return stack?.inst && "durability" in stack.inst ? stack.inst.durability : 0;
+  const inst = stack?.inst;
+  if (!inst) return 0;
+  if ("tool" in inst) return inst.tool.durability;
+  return "durability" in inst ? inst.durability : 0;
 }
 
 export function chargesOf(stack: ItemStack | null | undefined): number {
