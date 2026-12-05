@@ -38,7 +38,7 @@ These are the places where the design docs were silent, disagreed with each othe
 
 **In:** tile world with height, chunk sync, movement with prediction and edge guard, break and place, bridge mode, drops, inventory and hotbar, hand and workbench crafting, wood tools and repair, tree growth, compost barrel, grass spread, tall grass, hoe, bucket, turnips, chest, text chat, persistence and autosave, basic touch and gamepad play.
 
-**Out (do not build yet):** day and night, seasons, weather, skills, Almanac, villagers, combat, health and energy, sieving, banked time, Petals, build mode, control remapping, emotes, world backups, profanity filter, per-client view filtering, offline local worlds, a second zone.
+**Out (do not build yet):** day and night, seasons, weather, skills, Almanac, villagers, combat, health and energy, sieving, banked time, Pels, build mode, control remapping, emotes, world backups, profanity filter, per-client view filtering, offline local worlds, a second zone.
 
 ## 3. World model
 
@@ -107,7 +107,7 @@ interface CharacterState {        // one per (world, profile)
 interface ItemStack { item: ItemId; count: number; inst?: { durability: number } | { charges: number } }
 ```
 
-Fields from `03-data-model.md` that belong to later systems (health, skills, Petals, quests, weather) are added by the milestones that bring them.
+Fields from `03-data-model.md` that belong to later systems (health, skills, Pels, quests, weather) are added by the milestones that bring them.
 
 Migration `1 -> 2` (`packages/host/src/migrations`, with a test): adds `zones` and `pity`. A world with no chunks for `home` gets the starter island generated on first load, so every M0 world becomes a v0.1 world.
 

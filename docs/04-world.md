@@ -106,7 +106,7 @@ Weather effects are modifiers applied to the world for the day. Mutation mechani
 Inspired by Forager.
 
 - Besides bridging block by block, the island grows in **plots**: 12x12 regions adjacent to existing land.
-- Raising a plot costs a Land Seed (from Almanac quests, Merit and Petals, rising in cost). The player chooses which side to raise.
+- Raising a plot costs a Land Seed (from Almanac quests, Merit and Pels, rising in cost). The player chooses which side to raise.
 - Before confirming, three random **feature cards** are offered for that plot and the player picks one: pond, grove, clay bank, ore outcrop, flower meadow, old ruin, hot spring, stone arch, hilltop (higher terrain), cove (lowered edge for nets and fishing).
 - The plot rises from the clouds with a short animation, partially filled with terrain and its feature. The rest is void to build into.
 - Plot count caps by Bloom: 6, 14, 24, 36, unlimited within the 256x256 area.

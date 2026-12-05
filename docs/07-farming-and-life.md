@@ -91,7 +91,7 @@ Inspired by Cooking for Blockheads.
 - **Service hours** are started by ringing the bell. Villagers and visiting guests arrive, sit and order from the menu the players set.
 - Light time-management play: take orders, cook (pre-cooked dishes in the fridge count), serve, clear. Works on touch with tap-to-do tasks.
 - Staff: villagers can be assigned as servers or cooks, so a solo player can run it. Friends can take roles.
-- Rewards: Petals, cafe rating (1 to 5 stars), rare ingredients from pleased regulars, friendship, recipe hints.
+- Rewards: Pels, cafe rating (1 to 5 stars), rare ingredients from pleased regulars, friendship, recipe hints.
 - Menu trends rotate weekly (a soup week, a dessert craze), and critics visit at higher ratings.
 - Demand scales with player count and island rating. Closing early has no penalty.
 
@@ -110,7 +110,7 @@ Stardew and Farmer's Delight depth.
 
 - Keg (wine, juice, mead), preserves jar, cheese press, loom, oil press, mill (flour, sugar), drying rack, aging cask (raises quality over days), smoker.
 - All are processors in the recipe engine with long durations, so they benefit from banked time.
-- Artisan goods are the main Petal income for farmers and inputs to high-tier cooking and brewing.
+- Artisan goods are the main Pel income for farmers and inputs to high-tier cooking and brewing.
 
 ## Fishing
 
@@ -127,8 +127,8 @@ Stardew and Farmer's Delight depth.
 
 ## Economy
 
-- Currency: **Petals**. Earned by selling at the shipping crate (paid each morning), trade orders, festival prizes and the market.
-- **Order board:** villagers and passing caravans post requests (items, quality, deadline in days) for Petals, friendship and rare goods.
+- Currency: **Pels**. Earned by selling at the shipping crate (paid each morning), trade orders, festival prizes and the market.
+- **Order board:** villagers and passing caravans post requests (items, quality, deadline in days) for Pels, friendship and rare goods.
 - **Sky caravans:** visiting merchants arrive on set weekdays and on Windy days with rotating stock. Stock scales with island rating.
 - Sinks: villager shops, reforging, respec, island expansions, cosmetics, market tax.
 - Prices live in `balance.ts`. Automation output has diminishing sell value per day per item (soft cap) so factories do not flatten the economy, while orders and the market reward variety.

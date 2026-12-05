@@ -70,7 +70,7 @@ Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-
 - Farming v2: seasonal crops, sprinklers, fertilizer, quality, fruit trees, flowers with types and mutations.
 - Cooking pillar: stations, freeform ingredient cooking, named recipe discovery, buffs, variety hearts, connected kitchen.
 - Pottery, forging and weaving minigames. Storage tiers, drawers, backpacks.
-- Fishing v1. Shipping crate and Petals.
+- Fishing v1. Shipping crate and Pels.
 - Platforms: Capacitor and Tauri shells, touch controls, gamepad, build mode.
 - **Done when:** the game is comfortably playable from first tree to iron on a phone, and a player has discovered 15 dishes.
 
