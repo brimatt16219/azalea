@@ -74,3 +74,13 @@ Done once by the owner. The steps are in the M0 conversation and summarized here
 2. **Vercel:** import the GitHub repository with Root Directory `apps/client`, set the four `VITE_` variables, deploy.
 3. Put the Vercel site address in `CLIENT_ORIGINS` in `fly.toml`.
 4. **Supabase:** Authentication, URL Configuration: set the Site URL to the Vercel address (needed for Google sign-in later).
+
+## Moving to another Supabase project
+
+A project cannot change region, so moving means a new project (D-069 did this once). The project ref is not a secret: it lives in `.github/workflows/deploy-database.yml` (`SUPABASE_PROJECT_REF`), `fly.toml` (`SUPABASE_URL`) and the two `.env.example` files.
+
+1. Create the project. In Authentication, turn on anonymous sign-ins and Google (the same client ID and secret), and copy the Site URL and redirect URLs from the old project. In Google Cloud Console, add the new `https://<ref>.supabase.co/auth/v1/callback` to the OAuth client's authorized redirect URIs.
+2. To keep worlds and accounts, copy the old database into the new one (`pg_dump` and `pg_restore`, the `auth` schema included) while nobody is playing. Otherwise start empty.
+3. Change the ref in the four files above in one PR.
+4. Before merging it, replace the GitHub secrets `SUPABASE_DB_PASSWORD` and `SUPABASE_SECRET_KEY`, run `fly secrets set SUPABASE_SECRET_KEY=...`, and change `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on Vercel. `SUPABASE_ACCESS_TOKEN` belongs to the account and stays.
+5. Merge. The deploy applies every migration to the new project, then deploys the server. Redeploy the client on Vercel, check sign-in and a world, then pause the old project.
