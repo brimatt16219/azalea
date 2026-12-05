@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
+  DRIFT,
   GLINTS,
   RAIN,
   countFor,
+  driftPiece,
   glintBurst,
   glintTravel,
   hash01,
@@ -102,5 +104,50 @@ describe("pickup glints (D-064)", () => {
     const late = glintTravel(GLINTS.lifeMs) - glintTravel(GLINTS.lifeMs - 60);
     expect(early).toBeGreaterThan(late * 3);
     expect(glintTravel(GLINTS.lifeMs + 500)).toBe(glintTravel(GLINTS.lifeMs));
+  });
+});
+
+describe("the drift (11.4)", () => {
+  const inView = (piece: { px: number; py: number }) =>
+    piece.px >= view.left - DRIFT.margin &&
+    piece.px <= view.left + view.width + DRIFT.margin &&
+    piece.py >= view.top - DRIFT.margin &&
+    piece.py <= view.top + view.height + DRIFT.margin;
+
+  test("a piece floats away from the edge the current comes from", () => {
+    // North, east, south, west: down, left, up and right across the screen.
+    const ways = [0, 1, 2, 3].map((current) => {
+      const from = driftPiece(2, 1000, view, current);
+      const to = driftPiece(2, 1500, view, current);
+      return [Math.sign(to.px - from.px), Math.sign(to.py - from.py)];
+    });
+    expect(ways[0]?.[1]).toBe(1);
+    expect(ways[1]?.[0]).toBe(-1);
+    expect(ways[2]?.[1]).toBe(-1);
+    expect(ways[3]?.[0]).toBe(1);
+  });
+
+  test("pieces stay around the view, wrap forever and use every kind of piece", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      for (const timeMs of [0, 12_345, 9_999_999]) {
+        const piece = driftPiece(i, timeMs, view, i % 4);
+        expect(inView(piece)).toBe(true);
+        seen.add(piece.sprite);
+      }
+    }
+    expect(seen).toEqual(new Set(DRIFT.sprites));
+  });
+
+  test("a windy day moves it faster, and the same moment is the same place", () => {
+    const calm = Math.abs(driftPiece(5, 400, view, 3).px - driftPiece(5, 0, view, 3).px);
+    const windy = Math.abs(driftPiece(5, 400, view, 3, 1.5).px - driftPiece(5, 0, view, 3, 1.5).px);
+    expect(windy).toBeGreaterThan(calm);
+    expect(driftPiece(7, 777, view, 1)).toEqual(driftPiece(7, 777, view, 1));
+  });
+
+  test("only a few on screen", () => {
+    expect(countFor(view, DRIFT.per320x180, false)).toBe(4);
+    expect(countFor(view, DRIFT.per320x180, true)).toBe(2);
   });
 });

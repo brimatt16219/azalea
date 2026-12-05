@@ -11,7 +11,7 @@ const one = (item: string, count = 1) => ({ item, count });
 const NORTH = { px: 1, py: 0 };
 
 describe("plots and pods (7.1 and 7.2)", () => {
-  test("only the one who looked gets the offer, everyone hears of the plot rising, and a restart keeps both", async () => {
+  test("only the one who looked gets the offer, everyone hears of the plot rising, and a restart and the welcome keep both", async () => {
     const rig = await Rig.starter({
       a: { at: [2.5, 3.5], items: [one("item.land_seed", 2)] },
       b: { at: [1.5, 3.5] },
@@ -31,6 +31,8 @@ describe("plots and pods (7.1 and 7.2)", () => {
     await rig.restart();
     const again = await rig.join("a");
     const other = await rig.join("b");
+    // A plot that was only looked at is not in the welcome (protocol 7).
+    expect(again.got("welcome")[0]).toMatchObject({ blooms: 0, plots: [] });
     expect(other.send("plotLook", NORTH)).toBeUndefined();
     expect(other.got("plotOffer")).toEqual([offer]);
 
@@ -51,6 +53,7 @@ describe("plots and pods (7.1 and 7.2)", () => {
 
     await rig.restart();
     const last = await rig.join("a");
+    expect(last.got("welcome")[0]).toMatchObject({ blooms: 0, plots: [{ ...NORTH, feature }] });
     expect(last.send("plotLook", NORTH)).toBe("wrong_target");
     expect(last.send("plotRaise", { slot: 0, ...NORTH, feature })).toBe("wrong_target");
     expect(rig.count("block.grass")).toBeGreaterThan(blocks + 25);

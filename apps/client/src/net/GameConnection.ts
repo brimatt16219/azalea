@@ -34,9 +34,11 @@ export interface Sky {
   minute: number;
   /** Today's weather id. */
   weather: string;
+  /** The edge the drift comes from: north, east, south, west (0 to 3). */
+  current: number;
 }
 
-export const FIRST_SKY: Sky = { day: 1, minute: 0, weather: "weather.clear" };
+export const FIRST_SKY: Sky = { day: 1, minute: 0, weather: "weather.clear", current: 0 };
 
 /** An item floating in the world. */
 export interface SyncedDrop {

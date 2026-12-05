@@ -10,7 +10,7 @@ import type {
   SkillState,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
-import { cellKey } from "@azalea/sim";
+import { cellKey, plotKey } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
@@ -37,7 +37,9 @@ export type PlayPanel =
   /** Someone went to bed: stay up, or let the morning come. */
   | { kind: "sleepVote" }
   /** How a thing is made and what it is used in. `back` is the screen it was asked from. */
-  | { kind: "lookup"; item: string; back: PlayPanel | null };
+  | { kind: "lookup"; item: string; back: PlayPanel | null }
+  /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
+  | { kind: "plots"; slot: number; at: { px: number; py: number } | null };
 
 export interface Toast {
   id: number;
@@ -98,6 +100,12 @@ export interface PlayState {
   vote: SleepVote | null;
   morning: Morning | null;
   away: AwaySummary | null;
+  /** Petals the Azalea has opened. */
+  blooms: number;
+  /** Plots the players raised, by `plotKey`. */
+  plots: Readonly<Record<string, { readonly feature?: string }>>;
+  /** Features offered for the plots we looked at, by `plotKey`. */
+  offers: Readonly<Record<string, readonly string[]>>;
   /** Whether the pinned quests on the HUD are folded away. */
   pinsFolded: boolean;
   panel: PlayPanel | null;
@@ -120,8 +128,12 @@ export interface PlayState {
   /** Moves a whole stack between the bag and the open machine. */
   machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
-  /** Uses the thing in a bag slot: opens a satchel. */
+  /** Uses the thing in a bag slot: opens a satchel or a pod, or a Land Seed's plot picker. */
   useItem(slot: number): void;
+  /** Looks at a plot in the picker: its three features come from the host the first time. */
+  lookPlot(px: number, py: number): void;
+  /** Raises the plot being looked at with one of its features. */
+  raisePlot(feature: string): void;
   /** "Stay up": ends the vote on sleeping through the night. */
   stayUp(): void;
   claim(questId: string): void;
@@ -182,6 +194,9 @@ const rest = {
   vote: null,
   morning: null,
   away: null,
+  blooms: 0,
+  plots: {},
+  offers: {},
   panel: null,
   prompt: null,
   aim: null,
@@ -261,6 +276,16 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
 
+    const syncPlots = () => {
+      if (!link) return;
+      const { mirror } = link;
+      set({
+        blooms: mirror.blooms,
+        plots: Object.fromEntries(mirror.plots),
+        offers: Object.fromEntries(mirror.offers),
+      });
+    };
+
     const sync = () => {
       if (!link) return;
       const { mirror } = link;
@@ -299,6 +324,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           quests: mirror.quests,
           skills: mirror.skills,
           flags: mirror.flags,
+          blooms: mirror.blooms,
+          plots: Object.fromEntries(mirror.plots),
+          offers: Object.fromEntries(mirror.offers),
           tick: next.snapshot()?.tick ?? 0,
           activityFromTick: next.snapshot()?.tick ?? 0,
           sky: next.snapshot()?.sky ?? FIRST_SKY,
@@ -310,6 +338,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "welcome":
                 set({ quests: mirror.quests, skills: mirror.skills, flags: mirror.flags });
                 sync();
+                syncPlots();
                 showAway();
                 return;
               case "inventory":
@@ -324,6 +353,23 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "flags":
                 set({ flags: mirror.flags });
                 return;
+              case "plots":
+                syncPlots();
+                return;
+              case "plotRaised": {
+                const name = lookups.plotFeature(change.feature)?.name as StringKey | undefined;
+                if (name)
+                  addToast({ ...PLAIN, key: "ui.toast.plotRaised", vars: { name: en[name] } });
+                // Whoever raised it sees it rise, not the picker.
+                const { panel } = get();
+                if (
+                  panel?.kind === "plots" &&
+                  panel.at?.px === change.px &&
+                  panel.at.py === change.py
+                )
+                  set({ panel: null });
+                return;
+              }
               case "container": {
                 sync();
                 const { panel } = get();
@@ -510,8 +556,30 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
       },
       useItem(slot) {
-        if (!link || !get().inventory[slot]) return;
+        const stack = get().inventory[slot];
+        if (!link || !stack) return;
+        if (lookups.item(stack.item)?.use?.kind === "plot") {
+          set({ panel: { kind: "plots", slot, at: null } });
+          return;
+        }
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "use", slot } });
+      },
+      lookPlot(px, py) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "plots") return;
+        set({ panel: { ...panel, at: { px, py } } });
+        // Looking is free, and an offer never changes, so once is enough.
+        if (!get().offers[plotKey(px, py)]) {
+          link.send({ type: "plotLook", payload: { seq: link.nextSeq(), px, py } });
+        }
+      },
+      raisePlot(feature) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "plots" || !panel.at) return;
+        link.send({
+          type: "plotRaise",
+          payload: { seq: link.nextSeq(), slot: panel.slot, ...panel.at, feature },
+        });
       },
       stayUp() {
         if (!link) return;

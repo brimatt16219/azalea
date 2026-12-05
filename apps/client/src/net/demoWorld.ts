@@ -154,6 +154,8 @@ export function createDemoWorld(): DemoWorld {
       modifiers: [],
       clock: { day: 1, tickOfDay: 0 },
       weather: { today: "weather.clear", current: 0 },
+      blooms: 0,
+      plots: [],
     },
   });
   for (const chunk of sortedChunks(setBlocks(EMPTY_GRID, island.changes))) {

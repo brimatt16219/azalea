@@ -61,14 +61,18 @@ export function BagScreen() {
               <span className="font-bold">{itemName(pickedStack.item)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
-            {["open", "pod"].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
+            {["open", "pod", "plot"].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
               <Button
                 onClick={() => {
                   useItem(picked);
                   setPicked(null);
                 }}
               >
-                {t("ui.bag.open")}
+                {t(
+                  lookups.item(pickedStack.item)?.use?.kind === "plot"
+                    ? "ui.bag.chooseLand"
+                    : "ui.bag.open",
+                )}
               </Button>
             )}
             <Button quiet onClick={() => lookUp(pickedStack.item)}>

@@ -431,6 +431,12 @@ export class WorldHost {
         modifiers: [...player.modifiers],
         clock: this.game.clock,
         weather: this.game.weather,
+        blooms: this.game.blooms,
+        plots: Object.entries(this.game.plots).flatMap(([key, plot]) => {
+          if (!plot.raised) return [];
+          const [px = 0, py = 0] = key.split(",").map(Number);
+          return [{ px, py, ...(plot.feature ? { feature: plot.feature } : {}) }];
+        }),
         ...(away ? { away } : {}),
       },
     });

@@ -107,3 +107,66 @@ export function glintTravel(ageMs: number): number {
   const u = Math.min(1, Math.max(0, ageMs / GLINTS.lifeMs));
   return (GLINTS.lifeMs / 1000) * (u - (u * u) / 2);
 }
+
+export const DRIFT = {
+  /** Pieces on a 320x180 view: a few, never a crowd. */
+  per320x180: 4,
+  /** Pixels a second, slowest and fastest, on a calm day. */
+  speed: [9, 16],
+  /** How far a piece bobs to each side of its line, and how long one bob takes. */
+  wobblePx: 4,
+  wobbleMs: [2600, 4400],
+  /** A piece is this big, so it comes and goes off screen. */
+  margin: 8,
+  /** The drift pieces, after the drift table: twig, leaf, fiber, pebble, seed, petal. */
+  sprites: [
+    "fx.drift_twig",
+    "fx.drift_leaf",
+    "fx.drift_fiber",
+    "fx.drift_pebble",
+    "fx.drift_seed",
+    "fx.drift_petal",
+  ],
+} as const;
+
+/** The way the drift moves for each edge it comes from: north, east, south, west. */
+const FROM_EDGE = [
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+  [1, 0],
+] as const;
+
+/**
+ * Where drift piece `i` is at a moment (11.4). The pieces come in from the
+ * edge the current comes from (`weather.current`) and float across to the
+ * other side, bobbing a little, and wrap around the view like the rain.
+ * `faster` is the windy day's factor.
+ */
+export function driftPiece(
+  i: number,
+  timeMs: number,
+  view: View,
+  current: number,
+  faster = 1,
+): { px: number; py: number; sprite: string } {
+  const [dx, dy] = FROM_EDGE[mod(Math.round(current), 4)] ?? FROM_EDGE[0];
+  const [slow, fast] = DRIFT.speed;
+  const speed = (slow + (fast - slow) * hash01(i, 11)) * faster;
+  const [quick, lazy] = DRIFT.wobbleMs;
+  const wobbleMs = quick + (lazy - quick) * hash01(i, 12);
+  const wobble = DRIFT.wobblePx * Math.sin((2 * Math.PI * timeMs) / wobbleMs + 6 * hash01(i, 13));
+  const spanX = view.width + 2 * DRIFT.margin;
+  const spanY = view.height + 2 * DRIFT.margin;
+  // Along the current, and across it.
+  const along = (speed * timeMs) / 1000;
+  const x = hash01(i, 14) * spanX + dx * along + (dx === 0 ? wobble : 0);
+  const y = hash01(i, 15) * spanY + dy * along + (dy === 0 ? wobble : 0);
+  const sprite =
+    DRIFT.sprites[Math.floor(hash01(i, 16) * DRIFT.sprites.length)] ?? DRIFT.sprites[0];
+  return {
+    px: Math.round(view.left - DRIFT.margin + mod(x - view.left, spanX)),
+    py: Math.round(view.top - DRIFT.margin + mod(y - view.top, spanY)),
+    sprite,
+  };
+}

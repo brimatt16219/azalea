@@ -36,20 +36,41 @@ export function plotsRaised(draft: Draft): number {
   return Object.values(draft.plots).filter((plot) => plot.raised).length;
 }
 
-/** How many plots the world may have, the starter island among them, by its petals. */
-export function plotCap(draft: Draft): number {
-  const { cap } = draft.balance.plots;
-  return cap[Math.min(draft.blooms, cap.length - 1)] ?? 0;
+/** How many plots a world with this many petals may have, the starter island among them. */
+export function plotCapFor(cap: readonly number[], blooms: number): number {
+  return cap[Math.min(blooms, cap.length - 1)] ?? 0;
 }
 
-/** The column where a plot starts. The grid sits in the middle of the zone (D-059). */
-function origin(draft: Draft, zone: ZoneDraft, px: number, py: number): { x: number; y: number } {
-  const { size, grid } = draft.balance.plots;
-  const { minX, maxX, minY, maxY } = zone.bounds;
+/** How many plots the world may have, the starter island among them, by its petals. */
+export function plotCap(draft: Draft): number {
+  return plotCapFor(draft.balance.plots.cap, draft.blooms);
+}
+
+/**
+ * The column where a plot starts. The grid sits in the middle of the zone
+ * (D-059). The client draws the plot picker and a rising plot with it too.
+ */
+export function plotOrigin(
+  plots: { readonly size: number; readonly grid: number },
+  bounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
+  },
+  px: number,
+  py: number,
+): { x: number; y: number } {
+  const { size, grid } = plots;
+  const { minX, maxX, minY, maxY } = bounds;
   return {
     x: minX + Math.floor((maxX - minX + 1 - grid * size) / 2) + px * size,
     y: minY + Math.floor((maxY - minY + 1 - grid * size) / 2) + py * size,
   };
+}
+
+function origin(draft: Draft, zone: ZoneDraft, px: number, py: number): { x: number; y: number } {
+  return plotOrigin(draft.balance.plots, zone.bounds, px, py);
 }
 
 /** Different features for a plot, by weight, among those the world's petals allow. */
