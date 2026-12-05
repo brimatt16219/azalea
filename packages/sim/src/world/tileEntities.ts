@@ -46,6 +46,8 @@ export interface DishInstance {
   readonly stars: Stars;
   readonly energy: number;
   readonly buffs: readonly { readonly modifier: string; readonly sec: number }[];
+  /** A plain dish: the items it is named after, strongest first ("Carrot and Bean Soup"). */
+  readonly from?: readonly string[];
 }
 
 /** Some of one fluid, in millibuckets. */
@@ -115,6 +117,11 @@ export interface TileEntityState {
   /** When the next thing appears. Null while it rests on a full buffer. */
   readonly generator?: { readonly nextAtTick: number | null };
   readonly door?: { readonly open: boolean };
+  /**
+   * A cooking station at work (6.7): the dish it is making, worked out when it
+   * began, and when it is done. Its ingredients wait in `container`.
+   */
+  readonly cooking?: { readonly dish: ItemStack | null; readonly doneAtTick: number | null };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;
   /** Something that eats: fed until a tick, and napping when that has passed. */
@@ -186,6 +193,12 @@ function freshState(def: TileEntityDef): TileEntityState {
           doneAtTick: null,
           pausedTicks: null,
         },
+      };
+    } else if (component.kind === "cooking") {
+      state = {
+        ...state,
+        container: { slots: empty(component.slots) },
+        cooking: { dish: null, doneAtTick: null },
       };
     } else if (component.kind === "faucet") {
       state = { ...state, faucet: { open: false } };

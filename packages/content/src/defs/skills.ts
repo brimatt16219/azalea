@@ -35,4 +35,12 @@ export const skills = [
     // A chance that a use costs no durability.
     passive: { stat: "toolWear", perLevel: -0.01 },
   }),
+  defineSkill({
+    id: "skill.cooking",
+    name: "skill.cooking.name",
+    description: "skill.cooking.desc",
+    icon: "ui.skill.cooking",
+    // Dishes this character cooks give more energy (v0.3, 6.7).
+    passive: { stat: "dishEnergy", perLevel: 0.02 },
+  }),
 ] as const;

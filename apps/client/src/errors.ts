@@ -57,6 +57,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   worn: "refuse.worn",
   not_formed: "refuse.notFormed",
   confirm_break: "refuse.confirmBreak",
+  missing: "refuse.missing",
   left: "error.generic",
   lost: "error.offline",
 };

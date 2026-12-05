@@ -1,6 +1,7 @@
 import type {
   BlockDef,
   BloomDef,
+  CookRecipeDef,
   FluidDef,
   ItemDef,
   MaterialDef,
@@ -46,6 +47,7 @@ export interface GameContent {
   readonly fluids?: readonly FluidDef[];
   readonly patterns?: readonly PatternDef[];
   readonly mutations?: readonly MutationDef[];
+  readonly cookRecipes?: readonly CookRecipeDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -91,6 +93,9 @@ export interface GameLookups extends ZoneLookups {
   /** In the order they are defined, which is the order a harvest rolls them in (6.5). */
   readonly mutations: readonly MutationDef[];
   mutation(id: string): MutationDef | undefined;
+  cookRecipe(id: string): CookRecipeDef | undefined;
+  /** The named recipes of one cooking station, in the order they are tried (6.7). */
+  cookRecipesAt(station: string): readonly CookRecipeDef[];
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -128,6 +133,14 @@ export function gameLookups(content: GameContent): GameLookups {
     const list = byStation.get(recipe.station) ?? [];
     list.push(recipe);
     byStation.set(recipe.station, list);
+  }
+
+  const cookRecipes = byId(content.cookRecipes ?? []);
+  const cookByStation = new Map<string, CookRecipeDef[]>();
+  for (const recipe of content.cookRecipes ?? []) {
+    const list = cookByStation.get(recipe.station) ?? [];
+    list.push(recipe);
+    cookByStation.set(recipe.station, list);
   }
 
   const structures = byId(content.structures);
@@ -172,6 +185,8 @@ export function gameLookups(content: GameContent): GameLookups {
     pattern: (id) => patterns.get(id),
     mutations: content.mutations ?? [],
     mutation: (id) => mutations.get(id),
+    cookRecipe: (id) => cookRecipes.get(id),
+    cookRecipesAt: (station) => cookByStation.get(station) ?? [],
   };
   cache.set(content, lookups);
   return lookups;

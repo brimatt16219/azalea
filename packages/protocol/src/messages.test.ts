@@ -48,6 +48,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
   pinQuest: { questId: "quest.sprout.timber", pinned: true },
   sleepVote: { stayUp: true },
+  cook: { seq: 4, ...cell },
+  kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
   plotLook: { seq: 1, px: 1, py: 0 },
   plotRaise: { seq: 2, slot: 0, px: 1, py: 0, feature: "plot.pond" },
 };
@@ -55,7 +57,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 describe("client messages (7.1)", () => {
   test("there is a schema, a good example and a rate class for exactly the same 23 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(23);
+    expect(types).toHaveLength(25);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -350,6 +352,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   chat: line,
   pong: { seq: 3 },
   reject: { seq: 2, reason: "too_far" },
+  kitchen: {
+    ...cell,
+    can: [
+      { recipeId: "cook.turnip_soup", missing: [{ item: "item.water_cup" }, { group: "veg" }] },
+    ],
+  },
 };
 
 describe("server messages (7.2)", () => {
@@ -590,8 +598,9 @@ describe("refusal reasons (7.4)", () => {
       "worn",
       "not_formed",
       "confirm_break",
+      "missing",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(40);
+    expect(RejectReasonSchema.options).toHaveLength(41);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -617,6 +626,7 @@ describe("refusal reasons (7.4)", () => {
       "refuse.wrongFluid",
       "refuse.tankFull",
       "refuse.tankEmpty",
+      "refuse.missing",
     ] as const) {
       expect(en[key].length).toBeGreaterThan(5);
       expect(en[key]).not.toContain("—");
@@ -624,8 +634,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 13", () => {
-  expect(PROTOCOL_VERSION).toBe(14);
+test("the protocol is at version 15", () => {
+  expect(PROTOCOL_VERSION).toBe(15);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

@@ -675,6 +675,8 @@ export const en = {
   "skill.mining.desc": "Each level: mine 1% faster.",
   "skill.smithing.name": "Smithing",
   "skill.smithing.desc": "Each level: 1% chance a tool takes no wear.",
+  "skill.cooking.name": "Cooking",
+  "skill.cooking.desc": "Each level: your dishes give 2% more energy.",
 
   "almanac.tab.sprout": "Sprout",
   "almanac.chapter.sprout.roots": "Roots",
@@ -1357,6 +1359,7 @@ export const en = {
   "quest.hearth.iron_tool.text":
     "Iron ore melts only in the Foundry. Make an iron tool, cast or hammered.",
   "refuse.notFormed": "The Foundry is not whole yet. Check its floor and its ring.",
+  "refuse.missing": "The kitchen is short of something for that one.",
   "refuse.confirmBreak":
     "This Foundry still holds metal. Break it again and it all goes to the lost and found.",
   "ui.foundry.notFormed": "Not whole yet. It needs its floor, its ring and a drain.",

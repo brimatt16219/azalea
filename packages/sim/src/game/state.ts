@@ -1,3 +1,4 @@
+import type { CookNeed } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
 import type { ItemStack, TileEntities, TileEntity } from "../world/tileEntities";
@@ -152,7 +153,8 @@ export type EventKind =
   | "ripen"
   | "planterDone"
   | "nap"
-  | "ritual";
+  | "ritual"
+  | "cookDone";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -235,7 +237,7 @@ export interface Player {
   readonly pels: number;
   /** Every distinct dish eaten, in order. */
   readonly journal: readonly string[];
-  /** Named recipes discovered. */
+  /** Dishes this character has cooked, named and plain, in the order they were found (6.7). */
   readonly cookbook: readonly string[];
   /** True once a backpack is worn: 9 more slots. */
   readonly backpack: boolean;
@@ -394,7 +396,15 @@ export type GameAction =
       readonly profileId: string;
       readonly questId: string;
       readonly pinned: boolean;
-    };
+    }
+  /** Cooks what lies in a cooking station's slots (6.7). */
+  | ({ readonly type: "cook"; readonly profileId: string } & Cell)
+  /** Cooks a discovered named recipe at a station from its kitchen's containers (6.7). */
+  | ({
+      readonly type: "kitchenCook";
+      readonly profileId: string;
+      readonly recipeId: string;
+    } & Cell);
 
 /** Why the simulation refused an action. Each maps to a friendly line on the client. */
 export type GameReject =
@@ -432,7 +442,9 @@ export type GameReject =
   /** A Foundry that has not come together does nothing (6.2). */
   | "not_formed"
   /** It holds metal: the player is asked before it is broken (6.2). */
-  | "confirm_break";
+  | "confirm_break"
+  /** A kitchen lacks what a recipe needs: the list goes beside the refusal (6.7). */
+  | "missing";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -560,7 +572,20 @@ export type GameEvent =
       readonly mutation: string;
     }
   /** A multiblock came together, or came apart (6.2). */
-  | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell);
+  | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
+  /** A character cooked a dish, and whether it was new to their cookbook (6.7). */
+  | {
+      readonly type: "dish";
+      readonly profileId: string;
+      readonly dish: string;
+      readonly discovered: boolean;
+    }
+  /** What a kitchen can make, to whoever opened one of its stations (6.7). */
+  | ({
+      readonly type: "kitchen";
+      readonly profileId: string;
+      readonly can: readonly { readonly recipeId: string; readonly missing: readonly CookNeed[] }[];
+    } & Cell);
 
 /** Why a bed is not a home (6.11). */
 export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";
@@ -570,4 +595,6 @@ export interface GameResult {
   readonly events: readonly GameEvent[];
   /** Set when the action was refused. The state is then the one passed in. */
   readonly reject?: GameReject;
+  /** With a `missing` refusal: what the kitchen lacks (6.7). */
+  readonly missing?: readonly CookNeed[];
 }

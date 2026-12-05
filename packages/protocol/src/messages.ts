@@ -1,6 +1,8 @@
 import {
   BlockIdSchema,
   CHUNK_SIZE,
+  CookNeedSchema,
+  CookRecipeIdSchema,
   FluidIdSchema,
   ItemIdSchema,
   MutationIdSchema,
@@ -79,6 +81,8 @@ export const RejectReasonSchema = z.enum([
   // v0.3 stage A, the Foundry
   "not_formed",
   "confirm_break",
+  // v0.3 stage C
+  "missing",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -180,6 +184,8 @@ export const ItemStackSchema = z.strictObject({
           buffs: z
             .array(z.strictObject({ modifier: z.string().min(1), sec: z.number().positive() }))
             .readonly(),
+          /** A plain dish: the items it is named after, strongest first. */
+          from: z.array(ItemIdSchema).max(2).readonly().optional(),
         }),
       }),
     ])
@@ -381,6 +387,8 @@ export const PublicTileEntitySchema = z.strictObject({
     foundry: z.strictObject({ formed: z.boolean(), working: z.boolean() }).optional(),
     /** A Foundry faucet: whether it pours. */
     faucet: z.strictObject({ open: z.boolean() }).optional(),
+    /** A cooking station: the tick its dish is done, or null while it rests (6.7). */
+    cooking: z.strictObject({ doneAtTick: z.number().int().min(0).nullable() }).optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -497,6 +505,10 @@ export const clientMessages = {
   }),
   /** "Stay up": the answer to the vote on sleeping through the night. */
   sleepVote: z.strictObject({ stayUp: z.literal(true) }),
+  /** Cooks what lies in the slots of a cooking station in reach (6.7). */
+  cook: z.strictObject({ seq, ...cell }),
+  /** Cooks a discovered named recipe at a station from its kitchen's pantries and counters. */
+  kitchenCook: z.strictObject({ seq, ...cell, recipeId: CookRecipeIdSchema }),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
@@ -528,6 +540,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   plotLook: "action",
   plotRaise: "action",
   sleepVote: "action",
+  cook: "action",
+  kitchenCook: "action",
 };
 
 // Server to client (7.2)
@@ -642,6 +656,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("mutation"),
     data: z.strictObject({ item: ItemIdSchema, mutation: MutationIdSchema }),
   }),
+  /** The player cooked a dish, and whether it was new to their cookbook (6.7). */
+  z.strictObject({
+    kind: z.literal("dish"),
+    data: z.strictObject({ dish: ItemIdSchema, discovered: z.boolean() }),
+  }),
 ]);
 
 /** What a home lacks, as a villager says it (6.11). */
@@ -711,8 +730,8 @@ export const serverMessages = {
       pels: z.number().int().min(0),
       /** Every distinct dish eaten, in order. */
       journal: z.array(ItemIdSchema),
-      /** Named recipes discovered. */
-      cookbook: z.array(RecipeIdSchema),
+      /** Dishes cooked so far, named and plain, in the order they were found (6.7). */
+      cookbook: z.array(ItemIdSchema),
       backpack: z.boolean(),
     }),
     /** The most recent lines, oldest first. */
@@ -812,10 +831,22 @@ export const serverMessages = {
     added: z.array(HeldModifierSchema),
     removed: z.array(ModifierIdSchema),
   }),
+  /** What a kitchen can make at a station, to whoever opened it: each known recipe and what it lacks. */
+  kitchen: z.strictObject({
+    ...cell,
+    can: z.array(
+      z.strictObject({ recipeId: CookRecipeIdSchema, missing: z.array(CookNeedSchema) }),
+    ),
+  }),
   event: GameEventSchema,
   chat: ChatLineSchema,
   pong: z.strictObject({ seq }),
-  reject: z.strictObject({ seq: seq.optional(), reason: RejectReasonSchema }),
+  reject: z.strictObject({
+    seq: seq.optional(),
+    reason: RejectReasonSchema,
+    /** With `missing`: what the kitchen lacks (6.7). */
+    missing: z.array(CookNeedSchema).optional(),
+  }),
 } as const;
 
 export type ServerMessageType = keyof typeof serverMessages;
