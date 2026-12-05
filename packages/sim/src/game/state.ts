@@ -107,7 +107,9 @@ export type EventKind =
   | "sprout"
   | "gift"
   | "processDone"
-  | "generate";
+  | "generate"
+  | "ripen"
+  | "planterDone";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -201,7 +203,11 @@ export type InteractVerb =
   | "pour"
   | "toggle"
   | "sleep"
-  | "wake";
+  | "wake"
+  | "plant"
+  | "fertilize"
+  | "helper"
+  | "feed";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {

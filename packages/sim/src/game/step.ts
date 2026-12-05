@@ -9,6 +9,7 @@ import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
 import type { CatchUpSummary, GameAction, GameResult, GameState, Player, ZoneState } from "./state";
 import { catchUpDraft, dayTicks, setWeather } from "./days";
+import { refreshGrowing } from "./growing";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 
@@ -110,6 +111,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
   }
   if (action.type === "refresh") {
     refreshMachines(draft);
+    refreshGrowing(draft);
     return settled(draft);
   }
   if (action.type === "join") {

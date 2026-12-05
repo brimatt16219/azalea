@@ -99,6 +99,10 @@ export const balance = {
     windyFactor: 1.5,
     facingFactor: 1.5,
   },
+  growing: {
+    /** Bone meal brings a sapling this much closer to a tree (6.6). */
+    fertilizeTreeSec: 60,
+  },
   plots: {
     /** A land plot is this many tiles on a side (D-059). */
     size: 12,

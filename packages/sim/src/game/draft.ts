@@ -51,6 +51,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "processDone",
   "generate",
   "accumulatorDone",
+  "ripen",
+  "planterDone",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -213,6 +215,7 @@ export class ZoneDraft {
       this.draft.out.push({ type: "block", zoneId: this.id, ...c });
       this.clearBreaking(cellKey(c.x, c.y, c.z));
       this.refreshIdle(c.x, c.y, c.z);
+      this.refreshRipe(c.x, c.y, c.z);
     }
   }
 
@@ -245,6 +248,46 @@ export class ZoneDraft {
     } else if (!this.hasEvent(key)) {
       this.schedule({ atTick: this.after(idle.sec), key, kind: "idle", x, y, z });
     }
+  }
+
+  /**
+   * Starts or stops the timer of a block that ripens by itself (the leaves of
+   * a resource tree, 6.6). The wait is drawn once, and is shorter near what the
+   * tree likes, looked at when the timer starts.
+   */
+  refreshRipe(x: number, y: number, z: number): void {
+    const key = `ripe:${cellKey(x, y, z)}`;
+    const def = this.blockDef(x, y, z);
+    const ripe = def?.becomes?.ripe;
+    if (!def || !ripe) {
+      this.cancel(key);
+      return;
+    }
+    if (this.hasEvent(key)) return;
+    const wait = this.draft.rng.int(ticks(ripe.minSec), ticks(ripe.maxSec));
+    const likes = this.draft.lookups.likesOf(def.id);
+    const factor = likes && this.tagNear(x, y, z, likes.near, likes.within) ? likes.factor : 1;
+    const atTick = this.draft.tick + Math.max(1, Math.round(wait / factor));
+    this.schedule({ atTick, key, kind: "ripen", x, y, z });
+  }
+
+  /** Whether a block or a tile entity with a tag is within `range` cells, on any layer in range. */
+  tagNear(x: number, y: number, z: number, tag: string, range: number): boolean {
+    for (let cz = z - range; cz <= z + range; cz++) {
+      for (let cy = y - range; cy <= y + range; cy++) {
+        for (let cx = x - range; cx <= x + range; cx++) {
+          if (this.blockDef(cx, cy, cz)?.tags.includes(tag)) return true;
+          const entity = this.entity(cx, cy, cz);
+          if (entity && this.entityDef(entity)?.tags.includes(tag)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** When an event is due, if it is scheduled. */
+  eventTick(key: string): number | undefined {
+    return this.events.find((event) => event.key === key)?.atTick;
   }
 
   private scheduleLeafChecks(x: number, y: number, z: number): void {
@@ -314,6 +357,7 @@ export class ZoneDraft {
     this.cancel(`acc:${key}`);
     this.cancel(`proc:${key}`);
     this.cancel(`gen:${key}`);
+    this.cancel(`pot:${key}`);
     this.clearBreaking(key);
     this.refreshIdle(x, y, z - 1);
   }

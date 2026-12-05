@@ -86,7 +86,7 @@ type TileEntityState = {            // adds to v0.1
   tank?: { fluid: FluidId | null; mb: number };
   generator?: { nextAtTick: number | null };     // its buffer is the container
   helper?: { id: ItemId; fedUntilTick: number } | null;
-  planter?: { species: SpeciesId; readyAtTick: number | null; ready: boolean } | null;
+  planter?: { species: SpeciesId; item: ItemId; readyAtTick: number | null; ready: boolean } | null;   // item: what was planted, handed back when the pot is emptied
   door?: { open: boolean };
 };
 ```
@@ -435,7 +435,7 @@ Banked time: on the first join after a world was empty, `elapsed = min(now - las
 - Flowers grow in one step and never need water. Harvesting a grown flower with secondary gives the flower and may give seeds, and leaves the plant as a sprout that blooms again. Breaking it removes it.
 - `fertilize` moves a crop to its next stage, a flower to bloom, or a sapling 60 s closer. One bone meal each.
 - Ripe resource leaves are harvested with secondary and turn back into plain leaves, which ripen again.
-- A planter takes a sapling or seed (it is used up), and is `ready` after the species' full time times 1.5. Harvest with secondary: half the species' usual harvest, rounded up, at least 1 (a tree gives logs and leaves as items). It then starts again by itself.
+- A planter takes a sapling or seed (it is used up), and is `ready` after the species' full time times 1.5. Harvest with secondary: half the species' usual harvest, rounded up, at least 1 (a tree gives logs and leaves as items). It then starts again by itself. The `collect` verb on a pot that is still growing empties it and hands back what was planted, and only an empty pot can be picked up.
 - `seen.harvested` gets the species the first time each crop or flower is harvested ripe. This is what "different crops or flowers grown" counts.
 
 ### 6.7 Almanac and skills
@@ -736,7 +736,9 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 10 | D Growing | Content: the garden | Crops, flowers, bone meal's use, the garden's seeds in the sieve tables, quests 29 and 30 | 84 so far |
 | 10b | | Content: orchard and sky | Grafting bench, resource trees, nets, silk moth, helpers, bonsai pot, quests 34 to 42 | 84 so far |
 | 10c | | Content: land and surprises | Plot features, the Land Seed's use, compressed blocks, mystery pods, quests 31 to 33 and 43 | 84 for stage D |
-| 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
+| 11 | | Sim and host: farming and orchard | Flowers, bone meal, ripening, picking, planters, protocol 6 | 68, 71, 72, 74 |
+| 11b | | Sim and host: sky and helpers | Nets and the drift table, open sides, helpers, upkeep | 69, 70 |
+| 11c | | Sim and host: land and surprises | Pods, plots, their messages | 66, 67, 73 |
 | 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
 | 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
 | 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 7 | 75 to 83 |
@@ -747,6 +749,16 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage D, PR 11 (rules, part 1: farming and orchard).**
+  - **PR 11 is three PRs**, as the content was: this one (flowers, bone meal, ripening and picking leaves, pots), 11b (nets, helpers, upkeep) and 11c (pods and plots). Each is small enough to review and leaves the game working.
+  - **In it:** a flower blooms after its 5 minutes and is picked with `harvest`, staying as a sprout. Bone meal (`fertilize`) moves a crop one stage whatever the ground, makes a flower bloom and brings a sapling 60 s closer (`balance.growing.fertilizeTreeSec`). Used on anything it cannot help it is refused with `wrong_target` and stays in the bag. Leaves of resource trees ripen (a wait drawn once for each leaf, divided by 1.5 near what the tree likes, looked at when the wait starts) and are picked with `harvest`, which counts `picked`. The bonsai pot grows what is planted in it (`plant`), counts `potted`, and starts again. Acceptance tests 68, 71, 72 and 74.
+  - **Protocol 6** has all four verbs of the stage: `plant` and `fertilize` work now, `helper` and `feed` are refused with `not_allowed` until 11b. The messages of 11c (`plotLook`, `plotRaise`, `plotOffer`, `plotRaised`) are added there without another version, since no client sends them before PR 12.
+  - **Two new live events:** `ripen` and `planterDone` go on through banked time and sleep, like growth (D-057).
+  - **The refresh step after a load** starts what could not grow before: flowers planted since PR 10, leaves of trees grown since PR 10b, and a pot that was growing.
+  - **A pot ignores the season and never asks for water.** Its time is the species' own (a crop's stages added up) times 1.5. A tree in a pot gives the first drop of each of its blocks: a Heartwood Tree is 3 logs and 13 leaves, so 2 logs and 7 leaves. A resource tree in a pot gives logs and leaves too, not its material: that stays the reward of growing the real tree. No XP from a pot.
+  - **A pot remembers what was planted** (`planter.item`), which the first draft of 3.1 did not have, so emptying it gives the sapling or seed back and nothing is lost.
+  - **Not yet:** the client does not show a flower in bloom or a pot at work, and offers none of the new verbs. That is PR 12. The away summary does not list ripened leaves.
 
 - **Stage D, PR 10c (content, part 3: land and surprises).**
   - **In it:** the seven plot features and the four pod outcomes as two new definition families (`plotFeatures`, `podOutcomes`), the Land Seed's use (`plot`) and the mystery pod (`pod`), packed and dense blocks of cobblestone, dirt, gravel, sand and dust with their 20 workbench recipes, the pod in sieved dirt, the drift table (which now adds up to 100) and the fine satchel, a mystery pod as the reward of quest 39, the Growing chapter (quests 31 to 33) and quest 43, `balance.plots`, 29 sprites.

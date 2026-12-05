@@ -8,6 +8,7 @@ import {
   RecipeIdSchema,
   SeasonIdSchema,
   SkillIdSchema,
+  SpeciesIdSchema,
   TileEntityIdSchema,
   WeatherIdSchema,
   ZONE_LAYERS,
@@ -178,6 +179,11 @@ export const InteractVerbSchema = z.enum([
   // v0.2 stage C
   "sleep",
   "wake",
+  // v0.2 stage D
+  "plant",
+  "fertilize",
+  "helper",
+  "feed",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -279,6 +285,8 @@ export const PublicTileEntitySchema = z.strictObject({
     /** How many things a generator has waiting. */
     generator: z.strictObject({ count: z.number().int().min(0) }).optional(),
     door: z.strictObject({ open: z.boolean() }).optional(),
+    /** What grows in a pot, and whether it can be picked. Null for an empty pot. */
+    planter: z.strictObject({ species: SpeciesIdSchema, ready: z.boolean() }).nullable().optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
