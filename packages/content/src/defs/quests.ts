@@ -130,8 +130,7 @@ export const quests = [
     sprout("roots", "first_harvest", {
       needs: ["first_dirt"],
       objectives: [{ count: "harvested:species.turnip", atLeast: 1 }],
-      // Carrot seeds once carrots exist (stage D).
-      items: { "item.turnip_seeds": 3 },
+      items: { "item.carrot_seeds": 3 },
       pos: [5, 5],
       icon: "item.turnip",
       guide: ["recipe.wood_hoe", "recipe.wood_bucket"],
@@ -321,6 +320,27 @@ export const quests = [
       items: { "item.torch": 2 },
       pos: [7, 6],
       icon: "item.torch",
+    }),
+  ),
+  // Stage D: Garden. A kind counts the first time it is harvested ripe or picked in bloom.
+  defineQuest(
+    sprout("garden", "a_little_of_each", {
+      needs: ["first_harvest"],
+      objectives: [{ distinct: "harvested", atLeast: 3 }],
+      items: { "item.bean_seeds": 3 },
+      pos: [5, 6],
+      icon: "item.carrot",
+      guide: ["item.carrot_seeds", "item.flax_seeds", "item.daisy_seeds", "item.bone_meal"],
+    }),
+  ),
+  defineQuest(
+    sprout("garden", "proper_garden", {
+      needs: ["a_little_of_each"],
+      objectives: [{ distinct: "harvested", atLeast: 6 }],
+      items: { "item.bone_meal": 4, "item.buttercup_seeds": 2 },
+      pos: [5, 7],
+      icon: "item.daisy",
+      guide: ["item.potato", "item.clover_seeds", "item.poppy_seeds", "item.marigold_seeds"],
     }),
   ),
 ] as const;

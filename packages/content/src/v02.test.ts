@@ -818,3 +818,88 @@ describe("validateContent, shapes", () => {
     ]);
   });
 });
+
+describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.9)", () => {
+  const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"];
+  const kinds: readonly { id: string; kind: string }[] = species;
+
+  test("four more crops and six flowers grow", () => {
+    const crops = kinds.filter((s) => s.kind === "crop").map((s) => s.id);
+    expect(crops).toEqual(
+      ["turnip", "carrot", "potato", "bean", "flax"].map((name) => `species.${name}`),
+    );
+    expect(kinds.filter((s) => s.kind === "flower").map((s) => s.id)).toEqual(
+      FLOWERS.map((name) => `species.${name}`),
+    );
+  });
+
+  test("every seed is planted, and a potato is its own seed", () => {
+    const all: readonly ItemDef[] = items;
+    const placed = (id: string) => all.find((item) => item.id === id)?.places;
+    expect(placed("item.potato")).toBe("te.crop_potato");
+    expect(placed("item.carrot_seeds")).toBe("te.crop_carrot");
+    for (const name of FLOWERS) expect(placed(`item.${name}_seeds`)).toBe(`te.flower_${name}`);
+  });
+
+  test("a flower stands on grass or soil, has a bloom look, and gives its seeds back when broken", () => {
+    const all: readonly TileEntityDef[] = tileEntities;
+    for (const name of FLOWERS) {
+      const flower = all.find((te) => te.id === `te.flower_${name}`);
+      expect(flower?.placeOn).toEqual(["grass", "soil"]);
+      expect(flower?.looks?.["bloom"]).toBe(`crop.${name}.bloom`);
+      expect(flower?.breakable?.drops.rolls[0]?.item).toBe(`item.${name}_seeds`);
+      expect(flower?.tags).toContain("decor");
+    }
+  });
+
+  test("a flower without a bloom look is refused", () => {
+    const raw = validFixture();
+    const flower = {
+      id: "species.test_flower",
+      kind: "flower",
+      growSec: 10,
+      harvest: { rolls: [] },
+    };
+    const te = {
+      ...raw.tileEntities[0],
+      id: "te.test_flower",
+      components: [{ kind: "growable", species: "species.test_flower" }],
+    };
+    expect(
+      issuesOf({
+        ...raw,
+        species: [flower],
+        tileEntities: [...raw.tileEntities, te],
+      }),
+    ).toContain("schema tileEntities[te.test_flower].looks.bloom");
+  });
+
+  test("everything grown feeds the compost barrel: seeds 1, what grew 2", () => {
+    const all: readonly TileEntityDef[] = tileEntities;
+    const barrel = all
+      .find((te) => te.id === "te.compost_barrel")
+      ?.components.find((c) => c.kind === "accumulator");
+    const values: Record<string, number> = barrel?.kind === "accumulator" ? barrel.values : {};
+    const garden: readonly ItemDef[] = items;
+    for (const item of garden.filter((i) => i.tags.includes("seed") || i.tags.includes("flower"))) {
+      expect(values[item.id], item.id).toBe(item.tags.includes("seed") ? 1 : 2);
+    }
+    expect(values["item.potato"]).toBe(2);
+  });
+
+  test("bone meal has its use, and the Garden quests ask for different kinds", () => {
+    const all: readonly ItemDef[] = items;
+    expect(all.find((item) => item.id === "item.bone_meal")?.use).toEqual({ kind: "fertilize" });
+    const book: readonly QuestDef[] = quests;
+    const garden = book.filter((quest) => quest.chapter === "garden");
+    expect(garden.map((quest) => quest.objectives)).toEqual([
+      [{ distinct: "harvested", atLeast: 3 }],
+      [{ distinct: "harvested", atLeast: 6 }],
+    ]);
+    expect(garden[0]?.needs).toEqual(["quest.sprout.first_harvest"]);
+  });
+
+  test("the whole garden is reachable from the starter island", () => {
+    expect(checkReachability(content).unreachableItems).toEqual([]);
+  });
+});

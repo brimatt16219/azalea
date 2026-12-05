@@ -31,6 +31,24 @@ export const structures = [
   }),
 ] as const;
 
+const FARMING = { skill: "skill.farming", amount: 6 } as const;
+
+/** A wildflower (5.4): 5 minutes to bloom, then a flower and, more often than not, seeds. */
+function flower<const Name extends string>(name: Name) {
+  return defineSpecies({
+    id: `species.${name}`,
+    kind: "flower",
+    growSec: 300,
+    harvest: {
+      rolls: [
+        { item: `item.${name}`, min: 1, max: 1, chance: 1 },
+        { item: `item.${name}_seeds`, min: 1, max: 1, chance: 0.6 },
+      ],
+    },
+    xp: { skill: "skill.farming", amount: 4 },
+  });
+}
+
 /** v0.1 species. */
 export const species = [
   defineSpecies({
@@ -56,4 +74,67 @@ export const species = [
     unripeDrops: { rolls: [{ item: "item.turnip_seeds", min: 1, max: 1, chance: 1 }] },
     xp: { skill: "skill.farming", amount: 6 },
   }),
+  // v0.2 stage D, the garden (docs/23-milestone-v0.2-spec.md, 5.4).
+  defineSpecies({
+    id: "species.carrot",
+    kind: "crop",
+    stages: 4,
+    stageSec: 150,
+    needsWater: true,
+    harvest: {
+      rolls: [
+        { item: "item.carrot", min: 1, max: 2, chance: 1 },
+        { item: "item.carrot_seeds", min: 1, max: 2, chance: 1 },
+      ],
+    },
+    unripeDrops: { rolls: [{ item: "item.carrot_seeds", min: 1, max: 1, chance: 1 }] },
+    xp: FARMING,
+  }),
+  defineSpecies({
+    id: "species.potato",
+    kind: "crop",
+    stages: 4,
+    stageSec: 180,
+    needsWater: true,
+    // A potato is its own seed.
+    harvest: { rolls: [{ item: "item.potato", min: 2, max: 3, chance: 1 }] },
+    unripeDrops: { rolls: [{ item: "item.potato", min: 1, max: 1, chance: 1 }] },
+    xp: FARMING,
+  }),
+  defineSpecies({
+    id: "species.bean",
+    kind: "crop",
+    stages: 4,
+    stageSec: 120,
+    needsWater: true,
+    harvest: {
+      rolls: [
+        { item: "item.bean", min: 2, max: 3, chance: 1 },
+        { item: "item.bean_seeds", min: 1, max: 1, chance: 1 },
+      ],
+    },
+    unripeDrops: { rolls: [{ item: "item.bean_seeds", min: 1, max: 1, chance: 1 }] },
+    xp: FARMING,
+  }),
+  defineSpecies({
+    id: "species.flax",
+    kind: "crop",
+    stages: 3,
+    stageSec: 150,
+    needsWater: false,
+    harvest: {
+      rolls: [
+        { item: "item.fiber", min: 2, max: 4, chance: 1 },
+        { item: "item.flax_seeds", min: 1, max: 2, chance: 1 },
+      ],
+    },
+    unripeDrops: { rolls: [{ item: "item.flax_seeds", min: 1, max: 1, chance: 1 }] },
+    xp: { skill: "skill.farming", amount: 5 },
+  }),
+  flower("daisy"),
+  flower("clover"),
+  flower("bluebell"),
+  flower("poppy"),
+  flower("marigold"),
+  flower("buttercup"),
 ] as const;

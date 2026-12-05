@@ -217,6 +217,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
             addLoot(grown.unripeDrops);
             // A thirsty crop only ripens if it can be watered.
             if (!grown.needsWater || holdsUse("water")) addLoot(grown.harvest);
+          } else if (grown?.kind === "flower") {
+            addLoot(grown.harvest);
           }
         }
       }

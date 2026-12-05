@@ -86,10 +86,10 @@ export function waysToGet(item: string): Way[] {
     }
   }
   for (const species of allSpecies) {
-    if (species.kind !== "crop") continue;
+    if (species.kind === "tree") continue;
     if (gives(species.harvest, item))
       ways.push({ kind: "harvest", species: species.id, ripe: true });
-    else if (species.unripeDrops && gives(species.unripeDrops, item)) {
+    else if (species.kind === "crop" && gives(species.unripeDrops, item)) {
       ways.push({ kind: "harvest", species: species.id, ripe: false });
     }
   }

@@ -437,6 +437,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
             report("schema", `${path}.looks.stage${stage}`, "a crop needs a look for every stage");
           }
         }
+        if (grown?.kind === "flower" && te.looks?.["bloom"] === undefined) {
+          report("schema", `${path}.looks.bloom`, "a flower needs a look for its bloom");
+        }
       }
       if (component.kind === "tank") {
         component.accepts.forEach((id, j) => checkFluid(`${at}.accepts[${j}]`, id));
@@ -485,7 +488,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       }
     } else {
       checkLoot(`${path}.harvest`, grown.harvest);
-      checkLoot(`${path}.unripeDrops`, grown.unripeDrops);
+      if (grown.kind === "crop") checkLoot(`${path}.unripeDrops`, grown.unripeDrops);
     }
   }
 

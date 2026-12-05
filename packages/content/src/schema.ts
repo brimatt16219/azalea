@@ -151,6 +151,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("open"), picks: count, table: WeightedTableSchema }),
   /** Aimed at a tank, pours what the item `holds` into it, a charge at a time. */
   z.strictObject({ kind: z.literal("pour") }),
+  /** Used up on a growing thing: a crop grows a stage, a flower blooms (bone meal). */
+  z.strictObject({ kind: z.literal("fertilize") }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -501,6 +503,19 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     /** Given when broken before it is ripe. */
     unripeDrops: LootTableSchema,
     /** Given for a ripe harvest. */
+    xp: XpSchema.optional(),
+  }),
+  /**
+   * A flower grows in one step and never needs water. Picking it in bloom
+   * leaves the plant as a sprout, which blooms again. Its tile entity has the
+   * look `bloom`.
+   */
+  z.strictObject({
+    id: SpeciesIdSchema,
+    kind: z.literal("flower"),
+    growSec: z.number().positive(),
+    /** Given when picked in bloom. */
+    harvest: LootTableSchema,
     xp: XpSchema.optional(),
   }),
 ]);
