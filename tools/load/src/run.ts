@@ -1,7 +1,9 @@
 import { HOME_ZONE, balance, content } from "@azalea/content";
-import { MemoryStorage, WorldHost, type SyncView, type Transport } from "@azalea/host";
+import { MemoryStorage, WorldHost, wholeSave, type SyncView, type Transport } from "@azalea/host";
 import { PROTOCOL_VERSION, type RejectReason, type ServerMessage } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, chunkCoord, createRng, gameLookups, type Rng } from "@azalea/sim";
+import { World } from "@azalea/sim/testing";
+import { fullIsland, type IslandCounts } from "./island";
 
 const TICK_MS = 50;
 const LOOKUPS = gameLookups(content);
@@ -13,6 +15,8 @@ export interface LoadOptions {
   seed: number;
   /** Where the time comes from. `performance.now` in real use. */
   clock: () => number;
+  /** The full v0.2 island of section 14 (the default), or the bare starter island. */
+  island?: "full" | "starter";
 }
 
 export interface LoadReport {
@@ -26,6 +30,10 @@ export interface LoadReport {
   placed: number;
   refused: Record<string, number>;
   saves: number;
+  /** What stood on the island, when it was the full one. */
+  island: IslandCounts | null;
+  /** Wall time of one banked hour (72,000 ticks of catch-up) on the same island, in milliseconds. */
+  bankedHourMs: number;
 }
 
 /**
@@ -56,6 +64,7 @@ class CountingTransport implements Transport {
     const now = new Map<string, string>();
     for (const [key, player] of view.players) now.set(`p:${key}`, JSON.stringify(player));
     for (const [key, drop] of view.drops) now.set(`d:${key}`, JSON.stringify(drop));
+    for (const [key, villager] of view.villagers) now.set(`v:${key}`, JSON.stringify(villager));
     for (const [key, text] of now) if (this.last.get(key) !== text) this.shared += text.length;
     for (const key of this.last.keys()) if (!now.has(key)) this.shared += key.length;
     this.last = now;
@@ -84,6 +93,11 @@ const STEPS = [-1, 0, 1] as const;
 export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   const transport = new CountingTransport();
   const storage = new MemoryStorage();
+  const full = (options.island ?? "full") === "full" ? fullIsland(options.seed) : null;
+  if (full) {
+    await storage.saveWorld("load", wholeSave(full.state));
+    storage.saves = 0;
+  }
   let now = 1_000_000;
   const host = await WorldHost.create({
     worldId: "load",
@@ -217,6 +231,14 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   }
   await host.stop();
 
+  // A banked hour: the whole island catches up 72,000 ticks at once (14).
+  // As after a load: machines and growing things put their next moments on the queue first.
+  const banked = new World(full?.state ?? host.state, { seed: options.seed });
+  banked.step({ type: "refresh" });
+  const bankedFrom = options.clock();
+  banked.catchUp(72_000);
+  const bankedHourMs = options.clock() - bankedFrom;
+
   const sorted = Float64Array.from(times).sort();
   let total = 0;
   for (const time of times) total += time;
@@ -237,6 +259,8 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     placed: transport.placed,
     refused: transport.refused,
     saves: storage.saves,
+    island: full?.counts ?? null,
+    bankedHourMs,
   };
 }
 
@@ -255,13 +279,18 @@ export function overBudget(report: LoadReport): string[] {
       `${report.kbPerClientSecond.toFixed(1)} KB a second per client is over ${perf.kbPerClientSecond} KB`,
     );
   }
+  if (report.bankedHourMs > perf.bankedHourMs) {
+    problems.push(
+      `a banked hour took ${report.bankedHourMs.toFixed(1)} ms, over ${perf.bankedHourMs} ms`,
+    );
+  }
   if (report.broken === 0 || report.placed === 0) {
     problems.push("the bots did not both break and place, so nothing was really measured");
   }
   return problems;
 }
 
-/** Section 14 of the v0.1 spec. */
+/** Section 14 of the v0.1 and v0.2 specs. */
 export const BUDGET = {
-  perf: { meanTickMs: 2, worstTickMs: 10, kbPerClientSecond: 20 },
+  perf: { meanTickMs: 2, worstTickMs: 10, kbPerClientSecond: 20, bankedHourMs: 200 },
 } as const;

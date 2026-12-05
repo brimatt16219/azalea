@@ -157,16 +157,33 @@ interface Walking {
   readonly draft: Draft;
   readonly zone: ZoneDraft;
   readonly view: ZoneView;
+  /**
+   * Where a body at a height lands by walking into a column, kept for the step: a
+   * plan asks about the same cell from each of its sides, and nothing a villager
+   * does changes a block.
+   */
+  readonly into: (x: number, y: number, h: number) => number | null;
   spots?: PathStep[];
 }
 
 function walking(draft: Draft, zone: ZoneDraft): Walking {
-  return { draft, zone, view: walkView(zone) };
+  const view = walkView(zone);
+  const known = new Map<number, number | null>();
+  const into = (x: number, y: number, h: number) => {
+    const key = keyOf(x, y, h);
+    let found = known.get(key);
+    if (found === undefined) {
+      found = walkInto(view, x, y, h, draft.config);
+      known.set(key, found);
+    }
+    return found;
+  };
+  return { draft, zone, view, into };
 }
 
 /** True when a body could stand in a column at a height: a floor there and room above. */
 function standable(walk: Walking, x: number, y: number, h: number): boolean {
-  return walkInto(walk.view, x, y, h, walk.draft.config) === h;
+  return walk.into(x, y, h) === h;
 }
 
 /** Free cells within reach of the Azalea, the closest first. */
@@ -187,12 +204,63 @@ function plazaSpots(walk: Walking): PathStep[] {
     }
   }
   spots.sort((a, b) => a.far - b.far || a.y - b.y || a.x - b.x);
-  return spots.map(({ x, y, h }) => ({ x, y, h }));
+  // Only cells a villager can walk to from outside the plaza: a pit someone dug or a
+  // ring of blocks someone set near the Azalea would otherwise be a goal no search can
+  // reach, and a search that fails looks at every cell of the island before it gives up.
+  // One small flood over the plaza square, in from every cell of its edge.
+  const reached = new Set<number>();
+  const queue: PathStep[] = [];
+  for (let y = sy - radius; y <= sy + radius; y++) {
+    for (let x = sx - radius; x <= sx + radius; x++) {
+      if (Math.abs(x - sx) < radius && Math.abs(y - sy) < radius) continue;
+      const h = zone.surface(x + 0.5, y + 0.5, spawn.h, 2);
+      if (h === null || !standable(walk, x, y, h)) continue;
+      reached.add(stepKey({ x, y, h }));
+      queue.push({ x, y, h });
+    }
+  }
+  for (let at = queue.shift(); at; at = queue.shift()) {
+    for (const [dx, dy] of SIDES) {
+      const x = at.x + dx;
+      const y = at.y + dy;
+      if (Math.abs(x - sx) > radius || Math.abs(y - sy) > radius) continue;
+      const h = walk.into(x, y, at.h);
+      if (h === null) continue;
+      const next = { x, y, h };
+      const key = stepKey(next);
+      if (reached.has(key)) continue;
+      reached.add(key);
+      queue.push(next);
+    }
+  }
+  return spots.filter((spot) => reached.has(stepKey(spot))).map(({ x, y, h }) => ({ x, y, h }));
+}
+
+/**
+ * Plaza spots by the blocks and tile entities they were found in. Both are
+ * replaced, never changed, so the spots stay right until either is: villagers
+ * look them up every step, the island changes far less often.
+ */
+const spotsFound = new WeakMap<object, WeakMap<object, PathStep[]>>();
+
+function knownPlazaSpots(walk: Walking): PathStep[] {
+  const { grid, tileEntities } = walk.zone;
+  let byEntities = spotsFound.get(grid);
+  if (!byEntities) {
+    byEntities = new WeakMap();
+    spotsFound.set(grid, byEntities);
+  }
+  let spots = byEntities.get(tileEntities);
+  if (!spots) {
+    spots = plazaSpots(walk);
+    byEntities.set(tileEntities, spots);
+  }
+  return spots;
 }
 
 /** A villager's spot in the plaza: one for each villager, in the order they are defined. */
 function plazaSpot(walk: Walking, id: string): PathStep {
-  walk.spots ??= plazaSpots(walk);
+  walk.spots ??= knownPlazaSpots(walk);
   const { draft, zone } = walk;
   const index = Math.max(
     0,
@@ -223,34 +291,39 @@ function targetOf(walk: Walking, id: string, villager: Villager): PathStep {
   return plazaSpot(walk, id);
 }
 
-const stepKey = (step: PathStep) => `${step.x},${step.y},${step.h}`;
+/**
+ * A cell and height as one number, for the maps a search keeps. Zones are far
+ * smaller than 2,048 cells a side and 64 half layers high, so no two collide.
+ */
+const keyOf = (x: number, y: number, h: number) => ((x + 1024) * 2048 + (y + 1024)) * 64 + h;
+const stepKey = (step: PathStep) => keyOf(step.x, step.y, step.h);
 
 /**
  * A* over standable cells with the walking rules (half steps, stairs, hops
  * down, doors). Gives up after `pathNodes` cells. The path leaves out the
  * cell it starts in.
  */
-export function planPath(
-  draft: Draft,
-  zone: ZoneDraft,
-  from: PathStep,
-  to: PathStep,
-  view: ZoneView = walkView(zone),
-): PathStep[] | null {
-  const limit = draft.balance.villagers.pathNodes;
+function planPath(walk: Walking, from: PathStep, to: PathStep): PathStep[] | null {
+  const limit = walk.draft.balance.villagers.pathNodes;
   const guess = (step: PathStep) => Math.abs(step.x - to.x) + Math.abs(step.y - to.y);
-  const came = new Map<string, PathStep | null>([[stepKey(from), null]]);
-  const cost = new Map<string, number>([[stepKey(from), 0]]);
-  // A small binary heap on cost plus guess, ties broken by the order cells were found.
-  const heap: { step: PathStep; f: number; n: number }[] = [];
+  const came = new Map<number, PathStep | null>([[stepKey(from), null]]);
+  const cost = new Map<number, number>([[stepKey(from), 0]]);
+  // A small binary heap on cost plus guess. Of two cells with the same total, the one
+  // further along comes first: on open ground the search then runs straight at the goal
+  // instead of filling the whole rectangle between (the path is just as short).
+  // Last, the order cells were found, so a plan is always the same.
+  const heap: { step: PathStep; f: number; g: number; n: number }[] = [];
   let found = 0;
-  const push = (step: PathStep, f: number) => {
-    heap.push({ step, f, n: found++ });
+  type Entry = (typeof heap)[number];
+  const before = (a: Entry, b: Entry) =>
+    a.f < b.f || (a.f === b.f && (a.g > b.g || (a.g === b.g && a.n < b.n)));
+  const push = (step: PathStep, g: number) => {
+    heap.push({ step, f: g + guess(step), g, n: found++ });
     for (let i = heap.length - 1; i > 0;) {
       const parent = (i - 1) >> 1;
       const a = heap[i];
       const b = heap[parent];
-      if (!a || !b || b.f < a.f || (b.f === a.f && b.n < a.n)) break;
+      if (!a || !b || !before(a, b)) break;
       heap[i] = b;
       heap[parent] = a;
       i = parent;
@@ -268,7 +341,7 @@ export function planPath(
         for (const child of [left, right]) {
           const c = heap[child];
           const s = heap[best];
-          if (c && s && (c.f < s.f || (c.f === s.f && c.n < s.n))) best = child;
+          if (c && s && before(c, s)) best = child;
         }
         if (best === i) break;
         const a = heap[i];
@@ -282,7 +355,7 @@ export function planPath(
     return top;
   };
 
-  push(from, guess(from));
+  push(from, 0);
   let expanded = 0;
   while (heap.length > 0) {
     const node = pop();
@@ -301,7 +374,7 @@ export function planPath(
     for (const [dx, dy] of SIDES) {
       const x = step.x + dx;
       const y = step.y + dy;
-      const h = walkInto(view, x, y, step.h, draft.config);
+      const h = walk.into(x, y, step.h);
       if (h === null) continue;
       const next = { x, y, h };
       const key = stepKey(next);
@@ -309,7 +382,7 @@ export function planPath(
       if (known !== undefined && known <= base + 1) continue;
       cost.set(key, base + 1);
       came.set(key, step);
-      push(next, base + 1 + guess(next));
+      push(next, base + 1);
     }
   }
   return null;
@@ -371,7 +444,7 @@ export function villagerStep(draft: Draft): void {
       } else {
         planned = true;
         const start = { x: here.x, y: here.y, h: villager.pos.h };
-        const path = planPath(draft, zone, start, target, step.view);
+        const path = planPath(step, start, target);
         villager = path ? { ...villager, path } : puff(draft, id, villager, target);
       }
     }
@@ -393,7 +466,6 @@ export function villagerStep(draft: Draft): void {
 
 /** Walks a villager along their path by up to `stride` tiles. A blocked step means a new plan. */
 function walk(step: Walking, start: Villager, stride: number): Villager {
-  const { draft, view } = step;
   let villager = start;
   let left = stride;
   while (left > 0 && villager.path && villager.path.length > 0) {
@@ -402,7 +474,7 @@ function walk(step: Walking, start: Villager, stride: number): Villager {
     const here = villagerCell(villager);
     if (here.x !== next.x || here.y !== next.y) {
       // Something was built in the way since the plan: plan again.
-      if (walkInto(view, next.x, next.y, villager.pos.h, draft.config) !== next.h) {
+      if (step.into(next.x, next.y, villager.pos.h) !== next.h) {
         return { ...villager, path: null };
       }
     }

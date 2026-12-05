@@ -1,4 +1,4 @@
-import { HOME_TEMPLATE, HOME_ZONE, type balance } from "@azalea/content";
+import { HOME_TEMPLATE, HOME_ZONE, content, type balance } from "@azalea/content";
 import type { Appearance, ChatLine } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
@@ -378,4 +378,25 @@ export function chunksOf(bounds: ZoneBounds): { cx: number; cy: number }[] {
     }
   }
   return list;
+}
+
+/** A whole game as one save, the way a host writes a world for the first time. */
+export function wholeSave(game: GameState, characters: readonly CharacterState[] = []): SaveDelta {
+  const chunks: SaveDelta["chunks"][number][] = [];
+  const tileEntityChunks: SaveDelta["tileEntityChunks"][number][] = [];
+  for (const [zoneId, zone] of Object.entries(game.zones)) {
+    for (const { cx, cy } of chunksOf(zone.bounds)) {
+      const bytes = chunkBytes(zone.grid, cx, cy, content);
+      if (bytes) chunks.push({ zoneId, cx, cy, bytes });
+      const entities = entitiesInChunk(zone, cx, cy);
+      if (entities.length > 0) tileEntityChunks.push({ zoneId, cx, cy, entities });
+    }
+  }
+  return {
+    state: worldStateOf(game, 1, 1),
+    chunks,
+    removedChunks: [],
+    tileEntityChunks,
+    characters,
+  };
 }

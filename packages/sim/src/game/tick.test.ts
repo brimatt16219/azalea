@@ -194,7 +194,7 @@ describe("grass (acceptance test 22)", () => {
       [{ def: "te.wood_chest", at: [0, -1, 9] }],
       { rules: true, balance: withRules({ grassSpreadChance: 1 }) },
     );
-    world.tick(1199);
+    world.tick(1200); // the rule runs a tick past the minute (ruleEvents)
     expect(countBlocks(world, "block.grass")).toBe(1);
     world.tick(1);
     expect(world.block(1, 0, 8)).toBe("block.grass");
@@ -225,7 +225,7 @@ describe("grass (acceptance test 22)", () => {
     const rules = withRules({ tallGrassChance: 1 });
     const twelve = { block: "block.grass", from: [0, 0, 8], to: [3, 2, 8] } as const;
     const world = World.of([twelve], [], { rules: true, balance: rules });
-    world.tick(2399);
+    world.tick(2402); // three ticks past the two minutes (ruleEvents)
     expect(countEntities(world, "te.tall_grass")).toBe(0);
     world.tick(1);
     expect(countEntities(world, "te.tall_grass")).toBe(2);
@@ -311,7 +311,7 @@ describe("safety nets (6.9)", () => {
       [{ def: "te.azalea", at: [2, 3, 9] }],
       { rules: true },
     );
-    world.tick(1199);
+    world.tick(1201); // two ticks past the minute (ruleEvents)
     expect(world.zone.drops).toEqual([]);
     world.tick(1);
     expect(world.onGround("item.sapling")).toBe(1);
