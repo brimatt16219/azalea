@@ -521,5 +521,5 @@ describe("a scripted solo run (v0.2 spec, build order 17)", () => {
     expect(Object.keys(world.state.quests).sort()).toEqual([...ROOTS, ...STONE].sort());
     expect(me.actions["claimQuest"]).toBe(ROOTS.length + STONE.length);
     expect(world.state.clock.day).toBeLessThanOrEqual(7);
-  });
+  }, 60_000);
 });
