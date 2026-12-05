@@ -39,7 +39,7 @@ describe("world mirror", () => {
     expect(idAt(mirror, 2, 4, 8)).toBe("block.grass");
     expect(idAt(mirror, 2, 1, 9)).toBe("block.heartwood_log");
     expect(idAt(mirror, 10, 10, 8)).toBeNull();
-    expect(mirror.tileEntities.get(cellKey(2, 3, 9))?.def).toBe("te.azalea_bud");
+    expect(mirror.tileEntities.get(cellKey(2, 3, 9))?.def).toBe("te.azalea");
   });
 
   test("movement sees the same ground the host does", () => {

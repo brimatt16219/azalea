@@ -49,6 +49,22 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
 }
 
 /**
+ * Tile entities whose id changed, old to new. Applied to every save as it
+ * loads, whatever its version, so a world saved before the rename (or one
+ * whose chunk was not written since) still has its Azalea.
+ */
+export const RENAMED_TILE_ENTITIES: Readonly<Record<string, string>> = {
+  // v0.2 stage E: the bud becomes the Azalea, which opens a petal per Bloom.
+  "te.azalea_bud": "te.azalea",
+};
+
+/** A saved tile entity under its current id. */
+export function migrateTileEntity<T extends { readonly def: string }>(entity: T): T {
+  const renamed = RENAMED_TILE_ENTITIES[entity.def];
+  return renamed === undefined ? entity : { ...entity, def: renamed };
+}
+
+/**
  * A saved character with everything v0.2 added. One from v0.1 starts every
  * skill at level 1, with no bed, nothing claimed and nothing pinned.
  */

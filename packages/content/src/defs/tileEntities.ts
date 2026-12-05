@@ -423,13 +423,22 @@ export const tileEntities = [
     }),
   ),
   defineTileEntity({
-    id: "te.azalea_bud",
-    name: "te.azalea_bud.name",
+    id: "te.azalea",
+    name: "te.azalea.name",
     footprint: [1, 1],
     blocksMovement: true,
     // The lost and found basket (D-058): what would fade from the ground waits here.
     components: [{ kind: "container", slots: 27, lostAndFound: true }],
-    sprite: "te.azalea_bud.idle",
+    // A closed bud. `ready` when a Bloom's capstone is done, then one more petal open per Bloom.
+    sprite: "te.azalea.bud",
+    looks: {
+      ready: "te.azalea.ready",
+      petal1: "te.azalea.petal1",
+      petal2: "te.azalea.petal2",
+      petal3: "te.azalea.petal3",
+      petal4: "te.azalea.petal4",
+      petal5: "te.azalea.petal5",
+    },
     tags: [],
   }),
   // v0.2 stage D, the orchard and the sky (5.2).

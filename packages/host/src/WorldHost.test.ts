@@ -151,7 +151,7 @@ describe("messages (section 7)", () => {
     const [chunk] = a.got("chunk");
     expect(parseServerMessage("chunk", chunk).ok).toBe(true);
     expect(decodeChunk(chunk?.bytes ?? new Uint8Array(), defs.blockTable).ok).toBe(true);
-    expect(chunk?.tileEntities).toEqual([{ def: "te.azalea_bud", x: 2, y: 3, z: 9, state: {} }]);
+    expect(chunk?.tileEntities).toEqual([{ def: "te.azalea", x: 2, y: 3, z: 9, state: {} }]);
     expect(a.send("requestChunks", { zoneId: "elsewhere", coords: [{ cx: 0, cy: 0 }] })).toBe(
       "not_allowed",
     );

@@ -433,9 +433,7 @@ describe("world room", () => {
     const chunk = parseServerMessage("chunk", got["chunk"]?.[0]);
     if (!chunk.ok || chunk.message.type !== "chunk") throw new Error("the chunk did not parse");
     expect(chunk.message.payload.bytes.byteLength).toBeGreaterThan(0);
-    expect(chunk.message.payload.tileEntities.map((entity) => entity.def)).toEqual([
-      "te.azalea_bud",
-    ]);
+    expect(chunk.message.payload.tileEntities.map((entity) => entity.def)).toEqual(["te.azalea"]);
 
     // The lowest leaf on the south side of the tree, in reach from spawn.
     room.send("breakStart", { seq: 1, x: 2, y: 2, z: 11 });

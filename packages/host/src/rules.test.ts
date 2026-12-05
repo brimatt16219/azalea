@@ -132,7 +132,7 @@ describe("breaking and placing", () => {
   test("the bedrock root and the bud cannot be broken (acceptance test 11)", async () => {
     const rig = await Rig.of(
       [LAWN, { block: "block.bedrock_root", from: [2, 1, 9] }],
-      [{ def: "te.azalea_bud", at: [3, 1, 9] }],
+      [{ def: "te.azalea", at: [3, 1, 9] }],
       { a: { at: [1.5, 1.5], items: axe() } },
     );
     const a = await rig.join("a");
@@ -141,7 +141,7 @@ describe("breaking and placing", () => {
     expect(a.send("breakStart", at(3, 1, 8))).toBe("supports_something");
     rig.run(200);
     expect(rig.block(2, 1, 9)).toBe("block.bedrock_root");
-    expect(rig.entity(3, 1, 9)?.def).toBe("te.azalea_bud");
+    expect(rig.entity(3, 1, 9)?.def).toBe("te.azalea");
   });
 });
 
@@ -459,7 +459,7 @@ describe("growing", () => {
   test("a world with no trees and no soil gets one sapling and one dirt from the bud, and no second (acceptance test 25)", async () => {
     const rig = await Rig.of(
       [{ block: "block.heartwood_planks", from: [2, 0, 8], to: [2, 4, 8] }],
-      [{ def: "te.azalea_bud", at: [2, 3, 9] }],
+      [{ def: "te.azalea", at: [2, 3, 9] }],
       { a: { at: [2.5, 0.5] } },
       { rules: true },
     );

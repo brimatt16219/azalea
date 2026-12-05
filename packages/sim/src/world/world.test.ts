@@ -260,7 +260,7 @@ describe("the starter island (spec 3.5)", () => {
 
   test("has the Azalea bud at (2, 3) and nothing else standing on it", () => {
     expect(tileEntityAt(island.tileEntities, 2, 3, 9)).toEqual({
-      def: "te.azalea_bud",
+      def: "te.azalea",
       x: 2,
       y: 3,
       z: 9,

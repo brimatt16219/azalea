@@ -8,12 +8,20 @@ export const CHAR_GUIDE = {
   "outfits": [
     "meadow",
     "tide",
-    "blossom"
+    "blossom",
+    "sprout",
+    "slate",
+    "sunny",
+    "russet"
   ],
   "hairStyles": [
     "tuft",
     "bob",
-    "tail"
+    "tail",
+    "bun",
+    "crop",
+    "cap",
+    "braid"
   ],
   "anims": {
     "idle_down": {

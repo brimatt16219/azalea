@@ -97,7 +97,7 @@ describe("what the break button would do (6.4)", () => {
     const w = world();
     // Pointing at the top of the grass under the bud means the bud.
     expect(resolve(w, actor(), { kind: "top", x: 2, y: 3, z: 8 }).break).toMatchObject({
-      what: "te.azalea_bud",
+      what: "te.azalea",
       reject: "not_allowed",
     });
     expect(resolve(w, actor(), { kind: "front", x: 2, y: 3, z: 8 }).break).toMatchObject({

@@ -322,7 +322,7 @@ describe("the lost and found (D-058, acceptance test 65)", () => {
     const twigs = one("item.twig", 3);
     const rig = await Rig.of(
       [LAWN],
-      [{ def: "te.azalea_bud", at: [2, 1, 9] }],
+      [{ def: "te.azalea", at: [2, 1, 9] }],
       { a: { at: [1.5, 1.5], items: [one("item.pebble")] }, b: { at: [0.5, 3.5] } },
       { drops: [{ id: 1, stack: twigs, x: 6.5, y: 4.5, h: 18, despawnAtTick: 600 * 20 }] },
     );
@@ -360,7 +360,7 @@ describe("the lost and found (D-058, acceptance test 65)", () => {
   test("the starter island's bud is the basket, and an island saved before it had one gets it", async () => {
     const rig = await Rig.starter({ a: { at: [2.5, 4.5] } });
     await rig.join("a");
-    const bud = [...rig.zone.tileEntities.values()].find((one) => one.def === "te.azalea_bud");
+    const bud = [...rig.zone.tileEntities.values()].find((one) => one.def === "te.azalea");
     expect(bud?.state.container?.slots).toHaveLength(27);
   });
 });

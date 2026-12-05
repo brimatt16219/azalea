@@ -49,7 +49,7 @@ import {
   type Rng,
   type TileEntity,
 } from "@azalea/sim";
-import { migrateCharacter, migrateWorldState } from "./migrations/index";
+import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { TokenBucket } from "./rateLimiter";
 import {
   chunkBytes,
@@ -275,7 +275,8 @@ export class WorldHost {
       return host;
     }
     const state = migrateWorldState(saved.state);
-    const game = gameFromSave({ ...saved, state }, VALUES);
+    const tileEntities = saved.tileEntities.map(migrateTileEntity);
+    const game = gameFromSave({ ...saved, state, tileEntities }, VALUES);
     const host = new WorldHost(options, game, state.seed, state.rngState, chat, restOf(state));
     // Machines find their timers again, and anything from before a rule existed catches up.
     host.apply({ type: "refresh" });

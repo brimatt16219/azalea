@@ -155,8 +155,16 @@ export const ActivitySchema = z.discriminatedUnion("kind", [
 ]);
 export type Activity = z.infer<typeof ActivitySchema>;
 
-/** The three looks a character can pick for each part in v0.1. */
-const look = z.number().int().min(0).max(2);
+/**
+ * How many looks a player can pick for each part: the first ones of the
+ * character guide. The styles after them belong to villagers.
+ */
+export const PLAYER_LOOKS = 3;
+const look = z
+  .number()
+  .int()
+  .min(0)
+  .max(PLAYER_LOOKS - 1);
 export const AppearanceSchema = z.strictObject({ hair: look, outfit: look });
 export type Appearance = z.infer<typeof AppearanceSchema>;
 

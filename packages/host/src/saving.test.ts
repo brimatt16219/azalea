@@ -124,7 +124,7 @@ describe("saving (section 8)", () => {
     const rig = await Rig.fresh(storage);
     expect(rig.host.tick).toBe(1234);
     expect(rig.block(2, 1, 9)).toBe("block.heartwood_log");
-    expect(rig.entity(2, 3, 9)?.def).toBe("te.azalea_bud");
+    expect(rig.entity(2, 3, 9)?.def).toBe("te.azalea");
     // Its timers start from the tick the world had reached.
     expect(rig.zone.events.every((event) => event.atTick > 1234)).toBe(true);
 
@@ -135,6 +135,30 @@ describe("saving (section 8)", () => {
     expect(saved?.state).toMatchObject({ saveVersion: 3, seed: 7, time: { tick: 1234 } });
     expect(saved?.chunks.size).toBe(1);
     expect(saved?.characters.has("a")).toBe(true);
+  });
+
+  test("a world saved with the Azalea bud loads with the Azalea in its place (5.2)", async () => {
+    const rig = await Rig.starter({});
+    const a = await rig.join("a");
+    a.leave();
+    await rig.host.settled();
+    const stored = rig.storage.worlds.get(WORLD);
+    if (!stored) throw new Error("nothing saved");
+    for (const [key, entities] of stored.tileEntities) {
+      stored.tileEntities.set(
+        key,
+        entities.map((entity) =>
+          entity.def === "te.azalea" ? { ...entity, def: "te.azalea_bud" } : entity,
+        ),
+      );
+    }
+    expect([...stored.tileEntities.values()].flat().map((entity) => entity.def)).toContain(
+      "te.azalea_bud",
+    );
+    await rig.restart();
+    expect(rig.entity(2, 3, 9)?.def).toBe("te.azalea");
+    // The basket keeps what it held.
+    expect(rig.entity(2, 3, 9)?.state.container?.slots).toHaveLength(27);
   });
 
   test("migrations bring an old state up to date and refuse one from the future", () => {

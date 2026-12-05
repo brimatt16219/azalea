@@ -470,4 +470,51 @@ export const quests = [
       guide: ["recipe.compress_cobblestone_x1", "recipe.uncompress_cobblestone_x1"],
     }),
   ),
+  // Stage E: the first Blooming, and the neighbors it brings.
+  defineQuest(
+    sprout("blooming", "ready_to_bloom", {
+      needs: ["stone_spring", "proper_garden", "three_corners", "resource_tree"],
+      // The capstone of the first Bloom (5.9).
+      objectives: [
+        { tiles: 150 },
+        { plots: 3 },
+        standing("te.stone_spring"),
+        standing("te.kiln"),
+        { count: "grown:resource_tree", atLeast: 3 },
+        { distinct: "harvested", atLeast: 10 },
+        { standing: "te.bed", atLeast: 1, perPlayer: true },
+      ],
+      items: { "item.satchel_fine": 1 },
+      pos: [16, 4],
+      icon: "item.buttercup",
+    }),
+  ),
+  defineQuest(
+    sprout("blooming", "first_petal", {
+      needs: ["ready_to_bloom"],
+      objectives: [{ flag: "bloom.1" }],
+      items: { "item.satchel_fine": 1, "item.mystery_pod": 1 },
+      pos: [17, 4],
+      icon: "item.poppy",
+    }),
+  ),
+  defineQuest(
+    sprout("neighbors", "home_for_a_friend", {
+      needs: ["first_petal"],
+      objectives: [{ any: [{ freeHomes: 1 }, { villagers: 1 }] }],
+      items: { "item.door": 1, "item.torch": 2 },
+      pos: [18, 4],
+      icon: "item.door",
+      guide: ["item.bed", "item.door", "item.torch"],
+    }),
+  ),
+  defineQuest(
+    sprout("neighbors", "full_house", {
+      needs: ["home_for_a_friend"],
+      objectives: [{ villagers: 4 }],
+      items: { "item.satchel_fine": 2 },
+      pos: [19, 4],
+      icon: "item.bed",
+    }),
+  ),
 ] as const;

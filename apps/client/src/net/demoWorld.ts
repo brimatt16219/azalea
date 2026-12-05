@@ -101,7 +101,7 @@ function buildIsland(): { changes: BlockChange[]; entities: PublicTileEntity[] }
   place("te.compost_barrel", 23, 21, {
     accumulator: { units: 3, working: true, hasOutput: false },
   });
-  place("te.azalea_bud", 24, 21);
+  place("te.azalea", 24, 21);
   place("te.sapling", 26, 21);
   for (let stage = 1; stage <= 4; stage++) {
     place("te.crop_turnip", 26 + stage, 23, { growable: { stage, thirsty: stage === 2 } });
