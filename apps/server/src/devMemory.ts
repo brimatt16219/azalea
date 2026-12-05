@@ -13,7 +13,8 @@
  *     A world whose name starts with "Kit: Night" wakes up at 20:00, and one
  *     whose name starts with "Kit: Rain" wakes up to rain. One that starts
  *     with "Kit: Garden" hands out the garden and sky things, and Land Seeds,
- *     instead.
+ *     instead. One that starts with "Kit: Build" hands out stacks of blocks
+ *     and shapes, to look at how they are drawn.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
@@ -41,6 +42,7 @@ const KIT_WORLD = "Kit: ";
 const NIGHT_WORLD = "Kit: Night";
 const RAIN_WORLD = "Kit: Rain";
 const GARDEN_WORLD = "Kit: Garden";
+const BUILD_WORLD = "Kit: Build";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -65,11 +67,34 @@ const GARDEN_KIT = [
   { item: "item.land_seed", count: 3 },
 ];
 
+const BUILD_KIT = [
+  "item.heartwood_planks",
+  "item.cobblestone",
+  "item.dirt",
+  "item.bricks",
+  "item.glass",
+  "item.plank_slab",
+  "item.plank_stairs",
+  "item.ladder",
+  "item.plank_fence",
+  "item.sand",
+  "item.gravel",
+  "item.heartwood_log",
+  "item.cobble_slab",
+  "item.cobble_stairs",
+  "item.brick_slab",
+  "item.clay_block",
+].map((item) => ({ item, count: 64 }));
+
 function kitFor(worldId: string, profileId: string): SavedCharacter | null {
   const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn;
   const name = repo.worlds.get(worldId)?.name;
   if (!spawn || !name?.startsWith(KIT_WORLD)) return null;
-  const kit = name.startsWith(GARDEN_WORLD) ? GARDEN_KIT : KIT;
+  const kit = name.startsWith(GARDEN_WORLD)
+    ? GARDEN_KIT
+    : name.startsWith(BUILD_WORLD)
+      ? BUILD_KIT
+      : KIT;
   return {
     ...NEW_CHARACTER,
     profileId,

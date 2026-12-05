@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import { homeMirror } from "../testing/world";
 import {
+  LAYER,
   SHADE_ALPHA,
   buildStrip,
   entityDepth,
@@ -21,11 +22,11 @@ const grid = (cells: readonly (readonly [number, number, number, string])[]): Gr
   );
 
 describe("terrain strips (D-043)", () => {
-  test("a block alone shows its front, then its top one tile higher", () => {
+  test("a block alone shows its front, 12 pixels high, then its top, 16 pixels deep, above it (D-066)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.dirt"]]), table, 0, 2);
     expect(faces.map((face) => [face.kind, face.px, face.py, face.height])).toEqual([
-      ["front", 16, 32, 16],
-      ["top", 16, 16, 16],
+      ["front", 16, 36, 12],
+      ["top", 16, 20, 16],
     ]);
   });
 
@@ -41,10 +42,10 @@ describe("terrain strips (D-043)", () => {
         .filter((face) => face.kind === "shade" && face.x === 2)
         .map((face) => [face.frame, face.px, face.py, face.alpha]);
     expect(shade()).toEqual([]);
-    expect(shade([2, 1])).toEqual([["ui.shade.n", 32, 16, SHADE_ALPHA]]);
-    expect(shade([1, 2])).toEqual([["ui.shade.w", 32, 16, SHADE_ALPHA]]);
-    expect(shade([2, 1], [1, 2])).toEqual([["ui.shade.nw", 32, 16, SHADE_ALPHA]]);
-    expect(shade([1, 1])).toEqual([["ui.shade.corner", 32, 16, SHADE_ALPHA]]);
+    expect(shade([2, 1])).toEqual([["ui.shade.n", 32, 20, SHADE_ALPHA]]);
+    expect(shade([1, 2])).toEqual([["ui.shade.w", 32, 20, SHADE_ALPHA]]);
+    expect(shade([2, 1], [1, 2])).toEqual([["ui.shade.nw", 32, 20, SHADE_ALPHA]]);
+    expect(shade([1, 1])).toEqual([["ui.shade.corner", 32, 20, SHADE_ALPHA]]);
     // The light comes from the top left: nothing to the south or the east throws one.
     expect(shade([2, 3], [3, 2])).toEqual([]);
   });
@@ -54,13 +55,36 @@ describe("terrain strips (D-043)", () => {
       [2, 2, 0, "block.dirt"],
       [2, 1, 1, "block.dirt"],
     ]);
-    expect(faceAt(cells, table, 2 * 16 + 4, 16 + 2)?.kind).toBe("top");
+    expect(faceAt(cells, table, 2 * 16 + 4, 20 + 2)?.kind).toBe("top");
+    // Just above it is the front of the block that throws the shadow.
+    expect(faceAt(cells, table, 2 * 16 + 4, 20 - 2)).toMatchObject({ kind: "front", y: 1, z: 1 });
   });
 
-  test("one layer up is one tile up the screen", () => {
+  test("one layer up is one front (12 pixels) up the screen", () => {
     const [front, top] = buildStrip(grid([[0, 5, 3, "block.dirt"]]), table, 0, 5);
-    expect(front?.py).toBe((5 - 3) * 16);
-    expect(top?.py).toBe((5 - 3 - 1) * 16);
+    expect(LAYER).toBe(12);
+    expect(top?.py).toBe(5 * 16 - 4 * LAYER);
+    expect(front?.py).toBe(5 * 16 - 4 * LAYER + 16);
+  });
+
+  test("every face is found where it is drawn, the highest and most southern first", () => {
+    const cells = grid([
+      [0, 3, 0, "block.dirt"],
+      [0, 2, 1, "block.dirt"],
+      [0, 5, 0, "block.plank_slab"],
+    ]);
+    for (let y = 1; y <= 6; y++) {
+      for (const face of buildStrip(cells, table, 0, y)) {
+        if (face.kind === "shade") continue;
+        // Nothing here covers another face's middle, so each is found at its own.
+        const found = faceAt(cells, table, face.px + 8, face.py + face.height / 2);
+        expect(found, `${face.kind} ${face.y},${face.z}`).toMatchObject({
+          kind: face.kind,
+          y: face.y,
+          z: face.z,
+        });
+      }
+    }
   });
 
   test("a top is hidden under a block, a front behind a full block to the south", () => {
@@ -81,8 +105,8 @@ describe("terrain strips (D-043)", () => {
     ]);
     expect(buildStrip(withSlab, table, 0, 0).map((face) => face.kind)).toEqual(["front", "top"]);
     const [front, top] = buildStrip(withSlab, table, 0, 1);
-    expect(front).toMatchObject({ kind: "front", py: 24, height: 8 });
-    expect(top).toMatchObject({ kind: "top", py: 8 });
+    expect(front).toMatchObject({ kind: "front", py: 26, height: 6 });
+    expect(top).toMatchObject({ kind: "top", py: 10 });
   });
 
   test("a strip only holds its own chunk and row", () => {
@@ -124,7 +148,7 @@ describe("terrain strips (D-043)", () => {
 
   test("feet stand on the top face they are on", () => {
     // The spawn: on the grass of layer 8, whose top is h = 18.
-    expect(worldToPixel(2.5, 4.5, 18)).toEqual({ px: 40, py: (4.5 - 9) * 16 });
+    expect(worldToPixel(2.5, 4.5, 18)).toEqual({ px: 40, py: 4.5 * 16 - 9 * LAYER });
   });
 
   test("zoom is a whole number between 2 and 6", () => {
@@ -142,8 +166,8 @@ describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
 
   test("stairs stand half as high and show the way they climb", () => {
     expect(drawn([[1, 2, 0, "block.plank_stairs@e"]], 2)).toEqual([
-      ["block.plank_stairs.front.e", 16, 40, 8],
-      ["block.heartwood_planks.top", 16, 24, 16],
+      ["block.plank_stairs.front.e", 16, 42, 6],
+      ["block.heartwood_planks.top", 16, 26, 16],
     ]);
     // A block with no facing in its id faces south.
     expect(drawn([[1, 2, 0, "block.plank_stairs"]], 2)[0]?.[0]).toBe("block.plank_stairs.front.s");
@@ -154,15 +178,15 @@ describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
     const floor = [1, 2, 0, "block.dirt"] as const;
     const faces = drawn([wall, floor, [1, 2, 1, "block.ladder@n"]], 2);
     expect(faces).toEqual([
-      ["block.dirt.front", 16, 32, 16],
-      ["block.dirt.top", 16, 16, 16],
+      ["block.dirt.front", 16, 36, 12],
+      ["block.dirt.top", 16, 20, 16],
       // The wall to the north stands a layer higher and throws its shadow on the floor.
-      ["ui.shade.n", 16, 16, 16],
-      // On the wall to the north: one tile up the screen, where that wall's front is.
-      ["shape.ladder.n", 16, 0, 16],
+      ["ui.shade.n", 16, 20, 16],
+      // On the wall to the north, right over that wall's front (8 to 20).
+      ["shape.ladder.n", 16, 8, 12],
     ]);
-    expect(drawn([[1, 2, 1, "block.ladder@e"]], 2)).toEqual([["shape.ladder.e", 16, 8, 16]]);
-    expect(drawn([[1, 2, 1, "block.ladder@s"]], 2)).toEqual([["shape.ladder.s", 16, 16, 16]]);
+    expect(drawn([[1, 2, 1, "block.ladder@e"]], 2)).toEqual([["shape.ladder.e", 16, 16, 12]]);
+    expect(drawn([[1, 2, 1, "block.ladder@s"]], 2)).toEqual([["shape.ladder.s", 16, 24, 12]]);
   });
 
   test("a fence is a post with an arm toward each fence and each full block beside it", () => {

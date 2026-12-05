@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -85,10 +85,6 @@
           "...cb......cb...",
           "...cbcccccccb...",
           "...cbaaaaaacb...",
-          "...cb......cb...",
-          "...cb......cb...",
-          "...cbcccccccb...",
-          "...cbaaaaaacb...",
           "...cb......cb..."
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:38.481Z",
-  "updated": "2026-12-03T23:26:38.482Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Ladder facing north, seen face on: two lit rails and four rungs. Rails run off the top and bottom so stacked ladders join."
 }

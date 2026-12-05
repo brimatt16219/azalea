@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 32,
+  "height": 28,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -80,20 +80,16 @@
           "ACA..........ACA",
           "ACA..........ACA",
           "AAA..........AAA",
-          "......C..C......",
-          ".......CC.......",
-          ".......CC.......",
-          "......C..C......",
-          "AAA..........AAA",
-          "ACA..........ACA",
-          "ACA..........ACA",
-          "ACAAAA....AAAACA",
-          "ACCCCA....ACCCCA",
-          "ACAAAA....AAAACA",
-          "ACA..........ACA",
-          "ACA..........ACA",
-          "AAA..........AAA",
           "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "......C..C......",
+          ".......CC.......",
+          ".......CC.......",
+          "......C..C......",
           "................",
           "................",
           "................",
@@ -108,10 +104,45 @@
           "AAAAAA....AAAAAA"
         ]
       }
+    },
+    {
+      "duration": 100,
+      "cels": {
+        "main": [
+          "AAAAAA....AAAAAA",
+          "ACCCCA....ACCCCA",
+          "ACAAAA....AAAACA",
+          "ACA..........ACA",
+          "ACA..........ACA",
+          "AAA..........AAA",
+          "......C..C......",
+          ".......CC.......",
+          ".......CC.......",
+          "......C..C......",
+          "AAA..........AAA",
+          "ACA..........ACA",
+          "ACA..........ACA",
+          "ACAAAA....AAAACA",
+          "ACCCCA....ACCCCA",
+          "AAAAAA....AAAAAA",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................"
+        ]
+      }
     }
   ],
   "tags": [],
   "created": "2026-12-05T00:55:48.561Z",
-  "updated": "2026-12-05T00:55:48.561Z",
-  "notes": "Target mark, not allowed: red corner brackets around a whole cell, with a small cross on the top face. Same shape as ui/cell_ok."
+  "updated": "2026-12-05T12:43:41.830Z",
+  "notes": "Target mark, not allowed: red corner brackets around one whole cell, its top and its front as one box, with a small cross in the middle. Frame 1 marks the top alone, for when a block in front hides the front. Same shape as ui/cell_ok."
 }

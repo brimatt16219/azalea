@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,25 +77,21 @@
           "aaaaaaaaaaaaaaaa",
           "bcccccbbbbabcccb",
           "bbbbbbbbbbabbbbb",
-          "bbbaabbbbbabbbbb",
           "bbbbbbbbbbabbaab",
           "aaaaaaaaaaaaaaaa",
           "bbbbbccccbbbbbbb",
           "bbbbbbbbbbbbbbbb",
-          "bbbbbbbbbaaabbbb",
           "bbbbbbbbbbbbbbbb",
           "aaaaaaaaaaaaaaaa",
           "bccbbbbbbbbbabcc",
           "bbbbbbaabbbbabbb",
-          "bbbbbbbbbbbbabbb",
-          "abbbaabbbbbbabba",
-          "9999999999999999"
+          "abbbaabbbbbbabba"
         ]
       }
     }
   ],
   "tags": [],
   "created": "2026-12-03T14:21:27.293Z",
-  "updated": "2026-12-03T14:22:56.428Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Plank wall: three boards, one tone darker than the floor, dark foot."
 }

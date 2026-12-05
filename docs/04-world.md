@@ -4,8 +4,8 @@
 
 - The world is a 3D grid of cells `(x, y, z)`: x east, y south, z up. Each cell holds one block id or is empty (void or air).
 - 16 height layers per zone (`z` 0 to 15). The home island surface starts at `z = 8`, leaving room to dig down and build up.
-- Rendering is 2D pixel art in a 3/4 top-down view. A block draws a 16x16 top face and a 16x16 front (south) face.
-  - Screen position: `sx = x * 16`, `sy = (y - z) * 16`.
+- Rendering is 2D pixel art in a 3/4 top-down view. A block draws a 16x16 top face and a 16x12 front (south) face (D-066).
+  - Screen position: `sx = x * 16`, `sy = y * 16 - z * 12`. One layer up is 12 pixels up the screen.
   - Draw order: by `y`, then `z`. Entities sort with tiles by their feet `(y, z)`.
   - A top face is drawn only if the cell above is empty. A front face is drawn only if the cell to the south is empty.
   - When the local player is hidden behind taller blocks, those blocks fade to 40 percent opacity within a 2 tile radius.

@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -80,10 +80,6 @@
           "rsttsssssssssssr",
           "rstssssssssssssr",
           "rssssssssssssssr",
-          "rssssssssssssssr",
-          "rssssssssssssssr",
-          "rssssssssssssssr",
-          "rssssssssssssssr",
           "rssssssssssttssr",
           "rsssssssssttsssr",
           "rssssssssttssssr",
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T22:57:07.290Z",
-  "updated": "2026-12-03T22:57:07.291Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Glass, front face: one step deeper than the top, same frame and glints."
 }

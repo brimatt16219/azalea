@@ -4,8 +4,9 @@ import { blockAt, guest, inviteLink, self, signInAndName, startWorld } from "./h
 
 const LEAVES = en["quest.sprout.first_leaves.name"];
 const NEXT = en["quest.sprout.next_tree.name"];
-/** World pixels in a tile, and the zoom a 1920 by 1080 window gets (11.2). */
+/** World pixels in a tile and in a layer (D-066), and the zoom a 1920 by 1080 window gets (11.2). */
 const TILE = 16;
+const LAYER = 12;
 const ZOOM = 6;
 
 const button = (page: Page, name: string | RegExp) =>
@@ -72,10 +73,11 @@ test("86: the Almanac on a phone and on a desktop: claim, pin, and the other cla
     [1, 1, 12],
     [3, 1, 12],
   ] as const) {
-    // The middle of the face that looks at us.
+    // The middle of the front that looks at us. The camera is a tile above our feet, which stand
+    // on the floor of layer 9, and a front of layer 9 is centered half a layer above that floor.
     await ben.page.mouse.move(
       960 + ZOOM * TILE * (x + 0.5 - me.x),
-      540 + ZOOM * TILE * (y - me.y + 1.5 - (z - 9)),
+      540 + ZOOM * (TILE * (y - me.y + 2) - LAYER / 2 - LAYER * (z - 9)),
     );
     await ben.page.mouse.down();
     await expect.poll(() => blockAt(ben.page, x, y, z), { timeout: 15_000 }).toBe("air");

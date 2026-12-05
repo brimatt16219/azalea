@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 8,
+  "height": 6,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -76,10 +76,8 @@
         "main": [
           "ddddddddaaaaaaaa",
           "ddddddddabbccccb",
-          "dddddcddabbbbbbb",
           "ccccccccabbaabbb",
           "aaaaaaaaabbbbbbb",
-          "bbbbbccbbbbbbbbb",
           "baabbbbbbbbbbbba",
           "9999999999999999"
         ]
@@ -88,6 +86,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:10.159Z",
-  "updated": "2026-12-03T23:26:10.159Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Plank stairs that climb east, side view: lit tread of the low step on the left, high step on the right."
 }

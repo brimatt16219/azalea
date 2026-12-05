@@ -25,7 +25,8 @@ No paid generators. Sources live in the repo as palette-indexed files and are co
 
 | Asset | Size |
 |---|---|
-| Tile top face, tile front face | 16x16 each |
+| Tile top face | 16x16 |
+| Tile front face | 16x12 (16x6 for a slab or stairs), since D-066 |
 | Items and icons | 16x16 |
 | Small tile entities (sieve, barrel, crop) | 16x16 or 16x24 (may overlap the tile behind) |
 | Large tile entities and multiblock parts | Multiples of 16 |
@@ -133,7 +134,7 @@ Hand-made animation is costly, so characters are deliberately economical:
 - All text uses the pixel font Pixelify Sans (open license, shipped with the app), also inside the Phaser canvas.
 - Until a 9-slice sprite exists for a surface, its frame is drawn in CSS with the shared `px-frame` styles, which follow the same rules.
 - HTML and CSS render panels using the pixel 9-slice images with `image-rendering: pixelated`.
-- The v0.1 set, all `ui` sprites: `ui.panel` (24x24, 8 pixel 9-slice margins), `ui.slot` and `ui.hotbar_highlight` (20x20, around a 16x16 icon), `ui.cell_ok` and `ui.cell_blocked` (16x32 since v0.2: the target mark wraps a whole cell, top and front), `ui.crack.1` to `ui.crack.4`, `ui.chat_bubble` (16x16, 4 pixel 9-slice margins) and `ui.chat_bubble_tail`, `ui.touch.stick_base`, `ui.touch.stick_knob`, `ui.touch.button` and `ui.touch.button_pressed`, and the touch icons `ui.touch.icon.use`, `place`, `bag`, `chat` and `leap`.
+- The v0.1 set, all `ui` sprites: `ui.panel` (24x24, 8 pixel 9-slice margins), `ui.slot` and `ui.hotbar_highlight` (20x20, around a 16x16 icon), `ui.cell_ok` and `ui.cell_blocked` (16x28 since D-066: the target mark wraps a whole cell, top and front, as one box, and a second frame marks the top alone), `ui.crack.1` to `ui.crack.4`, `ui.chat_bubble` (16x16, 4 pixel 9-slice margins) and `ui.chat_bubble_tail`, `ui.touch.stick_base`, `ui.touch.stick_knob`, `ui.touch.button` and `ui.touch.button_pressed`, and the touch icons `ui.touch.icon.use`, `place`, `bag`, `chat` and `leap`.
 - Button glyphs are 16x16 `ui.glyph` sprites. Keyboard keys are blank caps (`ui.glyph.key`, and `ui.glyph.key_wide` at 32x16) with the letter drawn on top in the pixel font, so remapping needs no new art. The mouse has `mouse_left` and `mouse_right`. The gamepad set follows the Xbox layout: `ui.glyph.pad.a`, `b`, `x`, `y`, `lb`, `rb`, `lt`, `rt`, `stick`, `dpad` and `start`. On touch, a hint shows the same icon as the button to press.
 
 ## Naming

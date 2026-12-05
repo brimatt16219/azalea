@@ -1,7 +1,7 @@
 import { balance, type Light, type TileEntityDef } from "@azalea/content";
 import type { PublicTileEntity } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
-import { TILE, faceAt } from "./strips";
+import { TILE, faceAt, worldToPixel } from "./strips";
 
 /**
  * Light and depth (docs/23-milestone-v0.2-spec.md, 11.2). Drawing only: none
@@ -132,6 +132,9 @@ export interface Rect {
 
 const key3 = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
+/** The height of an unlit strip, in world pixels. Tops (16) and fronts (12) both start on a multiple of it. */
+export const SLICE = 4;
+
 /** The steps light takes: to a neighbor, or across an edge when both cells beside the way are open. */
 const STEPS: readonly (readonly [number, number, number])[] = [-1, 0, 1]
   .flatMap((dx) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dz) => [dx, dy, dz] as const)))
@@ -196,8 +199,8 @@ export function stopsLight(
 /**
  * The parts of the picture that lie inside a pool of light but that no light
  * reaches: the far side of a wall, the ground behind it, the inside of a
- * closed room. Each is half a tile high, so a slab is cut right, and runs
- * along a row are joined. The scene paints them back to the color of the hour.
+ * closed room. Each is `SLICE` pixels high, a step every top and front edge
+ * lands on, and runs along a row are joined. The scene paints them back to the color of the hour.
  *
  * `seen` remembers which cells show at each spot of the picture. Hand the
  * same map in again until a block changes.
@@ -214,16 +217,14 @@ export function unlitRects(
       reached.add(key);
     }
   }
-  const half = TILE / 2;
   const rows = new Map<number, Set<number>>();
   for (const light of lights) {
-    const cx = (light.x + 0.5) * TILE;
-    const cy = (light.y + 0.5 - light.z) * TILE;
+    const { px: cx, py: cy } = worldToPixel(light.x + 0.5, light.y + 0.5, 2 * light.z);
     const radius = (light.value + 0.5) * TILE;
-    for (let hy = Math.floor((cy - radius) / half); hy * half < cy + radius; hy++) {
+    for (let hy = Math.floor((cy - radius) / SLICE); hy * SLICE < cy + radius; hy++) {
       for (let gx = Math.floor((cx - radius) / TILE); gx * TILE < cx + radius; gx++) {
-        const px = gx * TILE + half;
-        const py = hy * half + half / 2;
+        const px = gx * TILE + TILE / 2;
+        const py = hy * SLICE + SLICE / 2;
         if (Math.hypot(px - cx, py - cy) > radius) continue;
         const spot = `${gx},${hy}`;
         let cells = seen.get(spot);
@@ -256,7 +257,7 @@ export function unlitRects(
     for (const gx of [...row].sort((a, b) => a - b)) {
       if (run && run.px + run.width === gx * TILE) run.width += TILE;
       else {
-        run = { px: gx * TILE, py: hy * half, width: TILE, height: half };
+        run = { px: gx * TILE, py: hy * SLICE, width: TILE, height: SLICE };
         rects.push(run);
       }
     }

@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -76,17 +76,13 @@
         "main": [
           "hhhhhhhhhhhhhhhh",
           "gggghhhggggggggg",
-          "ggggggggggfggggg",
           "ggfggggggggggghh",
           "gggggggghhhggggg",
           "hhgggggggggggfgg",
-          "gggggfgggggggggg",
           "ggggggggggghhhgg",
           "ggghhhgggggggggg",
-          "ggggggggfggggggg",
           "gfggggggggggghhg",
           "gggggghhhggggggg",
-          "ggggggggggggfggg",
           "hhgggfgggggggggh",
           "gggggggggghhgggg",
           "ffffffffffffffff"
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T21:38:32.092Z",
-  "updated": "2026-12-03T21:38:32.092Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Dust, front face. Stone 3 with stone 4 drifts and stone 2 dimples, a light lip on top and stone 2 along the bottom."
 }
