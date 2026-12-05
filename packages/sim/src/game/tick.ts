@@ -1,10 +1,11 @@
 import { bodyOverlapsCell } from "../movement";
 import { cellKey, forEachBlock } from "../world/grid";
-import { createTileEntity, type TileEntity } from "../world/tileEntities";
+import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { foundryContents, holdsMetal } from "./foundry";
 import { growCrop, growFlower, planterDone, reap, ripen } from "./growing";
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
@@ -363,7 +364,13 @@ function completeBreak(
   if (entity) {
     const loot = zone.entityLoot(entity);
     const xp = zone.entityDef(entity)?.breakable?.xp;
+    // Whatever a Foundry held goes to the lost and found, earned or not (6.2).
+    const held = holdsMetal(entity) ? foundryContents(draft, entity) : [];
     zone.removeEntity(cell.x, cell.y, cell.z);
+    for (const stack of held) {
+      const left = keepSafe(draft, zone, stack);
+      if (left > 0) zone.spawnDrops([{ ...stack, count: left }], x, y, h);
+    }
     if (!earned) return;
     const first = breakers[0];
     // A ripe crop goes straight into the hands of whoever picked it (6.7).
@@ -458,10 +465,10 @@ function keepInReach(draft: Draft): void {
 // Drops (6.6)
 
 /**
- * A drop nobody took goes to the zone's lost and found basket (D-058).
- * Returns how many did not fit: those fade.
+ * Puts a stack in the zone's lost and found basket (D-058): a drop nobody
+ * took, or what a broken Foundry held. Returns how many did not fit.
  */
-function keepSafe(draft: Draft, zone: ZoneDraft, drop: Drop): number {
+export function keepSafe(draft: Draft, zone: ZoneDraft, stack: ItemStack): number {
   let basket: TileEntity | undefined;
   for (const entity of zone.tileEntities.values()) {
     if (!componentOf(zone.entityDef(entity), "container")?.lostAndFound) continue;
@@ -473,15 +480,15 @@ function keepSafe(draft: Draft, zone: ZoneDraft, drop: Drop): number {
     if (first) basket = entity;
   }
   const slots = basket?.state.container?.slots;
-  if (!basket || !slots) return drop.stack.count;
-  const added = addStack(slots, drop.stack, draft.lookups.item);
-  const kept = drop.stack.count - added.left;
+  if (!basket || !slots) return stack.count;
+  const added = addStack(slots, stack, draft.lookups.item);
+  const kept = stack.count - added.left;
   if (kept < 1) return added.left;
   zone.putEntity(
     { ...basket, state: { ...basket.state, container: { slots: added.slots } } },
     "container",
   );
-  draft.out.push({ type: "lostAndFound", zoneId: zone.id, item: drop.stack.item, count: kept });
+  draft.out.push({ type: "lostAndFound", zoneId: zone.id, item: stack.item, count: kept });
   // What is in the basket counts as something the island still has.
   draft.almanacDirty = true;
   return added.left;
@@ -498,7 +505,7 @@ function drops(draft: Draft, zone: ZoneDraft): void {
   for (const original of zone.drops) {
     if (draft.tick >= original.despawnAtTick) {
       changed = true;
-      keepSafe(draft, zone, original);
+      keepSafe(draft, zone, original.stack);
       continue;
     }
     let drop = original;

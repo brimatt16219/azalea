@@ -588,8 +588,10 @@ describe("refusal reasons (7.4)", () => {
       "no_slot",
       "cannot_modify",
       "worn",
+      "not_formed",
+      "confirm_break",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(38);
+    expect(RejectReasonSchema.options).toHaveLength(40);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -622,8 +624,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 12", () => {
-  expect(PROTOCOL_VERSION).toBe(12);
+test("the protocol is at version 13", () => {
+  expect(PROTOCOL_VERSION).toBe(13);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

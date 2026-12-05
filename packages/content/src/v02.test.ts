@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
+import { forgeItems } from "./defs/forge";
+import { foundryItems } from "./defs/foundry";
 import { checkReachability } from "./reachability";
 import {
   blocks,
@@ -33,6 +35,10 @@ import { validateContent, type RawContent } from "./validate";
 
 /** The Sprout tab, the Almanac of v0.2. Later tabs have their own tests. */
 const quests = allQuests.filter((quest) => quest.tab === "sprout");
+/** Items of v0.3 stage A, which wait for the first Blooming. */
+const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
+  [...forgeItems, ...foundryItems].map((item) => item.id),
+);
 
 const issuesOf = (raw: RawContent) =>
   validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
@@ -410,7 +416,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
     checkReachability({ ...content, ...over });
 
   test("there are two fluids, and they are measured in charges of a bucket", () => {
-    expect(fluids.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma"]);
+    // The molten metals of v0.3 are the Foundry's.
+    const plain = fluids.filter((fluid) => !("molten" in fluid));
+    expect(plain.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma"]);
     expect(balance.fluids.bucketMb).toBe(4 * balance.fluids.chargeMb);
     expect(recipe("recipe.clay")?.fluidIn).toEqual({ fluid: "fluid.water", mb: 250 });
     expect(recipe("recipe.magma")?.fluidOut).toEqual({ fluid: "fluid.magma", mb: 250 });
@@ -467,7 +475,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   });
 
   test("the kiln bakes five things, each with one piece of fuel", () => {
-    const baked = allRecipes.filter((r) => r.station === "station.kiln");
+    // The kiln's v0.3 work (foundry bricks, casts) waits for the first Blooming.
+    const baked = allRecipes.filter((r) => r.station === "station.kiln" && !r.requires);
     expect(baked.map((r) => r.outputs[0]?.item)).toEqual([
       "item.brick",
       "item.glass",
@@ -490,7 +499,7 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
 
   test("a wooden bucket holds water, a clay one holds magma too", () => {
     expect(item("item.wood_bucket")?.fills).toEqual({ "fluid.water": "item.wood_bucket_water" });
-    expect(item("item.clay_bucket")?.fills).toEqual({
+    expect(item("item.clay_bucket")?.fills).toMatchObject({
       "fluid.water": "item.clay_bucket_water",
       "fluid.magma": "item.clay_bucket_magma",
     });
@@ -537,12 +546,14 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   test("magma needs a fire, and only a clay bucket can carry it", () => {
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
     // The trades wait for the first Blooming, whose capstone asks for a stone spring.
-    const notTrades = noFire.unreachableRecipes.filter((id) => !id.startsWith("recipe.trade."));
-    expect(notTrades).toEqual(["recipe.magma", "recipe.stone_spring"]);
-    expect(noFire.unreachableRecipes.length - notTrades.length).toBe(
-      allRecipes.filter((r) => r.id.startsWith("recipe.trade.")).length,
+    // Everything of the Forge and the Foundry waits for the Blooming, so it is out of reach too.
+    const later = (id: string) =>
+      allRecipes.find((r) => r.id === id)?.requires !== undefined || AFTER_BLOOM_ITEMS.has(id);
+    const notTrades = noFire.unreachableRecipes.filter(
+      (id) => !id.startsWith("recipe.trade.") && !later(id),
     );
-    expect(noFire.unreachableItems).toEqual([
+    expect(notTrades).toEqual(["recipe.magma", "recipe.stone_spring"]);
+    expect(noFire.unreachableItems.filter((id) => !later(id))).toEqual([
       "item.clay_bucket_magma",
       "item.campfire",
       "item.stone_spring",

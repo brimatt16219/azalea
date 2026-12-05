@@ -600,4 +600,74 @@ export const quests = [
       guide: ["recipe.anvil", "recipe.forge_copper_pickaxe_head"],
     }),
   ),
+  // The Foundry (5.9, quests 8 to 14).
+  defineQuest(
+    hearth("foundry", "seared_clay", {
+      needs: ["first_ingot"],
+      objectives: [have("item.seared_clay")],
+      items: { "item.clay": 8 },
+      pos: [0, 6],
+      icon: "item.seared_clay",
+      guide: ["recipe.seared_clay"],
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "foundry_bricks", {
+      needs: ["seared_clay"],
+      objectives: [have("item.foundry_brick", 16)],
+      items: { "item.charcoal": 8 },
+      pos: [1, 6],
+      icon: "item.foundry_brick",
+      guide: ["recipe.foundry_brick"],
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "formed", {
+      needs: ["foundry_bricks"],
+      objectives: [{ count: "formed:pattern.foundry", atLeast: 1 }],
+      items: { "item.foundry_faucet": 1 },
+      pos: [2, 6],
+      icon: "item.foundry",
+      guide: ["recipe.foundry", "recipe.foundry_drain"],
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "magma_in", {
+      needs: ["formed"],
+      objectives: [{ count: "poured:fluid.magma", atLeast: 1 }],
+      items: { "item.copper_chunk": 4 },
+      pos: [3, 6],
+      icon: "item.clay_bucket_magma",
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "first_cast", {
+      needs: ["formed"],
+      objectives: [{ have: { tag: "cast" }, count: 1 }],
+      items: { "item.casting_table": 1 },
+      pos: [3, 7],
+      icon: "item.cast.ingot",
+      guide: ["recipe.pattern_ingot", "recipe.cast_ingot_unfired", "recipe.cast_ingot"],
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "bronze", {
+      needs: ["magma_in"],
+      objectives: [have("item.bronze_ingot")],
+      items: { "item.tin_chunk": 4 },
+      pos: [4, 6],
+      icon: "item.ingot@bronze",
+      guide: ["recipe.casting_table", "recipe.foundry_faucet"],
+    }),
+  ),
+  defineQuest(
+    hearth("foundry", "iron_tool", {
+      needs: ["bronze", "first_cast"],
+      objectives: [{ have: { tag: "tool_iron" }, count: 1 }],
+      items: { "item.glass_lens": 1 },
+      pos: [5, 6],
+      icon: "item.stone_pickaxe@iron",
+      guide: ["recipe.forge_iron_pickaxe_head", "recipe.cast_iron_pickaxe_head"],
+    }),
+  ),
 ] as const;

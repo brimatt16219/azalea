@@ -93,6 +93,11 @@ export class ZoneDraft {
   readonly view: ZoneView;
   dirty = false;
   blocksChanged = false;
+  /**
+   * Cells whose block or tile entity came or went in this step. A multiblock
+   * near one of them looks at its pattern again when the step settles (6.2).
+   */
+  readonly reshaped: { x: number; y: number; z: number }[] = [];
 
   constructor(
     readonly id: string,
@@ -216,6 +221,7 @@ export class ZoneDraft {
     this.dirty = true;
     this.blocksChanged = true;
     for (const c of changes) {
+      this.reshaped.push({ x: c.x, y: c.y, z: c.z });
       this.draft.out.push({ type: "block", zoneId: this.id, ...c });
       this.clearBreaking(cellKey(c.x, c.y, c.z));
       this.refreshIdle(c.x, c.y, c.z);
@@ -340,9 +346,10 @@ export class ZoneDraft {
    * the players who have it open.
    */
   putEntity(entity: TileEntity, report: "tileEntity" | "container" = "tileEntity"): void {
+    const { x, y, z } = entity;
+    if (this.entity(x, y, z)?.def !== entity.def) this.reshaped.push({ x, y, z });
     this.tileEntities = withTileEntity(this.tileEntities, entity);
     this.dirty = true;
-    const { x, y, z } = entity;
     if (report === "container") {
       this.draft.out.push({ type: "container", zoneId: this.id, x, y, z });
     } else {
@@ -360,6 +367,7 @@ export class ZoneDraft {
     }
     this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
     this.dirty = true;
+    this.reshaped.push({ x, y, z });
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     const key = cellKey(x, y, z);
     this.cancel(`grow:${key}`);
@@ -678,6 +686,11 @@ export class Draft {
       this.zones.set(id, zone);
     }
     return zone;
+  }
+
+  /** The zones this step has looked at or changed, in the fixed order. */
+  touchedZones(): ZoneDraft[] {
+    return [...this.zones.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
 
   /** Zone ids in the one fixed order every rule uses. */

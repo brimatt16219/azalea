@@ -287,7 +287,12 @@ export type GameAction =
   | { readonly type: "leave"; readonly profileId: string }
   | { readonly type: "move"; readonly profileId: string; readonly input: MoveInput }
   | { readonly type: "selectSlot"; readonly profileId: string; readonly slot: number }
-  | ({ readonly type: "breakStart"; readonly profileId: string } & Cell)
+  | ({
+      readonly type: "breakStart";
+      readonly profileId: string;
+      /** The player said yes to breaking something that holds metal (a Foundry, 6.2). */
+      readonly confirm?: boolean | undefined;
+    } & Cell)
   | { readonly type: "breakCancel"; readonly profileId: string }
   | ({
       readonly type: "place";
@@ -416,7 +421,11 @@ export type GameReject =
   | "wrong_part"
   | "no_slot"
   | "cannot_modify"
-  | "worn";
+  | "worn"
+  /** A Foundry that has not come together does nothing (6.2). */
+  | "not_formed"
+  /** It holds metal: the player is asked before it is broken (6.2). */
+  | "confirm_break";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -535,7 +544,9 @@ export type GameEvent =
       readonly profileId: string;
       readonly slot: number;
       readonly level: number;
-    };
+    }
+  /** A multiblock came together, or came apart (6.2). */
+  | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell);
 
 /** Why a bed is not a home (6.11). */
 export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";

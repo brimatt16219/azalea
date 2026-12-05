@@ -115,6 +115,35 @@ export const balance = {
     /** Ingots in a sickle blade or a can body. */
     bladeIngots: 2,
   },
+  /** The Foundry (D-077, spec 6.2). */
+  foundry: {
+    tankMb: 4000,
+    /** Magma it holds, poured in by the bucket. */
+    magmaMb: 4000,
+    /** Each input slot melts one thing in this long, all four at once. */
+    meltSec: 20,
+    /** Burnt only while something melts. A Foundry melts with at least a minute's worth. */
+    magmaPerMin: 100,
+    mbPerChunk: 200,
+    mbPerIngot: 100,
+    mbPerNugget: 11,
+    /** Parts of copper and tin in bronze. */
+    bronze: { copper: 75, tin: 25 },
+    /** How far from a controller a changed block makes it look at its pattern again. */
+    formRange: 2,
+  },
+  /** Casting tables and basins (6.2): what a cast takes, and how long it cools. */
+  casting: {
+    ingotSec: 5,
+    partSec: 10,
+    blockSec: 20,
+    headMb: 300,
+    bladeMb: 200,
+    fittingMb: 100,
+    blockMb: 900,
+    /** Smithing XP for every 100 mb cast, to whoever takes it out (D-061). */
+    xpPer100Mb: 2,
+  },
   /** Hearts and energy (D-075, spec 6.1). */
   character: {
     hearts: 5,

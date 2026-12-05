@@ -163,7 +163,9 @@ const BLOCK_FACING: Record<Facing, BlockFacing> = { up: "n", right: "e", down: "
 function machineView(entity: TileEntity | undefined): MachineView | undefined {
   const processor = entity?.state.processor;
   if (!entity || !processor) return undefined;
-  const { tank } = entity.state;
+  const { tank, foundry } = entity.state;
+  const def = LOOKUPS.tileEntityDef(entity.def);
+  const rules = def?.components.find((one) => one.kind === "foundry");
   return {
     x: entity.x,
     y: entity.y,
@@ -171,6 +173,20 @@ function machineView(entity: TileEntity | undefined): MachineView | undefined {
     in: [...processor.in],
     out: [...processor.out],
     ...(tank ? { tank } : {}),
+    ...(foundry && rules?.kind === "foundry"
+      ? {
+          foundry: {
+            formed: foundry.formed,
+            tank: foundry.tank.map((one) => ({ fluid: one.fluid, mb: one.mb })),
+            capacityMb: rules.tankMb,
+            // Magma burns in thirds of a millibucket: shown in whole ones.
+            magmaMb: Math.floor(foundry.magmaMb),
+            magmaCapacityMb: rules.magmaMb,
+            melting: [...foundry.melting],
+          },
+        }
+      : {}),
+    ...(foundry?.doneAtTick != null ? { doneAtTick: foundry.doneAtTick } : {}),
     ...(processor.recipe !== null && processor.doneAtTick !== null
       ? { recipe: processor.recipe, doneAtTick: processor.doneAtTick }
       : {}),
@@ -188,7 +204,7 @@ const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => d
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep } = entity.state;
+  const { helper, upkeep, foundry, faucet } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -224,6 +240,10 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(door ? { door } : {}),
       ...(helper !== undefined ? { helper: helper ? { id: helper.id } : null } : {}),
       ...(upkeep ? { upkeep: { napping: upkeep.napping } } : {}),
+      ...(foundry
+        ? { foundry: { formed: foundry.formed, working: foundry.doneAtTick !== null } }
+        : {}),
+      ...(faucet ? { faucet } : {}),
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
@@ -861,6 +881,11 @@ export class WorldHost {
         case "nightSkipped":
           this.broadcast({ type: "event", payload: { kind: "nightSkipped", data: {} } });
           break;
+        case "formed": {
+          const { x, y, z, formed } = event;
+          this.broadcast({ type: "event", payload: { kind: "formed", data: { x, y, z, formed } } });
+          break;
+        }
         case "lostAndFound":
           this.broadcast({
             type: "event",

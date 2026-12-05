@@ -5,6 +5,7 @@ import { generateZone } from "../world/zone";
 import { applyPlayerAction, closeContainer } from "./actions";
 import { finishQuests, settleAlmanac } from "./almanac";
 import { Draft, type GameContext } from "./draft";
+import { checkForming } from "./foundry";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
 import type { CatchUpSummary, GameAction, GameResult, GameState, Player, ZoneState } from "./state";
@@ -193,6 +194,8 @@ export function catchUp(
 
 /** Ends a step: quests are checked against what it changed, then the state is made. */
 function settled(draft: Draft): GameResult {
+  // A pattern may have formed or broken with what changed this step (6.2).
+  checkForming(draft);
   settleAlmanac(draft);
   return { state: draft.finish(), events: draft.out };
 }

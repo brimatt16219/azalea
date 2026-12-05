@@ -6,6 +6,7 @@ import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { drainFill, drainPour, holdsMetal, toggleFaucet } from "./foundry";
 import { emptyPlanter, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
@@ -207,6 +208,10 @@ function breakStart(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"
   if (!reaches(draft, player, a)) return "too_far";
   const found = breakTargetAt(zone, a);
   if (!found.ok) return found.reject;
+  // Breaking a Foundry that holds metal asks first (6.2). What it holds is kept safe.
+  if (found.target.entity && holdsMetal(found.target.entity) && a.confirm !== true) {
+    return "confirm_break";
+  }
   draft.setPlayer({ ...player, breaking: { x: a.x, y: a.y, z: a.z } });
   return undefined;
 }
@@ -509,7 +514,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
   const cell: Cell = { x: a.x, y: a.y, z: a.z };
   // A bucket is filled from a tank, from still water, or from a column of open
   // sky, where only the distance on the ground counts.
-  const tank = zone.entity(cell.x, cell.y, cell.z)?.state.tank !== undefined;
+  const here = zone.entity(cell.x, cell.y, cell.z);
+  const hereDef = here ? zone.entityDef(here) : undefined;
+  const drain = componentOf(hereDef, "drain") !== undefined;
+  const tank = here?.state.tank !== undefined || drain;
   const sky = a.verb === "fill" && !tank && !zone.blockDef(cell.x, cell.y, cell.z);
   const aim = sky ? { ...cell, z: Math.floor(player.body.h / 2) } : cell;
   if (!reaches(draft, player, aim)) return "too_far";
@@ -520,14 +528,17 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return till(draft, player, zone, cell);
     case "fill":
       if (workingTool(draft, player, "can")) return waterWithCan(draft, player, zone, cell);
+      if (drain) return drainFill(draft, player, zone, cell);
       return tank ? fillFromTank(draft, player, zone, cell) : fill(draft, player, zone, cell);
     case "cut":
       return cut(draft, player, zone, cell);
     case "pour":
+      if (drain) return drainPour(draft, player, zone, cell);
       return pour(draft, player, zone, cell);
     case "work":
       return work(draft, player, zone, cell);
     case "toggle":
+      if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       return toggleDoor(draft, zone, cell);
     case "water":
       return water(draft, player, zone, cell);

@@ -1,5 +1,6 @@
 import { defineItem } from "../define";
 import { forgeItems } from "./forge";
+import { foundryItems } from "./foundry";
 
 /** A plain stackable item. Names and descriptions follow the id. */
 function basic<const Id extends string>(id: Id, tags: readonly string[] = []) {
@@ -135,7 +136,14 @@ export const items = [
     ...basic("item.clay_bucket", ["tool"]),
     maxStack: 1,
     use: { kind: "fill", becomes: "item.clay_bucket_water" },
-    fills: { "fluid.water": "item.clay_bucket_water", "fluid.magma": "item.clay_bucket_magma" },
+    fills: {
+      "fluid.water": "item.clay_bucket_water",
+      "fluid.magma": "item.clay_bucket_magma",
+      "fluid.molten_copper": "item.clay_bucket_molten_copper",
+      "fluid.molten_tin": "item.clay_bucket_molten_tin",
+      "fluid.molten_bronze": "item.clay_bucket_molten_bronze",
+      "fluid.molten_iron": "item.clay_bucket_molten_iron",
+    },
   }),
   defineItem({
     ...basic("item.clay_bucket_water", ["tool", "bucket_water"]),
@@ -239,4 +247,5 @@ export const items = [
   }),
   // v0.3 stage A, the Forge.
   ...forgeItems,
+  ...foundryItems,
 ] as const;

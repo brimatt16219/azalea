@@ -1,4 +1,5 @@
 import { defineBlock } from "../define";
+import { foundryBlocks } from "./foundry";
 
 /** The usual shape of a block: a full cube you can stand on. */
 const cube = { solid: true, walkableTop: true, shape: "cube", minTier: 0 } as const;
@@ -391,4 +392,5 @@ export const blocks = [
   ...compressed("gravel", 0.8, "shovel"),
   ...compressed("sand", 0.6, "shovel"),
   ...compressed("dust", 0.5, "shovel"),
+  ...foundryBlocks,
 ] as const;

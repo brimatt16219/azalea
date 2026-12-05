@@ -240,8 +240,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
 
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
-    // Five heads and a sickle blade of each material, a can body, and two fittings of two.
-    expect(parts).toHaveLength(4 * 6 + 1 + 2 * 2);
+    // Five heads and a sickle blade of each material, a can body, and two fittings of four.
+    expect(parts).toHaveLength(6 * 6 + 1 + 4 * 2);
     for (const material of materials) {
       for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
         const name = material.id.slice("material.".length);
@@ -257,7 +257,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
   });
 
   test("the Ore and Fire chapter opens with the first Blooming and ends with a copper head", () => {
-    expect(hearth.map((q) => q.id.slice("quest.hearth.".length))).toEqual([
+    const oreAndFire = hearth.filter((q) => q.chapter === "ore_and_fire");
+    expect(oreAndFire.map((q) => q.id.slice("quest.hearth.".length))).toEqual([
       "a_glint",
       "first_chunk",
       "furnace",
@@ -266,14 +267,92 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       "tool_bench",
       "copper_head",
     ]);
-    for (const quest of hearth) {
-      expect(quest.chapter).toBe("ore_and_fire");
-      expect(quest.opensWith).toBe("bloom.1");
-    }
+    for (const quest of hearth) expect(quest.opensWith).toBe("bloom.1");
     // Without the Blooming, none of it can be reached.
     const noBloom = checkReachability({ ...content, blooms: [] });
     expect(noBloom.unreachableQuests.filter((id) => id.startsWith("quest.hearth."))).toEqual(
       hearth.map((q) => q.id),
     );
+  });
+});
+
+describe("v0.3 stage A content, the Foundry (5.1 to 5.5, 6.2)", () => {
+  test("the pattern is a 3x3 floor and a ring above it, open in the middle, with a drain", () => {
+    const [pattern] = content.patterns;
+    expect(pattern?.controller).toBe("te.foundry");
+    expect(pattern?.rotates).toBe(true);
+    const floor = pattern?.cells.filter((cell) => cell.dz === -1) ?? [];
+    expect(floor).toHaveLength(9);
+    for (const cell of floor) expect(cell.block).toBe("block.foundry_brick");
+    const ring = pattern?.cells.filter((cell) => cell.dz === 0) ?? [];
+    // Eight around the middle, one of them the controller at the origin.
+    expect(ring.filter((cell) => cell.tag === "foundry_wall")).toHaveLength(7);
+    expect(ring.filter((cell) => cell.empty)).toEqual([{ dx: 0, dy: -1, dz: 0, empty: true }]);
+    expect(pattern?.atLeast).toEqual([{ tileEntity: "te.foundry_drain", count: 1 }]);
+  });
+
+  test("metal melts by what it is worth, and copper and tin make bronze 3 to 1", () => {
+    const { foundry, casting } = balance;
+    expect(item("item.iron_chunk")?.melts).toEqual({ fluid: "fluid.molten_iron", mb: 200 });
+    expect(item("item.copper_ingot")?.melts).toEqual({ fluid: "fluid.molten_copper", mb: 100 });
+    expect(item("item.tin_nugget")?.melts).toEqual({ fluid: "fluid.molten_tin", mb: 11 });
+    expect(item("item.iron_pickaxe_head")?.melts?.mb).toBe(casting.headMb);
+    expect(item("item.bronze_sickle_blade")?.melts?.mb).toBe(casting.bladeMb);
+    expect(item("item.copper_binding")?.melts?.mb).toBe(casting.fittingMb);
+    const bronze = content.fluids.find((fluid) => fluid.id === "fluid.molten_bronze");
+    expect(bronze && "alloy" in bronze ? bronze.alloy : undefined).toEqual([
+      { fluid: "fluid.molten_copper", parts: foundry.bronze.copper / 25 },
+      { fluid: "fluid.molten_tin", parts: foundry.bronze.tin / 25 },
+    ]);
+  });
+
+  test("a cast of each shape makes it from every metal that has one, and keeps the cast", () => {
+    expect(recipe("recipe.cast_iron_pickaxe_head")).toMatchObject({
+      station: "station.casting_table",
+      inputs: [{ ref: { item: "item.cast_pickaxe_head" }, count: 1, consumed: false }],
+      fluidIn: { fluid: "fluid.molten_iron", mb: 300 },
+      outputs: [{ item: "item.iron_pickaxe_head", count: 1 }],
+      timeSec: balance.casting.partSec,
+    });
+    expect(recipe("recipe.cast_tin_ingot")?.fluidIn).toEqual({
+      fluid: "fluid.molten_tin",
+      mb: 100,
+    });
+    // Tin makes no parts, and only copper makes a can body.
+    expect(recipe("recipe.cast_tin_axe_head")).toBeUndefined();
+    expect(recipe("recipe.cast_iron_can_body")).toBeUndefined();
+    expect(recipe("recipe.cast_bronze_block")).toMatchObject({
+      station: "station.casting_basin",
+      inputs: [],
+      fluidIn: { fluid: "fluid.molten_bronze", mb: 900 },
+      timeSec: balance.casting.blockSec,
+    });
+    // A pattern stays when a cast is pressed from it.
+    expect(recipe("recipe.cast_ingot_unfired")?.inputs[0]).toMatchObject({ consumed: false });
+  });
+
+  test("iron and bronze come only out of the Foundry", () => {
+    const without = checkReachability({
+      ...content,
+      tileEntities: tileEntities.filter((te) => te.id !== "te.foundry"),
+    });
+    for (const id of ["item.iron_ingot", "item.bronze_ingot", "item.iron_pickaxe"]) {
+      expect(without.unreachableItems).toContain(id);
+    }
+    expect(checkReachability(content).unreachableItems).toEqual([]);
+  });
+
+  test("the Foundry chapter follows the first ingot, from seared clay to an iron tool", () => {
+    const chapter = hearth.filter((q) => q.chapter === "foundry");
+    expect(chapter.map((q) => q.id.slice("quest.hearth.".length))).toEqual([
+      "seared_clay",
+      "foundry_bricks",
+      "formed",
+      "magma_in",
+      "first_cast",
+      "bronze",
+      "iron_tool",
+    ]);
+    expect(chapter[0]?.needs).toEqual(["quest.hearth.first_ingot"]);
   });
 });
