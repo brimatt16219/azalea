@@ -2,17 +2,10 @@ import { bodyOverlapsCell, inReach } from "../movement";
 import { cellKey, forEachBlock } from "../world/grid";
 import { createTileEntity, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
-import {
-  breakTargetAt,
-  closeContainer,
-  deliverCraft,
-  growCrop,
-  heldTool,
-  reap,
-  wearTool,
-} from "./actions";
+import { breakTargetAt, closeContainer, deliverCraft, heldTool, wearTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { growCrop, growFlower, planterDone, reap, ripen } from "./growing";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { addXp, breakSpeedOf } from "./skills";
@@ -97,6 +90,7 @@ function grow(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const species = growable ? draft.lookups.species(growable.species) : undefined;
   if (!entity || !species) return;
   if (species.kind === "tree") growTree(draft, zone, entity, species);
+  else if (species.kind === "flower") growFlower(draft, zone, entity);
   else growCrop(draft, zone, entity);
 }
 
@@ -300,6 +294,10 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return processDone(draft, zone, cell);
     case "generate":
       return generate(draft, zone, cell);
+    case "ripen":
+      return ripen(zone, cell);
+    case "planterDone":
+      return planterDone(draft, zone, cell);
     case "activityDone":
       if (event.profileId !== undefined) finishActivity(draft, event.profileId);
       return;

@@ -28,6 +28,16 @@ export interface TileEntityState {
   /** When the next thing appears. Null while it rests on a full buffer. */
   readonly generator?: { readonly nextAtTick: number | null };
   readonly door?: { readonly open: boolean };
+  /**
+   * What grows in a pot, or null for an empty one. `item` is what was planted,
+   * handed back when the pot is emptied. `readyAtTick` is null once it is ready.
+   */
+  readonly planter?: {
+    readonly species: string;
+    readonly item: string;
+    readonly readyAtTick: number | null;
+    readonly ready: boolean;
+  } | null;
 }
 
 /** A thing standing in one air cell. Its cell is its identity. */
@@ -64,6 +74,8 @@ function freshState(def: TileEntityDef): TileEntityState {
       state = { ...state, tank: { fluid: null, mb: 0 } };
     } else if (component.kind === "generator") {
       state = { ...state, generator: { nextAtTick: null } };
+    } else if (component.kind === "planter") {
+      state = { ...state, planter: null };
     } else if (component.kind === "door") {
       state = { ...state, door: { open: false } };
     }

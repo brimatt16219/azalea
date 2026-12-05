@@ -44,6 +44,8 @@ export interface GameLookups extends ZoneLookups {
   /** In the order they follow each other. */
   readonly seasons: readonly SeasonDef[];
   readonly blocks: readonly BlockDef[];
+  /** What makes a block ripen faster: what the tree it grows on likes (6.6). */
+  likesOf(block: string): { near: string; within: number; factor: number } | undefined;
   /** The recipes of one station, in the order they are defined. */
   recipesAt(station: string): readonly RecipeDef[];
   readonly skills: readonly SkillDef[];
@@ -75,6 +77,15 @@ export function gameLookups(content: GameContent): GameLookups {
     byStation.set(recipe.station, list);
   }
 
+  const structures = byId(content.structures);
+  const likes = new Map<string, { near: string; within: number; factor: number }>();
+  for (const grown of content.species) {
+    if (grown.kind !== "tree" || !grown.likes) continue;
+    for (const cell of structures.get(grown.structure)?.cells ?? []) {
+      if (blocks.get(cell.block)?.becomes?.ripe) likes.set(cell.block, grown.likes);
+    }
+  }
+
   const lookups: GameLookups = {
     ...createZoneLookups(content),
     item: (id) => items.get(id),
@@ -88,6 +99,7 @@ export function gameLookups(content: GameContent): GameLookups {
     weather: (id) => weathers.get(id),
     seasons: content.seasons ?? [],
     blocks: content.blocks,
+    likesOf: (block) => likes.get(block),
     recipesAt: (station) => byStation.get(station) ?? [],
     skills: content.skills ?? [],
     quests: content.quests ?? [],

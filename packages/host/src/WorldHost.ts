@@ -154,7 +154,8 @@ function machineView(entity: TileEntity | undefined): MachineView | undefined {
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
-  const { accumulator, growable, processor, tank, generator, door, container } = entity.state;
+  const { accumulator, growable, processor, tank, generator, door, container, planter } =
+    entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -188,6 +189,9 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
       ...(door ? { door } : {}),
+      ...(planter !== undefined
+        ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
+        : {}),
     },
   };
 }

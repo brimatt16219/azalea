@@ -1,4 +1,4 @@
-import type { ItemDef, LootTable, RecipeDef } from "@azalea/content";
+import type { ItemDef, RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, inReach, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
@@ -6,6 +6,7 @@ import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { emptyPlanter, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import {
   addStack,
   addStacks,
@@ -32,10 +33,11 @@ import {
   tookFromGenerator,
   work,
 } from "./machines";
-import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf, worldStat } from "./skills";
+import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf } from "./skills";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 
 export { craftOutputs };
+export { growCrop, reap } from "./growing";
 
 type PlayerAction = Exclude<
   GameAction,
@@ -83,7 +85,7 @@ function setInventory(draft: Draft, player: Player, inventory: Slots): Player {
  * in any of its slots, something half made, or a fluid in its tank.
  */
 export function holdsSomething(entity: TileEntity): boolean {
-  const { container, accumulator, processor, tank } = entity.state;
+  const { container, accumulator, processor, tank, planter } = entity.state;
   const any = (slots: Slots | undefined) => slots?.some((slot) => slot !== null) === true;
   return (
     any(container?.slots) ||
@@ -91,7 +93,8 @@ export function holdsSomething(entity: TileEntity): boolean {
     any(processor?.in) ||
     any(processor?.out) ||
     (processor?.recipe ?? null) !== null ||
-    (tank?.mb ?? 0) > 0
+    (tank?.mb ?? 0) > 0 ||
+    (planter ?? null) !== null
   );
 }
 
@@ -153,28 +156,6 @@ export function wearTool(draft: Draft, player: Player, slot: number): Player {
     player,
     withSlot(player.inventory, slot, { ...stack, inst: { durability: left - 1 } }),
   );
-}
-
-/** Starts the growth timer of something that was just planted. */
-function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
-  const growable = componentOf(zone.entityDef(entity), "growable");
-  const species = growable ? draft.lookups.species(growable.species) : undefined;
-  if (!species) return;
-  const { x, y, z } = entity;
-  // The season decides how fast it goes, read when the timer starts (5.8).
-  const sec =
-    species.kind === "tree"
-      ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
-      : (species.kind === "flower" ? species.growSec : species.stageSec) /
-        Math.max(0.01, worldStat(draft, "cropGrowth"));
-  zone.schedule({
-    atTick: zone.after(sec),
-    key: `grow:${x},${y},${z}`,
-    kind: "grow",
-    x,
-    y,
-    z,
-  });
 }
 
 // Breaking (6.4). Progress is added by the tick, here a player only picks a target.
@@ -321,78 +302,6 @@ function water(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outco
   return undefined;
 }
 
-/**
- * One growth step of a crop (6.7). On wet ground it grows a stage and the
- * ground dries. On dry ground it waits, thirsty, until someone waters it.
- * Under rain it is never thirsty and the ground stays wet (6.1).
- */
-export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
-  const growable = componentOf(zone.entityDef(entity), "growable");
-  const species = growable ? draft.lookups.species(growable.species) : undefined;
-  const state = entity.state.growable;
-  if (species?.kind !== "crop" || !state || state.stage >= species.stages) return;
-  const { x, y, z } = entity;
-
-  const rained = draft.raining && zone.openSky(x, y, z);
-  const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
-  if (species.needsWater && !dry && !rained) {
-    if (!state.thirsty) {
-      zone.putEntity({
-        ...entity,
-        state: { ...entity.state, growable: { ...state, thirsty: true } },
-      });
-    }
-    return;
-  }
-
-  const stage = state.stage + 1;
-  zone.putEntity({ ...entity, state: { ...entity.state, growable: { stage, thirsty: false } } });
-  draft.note("grown", species.id);
-  if (species.needsWater && dry && !rained) zone.setBlock(x, y, z - 1, dry);
-  if (stage < species.stages) {
-    zone.schedule({
-      atTick: zone.after(species.stageSec / Math.max(0.01, worldStat(draft, "cropGrowth"))),
-      key: `grow:${x},${y},${z}`,
-      kind: "grow",
-      x,
-      y,
-      z,
-    });
-  }
-}
-
-/**
- * Hands a ripe harvest to whoever picked it (6.7): the loot, now and then one
- * more of the main thing (the `cropYield` stat), the XP, and a count for the world.
- */
-export function reap(
-  draft: Draft,
-  zone: ZoneDraft,
-  loot: { table: LootTable; source: string },
-  profileId: string,
-): void {
-  const stacks = zone.roll(loot.table, loot.source);
-  const picker = draft.player(profileId);
-  const main = loot.table.rolls[0]?.item;
-  const bonus = picker ? chanceOf(draft, picker, "cropYield") : 0;
-  if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
-  draft.give(profileId, stacks);
-  draft.count("harvested", loot.source);
-  draft.see("harvested", loot.source);
-  const species = draft.lookups.species(loot.source);
-  if (species?.kind === "crop") addXp(draft, profileId, species.xp);
-}
-
-function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
-  const entity = zone.entity(cell.x, cell.y, cell.z);
-  if (!entity) return "wrong_target";
-  const loot = zone.entityLoot(entity);
-  if (!loot.ripe) return "wrong_target";
-  zone.removeEntity(cell.x, cell.y, cell.z);
-  reap(draft, zone, loot, player.profileId);
-  return undefined;
-}
-
 function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   if (machineAt(zone, cell)) return machineDeposit(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
@@ -431,6 +340,7 @@ function collect(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Out
   if (machineAt(zone, cell)) return machineCollect(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
   if (entity?.state.generator) return generatorCollect(draft, player, zone, cell);
+  if (entity?.state.planter) return emptyPlanter(draft, player, zone, cell);
   const state = entity?.state.accumulator;
   if (!entity || !state?.output) return "wrong_target";
   const added = addStack(player.inventory, state.output, draft.lookups.item);
@@ -496,6 +406,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return collect(draft, player, zone, cell);
     case "sleep":
       return sleep(draft, player, zone, cell);
+    case "fertilize":
+      return fertilize(draft, player, zone, cell);
+    case "plant":
+      return plant(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
