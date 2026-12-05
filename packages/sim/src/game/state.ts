@@ -120,6 +120,8 @@ export interface SkillState {
 export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
+  /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
+  readonly from?: "meal" | "drink";
 }
 
 export interface ZoneState {
@@ -223,6 +225,20 @@ export interface Player {
   readonly hasSlept: boolean;
   /** The bed this character lies in right now, and since when. Never saved. */
   readonly lying: (Cell & { readonly sinceTick: number }) | null;
+  /** Hit points, 2 a heart. Nothing lowers them in v0.3 (D-075). */
+  readonly health: number;
+  readonly maxHearts: number;
+  /** 0 to `maxEnergy`, with fractions: a tool use may spend less than 1. */
+  readonly energy: number;
+  readonly maxEnergy: number;
+  /** The wallet (D-080). */
+  readonly pels: number;
+  /** Every distinct dish eaten, in order. */
+  readonly journal: readonly string[];
+  /** Named recipes discovered. */
+  readonly cookbook: readonly string[];
+  /** True once a backpack is worn: 9 more slots. */
+  readonly backpack: boolean;
 }
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
@@ -379,7 +395,8 @@ export type GameReject =
   | "not_adjacent"
   | "needs_part"
   | "sold_out"
-  | "not_ready";
+  | "not_ready"
+  | "not_hungry";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -487,7 +504,11 @@ export type GameEvent =
   /** The Blooming ritual began at the Azalea: it ends with `bloom` after `seconds`. */
   | ({ readonly type: "ritual"; readonly seconds: number } & Cell)
   /** The Blooming: a petal opened. */
-  | { readonly type: "bloom"; readonly index: number };
+  | { readonly type: "bloom"; readonly index: number }
+  /** A character's hearts or energy changed (v0.3, 6.1). */
+  | { readonly type: "vitals"; readonly profileId: string }
+  /** The food journal gave a character more hearts. */
+  | { readonly type: "varietyHeart"; readonly profileId: string; readonly hearts: number };
 
 /** Why a bed is not a home (6.11). */
 export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";

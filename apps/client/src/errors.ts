@@ -50,6 +50,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   needs_part: "refuse.needsPart",
   sold_out: "refuse.soldOut",
   not_ready: "refuse.notReady",
+  not_hungry: "refuse.notHungry",
   left: "error.generic",
   lost: "error.offline",
 };

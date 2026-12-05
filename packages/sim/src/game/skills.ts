@@ -119,6 +119,8 @@ export function statOf(
   const held: (ModifierDef | undefined)[] = player.modifiers.map((one) =>
     draft.lookups.modifier(one.id),
   );
+  // Tired is held for as long as energy is 0, never for a set time (D-075).
+  if (isTired(player)) held.push(draft.lookups.modifier(draft.balance.character.tired));
   for (const def of [...held, ...worldModifiers(draft)]) {
     for (const effect of def?.effects ?? []) {
       if (!stats.includes(effect.stat)) continue;
@@ -129,11 +131,27 @@ export function statOf(
   return { add, mul };
 }
 
+/** True at 0 energy: work is slower, nothing else (D-075). */
+export function isTired(player: Player): boolean {
+  return player.energy <= 0;
+}
+
+/** A stat that starts at 1 and is scaled by skills and modifiers (`energyUse`, `workSpeed`). */
+export function factorOf(draft: Draft, player: Player, stat: string): number {
+  const { add, mul } = statOf(draft, player, [stat]);
+  return Math.max(0, (1 + add) * mul);
+}
+
+/** How much faster than plain a character works by hand: breaking, crafting, sieving (1 is plain). */
+export function workSpeedOf(draft: Draft, player: Player): number {
+  return Math.max(0.01, factorOf(draft, player, "workSpeed"));
+}
+
 /** How much faster than plain a character breaks with a kind of tool (1 is plain). */
 export function breakSpeedOf(draft: Draft, player: Player, toolKind: string | undefined): number {
   const stats = toolKind ? ["breakSpeed", `breakSpeed.${toolKind}`] : ["breakSpeed"];
   const { add, mul } = statOf(draft, player, stats);
-  return Math.max(0, (1 + add) * mul);
+  return Math.max(0, (1 + add) * mul) * workSpeedOf(draft, player);
 }
 
 /** How much faster than plain a character walks (1 is plain). */

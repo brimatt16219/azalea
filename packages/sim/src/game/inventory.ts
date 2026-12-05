@@ -13,9 +13,29 @@ export function emptySlots(count: number): (ItemStack | null)[] {
   return Array<ItemStack | null>(count).fill(null);
 }
 
-/** Stacks merge only when both are the same item and neither carries instance data. */
+/**
+ * Stacks merge only when both are the same item and their instance data is
+ * equal (3.1). Something worn or charged is one of a kind and never merges.
+ */
 export function canMerge(a: ItemStack, b: ItemStack): boolean {
-  return a.item === b.item && a.inst === undefined && b.inst === undefined;
+  return a.item === b.item && !singular(a) && !singular(b) && sameValue(a.inst, b.inst);
+}
+
+function singular(stack: ItemStack): boolean {
+  return stack.inst !== undefined && ("durability" in stack.inst || "charges" in stack.inst);
+}
+
+/** Deep equality of plain data: numbers, strings, arrays and objects, keys in any order. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keysA = Object.keys(a).filter((key) => (a as Record<string, unknown>)[key] !== undefined);
+  const keysB = Object.keys(b).filter((key) => (b as Record<string, unknown>)[key] !== undefined);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((key) =>
+    sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  );
 }
 
 /**
@@ -55,14 +75,7 @@ export function addStack(slots: Slots, stack: ItemStack, item: ItemLookup): AddR
   const next = slots.slice();
   let left = stack.count;
 
-  if (stack.inst !== undefined) {
-    const free = next.indexOf(null);
-    if (free === -1) return { slots, left };
-    next[free] = stack;
-    return { slots: next, left: 0 };
-  }
-
-  const maxStack = item(stack.item)?.maxStack ?? 1;
+  const maxStack = singular(stack) ? 1 : (item(stack.item)?.maxStack ?? 1);
   for (let i = 0; i < next.length && left > 0; i++) {
     const held = next[i];
     if (!held || !canMerge(held, stack) || held.count >= maxStack) continue;
@@ -73,7 +86,7 @@ export function addStack(slots: Slots, stack: ItemStack, item: ItemLookup): AddR
   for (let i = 0; i < next.length && left > 0; i++) {
     if (next[i] !== null) continue;
     const moved = Math.min(left, maxStack);
-    next[i] = { item: stack.item, count: moved };
+    next[i] = { ...stack, count: moved };
     left -= moved;
   }
   return left === stack.count ? { slots, left } : { slots: next, left };

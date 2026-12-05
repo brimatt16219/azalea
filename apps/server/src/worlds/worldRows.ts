@@ -124,6 +124,42 @@ const StateRow = z.discriminatedUnion("saveVersion", [
     helpers: int.min(0),
     daily: z.record(z.string(), int.min(0)),
   }),
+  // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1): v0.2 and what was sold today.
+  z.object({
+    saveVersion: z.literal(4),
+    seed: z.number(),
+    rngState: z.number(),
+    time: z.object({ tick: int.min(0), day: int.min(1), tickOfDay: int.min(0) }),
+    lastActiveAt: z.number().nullable(),
+    weather: z.object({ today: z.string().min(1), current: int.min(0).max(3) }),
+    blooms: int.min(0).max(5),
+    zones: z.record(z.string(), ZoneMetaRow),
+    pity: z.record(z.string(), int.min(0)),
+    flags: z.record(z.string(), z.literal(true)),
+    counters: z.record(z.string(), z.number().min(0)),
+    seen: z.record(z.string(), z.array(z.string())),
+    quests: z.record(z.string(), z.object({ doneOnDay: int.min(1) })),
+    plots: z.record(
+      z.string(),
+      z.object({
+        raised: z.boolean(),
+        feature: z.string().optional(),
+        offer: z.array(z.string()).optional(),
+      }),
+    ),
+    villagers: z.record(
+      z.string(),
+      z.object({
+        arrivedOnDay: int.nullable(),
+        home: CellSchema.nullable(),
+        pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
+        goal: z.enum(["home", "plaza", "bed"]),
+      }),
+    ),
+    helpers: int.min(0),
+    daily: z.record(z.string(), int.min(0)),
+    sold: z.record(z.string(), int.min(0)),
+  }),
 ]);
 
 const chunkRef = { zone_id: z.string().min(1), cx: int, cy: int };
@@ -150,6 +186,15 @@ const CharacterRow = z.object({
   modifiers: z.array(HeldModifierSchema).optional(),
   claimed: z.array(z.string()).optional(),
   pins: z.array(z.string()).optional(),
+  // From v0.3.
+  health: z.number().min(0).optional(),
+  maxHearts: int.min(1).optional(),
+  energy: z.number().min(0).optional(),
+  maxEnergy: int.min(1).optional(),
+  pels: int.min(0).optional(),
+  journal: z.array(z.string()).optional(),
+  cookbook: z.array(z.string()).optional(),
+  backpack: z.boolean().optional(),
 });
 
 const ChatRow = z.object({

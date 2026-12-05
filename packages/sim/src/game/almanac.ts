@@ -8,6 +8,7 @@ import { openPod } from "./pods";
 import { freeHomes, villagersHere } from "./villagers";
 import { itemMatcher } from "./skills";
 import type { GameEvent, GameReject, Player } from "./state";
+import { eat, isEdible } from "./vitals";
 
 /**
  * The Almanac (docs/23-milestone-v0.2-spec.md, 6.7 and 6.8): quests that the
@@ -324,11 +325,13 @@ export function pinQuest(
 }
 
 /**
- * Opens a satchel (6.8): each pick takes one entry by weight, rolled with the
+ * Eats food (v0.3, 6.1), or opens a satchel (6.8): each pick takes one entry by weight, rolled with the
  * world's generator. What comes out goes to the bag or falls at the feet.
  */
 export function useItem(draft: Draft, player: Player, slot: number): GameReject | undefined {
   if (!Number.isInteger(slot) || slot < 0 || slot >= player.inventory.length) return "not_allowed";
+  // Food is eaten (v0.3, 6.1).
+  if (isEdible(draft, player, slot)) return eat(draft, player, slot);
   const held = player.inventory[slot];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
   const zone = draft.zone(player.zoneId);

@@ -1,4 +1,4 @@
-import type { ZoneTemplateDef } from "@azalea/content";
+import { balance, type ZoneTemplateDef } from "@azalea/content";
 import type { Balance } from "../context";
 import { bodyAt } from "../movement";
 import { generateZone } from "../world/zone";
@@ -64,6 +64,15 @@ export const NEW_CHARACTER = {
   bed: null,
   hasSlept: false,
   lying: null,
+  // v0.3 (D-075): full hearts and a full bar, an empty wallet and journal.
+  health: balance.character.hearts * balance.character.hpPerHeart,
+  maxHearts: balance.character.hearts,
+  energy: balance.character.energy,
+  maxEnergy: balance.character.energy,
+  pels: 0,
+  journal: [],
+  cookbook: [],
+  backpack: false,
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */

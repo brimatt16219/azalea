@@ -256,6 +256,14 @@ const welcome = {
     selected: 0,
     appearance: { hair: 1, outfit: 2 },
     activity: { kind: "craft", recipe: "recipe.wood_hoe", count: 1, endsAtTick: 1240 },
+    health: 10,
+    maxHearts: 5,
+    energy: 73,
+    maxEnergy: 100,
+    pels: 0,
+    journal: ["item.turnip"],
+    cookbook: [],
+    backpack: false,
   },
   chat: [line],
   flags: ["bloom.one"],
@@ -266,7 +274,10 @@ const welcome = {
     progress: { "quest.sprout.timber": [0], "quest.sprout.next_tree": [1] },
   },
   skills: { "skill.foraging": { level: 3, xp: 12 } },
-  modifiers: [{ id: "modifier.woozy", untilTick: 2400 }],
+  modifiers: [
+    { id: "modifier.woozy", untilTick: 2400 },
+    { id: "modifier.spring_growth", untilTick: 3000, from: "meal" },
+  ],
   clock: { day: 3, tickOfDay: 16_800 },
   weather: { today: "weather.rain", current: 2 },
   blooms: 1,
@@ -331,6 +342,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
   plotRaised: { px: 1, py: 0, feature: "plot.pond" },
   skillDelta: { skill: "skill.foraging", level: 3, xp: 18, gained: 6 },
+  vitalsDelta: { energy: 0 },
   modifierDelta: { added: [], removed: ["modifier.woozy"] },
   event: { kind: "pickup", data: { item: "item.twig", count: 2 } },
   chat: line,
@@ -383,7 +395,7 @@ describe("server messages (7.2)", () => {
     expect(parses("welcome", { ...welcome, chat: tooMuchChat })).toBe(false);
   });
 
-  test("an item stack is an item id, a count of at least 1, and tool or charge data", () => {
+  test("an item stack is an item id, a count of at least 1, and its instance data", () => {
     const delta = (stack: unknown) =>
       parses("inventoryDelta", { container: "inv", slots: [{ slot: 0, stack }] });
     expect(delta(null)).toBe(true);
@@ -391,6 +403,14 @@ describe("server messages (7.2)", () => {
     expect(delta({ item: "item.twig", count: 0 })).toBe(false);
     expect(delta({ item: "twig", count: 1 })).toBe(false);
     expect(delta({ item: "item.twig", count: 1, inst: { durability: 1, charges: 1 } })).toBe(false);
+    // v0.3: quality stars, and a cooked dish's numbers.
+    expect(delta({ item: "item.turnip", count: 3, inst: { stars: 2 } })).toBe(true);
+    expect(delta({ item: "item.turnip", count: 1, inst: { stars: 4 } })).toBe(false);
+    const dish = { stars: 1, energy: 30, buffs: [{ modifier: "modifier.woozy", sec: 60 }] };
+    expect(delta({ item: "item.turnip", count: 2, inst: { dish } })).toBe(true);
+    expect(delta({ item: "item.turnip", count: 1, inst: { dish: { ...dish, energy: -1 } } })).toBe(
+      false,
+    );
     expect(parses("inventoryDelta", { container: cell, slots: [{ slot: 17, stack: null }] })).toBe(
       true,
     );
@@ -561,8 +581,9 @@ describe("refusal reasons (7.4)", () => {
       "needs_part",
       "sold_out",
       "not_ready",
+      "not_hungry",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(33);
+    expect(RejectReasonSchema.options).toHaveLength(34);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -595,8 +616,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 10", () => {
-  expect(PROTOCOL_VERSION).toBe(10);
+test("the protocol is at version 11", () => {
+  expect(PROTOCOL_VERSION).toBe(11);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

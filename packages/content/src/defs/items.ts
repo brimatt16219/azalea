@@ -59,7 +59,10 @@ export const items = [
   defineItem(basic("item.twig", ["plant", "fuel"])),
   defineItem(basic("item.fiber", ["plant"])),
   defineItem(basic("item.rope")),
-  defineItem(basic("item.turnip", ["plant", "crop"])),
+  defineItem({
+    ...basic("item.turnip", ["plant", "crop"]),
+    food: { group: "veg", flavors: { earthy: 2, fresh: 1 }, energy: 8 },
+  }),
   defineItem({ ...basic("item.sapling", ["plant"]), places: "te.sapling" }),
   defineItem({ ...basic("item.turnip_seeds", ["plant", "seed"]), places: "te.crop_turnip" }),
   defineItem({ ...basic("item.workbench"), places: "te.workbench" }),
@@ -193,11 +196,21 @@ export const items = [
   // Homes (6.11).
   defineItem({ ...basic("item.stool"), places: "te.stool" }),
   // v0.2 stage D, the garden (5.3). Everything grown is a `plant`, so the compost barrel takes it.
-  defineItem(basic("item.carrot", ["plant", "crop"])),
+  defineItem({
+    ...basic("item.carrot", ["plant", "crop"]),
+    food: { group: "veg", flavors: { sweet: 1, earthy: 1 }, energy: 8 },
+  }),
   defineItem({ ...basic("item.carrot_seeds", ["plant", "seed"]), places: "te.crop_carrot" }),
   // Planted as it is.
-  defineItem({ ...basic("item.potato", ["plant", "crop"]), places: "te.crop_potato" }),
-  defineItem(basic("item.bean", ["plant", "crop"])),
+  defineItem({
+    ...basic("item.potato", ["plant", "crop"]),
+    places: "te.crop_potato",
+    food: { group: "veg", flavors: { earthy: 2 }, energy: 10 },
+  }),
+  defineItem({
+    ...basic("item.bean", ["plant", "crop"]),
+    food: { group: "veg", flavors: { savory: 1, fresh: 1 }, energy: 6 },
+  }),
   defineItem({ ...basic("item.bean_seeds", ["plant", "seed"]), places: "te.crop_bean" }),
   defineItem({ ...basic("item.flax_seeds", ["plant", "seed"]), places: "te.crop_flax" }),
   ...FLOWERS.flatMap((name) => [

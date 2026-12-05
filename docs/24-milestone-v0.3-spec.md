@@ -733,6 +733,16 @@ Notes from building:
   - **Parts come in wood, stone, flint and copper for now.** Bronze and iron materials arrive with the Foundry (PR 4). Every head is one sprite per shape, and its materials are ramp swaps named `<sprite>@<material>`.
   - **The last Ore and Fire quest asks for a copper pickaxe head** until the Tool Bench makes whole tools in PR 3.
   - **Ore is gated on the roll, not the recipe.** The sieve's ore rolls carry `requires: bloom.1`, so sieving keeps working the same before the first Blooming.
+- **PR 2 (vitals and smelting).**
+  - **Eating goes through the `use` verb** (`interact use` with a slot) that already opens satchels, not a new `eat` verb. Food is anything with a `food` definition or a dish on its stack.
+  - **Tired is worked out from energy,** not held for a time: a character at 0 energy has `modifier.tired` among their modifiers for every rule, and the synced `tired` flag shows it. It needs no timer and cannot be left behind.
+  - **Raw food on a full bar is refused** (`not_hungry`), so nothing is eaten for nothing. A dish can always be eaten, for its buffs.
+  - **The v0.2 crops are food now:** turnip and carrot 8 energy, potato 10, bean 6, all `veg`. Eating works before the kitchen arrives.
+  - **Rest gives energy at any hour,** a little each tick while lying in a bed. Past 20:00 the night skip fills the bar anyway.
+  - **`workSpeed` slows breaking, crafting and work at a station by hand** (the sieve). Walking, eating and machines are never slowed.
+  - **Energy is sent in whole points, rounded up,** and `vitalsDelta` goes out only when a number the player would see changes. So 0 means tired, and a rest sends one message a point, not one a tick.
+  - **Save version 4 holds every v0.3 field at once:** `sold` on the world and the eight new character fields, so the later stages need no migration of their own. Tools turn modular in PR 3.
+  - **A worn or charged stack never merges,** even with an equal one, since it is one of a kind.
 
 ## 16. Definition of done
 

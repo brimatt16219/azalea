@@ -46,6 +46,8 @@ const PLAYER_FIELDS = [
   "outfit",
   "lastSeq",
   "woozy",
+  "hearts",
+  "tired",
 ] as const satisfies readonly (keyof SyncPlayer)[];
 const DROP_FIELDS = [
   "item",

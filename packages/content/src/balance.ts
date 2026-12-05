@@ -92,6 +92,24 @@ export const balance = {
     /** Ingots in a tool head at the anvil. A handle or binding takes one. */
     headIngots: 3,
   },
+  /** Hearts and energy (D-075, spec 6.1). */
+  character: {
+    hearts: 5,
+    hpPerHeart: 2,
+    energy: 100,
+    /** Spent by each use of a tool, times the `energyUse` stat. Hands spend nothing. */
+    energyPerToolUse: 1,
+    /** At 0 energy a character is tired: `workSpeed` times this, nothing else. */
+    tiredWorkSpeed: 0.6,
+    tired: "modifier.tired",
+    /** Energy back for each game hour lying in a bed. Sleeping through the night fills it. */
+    restEnergyPerHour: 10,
+    /** Distinct dishes eaten, and what each step adds for good. */
+    varietyHearts: [
+      { dishes: 10, hearts: 1, energy: 0 },
+      { dishes: 25, hearts: 1, energy: 20 },
+    ],
+  },
   fluids: {
     /** A full bucket, and what a tank gives an empty one. */
     bucketMb: 1000,

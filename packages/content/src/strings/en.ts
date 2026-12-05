@@ -308,6 +308,7 @@ export const en = {
   "ui.bag.pickHint": "Pick a thing, then pick where it goes.",
   "ui.bag.tab.things": "Things",
   "ui.bag.tab.skills": "Skills",
+  "ui.bag.eat": "Eat",
   "ui.bag.open": "Open",
   "ui.bag.lookUp": "Recipes",
 
@@ -625,6 +626,7 @@ export const en = {
   "season.autumn.name": "Autumn",
   "season.winter.name": "Winter",
   "modifier.woozy.name": "Woozy",
+  "modifier.tired.name": "Tired",
   "modifier.spring_growth.name": "Spring in the trees",
   "modifier.winter_rest.name": "Winter rest",
   "item.satchel_fine.name": "Fine satchel",
@@ -913,6 +915,7 @@ export const en = {
   "refuse.plotCap": "The island is as wide as it can be until the Azalea opens another petal.",
   "refuse.notAdjacent": "New land has to rise right beside land that is already there.",
   "refuse.soldOut": "That's all of those for today. Come back tomorrow!",
+  "refuse.notHungry": "You're full! Save it for later.",
   "refuse.notReady":
     "The Azalea isn't ready to bloom yet. The Almanac knows what it's waiting for.",
   "refuse.needsPart":

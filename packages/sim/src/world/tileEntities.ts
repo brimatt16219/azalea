@@ -1,11 +1,30 @@
 import type { TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
-/** One stack of items. Stacks with `inst` never merge (docs/03-data-model.md). */
+/**
+ * One stack of items. Two stacks merge only when their `inst` is equal
+ * (docs/24-milestone-v0.3-spec.md, 3.1).
+ */
 export interface ItemStack {
   readonly item: string;
   readonly count: number;
-  readonly inst?: { readonly durability: number } | { readonly charges: number };
+  readonly inst?: ItemInstance;
+}
+
+/** What a stack carries of its own: wear, charges, quality stars or a dish's numbers. */
+export type ItemInstance =
+  | { readonly durability: number }
+  | { readonly charges: number }
+  | { readonly stars: Stars; readonly mutation?: string }
+  | { readonly dish: DishInstance };
+
+export type Stars = 0 | 1 | 2 | 3;
+
+/** A dish's numbers, worked out once when it is cooked. */
+export interface DishInstance {
+  readonly stars: Stars;
+  readonly energy: number;
+  readonly buffs: readonly { readonly modifier: string; readonly sec: number }[];
 }
 
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */

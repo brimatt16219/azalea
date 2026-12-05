@@ -37,7 +37,8 @@ import {
   work,
 } from "./machines";
 import { plotLook, plotRaise } from "./plots";
-import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf } from "./skills";
+import { addXp, chanceOf, conditionHolds, itemMatcher, moveSpeedOf, workSpeedOf } from "./skills";
+import { spendToolEnergy } from "./vitals";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
 
@@ -147,13 +148,15 @@ export function heldTool(draft: Draft, player: Player): ItemDef["tool"] {
 }
 
 /**
- * Takes one use off the tool in a slot. A tool at 0 stays in the bag, worn
+ * One use of the tool in a slot: it spends energy, and takes one use off the tool. A tool at 0 stays in the bag, worn
  * (6.4). A practiced hand sometimes spares the tool (the `toolWear` stat).
  */
-export function wearTool(draft: Draft, player: Player, slot: number): Player {
-  const stack = player.inventory[slot];
+export function wearTool(draft: Draft, listed: Player, slot: number): Player {
+  const stack = listed.inventory[slot];
   const left = durabilityOf(stack);
-  if (!stack || left < 1) return player;
+  if (!stack || left < 1) return listed;
+  // Every use of a tool costs energy, even one the tool is spared (6.1).
+  const player = spendToolEnergy(draft, listed);
   const spare = chanceOf(draft, player, "toolWear", -1);
   if (spare > 0 && draft.rng.chance(spare)) return player;
   return setInventory(
@@ -551,7 +554,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     deliverCraft(draft, player.profileId, recipe, a.count);
     return undefined;
   }
-  const endsAtTick = draft.tick + ticks(recipe.timeSec * a.count);
+  const endsAtTick = draft.tick + ticks((recipe.timeSec * a.count) / workSpeedOf(draft, player));
   draft.setPlayer({
     ...spent,
     activity: { kind: "craft", recipe: recipe.id, count: a.count, endsAtTick },
