@@ -4,6 +4,7 @@ import { defineItem, defineQuest, defineSkill } from "./define";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
+import { kitchenItems } from "./defs/kitchen";
 import { checkReachability } from "./reachability";
 import {
   blocks,
@@ -43,6 +44,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...foundryItems,
     // A sprinkler is made of metal.
     ...fieldsItems.filter((item) => item.tags.includes("sprinkler")),
+    // Cooking waits for the Blooming, and the pot, skillet and oven for a fire.
+    ...kitchenItems,
   ].map((item) => item.id),
 );
 
@@ -133,7 +136,7 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
   });
 
   test("a common satchel gives one pick, and everything in it exists", () => {
-    const satchel = items.find((i) => i.id === "item.satchel_common");
+    const satchel: ItemDef | undefined = items.find((i) => i.id === "item.satchel_common");
     expect(satchel?.use).toMatchObject({ kind: "open", picks: 1 });
     expect(satchel?.maxStack).toBe(99);
   });
@@ -301,7 +304,7 @@ describe("validateContent, quests and skills", () => {
       ObjectiveSchema.safeParse({ count: "harvested:species.turnip", atLeast: 1 }).success,
     ).toBe(true);
     expect(ObjectiveSchema.safeParse({ count: "slept", atLeast: 1 }).success).toBe(true);
-    expect(ObjectiveSchema.safeParse({ count: "eaten:item.turnip", atLeast: 1 }).success).toBe(
+    expect(ObjectiveSchema.safeParse({ count: "baked:item.turnip", atLeast: 1 }).success).toBe(
       false,
     );
     expect(ObjectiveSchema.safeParse({ any: [{ tiles: 10 }] }).success).toBe(false);
@@ -381,6 +384,7 @@ describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
     expect(checkReachability(content)).toEqual({
       unreachableItems: [],
       unreachableRecipes: [],
+      unreachableCookRecipes: [],
       unreachableQuests: [],
     });
   });

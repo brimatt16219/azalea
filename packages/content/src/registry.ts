@@ -6,6 +6,7 @@ import { species, structures } from "./defs/growth";
 import { materials, toolModifiers } from "./defs/forge";
 import { patterns } from "./defs/foundry";
 import { items } from "./defs/items";
+import { cookRecipes } from "./defs/kitchen";
 import { plotFeatures } from "./defs/plots";
 import { podOutcomes } from "./defs/pods";
 import { quests } from "./defs/quests";
@@ -17,6 +18,7 @@ import { zoneTemplates } from "./defs/zones";
 import type {
   BlockDef,
   BloomDef,
+  CookRecipeDef,
   FluidDef,
   ItemDef,
   MaterialDef,
@@ -46,6 +48,7 @@ import { en } from "./strings/en";
 export {
   blocks,
   blooms,
+  cookRecipes,
   fluids,
   items,
   materials,
@@ -89,6 +92,7 @@ materials satisfies readonly MaterialDef[];
 patterns satisfies readonly PatternDef[];
 toolModifiers satisfies readonly ToolModifierDef[];
 mutations satisfies readonly MutationDef[];
+cookRecipes satisfies readonly CookRecipeDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -111,6 +115,7 @@ export type BloomId = (typeof blooms)[number]["id"];
 export type MaterialId = (typeof materials)[number]["id"];
 export type ToolModifierId = (typeof toolModifiers)[number]["id"];
 export type MutationId = (typeof mutations)[number]["id"];
+export type CookRecipeId = (typeof cookRecipes)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -170,6 +175,7 @@ export const content = {
   patterns,
   toolModifiers,
   mutations,
+  cookRecipes,
   strings: en,
   starter,
 };

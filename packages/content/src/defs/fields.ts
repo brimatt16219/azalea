@@ -9,6 +9,7 @@ import {
   defineStructure,
   defineTileEntity,
 } from "../define";
+import { FOOD } from "./food";
 
 /**
  * v0.3 stage B, Fields in Season (docs/24-milestone-v0.3-spec.md, 5.1 to
@@ -125,8 +126,9 @@ const cropItems = CROP_NAMES.flatMap((name) => [
     description: `item.${name}.desc`,
     sprite: `item.${name}`,
     maxStack: 64,
-    tags: tagged("plant", "crop"),
+    tags: name === "strawberry" ? tagged("plant", "crop", "berry") : tagged("plant", "crop"),
     hasQuality: true,
+    food: FOOD[name],
   }),
   defineItem({
     id: `item.${name}_seeds`,
@@ -283,8 +285,9 @@ const fruitItems = FRUIT_NAMES.flatMap((fruit) => [
     description: `item.${fruit}.desc`,
     sprite: `item.${fruit}`,
     maxStack: 64,
-    tags: tagged("plant", "fruit"),
+    tags: fruit === "cherry" ? tagged("plant", "fruit", "berry") : tagged("plant", "fruit"),
     hasQuality: true,
+    food: FOOD[fruit],
   }),
   defineItem({
     id: `item.sapling_${fruit}`,
@@ -327,6 +330,7 @@ const mushroomItems = MUSHROOMS.flatMap((kind) => [
     maxStack: 64,
     tags: tagged("plant", "mushroom"),
     hasQuality: true,
+    food: FOOD[kind],
   }),
   defineItem({
     id: `item.${kind}_spore`,

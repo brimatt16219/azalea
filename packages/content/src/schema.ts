@@ -40,6 +40,7 @@ export const MaterialIdSchema = idSchema("material");
 export const PatternIdSchema = idSchema("pattern");
 export const ToolModifierIdSchema = idSchema("toolmod");
 export const MutationIdSchema = idSchema("mutation");
+export const CookRecipeIdSchema = idSchema("cook");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -495,6 +496,8 @@ export const ItemDefSchema = z.strictObject({
     .optional(),
   /** Eaten with "use" (6.1). A cooked dish's own numbers are on its stack. */
   food: FoodSchema.optional(),
+  /** A cooked dish (6.7): its energy, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
+  dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
   /**
@@ -694,6 +697,20 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   /** A cell of a Foundry that pours, while open, onto a casting machine beside it. */
   z.strictObject({ kind: z.literal("faucet") }),
   z.strictObject({ kind: z.literal("portal"), target: otherId }),
+  /**
+   * A cooking station (6.7): ingredients in its slots become a dish when a
+   * player asks, after `sec`. It tries the named recipes of its station and
+   * makes its `plain` dish when none fits. With `needsHeat`, only over a lit
+   * fire or in a kitchen with one.
+   */
+  z.strictObject({
+    kind: z.literal("cooking"),
+    station: StationIdSchema,
+    slots: count,
+    sec: z.number().min(0),
+    plain: ItemIdSchema,
+    needsHeat: z.literal(true).optional(),
+  }),
 ]);
 export type ComponentDef = z.infer<typeof ComponentDefSchema>;
 
@@ -956,6 +973,9 @@ export const StatIdSchema = z.enum([
   "cropGrowth",
   /** Percent points added to every mutation chance above 0 (5.4). */
   "luck",
+  // Fishing (5.7): the wait for a bite, and the size a catch rolls.
+  "fishingBite",
+  "fishingSize",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1034,6 +1054,14 @@ export const COUNTER_KINDS = [
   "mutation",
   /** A crop that grew a stage in a greenhouse. */
   "greenhouse",
+  /** A dish cooked, by dish. */
+  "cooked",
+  /** A dish eaten, by dish. */
+  "eaten",
+  /** A named recipe cooked for the first time by anyone in the world (the union of cookbooks). */
+  "discovered",
+  /** The most pieces a kitchen has had (6.7). */
+  "kitchen",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1286,3 +1314,27 @@ export type MutationDef = z.infer<typeof MutationDefSchema>;
  */
 export const mutationLook = (sprite: string, variant: string): string =>
   sprite.includes("@") ? `${sprite}_${variant}` : `${sprite}@${variant}`;
+
+/** One thing a cooking recipe needs: an item, any food of a group, or anything with a tag. */
+export const CookNeedSchema = z.union([
+  z.strictObject({ item: ItemIdSchema }),
+  z.strictObject({ group: FoodGroupSchema }),
+  z.strictObject({ tag: TagSchema }),
+]);
+export type CookNeed = z.infer<typeof CookNeedSchema>;
+
+/**
+ * A named recipe (engine 3, docs/24-milestone-v0.3-spec.md, 5.6). It matches
+ * when each need is filled by a different ingredient in the station's slots,
+ * and is tried before the station's plain dish. Its dish gives the energy of
+ * what filled the needs times `energyMul`, and its buffs for `sec` at 0 stars.
+ */
+export const CookRecipeDefSchema = z.strictObject({
+  id: CookRecipeIdSchema,
+  station: StationIdSchema,
+  needs: z.array(CookNeedSchema).min(1).max(5),
+  dish: ItemIdSchema,
+  buffs: z.array(z.strictObject({ modifier: ModifierIdSchema, sec: z.number().positive() })).min(1),
+  energyMul: z.number().positive(),
+});
+export type CookRecipeDef = z.infer<typeof CookRecipeDefSchema>;
