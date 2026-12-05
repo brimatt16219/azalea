@@ -21,7 +21,7 @@ Every Bloom has the same anatomy, so each one feels like a new game layered on t
 | A new layer of world | Sprout: the island. Hearth: the town. Gale: the sky chart. Canopy: realms and the Underside. Full Bloom: the restored sky |
 | Signature structure | One landmark build per Bloom that changes the skyline |
 | Villager wave | A group of villagers arrives at each Blooming, each bringing quests and a shop |
-| A capstone | A checklist in the Almanac plus (from Hearth on) a boss, scaled for solo |
+| A capstone | A checklist in the Almanac, then a dungeon island that docks at the edge, with a boss at its end, scaled for solo (D-070) |
 | **The Blooming** | A short ritual at the Azalea. A petal opens, new land rises, the sky palette and music change, a new festival unlocks, caps increase (buildable area, villagers, helpers, pocket rooms) |
 
 Blooming requirements are always a mix of several activity types, never a single grind, and every one is achievable by one player.
@@ -56,7 +56,7 @@ The game must be 100 percent completable by a single player.
 | Almanac, reward satchels, first skills | Guidance and growth | this chapter |
 
 - Signature structure: the Kiln Yard (kiln, stone spring and orchard terrace).
-- Capstone: island of 150 or more tiles across at least 3 land plots, a working stone spring, a kiln, 3 resource trees, 10 different crops or flowers grown, one bed per online player.
+- Capstone: island of 150 or more tiles across at least 3 land plots, a working stone spring, a kiln, 3 resource trees, 10 different crops or flowers grown, one bed per online player, then the Sprout dungeon island cleared (boss: the Great Puffbun, name to confirm). The dungeon joins the capstone in v0.4, when combat arrives (D-070).
 - The Blooming brings: Fern (gardener), Bram (mason), Pip (courier), Wren (orchardist), the Sprout Day festival, the notice board.
 
 ## Bloom 2: Hearth
@@ -70,6 +70,7 @@ The game must be 100 percent completable by a single player.
 | Full farming, flowers, mutations, fruit trees, first animals | | 07 |
 | **Cooking as a pillar**: freeform cooking, variety hearts, connected kitchen, feasts, the cafe | | 07 |
 | **Pottery and craft minigames** | Hands-on pottery, forging and weaving for quality | 07 |
+| **Combat** (auto-attack and a dodge, D-071), the first creatures, the first two dungeon islands | Opt-in danger, off the home island | 09 |
 | Villagers: homes, shops, friendship, schedules, jobs | | 10 |
 | **Villager quests** | Every villager gives quest chains through the whole game | 10 |
 | **Community projects** | The town proposes buildings, everyone contributes | 10 |
@@ -240,6 +241,7 @@ Use-based. Per character. Level cap 50. `xpToNext(level) = round(60 * level ^ 1.
 
 ## Gating philosophy
 
-- Bosses gate Blooms 2, 3 and 5 and some Canopy chapters, but progress is world-scoped and every boss has Assist mode and solo scaling.
+- A boss at the end of a dungeon island gates every Bloom (D-070), and some Canopy chapters too, but progress is world-scoped and every boss has Assist mode and solo scaling.
+- A weapon slot opens after the second and the fourth Blooming (D-071).
 - Nothing in a Canopy branch requires another branch until Full Bloom, except small optional conveniences.
 - Every gate is visible in the Almanac before it is reachable.

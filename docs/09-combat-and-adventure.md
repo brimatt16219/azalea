@@ -9,11 +9,21 @@
 ## Combat model (engine 9)
 
 - Stats: health (hearts, 2 HP each, start with 5 hearts), energy (shared with tool use), attack, defense, crit chance, move speed.
-- Weapons: sword (arc swing), spear (thrust, reach), hammer (slow, area), bow (aimed, uses arrows), staff (casts its bound spell). Charged attacks by holding.
-- Dodge roll with brief invulnerability and a cooldown. Shield accessory enables a timed block.
+- **Auto-attack (D-071), in the manner of Vampire Survivors.** Equipped weapons attack by themselves whenever a creature is in their range. The player walks and dodges. There is no aiming and no attack button, which plays the same on a phone, a gamepad and a keyboard.
+- **Weapon slots:** one at the start, a second after the second Blooming, a third after the fourth. Weapons sit in their own slots, apart from the hotbar, so tools stay in hand while exploring.
+- **Weapons** each have an attack pattern, an effect drawn with engine particles or a baked set piece (D-064), and abilities that trigger by themselves on their own timers. Roles mix freely:
+
+| Role | Examples |
+|---|---|
+| Damage | Sword (sweeping arc around the player), spear (long thrust at the nearest creature), hammer (slow ring of shockwaves), bow (arrows at the nearest), popgun (fast shots, short range), staff (orbs that seek) |
+| Healing | A bloom wand that heals the player and friends nearby every few seconds, a lantern that leaves a healing glow where it is set down |
+| Utility | A bell that slows creatures around the player, a fan that pushes them back, a shield charm that blocks the next hit on a timer |
+| Summons | A tome that calls sprites to fight alongside, a seed pouch that plants a turret flower for a while |
+
+- Weapons level up with use and can be forged, reforged and enchanted like tools (chapter 06). Their abilities, ranges and cooldowns are content (engine 3 and 5 data), so a new weapon needs no engine change (rule 3).
+- **Dodge roll** with brief invulnerability and a cooldown. It is the one combat button.
 - Damage: `max(1, attack * weaponMult * crit - defense * 0.5)`. Status effects are modifiers: slowed, soaked, chilled, burning (cozy: "singed"), dazzled, rooted.
-- Aim: toward the cursor on desktop, toward the movement or right stick direction on touch and gamepad, with gentle auto-aim to the nearest enemy in a 45 degree cone.
-- Creatures use behavior trees: wander, notice, telegraph (always at least 0.5 seconds of visible wind-up), attack, recover, flee.
+- Creatures use behavior trees: wander, notice, telegraph (always at least 0.5 seconds of visible wind-up), attack, recover, flee. Hordes are capped per zone to protect the tick and network budgets (chapter 01), so a fight feels busy without hundreds of bodies.
 - Friendly fire is off. Healing food can be used any time.
 - Defeated creatures "poof" into petals and drift off. No gore.
 
@@ -41,14 +51,24 @@ Many creatures can be **befriended** with the right food instead of fought, whic
 
 ## Dungeons and bosses
 
-- **Capstone dungeons:** one each for Hearth and Gale, and one per Adventure chapter in Canopy. Instanced per party, hand-authored room sets assembled procedurally (entrance, 6 to 10 rooms, puzzle room, treasure room, boss arena). Puzzles use the game's own verbs: place blocks, power a shaft, grow a vine bridge.
+- **Every Bloom ends on a dungeon island (D-070).** When the rest of a Bloom's capstone is done, an island with a biome of its own drifts in and docks at the home island's edge. Its dungeon holds creatures, puzzles and treasure, and the boss at its end opens the way to the Blooming. Eventful, challenging, rewarding and above all fun, and every one of them can be beaten alone.
+- **Capstone dungeons:** one per Bloom, plus one per Adventure chapter in Canopy. Instanced per party, hand-authored room sets assembled procedurally (entrance, 6 to 10 rooms, puzzle room, treasure room, boss arena). Puzzles use the game's own verbs: place blocks, power a shaft, grow a vine bridge.
 - **Repeatable delves:** shorter random dungeons with scaling tiers for materials, accessories and relics. Daily first-clear bonus.
+- **The roguelike island (D-072):** a separate mode beside the delves. It summons the player into a run of waves with level-ups chosen during the run, and a run ends without loss. How deep a run can go is capped by the Blooms done, so it grows with the world. Its own rewards.
 - **Bosses:** each teaches and tests one mechanic and drops the Keystone Seed for its age plus a trophy for the museum.
+
+| Bloom | Dungeon island (biome) | Boss | Mechanic |
+|---|---|---|---|
+| 1 Sprout | Meadow Shelf, the Hollow Burrow (names to confirm) | The Great Puffbun (to confirm) | Bounces that shake the floor: keep moving, and dodge the landing |
+| 2 Hearth | Mosswood, the Rootcellar | Old Mossback | Dodge slams, stand by the glowing moss so the weapons hit it |
+| 3 Gale | Storm Reef, the Gale Roost | The Squall Matron | Wind pushes players toward edges, use cover blocks |
+| 4 Canopy | To be designed in the Canopy pass | | |
+| 5 Full Bloom | The way to the Hollow Sky | The Hollow Sky | See below |
+
+The other bosses:
 
 | Boss | Where | Mechanic |
 |---|---|---|
-| Old Mossback | Rootcellar (Hearth) | Dodge slams, hit the glowing moss |
-| The Squall Matron | Gale Roost (Gale) | Wind pushes players toward edges, use cover blocks |
 | Dune Warden, Rime Stag King, Mycelial Mother | Biome islands | One each, need any three for the chapter |
 | The Unraveled | Aspectry | Match aspects |
 | The Lamplighter | Underside | Keep braziers lit |

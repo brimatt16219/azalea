@@ -100,7 +100,7 @@ Inspired by Applied Energistics and Refined Storage.
 
 A controller tile entity plus a `PatternDef` of required blocks by relative position. The engine validates on placement changes, shows a ghost overlay of missing blocks, and forms the structure.
 
-Foundry (smeltery with casting), Great Kiln, Windmill, Steam Turbine, Storm Engine, Greenhouse, Vitality Font tiers, Infusion Dais, Stargazing Observatory, the Orrery, Airship Dock, Portal Frames.
+Foundry (smeltery with casting), Great Kiln, Windmill, Steam Turbine, Storm Engine, Vitality Font tiers, Infusion Dais, Stargazing Observatory, the Orrery, Airship Dock, Portal Frames.
 
 ## Pocket rooms
 

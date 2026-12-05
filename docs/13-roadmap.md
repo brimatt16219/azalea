@@ -66,8 +66,10 @@ Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-
 
 ### v0.3 Forge and Kitchen
 
+Build-ready spec: `24-milestone-v0.3-spec.md`. Built in five playable stages and a platform track (D-074).
+
 - Ore pieces, furnace, metals, anvil, Foundry multiblock with casting. Modular tools.
-- Farming v2: seasonal crops, sprinklers, fertilizer, quality, fruit trees, flowers with types and mutations.
+- Farming v2: seasonal crops that rest out of season, greenhouses (D-078), sprinklers, fertilizer, quality, fruit trees, flowers with types and mutations.
 - Cooking pillar: stations, freeform ingredient cooking, named recipe discovery, buffs, variety hearts, connected kitchen.
 - Pottery, forging and weaving minigames. Storage tiers, drawers, backpacks.
 - Fishing v1. Shipping crate and Pels.
@@ -82,7 +84,7 @@ Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-
 - The cafe. Feasts and shared tables. Order board and sky caravans. Island rating.
 - First animals and pets. Decor and furniture sets (first 4), character customization, dyes, signs, photo mode.
 - Festivals framework with Sprout Day and the Harvest Fair, tavern and Petal Draughts.
-- Combat v0 and the Rootcellar dungeon with Old Mossback (combat core arrives here in minimal form, expanded in v0.5).
+- Combat core (D-071): auto-attack weapons in one slot, the dodge roll, health, creatures with behavior trees, death rules. A second zone for the first time: dungeon islands that drift in and dock at the edge (D-070). The Sprout dungeon island joins the Sprout capstone, and the Rootcellar island with Old Mossback ends the Hearth capstone.
 - Second Blooming.
 - **Done when:** a festival day feels like an event solo and with four players, a villager runs a field alone, and the Hearth capstone is completable.
 
@@ -92,7 +94,7 @@ Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-
 
 - Network engine with Torque. Windmill, waterwheel, shafts, belts, kinetic machines.
 - Moving contraptions.
-- Combat v1: full weapons, dodge, creatures with behavior trees, death rules, accessories.
+- Combat v1: many more weapons (damage, healing, utility, summons), accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
 - Zones: sky-boat, anchored biome islands (first 3), drifting islands, zone catch-up. Glider and grappling hook.
 - Sailing the home island: sails, helm, sky chart, sky regions.
 - Gale Roost dungeon and the Squall Matron. Weather vane and forecast. Remaining skills.
@@ -105,7 +107,7 @@ Build-ready spec: `23-milestone-v0.2-spec.md`. Built in five playable stages (D-
 
 - Spark network, generators, powered machines, ore processing ladders, upgrade cards.
 - Ducts, pipes, tanks, filters. Signals and logic. Network overlay.
-- Multiblocks: Steam Turbine, Greenhouse, Storm Engine. Blueprints.
+- Multiblocks: Steam Turbine, Storm Engine. Blueprints. (The greenhouse moved to v0.3, D-078.)
 - Remaining anchored biome islands and their bosses.
 - Offline local worlds (host in a Web Worker, IndexedDB storage, upload to online).
 - **Done when:** a logic-controlled ore line runs with no player input, and a local world works with no network.

@@ -3,7 +3,7 @@
 ## Farming basics
 
 - Till grass or dirt with a hoe to make farmland. Plant seeds. Crops need water each day (rain counts, sprinklers automate) and grow in stages on the scheduled-event queue.
-- Crops are seasonal. Out-of-season crops stall outdoors. Greenhouses (multiblock) and Evergrowth Soil ignore seasons.
+- Crops are seasonal. Out-of-season crops rest outdoors: they keep their stage and never die. Greenhouses (a room roofed with glass, D-078) and Evergrowth Soil ignore seasons.
 - Fertilizers: speed (5 tiers, echoing Chrysanthemum: 1.1x to 2x) and quality.
 - Harvest gives produce with **quality** 0 to 3 stars from soil quality, fertilizer, Farming level and seed stats.
 - Trees: fruit and nut trees, tappable trees (sap, resin), Heartwood variants per biome.
