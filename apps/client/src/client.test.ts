@@ -199,10 +199,15 @@ describe("pixel art UI (D-048)", () => {
   });
 
   test("every fluid's gauge band is a color of the locked palette (11.1)", () => {
-    const palette = readFileSync(join(import.meta.dirname, "generated", "palette.css"), "utf8");
+    // From the palette itself: palette.css is written by art:build, which CI runs after the tests.
+    const file = join(import.meta.dirname, "../../../packages/art/palette.json");
+    const { ramps } = JSON.parse(readFileSync(file, "utf8")) as { ramps: Record<string, string[]> };
+    const colors = new Set(
+      Object.entries(ramps).flatMap(([ramp, tones]) => tones.map((_, i) => `${ramp}-${i + 1}`)),
+    );
     for (const fluid of content.fluids) {
       expect(fluid.gauge, fluid.id).toBeDefined();
-      expect(palette, fluid.id).toContain(`--color-${fluid.gauge ?? ""}:`);
+      expect(colors.has(fluid.gauge ?? ""), fluid.id).toBe(true);
     }
   });
 
