@@ -607,6 +607,35 @@ describe("edge sets made at build (D-068)", () => {
     ]);
   });
 
+  test("a face with holes keeps them, but its outline is closed over them", () => {
+    const leaves = [["soil_4", null]];
+    expect(compose(leaves, [["ink_1", "ink_1", null, null, "glow_2", "glow_2"]], ramps)).toEqual([
+      ["soil_1", "soil_1", "soil_4", null, "soil_5", null],
+    ]);
+  });
+
+  test("a face may have holes when it says so, as leaves do", () => {
+    const leaf = {
+      id: "block.moss.top",
+      frames: [
+        Array.from({ length: 16 }, (_, y) =>
+          Array.from({ length: 16 }, (_, x) => ((x * 3 + y * 5) % 7 === 0 ? null : "grass_3")),
+        ),
+      ],
+      source: {
+        id: "block.moss.top",
+        size: [16, 16],
+        anchor: [8, 16],
+        legend: {},
+        frames: [],
+        frameMs: 0,
+      },
+    } satisfies ResolvedSprite;
+    const hole = (problems: string[]) => problems.some((p) => p.includes("transparent"));
+    expect(hole(lintSprite(leaf))).toBe(true);
+    expect(hole(lintSprite(leaf, { holes: true }))).toBe(false);
+  });
+
   test("a step along the ramp never leaves it", () => {
     expect(compose([["soil_1"]], [["ink_1", "glow_2", "ink_2"]], ramps)).toEqual([
       ["soil_1", "soil_2", "soil_1"],

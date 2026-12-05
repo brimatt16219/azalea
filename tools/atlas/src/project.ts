@@ -42,6 +42,8 @@ export interface Project {
   palette: Palette;
   /** Base sprites and their variants, sorted by id. */
   sprites: ResolvedSprite[];
+  /** Faces that have holes on purpose, such as leaves (D-068), by base id. */
+  holes: ReadonlySet<string>;
   /** Where the head and hand are on every character frame. Absent until characters exist. */
   guide?: CharGuide;
   /** Problems that make the art unusable: bad shape, unknown colors, wrong sizes. */
@@ -122,6 +124,12 @@ export function loadProject(): Project {
         ),
       );
   }
+  // Faces with holes on purpose (D-068), by base id.
+  const holes = new Set(
+    Object.entries(meta)
+      .filter(([, entry]) => entry.holes)
+      .map(([id]) => id),
+  );
   const pixelIds = new Set<string>();
   for (const file of findPixelFiles()) {
     const name = relative(repoRoot, file).replaceAll("\\", "/");
@@ -180,18 +188,18 @@ export function loadProject(): Project {
   }
 
   sprites.sort((a, b) => a.id.localeCompare(b.id));
-  if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, errors };
+  if (!existsSync(charGuidePath)) return { paletteFile, palette, sprites, holes, errors };
 
   const guide = CharGuideSchema.safeParse(JSON.parse(readFileSync(charGuidePath, "utf8")));
   if (!guide.success) {
     for (const issue of guide.error.issues) {
       errors.push(`char.guide.json: ${issue.path.join(".")}: ${issue.message}`);
     }
-    return { paletteFile, palette, sprites, errors };
+    return { paletteFile, palette, sprites, holes, errors };
   }
   const withHair = expandHair(sprites, guide.data);
   errors.push(...withHair.errors);
-  return { paletteFile, palette, sprites: withHair.sprites, guide: guide.data, errors };
+  return { paletteFile, palette, sprites: withHair.sprites, holes, guide: guide.data, errors };
 }
 
 /** Prints problems and sets a failing exit code. Returns true when there were any. */

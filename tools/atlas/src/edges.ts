@@ -52,15 +52,29 @@ export function compose(face: Grid, mask: Grid, paletteFile: PaletteFile, foam =
   const tint = stepper(paletteFile, foam);
   const height = face.length;
   const width = face[0]?.length ?? 0;
+  // A face with holes (leaves) still gets a closed outline: over a hole it
+  // takes the face's most used color.
+  const common = mostUsed(face);
   return mask.map((row, y) =>
     row.map((role, x) => {
-      const own = face[y % height]?.[x % width] ?? null;
       const what = role === null ? undefined : ROLES[role];
+      const own = face[y % height]?.[x % width] ?? (what === "outline" ? common : null);
       if (what === "cut" || own === null) return null;
       if (what === undefined) return own;
       return tint[what](own);
     }),
   );
+}
+
+/** The color a face uses most, or null for an empty face. */
+function mostUsed(face: Grid): string | null {
+  const counts = new Map<string, number>();
+  for (const color of face.flat())
+    if (color !== null) counts.set(color, (counts.get(color) ?? 0) + 1);
+  let best: string | null = null;
+  for (const [color, count] of counts)
+    if (best === null || count > (counts.get(best) ?? 0)) best = color;
+  return best;
 }
 
 /** A finished grid as a sprite source. */

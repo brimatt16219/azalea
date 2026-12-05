@@ -334,19 +334,26 @@ describe("edges where the ground ends (D-067)", () => {
     );
   });
 
-  test("leaves are a canopy and have no edge", () => {
+  test("leaves have an edge too, a rough one (D-068)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.heartwood_leaves"]]), shipped, 0, 2);
-    expect(faces.map((face) => face.width)).toEqual([16, 16]);
+    expect(faces.map((face) => look(face.frame))).toEqual([
+      "block.heartwood_leaves.edge.front@0,0,8,12",
+      "block.heartwood_leaves.edge.front@40,0,8,12",
+      "block.heartwood_leaves.edge.top@0,0,8,8",
+      "block.heartwood_leaves.edge.top@40,0,8,8",
+      "block.heartwood_leaves.edge.top@0,24,8,8",
+      "block.heartwood_leaves.edge.top@40,24,8,8",
+    ]);
   });
 });
 
-describe("see-through leaves and water (D-068)", () => {
+describe("leaves with holes, and see-through water (D-068)", () => {
   const kinds = (cells: Parameters<typeof grid>[0], y: number, x: number, z: number) =>
     buildStrip(grid(cells), table, 0, y)
       .filter((face) => face.x === x && face.z === z)
       .map((face) => face.kind);
 
-  test("leaves are see-through and sway, and the trunk under them is still drawn", () => {
+  test("leaves are drawn solid and sway, and the trunk under them shows through their holes", () => {
     const cells = [
       [1, 2, 0, "block.heartwood_log"],
       [1, 2, 1, "block.heartwood_leaves"],
@@ -354,17 +361,30 @@ describe("see-through leaves and water (D-068)", () => {
     expect(kinds([...cells], 2, 1, 0)).toContain("top");
     const leaves = buildStrip(grid([...cells]), table, 0, 2).filter((face) => face.z === 1);
     for (const face of leaves) {
-      expect(face.alpha).toBeLessThan(1);
+      expect(face.alpha).toBeUndefined();
       expect(face.sway).toBe(true);
     }
   });
 
-  test("leaves on leaves hide each other, as any block does", () => {
+  test("leaves hide nothing, not even leaves, so a canopy shows its depth", () => {
     const cells = [
       [1, 2, 0, "block.heartwood_leaves"],
       [1, 2, 1, "block.heartwood_leaves"],
+      [1, 3, 0, "block.heartwood_leaves"],
     ] as const;
-    expect(kinds([...cells], 2, 1, 0)).not.toContain("top");
+    expect(kinds([...cells], 2, 1, 0)).toEqual(["front", "top"]);
+    // A solid block still hides the leaves behind it.
+    expect(
+      kinds(
+        [
+          [1, 2, 0, "block.heartwood_leaves"],
+          [1, 3, 0, "block.dirt"],
+        ],
+        2,
+        1,
+        0,
+      ),
+    ).toEqual(["top"]);
   });
 
   test("water sits lower, its front is cut short, and the bed and the bank show through it", () => {

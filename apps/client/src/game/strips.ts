@@ -126,7 +126,7 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
   const half = def.shape === "slab" || def.shape === "stairs";
   const liquid = def.shape === "liquid";
   const top = topPy(y, z) + (half ? LAYER / 2 : 0) + (liquid ? WATER_DROP : 0);
-  // Leaves and water are see-through, and leaves sway (D-068).
+  // Water is see-through, and leaves sway (D-068). Leaves have holes of their own.
   const look = {
     ...(def.seeThrough === undefined ? {} : { alpha: def.seeThrough }),
     ...(def.sways ? { sway: true as const } : {}),
@@ -271,6 +271,7 @@ function joinsWater(neighbor: BlockDef | undefined): boolean {
  * hide nothing behind them but more leaves and water.
  */
 function seenThrough(neighbor: BlockDef, self: BlockDef): boolean {
+  if (neighbor.cutout) return true;
   return neighbor.seeThrough !== undefined && self.seeThrough === undefined;
 }
 

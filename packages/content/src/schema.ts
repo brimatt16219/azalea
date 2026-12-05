@@ -240,12 +240,18 @@ export const BlockDefSchema = z.strictObject({
    */
   edges: z.enum(["auto", "none"]).optional(),
   /**
-   * Drawn see-through, this solid (D-068): leaves and water. A see-through
-   * block does not hide the faces behind it or under it, except those of
-   * another see-through block, so a canopy or a pond is not drawn twice over.
-   * Drawing only: it changes nothing in the rules.
+   * Drawn see-through, this solid (D-068): water. A see-through block does
+   * not hide the faces behind it or under it, except those of another
+   * see-through block, so a pond is not drawn twice over. Drawing only: it
+   * changes nothing in the rules.
    */
   seeThrough: z.number().min(0.5).lt(1).optional(),
+  /**
+   * Its faces have holes in them (D-068): leaves. Drawn solid, but it hides
+   * nothing behind it or under it, not even another such block, so a trunk
+   * and the leaves deeper in a canopy show through the holes. Drawing only.
+   */
+  cutout: z.boolean().optional(),
   /** Moves a little in the wind (D-068). Drawing only. */
   sways: z.boolean().optional(),
   tags: z.array(TagSchema),

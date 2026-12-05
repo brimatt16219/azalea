@@ -116,7 +116,7 @@ export function findSeams(grid: Grid, vertical: boolean): string[] {
 }
 
 /** Style rules for one sprite. Shape and palette errors are caught earlier by validateSprite. */
-export function lintSprite(sprite: ResolvedSprite): string[] {
+export function lintSprite(sprite: ResolvedSprite, options: { holes?: boolean } = {}): string[] {
   const problems: string[] = [];
   const category = categoryOf(sprite.id);
   const tile = isTileable(sprite.id);
@@ -142,7 +142,8 @@ export function lintSprite(sprite: ResolvedSprite): string[] {
     }
 
     if (tile) {
-      if (grid.flat().includes(null)) problems.push(`${where}tiles cannot have transparent pixels`);
+      if (!options.holes && grid.flat().includes(null))
+        problems.push(`${where}tiles cannot have transparent pixels`);
       problems.push(...findSeams(grid, wrapY).map((p) => where + p));
     }
 

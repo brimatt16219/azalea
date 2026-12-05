@@ -751,10 +751,11 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
-- **Between stages, PR 14d (client and art: edges for every block, see-through leaves and water, D-068).**
+- **Between stages, PR 14d (client and art: edges for every block, leaves with holes, see-through water, D-068).**
   - **Edge sets are made, not drawn.** `tools/atlas/src/edges.ts` lays the two masks over every block top and front at build time. The hand-drawn edge sets and the generic rim of PR 14c are gone, so the atlas page stays at 1024x1024 with an edge set for every full block. A front that turns with its facing has no edge set and is drawn plain.
   - **Rough edges never have holes.** The bites of the hand-drawn grass edge cut through to the sky along the sides of a block. A rough look now only thickens the outline.
-  - **See-through blocks.** A see-through block hides nothing behind or under it, except another see-through block, so a canopy of many leaves does not show every leaf inside it. Water's front is cut to 9 pixels, and the bank's front shows through the water to its south. Its foam is a piece sheet with the water's frames, animated in step.
+  - **Leaves are cut out, not faded.** The first try drew leaves at 0.86 alpha, which darkened wherever two leaf faces overlapped and was not what the owner meant. Now the leaf faces have holes (Minecraft style), are drawn solid, and hide nothing (`cutout`), so leaves deeper in a canopy show through the holes. A leaf edge set keeps the holes and closes its outline over them.
+  - **See-through water.** A see-through block hides nothing behind or under it, except another see-through block, so a pond is not drawn twice over. Water's front is cut to 9 pixels, and the bank's front shows through the water to its south. Its foam is a piece sheet with the water's frames, animated in step.
   - **Sway is drawing only.** `wind.ts` gives a lean of 0 or 1 pixel from the time and the cell, a gust that crosses the island from the north west. The scene moves swaying faces each frame, and does nothing with reduced motion.
   - `faceAt` now checks a piece's width, so picking a block by an edge quarter finds the quarter under the pointer.
 - **Between stages, PR 14c (client and art: edges where ground ends, height light, D-067).**

@@ -765,7 +765,10 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       front: "block.grass.edge.front",
     });
     expect(edgeSprites(block("block.water"))).toEqual({ top: "block.water.edge.top", front: null });
-    expect(edgeSprites(block("block.heartwood_leaves"))).toEqual({ top: null, front: null });
+    expect(edgeSprites(block("block.heartwood_leaves"))).toEqual({
+      top: "block.heartwood_leaves.edge.top",
+      front: "block.heartwood_leaves.edge.front",
+    });
   });
 
   test("the workbench cuts 6 slabs, 4 stairs, 3 ladders, 3 fences and a door", () => {

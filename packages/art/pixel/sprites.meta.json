@@ -490,24 +490,55 @@
     "edges": "foam"
   },
   "block.claybark_leaves.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.claybark_leaves_ripe.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.flintthorn_leaves.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.flintthorn_leaves_ripe.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.heartwood_leaves.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.sandwillow_leaves.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
   },
   "block.sandwillow_leaves_ripe.top": {
-    "edges": "none"
+    "edges": "rough",
+    "holes": true
+  },
+  "block.claybark_leaves.front": {
+    "holes": true
+  },
+  "block.claybark_leaves_ripe.front": {
+    "holes": true
+  },
+  "block.flintthorn_leaves.front": {
+    "holes": true
+  },
+  "block.flintthorn_leaves_ripe.front": {
+    "holes": true
+  },
+  "block.heartwood_leaves.front": {
+    "holes": true
+  },
+  "block.heartwood_leaves.top.2": {
+    "holes": true
+  },
+  "block.sandwillow_leaves.front": {
+    "holes": true
+  },
+  "block.sandwillow_leaves_ripe.front": {
+    "holes": true
   }
 }

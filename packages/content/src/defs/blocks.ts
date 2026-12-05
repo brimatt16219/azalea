@@ -5,9 +5,6 @@ const cube = { solid: true, walkableTop: true, shape: "cube", minTier: 0 } as co
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
 
-/** Leaves are drawn a little see-through, so a trunk or a friend behind them still shows (D-068). */
-const LEAVES_SEE_THROUGH = 0.86;
-
 /** How long empty farmland lasts before it settles back into dirt. */
 const FARMLAND_IDLE_SEC = 300;
 
@@ -34,9 +31,8 @@ function resourceLeaves<const Tree extends string>(
       ],
     },
     xp: { skill: "skill.foraging", amount: 1 },
-    // Leaves are a canopy, not ground: no edge.
-    edges: "none" as const,
-    seeThrough: LEAVES_SEE_THROUGH,
+    // Leaves have holes, so what is behind them shows (D-068).
+    cutout: true,
     sways: true,
     tags: ["resource_leaves"],
   });
@@ -172,8 +168,7 @@ export const blocks = [
     },
     xp: { skill: "skill.foraging", amount: 1 },
     sprite: "block.heartwood_leaves",
-    edges: "none",
-    seeThrough: LEAVES_SEE_THROUGH,
+    cutout: true,
     sways: true,
     topVariants: 2,
     tags: ["leaves"],
