@@ -592,9 +592,23 @@ Client only. It never changes what the rules see. It comes in two PRs: 8 (the ba
 
 Budget for both: 60 fps on a mid-range phone with 20 lights on screen, at most 4 extra draw calls.
 
-### 11.3 Effects trial (D-049)
+### 11.3 Effects trial (D-049, result in D-064)
 
-`tools/fx-bake` bakes rain (a looping 4 frame sheet), a pickup sparkle and the Blooming burst to sprite sheets on the locked palette and hands them to the atlas tool. The trial passes when all three sit well beside the hand-drawn art, every pixel maps onto the palette, and the page budget holds. The result is a decision entry either way.
+`tools/fx-bake` renders effects with a checkout of pixelfx, puts every pixel on the locked palette and writes them as sprite sources under `packages/art/pixel/fx`, which the atlas tool reads like any other sprite. The trial was to bake rain (a looping 4 frame sheet), a pickup sparkle and the Blooming burst, and it passes for an effect when it sits well beside the hand-drawn art, every pixel maps onto the palette, and the page budget holds.
+
+**Result** (PR 9b):
+
+| Effect | pixelfx source | Baked | Verdict |
+|---|---|---|---|
+| Blooming burst | `nature/healing-bloom` | 33 frames of 86x107 at 10 frames a second | **Kept** as `fx.bloom_burst`: a flower that opens in pink and gold is the right size and mood for a Blooming. Wired to the event in stage E |
+| Pickup sparkle | `pickups/collect-burst` | 9 frames of 69x77 | **Not kept.** It bakes cleanly, but it is over four tiles wide: far too big for an item hopping into a bag. pixelfx has no smaller pickup effect |
+| Rain | `weather/rain` | Not baked | **Not kept.** It is one 320x180 picture for the whole screen with a loop of 240 frames (80 at 10 a second, 4.6 million pixels, more than a whole atlas page), and it cannot be cut into a small looping tile |
+
+- **Why:** pixelfx draws for a 24x38 character on a 320x180 screen. Azalea's character is 16x24 and its tiles are 16 pixels, so pixelfx effects are set pieces here, not small touches.
+- **So (D-064):** pixelfx is adopted for **set pieces** (a Blooming, a boss entrance, a festival firework), baked this way. **Small and screen-wide effects are engine particles**: rain, pickup glints, dust, leaves. Their few sprites are drawn in Dotquill.
+- **How a bake works:** `pnpm fx:bake [path]` (the path defaults to `PIXELFX_DIR`, then to a `pixelfx` folder beside the repository). The effects and their colors, by palette name, are listed in `tools/fx-bake/src/effects.ts`, with the one pixelfx commit they are baked from: the tool refuses any other. A pixel at least 55 percent solid becomes its nearest palette color, anything fainter is dropped (D-048: no half alpha in a sprite), the shared empty border is trimmed and the anchor is written to `sprites.meta.json`. The baked files are committed, so CI and the game never need pixelfx. The atlas page grew from 512x512 to 1024x512.
+- **Lint:** sprites in the `fx` category are held to the palette and to nothing else. Sparks are lone pixels by nature.
+- **In the client:** `effectFrame` plays a baked effect once, and the scene can play one over the world. A dev build has `__azalea.effect(sprite, x, y, z, hold?)` to look at one.
 
 ### 11.4 World drawing
 
@@ -709,7 +723,8 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 7 | C Days | Sim and host | Clock, calendar, seasons, weather, catch-up, banked time, beds, sleep, woozy, lost and found, protocol 5 | 56 to 65 |
 | 8 | | Client | HUD clock, sleep, away summary, light and depth: the base | 88 |
 | 9 | | Client | Light and depth: the look (11.2) | 88 (the layer beside the prompt) |
-| 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (after the owner's go) | 11.3 |
+| 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (D-064) | 11.3 |
+| 9c | | Client | Engine particles: rain on screen, pickup glints (11.3) | |
 | 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
 | 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
 | 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
@@ -722,6 +737,12 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage C, PR 9b (effects trial).**
+  - **In it:** `tools/fx-bake`, the Blooming burst baked and packed (`fx.bloom_burst`), the client's one-shot effect player, the lint rule for effects, and the decision (D-064). The table of results is in 11.3.
+  - **One of three passed.** pixelfx is kept for set pieces. Rain and the pickup sparkle become engine particles in a small PR of their own, 9c, so rain is finally seen on screen.
+  - **The owner installed pixelfx** by cloning it beside the repository. Its code is read and run only by the bake, never shipped. The commit is pinned in `effects.ts`.
+  - **Nothing plays the burst yet** outside the dev hook: the Blooming is stage E.
 
 - **Stage C, PR 9 (client): the look.**
   - **In it:** walls that stop light, shadows under characters, drops and standing things, a halo on every flame, the target mark around the whole cell with the layer written beside the prompt, and the fog of depth (11.2, rewritten as built).

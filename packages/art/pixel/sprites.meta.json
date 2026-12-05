@@ -196,5 +196,11 @@
         "leaf_4": "petal_4"
       }
     }
+  },
+  "fx.bloom_burst": {
+    "anchor": [
+      37,
+      104
+    ]
   }
 }

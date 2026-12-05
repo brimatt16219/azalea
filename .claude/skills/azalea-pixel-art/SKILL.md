@@ -12,7 +12,7 @@ Read `docs/12-art-direction.md` once per session before drawing. Decision D-050 
 | Asset | Tool |
 |---|---|
 | Tiles, items, icons, UI pieces, tile entities, crops, the player character, small simple creatures | **Dotquill** (MCP tools `mcp__dotquill__*`) |
-| Effects bigger than a few particles | **pixelfx**, baked at build time (D-049) |
+| Set-piece effects (a Blooming, a boss entrance) | **pixelfx**, baked with `pnpm fx:bake` (D-049, D-064). Rain, glints and other small effects are engine particles with Dotquill sprites |
 | Detailed creatures, bosses, portraits | **Local diffusion in ComfyUI**, then cleaned up and mapped onto the palette in Dotquill |
 
 Never type a sprite as a `.sprite.json` text grid. The old files of that kind are only waiting to be redrawn.

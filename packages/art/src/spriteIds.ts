@@ -124,6 +124,7 @@ export const SPRITES = {
   "crop.turnip.stage2": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "crop.turnip.stage3": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "crop.turnip.stage4": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "fx.bloom_burst": { atlas: "atlas", size: [86, 107], anchor: [37, 104], frames: 33, frameMs: 100 },
   "item.bed": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.bone_meal": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.brick": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

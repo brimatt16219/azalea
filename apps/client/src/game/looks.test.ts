@@ -2,7 +2,14 @@ import { CHAR_GUIDE, SPRITES } from "@azalea/art";
 import { tileEntities, type TileEntityDef } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS } from "@azalea/protocol";
 import { describe, expect, test } from "vitest";
-import { characterPose, frameAt, heldItemCenter, tileEntityLook } from "./looks";
+import {
+  characterPose,
+  effectFrame,
+  frameAt,
+  heldItemCenter,
+  spriteOrigin,
+  tileEntityLook,
+} from "./looks";
 
 const spriteOf = (frame: string) => frame.replace(/#\d+$/, "");
 const def = (id: string): TileEntityDef => {
@@ -10,6 +17,25 @@ const def = (id: string): TileEntityDef => {
   if (!found) throw new Error(`no ${id}`);
   return found;
 };
+
+describe("baked effects (D-049)", () => {
+  const burst = SPRITES["fx.bloom_burst"];
+
+  test("an effect plays its frames once, then it is over", () => {
+    expect(effectFrame("fx.bloom_burst", 0)).toBe("fx.bloom_burst#0");
+    expect(effectFrame("fx.bloom_burst", burst.frameMs * 3 + 1)).toBe("fx.bloom_burst#3");
+    expect(effectFrame("fx.bloom_burst", burst.frameMs * burst.frames)).toBeNull();
+    expect(effectFrame("fx.nothing", 0)).toBeNull();
+    expect(effectFrame("fx.bloom_burst", -1)).toBeNull();
+  });
+
+  test("it stands on its anchor: the ground under the flower", () => {
+    const origin = spriteOrigin("fx.bloom_burst");
+    expect(origin.x).toBeCloseTo(burst.anchor[0] / burst.size[0]);
+    expect(origin.y).toBeGreaterThan(0.9);
+    expect(spriteOrigin("fx.nothing")).toEqual({ x: 0.5, y: 1 });
+  });
+});
 
 describe("looks", () => {
   test("every pose a player can be in has its frames in the atlas", () => {

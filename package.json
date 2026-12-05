@@ -17,6 +17,7 @@
     "art:build": "pnpm --filter @azalea/tool-atlas build",
     "art:preview": "pnpm --filter @azalea/tool-atlas preview",
     "art:lint": "pnpm --filter @azalea/tool-atlas lint",
+    "fx:bake": "pnpm --filter @azalea/tool-fx-bake bake",
     "smoke": "pnpm --filter @azalea/tool-smoke smoke",
     "load": "pnpm --filter @azalea/tool-load start"
   },

@@ -132,6 +132,11 @@ if (import.meta.env.DEV) {
       sky(): { day: number; minute: number; weather: string } | null {
         return worldViewStore.getState().link?.snapshot()?.sky ?? null;
       },
+      /** Plays a baked effect on top of a block, to look at it (11.3). */
+      effect(sprite: string, x: number, y: number, z: number, hold?: number): void {
+        // With `hold` it stays on that frame for a few seconds, for a screenshot.
+        gameBus.emit("dev:effect", { sprite, x, y, z, ...(hold === undefined ? {} : { hold }) });
+      },
       /** The color of the hour over the world, and how many lights glow in view. */
       light(): { ambient: number; lights: number } | null {
         return light;

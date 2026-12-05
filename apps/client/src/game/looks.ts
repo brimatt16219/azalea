@@ -13,6 +13,25 @@ export function frameAt(sprite: string, timeMs: number): string {
 }
 
 /**
+ * The frame of an effect that plays once (D-049), this long after it began,
+ * or null when it is over or is not a sprite we have.
+ */
+export function effectFrame(sprite: string, ageMs: number): string | null {
+  if (!isSprite(sprite) || ageMs < 0) return null;
+  const { frames, frameMs } = SPRITES[sprite];
+  const frame = Math.floor(ageMs / Math.max(1, frameMs));
+  if (frame >= frames) return null;
+  return frames <= 1 ? sprite : `${sprite}#${frame}`;
+}
+
+/** Where a sprite's anchor is, as a share of its size: what Phaser calls its origin. */
+export function spriteOrigin(sprite: string): { x: number; y: number } {
+  if (!isSprite(sprite)) return { x: 0.5, y: 1 };
+  const { size, anchor } = SPRITES[sprite];
+  return { x: anchor[0] / size[0], y: anchor[1] / size[1] };
+}
+
+/**
  * Which sprite shows a tile entity, from what everyone may know about it
  * (docs/20-milestone-v0.1-spec.md, 10). Falls back to the look at rest.
  */
