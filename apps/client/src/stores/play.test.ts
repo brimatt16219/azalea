@@ -6,6 +6,7 @@ import {
   type ClientMessage,
   type GameEventMessage,
   type ItemStack,
+  type ServerMessage,
 } from "@azalea/protocol";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { rejectKey } from "../errors";
@@ -247,12 +248,12 @@ describe("the play store (11.4)", () => {
 
   test("the bar of something being made runs from the tick it began", () => {
     const { mirror, feed, state } = setup();
-    feed.push({ tick: 400, players: [], drops: [], sky: FIRST_SKY });
+    feed.push({ tick: 400, players: [], drops: [], villagers: [], sky: FIRST_SKY });
     const activity = { kind: "craft" as const, recipe: "recipe.planks", count: 1, endsAtTick: 440 };
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity } } });
     expect(state().activity).toEqual(activity);
     expect(state().activityFromTick).toBe(400);
-    feed.push({ tick: 420, players: [], drops: [], sky: FIRST_SKY });
+    feed.push({ tick: 420, players: [], drops: [], villagers: [], sky: FIRST_SKY });
     expect(state().tick).toBe(420);
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity: null } } });
     expect(state().activity).toBeNull();
@@ -557,11 +558,17 @@ describe("the recipe lookup (11.1)", () => {
       const { feed, state } = setup();
       expect(state().sky).toEqual(FIRST_SKY);
       const sky = { day: 3, minute: 510, weather: "weather.rain", current: 2 };
-      feed.push({ tick: 1, players: [player("s1", "p1", "idle", true)], drops: [], sky });
+      feed.push({
+        tick: 1,
+        players: [player("s1", "p1", "idle", true)],
+        drops: [],
+        villagers: [],
+        sky,
+      });
       expect(state().sky).toEqual(sky);
       expect(state().woozy).toBe(true);
       expect(state().lying).toBe(false);
-      feed.push({ tick: 2, players: [player("s1", "p1", "sleep")], drops: [], sky });
+      feed.push({ tick: 2, players: [player("s1", "p1", "sleep")], drops: [], villagers: [], sky });
       expect(state().lying).toBe(true);
       expect(state().woozy).toBe(false);
     });
@@ -569,7 +576,7 @@ describe("the recipe lookup (11.1)", () => {
     test("someone else in bed asks once, and Stay up answers", () => {
       const { mirror, feed, sent, state } = setup();
       const players = [player("s1", "p1", "idle"), player("s2", "p2", "sleep")];
-      feed.push({ tick: 1, players, drops: [], sky: FIRST_SKY });
+      feed.push({ tick: 1, players, drops: [], villagers: [], sky: FIRST_SKY });
       mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p2"] } }));
       expect(state().vote).toMatchObject({ secondsLeft: 60, names: ["Fern"] });
       expect(state().panel).toEqual({ kind: "sleepVote" });
@@ -590,7 +597,13 @@ describe("the recipe lookup (11.1)", () => {
 
     test("whoever is in bed is not asked", () => {
       const { mirror, feed, state } = setup();
-      feed.push({ tick: 1, players: [player("s1", "p1", "sleep")], drops: [], sky: FIRST_SKY });
+      feed.push({
+        tick: 1,
+        players: [player("s1", "p1", "sleep")],
+        drops: [],
+        villagers: [],
+        sky: FIRST_SKY,
+      });
       mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p1"] } }));
       expect(state().panel).toBeNull();
       expect(state().vote?.names).toEqual(["Sol"]);
@@ -719,5 +732,74 @@ describe("the plot picker (11.1, 6.9)", () => {
       "full",
     ]);
     expect(looks(five, 1)).toContain("open");
+  });
+});
+
+describe("villagers in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", () => {
+  const FERN = "villager.fern";
+  const SEEDS = "recipe.trade.fern.carrot_seeds";
+  const talk = (left: number): ServerMessage => ({
+    type: "talk",
+    payload: {
+      villager: FERN,
+      line: "villager.fern.morning.1",
+      trades: [{ recipeId: SEEDS, left }],
+      missing: ["no_light"],
+    },
+  });
+
+  test("an answer opens the talk screen, and Trade turns it to the trades", () => {
+    const { mirror, state } = setup();
+    mirror.apply(talk(3));
+    const panel = state().panel;
+    expect(panel?.kind).toBe("talk");
+    if (panel?.kind !== "talk") return;
+    expect(panel.talk.missing).toEqual(["no_light"]);
+    state().trade();
+    expect(state().panel?.kind).toBe("trade");
+  });
+
+  test("a trade names the villager and counts down what is left today", () => {
+    const { mirror, sent, state } = setup();
+    mirror.apply(talk(3));
+    state().trade();
+    state().craft(SEEDS, 2);
+    const craft = sent.find((message) => message.type === "craft");
+    expect(craft?.payload).toMatchObject({ recipeId: SEEDS, count: 2, villager: FERN });
+    expect(craft?.payload).not.toHaveProperty("x");
+    const panel = state().panel;
+    expect(panel?.kind === "trade" && panel.talk.trades[0]?.left).toBe(1);
+  });
+
+  test("a refused trade asks again, and the answer only changes the counts", () => {
+    const { mirror, feed, sent, state } = setup();
+    feed.push({
+      tick: 1,
+      players: [],
+      drops: [],
+      villagers: [{ id: FERN, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      sky: FIRST_SKY,
+    });
+    mirror.apply(talk(3));
+    state().trade();
+    state().craft(SEEDS, 1);
+    mirror.apply({ type: "reject", payload: { seq: 1, reason: "sold_out" } });
+    expect(sent.at(-1)).toMatchObject({
+      type: "interact",
+      payload: { verb: "talk", x: 5, y: 6, z: 9 },
+    });
+    mirror.apply(talk(0));
+    const panel = state().panel;
+    expect(panel?.kind).toBe("trade");
+    expect(panel?.kind === "trade" && panel.talk.trades[0]?.left).toBe(0);
+  });
+
+  test("a villager moving in is a toast with their name", () => {
+    const { mirror, state } = setup();
+    mirror.apply({ type: "event", payload: { kind: "arrived", data: { villager: FERN } } });
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.arrived",
+      vars: { name: en["villager.fern.name"] },
+    });
   });
 });

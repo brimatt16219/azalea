@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.2 Sprout)
 
+- Villagers walk around the island. Talk to one to hear how their day is going and what their home still needs, then trade with them. Each trade has a few left per day. Everyone hears when someone new moves in, and a little puff of dust shows where a villager took a shortcut.
 - Your worlds list now shows how far each world has come: its day, and how many of the Azalea's petals are open.
 - Every block has edges now, with the same rounded corners. Grass, dirt, sand, gravel and cobblestone keep a rough edge, and anything built has a straight one. The gaps that let the sky show through along the sides of grass are gone. Leaves have edges too, and holes between their clumps, so a trunk and the inside of a canopy show through. They sway in the wind. Water sits a little lower, shows its bed and the bank behind it, and has a soft foam edge that moves with it.
 - Ground has edges now. Where grass, dirt, sand, gravel, cobblestone or heartwood planks end, the top gets rounded corners and an outlined lip, and a block hanging over nothing gets a dark rounded underside. Every other block gets a thin dark rim. Each layer you build up is a little lighter, so height reads at a glance.

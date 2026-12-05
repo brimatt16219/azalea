@@ -307,6 +307,7 @@ export const SPRITES = {
   "fx.drift_seed": { atlas: "atlas", size: [8, 8], anchor: [4, 8], frames: 1, frameMs: 0 },
   "fx.drift_twig": { atlas: "atlas", size: [8, 8], anchor: [4, 8], frames: 1, frameMs: 0 },
   "fx.glint": { atlas: "atlas", size: [5, 5], anchor: [2, 5], frames: 3, frameMs: 120 },
+  "fx.puff": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 4, frameMs: 90 },
   "fx.rain_drop": { atlas: "atlas", size: [2, 6], anchor: [1, 6], frames: 1, frameMs: 0 },
   "fx.rain_splash": { atlas: "atlas", size: [7, 3], anchor: [3, 3], frames: 2, frameMs: 90 },
   "fx.rainbow": { atlas: "atlas", size: [64, 32], anchor: [32, 32], frames: 1, frameMs: 0 },

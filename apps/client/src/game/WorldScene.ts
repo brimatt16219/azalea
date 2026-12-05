@@ -1,12 +1,20 @@
-import { balance, content } from "@azalea/content";
+import { balance, content, en, type StringKey } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
-import { ZONE_LAYERS, blockAt, cellKey, chunkCoord, moveConfig, plotOrigin } from "@azalea/sim";
+import {
+  ZONE_LAYERS,
+  blockAt,
+  cellKey,
+  chunkCoord,
+  inReach,
+  moveConfig,
+  plotOrigin,
+} from "@azalea/sim";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
 import type { InputAction, InputHub } from "../input/hub";
-import type { RoomSnapshot, SyncedPlayer } from "../net/GameConnection";
+import type { RoomSnapshot, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import { chunkRows, lookups, type CellRef, type MirrorChange } from "../net/WorldMirror";
 import {
@@ -58,6 +66,7 @@ import {
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
+import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
 import { RISE, riseAt } from "./rising";
 import {
   LAYER,
@@ -158,6 +167,13 @@ interface OtherPlayer {
   latest: SyncedPlayer;
 }
 
+interface VillagerView {
+  view: CharacterView;
+  track: Track;
+  latest: SyncedVillager;
+  look: { hair: number; outfit: number };
+}
+
 /** Faces this close in front of the player are thinned so the player stays visible (11.2). */
 const HIDE_ROWS = 2;
 const HIDE_ALPHA = 0.4;
@@ -195,6 +211,7 @@ export class WorldScene extends Phaser.Scene {
   private entities = new Map<string, EntityView>();
   private drops = new Map<string, DropView>();
   private others = new Map<string, OtherPlayer>();
+  private villagers = new Map<string, VillagerView>();
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
   private backlogMs = 0;
@@ -347,6 +364,8 @@ export class WorldScene extends Phaser.Scene {
       this.halos = [];
     });
     this.cleanups.push(gameBus.on("world:pod", ({ outcome, x, y }) => this.podShow(outcome, x, y)));
+    // A villager took a shortcut: a puff of dust where they come out, on the ground there.
+    this.cleanups.push(gameBus.on("world:puff", ({ x, y }) => this.puff(x, y)));
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -366,6 +385,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawSelf(timeMs);
     this.aim(timeMs);
     this.drawOthers(timeMs);
+    this.drawVillagers(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
     this.animateEffects(timeMs);
@@ -628,6 +648,8 @@ export class WorldScene extends Phaser.Scene {
       this.others.delete(sessionId);
     }
 
+    this.syncVillagers(snapshot.villagers, now);
+
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
     for (const [id, view] of this.drops) {
       if (drops.has(id)) continue;
@@ -751,6 +773,64 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Villagers come and go with the shared state, and glide between patches like players. */
+  private syncVillagers(villagers: readonly SyncedVillager[], now: number): void {
+    const seen = new Set<string>();
+    for (const villager of villagers) {
+      seen.add(villager.id);
+      let view = this.villagers.get(villager.id);
+      if (!view) {
+        view = {
+          view: new CharacterView(this, ATLAS),
+          track: createTrack(balance.net.interpolationMs),
+          latest: villager,
+          look: villagerLook(villager.id),
+        };
+        this.villagers.set(villager.id, view);
+      }
+      view.latest = villager;
+      view.track.push(now, villager.x, villager.y, villager.h);
+    }
+    for (const [id, view] of this.villagers) {
+      if (seen.has(id)) continue;
+      view.view.destroy();
+      this.villagers.delete(id);
+    }
+  }
+
+  private drawVillagers(timeMs: number): void {
+    for (const villager of this.villagers.values()) {
+      const at = villager.track.at(this.time.now);
+      const { latest, look, view } = villager;
+      const sleeping = PLAYER_ACTIONS[latest.action] === "sleep";
+      const bed = sleeping ? this.bedNear(at.x, at.y, at.h) : null;
+      if (bed) {
+        this.drawTucked(view, look, bed, timeMs);
+      } else {
+        const { px, py } = this.snap(worldToPixel(at.x, at.y, at.h));
+        // Asleep with no bed under them, they doze standing up.
+        const action = sleeping ? codeOf(PLAYER_ACTIONS, "idle") : latest.action;
+        view.tuck(sleeping ? frameAt("ui.mark.zzz", timeMs) : null);
+        view.draw(
+          characterPose(look, latest.facing, action, timeMs),
+          "",
+          px,
+          py,
+          entityDepth(at.y, at.h),
+        );
+      }
+      view.shade(this.dropTo(at.x, at.y, at.h), this.shadowLook.stretch, this.shadowLook.alpha);
+    }
+  }
+
+  /** Where the villagers are drawn now, for aiming at them. */
+  private villagersNow(): SyncedVillager[] {
+    return [...this.villagers.values()].map(({ latest, track }) => ({
+      ...latest,
+      ...track.at(this.time.now),
+    }));
+  }
+
   /** The bed a character lying down is in: the nearest one to where the body stands (6.10). */
   private bedNear(x: number, y: number, h: number): CellRef | null {
     let best: CellRef | null = null;
@@ -769,7 +849,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** In the bed, head on the pillow, facing up at the sky. */
-  private drawTucked(view: CharacterView, look: SyncedPlayer, bed: CellRef, timeMs: number): void {
+  private drawTucked(
+    view: CharacterView,
+    look: { hair: number; outfit: number },
+    bed: CellRef,
+    timeMs: number,
+  ): void {
     const pose = characterPose(look, codeOf(FACINGS, "down"), codeOf(PLAYER_ACTIONS, "idle"), 0);
     const px = (bed.x + 0.5) * TILE;
     const py = floorPy(bed.y, bed.z) - TILE - TUCK_RISE + 24;
@@ -1052,6 +1137,15 @@ export class WorldScene extends Phaser.Scene {
     this.playEffect(effect.fx, x * TILE, topPy(y, z), undefined, effect.sec * 1000);
   }
 
+  private puff(x: number, y: number): void {
+    if (!this.link) return;
+    const { grid } = this.link.mirror;
+    const [cx, cy] = [Math.floor(x), Math.floor(y)];
+    let z = ZONE_LAYERS - 1;
+    while (z > 0 && !lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid) z--;
+    this.playEffect("fx.puff", x * TILE, topPy(y, z) + TILE / 2);
+  }
+
   private playEffect(
     sprite: string,
     px: number,
@@ -1327,7 +1421,7 @@ export class WorldScene extends Phaser.Scene {
     const { mirror } = this.link;
     const { body } = this.prediction;
     const others = [...this.others.values()].map((other) => other.latest);
-    return resolveTarget(
+    const target = resolveTarget(
       mirror,
       lookups,
       config,
@@ -1341,6 +1435,45 @@ export class WorldScene extends Phaser.Scene {
       },
       pick,
       this.layerShift,
+    );
+    const villager = this.villagerAimed(pick);
+    if (!villager) return target;
+    const cell = villagerCell(villager);
+    if (!inReach(body, cell.x, cell.y, cell.z, config)) return target;
+    const def = villagerDef(villager.id);
+    const name = def ? (en[def.name as StringKey] ?? villager.id) : villager.id;
+    const { px, py } = worldToPixel(villager.x, villager.y, villager.h);
+    return {
+      break: target?.break ?? null,
+      use: {
+        action: { kind: "interact", verb: "talk", cell },
+        px,
+        py,
+        reject: null,
+        prompt: { key: "ui.prompt.talk", vars: { name } },
+      },
+    };
+  }
+
+  /** The villager the aim rests on: under the pointer, or standing in the cell we face. */
+  private villagerAimed(pick: Pick): SyncedVillager | null {
+    const villagers = this.villagersNow();
+    if (villagers.length === 0 || !this.prediction) return null;
+    const aim = this.hub.aim();
+    if (aim.kind === "point") {
+      const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
+      return villagerAt(villagers, at.x, at.y);
+    }
+    if (pick.kind === "sky") return null;
+    const { body } = this.prediction;
+    const feet = Math.floor(body.h / 2);
+    return (
+      villagers.find(
+        (v) =>
+          Math.floor(v.x) === pick.x &&
+          Math.floor(v.y) === pick.y &&
+          Math.abs(Math.floor(v.h / 2) - feet) <= 1,
+      ) ?? null
     );
   }
 

@@ -12,7 +12,14 @@ const inputName = (input: RecipeInput): string =>
   "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
 
 /** The recipe list of the bag (by hand) and of the workbench (11.4). */
-export function CraftList({ station }: { station: string }) {
+export function CraftList({
+  station,
+  left,
+}: {
+  station: string;
+  /** A villager's trades: only these, each with what is left of it today. */
+  left?: ReadonlyMap<string, number>;
+}) {
   const inventory = usePlay((state) => state.inventory);
   const busy = usePlay((state) => state.activity !== null);
   const craft = usePlay((state) => state.craft);
@@ -23,9 +30,11 @@ export function CraftList({ station }: { station: string }) {
         <ActivityBar />
       </div>
       <ul className="flex flex-col gap-2">
-        {sortedRecipes(inventory, station).map(({ recipe, times }) => {
+        {sortedRecipes(inventory, station).map(({ recipe, times: canMake }) => {
           const output = recipe.outputs[0];
-          if (!output) return null;
+          const today = left?.get(recipe.id);
+          if (!output || (left && today === undefined)) return null;
+          const times = today === undefined ? canMake : Math.min(canMake, today);
           const counts = [...new Set([1, Math.min(5, times), times])].filter((n) => n >= 1);
           return (
             <li
@@ -48,6 +57,11 @@ export function CraftList({ station }: { station: string }) {
                     )
                     .join(", ")}
                 </p>
+                {today !== undefined && (
+                  <p className="text-sm text-ink-2">
+                    {today > 0 ? t("ui.trade.left", { left: today }) : t("ui.trade.soldOut")}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
                 {counts.map((count) => (

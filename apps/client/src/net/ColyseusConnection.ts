@@ -39,6 +39,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
     tick: state?.tick ?? 0,
     players: [],
     drops: [],
+    villagers: [],
     sky: {
       day: state?.day || FIRST_SKY.day,
       minute: state?.minute ?? FIRST_SKY.minute,
@@ -73,6 +74,10 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       h: drop.h,
       blink: drop.blink,
     });
+  });
+  state?.villagers?.forEach((villager, id) => {
+    const { x, y, h, facing, action } = villager;
+    snapshot.villagers.push({ id, x, y, h, facing, action });
   });
   return snapshot;
 }
