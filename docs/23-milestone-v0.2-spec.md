@@ -740,7 +740,8 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 11 | | Sim and host: farming and orchard | Flowers, bone meal, ripening, picking, planters, protocol 6 | 68, 71, 72, 74 |
 | 11b | | Sim and host: sky and helpers | Nets and the drift table, open sides, helpers, upkeep | 69, 70 |
 | 11c | | Sim and host: land and surprises | Pods, plots, their messages | 66, 67, 73 |
-| 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
+| 12 | | Client: garden and sky | Prompts for the new verbs, bloom, pot, net and nap looks, pods, the grafting bench screen | Manual check on three inputs |
+| 12b | | Client: land | Plot picker (protocol 7: `plots` and `blooms` in `welcome`), a plot rising, the drift | Manual check on three inputs |
 | 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
 | 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 7 | 75 to 83 |
 | 15 | | Server | Migration, world list petals and day | 85 |
@@ -751,6 +752,14 @@ Art: each content PR draws the sprites it needs in the same PR, so CI stays on `
 
 Notes from building:
 
+- **Stage D, PR 12 (client, part 1: garden and sky).**
+  - **PR 12 is two PRs.** This one gives every new verb of stage D its prompt and its look. 12b brings the plot picker, which needs the plots in `welcome` and so protocol 7, with a plot rising and the drift.
+  - **Which verb the secondary action picks**, on a tile entity, in order: a helper in hand that its slot takes, food in hand for something that eats, a pot (plant, pick, or with an empty hand take back what was planted), bone meal on something that can still grow, then everything from before. A flower in bloom is picked like a ripe crop. With an empty hand and nothing else to take, a helper comes back out. Ripe leaves are picked with anything in hand, before placing. The client cannot see how full a moth is, so feeding is offered and the host says no when it would not fit.
+  - **Looks:** a flower in bloom uses its `bloom` look, a pot `growing` and `ready`, a net or a moth with something waiting `full`, and a napping moth its `napping` look with the Zzz mark over it. A helper in a barrel has no look of its own yet (no sprite was drawn for it in 10b). The prompt names it, which is how a player finds out it is there.
+  - **A pod** says what it did in a toast. A `show` outcome (the rainbow) stands on the ground where the pod opened for its seconds, on the effect layer. Pods open from the bag like satchels.
+  - **The craft screen takes any station worked by hand** (the grafting bench). Its title is the name of the thing, and mending tools stays at the workbench.
+  - **Names inside a prompt start small** ("Feed it leaves"), since they sit in the middle of a sentence.
+  - **Checked by hand** on a local stack with local guest sign-in: a dev world named "Kit: Garden" hands each newcomer a pot, a sapling, bone meal, seeds, a compost barrel and worm, a cocoon, leaves and pods. A moth placed off leaves is refused, on leaves it naps with its Zzz until fed.
 - **Stage D, PR 11c (rules, part 3: land and surprises).**
   - **`blooms` and `plots` are part of the game state now**, not carried past the rules by the host. The helper cap of 11b reads `blooms` too (it read `bloom.N` flags for one PR). Stage E only has to raise the number.
   - **The cap counts the starter island**: 6 in Bloom 1 means five new plots. The `plots` objective counts only plots the players raised, so "New land" is the first one.
