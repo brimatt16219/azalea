@@ -14,6 +14,7 @@ import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink"
 import { homeMirror } from "../testing/world";
 import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
+import { plotGrid } from "../ui/plots";
 import { awayLines, canSleepAt, clockText, seasonOfDay, spanText } from "../ui/days";
 import { lockOf, usesOf, waysToGet } from "../ui/lookup";
 import { craftable, sortedRecipes, tagName } from "../ui/recipes";
@@ -555,7 +556,7 @@ describe("the recipe lookup (11.1)", () => {
     test("the clock, the weather and woozy follow the host", () => {
       const { feed, state } = setup();
       expect(state().sky).toEqual(FIRST_SKY);
-      const sky = { day: 3, minute: 510, weather: "weather.rain" };
+      const sky = { day: 3, minute: 510, weather: "weather.rain", current: 2 };
       feed.push({ tick: 1, players: [player("s1", "p1", "idle", true)], drops: [], sky });
       expect(state().sky).toEqual(sky);
       expect(state().woozy).toBe(true);
@@ -649,5 +650,74 @@ describe("the recipe lookup (11.1)", () => {
       expect(seasonOfDay(29)?.id).toBe("season.summer");
       expect(seasonOfDay(4 * 28 + 1)?.id).toBe("season.spring");
     });
+  });
+});
+
+describe("the plot picker (11.1, 6.9)", () => {
+  const OFFER = ["plot.pond", "plot.grove", "plot.clay_bank"];
+
+  test("a Land Seed opens the picker, looking asks once, raising names the seed and the feature", () => {
+    const { sent, give, state, mirror } = setup();
+    give(6, { item: "item.land_seed", count: 1 });
+    state().useItem(6);
+    expect(state().panel).toEqual({ kind: "plots", slot: 6, at: null });
+    // Nothing is used up by opening the picker.
+    expect(sent).toEqual([]);
+
+    state().lookPlot(1, 0);
+    expect(state().panel).toEqual({ kind: "plots", slot: 6, at: { px: 1, py: 0 } });
+    mirror.apply({ type: "plotOffer", payload: { px: 1, py: 0, features: OFFER } });
+    expect(state().offers["1,0"]).toEqual(OFFER);
+    state().lookPlot(0, 1);
+    state().lookPlot(1, 0);
+    state().raisePlot("plot.grove");
+    expect(sent).toEqual([
+      { type: "plotLook", payload: { seq: 1, px: 1, py: 0 } },
+      { type: "plotLook", payload: { seq: 2, px: 0, py: 1 } },
+      { type: "plotRaise", payload: { seq: 3, slot: 6, px: 1, py: 0, feature: "plot.grove" } },
+    ]);
+  });
+
+  test("when the plot rises, the picker gives way to it and everyone hears of it", () => {
+    const { give, state, mirror } = setup();
+    give(0, { item: "item.land_seed", count: 1 });
+    state().useItem(0);
+    state().lookPlot(1, 0);
+    // Someone else's plot rising leaves the picker open.
+    mirror.apply({ type: "plotRaised", payload: { px: 0, py: 1, feature: "plot.cove" } });
+    expect(state().panel?.kind).toBe("plots");
+    mirror.apply({ type: "plotRaised", payload: { px: 1, py: 0, feature: "plot.pond" } });
+    expect(state().panel).toBeNull();
+    expect(state().plots).toEqual({
+      "0,1": { feature: "plot.cove" },
+      "1,0": { feature: "plot.pond" },
+    });
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.plotRaised",
+      vars: { name: en["plot.pond.name"] },
+    });
+  });
+
+  test("the grid: home in the middle, its neighbors open, corners too far, and the cap", () => {
+    const looks = (plots: Record<string, { feature?: string }>, blooms = 0) =>
+      plotGrid(plots, blooms).cells.map((cell) => cell.look);
+    expect(looks({})).toEqual(["far", "open", "far", "open", "home", "open", "far", "open", "far"]);
+    const north = { "1,0": { feature: "plot.pond" } };
+    expect(looks(north).slice(0, 3)).toEqual(["open", "raised", "open"]);
+    expect(plotGrid(north, 0)).toMatchObject({ count: 2, cap: 6 });
+    // Six with the starter island is all Bloom 1 allows: the rest wait for a petal.
+    const five = { "1,0": {}, "0,1": {}, "2,1": {}, "1,2": {}, "0,0": {} };
+    expect(looks(five)).toEqual([
+      "raised",
+      "raised",
+      "full",
+      "raised",
+      "home",
+      "raised",
+      "full",
+      "raised",
+      "full",
+    ]);
+    expect(looks(five, 1)).toContain("open");
   });
 });

@@ -269,6 +269,8 @@ const welcome = {
   modifiers: [{ id: "modifier.woozy", untilTick: 2400 }],
   clock: { day: 3, tickOfDay: 16_800 },
   weather: { today: "weather.rain", current: 2 },
+  blooms: 1,
+  plots: [{ px: 1, py: 0, feature: "plot.pond" }],
 };
 const summary = {
   awaySec: 10_800,
@@ -584,8 +586,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 6", () => {
-  expect(PROTOCOL_VERSION).toBe(6);
+test("the protocol is at version 7", () => {
+  expect(PROTOCOL_VERSION).toBe(7);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

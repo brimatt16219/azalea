@@ -43,6 +43,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       day: state?.day || FIRST_SKY.day,
       minute: state?.minute ?? FIRST_SKY.minute,
       weather: state?.weather || FIRST_SKY.weather,
+      current: state?.current ?? FIRST_SKY.current,
     },
   };
   state?.players?.forEach((player, sessionId) => {

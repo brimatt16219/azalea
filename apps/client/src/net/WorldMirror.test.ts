@@ -208,3 +208,36 @@ describe("world mirror", () => {
     expect(mirror.modifiers).toEqual([]);
   });
 });
+
+describe("land plots in the mirror (protocol 7)", () => {
+  test("the welcome brings the petals and the raised plots, offers and risings follow", () => {
+    const mirror = createWorldMirror();
+    const { welcome } = homeMessages();
+    mirror.apply({
+      ...welcome,
+      payload: { ...welcome.payload, blooms: 1, plots: [{ px: 1, py: 0, feature: "plot.pond" }] },
+    });
+    expect(mirror.blooms).toBe(1);
+    expect([...mirror.plots]).toEqual([["1,0", { feature: "plot.pond" }]]);
+
+    const changes: MirrorChange[] = [];
+    mirror.onChange((change) => changes.push(change));
+    const features = ["plot.grove", "plot.cove", "plot.hilltop"];
+    mirror.apply({ type: "plotOffer", payload: { px: 2, py: 1, features } });
+    expect(mirror.offers.get("2,1")).toEqual(features);
+    mirror.apply({ type: "plotRaised", payload: { px: 2, py: 1, feature: "plot.cove" } });
+    expect(mirror.plots.get("2,1")).toEqual({ feature: "plot.cove" });
+    // A raised plot has nothing on offer any more.
+    expect(mirror.offers.has("2,1")).toBe(false);
+    expect(changes).toEqual([
+      { kind: "plots" },
+      { kind: "plots" },
+      { kind: "plotRaised", px: 2, py: 1, feature: "plot.cove" },
+    ]);
+
+    // A new welcome starts again from what it says.
+    mirror.apply(welcome);
+    expect(mirror.blooms).toBe(0);
+    expect(mirror.plots.size).toBe(0);
+  });
+});

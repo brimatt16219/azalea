@@ -21,6 +21,7 @@ import {
   chunkKey,
   gameLookups,
   decodeChunk,
+  plotKey,
   zoneViewOf,
   setBlocks,
   type Chunk,
@@ -53,6 +54,10 @@ export type MirrorChange =
   | { kind: "skills" }
   | { kind: "flags" }
   | { kind: "modifiers" }
+  /** The plots changed: one rose, or an offer for one came in. */
+  | { kind: "plots" }
+  /** A plot rose just now. Its blocks come as normal deltas. */
+  | { kind: "plotRaised"; px: number; py: number; feature: string }
   | { kind: "chat"; line: ChatLine }
   | { kind: "event"; event: GameEventMessage }
   | { kind: "reject"; reason: RejectReason };
@@ -101,6 +106,12 @@ export interface WorldMirror {
   readonly modifiers: readonly HeldModifier[];
   /** What the island did while it was empty, when the welcome said so. */
   readonly away: AwaySummary | null;
+  /** Petals the Azalea has opened. */
+  readonly blooms: number;
+  /** Plots the players raised, by `plotKey`, with the feature each came with. */
+  readonly plots: ReadonlyMap<string, { readonly feature?: string }>;
+  /** The features offered for plots we looked at, by `plotKey`. */
+  readonly offers: ReadonlyMap<string, readonly string[]>;
   /** Every chunk inside the zone bounds. Empty before the welcome. */
   chunkCoords(): { cx: number; cy: number }[];
   /** True once the welcome and every chunk of the zone have arrived. */
@@ -135,6 +146,9 @@ export function createWorldMirror(): WorldMirror {
   let flags: readonly string[] = [];
   let modifiers: readonly HeldModifier[] = [];
   let away: AwaySummary | null = null;
+  let blooms = 0;
+  const plots = new Map<string, { feature?: string }>();
+  const offers = new Map<string, readonly string[]>();
   const listeners = new Set<(change: MirrorChange) => void>();
 
   const emit = (change: MirrorChange) => {
@@ -187,6 +201,12 @@ export function createWorldMirror(): WorldMirror {
         flags = payload.flags;
         modifiers = payload.modifiers;
         away = payload.away ?? null;
+        blooms = payload.blooms;
+        plots.clear();
+        offers.clear();
+        for (const plot of payload.plots) {
+          plots.set(plotKey(plot.px, plot.py), plot.feature ? { feature: plot.feature } : {});
+        }
         emit({ kind: "welcome" });
         return;
       }
@@ -308,6 +328,20 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "modifiers" });
         return;
       }
+      case "plotOffer": {
+        const { px, py, features } = message.payload;
+        offers.set(plotKey(px, py), features);
+        emit({ kind: "plots" });
+        return;
+      }
+      case "plotRaised": {
+        const { px, py, feature } = message.payload;
+        plots.set(plotKey(px, py), { feature });
+        offers.delete(plotKey(px, py));
+        emit({ kind: "plots" });
+        emit({ kind: "plotRaised", px, py, feature });
+        return;
+      }
       case "event":
         if (message.payload.kind === "activity") {
           activity = message.payload.data.activity;
@@ -375,6 +409,11 @@ export function createWorldMirror(): WorldMirror {
     get away() {
       return away;
     },
+    get blooms() {
+      return blooms;
+    },
+    plots,
+    offers,
     chunkCoords,
     get ready() {
       const wanted = chunkCoords();

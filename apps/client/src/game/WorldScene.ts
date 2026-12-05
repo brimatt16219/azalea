@@ -1,6 +1,6 @@
 import { balance, content } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
-import { ZONE_LAYERS, blockAt, cellKey, chunkCoord, moveConfig } from "@azalea/sim";
+import { ZONE_LAYERS, blockAt, cellKey, chunkCoord, moveConfig, plotOrigin } from "@azalea/sim";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
@@ -37,8 +37,10 @@ import {
 } from "./lighting";
 import { createTrack, type Track } from "./interpolation";
 import {
+  DRIFT,
   RAIN,
   countFor,
+  driftPiece,
   glintBurst,
   glintTravel,
   rainDrop,
@@ -54,6 +56,7 @@ import {
   tileEntityLook,
 } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
+import { RISE, riseAt } from "./rising";
 import {
   TILE,
   buildStrip,
@@ -82,6 +85,8 @@ interface Strip {
   bobs: Phaser.GameObjects.Bob[];
   /** The bobs whose sprite has more than one frame (water), with that sprite. */
   moving: { bob: Phaser.GameObjects.Bob; sprite: string; frame: string }[];
+  /** The bobs of a plot that is rising (11.4): where each belongs, how solid, and since when. */
+  risers: { bob: Phaser.GameObjects.Bob; py: number; alpha: number; startMs: number }[];
   y: number;
 }
 
@@ -110,6 +115,8 @@ interface SplashView {
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
+/** The drift floats behind the island, so it only shows over the open sky. */
+const DRIFT_DEPTH = -1e7;
 /** Rain comes and goes over this long. */
 const RAIN_FADE_MS = 1500;
 /** A drop that goes this close to someone was picked up, not lost. */
@@ -196,6 +203,12 @@ export class WorldScene extends Phaser.Scene {
   private effects: EffectView[] = [];
   private rainDrops: Phaser.GameObjects.Image[] = [];
   private rainSplashes: SplashView[] = [];
+  private driftPieces: Phaser.GameObjects.Image[] = [];
+  /** A plot that just rose: block changes inside it for a moment are its new ground. */
+  private riseWindow: { x0: number; y0: number; x1: number; y1: number; untilMs: number } | null =
+    null;
+  /** Cells of a rising plot, and when they began to rise. */
+  private risingCells = new Map<string, number>();
   /** How much of the rain is here, 0 to 1: it comes and goes softly. */
   private rainShare = 0;
   /** The time of the frame being drawn. Effects count from it. */
@@ -303,6 +316,9 @@ export class WorldScene extends Phaser.Scene {
       this.rainDrops = [];
       this.rainSplashes = [];
       this.rainShare = 0;
+      this.driftPieces = [];
+      this.riseWindow = null;
+      this.risingCells.clear();
     });
     if (import.meta.env.DEV) {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
@@ -330,6 +346,7 @@ export class WorldScene extends Phaser.Scene {
   override update(timeMs: number, deltaMs: number): void {
     this.frameAtMs = timeMs;
     this.drawRain(timeMs, deltaMs);
+    this.drawDrift(timeMs);
     this.stepSelf();
     this.drawSelf(timeMs);
     this.aim(timeMs);
@@ -337,6 +354,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
     this.animateEffects(timeMs);
+    this.animateRising(timeMs);
     this.drawLight(timeMs);
     if (this.debug && timeMs - this.statsAtMs > 500) {
       this.statsAtMs = timeMs;
@@ -376,6 +394,7 @@ export class WorldScene extends Phaser.Scene {
         faces: [],
         bobs: [],
         moving: [],
+        risers: [],
         y,
       };
       this.strips.set(key, strip);
@@ -393,6 +412,13 @@ export class WorldScene extends Phaser.Scene {
       const bob = strip.bobs[i];
       return face.anim && bob ? [{ bob, sprite: face.anim, frame: face.frame }] : [];
     });
+    strip.risers = faces.flatMap((face, i) => {
+      const bob = strip.bobs[i];
+      const startMs = this.risingCells.get(cellKey(face.x, face.y, face.z));
+      if (!bob || startMs === undefined) return [];
+      return [{ bob, py: face.py, alpha: bob.alpha, startMs }];
+    });
+    this.raise(strip, this.frameAtMs);
     // Bobs were replaced, so what was thinned is gone. Work it out again.
     this.fadedAt = "";
   }
@@ -403,7 +429,11 @@ export class WorldScene extends Phaser.Scene {
         this.rebuildChunk(change.cx, change.cy);
         this.prediction?.settle(this.link.mirror.view);
         return;
+      case "plotRaised":
+        this.startRise(change.px, change.py);
+        return;
       case "blocks":
+        this.markRising(change.cells);
         this.forgetShadows();
         for (const key of stripsTouchedBy(change.cells)) {
           const [cx = 0, y = 0] = key.split(",").map(Number);
@@ -419,6 +449,7 @@ export class WorldScene extends Phaser.Scene {
         this.breaking = null;
         return;
       case "tileEntities":
+        this.markRising(change.cells);
         for (const cell of change.cells) this.syncEntity(cell);
         return;
       case "activity": {
@@ -1068,6 +1099,95 @@ export class WorldScene extends Phaser.Scene {
       splash.image.setVisible(splash.onGround && frame !== null);
       if (frame && splash.onGround) splash.image.setFrame(frame).setPosition(px, py);
     });
+  }
+
+  /**
+   * The drift (11.4): a few small pieces floating in from the edge the
+   * current comes from, behind the island. Engine particles, like the rain.
+   */
+  private drawDrift(timeMs: number): void {
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    const atlas = this.textures.get(ATLAS);
+    if (!atlas.has(DRIFT.sprites[0])) return;
+    const view = this.viewRect();
+    const count = countFor(view, DRIFT.per320x180, lightingLevel() === "low");
+    while (this.driftPieces.length < count) {
+      this.driftPieces.push(this.add.image(0, 0, ATLAS, DRIFT.sprites[0]).setDepth(DRIFT_DEPTH));
+    }
+    // Nets catch faster on a windy day, and the drift they catch moves faster too.
+    const faster = sky.weather === "weather.windy" ? balance.drift.windyFactor : 1;
+    this.driftPieces.forEach((piece, i) => {
+      piece.setVisible(i < count);
+      if (i >= count) return;
+      const { px, py, sprite } = driftPiece(i, timeMs, view, sky.current, faster);
+      if (piece.frame.name !== sprite) piece.setFrame(sprite);
+      piece.setPosition(px, py);
+    });
+  }
+
+  /** A plot rose: what changes inside it (and its paths) in the next moment is its new ground. */
+  private startRise(px: number, py: number): void {
+    const { bounds } = this.link.mirror;
+    if (!bounds) return;
+    const { size } = balance.plots;
+    const { x, y } = plotOrigin(balance.plots, bounds, px, py);
+    // The paths reach into the neighbors, so the window does too. Only new cells rise.
+    this.riseWindow = {
+      x0: x - size,
+      y0: y - size,
+      x1: x + 2 * size - 1,
+      y1: y + 2 * size - 1,
+      untilMs: this.frameAtMs + RISE.windowMs,
+    };
+  }
+
+  /** Cells that just filled inside a rising plot rise with it. */
+  private markRising(cells: readonly CellRef[]): void {
+    const window = this.riseWindow;
+    if (!window) return;
+    if (this.frameAtMs > window.untilMs) {
+      this.riseWindow = null;
+      return;
+    }
+    const { grid, tileEntities } = this.link.mirror;
+    for (const { x, y, z } of cells) {
+      if (x < window.x0 || x > window.x1 || y < window.y0 || y > window.y1) continue;
+      const key = cellKey(x, y, z);
+      if (blockAt(grid, x, y, z) !== 0 || tileEntities.has(key))
+        this.risingCells.set(key, this.frameAtMs);
+    }
+  }
+
+  /** Puts a strip's rising bobs where they are at this moment. */
+  private raise(strip: Strip, timeMs: number): void {
+    for (const riser of strip.risers) {
+      const { dy, alpha } = riseAt(timeMs - riser.startMs);
+      riser.bob.y = riser.py + dy;
+      riser.bob.setAlpha(riser.alpha * alpha);
+    }
+  }
+
+  private animateRising(timeMs: number): void {
+    if (this.risingCells.size === 0) return;
+    for (const strip of this.strips.values())
+      if (strip.risers.length > 0) this.raise(strip, timeMs);
+    let busy = false;
+    for (const [key, startMs] of this.risingCells) {
+      const age = timeMs - startMs;
+      if (age < RISE.ms) busy = true;
+      const view = this.entities.get(key);
+      if (!view) continue;
+      const [, y = 0, z = 0] = key.split(",").map(Number);
+      const { dy, alpha } = riseAt(age);
+      const py = (y + 1 - z) * TILE + dy;
+      view.image.setY(py).setAlpha(alpha);
+      view.mark?.setY(py - TILE - 2).setAlpha(alpha);
+      view.shadow?.setY(py - 2).setAlpha(this.shadowLook.alpha * alpha);
+    }
+    if (busy) return;
+    // All up: everything is where it belongs, and nothing needs to move any more.
+    this.risingCells.clear();
+    for (const strip of this.strips.values()) strip.risers = [];
   }
 
   private animateEffects(timeMs: number): void {

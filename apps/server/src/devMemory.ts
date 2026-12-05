@@ -12,7 +12,8 @@
  *     bag of machines to try, so a test need not play an hour to reach a kiln.
  *     A world whose name starts with "Kit: Night" wakes up at 20:00, and one
  *     whose name starts with "Kit: Rain" wakes up to rain. One that starts
- *     with "Kit: Garden" hands out the garden and sky things instead.
+ *     with "Kit: Garden" hands out the garden and sky things, and Land Seeds,
+ *     instead.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
@@ -61,6 +62,7 @@ const GARDEN_KIT = [
   { item: "item.leaves", count: 4 },
   { item: "item.mystery_pod", count: 2 },
   { item: "item.dirt", count: 4 },
+  { item: "item.land_seed", count: 3 },
 ];
 
 function kitFor(worldId: string, profileId: string): SavedCharacter | null {

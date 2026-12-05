@@ -16,3 +16,4 @@ export { ruleEvents } from "./game/tick";
 export { dayTicks } from "./game/days";
 export { breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
+export { plotCapFor, plotKey, plotOrigin } from "./game/plots";

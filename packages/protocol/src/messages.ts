@@ -555,6 +555,12 @@ export const serverMessages = {
     modifiers: z.array(HeldModifierSchema),
     clock: ClockSchema,
     weather: WeatherSchema,
+    /** Petals the Azalea has opened. The plot cap follows it. */
+    blooms: z.number().int().min(0).max(5),
+    /** The plots the players have raised, and what each came with. The starter island is not one. */
+    plots: z.array(
+      z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema.optional() }),
+    ),
     /** Set when the island was left alone for a while before this join. */
     away: AwaySummarySchema.optional(),
   }),

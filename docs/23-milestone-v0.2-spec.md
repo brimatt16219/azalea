@@ -743,7 +743,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 12 | | Client: garden and sky | Prompts for the new verbs, bloom, pot, net and nap looks, pods, the grafting bench screen | Manual check on three inputs |
 | 12b | | Client: land | Plot picker (protocol 7: `plots` and `blooms` in `welcome`), a plot rising, the drift | Manual check on three inputs |
 | 13 | E Blooming | Content | Blooms, villagers, trades, the last quests | 84, 45 in full |
-| 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 7 | 75 to 83 |
+| 14 | | Sim and host | Rooms, villagers, trades, the Azalea, the ritual, census, protocol 8 | 75 to 83 |
 | 15 | | Server | Migration, world list petals and day | 85 |
 | 16 | | Client | Villagers, talk and trade, the Blooming, the Azalea's looks | 89 |
 | 17 | Wrap-up | | Load script on a v0.2 island, a scripted solo run of the first two chapters, strict art, changelog, exit checklist | Section 14 |
@@ -751,6 +751,12 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+- **Stage D, PR 12b (client, part 2: land).**
+  - **Protocol 7.** `welcome` gains `blooms` and `plots`: the plots the players raised, each with its feature. The starter island is not listed (it is always raised), and neither is a plot that was only looked at, since its offer goes to whoever looks. The villagers and the Blooming of PR 14 move to protocol 8.
+  - **The plot picker** opens from the bag, where a Land Seed has a "Choose land" button next to where a satchel has "Open". It is the 3x3 map with home in the middle, raised plots with their feature, the plots that can be raised, the ones too far out (no raised neighbor) and the ones that wait for a petal. Picking a plot asks the host for its offer once (looking is free and an offer never changes), then the three cards, then Raise. The picker works the cap out with the host's rules, from `plotCapFor` and `plotOrigin`, which the sim now exports, and the host still has the last word. When the plot rises the picker closes for whoever raised it, and everyone gets a toast.
+  - **A plot rises** in the scene for 1.5 s: the host sends `plotRaised` and then, in the same tick, the blocks and tile entities. For half a second after `plotRaised` every cell that fills in or around that plot is marked, and those faces and things come up 24 pixels from below and fade in. Only cells that were empty rise, so a neighbor's ground under the path stays still.
+  - **The drift** is engine particles beside the rain: four pieces on a 320x180 view (two on the low light setting), floating in from the edge the current comes from, 9 to 16 pixels a second and half as fast again on a windy day, the same factor the nets use. They are drawn behind the island, so they only show over the open sky. Six 8x8 Dotquill sprites after the drift table: twig, leaf, fiber, pebble, seed, petal. The client's `Sky` now reads `current` from the synced state.
+  - **"Kit: Garden"** on the local test server also hands out three Land Seeds.
 
 - **Stage D, PR 12 (client, part 1: garden and sky).**
   - **PR 12 is two PRs.** This one gives every new verb of stage D its prompt and its look. 12b brings the plot picker, which needs the plots in `welcome` and so protocol 7, with a plot rising and the drift.

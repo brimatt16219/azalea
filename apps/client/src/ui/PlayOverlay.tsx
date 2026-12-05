@@ -7,6 +7,7 @@ import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { Hud } from "./Hud";
 import { LookupScreen } from "./LookupScreen";
+import { PlotScreen } from "./PlotScreen";
 import { WorkbenchScreen } from "./WorkbenchScreen";
 
 /** Everything drawn over the world: the HUD, or the one screen that is open. */
@@ -31,6 +32,8 @@ export function PlayOverlay() {
       return <SleepVoteScreen />;
     case "lookup":
       return <LookupScreen item={panel.item} />;
+    case "plots":
+      return <PlotScreen />;
     default:
       return <Hud />;
   }
