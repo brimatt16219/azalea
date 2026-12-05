@@ -67,7 +67,8 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
 
   test("every tree is sure to give a sapling: the pity count is below the leaf count", () => {
     const leaves = blocks.find((b) => b.id === "block.heartwood_leaves");
-    const sapling = leaves?.drops.rolls.find((roll) => roll.item === "item.sapling");
+    const rolls: readonly { item: string; pity?: number }[] = leaves?.drops.rolls ?? [];
+    const sapling = rolls.find((roll) => roll.item === "item.sapling");
     expect(sapling).toMatchObject({ chance: 0.12, pity: 10 });
     const leafCount = structures[0].cells.filter((c) => c.block === leaves?.id).length;
     expect(sapling?.pity).toBeLessThan(leafCount);

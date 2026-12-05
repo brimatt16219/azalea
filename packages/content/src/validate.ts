@@ -167,6 +167,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const seasons = parseFamily<SeasonDef>("seasons", SeasonDefSchema, raw.seasons ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
+  const weatherIds = new Set(weathers.map((w) => w.id));
   const skillIds = new Set(skills.map((s) => s.id));
   const fluidIds = new Set(fluids.map((f) => f.id));
   const itemsById = new Map(items.map((i) => [i.id, i]));
@@ -186,6 +187,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const itemIds = new Set(items.map((i) => i.id));
   const tileEntityIds = new Set(tileEntities.map((t) => t.id));
   const speciesIds = new Set(species.map((s) => s.id));
+  const speciesTags = new Set(species.flatMap((s) => (s.kind === "tree" ? (s.tags ?? []) : [])));
   const structureIds = new Set(structures.map((s) => s.id));
   const itemTags = new Set(items.flatMap((i) => i.tags));
   const blockTags = new Set(blocks.flatMap((b) => b.tags));
@@ -194,6 +196,18 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       te.components.flatMap((c) => (c.kind === "processor" ? [c.station] : [])),
     ),
   );
+
+  /** Every helper item some tile entity has a slot for. */
+  const helperHomes = new Set(
+    tileEntities.flatMap((te) =>
+      te.components.flatMap((c) => (c.kind === "helperSlot" ? c.accepts : [])),
+    ),
+  );
+  const checkNear = (path: string, tag: string) => {
+    if (!blockTags.has(tag) && !tileEntityTags.has(tag)) {
+      report("dangling_ref", path, `nothing has the tag "${tag}"`);
+    }
+  };
 
   const checkItem = (path: string, id: string) => {
     if (!itemIds.has(id)) report("dangling_ref", path, `item "${id}" is not defined`);
@@ -257,6 +271,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         of === undefined ||
         itemIds.has(of) ||
         speciesIds.has(of) ||
+        speciesTags.has(of) ||
         blockIds.has(of) ||
         tileEntityIds.has(of);
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
@@ -309,6 +324,17 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (becomes?.dry) checkBlock(`${path}.becomes.dry`, becomes.dry);
     if (becomes?.idle) checkBlock(`${path}.becomes.idle.block`, becomes.idle.block);
     if (becomes?.spread) checkBlock(`${path}.becomes.spread`, becomes.spread);
+    if (becomes?.ripe) {
+      checkBlock(`${path}.becomes.ripe.block`, becomes.ripe.block);
+      if (blocks.find((other) => other.id === becomes.ripe?.block)?.harvest === undefined) {
+        report("schema", `${path}.becomes.ripe.block`, "what it ripens into cannot be picked");
+      }
+    }
+    if (block.harvest) {
+      checkLoot(`${path}.harvest.loot`, block.harvest.loot);
+      checkBlock(`${path}.harvest.becomes`, block.harvest.becomes);
+      checkXp(`${path}.harvest.xp`, block.harvest.xp);
+    }
     if (block.sprouts) checkTileEntity(`${path}.sprouts`, block.sprouts);
   }
 
@@ -321,6 +347,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.tool?.repair) checkItem(`${path}.tool.repair.item`, item.tool.repair.item);
     if (item.charges) checkItem(`${path}.charges.emptyItem`, item.charges.emptyItem);
     if (item.use?.kind === "fill") checkItem(`${path}.use.becomes`, item.use.becomes);
+    if (item.helper && !helperHomes.has(item.id)) {
+      report("schema", `${path}.helper`, "no tile entity has a slot for this helper");
+    }
     if (item.use?.kind === "open") {
       item.use.table.entries.forEach((entry, i) =>
         checkItem(`${path}.use.table.entries[${i}].item`, entry.item),
@@ -448,11 +477,35 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         }
       }
       if (component.kind === "generator") {
-        checkLoot(`${at}.loot`, component.loot);
+        if (component.loot) checkLoot(`${at}.loot`, component.loot);
+        component.table?.entries.forEach((entry, j) =>
+          checkItem(`${at}.table.entries[${j}].item`, entry.item),
+        );
+        component.boosts?.forEach((boost, j) => {
+          if (boost.weather !== undefined && !weatherIds.has(boost.weather)) {
+            report(
+              "dangling_ref",
+              `${at}.boosts[${j}].weather`,
+              `weather "${boost.weather}" is not defined`,
+            );
+          }
+          if (boost.near !== undefined) checkNear(`${at}.boosts[${j}].near`, boost.near);
+        });
         checkXp(`${at}.xp`, component.xp);
         if (!te.components.some((c) => c.kind === "container")) {
           report("schema", at, "a generator needs a container to fill");
         }
+      }
+      if (component.kind === "helperSlot") {
+        component.accepts.forEach((id, j) => {
+          checkItem(`${at}.accepts[${j}]`, id);
+          if (itemsById.get(id)?.helper === undefined && itemIds.has(id)) {
+            report("schema", `${at}.accepts[${j}]`, `"${id}" is not a helper`);
+          }
+        });
+      }
+      if (component.kind === "upkeep" && !itemTags.has(component.food)) {
+        report("dangling_ref", `${at}.food`, `no item has the tag "${component.food}"`);
       }
       if (component.kind === "processor" && (component.needsHeat ?? 0) > mostHeat) {
         report("schema", `${at}.needsHeat`, "nothing gives this much heat");
@@ -479,6 +532,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const path = `species[${grown.id}]`;
     checkXp(`${path}.xp`, grown.xp);
     if (grown.kind === "tree") {
+      if (grown.likes) checkNear(`${path}.likes.near`, grown.likes.near);
       if (!structureIds.has(grown.structure)) {
         report(
           "dangling_ref",
@@ -582,7 +636,6 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
 
   // The calendar: every weather a season can bring exists, and so does every modifier named.
   const modifierIds = new Set(modifiers.map((m) => m.id));
-  const weatherIds = new Set(weathers.map((w) => w.id));
   const checkModifiers = (path: string, ids: readonly string[]) => {
     for (const id of ids) {
       if (!modifierIds.has(id)) report("dangling_ref", path, `modifier "${id}" does not exist`);

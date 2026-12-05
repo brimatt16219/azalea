@@ -93,6 +93,16 @@ export const balance = {
     /** While it rains, open tanks get their share of rain this often. */
     rainEverySec: 3,
   },
+  // Stage D (5.11).
+  drift: {
+    /** A net catches this much faster on a windy day, and when its open side faces the current. */
+    windyFactor: 1.5,
+    facingFactor: 1.5,
+  },
+  helpers: {
+    /** How many tiny helpers a world can keep at work, by Blooms done. */
+    cap: [4, 8, 12, 16, 20],
+  },
   breaking: {
     /** A half-broken thing nobody touches for this long is whole again. */
     forgetSec: 2,

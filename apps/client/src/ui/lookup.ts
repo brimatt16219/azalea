@@ -80,7 +80,11 @@ export function waysToGet(item: string): Way[] {
       if (component.kind === "accumulator" && component.output.item === item) {
         ways.push({ kind: "accumulator", entity: entity.id });
       }
-      if (component.kind === "generator" && gives(component.loot, item)) {
+      if (
+        component.kind === "generator" &&
+        ((component.loot && gives(component.loot, item)) ||
+          component.table?.entries.some((entry) => entry.item === item))
+      ) {
         ways.push({ kind: "generator", entity: entity.id });
       }
     }

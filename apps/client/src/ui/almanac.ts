@@ -27,13 +27,17 @@ export function thingName(id: string): string {
     lookups.blockDef(id)?.name ??
     lookups.quest(id)?.name ??
     lookups.skill(id)?.name;
-  return key ? t(key as StringKey) : id;
+  // What is left is a kind of thing, named by its tag ("resource tree").
+  return key ? t(key as StringKey) : tagName(id);
 }
 
 const COUNT_KEYS: Record<string, StringKey> = {
   harvested: "ui.almanac.obj.harvested",
   crafted: "ui.almanac.obj.crafted",
   grown: "ui.almanac.obj.grown",
+  picked: "ui.almanac.obj.picked",
+  potted: "ui.almanac.obj.potted",
+  caught: "ui.almanac.obj.caught",
 };
 
 /** How much an objective asks for, as the host counts it. */
@@ -42,6 +46,7 @@ export function objectiveTarget(objective: Objective): number {
   if ("have" in objective) return objective.count;
   if ("tiles" in objective) return objective.tiles;
   if ("plots" in objective) return objective.plots;
+  if ("helpers" in objective) return objective.helpers;
   return objective.atLeast;
 }
 
@@ -66,6 +71,7 @@ export function objectiveText(objective: Objective): string {
   }
   if ("tiles" in objective) return t("ui.almanac.obj.tiles", { count: objective.tiles });
   if ("plots" in objective) return t("ui.almanac.obj.plots", { count: objective.plots });
+  if ("helpers" in objective) return t("ui.almanac.obj.helpers", { count: objective.helpers });
   return t("ui.almanac.obj.flag");
 }
 

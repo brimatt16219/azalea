@@ -419,6 +419,7 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         rain: { fluid: "fluid.water", mbPerMin: 1000 },
       },
       { kind: "processor", station: "station.barrel", auto: { inSlots: 1, outSlots: 1 } },
+      { kind: "helperSlot", accepts: ["item.dew_bug"] },
     ]);
     expect(parts("te.kiln")).toContainEqual({
       kind: "processor",
@@ -534,7 +535,6 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "item.clay_bucket_magma",
       "item.campfire",
       "item.stone_spring",
-      "item.satchel_fine",
     ]);
     expect(noFire.unreachableQuests).toEqual([
       "quest.sprout.crucible",
@@ -901,5 +901,266 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
 
   test("the whole garden is reachable from the starter island", () => {
     expect(checkReachability(content).unreachableItems).toEqual([]);
+  });
+});
+
+describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.md, 5.1 to 5.9)", () => {
+  const TREES = [
+    ["claybark", "item.clay", "water"],
+    ["flintthorn", "item.flint", "stone"],
+    ["sandwillow", "item.sand", "sand"],
+  ] as const;
+  const allBlocks: readonly BlockDef[] = blocks;
+  const allItems: readonly ItemDef[] = items;
+  const allEntities: readonly TileEntityDef[] = tileEntities;
+  const block = (id: string) => allBlocks.find((b) => b.id === id);
+  const partsOf = (id: string) => allEntities.find((te) => te.id === id)?.components ?? [];
+
+  test("resource leaves stay without a trunk, ripen, and are picked for their material", () => {
+    for (const [tree, material] of TREES) {
+      const plain = block(`block.${tree}_leaves`);
+      const ripe = block(`block.${tree}_leaves_ripe`);
+      expect(plain?.tags).not.toContain("leaves");
+      expect(plain?.becomes?.ripe).toEqual({ block: ripe?.id, minSec: 240, maxSec: 360 });
+      expect(ripe?.harvest?.becomes).toBe(plain?.id);
+      expect(ripe?.harvest?.loot.rolls[0]?.item).toBe(material);
+      expect(ripe?.harvest?.xp).toEqual({ skill: "skill.foraging", amount: 3 });
+      for (const leaves of [plain, ripe]) {
+        expect(leaves?.hardness).toBe(0.3);
+        expect(leaves?.drops.rolls[1]).toEqual({
+          item: `item.sapling_${tree}`,
+          min: 1,
+          max: 1,
+          chance: 0.1,
+          pity: 8,
+        });
+      }
+    }
+    expect(block("block.flintthorn_leaves_ripe")?.harvest?.loot.rolls[0]).toMatchObject({
+      min: 1,
+      max: 1,
+    });
+    expect(block("block.claybark_leaves_ripe")?.harvest?.loot.rolls[0]).toMatchObject({
+      min: 1,
+      max: 2,
+    });
+  });
+
+  test("a resource tree is a Heartwood trunk under its own leaves, and likes one thing close by", () => {
+    for (const [tree, , near] of TREES) {
+      const grown = species.find((s) => s.id === `species.${tree}`);
+      expect(grown).toMatchObject({
+        kind: "tree",
+        growSec: 600,
+        tags: ["resource_tree"],
+        likes: { near, within: 3, factor: 1.5 },
+      });
+      const cells = content.structures.find((s) => s.id === `structure.${tree}_tree`)?.cells ?? [];
+      expect(cells.filter((c) => c.block === "block.heartwood_log")).toHaveLength(3);
+      expect(cells.filter((c) => c.block === `block.${tree}_leaves`)).toHaveLength(13);
+      expect(allEntities.find((te) => te.id === `te.sapling_${tree}`)?.placeOn).toEqual([
+        "soil",
+        "sand",
+      ]);
+    }
+    // A rain barrel counts as water for a claybark tree.
+    expect(allEntities.find((te) => te.id === "te.rain_barrel")?.tags).toContain("water");
+  });
+
+  test("grafting joins a sapling with four of a material", () => {
+    const all: readonly RecipeDef[] = recipes;
+    for (const [tree, material] of TREES) {
+      expect(all.find((r) => r.id === `recipe.graft_${tree}`)).toMatchObject({
+        station: "station.grafting",
+        inputs: [
+          { ref: { item: "item.sapling" }, count: 1 },
+          { ref: { item: material }, count: 4 },
+        ],
+        outputs: [{ item: `item.sapling_${tree}`, count: 1 }],
+        timeSec: 5,
+        xp: { skill: "skill.foraging", amount: 10 },
+      });
+    }
+    expect(partsOf("te.grafting_bench")).toEqual([
+      { kind: "processor", station: "station.grafting" },
+    ]);
+  });
+
+  test("a net picks from the drift table, wants an open side, and likes wind and the current", () => {
+    for (const [id, everySec, slots] of [
+      ["te.twine_net", 90, 6],
+      ["te.silk_net", 60, 9],
+    ] as const) {
+      const net = allEntities.find((te) => te.id === id);
+      expect(net?.needsOpenSide).toBe(true);
+      const generator = net?.components.find((c) => c.kind === "generator");
+      if (generator?.kind !== "generator") throw new Error("no generator");
+      expect(generator.everySec).toBe(everySec);
+      expect(generator.loot).toBeUndefined();
+      expect(generator.xp).toEqual({ skill: "skill.foraging", amount: 1 });
+      expect(generator.boosts).toEqual([
+        { weather: "weather.windy", factor: balance.drift.windyFactor },
+        { facingCurrent: true, factor: balance.drift.facingFactor },
+      ]);
+      const weights = Object.fromEntries(
+        (generator.table?.entries ?? []).map((entry) => [entry.item, entry.weight]),
+      );
+      expect(weights).toMatchObject({
+        "item.twig": 30,
+        "item.fiber": 20,
+        "item.leaves": 15,
+        "item.pebble": 10,
+        "item.sapling": 4,
+        "item.rope": 3,
+        "item.bean_seeds": 3,
+        "item.bluebell_seeds": 2,
+      });
+      // Everything but the mystery pod, which joins with its own PR.
+      expect(Object.values(weights).reduce((sum, weight) => sum + weight, 0)).toBe(99);
+      expect(net?.components).toContainEqual({ kind: "container", slots });
+    }
+    expect(balance.drift).toEqual({ windyFactor: 1.5, facingFactor: 1.5 });
+  });
+
+  test("the three tiny helpers: a moth that is fed, a worm and a dew bug that move in", () => {
+    const moth = allEntities.find((te) => te.id === "te.silk_moth");
+    expect(moth?.placeOn).toEqual(["leaves"]);
+    expect(moth?.tags).toContain("helper");
+    expect(moth?.looks?.["napping"]).toBe("te.silk_moth.napping");
+    expect(moth?.components).toEqual([
+      {
+        kind: "generator",
+        loot: { rolls: [{ item: "item.silk", min: 1, max: 1, chance: 1 }] },
+        everySec: 300,
+      },
+      { kind: "container", slots: 1 },
+      { kind: "upkeep", food: "plant", secPerItem: 1200, maxSec: 3600 },
+    ]);
+    const helper = (id: string) => allItems.find((item) => item.id === id)?.helper;
+    expect(helper("item.compost_worm")).toEqual({ speed: 2 });
+    expect(helper("item.dew_bug")).toEqual({ fillMb: 1000, at: "morning" });
+    expect(partsOf("te.compost_barrel")).toContainEqual({
+      kind: "helperSlot",
+      accepts: ["item.compost_worm"],
+    });
+    expect(partsOf("te.rain_barrel")).toContainEqual({
+      kind: "helperSlot",
+      accepts: ["item.dew_bug"],
+    });
+    expect(balance.helpers.cap).toEqual([4, 8, 12, 16, 20]);
+  });
+
+  test("helpers and cocoons are found where the spec says", () => {
+    const all: readonly RecipeDef[] = recipes;
+    const chance = (recipe: string, item: string) =>
+      all.find((r) => r.id === recipe)?.loot?.rolls.find((roll) => roll.item === item)?.chance;
+    expect(chance("recipe.sieve_dirt_string", "item.compost_worm")).toBe(0.03);
+    expect(chance("recipe.sieve_dirt_flint", "item.compost_worm")).toBe(0.03);
+    expect(chance("recipe.sieve_sand_string", "item.dew_bug")).toBe(0.03);
+    expect(chance("recipe.sieve_sand_flint", "item.dew_bug")).toBe(0.06);
+    expect(block("block.heartwood_leaves")?.drops.rolls).toContainEqual({
+      item: "item.silk_moth_cocoon",
+      min: 1,
+      max: 1,
+      chance: 0.02,
+      pity: 60,
+    });
+    const grass = allEntities.find((te) => te.id === "te.tall_grass");
+    expect(grass?.breakable?.drops.rolls).toContainEqual({
+      item: "item.dew_bug",
+      min: 1,
+      max: 1,
+      chance: 0.02,
+      requires: { weather: "weather.rain" },
+    });
+  });
+
+  test("a bonsai pot grows by itself: half the harvest in one and a half times the time", () => {
+    expect(partsOf("te.bonsai_pot")).toEqual([
+      { kind: "planter", timeFactor: 1.5, yieldFactor: 0.5 },
+    ]);
+    const pot = allEntities.find((te) => te.id === "te.bonsai_pot");
+    expect(Object.keys(pot?.looks ?? {})).toEqual(["growing", "ready"]);
+  });
+
+  test("the Orchard and sky chapter has its nine quests", () => {
+    const book: readonly QuestDef[] = quests;
+    const orchard = book.filter((quest) => quest.chapter === "orchard");
+    expect(
+      orchard.map((quest) => [
+        quest.id.slice("quest.sprout.".length),
+        quest.needs[0],
+        quest.objectives[0],
+      ]),
+    ).toEqual([
+      ["grafting_bench", "quest.sprout.finer_mesh", { standing: "te.grafting_bench", atLeast: 1 }],
+      [
+        "resource_tree",
+        "quest.sprout.grafting_bench",
+        { count: "grown:resource_tree", atLeast: 1 },
+      ],
+      ["picking_season", "quest.sprout.resource_tree", { count: "picked", atLeast: 6 }],
+      ["tiny_tree", "quest.sprout.resource_tree", { count: "potted", atLeast: 1 }],
+      ["cast_a_net", "quest.sprout.chest", { standing: "te.twine_net", atLeast: 1 }],
+      ["wind_brings", "quest.sprout.cast_a_net", { count: "caught", atLeast: 10 }],
+      ["leaf_guest", "quest.sprout.next_tree", { standing: "te.silk_moth", atLeast: 1 }],
+      ["silk", "quest.sprout.leaf_guest", { standing: "te.silk_net", atLeast: 1 }],
+      ["little_helpers", "quest.sprout.compost", { helpers: 2 }],
+    ]);
+    const spots = book.map((quest) => `${quest.pos.x},${quest.pos.y}`);
+    expect(new Set(spots).size).toBe(spots.length);
+  });
+
+  test("the validator knows the new parts", () => {
+    const raw = validFixture();
+    const [bench] = raw.tileEntities;
+    const [soil] = raw.blocks;
+    if (!bench || !soil) throw new Error("the fixture has a bench and a soil block");
+    const withParts = (components: unknown[]): RawContent => ({
+      ...raw,
+      tileEntities: [{ ...bench, components: [...bench.components, ...components] }],
+    });
+    // A slot only takes a helper, a generator has loot or a table and never both.
+    expect(
+      issuesOf(withParts([{ kind: "helperSlot", accepts: ["item.test_pebble"] }])),
+    ).toContainEqual(expect.stringContaining("schema tileEntities[te.test_bench].components[1]"));
+    const table = { entries: [{ item: "item.test_pebble", min: 1, max: 1, weight: 1 }] };
+    const loot = { rolls: [{ item: "item.test_pebble", min: 1, max: 1, chance: 1 }] };
+    expect(
+      issuesOf(withParts([{ kind: "generator", everySec: 5, loot, table }])).some((issue) =>
+        issue.startsWith("schema"),
+      ),
+    ).toBe(true);
+    expect(
+      issuesOf(
+        withParts([
+          { kind: "generator", everySec: 5, table },
+          { kind: "container", slots: 1 },
+        ]),
+      ),
+    ).toEqual([]);
+    // What leaves ripen into must be something that can be picked.
+    expect(
+      issuesOf({
+        ...raw,
+        blocks: [
+          { ...soil, becomes: { ripe: { block: "block.test_soil", minSec: 1, maxSec: 2 } } },
+        ],
+      }),
+    ).toEqual(["schema blocks[block.test_soil].becomes.ripe.block"]);
+  });
+
+  test("the orchard is reachable, and only through the grafting bench", () => {
+    expect(checkReachability(content).unreachableItems).toEqual([]);
+    expect(checkReachability(content).unreachableQuests).toEqual([]);
+    const all: readonly RecipeDef[] = recipes;
+    const noBench = checkReachability({
+      ...content,
+      recipes: all.filter((r) => r.id !== "recipe.grafting_bench"),
+    });
+    expect(noBench.unreachableItems).toEqual(
+      expect.arrayContaining(["item.sapling_claybark", "item.sapling_sandwillow"]),
+    );
+    expect(noBench.unreachableQuests).toContain("quest.sprout.resource_tree");
   });
 });

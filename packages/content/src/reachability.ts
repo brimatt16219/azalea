@@ -47,7 +47,8 @@ export interface ReachabilityResult {
  * another, blocks changing by themselves, things sprouting, trees growing
  * into their structure, crop harvests, accumulator outputs, the loot of
  * recipes (a sieve), what a block drops to a kind of tool (a hammer), items that
- * fill up or run empty, things that open into other things, generators, fluids
+ * fill up or run empty, things that open into other things, generators, leaves
+ * that ripen and are picked, fluids
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
  * filled from a tank), and the rewards of quests. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
@@ -155,6 +156,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (of === undefined) return true;
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
+      // A kind of tree, by its tag.
+      for (const id of growing()) {
+        const grown = speciesById.get(id);
+        if (grown?.kind === "tree" && grown.tags?.includes(of)) return true;
+      }
       return worldHas(of);
     }
     if ("distinct" in objective) return growing(objective.tag).size >= objective.atLeast;
@@ -192,6 +198,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (becomes?.water && holdsUse("water")) add(worldBlocks, becomes.water);
       if (becomes?.dry) add(worldBlocks, becomes.dry);
       if (becomes?.idle) add(worldBlocks, becomes.idle.block);
+      if (becomes?.ripe) add(worldBlocks, becomes.ripe.block);
+      if (block.harvest) {
+        addLoot(block.harvest.loot);
+        add(worldBlocks, block.harvest.becomes);
+      }
       if (becomes?.spread && worldBlocks.has(becomes.spread)) add(worldBlocks, becomes.spread);
       if (block.sprouts) add(worldTileEntities, block.sprouts);
     }
@@ -201,7 +212,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (!te) continue;
       if (te.breakable) addLoot(te.breakable.drops);
       for (const component of te.components) {
-        if (component.kind === "generator") addLoot(component.loot);
+        if (component.kind === "generator") {
+          if (component.loot) addLoot(component.loot);
+          for (const entry of component.table?.entries ?? []) add(haveItems, entry.item);
+        }
         if (component.kind === "tank" && component.rain) add(fluids, component.rain.fluid);
         if (component.kind === "accumulator") {
           if (Object.keys(component.values).some((item) => haveItems.has(item))) {

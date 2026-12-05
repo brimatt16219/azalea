@@ -343,4 +343,93 @@ export const quests = [
       guide: ["item.potato", "item.clover_seeds", "item.poppy_seeds", "item.marigold_seeds"],
     }),
   ),
+  // Stage D: Orchard and sky.
+  defineQuest(
+    sprout("orchard", "grafting_bench", {
+      needs: ["finer_mesh"],
+      objectives: [standing("te.grafting_bench")],
+      items: { "item.sapling": 2 },
+      pos: [11, 3],
+      icon: "item.grafting_bench",
+      guide: ["recipe.grafting_bench"],
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "resource_tree", {
+      needs: ["grafting_bench"],
+      objectives: [{ count: "grown:resource_tree", atLeast: 1 }],
+      items: { "item.bonsai_pot": 1 },
+      pos: [12, 3],
+      icon: "item.sapling_claybark",
+      guide: ["recipe.graft_claybark", "recipe.graft_flintthorn", "recipe.graft_sandwillow"],
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "picking_season", {
+      needs: ["resource_tree"],
+      objectives: [{ count: "picked", atLeast: 6 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [13, 3],
+      icon: "item.clay",
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "tiny_tree", {
+      needs: ["resource_tree"],
+      objectives: [{ count: "potted", atLeast: 1 }],
+      items: { "item.brick": 2 },
+      pos: [12, 2],
+      icon: "item.bonsai_pot",
+      guide: ["recipe.bonsai_pot"],
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "cast_a_net", {
+      needs: ["chest"],
+      objectives: [standing("te.twine_net")],
+      items: { "item.rope": 4 },
+      pos: [4, 2],
+      icon: "item.twine_net",
+      guide: ["recipe.twine_net"],
+    }),
+  ),
+  // A mystery pod joins this reward when pods arrive, later in stage D.
+  defineQuest(
+    sprout("orchard", "wind_brings", {
+      needs: ["cast_a_net"],
+      objectives: [{ count: "caught", atLeast: 10 }],
+      items: { "item.satchel_common": 1 },
+      pos: [5, 2],
+      icon: "item.fiber",
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "leaf_guest", {
+      needs: ["next_tree"],
+      objectives: [standing("te.silk_moth")],
+      items: { "item.leaves": 8 },
+      pos: [1, 0],
+      icon: "item.silk_moth_cocoon",
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "silk", {
+      needs: ["leaf_guest"],
+      objectives: [standing("te.silk_net")],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 0],
+      icon: "item.silk",
+      guide: ["recipe.silk_net"],
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "little_helpers", {
+      needs: ["compost"],
+      objectives: [{ helpers: 2 }],
+      items: { "item.compost_worm": 1 },
+      pos: [3, 5],
+      icon: "item.compost_worm",
+      guide: ["item.compost_worm", "item.dew_bug", "item.silk_moth_cocoon"],
+    }),
+  ),
 ] as const;

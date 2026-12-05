@@ -51,7 +51,12 @@ function growTree(
   draft: Draft,
   zone: ZoneDraft,
   entity: TileEntity,
-  species: { id: string; retrySec: number; structure: string },
+  species: {
+    id: string;
+    retrySec: number;
+    structure: string;
+    tags?: readonly string[] | undefined;
+  },
 ): void {
   const { x, y, z } = entity;
   const cells = (draft.lookups.structure(species.structure)?.cells ?? []).map((cell) => ({
@@ -81,6 +86,8 @@ function growTree(
   zone.removeEntity(x, y, z);
   zone.setBlocks(cells);
   draft.count("grown", species.id);
+  // A kind of tree counts too ("a resource tree"), without counting the tree twice.
+  for (const tag of species.tags ?? []) draft.tally(`grown:${tag}`);
   if (draft.summary) draft.summary.trees += 1;
 }
 

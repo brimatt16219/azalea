@@ -25,8 +25,21 @@ const DIRT_SEEDS = [
   roll("clover_seeds", 0.06),
   roll("flax_seeds", 0.05),
   roll("potato", 0.04),
+  // A tiny helper for the compost barrel.
+  roll("compost_worm", 0.03),
 ];
 const SAND_SEEDS = [roll("poppy_seeds", 0.1), roll("marigold_seeds", 0.08)];
+
+/** Grafting (5.5): a sapling and four of a material make that material's tree. */
+const graft = <const Name extends string>(name: Name, material: string) =>
+  defineRecipe({
+    id: `recipe.graft_${name}`,
+    station: "station.grafting",
+    inputs: [input("item.sapling", 1), input(material, 4)],
+    outputs: output(`item.sapling_${name}`),
+    timeSec: 5,
+    xp: { skill: "skill.foraging", amount: 10 },
+  });
 
 /**
  * One shake of a sieve (5.6): a block goes in, the mesh stays, and the table
@@ -232,11 +245,13 @@ export const recipes = [
   sieving("recipe.sieve_sand_string", "item.sand", "item.string_mesh", [
     roll("pebble", 0.3),
     ...SAND_SEEDS,
+    roll("dew_bug", 0.03),
   ]),
   sieving("recipe.sieve_sand_flint", "item.sand", "item.flint_mesh", [
     roll("pebble", 0.3),
     ...SAND_SEEDS,
     roll("bluebell_seeds", 0.06),
+    roll("dew_bug", 0.06),
   ]),
   sieving("recipe.sieve_dust_string", "item.dust", "item.string_mesh", [
     roll("bone_meal", 0.2),
@@ -377,4 +392,36 @@ export const recipes = [
     "item.bed",
     1,
   ),
+  // v0.2 stage D, the orchard and the sky (5.5).
+  defineRecipe({
+    id: "recipe.grafting_bench",
+    station: WORKBENCH,
+    inputs: [input("item.heartwood_planks", 6), input("item.flint", 2), input("item.rope", 1)],
+    outputs: output("item.grafting_bench"),
+    timeSec: 3,
+  }),
+  graft("claybark", "item.clay"),
+  graft("flintthorn", "item.flint"),
+  graft("sandwillow", "item.sand"),
+  defineRecipe({
+    id: "recipe.twine_net",
+    station: WORKBENCH,
+    inputs: [input("item.rope", 4), input("item.twig", 4)],
+    outputs: output("item.twine_net"),
+    timeSec: 3,
+  }),
+  defineRecipe({
+    id: "recipe.silk_net",
+    station: WORKBENCH,
+    inputs: [input("item.silk", 4), input("item.rope", 2), input("item.twig", 4)],
+    outputs: output("item.silk_net"),
+    timeSec: 3,
+  }),
+  defineRecipe({
+    id: "recipe.bonsai_pot",
+    station: WORKBENCH,
+    inputs: [input("item.brick", 2), input("item.dirt", 1)],
+    outputs: output("item.bonsai_pot"),
+    timeSec: 3,
+  }),
 ] as const;

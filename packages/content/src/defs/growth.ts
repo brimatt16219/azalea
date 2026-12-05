@@ -3,6 +3,32 @@ import { defineSpecies, defineStructure } from "../define";
 const LOG = "block.heartwood_log";
 const LEAVES = "block.heartwood_leaves";
 
+/** The shape every tree grows into: 3 logs and 13 leaves, measured from the sapling's own cell. */
+const treeCells = (leaves: string) => [
+  { dx: 0, dy: 0, dz: 0, block: LOG },
+  { dx: 0, dy: 0, dz: 1, block: LOG },
+  { dx: 0, dy: 0, dz: 2, block: LOG },
+  ...ring.map((c) => ({ ...c, dz: 2, block: leaves })),
+  ...plus.map((c) => ({ ...c, dz: 3, block: leaves })),
+];
+
+/**
+ * A resource tree (5.4): a Heartwood trunk under leaves of its own, which
+ * ripen into a material. It ripens faster with what it likes close by.
+ */
+function resourceTree<const Name extends string>(name: Name, near: string) {
+  return defineSpecies({
+    id: `species.${name}`,
+    kind: "tree",
+    growSec: 600,
+    retrySec: 60,
+    structure: `structure.${name}_tree`,
+    xp: { skill: "skill.foraging", amount: 20 },
+    tags: ["resource_tree"],
+    likes: { near, within: 3, factor: 1.5 },
+  });
+}
+
 /** The 8 cells around a trunk. */
 const ring = [-1, 0, 1].flatMap((dy) =>
   [-1, 0, 1].filter((dx) => dx !== 0 || dy !== 0).map((dx) => ({ dx, dy })),
@@ -20,14 +46,19 @@ const plus = [
 export const structures = [
   defineStructure({
     id: "structure.heartwood_tree",
-    // 3 logs and 13 leaves, measured from the sapling's own cell.
-    cells: [
-      { dx: 0, dy: 0, dz: 0, block: LOG },
-      { dx: 0, dy: 0, dz: 1, block: LOG },
-      { dx: 0, dy: 0, dz: 2, block: LOG },
-      ...ring.map((c) => ({ ...c, dz: 2, block: LEAVES })),
-      ...plus.map((c) => ({ ...c, dz: 3, block: LEAVES })),
-    ],
+    cells: treeCells(LEAVES),
+  }),
+  defineStructure({
+    id: "structure.claybark_tree",
+    cells: treeCells("block.claybark_leaves"),
+  }),
+  defineStructure({
+    id: "structure.flintthorn_tree",
+    cells: treeCells("block.flintthorn_leaves"),
+  }),
+  defineStructure({
+    id: "structure.sandwillow_tree",
+    cells: treeCells("block.sandwillow_leaves"),
   }),
 ] as const;
 
@@ -131,6 +162,10 @@ export const species = [
     unripeDrops: { rolls: [{ item: "item.flax_seeds", min: 1, max: 1, chance: 1 }] },
     xp: { skill: "skill.farming", amount: 5 },
   }),
+  // The orchard (5.4). Claybark likes water (a rain barrel counts), flintthorn stone, sandwillow sand.
+  resourceTree("claybark", "water"),
+  resourceTree("flintthorn", "stone"),
+  resourceTree("sandwillow", "sand"),
   flower("daisy"),
   flower("clover"),
   flower("bluebell"),
