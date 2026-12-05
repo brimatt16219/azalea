@@ -60,7 +60,11 @@ export type MirrorChange =
   | { kind: "plotRaised"; px: number; py: number; feature: string }
   | { kind: "chat"; line: ChatLine }
   | { kind: "event"; event: GameEventMessage }
+  /** A villager answered us: a line, their trades and what their home lacks. */
+  | { kind: "talk"; talk: TalkAnswer }
   | { kind: "reject"; reason: RejectReason };
+
+export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
 
 export interface OpenContainer extends CellRef {
   slots: (ItemStack | null)[];
@@ -353,6 +357,9 @@ export function createWorldMirror(): WorldMirror {
       case "chat":
         chat = [...chat, message.payload];
         emit({ kind: "chat", line: message.payload });
+        return;
+      case "talk":
+        emit({ kind: "talk", talk: message.payload });
         return;
       case "reject":
         emit({ kind: "reject", reason: message.payload.reason });

@@ -46,6 +46,7 @@ export interface GameEvents extends Record<string, unknown> {
   "world:station": { cell: Cell; station: string };
   /** A mystery pod opened here, in world tiles. */
   "world:pod": { outcome: string; x: number; y: number };
+  "world:puff": { x: number; y: number };
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */

@@ -51,11 +51,25 @@ export interface SyncedDrop {
   blink: boolean;
 }
 
+/** A villager who lives here, where they stand and what they are doing (6.11). */
+export interface SyncedVillager {
+  id: string;
+  x: number;
+  y: number;
+  /** Height of the feet in half layers. */
+  h: number;
+  /** Index into `FACINGS`. */
+  facing: number;
+  /** Index into `PLAYER_ACTIONS` (idle, walk or sleep). */
+  action: number;
+}
+
 /** Everything every player sees, as of one patch from the host. */
 export interface RoomSnapshot {
   tick: number;
   players: SyncedPlayer[];
   drops: SyncedDrop[];
+  villagers: SyncedVillager[];
   sky: Sky;
 }
 

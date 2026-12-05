@@ -271,12 +271,30 @@ export function createDemoWorld(): DemoWorld {
           blink: false,
         },
       ],
+      // A neighbor standing about, so villagers can be seen without a Blooming.
+      villagers: [{ id: "villager.fern", x: 23.5, y: 25.5, h: standing, facing: 0, action: 0 }],
     });
   };
   patch();
   const timer = setInterval(patch, PATCH_MS);
 
   const send = (message: ClientMessage) => {
+    // Fern answers as a villager would, with every trade of hers and a home that needs a light.
+    if (message.type === "interact" && message.payload.verb === "talk") {
+      const fern = lookups.villager("villager.fern");
+      mirror.apply({
+        type: "talk",
+        payload: {
+          villager: "villager.fern",
+          line: fern?.lines.morning[0] ?? "villager.fern.name",
+          trades: lookups
+            .recipesAt(fern?.station ?? "")
+            .map((recipe) => ({ recipeId: recipe.id, left: recipe.dailyLimit ?? 1 })),
+          missing: ["no_light"],
+        },
+      });
+      return;
+    }
     if (message.type !== "input") return;
     const input: MoveInput = message.payload;
     const before = self;

@@ -15,11 +15,12 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
+import { villagerCell } from "../game/villagers";
 import type { Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import { FIRST_SKY, type Sky } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
-import { lookups, type OpenContainer, type QuestBook } from "../net/WorldMirror";
+import { lookups, type OpenContainer, type QuestBook, type TalkAnswer } from "../net/WorldMirror";
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
@@ -38,6 +39,10 @@ export type PlayPanel =
   | { kind: "sleepVote" }
   /** How a thing is made and what it is used in. `back` is the screen it was asked from. */
   | { kind: "lookup"; item: string; back: PlayPanel | null }
+  /** A villager's answer: what they said and what their home lacks. */
+  | { kind: "talk"; talk: TalkAnswer }
+  /** Their trades, with what is left of each today. */
+  | { kind: "trade"; talk: TalkAnswer }
   /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
   | { kind: "plots"; slot: number; at: { px: number; py: number } | null };
 
@@ -122,6 +127,8 @@ export interface PlayState {
   open(panel: PlayPanel): void;
   close(): void;
   craft(recipeId: string, count: number): void;
+  /** From a villager's talk to their trades. */
+  trade(): void;
   repair(slot: number): void;
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
@@ -223,6 +230,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const id = nextToast++;
       set({ toasts: [...get().toasts, { ...toast, id }].slice(-MAX_TOASTS) });
       expire(id);
+    };
+    /** Talks to the villager of the open trade screen again, for fresh counts. */
+    const askAgain = () => {
+      const { panel } = get();
+      if (!link || panel?.kind !== "trade") return;
+      const villager = link.snapshot()?.villagers.find((one) => one.id === panel.talk.villager);
+      if (!villager) return;
+      const cell = villagerCell(villager);
+      link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "talk", ...cell } });
     };
     const pickedUp = (item: string, count: number) => {
       const name = lookups.item(item)?.name as StringKey | undefined;
@@ -403,7 +419,20 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "reject":
                 if (!QUIET.includes(change.reason)) get().toast(rejectKey(change.reason));
+                // A trade we counted down did not happen: ask again for what is left.
+                if (get().panel?.kind === "trade") askAgain();
                 return;
+              case "talk": {
+                const { talk } = change;
+                const { panel } = get();
+                // Asked again from the trade screen: only the counts change.
+                if (panel?.kind === "trade" && panel.talk.villager === talk.villager) {
+                  set({ panel: { kind: "trade", talk: { ...panel.talk, trades: talk.trades } } });
+                } else {
+                  set({ panel: { kind: "talk", talk } });
+                }
+                return;
+              }
               case "event": {
                 const { event } = change;
                 if (event.kind === "pickup") pickedUp(event.data.item, event.data.count);
@@ -447,6 +476,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   setTimeout(() => {
                     if (get().morning?.atMs === atMs) set({ morning: null });
                   }, MORNING_MS);
+                }
+                if (event.kind === "arrived") {
+                  const name = lookups.villager(event.data.villager)?.name as StringKey | undefined;
+                  if (name)
+                    addToast({ ...PLAIN, key: "ui.toast.arrived", vars: { name: en[name] } });
+                }
+                if (event.kind === "puff") {
+                  gameBus.emit("world:puff", { x: event.data.x, y: event.data.y });
                 }
                 if (event.kind === "questDone") {
                   const name = lookups.quest(event.data.questId)?.name as StringKey | undefined;
@@ -511,9 +548,28 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         else set({ panel: null });
       },
 
+      trade() {
+        const { panel } = get();
+        if (panel?.kind === "talk") set({ panel: { kind: "trade", talk: panel.talk } });
+      },
       craft(recipeId, count) {
         const { panel } = get();
         if (!link) return;
+        if (panel?.kind === "trade") {
+          const { villager } = panel.talk;
+          link.send({
+            type: "craft",
+            payload: { seq: link.nextSeq(), recipeId, count, villager },
+          });
+          // Counted down here at once; a refusal asks the villager again.
+          const trades = panel.talk.trades.map((trade) =>
+            trade.recipeId === recipeId
+              ? { ...trade, left: Math.max(0, trade.left - count) }
+              : trade,
+          );
+          set({ panel: { kind: "trade", talk: { ...panel.talk, trades } } });
+          return;
+        }
         const station = panel?.kind === "workbench" ? panel.cell : {};
         link.send({
           type: "craft",
