@@ -32,6 +32,8 @@ export const ModifierIdSchema = idSchema("modifier");
 export const FluidIdSchema = idSchema("fluid");
 export const WeatherIdSchema = idSchema("weather");
 export const SeasonIdSchema = idSchema("season");
+export const PlotFeatureIdSchema = idSchema("plot");
+export const PodOutcomeIdSchema = idSchema("pod");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -153,6 +155,10 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("pour") }),
   /** Used up on a growing thing: a crop grows a stage, a flower blooms (bone meal). */
   z.strictObject({ kind: z.literal("fertilize") }),
+  /** Used up when opened: one pod outcome happens, picked by weight (a mystery pod). */
+  z.strictObject({ kind: z.literal("pod") }),
+  /** Opens the plot picker, and is used up when a land plot is raised (a Land Seed). */
+  z.strictObject({ kind: z.literal("plot") }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -606,6 +612,70 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
 export type SpeciesDef = z.infer<typeof SpeciesDefSchema>;
 
 const point = z.tuple([cell, cell, layer]);
+
+const plotCell = z.number().int().min(0).max(11);
+const plotPoint = z.tuple([plotCell, plotCell, layer]);
+const bloomCount = z.number().int().min(0).max(5);
+
+/**
+ * What a land plot can rise with (D-059), besides its patch of grass. Columns
+ * are counted inside the plot, 0 to 11. Layers are the world's own: the grass
+ * of a plot is layer 8, like the starter island's. Everything is written into
+ * empty cells only.
+ */
+export const PlotFeatureDefSchema = z.strictObject({
+  id: PlotFeatureIdSchema,
+  name: StringKeySchema,
+  /** One line for its card in the plot picker. */
+  text: StringKeySchema,
+  icon: SpriteRefSchema,
+  /** How often it is offered, next to the others. */
+  weight: z.number().positive(),
+  /** Offered once the world has opened this many petals. */
+  minBloom: bloomCount,
+  fills: z.array(z.strictObject({ block: BlockIdSchema, from: plotPoint, to: plotPoint })),
+  structures: z.array(z.strictObject({ structure: StructureIdSchema, at: plotPoint })),
+  tileEntities: z.array(z.strictObject({ def: TileEntityIdSchema, at: plotPoint })),
+  /** Columns the grass patch leaves open to the sky below (a cove). */
+  open: z
+    .array(
+      z.strictObject({
+        from: z.tuple([plotCell, plotCell]),
+        to: z.tuple([plotCell, plotCell]),
+      }),
+    )
+    .optional(),
+});
+export type PlotFeatureDef = z.infer<typeof PlotFeatureDefSchema>;
+
+/** One thing a mystery pod can do. None of them changes a block or a tile entity. */
+export const PodOutcomeDefSchema = z.strictObject({
+  id: PodOutcomeIdSchema,
+  name: StringKeySchema,
+  weight: z.number().positive(),
+  minBloom: bloomCount,
+  effect: z.discriminatedUnion("kind", [
+    /** Rolled, and dropped around whoever opened the pod. */
+    z.strictObject({ kind: z.literal("items"), loot: LootTableSchema }),
+    /** Something to look at for a while, drawn by the client. */
+    z.strictObject({ kind: z.literal("show"), fx: SpriteRefSchema, sec: z.number().positive() }),
+    /** A modifier for everyone in the world, for a while. */
+    z.strictObject({
+      kind: z.literal("buff"),
+      modifier: ModifierIdSchema,
+      sec: z.number().positive(),
+    }),
+    /** Every crop and flower this close grows one stage, as with bone meal. */
+    z.strictObject({ kind: z.literal("grow"), radius: z.number().positive() }),
+    /** Loose drops this close slide a few tiles. Nothing leaves the island. */
+    z.strictObject({
+      kind: z.literal("gust"),
+      radius: z.number().positive(),
+      slide: z.number().positive(),
+    }),
+  ]),
+});
+export type PodOutcomeDef = z.infer<typeof PodOutcomeDefSchema>;
 
 /** The fixed starting layout of a zone, and its limits. */
 export const ZoneTemplateDefSchema = z.strictObject({

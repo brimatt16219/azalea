@@ -487,6 +487,12 @@ describe("the recipe lookup (11.1)", () => {
     expect(waysToGet("item.clay_bucket_magma")).toEqual([
       { kind: "fill", from: "item.clay_bucket", fluid: "fluid.magma" },
     ]);
+    // Unpacking a packed block is no way to come by its material, packing is how the block is made.
+    expect(
+      waysToGet("item.cobblestone_x1").map((way) =>
+        way.kind === "recipe" ? way.recipe.id : way.kind,
+      ),
+    ).toEqual(["recipe.compress_cobblestone_x1"]);
     // A chest gives itself back when it is broken, which is no way to come by one.
     expect(kinds("item.wood_chest")).toEqual(["recipe"]);
   });

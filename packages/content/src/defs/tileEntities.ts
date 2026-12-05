@@ -94,6 +94,7 @@ const DRIFT = {
       ["rope", 3],
       ["bean_seeds", 3],
       ["bluebell_seeds", 2],
+      ["mystery_pod", 1],
     ] as const
   ).map(([name, weight]) => ({ item: `item.${name}`, min: 1, max: 1, weight })),
 };

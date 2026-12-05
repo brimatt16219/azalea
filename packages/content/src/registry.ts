@@ -3,6 +3,8 @@ import { modifiers, seasons, weathers } from "./defs/calendar";
 import { fluids } from "./defs/fluids";
 import { species, structures } from "./defs/growth";
 import { items } from "./defs/items";
+import { plotFeatures } from "./defs/plots";
+import { podOutcomes } from "./defs/pods";
 import { quests } from "./defs/quests";
 import { recipes } from "./defs/recipes";
 import { skills } from "./defs/skills";
@@ -13,6 +15,8 @@ import type {
   FluidDef,
   ItemDef,
   ModifierDef,
+  PlotFeatureDef,
+  PodOutcomeDef,
   QuestDef,
   RecipeDef,
   SeasonDef,
@@ -34,6 +38,8 @@ export {
   fluids,
   items,
   modifiers,
+  plotFeatures,
+  podOutcomes,
   quests,
   recipes,
   seasons,
@@ -59,6 +65,8 @@ fluids satisfies readonly FluidDef[];
 modifiers satisfies readonly ModifierDef[];
 weathers satisfies readonly WeatherDef[];
 seasons satisfies readonly SeasonDef[];
+plotFeatures satisfies readonly PlotFeatureDef[];
+podOutcomes satisfies readonly PodOutcomeDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -74,6 +82,8 @@ export type FluidId = (typeof fluids)[number]["id"];
 export type ModifierId = (typeof modifiers)[number]["id"];
 export type WeatherId = (typeof weathers)[number]["id"];
 export type SeasonId = (typeof seasons)[number]["id"];
+export type PlotFeatureId = (typeof plotFeatures)[number]["id"];
+export type PodOutcomeId = (typeof podOutcomes)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -125,6 +135,8 @@ export const content = {
   fluids,
   weathers,
   seasons,
+  plotFeatures,
+  podOutcomes,
   strings: en,
   starter,
 };

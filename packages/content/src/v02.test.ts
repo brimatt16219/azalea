@@ -7,6 +7,8 @@ import {
   content,
   fluids,
   items,
+  plotFeatures,
+  podOutcomes,
   quests,
   recipes,
   skills,
@@ -19,6 +21,8 @@ import {
   QuestDefSchema,
   type BlockDef,
   type ItemDef,
+  type PlotFeatureDef,
+  type PodOutcomeDef,
   type QuestDef,
   type RecipeDef,
   type TileEntityDef,
@@ -1014,9 +1018,9 @@ describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.
         "item.rope": 3,
         "item.bean_seeds": 3,
         "item.bluebell_seeds": 2,
+        "item.mystery_pod": 1,
       });
-      // Everything but the mystery pod, which joins with its own PR.
-      expect(Object.values(weights).reduce((sum, weight) => sum + weight, 0)).toBe(99);
+      expect(Object.values(weights).reduce((sum, weight) => sum + weight, 0)).toBe(100);
       expect(net?.components).toContainEqual({ kind: "container", slots });
     }
     expect(balance.drift).toEqual({ windyFactor: 1.5, facingFactor: 1.5 });
@@ -1083,7 +1087,7 @@ describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.
     expect(Object.keys(pot?.looks ?? {})).toEqual(["growing", "ready"]);
   });
 
-  test("the Orchard and sky chapter has its nine quests", () => {
+  test("the Orchard and sky chapter has its ten quests", () => {
     const book: readonly QuestDef[] = quests;
     const orchard = book.filter((quest) => quest.chapter === "orchard");
     expect(
@@ -1106,6 +1110,11 @@ describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.
       ["leaf_guest", "quest.sprout.next_tree", { standing: "te.silk_moth", atLeast: 1 }],
       ["silk", "quest.sprout.leaf_guest", { standing: "te.silk_net", atLeast: 1 }],
       ["little_helpers", "quest.sprout.compost", { helpers: 2 }],
+      [
+        "pack_it_tight",
+        "quest.sprout.cobblestone",
+        { count: "crafted:item.cobblestone_x1", atLeast: 1 },
+      ],
     ]);
     const spots = book.map((quest) => `${quest.pos.x},${quest.pos.y}`);
     expect(new Set(spots).size).toBe(spots.length);
@@ -1162,5 +1171,278 @@ describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.
       expect.arrayContaining(["item.sapling_claybark", "item.sapling_sandwillow"]),
     );
     expect(noBench.unreachableQuests).toContain("quest.sprout.resource_tree");
+  });
+});
+
+describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5.1 to 5.9)", () => {
+  const allBlocks: readonly BlockDef[] = blocks;
+  const allItems: readonly ItemDef[] = items;
+  const allRecipes: readonly RecipeDef[] = recipes;
+  const features: readonly PlotFeatureDef[] = plotFeatures;
+  const outcomes: readonly PodOutcomeDef[] = podOutcomes;
+  const book: readonly QuestDef[] = quests;
+  const MATERIALS = ["cobblestone", "dirt", "gravel", "sand", "dust"];
+
+  test("a packed block is twice as hard as its material, a dense one four times", () => {
+    for (const material of MATERIALS) {
+      const loose = allBlocks.find((b) => b.id === `block.${material}`);
+      const [packed, dense] = [1, 2].map((tier) =>
+        allBlocks.find((b) => b.id === `block.${material}_x${tier}`),
+      );
+      expect(packed?.hardness).toBe((loose?.hardness ?? 0) * 2);
+      expect(dense?.hardness).toBe((loose?.hardness ?? 0) * 4);
+      for (const [tier, block] of [packed, dense].entries()) {
+        expect(block?.tool).toBe(loose?.tool);
+        expect(block?.tags).toContain("compressed");
+        // It drops itself, never the nine it was made from.
+        expect(block?.drops.rolls).toEqual([
+          { item: `item.${material}_x${tier + 1}`, min: 1, max: 1, chance: 1 },
+        ]);
+        expect(allItems.find((i) => i.id === `item.${material}_x${tier + 1}`)?.places).toBe(
+          block?.id,
+        );
+      }
+    }
+    expect(allBlocks.filter((b) => b.tags.includes("compressed"))).toHaveLength(10);
+  });
+
+  test("nine pack into one and one unpacks into nine, with nothing gained or lost", () => {
+    for (const material of MATERIALS) {
+      for (const tier of [1, 2]) {
+        const loose = tier === 1 ? `item.${material}` : `item.${material}_x1`;
+        const packed = `item.${material}_x${tier}`;
+        const pack = allRecipes.find((r) => r.id === `recipe.compress_${material}_x${tier}`);
+        const unpack = allRecipes.find((r) => r.id === `recipe.uncompress_${material}_x${tier}`);
+        expect(pack).toMatchObject({
+          station: "station.workbench",
+          inputs: [{ ref: { item: loose }, count: 9 }],
+          outputs: [{ item: packed, count: 1 }],
+        });
+        expect(unpack).toMatchObject({
+          station: "station.workbench",
+          inputs: [{ ref: { item: packed }, count: 1 }],
+          outputs: [{ item: loose, count: 9 }],
+        });
+      }
+    }
+  });
+
+  test("a mystery pod is found in sieved dirt, in a net and in a fine satchel", () => {
+    expect(allItems.find((i) => i.id === "item.mystery_pod")?.use).toEqual({ kind: "pod" });
+    const dirt = allRecipes.find(
+      (r) =>
+        r.station === "station.sieve" && r.loot?.rolls.some((x) => x.item === "item.mystery_pod"),
+    );
+    expect(dirt?.inputs[0]?.ref).toEqual({ item: "item.dirt" });
+    expect(dirt?.loot?.rolls.find((x) => x.item === "item.mystery_pod")?.chance).toBe(0.01);
+    const fine = allItems.find((i) => i.id === "item.satchel_fine");
+    const entries = fine?.use?.kind === "open" ? fine.use.table.entries : [];
+    expect(entries.find((entry) => entry.item === "item.mystery_pod")).toEqual({
+      item: "item.mystery_pod",
+      min: 1,
+      max: 1,
+      weight: 1,
+    });
+    const reward = book.find((q) => q.id === "quest.sprout.wind_brings")?.rewards.items;
+    expect(reward).toEqual([{ item: "item.mystery_pod", count: 1 }]);
+  });
+
+  test("a pod has four outcomes, and none of them changes a block", () => {
+    expect(outcomes.map((o) => [o.id, o.weight, o.effect.kind])).toEqual([
+      ["pod.seed_shower", 4, "items"],
+      ["pod.rainbow", 2, "show"],
+      ["pod.butterflies", 3, "grow"],
+      ["pod.gust", 1, "gust"],
+    ]);
+    const shower = outcomes.find((o) => o.id === "pod.seed_shower")?.effect;
+    const rolls = shower?.kind === "items" ? shower.loot.rolls : [];
+    // 6 to 10 mixed seeds.
+    expect(rolls.reduce((sum, roll) => sum + roll.min, 0)).toBe(6);
+    expect(rolls.reduce((sum, roll) => sum + roll.max, 0)).toBe(10);
+    expect(rolls.every((roll) => roll.item.endsWith("_seeds") && roll.chance === 1)).toBe(true);
+    expect(outcomes.find((o) => o.id === "pod.rainbow")?.effect).toMatchObject({ sec: 60 });
+    expect(outcomes.find((o) => o.id === "pod.butterflies")?.effect).toMatchObject({ radius: 4 });
+    expect(outcomes.find((o) => o.id === "pod.gust")?.effect).toEqual({
+      kind: "gust",
+      radius: 6,
+      slide: 2,
+    });
+    expect(outcomes.every((o) => o.minBloom === 0)).toBe(true);
+  });
+
+  test("the Land Seed raises a plot, and seven features can come with one", () => {
+    expect(allItems.find((i) => i.id === "item.land_seed")?.use).toEqual({ kind: "plot" });
+    expect(balance.plots).toEqual({
+      size: 12,
+      cap: [6, 14, 24, 36, 999],
+      offers: 3,
+      startTiles: 36,
+    });
+    expect(features.map((f) => f.id)).toEqual([
+      "plot.pond",
+      "plot.grove",
+      "plot.clay_bank",
+      "plot.flower_meadow",
+      "plot.hilltop",
+      "plot.cove",
+      "plot.stone_arch",
+    ]);
+    const cells = (id: string, block: string) =>
+      (features.find((f) => f.id === id)?.fills ?? [])
+        .filter((fill) => fill.block === block)
+        .reduce(
+          (sum, { from, to }) =>
+            sum + (to[0] - from[0] + 1) * (to[1] - from[1] + 1) * (to[2] - from[2] + 1),
+          0,
+        );
+    expect(cells("plot.pond", "block.water")).toBe(9);
+    expect(cells("plot.clay_bank", "block.clay")).toBe(8);
+    expect(cells("plot.stone_arch", "block.cobblestone")).toBe(9);
+    expect(features.find((f) => f.id === "plot.grove")?.structures).toHaveLength(3);
+    const meadow = features.find((f) => f.id === "plot.flower_meadow")?.tileEntities ?? [];
+    expect(meadow).toHaveLength(6);
+    expect(new Set(meadow.map((placed) => placed.def)).size).toBe(3);
+    expect(features.find((f) => f.id === "plot.cove")?.open).toHaveLength(1);
+    // Every feature keeps to the middle of the plot, which the grass patch always covers.
+    for (const feature of features) {
+      const points = [
+        ...feature.fills.flatMap((fill) => [fill.from, fill.to]),
+        ...feature.tileEntities.map((placed) => placed.at),
+        ...feature.structures.map((placed) => placed.at),
+      ];
+      for (const [x, y] of points) {
+        expect(x >= 3 && x <= 8 && y >= 3 && y <= 8, `${feature.id} at ${x},${y}`).toBe(true);
+      }
+    }
+  });
+
+  test("the Growing chapter has its three quests", () => {
+    const growing = book.filter((quest) => quest.chapter === "growing");
+    expect(
+      growing.map((quest) => [
+        quest.id.slice("quest.sprout.".length),
+        quest.needs[0],
+        quest.objectives[0],
+        quest.rewards.items,
+      ]),
+    ).toEqual([
+      [
+        "new_land",
+        "quest.sprout.stone_age",
+        { plots: 1 },
+        [{ item: "item.marigold_seeds", count: 3 }],
+      ],
+      [
+        "wide_open",
+        "quest.sprout.room_to_breathe",
+        { tiles: 100 },
+        [{ item: "item.land_seed", count: 1 }],
+      ],
+      [
+        "three_corners",
+        "quest.sprout.new_land",
+        { plots: 3 },
+        [
+          { item: "item.satchel_fine", count: 1 },
+          { item: "item.land_seed", count: 1 },
+        ],
+      ],
+    ]);
+    const spots = book.map((quest) => `${quest.pos.x},${quest.pos.y}`);
+    expect(new Set(spots).size).toBe(spots.length);
+  });
+
+  test("the validator knows plots and pods", () => {
+    expect(validateContent(content).counts).toMatchObject({ plotFeatures: 7, podOutcomes: 4 });
+    const [pond] = features;
+    const [shower] = outcomes;
+    if (!pond || !shower) throw new Error("no features");
+    const raw = validFixture();
+    const withFeature = (feature: PlotFeatureDef) => issuesOf({ ...raw, plotFeatures: [feature] });
+    const bare = { ...pond, name: "test.soil.name", text: "test.soil.name", fills: [] };
+    expect(withFeature(bare)).toEqual([]);
+    expect(
+      withFeature({
+        ...bare,
+        fills: [{ block: "block.nope", from: [4, 4, 8], to: [3, 4, 8] }],
+        structures: [{ structure: "structure.nope", at: [4, 4, 9] }],
+        tileEntities: [{ def: "te.nope", at: [4, 4, 9] }],
+      }),
+    ).toEqual([
+      "dangling_ref plotFeatures[plot.pond].fills[0].block",
+      "schema plotFeatures[plot.pond].fills[0]",
+      "dangling_ref plotFeatures[plot.pond].structures[0].structure",
+      "dangling_ref plotFeatures[plot.pond].tileEntities[0].def",
+    ]);
+    // A column outside the plot is not a plot feature.
+    expect(withFeature({ ...bare, tileEntities: [{ def: "te.nope", at: [12, 0, 9] }] })).toEqual([
+      "schema plotFeatures[plot.pond].tileEntities.0.at.0",
+    ]);
+    expect(
+      issuesOf({
+        ...raw,
+        podOutcomes: [
+          {
+            ...shower,
+            name: "test.missing",
+            effect: {
+              kind: "items",
+              loot: { rolls: [{ item: "item.nope", min: 1, max: 1, chance: 1 }] },
+            },
+          },
+          {
+            ...shower,
+            id: "pod.buff",
+            name: "test.soil.name",
+            effect: { kind: "buff", modifier: "modifier.nope", sec: 5 },
+          },
+        ],
+      }),
+    ).toEqual([
+      "missing_string podOutcomes[pod.seed_shower].name",
+      "dangling_ref podOutcomes[pod.seed_shower].effect.loot.rolls[0].item",
+      "dangling_ref podOutcomes[pod.buff].effect.modifier",
+    ]);
+    // A Land Seed with too few features to offer, and a pod with nothing in it.
+    const [soilItem] = raw.items;
+    if (!soilItem) throw new Error("no item");
+    expect(
+      issuesOf({
+        ...raw,
+        items: [...raw.items, { ...soilItem, id: "item.test_seed", use: { kind: "plot" } }],
+        plotFeatures: [bare],
+      }).filter((issue) => issue.includes("test_seed")),
+    ).toEqual(["dangling_ref items[item.test_seed].use"]);
+    expect(
+      issuesOf({
+        ...raw,
+        items: [...raw.items, { ...soilItem, id: "item.test_pod", use: { kind: "pod" } }],
+      }).filter((issue) => issue.includes("test_pod")),
+    ).toEqual(["dangling_ref items[item.test_pod].use"]);
+  });
+
+  test("what a plot rises with and what a pod showers can be reached", () => {
+    expect(checkReachability(content).unreachableItems).toEqual([]);
+    expect(checkReachability(content).unreachableRecipes).toEqual([]);
+    expect(checkReachability(content).unreachableQuests).toEqual([]);
+    const raw = validFixture();
+    const [soilItem] = raw.items;
+    const [shower] = outcomes;
+    if (!soilItem || !shower) throw new Error("no item");
+    const pod = { ...soilItem, id: "item.test_pod", use: { kind: "pod" as const } };
+    const gift = { ...soilItem, id: "item.test_gift" };
+    const set = {
+      ...raw,
+      items: [...raw.items, pod, gift],
+      starter: { ...raw.starter, items: [...raw.starter.items, "item.test_pod"] },
+    };
+    expect(checkReachability(set).unreachableItems).toContain("item.test_gift");
+    const rolls = [{ item: "item.test_gift", min: 1, max: 1, chance: 1 }];
+    expect(
+      checkReachability({
+        ...set,
+        podOutcomes: [{ ...shower, effect: { kind: "items", loot: { rolls } } }],
+      }).unreachableItems,
+    ).not.toContain("item.test_gift");
   });
 });

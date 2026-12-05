@@ -140,8 +140,8 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 | `SpeciesDef` tree | `likes?: { near: Tag; within: number; factor: number }`, `tags` | Resource trees |
 | `SpeciesDef` | new kind `flower`: `{ growSec; harvest: LootTable }` (two looks, no water) | Wildflowers |
 | New `WeatherDef`, `SeasonDef` | weather: `{ id; name; modifiers: ModifierId[]; wetsFarmland?: boolean }` (its `icon` comes with the HUD in PR 8). Season: `{ id; name; weather: { id; weight }[]; modifiers: ModifierId[] }` | Calendar |
-| New `PlotFeatureDef` | `{ id; name; text; icon; weight; minBloom; fills; structures; tileEntities }`, in plot coordinates 0..11 | Land plots |
-| New `PodOutcomeDef` | `{ id; name; weight; minBloom; effect: { kind: "items"; loot } \| { kind: "show"; fx } \| { kind: "buff"; modifier; sec } \| { kind: "grow"; radius } \| { kind: "gust"; radius } }` | Mystery pods |
+| New `PlotFeatureDef` | `{ id; name; text; icon; weight; minBloom; fills; structures; tileEntities; open? }`, columns in plot coordinates 0..11, layers as the world's. `open` lists columns the grass patch leaves free (the cove) | Land plots |
+| New `PodOutcomeDef` | `{ id; name; weight; minBloom; effect: { kind: "items"; loot } \| { kind: "show"; fx; sec } \| { kind: "buff"; modifier; sec } \| { kind: "grow"; radius } \| { kind: "gust"; radius; slide } }` | Mystery pods |
 | New `VillagerDef` | `{ id; name; role; arrival: Condition; look: { hair; outfit }; lines: Record<"morning" \| "day" \| "evening" \| "rain" \| "home_broken", StringKey[]>; station: StationId }` | Villagers |
 | New `BloomDef` | `{ id; index; name; capstone: QuestId; flags: string[]; plotCap: number; helperCap: number }` | Blooming |
 
@@ -266,7 +266,7 @@ Other sources: breaking Heartwood leaves gives a silk moth cocoon at 2 percent (
 ### 5.7 Drift, satchels, pods, plots
 
 - **Drift table** (one roll each time a net catches): twig 30, fiber 20, leaves 15, pebble 10, a random seed 12, sapling 4, rope 3, bean seeds 3, bluebell seeds 2, mystery pod 1 (weights).
-- **Common satchel** (1 pick): 8 pebble, 4 cobblestone, 3 seeds of one kind, 4 rope, 2 bone meal, 4 clay. **Fine satchel** (2 picks): 8 cobblestone, 6 clay, 4 flint, 2 charcoal, 4 seeds of a kind not yet grown in this world if there is one, 1 mystery pod (weight 1 in 10).
+- **Common satchel** (1 pick): 8 pebble, 4 cobblestone, 3 seeds of one kind, 4 rope, 2 bone meal, 4 clay. **Fine satchel** (2 picks): 8 cobblestone, 6 clay, 4 flint, 2 charcoal, 4 seeds of a kind not yet grown in this world if there is one, 1 mystery pod (weight 1, next to 10 for the rest).
 - **Pod outcomes:** seed shower (items: 6 to 10 mixed seeds around the player), rainbow (a show for 60 s), butterflies (every crop and flower within 4 tiles grows one stage), gust (loose drops within 6 tiles slide 2 tiles, nothing leaves the island). Never destructive.
 - **Plot features** (three different ones offered, by weight): pond (a 3x3 of water), grove (3 Heartwood Trees), clay bank (8 clay blocks), flower meadow (6 wildflowers of 3 kinds), hilltop (the middle one layer higher, with a slab path up), cove (a notch at the outer edge, one layer lower, good for nets), stone arch (9 cobblestone). Each plot rises with about 36 grass tiles in a rounded patch that touches its raised neighbor, plus the feature. Ore outcrop, old ruin and hot spring come with later Blooms (`minBloom`).
 
@@ -747,6 +747,16 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage D, PR 10c (content, part 3: land and surprises).**
+  - **In it:** the seven plot features and the four pod outcomes as two new definition families (`plotFeatures`, `podOutcomes`), the Land Seed's use (`plot`) and the mystery pod (`pod`), packed and dense blocks of cobblestone, dirt, gravel, sand and dust with their 20 workbench recipes, the pod in sieved dirt, the drift table (which now adds up to 100) and the fine satchel, a mystery pod as the reward of quest 39, the Growing chapter (quests 31 to 33) and quest 43, `balance.plots`, 29 sprites.
+  - **What works already:** packing and unpacking at the workbench, placing and breaking the packed blocks, finding pods, and quests 32 (which counts tiles) and 43.
+  - **What waits for PR 11 (rules) and PR 12 (client):** using a Land Seed or a pod does nothing yet (the sim has no rule for the two new uses), so quests 31 and 33 cannot be finished, and the plot picker and the rainbow are not drawn. The seeds "of a kind not yet grown" in the fine satchel are a rule, not a table entry, and come with PR 11 too.
+  - **A feature is written before the patch.** `raisePlot` writes the feature into empty cells first and the grass patch around it second, also into empty cells only. That is how a pond can sit in the grass and a hill can have earth inside. Every feature keeps to columns 3 to 8 of its plot, and the patch must always cover those 36 columns, so the "rounded patch of about 36" grows from that middle toward the raised neighbor. The cove names its notch in `open`, which the patch leaves free.
+  - **Weights are the builder's:** pond, grove and flower meadow 3, clay bank, hilltop, cove and stone arch 2. Pod outcomes: seed shower 4, butterflies 3, rainbow 2, gust 1. The spec gave none. The seed shower is 2 to 3 turnip, 2 to 3 carrot, 1 to 2 flax and 1 to 2 daisy seeds, which is 6 to 10.
+  - **One drawing for all six faces of a packed block** (`faces.front` points at the top), so 10 tiles, as section 12 counted. Packing recipes take 1 second.
+  - **The lookup hides unpacking.** "How to get cobblestone" does not list "take a packed block apart", as it already leaves out a block that drops itself. Packing shows as the way to get the packed block.
+  - **The validator** checks that an item with the `plot` use has at least `balance.plots.offers` features a new world can be offered, and that a `pod` item has an outcome. Reachability counts what features put in the world and what a pod showers.
 
 - **Stage D, PR 10b (content, part 2: orchard and sky).**
   - **In it:** the grafting bench and its three grafts, claybark, flintthorn and sandwillow with their leaves (plain and ripe), saplings and structures, the twine and silk nets with the drift table, the silk moth and its cocoon, silk, the compost worm and the dew bug with their slots on the two barrels, the bonsai pot, quests 34 to 42, and 36 sprites.

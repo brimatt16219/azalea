@@ -10,6 +10,8 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  PlotFeatureDef,
+  PodOutcomeDef,
   WeatherDef,
   ZoneTemplateDef,
 } from "./schema";
@@ -56,5 +58,11 @@ export function defineQuest<const T extends QuestDef>(def: T): T {
   return def;
 }
 export function defineZoneTemplate<const T extends ZoneTemplateDef>(def: T): T {
+  return def;
+}
+export function definePlotFeature<const T extends PlotFeatureDef>(def: T): T {
+  return def;
+}
+export function definePodOutcome<const T extends PodOutcomeDef>(def: T): T {
   return def;
 }

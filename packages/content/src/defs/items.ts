@@ -39,6 +39,9 @@ const tool = <const Id extends string>(
   instanceSchema: "tool" as const,
 });
 
+/** The materials that can be packed tight (5.1). */
+const COMPRESSED = ["cobblestone", "dirt", "gravel", "sand", "dust"] as const;
+
 /** The six wildflowers (5.4). */
 const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
 
@@ -135,7 +138,7 @@ export const items = [
   defineItem({ ...tool("item.stone_hoe", "hoe", STONE_TOOL), use: { kind: "till" } }),
   defineItem(tool("item.stone_hammer", "hammer", STONE_TOOL)),
   // Raises a land plot once plots arrive in stage D. Until then it is kept safe in the bag.
-  defineItem(basic("item.land_seed")),
+  defineItem({ ...basic("item.land_seed"), use: { kind: "plot" } }),
   // v0.2 stage B, water and fire (5.1 to 5.3).
   defineItem({ ...basic("item.clay_block"), places: "block.clay" }),
   defineItem({ ...basic("item.bricks", ["stone"]), places: "block.bricks" }),
@@ -214,7 +217,13 @@ export const items = [
   defineItem({ ...basic("item.compost_worm"), helper: { speed: 2 } }),
   defineItem({ ...basic("item.dew_bug"), helper: { fillMb: 1000, at: "morning" } }),
   defineItem({ ...basic("item.bonsai_pot"), places: "te.bonsai_pot" }),
-  // Seeds the world has not grown yet and mystery pods join this table later in stage D.
+  // Land and surprises (5.3).
+  defineItem({ ...basic("item.mystery_pod"), use: { kind: "pod" } }),
+  ...COMPRESSED.flatMap((material) => [
+    defineItem({ ...basic(`item.${material}_x1`), places: `block.${material}_x1` }),
+    defineItem({ ...basic(`item.${material}_x2`), places: `block.${material}_x2` }),
+  ]),
+  // Seeds of a kind the world has not grown yet join this table with the stage D rules.
   defineItem({
     ...basic("item.satchel_fine", ["satchel"]),
     use: {
@@ -226,6 +235,7 @@ export const items = [
           { item: "item.clay", min: 6, max: 6, weight: 3 },
           { item: "item.flint", min: 4, max: 4, weight: 2 },
           { item: "item.charcoal", min: 2, max: 2, weight: 2 },
+          { item: "item.mystery_pod", min: 1, max: 1, weight: 1 },
         ],
       },
     },

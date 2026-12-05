@@ -55,6 +55,31 @@ function resourceLeaves<const Tree extends string>(
   ] as const;
 }
 
+/**
+ * A material packed tight (5.1): nine of the tier below make one, and one
+ * gives the nine back. Twice and four times as hard as the loose material.
+ */
+function compressed<const Material extends string>(
+  material: Material,
+  hardness: number,
+  tool: "pickaxe" | "shovel",
+) {
+  const tier = <const Tier extends 1 | 2>(n: Tier) =>
+    defineBlock({
+      ...cube,
+      id: `block.${material}_x${n}` as const,
+      name: `block.${material}_x${n}.name`,
+      hardness: hardness * 2 ** n,
+      tool,
+      drops: one(`item.${material}_x${n}`),
+      sprite: `block.${material}_x${n}`,
+      // One drawing for the top and the sides.
+      faces: { front: `block.${material}_x${n}.top` },
+      tags: ["compressed"],
+    });
+  return [tier(1), tier(2)] as const;
+}
+
 /** v0.1 blocks (docs/20-milestone-v0.1-spec.md, 5.1). */
 export const blocks = [
   defineBlock({
@@ -353,4 +378,10 @@ export const blocks = [
   ...resourceLeaves("claybark", "item.clay", 1, 2),
   ...resourceLeaves("flintthorn", "item.flint", 1, 1),
   ...resourceLeaves("sandwillow", "item.sand", 1, 2),
+  // v0.2 stage D, compressed blocks (5.1). Tier 2 cobblestone is the furnace core of v0.3.
+  ...compressed("cobblestone", 2.5, "pickaxe"),
+  ...compressed("dirt", 0.5, "shovel"),
+  ...compressed("gravel", 0.8, "shovel"),
+  ...compressed("sand", 0.6, "shovel"),
+  ...compressed("dust", 0.5, "shovel"),
 ] as const;

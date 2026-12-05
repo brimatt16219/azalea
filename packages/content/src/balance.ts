@@ -99,6 +99,16 @@ export const balance = {
     windyFactor: 1.5,
     facingFactor: 1.5,
   },
+  plots: {
+    /** A land plot is this many tiles on a side (D-059). */
+    size: 12,
+    /** How many plots a world can have raised, by Blooms done. */
+    cap: [6, 14, 24, 36, 999],
+    /** How many features are offered for a plot. */
+    offers: 3,
+    /** About how many grass tiles a plot rises with. */
+    startTiles: 36,
+  },
   helpers: {
     /** How many tiny helpers a world can keep at work, by Blooms done. */
     cap: [4, 8, 12, 16, 20],

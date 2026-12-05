@@ -393,12 +393,11 @@ export const quests = [
       guide: ["recipe.twine_net"],
     }),
   ),
-  // A mystery pod joins this reward when pods arrive, later in stage D.
   defineQuest(
     sprout("orchard", "wind_brings", {
       needs: ["cast_a_net"],
       objectives: [{ count: "caught", atLeast: 10 }],
-      items: { "item.satchel_common": 1 },
+      items: { "item.mystery_pod": 1 },
       pos: [5, 2],
       icon: "item.fiber",
     }),
@@ -430,6 +429,45 @@ export const quests = [
       pos: [3, 5],
       icon: "item.compost_worm",
       guide: ["item.compost_worm", "item.dew_bug", "item.silk_moth_cocoon"],
+    }),
+  ),
+  // Stage D: Growing, the land.
+  defineQuest(
+    sprout("growing", "new_land", {
+      needs: ["stone_age"],
+      objectives: [{ plots: 1 }],
+      items: { "item.marigold_seeds": 3 },
+      pos: [9, 2],
+      icon: "item.land_seed",
+      guide: ["item.land_seed"],
+    }),
+  ),
+  defineQuest(
+    sprout("growing", "wide_open", {
+      needs: ["room_to_breathe"],
+      objectives: [{ tiles: 100 }],
+      items: { "item.land_seed": 1 },
+      pos: [6, 3],
+      icon: "item.dirt",
+    }),
+  ),
+  defineQuest(
+    sprout("growing", "three_corners", {
+      needs: ["new_land"],
+      objectives: [{ plots: 3 }],
+      items: { "item.satchel_fine": 1, "item.land_seed": 1 },
+      pos: [10, 2],
+      icon: "item.land_seed",
+    }),
+  ),
+  defineQuest(
+    sprout("orchard", "pack_it_tight", {
+      needs: ["cobblestone"],
+      objectives: [crafted("item.cobblestone_x1")],
+      items: { "item.cobblestone": 9 },
+      pos: [8, 3],
+      icon: "item.cobblestone_x1",
+      guide: ["recipe.compress_cobblestone_x1", "recipe.uncompress_cobblestone_x1"],
     }),
   ),
 ] as const;
