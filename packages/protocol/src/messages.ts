@@ -13,6 +13,7 @@ import {
   PlotFeatureIdSchema,
   PodOutcomeIdSchema,
   WeatherIdSchema,
+  VillagerIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -65,6 +66,9 @@ export const RejectReasonSchema = z.enum([
   "not_adjacent",
   // v0.2 fixes
   "needs_part",
+  // v0.2 stage E
+  "sold_out",
+  "not_ready",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -203,6 +207,9 @@ export const InteractVerbSchema = z.enum([
   "fertilize",
   "helper",
   "feed",
+  // v0.2 stage E
+  "talk",
+  "bloom",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -381,6 +388,11 @@ export const clientMessages = {
       x: cellX.optional(),
       y: cellY.optional(),
       z: cellZ.optional(),
+      /** A trade: the villager whose station it is, in place of a cell. */
+      villager: VillagerIdSchema.optional(),
+    })
+    .refine((craft) => craft.villager === undefined || craft.x === undefined, {
+      message: "a trade names a villager, not a cell",
     })
     .refine(
       (craft) =>
@@ -519,7 +531,33 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("lostAndFound"),
     data: z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }),
   }),
+  /** A villager moved in. */
+  z.strictObject({
+    kind: z.literal("arrived"),
+    data: z.strictObject({ villager: VillagerIdSchema }),
+  }),
+  /** A villager took a shortcut: a small puff where they appear. */
+  z.strictObject({
+    kind: z.literal("puff"),
+    data: z.strictObject({ villager: VillagerIdSchema, x: z.number(), y: z.number() }),
+  }),
+  /** The Blooming: the Azalea opened a petal. */
+  z.strictObject({
+    kind: z.literal("bloom"),
+    data: z.strictObject({ index: z.number().int().min(1).max(5) }),
+  }),
 ]);
+
+/** What a home lacks, as a villager says it (6.11). */
+export const RoomProblemSchema = z.enum([
+  "open",
+  "too_small",
+  "no_door",
+  "no_roof",
+  "no_light",
+  "no_comfort",
+]);
+export type RoomProblem = z.infer<typeof RoomProblemSchema>;
 export type GameEventMessage = z.infer<typeof GameEventSchema>;
 
 /** A machine as the players who have it open see it. */
@@ -618,6 +656,14 @@ export const serverMessages = {
     pins: pins.optional(),
   }),
   flagDelta: z.strictObject({ set: z.array(z.string().min(1)).min(1) }),
+  /** A villager's answer, to whoever talked: a line, their trades and what is left today, what their home lacks. */
+  talk: z.strictObject({
+    villager: VillagerIdSchema,
+    /** A key in the strings table. */
+    line: z.string().min(1),
+    trades: z.array(z.strictObject({ recipeId: RecipeIdSchema, left: z.number().int().min(0) })),
+    missing: z.array(RoomProblemSchema),
+  }),
   /** The features a plot can rise with, to whoever looked. They stay the same until it rises. */
   plotOffer: z.strictObject({
     px: plotIndex,

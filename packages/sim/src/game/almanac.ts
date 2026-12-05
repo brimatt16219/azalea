@@ -5,6 +5,7 @@ import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { helpersAtWork } from "./helpers";
 import { plotsRaised } from "./plots";
 import { openPod } from "./pods";
+import { freeHomes, villagersHere } from "./villagers";
 import { itemMatcher } from "./skills";
 import type { GameEvent, GameReject, Player } from "./state";
 
@@ -76,6 +77,13 @@ class Census {
     return count;
   }
 
+  private homes: number | undefined;
+
+  freeHomesOf(): number {
+    this.homes ??= freeHomes(this.draft);
+    return this.homes;
+  }
+
   tilesOf(): number {
     if (this.tiles === undefined) {
       const home = this.draft.zone(HOME_ZONE);
@@ -144,10 +152,22 @@ function measure(check: Check, objective: Objective, before: number | undefined)
   }
   if ("plots" in objective) return toward(plotsRaised(draft), objective.plots);
   if ("helpers" in objective) return toward(helpersAtWork(draft), objective.helpers);
-  // Homes and villagers arrive with their rules (stage E, PR 14). Until then nobody has moved in.
-  if ("freeHomes" in objective) return toward(0, objective.freeHomes);
-  if ("villagers" in objective) return toward(0, objective.villagers);
+  if ("freeHomes" in objective) {
+    // Finding rooms is slow too: between counts the last number stands.
+    if (!check.slow && before !== undefined) return toward(before, objective.freeHomes);
+    return toward(check.census.freeHomesOf(), objective.freeHomes);
+  }
+  if ("villagers" in objective) return toward(villagersHere(draft), objective.villagers);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
+}
+
+/**
+ * Whether every objective holds right now, counted for real (a villager's
+ * arrival, 6.11). Nothing is lenient here.
+ */
+export function objectivesHold(draft: Draft, objectives: readonly Objective[]): boolean {
+  const check: Check = { draft, census: new Census(draft), slow: true, lenient: false };
+  return objectives.every((objective) => measure(check, objective, undefined).met);
 }
 
 /** A record with one key left out. */
@@ -166,6 +186,7 @@ function wantsCensus(draft: Draft): boolean {
       ? objective.any.some(slow)
       : "tiles" in objective ||
         "plots" in objective ||
+        "freeHomes" in objective ||
         ("standing" in objective && objective.perPlayer === true);
   return draft.lookups.quests.some(
     (quest) => draft.progress[quest.id] !== undefined && quest.objectives.some(slow),

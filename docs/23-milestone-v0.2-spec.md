@@ -392,7 +392,7 @@ lighting: { /* client only, see 11.2 */ },
 
 ## 6. Rules (`packages/sim`)
 
-Every rule is a pure function with a unit test, as in v0.1. New event kinds: `processDone` (`proc:x,y,z`), `generate` (`gen:x,y,z`), `ripen` (`ripe:x,y,z`), `planterReady` (`pot:x,y,z`), `upkeepOut` (`nap:x,y,z`), `modifierEnd` (`mod:profileId:id`), `sleepVote`, `villagerStep` (repeating), `census` (repeating, only while quest 44 is open).
+Every rule is a pure function with a unit test, as in v0.1. New event kinds: `processDone` (`proc:x,y,z`), `generate` (`gen:x,y,z`), `ripen` (`ripe:x,y,z`), `planterReady` (`pot:x,y,z`), `upkeepOut` (`nap:x,y,z`), `modifierEnd` (`mod:profileId:id`), `sleepVote`, `census` (repeating, only while quest 44 is open).
 
 ### 6.1 Clock, weather and seasons
 
@@ -468,10 +468,10 @@ Opening rolls with the world's generator. Items go to the bag or fall at the fee
 
 ### 6.11 Rooms and villagers
 
-- `findRoom(grid, bedCell) -> { valid, tiles, missing[] }`: flood fill over standable cells from the bed at its floor height, stopping at walls (solid cells, fences, glass, doors) that are at least 2 high. It fails as `open` if the fill leaves through a gap or passes 120 tiles, and reports `too_small` under 12, `no_door`, `no_roof` (a floor cell with nothing solid within 6 layers above), `no_light` (no `light` component inside), `no_comfort`.
-- Each morning, each villager that has not arrived, whose `arrival` holds, and for whom the world is under its villager cap, takes the first valid room whose bed belongs to no one, in the order the beds were placed. They appear at the Azalea and walk home.
+- `findRoom(grid, bedCell) -> { valid, tiles, missing[] }`: flood fill over standable cells from the bed at its floor height, stopping at walls (solid cells, fences, glass) that are at least 2 high, and at a door, which stops it on its own. It fails as `open` if the fill leaves through a gap or passes 120 tiles, and reports `too_small` under 12, `no_door`, `no_roof` (a floor cell with nothing solid within 6 layers above), `no_light` (no `light` component inside), `no_comfort`.
+- Each morning, each villager that has not arrived, whose `arrival` holds, and for whom the world is under its villager cap, takes the first valid room whose bed belongs to no one, in reading order (by row, then column, then layer). They appear at the Azalea and walk home.
 - **Day:** out to their spot in the plaza (a free standable cell within 5 tiles of the Azalea, by index) at 8:00, home at 18:00, in bed at 21:00, and home at once in rain.
-- **Walking:** A* over standable cells with the walking rules (half steps, stairs, ladders, doors), at most 2,000 nodes, replanned when blocked. With no path the villager takes a shortcut: a small puff, and they are there. They never fall, are never stuck and cannot be pushed off.
+- **Walking:** A* over standable cells with the walking rules (half steps, stairs, hops down, doors; not ladders), at most 2,000 nodes, replanned when blocked. With no path the villager takes a shortcut: a small puff, and they are there. They never fall, are never stuck and cannot be pushed off.
 - If the home stops being valid the villager stays, says a `home_broken` line, and `interact talk` lists what is missing. If the bed is removed they wait at the Azalea and take a home again the next morning.
 - `interact talk` gives a line for the hour and weather and opens their trades. A trade is a `craft` at their station, counted in `daily` against its limit.
 
@@ -532,7 +532,7 @@ VillagerSyncState    { x: float32, y: float32, h: int8, facing: uint8, action: u
 - **Clock in:** the host takes real time from an injected clock (never `Date.now()` in sim). It writes `lastActiveAt` when the last player leaves, and runs banked catch-up when the next one joins, before their `welcome`. That player's `welcome` carries the `away` summary, and anyone joining in the next 60 s gets it too. Under 2 minutes away shows nothing.
 - **Quest progress** is worked out on the host after each action from what changed, and sent as `questDelta` to everyone.
 - **Machine screens** work like containers: one viewer list per tile entity, state sent on change.
-- **Villagers** step on the `villagerStep` event (every 4 ticks). Their positions go into the shared view.
+- **Villagers** take a step every 4 ticks, in the tick after sleep. Their positions go into the shared view.
 - **Census** (tiles, plots, beds per online player) runs every 5 s only while the capstone quest is open.
 - **Saving** is unchanged: the new world fields ride in the world state, the new character fields in the character.
 - **Load script:** the 8 bots also sieve, feed a kiln and raise a plot, on an island that has every v0.2 machine and four villagers (section 14).
@@ -751,7 +751,16 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
-  - **A fix before PR 14: a sieve says when it needs a mesh (protocol 8).** A playtester could not sieve dirt. Sieving works, but with no mesh in the bag or in the sieve the refusal was `missing_items`, "You don't have everything for that yet", and nothing said a mesh was the missing part. `work` now refuses with the new reason `needs_part` when the thing in hand fits a recipe and only a part that is not used up is missing. The client cannot predict it, because what sits inside a sieve goes only to whoever has it open, so the cursor stays green and the host's answer names the part. A new refusal reason is a changed message, so the protocol moves to 8 and PR 14 to 9.
+- **Stage E, PR 14 (sim and host: rooms, villagers, trades, the ritual).**
+  - **Beds are taken in reading order**, by row, then column, then layer. The spec said "in the order the beds were placed", but a world does not keep that order, and storing it on every bed would be a save change for a tie a player hardly sees. Section 6.11 says so now.
+  - **A door stops the room's fill on its own.** A door is one cell high and a body needs two, so a doorway can have nothing above it. Counted as a wall 2 high, a door would always have let the fill out.
+  - **Villagers do not climb ladders.** They walk with the same `walkInto` rule as a player's column check (half steps, stairs, hops down of up to 3 layers) and open doors as they pass. A home up a ladder is reached by the shortcut puff.
+  - **The villager step is part of the tick**, every 4 ticks after sleep, not a repeating scheduled event. It has no cell and must not be pushed later by a catch-up, so the event queue added nothing. A step plans at most one path, and works out the plaza spots at most once. One villager costs under 0.01 ms a tick.
+  - **A stool** (`te.stool`, a `seat`, three planks) is new, so a first home can be comfortable without waiting for later furniture.
+  - **The Azalea's `ready` and petal looks are worked out by the client** from `blooms` and the done quests, so nothing about them is stored.
+  - **An unknown villager in a trade is `wrong_target`**, like an unknown station, since villager ids are checked for shape in the message and against the world in the sim.
+  - **Protocol 9.** `interact` gains `talk` and `bloom`, `craft` gains `villager` (never with a cell), there is a `talk` server message and `arrived`, `puff` and `bloom` events, and the reasons `sold_out` and `not_ready`. The Colyseus state gains `blooms` and a `villagers` map.
+- **A fix before PR 14: a sieve says when it needs a mesh (protocol 8).** A playtester could not sieve dirt. Sieving works, but with no mesh in the bag or in the sieve the refusal was `missing_items`, "You don't have everything for that yet", and nothing said a mesh was the missing part. `work` now refuses with the new reason `needs_part` when the thing in hand fits a recipe and only a part that is not used up is missing. The client cannot predict it, because what sits inside a sieve goes only to whoever has it open, so the cursor stays green and the host's answer names the part. A new refusal reason is a changed message, so the protocol moves to 8 and PR 14 to 9.
 - **Stage E, PR 13 (content: Blooms, villagers, trades, the last quests).**
   - **A villager's arrival is a list of objectives**, not a `Condition`: Wren waits for `bloom.1` and a resource tree grown, which is a world counter, and the Almanac already checks counters. The host will check arrivals with the same code as quests. Chapter 10 says so too.
   - **A Bloom holds no caps.** The plot, helper and villager caps were already numbers in `balance.ts` by Blooms done, so `BloomDef` is `{ id; index; name; capstone; flags }`. The stage E balance values are in: `rooms`, `villagers` and `bloom.ritualSec`.

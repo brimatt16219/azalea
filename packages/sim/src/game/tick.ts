@@ -11,6 +11,7 @@ import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { addXp, breakSpeedOf } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
+import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
 
 /** Float sums of twenty 0.05s do not always reach exactly 1. */
 const DONE = 1 - 1e-9;
@@ -301,6 +302,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return planterDone(draft, zone, cell);
     case "nap":
       return nap(draft, zone, cell);
+    case "ritual":
+      return finishBloom(draft);
     case "activityDone":
       if (event.profileId !== undefined) finishActivity(draft, event.profileId);
       return;
@@ -571,6 +574,7 @@ export function runTick(draft: Draft): void {
     rainStep(draft);
   }
   sleepTick(draft);
+  if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);
   keepInReach(draft);
   breaking(draft);
   for (const zoneId of draft.zoneIds()) {

@@ -48,6 +48,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   plot_cap: "refuse.plotCap",
   not_adjacent: "refuse.notAdjacent",
   needs_part: "refuse.needsPart",
+  sold_out: "refuse.soldOut",
+  not_ready: "refuse.notReady",
   left: "error.generic",
   lost: "error.offline",
 };

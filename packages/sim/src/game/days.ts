@@ -6,6 +6,7 @@ import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
 import type { CatchUpSummary, Cell, Player } from "./state";
 import { runEvent } from "./tick";
+import { villagersMorning } from "./villagers";
 
 /**
  * Days (docs/23-milestone-v0.2-spec.md, 3.2, 6.1, 6.3 and 6.10): the clock,
@@ -114,6 +115,7 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   morningHelpers(draft);
+  villagersMorning(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
   draft.almanacDirty = true;
 }

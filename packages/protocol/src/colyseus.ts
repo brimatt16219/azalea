@@ -51,6 +51,21 @@ export const DropState = schema(
 );
 export type DropState = SchemaType<typeof DropState>;
 
+/** A villager who lives here: where they stand and what they are doing. */
+export const VillagerState = schema(
+  {
+    x: t.float32(),
+    y: t.float32(),
+    h: t.int8(),
+    /** Index into `FACINGS`. */
+    facing: t.uint8(),
+    /** Index into `PLAYER_ACTIONS` (idle, walk or sleep). */
+    action: t.uint8(),
+  },
+  "VillagerState",
+);
+export type VillagerState = SchemaType<typeof VillagerState>;
+
 export const WorldRoomState = schema(
   {
     /** Keyed by session id. */
@@ -64,6 +79,10 @@ export const WorldRoomState = schema(
     /** Today's weather id, and the edge the drift comes from (0 to 3). */
     weather: t.string(),
     current: t.uint8(),
+    /** Petals the Azalea has opened. */
+    blooms: t.uint8(),
+    /** Keyed by villager id. */
+    villagers: t.map(VillagerState),
   },
   "WorldRoomState",
 );

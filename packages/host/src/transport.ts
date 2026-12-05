@@ -29,6 +29,17 @@ export interface SyncDrop {
   readonly blink: boolean;
 }
 
+/** A villager as every player sees them. */
+export interface SyncVillager {
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  /** Index into the protocol's `FACINGS`. */
+  readonly facing: number;
+  /** Index into the protocol's `PLAYER_ACTIONS`. */
+  readonly action: number;
+}
+
 /** The state shared with everyone, as a whole. The transport works out what changed. */
 export interface SyncView {
   readonly tick: number;
@@ -41,6 +52,9 @@ export interface SyncView {
   readonly players: ReadonlyMap<string, SyncPlayer>;
   /** Keyed by drop id. */
   readonly drops: ReadonlyMap<string, SyncDrop>;
+  readonly blooms: number;
+  /** Keyed by villager id. */
+  readonly villagers: ReadonlyMap<string, SyncVillager>;
 }
 
 /**

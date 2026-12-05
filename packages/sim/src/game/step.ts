@@ -48,6 +48,7 @@ export const EMPTY_WORLD = {
   blooms: 0,
   plots: {},
   sleep: { vote: null, stayUp: false },
+  villagers: {},
 } as const satisfies Partial<GameState>;
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {

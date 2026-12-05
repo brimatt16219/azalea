@@ -22,6 +22,7 @@ import {
   type ScheduledEvent,
   type SkillState,
   type TileEntity,
+  type Villager,
   type ZoneBounds,
   type ZoneState,
 } from "@azalea/sim";
@@ -249,6 +250,20 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       : fresh;
   }
   const { pity, flags, counters, seen, quests, time, weather, daily, blooms, plots } = save.state;
+  // A villager comes back where they were, and plans their walk again.
+  const villagers: Record<string, Villager> = {};
+  for (const [id, saved] of Object.entries(save.state.villagers)) {
+    if (saved.arrivedOnDay === null) continue;
+    villagers[id] = {
+      arrivedOnDay: saved.arrivedOnDay,
+      home: saved.home,
+      pos: saved.pos,
+      goal: saved.goal,
+      facing: "down",
+      path: null,
+      asleep: false,
+    };
+  }
   const lookups = gameLookups(values.content);
   // A save from before the weather had definitions names it plainly ("clear").
   const today = [weather.today, `weather.${weather.today}`].find((id) => lookups.weather(id));
@@ -274,6 +289,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     plots,
     // A vote does not outlive the world going to sleep.
     sleep: EMPTY_WORLD.sleep,
+    villagers,
   };
 }
 
@@ -311,6 +327,17 @@ export function worldStateOf(
     blooms: game.blooms,
     plots: game.plots,
     ...rest,
+    villagers: Object.fromEntries(
+      Object.entries(game.villagers).map(([id, villager]) => [
+        id,
+        {
+          arrivedOnDay: villager.arrivedOnDay,
+          home: villager.home,
+          pos: villager.pos,
+          goal: villager.goal,
+        },
+      ]),
+    ),
   };
 }
 

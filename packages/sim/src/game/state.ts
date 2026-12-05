@@ -40,6 +40,33 @@ export interface GameState {
   readonly plots: Readonly<Record<string, PlotState>>;
   /** The vote on sleeping through the night, while one is open (6.10). */
   readonly sleep: SleepState;
+  /** Villagers who have moved in, by villager id (6.11). */
+  readonly villagers: Readonly<Record<string, Villager>>;
+}
+
+/** Where a villager is headed: their home, their spot in the plaza, or bed. */
+export type VillagerGoal = "home" | "plaza" | "bed";
+
+/** One cell of a villager's walk, with the height of its floor in half layers. */
+export interface PathStep {
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+}
+
+/** A villager who lives in the world (docs/23-milestone-v0.2-spec.md, 3.1 and 6.11). */
+export interface Villager {
+  readonly arrivedOnDay: number;
+  /** The bed of their home, or null while they wait for one at the Azalea. */
+  readonly home: Cell | null;
+  readonly pos: { readonly x: number; readonly y: number; readonly h: number };
+  readonly goal: VillagerGoal;
+  /** Which way they look. Never saved. */
+  readonly facing: "down" | "up" | "left" | "right";
+  /** The cells still to walk, or null when there is no plan yet. Never saved. */
+  readonly path: readonly PathStep[] | null;
+  /** True while they lie in their bed. */
+  readonly asleep: boolean;
 }
 
 /** A land plot of the home zone (docs/23-milestone-v0.2-spec.md, 3.1). */
@@ -122,7 +149,8 @@ export type EventKind =
   | "generate"
   | "ripen"
   | "planterDone"
-  | "nap";
+  | "nap"
+  | "ritual";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -220,7 +248,9 @@ export type InteractVerb =
   | "plant"
   | "fertilize"
   | "helper"
-  | "feed";
+  | "feed"
+  | "talk"
+  | "bloom";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -276,6 +306,8 @@ export type GameAction =
       readonly recipeId: string;
       readonly count: number;
       readonly station?: Cell;
+      /** A trade: the villager whose station it is, in place of a cell. */
+      readonly villager?: string;
     }
   | ({ readonly type: "repair"; readonly profileId: string; readonly slot: number } & Cell)
   | {
@@ -340,7 +372,9 @@ export type GameReject =
   | "needs_open_side"
   | "plot_cap"
   | "not_adjacent"
-  | "needs_part";
+  | "needs_part"
+  | "sold_out"
+  | "not_ready";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -431,7 +465,25 @@ export type GameEvent =
       readonly zoneId: string;
       readonly item: string;
       readonly count: number;
-    };
+    }
+  /** A villager answered: a line, their trades with what is left today, and what their home lacks. */
+  | {
+      readonly type: "talk";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly line: string;
+      readonly trades: readonly { readonly recipeId: string; readonly left: number }[];
+      readonly missing: readonly RoomProblem[];
+    }
+  /** A villager moved in. */
+  | { readonly type: "arrived"; readonly villager: string }
+  /** A villager could find no way and took a shortcut: a small puff where they arrive. */
+  | { readonly type: "puff"; readonly villager: string; readonly x: number; readonly y: number }
+  /** The Blooming: a petal opened. */
+  | { readonly type: "bloom"; readonly index: number };
+
+/** Why a bed is not a home (6.11). */
+export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";
 
 export interface GameResult {
   readonly state: GameState;

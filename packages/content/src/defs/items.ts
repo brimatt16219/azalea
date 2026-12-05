@@ -189,6 +189,8 @@ export const items = [
   defineItem({ ...basic("item.door"), places: "te.door" }),
   // Days (5.2).
   defineItem({ ...basic("item.bed"), places: "te.bed" }),
+  // Homes (6.11).
+  defineItem({ ...basic("item.stool"), places: "te.stool" }),
   // v0.2 stage D, the garden (5.3). Everything grown is a `plant`, so the compost barrel takes it.
   defineItem(basic("item.carrot", ["plant", "crop"])),
   defineItem({ ...basic("item.carrot_seeds", ["plant", "seed"]), places: "te.crop_carrot" }),
