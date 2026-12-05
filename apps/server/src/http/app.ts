@@ -182,7 +182,7 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
       // The seed is the server's choice, never the client's.
       const id = await repo.createWorld(who.profileId, name, randomInt(2 ** 32));
       log.info("world_created", { worldId: id });
-      return { world: { id, name, role: "owner" } };
+      return { world: { id, name, role: "owner", blooms: 0, day: 1 } };
     }),
   );
 

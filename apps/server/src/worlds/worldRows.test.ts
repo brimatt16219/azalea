@@ -1,6 +1,7 @@
 import { MemoryStorage, MemoryTransport, WorldHost, type SaveDelta } from "@azalea/host";
 import { PROTOCOL_VERSION } from "@azalea/protocol";
 import { expect, test } from "vitest";
+import { MemoryRepository } from "./memoryRepository";
 import { characterFromRow, chatLinesFromRows, saveWorldArgs, worldSaveFromRow } from "./worldRows";
 
 const WORLD = "00000000-0000-0000-0000-0000000000aa";
@@ -154,4 +155,29 @@ test("chat rows come back oldest first, stamped in milliseconds", () => {
     { from: { profileId: ADA, name: "Ada" }, text: "second", ts: Date.UTC(2026, 11, 3, 10, 0, 2) },
   ]);
   expect(chatLinesFromRows([])).toEqual([]);
+});
+
+test("the state carries the petals and the day where save_world copies them from (85)", async () => {
+  const args = saveWorldArgs(WORLD, await firstSave());
+  // save_world reads p_state ->> 'blooms' and p_state -> 'time' ->> 'day'.
+  const state = throughJson(args.p_state) as { blooms: unknown; time: { day: unknown } };
+  expect(state.blooms).toBe(0);
+  expect(state.time.day).toBe(1);
+});
+
+test("the world list follows each save, as the database does", async () => {
+  const repo = new MemoryRepository();
+  const ada = repo.addProfile("Ada");
+  const worldId = await repo.createWorld(ada.id, "Petal Rock", 42);
+  const delta = await firstSave();
+  expect(await repo.listWorlds(ada.id)).toEqual([
+    { id: worldId, name: "Petal Rock", role: "owner", blooms: 0, day: 1 },
+  ]);
+  await repo.saveWorld(worldId, {
+    ...delta,
+    state: { ...delta.state, blooms: 2, time: { ...delta.state.time, day: 31 } },
+  });
+  expect(await repo.listWorlds(ada.id)).toEqual([
+    { id: worldId, name: "Petal Rock", role: "owner", blooms: 2, day: 31 },
+  ]);
 });

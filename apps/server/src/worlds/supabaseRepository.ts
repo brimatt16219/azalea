@@ -9,7 +9,12 @@ import { characterFromRow, chatLinesFromRows, saveWorldArgs, worldSaveFromRow } 
 const UNIQUE_VIOLATION = "23505";
 
 const ProfileRow = z.object({ id: z.string(), display_name: z.string() });
-const WorldRef = z.object({ id: z.string(), name: z.string() });
+const WorldRef = z.object({
+  id: z.string(),
+  name: z.string(),
+  blooms: z.number().int(),
+  day: z.number().int(),
+});
 const MembershipRow = z.object({ role: MemberRoleSchema, worlds: WorldRef });
 const RoleRow = z.object({ role: MemberRoleSchema });
 const SeedRow = z.object({ seed: z.number().int() });
@@ -61,14 +66,14 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
     async listWorlds(profileId): Promise<WorldSummary[]> {
       const { data, error } = await db
         .from("world_members")
-        .select("role, worlds!inner(id, name)")
+        .select("role, worlds!inner(id, name, blooms, day)")
         .eq("profile_id", profileId)
         .order("joined_at", { ascending: true });
       check(error, "listWorlds");
       return z
         .array(MembershipRow)
         .parse(data)
-        .map((row) => ({ id: row.worlds.id, name: row.worlds.name, role: row.role }));
+        .map(({ role, worlds: { id, name, blooms, day } }) => ({ id, name, role, blooms, day }));
     },
 
     async createWorld(owner, name, seed) {

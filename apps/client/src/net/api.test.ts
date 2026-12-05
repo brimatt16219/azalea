@@ -1,7 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { createApi } from "./api";
 
-const WORLD = { id: "00000000-0000-4000-8000-0000000000aa", name: "Petal Rock", role: "owner" };
+const WORLD = {
+  id: "00000000-0000-4000-8000-0000000000aa",
+  name: "Petal Rock",
+  role: "owner",
+  blooms: 0,
+  day: 1,
+};
 
 function reply(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status });

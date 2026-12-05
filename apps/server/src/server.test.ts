@@ -188,7 +188,7 @@ describe("http", () => {
     const ben = await player("Ben");
     const worldId = await createWorld(ada, "  Petal Rock ");
     expect((await call("GET", "/worlds", ada)).body).toEqual({
-      worlds: [{ id: worldId, name: "Petal Rock", role: "owner" }],
+      worlds: [{ id: worldId, name: "Petal Rock", role: "owner", blooms: 0, day: 1 }],
     });
     expect((await call("GET", "/worlds", ben)).body).toEqual({ worlds: [] });
     expectError(await call("POST", "/worlds", ada, { name: "" }), 400, "bad_request");
@@ -207,7 +207,7 @@ describe("http", () => {
     expect((await call("POST", `/invites/${code}/redeem`, ben)).body).toEqual({ worldId });
     expect(repo.invites.get(code)?.uses).toBe(balance.invites.uses - 1);
     expect((await call("GET", "/worlds", ben)).body).toEqual({
-      worlds: [{ id: worldId, name: "Petal Rock", role: "member" }],
+      worlds: [{ id: worldId, name: "Petal Rock", role: "member", blooms: 0, day: 1 }],
     });
     // Members cannot hand out codes. That is the owner's job.
     expectError(await call("POST", `/worlds/${worldId}/invites`, ben), 403, "not_member");

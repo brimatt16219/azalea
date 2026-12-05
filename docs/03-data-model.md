@@ -156,7 +156,8 @@ interface CharacterState {
 ```sql
 profiles        (id uuid pk references auth.users, display_name text, created_at timestamptz)
 worlds          (id uuid pk, owner uuid, name text, seed bigint, settings jsonb,
-                 state jsonb, save_version int, last_active_at timestamptz, created_at timestamptz)
+                 state jsonb, save_version int, last_active_at timestamptz, created_at timestamptz,
+                 blooms smallint, day int)   -- copies of the state's petals and day, for the world list (v0.2)
 world_members   (world_id uuid, profile_id uuid, role text, joined_at timestamptz, pk(world_id, profile_id))
 world_invites   (code text pk, world_id uuid, created_by uuid, expires_at timestamptz, uses_left int)
 zones           (world_id uuid, zone_id text, template text, meta jsonb, pk(world_id, zone_id))

@@ -1,3 +1,4 @@
+import type { WorldSummary } from "@azalea/protocol";
 import { useEffect, useState, type FormEvent } from "react";
 import { t } from "../i18n";
 import { useRouter } from "../router";
@@ -60,6 +61,7 @@ export function WorldsScreen() {
                 {world.role === "owner" && (
                   <span className="ml-2 font-normal text-ink-2">({t("ui.worlds.yours")})</span>
                 )}
+                <span className="block text-sm font-normal text-ink-2">{worldProgress(world)}</span>
               </Button>
             </li>
           ))}
@@ -99,4 +101,17 @@ export function WorldsScreen() {
       </form>
     </Screen>
   );
+}
+
+/** How far a world has come: its day and the Azalea's petals, as "Day 12, 1 petal open". */
+export function worldProgress({ blooms, day }: Pick<WorldSummary, "blooms" | "day">): string {
+  const petals =
+    blooms === 0
+      ? t("ui.worlds.bud")
+      : blooms === 1
+        ? t("ui.worlds.onePetal")
+        : blooms >= 5
+          ? t("ui.worlds.fullBloom")
+          : t("ui.worlds.petals", { petals: blooms });
+  return t("ui.worlds.progress", { day, petals });
 }
