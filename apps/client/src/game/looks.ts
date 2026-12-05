@@ -4,6 +4,9 @@ import { FACINGS, PLAYER_ACTIONS, fromCode, type PublicTileEntity } from "@azale
 
 const isSprite = (id: string): id is SpriteId => Object.hasOwn(SPRITES, id);
 
+/** Over anything that naps for want of food (6.4). */
+export const NAP_MARK = "ui.mark.zzz";
+
 /** The atlas frame of a sprite at a moment in time. Still sprites have one frame. */
 export function frameAt(sprite: string, timeMs: number): string {
   if (!isSprite(sprite)) return sprite;
@@ -22,6 +25,13 @@ export function effectFrame(sprite: string, ageMs: number): string | null {
   const frame = Math.floor(ageMs / Math.max(1, frameMs));
   if (frame >= frames) return null;
   return frames <= 1 ? sprite : `${sprite}#${frame}`;
+}
+
+/** The last frame of a sprite, to rest on when a show outlasts its animation. */
+export function lastFrame(sprite: string): string {
+  if (!isSprite(sprite)) return sprite;
+  const { frames } = SPRITES[sprite];
+  return frames <= 1 ? sprite : `${sprite}#${frames - 1}`;
 }
 
 /** Where a sprite's anchor is, as a share of its size: what Phaser calls its origin. */
@@ -44,8 +54,12 @@ export function tileEntityLook(
   const looks: Record<string, string> = def.looks ?? {};
   let sprite: string = def.sprite;
   if (state.growable && state.growable.stage >= 2) {
-    sprite = looks[`stage${state.growable.stage}`] ?? sprite;
+    // A flower has one grown look, its bloom.
+    sprite = looks[`stage${state.growable.stage}`] ?? looks["bloom"] ?? sprite;
   }
+  if (state.planter) sprite = looks[state.planter.ready ? "ready" : "growing"] ?? sprite;
+  if (state.generator && state.generator.count > 0) sprite = looks["full"] ?? sprite;
+  if (state.upkeep?.napping) sprite = looks["napping"] ?? sprite;
   if (state.accumulator) {
     const { units, working, hasOutput } = state.accumulator;
     if (hasOutput) sprite = looks["ready"] ?? sprite;
@@ -62,7 +76,12 @@ export function tileEntityLook(
     sprite = looks[level] ?? sprite;
   }
   if (state.door?.open) sprite = looks["open"] ?? sprite;
-  return { sprite, mark: state.growable?.thirsty ? (looks["thirsty"] ?? null) : null };
+  const mark = state.growable?.thirsty
+    ? (looks["thirsty"] ?? null)
+    : state.upkeep?.napping
+      ? NAP_MARK
+      : null;
+  return { sprite, mark };
 }
 
 type AnimName = keyof typeof CHAR_GUIDE.anims;

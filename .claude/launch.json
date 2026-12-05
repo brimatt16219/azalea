@@ -20,6 +20,42 @@
         "dev:memory"
       ],
       "port": 2567
+    },
+    {
+      "name": "server-local",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@azalea/server",
+        "exec",
+        "tsx",
+        "src/devMemory.ts"
+      ],
+      "port": 2577,
+      "env": {
+        "DEV_AUTH": "local",
+        "PORT": "2577",
+        "CLIENT_ORIGINS": "http://localhost:5183"
+      }
+    },
+    {
+      "name": "client-local",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@azalea/client",
+        "dev",
+        "--port",
+        "5183",
+        "--bypass-lock"
+      ],
+      "port": 5183,
+      "env": {
+        "VITE_DEV_AUTH": "true",
+        "VITE_SERVER_URL": "http://localhost:2577",
+        "VITE_SUPABASE_URL": "http://localhost:1",
+        "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_smoke"
+      }
     }
   ]
 }

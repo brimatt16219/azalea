@@ -1,4 +1,4 @@
-import { balance, en, type StringKey } from "@azalea/content";
+import { balance, content, en, type StringKey } from "@azalea/content";
 import type {
   Activity,
   Appearance,
@@ -12,6 +12,7 @@ import type {
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { Device } from "../input/hub";
@@ -27,7 +28,8 @@ export type PlayPanel =
   | { kind: "chest" }
   /** A kiln, a barrel, a crucible. Opens and closes with the host's word, like the chest. */
   | { kind: "machine" }
-  | { kind: "workbench"; cell: Cell }
+  /** Any station worked by hand that has a list to craft from (a workbench, a grafting bench). */
+  | { kind: "workbench"; cell: Cell; station: string }
   /** The Almanac, on the graph or on one quest's sheet. */
   | { kind: "almanac"; questId?: string }
   /** What the island did while it was empty (11.1). */
@@ -367,6 +369,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
                 if (event.kind === "lostAndFound") get().toast("ui.toast.lostAndFound");
+                if (event.kind === "pod") {
+                  const pod = content.podOutcomes.find((one) => one.id === event.data.outcome);
+                  if (pod) {
+                    const name = en[pod.name as StringKey];
+                    addToast({ ...PLAIN, key: "ui.toast.pod", vars: { name } });
+                    gameBus.emit("world:pod", {
+                      outcome: pod.id,
+                      x: event.data.x,
+                      y: event.data.y,
+                    });
+                  }
+                }
                 if (event.kind === "away") {
                   set({ away: event.data.summary });
                   if (!get().panel) set({ panel: { kind: "away" } });

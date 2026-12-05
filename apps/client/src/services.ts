@@ -80,7 +80,9 @@ input.onAction((action) => {
 gameBus.on("world:prompt", ({ prompt }) => play().setPrompt(prompt));
 gameBus.on("world:aim", ({ aim }) => play().setAim(aim));
 gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));
-gameBus.on("world:station", ({ cell }) => play().open({ kind: "workbench", cell }));
+gameBus.on("world:station", ({ cell, station }) =>
+  play().open({ kind: "workbench", cell, station }),
+);
 
 /**
  * Looks up the thing in focus on a screen: a slot, or anything else that

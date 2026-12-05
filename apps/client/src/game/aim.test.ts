@@ -1,6 +1,6 @@
 import { balance } from "@azalea/content";
 import type { ItemStack, PublicTileEntity } from "@azalea/protocol";
-import { cellKey, moveConfig } from "@azalea/sim";
+import { cellKey, moveConfig, setBlocks } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import { homeMirror } from "../testing/world";
@@ -194,7 +194,7 @@ describe("what the use button would do (6.5, 6.7)", () => {
       prompt: { key: "ui.prompt.open" },
     });
     expect(resolve(world(standing("te.workbench")), actor(), GRASS).use).toMatchObject({
-      action: { kind: "station", cell: { x: 3, y: 3, z: 9 } },
+      action: { kind: "station", cell: { x: 3, y: 3, z: 9 }, station: "station.workbench" },
       prompt: { key: "ui.prompt.craft" },
     });
   });
@@ -342,6 +342,140 @@ describe("machines, tanks and doors under the use button (docs/23-milestone-v0.2
     expect(stairs("up")).toEqual({ key: "ui.prompt.placeFacing", vars: { way: "north" } });
     expect(resolve(world(), actor(stack("item.plank_fence")), sky).use?.prompt).toEqual({
       key: "ui.prompt.place",
+    });
+  });
+});
+
+describe("the garden and the sky (6.4, 6.6)", () => {
+  const prompt = (w: AimWorld, held: ItemStack | null, pick: Pick = GRASS) => {
+    const use = resolve(w, actor(held), pick).use;
+    return use && use.action.kind === "interact"
+      ? { verb: use.action.verb, key: use.prompt.key, vars: use.prompt.vars, reject: use.reject }
+      : null;
+  };
+
+  test("a pot takes something to grow, gives what grew, and gives back what was planted", () => {
+    const empty = world(standing("te.bonsai_pot", { planter: null }));
+    expect(prompt(empty, stack("item.sapling_claybark"))).toMatchObject({
+      verb: "plant",
+      key: "ui.prompt.plant",
+    });
+    expect(prompt(empty, stack("item.turnip_seeds"))).toMatchObject({ verb: "plant" });
+    expect(prompt(empty, PLANKS)).toBeNull();
+    const growing = world(
+      standing("te.bonsai_pot", { planter: { species: "species.claybark", ready: false } }),
+    );
+    expect(prompt(growing, null)).toMatchObject({ verb: "collect", key: "ui.prompt.emptyPot" });
+    expect(prompt(growing, stack("item.sapling"))).toBeNull();
+    const ready = world(
+      standing("te.bonsai_pot", { planter: { species: "species.claybark", ready: true } }),
+    );
+    expect(prompt(ready, null)).toMatchObject({ verb: "harvest", key: "ui.prompt.pick" });
+  });
+
+  test("bone meal goes on what can still grow, and a flower in bloom is picked", () => {
+    const meal = stack("item.bone_meal", 4);
+    const sprout = world(standing("te.flower_daisy", { growable: { stage: 1, thirsty: false } }));
+    expect(prompt(sprout, meal)).toMatchObject({
+      verb: "fertilize",
+      key: "ui.prompt.fertilize",
+      vars: { name: "bone meal" },
+    });
+    expect(prompt(sprout, null)).toBeNull();
+    const bloom = world(standing("te.flower_daisy", { growable: { stage: 2, thirsty: false } }));
+    expect(prompt(bloom, meal)).toMatchObject({ verb: "harvest", key: "ui.prompt.pick" });
+    const ripe = world(standing("te.crop_turnip", { growable: { stage: 4, thirsty: false } }));
+    expect(prompt(ripe, meal)).toMatchObject({ verb: "harvest", key: "ui.prompt.harvest" });
+    const young = world(standing("te.crop_turnip", { growable: { stage: 2, thirsty: false } }));
+    expect(prompt(young, meal)).toMatchObject({ verb: "fertilize" });
+    const sapling = world(standing("te.sapling", { growable: { stage: 1, thirsty: false } }));
+    expect(prompt(sapling, meal)).toMatchObject({ verb: "fertilize" });
+  });
+
+  test("ripe leaves are picked with anything in hand, plain leaves are not", () => {
+    const base = world();
+    const ripe: AimWorld = {
+      ...base,
+      grid: setBlocks(base.grid, [
+        { x: 3, y: 3, z: 9, block: lookups.blockTable.numberOf("block.claybark_leaves_ripe") },
+      ]),
+    };
+    const leaf: Pick = { kind: "front", x: 3, y: 3, z: 9 };
+    expect(prompt(ripe, null, leaf)).toMatchObject({
+      verb: "harvest",
+      key: "ui.prompt.pick",
+      reject: null,
+    });
+    expect(prompt(ripe, PLANKS, leaf)).toMatchObject({ verb: "harvest" });
+    const plain: AimWorld = {
+      ...base,
+      grid: setBlocks(base.grid, [
+        { x: 3, y: 3, z: 9, block: lookups.blockTable.numberOf("block.claybark_leaves") },
+      ]),
+    };
+    expect(prompt(plain, null, leaf)).toBeNull();
+  });
+
+  test("a helper moves into its slot, and an empty hand takes it out when nothing else is waiting", () => {
+    const worm = stack("item.compost_worm");
+    const barrel = (state: PublicTileEntity["state"]) =>
+      world(
+        standing("te.compost_barrel", {
+          accumulator: { units: 0, working: false, hasOutput: false },
+          ...state,
+        }),
+      );
+    expect(prompt(barrel({ helper: null }), worm)).toMatchObject({
+      verb: "helper",
+      key: "ui.prompt.helperIn",
+      vars: { name: "compost worm" },
+    });
+    const living = { helper: { id: "item.compost_worm" as const } };
+    expect(prompt(barrel(living), worm)).toBeNull();
+    expect(prompt(barrel(living), null)).toMatchObject({
+      verb: "collect",
+      key: "ui.prompt.helperOut",
+      vars: { name: "compost worm" },
+    });
+    // Dirt that is ready comes out first.
+    const done = world(
+      standing("te.compost_barrel", {
+        accumulator: { units: 0, working: false, hasOutput: true },
+        ...living,
+      }),
+    );
+    expect(prompt(done, null)).toMatchObject({ verb: "collect", key: "ui.prompt.collect" });
+    // A dew bug in a rain barrel, and the barrel's own verbs after it.
+    const rain = world(
+      standing("te.rain_barrel", {
+        processor: { working: false, hasOutput: false },
+        tank: { fluid: null, mb: 0 },
+        helper: null,
+      }),
+    );
+    expect(prompt(rain, stack("item.dew_bug"))).toMatchObject({ verb: "helper" });
+  });
+
+  test("a moth is fed what it eats, and what a moth or a net made comes out", () => {
+    const moth = (count: number) =>
+      world(standing("te.silk_moth", { generator: { count }, upkeep: { napping: count === 0 } }));
+    expect(prompt(moth(0), stack("item.leaves", 3))).toMatchObject({
+      verb: "feed",
+      key: "ui.prompt.feed",
+      vars: { name: "leaves" },
+    });
+    expect(prompt(moth(0), stack("item.pebble"))).toBeNull();
+    expect(prompt(moth(2), null)).toMatchObject({ verb: "collect", key: "ui.prompt.takeOut" });
+    const net = world(standing("te.twine_net", { generator: { count: 1 } }));
+    expect(prompt(net, null)).toMatchObject({ verb: "collect" });
+  });
+
+  test("a grafting bench opens its own list", () => {
+    const use = resolve(world(standing("te.grafting_bench")), actor(), GRASS).use;
+    expect(use?.action).toEqual({
+      kind: "station",
+      cell: { x: 3, y: 3, z: 9 },
+      station: "station.grafting",
     });
   });
 });

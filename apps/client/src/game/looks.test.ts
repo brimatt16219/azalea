@@ -7,6 +7,7 @@ import {
   effectFrame,
   frameAt,
   heldItemCenter,
+  lastFrame,
   spriteOrigin,
   tileEntityLook,
 } from "./looks";
@@ -146,5 +147,40 @@ describe("looks", () => {
         expect(Object.hasOwn(SPRITES, sprite), sprite).toBe(true);
       }
     }
+  });
+});
+
+describe("the garden and the sky (11.4)", () => {
+  test("a flower shows its bloom, a pot what grows in it, a net its catch, a moth its nap", () => {
+    const daisy = def("te.flower_daisy");
+    expect(tileEntityLook(daisy, { growable: { stage: 1, thirsty: false } }).sprite).toBe(
+      daisy.sprite,
+    );
+    expect(tileEntityLook(daisy, { growable: { stage: 2, thirsty: false } }).sprite).toBe(
+      "crop.daisy.bloom",
+    );
+    const pot = def("te.bonsai_pot");
+    expect(tileEntityLook(pot, { planter: null }).sprite).toBe("te.bonsai_pot.empty");
+    const growing = { species: "species.claybark" as const, ready: false };
+    expect(tileEntityLook(pot, { planter: growing }).sprite).toBe("te.bonsai_pot.growing");
+    expect(tileEntityLook(pot, { planter: { ...growing, ready: true } }).sprite).toBe(
+      "te.bonsai_pot.ready",
+    );
+    const net = def("te.twine_net");
+    expect(tileEntityLook(net, { generator: { count: 0 } }).sprite).toBe("te.twine_net.empty");
+    expect(tileEntityLook(net, { generator: { count: 2 } }).sprite).toBe("te.twine_net.full");
+    const moth = def("te.silk_moth");
+    const napping = tileEntityLook(moth, { generator: { count: 0 }, upkeep: { napping: true } });
+    expect(napping).toEqual({ sprite: "te.silk_moth.napping", mark: "ui.mark.zzz" });
+    const awake = tileEntityLook(moth, { generator: { count: 0 }, upkeep: { napping: false } });
+    expect(awake).toEqual({ sprite: moth.sprite, mark: null });
+    expect(SPRITES).toHaveProperty("ui.mark.zzz");
+  });
+
+  test("a show rests on its last frame", () => {
+    expect(lastFrame("fx.rainbow")).toBe("fx.rainbow");
+    expect(lastFrame("fx.bloom_burst")).toBe(
+      `fx.bloom_burst#${SPRITES["fx.bloom_burst"].frames - 1}`,
+    );
   });
 });

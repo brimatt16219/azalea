@@ -61,7 +61,7 @@ export function BagScreen() {
               <span className="font-bold">{itemName(pickedStack.item)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
-            {lookups.item(pickedStack.item)?.use?.kind === "open" && (
+            {["open", "pod"].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
               <Button
                 onClick={() => {
                   useItem(picked);

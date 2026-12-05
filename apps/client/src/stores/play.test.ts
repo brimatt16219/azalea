@@ -87,7 +87,7 @@ describe("the play store (11.4)", () => {
     const { sent, state } = setup();
     state().open({ kind: "bag" });
     state().craft("recipe.planks", 1);
-    state().open({ kind: "workbench", cell: { x: 3, y: 3, z: 9 } });
+    state().open({ kind: "workbench", cell: { x: 3, y: 3, z: 9 }, station: "station.workbench" });
     state().craft("recipe.wood_axe", 2);
     state().repair(4);
     expect(sent).toEqual([

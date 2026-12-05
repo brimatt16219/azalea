@@ -11,7 +11,8 @@
  *     In this mode a world whose name starts with "Kit: " gives each newcomer a
  *     bag of machines to try, so a test need not play an hour to reach a kiln.
  *     A world whose name starts with "Kit: Night" wakes up at 20:00, and one
- *     whose name starts with "Kit: Rain" wakes up to rain.
+ *     whose name starts with "Kit: Rain" wakes up to rain. One that starts
+ *     with "Kit: Garden" hands out the garden and sky things instead.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, zoneTemplates } from "@azalea/content";
@@ -38,6 +39,7 @@ const repo = new MemoryRepository(nowMs);
 const KIT_WORLD = "Kit: ";
 const NIGHT_WORLD = "Kit: Night";
 const RAIN_WORLD = "Kit: Rain";
+const GARDEN_WORLD = "Kit: Garden";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -48,10 +50,24 @@ const KIT = [
   { item: "item.bed", count: 1 },
   { item: "item.torch", count: 2 },
 ];
+const GARDEN_KIT = [
+  { item: "item.bonsai_pot", count: 1 },
+  { item: "item.sapling", count: 1 },
+  { item: "item.bone_meal", count: 4 },
+  { item: "item.daisy_seeds", count: 2 },
+  { item: "item.compost_barrel", count: 1 },
+  { item: "item.compost_worm", count: 1 },
+  { item: "item.silk_moth_cocoon", count: 1 },
+  { item: "item.leaves", count: 4 },
+  { item: "item.mystery_pod", count: 2 },
+  { item: "item.dirt", count: 4 },
+];
 
 function kitFor(worldId: string, profileId: string): SavedCharacter | null {
   const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn;
-  if (!spawn || !repo.worlds.get(worldId)?.name.startsWith(KIT_WORLD)) return null;
+  const name = repo.worlds.get(worldId)?.name;
+  if (!spawn || !name?.startsWith(KIT_WORLD)) return null;
+  const kit = name.startsWith(GARDEN_WORLD) ? GARDEN_KIT : KIT;
   return {
     ...NEW_CHARACTER,
     profileId,
@@ -61,7 +77,7 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
     pos: spawn,
     inventory: Array.from(
       { length: balance.inventory.hotbarSlots + balance.inventory.bagSlots },
-      (_, slot) => KIT[slot] ?? null,
+      (_, slot) => kit[slot] ?? null,
     ),
     selected: 0,
     activity: null,

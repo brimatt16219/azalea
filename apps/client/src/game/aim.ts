@@ -24,6 +24,31 @@ export function hasCraftList(station: string): boolean {
   return all.some((recipe) => recipe.station === station && !recipe.loot);
 }
 
+/** A thing's name as it reads inside a sentence: "Feed it leaves". */
+const nameOf = (item: string) => {
+  const name = en[`item.${item.slice("item.".length)}.name` as StringKey] ?? item;
+  return name.charAt(0).toLowerCase() + name.slice(1);
+};
+
+/**
+ * Whether bone meal would still help what grows here, as far as this side can
+ * tell: a crop short of ripe, a flower not in bloom, any sapling.
+ */
+function canFertilize(
+  lookups: GameLookups,
+  def: { components: readonly { kind: string }[] },
+  state: PublicTileEntity["state"],
+): boolean {
+  const growable = def.components.find((component) => component.kind === "growable");
+  const id = growable && "species" in growable ? String(growable.species) : "";
+  const species = lookups.species(id);
+  const stage = state.growable?.stage ?? 1;
+  if (!species) return false;
+  if (species.kind === "tree") return true;
+  if (species.kind === "flower") return stage < 2;
+  return stage < species.stages;
+}
+
 const FLAT_SIDES = [
   [1, 0],
   [-1, 0],
@@ -100,8 +125,8 @@ export interface Prompt {
 export type UseAction =
   | { kind: "place"; cell: Cell }
   | { kind: "interact"; verb: InteractVerb; cell: Cell }
-  /** Opens the workbench screen. The host is only asked when something is crafted. */
-  | { kind: "station"; cell: Cell };
+  /** Opens a station's craft screen. The host is only asked when something is crafted. */
+  | { kind: "station"; cell: Cell; station: string };
 
 export interface Target {
   /** What the primary action would break, if anything is there. */
@@ -295,6 +320,14 @@ function useTarget(
         prompt,
       });
       const { state } = entity;
+      // With an empty hand and nothing else to do there, a helper comes back out.
+      const helperOut = () =>
+        state.helper && !held
+          ? interact("collect", {
+              key: "ui.prompt.helperOut",
+              vars: { name: nameOf(state.helper.id) },
+            })
+          : null;
       if (state.door) {
         // A door will not close on anyone.
         const inTheWay =
@@ -305,6 +338,34 @@ function useTarget(
           { key: state.door.open ? "ui.prompt.doorClose" : "ui.prompt.doorOpen" },
           inTheWay ? "blocked" : null,
         );
+      }
+
+      // A tiny helper in hand moves into the slot made for it (6.4).
+      const slot = componentOf(def, "helperSlot");
+      if (slot && held && slot.accepts.includes(held.item) && !state.helper) {
+        return interact("helper", { key: "ui.prompt.helperIn", vars: { name: nameOf(held.item) } });
+      }
+      // Something that eats, and its food in hand.
+      const upkeep = componentOf(def, "upkeep");
+      if (upkeep && held && item?.tags.includes(upkeep.food)) {
+        return interact("feed", { key: "ui.prompt.feed", vars: { name: nameOf(held.item) } });
+      }
+      // A pot: plant in it, pick what grew, or take back what was planted.
+      if (state.planter !== undefined) {
+        const growing = item?.places
+          ? componentOf(lookups.tileEntityDef(item.places), "growable")
+          : undefined;
+        if (!state.planter && growing) return interact("plant", { key: "ui.prompt.plant" });
+        if (state.planter?.ready) return interact("harvest", { key: "ui.prompt.pick" });
+        if (state.planter && !held) return interact("collect", { key: "ui.prompt.emptyPot" });
+        return null;
+      }
+      // Bone meal on something that grows (6.6). The host knows if it still can.
+      if (item?.use?.kind === "fertilize" && state.growable && canFertilize(lookups, def, state)) {
+        return interact("fertilize", {
+          key: "ui.prompt.fertilize",
+          vars: { name: nameOf(item.id) },
+        });
       }
 
       // A bucket and a tank: pour in what it holds, or fill it up.
@@ -366,7 +427,7 @@ function useTarget(
         }
         if (hasCraftList(processor.station)) {
           return {
-            action: { kind: "station", cell },
+            action: { kind: "station", cell, station: processor.station },
             ...at,
             reject: reach(cell),
             prompt: { key: "ui.prompt.craft" },
@@ -375,9 +436,10 @@ function useTarget(
       }
       if (componentOf(def, "generator")) {
         // Nothing goes into a spring by hand. What it made comes out.
-        return state.generator && state.generator.count > 0
-          ? interact("collect", { key: "ui.prompt.takeOut" })
-          : null;
+        if (state.generator && state.generator.count > 0) {
+          return interact("collect", { key: "ui.prompt.takeOut" });
+        }
+        return helperOut();
       }
 
       for (const component of def.components) {
@@ -405,8 +467,28 @@ function useTarget(
           if (species?.kind === "crop" && stage >= species.stages) {
             return interact("harvest", { key: "ui.prompt.harvest" });
           }
+          // A flower in bloom is picked and grows back.
+          if (species?.kind === "flower" && stage >= 2) {
+            return interact("harvest", { key: "ui.prompt.pick" });
+          }
         }
       }
+      return helperOut();
+    }
+  }
+
+  // Ripe leaves are picked from the tree, whatever is in hand (6.6).
+  if (pick.kind !== "sky") {
+    const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
+    const def = lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z));
+    if (def?.harvest) {
+      return {
+        action: { kind: "interact", verb: "harvest", cell },
+        px: cell.x * TILE,
+        py: (cell.y - cell.z - (pick.kind === "top" ? 1 : 0)) * TILE,
+        reject: actor.busy ? "busy" : reach(cell),
+        prompt: { key: "ui.prompt.pick" },
+      };
     }
   }
 

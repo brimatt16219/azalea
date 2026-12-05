@@ -1,4 +1,4 @@
-import { balance } from "@azalea/content";
+import { balance, content } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, cellKey, chunkCoord, moveConfig } from "@azalea/sim";
 import Phaser from "phaser";
@@ -45,7 +45,14 @@ import {
   rainSplash,
   type View,
 } from "./particles";
-import { characterPose, effectFrame, frameAt, spriteOrigin, tileEntityLook } from "./looks";
+import {
+  characterPose,
+  effectFrame,
+  frameAt,
+  lastFrame,
+  spriteOrigin,
+  tileEntityLook,
+} from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import {
   TILE,
@@ -115,6 +122,8 @@ interface EffectView {
   startMs: number;
   /** Dev only: stay on this frame for a while, to be looked at. */
   hold?: number;
+  /** A show that lasts: it stays on its last frame until then (a pod's rainbow). */
+  untilMs?: number;
   /** A particle that flies: where it began and how fast, in pixels a second. */
   fly?: { px: number; py: number; vx: number; vy: number };
 }
@@ -306,6 +315,7 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => {
       this.halos = [];
     });
+    this.cleanups.push(gameBus.on("world:pod", ({ outcome, x, y }) => this.podShow(outcome, x, y)));
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -478,7 +488,9 @@ export class WorldScene extends Phaser.Scene {
     view.sprite = look.sprite;
     view.image.setFrame(frameAt(look.sprite, this.time.now));
 
-    if (look.mark && !view.mark) {
+    if (look.mark && view.mark && view.mark.frame.name !== look.mark) {
+      view.mark.setFrame(look.mark);
+    } else if (look.mark && !view.mark) {
       view.mark = this.add
         .image(px, py - TILE - 2, ATLAS, look.mark)
         .setOrigin(0.5, 1)
@@ -947,7 +959,24 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Plays a baked effect once, its anchor at a point of the picture, over the world. */
-  private playEffect(sprite: string, px: number, py: number, hold?: number): void {
+  /** A pod opened (6.8): a show is drawn where it opened, standing on the ground there. */
+  private podShow(outcome: string, x: number, y: number): void {
+    const effect = content.podOutcomes.find((one) => one.id === outcome)?.effect;
+    if (!this.link || effect?.kind !== "show") return;
+    const { grid } = this.link.mirror;
+    const [cx, cy] = [Math.floor(x), Math.floor(y)];
+    let z = ZONE_LAYERS - 1;
+    while (z > 0 && !lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid) z--;
+    this.playEffect(effect.fx, x * TILE, (y - z - 1) * TILE, undefined, effect.sec * 1000);
+  }
+
+  private playEffect(
+    sprite: string,
+    px: number,
+    py: number,
+    hold?: number,
+    lastsMs?: number,
+  ): void {
     const first = effectFrame(sprite, 0);
     if (!first || !this.textures.get(ATLAS).has(first)) return;
     const origin = spriteOrigin(sprite);
@@ -960,6 +989,7 @@ export class WorldScene extends Phaser.Scene {
       sprite,
       startMs: this.frameAtMs,
       ...(hold === undefined ? {} : { hold }),
+      ...(lastsMs === undefined ? {} : { untilMs: this.frameAtMs + lastsMs }),
     });
   }
 
@@ -1045,11 +1075,15 @@ export class WorldScene extends Phaser.Scene {
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
       const frame =
-        effect.hold === undefined
-          ? effectFrame(effect.sprite, age)
-          : age < HOLD_MS
-            ? `${effect.sprite}#${effect.hold}`
-            : null;
+        effect.untilMs !== undefined
+          ? timeMs < effect.untilMs
+            ? (effectFrame(effect.sprite, age) ?? lastFrame(effect.sprite))
+            : null
+          : effect.hold === undefined
+            ? effectFrame(effect.sprite, age)
+            : age < HOLD_MS
+              ? `${effect.sprite}#${effect.hold}`
+              : null;
       if (!frame) {
         effect.image.destroy();
         return false;
@@ -1253,7 +1287,7 @@ export class WorldScene extends Phaser.Scene {
         });
         return;
       case "station":
-        gameBus.emit("world:station", { cell: use.action.cell });
+        gameBus.emit("world:station", { cell: use.action.cell, station: use.action.station });
         return;
     }
   }
