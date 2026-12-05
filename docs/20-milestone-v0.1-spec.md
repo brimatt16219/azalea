@@ -486,7 +486,7 @@ Tile details settled while drawing: a block with more than one top look says so 
 
 ### 11.2 Terrain rendering (D-043)
 
-Because a face is always drawn on a 16 pixel grid (`sx = x * 16`, `sy = (y - z) * 16`), terrain can be flattened ahead of time.
+Because a face is always drawn at a fixed spot of the picture (`sx = x * 16`, `sy = (y - z) * 16`, and `sy = y * 16 - z * 12` since D-066 made fronts 12 pixels high), terrain can be flattened ahead of time.
 
 - For each chunk and each world row `y`, build a **strip**: the faces of blocks in that row that are not covered by a block of the same row. Top faces only where the cell above is empty, front faces only where no full block stands in the cell to the south (a slab there is half as tall, so the front behind it still shows).
 - A strip has depth `y`. An entity with its feet in row `y` is drawn after strip `y` and before strip `y + 1`. That ordering alone gives correct hiding behind walls and trees.

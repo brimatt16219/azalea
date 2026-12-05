@@ -58,13 +58,16 @@ import {
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
 import { RISE, riseAt } from "./rising";
 import {
+  LAYER,
   TILE,
   buildStrip,
+  floorPy,
   entityDepth,
   faceAt,
   stripDepth,
   stripKey,
   stripsTouchedBy,
+  topPy,
   worldToPixel,
   zoomFor,
   type Face,
@@ -282,7 +285,7 @@ export class WorldScene extends Phaser.Scene {
     if (snapshot) this.onSnapshot(snapshot);
 
     // Over everything, like marks on the glass.
-    this.ghost = this.add.image(0, 0, ATLAS, "ui.cell_ok").setOrigin(0, 0).setDepth(1e6);
+    this.ghost = this.add.image(0, 0, ATLAS, "ui.cell_ok#0").setOrigin(0, 0).setDepth(1e6);
     this.cracks = this.add
       .image(0, 0, ATLAS, "ui.crack.1")
       .setOrigin(0, 0)
@@ -324,7 +327,7 @@ export class WorldScene extends Phaser.Scene {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
       this.cleanups.push(
         gameBus.on("dev:effect", ({ sprite, x, y, z, hold }) =>
-          this.playEffect(sprite, (x + 0.5) * TILE, (y + 0.5 - z - 1) * TILE, hold),
+          this.playEffect(sprite, (x + 0.5) * TILE, topPy(y, z) + TILE / 2, hold),
         ),
       );
     }
@@ -497,7 +500,7 @@ export class WorldScene extends Phaser.Scene {
     const look = tileEntityLook(def, entity.state, at?.x === x && at.y === y && at.z === z);
     // It stands on the floor of its cell, in the middle of its row.
     const px = (x + 0.5) * TILE;
-    const py = (y + 1 - z) * TILE;
+    const py = floorPy(y, z);
     const depth = entityDepth(y + 0.5, 2 * z);
     if (!view) {
       const image = this.add.image(px, py, ATLAS, frameAt(look.sprite, this.time.now));
@@ -720,7 +723,7 @@ export class WorldScene extends Phaser.Scene {
   private drawTucked(view: CharacterView, look: SyncedPlayer, bed: CellRef, timeMs: number): void {
     const pose = characterPose(look, codeOf(FACINGS, "down"), codeOf(PLAYER_ACTIONS, "idle"), 0);
     const px = (bed.x + 0.5) * TILE;
-    const py = (bed.y - bed.z) * TILE - TUCK_RISE + 24;
+    const py = floorPy(bed.y, bed.z) - TILE - TUCK_RISE + 24;
     view.draw(pose, "", px, py, entityDepth(bed.y + 0.5, 2 * bed.z) + 0.0002);
     view.tuck(frameAt("ui.mark.zzz", timeMs));
   }
@@ -776,7 +779,7 @@ export class WorldScene extends Phaser.Scene {
       if (!def?.solid) continue;
       const low = def.shape === "slab" || def.shape === "stairs";
       const surface = 2 * z + (low ? 1 : 2);
-      return Math.max(0, Math.round(((h - surface) * TILE) / 2));
+      return Math.max(0, Math.round(((h - surface) * LAYER) / 2));
     }
     return null;
   }
@@ -823,8 +826,7 @@ export class WorldScene extends Phaser.Scene {
         const light = def ? lightOf(def, entity.state) : null;
         if (!light) continue;
         this.fixedLights.push({
-          px: (entity.x + 0.5) * TILE,
-          py: (entity.y + 0.5 - entity.z) * TILE,
+          ...worldToPixel(entity.x + 0.5, entity.y + 0.5, 2 * entity.z),
           x: entity.x,
           y: entity.y,
           z: entity.z,
@@ -998,7 +1000,7 @@ export class WorldScene extends Phaser.Scene {
     const [cx, cy] = [Math.floor(x), Math.floor(y)];
     let z = ZONE_LAYERS - 1;
     while (z > 0 && !lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid) z--;
-    this.playEffect(effect.fx, x * TILE, (y - z - 1) * TILE, undefined, effect.sec * 1000);
+    this.playEffect(effect.fx, x * TILE, topPy(y, z), undefined, effect.sec * 1000);
   }
 
   private playEffect(
@@ -1179,7 +1181,7 @@ export class WorldScene extends Phaser.Scene {
       if (!view) continue;
       const [, y = 0, z = 0] = key.split(",").map(Number);
       const { dy, alpha } = riseAt(age);
-      const py = (y + 1 - z) * TILE + dy;
+      const py = floorPy(y, z) + dy;
       view.image.setY(py).setAlpha(alpha);
       view.mark?.setY(py - TILE - 2).setAlpha(alpha);
       view.shadow?.setY(py - 2).setAlpha(this.shadowLook.alpha * alpha);
@@ -1339,17 +1341,17 @@ export class WorldScene extends Phaser.Scene {
     const pointing = this.hub.aim().kind === "point";
     const breakMark = breaks && (primary || (pointing && !breaks.reject)) ? breaks : null;
     const mark = use ?? breakMark;
-    // The mark wraps the whole cell, top and front, so its height reads at a glance (11.2).
+    // The mark wraps the whole cell, top and front, as one box, so its height reads at a glance (11.2).
     const working = this.breaking && breaks ? breaks : null;
     const cell = working ? working.cell : use ? use.action.cell : (breakMark?.cell ?? null);
     if (cell) {
       const { grid } = this.link.mirror;
-      // A block standing in front hides the front of the cell: mark the top alone.
+      // A block standing in front hides the front of the cell: the second frame marks the top alone.
       const hidden = stopsLight(grid, lookups.blockTable, cell.x, cell.y + 1, cell.z);
+      const sprite = !working && mark?.reject ? "ui.cell_blocked" : "ui.cell_ok";
       this.ghost
-        .setFrame(!working && mark?.reject ? "ui.cell_blocked" : "ui.cell_ok")
-        .setPosition(cell.x * TILE, (cell.y - cell.z - 1) * TILE)
-        .setCrop(0, 0, TILE, hidden ? TILE : 2 * TILE)
+        .setFrame(`${sprite}#${hidden ? 1 : 0}`)
+        .setPosition(cell.x * TILE, topPy(cell.y, cell.z))
         .setVisible(true);
     } else {
       this.ghost.setVisible(false);

@@ -2,8 +2,15 @@ import type { BlockDef } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
 import { frameAt } from "./looks";
 
-/** Pixels in one tile. */
+/** Pixels in one tile: the width of a block, and the depth of its top face. */
 export const TILE = 16;
+
+/**
+ * Pixels one layer rises on screen: the height of a block's front (D-066).
+ * Shorter than a top, as in Core Keeper, so a placed block reads as one block
+ * and a wall running across looks as thick as one running up the screen.
+ */
+export const LAYER = 12;
 
 /** One visible side of a block, placed in world pixels. */
 export interface Face {
@@ -32,10 +39,20 @@ export const SHADE_ALPHA = 0.3;
 /**
  * Where a point of the world lands on the flat picture
  * (docs/20-milestone-v0.1-spec.md, 11.2). `x` and `y` are in tiles, `h` is a
- * height in half layers. One layer up is one tile up the screen.
+ * height in half layers. One layer up is `LAYER` pixels up the screen.
  */
 export function worldToPixel(x: number, y: number, h: number): { px: number; py: number } {
-  return { px: x * TILE, py: (y - h / 2) * TILE };
+  return { px: x * TILE, py: y * TILE - (h / 2) * LAYER };
+}
+
+/** The upper edge of the top face of a full block in cell `z` of row `y`, in world pixels. */
+export function topPy(y: number, z: number): number {
+  return y * TILE - (z + 1) * LAYER;
+}
+
+/** The floor of cell `z` of row `y`: the lower edge of its front, where a thing standing in it plants its feet. */
+export function floorPy(y: number, z: number): number {
+  return (y + 1) * TILE - z * LAYER;
 }
 
 /** A steady pick per cell, so a look never flickers when its strip is rebuilt. */
@@ -60,8 +77,8 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     // Flat against the wall it hangs on: the far side of its cell, the near
     // side, or standing along the east or west edge.
     const rise = facing === "n" ? 1 : facing === "s" ? 0 : 0.5;
-    const py = (y - z - rise) * TILE;
-    return [{ ...at, kind: "front", frame: `${def.sprite}.${facing}`, py, height: TILE }];
+    const py = floorPy(y - rise, z) - LAYER;
+    return [{ ...at, kind: "front", frame: `${def.sprite}.${facing}`, py, height: LAYER }];
   }
   if (def.shape === "fence") {
     // A post, and an arm toward each neighbor it joins. Far arm first, near arm last.
@@ -81,7 +98,7 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
               ...at,
               kind: "front" as const,
               frame: `${def.sprite}.${part}`,
-              py: (y - z) * TILE,
+              py: floorPy(y, z) - TILE,
               height: TILE,
             },
           ]
@@ -90,9 +107,9 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
   }
 
   const faces: Face[] = [];
-  // A slab and stairs stand half as high: the top sits half a tile lower, and the front is half as tall.
+  // A slab and stairs stand half as high: the top sits half a layer lower, and the front is half as tall.
   const half = def.shape === "slab" || def.shape === "stairs";
-  const topPy = (y - z - 1) * TILE + (half ? TILE / 2 : 0);
+  const top = topPy(y, z) + (half ? LAYER / 2 : 0);
 
   if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)))) {
     const front = def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`;
@@ -100,22 +117,22 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
       ...at,
       kind: "front",
       frame: def.faces?.front ?? front,
-      py: topPy + TILE,
-      height: half ? TILE / 2 : TILE,
+      py: top + TILE,
+      height: half ? LAYER / 2 : LAYER,
     });
   }
 
   if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)))) {
-    const top = def.faces?.top ?? `${def.sprite}.top`;
+    const name = def.faces?.top ?? `${def.sprite}.top`;
     const look = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
-    const sprite = look === 0 ? top : `${top}.${look + 1}`;
+    const sprite = look === 0 ? name : `${name}.${look + 1}`;
     const frame = frameAt(sprite, 0);
     faces.push({
       ...at,
       kind: "top",
       frame,
       ...(frame === sprite ? {} : { anim: sprite }),
-      py: topPy,
+      py: top,
       height: TILE,
     });
     // The light comes from the top left: a block one layer up to the north or
@@ -132,7 +149,7 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
           ...at,
           kind: "shade",
           frame: `ui.shade.${shade}`,
-          py: topPy,
+          py: top,
           height: TILE,
           alpha: SHADE_ALPHA,
         });
@@ -180,10 +197,13 @@ export function faceAt(
   py: number,
 ): (Face & { kind: "top" | "front" }) | null {
   const x = Math.floor(px / TILE);
-  const row = Math.floor(py / TILE);
-  for (let y = row + ZONE_LAYERS + 1; y >= row; y--) {
-    // Only cells whose faces can reach this row of the picture.
-    for (let z = Math.min(ZONE_LAYERS - 1, y - row); z >= Math.max(0, y - row - 2); z--) {
+  const lowest = Math.floor(py / TILE) - 1;
+  const highest = Math.floor((py + ZONE_LAYERS * LAYER) / TILE) + 1;
+  for (let y = highest; y >= lowest; y--) {
+    // Only cells whose faces can reach this spot: from the top of a full block to the foot of its front.
+    const zTop = Math.min(ZONE_LAYERS - 1, Math.ceil((floorPy(y, 0) - py) / LAYER) - 1);
+    const zLow = Math.max(0, Math.ceil((topPy(y, 0) - py) / LAYER));
+    for (let z = zTop; z >= zLow; z--) {
       const faces = cellFaces(grid, table, x, y, z);
       for (let i = faces.length - 1; i >= 0; i--) {
         const face = faces[i];

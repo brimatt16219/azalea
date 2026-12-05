@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,16 +77,12 @@
           "gggggggggggggggg",
           "feefffgggfffeeff",
           "ffffffeeefeeffff",
-          "ffffffffffffffff",
           "fffgggfffggfffff",
           "eefeeefffeefffgg",
           "fffffffeefffffee",
-          "ffffffffffffffff",
           "ggffffggffffffff",
           "eeffffeefffgggff",
           "fffeeffffffeeeff",
-          "ffffffffffffffff",
-          "fffggfffgggfffff",
           "eefeefffeeeffggf",
           "fffffffffffffeef",
           "eeeeeeeeeeeeeeee"
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T21:38:31.948Z",
-  "updated": "2026-12-03T21:41:02.331Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Gravel, front face. One tone darker than the top: stone 2 with stone 3 pebbles and stone 1 gaps, darkest along the bottom."
 }

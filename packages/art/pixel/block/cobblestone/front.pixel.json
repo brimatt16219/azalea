@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -76,18 +76,14 @@
         "main": [
           "ggggffeggfffffef",
           "ffffffegffffffeg",
-          "ffffffegffffffef",
           "fffffeeffffffeef",
           "eeeeeeeggfeeeeee",
           "gggffegffffeggfe",
           "gffffefffffegffe",
-          "fffffefffffefffe",
           "ffffeeffffeefffe",
           "eeeeeeeeeeeefffe",
           "eeeeggggggffeeee",
           "gffegfffffffeggg",
-          "fffeffffffffegff",
-          "fffeffffffffefff",
           "ffeeffffffffefff",
           "eeeeeeeeeeeeeeee"
         ]
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T21:38:31.873Z",
-  "updated": "2026-12-03T21:38:31.874Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Cobblestone, front face. The top's stones one tone darker (stone 2 with stone 3 lights, stone 1 joints), darkest along the bottom."
 }

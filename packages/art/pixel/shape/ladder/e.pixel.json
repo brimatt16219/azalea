@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -85,10 +85,6 @@
           ".............cb.",
           "...........cccb.",
           "...........aacb.",
-          ".............cb.",
-          ".............cb.",
-          "...........cccb.",
-          "...........aacb.",
           ".............cb."
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:38.705Z",
-  "updated": "2026-12-03T23:26:38.706Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Ladder on an east wall (facing e), seen from the side: one rail on the right edge, against the wall, with rung ends pointing left."
 }

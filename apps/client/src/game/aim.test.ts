@@ -50,10 +50,10 @@ const GRASS: Pick = { kind: "top", x: 3, y: 3, z: 8 };
 describe("what is under the pointer (11.3)", () => {
   test("the front of the trunk, the top of the grass, and open sky", () => {
     const w = world();
-    // World pixels: x * 16 across, (y - layer - 1) * 16 down for a top face.
-    expect(pickAt(w, lookups, 40, -120)).toEqual(TRUNK);
-    expect(pickAt(w, lookups, 56, -88)).toEqual(GRASS);
-    expect(pickAt(w, lookups, 200, -72)).toEqual({ kind: "sky", x: 12, row: -5 });
+    // World pixels: x * 16 across, y * 16 - (layer + 1) * 12 down to a top face, and its front 16 below that.
+    expect(pickAt(w, lookups, 40, -82)).toEqual(TRUNK);
+    expect(pickAt(w, lookups, 56, -52)).toEqual(GRASS);
+    expect(pickAt(w, lookups, 200, -72)).toEqual({ kind: "sky", x: 12, py: -72 });
   });
 
   test("with nothing pointing, the aim is what is in front", () => {
@@ -62,7 +62,7 @@ describe("what is under the pointer (11.3)", () => {
     expect(pickInFront(w, SPAWN, "up")).toEqual({ kind: "top", x: 2, y: 3, z: 8 });
     expect(pickInFront(w, { x: 2.5, y: 2.5, h: 18 }, "up")).toEqual(TRUNK);
     // Past the edge: the sky at foot level, where a bridge would go.
-    expect(pickInFront(w, SPAWN, "down")).toEqual({ kind: "sky", x: 2, row: -4 });
+    expect(pickInFront(w, SPAWN, "down")).toEqual({ kind: "sky", x: 2, py: -20 });
   });
 });
 
@@ -86,7 +86,7 @@ describe("what the break button would do (6.4)", () => {
 
   test("leaves want no tool, so a hand is not slowed", () => {
     const w = world();
-    const leaf = pickAt(w, lookups, 40, -170);
+    const leaf = pickAt(w, lookups, 40, -130);
     expect(resolve(w, actor(), leaf).break).toMatchObject({
       what: "block.heartwood_leaves",
       seconds: 0.3,
@@ -120,7 +120,7 @@ describe("what the break button would do (6.4)", () => {
   });
 
   test("the sky has nothing to break", () => {
-    expect(resolve(world(), actor(), { kind: "sky", x: 9, row: 0 }).break).toBeNull();
+    expect(resolve(world(), actor(), { kind: "sky", x: 9, py: 0 }).break).toBeNull();
   });
 });
 
@@ -157,8 +157,8 @@ describe("what the use button would do (6.5, 6.7)", () => {
   });
 
   test("over open sky a block goes at foot level, so a bridge can grow", () => {
-    // The column east of the island, in the row the bottom edge is drawn in.
-    const sky: Pick = { kind: "sky", x: 5, row: -5 };
+    // The column east of the island, where the top of a block at our feet in row 4 would be.
+    const sky: Pick = { kind: "sky", x: 5, py: -44 };
     expect(resolve(world(), actor(PLANKS), sky).use).toMatchObject({
       action: { kind: "place", cell: { x: 5, y: 4, z: 8 } },
       reject: null,
@@ -166,7 +166,7 @@ describe("what the use button would do (6.5, 6.7)", () => {
   });
 
   test("far out over the sky, the nearest cell that would hold is offered", () => {
-    const sky: Pick = { kind: "sky", x: 6, row: -5 };
+    const sky: Pick = { kind: "sky", x: 6, py: -44 };
     expect(resolve(world(), actor(PLANKS), sky).use).toMatchObject({
       action: { cell: { x: 5, y: 4, z: 8 } },
       reject: null,
@@ -225,7 +225,7 @@ describe("what the use button would do (6.5, 6.7)", () => {
 
   test("an empty bucket fills from open sky only", () => {
     const bucket = stack("item.wood_bucket");
-    expect(resolve(world(), actor(bucket), { kind: "sky", x: 5, row: -5 }).use).toMatchObject({
+    expect(resolve(world(), actor(bucket), { kind: "sky", x: 5, py: -44 }).use).toMatchObject({
       action: { kind: "interact", verb: "fill" },
       prompt: { key: "ui.prompt.fill" },
     });
@@ -332,7 +332,7 @@ describe("machines, tanks and doors under the use button (docs/23-milestone-v0.2
   });
 
   test("every shape can be put down, and one that turns says which way it will face", () => {
-    const sky: Pick = { kind: "sky", x: 2, row: -4 };
+    const sky: Pick = { kind: "sky", x: 2, py: -20 };
     for (const item of ["item.plank_stairs", "item.ladder", "item.plank_fence"]) {
       expect(resolve(world(), actor(stack(item)), sky).use?.reject, item).toBeNull();
     }

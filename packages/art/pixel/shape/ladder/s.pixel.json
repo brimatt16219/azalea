@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -85,10 +85,6 @@
           "...ba......ba...",
           "...babbbbbbba...",
           "...ba999999ba...",
-          "...ba......ba...",
-          "...ba......ba...",
-          "...babbbbbbba...",
-          "...ba999999ba...",
           "...ba......ba..."
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:38.568Z",
-  "updated": "2026-12-03T23:26:38.574Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Ladder facing south, seen from its shaded back: the same build as the north one, one tone darker."
 }

@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,18 +77,14 @@
           "pppppppppppppppp",
           "ppooopppppppoopp",
           "oooooooooooooooo",
-          "oooooooooooooooo",
           "ooooppoooooooooo",
           "ooooppoooooooooo",
-          "oooooooooooooooo",
           "ooooooooooonnooo",
           "ooooooooooonnooo",
-          "oooooooooooooooo",
           "oonnoooooooooooo",
           "oonnooooooppoooo",
           "ooooooooooppoooo",
           "nnoooonnnnooonnn",
-          "nnnnnnnnnnnnnnnn",
           "nnnnnnnnnnnnnnnn"
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:39.269Z",
-  "updated": "2026-12-03T23:26:39.270Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Still water, front: a lit band under the surface, deep blue body, darkest at the foot."
 }

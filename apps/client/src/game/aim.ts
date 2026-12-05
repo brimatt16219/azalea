@@ -13,7 +13,7 @@ import {
   type MoveConfig,
   type ZoneBounds,
 } from "@azalea/sim";
-import { TILE, faceAt } from "./strips";
+import { LAYER, TILE, faceAt, topPy } from "./strips";
 
 /**
  * Whether a station has a list to craft from. A station whose recipes are all
@@ -97,7 +97,18 @@ export interface Cell {
  * depth, so it is kept as a column and a row of the picture, and becomes a
  * cell once a layer is chosen.
  */
-export type Pick = ({ kind: "top" | "front" } & Cell) | { kind: "sky"; x: number; row: number };
+/** Open sky carries the height on the picture it was picked at, in world pixels, so each layer can find its own row. */
+export type Pick = ({ kind: "top" | "front" } & Cell) | { kind: "sky"; x: number; py: number };
+
+/** The cell of layer `z` whose top would sit under a spot of open sky. */
+export function skyCell(pick: { x: number; py: number }, z: number): Cell {
+  return { x: pick.x, y: Math.floor((pick.py + (z + 1) * LAYER) / TILE), z };
+}
+
+/** Where the top face of a cell starts, or its front when that is what was picked. */
+function faceTop(cell: Cell, kind: "top" | "front"): number {
+  return topPy(cell.y, cell.z) + (kind === "top" ? 0 : TILE);
+}
 
 /** The parts of the world the aim rules read. A `WorldMirror` fits. */
 export interface AimWorld {
@@ -170,7 +181,7 @@ export function footLayer(h: number): number {
 export function pickAt(world: AimWorld, lookups: GameLookups, px: number, py: number): Pick {
   const face = faceAt(world.grid, lookups.blockTable, px, py);
   if (face) return { kind: face.kind, x: face.x, y: face.y, z: face.z };
-  return { kind: "sky", x: Math.floor(px / TILE), row: Math.floor(py / TILE) };
+  return { kind: "sky", x: Math.floor(px / TILE), py };
 }
 
 /**
@@ -188,7 +199,8 @@ export function pickInFront(
   const ground = footLayer(body.h);
   if (blockAt(world.grid, x, y, ground + 1) !== 0) return { kind: "front", x, y, z: ground + 1 };
   if (blockAt(world.grid, x, y, ground) !== 0) return { kind: "top", x, y, z: ground };
-  return { kind: "sky", x, row: y - ground - 1 };
+  // The middle of where the top of a block at our feet would be.
+  return { kind: "sky", x, py: topPy(y, ground) + TILE / 2 };
 }
 
 function isEmpty(world: AimWorld, { x, y, z }: Cell): boolean {
@@ -233,7 +245,10 @@ export function checkPlace(
 
 /** Where a thing in a cell is drawn: a block by its top face, a tile entity standing on the floor. */
 function drawnAt(cell: Cell, standing: boolean): { px: number; py: number } {
-  return { px: cell.x * TILE, py: (cell.y - cell.z - (standing ? 0 : 1)) * TILE };
+  return {
+    px: cell.x * TILE,
+    py: standing ? topPy(cell.y, cell.z) + LAYER : topPy(cell.y, cell.z),
+  };
 }
 
 function breakTarget(
@@ -283,9 +298,7 @@ function breakTarget(
   const inHand = tool && !worn ? tool : undefined;
   const power = inHand?.power ?? balance.handPower;
   const factor = wants !== "any" && inHand?.kind !== wants ? balance.wrongToolFactor : 1;
-  const at = entity
-    ? drawnAt(cell, true)
-    : { px: block.x * TILE, py: (block.y - block.z - (pick.kind === "top" ? 1 : 0)) * TILE };
+  const at = entity ? drawnAt(cell, true) : { px: block.x * TILE, py: faceTop(block, pick.kind) };
   return { cell, what, ...at, reject, seconds: (hardness * factor) / power };
 }
 
@@ -485,7 +498,7 @@ function useTarget(
       return {
         action: { kind: "interact", verb: "harvest", cell },
         px: cell.x * TILE,
-        py: (cell.y - cell.z - (pick.kind === "top" ? 1 : 0)) * TILE,
+        py: faceTop(cell, pick.kind),
         reject: actor.busy ? "busy" : reach(cell),
         prompt: { key: "ui.prompt.pick" },
       };
@@ -496,7 +509,7 @@ function useTarget(
   if (item?.use && pick.kind !== "sky") {
     const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
     const def = lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z));
-    const at = { px: cell.x * TILE, py: (cell.y - cell.z - 1) * TILE };
+    const at = { px: cell.x * TILE, py: topPy(cell.y, cell.z) };
     if (item.use.kind === "till" && pick.kind === "top" && def?.becomes?.hoe) {
       const above = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
       const blocked =
@@ -520,7 +533,7 @@ function useTarget(
   if (item?.use?.kind === "fill" && pick.kind === "sky") {
     // Water is scooped out of the open sky: the whole column must be empty.
     const z = Math.max(0, footLayer(actor.body.h));
-    const cell: Cell = { x: pick.x, y: pick.row + z + 1, z };
+    const cell = skyCell(pick, z);
     let open = true;
     for (let layer = 0; layer < ZONE_LAYERS; layer++) {
       if (blockAt(world.grid, cell.x, cell.y, layer) !== 0) open = false;
@@ -544,7 +557,7 @@ function useTarget(
   if (pick.kind === "sky") {
     // Bridge mode: the cell at foot level under the pointer, or the nearest one that would hold.
     const z = footLayer(actor.body.h) + layerShift;
-    cell = { x: pick.x, y: pick.row + z + 1, z };
+    cell = skyCell(pick, z);
     if (check(cell) !== null) {
       let best: { cell: Cell; far: number } | null = null;
       for (let dy = -2; dy <= 2; dy++) {

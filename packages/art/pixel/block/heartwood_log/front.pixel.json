@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,16 +77,12 @@
           "acbb9bba9aba9aa9",
           "acbb9bba9aba9aa9",
           "acbbabba9aba9aa9",
-          "abcbabb9aaba9aa9",
           "abcb9bb9abba9a99",
           "acbb9bba9bba9a99",
-          "acbb9ba999ba9aa9",
           "acbb9b9aa99a9aa9",
           "acbb9b9ab99aa9a9",
-          "acbbab9aa99aa9a9",
           "acbbaba999ba99a9",
           "abcb9bba9bbaa9a9",
-          "abcb9bba9aba9aa9",
           "acbb9bba9aba9aa9",
           "acbbabba9aba9aa9",
           "acbb9bba9aba9aa9"
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T14:21:27.094Z",
-  "updated": "2026-12-03T14:21:27.095Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Heartwood bark: upright ridges, lit on the left, one knot. No top lip so a trunk reads as one piece."
 }

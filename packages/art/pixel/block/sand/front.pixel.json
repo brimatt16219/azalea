@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -76,18 +76,14 @@
         "main": [
           "OOOOOOOOOOOOOOOO",
           "NNNNOONNNNNNNNNN",
-          "NNNNNNNNNNMMNNNN",
           "NNNNNNNNNNNNNNOO",
           "NMMNNNNNNNNNNNNN",
           "NNNNNNOONNNNNNNN",
-          "NNNNNNNNNNNNMMNN",
           "NNNOONNNNNNNNNNN",
           "NNNNNNNNMMNNNNNN",
           "ONNNNNNNNNNNNNNO",
-          "NNNNMMNNNNNOONNN",
           "NNNNNNNNNNNNNNNN",
           "NNNNNNNNOONNNNMM",
-          "NMMNNNNNNNNNNNNN",
           "NNNNNNMMNNNNNMMN",
           "MMMMMMMMMMMMMMMM"
         ]
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T21:38:32.018Z",
-  "updated": "2026-12-03T21:38:32.019Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Sand, front face. Skin 4 with skin 5 glints and skin 3 ripples, a light lip on top and skin 3 along the bottom."
 }

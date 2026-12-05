@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -80,15 +80,11 @@
           "0110k01101k00110",
           "k00kkk0kk0kkk00k",
           "lkkllkkllklllkkl",
-          "lllmmllllllkklll",
           "llmmlllkkllkllll",
-          "llllllkkklllllml",
           "klllllkklllllmml",
           "kkllllllllhglllk",
           "llllmmllllgfllll",
-          "lllkklllllllllkk",
           "llkkkllmmlllllll",
-          "lllllllllllkklll",
           "kklllllllllkkkll"
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T14:09:37.087Z",
-  "updated": "2026-12-03T14:09:37.090Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Style target sample. Front face of a grass block: grass lip hanging over dirt, clods and one pebble. Tiles left to right."
 }

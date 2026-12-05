@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -80,15 +80,11 @@
           "wwwwwwwwwwwwvwww",
           "wwwwwvvwwwwwwwww",
           "wwwwwwvwwwwwxxww",
-          "wwwwwwwwwwwxxwww",
           "xxwwwwwwwwwwwwwx",
-          "xwwwwwwwwwwwwwww",
           "wwwvvwwwwwwwwwww",
           "wwwwvwwwxxwwwwww",
-          "wwwwwwwxxwwwwwww",
           "wwwwwwwwwwwwvvww",
           "wwwwwwwwwwwwwvww",
-          "wwxxwwwwwwwwwwww",
           "vvvvvvvvvvvvvvvv"
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T22:57:07.237Z",
-  "updated": "2026-12-03T22:57:07.238Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Clay block, front face: one step darker than the top, a few cracks."
 }

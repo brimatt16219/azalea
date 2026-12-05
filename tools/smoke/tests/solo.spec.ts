@@ -25,7 +25,8 @@ test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", 
 
   // The whole trunk, from where we stand. Leaves hang in front of the upper logs and go first.
   for (const z of [9, 10, 11]) {
-    await page.mouse.move(960, 540 - 6 * (32 + 16 * (z - 9)));
+    // The middle of the trunk's front: 30 pixels above the middle for layer 9, and 12 more for each layer up.
+    await page.mouse.move(960, 540 - 6 * (30 + 12 * (z - 9)));
     await expect(async () => {
       await page.mouse.down();
       try {

@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 16,
+  "height": 12,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,18 +77,14 @@
           "eeeeeeeeeeeeeeee",
           "fggfffffffaffggf",
           "fgfffffeffabffff",
-          "ffffffeeffabffff",
           "fffffffffabaffff",
           "ffggffffffbaffff",
           "fgghfffffabaffef",
-          "fffffffffbafffee",
           "eefffffffabfffff",
           "feffffggffaaffff",
           "fffffgghfffaffff",
-          "ffffffffffffffff",
           "ffeefffffffffggf",
           "fffeffffeefffgff",
-          "efffeeffffeffffe",
           "eeeeeeeeeeeeeeee"
         ]
       }
@@ -96,6 +92,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T14:21:27.417Z",
-  "updated": "2026-12-03T14:21:27.418Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Bedrock side with a root hanging down it."
 }

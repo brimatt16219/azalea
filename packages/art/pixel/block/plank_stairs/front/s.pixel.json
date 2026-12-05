@@ -2,7 +2,7 @@
   "format": "dotquill",
   "version": 1,
   "width": 16,
-  "height": 8,
+  "height": 6,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -77,9 +77,7 @@
           "aaaaaaaaaaaaaaaa",
           "bcccccbbbbabcccb",
           "bbbbbbbbbbabbbbb",
-          "bbbbbbbbbbabbbbb",
           "bbbaabbbbbabbaab",
-          "bbbbbbbbbbabbbbb",
           "abbabbbbbaabbbba",
           "9999999999999999"
         ]
@@ -88,6 +86,6 @@
   ],
   "tags": [],
   "created": "2026-12-03T23:26:10.055Z",
-  "updated": "2026-12-03T23:26:10.057Z",
+  "updated": "2026-12-05T12:43:32.818Z",
   "notes": "Plank stairs that climb south, seen from the high side: one plain board back."
 }
