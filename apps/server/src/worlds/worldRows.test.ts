@@ -45,7 +45,7 @@ test("a save goes to the database and comes back the same", async () => {
   const delta = await firstSave();
   const args = saveWorldArgs(WORLD, delta);
   expect(args.p_world_id).toBe(WORLD);
-  expect(args.p_save_version).toBe(3);
+  expect(args.p_save_version).toBe(4);
   expect(args.p_chunks).toHaveLength(1);
   expect(typeof args.p_chunks[0]?.data).toBe("string");
   expect(args.p_characters).toEqual([{ profile_id: ADA, data: delta.characters[0] }]);
@@ -82,6 +82,19 @@ test("what was loaded wakes a world that is the one that was saved", async () =>
   expect(host.tick).toBe(10);
   expect(host.state.zones["home"]?.tileEntities.get("2,3,9")?.def).toBe("te.azalea");
   expect(host.state.zones["home"]?.events).toEqual(delta.state.zones["home"]?.events);
+});
+
+test("a v0.2 state still loads, and a character keeps its hearts and energy", async () => {
+  const delta = await firstSave();
+  const row = rowAfter(saveWorldArgs(WORLD, delta)) as { state: Record<string, unknown> };
+  const { sold, ...v3 } = row.state;
+  expect(sold).toEqual({});
+  const loaded = worldSaveFromRow({ ...row, state: { ...v3, saveVersion: 3 } });
+  expect(loaded?.state.saveVersion).toBe(3);
+  expect(() => worldSaveFromRow({ ...row, state: { ...v3, saveVersion: 4 } })).toThrow();
+
+  const character = throughJson({ ...delta.characters[0], energy: 41.5, journal: ["item.turnip"] });
+  expect(characterFromRow(character)).toMatchObject({ energy: 41.5, journal: ["item.turnip"] });
 });
 
 test("a world that was never saved, or does not exist, loads as nothing", () => {

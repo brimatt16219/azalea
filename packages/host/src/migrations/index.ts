@@ -40,6 +40,12 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
       quests: {},
     };
   }
+  if (state.saveVersion === 3) {
+    // 3 -> 4 (v0.3): nothing sold yet today. Characters get their hearts
+    // and energy when they load (`migrateCharacter`), and tools stay as they
+    // are until modular tools arrive (D-073 allows a reset there).
+    state = { ...state, saveVersion: 4, sold: {} };
+  }
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(
       `save version ${String((saved as { saveVersion: unknown }).saveVersion)} is not supported`,
@@ -65,11 +71,14 @@ export function migrateTileEntity<T extends { readonly def: string }>(entity: T)
 }
 
 /**
- * A saved character with everything v0.2 added. One from v0.1 starts every
- * skill at level 1, with no bed, nothing claimed and nothing pinned.
+ * A saved character with everything v0.2 and v0.3 added. One from v0.1
+ * starts every skill at level 1, with no bed, nothing claimed and nothing
+ * pinned. One from before v0.3 has full hearts, a full bar and an empty
+ * wallet and journal.
  */
 export function migrateCharacter(saved: SavedCharacter): CharacterState {
   // Lying in a bed is of the moment: it is never part of a saved character.
-  const { skills, modifiers, claimed, pins, bed, hasSlept } = NEW_CHARACTER;
-  return { skills, modifiers, claimed, pins, bed, hasSlept, ...saved };
+  const { lying, ...fresh } = NEW_CHARACTER;
+  void lying;
+  return { ...fresh, ...saved };
 }

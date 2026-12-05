@@ -15,7 +15,7 @@ import {
   withSlot,
   type Slots,
 } from "./inventory";
-import { addXp, conditionHolds, itemMatcher } from "./skills";
+import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
 /**
@@ -608,7 +608,7 @@ export function work(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
       if (inventory && partShort) onlyPart = true;
       if (!inventory || partShort) continue;
 
-      const endsAtTick = zone.after(recipe.timeSec);
+      const endsAtTick = zone.after(recipe.timeSec / workSpeedOf(draft, player));
       draft.setPlayer({
         ...player,
         inventory,

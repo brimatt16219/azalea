@@ -76,6 +76,17 @@ export function BagScreen() {
                 )}
               </Button>
             )}
+            {(lookups.item(pickedStack.item)?.food !== undefined ||
+              (pickedStack.inst !== undefined && "dish" in pickedStack.inst)) && (
+              <Button
+                onClick={() => {
+                  useItem(picked);
+                  if (pickedStack.count <= 1) setPicked(null);
+                }}
+              >
+                {t("ui.bag.eat")}
+              </Button>
+            )}
             <Button quiet onClick={() => lookUp(pickedStack.item)}>
               {t("ui.bag.lookUp")}
             </Button>

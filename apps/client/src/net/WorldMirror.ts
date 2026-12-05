@@ -1,4 +1,4 @@
-import { HOME_TEMPLATE, content, zoneTemplates } from "@azalea/content";
+import { HOME_TEMPLATE, balance, content, zoneTemplates } from "@azalea/content";
 import type {
   Activity,
   Appearance,
@@ -12,6 +12,7 @@ import type {
   RejectReason,
   ServerMessage,
   SkillState,
+  Vitals,
 } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
@@ -54,6 +55,8 @@ export type MirrorChange =
   | { kind: "skills" }
   | { kind: "flags" }
   | { kind: "modifiers" }
+  /** The player's own hearts or energy changed. */
+  | { kind: "vitals" }
   /** The plots changed: one rose, or an offer for one came in. */
   | { kind: "plots" }
   /** A plot rose just now. Its blocks come as normal deltas. */
@@ -80,6 +83,14 @@ export interface QuestBook {
   /** Open quests: one number for each objective, in order. */
   readonly progress: Readonly<Record<string, readonly number[]>>;
 }
+
+/** A new character's hearts and energy, until the welcome says otherwise. */
+const NO_VITALS: Vitals = {
+  health: balance.character.hearts * balance.character.hpPerHeart,
+  maxHearts: balance.character.hearts,
+  energy: balance.character.energy,
+  maxEnergy: balance.character.energy,
+};
 
 const NO_QUESTS: QuestBook = { done: [], claimed: [], pins: [], progress: {} };
 
@@ -108,6 +119,8 @@ export interface WorldMirror {
   /** World flags that are set. */
   readonly flags: readonly string[];
   readonly modifiers: readonly HeldModifier[];
+  /** The player's own hearts and energy (v0.3). */
+  readonly vitals: Vitals;
   /** What the island did while it was empty, when the welcome said so. */
   readonly away: AwaySummary | null;
   /** Petals the Azalea has opened. */
@@ -149,6 +162,7 @@ export function createWorldMirror(): WorldMirror {
   let skills: Readonly<Record<string, SkillState>> = {};
   let flags: readonly string[] = [];
   let modifiers: readonly HeldModifier[] = [];
+  let vitals: Vitals = NO_VITALS;
   let away: AwaySummary | null = null;
   let blooms = 0;
   const plots = new Map<string, { feature?: string }>();
@@ -204,6 +218,12 @@ export function createWorldMirror(): WorldMirror {
         skills = payload.skills;
         flags = payload.flags;
         modifiers = payload.modifiers;
+        vitals = {
+          health: payload.character.health,
+          maxHearts: payload.character.maxHearts,
+          energy: payload.character.energy,
+          maxEnergy: payload.character.maxEnergy,
+        };
         away = payload.away ?? null;
         blooms = payload.blooms;
         plots.clear();
@@ -325,6 +345,18 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "skills" });
         return;
       }
+      case "vitalsDelta":
+        {
+          const { health, maxHearts, energy, maxEnergy } = message.payload;
+          vitals = {
+            health: health ?? vitals.health,
+            maxHearts: maxHearts ?? vitals.maxHearts,
+            energy: energy ?? vitals.energy,
+            maxEnergy: maxEnergy ?? vitals.maxEnergy,
+          };
+        }
+        emit({ kind: "vitals" });
+        return;
       case "modifierDelta": {
         const { added, removed } = message.payload;
         const gone = new Set([...removed, ...added.map((held) => held.id)]);
@@ -414,6 +446,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get modifiers() {
       return modifiers;
+    },
+    get vitals() {
+      return vitals;
     },
     get away() {
       return away;

@@ -25,6 +25,7 @@ import {
   type RateClass,
   type RejectReason,
   type ServerMessage,
+  type Vitals,
 } from "@azalea/protocol";
 import {
   SIM_TICK_MS,
@@ -41,6 +42,7 @@ import {
   ticks,
   viewZone,
   gameLookups,
+  isTired,
   type Cell,
   type GameAction,
   type GameEvent,
@@ -119,6 +121,8 @@ interface Session {
   sentInventory: readonly (ItemStack | null)[];
   /** True while the thing this player has open is a machine, which has messages of its own. */
   machine: boolean;
+  /** Hearts and energy as this player last heard them. */
+  sentVitals: Vitals;
 }
 
 /** What the host knows about a character in the world that the rules do not need. */
@@ -129,6 +133,19 @@ interface CharacterMeta {
   lastSeq: number;
   facing: Facing;
   movedAtTick: number;
+}
+
+const VITAL_KEYS = ["health", "maxHearts", "energy", "maxEnergy"] as const;
+
+/** Hearts and energy as a player sees them: energy in whole points, rounded up. */
+function vitalsOf(player: Player): Vitals {
+  return {
+    health: Math.round(player.health),
+    maxHearts: player.maxHearts,
+    // Rounded first, so a rest that adds up to 10.0000001 shows 10.
+    energy: Math.ceil(Math.round(player.energy * 1000) / 1000),
+    maxEnergy: player.maxEnergy,
+  };
 }
 
 function subscriptionKey(zoneId: string, cx: number, cy: number): string {
@@ -410,6 +427,7 @@ export class WorldHost {
       creditAtMs: nowMs,
       strikes: [],
       sentInventory: player.inventory,
+      sentVitals: vitalsOf(player),
       machine: false,
     });
     this.sessionOf.set(profileId, request.sessionId);
@@ -431,6 +449,11 @@ export class WorldHost {
           selected: player.selected,
           appearance: meta.appearance,
           activity: player.activity,
+          ...vitalsOf(player),
+          pels: player.pels,
+          journal: [...player.journal],
+          cookbook: [...player.cookbook],
+          backpack: player.backpack,
         },
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
@@ -557,6 +580,14 @@ export class WorldHost {
       pins: saved.pins.filter((id) => LOOKUPS.quest(id)).slice(0, balance.almanac.pins),
       bed: saved.bed,
       hasSlept: saved.hasSlept,
+      health: saved.health,
+      maxHearts: saved.maxHearts,
+      energy: Math.min(saved.energy, saved.maxEnergy),
+      maxEnergy: saved.maxEnergy,
+      pels: saved.pels,
+      journal: saved.journal,
+      cookbook: saved.cookbook,
+      backpack: saved.backpack,
     };
   }
 
@@ -576,6 +607,14 @@ export class WorldHost {
       pins: player.pins,
       bed: player.bed,
       hasSlept: player.hasSlept,
+      health: player.health,
+      maxHearts: player.maxHearts,
+      energy: player.energy,
+      maxEnergy: player.maxEnergy,
+      pels: player.pels,
+      journal: player.journal,
+      cookbook: player.cookbook,
+      backpack: player.backpack,
     };
   }
 
@@ -763,6 +802,27 @@ export class WorldHost {
           });
           break;
         }
+        case "vitals": {
+          const player = this.game.players.get(event.profileId);
+          const session = this.sessions.get(this.sessionOf.get(event.profileId) ?? "");
+          if (!player || !session) break;
+          // Only what the player would see change: a whole point of energy, a heart.
+          const now = vitalsOf(player);
+          const delta: Partial<Vitals> = {};
+          for (const key of VITAL_KEYS) {
+            if (now[key] !== session.sentVitals[key]) delta[key] = now[key];
+          }
+          if (Object.keys(delta).length === 0) break;
+          session.sentVitals = now;
+          this.send(this.sessionOf.get(event.profileId), { type: "vitalsDelta", payload: delta });
+          break;
+        }
+        case "varietyHeart":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "varietyHeart", data: { hearts: event.hearts } },
+          });
+          break;
         case "modifiers": {
           const held = this.game.players.get(event.profileId)?.modifiers ?? [];
           this.send(this.sessionOf.get(event.profileId), {
@@ -1233,6 +1293,8 @@ export class WorldHost {
         outfit: meta.appearance.outfit,
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
+        hearts: Math.ceil(player.health / balance.character.hpPerHeart),
+        tired: isTired(player),
       });
     }
 

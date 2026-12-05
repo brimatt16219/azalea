@@ -16,12 +16,14 @@
  *     instead. One that starts with "Kit: Build" hands out stacks of blocks
  *     and shapes, to look at how they are drawn. One that starts with
  *     "Kit: Bloom" wakes up with the Sprout capstone done, ready for its
- *     first Blooming (acceptance test 89).
+ *     first Blooming (acceptance test 89). One that starts with "Kit: Forge"
+ *     hands out an axe and food to a character with half its energy, to try
+ *     tool energy and eating (v0.3).
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, content, zoneTemplates } from "@azalea/content";
 import type { SavedCharacter } from "@azalea/host";
-import { NEW_CHARACTER } from "@azalea/sim";
+import { NEW_CHARACTER, type ItemStack } from "@azalea/sim";
 import {
   type AccessTokenVerifier,
   createAccessTokenVerifier,
@@ -46,6 +48,7 @@ const RAIN_WORLD = "Kit: Rain";
 const GARDEN_WORLD = "Kit: Garden";
 const BUILD_WORLD = "Kit: Build";
 const BLOOM_WORLD = "Kit: Bloom";
+const FORGE_WORLD = "Kit: Forge";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -68,6 +71,14 @@ const GARDEN_KIT = [
   { item: "item.mystery_pod", count: 2 },
   { item: "item.dirt", count: 4 },
   { item: "item.land_seed", count: 3 },
+];
+
+const FORGE_KIT = [
+  { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
+  { item: "item.turnip", count: 4 },
+  { item: "item.carrot", count: 4 },
+  { item: "item.potato", count: 4 },
+  { item: "item.bean", count: 4 },
 ];
 
 const BUILD_KIT = [
@@ -93,13 +104,17 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
   const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn;
   const name = repo.worlds.get(worldId)?.name;
   if (!spawn || !name?.startsWith(KIT_WORLD)) return null;
-  const kit = name.startsWith(GARDEN_WORLD)
+  const forge = name.startsWith(FORGE_WORLD);
+  const kit: readonly ItemStack[] = name.startsWith(GARDEN_WORLD)
     ? GARDEN_KIT
     : name.startsWith(BUILD_WORLD)
       ? BUILD_KIT
-      : KIT;
+      : forge
+        ? FORGE_KIT
+        : KIT;
   return {
     ...NEW_CHARACTER,
+    energy: forge ? NEW_CHARACTER.maxEnergy / 2 : NEW_CHARACTER.energy,
     profileId,
     name: "",
     appearance: { hair: 0, outfit: 0 },

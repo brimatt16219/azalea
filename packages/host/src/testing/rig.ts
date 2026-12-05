@@ -19,7 +19,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 10;
+const PROTOCOL = 11;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -33,6 +33,13 @@ export interface Start {
   more?: Partial<CharacterState>;
 }
 
+/** Everything a new character has beyond its body and bag. */
+function migrateCharacterFields() {
+  const { lying, ...fresh } = NEW_CHARACTER;
+  void lying;
+  return fresh;
+}
+
 export function character(profileId: string, start: Start): CharacterState {
   const items = start.items ?? [];
   return {
@@ -44,12 +51,7 @@ export function character(profileId: string, start: Start): CharacterState {
     inventory: Array.from({ length: 36 }, (_, slot) => items[slot] ?? null),
     selected: 0,
     activity: null,
-    skills: NEW_CHARACTER.skills,
-    modifiers: NEW_CHARACTER.modifiers,
-    claimed: NEW_CHARACTER.claimed,
-    pins: NEW_CHARACTER.pins,
-    bed: NEW_CHARACTER.bed,
-    hasSlept: NEW_CHARACTER.hasSlept,
+    ...migrateCharacterFields(),
     ...start.more,
   };
 }

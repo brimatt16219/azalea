@@ -32,7 +32,7 @@ import {
  * docs/23-milestone-v0.2-spec.md, 3.1). Bumped when the shape changes:
  * migrations live in `./migrations`.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** What M0 saved: a seed and a clock, nothing else. */
 export interface WorldStateV1 {
@@ -81,6 +81,11 @@ export interface WorldRest {
   readonly villagers: Readonly<Record<string, VillagerState>>;
   /** Helpers at work in the world, for the cap. */
   readonly helpers: number;
+  /**
+   * Stacks of each item sold today, for the daily dip (v0.3 stage D). In the
+   * save from version 4, so that stage needs no migration of its own.
+   */
+  readonly sold: Readonly<Record<string, number>>;
 }
 
 /** Nothing begun. */
@@ -88,6 +93,7 @@ export const NEW_WORLD_REST: WorldRest = {
   lastActiveAt: null,
   villagers: {},
   helpers: 0,
+  sold: {},
 };
 
 export interface WorldState extends WorldRest {
@@ -119,12 +125,15 @@ export interface WorldState extends WorldRest {
   readonly plots: Readonly<Record<string, PlotState>>;
 }
 
-export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldState;
+/** What v0.2 saved: everything but the parts v0.3 adds. */
+export type WorldStateV3 = Omit<WorldState, "saveVersion" | "sold"> & { readonly saveVersion: 3 };
+
+export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldStateV3 | WorldState;
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
-  const { lastActiveAt, villagers, helpers } = state;
-  return { lastActiveAt, villagers, helpers };
+  const { lastActiveAt, villagers, helpers, sold } = state;
+  return { lastActiveAt, villagers, helpers, sold };
 }
 
 /** A character as v0.1 saved it. */
@@ -140,7 +149,7 @@ export interface CharacterStateV2 {
 }
 
 /** One character: a profile's body, belongings and progress in one world. */
-export interface CharacterState extends CharacterStateV2 {
+export interface CharacterState extends CharacterStateV2, CharacterV3 {
   /** Skills that have been used. One that is missing is at level 1. */
   readonly skills: Readonly<Record<string, SkillState>>;
   readonly bed: Cell | null;
@@ -150,6 +159,19 @@ export interface CharacterState extends CharacterStateV2 {
   readonly claimed: readonly string[];
   /** At most 3. */
   readonly pins: readonly string[];
+}
+
+/** What v0.3 adds to a character (docs/24-milestone-v0.3-spec.md, 3.1). */
+export interface CharacterV3 {
+  /** Hit points, 2 a heart. */
+  readonly health: number;
+  readonly maxHearts: number;
+  readonly energy: number;
+  readonly maxEnergy: number;
+  readonly pels: number;
+  readonly journal: readonly string[];
+  readonly cookbook: readonly string[];
+  readonly backpack: boolean;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

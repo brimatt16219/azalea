@@ -69,6 +69,8 @@ export const RejectReasonSchema = z.enum([
   // v0.2 stage E
   "sold_out",
   "not_ready",
+  // v0.3 stage A
+  "not_hungry",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -134,6 +136,8 @@ export const ZoneBoundsSchema = z.strictObject({
   maxY: z.number().int(),
 });
 
+const stars = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+
 export const ItemStackSchema = z.strictObject({
   item: ItemIdSchema,
   count: z.number().int().min(1).max(999),
@@ -141,6 +145,17 @@ export const ItemStackSchema = z.strictObject({
     .union([
       z.strictObject({ durability: z.number().int().min(0) }),
       z.strictObject({ charges: z.number().int().min(0) }),
+      // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1)
+      z.strictObject({ stars, mutation: z.string().min(1).optional() }),
+      z.strictObject({
+        dish: z.strictObject({
+          stars,
+          energy: z.number().min(0),
+          buffs: z
+            .array(z.strictObject({ modifier: z.string().min(1), sec: z.number().positive() }))
+            .readonly(),
+        }),
+      }),
     ])
     .optional(),
 });
@@ -249,7 +264,12 @@ export const SkillStateSchema = z.strictObject({
 export type SkillState = z.infer<typeof SkillStateSchema>;
 
 /** A modifier a character holds until a tick. */
-export const HeldModifierSchema = z.strictObject({ id: ModifierIdSchema, untilTick: tick });
+export const HeldModifierSchema = z.strictObject({
+  id: ModifierIdSchema,
+  untilTick: tick,
+  /** A buff from food: a new meal replaces the meal's, a drink the drink's. */
+  from: z.enum(["meal", "drink"]).optional(),
+});
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
 /** The calendar: the day, counted from 1, and ticks since 6:00. */
@@ -551,6 +571,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("bloom"),
     data: z.strictObject({ index: z.number().int().min(1).max(5) }),
   }),
+  /** The food journal gave the player more hearts (v0.3, 6.1). */
+  z.strictObject({
+    kind: z.literal("varietyHeart"),
+    data: z.strictObject({ hearts: z.number().int().min(1) }),
+  }),
 ]);
 
 /** What a home lacks, as a villager says it (6.11). */
@@ -577,6 +602,19 @@ export const MachineViewSchema = z.strictObject({
 });
 export type MachineView = z.infer<typeof MachineViewSchema>;
 
+/**
+ * Hearts and energy as a character sees them (D-075). Energy is shown in
+ * whole points, rounded up, so 0 is shown only when the character is tired.
+ */
+export const VitalsSchema = z.strictObject({
+  /** Hit points, 2 a heart. */
+  health: z.number().int().min(0),
+  maxHearts: z.number().int().min(1),
+  energy: z.number().int().min(0),
+  maxEnergy: z.number().int().min(1),
+});
+export type Vitals = z.infer<typeof VitalsSchema>;
+
 export const serverMessages = {
   welcome: z.strictObject({
     protocolVersion: z.number().int().min(1),
@@ -591,6 +629,14 @@ export const serverMessages = {
       selected: hotbarSlot,
       appearance: AppearanceSchema,
       activity: ActivitySchema.nullable(),
+      ...VitalsSchema.shape,
+      /** The wallet (D-080). */
+      pels: z.number().int().min(0),
+      /** Every distinct dish eaten, in order. */
+      journal: z.array(ItemIdSchema),
+      /** Named recipes discovered. */
+      cookbook: z.array(RecipeIdSchema),
+      backpack: z.boolean(),
     }),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
@@ -683,6 +729,8 @@ export const serverMessages = {
     ...SkillStateSchema.shape,
     gained: z.number().positive(),
   }),
+  /** The player's own hearts and energy, whenever what they show changes. */
+  vitalsDelta: VitalsSchema.partial(),
   modifierDelta: z.strictObject({
     added: z.array(HeldModifierSchema),
     removed: z.array(ModifierIdSchema),

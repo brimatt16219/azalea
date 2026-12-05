@@ -358,6 +358,33 @@ export function edgeSprites(
 export const PartSlotSchema = z.enum(["head", "handle", "binding"]);
 export type PartSlot = z.infer<typeof PartSlotSchema>;
 
+/** Food groups and flavors (docs/24-milestone-v0.3-spec.md, 5.7). */
+export const FoodGroupSchema = z.enum([
+  "veg",
+  "fruit",
+  "grain",
+  "fish",
+  "fungus",
+  "flower",
+  "sweet",
+  "water",
+]);
+export type FoodGroup = z.infer<typeof FoodGroupSchema>;
+export const FlavorSchema = z.enum(["sweet", "savory", "spicy", "fresh", "earthy"]);
+export type Flavor = z.infer<typeof FlavorSchema>;
+
+/**
+ * What an item is as food (engine 5): its group and flavors for cooking, and
+ * the energy it gives when eaten raw. A drink's buff sits beside a meal's.
+ */
+export const FoodSchema = z.strictObject({
+  group: FoodGroupSchema,
+  flavors: z.partialRecord(FlavorSchema, z.union([z.literal(1), z.literal(2), z.literal(3)])),
+  energy: z.number().min(0),
+  drink: z.literal(true).optional(),
+});
+export type Food = z.infer<typeof FoodSchema>;
+
 export const ItemDefSchema = z.strictObject({
   id: ItemIdSchema,
   name: StringKeySchema,
@@ -415,6 +442,8 @@ export const ItemDefSchema = z.strictObject({
       message: "a head names its tool kind, a handle or binding does not",
     })
     .optional(),
+  /** Eaten with "use" (6.1). A cooked dish's own numbers are on its stack. */
+  food: FoodSchema.optional(),
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
   /**

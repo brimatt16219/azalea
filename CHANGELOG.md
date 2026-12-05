@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.3 Forge and Kitchen)
 
+- Stage A rules, hearts and energy: everyone now has 5 hearts and 100 energy. Each swing of a tool uses 1 energy, and at 0 you are tired: work goes a little slower, and nothing else happens. Eat a turnip, carrot, potato or bean to get some back, rest in a bed for a while, or sleep through the night to fill the bar. The furnace smelts copper and tin chunks into ingots in 10 seconds with a bit of fuel, once the Azalea has its first petal. Protocol 11: please refresh.
 - Stage A content, the Forge: after the first Blooming the sieve starts turning up copper and tin, and a copper mesh finds iron too. Four pieces of ore make a chunk, and a new furnace smelts copper and tin chunks into ingots with a bit of fuel. A Tool Bench and an anvil are written in, with tool heads, handles and bindings in wood, stone, flint and copper. The Almanac gains a Hearth tab with the Ore and Fire chapter, which opens with the first petal. The rules that use them arrive in the next updates.
 
 ## Unreleased (v0.2 Sprout)

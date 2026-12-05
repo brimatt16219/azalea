@@ -18,6 +18,9 @@ export interface SyncPlayer {
   readonly outfit: number;
   readonly lastSeq: number;
   readonly woozy: boolean;
+  /** Hearts left, for friends to see. */
+  readonly hearts: number;
+  readonly tired: boolean;
 }
 
 export interface SyncDrop {
