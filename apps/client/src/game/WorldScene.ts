@@ -5,6 +5,7 @@ import {
   blockAt,
   cellKey,
   chunkCoord,
+  componentOf,
   inReach,
   moveConfig,
   plotOrigin,
@@ -49,8 +50,12 @@ import {
   RAIN,
   countFor,
   driftPiece,
+  SPRAY,
   glintBurst,
   glintTravel,
+  sprayArc,
+  sprayDue,
+  sprayOffsets,
   rainDrop,
   rainSplash,
   type View,
@@ -142,6 +147,7 @@ interface SplashView {
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
+const SPRAY_DROP = "fx.spray_drop";
 /** The drift floats behind the island, so it only shows over the open sky. */
 const DRIFT_DEPTH = -1e7;
 /** Rain comes and goes over this long. */
@@ -160,9 +166,15 @@ interface EffectView {
   untilMs?: number;
   /** A particle that flies: where it began and how fast, in pixels a second. */
   fly?: { px: number; py: number; vx: number; vy: number };
+  /** A drop of a sprinkler's spray: from the head to the middle of a tile it waters. */
+  arc?: { px: number; py: number; tx: number; ty: number };
 }
 
 const HOLD_MS = 4000;
+/** How often the sprinklers in view are asked whether it is their moment to spray. */
+const SPRAY_CHECK_MS = 250;
+/** How far above the floor a sprinkler's head is, where its drops leave from. */
+const SPRAY_HEAD_PX = 10;
 
 interface OtherPlayer {
   view: CharacterView;
@@ -236,6 +248,8 @@ export class WorldScene extends Phaser.Scene {
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
   private effects: EffectView[] = [];
+  /** When the sprinklers were last asked whether it is their moment to spray. */
+  private sprayCheckedMs = 0;
   private rainDrops: Phaser.GameObjects.Image[] = [];
   private rainSplashes: SplashView[] = [];
   private driftPieces: Phaser.GameObjects.Image[] = [];
@@ -346,7 +360,7 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => gameBus.emit("world:light", { ambient: 0xffffff, lights: 0 }));
     this.cleanups.push(onLightingLevel(() => this.reshade()));
     this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
-    this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null }));
+    this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null, note: null }));
     this.cleanups.push(() => gameBus.emit("world:aim", { aim: null }));
     this.cleanups.push(() => {
       this.effects = [];
@@ -371,6 +385,8 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(gameBus.on("world:pod", ({ outcome, x, y }) => this.podShow(outcome, x, y)));
     // A villager took a shortcut: a puff of dust where they come out, on the ground there.
     this.cleanups.push(gameBus.on("world:puff", ({ x, y }) => this.puff(x, y)));
+    // At 6:00 every sprinkler waters its tiles (6.4): the ones in view show it.
+    this.cleanups.push(gameBus.on("world:morning", () => this.sprinklers(() => true)));
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -393,6 +409,11 @@ export class WorldScene extends Phaser.Scene {
     this.drawVillagers(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
+    const sprayFrom = this.sprayCheckedMs;
+    if (timeMs - sprayFrom >= SPRAY_CHECK_MS) {
+      this.sprayCheckedMs = timeMs;
+      this.sprinklers((seed) => sprayDue(seed, sprayFrom, timeMs));
+    }
     this.animateEffects(timeMs);
     this.animateRising(timeMs);
     this.drawLight(timeMs);
@@ -1196,6 +1217,44 @@ export class WorldScene extends Phaser.Scene {
     this.playEffect(effect.fx, x * TILE, topPy(y, z), undefined, effect.sec * 1000);
   }
 
+  /**
+   * A short spray from each sprinkler in view that `due` picks (D-064): a drop
+   * arcs from its head to the middle of every tile it waters and splashes there.
+   * Nothing to do with the rules: the host waters whether anyone looks or not.
+   */
+  private sprinklers(due: (seed: number) => boolean): void {
+    if (!this.link || !this.textures.get(ATLAS).has(SPRAY_DROP)) return;
+    const view = this.viewRect();
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      const sprinkler = componentOf(lookups.tileEntityDef(entity.def), "sprinkler");
+      if (!sprinkler) continue;
+      const px = entity.x * TILE + TILE / 2;
+      const floor = topPy(entity.y, entity.z) + LAYER;
+      const inView =
+        px > view.left - TILE &&
+        px < view.left + view.width + TILE &&
+        floor > view.top - TILE &&
+        floor < view.top + view.height + TILE * 2;
+      if (!inView || !due(entity.x * 31 + entity.y * 977 + entity.z)) continue;
+      for (const { dx, dy } of sprayOffsets(sprinkler.area)) {
+        const image = this.add.image(px, floor, ATLAS, SPRAY_DROP).setDepth(1e6 - 2);
+        this.effects.push({
+          image,
+          sprite: SPRAY_DROP,
+          startMs: this.frameAtMs,
+          // Kept until it lands, then it splashes.
+          untilMs: this.frameAtMs + SPRAY.lifeMs * 4,
+          arc: {
+            px,
+            py: floor - SPRAY_HEAD_PX,
+            tx: px + dx * TILE,
+            ty: topPy(entity.y + dy, entity.z) + LAYER + TILE / 2,
+          },
+        });
+      }
+    }
+  }
+
   private puff(x: number, y: number): void {
     if (!this.link) return;
     const { grid } = this.link.mirror;
@@ -1413,6 +1472,27 @@ export class WorldScene extends Phaser.Scene {
         return false;
       }
       if (effect.image.frame.name !== frame) effect.image.setFrame(frame);
+      if (effect.arc) {
+        const { share, lift } = sprayArc(age);
+        const { px, py, tx, ty } = effect.arc;
+        effect.image.setPosition(
+          Math.round(px + (tx - px) * share),
+          Math.round(py + (ty - py) * share - lift),
+        );
+        // It lands with a little splash: the same particle, now a rain splash.
+        if (share >= 1) {
+          if (!this.textures.get(ATLAS).has(`${RAIN_SPLASH}#0`)) {
+            effect.image.destroy();
+            return false;
+          }
+          const origin = spriteOrigin(RAIN_SPLASH);
+          effect.image.setFrame(`${RAIN_SPLASH}#0`).setOrigin(origin.x, origin.y);
+          effect.sprite = RAIN_SPLASH;
+          effect.startMs = timeMs;
+          delete effect.arc;
+          delete effect.untilMs;
+        }
+      }
       if (effect.fly) {
         const travel = glintTravel(age);
         effect.image.setPosition(
@@ -1491,6 +1571,7 @@ export class WorldScene extends Phaser.Scene {
         busy: mirror.activity !== null,
         facing: this.facing,
         bodies: [body, ...others],
+        season: this.seasonNow(),
       },
       pick,
       this.layerShift,
@@ -1504,6 +1585,7 @@ export class WorldScene extends Phaser.Scene {
     const { px, py } = worldToPixel(villager.x, villager.y, villager.h);
     return {
       break: target?.break ?? null,
+      note: null,
       use: {
         action: { kind: "interact", verb: "talk", cell },
         px,
@@ -1512,6 +1594,13 @@ export class WorldScene extends Phaser.Scene {
         prompt: { key: "ui.prompt.talk", vars: { name } },
       },
     };
+  }
+
+  /** The season the world is in: seasons turn every `daysPerSeason` days, and the year goes round. */
+  private seasonNow(): string | undefined {
+    const { seasons } = lookups;
+    const day = (this.link.snapshot()?.sky ?? FIRST_SKY).day;
+    return seasons[Math.floor((day - 1) / balance.time.daysPerSeason) % seasons.length]?.id;
   }
 
   /** The villager the aim rests on: under the pointer, or standing in the cell we face. */
@@ -1614,10 +1703,11 @@ export class WorldScene extends Phaser.Scene {
 
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
-    const promptKey = prompt ? JSON.stringify(prompt) : "";
+    const note = target?.note ?? null;
+    const promptKey = prompt || note ? JSON.stringify([prompt, note]) : "";
     if (promptKey !== this.promptKey) {
       this.promptKey = promptKey;
-      gameBus.emit("world:prompt", { prompt });
+      gameBus.emit("world:prompt", { prompt, note });
     }
   }
 

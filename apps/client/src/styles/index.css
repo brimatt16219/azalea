@@ -109,3 +109,23 @@ textarea {
 .pixelated {
   image-rendering: pixelated;
 }
+
+/* A Golden or Rainbow harvest twinkles in its slot: hard on and off, never a fade (D-048). */
+@keyframes twinkle {
+  0%,
+  55% {
+    visibility: visible;
+  }
+  56%,
+  100% {
+    visibility: hidden;
+  }
+}
+.twinkle {
+  animation: twinkle 1.6s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle {
+    animation: none;
+  }
+}

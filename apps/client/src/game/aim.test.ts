@@ -7,6 +7,7 @@ import { homeMirror } from "../testing/world";
 import {
   checkPlace,
   footLayer,
+  nextSeasonOf,
   pickAt,
   pickInFront,
   resolveTarget,
@@ -493,5 +494,77 @@ describe("the garden and the sky (6.4, 6.6)", () => {
       cell: { x: 3, y: 3, z: 9 },
       station: "station.grafting",
     });
+  });
+});
+
+describe("fields under the use button (docs/24-milestone-v0.3-spec.md, 6.4)", () => {
+  const SPRING = "season.spring";
+  const SUMMER = "season.summer";
+  const use = (w: AimWorld, held: ItemStack | null, season = SPRING, pick: Pick = GRASS) =>
+    resolve(w, { ...actor(held), season }, pick);
+  const crop = (growable: NonNullable<PublicTileEntity["state"]["growable"]>) =>
+    world(standing("te.crop_turnip", { growable }));
+
+  test("speed feed goes on a crop once, and rich loam once a season", () => {
+    const feed = stack("item.speed_feed", 2);
+    const loam = stack("item.rich_loam", 2);
+    const young = crop({ stage: 2, thirsty: false });
+    expect(use(young, feed).use).toMatchObject({
+      action: { kind: "interact", verb: "enrich" },
+      prompt: { key: "ui.prompt.fertilize", vars: { name: "speed feed" } },
+      reject: null,
+    });
+    expect(use(crop({ stage: 2, thirsty: false, fed: true }), feed).use?.reject).toBe("not_empty");
+    expect(use(young, loam).use?.reject).toBeNull();
+    const loamed = crop({ stage: 2, thirsty: false, loam: SPRING });
+    expect(use(loamed, loam).use?.reject).toBe("not_empty");
+    expect(use(loamed, loam, SUMMER).use?.reject).toBeNull();
+    // Nothing grows on plain grass, so there is nothing to feed.
+    expect(use(world(), feed).use?.action).not.toMatchObject({ verb: "enrich" });
+  });
+
+  test("spores seed a heartwood log, and nothing else", () => {
+    const spores = stack("item.button_cap_spore", 3);
+    expect(use(world(), spores, SPRING, TRUNK).use).toMatchObject({
+      action: { kind: "interact", verb: "convert", cell: { x: 2, y: 1, z: 9 } },
+      prompt: { key: "ui.prompt.convert", vars: { name: "button cap spores" } },
+    });
+    expect(use(world(), spores).use?.action).not.toMatchObject({ verb: "convert" });
+  });
+
+  test("a seed names its seasons, and says when it would rest", () => {
+    const seeds = stack("item.turnip_seeds", 3);
+    const grass = world();
+    const field: AimWorld = {
+      ...grass,
+      grid: setBlocks(grass.grid, [
+        { x: 3, y: 3, z: 8, block: lookups.blockTable.numberOf("block.farmland") },
+      ]),
+    };
+    const now = use(field, seeds);
+    expect(now.use?.reject).toBeNull();
+    expect(now.use?.prompt).toEqual({
+      key: "ui.prompt.plantSeasons",
+      vars: { seasons: "Spring, Autumn" },
+    });
+    expect(now.note).toBeNull();
+    expect(use(field, seeds, SUMMER).note).toEqual({
+      key: "ui.note.willRest",
+      vars: { season: "Autumn" },
+    });
+    // Not where it could not be planted anyway.
+    expect(use(grass, seeds, SUMMER).note).toBeNull();
+    expect(use(world(), PLANKS).use?.prompt).toEqual({ key: "ui.prompt.place" });
+  });
+
+  test("a resting crop says when it wakes, whatever is in hand", () => {
+    const resting = crop({ stage: 2, thirsty: false, rest: 400 });
+    expect(use(resting, null, SUMMER).note).toEqual({
+      key: "ui.note.resting",
+      vars: { season: "Autumn" },
+    });
+    expect(use(crop({ stage: 2, thirsty: false }), null, SUMMER).note).toBeNull();
+    expect(nextSeasonOf(lookups, [SPRING], "season.winter")).toBe(SPRING);
+    expect(nextSeasonOf(lookups, [SPRING], SPRING)).toBe(SPRING);
   });
 });

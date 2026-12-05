@@ -13,6 +13,7 @@ import {
 } from "./registry";
 import {
   SpriteRefSchema,
+  mutationLook,
   type BlockDef,
   type ItemDef,
   type QuestDef,
@@ -461,6 +462,19 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
       expect(now.priceMul).toBeGreaterThanOrEqual(before.priceMul);
     }
     expect(new Set(mutations.map((one) => one.variant)).size).toBe(mutations.length);
+  });
+
+  test("every quality item must be drawn in every mutation's look", () => {
+    expect(mutationLook("item.turnip", "wet")).toBe("item.turnip@wet");
+    expect(mutationLook("item.button_cap@chanterelle", "wet")).toBe(
+      "item.button_cap@chanterelle_wet",
+    );
+    const drawn = new Set(allItems.map((one) => one.sprite));
+    const missing = validateContent(content as RawContent, { spriteIds: drawn }).issues.filter(
+      (issue) => issue.path.endsWith(".variant"),
+    );
+    expect(missing.length).toBe(mutations.length * allItems.filter((one) => one.hasQuality).length);
+    expect(missing[0]?.code).toBe("missing_sprite");
   });
 
   test("the Fields chapter: three seasons, a greenhouse, a sprinkler, three stars, a fruit tree, a mutation", () => {

@@ -1471,7 +1471,10 @@
         "wood_4": "stone_5",
         "wood_5": "sky_4"
       }
-    }
+    },
+    "looks": [
+      "mutation"
+    ]
   },
   "item.spore": {
     "variants": {
@@ -1530,5 +1533,100 @@
         "warm_4": "metal_4"
       }
     }
+  },
+  "item.turnip": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.carrot": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.bean": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.daisy": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.clover": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.bluebell": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.poppy": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.marigold": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.buttercup": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.wheat": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.tomato": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.onion": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.pepper": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.pumpkin": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.strawberry": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.sugar_beet": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.apple": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.pear": {
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.cherry": {
+    "looks": [
+      "mutation"
+    ]
   }
 }

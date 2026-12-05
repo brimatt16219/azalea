@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { frameStyle, parseAtlas, type AtlasPage } from "../atlas";
 import { lookups } from "../net/WorldMirror";
 
@@ -50,10 +50,12 @@ interface SpriteProps {
   id: string;
   scale: number;
   className?: string;
+  /** Where it sits, for a piece laid over another (a sparkle on a slot). */
+  style?: CSSProperties;
 }
 
 /** One sprite from the atlas, at a whole-number scale with hard pixels. */
-export function Sprite({ id, scale, className = "" }: SpriteProps) {
+export function Sprite({ id, scale, className = "", style }: SpriteProps) {
   const atlas = useAtlas();
   // An item drawn with another sprite (a part in its material, a mesh) is asked for by its id.
   const look = atlas && !(id in atlas.frames) ? (lookups.item(id)?.sprite ?? id) : id;
@@ -63,7 +65,7 @@ export function Sprite({ id, scale, className = "" }: SpriteProps) {
     <span
       aria-hidden
       className={`pixelated pointer-events-none block shrink-0 ${className}`}
-      style={frameStyle(atlas, frame, scale)}
+      style={{ ...frameStyle(atlas, frame, scale), ...style }}
     />
   );
 }

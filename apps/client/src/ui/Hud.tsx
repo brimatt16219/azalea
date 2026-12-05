@@ -8,6 +8,7 @@ import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
 import { Dawn, SkyClock, SleepLine } from "./DayScreens";
 import { ItemSlot, itemName } from "./ItemSlot";
+import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 
@@ -33,7 +34,7 @@ function Hotbar() {
 
   return (
     <div className="flex flex-col items-center gap-1">
-      {held && <p className={`${frame} px-2 text-sm`}>{itemName(held.item)}</p>}
+      {held && <p className={`${frame} px-2 text-sm`}>{stackLabel(held)}</p>}
       <div
         role="group"
         aria-label={t("ui.hud.hotbar")}
@@ -156,6 +157,18 @@ function PromptLine() {
   );
 }
 
+/** A line about what is aimed at, whatever is in hand: "Resting until Spring" (6.4). */
+function NoteLine() {
+  const note = usePlay((state) => state.note);
+  const lying = usePlay((state) => state.lying);
+  if (!note || lying) return null;
+  return (
+    <p className={`${frame} mx-2 px-2 py-0.5 text-center`} data-testid="aim-note">
+      {t(note.key as StringKey, note.vars)}
+    </p>
+  );
+}
+
 /** The layer of the cell aimed at, and how far up or down it is from the ground underfoot (11.2). */
 function AimLine() {
   const aim = usePlay((state) => state.aim);
@@ -249,6 +262,7 @@ export function Hud() {
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
+        <NoteLine />
         <div className="flex items-center gap-1">
           <AimLine />
           <PromptLine />

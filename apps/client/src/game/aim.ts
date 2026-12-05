@@ -53,6 +53,35 @@ function canFertilize(
   return stage < species.stages;
 }
 
+/** The crop species a tile entity grows, if it grows one. */
+function cropOf(lookups: GameLookups, def: { components: readonly { kind: string }[] }) {
+  const growable = def.components.find((component) => component.kind === "growable");
+  const species =
+    growable && "species" in growable ? lookups.species(String(growable.species)) : undefined;
+  return species?.kind === "crop" ? species : undefined;
+}
+
+/** A season's name as it reads in a line. */
+const seasonName = (lookups: GameLookups, id: string) => {
+  const key = lookups.seasons.find((season) => season.id === id)?.name;
+  return key ? (en[key as StringKey] ?? id) : id;
+};
+
+/** The next season a crop grows in, counting on from the one now. */
+export function nextSeasonOf(
+  lookups: GameLookups,
+  seasons: readonly string[],
+  now: string | undefined,
+): string | undefined {
+  const order = lookups.seasons.map((season) => season.id);
+  const from = now ? order.indexOf(now) : -1;
+  for (let step = 1; step <= order.length; step++) {
+    const id = order[(from + step) % order.length];
+    if (id && seasons.includes(id)) return id;
+  }
+  return undefined;
+}
+
 const FLAT_SIDES = [
   [1, 0],
   [-1, 0],
@@ -130,6 +159,8 @@ export interface Actor {
   facing?: "down" | "up" | "left" | "right";
   /** Every body in the zone, ours included: nobody may be built into. */
   bodies: readonly { x: number; y: number; h: number }[];
+  /** The season the world is in, for what crops say about it. */
+  season?: string | undefined;
 }
 
 export interface Prompt {
@@ -165,6 +196,8 @@ export interface Target {
     reject: RejectReason | null;
     prompt: Prompt;
   } | null;
+  /** A line about what is aimed at, whatever is in hand: "Resting until Spring" (6.4). */
+  note: Prompt | null;
 }
 
 const SIDES = [
@@ -396,6 +429,18 @@ function useTarget(
         if (state.planter && !held) return interact("collect", { key: "ui.prompt.emptyPot" });
         return null;
       }
+      // Speed feed or rich loam on a crop's tile (6.4): once per crop, and loam once a season.
+      if (item?.use?.kind === "enrich" && state.growable && cropOf(lookups, def)) {
+        const done =
+          item.use.effect === "speed"
+            ? state.growable.fed === true
+            : actor.season === undefined || state.growable.loam === actor.season;
+        return interact(
+          "enrich",
+          { key: "ui.prompt.fertilize", vars: { name: nameOf(item.id) } },
+          done ? "not_empty" : null,
+        );
+      }
       // Bone meal on something that grows (6.6). The host knows if it still can.
       if (item?.use?.kind === "fertilize" && state.growable && canFertilize(lookups, def, state)) {
         return interact("fertilize", {
@@ -544,6 +589,15 @@ function useTarget(
     const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
     const def = lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z));
     const at = { px: cell.x * TILE, py: topPy(cell.y, cell.z) };
+    // Spores on a log make it a mushroom log (6.4).
+    if (item.use.kind === "convert" && def?.id === item.use.block) {
+      return {
+        action: { kind: "interact", verb: "convert", cell },
+        ...at,
+        reject: reach(cell),
+        prompt: { key: "ui.prompt.convert", vars: { name: nameOf(item.id) } },
+      };
+    }
     if (item.use.kind === "till" && pick.kind === "top" && def?.becomes?.hoe) {
       const above = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
       const blocked =
@@ -626,8 +680,47 @@ function useTarget(
           key: "ui.prompt.placeFacing",
           vars: { way: en[`ui.facing.${WAY[actor.facing ?? "down"]}`] },
         }
-      : { key: "ui.prompt.place" },
+      : plantPrompt(lookups, places),
   };
+}
+
+/** A seed names the seasons it grows in (6.4). Anything else is simply placed. */
+function plantPrompt(lookups: GameLookups, places: string): Prompt {
+  const def = lookups.tileEntityDef(places);
+  const crop = def ? cropOf(lookups, def) : undefined;
+  if (!crop) return { key: "ui.prompt.place" };
+  const seasons = crop.seasons.map((id) => seasonName(lookups, id)).join(", ");
+  return { key: "ui.prompt.plantSeasons", vars: { seasons } };
+}
+
+/**
+ * The line about what is aimed at (6.4): a resting crop says when it wakes,
+ * and a seed in hand that would rest says so before it is planted.
+ */
+function noteFor(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  use: Target["use"],
+): Prompt | null {
+  if (pick.kind === "top") {
+    const entity = world.tileEntities.get(cellKey(pick.x, pick.y, pick.z + 1));
+    const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    const crop = def ? cropOf(lookups, def) : undefined;
+    if (entity && crop && entity.state.growable?.rest !== undefined) {
+      const next = nextSeasonOf(lookups, crop.seasons, actor.season);
+      if (next) return { key: "ui.note.resting", vars: { season: seasonName(lookups, next) } };
+    }
+  }
+  // A seed says it would rest only where it could be planted.
+  if (use?.action.kind !== "place" || use.reject !== null || !actor.season) return null;
+  const places = actor.held ? lookups.item(actor.held.item)?.places : undefined;
+  const def = places ? lookups.tileEntityDef(places) : undefined;
+  const crop = def ? cropOf(lookups, def) : undefined;
+  if (!crop || crop.seasons.includes(actor.season)) return null;
+  const next = nextSeasonOf(lookups, crop.seasons, actor.season);
+  return next ? { key: "ui.note.willRest", vars: { season: seasonName(lookups, next) } } : null;
 }
 
 /** Whether a sickle has something to cut here: tall grass, a flower in bloom or a ripe crop. */
@@ -665,8 +758,10 @@ export function resolveTarget(
   pick: Pick,
   layerShift: number,
 ): Target {
+  const use = useTarget(world, lookups, config, actor, pick, layerShift);
   return {
     break: breakTarget(world, lookups, config, tools, actor, pick),
-    use: useTarget(world, lookups, config, actor, pick, layerShift),
+    use,
+    note: noteFor(world, lookups, actor, pick, use),
   };
 }

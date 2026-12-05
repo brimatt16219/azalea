@@ -119,6 +119,8 @@ export interface PlayState {
   panel: PlayPanel | null;
   /** What the secondary button would do right now, from the scene. */
   prompt: Prompt | null;
+  /** A line about what is aimed at: "Resting until Spring" (6.4). */
+  note: Prompt | null;
   /** The layer of the cell aimed at, and how far above the ground underfoot it is. */
   aim: { layer: number; rise: number } | null;
   device: Device;
@@ -158,7 +160,7 @@ export interface PlayState {
   setLook(look: Appearance): void;
   say(text: string): void;
   toast(key: StringKey, vars?: Record<string, string | number>): void;
-  setPrompt(prompt: Prompt | null): void;
+  setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
   setStick(stick: StickView | null): void;
@@ -214,6 +216,7 @@ const rest = {
   offers: {},
   panel: null,
   prompt: null,
+  note: null,
   aim: null,
   stick: null,
 } as const satisfies Partial<PlayState>;
@@ -494,6 +497,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   const atMs = Date.now();
                   const slept = atMs - sleptAtMs < MORNING_MS;
                   set({ morning: { ...event.data, slept, atMs }, vote: null });
+                  gameBus.emit("world:morning", {});
                   if (get().panel?.kind === "sleepVote") set({ panel: null });
                   setTimeout(() => {
                     if (get().morning?.atMs === atMs) set({ morning: null });
@@ -503,6 +507,21 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   const name = lookups.villager(event.data.villager)?.name as StringKey | undefined;
                   if (name)
                     addToast({ ...PLAIN, key: "ui.toast.arrived", vars: { name: en[name] } });
+                }
+                // A harvest came up mutated (6.5): say so, by the mutation's own name.
+                if (event.kind === "mutation") {
+                  const mutation = lookups.mutation(event.data.mutation);
+                  const item = lookups.item(event.data.item);
+                  if (mutation && item) {
+                    addToast({
+                      ...PLAIN,
+                      key: "ui.toast.mutation",
+                      vars: {
+                        mutation: en[mutation.name as StringKey],
+                        name: en[item.name as StringKey],
+                      },
+                    });
+                  }
                 }
                 if (event.kind === "puff") {
                   gameBus.emit("world:puff", { x: event.data.x, y: event.data.y });
@@ -725,7 +744,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (get().toasts.at(-1)?.key === key && key !== "ui.toast.layer") return;
         addToast({ key, vars, item: null, count: 0 });
       },
-      setPrompt: (prompt) => set({ prompt }),
+      setPrompt: (prompt, note = null) => set({ prompt, note }),
       setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
       setStick: (stick) => set({ stick }),

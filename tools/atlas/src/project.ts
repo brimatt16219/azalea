@@ -18,6 +18,7 @@ import {
   type SpriteMetaFile,
 } from "./dotquill";
 import { edgeSets } from "./edges";
+import { LooksFileSchema, withLooks, type LooksFile } from "./looks";
 import {
   SpriteSourceSchema,
   categoryOf,
@@ -124,6 +125,19 @@ export function loadProject(): Project {
         ),
       );
   }
+  let looks: LooksFile = {};
+  const looksPath = join(pixelDir, "looks.json");
+  if (existsSync(looksPath)) {
+    const parsedLooks = LooksFileSchema.safeParse(JSON.parse(readFileSync(looksPath, "utf8")));
+    if (parsedLooks.success) looks = parsedLooks.data;
+    else
+      errors.push(
+        ...parsedLooks.error.issues.map((i) => `looks.json: ${i.path.join(".")}: ${i.message}`),
+      );
+  }
+  const rampSizes = Object.fromEntries(
+    Object.entries(paletteFile.ramps).map(([ramp, colors]) => [ramp, colors.length]),
+  );
   // Faces with holes on purpose (D-068), by base id.
   const holes = new Set(
     Object.entries(meta)
@@ -149,6 +163,12 @@ export function loadProject(): Project {
     if ("errors" in result) {
       errors.push(...result.errors.map((p) => `${name}: ${p}`));
       continue;
+    }
+    const sets = meta[id]?.looks;
+    if (sets) {
+      const made = withLooks(result.source, sets, looks, rampSizes);
+      errors.push(...made.errors.map((p) => `sprites.meta.json: "${id}" ${p}`));
+      result.source.variants = made.variants;
     }
     const source = SpriteSourceSchema.safeParse(result.source);
     if (!source.success) {
