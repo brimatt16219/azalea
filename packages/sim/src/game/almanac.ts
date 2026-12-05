@@ -2,6 +2,7 @@ import { HOME_ZONE, type Objective, type QuestDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
+import { helpersAtWork } from "./helpers";
 import { itemMatcher } from "./skills";
 import type { GameEvent, GameReject, Player } from "./state";
 
@@ -141,8 +142,7 @@ function measure(check: Check, objective: Objective, before: number | undefined)
   }
   // Land plots arrive in stage D. Until then nobody has raised one.
   if ("plots" in objective) return toward(0, objective.plots);
-  // So do tiny helpers.
-  if ("helpers" in objective) return toward(0, objective.helpers);
+  if ("helpers" in objective) return toward(helpersAtWork(draft), objective.helpers);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 

@@ -1,5 +1,6 @@
-import type { ComponentDef, RecipeDef, TileEntityDef } from "@azalea/content";
+import type { ComponentDef, RecipeDef, TileEntityDef, WeightedTable } from "@azalea/content";
 import { bodyOverlapsCell } from "../movement";
+import { ZONE_LAYERS, blockAt } from "../world/grid";
 import { completeTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import {
@@ -135,6 +136,48 @@ function fit(draft: Draft, machine: Machine): { recipe: RecipeDef; slots: Slots 
 
 const eventOf = (kind: "proc" | "gen", cell: Cell) => `${kind}:${cell.x},${cell.y},${cell.z}`;
 
+/** How many times faster a thing works for the tiny helper living in it (a compost worm). */
+export function helperSpeed(draft: Draft, entity: TileEntity): number {
+  const helper = entity.state.helper
+    ? draft.lookups.item(entity.state.helper.id)?.helper
+    : undefined;
+  return helper && "speed" in helper ? helper.speed : 1;
+}
+
+/** North, east, south, west: the order of the edges the drift can come from (`weather.current`). */
+const COMPASS = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const;
+
+/**
+ * For each side of a cell, north first: whether the column beside it is open
+ * sky from top to bottom, so the drift can reach it (a sky net).
+ */
+export function openSides(zone: ZoneDraft, cell: Cell): boolean[] {
+  return COMPASS.map(([dx, dy]) => {
+    for (let z = 0; z < ZONE_LAYERS; z++) {
+      if (blockAt(zone.grid, cell.x + dx, cell.y + dy, z) !== 0) return false;
+    }
+    return true;
+  });
+}
+
+/** How close something with a tag must be to count for a `near` boost. */
+const NEAR_RANGE = 3;
+
+/** One entry of a weighted table, as stacks (what drifts into a net). */
+function pickFrom(draft: Draft, table: WeightedTable): ItemStack[] {
+  const total = table.entries.reduce((sum, entry) => sum + entry.weight, 0);
+  let at = draft.rng.next() * total;
+  const entry = table.entries.find((one) => (at -= one.weight) < 0) ?? table.entries.at(-1);
+  if (!entry) return [];
+  const count = entry.min === entry.max ? entry.min : draft.rng.int(entry.min, entry.max);
+  return draft.stacksOf(entry.item, count);
+}
+
 /**
  * Starts a machine that is resting, if it holds what a recipe needs, has room
  * for what that makes, and is warm enough. The inputs are taken at once.
@@ -148,7 +191,7 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   if (!found) return;
 
   const { x, y, z } = machine.entity;
-  const doneAtTick = zone.after(found.recipe.timeSec);
+  const doneAtTick = zone.after(found.recipe.timeSec / helperSpeed(draft, machine.entity));
   let tank = machine.entity.state.tank;
   if (found.recipe.fluidIn && tank) {
     const mb = tank.mb - found.recipe.fluidIn.mb;
@@ -330,11 +373,29 @@ export function startGenerator(draft: Draft, zone: ZoneDraft, cell: Cell): void 
   const generator = componentOf(found?.def, "generator");
   const slots = found?.entity.state.container?.slots;
   if (!found || !generator || !slots || found.entity.state.generator?.nextAtTick != null) return;
-  // What drifts into a net is picked from a table: that arrives with the rest of stage D.
+  // Something that eats makes nothing on an empty stomach.
+  const upkeep = found.entity.state.upkeep;
+  if (upkeep && (upkeep.napping || upkeep.fedUntilTick <= draft.tick)) return;
+  // A table gives one stack of anything, so it needs an empty slot.
   const first = generator.loot?.rolls[0]?.item;
-  if (!first || !hasRoomFor(slots, { item: first, count: 1 }, draft.lookups.item)) return;
-  const nextAtTick = zone.after(generator.everySec);
+  const room = first
+    ? hasRoomFor(slots, { item: first, count: 1 }, draft.lookups.item)
+    : slots.some((slot) => slot === null);
+  if (!room) return;
   const { x, y, z } = found.entity;
+  // What makes it faster is looked at now, when the wait starts (6.4).
+  const sides = openSides(zone, found.entity);
+  let factor = 1;
+  for (const boost of generator.boosts ?? []) {
+    const holds =
+      boost.weather !== undefined
+        ? draft.weather.today === boost.weather
+        : boost.facingCurrent
+          ? sides[draft.weather.current] === true
+          : boost.near !== undefined && zone.tagNear(x, y, z, boost.near, NEAR_RANGE);
+    if (holds) factor *= boost.factor;
+  }
+  const nextAtTick = zone.after(generator.everySec / factor);
   // Only when it will next make something changed: nobody needs to be told.
   zone.putEntity(
     { ...found.entity, state: { ...found.entity.state, generator: { nextAtTick } } },
@@ -348,9 +409,21 @@ export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const found = whole(zone, cell);
   const generator = componentOf(found?.def, "generator");
   const slots = found?.entity.state.container?.slots;
-  if (!found || !generator?.loot || !slots) return;
+  if (!found || !generator || !slots) return;
   const { x, y, z } = found.entity;
-  const caught = zone.roll(generator.loot, found.entity.def);
+  // A net that has been walled in catches nothing, and looks again next time.
+  const shut = found.def.needsOpenSide === true && !openSides(zone, found.entity).some(Boolean);
+  // So does something whose food ran out before this was made.
+  const upkeep = found.entity.state.upkeep;
+  const hungry = upkeep !== undefined && upkeep.fedUntilTick < draft.tick;
+  const caught =
+    shut || hungry
+      ? []
+      : generator.loot
+        ? zone.roll(generator.loot, found.entity.def)
+        : generator.table
+          ? pickFrom(draft, generator.table)
+          : [];
   for (const stack of caught) draft.note("caught", stack.item, stack.count);
   const added = addStacks(slots, caught, draft.lookups.item);
   zone.spawnDrops(added.left, x + 0.5, y + 0.5, 2 * z);
@@ -377,6 +450,8 @@ export function tookFromGenerator(
   const generator = entity ? componentOf(zone.entityDef(entity), "generator") : undefined;
   if (!generator) return;
   addXp(draft, profileId, generator.xp, count);
+  // What the wind brought counts for the world (6.7). A spring's stone does not.
+  if (generator.table && entity) draft.count("caught", entity.def, count);
   startGenerator(draft, zone, cell);
 }
 

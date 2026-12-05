@@ -774,6 +774,8 @@ export const en = {
   "refuse.tankFull": "It's full to the brim.",
   "refuse.tankEmpty": "Not enough in there for a bucket yet.",
   "refuse.bedTaken": "Someone is already tucked in there.",
+  "refuse.helperCap": "The island has all the little helpers it can look after for now.",
+  "refuse.needsOpenSide": "A net needs open sky on one side to catch the drift.",
 } as const;
 
 export type StringKey = keyof typeof en;

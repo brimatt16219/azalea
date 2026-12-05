@@ -156,6 +156,7 @@ function machineView(entity: TileEntity | undefined): MachineView | undefined {
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
+  const { helper, upkeep } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -189,6 +190,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
       ...(door ? { door } : {}),
+      ...(helper !== undefined ? { helper: helper ? { id: helper.id } : null } : {}),
+      ...(upkeep ? { upkeep: { napping: upkeep.napping } } : {}),
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
@@ -294,8 +297,8 @@ export class WorldHost {
   }
 
   /** Turns the weather. For local tools and the smoke test, never for players. */
-  setWeather(weather: string): void {
-    this.apply({ type: "setWeather", weather });
+  setWeather(weather: string, current?: number): void {
+    this.apply({ type: "setWeather", weather, ...(current !== undefined ? { current } : {}) });
   }
 
   /** The live game, for tests and tools. Never change it. */

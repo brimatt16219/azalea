@@ -28,6 +28,10 @@ export interface TileEntityState {
   /** When the next thing appears. Null while it rests on a full buffer. */
   readonly generator?: { readonly nextAtTick: number | null };
   readonly door?: { readonly open: boolean };
+  /** The tiny helper living in this thing's slot, or null for an empty slot. */
+  readonly helper?: { readonly id: string } | null;
+  /** Something that eats: fed until a tick, and napping when that has passed. */
+  readonly upkeep?: { readonly fedUntilTick: number; readonly napping: boolean };
   /**
    * What grows in a pot, or null for an empty one. `item` is what was planted,
    * handed back when the pot is emptied. `readyAtTick` is null once it is ready.
@@ -74,6 +78,11 @@ function freshState(def: TileEntityDef): TileEntityState {
       state = { ...state, tank: { fluid: null, mb: 0 } };
     } else if (component.kind === "generator") {
       state = { ...state, generator: { nextAtTick: null } };
+    } else if (component.kind === "helperSlot") {
+      state = { ...state, helper: null };
+    } else if (component.kind === "upkeep") {
+      // Hungry when it arrives: it naps until someone feeds it.
+      state = { ...state, upkeep: { fedUntilTick: 0, napping: true } };
     } else if (component.kind === "planter") {
       state = { ...state, planter: null };
     } else if (component.kind === "door") {

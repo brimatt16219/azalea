@@ -109,7 +109,8 @@ export type EventKind =
   | "processDone"
   | "generate"
   | "ripen"
-  | "planterDone";
+  | "planterDone"
+  | "nap";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -244,7 +245,7 @@ export type GameAction =
       readonly count: number;
     } & Cell)
   /** The weather turns. From the host or a test, never from a player. */
-  | { readonly type: "setWeather"; readonly weather: string }
+  | { readonly type: "setWeather"; readonly weather: string; readonly current?: number }
   /** The clock is set (a test, the dev clock). The calendar's rules do not run. */
   | { readonly type: "setClock"; readonly tickOfDay: number; readonly day?: number }
   /** "Stay up": ends the vote on sleeping through the night. */
@@ -308,7 +309,9 @@ export type GameReject =
   | "wrong_fluid"
   | "tank_full"
   | "tank_empty"
-  | "bed_taken";
+  | "bed_taken"
+  | "helper_cap"
+  | "needs_open_side";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
