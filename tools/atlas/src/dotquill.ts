@@ -41,6 +41,8 @@ export const SpriteMetaFileSchema = z.record(
     edges: z.enum(["straight", "rough", "foam", "none"]).optional(),
     /** On a block face: it has holes on purpose, as leaves do (D-068), so the tile rules allow them. */
     holes: z.boolean().optional(),
+    /** Look sets from looks.json made for it at build time, such as the mutation recolors. */
+    looks: z.array(z.string().regex(/^[a-z0-9_]+$/)).optional(),
   }),
 );
 export type SpriteMetaFile = z.infer<typeof SpriteMetaFileSchema>;

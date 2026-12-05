@@ -8,7 +8,8 @@ import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
 import { CraftList, itemDescription } from "./CraftList";
-import { ItemSlot, itemName } from "./ItemSlot";
+import { ItemSlot } from "./ItemSlot";
+import { stackLabel } from "./quality";
 import { Sheet } from "./Sheet";
 import { SkillsTab } from "./SkillsTab";
 
@@ -59,7 +60,7 @@ export function BagScreen() {
         {pickedStack && picked !== null ? (
           <>
             <p className="min-w-0 flex-1 break-words">
-              <span className="font-bold">{itemName(pickedStack.item)}</span>{" "}
+              <span className="font-bold">{stackLabel(pickedStack)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
             {["open", "pod", "plot"].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (

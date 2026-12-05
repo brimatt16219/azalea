@@ -170,3 +170,41 @@ export function driftPiece(
     sprite,
   };
 }
+
+export const SPRAY = {
+  /** How often a sprinkler gives a little spray where it can be seen, a different moment for each. */
+  everyMs: 9000,
+  /** How long a drop flies from the head to the tile it waters. */
+  lifeMs: 520,
+  /** How high the arc goes above the straight line, in pixels. */
+  arcPx: 10,
+} as const;
+
+/** The tiles a sprinkler waters, around it on its own layer: its 4 sides, or the 8 around it (6.4). */
+export function sprayOffsets(area: "sides" | "square"): { dx: number; dy: number }[] {
+  const out: { dx: number; dy: number }[] = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if ((dx === 0 && dy === 0) || (area === "sides" && dx !== 0 && dy !== 0)) continue;
+      out.push({ dx, dy });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where a drop is on its way: `share` of the way along the line from the head
+ * to the tile, and `lift` pixels above that line, highest halfway.
+ */
+export function sprayArc(ageMs: number): { share: number; lift: number } {
+  const share = Math.min(1, Math.max(0, ageMs / SPRAY.lifeMs));
+  return { share, lift: 4 * SPRAY.arcPx * share * (1 - share) };
+}
+
+/** True when the sprinkler with this seed gives its spray between two moments. */
+export function sprayDue(seed: number, fromMs: number, toMs: number): boolean {
+  const offset = hash01(seed, 9) * SPRAY.everyMs;
+  return (
+    Math.floor((toMs + offset) / SPRAY.everyMs) > Math.floor((fromMs + offset) / SPRAY.everyMs)
+  );
+}

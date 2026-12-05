@@ -4,7 +4,8 @@ import { toolOf, toolStats } from "@azalea/sim";
 import { useRef } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
-import { Sprite } from "./sprites";
+import { isGiant, qualityOf, stackLabel, stackSprite, twinkles } from "./quality";
+import { Sprite, useAtlas } from "./sprites";
 
 /** The name of an item, for labels and the line under the bag. */
 export function itemName(itemId: string): string {
@@ -48,17 +49,22 @@ export function ItemSlot({ stack, index, scale, chosen = false, onPick, onLookUp
     press.current.timer = null;
   };
   const size = Math.max(44, 20 * scale);
+  const atlas = useAtlas();
+  const quality = stack ? qualityOf(stack) : { stars: 0 as const };
+  // A look the atlas does not have yet falls back to the item as drawn.
+  const look = stack ? stackSprite(stack, quality) : "";
+  const picture = stack && atlas && !(look in atlas.frames) ? stack.item : look;
   const worn = stack ? condition(stack) : null;
   const charges = stack?.inst && "charges" in stack.inst ? stack.inst.charges : null;
   const label = stack
-    ? t("ui.hud.slotHolding", { slot: index, count: stack.count, name: itemName(stack.item) })
+    ? t("ui.hud.slotHolding", { slot: index, count: stack.count, name: stackLabel(stack, quality) })
     : t("ui.hud.slot", { slot: index });
   return (
     <button
       type="button"
       aria-label={label}
       aria-pressed={chosen}
-      title={stack ? itemName(stack.item) : undefined}
+      title={stack ? stackLabel(stack, quality) : undefined}
       data-item={stack?.item}
       onPointerDown={() => {
         rest();
@@ -82,7 +88,20 @@ export function ItemSlot({ stack, index, scale, chosen = false, onPick, onLookUp
       style={{ width: size, height: size }}
     >
       <Sprite id="ui.slot" scale={scale} className="absolute" />
-      {stack && <Sprite id={stack.item} scale={scale} className="absolute" />}
+      {stack && (
+        <Sprite id={picture} scale={isGiant(quality) ? scale + 1 : scale} className="absolute" />
+      )}
+      {quality.stars > 0 && (
+        <Sprite id={`ui.quality.${quality.stars}`} scale={scale} className="absolute" />
+      )}
+      {twinkles(quality) && (
+        <Sprite
+          id="fx.glint"
+          scale={scale}
+          className="twinkle absolute"
+          style={{ top: 3 * scale, right: 4 * scale }}
+        />
+      )}
       {worn === 0 && <Sprite id="ui.tool_worn" scale={scale} className="absolute" />}
       {chosen && <Sprite id="ui.hotbar_highlight" scale={scale} className="absolute" />}
       {worn !== null && worn > 0 && worn < 1 && (

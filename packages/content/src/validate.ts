@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { balance } from "./balance";
 import { checkReachability } from "./reachability";
 import {
+  mutationLook,
   blockSprites,
   BlockDefSchema,
   BloomDefSchema,
@@ -931,6 +932,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       report("dangling_ref", `${path}.weather`, `weather "${mutation.weather}" is not defined`);
     }
     checkSeasons(`${path}.seasons`, mutation.seasons);
+    // Every item that carries quality is drawn in every mutation's look.
+    for (const item of items) {
+      if (item.hasQuality)
+        checkSprite(`${path}.variant`, mutationLook(item.sprite, mutation.variant));
+    }
   }
 
   // Multiblocks (D-077): the controller stands at the origin, and every cell

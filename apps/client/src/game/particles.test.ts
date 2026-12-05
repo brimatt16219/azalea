@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
+  SPRAY,
+  sprayArc,
+  sprayDue,
+  sprayOffsets,
   DRIFT,
   GLINTS,
   RAIN,
@@ -149,5 +153,32 @@ describe("the drift (11.4)", () => {
   test("only a few on screen", () => {
     expect(countFor(view, DRIFT.per320x180, false)).toBe(4);
     expect(countFor(view, DRIFT.per320x180, true)).toBe(2);
+  });
+});
+
+describe("a sprinkler's spray (docs/24-milestone-v0.3-spec.md, 10)", () => {
+  test("a drop reaches each tile the sprinkler waters", () => {
+    expect(sprayOffsets("sides")).toHaveLength(4);
+    expect(sprayOffsets("square")).toHaveLength(8);
+    expect(sprayOffsets("sides").every(({ dx, dy }) => Math.abs(dx) + Math.abs(dy) === 1)).toBe(
+      true,
+    );
+  });
+
+  test("a drop leaves the head, arcs up and lands on its tile", () => {
+    expect(sprayArc(0)).toEqual({ share: 0, lift: 0 });
+    expect(sprayArc(SPRAY.lifeMs / 2)).toEqual({ share: 0.5, lift: SPRAY.arcPx });
+    expect(sprayArc(SPRAY.lifeMs * 2)).toEqual({ share: 1, lift: 0 });
+  });
+
+  test("each sprinkler sprays once a turn, at a moment of its own", () => {
+    let count = 0;
+    for (let t = 0; t < SPRAY.everyMs * 3; t += 100) if (sprayDue(7, t, t + 100)) count++;
+    expect(count).toBe(3);
+    const moment = (seed: number) => {
+      for (let t = 0; t < SPRAY.everyMs; t += 100) if (sprayDue(seed, t, t + 100)) return t;
+      return -1;
+    };
+    expect(moment(1)).not.toBe(moment(2));
   });
 });

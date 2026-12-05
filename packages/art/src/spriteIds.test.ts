@@ -17,15 +17,33 @@ const pixelDir = join(import.meta.dirname, "../pixel");
 const metaPath = join(pixelDir, "sprites.meta.json");
 const meta = (existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, "utf8")) : {}) as Record<
   string,
-  { variants?: Record<string, unknown>; edges?: string }
+  { variants?: Record<string, unknown>; edges?: string; looks?: string[] }
 >;
+// Look sets add a variant per look, on the sprite and on each variant it had.
+const looksPath = join(pixelDir, "looks.json");
+const looks = (existsSync(looksPath) ? JSON.parse(readFileSync(looksPath, "utf8")) : {}) as Record<
+  string,
+  Record<string, unknown>
+>;
+function variantsOf(id: string): Record<string, unknown> | undefined {
+  const own = meta[id]?.variants ?? {};
+  const all: Record<string, unknown> = { ...own };
+  for (const set of meta[id]?.looks ?? []) {
+    for (const look of Object.keys(looks[set] ?? {})) {
+      all[look] = true;
+      for (const base of Object.keys(own)) all[`${base}_${look}`] = true;
+    }
+  }
+  return Object.keys(all).length > 0 ? all : undefined;
+}
 const drawn: Source[] = readdirSync(pixelDir, { withFileTypes: true, recursive: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".pixel.json"))
   .map((entry) => relative(pixelDir, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
   .filter((path) => ![".dotquill", "exports", "style"].includes(path.split("/")[0] ?? ""))
   .map((path) => {
     const id = path.replace(/\.pixel\.json$/, "").replaceAll("/", ".");
-    return { id, ...(meta[id]?.variants ? { variants: meta[id].variants } : {}) };
+    const variants = variantsOf(id);
+    return { id, ...(variants ? { variants } : {}) };
   });
 // Edge sets are made by art:build from the masks, which are not packed (D-068):
 // one for every block top whose style is not "none", and one for its front

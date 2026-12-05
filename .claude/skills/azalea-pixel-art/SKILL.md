@@ -122,6 +122,7 @@ Much of this section is adapted, in our own words, from the Codixel skill (MIT, 
 ## Variants
 
 - Seasonal, mutation and dye looks are ramp swaps in the `variants` field of `sprites.meta.json`. Do not hand-draw recolors.
+- Mutation looks come from the `mutation` look set in `packages/art/pixel/looks.json` (D-083). A new item that carries quality gets `"looks": ["mutation"]` in `sprites.meta.json` and nothing else; `content:validate --strict-art` fails until it has them.
 
 ## Diffusion art (when the first creature, boss or portrait is due)
 

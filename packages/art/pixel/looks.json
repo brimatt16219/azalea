@@ -1,0 +1,89 @@
+{
+  "mutation": {
+    "wet": {
+      "tones": [
+        "water_1",
+        "water_2",
+        "water_3",
+        "water_4"
+      ],
+      "keep": [
+        "leaf",
+        "grass"
+      ]
+    },
+    "windstruck": {
+      "tones": [
+        "metal_1",
+        "sky_1",
+        "sky_2",
+        "sky_3",
+        "sky_4"
+      ],
+      "keep": [
+        "leaf",
+        "grass"
+      ]
+    },
+    "moonlit": {
+      "tones": [
+        "ink_1",
+        "ink_2",
+        "petal_2",
+        "petal_4",
+        "petal_5"
+      ],
+      "keep": [
+        "leaf",
+        "grass"
+      ]
+    },
+    "frozen": {
+      "tones": [
+        "water_1",
+        "metal_3",
+        "metal_4",
+        "sky_3",
+        "sky_4"
+      ]
+    },
+    "scorched": {
+      "tones": [
+        "ink_1",
+        "soil_1",
+        "soil_2",
+        "soil_3",
+        "warm_3"
+      ]
+    },
+    "giant": {
+      "tones": []
+    },
+    "golden": {
+      "tones": [
+        "wood_2",
+        "glow_1",
+        "glow_1",
+        "glow_2",
+        "glow_3"
+      ],
+      "keep": [
+        "leaf",
+        "grass"
+      ]
+    },
+    "rainbow": {
+      "tones": [
+        "petal_1",
+        "water_2",
+        "grass_4",
+        "glow_2",
+        "petal_4"
+      ],
+      "keep": [
+        "leaf",
+        "grass"
+      ]
+    }
+  }
+}

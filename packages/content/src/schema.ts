@@ -1278,3 +1278,11 @@ export const MutationDefSchema = z.strictObject({
   variant: z.string().regex(new RegExp(`^${SEGMENT}$`)),
 });
 export type MutationDef = z.infer<typeof MutationDefSchema>;
+
+/**
+ * The sprite that draws a mutated item: `<sprite>@<variant>`, or
+ * `<sprite>_<variant>` when the item's sprite is already a variant
+ * (`item.button_cap@chanterelle_wet`). art:build makes them from look sets.
+ */
+export const mutationLook = (sprite: string, variant: string): string =>
+  sprite.includes("@") ? `${sprite}_${variant}` : `${sprite}@${variant}`;

@@ -35,7 +35,7 @@ export interface GameEvents extends Record<string, unknown> {
   /** Sent twice a second while the world is shown in debug mode (the renderer check). */
   "world:stats": { fps: number; drawCalls: number; faces: number };
   /** What the secondary button would do now (11.3), or null for nothing. */
-  "world:prompt": { prompt: Prompt | null };
+  "world:prompt": { prompt: Prompt | null; note: Prompt | null };
   /** The layer of the cell aimed at, and how far above the ground underfoot it is (11.2). */
   "world:aim": { aim: { layer: number; rise: number } | null };
   /** A short line to show: why something cannot be done, or which layer is aimed at. */
@@ -47,6 +47,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** A mystery pod opened here, in world tiles. */
   "world:pod": { outcome: string; x: number; y: number };
   "world:puff": { x: number; y: number };
+  /** 6:00 came: the sprinklers have watered their tiles (6.4). */
+  "world:morning": Record<string, never>;
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */

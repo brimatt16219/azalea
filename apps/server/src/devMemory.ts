@@ -53,6 +53,7 @@ const BUILD_WORLD = "Kit: Build";
 const BLOOM_WORLD = "Kit: Bloom";
 const FORGE_WORLD = "Kit: Forge";
 const SMITH_WORLD = "Kit: Smith";
+const FIELDS_WORLD = "Kit: Fields";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -100,6 +101,23 @@ const SMITH_KIT = [
   { item: "item.flint_mesh", count: 1 },
 ];
 
+const FIELDS_KIT = [
+  { item: "item.wood_hoe", count: 1, inst: { durability: 120 } },
+  { item: "item.turnip_seeds", count: 8 },
+  { item: "item.pumpkin_seeds", count: 4 },
+  { item: "item.sprinkler_copper", count: 1 },
+  { item: "item.speed_feed", count: 4 },
+  { item: "item.rich_loam", count: 4 },
+  { item: "item.button_cap_spore", count: 2 },
+  { item: "item.turnip", count: 3, inst: { stars: 3, mutation: "mutation.golden" } },
+  { item: "item.turnip", count: 2, inst: { stars: 2, mutation: "mutation.giant" } },
+  { item: "item.apple", count: 1, inst: { stars: 1, mutation: "mutation.wet" } },
+  { item: "item.daisy", count: 1, inst: { stars: 0, mutation: "mutation.rainbow" } },
+  { item: "item.turnip", count: 5, inst: { stars: 1 } },
+  { item: "item.cherry", count: 2, inst: { stars: 2, mutation: "mutation.moonlit" } },
+  { item: "item.heartwood_log", count: 2 },
+];
+
 const BUILD_KIT = [
   "item.heartwood_planks",
   "item.cobblestone",
@@ -132,7 +150,9 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
         ? FORGE_KIT
         : name.startsWith(SMITH_WORLD)
           ? SMITH_KIT
-          : KIT;
+          : name.startsWith(FIELDS_WORLD)
+            ? FIELDS_KIT
+            : KIT;
   return {
     ...NEW_CHARACTER,
     energy: forge ? NEW_CHARACTER.maxEnergy / 2 : NEW_CHARACTER.energy,
