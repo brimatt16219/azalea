@@ -19,6 +19,8 @@ const GIANT = "mutation.giant";
 
 export function qualityOf(stack: ItemStack): Quality {
   const inst = stack.inst;
+  // A cooked dish carries its stars with its numbers (6.7).
+  if (inst && "dish" in inst) return { stars: inst.dish.stars };
   if (!inst || !("stars" in inst)) return { stars: 0 };
   const mutation =
     "mutation" in inst && inst.mutation ? lookups.mutation(inst.mutation) : undefined;
@@ -35,10 +37,25 @@ export const isGiant = (quality: Quality) => quality.mutation?.id === GIANT;
 export const twinkles = (quality: Quality) =>
   quality.mutation !== undefined && TWINKLES.has(quality.mutation.id);
 
+const nameOf = (item: string): string => {
+  const key = lookups.item(item)?.name;
+  return key ? t(key as StringKey) : item;
+};
+
+/** A plain dish named after what went in: "Potato and bean soup" (6.7). */
+export function plainDishName(dish: string, from: readonly string[]): string {
+  const [a, b] = from;
+  const kind = nameOf(dish).toLocaleLowerCase();
+  if (!a) return nameOf(dish);
+  if (!b) return t("ui.dish.plainOne", { a: nameOf(a), dish: kind });
+  return t("ui.dish.plainTwo", { a: nameOf(a), b: nameOf(b).toLocaleLowerCase(), dish: kind });
+}
+
 /** "Dewy Turnip": the item's name with its mutation, if any. */
 export function stackName(stack: ItemStack, quality = qualityOf(stack)): string {
-  const key = lookups.item(stack.item)?.name;
-  const name = key ? t(key as StringKey) : stack.item;
+  const from = stack.inst && "dish" in stack.inst ? stack.inst.dish.from : undefined;
+  if (from) return plainDishName(stack.item, from);
+  const name = nameOf(stack.item);
   return quality.mutation
     ? t("ui.item.mutated", { mutation: t(quality.mutation.name as StringKey), name })
     : name;

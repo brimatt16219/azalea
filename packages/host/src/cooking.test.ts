@@ -105,9 +105,15 @@ describe("discovery (acceptance test 122)", () => {
     // Friends see the pot at work.
     expect(rig.entity(2, 1, 9)?.state.cooking?.doneAtTick).not.toBeNull();
 
-    // The second time it is nothing new.
+    // Eating it the first time puts it in the journal, and the player hears so.
     rig.run(balance.cooking.potSec * 20);
     a.send("moveItem", { from: { c: "container", slot: 2 }, to: { c: "inv", slot: -1 }, count: 1 });
+    const slot = a.player.inventory.findIndex((stack) => stack?.item === "item.turnip_soup");
+    expect(a.send("interact", { verb: "use", slot })).toBeUndefined();
+    expect(a.events("journal")).toEqual([{ kind: "journal", data: { dish: "item.turnip_soup" } }]);
+    expect(a.player.journal).toEqual(["item.turnip_soup"]);
+
+    // The second time it is nothing new.
     expect(a.send("cook", POT)).toBeUndefined();
     expect(a.events("dish").at(-1)).toEqual({
       kind: "dish",

@@ -272,6 +272,12 @@ describe("machines, tanks and doors under the use button (docs/23-milestone-v0.2
     expect(use(done, null)?.prompt).toEqual({ key: "ui.prompt.takeOut" });
   });
 
+  test("a cooking pot opens, with food in hand or not (11.4)", () => {
+    const pot = world(standing("te.pot", { cooking: { doneAtTick: null } }));
+    expect(says(pot, null)).toEqual(["open", null]);
+    expect(says(pot, stack("item.turnip"))).toEqual(["open", null]);
+  });
+
   test("a cold crucible says so before anything is sent, a warm one takes the stone", () => {
     const crucible = standing("te.crucible", { ...idle, tank: { fluid: null, mb: 0 } });
     const stone = stack("item.cobblestone", 4);

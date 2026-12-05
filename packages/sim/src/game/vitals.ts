@@ -93,6 +93,7 @@ export function eat(draft: Draft, player: Player, slot: number): GameReject | un
   if (dish) draft.count("eaten", stack.item);
   if (dish && !next.journal.includes(stack.item)) {
     next = { ...next, journal: [...next.journal, stack.item] };
+    draft.out.push({ type: "journal", profileId: player.profileId, dish: stack.item });
     next = varietyHearts(draft, next);
   }
   draft.setPlayer(next);
