@@ -71,7 +71,7 @@ describe("breaking (6.4)", () => {
   test("the bedrock root and the bud cannot be broken (acceptance test 11)", () => {
     const world = World.of(
       [LAWN, { block: "block.bedrock_root", from: [2, 1, 9] }],
-      [{ def: "te.azalea_bud", at: [3, 1, 9] }],
+      [{ def: "te.azalea", at: [3, 1, 9] }],
     ).join("a", 1.5, 1.5);
     expect(world.act("a", { type: "breakStart", x: 2, y: 1, z: 9 })).toBe("not_allowed");
     expect(world.act("a", { type: "breakStart", x: 3, y: 1, z: 9 })).toBe("not_allowed");

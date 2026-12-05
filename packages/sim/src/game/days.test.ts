@@ -519,7 +519,7 @@ describe("the lost and found (D-058, the rule behind acceptance test 65)", () =>
     h: 18,
     despawnAtTick,
   });
-  const BUD = [{ def: "te.azalea_bud", at: [2, 1, 9] }] as const;
+  const BUD = [{ def: "te.azalea", at: [2, 1, 9] }] as const;
 
   test("a drop nobody took goes into the basket, and the basket only gives", () => {
     const world = World.of([LAWN], BUD, { drops: [drop(1, one("item.twig", 3), 40)] });

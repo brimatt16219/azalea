@@ -15,9 +15,9 @@ export const zoneTemplates = [
       { block: "block.grass", from: [0, 0, 8], to: [4, 4, 8] },
     ],
     structures: [{ structure: "structure.heartwood_tree", at: [2, 1, 9] }],
-    tileEntities: [{ def: "te.azalea_bud", at: [2, 3, 9] }],
+    tileEntities: [{ def: "te.azalea", at: [2, 3, 9] }],
     // A world can never run out of trees or dirt (D-045).
-    giftsBeside: "te.azalea_bud",
+    giftsBeside: "te.azalea",
     gifts: [
       {
         item: "item.sapling",

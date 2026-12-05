@@ -34,6 +34,8 @@ export const WeatherIdSchema = idSchema("weather");
 export const SeasonIdSchema = idSchema("season");
 export const PlotFeatureIdSchema = idSchema("plot");
 export const PodOutcomeIdSchema = idSchema("pod");
+export const VillagerIdSchema = idSchema("villager");
+export const BloomIdSchema = idSchema("bloom");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -373,6 +375,8 @@ export const RecipeDefSchema = z
     timeSec: z.number().min(0),
     requires: ConditionSchema.optional(),
     xp: XpSchema.optional(),
+    /** How many times the world may make it each day (a villager's trade), counted in `daily`. */
+    dailyLimit: count.optional(),
   })
   .refine(
     (recipe) =>
@@ -823,6 +827,10 @@ export type Objective =
   | { plots: number }
   /** Tiny helpers at work in the world: in a slot, or standing and fed. */
   | { helpers: number }
+  /** Valid homes whose bed belongs to no villager. */
+  | { freeHomes: number }
+  /** Villagers who have moved in. */
+  | { villagers: number }
   | { flag: string };
 
 export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
@@ -835,6 +843,8 @@ export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
     z.strictObject({ tiles: count }),
     z.strictObject({ plots: count }),
     z.strictObject({ helpers: count }),
+    z.strictObject({ freeHomes: count }),
+    z.strictObject({ villagers: count }),
     z.strictObject({ flag: otherId }),
   ]),
 );
@@ -866,3 +876,49 @@ export const QuestDefSchema = z.strictObject({
   guide: z.array(z.union([ItemIdSchema, RecipeIdSchema])).optional(),
 });
 export type QuestDef = z.infer<typeof QuestDefSchema>;
+
+/** The times a villager has something to say, besides talk about a home that needs fixing. */
+export const VILLAGER_MOODS = ["morning", "day", "evening", "rain", "home_broken"] as const;
+export type VillagerMood = (typeof VILLAGER_MOODS)[number];
+
+const lines = z.array(StringKeySchema).min(1);
+
+/**
+ * Someone who moves into a valid home (engine 10, docs/23-milestone-v0.2-spec.md
+ * 5.10 and 6.11). Their trades are recipes at their own station.
+ */
+export const VillagerDefSchema = z.strictObject({
+  id: VillagerIdSchema,
+  name: StringKeySchema,
+  role: StringKeySchema,
+  /** Checked each morning like a quest's objectives: all of them must hold. */
+  arrival: z.array(ObjectiveSchema).min(1),
+  /** A hair style and an outfit of the character guide, by name. */
+  look: z.strictObject({ hair: word, outfit: word }),
+  lines: z.strictObject({
+    morning: lines,
+    day: lines,
+    evening: lines,
+    rain: lines,
+    home_broken: lines,
+  }),
+  /** The station of their trades. Nothing else provides it. */
+  station: StationIdSchema,
+});
+export type VillagerDef = z.infer<typeof VillagerDefSchema>;
+
+/**
+ * One of the five Blooms (D-022). When its capstone quest is done the
+ * Azalea is ready, and the ritual sets its flags. What a Bloom raises (the
+ * plot, helper and villager caps) is in `balance.ts`, by the number of
+ * Blooms a world has.
+ */
+export const BloomDefSchema = z.strictObject({
+  id: BloomIdSchema,
+  /** 1 to 5, the petal it opens. */
+  index: z.number().int().min(1).max(5),
+  name: StringKeySchema,
+  capstone: QuestIdSchema,
+  flags: z.array(otherId).min(1),
+});
+export type BloomDef = z.infer<typeof BloomDefSchema>;

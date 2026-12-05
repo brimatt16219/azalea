@@ -308,7 +308,7 @@ describe("safety nets (6.9)", () => {
   test("a world with no trees and no soil gets one sapling and one dirt from the bud, and no second (acceptance test 25)", () => {
     const world = World.of(
       [{ block: "block.heartwood_planks", from: [2, 2, 8], to: [2, 4, 8] }],
-      [{ def: "te.azalea_bud", at: [2, 3, 9] }],
+      [{ def: "te.azalea", at: [2, 3, 9] }],
       { rules: true },
     );
     world.tick(1199);
@@ -334,7 +334,7 @@ describe("safety nets (6.9)", () => {
 
     const carried = World.of(
       [{ block: "block.heartwood_planks", from: [2, 2, 8], to: [2, 4, 8] }],
-      [{ def: "te.azalea_bud", at: [2, 3, 9] }],
+      [{ def: "te.azalea", at: [2, 3, 9] }],
       { rules: true },
     ).join("a", 2.5, 2.5, [...stacks("item.sapling"), ...stacks("item.dirt")]);
     carried.tick(1200 * 2);

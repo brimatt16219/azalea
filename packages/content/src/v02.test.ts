@@ -534,7 +534,12 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
 
   test("magma needs a fire, and only a clay bucket can carry it", () => {
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
-    expect(noFire.unreachableRecipes).toEqual(["recipe.magma", "recipe.stone_spring"]);
+    // The trades wait for the first Blooming, whose capstone asks for a stone spring.
+    const notTrades = noFire.unreachableRecipes.filter((id) => !id.startsWith("recipe.trade."));
+    expect(notTrades).toEqual(["recipe.magma", "recipe.stone_spring"]);
+    expect(noFire.unreachableRecipes.length - notTrades.length).toBe(
+      allRecipes.filter((r) => r.id.startsWith("recipe.trade.")).length,
+    );
     expect(noFire.unreachableItems).toEqual([
       "item.clay_bucket_magma",
       "item.campfire",
@@ -544,6 +549,10 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "quest.sprout.crucible",
       "quest.sprout.magma",
       "quest.sprout.stone_spring",
+      "quest.sprout.ready_to_bloom",
+      "quest.sprout.first_petal",
+      "quest.sprout.home_for_a_friend",
+      "quest.sprout.full_house",
     ]);
 
     const noClayBucket = reach({

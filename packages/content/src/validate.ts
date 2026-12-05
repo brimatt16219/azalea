@@ -4,6 +4,7 @@ import { checkReachability } from "./reachability";
 import {
   blockSprites,
   BlockDefSchema,
+  BloomDefSchema,
   FluidDefSchema,
   ItemDefSchema,
   ModifierDefSchema,
@@ -16,10 +17,12 @@ import {
   SpeciesDefSchema,
   StructureDefSchema,
   TileEntityDefSchema,
+  VillagerDefSchema,
   WeatherDefSchema,
   ZONE_LAYERS,
   ZoneTemplateDefSchema,
   type BlockDef,
+  type BloomDef,
   type Condition,
   type FluidDef,
   type ItemDef,
@@ -36,6 +39,7 @@ import {
   type SpeciesDef,
   type StructureDef,
   type TileEntityDef,
+  type VillagerDef,
   type WeatherDef,
   type ZoneTemplateDef,
 } from "./schema";
@@ -73,6 +77,8 @@ export interface RawContent {
   seasons?: readonly unknown[];
   plotFeatures?: readonly unknown[];
   podOutcomes?: readonly unknown[];
+  villagers?: readonly unknown[];
+  blooms?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -105,6 +111,8 @@ export interface ValidationResult {
     seasons: number;
     plotFeatures: number;
     podOutcomes: number;
+    villagers: number;
+    blooms: number;
     strings: number;
   };
 }
@@ -184,6 +192,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     PodOutcomeDefSchema,
     raw.podOutcomes ?? [],
   );
+  const villagers = parseFamily<VillagerDef>("villagers", VillagerDefSchema, raw.villagers ?? []);
+  const blooms = parseFamily<BloomDef>("blooms", BloomDefSchema, raw.blooms ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -210,11 +220,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const structureIds = new Set(structures.map((s) => s.id));
   const itemTags = new Set(items.flatMap((i) => i.tags));
   const blockTags = new Set(blocks.flatMap((b) => b.tags));
-  const stations = new Set(
+  const machineStations = new Set(
     tileEntities.flatMap((te) =>
       te.components.flatMap((c) => (c.kind === "processor" ? [c.station] : [])),
     ),
   );
+  const villagerStations = new Set(villagers.map((v) => v.station));
+  const stations = new Set([...machineStations, ...villagerStations]);
 
   /** Every helper item some tile entity has a slot for. */
   const helperHomes = new Set(
@@ -741,6 +753,49 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (effect.kind === "buff") checkModifiers(`${path}.effect.modifier`, [effect.modifier]);
   }
 
+  // Villagers: everything they say exists, their trades are theirs alone, and
+  // their look is drawn.
+  const stationOwners = new Map<string, string>();
+  for (const villager of villagers) {
+    const path = `villagers[${villager.id}]`;
+    checkString(`${path}.name`, villager.name);
+    checkString(`${path}.role`, villager.role);
+    for (const [mood, keys] of Object.entries(villager.lines)) {
+      keys.forEach((key, i) => checkString(`${path}.lines.${mood}[${i}]`, key));
+    }
+    villager.arrival.forEach((o, i) => checkObjective(`${path}.arrival[${i}]`, o));
+    checkSprite(`${path}.look.hair`, `char.hair.${villager.look.hair}.walk_down`);
+    checkSprite(`${path}.look.outfit`, `char.outfit.walk_down@${villager.look.outfit}`);
+    const other = stationOwners.get(villager.station);
+    if (other !== undefined || machineStations.has(villager.station)) {
+      report("schema", `${path}.station`, `the station is already ${other ?? "a machine's"}`);
+    }
+    stationOwners.set(villager.station, villager.id);
+    if (!recipes.some((recipe) => recipe.station === villager.station)) {
+      report("dangling_ref", `${path}.station`, "has no trades");
+    }
+  }
+  for (const recipe of recipes) {
+    if (recipe.dailyLimit !== undefined && !villagerStations.has(recipe.station)) {
+      report("schema", `recipes[${recipe.id}].dailyLimit`, "only a villager's trade has one");
+    }
+  }
+
+  // Blooms: one per petal, each opened by a quest that exists.
+  const petals = new Set<number>();
+  for (const bloom of blooms) {
+    const path = `blooms[${bloom.id}]`;
+    checkString(`${path}.name`, bloom.name);
+    if (!questIds.has(bloom.capstone)) {
+      report("dangling_ref", `${path}.capstone`, `quest "${bloom.capstone}" is not defined`);
+    }
+    if (petals.has(bloom.index)) report("schema", `${path}.index`, "another Bloom has this petal");
+    petals.add(bloom.index);
+    if (!tileEntities.some((te) => te.looks?.[`petal${bloom.index}`] !== undefined)) {
+      report("dangling_ref", `${path}.index`, `nothing has the look "petal${bloom.index}"`);
+    }
+  }
+
   const questsById = new Map(quests.map((q) => [q.id, q]));
   const takenSpots = new Set<string>();
   for (const quest of quests) {
@@ -800,6 +855,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       quests,
       plotFeatures,
       podOutcomes,
+      villagers,
+      blooms,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -836,6 +893,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       seasons: seasons.length,
       plotFeatures: plotFeatures.length,
       podOutcomes: podOutcomes.length,
+      villagers: villagers.length,
+      blooms: blooms.length,
       strings: Object.keys(raw.strings).length,
     },
   };

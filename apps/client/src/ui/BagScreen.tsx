@@ -1,5 +1,6 @@
 import { CHAR_GUIDE } from "@azalea/art";
 import type { StringKey } from "@azalea/content";
+import { PLAYER_LOOKS } from "@azalea/protocol";
 import { useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -106,7 +107,7 @@ export function BagScreen() {
         ).map(([part, names, heading]) => (
           <div key={part} className="mt-2 flex flex-wrap items-center gap-2">
             <span className="w-16 text-ink-2">{t(heading)}</span>
-            {names.map((name, index) => (
+            {names.slice(0, PLAYER_LOOKS).map((name, index) => (
               <Button
                 key={name}
                 quiet

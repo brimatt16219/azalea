@@ -47,6 +47,8 @@ export function objectiveTarget(objective: Objective): number {
   if ("tiles" in objective) return objective.tiles;
   if ("plots" in objective) return objective.plots;
   if ("helpers" in objective) return objective.helpers;
+  if ("freeHomes" in objective) return objective.freeHomes;
+  if ("villagers" in objective) return objective.villagers;
   return objective.atLeast;
 }
 
@@ -72,6 +74,12 @@ export function objectiveText(objective: Objective): string {
   if ("tiles" in objective) return t("ui.almanac.obj.tiles", { count: objective.tiles });
   if ("plots" in objective) return t("ui.almanac.obj.plots", { count: objective.plots });
   if ("helpers" in objective) return t("ui.almanac.obj.helpers", { count: objective.helpers });
+  if ("freeHomes" in objective) {
+    return t("ui.almanac.obj.freeHomes", { count: objective.freeHomes });
+  }
+  if ("villagers" in objective) {
+    return t("ui.almanac.obj.villagers", { count: objective.villagers });
+  }
   return t("ui.almanac.obj.flag");
 }
 

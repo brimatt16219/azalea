@@ -54,7 +54,7 @@ test("a save goes to the database and comes back the same", async () => {
   expect(loaded?.chunks).toEqual(delta.chunks);
   expect(loaded?.tileEntities).toEqual([
     {
-      def: "te.azalea_bud",
+      def: "te.azalea",
       x: 2,
       y: 3,
       z: 9,
@@ -79,7 +79,7 @@ test("what was loaded wakes a world that is the one that was saved", async () =>
     nowMs: 0,
   });
   expect(host.tick).toBe(10);
-  expect(host.state.zones["home"]?.tileEntities.get("2,3,9")?.def).toBe("te.azalea_bud");
+  expect(host.state.zones["home"]?.tileEntities.get("2,3,9")?.def).toBe("te.azalea");
   expect(host.state.zones["home"]?.events).toEqual(delta.state.zones["home"]?.events);
 });
 

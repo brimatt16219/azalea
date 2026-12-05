@@ -6,7 +6,7 @@ Villagers combine Terraria housing, Stardew friendship, colony jobs, daily sched
 
 ### Arrival
 
-- Each villager has an **arrival condition** (a `Condition`) and needs a free valid home (see rooms in the world chapter).
+- Each villager has an **arrival condition** (a list of Almanac objectives, all of which must hold) and needs a free valid home (see rooms in the world chapter).
 - When the condition is met and a home exists, the villager arrives the next morning. Each Blooming brings a wave.
 - Villager cap by Bloom: 4, 12, 20, 28, 32.
 

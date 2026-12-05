@@ -44,7 +44,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       "block.heartwood_leaves",
       "block.heartwood_log",
     ]);
-    expect(starter.tileEntities).toEqual(["te.azalea_bud"]);
+    expect(starter.tileEntities).toEqual(["te.azalea"]);
     expect(starter.items).toEqual([]);
   });
 
@@ -53,7 +53,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
     const grass = home.fills.find((fill) => fill.block === "block.grass");
     expect(grass).toMatchObject({ from: [0, 0, 8], to: [4, 4, 8] });
     expect(home.structures).toEqual([{ structure: "structure.heartwood_tree", at: [2, 1, 9] }]);
-    expect(home.tileEntities).toEqual([{ def: "te.azalea_bud", at: [2, 3, 9] }]);
+    expect(home.tileEntities).toEqual([{ def: "te.azalea", at: [2, 3, 9] }]);
     expect(home.bounds.maxX - home.bounds.minX + 1).toBe(48);
     expect(home.bounds.maxY - home.bounds.minY + 1).toBe(48);
   });
@@ -80,7 +80,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       "block.bedrock_root",
     ]);
     expect(tileEntities.filter((te) => !("breakable" in te)).map((te) => te.id)).toEqual([
-      "te.azalea_bud",
+      "te.azalea",
     ]);
   });
 

@@ -1,4 +1,5 @@
 import type {
+  BloomDef,
   BlockDef,
   FluidDef,
   ItemDef,
@@ -10,6 +11,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  VillagerDef,
   PlotFeatureDef,
   PodOutcomeDef,
   WeatherDef,
@@ -64,5 +66,11 @@ export function definePlotFeature<const T extends PlotFeatureDef>(def: T): T {
   return def;
 }
 export function definePodOutcome<const T extends PodOutcomeDef>(def: T): T {
+  return def;
+}
+export function defineVillager<const T extends VillagerDef>(def: T): T {
+  return def;
+}
+export function defineBloom<const T extends BloomDef>(def: T): T {
   return def;
 }

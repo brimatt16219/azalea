@@ -1,4 +1,5 @@
 import type {
+  BloomDef,
   BlockDef,
   ItemDef,
   ItemRef,
@@ -11,6 +12,7 @@ import type {
   SpeciesDef,
   StructureDef,
   TileEntityDef,
+  VillagerDef,
 } from "./schema";
 
 export interface ReachabilityInput {
@@ -23,6 +25,8 @@ export interface ReachabilityInput {
   quests?: readonly QuestDef[];
   plotFeatures?: readonly PlotFeatureDef[];
   podOutcomes?: readonly PodOutcomeDef[];
+  villagers?: readonly VillagerDef[];
+  blooms?: readonly BloomDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -54,7 +58,8 @@ export interface ReachabilityResult {
  * fill up or run empty, things that open into other things, generators, leaves
  * that ripen and are picked, what a land plot rises with, what a pod showers, fluids
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
- * filled from a tank), and the rewards of quests. A machine that needs heat
+ * filled from a tank), the rewards of quests, the flags a Bloom sets once its
+ * capstone is done, and the trades of a villager who can arrive. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
  * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
@@ -93,8 +98,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     return most;
   };
 
+  /** Villagers whose arrival can hold. */
+  const arriving = (): VillagerDef[] =>
+    (input.villagers ?? []).filter((villager) => villager.arrival.every(possible));
+
   const stationAvailable = (station: string): boolean => {
     if (station === "hand") return true;
+    if (arriving().some((villager) => villager.station === station)) return true;
     for (const id of worldTileEntities) {
       for (const c of tileEntitiesById.get(id)?.components ?? []) {
         if (c.kind !== "processor" || c.station !== station) continue;
@@ -170,7 +180,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if ("distinct" in objective) return growing(objective.tag).size >= objective.atLeast;
     if ("standing" in objective) return worldHas(objective.standing);
     if ("flag" in objective) return flags.has(objective.flag);
-    // Tiles and plots are a matter of time, not of what exists.
+    if ("villagers" in objective) return arriving().length >= objective.villagers;
+    // Tiles, plots and free homes are a matter of time, not of what exists.
     return true;
   };
 
@@ -299,6 +310,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       add(doneQuests, quest.id);
       for (const reward of quest.rewards.items ?? []) add(haveItems, reward.item);
       for (const flag of quest.rewards.flags ?? []) add(flags, flag);
+    }
+
+    // The ritual can always be done once the capstone is.
+    for (const bloom of input.blooms ?? []) {
+      if (doneQuests.has(bloom.capstone)) for (const flag of bloom.flags) add(flags, flag);
     }
   }
 

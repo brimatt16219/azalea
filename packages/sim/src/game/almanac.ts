@@ -144,6 +144,9 @@ function measure(check: Check, objective: Objective, before: number | undefined)
   }
   if ("plots" in objective) return toward(plotsRaised(draft), objective.plots);
   if ("helpers" in objective) return toward(helpersAtWork(draft), objective.helpers);
+  // Homes and villagers arrive with their rules (stage E, PR 14). Until then nobody has moved in.
+  if ("freeHomes" in objective) return toward(0, objective.freeHomes);
+  if ("villagers" in objective) return toward(0, objective.villagers);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 

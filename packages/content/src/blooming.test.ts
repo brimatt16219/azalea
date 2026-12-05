@@ -1,0 +1,240 @@
+import { describe, expect, test } from "vitest";
+import { balance } from "./balance";
+import { checkReachability } from "./reachability";
+import * as shipped from "./registry";
+import {
+  VILLAGER_MOODS,
+  type QuestDef,
+  type RecipeDef,
+  type SpeciesDef,
+  type TileEntityDef,
+} from "./schema";
+import { en } from "./strings/en";
+import { validateContent, type RawContent } from "./validate";
+
+const { blooms, content, quests, villagers } = shipped;
+// Widened, so a test can look for fields some definitions leave out.
+const recipes: readonly RecipeDef[] = shipped.recipes;
+const tileEntities: readonly TileEntityDef[] = shipped.tileEntities;
+const species: readonly SpeciesDef[] = shipped.species;
+
+const issuesOf = (raw: RawContent) =>
+  validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
+
+const questOf = (key: string): QuestDef => {
+  const found = quests.find((quest) => quest.id === `quest.sprout.${key}`);
+  if (!found) throw new Error(`no quest ${key}`);
+  return found;
+};
+
+const tradesOf = (who: string): RecipeDef[] =>
+  recipes.filter((recipe) => recipe.station === `station.villager.${who}`);
+
+/** What a trade takes and gives, short: "32 item.brick > 1 item.land_seed (1 a day)". */
+const deal = (recipe: RecipeDef) =>
+  `${recipe.inputs
+    .map((input) => `${input.count} ${"item" in input.ref ? input.ref.item : input.ref.tag}`)
+    .join(" + ")} > ${recipe.outputs
+    .map((output) => `${output.count} ${output.item}`)
+    .join(" + ")} (${recipe.dailyLimit ?? "no limit"} a day)`;
+
+describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)", () => {
+  test("four villagers, each with lines for every hour, the rain and a home to fix", () => {
+    expect(villagers.map((villager) => villager.id)).toEqual([
+      "villager.fern",
+      "villager.bram",
+      "villager.pip",
+      "villager.wren",
+    ]);
+    for (const villager of villagers) {
+      for (const mood of VILLAGER_MOODS) {
+        const lines = villager.lines[mood];
+        expect(lines.length, `${villager.id} ${mood}`).toBe(mood === "home_broken" ? 2 : 3);
+        for (const key of lines) expect(en, key).toHaveProperty([key]);
+      }
+      expect(villager.station).toBe(`station.villager.${villager.id.slice("villager.".length)}`);
+    }
+    // Four different looks, none of them a player's own.
+    expect(new Set(villagers.map((v) => v.look.hair)).size).toBe(4);
+    expect(new Set(villagers.map((v) => v.look.outfit)).size).toBe(4);
+  });
+
+  test("Fern, Bram and Pip come with the first petal, Wren also waits for a resource tree", () => {
+    const arrival = Object.fromEntries(villagers.map((v) => [v.id, v.arrival]));
+    for (const id of ["villager.fern", "villager.bram", "villager.pip"]) {
+      expect(arrival[id]).toEqual([{ flag: "bloom.1" }]);
+    }
+    expect(arrival["villager.wren"]).toEqual([
+      { flag: "bloom.1" },
+      { count: "grown:resource_tree", atLeast: 1 },
+    ]);
+    // The first Bloom has room for all four.
+    expect(balance.villagers.cap[1]).toBe(4);
+    expect(balance.villagers.cap[0]).toBe(0);
+  });
+
+  test("the trades are barter at each villager's station, with a limit a day (5.10)", () => {
+    expect(tradesOf("fern").map(deal)).toEqual([
+      "4 item.turnip > 3 item.carrot_seeds (6 a day)",
+      "4 item.turnip > 3 item.potato (6 a day)",
+      "4 item.turnip > 3 item.bean_seeds (6 a day)",
+      "4 item.turnip > 3 item.flax_seeds (6 a day)",
+      "4 flower > 2 item.daisy_seeds (4 a day)",
+      "4 flower > 2 item.clover_seeds (4 a day)",
+      "4 flower > 2 item.bluebell_seeds (4 a day)",
+      "4 flower > 2 item.poppy_seeds (4 a day)",
+      "4 flower > 2 item.marigold_seeds (4 a day)",
+      "4 flower > 2 item.buttercup_seeds (4 a day)",
+      "6 item.carrot > 4 item.bone_meal (2 a day)",
+    ]);
+    expect(tradesOf("bram").map(deal)).toEqual([
+      "32 item.brick > 1 item.land_seed (1 a day)",
+      "8 item.clay > 8 item.cobblestone (4 a day)",
+      "8 item.sand > 4 item.glass (4 a day)",
+    ]);
+    expect(tradesOf("pip").map(deal)).toEqual([
+      "16 item.fiber > 1 item.satchel_common (2 a day)",
+      "8 item.silk > 1 item.satchel_fine (1 a day)",
+    ]);
+    expect(tradesOf("wren").map(deal)).toEqual([
+      "2 item.sapling + 8 item.clay > 1 item.sapling_claybark (1 a day)",
+      "2 item.sapling + 8 item.flint > 1 item.sapling_flintthorn (1 a day)",
+      "2 item.sapling + 8 item.sand > 1 item.sapling_sandwillow (1 a day)",
+      "4 item.brick > 1 item.bonsai_pot (2 a day)",
+    ]);
+    // A trade is made on the spot, and only a trade has a limit.
+    const trades = recipes.filter((recipe) => recipe.station.startsWith("station.villager."));
+    expect(trades.every((recipe) => recipe.timeSec === 0)).toBe(true);
+    expect(recipes.filter((recipe) => recipe.dailyLimit !== undefined)).toEqual(trades);
+    // Every flower can be traded in.
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(6);
+  });
+
+  test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {
+    expect(blooms).toEqual([
+      {
+        id: "bloom.sprout",
+        index: 1,
+        name: "bloom.sprout.name",
+        capstone: "quest.sprout.ready_to_bloom",
+        flags: ["bloom.1"],
+      },
+    ]);
+    const azalea = tileEntities.find((te) => te.id === "te.azalea");
+    expect(azalea?.sprite).toBe("te.azalea.bud");
+    expect(Object.keys(azalea?.looks ?? {}).sort()).toEqual([
+      "petal1",
+      "petal2",
+      "petal3",
+      "petal4",
+      "petal5",
+      "ready",
+    ]);
+    // It is still the lost and found basket (D-058).
+    expect(azalea?.components).toEqual([{ kind: "container", slots: 27, lostAndFound: true }]);
+    expect(tileEntities.some((te) => te.id === "te.azalea_bud")).toBe(false);
+    expect(content.zoneTemplates[0]?.tileEntities).toEqual([{ def: "te.azalea", at: [2, 3, 9] }]);
+  });
+
+  test("the last four quests: the capstone, the petal and the neighbors (5.9)", () => {
+    expect(questOf("ready_to_bloom").needs).toEqual([
+      "quest.sprout.stone_spring",
+      "quest.sprout.proper_garden",
+      "quest.sprout.three_corners",
+      "quest.sprout.resource_tree",
+    ]);
+    expect(questOf("ready_to_bloom").objectives).toEqual([
+      { tiles: 150 },
+      { plots: 3 },
+      { standing: "te.stone_spring", atLeast: 1 },
+      { standing: "te.kiln", atLeast: 1 },
+      { count: "grown:resource_tree", atLeast: 3 },
+      { distinct: "harvested", atLeast: 10 },
+      { standing: "te.bed", atLeast: 1, perPlayer: true },
+    ]);
+    expect(questOf("first_petal").objectives).toEqual([{ flag: "bloom.1" }]);
+    expect(questOf("home_for_a_friend").objectives).toEqual([
+      { any: [{ freeHomes: 1 }, { villagers: 1 }] },
+    ]);
+    expect(questOf("full_house").objectives).toEqual([{ villagers: 4 }]);
+    expect(questOf("full_house").rewards.items).toEqual([{ item: "item.satchel_fine", count: 2 }]);
+    // Acceptance test 45, in full: 47 quests, no loop, and every one can be done.
+    expect(quests).toHaveLength(47);
+    expect(checkReachability(content).unreachableQuests).toEqual([]);
+  });
+
+  test("trades and the neighbors' quests can only be reached through the Blooming", () => {
+    const noBloom = checkReachability({ ...content, blooms: [] });
+    expect(noBloom.unreachableRecipes).toEqual(
+      recipes.filter((r) => r.dailyLimit !== undefined).map((r) => r.id),
+    );
+    expect(noBloom.unreachableQuests).toEqual([
+      "quest.sprout.first_petal",
+      "quest.sprout.home_for_a_friend",
+      "quest.sprout.full_house",
+    ]);
+    // With nobody to move in, a full house can never happen.
+    const nobody = checkReachability({ ...content, villagers: [] });
+    expect(nobody.unreachableQuests).toEqual(["quest.sprout.full_house"]);
+    // Wren comes only once a resource tree can grow.
+    const noOrchard = checkReachability({
+      ...content,
+      species: species.filter((s) => s.kind !== "tree" || !s.tags?.includes("resource_tree")),
+    });
+    expect(noOrchard.unreachableRecipes.some((id) => id.startsWith("recipe.trade.wren."))).toBe(
+      true,
+    );
+  });
+
+  test("the validator checks villagers, their trades and the Blooms", () => {
+    const [fern, bram] = villagers;
+    const [sprout] = blooms;
+    if (!fern || !bram || !sprout) throw new Error("no content");
+    expect(issuesOf(content)).toEqual([]);
+
+    // Two villagers cannot share a station, and a villager with no trades is a mistake.
+    expect(
+      issuesOf({
+        ...content,
+        villagers: [fern, { ...bram, station: fern.station }],
+      }).filter((issue) => issue.startsWith("schema villagers")),
+    ).toEqual(["schema villagers[villager.bram].station"]);
+    expect(
+      issuesOf({
+        ...content,
+        villagers: [
+          ...villagers,
+          { ...fern, id: "villager.moss", station: "station.villager.moss" },
+        ],
+      }),
+    ).toContain("dangling_ref villagers[villager.moss].station");
+
+    // A line that is not in the strings table.
+    const quiet = { ...fern, lines: { ...fern.lines, rain: ["villager.fern.rain.9"] } };
+    expect(issuesOf({ ...content, villagers: [quiet, ...villagers.slice(1)] })).toContain(
+      "missing_string villagers[villager.fern].lines.rain[0]",
+    );
+
+    // Only a trade has a daily limit.
+    expect(
+      issuesOf({
+        ...content,
+        recipes: recipes.map((r) => (r.id === "recipe.planks" ? { ...r, dailyLimit: 3 } : r)),
+      }),
+    ).toContain("schema recipes[recipe.planks].dailyLimit");
+
+    // A Bloom names its capstone, has a petal of its own, and the Azalea can show it.
+    expect(
+      issuesOf({ ...content, blooms: [{ ...sprout, capstone: "quest.sprout.nothing" }] }),
+    ).toContain("dangling_ref blooms[bloom.sprout].capstone");
+    expect(issuesOf({ ...content, blooms: [sprout, { ...sprout, id: "bloom.again" }] })).toContain(
+      "schema blooms[bloom.again].index",
+    );
+    const bare = tileEntities.map((te) =>
+      te.id === "te.azalea" ? { ...te, looks: { ready: "te.azalea.ready" } } : te,
+    );
+    expect(issuesOf({ ...content, tileEntities: bare })).toContain(
+      "dangling_ref blooms[bloom.sprout].index",
+    );
+  });
+});

@@ -215,4 +215,32 @@ export const balance = {
     baseCapSec: 60 * 60,
     maxCapSec: 12 * 60 * 60,
   },
+  // Stage E, Blooming (docs/23-milestone-v0.2-spec.md, 5.11 and 6.11).
+  rooms: {
+    /** A home is at least this many floor tiles, and the fill gives up past the most. */
+    minTiles: 12,
+    maxTiles: 120,
+    /** A wall is solid at least this many layers high. */
+    wallHeight: 2,
+    /** A floor tile is roofed when something solid is this close above it. */
+    roofWithin: 6,
+  },
+  villagers: {
+    /** How many villagers can live in a world, by Blooms done (0 before the first). */
+    cap: [0, 4, 12, 20, 28, 32],
+    /** Their spot in the plaza is a free cell this close to the Azalea. */
+    plazaRadius: 5,
+    /** Tiles a second. */
+    moveSpeed: 2.5,
+    /** A path search gives up after this many cells and takes a shortcut. */
+    pathNodes: 2000,
+    wakeHour: 6,
+    outHour: 8,
+    homeHour: 18,
+    bedHour: 21,
+  },
+  bloom: {
+    /** How long the Blooming ritual lasts. Nothing can stop it. */
+    ritualSec: 10,
+  },
 } as const;
