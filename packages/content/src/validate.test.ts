@@ -212,10 +212,16 @@ describe("validateContent", () => {
   test("reports a season that brings a weather or a modifier that does not exist", () => {
     const set = validFixture();
     const strings = { ...set.strings, "weather.test.name": "Test sky", "season.test.name": "Test" };
-    const weather = { id: "weather.test", name: "weather.test.name", modifiers: [] };
+    const weather = {
+      id: "weather.test",
+      name: "weather.test.name",
+      icon: "ui.weather.clear",
+      modifiers: [],
+    };
     const season = {
       id: "season.test",
       name: "season.test.name",
+      icon: "ui.season.spring",
       weather: [{ id: "weather.test", weight: 1 }],
       modifiers: [],
     };

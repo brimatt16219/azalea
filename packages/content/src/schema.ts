@@ -574,6 +574,8 @@ export type ModifierDef = z.infer<typeof ModifierDefSchema>;
 export const WeatherDefSchema = z.strictObject({
   id: WeatherIdSchema,
   name: StringKeySchema,
+  /** Shown beside the clock. */
+  icon: SpriteRefSchema,
   /** Held by the world and everyone in it while the weather lasts. */
   modifiers: z.array(ModifierIdSchema),
   /** Rain: wets farmland under open sky, keeps crops from thirst and fills tanks that take rain. */
@@ -585,6 +587,8 @@ export type WeatherDef = z.infer<typeof WeatherDefSchema>;
 export const SeasonDefSchema = z.strictObject({
   id: SeasonIdSchema,
   name: StringKeySchema,
+  /** Shown beside the clock. */
+  icon: SpriteRefSchema,
   /** How likely each kind of day is, as weights. */
   weather: z.array(z.strictObject({ id: WeatherIdSchema, weight: z.number().positive() })).min(1),
   /** Held by the world and everyone in it for the whole season. */

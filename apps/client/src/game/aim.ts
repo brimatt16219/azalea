@@ -382,6 +382,7 @@ function useTarget(
 
       for (const component of def.components) {
         if (component.kind === "container") return interact("open", { key: "ui.prompt.open" });
+        if (component.kind === "bed") return interact("sleep", { key: "ui.prompt.sleep" });
         if (component.kind === "accumulator") {
           const state = entity.state.accumulator;
           if (state?.hasOutput) return interact("collect", { key: "ui.prompt.collect" });

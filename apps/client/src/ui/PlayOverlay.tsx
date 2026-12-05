@@ -3,6 +3,7 @@ import { AlmanacScreen } from "./AlmanacScreen";
 import { BagScreen } from "./BagScreen";
 import { ChatBox } from "./ChatBox";
 import { ChestScreen } from "./ChestScreen";
+import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { Hud } from "./Hud";
 import { LookupScreen } from "./LookupScreen";
@@ -24,6 +25,10 @@ export function PlayOverlay() {
       return <WorkbenchScreen />;
     case "almanac":
       return <AlmanacScreen questId={panel.questId} />;
+    case "away":
+      return <AwayScreen />;
+    case "sleepVote":
+      return <SleepVoteScreen />;
     case "lookup":
       return <LookupScreen item={panel.item} />;
     default:

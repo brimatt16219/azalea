@@ -28,6 +28,8 @@ interface Cloud {
 export class BootScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.Graphics;
   private clouds: Cloud[] = [];
+  /** The color of the hour over the sky, while a world is shown (11.2). */
+  private dusk!: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super("boot");
@@ -36,6 +38,15 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     this.sky = this.add.graphics();
     this.clouds = CLOUDS.map((shape, i) => this.makeCloud(shape, i));
+    this.dusk = this.add
+      .rectangle(0, 0, 1, 1, 0xffffff)
+      .setOrigin(0, 0)
+      .setDepth(10)
+      .setBlendMode(Phaser.BlendModes.MULTIPLY)
+      .setVisible(false);
+    const stopLight = gameBus.on("world:light", ({ ambient }) => {
+      this.dusk.setFillStyle(ambient).setVisible(ambient !== 0xffffff);
+    });
     this.layout();
     // After the sky is up, so a slow network never leaves the screen blank.
     this.load.atlas(ATLAS, ATLAS_IMAGE, ATLAS_DATA);
@@ -43,6 +54,7 @@ export class BootScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      stopLight();
     });
 
     gameBus.emit("game:ready", {
@@ -82,6 +94,7 @@ export class BootScene extends Phaser.Scene {
     const bands = ["sky_1", "sky_2", "sky_3", "sky_4"];
     const bandHeight = Math.ceil(height / bands.length / PIXEL) * PIXEL;
 
+    this.dusk.setSize(width, height);
     this.sky.clear();
     bands.forEach((color, i) => {
       this.sky.fillStyle(numColor(color));

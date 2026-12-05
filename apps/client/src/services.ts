@@ -103,8 +103,13 @@ if (import.meta.env.DEV) {
   gameBus.on("world:moved", (at) => {
     moved = at;
   });
+  let light: { ambient: number; lights: number } | null = null;
+  gameBus.on("world:light", (now) => {
+    light = now;
+  });
   worldViewStore.subscribe(({ link }) => {
     if (!link) moved = null;
+    if (!link) light = null;
   });
   Object.assign(globalThis, {
     __azalea: {
@@ -122,6 +127,13 @@ if (import.meta.env.DEV) {
         const me = link?.snapshot()?.players.find((player) => player.sessionId === link.sessionId);
         // Where we have walked to on this side, ahead of the host's word on it.
         return moved ?? (me ? { x: me.x, y: me.y } : null);
+      },
+      sky(): { day: number; minute: number; weather: string } | null {
+        return worldViewStore.getState().link?.snapshot()?.sky ?? null;
+      },
+      /** The color of the hour over the world, and how many lights glow in view. */
+      light(): { ambient: number; lights: number } | null {
+        return light;
       },
     },
   });

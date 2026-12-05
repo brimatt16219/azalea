@@ -2,7 +2,12 @@ import type { ClientMessage, MeResponse, PlayerPresence, WorldSummary } from "@a
 import { describe, expect, test, vi } from "vitest";
 import type { Api, ApiError, ApiResult } from "../net/api";
 import type { AuthClient } from "../net/auth";
-import type { GameConnection, JoinOutcome, WorldSessionHandlers } from "../net/GameConnection";
+import {
+  FIRST_SKY,
+  type GameConnection,
+  type JoinOutcome,
+  type WorldSessionHandlers,
+} from "../net/GameConnection";
 import { homeMessages } from "../testing/world";
 import { createLobbyStore } from "./lobby";
 import { createSessionStore } from "./session";
@@ -235,7 +240,7 @@ describe("lobby", () => {
     expect(link?.sessionId).toBe("s1");
     expect(link?.mirror.ready).toBe(true);
 
-    const patch = { tick: 5, players: [], drops: [] };
+    const patch = { tick: 5, players: [], drops: [], sky: FIRST_SKY };
     handlers?.onState(patch);
     expect(link?.snapshot()).toBe(patch);
     link?.send({ type: "ping", payload: { seq: 1 } });

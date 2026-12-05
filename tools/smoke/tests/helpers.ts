@@ -40,6 +40,8 @@ interface Hook {
   blockAt(x: number, y: number, z: number): string | null;
   self(): { x: number; y: number } | null;
   entityAt(x: number, y: number, z: number): { def: string; state: object } | null;
+  sky(): { day: number; minute: number; weather: string } | null;
+  light(): { ambient: number; lights: number } | null;
 }
 declare global {
   var __azalea: Hook;
@@ -54,6 +56,12 @@ export const entityAt = (page: Page, x: number, y: number, z: number) =>
   page.evaluate(([ex, ey, ez]) => globalThis.__azalea.entityAt(ex, ey, ez), [x, y, z] as const);
 
 export const self = (page: Page) => page.evaluate(() => globalThis.__azalea.self());
+
+/** The calendar as the host last told it. */
+export const sky = (page: Page) => page.evaluate(() => globalThis.__azalea.sky());
+
+/** The color of the hour over the world (0xffffff by day) and the lights glowing in view. */
+export const light = (page: Page) => page.evaluate(() => globalThis.__azalea.light());
 
 /**
  * Resolves once our own position, as the host tells it, is under a limit on

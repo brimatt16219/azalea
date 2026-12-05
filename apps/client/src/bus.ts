@@ -42,6 +42,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** Our own predicted position, each time it changes. */
   "world:moved": { x: number; y: number };
   "world:station": { cell: Cell };
+  /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
+  "world:light": { ambient: number; lights: number };
 }
 
 export const gameBus = createBus<GameEvents>();

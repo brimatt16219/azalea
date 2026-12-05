@@ -2,18 +2,21 @@ import { balance, en, type StringKey } from "@azalea/content";
 import type {
   Activity,
   Appearance,
+  AwaySummary,
   ChatLine,
   ItemStack,
   MachineView,
   RejectReason,
   SkillState,
 } from "@azalea/protocol";
+import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { Device } from "../input/hub";
 import type { StickView } from "../input/touch";
+import { FIRST_SKY, type Sky } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import { lookups, type OpenContainer, type QuestBook } from "../net/WorldMirror";
 
@@ -27,6 +30,10 @@ export type PlayPanel =
   | { kind: "workbench"; cell: Cell }
   /** The Almanac, on the graph or on one quest's sheet. */
   | { kind: "almanac"; questId?: string }
+  /** What the island did while it was empty (11.1). */
+  | { kind: "away" }
+  /** Someone went to bed: stay up, or let the morning come. */
+  | { kind: "sleepVote" }
   /** How a thing is made and what it is used in. `back` is the screen it was asked from. */
   | { kind: "lookup"; item: string; back: PlayPanel | null };
 
@@ -38,6 +45,23 @@ export interface Toast {
   item: string | null;
   /** How many of that item so far: pickups of one kind add up in one line. */
   count: number;
+}
+
+/** The vote on sleeping through the night, as last heard, and when we heard it. */
+export interface SleepVote {
+  secondsLeft: number;
+  /** Names of whoever is in bed. */
+  names: readonly string[];
+  atMs: number;
+}
+
+export interface Morning {
+  day: number;
+  season: string;
+  weather: string;
+  /** True when the night was slept through: the screen opens on the new day. */
+  slept: boolean;
+  atMs: number;
 }
 
 export interface PlayState {
@@ -64,6 +88,14 @@ export interface PlayState {
   quests: QuestBook;
   skills: Readonly<Record<string, SkillState>>;
   flags: readonly string[];
+  sky: Sky;
+  /** Up past 2:00: a little slow until rested (D-053). */
+  woozy: boolean;
+  /** True while our own character lies in a bed. */
+  lying: boolean;
+  vote: SleepVote | null;
+  morning: Morning | null;
+  away: AwaySummary | null;
   /** Whether the pinned quests on the HUD are folded away. */
   pinsFolded: boolean;
   panel: PlayPanel | null;
@@ -86,6 +118,8 @@ export interface PlayState {
   drop(slot: number): void;
   /** Uses the thing in a bag slot: opens a satchel. */
   useItem(slot: number): void;
+  /** "Stay up": ends the vote on sleeping through the night. */
+  stayUp(): void;
   claim(questId: string): void;
   pin(questId: string, pinned: boolean): void;
   foldPins(folded: boolean): void;
@@ -110,6 +144,8 @@ export interface MachineSlot {
 }
 
 const TOAST_MS = 3000;
+/** How long the new day stays on screen. */
+export const MORNING_MS = 4000;
 const MAX_TOASTS = 4;
 /** Refusals that say nothing: they are about pace, not about what the player tried (7.4). */
 const QUIET: readonly RejectReason[] = ["too_fast", "rate_limited", "bad_message"];
@@ -135,6 +171,12 @@ const rest = {
   quests: { done: [], claimed: [], pins: [], progress: {} },
   skills: {},
   flags: [],
+  sky: FIRST_SKY,
+  woozy: false,
+  lying: false,
+  vote: null,
+  morning: null,
+  away: null,
   panel: null,
   prompt: null,
   stick: null,
@@ -180,6 +222,36 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       expire(id);
     };
 
+    /** When the night was last slept through, to tell that morning from a plain one. */
+    let sleptAtMs = 0;
+    const showAway = () => {
+      const away = link?.mirror.away ?? null;
+      set({ away });
+      if (away && !get().panel) set({ panel: { kind: "away" } });
+    };
+    const heardVote = (data: { secondsLeft: number; sleepers: readonly string[] }) => {
+      if (data.secondsLeft <= 0) {
+        // Over. If no morning follows, somebody chose to stay up.
+        const had = get().vote !== null;
+        set({ vote: null });
+        if (get().panel?.kind === "sleepVote") set({ panel: null });
+        if (had) {
+          setTimeout(() => {
+            if (Date.now() - sleptAtMs > MORNING_MS) get().toast("ui.sleep.stayedUp");
+          }, 500);
+        }
+        return;
+      }
+      const players = link?.snapshot()?.players ?? [];
+      const names = data.sleepers.flatMap(
+        (profileId) => players.find((player) => player.profileId === profileId)?.name ?? [],
+      );
+      const first = get().vote === null;
+      set({ vote: { secondsLeft: data.secondsLeft, names, atMs: Date.now() } });
+      // Asked once, and only of whoever is still up with nothing else open.
+      if (first && !get().lying && !get().panel) set({ panel: { kind: "sleepVote" } });
+    };
+
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
 
@@ -223,13 +295,16 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           flags: mirror.flags,
           tick: next.snapshot()?.tick ?? 0,
           activityFromTick: next.snapshot()?.tick ?? 0,
+          sky: next.snapshot()?.sky ?? FIRST_SKY,
         });
+        showAway();
         detach.push(
           mirror.onChange((change) => {
             switch (change.kind) {
               case "welcome":
                 set({ quests: mirror.quests, skills: mirror.skills, flags: mirror.flags });
                 sync();
+                showAway();
                 return;
               case "inventory":
                 sync();
@@ -288,6 +363,27 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
                 if (event.kind === "lostAndFound") get().toast("ui.toast.lostAndFound");
+                if (event.kind === "away") {
+                  set({ away: event.data.summary });
+                  if (!get().panel) set({ panel: { kind: "away" } });
+                }
+                if (event.kind === "sleepVote") heardVote(event.data);
+                if (event.kind === "nightSkipped") {
+                  sleptAtMs = Date.now();
+                  const { morning } = get();
+                  if (morning && sleptAtMs - morning.atMs < MORNING_MS) {
+                    set({ morning: { ...morning, slept: true } });
+                  }
+                }
+                if (event.kind === "morning") {
+                  const atMs = Date.now();
+                  const slept = atMs - sleptAtMs < MORNING_MS;
+                  set({ morning: { ...event.data, slept, atMs }, vote: null });
+                  if (get().panel?.kind === "sleepVote") set({ panel: null });
+                  setTimeout(() => {
+                    if (get().morning?.atMs === atMs) set({ morning: null });
+                  }, MORNING_MS);
+                }
                 if (event.kind === "questDone") {
                   const name = lookups.quest(event.data.questId)?.name as StringKey | undefined;
                   if (name)
@@ -308,6 +404,16 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           }),
           // The bar only moves while something is being made.
           next.onSnapshot((snapshot) => {
+            const { sky } = snapshot;
+            const now = get().sky;
+            if (sky.day !== now.day || sky.minute !== now.minute || sky.weather !== now.weather) {
+              set({ sky });
+            }
+            const me = snapshot.players.find((player) => player.sessionId === next.sessionId);
+            const lying = me !== undefined && PLAYER_ACTIONS[me.action] === "sleep";
+            const woozy = me?.woozy ?? false;
+            if (lying !== get().lying || woozy !== get().woozy) set({ lying, woozy });
+            if (lying && get().panel?.kind === "sleepVote") set({ panel: null });
             if (get().activity || get().machine?.recipe) set({ tick: snapshot.tick });
             else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
               set({ tick: snapshot.tick });
@@ -388,6 +494,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       useItem(slot) {
         if (!link || !get().inventory[slot]) return;
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "use", slot } });
+      },
+      stayUp() {
+        if (!link) return;
+        link.send({ type: "sleepVote", payload: { stayUp: true } });
+        if (get().panel?.kind === "sleepVote") set({ panel: null });
       },
       claim(questId) {
         if (!link) return;

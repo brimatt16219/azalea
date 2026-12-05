@@ -3,8 +3,10 @@ import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import { homeMirror } from "../testing/world";
 import {
+  SHADE_ALPHA,
   buildStrip,
   entityDepth,
+  faceAt,
   stripDepth,
   stripsTouchedBy,
   worldToPixel,
@@ -25,6 +27,34 @@ describe("terrain strips (D-043)", () => {
       ["front", 16, 32, 16],
       ["top", 16, 16, 16],
     ]);
+  });
+
+  test("a block one layer up to the north or the west throws a shadow on a top (11.2)", () => {
+    const floor = [2, 2, 0, "block.dirt"] as const;
+    const shade = (...walls: (readonly [number, number])[]) =>
+      buildStrip(
+        grid([floor, ...walls.map(([x, y]) => [x, y, 1, "block.dirt"] as const)]),
+        table,
+        0,
+        2,
+      )
+        .filter((face) => face.kind === "shade" && face.x === 2)
+        .map((face) => [face.frame, face.px, face.py, face.alpha]);
+    expect(shade()).toEqual([]);
+    expect(shade([2, 1])).toEqual([["ui.shade.n", 32, 16, SHADE_ALPHA]]);
+    expect(shade([1, 2])).toEqual([["ui.shade.w", 32, 16, SHADE_ALPHA]]);
+    expect(shade([2, 1], [1, 2])).toEqual([["ui.shade.nw", 32, 16, SHADE_ALPHA]]);
+    expect(shade([1, 1])).toEqual([["ui.shade.corner", 32, 16, SHADE_ALPHA]]);
+    // The light comes from the top left: nothing to the south or the east throws one.
+    expect(shade([2, 3], [3, 2])).toEqual([]);
+  });
+
+  test("a shadow is drawn, never picked", () => {
+    const cells = grid([
+      [2, 2, 0, "block.dirt"],
+      [2, 1, 1, "block.dirt"],
+    ]);
+    expect(faceAt(cells, table, 2 * 16 + 4, 16 + 2)?.kind).toBe("top");
   });
 
   test("one layer up is one tile up the screen", () => {
@@ -126,6 +156,8 @@ describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
     expect(faces).toEqual([
       ["block.dirt.front", 16, 32, 16],
       ["block.dirt.top", 16, 16, 16],
+      // The wall to the north stands a layer higher and throws its shadow on the floor.
+      ["ui.shade.n", 16, 16, 16],
       // On the wall to the north: one tile up the screen, where that wall's front is.
       ["shape.ladder.n", 16, 0, 16],
     ]);

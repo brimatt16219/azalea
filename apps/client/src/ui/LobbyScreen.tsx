@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
+import { lightingLevel, setLightingLevel } from "../settings";
 import { config, useLobby, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { PlayOverlay } from "./PlayOverlay";
@@ -32,6 +33,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const menuOpen = useWorldView((state) => state.menuOpen);
   const setMenuOpen = useWorldView((state) => state.setMenuOpen);
   const [copied, setCopied] = useState(false);
+  const [lighting, setLighting] = useState(lightingLevel);
 
   useEffect(() => {
     show(link);
@@ -123,6 +125,24 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
           </li>
         ))}
       </ul>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.lighting")}</h2>
+      <div className="mt-2 flex gap-2">
+        {(["full", "low"] as const).map((level) => (
+          <Button
+            key={level}
+            quiet
+            active={lighting === level}
+            className="flex-1"
+            onClick={() => {
+              setLightingLevel(level);
+              setLighting(level);
+            }}
+          >
+            {t(`ui.menu.lighting.${level}`)}
+          </Button>
+        ))}
+      </div>
 
       {world?.role === "owner" && (
         <div className="mt-5">

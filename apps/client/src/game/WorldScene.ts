@@ -1,6 +1,6 @@
 import { balance } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
-import { cellKey, chunkCoord, moveConfig } from "@azalea/sim";
+import { ZONE_LAYERS, blockAt, cellKey, chunkCoord, moveConfig } from "@azalea/sim";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
@@ -18,7 +18,10 @@ import {
   type Pick,
   type Target,
 } from "./aim";
-import { CharacterView } from "./CharacterView";
+import { CharacterView, TUCK_RISE } from "./CharacterView";
+import { FIRST_SKY } from "../net/GameConnection";
+import { lightingLevel, onLightingLevel } from "../settings";
+import { LIGHT_COLORS, ambientAt, darkness, depthTint, hexOf, lightOf } from "./lighting";
 import { createTrack, type Track } from "./interpolation";
 import { characterPose, frameAt, tileEntityLook } from "./looks";
 import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
@@ -70,6 +73,20 @@ const HIDE_ALPHA = 0.4;
 /** Never run more than this many input steps in one frame (a tab that was asleep). */
 const MAX_BACKLOG_MS = 250;
 
+const LIGHT_MAP = "lightmap";
+const GLOW = "glow";
+const GLOW_SIZE = 64;
+/** A character in bed is looked for in a bed this close to where the body stands. */
+const BED_REACH = 3;
+
+interface LightSpot {
+  px: number;
+  py: number;
+  /** Reach in tiles. */
+  value: number;
+  color: keyof typeof LIGHT_COLORS;
+}
+
 const config = moveConfig(balance);
 
 /**
@@ -93,7 +110,15 @@ export class WorldScene extends Phaser.Scene {
   private facing: (typeof FACINGS)[number] = "down";
   /** The station we are working at ourselves, if any. */
   private workedAt: CellRef | null = null;
-  private faded: Phaser.GameObjects.Bob[] = [];
+  private faded: { bob: Phaser.GameObjects.Bob; alpha: number }[] = [];
+  /** The layer of the ground underfoot. What lies below it is shaded by how far (11.2). */
+  private ground = ZONE_LAYERS;
+  private groundAt = "";
+  private lightMap!: Phaser.Textures.DynamicTexture;
+  private lightBlend!: Phaser.Filters.Blend;
+  /** Lights that stand in the world. Worked out again when a tile entity changes. */
+  private fixedLights: LightSpot[] | null = null;
+  private lightTold = "";
   private fadedAt = "";
   private cleanups: (() => void)[] = [];
   private drawCalls = 0;
@@ -135,6 +160,11 @@ export class WorldScene extends Phaser.Scene {
     this.promptKey = "";
     this.debug = data.debug;
     this.strips = new Map();
+    this.faded = [];
+    this.fixedLights = null;
+    this.lightTold = "";
+    this.ground = ZONE_LAYERS;
+    this.groundAt = "";
     this.entities = new Map();
     this.drops = new Map();
     this.others = new Map();
@@ -162,6 +192,25 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(1e6 + 1);
     this.ghost.setVisible(false);
     this.cracks.setVisible(false);
+    this.makeGlow();
+    const lightMap = this.textures.exists(LIGHT_MAP) && this.textures.get(LIGHT_MAP);
+    this.lightMap =
+      lightMap instanceof Phaser.Textures.DynamicTexture
+        ? lightMap
+        : (this.textures.addDynamicTexture(
+            LIGHT_MAP,
+            32,
+            32,
+            false,
+          ) as Phaser.Textures.DynamicTexture);
+    this.lightBlend = this.cameras.main.filters.internal.addBlend(
+      LIGHT_MAP,
+      Phaser.BlendModes.MULTIPLY,
+    );
+    this.lightBlend.active = false;
+    // The sky goes back to day when the world is put away.
+    this.cleanups.push(() => gameBus.emit("world:light", { ambient: 0xffffff, lights: 0 }));
+    this.cleanups.push(onLightingLevel(() => this.reshade()));
     this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
     this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null }));
 
@@ -182,6 +231,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawOthers(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
+    this.drawLight(timeMs);
     if (this.debug && timeMs - this.statsAtMs > 500) {
       this.statsAtMs = timeMs;
       let faces = 0;
@@ -225,7 +275,13 @@ export class WorldScene extends Phaser.Scene {
     }
     strip.blitter.clear();
     strip.faces = faces;
-    strip.bobs = faces.map((face) => strip.blitter.create(face.px, face.py, face.frame));
+    const shaded = lightingLevel() === "full";
+    strip.bobs = faces.map((face) => {
+      const bob = strip.blitter.create(face.px, face.py, face.frame);
+      if (face.alpha !== undefined) bob.setAlpha(shaded ? face.alpha : 0);
+      if (shaded) bob.setTint(depthTint(face.z, this.ground));
+      return bob;
+    });
     strip.moving = faces.flatMap((face, i) => {
       const bob = strip.bobs[i];
       return face.anim && bob ? [{ bob, sprite: face.anim, frame: face.frame }] : [];
@@ -285,6 +341,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private syncEntity({ x, y, z }: CellRef): void {
+    this.fixedLights = null;
     const key = cellKey(x, y, z);
     const entity = this.link.mirror.tileEntities.get(key);
     const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
@@ -442,10 +499,16 @@ export class WorldScene extends Phaser.Scene {
       codeOf(PLAYER_ACTIONS, action === "walk" && !moving ? "idle" : action),
       timeMs,
     );
-    this.self.view.draw(pose, this.self.latest.held, px, py, entityDepth(y, body.h));
+    const bed = action === "sleep" ? this.bedNear(x, y, body.h) : null;
+    if (bed) this.drawTucked(this.self.view, this.self.latest, bed, timeMs);
+    else {
+      this.self.view.tuck(null);
+      this.self.view.draw(pose, this.self.latest.held, px, py, entityDepth(y, body.h));
+    }
     this.self.view.setAlpha(body.fallMs > 0 ? 0.5 : 1);
     this.follow(px, py - TILE);
     this.thinFacesOver(x, y, px, py);
+    this.standOn(x, y, body.h);
   }
 
   private drawOthers(timeMs: number): void {
@@ -453,10 +516,196 @@ export class WorldScene extends Phaser.Scene {
       const at = other.track.at(this.time.now);
       const { px, py } = this.snap(worldToPixel(at.x, at.y, at.h));
       const { latest } = other;
-      const pose = characterPose(latest, latest.facing, latest.action, timeMs);
-      other.view.draw(pose, latest.held, px, py, entityDepth(at.y, at.h));
+      const bed = PLAYER_ACTIONS[latest.action] === "sleep" ? this.bedNear(at.x, at.y, at.h) : null;
+      if (bed) {
+        this.drawTucked(other.view, latest, bed, timeMs);
+      } else {
+        const pose = characterPose(latest, latest.facing, latest.action, timeMs);
+        other.view.tuck(null);
+        other.view.draw(pose, latest.held, px, py, entityDepth(at.y, at.h));
+      }
       other.view.setAlpha(PLAYER_ACTIONS[latest.action] === "falling" ? 0.5 : 1);
     }
+  }
+
+  /** The bed a character lying down is in: the nearest one to where the body stands (6.10). */
+  private bedNear(x: number, y: number, h: number): CellRef | null {
+    let best: CellRef | null = null;
+    let bestDistance = BED_REACH;
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      if (Math.abs(2 * entity.z - h) > 2) continue;
+      const def = lookups.tileEntityDef(entity.def);
+      if (!def?.components.some((component) => component.kind === "bed")) continue;
+      const distance = Math.hypot(entity.x + 0.5 - x, entity.y + 0.5 - y);
+      if (distance < bestDistance) {
+        best = entity;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  /** In the bed, head on the pillow, facing up at the sky. */
+  private drawTucked(view: CharacterView, look: SyncedPlayer, bed: CellRef, timeMs: number): void {
+    const pose = characterPose(look, codeOf(FACINGS, "down"), codeOf(PLAYER_ACTIONS, "idle"), 0);
+    const px = (bed.x + 0.5) * TILE;
+    const py = (bed.y - bed.z) * TILE - TUCK_RISE + 24;
+    view.draw(pose, "", px, py, entityDepth(bed.y + 0.5, 2 * bed.z) + 0.0002);
+    view.tuck(frameAt("ui.mark.zzz", timeMs));
+  }
+
+  // Light and depth (11.2)
+
+  /**
+   * Notes the ground underfoot. When it changes, everything below it is
+   * shaded again by how far down it lies, so a drop reads as a drop.
+   */
+  private standOn(x: number, y: number, h: number): void {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const from = Math.min(ZONE_LAYERS - 1, footLayer(h));
+    const at = `${cx},${cy},${from}`;
+    if (at === this.groundAt) return;
+    this.groundAt = at;
+    const { grid } = this.link.mirror;
+    let ground = from;
+    while (ground > 0 && !lookups.blockTable.defOf(blockAt(grid, cx, cy, ground))?.solid) ground--;
+    // Over the edge there is no ground: keep the last one, so nothing flashes on a leap.
+    if (!lookups.blockTable.defOf(blockAt(grid, cx, cy, ground))?.solid) return;
+    if (ground === this.ground) return;
+    this.ground = ground;
+    this.reshade();
+  }
+
+  /** Tints every face again: after the ground underfoot changed, or the lighting setting. */
+  private reshade(): void {
+    const shaded = lightingLevel() === "full";
+    for (const strip of this.strips.values()) {
+      strip.faces.forEach((face, i) => {
+        const bob = strip.bobs[i];
+        if (!bob) return;
+        bob.setTint(shaded ? depthTint(face.z, this.ground) : 0xffffff);
+        if (face.alpha !== undefined) bob.setAlpha(shaded ? face.alpha : 0);
+      });
+    }
+    this.fadedAt = "";
+    this.faded = [];
+  }
+
+  /** A soft round light, drawn once. Lights are light, not sprites: no palette applies. */
+  private makeGlow(): void {
+    if (this.textures.exists(GLOW)) return;
+    const canvas = this.textures.createCanvas(GLOW, GLOW_SIZE, GLOW_SIZE);
+    if (!canvas) return;
+    const half = GLOW_SIZE / 2;
+    const fade = canvas.context.createRadialGradient(half, half, 0, half, half, half);
+    fade.addColorStop(0, "rgba(255,255,255,1)");
+    fade.addColorStop(0.25, "rgba(255,255,255,0.72)");
+    fade.addColorStop(0.5, "rgba(255,255,255,0.36)");
+    fade.addColorStop(0.75, "rgba(255,255,255,0.1)");
+    fade.addColorStop(1, "rgba(255,255,255,0)");
+    canvas.context.fillStyle = fade;
+    canvas.context.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+    canvas.refresh();
+  }
+
+  private lightSpots(): LightSpot[] {
+    if (!this.fixedLights) {
+      this.fixedLights = [];
+      for (const entity of this.link.mirror.tileEntities.values()) {
+        const def = lookups.tileEntityDef(entity.def);
+        const light = def ? lightOf(def, entity.state) : null;
+        if (!light) continue;
+        this.fixedLights.push({
+          px: (entity.x + 0.5) * TILE,
+          py: (entity.y + 0.5 - entity.z) * TILE,
+          ...light,
+        });
+      }
+    }
+    const spots = [...this.fixedLights];
+    // A torch in hand lights the way.
+    const carried = (held: string, x: number, y: number, h: number) => {
+      const light = held ? lookups.item(held)?.light : undefined;
+      if (!light) return;
+      const { px, py } = worldToPixel(x, y, h);
+      spots.push({ px, py: py - TILE / 2, ...light });
+    };
+    if (this.self && this.prediction) {
+      const { body } = this.prediction;
+      carried(this.self.latest.held, body.x, body.y, body.h);
+    }
+    for (const other of this.others.values()) {
+      const at = other.track.at(this.time.now);
+      carried(other.latest.held, at.x, at.y, at.h);
+    }
+    return spots;
+  }
+
+  /**
+   * The light map (11.2): the color of the hour with a soft pool around every
+   * light, one texel for each world pixel in view, multiplied over what this
+   * camera drew. The sky behind is another scene and takes the color of the
+   * hour alone, so a torch lights the island and not the air. By day nothing
+   * is drawn. On the low setting it is the tint alone.
+   */
+  private drawLight(timeMs: number): void {
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    const raining = lookups.weather(sky.weather)?.wetsFarmland === true;
+    const ambient = ambientAt(sky.minute, raining);
+    const dark = darkness(ambient);
+    if (dark < 0.004) {
+      this.lightBlend.active = false;
+      this.tellLight(0xffffff, 0);
+      return;
+    }
+
+    const camera = this.cameras.main;
+    const viewWidth = camera.width / camera.zoom;
+    const viewHeight = camera.height / camera.zoom;
+    const left = camera.scrollX + (camera.width - viewWidth) / 2;
+    const top = camera.scrollY + (camera.height - viewHeight) / 2;
+    const map = this.lightMap;
+    const width = Math.max(1, Math.ceil(viewWidth));
+    const height = Math.max(1, Math.ceil(viewHeight));
+    if (map.width !== width || map.height !== height) {
+      map.setSize(width, height, false);
+      this.lightBlend.setTexture(LIGHT_MAP);
+    }
+    // The map is stretched over the view: a hair, when the view is not whole pixels wide.
+    const scaleX = map.width / viewWidth;
+    const scaleY = map.height / viewHeight;
+    map.fill(hexOf(ambient));
+
+    let lights = 0;
+    if (lightingLevel() === "full") {
+      for (const spot of this.lightSpots()) {
+        // A calm flicker.
+        const flicker = 1 + 0.04 * Math.sin(timeMs / 190 + spot.px * 0.7 + spot.py * 1.3);
+        const reach = (spot.value * 2 + 1) * TILE * flicker;
+        const x = (spot.px - left) * scaleX;
+        const y = (spot.py - top) * scaleY;
+        if (x < -reach || y < -reach || x > width + reach || y > height + reach) continue;
+        map.stamp(GLOW, undefined, x, y, {
+          tint: hexOf(LIGHT_COLORS[spot.color]),
+          alpha: Math.min(1, dark * 2.4),
+          scale: reach / GLOW_SIZE,
+          blendMode: Phaser.BlendModes.ADD,
+        });
+        lights += 1;
+      }
+    }
+    map.render();
+    this.lightBlend.active = true;
+    this.tellLight(hexOf(ambient), lights);
+  }
+
+  /** Says what the light is, when it changed. Only the dev hook listens. */
+  private tellLight(ambient: number, lights: number): void {
+    const told = `${ambient},${lights}`;
+    if (told === this.lightTold) return;
+    this.lightTold = told;
+    gameBus.emit("world:light", { ambient, lights });
   }
 
   private drawDrops(timeMs: number): void {
@@ -478,7 +727,7 @@ export class WorldScene extends Phaser.Scene {
     const at = `${Math.round(px)},${Math.round(py)}`;
     if (at === this.fadedAt) return;
     this.fadedAt = at;
-    for (const bob of this.faded) bob.setAlpha(1);
+    for (const { bob, alpha } of this.faded) bob.setAlpha(alpha);
     this.faded = [];
 
     const left = px - TILE / 2;
@@ -497,8 +746,8 @@ export class WorldScene extends Phaser.Scene {
             face.py + face.height > top;
           const bob = strip.bobs[i];
           if (!overlaps || !bob) return;
-          bob.setAlpha(HIDE_ALPHA);
-          this.faded.push(bob);
+          this.faded.push({ bob, alpha: bob.alpha });
+          bob.setAlpha(bob.alpha * HIDE_ALPHA);
         });
       }
     }

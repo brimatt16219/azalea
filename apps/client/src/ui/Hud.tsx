@@ -6,6 +6,7 @@ import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
+import { Dawn, SkyClock, SleepLine } from "./DayScreens";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
@@ -144,7 +145,9 @@ const PROMPT_GLYPH = {
 function PromptLine() {
   const prompt = usePlay((state) => state.prompt);
   const device = usePlay((state) => state.device);
-  if (!prompt) return null;
+  // In bed there is nothing to use: moving gets up.
+  const lying = usePlay((state) => state.lying);
+  if (!prompt || lying) return null;
   return (
     <p className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
       <Sprite id={PROMPT_GLYPH[device]} scale={1} />
@@ -179,43 +182,51 @@ export function Hud() {
           <Pins />
           <ChatLog />
         </div>
-        <div className="flex gap-2">
-          {device === "touch" && (
-            <RoundButton
-              label="ui.hud.almanac"
-              title={waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined}
-              badge={waiting}
-              onPress={() => open({ kind: "almanac" })}
-            >
-              <Sprite id="ui.touch.icon.almanac" scale={2} />
-            </RoundButton>
-          )}
-          {device !== "touch" && (
-            <>
-              <Button
-                quiet
-                aria-label={
-                  waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined
-                }
-                className="pointer-events-auto relative"
-                onClick={() => open({ kind: "almanac" })}
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex gap-2">
+            {device === "touch" && (
+              <RoundButton
+                label="ui.hud.almanac"
+                title={waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined}
+                badge={waiting}
+                onPress={() => open({ kind: "almanac" })}
               >
-                {t("ui.hud.almanac")}
-                {waiting > 0 && <Badge count={waiting} />}
-              </Button>
-              <Button quiet className="pointer-events-auto" onClick={() => open({ kind: "chat" })}>
-                {t("ui.hud.chat")}
-              </Button>
-              <Button quiet className="pointer-events-auto" onClick={() => open({ kind: "bag" })}>
-                {t("ui.hud.bag")}
-              </Button>
-            </>
-          )}
-          <Button className="pointer-events-auto" onClick={() => setMenuOpen(true)}>
-            {t("ui.world.menu")}
-          </Button>
+                <Sprite id="ui.touch.icon.almanac" scale={2} />
+              </RoundButton>
+            )}
+            {device !== "touch" && (
+              <>
+                <Button
+                  quiet
+                  aria-label={
+                    waiting > 0 ? t("ui.hud.almanacWaiting", { count: waiting }) : undefined
+                  }
+                  className="pointer-events-auto relative"
+                  onClick={() => open({ kind: "almanac" })}
+                >
+                  {t("ui.hud.almanac")}
+                  {waiting > 0 && <Badge count={waiting} />}
+                </Button>
+                <Button
+                  quiet
+                  className="pointer-events-auto"
+                  onClick={() => open({ kind: "chat" })}
+                >
+                  {t("ui.hud.chat")}
+                </Button>
+                <Button quiet className="pointer-events-auto" onClick={() => open({ kind: "bag" })}>
+                  {t("ui.hud.bag")}
+                </Button>
+              </>
+            )}
+            <Button className="pointer-events-auto" onClick={() => setMenuOpen(true)}>
+              {t("ui.world.menu")}
+            </Button>
+          </div>
+          <SkyClock />
         </div>
       </div>
+      <Dawn />
 
       <div className="absolute inset-x-0 top-16 flex flex-col items-center gap-1">
         <Toasts />
@@ -224,6 +235,7 @@ export function Hud() {
       {device === "touch" && <TouchControls />}
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
+        <SleepLine />
         <PromptLine />
         <ActivityBar />
         <Hotbar />
