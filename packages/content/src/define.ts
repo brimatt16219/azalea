@@ -5,6 +5,7 @@ import type {
   ItemDef,
   MaterialDef,
   ModifierDef,
+  MutationDef,
   PatternDef,
   QuestDef,
   RecipeDef,
@@ -84,5 +85,8 @@ export function definePattern<const T extends PatternDef>(def: T): T {
   return def;
 }
 export function defineToolModifier<const T extends ToolModifierDef>(def: T): T {
+  return def;
+}
+export function defineMutation<const T extends MutationDef>(def: T): T {
   return def;
 }

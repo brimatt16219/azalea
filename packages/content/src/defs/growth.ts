@@ -1,4 +1,6 @@
 import { defineSpecies, defineStructure } from "../define";
+import type { FLOWER_TYPES, RARITIES } from "../schema";
+import { fieldsSpecies, fieldsStructures } from "./fields";
 
 const LOG = "block.heartwood_log";
 const LEAVES = "block.heartwood_leaves";
@@ -60,15 +62,25 @@ export const structures = [
     id: "structure.sandwillow_tree",
     cells: treeCells("block.sandwillow_leaves"),
   }),
+  ...fieldsStructures,
 ] as const;
 
 const FARMING = { skill: "skill.farming", amount: 6 } as const;
+const SPRING = "season.spring";
+const SUMMER = "season.summer";
+const AUTUMN = "season.autumn";
 
 /** A wildflower (5.4): 5 minutes to bloom, then a flower and, more often than not, seeds. */
-function flower<const Name extends string>(name: Name) {
+function flower<const Name extends string>(
+  name: Name,
+  type: (typeof FLOWER_TYPES)[number],
+  rarity: (typeof RARITIES)[number],
+) {
   return defineSpecies({
     id: `species.${name}`,
     kind: "flower",
+    type,
+    rarity,
     growSec: 300,
     harvest: {
       rolls: [
@@ -96,6 +108,7 @@ export const species = [
     stages: 4,
     stageSec: 120,
     needsWater: true,
+    seasons: [SPRING, AUTUMN],
     harvest: {
       rolls: [
         { item: "item.turnip", min: 1, max: 1, chance: 1 },
@@ -112,6 +125,7 @@ export const species = [
     stages: 4,
     stageSec: 150,
     needsWater: true,
+    seasons: [SPRING, SUMMER, AUTUMN],
     harvest: {
       rolls: [
         { item: "item.carrot", min: 1, max: 2, chance: 1 },
@@ -127,6 +141,7 @@ export const species = [
     stages: 4,
     stageSec: 180,
     needsWater: true,
+    seasons: [SPRING, AUTUMN],
     // A potato is its own seed.
     harvest: { rolls: [{ item: "item.potato", min: 2, max: 3, chance: 1 }] },
     unripeDrops: { rolls: [{ item: "item.potato", min: 1, max: 1, chance: 1 }] },
@@ -138,6 +153,7 @@ export const species = [
     stages: 4,
     stageSec: 120,
     needsWater: true,
+    seasons: [SUMMER],
     harvest: {
       rolls: [
         { item: "item.bean", min: 2, max: 3, chance: 1 },
@@ -153,6 +169,7 @@ export const species = [
     stages: 3,
     stageSec: 150,
     needsWater: false,
+    seasons: [SPRING, SUMMER],
     harvest: {
       rolls: [
         { item: "item.fiber", min: 2, max: 4, chance: 1 },
@@ -166,10 +183,12 @@ export const species = [
   resourceTree("claybark", "water"),
   resourceTree("flintthorn", "stone"),
   resourceTree("sandwillow", "sand"),
-  flower("daisy"),
-  flower("clover"),
-  flower("bluebell"),
-  flower("poppy"),
-  flower("marigold"),
-  flower("buttercup"),
+  flower("daisy", "solar", "common"),
+  flower("clover", "grove", "common"),
+  flower("bluebell", "tide", "uncommon"),
+  flower("poppy", "blaze", "common"),
+  flower("marigold", "fairy", "uncommon"),
+  flower("buttercup", "solar", "common"),
+  // v0.3 stage B, Fields in Season.
+  ...fieldsSpecies,
 ] as const;

@@ -1,4 +1,5 @@
 import { defineItem } from "../define";
+import { fieldsItems } from "./fields";
 import { forgeItems } from "./forge";
 import { foundryItems } from "./foundry";
 
@@ -248,4 +249,6 @@ export const items = [
   // v0.3 stage A, the Forge.
   ...forgeItems,
   ...foundryItems,
+  // v0.3 stage B, Fields in Season.
+  ...fieldsItems,
 ] as const;

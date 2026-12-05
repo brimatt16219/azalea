@@ -1,5 +1,6 @@
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
+import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 
@@ -37,6 +38,14 @@ const DIRT_SEEDS = [
   roll("compost_worm", 0.03),
 ];
 const SAND_SEEDS = [roll("poppy_seeds", 0.1), roll("marigold_seeds", 0.08)];
+
+/** Seeds of each crop of these seasons, once each (docs/24-milestone-v0.3-spec.md, 5.13). */
+const seasonSeeds = (...seasons: string[]) =>
+  [...new Set(seasons.flatMap((season) => cropsIn(`season.${season}`)))].map((crop) =>
+    roll(`${crop}_seeds`, 0.04),
+  );
+/** Every spore, for dust through a copper mesh (5.13). */
+const SPORES = MUSHROOMS.map((kind) => roll(`${kind}_spore`, 0.03));
 
 /**
  * A villager's trade (5.10): barter, as a recipe at their own station, made
@@ -300,6 +309,7 @@ export const recipes = [
     ...DIRT_SEEDS,
     roll("bean_seeds", 0.06),
     roll("mystery_pod", 0.01),
+    ...seasonSeeds("spring"),
   ]),
   sieving("recipe.sieve_gravel_string", "item.gravel", "item.string_mesh", [
     roll("pebble", 0.6, 1, 2),
@@ -340,6 +350,7 @@ export const recipes = [
     roll("dew_bug", 0.06),
     oreRoll("copper", 0.08),
     oreRoll("tin", 0.1),
+    ...seasonSeeds("summer"),
   ]),
   sieving("recipe.sieve_dust_string", "item.dust", "item.string_mesh", [
     roll("bone_meal", 0.2),
@@ -355,6 +366,7 @@ export const recipes = [
     oreRoll("iron", 0.08),
     // The Haste modifier's crystal (docs/24-milestone-v0.3-spec.md, 5.13).
     roll("ember_crystal", 0.01),
+    ...SPORES,
   ]),
   sieving("recipe.sieve_dirt_copper", "item.dirt", "item.copper_mesh", [
     roll("pebble", 1, 3, 5),
@@ -363,6 +375,7 @@ export const recipes = [
     ...DIRT_SEEDS,
     roll("bean_seeds", 0.06),
     roll("mystery_pod", 0.01),
+    ...seasonSeeds("spring", "autumn"),
   ]),
   // Water and fire (5.5). The barrel, kiln and crucible recipes run by themselves.
   defineRecipe({
@@ -594,4 +607,6 @@ export const recipes = [
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
+  // v0.3 stage B, Fields in Season.
+  ...fieldsRecipes,
 ] as const;

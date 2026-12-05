@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
+import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
 import { checkReachability } from "./reachability";
@@ -37,7 +38,12 @@ import { validateContent, type RawContent } from "./validate";
 const quests = allQuests.filter((quest) => quest.tab === "sprout");
 /** Items of v0.3 stage A, which wait for the first Blooming. */
 const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
-  [...forgeItems, ...foundryItems].map((item) => item.id),
+  [
+    ...forgeItems,
+    ...foundryItems,
+    // A sprinkler is made of metal.
+    ...fieldsItems.filter((item) => item.tags.includes("sprinkler")),
+  ].map((item) => item.id),
 );
 
 const issuesOf = (raw: RawContent) =>
@@ -863,8 +869,11 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
 
   test("four more crops and six flowers grow", () => {
     const crops = kinds.filter((s) => s.kind === "crop").map((s) => s.id);
+    // Seven more arrive with the Fields of v0.3.
     expect(crops).toEqual(
-      ["turnip", "carrot", "potato", "bean", "flax"].map((name) => `species.${name}`),
+      ["turnip", "carrot", "potato", "bean", "flax", ...FIELD_CROPS].map(
+        (name) => `species.${name}`,
+      ),
     );
     expect(kinds.filter((s) => s.kind === "flower").map((s) => s.id)).toEqual(
       FLOWERS.map((name) => `species.${name}`),
@@ -895,6 +904,8 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
     const flower = {
       id: "species.test_flower",
       kind: "flower",
+      type: "solar",
+      rarity: "common",
       growSec: 10,
       harvest: { rolls: [] },
     };
@@ -1282,7 +1293,9 @@ describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5
   });
 
   test("a pod has four outcomes, and none of them changes a block", () => {
-    expect(outcomes.map((o) => [o.id, o.weight, o.effect.kind])).toEqual([
+    // v0.3 adds fruit saplings after the first Blooming.
+    const sprout = outcomes.filter((o) => o.minBloom === 0);
+    expect(sprout.map((o) => [o.id, o.weight, o.effect.kind])).toEqual([
       ["pod.seed_shower", 4, "items"],
       ["pod.rainbow", 2, "show"],
       ["pod.butterflies", 3, "grow"],
@@ -1301,7 +1314,9 @@ describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5
       radius: 6,
       slide: 2,
     });
-    expect(outcomes.every((o) => o.minBloom === 0)).toBe(true);
+    expect(outcomes.filter((o) => o.minBloom > 0).every((o) => o.effect.kind === "items")).toBe(
+      true,
+    );
   });
 
   test("the Land Seed raises a plot, and seven features can come with one", () => {
@@ -1389,7 +1404,7 @@ describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5
   });
 
   test("the validator knows plots and pods", () => {
-    expect(validateContent(content).counts).toMatchObject({ plotFeatures: 7, podOutcomes: 4 });
+    expect(validateContent(content).counts).toMatchObject({ plotFeatures: 7, podOutcomes: 7 });
     const [pond] = features;
     const [shower] = outcomes;
     if (!pond || !shower) throw new Error("no features");

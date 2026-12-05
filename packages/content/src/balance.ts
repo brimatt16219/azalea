@@ -184,6 +184,33 @@ export const balance = {
     /** Bone meal brings a sapling this much closer to a tree (6.6). */
     fertilizeTreeSec: 60,
   },
+  // v0.3 stage B, Fields in Season (docs/24-milestone-v0.3-spec.md, 5.4 and 6.4).
+  farming: {
+    /**
+     * A "day" in the crop table of 5.4, in seconds. Crops grow in minutes, so a
+     * table day is the turnip's scale: 4 of them make a turnip.
+     */
+    growthDaySec: 120,
+    /** Speed feed makes a crop grow this much faster. */
+    speedFeed: 1.25,
+    quality: {
+      /** Chances in percent of 1, 2, 3 and 4 stars, on plain farmland and on rich loam. */
+      base: [70, 22, 7, 1],
+      loam: [40, 35, 20, 5],
+      /** Each Farming level moves this many percent from 1 star to 2. */
+      perFarmingLevel: 0.5,
+      /** A crop watered on every day it grew moves this many percent from 1 star to 3. */
+      everyDayWatered: 5,
+    },
+    /** Table days from fruit sapling to tree. */
+    fruitTreeDays: 12,
+    /** Calendar days between fruit, in the tree's season. */
+    fruitEveryDays: 3,
+    fruitPerPick: 3,
+    /** Calendar days for a mushroom log to grow one mushroom, and how many it holds. */
+    mushroomEveryDays: 2,
+    mushroomMax: 4,
+  },
   plots: {
     /** A land plot is this many tiles on a side (D-059). */
     size: 12,

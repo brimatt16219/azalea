@@ -1344,5 +1344,191 @@
         "soil_4": "metal_4"
       }
     }
+  },
+  "block.apple_leaves.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.apple_leaves.front": {
+    "holes": true
+  },
+  "block.apple_leaves_fruit.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.apple_leaves_fruit.front": {
+    "holes": true
+  },
+  "block.pear_leaves.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.pear_leaves.front": {
+    "holes": true
+  },
+  "block.pear_leaves_fruit.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.pear_leaves_fruit.front": {
+    "holes": true
+  },
+  "block.cherry_leaves.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.cherry_leaves.front": {
+    "holes": true
+  },
+  "block.cherry_leaves_fruit.top": {
+    "edges": "rough",
+    "holes": true
+  },
+  "block.cherry_leaves_fruit.front": {
+    "holes": true
+  },
+  "item.turnip_seeds": {
+    "variants": {
+      "wheat": {
+        "petal_3": "glow_1"
+      },
+      "tomato": {
+        "petal_3": "warm_2"
+      },
+      "onion": {
+        "petal_3": "skin_5"
+      },
+      "pepper": {
+        "petal_3": "warm_3"
+      },
+      "pumpkin": {
+        "petal_3": "warm_4"
+      },
+      "strawberry": {
+        "petal_3": "petal_4"
+      },
+      "sugar_beet": {
+        "petal_3": "skin_6"
+      }
+    }
+  },
+  "item.sapling": {
+    "variants": {
+      "apple": {
+        "petal_4": "warm_2"
+      },
+      "pear": {
+        "petal_4": "glow_1",
+        "leaf_4": "grass_5"
+      },
+      "cherry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "petal_4": "warm_2"
+      }
+    }
+  },
+  "te.sapling.idle": {
+    "variants": {
+      "apple": {
+        "petal_4": "warm_2"
+      },
+      "pear": {
+        "petal_4": "glow_1",
+        "leaf_4": "grass_5"
+      },
+      "cherry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "petal_4": "warm_2"
+      }
+    }
+  },
+  "item.button_cap": {
+    "variants": {
+      "chanterelle": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_3",
+        "wood_3": "warm_4",
+        "wood_4": "warm_5",
+        "wood_5": "glow_3"
+      },
+      "glowcap": {
+        "wood_1": "water_1",
+        "wood_2": "water_2",
+        "wood_3": "water_3",
+        "wood_4": "water_4",
+        "wood_5": "sky_4"
+      },
+      "puffball": {
+        "wood_1": "stone_2",
+        "wood_2": "stone_3",
+        "wood_3": "stone_4",
+        "wood_4": "stone_5",
+        "wood_5": "sky_4"
+      }
+    }
+  },
+  "item.spore": {
+    "variants": {
+      "chanterelle": {
+        "wood_3": "warm_4",
+        "wood_4": "warm_5",
+        "wood_5": "glow_3"
+      },
+      "glowcap": {
+        "wood_3": "water_3",
+        "wood_4": "water_4",
+        "wood_5": "sky_4"
+      },
+      "puffball": {
+        "wood_3": "stone_4",
+        "wood_4": "stone_5",
+        "wood_5": "sky_4"
+      }
+    }
+  },
+  "te.mushroom_log.ready": {
+    "variants": {
+      "chanterelle": {
+        "wood_2": "warm_3",
+        "wood_4": "warm_5",
+        "wood_5": "glow_3"
+      },
+      "glowcap": {
+        "wood_2": "water_2",
+        "wood_4": "water_4",
+        "wood_5": "sky_4"
+      },
+      "puffball": {
+        "wood_2": "stone_3",
+        "wood_4": "stone_5",
+        "wood_5": "sky_4"
+      }
+    }
+  },
+  "item.sprinkler": {
+    "variants": {
+      "iron": {
+        "warm_1": "metal_1",
+        "warm_2": "metal_2",
+        "warm_3": "metal_3",
+        "warm_4": "metal_4"
+      }
+    }
+  },
+  "te.sprinkler.idle": {
+    "variants": {
+      "iron": {
+        "warm_1": "metal_1",
+        "warm_2": "metal_2",
+        "warm_3": "metal_3",
+        "warm_4": "metal_4"
+      }
+    }
   }
 }

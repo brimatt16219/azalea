@@ -198,6 +198,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (of === undefined) return true;
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
+      // A harvest in a season, of some stars or with a mutation needs a crop to grow.
+      const crops = [...growing()].flatMap((id) => {
+        const grown = speciesById.get(id);
+        return grown?.kind === "crop" ? [grown] : [];
+      });
+      if (of.startsWith("season.")) return crops.some((crop) => crop.seasons.includes(of));
+      if (of.startsWith("mutation.") || /^[0-9]+$/.test(of)) return crops.length > 0;
       if (of.startsWith("fluid.")) return fluids.has(of);
       if (of.startsWith("pattern.")) {
         const controller = input.patterns?.find((one) => one.id === of)?.controller;
@@ -315,6 +322,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
       if (item.use?.kind === "open") {
         for (const entry of item.use.table.entries) add(haveItems, entry.item);
+      }
+      // A spore turns a log in the world into a mushroom log (6.6).
+      if (item.use?.kind === "convert" && worldBlocks.has(item.use.block)) {
+        add(worldTileEntities, item.use.into);
       }
       const places = item.places;
       if (places === undefined) continue;

@@ -39,6 +39,7 @@ export const BloomIdSchema = idSchema("bloom");
 export const MaterialIdSchema = idSchema("material");
 export const PatternIdSchema = idSchema("pattern");
 export const ToolModifierIdSchema = idSchema("toolmod");
+export const MutationIdSchema = idSchema("mutation");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -194,6 +195,17 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("pod") }),
   /** Opens the plot picker, and is used up when a land plot is raised (a Land Seed). */
   z.strictObject({ kind: z.literal("plot") }),
+  /**
+   * Used up on a block of that kind, which becomes the tile entity in its
+   * cell (a spore on a log makes a mushroom log).
+   */
+  z.strictObject({ kind: z.literal("convert"), block: BlockIdSchema, into: TileEntityIdSchema }),
+  /**
+   * Used up on farmland or a crop's tile (docs/24-milestone-v0.3-spec.md,
+   * 6.4): `speed` makes the crop on it grow faster until its harvest, `loam`
+   * sets the tile's quality odds to rich loam until the season changes.
+   */
+  z.strictObject({ kind: z.literal("enrich"), effect: z.enum(["speed", "loam"]) }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -315,6 +327,8 @@ export const BlockDefSchema = z.strictObject({
           block: BlockIdSchema,
           minSec: z.number().positive(),
           maxSec: z.number().positive(),
+          /** Ripens only in these seasons, and waits out the rest (fruit). Always when absent. */
+          seasons: z.array(SeasonIdSchema).min(1).optional(),
         })
         .refine((ripe) => ripe.minSec <= ripe.maxSec, {
           message: "minSec must not be greater than maxSec",
@@ -581,6 +595,10 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
       /** Or picked from each time, one entry by weight (what drifts into a net). */
       table: WeightedTableSchema.optional(),
       everySec: z.number().positive(),
+      /** Rests once it holds this many, though its slot has room for more. */
+      max: count.optional(),
+      /** Makes things only while a block stands within this many layers above it (shade). */
+      covered: count.optional(),
       /** Given to whoever collects, for each thing collected. */
       xp: XpSchema.optional(),
       /**
@@ -609,6 +627,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     .refine((generator) => (generator.loot === undefined) !== (generator.table === undefined), {
       message: "a generator has either loot or a table",
     }),
+  /**
+   * Waters farmland at 6:00 (docs/24-milestone-v0.3-spec.md, 6.4): the 4
+   * tiles beside it, or the 3x3 around it.
+   */
+  z.strictObject({ kind: z.literal("sprinkler"), area: z.enum(["sides", "square"]) }),
   /** Holds one tiny helper, which works for this tile entity while it is in. */
   z.strictObject({ kind: z.literal("helperSlot"), accepts: z.array(ItemIdSchema).min(1) }),
   /**
@@ -738,11 +761,33 @@ export const StructureDefSchema = z.strictObject({
 export type StructureDef = z.infer<typeof StructureDefSchema>;
 
 /** Something that grows (engine 6). Trees become a structure, crops go through stages. */
+/** The twelve flower types of chapter 07. Essences by type come later. */
+export const FLOWER_TYPES = [
+  "blaze",
+  "tide",
+  "grove",
+  "frost",
+  "storm",
+  "lunar",
+  "solar",
+  "fairy",
+  "shadow",
+  "arcane",
+  "stellar",
+  "zephyr",
+] as const;
+export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "prismatic"] as const;
+
+/** The seasons something grows in. Out of them it rests: no growth, never death (D-078). */
+const seasonList = z.array(SeasonIdSchema).min(1);
+
 export const SpeciesDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     id: SpeciesIdSchema,
     kind: z.literal("tree"),
     growSec: z.number().positive(),
+    /** A sapling grows only in these seasons outdoors. Always when absent. */
+    seasons: seasonList.optional(),
     /** How long to wait before trying again when there is no room. */
     retrySec: z.number().positive(),
     structure: StructureIdSchema,
@@ -758,6 +803,15 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     stages: z.number().int().min(2),
     stageSec: z.number().positive(),
     needsWater: z.boolean(),
+    /** Outdoors it grows only in these. A greenhouse ignores seasons (6.4). */
+    seasons: seasonList,
+    /**
+     * After a ripe harvest the plant stays, back at the stage before ripe,
+     * and ripens again in this long. Without it the plant is used up.
+     */
+    regrowSec: z.number().positive().optional(),
+    /** Points of quality odds moved out of 0 stars, as Farming levels do (a pumpkin, 5.4). */
+    qualityBonus: z.number().min(0).max(50).optional(),
     /** Given when harvested ripe. */
     harvest: LootTableSchema,
     /** Given when broken before it is ripe. */
@@ -774,6 +828,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     id: SpeciesIdSchema,
     kind: z.literal("flower"),
     growSec: z.number().positive(),
+    type: z.enum(FLOWER_TYPES),
+    rarity: z.enum(RARITIES),
     /** Given when picked in bloom. */
     harvest: LootTableSchema,
     xp: XpSchema.optional(),
@@ -968,6 +1024,14 @@ export const COUNTER_KINDS = [
   "formed",
   /** Fluid poured into a Foundry, by fluid (magma in). */
   "poured",
+  /** A ripe harvest, by the season it was in (`harvested_in:season.spring`). */
+  "harvested_in",
+  /** A harvest of this many stars (`stars:3`). */
+  "stars",
+  /** A harvest that came with a mutation, by mutation. */
+  "mutation",
+  /** A crop that grew a stage in a greenhouse. */
+  "greenhouse",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1183,3 +1247,32 @@ export const PatternDefSchema = z.strictObject({
   atLeast: z.array(z.strictObject({ tileEntity: TileEntityIdSchema, count })).optional(),
 });
 export type PatternDef = z.infer<typeof PatternDefSchema>;
+
+/**
+ * A mutation rolled at harvest (docs/24-milestone-v0.3-spec.md, 5.4 and
+ * 6.5). Its chance holds only while every condition given holds. Luck adds
+ * to any chance above 0. It is stack data, drawn as a ramp swap of the
+ * thing's own sprite (`variant`), never a drawing of its own.
+ */
+export const MutationDefSchema = z.strictObject({
+  id: MutationIdSchema,
+  name: StringKeySchema,
+  /** 0 to 1. */
+  chance: z.number().gt(0).max(1),
+  weather: WeatherIdSchema.optional(),
+  seasons: z.array(SeasonIdSchema).min(1).optional(),
+  /** Harvested from the first hour to the second (it may pass midnight: 20 to 2). */
+  hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(0).max(24)]).optional(),
+  /** Within this many tiles of a lit furnace, kiln or campfire. */
+  nearHeat: count.optional(),
+  /** Its chance times `factor` with speed feed on the tile, or on a 3-star harvest. */
+  boosts: z
+    .array(z.strictObject({ when: z.enum(["speedFeed", "stars3"]), factor: z.number().gt(1) }))
+    .optional(),
+  /** The harvest's count times this (Giant doubles it). */
+  countMul: z.number().int().min(2).optional(),
+  priceMul: z.number().gt(1),
+  /** The ramp swap of a sprite that draws it: `<sprite>@<variant>`. */
+  variant: z.string().regex(new RegExp(`^${SEGMENT}$`)),
+});
+export type MutationDef = z.infer<typeof MutationDefSchema>;
