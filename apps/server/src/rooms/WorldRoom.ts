@@ -20,6 +20,8 @@ export interface WorldRoomDeps {
   joinTokens: JoinTokens;
   nowMs: () => number;
   log: Logger;
+  /** Local development only: the hour a world wakes up at. Production never sets this. */
+  startHour?: (worldId: string) => number | undefined;
 }
 
 /** Only what the room itself needs. The host checks the protocol version. */
@@ -106,6 +108,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         },
       });
       this.host = host;
+      const hour = deps.startHour?.(worldId);
+      if (hour !== undefined) host.setHour(hour);
 
       this.setSimulationInterval(() => host.advance(deps.nowMs()), SIM_TICK_MS);
       this.onMessage("*", (client, type, payload: unknown) => {

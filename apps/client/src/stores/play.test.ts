@@ -1,15 +1,24 @@
 import { en, type QuestDef, type RecipeDef } from "@azalea/content";
-import { INVENTORY_SLOTS, type ClientMessage, type ItemStack } from "@azalea/protocol";
+import {
+  INVENTORY_SLOTS,
+  PLAYER_ACTIONS,
+  codeOf,
+  type ClientMessage,
+  type GameEventMessage,
+  type ItemStack,
+} from "@azalea/protocol";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { rejectKey } from "../errors";
+import { FIRST_SKY } from "../net/GameConnection";
 import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink";
 import { homeMirror } from "../testing/world";
 import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
+import { awayLines, canSleepAt, clockText, seasonOfDay, spanText } from "../ui/days";
 import { lockOf, usesOf, waysToGet } from "../ui/lookup";
 import { craftable, sortedRecipes, tagName } from "../ui/recipes";
 import { lookups } from "../net/WorldMirror";
-import { createPlayStore } from "./play";
+import { MORNING_MS, createPlayStore } from "./play";
 
 function setup() {
   const mirror = homeMirror();
@@ -237,12 +246,12 @@ describe("the play store (11.4)", () => {
 
   test("the bar of something being made runs from the tick it began", () => {
     const { mirror, feed, state } = setup();
-    feed.push({ tick: 400, players: [], drops: [] });
+    feed.push({ tick: 400, players: [], drops: [], sky: FIRST_SKY });
     const activity = { kind: "craft" as const, recipe: "recipe.planks", count: 1, endsAtTick: 440 };
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity } } });
     expect(state().activity).toEqual(activity);
     expect(state().activityFromTick).toBe(400);
-    feed.push({ tick: 420, players: [], drops: [] });
+    feed.push({ tick: 420, players: [], drops: [], sky: FIRST_SKY });
     expect(state().tick).toBe(420);
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity: null } } });
     expect(state().activity).toBeNull();
@@ -517,5 +526,122 @@ describe("the recipe lookup (11.1)", () => {
     expect(
       lockOf(skilled, { flags: [], skills: { "skill.smithing": { level: 3, xp: 0 } } }),
     ).toBeNull();
+  });
+
+  describe("days (11.1)", () => {
+    const player = (sessionId: string, profileId: string, action: string, woozy = false) => ({
+      sessionId,
+      profileId,
+      name: profileId === "p1" ? "Sol" : "Fern",
+      x: 2.5,
+      y: 4.5,
+      h: 18,
+      facing: 0,
+      action: codeOf(PLAYER_ACTIONS, action as (typeof PLAYER_ACTIONS)[number]),
+      held: "",
+      hair: 0,
+      outfit: 0,
+      lastSeq: 0,
+      woozy,
+    });
+    const event = (payload: GameEventMessage) => ({ type: "event" as const, payload });
+
+    test("the clock, the weather and woozy follow the host", () => {
+      const { feed, state } = setup();
+      expect(state().sky).toEqual(FIRST_SKY);
+      const sky = { day: 3, minute: 510, weather: "weather.rain" };
+      feed.push({ tick: 1, players: [player("s1", "p1", "idle", true)], drops: [], sky });
+      expect(state().sky).toEqual(sky);
+      expect(state().woozy).toBe(true);
+      expect(state().lying).toBe(false);
+      feed.push({ tick: 2, players: [player("s1", "p1", "sleep")], drops: [], sky });
+      expect(state().lying).toBe(true);
+      expect(state().woozy).toBe(false);
+    });
+
+    test("someone else in bed asks once, and Stay up answers", () => {
+      const { mirror, feed, sent, state } = setup();
+      const players = [player("s1", "p1", "idle"), player("s2", "p2", "sleep")];
+      feed.push({ tick: 1, players, drops: [], sky: FIRST_SKY });
+      mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p2"] } }));
+      expect(state().vote).toMatchObject({ secondsLeft: 60, names: ["Fern"] });
+      expect(state().panel).toEqual({ kind: "sleepVote" });
+
+      // Closing the sheet is "good night". A later word on the vote does not ask again.
+      state().close();
+      mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 40, sleepers: ["p2"] } }));
+      expect(state().panel).toBeNull();
+      expect(state().vote?.secondsLeft).toBe(40);
+
+      state().stayUp();
+      expect(sent.at(-1)).toEqual({ type: "sleepVote", payload: { stayUp: true } });
+      mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 0, sleepers: [] } }));
+      expect(state().vote).toBeNull();
+      vi.advanceTimersByTime(600);
+      expect(state().toasts.at(-1)?.key).toBe("ui.sleep.stayedUp");
+    });
+
+    test("whoever is in bed is not asked", () => {
+      const { mirror, feed, state } = setup();
+      feed.push({ tick: 1, players: [player("s1", "p1", "sleep")], drops: [], sky: FIRST_SKY });
+      mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p1"] } }));
+      expect(state().panel).toBeNull();
+      expect(state().vote?.names).toEqual(["Sol"]);
+    });
+
+    test("a night slept through opens on the new day, a night that ran out only says so", () => {
+      const { mirror, state } = setup();
+      const morning = { day: 2, season: "season.spring", weather: "weather.rain" };
+      mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: [] } }));
+      mirror.apply(event({ kind: "nightSkipped", data: {} }));
+      mirror.apply(event({ kind: "morning", data: morning }));
+      expect(state().morning).toMatchObject({ ...morning, slept: true });
+      expect(state().vote).toBeNull();
+      expect(state().panel).toBeNull();
+      vi.advanceTimersByTime(MORNING_MS + 100);
+      expect(state().morning).toBeNull();
+
+      mirror.apply(event({ kind: "morning", data: { ...morning, day: 3 } }));
+      expect(state().morning).toMatchObject({ day: 3, slept: false });
+    });
+
+    test("the away summary opens its sheet, and reads as short lines", () => {
+      const { mirror, state } = setup();
+      const summary = {
+        awaySec: 7500,
+        bankedSec: 3600,
+        grown: { "species.turnip": 3 },
+        trees: 1,
+        made: { "item.brick": 12 },
+        caught: {},
+        rainMb: 250,
+      };
+      mirror.apply(event({ kind: "away", data: { summary } }));
+      expect(state().away).toEqual(summary);
+      expect(state().panel).toEqual({ kind: "away" });
+      expect(spanText(summary.awaySec)).toBe("2 h 5 min");
+      expect(spanText(summary.bankedSec)).toBe("1 h");
+      expect(awayLines(summary).map((line) => [line.item, line.text])).toEqual([
+        [null, en["ui.away.tree"]],
+        [null, `${en["te.crop_turnip.name"]}: 3 steps closer to harvest.`],
+        ["item.brick", `12 ${en["item.brick.name"]}, made and waiting.`],
+        [null, "The rain left 250 mB in the barrels."],
+      ]);
+      expect(awayLines({ ...summary, grown: {}, trees: 0, made: {}, rainMb: 0 })).toEqual([
+        { item: null, text: en["ui.away.quiet"] },
+      ]);
+    });
+
+    test("the clock moves in tens of minutes from 6:00 to 2:00, and seasons turn", () => {
+      expect(clockText(0)).toBe("6:00");
+      expect(clockText(519)).toBe("14:30");
+      expect(clockText(18 * 60 + 5)).toBe("0:00");
+      expect(clockText(1199)).toBe("1:50");
+      expect(canSleepAt(14 * 60 - 1)).toBe(false);
+      expect(canSleepAt(14 * 60)).toBe(true);
+      expect(seasonOfDay(1)?.id).toBe("season.spring");
+      expect(seasonOfDay(29)?.id).toBe("season.summer");
+      expect(seasonOfDay(4 * 28 + 1)?.id).toBe("season.spring");
+    });
   });
 });

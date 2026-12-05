@@ -567,15 +567,28 @@ One atlas page still holds it: 300 more 16x16 cells is far inside 2048x2048.
 - **Sleep:** the vote prompt with "Stay up" and a countdown, then a fade to morning with the day and weather.
 - **Settings:** lighting full or low.
 
-### 11.2 Lighting v1 (D-049)
+### 11.2 Light and depth (D-049, D-063)
 
-Client only. It never changes what the rules see.
+Client only. It never changes what the rules see. It comes in two PRs: 8 (the base) and 9 (the look).
 
-- **Day and night tint:** a color for each of dawn (6:00), day (8:00 to 17:00), dusk (19:00) and night (21:00 on), stepped between them in 8 steps, never dark enough to hide the island. A rainy day is a little cooler.
-- **Glow:** at dusk and night each light source lifts the tint around it in 3 stepped rings sized by its radius. A held torch does too.
-- **Shadows:** a small stepped blob under players, villagers, drops and tall tile entities, offset down and right.
-- **How:** a light map the size of the view (ambient color, rings drawn into it, multiplied over the world layer, UI untouched). The first lighting PR checks this against the Phaser 4 docs shipped in the package before any code (D-034). The fallback is a camera tint with additive ring sprites. Budget: 2 extra draw calls, 60 fps on a mid-range phone with 20 lights on screen.
-- The low setting keeps the tint only.
+**In PR 8, the base:**
+
+- **The color of the hour.** A color for dawn (6:00), day (8:00 to 17:00), dusk (19:00) and night (21:00 on), flowing from one to the next with every game minute. Never dark enough to hide the island. A rainy day is a little cooler. The sky behind the world takes the same color.
+- **Light sources.** At dusk and at night every light (a torch, a lantern, a campfire, a kiln at work, a torch in hand) lifts the dark around it in a soft pool sized by its reach, with a calm flicker. Light falls off smoothly, in steps of one world pixel, so it stays on the pixel grid (D-063).
+- **Depth shade.** Everything below the ground the player stands on is tinted dimmer and cooler, layer by layer, down to 6 layers. A drop reads as a drop, and a pit reads as a pit.
+- **Thrown shadows.** The light comes from the top left. A block one layer up to the north or the west throws a short shadow on the top beside it, so a step up reads as a step up.
+- **How:** a light map with one texel for each world pixel in view (the color of the hour, pools added into it), multiplied over the world camera's picture by a Phaser 4 Blend filter. The sky is another scene and is tinted on its own, so light never spills onto the air. Depth shade and thrown shadows are worked out when a strip is built, as a tint and one extra quad, and cost nothing per frame. By day the filter is off.
+- **The low setting** (the menu, kept on the device) keeps the color of the hour only.
+
+**In PR 9, the look** (after the owner has seen the base):
+
+- **Walls stop light.** Light spreads from tile to tile and is blocked by full blocks, so a lantern in a hut leaves the far side of the wall dark.
+- **Shadows under things:** a soft blob under players, villagers, drops and tall tile entities, offset down and right, longer at dawn and dusk.
+- **Glow that blooms:** bright things (a flame, the Azalea, magma) spill a little light over their edges.
+- **A cursor that shows height:** the target mark wraps the whole cell (top and front), and the layer is written beside it.
+- **Fog of depth:** layers far below fade toward the sky color.
+
+Budget for both: 60 fps on a mid-range phone with 20 lights on screen, at most 4 extra draw calls.
 
 ### 11.3 Effects trial (D-049)
 
@@ -692,8 +705,9 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 5 | | Sim and host | Auto processors, tanks, generators, heat, sieve, hammer, stairs, ladders, fences, doors, protocol 4 | 47 to 55 |
 | 6 | | Client | Machine frame, quick verbs, new shapes drawn | 87 |
 | 7 | C Days | Sim and host | Clock, calendar, seasons, weather, catch-up, banked time, beds, sleep, woozy, lost and found, protocol 5 | 56 to 65 |
-| 8 | | Client | HUD clock, sleep, away summary, lighting v1 | 88 |
-| 9 | | Effects trial | `tools/fx-bake`, three effects, the decision (after the owner's go) | 11.3 |
+| 8 | | Client | HUD clock, sleep, away summary, light and depth: the base | 88 |
+| 9 | | Client | Light and depth: the look (11.2) | |
+| 9b | | Effects trial | `tools/fx-bake`, three effects, the decision (after the owner's go) | 11.3 |
 | 10 | D Growing | Content | Plots, features, crops, flowers, orchard, nets, helpers, pots, compressed, pods, their quests | 84 for stage D |
 | 11 | | Sim and host | Plots, ripening, planters, helpers, upkeep, pods, protocol 6 | 66 to 74 |
 | 12 | | Client | Plot picker, drift, pods, helper looks | Manual check on three inputs |
@@ -706,6 +720,19 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+
+- **Stage C, PR 8 (client).**
+  - **In it:** the clock with the season and the weather beside it, the woozy mark, lying down in a bed and the tucked-in look, the bedtime sheet with "Stay up" and its countdown, the new day on screen, the away sheet, the base of light and depth (11.2), the lighting setting, and acceptance test 88.
+  - **Light and depth grew** after the owner asked for lighting in the class of Core Keeper, Terraria and Octopath Traveler, and said that the height of a block is hard to read (D-063). Section 11.2 is rewritten. The base is here: the color of the hour, pools of light, the depth shade and thrown shadows. The look (walls that stop light, shadows under things, bloom, a cursor that shows height) is a PR of its own, 9, so the owner can judge the base first. The effects trial moves to 9b.
+  - **Light is smooth, not stepped rings.** The first plan drew 3 hard rings. A pool that falls off smoothly, one world pixel at a time, is what the reference games do, and it sits on the pixel grid. The stepped light ring sprites of the art list are not needed.
+  - **The light map is a camera filter.** A multiply layer over the whole canvas also lit the open sky beside the island. The world camera's Blend filter only touches what that camera drew. The sky scene has its own multiply rectangle with the color of the hour. The target marks are inside the world camera, so they dim a little at night.
+  - **Depth shade follows the ground underfoot**, found by looking down from the feet, so a leap does not flicker it. It retints the strips only when that ground changes.
+  - **A thrown shadow is a face of kind `shade`:** drawn, never picked (`faceAt` skips it).
+  - **In bed,** the character is drawn in the bed it lies nearest to, cropped to the head as if the blanket were pulled up, with a "Zzz". No sleeping frames were drawn: every hair and outfit works as it is.
+  - **The bedtime sheet opens once** for whoever is still up with no other screen open. After that the vote is a line over the hotbar with its own "Stay up" button. With a gamepad the sheet is how to answer.
+  - **The smoke test's night:** the local test server (never production) wakes a world whose name starts with "Kit: Night" at 20:00 through `WorldHost.setHour`, and the kit has a bed and two torches.
+  - **`WeatherDef` and `SeasonDef` have an `icon`.**
+  - **Left for later:** the client still predicts a fall back to the zone's spawn and is corrected to the bed by the host. The clock face of the art list (the clock is text), the table and the stool.
 
 - **Stage C, PR 7 (sim and host).**
   - **In it:** the clock and the calendar, seasons, weather, rain, `catchUp`, banked time, beds, sleeping through the night with its vote, woozy, the lost and found, protocol 5, and acceptance tests 56 to 65. The HUD clock, the sleep prompt and vote, the away sheet and lighting come with PR 8. Until then a bed can be crafted and placed but not lain in from the client.

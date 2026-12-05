@@ -111,11 +111,12 @@ Hand-made animation is costly, so characters are deliberately economical:
 - Most life comes from the engine, not frames: squash and stretch tweens, bobbing, particles (leaves, petals, sparkles, dust), wind sway on plants through a Phaser 4 filter or row offset, day and night tint, soft drop shadows.
 - Particles are 1 to 4 pixel sprites from the palette.
 
-### Lighting (D-049)
+### Lighting (D-049, D-063)
 
 - Lighting is a client-only layer made with Phaser 4 filters. It never changes what the rules see. The light level that matters in dungeons, the Underside and realms (`04-world.md`) is a separate, simulated number.
 - Day and night is a tint over the world, warm at dawn and dusk, cool at night, never so dark that a player cannot see their own island.
-- Light sources (lanterns, furnaces, glowing flowers, spells) are content: a tile entity or item declares a light color from the `glow` and `warm` ramps and a radius. At night they lift the tint around them, in stepped rings, not smooth gradients, to stay pixel art.
+- Light sources (lanterns, furnaces, glowing flowers, spells) are content: a tile entity or item declares a light color from the `glow` and `warm` ramps and a radius. At night they lift the tint around them in a soft pool that falls off one world pixel at a time, so it stays on the pixel grid (D-063, which replaces the stepped rings of the first plan).
+- Height is shown by light: what lies below the ground underfoot is shaded layer by layer, and a block one layer up throws a shadow on the top beside it (D-063).
 - Players can turn lighting effects down in settings. The low setting keeps the day and night tint only.
 
 ### Larger effects (D-049)

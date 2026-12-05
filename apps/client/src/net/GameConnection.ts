@@ -22,7 +22,21 @@ export interface SyncedPlayer {
   outfit: number;
   /** The last movement input the host applied for this player. */
   lastSeq: number;
+  /** Up past 2:00 with a bed at home (D-053). */
+  woozy: boolean;
 }
+
+/** The calendar and the weather, as everyone sees them. */
+export interface Sky {
+  /** Counted from 1. */
+  day: number;
+  /** Game minutes since the day began at 6:00. */
+  minute: number;
+  /** Today's weather id. */
+  weather: string;
+}
+
+export const FIRST_SKY: Sky = { day: 1, minute: 0, weather: "weather.clear" };
 
 /** An item floating in the world. */
 export interface SyncedDrop {
@@ -40,6 +54,7 @@ export interface RoomSnapshot {
   tick: number;
   players: SyncedPlayer[];
   drops: SyncedDrop[];
+  sky: Sky;
 }
 
 export interface WorldSessionHandlers {

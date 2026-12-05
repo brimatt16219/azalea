@@ -587,11 +587,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   };
   for (const weather of weathers) {
     checkString(`weathers[${weather.id}].name`, weather.name);
+    checkSprite(`weathers[${weather.id}].icon`, weather.icon);
     checkModifiers(`weathers[${weather.id}].modifiers`, weather.modifiers);
   }
   for (const season of seasons) {
     const path = `seasons[${season.id}]`;
     checkString(`${path}.name`, season.name);
+    checkSprite(`${path}.icon`, season.icon);
     checkModifiers(`${path}.modifiers`, season.modifiers);
     for (const entry of season.weather) {
       if (!weatherIds.has(entry.id)) {

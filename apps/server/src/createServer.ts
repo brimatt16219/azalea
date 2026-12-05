@@ -8,6 +8,8 @@ import { createWorldRoom } from "./rooms/WorldRoom";
 export interface ServerDeps extends HttpDeps {
   /** Extra routes for local development only. The production entry never sets this. */
   extraRoutes?: (app: Application) => void;
+  /** Local development only: the hour a world wakes up at (the smoke test's night). */
+  startHour?: (worldId: string) => number | undefined;
 }
 
 /** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */

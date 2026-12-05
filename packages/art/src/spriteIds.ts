@@ -256,7 +256,17 @@ export const SPRITES = {
   "ui.hotbar_highlight": { atlas: "atlas", size: [20, 20], anchor: [10, 10], frames: 1, frameMs: 0 },
   "ui.mark.done": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
   "ui.mark.reward": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.mark.woozy": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.mark.zzz": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 2, frameMs: 600 },
   "ui.panel": { atlas: "atlas", size: [24, 24], anchor: [12, 12], frames: 1, frameMs: 0 },
+  "ui.season.autumn": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.season.spring": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.season.summer": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.season.winter": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.shade.corner": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.shade.n": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.shade.nw": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.shade.w": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.farming": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.foraging": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.mining": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
@@ -273,6 +283,9 @@ export const SPRITES = {
   "ui.touch.icon.use": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.touch.stick_base": { atlas: "atlas", size: [48, 48], anchor: [24, 24], frames: 1, frameMs: 0 },
   "ui.touch.stick_knob": { atlas: "atlas", size: [24, 24], anchor: [12, 12], frames: 1, frameMs: 0 },
+  "ui.weather.clear": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.weather.rain": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.weather.windy": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
 } as const satisfies Record<string, SpriteMeta>;
 
 export type SpriteId = keyof typeof SPRITES;

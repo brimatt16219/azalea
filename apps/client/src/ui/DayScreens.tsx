@@ -1,0 +1,192 @@
+import type { StringKey } from "@azalea/content";
+import { useEffect, useState } from "react";
+import { t } from "../i18n";
+import { lookups } from "../net/WorldMirror";
+import { usePlay } from "../services";
+import { MORNING_MS, type SleepVote } from "../stores/play";
+import { Button } from "./controls";
+import {
+  awayLines,
+  canSleepAt,
+  clockText,
+  seasonName,
+  seasonOfDay,
+  spanText,
+  weatherName,
+} from "./days";
+import { Sheet } from "./Sheet";
+import { Sprite } from "./sprites";
+
+const frame = "px-frame bg-glow-3 [--frame:var(--color-wood-4)]";
+
+/** The clock, the day, the season and the weather, top right under the buttons (11.1). */
+export function SkyClock() {
+  const sky = usePlay((state) => state.sky);
+  const woozy = usePlay((state) => state.woozy);
+  const season = seasonOfDay(sky.day);
+  const weather = lookups.weather(sky.weather);
+  const time = clockText(sky.minute);
+  const label = t("ui.hud.sky", {
+    time,
+    day: sky.day,
+    season: seasonName(sky.day),
+    weather: weatherName(sky.weather),
+  });
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <p
+        role="status"
+        aria-label={label}
+        className={`${frame} flex items-center gap-2 px-2 py-0.5`}
+      >
+        <span className="min-w-[3.2em] text-right font-bold tabular-nums">{time}</span>
+        {season && <Sprite id={season.icon} scale={1} />}
+        <span className="text-sm">{t("ui.hud.day", { day: sky.day })}</span>
+        {weather && <Sprite id={weather.icon} scale={1} />}
+      </p>
+      {woozy && (
+        <p role="status" className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
+          <Sprite id="ui.mark.woozy" scale={1} />
+          {t("modifier.woozy.name" as StringKey)}
+          <span className="sr-only">{t("ui.hud.woozy")}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Seconds left on the vote, counted down on this side between the host's words. */
+function useSecondsLeft(vote: SleepVote | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!vote) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [vote]);
+  if (!vote) return 0;
+  return Math.max(0, Math.ceil(vote.secondsLeft - (now - vote.atMs) / 1000));
+}
+
+/** Over the hotbar: what lying in bed is doing, or that others have gone to bed (11.1). */
+export function SleepLine() {
+  const lying = usePlay((state) => state.lying);
+  const vote = usePlay((state) => state.vote);
+  const night = usePlay((state) => canSleepAt(state.sky.minute));
+  const stayUp = usePlay((state) => state.stayUp);
+  const seconds = useSecondsLeft(vote);
+  if (lying) {
+    const key = !night ? "ui.sleep.resting" : vote ? "ui.sleep.waiting" : "ui.sleep.settling";
+    return (
+      <p role="status" className={`${frame} px-2 py-0.5`}>
+        {t(key, { seconds })}
+      </p>
+    );
+  }
+  if (!vote) return null;
+  return (
+    <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
+      <span>{t("ui.sleep.line", { names: vote.names.join(", "), seconds })}</span>
+      <Button quiet className="pointer-events-auto" onClick={stayUp}>
+        {t("ui.sleep.vote.stayUp")}
+      </Button>
+    </div>
+  );
+}
+
+/** Asked once when someone goes to bed after dark: stay up, or let the morning come. */
+export function SleepVoteScreen() {
+  const vote = usePlay((state) => state.vote);
+  const stayUp = usePlay((state) => state.stayUp);
+  const close = usePlay((state) => state.close);
+  const seconds = useSecondsLeft(vote);
+  if (!vote) return null;
+  return (
+    <Sheet title={t("ui.sleep.vote.title")} onClose={close} closeLabel="ui.sleep.vote.fine">
+      <p className="mt-3 break-words">
+        {t("ui.sleep.vote.text", { names: vote.names.join(", "), seconds })}
+      </p>
+      <Button className="mt-4 w-full" onClick={stayUp}>
+        {t("ui.sleep.vote.stayUp")}
+      </Button>
+    </Sheet>
+  );
+}
+
+/**
+ * The new day. After a night that was slept through the screen opens on it
+ * from the dark, in steps. A night that just ran out gets a line.
+ */
+export function Dawn() {
+  const morning = usePlay((state) => state.morning);
+  const [step, setStep] = useState(0);
+  const atMs = morning?.atMs ?? 0;
+  useEffect(() => {
+    if (atMs === 0) return;
+    setStep(0);
+    const timer = setInterval(() => setStep((now) => now + 1), MORNING_MS / 8);
+    return () => clearInterval(timer);
+  }, [atMs]);
+  if (!morning) return null;
+  const season = lookups.seasons.find((def) => def.id === morning.season);
+  const weather = lookups.weather(morning.weather);
+  const title = t("ui.morning.title", {
+    day: morning.day,
+    season: season ? t(season.name as StringKey) : "",
+  });
+  const today = t("ui.morning.weather", { weather: weatherName(morning.weather) });
+  // Dark for the first half, then lifting in three steps.
+  const veil = [
+    "opacity-100",
+    "opacity-100",
+    "opacity-100",
+    "opacity-100",
+    "opacity-75",
+    "opacity-50",
+    "opacity-25",
+  ];
+  return (
+    <div
+      role="status"
+      className={`pointer-events-none fixed inset-0 flex flex-col items-center justify-center gap-2 ${
+        morning.slept ? "" : "justify-start pt-24"
+      }`}
+    >
+      {morning.slept && (
+        <div className={`absolute inset-0 bg-ink-1 ${veil[step] ?? "opacity-0"}`} />
+      )}
+      <div className={`${frame} relative flex flex-col items-center gap-1 px-4 py-2`}>
+        <p className="flex items-center gap-2 text-xl font-bold">
+          {season && <Sprite id={season.icon} scale={2} />}
+          {title}
+        </p>
+        <p className="flex items-center gap-2">
+          {weather && <Sprite id={weather.icon} scale={1} />}
+          {today}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** What the island did while nobody was here (11.1, D-007). */
+export function AwayScreen() {
+  const away = usePlay((state) => state.away);
+  const close = usePlay((state) => state.close);
+  if (!away) return null;
+  return (
+    <Sheet title={t("ui.away.title")} onClose={close} closeLabel="ui.away.ok">
+      <p className="mt-3 break-words">
+        {t("ui.away.time", { away: spanText(away.awaySec), banked: spanText(away.bankedSec) })}
+      </p>
+      <ul className="mt-3 flex flex-col gap-1">
+        {awayLines(away).map((line, index) => (
+          <li key={index} className="flex items-center gap-2 break-words">
+            {line.item && <Sprite id={line.item} scale={2} />}
+            {line.text}
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}

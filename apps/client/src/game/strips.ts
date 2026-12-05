@@ -7,7 +7,8 @@ export const TILE = 16;
 
 /** One visible side of a block, placed in world pixels. */
 export interface Face {
-  kind: "top" | "front";
+  /** A shade is the shadow a taller neighbor throws on a top. It is drawn, never picked. */
+  kind: "top" | "front" | "shade";
   /** The cell the face belongs to. */
   x: number;
   y: number;
@@ -21,7 +22,12 @@ export interface Face {
   py: number;
   width: number;
   height: number;
+  /** How solid it is drawn. Left out for 1. */
+  alpha?: number;
 }
+
+/** How dark a thrown shadow is. */
+export const SHADE_ALPHA = 0.3;
 
 /**
  * Where a point of the world lands on the flat picture
@@ -112,6 +118,26 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
       py: topPy,
       height: TILE,
     });
+    // The light comes from the top left: a block one layer up to the north or
+    // the west throws a shadow on this top, so a step up reads as a step up.
+    const tall = (dx: number, dy: number) =>
+      table.defOf(blockAt(grid, x + dx, y + dy, z + 1))?.shape === "cube";
+    if (!half && def.shape !== "liquid") {
+      const north = tall(0, -1);
+      const west = tall(-1, 0);
+      const shade =
+        north && west ? "nw" : north ? "n" : west ? "w" : tall(-1, -1) ? "corner" : null;
+      if (shade) {
+        faces.push({
+          ...at,
+          kind: "shade",
+          frame: `ui.shade.${shade}`,
+          py: topPy,
+          height: TILE,
+          alpha: SHADE_ALPHA,
+        });
+      }
+    }
   }
   return faces;
 }
@@ -147,7 +173,12 @@ export function buildStrip(grid: Grid, table: BlockTable, cx: number, y: number)
  * (11.3). Later rows cover earlier ones, higher layers cover lower ones, and
  * a top covers its own front, so this looks in the reverse of drawing order.
  */
-export function faceAt(grid: Grid, table: BlockTable, px: number, py: number): Face | null {
+export function faceAt(
+  grid: Grid,
+  table: BlockTable,
+  px: number,
+  py: number,
+): (Face & { kind: "top" | "front" }) | null {
   const x = Math.floor(px / TILE);
   const row = Math.floor(py / TILE);
   for (let y = row + ZONE_LAYERS + 1; y >= row; y--) {
@@ -156,7 +187,8 @@ export function faceAt(grid: Grid, table: BlockTable, px: number, py: number): F
       const faces = cellFaces(grid, table, x, y, z);
       for (let i = faces.length - 1; i >= 0; i--) {
         const face = faces[i];
-        if (face && py >= face.py && py < face.py + face.height) return face;
+        if (!face || face.kind === "shade") continue;
+        if (py >= face.py && py < face.py + face.height) return { ...face, kind: face.kind };
       }
     }
   }
@@ -172,7 +204,8 @@ export function faceAt(grid: Grid, table: BlockTable, px: number, py: number): F
 export function stripsTouchedBy(cells: readonly { x: number; y: number }[]): Set<string> {
   const keys = new Set<string>();
   for (const { x, y } of cells) {
-    // A fence beside it, in the next chunk over or the next row down, may gain or lose an arm.
+    // A fence beside it, in the next chunk over or the next row down, may gain or lose an arm,
+    // and a top to the south or the east may gain or lose a shadow.
     for (const cx of new Set([x - 1, x, x + 1].map((near) => Math.floor(near / CHUNK_SIZE)))) {
       for (const row of [y - 1, y, y + 1]) keys.add(stripKey(cx, row));
     }

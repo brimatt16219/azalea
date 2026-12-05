@@ -10,7 +10,12 @@ import {
 } from "@azalea/protocol";
 import type { WorldRoomState } from "@azalea/protocol/colyseus";
 import { ColyseusSDK } from "@colyseus/sdk";
-import type { GameConnection, JoinOutcome, RoomSnapshot } from "./GameConnection";
+import {
+  FIRST_SKY,
+  type GameConnection,
+  type JoinOutcome,
+  type RoomSnapshot,
+} from "./GameConnection";
 
 /** A character waiting out a disconnect is still in the world, but nobody is behind it. */
 const isAway = (sessionId: string) => sessionId.startsWith("away:");
@@ -30,7 +35,16 @@ function playersOf(state: Partial<WorldRoomState> | undefined): PlayerPresence[]
 }
 
 function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
-  const snapshot: RoomSnapshot = { tick: state?.tick ?? 0, players: [], drops: [] };
+  const snapshot: RoomSnapshot = {
+    tick: state?.tick ?? 0,
+    players: [],
+    drops: [],
+    sky: {
+      day: state?.day || FIRST_SKY.day,
+      minute: state?.minute ?? FIRST_SKY.minute,
+      weather: state?.weather || FIRST_SKY.weather,
+    },
+  };
   state?.players?.forEach((player, sessionId) => {
     snapshot.players.push({
       sessionId,
@@ -45,6 +59,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       hair: player.hair,
       outfit: player.outfit,
       lastSeq: player.lastSeq,
+      woozy: player.woozy,
     });
   });
   state?.drops?.forEach((drop, id) => {

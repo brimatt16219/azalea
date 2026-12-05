@@ -2,6 +2,7 @@ import { HOME_TEMPLATE, content, zoneTemplates } from "@azalea/content";
 import type {
   Activity,
   Appearance,
+  AwaySummary,
   ChatLine,
   GameEventMessage,
   HeldModifier,
@@ -98,6 +99,8 @@ export interface WorldMirror {
   /** World flags that are set. */
   readonly flags: readonly string[];
   readonly modifiers: readonly HeldModifier[];
+  /** What the island did while it was empty, when the welcome said so. */
+  readonly away: AwaySummary | null;
   /** Every chunk inside the zone bounds. Empty before the welcome. */
   chunkCoords(): { cx: number; cy: number }[];
   /** True once the welcome and every chunk of the zone have arrived. */
@@ -131,6 +134,7 @@ export function createWorldMirror(): WorldMirror {
   let skills: Readonly<Record<string, SkillState>> = {};
   let flags: readonly string[] = [];
   let modifiers: readonly HeldModifier[] = [];
+  let away: AwaySummary | null = null;
   const listeners = new Set<(change: MirrorChange) => void>();
 
   const emit = (change: MirrorChange) => {
@@ -182,6 +186,7 @@ export function createWorldMirror(): WorldMirror {
         skills = payload.skills;
         flags = payload.flags;
         modifiers = payload.modifiers;
+        away = payload.away ?? null;
         emit({ kind: "welcome" });
         return;
       }
@@ -366,6 +371,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get modifiers() {
       return modifiers;
+    },
+    get away() {
+      return away;
     },
     chunkCoords,
     get ready() {

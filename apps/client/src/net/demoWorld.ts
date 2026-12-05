@@ -21,7 +21,7 @@ import {
   type Body,
   type MoveInput,
 } from "@azalea/sim";
-import type { SyncedPlayer } from "./GameConnection";
+import { FIRST_SKY, type SyncedPlayer } from "./GameConnection";
 import { createSeq, createSnapshotFeed, type WorldLink } from "./WorldLink";
 import { createWorldMirror, lookups } from "./WorldMirror";
 
@@ -225,6 +225,7 @@ export function createDemoWorld(): DemoWorld {
     hair: look.hair,
     outfit: look.outfit,
     lastSeq,
+    woozy: false,
   });
 
   const patch = () => {
@@ -234,6 +235,7 @@ export function createDemoWorld(): DemoWorld {
     const [fdx, fdy] = legs[friendLeg % legs.length] ?? [0, 0];
     feed.push({
       tick,
+      sky: FIRST_SKY,
       players: [
         player(
           SELF,

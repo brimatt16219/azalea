@@ -4,6 +4,10 @@ import { heldItemCenter, type CharacterPose } from "./looks";
 /** Character frames are 16 wide and 24 tall, standing on the middle of their bottom edge. */
 const WIDTH = 16;
 const HEIGHT = 24;
+/** The rows of a frame that hold the head, down to the chin. */
+const HEAD_ROWS = 12;
+/** How far the top of a tucked-in character's frame sits above the top of the bed. */
+export const TUCK_RISE = 4;
 
 /**
  * One character on screen: body, outfit and hair stacked, with the held item
@@ -15,6 +19,8 @@ export class CharacterView {
   private readonly outfit: Phaser.GameObjects.Image;
   private readonly hair: Phaser.GameObjects.Image;
   private readonly item: Phaser.GameObjects.Image;
+  private readonly zzz: Phaser.GameObjects.Image;
+  private tucked = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -27,7 +33,17 @@ export class CharacterView {
     this.outfit = layer().setPosition(-WIDTH / 2, -HEIGHT);
     this.hair = layer().setPosition(-WIDTH / 2, -HEIGHT);
     this.item = image().setVisible(false);
-    this.container = scene.add.container(0, 0, [this.item, this.body, this.outfit, this.hair]);
+    this.zzz = image()
+      .setOrigin(0, 1)
+      .setPosition(3, -HEIGHT + 3)
+      .setVisible(false);
+    this.container = scene.add.container(0, 0, [
+      this.item,
+      this.body,
+      this.outfit,
+      this.hair,
+      this.zzz,
+    ]);
   }
 
   /** Feet at (px, py) in world pixels. `held` is an item sprite id, or empty. */
@@ -55,6 +71,26 @@ export class CharacterView {
     // The container draws its children in list order.
     if (pose.hold.behind) this.container.sendToBack(this.item);
     else this.container.bringToTop(this.item);
+  }
+
+  /**
+   * In bed: only the head shows, as if the blanket were pulled up, with a
+   * "Zzz" drifting off it. Pass null to stand up again.
+   */
+  tuck(zzz: string | null): void {
+    const tucked = zzz !== null;
+    if (tucked !== this.tucked) {
+      this.tucked = tucked;
+      for (const layer of [this.body, this.outfit, this.hair]) {
+        if (tucked) layer.setCrop(0, 0, WIDTH, HEAD_ROWS);
+        else layer.setCrop();
+      }
+    }
+    this.zzz.setVisible(tucked && this.has(zzz ?? ""));
+    if (!tucked || !zzz) return;
+    this.item.setVisible(false);
+    if (this.zzz.frame.name !== zzz && this.has(zzz)) this.zzz.setFrame(zzz);
+    this.container.bringToTop(this.zzz);
   }
 
   setAlpha(alpha: number): void {

@@ -29,15 +29,26 @@ export const modifiers = [
 ] as const;
 
 export const weathers = [
-  defineWeather({ id: "weather.clear", name: "weather.clear.name", modifiers: [] }),
+  defineWeather({
+    id: "weather.clear",
+    name: "weather.clear.name",
+    icon: "ui.weather.clear",
+    modifiers: [],
+  }),
   defineWeather({
     id: "weather.rain",
     name: "weather.rain.name",
+    icon: "ui.weather.rain",
     modifiers: [],
     wetsFarmland: true,
   }),
   // Nets catch faster on a windy day (stage D).
-  defineWeather({ id: "weather.windy", name: "weather.windy.name", modifiers: [] }),
+  defineWeather({
+    id: "weather.windy",
+    name: "weather.windy.name",
+    icon: "ui.weather.windy",
+    modifiers: [],
+  }),
 ] as const;
 
 const table = (clear: number, rain: number, windy: number) => [
@@ -50,24 +61,28 @@ export const seasons = [
   defineSeason({
     id: "season.spring",
     name: "season.spring.name",
+    icon: "ui.season.spring",
     weather: table(55, 30, 15),
     modifiers: ["modifier.spring_growth"],
   }),
   defineSeason({
     id: "season.summer",
     name: "season.summer.name",
+    icon: "ui.season.summer",
     weather: table(70, 15, 15),
     modifiers: [],
   }),
   defineSeason({
     id: "season.autumn",
     name: "season.autumn.name",
+    icon: "ui.season.autumn",
     weather: table(45, 20, 35),
     modifiers: [],
   }),
   defineSeason({
     id: "season.winter",
     name: "season.winter.name",
+    icon: "ui.season.winter",
     weather: table(60, 20, 20),
     modifiers: ["modifier.winter_rest"],
   }),

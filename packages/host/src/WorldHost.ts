@@ -283,6 +283,12 @@ export class WorldHost {
     return [...this.sessions.values()].map((s) => s.presence);
   }
 
+  /** Sets the hour of today. For local tools and the smoke test, never for players. */
+  setHour(hour: number): void {
+    const { dayStartHour, ticksPerHour } = balance.time;
+    this.apply({ type: "setClock", tickOfDay: Math.round((hour - dayStartHour) * ticksPerHour) });
+  }
+
   /** The live game, for tests and tools. Never change it. */
   get state(): GameState {
     return this.game;
