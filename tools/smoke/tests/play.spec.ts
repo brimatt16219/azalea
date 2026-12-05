@@ -6,8 +6,9 @@ import {
   inviteLink,
   signInAndName,
   startWorld,
+  freeTop,
   topFaceOnScreen,
-  walkedPast,
+  walkUntil,
 } from "./helpers";
 
 const LOG = "block.heartwood_log";
@@ -41,6 +42,14 @@ async function finger(page: Page) {
     /** Down and away in one go, as a thumb does: a finger that rests first is a long press. */
     drag: (x: number, y: number, toX: number, toY: number) =>
       Promise.all([send("touchStart", [{ x, y }]), send("touchMove", [{ x: toX, y: toY }])]),
+    /** A short push of the stick, then the thumb comes up. */
+    nudge: async (page: Page, x: number, y: number, toX: number, toY: number) => {
+      await Promise.all([send("touchStart", [{ x, y }]), send("touchMove", [{ x: toX, y: toY }])]);
+      await page.waitForTimeout(40);
+      await send("touchEnd", []);
+      // A slow browser is still moving for a few frames: let it settle before looking.
+      await page.waitForTimeout(250);
+    },
   };
 }
 
@@ -63,11 +72,11 @@ test("39: break, craft, place and chat, on a phone and on a desktop", async ({ b
   await expect.poll(() => blockAt(ben.page, ...TRUNK)).toBe("air");
 
   // She walks around the bud to the log with the stick under her thumb. It comes to her.
-  await touch.drag(70, 380, 30, 380);
-  await walkedPast(ada.page, "x", 1.7);
-  await touch.move(70, 340);
-  await walkedPast(ada.page, "y", 2.6);
-  await touch.up();
+  await walkUntil(ada.page, "x", "under", 1.7, () => touch.nudge(ada.page, 70, 380, 30, 380));
+  await walkUntil(ada.page, "y", "under", 2.6, () => touch.nudge(ada.page, 70, 380, 70, 340));
+  // Past the bud, a step back toward the log, so a slow browser that went too far is in reach
+  // (the magnet pulls from 2 tiles). The trunk above it stops anyone going further in row 1.
+  await walkUntil(ada.page, "x", "over", 1.3, () => touch.nudge(ada.page, 70, 380, 110, 380));
   await expect(slot(ada.page, logName)).toBeVisible();
 
   // Planks by hand, from the bag.
@@ -81,10 +90,16 @@ test("39: break, craft, place and chat, on a phone and on a desktop", async ({ b
 
   // A tap on the grass puts one down.
   await slot(ada.page, planksName).tap();
-  const spot = await topFaceOnScreen(ada.page, 2, 3, 2);
+  const [px, py] = await freeTop(ada.page, [
+    [3, 2],
+    [3, 3],
+    [2, 2],
+    [3, 1],
+  ]);
+  const spot = await topFaceOnScreen(ada.page, 2, px, py);
   await ada.page.touchscreen.tap(spot.x, spot.y);
-  await expect.poll(() => blockAt(ada.page, 3, 2, 9)).toBe(PLANKS);
-  await expect.poll(() => blockAt(ben.page, 3, 2, 9)).toBe(PLANKS);
+  await expect.poll(() => blockAt(ada.page, px, py, 9)).toBe(PLANKS);
+  await expect.poll(() => blockAt(ben.page, px, py, 9)).toBe(PLANKS);
   await expect(slot(ada.page, `3 ${planksName}`)).toBeVisible();
 
   // Ben holds the mouse on a corner of the grass until it gives. Ada sees the gap.
@@ -104,8 +119,8 @@ test("39: break, craft, place and chat, on a phone and on a desktop", async ({ b
 
   // Both come back later and the plank is still there.
   await Promise.all([ada.page.reload(), ben.page.reload()]);
-  await expect.poll(() => blockAt(ada.page, 3, 2, 9), { timeout: 20_000 }).toBe(PLANKS);
-  await expect.poll(() => blockAt(ben.page, 3, 2, 9), { timeout: 20_000 }).toBe(PLANKS);
+  await expect.poll(() => blockAt(ada.page, px, py, 9), { timeout: 20_000 }).toBe(PLANKS);
+  await expect.poll(() => blockAt(ben.page, px, py, 9), { timeout: 20_000 }).toBe(PLANKS);
   await expect(slot(ada.page, `3 ${planksName}`)).toBeVisible();
 
   await ada.context.close();

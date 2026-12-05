@@ -1,5 +1,5 @@
 import { en } from "@azalea/content";
-import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 
 /** A separate browser context is a separate person: own storage, own sign-in. */
 export async function guest(
@@ -64,23 +64,48 @@ export const sky = (page: Page) => page.evaluate(() => globalThis.__azalea.sky()
 export const light = (page: Page) => page.evaluate(() => globalThis.__azalea.light());
 
 /**
- * Resolves once our own position, as the host tells it, is under a limit on
- * one axis. It waits inside the page, so the test can let go of the stick
- * with little delay.
+ * Walks in short pulses until our own position passes a line. One long hold
+ * overshoots by more than a tile when the browser draws only a dozen frames a
+ * second (a busy machine without a graphics card), because the key or the
+ * finger comes up a few frames after the line is crossed. A pulse moves a few
+ * pixels. `pulse` presses and lets go again.
  */
-export const walkedPast = (page: Page, axis: "x" | "y", limit: number) =>
-  page.evaluate(
-    ([key, under]) =>
-      new Promise<void>((resolve) => {
-        const look = () => {
-          const me = globalThis.__azalea.self();
-          if (me && me[key] < under) resolve();
-          else setTimeout(look, 16);
-        };
-        look();
-      }),
-    [axis, limit] as const,
-  );
+export async function walkUntil(
+  page: Page,
+  axis: "x" | "y",
+  side: "under" | "over",
+  limit: number,
+  pulse: () => Promise<void>,
+): Promise<void> {
+  const passed = async () => {
+    const me = await self(page);
+    return me !== null && (side === "under" ? me[axis] < limit : me[axis] > limit);
+  };
+  await expect(async () => {
+    if (await passed()) return;
+    await pulse();
+    expect(await passed()).toBe(true);
+  }).toPass({ timeout: 30_000, intervals: [0] });
+}
+
+/**
+ * The first of these cells whose grass is free to build on: no block and no
+ * tile entity on top. Tall grass sprouts on its own (6.4), so a fixed cell is
+ * sometimes taken.
+ */
+export async function freeTop(
+  page: Page,
+  cells: readonly (readonly [number, number])[],
+  z = 9,
+): Promise<readonly [number, number]> {
+  for (const cell of cells) {
+    const [x, y] = cell;
+    if ((await blockAt(page, x, y, z)) === "air" && (await entityAt(page, x, y, z)) === null) {
+      return cell;
+    }
+  }
+  throw new Error("no free cell to build on");
+}
 
 /** World pixels per screen pixel, as the client picks it (11.2). */
 const TILE = 16;
