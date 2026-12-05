@@ -1,37 +1,19 @@
 import { en } from "@azalea/content";
 import { expect, test, type Page } from "@playwright/test";
-import { blockAt, guest, self, startWorld, topFaceOnScreen } from "./helpers";
+import { blockAt, freeTop, guest, startWorld, topFaceOnScreen, walkUntil } from "./helpers";
 
 const hotbar = (page: Page, text: string | RegExp) =>
   page.getByRole("group", { name: en["ui.hud.hotbar"] }).getByRole("button", { name: text });
 const make = (page: Page, count: number, name: string) =>
   page.getByRole("button", { name: `Make ${count} ${name}`, exact: true });
 
-/**
- * Walks with a key until our own position passes a line, in short taps. One
- * long hold overshoots by more than a tile when the browser draws only a dozen
- * frames a second (a busy machine without a graphics card), because the key
- * comes up a few frames after the line is crossed. A tap moves a few pixels.
- */
-async function walk(
-  page: Page,
-  key: string,
-  axis: "x" | "y",
-  side: "under" | "over",
-  limit: number,
-) {
-  const passed = async () => {
-    const me = await self(page);
-    return me !== null && (side === "under" ? me[axis] < limit : me[axis] > limit);
-  };
-  await expect(async () => {
-    if (await passed()) return;
+/** Walks with a key in short taps (see `walkUntil`). */
+const walk = (page: Page, key: string, axis: "x" | "y", side: "under" | "over", limit: number) =>
+  walkUntil(page, axis, side, limit, async () => {
     await page.keyboard.down(key);
     await page.waitForTimeout(40);
     await page.keyboard.up(key);
-    expect(await passed()).toBe(true);
-  }).toPass({ timeout: 30_000, intervals: [0] });
-}
+  });
 
 test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", async ({
   browser,
@@ -68,7 +50,17 @@ test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", 
 
   // Down it goes, with the right mouse button, and the same button opens it.
   await hotbar(page, en["item.workbench.name"]).click();
-  const bench = await topFaceOnScreen(page, 6, 0, 4);
+  // Two free cells side by side at the edge of the island, one for each.
+  const spots = [
+    [0, 4],
+    [0, 3],
+    [1, 4],
+    [1, 3],
+    [3, 4],
+    [4, 4],
+  ] as const;
+  const [bx, by] = await freeTop(page, spots);
+  const bench = await topFaceOnScreen(page, 6, bx, by);
   await page.mouse.click(bench.x, bench.y, { button: "right" });
   await expect(hotbar(page, en["item.workbench.name"])).toHaveCount(0);
   await page.mouse.click(bench.x, bench.y, { button: "right" });
@@ -83,7 +75,11 @@ test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", 
 
   // The chest goes beside the workbench and opens.
   await hotbar(page, en["item.wood_chest.name"]).click();
-  const chest = await topFaceOnScreen(page, 6, 0, 3);
+  const [cx, cy] = await freeTop(
+    page,
+    spots.filter(([x, y]) => x !== bx || y !== by),
+  );
+  const chest = await topFaceOnScreen(page, 6, cx, cy);
   await page.mouse.click(chest.x, chest.y, { button: "right" });
   await expect(hotbar(page, en["item.wood_chest.name"])).toHaveCount(0);
   await page.mouse.click(chest.x, chest.y, { button: "right" });
