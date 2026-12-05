@@ -4,6 +4,8 @@ import type {
   ItemRef,
   LootTable,
   Objective,
+  PlotFeatureDef,
+  PodOutcomeDef,
   QuestDef,
   RecipeDef,
   SpeciesDef,
@@ -19,6 +21,8 @@ export interface ReachabilityInput {
   species?: readonly SpeciesDef[];
   structures?: readonly StructureDef[];
   quests?: readonly QuestDef[];
+  plotFeatures?: readonly PlotFeatureDef[];
+  podOutcomes?: readonly PodOutcomeDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -48,7 +52,7 @@ export interface ReachabilityResult {
  * into their structure, crop harvests, accumulator outputs, the loot of
  * recipes (a sieve), what a block drops to a kind of tool (a hammer), items that
  * fill up or run empty, things that open into other things, generators, leaves
- * that ripen and are picked, fluids
+ * that ripen and are picked, what a land plot rises with, what a pod showers, fluids
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
  * filled from a tank), and the rewards of quests. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
@@ -246,6 +250,23 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (item.holds) add(fluids, item.holds);
       for (const [fluid, filled] of Object.entries(item.fills ?? {})) {
         if (fluids.has(fluid) && tankFor(fluid)) add(haveItems, filled);
+      }
+      if (item.use?.kind === "plot") {
+        // Any feature can be picked sooner or later: a plot's offer is three of them.
+        for (const feature of input.plotFeatures ?? []) {
+          for (const fill of feature.fills) add(worldBlocks, fill.block);
+          for (const placed of feature.tileEntities) add(worldTileEntities, placed.def);
+          for (const placed of feature.structures) {
+            for (const cell of structuresById.get(placed.structure)?.cells ?? []) {
+              add(worldBlocks, cell.block);
+            }
+          }
+        }
+      }
+      if (item.use?.kind === "pod") {
+        for (const outcome of input.podOutcomes ?? []) {
+          if (outcome.effect.kind === "items") addLoot(outcome.effect.loot);
+        }
       }
       if (item.use?.kind === "open") {
         for (const entry of item.use.table.entries) add(haveItems, entry.item);

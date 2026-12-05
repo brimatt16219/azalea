@@ -49,13 +49,29 @@ const gives = (table: { rolls: readonly { item: string; chance: number }[] }, it
   table.rolls.find((roll) => roll.item === item);
 
 /** Every way to come by an item, the surest kinds first. */
+/**
+ * Whether a recipe only takes apart something packed from this very item
+ * (one packed block back into its nine). Like a thing that drops itself, no news.
+ */
+function unpacks(recipe: (typeof recipes)[number], item: string): boolean {
+  const [only, ...more] = recipe.inputs;
+  if (!only || more.length > 0 || only.count !== 1 || !("item" in only.ref)) return false;
+  const packed = only.ref.item;
+  return recipes.some(
+    (other) =>
+      other.outputs.some((output) => output.item === packed) &&
+      other.inputs.every((input) => "item" in input.ref && input.ref.item === item),
+  );
+}
+
 export function waysToGet(item: string): Way[] {
   const ways: Way[] = [];
   const placed = lookups.item(item)?.places;
   for (const recipe of recipes) {
     if (
-      recipe.outputs.some((output) => output.item === item) ||
-      (recipe.loot && gives(recipe.loot, item))
+      (recipe.outputs.some((output) => output.item === item) ||
+        (recipe.loot && gives(recipe.loot, item))) &&
+      !unpacks(recipe, item)
     ) {
       ways.push({ kind: "recipe", recipe });
     }

@@ -30,6 +30,29 @@ const DIRT_SEEDS = [
 ];
 const SAND_SEEDS = [roll("poppy_seeds", 0.1), roll("marigold_seeds", 0.08)];
 
+/** Packing nine into one and unpacking it again, with nothing gained or lost (5.5). */
+const packing = <const Material extends string>(material: Material) =>
+  ([1, 2] as const).flatMap((tier) => {
+    const loose = tier === 1 ? `item.${material}` : `item.${material}_x1`;
+    const packed = `item.${material}_x${tier}`;
+    return [
+      defineRecipe({
+        id: `recipe.compress_${material}_x${tier}`,
+        station: WORKBENCH,
+        inputs: [input(loose, 9)],
+        outputs: output(packed),
+        timeSec: 1,
+      }),
+      defineRecipe({
+        id: `recipe.uncompress_${material}_x${tier}`,
+        station: WORKBENCH,
+        inputs: [input(packed, 1)],
+        outputs: output(loose, 9),
+        timeSec: 1,
+      }),
+    ];
+  });
+
 /** Grafting (5.5): a sapling and four of a material make that material's tree. */
 const graft = <const Name extends string>(name: Name, material: string) =>
   defineRecipe({
@@ -232,6 +255,7 @@ export const recipes = [
     roll("bone_meal", 0.1),
     ...DIRT_SEEDS,
     roll("bean_seeds", 0.06),
+    roll("mystery_pod", 0.01),
   ]),
   sieving("recipe.sieve_gravel_string", "item.gravel", "item.string_mesh", [
     roll("pebble", 0.6, 1, 2),
@@ -424,4 +448,10 @@ export const recipes = [
     outputs: output("item.bonsai_pot"),
     timeSec: 3,
   }),
+  // v0.2 stage D, compressed blocks (5.5).
+  ...packing("cobblestone"),
+  ...packing("dirt"),
+  ...packing("gravel"),
+  ...packing("sand"),
+  ...packing("dust"),
 ] as const;

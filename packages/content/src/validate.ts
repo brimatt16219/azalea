@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { balance } from "./balance";
 import { checkReachability } from "./reachability";
 import {
   blockSprites,
@@ -6,6 +7,8 @@ import {
   FluidDefSchema,
   ItemDefSchema,
   ModifierDefSchema,
+  PlotFeatureDefSchema,
+  PodOutcomeDefSchema,
   QuestDefSchema,
   RecipeDefSchema,
   SeasonDefSchema,
@@ -24,6 +27,8 @@ import {
   type LootTable,
   type ModifierDef,
   type Objective,
+  type PlotFeatureDef,
+  type PodOutcomeDef,
   type QuestDef,
   type RecipeDef,
   type SeasonDef,
@@ -66,6 +71,8 @@ export interface RawContent {
   fluids?: readonly unknown[];
   weathers?: readonly unknown[];
   seasons?: readonly unknown[];
+  plotFeatures?: readonly unknown[];
+  podOutcomes?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -96,6 +103,8 @@ export interface ValidationResult {
     fluids: number;
     weathers: number;
     seasons: number;
+    plotFeatures: number;
+    podOutcomes: number;
     strings: number;
   };
 }
@@ -165,6 +174,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const fluids = parseFamily<FluidDef>("fluids", FluidDefSchema, raw.fluids ?? []);
   const weathers = parseFamily<WeatherDef>("weathers", WeatherDefSchema, raw.weathers ?? []);
   const seasons = parseFamily<SeasonDef>("seasons", SeasonDefSchema, raw.seasons ?? []);
+  const plotFeatures = parseFamily<PlotFeatureDef>(
+    "plotFeatures",
+    PlotFeatureDefSchema,
+    raw.plotFeatures ?? [],
+  );
+  const podOutcomes = parseFamily<PodOutcomeDef>(
+    "podOutcomes",
+    PodOutcomeDefSchema,
+    raw.podOutcomes ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -359,6 +378,20 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       checkFluid(`${path}.holds`, item.holds);
       if (!item.charges) {
         report("schema", `${path}.holds`, "an item that holds a fluid needs charges to pour");
+      }
+    } else if (item.use?.kind === "plot") {
+      // The picker offers this many different features for a plot.
+      const offered = plotFeatures.filter((feature) => feature.minBloom === 0).length;
+      if (offered < balance.plots.offers) {
+        report(
+          "dangling_ref",
+          `${path}.use`,
+          `needs ${balance.plots.offers} plot features a new world can be offered, found ${offered}`,
+        );
+      }
+    } else if (item.use?.kind === "pod") {
+      if (!podOutcomes.some((outcome) => outcome.minBloom === 0)) {
+        report("dangling_ref", `${path}.use`, "needs a pod outcome a new world can get");
       }
     } else if (item.use?.kind === "pour") {
       report("schema", `${path}.use`, "an item that pours must say what it holds");
@@ -661,6 +694,53 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     report("dangling_ref", "weathers", "a calendar with seasons needs at least one weather");
   }
 
+  // Land plots: a feature names real things and stays inside its plot.
+  const plotSize = balance.plots.size;
+  for (const feature of plotFeatures) {
+    const path = `plotFeatures[${feature.id}]`;
+    checkString(`${path}.name`, feature.name);
+    checkString(`${path}.text`, feature.text);
+    checkSprite(`${path}.icon`, feature.icon);
+    const ordered = (at: string, from: readonly number[], to: readonly number[]) => {
+      if (from.some((value, axis) => value > (to[axis] ?? value))) {
+        report("schema", at, "from must not be past to on any axis");
+      }
+    };
+    feature.fills.forEach((fill, i) => {
+      checkBlock(`${path}.fills[${i}].block`, fill.block);
+      ordered(`${path}.fills[${i}]`, fill.from, fill.to);
+    });
+    feature.structures.forEach((placed, i) => {
+      const at = `${path}.structures[${i}]`;
+      const structure = structures.find((s) => s.id === placed.structure);
+      if (!structure) {
+        report("dangling_ref", `${at}.structure`, `structure "${placed.structure}" is not defined`);
+        return;
+      }
+      const [x, y, z] = placed.at;
+      for (const cell of structure.cells) {
+        const cx = x + cell.dx;
+        const cy = y + cell.dy;
+        if (cx < 0 || cx >= plotSize || cy < 0 || cy >= plotSize) {
+          report("schema", at, "reaches outside the plot");
+        }
+        if (z + cell.dz >= ZONE_LAYERS) report("schema", at, "reaches above the top layer");
+      }
+    });
+    feature.tileEntities.forEach((placed, i) => {
+      checkTileEntity(`${path}.tileEntities[${i}].def`, placed.def);
+    });
+    (feature.open ?? []).forEach((area, i) => ordered(`${path}.open[${i}]`, area.from, area.to));
+  }
+  for (const outcome of podOutcomes) {
+    const path = `podOutcomes[${outcome.id}]`;
+    checkString(`${path}.name`, outcome.name);
+    const { effect } = outcome;
+    if (effect.kind === "items") checkLoot(`${path}.effect.loot`, effect.loot);
+    if (effect.kind === "show") checkSprite(`${path}.effect.fx`, effect.fx);
+    if (effect.kind === "buff") checkModifiers(`${path}.effect.modifier`, [effect.modifier]);
+  }
+
   const questsById = new Map(quests.map((q) => [q.id, q]));
   const takenSpots = new Set<string>();
   for (const quest of quests) {
@@ -718,6 +798,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       species,
       structures,
       quests,
+      plotFeatures,
+      podOutcomes,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -752,6 +834,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       fluids: fluids.length,
       weathers: weathers.length,
       seasons: seasons.length,
+      plotFeatures: plotFeatures.length,
+      podOutcomes: podOutcomes.length,
       strings: Object.keys(raw.strings).length,
     },
   };

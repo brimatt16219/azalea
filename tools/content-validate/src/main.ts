@@ -33,6 +33,7 @@ const summary =
   `${counts.structures} structures, ${counts.zoneTemplates} zone templates, ` +
   `${counts.skills} skills, ${counts.quests} quests, ${counts.fluids} fluids, ` +
   `${counts.modifiers} modifiers, ${counts.weathers} weathers, ${counts.seasons} seasons, ` +
+  `${counts.plotFeatures} plot features, ${counts.podOutcomes} pod outcomes, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {
