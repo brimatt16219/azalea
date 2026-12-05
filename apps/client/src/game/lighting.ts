@@ -82,17 +82,26 @@ const FOG_FROM = 3;
 const FOG: Rgb = { r: 0.9, g: 0.95, b: 1 };
 
 /**
- * The shade of a block by how far below the ground underfoot it lies, so a
- * drop reads as a drop (11.2). `ground` is the layer of the block stood on.
- * Whatever is level with it or higher keeps its own colors.
+ * Height light (D-067): the ground underfoot is a little shaded, and each
+ * layer above it is lighter, up to full color `RISE.length - 1` layers up.
+ * A tint can only darken, so the ground gives up a little so that what
+ * rises above it can stand out.
+ */
+const RISE = [0.92, 0.96, 1] as const;
+
+/**
+ * The shade of a block by how far below or above the ground underfoot it
+ * lies, so a drop reads as a drop and a wall as a wall (11.2). `ground` is
+ * the layer of the block stood on.
  */
 export function depthTint(z: number, ground: number): number {
   const steps = Math.min(DEPTH_STEPS, Math.max(0, ground - z));
   const fog = Math.max(0, steps - FOG_FROM);
+  const rise = RISE[Math.min(RISE.length - 1, Math.max(0, z - ground))] ?? 1;
   return hexOf({
-    r: DEPTH.r ** steps * FOG.r ** fog,
-    g: DEPTH.g ** steps * FOG.g ** fog,
-    b: DEPTH.b ** steps * FOG.b ** fog,
+    r: rise * DEPTH.r ** steps * FOG.r ** fog,
+    g: rise * DEPTH.g ** steps * FOG.g ** fog,
+    b: rise * DEPTH.b ** steps * FOG.b ** fog,
   });
 }
 

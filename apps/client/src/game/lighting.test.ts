@@ -62,9 +62,13 @@ describe("lights", () => {
 });
 
 describe("depth shading", () => {
-  test("level ground and anything higher keep their colors", () => {
-    expect(depthTint(8, 8)).toBe(0xffffff);
-    expect(depthTint(12, 8)).toBe(0xffffff);
+  test("each layer above the ground is lighter, to full color two layers up (D-067)", () => {
+    const level = depthTint(8, 8) & 0xff;
+    const one = depthTint(9, 8) & 0xff;
+    expect(level).toBeLessThan(one);
+    expect(one).toBeLessThan(0xff);
+    expect(depthTint(10, 8)).toBe(0xffffff);
+    expect(depthTint(14, 8)).toBe(0xffffff);
   });
 
   test("each layer down is dimmer and cooler, to a floor", () => {

@@ -27,6 +27,11 @@ export function effectFrame(sprite: string, ageMs: number): string | null {
   return frames <= 1 ? sprite : `${sprite}#${frame}`;
 }
 
+/** How many frames a sprite has: 0 for one that is not in the atlas. */
+export function frameCount(sprite: string): number {
+  return isSprite(sprite) ? SPRITES[sprite].frames : 0;
+}
+
 /** The last frame of a sprite, to rest on when a show outlasts its animation. */
 export function lastFrame(sprite: string): string {
   if (!isSprite(sprite)) return sprite;

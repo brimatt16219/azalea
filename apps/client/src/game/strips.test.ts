@@ -1,4 +1,5 @@
-import { EMPTY_GRID, setBlocks, type Grid } from "@azalea/sim";
+import { blocks } from "@azalea/content";
+import { EMPTY_GRID, createBlockTable, setBlocks, type Grid } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import { homeMirror } from "../testing/world";
@@ -14,7 +15,10 @@ import {
   zoomFor,
 } from "./strips";
 
-const table = lookups.blockTable;
+/** The blocks as shipped, with their edges (D-067). */
+const shipped = lookups.blockTable;
+/** The same blocks with no edges, for the shape of the picture alone. Numbers match `shipped`. */
+const table = createBlockTable(blocks.map((block) => ({ ...block, edges: "none" as const })));
 const grid = (cells: readonly (readonly [number, number, number, string])[]): Grid =>
   setBlocks(
     EMPTY_GRID,
@@ -77,7 +81,7 @@ describe("terrain strips (D-043)", () => {
       for (const face of buildStrip(cells, table, 0, y)) {
         if (face.kind === "shade") continue;
         // Nothing here covers another face's middle, so each is found at its own.
-        const found = faceAt(cells, table, face.px + 8, face.py + face.height / 2);
+        const found = faceAt(cells, table, face.px + face.width / 2, face.py + face.height / 2);
         expect(found, `${face.kind} ${face.y},${face.z}`).toMatchObject({
           kind: face.kind,
           y: face.y,
@@ -235,5 +239,104 @@ describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
       0,
     );
     expect(under.map(([frame]) => frame)).toContain("block.dirt.top");
+  });
+});
+
+describe("edges where the ground ends (D-067)", () => {
+  /** An edge set has looks (its frames); which one a quarter takes is checked on its own below. */
+  const look = (frame: string) => frame.replace(/#\d+@/, "@");
+  const drawn = (cells: Parameters<typeof grid>[0], y: number) =>
+    buildStrip(grid(cells), shipped, 0, y).map((face) => [
+      face.kind,
+      look(face.frame),
+      face.px,
+      face.py,
+    ]);
+
+  test("a ground block alone: its front in two ends over nothing, its top in four quarters", () => {
+    expect(drawn([[1, 2, 0, "block.dirt"]], 2)).toEqual([
+      ["front", "block.dirt.edge.front@0,0,8,12", 16, 36],
+      ["front", "block.dirt.edge.front@40,0,8,12", 24, 36],
+      ["top", "block.dirt.edge.top@0,0,8,8", 16, 20],
+      ["top", "block.dirt.edge.top@40,0,8,8", 24, 20],
+      ["top", "block.dirt.edge.top@0,24,8,8", 16, 28],
+      ["top", "block.dirt.edge.top@40,24,8,8", 24, 28],
+    ]);
+  });
+
+  test("ground all round is drawn whole, and a row of ground has ends only at its ends", () => {
+    const field = [];
+    for (let x = 0; x < 3; x++)
+      for (let y = 0; y < 3; y++) field.push([x, y, 1, "block.dirt"] as const);
+    const under = [0, 1, 2].map((x) => [x, 2, 0, "block.dirt"] as const);
+    const middle = buildStrip(grid([...field, ...under]), shipped, 0, 1).filter(
+      (face) => face.x === 1,
+    );
+    expect(middle.map((face) => [face.kind, face.frame, face.width])).toEqual([
+      ["top", "block.dirt.top", 16],
+    ]);
+    // The south row stands on the row under it: plain in the middle, an end at each side.
+    const south = buildStrip(grid([...field, ...under]), shipped, 0, 2).filter(
+      (face) => face.z === 1 && face.kind === "front",
+    );
+    expect(south.map((face) => face.frame)).toEqual([
+      "block.dirt.edge.front@0,12,8,12",
+      "block.dirt.edge.front@24,12,8,12",
+      "block.dirt.front",
+      "block.dirt.edge.front@16,12,8,12",
+      "block.dirt.edge.front@40,12,8,12",
+    ]);
+  });
+
+  test("water level with the ground carries it on, so a pond has no cliff around it", () => {
+    const faces = buildStrip(
+      grid([
+        [0, 0, 0, "block.dirt"],
+        [1, 0, 0, "block.water"],
+      ]),
+      shipped,
+      0,
+      0,
+    ).filter((face) => face.x === 0 && face.kind === "top");
+    expect(faces.map((face) => look(face.frame))).toEqual([
+      "block.dirt.edge.top@0,0,8,8",
+      "block.dirt.edge.top@24,0,8,8",
+      "block.dirt.edge.top@0,24,8,8",
+      "block.dirt.top@8,8,8,8",
+    ]);
+  });
+
+  test("the quarters of a long edge take both looks of the edge set, the same each time", () => {
+    const row = Array.from({ length: 12 }, (_, x) => [x, 0, 0, "block.grass"] as const);
+    const frames = () =>
+      buildStrip(grid([...row]), shipped, 0, 0)
+        .filter((face) => face.kind === "top" && face.frame.includes(".edge."))
+        .map((face) => face.frame);
+    const first = frames();
+    expect(new Set(first.map((frame) => frame.match(/#(\d+)@/)?.[1]))).toEqual(new Set(["0", "1"]));
+    expect(frames()).toEqual(first);
+  });
+
+  test("a block with no edge set of its own keeps its faces and gets the plain rim over them", () => {
+    const faces = buildStrip(grid([[1, 2, 0, "block.bricks"]]), shipped, 0, 2);
+    expect(faces.map((face) => [face.kind, face.frame])).toEqual([
+      ["front", "block.bricks.front"],
+      ["rim", "ui.rim.front@0,0,8,12"],
+      ["rim", "ui.rim.front@40,0,8,12"],
+      ["top", "block.bricks.top"],
+      ["rim", "ui.rim.top@0,0,8,8"],
+      ["rim", "ui.rim.top@40,0,8,8"],
+      ["rim", "ui.rim.top@0,24,8,8"],
+      ["rim", "ui.rim.top@40,24,8,8"],
+    ]);
+    // A rim is drawn, never picked.
+    expect(faceAt(grid([[1, 2, 0, "block.bricks"]]), shipped, 17, 21)?.frame).toBe(
+      "block.bricks.top",
+    );
+  });
+
+  test("leaves are a canopy and have no edge", () => {
+    const faces = buildStrip(grid([[1, 2, 0, "block.heartwood_leaves"]]), shipped, 0, 2);
+    expect(faces.map((face) => face.width)).toEqual([16, 16]);
   });
 });

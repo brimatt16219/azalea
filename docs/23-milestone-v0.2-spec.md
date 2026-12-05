@@ -751,6 +751,12 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 Art: each content PR draws the sprites it needs in the same PR, so CI stays on `--strict-art` all the way (the owner's call after stage A, PR 1). A large stage may split its content into smaller PRs to keep that reviewable.
 
 Notes from building:
+- **Between stages, PR 14c (client and art: edges where ground ends, height light, D-067).**
+  - **Edges are pieces, not tiles.** `edges.ts` picks a piece for each quarter of a top from the neighbors beside it and across its corner, and a piece for each half of a front from the neighbors west and east and whether anything is under it. `strips.ts` emits each piece as its own face, named `<frame>@x,y,w,h`, and the scene adds that rectangle to the atlas the first time it is drawn. A top with ground all round stays one whole face, so a field costs what it did.
+  - **Ground joins ground.** A neighbor counts when it is a cube or a liquid on the same layer, of any kind, so a dirt path through grass has no edge between them and a pond has no cliff around it. Blending one ground into another is not done yet.
+  - **The rim is an overlay.** A cube with no set of its own keeps its faces and gets `ui.rim.*` pieces of kind `rim` on top. `faceAt` skips them, as it skips shade, so picking still finds the block.
+  - **Height light is in `depthTint`.** A blitter bob only multiplies, so level ground is drawn at 0.92 and each layer up brightens toward 1.
+  - **Still to come:** see-through, swaying leaves and lower, see-through water with a foam edge, in the next PR.
 - **Between stages, PR 14b (client: 12 pixel fronts and a one box cursor, D-066).**
   - **A layer is 12 pixels up the screen.** `strips.ts` has `LAYER = 12` beside `TILE = 16`, and `topPy` and `floorPy` give the top of a cell and its floor. Everything that turned a layer into pixels goes through them: faces, picking, the aim, effects, tile entities, beds, lights and a body's height over the ground. A slab or stairs is half a layer, 6 pixels.
   - **Open sky is picked by its height on the picture**, not by a row of tiles, because rows of tiles and layers no longer line up. `skyCell` finds the cell of a layer under that spot.
