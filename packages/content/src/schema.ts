@@ -42,6 +42,8 @@ export const ToolModifierIdSchema = idSchema("toolmod");
 export const MutationIdSchema = idSchema("mutation");
 export const CookRecipeIdSchema = idSchema("cook");
 export const FishIdSchema = idSchema("fish");
+export const ChainStepIdSchema = idSchema("chain");
+export const SceneIdSchema = idSchema("scene");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -1117,6 +1119,16 @@ export const COUNTER_KINDS = [
   "fished_at",
   /** Pels the shipping crate paid out, to anyone. */
   "earned",
+  /** A villager talked to for the first time by anyone in the world, by villager (v0.4). */
+  "met",
+  /** A gift a villager loved, by villager. */
+  "loved_gift",
+  /** A daily request done. */
+  "requests",
+  /** A step of a villager's chain claimed, by villager. */
+  "chain_steps",
+  /** A heart scene watched to its end, by villager. */
+  "scenes",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1127,6 +1139,9 @@ const counterKey = z
     new RegExp(`^(${COUNTER_KINDS.join("|")})(:${SEGMENT}(\\.${SEGMENT})*)?$`),
     "must be a counter like crafted:item.name",
   );
+
+/** Hearts with a villager, 1 to 10 (docs/25-milestone-v0.4-spec.md, 5.2). */
+const hearts = z.number().int().min(1).max(10);
 
 /** One thing a quest asks for (docs/23-milestone-v0.2-spec.md, section 4). */
 export type Objective =
@@ -1148,6 +1163,10 @@ export type Objective =
   | { freeHomes: number }
   /** Villagers who have moved in. */
   | { villagers: number }
+  /** Hearts with this villager (the character's own, or any member's for a world quest). */
+  | { friendship: string; hearts: number }
+  /** This many villagers at this many hearts or more. */
+  | { befriended: number; hearts: number }
   | { flag: string };
 
 export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
@@ -1162,6 +1181,8 @@ export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
     z.strictObject({ helpers: count }),
     z.strictObject({ freeHomes: count }),
     z.strictObject({ villagers: count }),
+    z.strictObject({ friendship: VillagerIdSchema, hearts: hearts }),
+    z.strictObject({ befriended: count, hearts: hearts }),
     z.strictObject({ flag: otherId }),
   ]),
 );
@@ -1204,7 +1225,34 @@ export type QuestDef = z.infer<typeof QuestDefSchema>;
 export const VILLAGER_MOODS = ["morning", "day", "evening", "rain", "home_broken"] as const;
 export type VillagerMood = (typeof VILLAGER_MOODS)[number];
 
-const lines = z.array(StringKeySchema).min(1);
+/** Named places a villager's schedule points at (6.2). A missing one falls back to the plaza, then home. */
+export const SPOTS = ["home", "plaza", "work", "cafe", "tavern", "friend", "bed"] as const;
+const spot = z.enum(SPOTS);
+/** Hours of the game day, 6:00 to 2:00 the next morning as 26. */
+const scheduleHour = z.number().int().min(6).max(26);
+
+/** The kinds of favor a villager asks (5.4). */
+export const REQUEST_KINDS = ["bring", "cook", "catch", "craft"] as const;
+
+const sceneLines = z.array(StringKeySchema).min(1);
+
+/** A short heart scene (5.3, call 13): lines and walks, for the one player who started it. */
+export const SceneDefSchema = z.strictObject({
+  id: SceneIdSchema,
+  hearts: hearts,
+  steps: z
+    .array(
+      z.union([
+        z.strictObject({ say: StringKeySchema }),
+        z.strictObject({ walk: spot }),
+        z.strictObject({ wait: z.number().positive() }),
+      ]),
+    )
+    .min(1),
+});
+export type SceneDef = z.infer<typeof SceneDefSchema>;
+
+const lines = sceneLines;
 
 /**
  * Someone who moves into a valid home (engine 10, docs/23-milestone-v0.2-spec.md
@@ -1232,8 +1280,74 @@ export const VillagerDefSchema = z.strictObject({
    * day's dip does not. At most `perDay` things a day from the whole world.
    */
   buys: z.strictObject({ refs: z.array(ItemRefSchema).min(1), perDay: count }).optional(),
+  /** v0.4 (docs/25-milestone-v0.4-spec.md, 4 and 5.1). */
+  birthday: z.strictObject({ season: SeasonIdSchema, day: count }),
+  /** Gifts by how much they are liked. An item or a tag; anything else is neutral. */
+  likes: z.strictObject({
+    loved: z.array(ItemRefSchema).min(1),
+    liked: z.array(ItemRefSchema).min(1),
+    disliked: z.array(ItemRefSchema),
+  }),
+  /** Dishes that count as loved and lift happiness for a few days (5.2). */
+  favoriteDishes: z.array(ItemIdSchema).min(1),
+  /** Neighbors they like to live near and sit beside at a feast. */
+  friends: z.array(VillagerIdSchema),
+  /** Where they spend each part of the day (6.2). Blocks follow each other from 6 to 26. */
+  schedule: z
+    .array(
+      z.strictObject({
+        from: scheduleHour,
+        to: scheduleHour,
+        at: spot,
+        rain: spot.optional(),
+        festival: spot.optional(),
+      }),
+    )
+    .min(1),
+  /** What they ask for as a daily request (5.4). */
+  requests: z
+    .array(
+      z.strictObject({
+        kind: z.enum(REQUEST_KINDS),
+        refs: z.array(ItemRefSchema).min(1),
+        count: z.tuple([count, count]),
+      }),
+    )
+    .min(1),
+  /** Heart scenes, played for one player (6.3). */
+  scenes: z.array(SceneDefSchema),
+  /** What they say about friendship, gifts, their birthday and the town's news. */
+  talk: z.strictObject({
+    /** One list for each band of hearts: 0 to 2, 3 to 5, 6 to 8, 9 to 10. */
+    hearts: z.tuple([lines, lines, lines, lines]),
+    birthday: lines,
+    gift: z.strictObject({ loved: lines, liked: lines, neutral: lines, disliked: lines }),
+    react: z.strictObject({ blooming: lines, project: lines, feast: lines }),
+  }),
 });
 export type VillagerDef = z.infer<typeof VillagerDefSchema>;
+
+/**
+ * One step of a villager's quest chain (docs/25-milestone-v0.4-spec.md, 5.3).
+ * Steps are kept per character: objectives count that character's own doing,
+ * except those about what stands in the world. Step 1 opens when the villager
+ * arrives, later ones need the step before and the hearts.
+ */
+export const ChainStepDefSchema = z.strictObject({
+  id: ChainStepIdSchema,
+  villager: VillagerIdSchema,
+  /** 1, 2, 3... in order. */
+  step: count,
+  /** Hearts with the villager before the step opens (0 for the first). */
+  hearts: z.number().int().min(0).max(10),
+  name: StringKeySchema,
+  text: StringKeySchema,
+  objectives: z.array(ObjectiveSchema).min(1),
+  rewards: z.strictObject({
+    items: z.array(z.strictObject({ item: ItemIdSchema, count })).optional(),
+  }),
+});
+export type ChainStepDef = z.infer<typeof ChainStepDefSchema>;
 
 /**
  * One of the five Blooms (D-022). When its capstone quest is done the

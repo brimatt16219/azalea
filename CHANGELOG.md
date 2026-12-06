@@ -2,6 +2,10 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
+## Unreleased (v0.4 Town)
+
+- Neighbors, the content: five new villagers can move in during Hearth, each once the island uses what they know. Odette the smith comes after the Foundry first forms, Hazel the cook after five named dishes, Coral the fisher after three kinds of fish, Posy the potter and weaver once a wheel or loom stands, and Linden the carpenter once six neighbors live on the island. Each sells a few things of their craft and buys others. Every villager now has a birthday, things they love and dislike, a favorite dish, a day of their own, favors they will ask, a quiet moment to share at four hearts and the first three steps of their own story, with something to say about all of it. The Hearth tab gains a Neighbors chapter. Talking, gifts and hearts come in the next update. Nine new outfits to wear, too.
+
 ## Unreleased (v0.3 Forge and Kitchen)
 
 - The v0.3 wrap-up. A script now plays one player alone from the first tree all the way to an iron pickaxe and 15 dishes, with only what the island gives, and does it inside the first spring, so that path can always be finished solo. The load check runs eight friends on a big island with a working Foundry, two furnaces, a kitchen, sprinklers and a shipping crate, and they now ship, cook, eat and fish as well as build, all inside the time and network budgets. Big kitchens are found once and remembered, and a crop under the open sky no longer looks for a greenhouse around it, so a farm of 200 crops gets through 6:00 several times faster.

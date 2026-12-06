@@ -68,7 +68,8 @@ describe("looks", () => {
   });
 
   test("a look the client does not know falls back to the first", () => {
-    const pose = characterPose({ hair: 9, outfit: 9 }, 0, 0, 0);
+    // Past the end of both lists, however many looks the guide has.
+    const pose = characterPose({ hair: 200, outfit: 200 }, 0, 0, 0);
     expect(pose).toEqual(characterPose({ hair: 0, outfit: 0 }, 0, 0, 0));
   });
 

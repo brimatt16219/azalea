@@ -6,6 +6,7 @@ import {
   blockSprites,
   BlockDefSchema,
   BloomDefSchema,
+  ChainStepDefSchema,
   CookRecipeDefSchema,
   FISH_PLACES,
   FishDefSchema,
@@ -54,6 +55,7 @@ import {
   type TileEntityDef,
   type ToolModifierDef,
   type VillagerDef,
+  type ChainStepDef,
   type WeatherDef,
   type ZoneTemplateDef,
 } from "./schema";
@@ -99,6 +101,7 @@ export interface RawContent {
   mutations?: readonly unknown[];
   cookRecipes?: readonly unknown[];
   fish?: readonly unknown[];
+  chainSteps?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -139,6 +142,7 @@ export interface ValidationResult {
     mutations: number;
     cookRecipes: number;
     fish: number;
+    chainSteps: number;
     strings: number;
   };
 }
@@ -234,6 +238,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     raw.cookRecipes ?? [],
   );
   const fish = parseFamily<FishDef>("fish", FishDefSchema, raw.fish ?? []);
+  const chainSteps = parseFamily<ChainStepDef>(
+    "chainSteps",
+    ChainStepDefSchema,
+    raw.chainSteps ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -356,6 +365,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         blockIds.has(of) ||
         tileEntityIds.has(of) ||
         fluidIds.has(of) ||
+        villagers.some((villager) => villager.id === of) ||
         patterns.some((pattern) => pattern.id === of);
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
@@ -368,6 +378,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       else if (!blockTags.has(id) && !tileEntityTags.has(id)) {
         report("dangling_ref", `${path}.standing`, `nothing has the tag "${id}"`);
       }
+    } else if ("friendship" in objective) {
+      if (!villagers.some((villager) => villager.id === objective.friendship)) {
+        report("dangling_ref", `${path}.friendship`, `"${objective.friendship}" is not a villager`);
+      }
     }
   };
   const checkString = (path: string, key: string) => {
@@ -378,6 +392,70 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const checkSprite = (path: string, sprite: string) => {
     if (options.spriteIds && !options.spriteIds.has(sprite)) {
       report("missing_sprite", path, `sprite "${sprite}" does not exist`);
+    }
+  };
+
+  // What v0.4 adds to a villager (docs/25-milestone-v0.4-spec.md, 4): a real
+  // birthday, likes that exist, dishes for favorites, friends who live here, a
+  // day from 6:00 to 2:00 with no gaps, and every line they say.
+  const checkVillagerLife = (path: string, villager: VillagerDef) => {
+    const { season, day } = villager.birthday;
+    if (!seasonIds.has(season)) {
+      report("dangling_ref", `${path}.birthday.season`, `"${season}" is not defined`);
+    }
+    if (day > balance.time.daysPerSeason) {
+      report("schema", `${path}.birthday.day`, `a season has ${balance.time.daysPerSeason} days`);
+    }
+    for (const how of ["loved", "liked", "disliked"] as const) {
+      villager.likes[how].forEach((ref, i) => checkItemRef(`${path}.likes.${how}[${i}]`, ref));
+    }
+    villager.favoriteDishes.forEach((dish, i) => {
+      if (!itemsById.get(dish)?.tags.includes("dish")) {
+        report("dangling_ref", `${path}.favoriteDishes[${i}]`, `"${dish}" is not a dish`);
+      }
+    });
+    villager.friends.forEach((friend, i) => {
+      if (friend === villager.id || !villagers.some((other) => other.id === friend)) {
+        report("dangling_ref", `${path}.friends[${i}]`, `"${friend}" is not another villager`);
+      }
+    });
+    let hour = 6;
+    villager.schedule.forEach((block, i) => {
+      if (block.from !== hour || block.to <= block.from) {
+        report("schema", `${path}.schedule[${i}]`, `must run on from ${hour} with no gap`);
+      }
+      hour = block.to;
+    });
+    if (hour !== 26) report("schema", `${path}.schedule`, "must end at 26 (2:00)");
+    villager.requests.forEach((request, i) => {
+      request.refs.forEach((ref, j) => checkItemRef(`${path}.requests[${i}].refs[${j}]`, ref));
+      if (request.count[1] < request.count[0]) {
+        report("schema", `${path}.requests[${i}].count`, "the most is less than the least");
+      }
+    });
+    villager.scenes.forEach((scene, i) => {
+      if (!scene.id.startsWith(`scene.${villager.id.slice("villager.".length)}.`)) {
+        report("schema", `${path}.scenes[${i}].id`, "must be scene.<villager>.<name>");
+      }
+      scene.steps.forEach((step, j) => {
+        if ("say" in step) checkString(`${path}.scenes[${i}].steps[${j}]`, step.say);
+      });
+    });
+    const { talk } = villager;
+    const said: [string, readonly string[]][] = [
+      ...talk.hearts.map((keys, i): [string, readonly string[]] => [`hearts[${i}]`, keys]),
+      ["birthday", talk.birthday],
+      ...Object.entries(talk.gift).map(([how, keys]): [string, readonly string[]] => [
+        `gift.${how}`,
+        keys,
+      ]),
+      ...Object.entries(talk.react).map(([what, keys]): [string, readonly string[]] => [
+        `react.${what}`,
+        keys,
+      ]),
+    ];
+    for (const [where, keys] of said) {
+      keys.forEach((key, i) => checkString(`${path}.talk.${where}[${i}]`, key));
     }
   };
 
@@ -868,6 +946,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       keys.forEach((key, i) => checkString(`${path}.lines.${mood}[${i}]`, key));
     }
     villager.arrival.forEach((o, i) => checkObjective(`${path}.arrival[${i}]`, o));
+    checkVillagerLife(path, villager);
     checkSprite(`${path}.look.hair`, `char.hair.${villager.look.hair}.walk_down`);
     checkSprite(`${path}.look.outfit`, `char.outfit.walk_down@${villager.look.outfit}`);
     const other = stationOwners.get(villager.station);
@@ -889,6 +968,42 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (!priced) report("schema", `${path}.buys.refs[${i}]`, "nothing it names has a price");
     });
   }
+  // Chains: steps of a villager who exists, numbered from 1 with no gaps, the
+  // first open at 0 hearts and never fewer hearts than the step before (5.3).
+  const stepsOf = new Map<string, ChainStepDef[]>();
+  for (const step of chainSteps) {
+    const path = `chainSteps[${step.id}]`;
+    if (!villagers.some((villager) => villager.id === step.villager)) {
+      report("dangling_ref", `${path}.villager`, `"${step.villager}" is not a villager`);
+    }
+    if (step.id !== `chain.${step.villager.slice("villager.".length)}.${step.step}`) {
+      report("schema", `${path}.id`, "must be chain.<villager>.<step>");
+    }
+    checkString(`${path}.name`, step.name);
+    checkString(`${path}.text`, step.text);
+    step.objectives.forEach((o, i) => checkObjective(`${path}.objectives[${i}]`, o));
+    step.rewards.items?.forEach((reward, i) => {
+      if (!itemIds.has(reward.item)) {
+        report("dangling_ref", `${path}.rewards.items[${i}]`, `"${reward.item}" is not defined`);
+      }
+    });
+    stepsOf.set(step.villager, [...(stepsOf.get(step.villager) ?? []), step]);
+  }
+  for (const [who, steps] of stepsOf) {
+    steps.forEach((step, i) => {
+      const path = `chainSteps[${step.id}]`;
+      if (step.step !== i + 1) {
+        report("schema", `${path}.step`, `${who}'s steps must run 1, 2, 3 in order`);
+      }
+      if (i === 0 && step.hearts !== 0)
+        report("schema", `${path}.hearts`, "a first step opens at 0");
+      const before = steps[i - 1];
+      if (before && step.hearts < before.hearts) {
+        report("schema", `${path}.hearts`, "needs fewer hearts than the step before");
+      }
+    });
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -1258,6 +1373,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       mutations: mutations.length,
       cookRecipes: cookRecipes.length,
       fish: fish.length,
+      chainSteps: chainSteps.length,
       strings: Object.keys(raw.strings).length,
     },
   };

@@ -12,7 +12,16 @@ export const CHAR_GUIDE = {
     "sprout",
     "slate",
     "sunny",
-    "russet"
+    "russet",
+    "anvil",
+    "berry",
+    "reef",
+    "clay",
+    "pine",
+    "linen",
+    "hay",
+    "wine",
+    "lilac"
   ],
   "hairStyles": [
     "tuft",

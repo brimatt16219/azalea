@@ -373,6 +373,46 @@ export const balance = {
     outHour: 8,
     homeHour: 18,
     bedHour: 21,
+    /** Friendship (docs/25-milestone-v0.4-spec.md, 5.2). It never goes down. */
+    pointsPerHeart: 250,
+    hearts: 10,
+    /** Points for a gift, by how much it is liked. */
+    gift: { loved: 80, liked: 45, neutral: 20, disliked: 0 },
+    /** Gifts on a villager's birthday count this many times. */
+    birthdayMul: 3,
+    /** Gifts each player can give each villager a week (weeks start on days 1, 8, 15 and 22). */
+    giftsPerWeek: 2,
+    /** Points for the first talk of the day, a daily request, a chain step. */
+    talk: 20,
+    request: 60,
+    chainStep: 150,
+    /** Hearts from which a villager's shop is cheaper, and by how much. */
+    discountHearts: 2,
+    discount: 0.05,
+    /** Days a favorite dish lifts happiness. */
+    fedDays: 3,
+  },
+  /** A villager's mood, worked out at 6:00 (6.2). */
+  happiness: {
+    base: 50,
+    /** Per point of their home's comfort. */
+    comfort: 1.5,
+    /** A friend's home this close. */
+    friendNear: 10,
+    friendTiles: 12,
+    fed: 15,
+    giftThisWeek: 5,
+    /** Shop prices move this much either side of 50. */
+    priceRange: 0.1,
+    /** Job work rate at 0 and at 100. */
+    workRate: [0.6, 1.2],
+  },
+  /** Daily requests (5.4): one for every this many villagers, at most `max`. */
+  requests: {
+    perVillagers: 4,
+    max: 3,
+    /** Pels paid, times the price of what was asked. */
+    priceMul: 1.5,
   },
   bloom: {
     /** How long the Blooming ritual lasts. Nothing can stop it. */

@@ -124,9 +124,27 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     return most;
   };
 
-  /** Villagers whose arrival can hold. */
-  const arriving = (): VillagerDef[] =>
-    (input.villagers ?? []).filter((villager) => villager.arrival.every(possible));
+  /**
+   * Villagers whose arrival can hold. An arrival can wait on how many have
+   * come (Linden waits for six), so it is worked out in rounds: each round
+   * counts the villagers the round before let in, until nobody new comes.
+   */
+  let arrivedBefore = 0;
+  let inArrival = 0;
+  const arriving = (): VillagerDef[] => {
+    const all = input.villagers ?? [];
+    const saved = arrivedBefore;
+    let here: VillagerDef[] = [];
+    for (let known = -1; known !== here.length;) {
+      known = here.length;
+      arrivedBefore = known;
+      inArrival += 1;
+      here = all.filter((villager) => villager.arrival.every(possible));
+      inArrival -= 1;
+    }
+    arrivedBefore = saved;
+    return here;
+  };
 
   /** True when something held can be sold for Pels: in a crate that stands, or to a villager. */
   const earning = (): boolean => {
@@ -292,7 +310,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if ("distinct" in objective) return growing(objective.tag).size >= objective.atLeast;
     if ("standing" in objective) return worldHas(objective.standing);
     if ("flag" in objective) return flags.has(objective.flag);
-    if ("villagers" in objective) return arriving().length >= objective.villagers;
+    if ("villagers" in objective) {
+      // Inside an arrival, count the round before; anywhere else, everyone who can come.
+      return (inArrival > 0 ? arrivedBefore : arriving().length) >= objective.villagers;
+    }
     // Tiles, plots and free homes are a matter of time, not of what exists.
     return true;
   };

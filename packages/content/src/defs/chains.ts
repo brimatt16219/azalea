@@ -1,0 +1,110 @@
+import { defineChainStep } from "../define";
+import type { Objective } from "../schema";
+
+interface Step {
+  hearts: number;
+  objectives: Objective[];
+  items?: Record<string, number>;
+}
+
+/** A villager's chain, steps in order. Each step's name and text follow its id. */
+function chain<const Name extends string>(name: Name, steps: Step[]) {
+  return steps.map((step, i) =>
+    defineChainStep({
+      id: `chain.${name}.${i + 1}`,
+      villager: `villager.${name}`,
+      step: i + 1,
+      hearts: step.hearts,
+      name: `chain.${name}.${i + 1}.name`,
+      text: `chain.${name}.${i + 1}.text`,
+      objectives: step.objectives,
+      rewards: {
+        items: Object.entries(step.items ?? {}).map(([item, count]) => ({ item, count })),
+      },
+    }),
+  );
+}
+
+const have = (item: string, count = 1): Objective => ({ have: { item }, count });
+const haveTag = (tag: string, count = 1): Objective => ({ have: { tag }, count });
+const counted = (count: string, atLeast = 1): Objective => ({ count, atLeast });
+const standing = (id: string, atLeast = 1): Objective => ({ standing: id, atLeast });
+
+/**
+ * The villagers' quest chains (docs/25-milestone-v0.4-spec.md, 5.3): the
+ * Bloom 1 and Bloom 2 steps of the nine who live on the island during Hearth.
+ * Steps are per character. The four who come with the second Blooming get
+ * theirs with the systems they teach (the cafe, animals, the tavern and the
+ * wardrobe), and later Blooms add steps to every chain.
+ */
+export const chainSteps = [
+  ...chain("fern", [
+    {
+      hearts: 0,
+      objectives: [{ distinct: "harvested", tag: "crop", atLeast: 3 }],
+      items: { "item.rich_loam": 2 },
+    },
+    { hearts: 2, objectives: [counted("stars:3")], items: { "item.speed_feed": 2 } },
+    {
+      hearts: 4,
+      objectives: [counted("harvested_in:season.winter")],
+      items: { "item.satchel_fine": 1 },
+    },
+  ]),
+  ...chain("bram", [
+    { hearts: 0, objectives: [have("item.brick", 20)], items: { "item.glass": 8 } },
+    { hearts: 2, objectives: [{ plots: 2 }], items: { "item.bricks": 16 } },
+    { hearts: 4, objectives: [standing("te.stone_spring")], items: { "item.land_seed": 1 } },
+  ]),
+  ...chain("pip", [
+    { hearts: 0, objectives: [counted("earned", 200)], items: { "item.satchel_common": 1 } },
+    { hearts: 2, objectives: [counted("fished_at:cloud")], items: { "item.bait": 10 } },
+    { hearts: 4, objectives: [counted("requests", 3)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("wren", [
+    {
+      hearts: 0,
+      objectives: [
+        {
+          any: [
+            counted("crafted:item.sapling_claybark"),
+            counted("crafted:item.sapling_flintthorn"),
+            counted("crafted:item.sapling_sandwillow"),
+          ],
+        },
+      ],
+      items: { "item.bone_meal": 6 },
+    },
+    { hearts: 2, objectives: [counted("picked", 10)], items: { "item.sapling_apple": 1 } },
+    { hearts: 4, objectives: [counted("potted")], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("odette", [
+    { hearts: 0, objectives: [have("item.copper_ingot", 5)], items: { "item.charcoal": 10 } },
+    { hearts: 2, objectives: [haveTag("tool_bronze")], items: { "item.tin_ingot": 4 } },
+    { hearts: 4, objectives: [have("item.iron_ingot", 5)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("hazel", [
+    { hearts: 0, objectives: [counted("cooked", 3)], items: { "item.flour": 6 } },
+    { hearts: 2, objectives: [counted("discovered", 10)], items: { "item.sugar": 6 } },
+    { hearts: 4, objectives: [counted("eaten", 10)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("coral", [
+    { hearts: 0, objectives: [counted("fish_found", 5)], items: { "item.bait": 10 } },
+    { hearts: 2, objectives: [counted("fished", 20)], items: { "item.copper_hook": 1 } },
+    { hearts: 4, objectives: [counted("fish_found", 10)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("posy", [
+    { hearts: 0, objectives: [counted("crafted:item.linen", 5)], items: { "item.clay": 16 } },
+    { hearts: 2, objectives: [haveTag("pottery", 3)], items: { "item.flax_seeds": 6 } },
+    { hearts: 4, objectives: [haveTag("rug", 3)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("linden", [
+    {
+      hearts: 0,
+      objectives: [have("item.heartwood_planks", 40)],
+      items: { "item.glass": 8 },
+    },
+    { hearts: 2, objectives: [standing("te.door", 4)], items: { "item.stool": 2 } },
+    { hearts: 4, objectives: [{ villagers: 8 }], items: { "item.satchel_fine": 1 } },
+  ]),
+] as const;

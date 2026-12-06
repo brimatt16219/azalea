@@ -46,13 +46,15 @@ const deal = (recipe: RecipeDef) =>
 
 describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)", () => {
   test("four villagers, each with lines for every hour, the rain and a home to fix", () => {
-    expect(villagers.map((villager) => villager.id)).toEqual([
+    // The first four of the list; v0.4 adds the neighbors of Hearth after them.
+    const first = villagers.slice(0, 4);
+    expect(first.map((villager) => villager.id)).toEqual([
       "villager.fern",
       "villager.bram",
       "villager.pip",
       "villager.wren",
     ]);
-    for (const villager of villagers) {
+    for (const villager of first) {
       for (const mood of VILLAGER_MOODS) {
         const lines = villager.lines[mood];
         expect(lines.length, `${villager.id} ${mood}`).toBe(mood === "home_broken" ? 2 : 3);
@@ -61,8 +63,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       expect(villager.station).toBe(`station.villager.${villager.id.slice("villager.".length)}`);
     }
     // Four different looks, none of them a player's own.
-    expect(new Set(villagers.map((v) => v.look.hair)).size).toBe(4);
-    expect(new Set(villagers.map((v) => v.look.outfit)).size).toBe(4);
+    expect(new Set(first.map((v) => v.look.hair)).size).toBe(4);
+    expect(new Set(first.map((v) => v.look.outfit)).size).toBe(4);
   });
 
   test("Fern, Bram and Pip come with the first petal, Wren also waits for a resource tree", () => {

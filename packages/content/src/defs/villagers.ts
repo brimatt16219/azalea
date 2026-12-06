@@ -1,5 +1,5 @@
 import { defineBloom, defineVillager } from "../define";
-import type { Objective, VillagerDef, VillagerMood } from "../schema";
+import type { ItemRef, Objective, VillagerDef, VillagerMood } from "../schema";
 
 /** Each villager's lines follow their id: three for each time and for rain, two for a home to fix. */
 const SAYS: Record<VillagerMood, number> = {
@@ -10,56 +10,263 @@ const SAYS: Record<VillagerMood, number> = {
   home_broken: 2,
 };
 
-function villager<const Name extends string>(
-  name: Name,
-  look: { hair: string; outfit: string },
-  arrival: Objective[],
-  buys: VillagerDef["buys"],
-) {
+/** Lines a key's list has, named `villager.<name>.<key>.<n>`. */
+const keys = (name: string, key: string, count: number): string[] =>
+  Array.from({ length: count }, (_, i) => `villager.${name}.${key}.${i + 1}`);
+
+type Schedule = VillagerDef["schedule"];
+
+/**
+ * The day most villagers keep (docs/25-milestone-v0.4-spec.md, 6.2): home at
+ * waking, out at their work spot, the plaza in the afternoon, home for the
+ * evening and bed at night. A villager with a day of their own passes it in.
+ */
+const DAY: Schedule = [
+  { from: 6, to: 8, at: "home" },
+  { from: 8, to: 13, at: "work", rain: "home" },
+  { from: 13, to: 18, at: "plaza", rain: "friend" },
+  { from: 18, to: 21, at: "home" },
+  { from: 21, to: 26, at: "bed" },
+];
+
+interface Person {
+  look: { hair: string; outfit: string };
+  arrival: Objective[];
+  buys: VillagerDef["buys"];
+  birthday: [season: "spring" | "summer" | "autumn" | "winter", day: number];
+  loved: ItemRef[];
+  liked: ItemRef[];
+  disliked?: ItemRef[];
+  favoriteDishes: string[];
+  friends: string[];
+  schedule?: Schedule;
+  requests: VillagerDef["requests"];
+  /** Lines of their 4 heart scene, and where it walks to before the last one. */
+  scene: { lines: number; walk: "work" | "plaza" | "home" | "friend" };
+}
+
+function villager<const Name extends string>(name: Name, person: Person) {
   const lines = Object.fromEntries(
-    Object.entries(SAYS).map(([mood, count]) => [
-      mood,
-      Array.from({ length: count }, (_, i) => `villager.${name}.${mood}.${i + 1}`),
-    ]),
+    Object.entries(SAYS).map(([mood, count]) => [mood, keys(name, mood, count)]),
   ) as Record<VillagerMood, string[]>;
+  const says = keys(name, "scene", person.scene.lines).map((say) => ({ say }));
   return defineVillager({
     id: `villager.${name}`,
     name: `villager.${name}.name`,
     role: `villager.${name}.role`,
-    arrival,
-    look,
+    arrival: person.arrival,
+    look: person.look,
     lines,
     station: `station.villager.${name}`,
-    buys,
+    buys: person.buys,
+    birthday: { season: `season.${person.birthday[0]}`, day: person.birthday[1] },
+    likes: { loved: person.loved, liked: person.liked, disliked: person.disliked ?? [] },
+    favoriteDishes: person.favoriteDishes,
+    friends: person.friends,
+    schedule: person.schedule ?? DAY,
+    requests: person.requests,
+    scenes: [
+      {
+        id: `scene.${name}.4`,
+        hearts: 4,
+        steps: [...says.slice(0, -1), { walk: person.scene.walk }, ...says.slice(-1)],
+      },
+    ],
+    talk: {
+      hearts: [
+        keys(name, "hearts_0", 2),
+        keys(name, "hearts_3", 2),
+        keys(name, "hearts_6", 2),
+        keys(name, "hearts_9", 2),
+      ],
+      birthday: keys(name, "birthday", 1),
+      gift: {
+        loved: keys(name, "gift_loved", 1),
+        liked: keys(name, "gift_liked", 1),
+        neutral: keys(name, "gift_neutral", 1),
+        disliked: keys(name, "gift_disliked", 1),
+      },
+      react: {
+        blooming: keys(name, "react_blooming", 1),
+        project: keys(name, "react_project", 1),
+        feast: keys(name, "react_feast", 1),
+      },
+    },
   });
 }
 
 const FIRST_PETAL: Objective = { flag: "bloom.1" };
+const item = (id: string): ItemRef => ({ item: `item.${id}` });
+const tag = (name: string): ItemRef => ({ tag: name });
 
 /**
- * The first four neighbors (5.10, D-055). Each buys a few kinds of thing (v0.3, 5.10). They come after the first
- * Blooming, on the next morning, each to the first free valid home. Names and lines are
- * placeholders for the owner (open question 4 in the decisions log).
+ * The neighbors. The first four come after the first Blooming (D-055). Five
+ * more come during Hearth, each once the island uses what they know (D-094).
+ * The four of the second Blooming arrive with it, in stage F. Each buys a few
+ * kinds of thing (v0.3,
+ * 5.10). Names, likes and lines are drafts for the owner to rewrite (open
+ * question 4 in the decisions log, D-093).
  */
 export const villagers = [
-  villager("fern", { hair: "bun", outfit: "sprout" }, [FIRST_PETAL], {
-    refs: [{ tag: "crop" }, { tag: "flower" }],
-    perDay: 40,
+  villager("fern", {
+    look: { hair: "bun", outfit: "sprout" },
+    arrival: [FIRST_PETAL],
+    buys: { refs: [{ tag: "crop" }, { tag: "flower" }], perDay: 40 },
+    birthday: ["spring", 12],
+    loved: [item("strawberry"), item("daisy"), item("rich_loam")],
+    liked: [tag("crop"), tag("flower"), tag("seed")],
+    disliked: [tag("ore")],
+    favoriteDishes: ["item.garden_salad"],
+    friends: ["villager.wren"],
+    requests: [
+      { kind: "bring", refs: [tag("crop")], count: [3, 6] },
+      { kind: "bring", refs: [tag("flower")], count: [1, 3] },
+    ],
+    scene: { lines: 5, walk: "work" },
   }),
-  villager("bram", { hair: "crop", outfit: "slate" }, [FIRST_PETAL], {
-    refs: [{ item: "item.cobblestone" }, { tag: "ore" }],
-    perDay: 64,
+  villager("bram", {
+    look: { hair: "crop", outfit: "slate" },
+    arrival: [FIRST_PETAL],
+    buys: { refs: [{ item: "item.cobblestone" }, { tag: "ore" }], perDay: 64 },
+    birthday: ["autumn", 3],
+    loved: [item("flint"), item("brick"), item("turnip_soup")],
+    liked: [tag("stone"), tag("ore"), item("pebble")],
+    disliked: [tag("flower")],
+    favoriteDishes: ["item.turnip_soup"],
+    friends: ["villager.odette"],
+    requests: [
+      { kind: "bring", refs: [item("cobblestone")], count: [10, 30] },
+      { kind: "bring", refs: [item("brick")], count: [5, 15] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
   }),
-  villager("pip", { hair: "cap", outfit: "sunny" }, [FIRST_PETAL], {
-    refs: [{ tag: "fish" }],
-    perDay: 20,
+  villager("pip", {
+    look: { hair: "cap", outfit: "sunny" },
+    arrival: [FIRST_PETAL],
+    buys: { refs: [{ tag: "fish" }], perDay: 20 },
+    birthday: ["summer", 20],
+    loved: [tag("fish"), item("satchel_fine")],
+    liked: [tag("satchel"), item("rope"), item("silk")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.fish_cakes"],
+    friends: ["villager.coral"],
+    requests: [
+      { kind: "catch", refs: [tag("fish")], count: [1, 2] },
+      { kind: "bring", refs: [item("fiber")], count: [10, 20] },
+    ],
+    scene: { lines: 5, walk: "friend" },
   }),
-  villager(
-    "wren",
-    { hair: "braid", outfit: "russet" },
-    [FIRST_PETAL, { count: "grown:resource_tree", atLeast: 1 }],
-    { refs: [{ tag: "fruit" }, { tag: "wood" }], perDay: 40 },
-  ),
+  villager("wren", {
+    look: { hair: "braid", outfit: "russet" },
+    arrival: [FIRST_PETAL, { count: "grown:resource_tree", atLeast: 1 }],
+    buys: { refs: [{ tag: "fruit" }, { tag: "wood" }], perDay: 40 },
+    birthday: ["spring", 25],
+    loved: [item("cherry"), item("apple"), item("sapling")],
+    liked: [tag("fruit"), tag("wood"), item("bonsai_pot")],
+    disliked: [item("charcoal")],
+    favoriteDishes: ["item.cherry_tart"],
+    friends: ["villager.fern"],
+    requests: [
+      { kind: "bring", refs: [tag("fruit")], count: [2, 5] },
+      { kind: "bring", refs: [item("sapling")], count: [1, 2] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("odette", {
+    look: { hair: "tail", outfit: "anvil" },
+    arrival: [FIRST_PETAL, { count: "formed:pattern.foundry", atLeast: 1 }],
+    buys: { refs: [{ tag: "ingot" }, { tag: "ore" }], perDay: 32 },
+    birthday: ["winter", 9],
+    loved: [item("iron_ingot"), item("bronze_ingot"), item("pan_fried_fish")],
+    liked: [tag("ingot"), tag("ore"), item("charcoal")],
+    disliked: [tag("rug")],
+    favoriteDishes: ["item.pan_fried_fish"],
+    friends: ["villager.bram"],
+    requests: [
+      { kind: "bring", refs: [tag("ingot")], count: [2, 5] },
+      { kind: "bring", refs: [item("charcoal")], count: [5, 10] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("hazel", {
+    look: { hair: "bob", outfit: "berry" },
+    arrival: [FIRST_PETAL, { count: "discovered", atLeast: 5 }],
+    buys: { refs: [{ tag: "dish" }, { tag: "ingredient" }], perDay: 20 },
+    birthday: ["autumn", 21],
+    loved: [item("onion"), item("flour"), item("garden_stew")],
+    liked: [tag("dish"), tag("crop"), tag("mushroom")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.garden_stew"],
+    friends: [],
+    requests: [
+      { kind: "cook", refs: [tag("dish")], count: [1, 1] },
+      { kind: "bring", refs: [item("flour")], count: [3, 6] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("coral", {
+    look: { hair: "tuft", outfit: "reef" },
+    arrival: [FIRST_PETAL, { count: "fish_found", atLeast: 3 }],
+    buys: { refs: [{ tag: "fish" }], perDay: 20 },
+    birthday: ["summer", 6],
+    loved: [item("moon_ray"), item("starscale"), item("fish_chowder")],
+    liked: [tag("fish"), tag("bait"), tag("fishing_rod")],
+    disliked: [tag("ore")],
+    favoriteDishes: ["item.fish_chowder"],
+    friends: ["villager.pip"],
+    schedule: [
+      { from: 6, to: 12, at: "work", rain: "work" },
+      { from: 12, to: 17, at: "plaza", rain: "home" },
+      { from: 17, to: 21, at: "friend" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "catch", refs: [tag("fish")], count: [1, 3] },
+      { kind: "bring", refs: [item("bait")], count: [5, 10] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("posy", {
+    look: { hair: "bun", outfit: "clay" },
+    arrival: [
+      FIRST_PETAL,
+      {
+        any: [
+          { standing: "te.pottery_wheel", atLeast: 1 },
+          { standing: "te.loom", atLeast: 1 },
+        ],
+      },
+    ],
+    buys: { refs: [{ tag: "cloth" }, { tag: "pottery" }, { tag: "rug" }], perDay: 20 },
+    birthday: ["spring", 18],
+    loved: [item("linen"), item("rug_bluebell"), item("clay_pot")],
+    liked: [tag("pottery"), tag("rug"), tag("flower")],
+    disliked: [item("charcoal")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: [],
+    requests: [
+      { kind: "bring", refs: [item("clay")], count: [10, 20] },
+      { kind: "craft", refs: [item("linen")], count: [1, 3] },
+    ],
+    scene: { lines: 5, walk: "home" },
+  }),
+  villager("linden", {
+    look: { hair: "cap", outfit: "pine" },
+    // The town needs a carpenter once it has outgrown a handful of houses.
+    arrival: [FIRST_PETAL, { villagers: 6 }],
+    buys: { refs: [{ tag: "wood" }, { item: "item.glass" }], perDay: 64 },
+    birthday: ["winter", 22],
+    loved: [item("heartwood_planks"), item("glass"), item("bread")],
+    liked: [tag("wood"), item("glass"), item("rope")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.bread"],
+    friends: [],
+    requests: [
+      { kind: "bring", refs: [item("heartwood_planks")], count: [20, 40] },
+      { kind: "bring", refs: [item("glass")], count: [5, 10] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
 ] as const;
 
 /**
