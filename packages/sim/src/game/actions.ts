@@ -53,9 +53,11 @@ import {
   itemMatcher,
   moveSpeedOf,
   reaches,
+  reachesFrom,
   wearSpared,
   workSpeedOf,
 } from "./skills";
+import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
@@ -227,13 +229,18 @@ function breakStart(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"
 
 // Placing (6.5)
 
-function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place">): Outcome {
+export function place(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  a: ActionOf<"place">,
+): Outcome {
   if (!validSlot(player.inventory, a.slot)) return "not_allowed";
   const stack = player.inventory[a.slot];
   const places = stack ? draft.lookups.item(stack.item)?.places : undefined;
-  if (!places) return "wrong_target";
+  if (!stack || !places) return "wrong_target";
   if (!isCell(a) || !inBounds(zone.bounds, a.x, a.y, a.z)) return "out_of_bounds";
-  if (!reaches(draft, player, a)) return "too_far";
+  if (!reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
   if (!zone.isEmpty(a.x, a.y, a.z)) return "blocked";
 
   const taken = takeFromSlot(player.inventory, a.slot, 1);
@@ -250,6 +257,7 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
     // A block that rotates takes the way its player faces (stairs climb that way).
     const id = block.rotates ? facedBlockId(block.id, a.facing ?? DEFAULT_FACING) : block.id;
     zone.setBlock(a.x, a.y, a.z, id);
+    remember(draft, player.profileId, zone, a, stack.item, id);
     return undefined;
   }
 
@@ -268,6 +276,7 @@ function place(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"place
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   settleAround(draft, zone, a);
+  remember(draft, player.profileId, zone, a, stack.item, null);
   return undefined;
 }
 
@@ -1047,6 +1056,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return undefined;
     case "place":
       return place(draft, player, zone, action);
+    case "buildLine":
+      return buildLine(draft, player, zone, action);
+    case "undoPlace":
+      return undoPlace(draft, player);
     case "interact":
       return interact(draft, player, zone, action);
     case "machineMove":

@@ -149,7 +149,13 @@ export class World {
     throw new Error(`still not true after ${max} ticks`);
   }
 
-  join(profileId: string, x: number, y: number, items: readonly ItemStack[] = [], h = 18): this {
+  join(
+    profileId: string,
+    x: number,
+    y: number,
+    items: readonly (ItemStack | null)[] = [],
+    h = 18,
+  ): this {
     const fresh = createPlayer(profileId, HOME, { spawn: { x, y, h } }, balance.inventory);
     // Slot by slot, exactly as listed, so a test can set up split stacks.
     const inventory = fresh.inventory.map((slot, index) => items[index] ?? slot);

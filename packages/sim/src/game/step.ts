@@ -81,6 +81,7 @@ export const NEW_CHARACTER = {
   casts: { day: 0, count: 0 },
   fishing: null,
   craftGame: null,
+  placed: [],
   easy: false,
 } as const satisfies Partial<Player>;
 

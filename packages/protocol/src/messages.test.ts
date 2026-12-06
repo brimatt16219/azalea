@@ -58,15 +58,24 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   reelCancel: {},
   minigameInput: { session: 400, kind: "press", clientTick: 410 },
   minigameSkip: { session: 400 },
+  buildLine: {
+    seq: 30,
+    from: { x: 2, y: 3, z: 9 },
+    to: { x: 6, y: 3, z: 9 },
+    shape: "line",
+    slot: 0,
+    facing: "e",
+  },
+  undoPlace: { seq: 31 },
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
   setEasy: { easy: true },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 33 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 35 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(33);
+    expect(types).toHaveLength(35);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -247,8 +256,13 @@ describe("client messages (7.1)", () => {
     // Hooks and reel taps have a bucket of their own, so a fast reel never starves the bag.
     expect(RATE_CLASS.fishInput).toBe("minigame");
     expect(RATE_CLASS.minigameInput).toBe("minigame");
+    // Build mode strokes, 2 a second (7.1).
+    expect(RATE_CLASS.buildLine).toBe("build");
     const others = Object.entries(RATE_CLASS).filter(
-      ([type]) => !["input", "requestChunks", "chat", "fishInput", "minigameInput"].includes(type),
+      ([type]) =>
+        !["input", "requestChunks", "chat", "fishInput", "minigameInput", "buildLine"].includes(
+          type,
+        ),
     );
     expect(others.every(([, rate]) => rate === "action")).toBe(true);
     expect(balance.net.rates).toEqual({
@@ -257,6 +271,7 @@ describe("client messages (7.1)", () => {
       chunks: { burst: 16, perSec: 4 },
       chat: { burst: 5, perSec: 0.5 },
       minigame: { burst: 20, perSec: 20 },
+      build: { burst: 4, perSec: 2 },
     });
   });
 });
@@ -650,8 +665,9 @@ describe("refusal reasons (7.4)", () => {
       "drawer_other",
       "drawer_full",
       "backpack_worn",
+      "nothing_to_undo",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(51);
+    expect(RejectReasonSchema.options).toHaveLength(52);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -685,8 +701,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 22", () => {
-  expect(PROTOCOL_VERSION).toBe(22);
+test("the protocol is at version 23", () => {
+  expect(PROTOCOL_VERSION).toBe(23);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

@@ -294,6 +294,24 @@ export interface Player {
   readonly easy: boolean;
   /** A craft minigame under way (6.10), or null. Never saved. */
   readonly craftGame: CraftGame | null;
+  /**
+   * The player's own last placements, oldest first, for undo (6.12). At most
+   * `buildMode.undoDepth`. Never saved. A cell that changes after it was
+   * placed leaves the list.
+   */
+  readonly placed: readonly Placement[];
+}
+
+/** One placement a player can take back (6.12): what went where, and what it gives back. */
+export interface Placement extends Cell {
+  readonly zoneId: string;
+  /** The item it was placed from, given back on undo. */
+  readonly item: string;
+  /** The block placed, with its facing, or null for a tile entity. */
+  readonly block: string | null;
+  /** The tile entity as placed, as JSON, or null for a block. Undo needs it unchanged. */
+  readonly entity: string | null;
+  readonly tick: number;
 }
 
 /** How a craft minigame moves (6.10): the hammer's sweep, the wheel's rise or the loom's beat. */
@@ -415,7 +433,25 @@ export type GameAction =
       readonly slot: number;
       /** The way the character faces, which a rotating block takes. The host fills it in. */
       readonly facing?: BlockFacing;
+      /**
+       * Where the player stood lately (build mode, 6.12): a cell in reach of
+       * any of them is in reach. The host keeps them.
+       */
+      readonly reachFrom?: readonly Pick<Body, "x" | "y" | "h">[];
     } & Cell)
+  /** Places the held block along a line, or over a rectangle on one layer (6.12). */
+  | {
+      readonly type: "buildLine";
+      readonly profileId: string;
+      readonly from: Cell;
+      readonly to: Cell;
+      readonly shape: "line" | "rect";
+      readonly slot: number;
+      readonly facing?: BlockFacing;
+      readonly reachFrom?: readonly Pick<Body, "x" | "y" | "h">[];
+    }
+  /** Takes back the player's newest placement that is still as they left it (6.12). */
+  | { readonly type: "undoPlace"; readonly profileId: string }
   | ({
       readonly type: "machineMove";
       readonly profileId: string;
@@ -608,6 +644,7 @@ export type GameReject =
   | "no_pels"
   /** A stack in a crate belongs to whoever put it in (6.9). */
   | "not_yours"
+  | "nothing_to_undo"
   | "cannot_sell";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
@@ -747,6 +784,13 @@ export type GameEvent =
       readonly profileId: string;
       readonly dish: string;
       readonly discovered: boolean;
+    }
+  /** A stroke in build mode was placed (6.12): how many, and which cells were skipped and why. */
+  | {
+      readonly type: "built";
+      readonly profileId: string;
+      readonly placed: number;
+      readonly skipped: readonly (Cell & { readonly reason: GameReject })[];
     }
   /** A craft minigame began, moved on or ended (6.10). */
   | ({ readonly type: "minigame"; readonly profileId: string } & { readonly news: MinigameNews })

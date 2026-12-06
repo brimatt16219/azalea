@@ -1,5 +1,5 @@
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
-import { inReach } from "../movement";
+import { inReach, type Body } from "../movement";
 import type { Draft } from "./draft";
 import { countWhere } from "./inventory";
 import type { Cell, Player, SkillState } from "./state";
@@ -184,6 +184,21 @@ export function reachOf(draft: Draft, player: Player): number {
 /** True when a cell is within a character's reach. */
 export function reaches(draft: Draft, player: Player, cell: Cell): boolean {
   return inReach(player.body, cell.x, cell.y, cell.z, { reach: reachOf(draft, player) });
+}
+
+/**
+ * True when the cell is in reach of where the player stands, or of any of
+ * the places given: where they stood lately, for a build mode stroke (6.12).
+ */
+export function reachesFrom(
+  draft: Draft,
+  player: Player,
+  from: readonly Pick<Body, "x" | "y" | "h">[],
+  cell: Cell,
+): boolean {
+  if (reaches(draft, player, cell)) return true;
+  const reach = reachOf(draft, player);
+  return from.some((body) => inReach(body, cell.x, cell.y, cell.z, { reach }));
 }
 
 /**

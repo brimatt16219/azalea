@@ -19,7 +19,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 22;
+const PROTOCOL = 23;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -35,10 +35,11 @@ export interface Start {
 
 /** Everything a new character has beyond its body and bag. */
 function migrateCharacterFields() {
-  const { lying, fishing, craftGame, ...fresh } = NEW_CHARACTER;
+  const { lying, fishing, craftGame, placed, ...fresh } = NEW_CHARACTER;
   void lying;
   void fishing;
   void craftGame;
+  void placed;
   return fresh;
 }
 

@@ -5,10 +5,12 @@ import { readConfig } from "./config";
 import { createApi } from "./net/api";
 import { createSupabaseAuth } from "./net/auth";
 import { keepAwake, onBackButton } from "./platform/native";
+import { t } from "./i18n";
 import { createDevAuth } from "./net/devAuth";
 import { createColyseusConnection } from "./net/ColyseusConnection";
-import { createInputHub, type Device } from "./input/hub";
+import { createInputHub, FACINGS, type Device } from "./input/hub";
 import { lookups } from "./net/WorldMirror";
+import { hotbarSlotOf } from "./game/buildMode";
 import { createLobbyStore, type LobbyState } from "./stores/lobby";
 import { createPlayStore, type PlayState } from "./stores/play";
 import { createSessionStore, type SessionState } from "./stores/session";
@@ -53,6 +55,18 @@ worldViewStore.subscribe(listen);
 playStore.subscribe(listen);
 
 input.onDevice((device) => play().setDevice(device));
+input.onBuild((build) => play().setBuild(build));
+// Build mode ends with the world it was used in.
+worldViewStore.subscribe(({ link }) => {
+  if (!link) input.setBuild({ on: false });
+});
+gameBus.on("world:stroke", ({ cells }) => play().setStroke(cells));
+// Pick (11.2): in hand if it is on the hotbar, else what makes it.
+gameBus.on("world:picked", ({ item }) => {
+  const slot = hotbarSlotOf(play().inventory, item);
+  if (slot >= 0) play().select(slot);
+  else if (lookups.item(item)) play().lookUp(item);
+});
 input.onAction((action) => {
   switch (action.type) {
     case "hotbar":
@@ -74,6 +88,18 @@ input.onAction((action) => {
     }
     case "menu":
       return worldViewStore.getState().setMenuOpen(true);
+    case "buildMode": {
+      const on = !input.build().on;
+      input.setBuild({ on });
+      play().toast(on ? "ui.build.on" : "ui.build.off");
+      return;
+    }
+    case "rotate": {
+      const facing = FACINGS[(FACINGS.indexOf(input.build().facing) + 1) % FACINGS.length] ?? "s";
+      input.setBuild({ facing });
+      play().toast("ui.build.facing", { facing: t(`ui.build.facing.${facing}`) });
+      return;
+    }
     default:
       // The rest is for the world scene.
       return;
