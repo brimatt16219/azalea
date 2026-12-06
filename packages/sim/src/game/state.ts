@@ -87,6 +87,8 @@ export interface FishingState {
   readonly zoneFrom: number;
   readonly hits: number;
   readonly misses: number;
+  /** Cast with easy minigames on: the hook window, the tap window and the zone are wider. */
+  readonly easy: boolean;
 }
 
 /** Where a villager is headed: their home, their spot in the plaza, or bed. */
@@ -291,6 +293,8 @@ export interface Player {
   readonly casts: { readonly day: number; readonly count: number };
   /** A line in the water, or null. Never saved. */
   readonly fishing: FishingState | null;
+  /** Easy minigames: every window and zone `easyMul` times wider (D-079). A client setting, never saved. */
+  readonly easy: boolean;
 }
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
@@ -470,6 +474,8 @@ export type GameAction =
       readonly slackTicks: number;
     }
   | { readonly type: "reelCancel"; readonly profileId: string }
+  /** The player's easy minigames setting, from their device. */
+  | { readonly type: "setEasy"; readonly profileId: string; readonly easy: boolean }
   /** Sells from a slot to a villager who buys that kind of thing (5.10). */
   | {
       readonly type: "sellTo";
@@ -626,6 +632,8 @@ export type GameEvent =
       readonly line: string;
       readonly trades: readonly { readonly recipeId: string; readonly left: number }[];
       readonly missing: readonly RoomProblem[];
+      /** How many more things they buy today (5.10). */
+      readonly buysLeft: number;
     }
   /** A villager moved in. */
   | { readonly type: "arrived"; readonly villager: string }

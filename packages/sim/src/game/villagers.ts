@@ -554,8 +554,18 @@ export function talk(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
     line,
     trades: tradesLeft(draft, def),
     missing: room && !room.valid ? room.missing : [],
+    buysLeft: buysLeft(draft, def.id),
   });
   return undefined;
+}
+
+/** The daily count of things a villager has bought from the world. */
+export const buyKey = (villager: string) => `buy:${villager}`;
+
+/** How many more things a villager buys today (5.10). */
+export function buysLeft(draft: Draft, villager: string): number {
+  const def = draft.lookups.villager(villager);
+  return Math.max(0, (def?.buys?.perDay ?? 0) - (draft.daily[buyKey(villager)] ?? 0));
 }
 
 /**

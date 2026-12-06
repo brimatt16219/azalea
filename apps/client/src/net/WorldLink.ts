@@ -17,6 +17,8 @@ export interface WorldLink {
   /** The latest patch, or null before the first one. */
   snapshot(): RoomSnapshot | null;
   onSnapshot(listener: (snapshot: RoomSnapshot) => void): () => void;
+  /** The round trip to the host, averaged over the last few pings. 0 when unknown or local. */
+  rttMs(): number;
 }
 
 /** Counts up from 1. One per link, shared by everything that sends through it. */

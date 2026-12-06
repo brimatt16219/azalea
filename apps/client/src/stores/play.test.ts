@@ -33,6 +33,7 @@ function setup() {
     nextSeq: createSeq(),
     snapshot: feed.snapshot,
     onSnapshot: feed.onSnapshot,
+    rttMs: () => 0,
   };
   const store = createPlayStore();
   store.getState().attach(link);
@@ -561,6 +562,7 @@ describe("the recipe lookup (11.1)", () => {
       outfit: 0,
       lastSeq: 0,
       woozy,
+      line: 0,
     });
     const event = (payload: GameEventMessage) => ({ type: "event" as const, payload });
 
@@ -755,6 +757,7 @@ describe("villagers in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", (
       line: "villager.fern.morning.1",
       trades: [{ recipeId: SEEDS, left }],
       missing: ["no_light"],
+      buysLeft: 40,
     },
   });
 
@@ -826,5 +829,79 @@ describe("the Blooming in the play store (6.12)", () => {
     expect(state().toasts.at(-1)?.key).toBe("ui.toast.bloom");
     expect(mirror.blooms).toBe(1);
     expect(state().blooms).toBe(1);
+  });
+});
+
+describe("Waters and Pels in the play store (docs/24-milestone-v0.3-spec.md, 11.1)", () => {
+  const fish = lookups.fish[0];
+  if (!fish) throw new Error("no fish");
+  const keys = (toasts: readonly { key: string }[]) => toasts.map((toast) => toast.key);
+
+  test("the wallet follows the host, and a sale says what it made", () => {
+    const { mirror, state } = setup();
+    mirror.apply({ type: "walletDelta", payload: { pels: 30, gained: 30, reason: "crate" } });
+    expect(state().pels).toBe(30);
+    mirror.apply({ type: "walletDelta", payload: { pels: 42, gained: 12, reason: "sale" } });
+    expect(state().pels).toBe(42);
+    expect(keys(state().toasts)).toContain("ui.toast.sold");
+    mirror.apply({
+      type: "event",
+      payload: { kind: "payout", data: { pels: 30, lines: [], away: true } },
+    });
+    expect(keys(state().toasts)).toContain("ui.toast.payoutAway");
+  });
+
+  test("a line shows while out, a catch is a toast and joins the catch log", () => {
+    const { mirror, state } = setup();
+    const at = { x: 3, y: 3, z: 8 };
+    mirror.apply({ type: "fishing", payload: { state: "waiting", at } });
+    expect(state().line?.state).toBe("waiting");
+    mirror.apply({
+      type: "fishing",
+      payload: { state: "caught", item: fish.item, fish: fish.id, size: 31 },
+    });
+    expect(state().line).toBeNull();
+    expect(state().catches[fish.id]).toBe(31);
+    expect(keys(state().toasts)).toContain("ui.toast.caught");
+    mirror.apply({ type: "fishing", payload: { state: "lost" } });
+    expect(keys(state().toasts)).toContain("ui.toast.gotAway");
+  });
+
+  test("selling names the villager and the slot, and asks again for what is left", () => {
+    const buyer = lookups.villagers.find((villager) => villager.buys);
+    if (!buyer) throw new Error("nobody buys");
+    const { mirror, feed, sent, state } = setup();
+    feed.push({
+      tick: 1,
+      players: [],
+      drops: [],
+      villagers: [{ id: buyer.id, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      sky: FIRST_SKY,
+    });
+    const talk = (buysLeft: number): ServerMessage => ({
+      type: "talk",
+      payload: { villager: buyer.id, line: "", trades: [], missing: [], buysLeft },
+    });
+    mirror.apply(talk(5));
+    state().sellMenu();
+    expect(state().panel?.kind).toBe("sell");
+    state().sellTo(4, 1);
+    expect(sent.at(-1)).toMatchObject({
+      type: "sellTo",
+      payload: { villager: buyer.id, slot: 4, count: 1 },
+    });
+    mirror.apply({ type: "walletDelta", payload: { pels: 3, gained: 3, reason: "sale" } });
+    expect(sent.at(-1)).toMatchObject({ type: "interact", payload: { verb: "talk" } });
+    mirror.apply(talk(4));
+    const panel = state().panel;
+    expect(panel?.kind === "sell" && panel.talk.buysLeft).toBe(4);
+  });
+
+  test("easy minigames are told to the host", () => {
+    const { sent, state } = setup();
+    state().setEasy(true);
+    expect(state().easy).toBe(true);
+    expect(sent.at(-1)).toEqual({ type: "setEasy", payload: { easy: true } });
+    state().setEasy(false);
   });
 });

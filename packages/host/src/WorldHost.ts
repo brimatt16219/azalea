@@ -693,6 +693,21 @@ export class WorldHost {
     return this.entityAt(zoneId, cell)?.state.container?.slots ?? [];
   }
 
+  /** A shipping crate as one player sees it: their own slots and the day's sales (6.9). */
+  private crateView(profileId: string, zoneId: string, cell: Cell): ServerPayload<"crate"> | null {
+    const entity = this.entityAt(zoneId, cell);
+    const def = entity ? LOOKUPS.tileEntityDef(entity.def) : undefined;
+    const container = def?.components.find((one) => one.kind === "container");
+    if (!entity || container?.kind !== "container" || container.sells !== true) return null;
+    const slots = entity.state.container?.slots ?? [];
+    const owners = entity.state.container?.owners ?? [];
+    return {
+      ...cell,
+      mine: slots.map((stack, i) => stack !== null && owners[i] === profileId),
+      sold: Object.fromEntries(Object.entries(this.game.sold).filter(([, count]) => count > 0)),
+    };
+  }
+
   /** Turns what one step of the rules reported into messages and dirty marks. */
   private route(events: readonly GameEvent[]): void {
     if (events.length === 0) return;
@@ -755,6 +770,8 @@ export class WorldHost {
               type: "containerOpen",
               payload: { ...cell, slots: [...this.containerSlots(zoneId, cell)] },
             });
+            const crate = this.crateView(event.profileId, zoneId, cell);
+            if (crate) this.send(to, { type: "crate", payload: crate });
           }
           break;
         }
@@ -988,6 +1005,7 @@ export class WorldHost {
                 isRecipe(trade.recipeId) ? [{ recipeId: trade.recipeId, left: trade.left }] : [],
               ),
               missing: [...missing],
+              buysLeft: event.buysLeft,
             },
           });
           break;
@@ -1075,6 +1093,8 @@ export class WorldHost {
             payload: { container: { x: open.x, y: open.y, z: open.z }, slots },
           });
         }
+        const crate = this.crateView(player.profileId, player.zoneId, open);
+        if (crate) this.options.transport.send(sessionId, { type: "crate", payload: crate });
       }
       if (inventories.has(player.profileId)) {
         const slots = player.inventory
@@ -1269,6 +1289,9 @@ export class WorldHost {
         return;
       case "reelCancel":
         act({ type: "reelCancel", profileId });
+        return;
+      case "setEasy":
+        act({ type: "setEasy", profileId, easy: message.payload.easy });
         return;
       case "sellTo": {
         const { seq, ...rest } = message.payload;

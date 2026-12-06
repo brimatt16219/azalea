@@ -89,13 +89,20 @@ export function maxSlackTicks(draft: Draft): number {
   return ticks(draft.balance.minigame.rttAllowanceMs / 2000);
 }
 
+/** How much of the bar counts as a hit for a fish, easy minigames widening it (D-079). */
+function zoneWidth(draft: Draft, fishId: string | null, easy: boolean): number {
+  const def = fishId ? draft.lookups.fish.find((fish) => fish.id === fishId) : undefined;
+  const base = draft.balance.fishing.zoneByDifficulty[(def?.difficulty ?? 1) - 1] ?? 0.2;
+  return Math.min(0.9, base * (easy ? draft.balance.minigame.easyMul : 1));
+}
+
 /** How the reel marker moves for a fish: its speed and where the zone sits. */
 export function reelPattern(draft: Draft, line: FishingState): ReelPattern {
   const rules = draft.balance.fishing;
   const difficulty = line.fish
     ? (draft.lookups.fish.find((f) => f.id === line.fish)?.difficulty ?? 1)
     : 1;
-  const width = rules.zoneByDifficulty[difficulty - 1] ?? 0.2;
+  const width = zoneWidth(draft, line.fish, line.easy);
   return {
     periodTicks: ticks(rules.reelSec[difficulty - 1] ?? 2),
     zoneFrom: line.zoneFrom,
@@ -168,6 +175,7 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
     zoneFrom: 0,
     hits: 0,
     misses: 0,
+    easy: player.easy,
   };
   setLine(draft, player, fishing);
   tell(draft, player.profileId, { state: "waiting", at: cell });
@@ -262,8 +270,7 @@ export function fishInput(
       land(draft, player, line);
       return undefined;
     }
-    const def = draft.lookups.fish.find((fish) => fish.id === line.fish);
-    const width = draft.balance.fishing.zoneByDifficulty[(def?.difficulty ?? 1) - 1] ?? 0.2;
+    const width = zoneWidth(draft, line.fish, line.easy);
     const reeling: FishingState = {
       ...line,
       state: "reeling",
@@ -281,7 +288,8 @@ export function fishInput(
 
   if (line.state !== "reeling") return "no_session";
   const pattern = reelPattern(draft, line);
-  const window = ticks(draft.balance.minigame.windowMs / 1000);
+  const { windowMs, easyMul } = draft.balance.minigame;
+  const window = ticks(((line.easy ? easyMul : 1) * windowMs) / 1000);
   let hit = false;
   for (let tick = draft.tick - slack - window; tick <= draft.tick && !hit; tick++) {
     if (tick < line.reelStartTick) continue;
@@ -331,7 +339,9 @@ export function fishingTick(draft: Draft): void {
       setLine(draft, player, {
         ...line,
         state: "bite",
-        hookUntilTick: draft.tick + ticks(rules.hookWindowSec),
+        hookUntilTick:
+          draft.tick +
+          ticks(rules.hookWindowSec * (line.easy ? draft.balance.minigame.easyMul : 1)),
       });
       tell(draft, player.profileId, { state: "bite" });
     } else if (line.state === "bite" && draft.tick > line.hookUntilTick + maxSlackTicks(draft)) {

@@ -240,4 +240,15 @@ describe("land plots in the mirror (protocol 7)", () => {
     expect(mirror.blooms).toBe(0);
     expect(mirror.plots.size).toBe(0);
   });
+
+  test("a line keeps the cell it was cast at through the bite and the reel (6.8)", () => {
+    const mirror = homeMirror();
+    const at = { x: 3, y: 9, z: 8 };
+    mirror.apply({ type: "fishing", payload: { state: "waiting", at } });
+    mirror.apply({ type: "fishing", payload: { state: "bite" } });
+    expect(mirror.line).toMatchObject({ state: "bite", at });
+    const pattern = { periodTicks: 30, zoneFrom: 0.2, zoneTo: 0.5, hits: 0, misses: 0 };
+    mirror.apply({ type: "fishing", payload: { state: "reeling", startTick: 40, pattern } });
+    expect(mirror.line).toMatchObject({ state: "reeling", at, startTick: 40 });
+  });
 });

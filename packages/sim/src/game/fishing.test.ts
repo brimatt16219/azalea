@@ -235,3 +235,24 @@ describe("judged on arrival (test 126, sim side)", () => {
     expect(world.state.zones[HOME]).toBeDefined();
   });
 });
+
+describe("easy minigames (D-079)", () => {
+  test("double the hook window and the zone, for a line cast with them on", () => {
+    const run = (easy: boolean) => {
+      const world = pond({ seed: 5 });
+      world.act("ada", { type: "setEasy", easy });
+      cast(world);
+      world.ticksUntil(() => line(world)?.state === "bite");
+      const hookWindow = (line(world)?.hookUntilTick ?? 0) - world.state.tick;
+      expect(input(world, "hook")).toBeUndefined();
+      const fishing = line(world);
+      if (!fishing) throw new Error("no line");
+      const pattern = reelPattern(new Draft(world.state, world.ctx, 0), fishing);
+      return { hookWindow, zone: pattern.zoneTo - pattern.zoneFrom };
+    };
+    const plain = run(false);
+    const easy = run(true);
+    expect(easy.hookWindow).toBe(plain.hookWindow * balance.minigame.easyMul);
+    expect(easy.zone).toBeCloseTo(Math.min(0.9, plain.zone * balance.minigame.easyMul), 5);
+  });
+});

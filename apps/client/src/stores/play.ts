@@ -24,11 +24,14 @@ import { FIRST_SKY, type Sky } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import {
   lookups,
+  type CrateView,
   type KitchenOffer,
+  type LineNews,
   type OpenContainer,
   type QuestBook,
   type TalkAnswer,
 } from "../net/WorldMirror";
+import { easyMinigames, setEasyMinigames } from "../settings";
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
@@ -53,6 +56,8 @@ export type PlayPanel =
   | { kind: "talk"; talk: TalkAnswer }
   /** Their trades, with what is left of each today. */
   | { kind: "trade"; talk: TalkAnswer }
+  /** What they buy from the bag, and how many more today (5.10). */
+  | { kind: "sell"; talk: TalkAnswer }
   /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
   | { kind: "plots"; slot: number; at: { px: number; py: number } | null };
 
@@ -120,6 +125,16 @@ export interface PlayState {
   cookbook: readonly string[];
   /** What the kitchen of the open cooking station can make. */
   kitchen: KitchenOffer | null;
+  /** The wallet (D-080). */
+  pels: number;
+  /** The biggest of each fish caught, in centimeters, by fish id (6.8). */
+  catches: Readonly<Record<string, number>>;
+  /** Our own fishing line while it is out (6.8), with the host tick we had when the news came. */
+  line: (LineNews & { heardTick: number }) | null;
+  /** The open shipping crate: our own slots and the day's sales (6.9). */
+  crate: CrateView | null;
+  /** Easy minigames, from this device's settings (D-079). */
+  easy: boolean;
   /** The tick the open cooking station's dish is done, while it cooks, and when it began. */
   cooking: { readonly fromTick: number; readonly doneAtTick: number } | null;
   /** True while our own character lies in a bed. */
@@ -153,6 +168,13 @@ export interface PlayState {
   craft(recipeId: string, count: number): void;
   /** From a villager's talk to their trades. */
   trade(): void;
+  /** From a villager's talk to what they buy. */
+  sellMenu(): void;
+  /** Sells from a bag slot to the villager of the open sell screen. */
+  sellTo(slot: number, count: number): void;
+  setEasy(easy: boolean): void;
+  /** The round trip to the host, averaged, in milliseconds (0 before the first pong). */
+  rttMs(): number;
   repair(slot: number): void;
   /** At the open Tool Bench: a head, a handle and a binding from the bag make a tool (6.3). */
   buildTool(head: number, handle: number, binding: number): void;
@@ -234,6 +256,11 @@ const rest = {
   journal: [],
   cookbook: [],
   kitchen: null,
+  pels: 0,
+  easy: easyMinigames(),
+  catches: {},
+  line: null,
+  crate: null,
   cooking: null,
   lying: false,
   vote: null,
@@ -273,7 +300,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
     /** Talks to the villager of the open trade screen again, for fresh counts. */
     const askAgain = () => {
       const { panel } = get();
-      if (!link || panel?.kind !== "trade") return;
+      if (!link || (panel?.kind !== "trade" && panel?.kind !== "sell")) return;
       const villager = link.snapshot()?.villagers.find((one) => one.id === panel.talk.villager);
       if (!villager) return;
       const cell = villagerCell(villager);
@@ -403,6 +430,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           modifiers: mirror.modifiers,
           journal: mirror.journal,
           cookbook: mirror.cookbook,
+          pels: mirror.pels,
+          catches: mirror.catches,
+          easy: easyMinigames(),
           blooms: mirror.blooms,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -411,6 +441,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           sky: next.snapshot()?.sky ?? FIRST_SKY,
         });
         showAway();
+        // The host learns this device's setting each time we come in.
+        if (easyMinigames()) next.send({ type: "setEasy", payload: { easy: true } });
         detach.push(
           mirror.onChange((change) => {
             switch (change.kind) {
@@ -423,6 +455,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   modifiers: mirror.modifiers,
                   journal: mirror.journal,
                   cookbook: mirror.cookbook,
+                  pels: mirror.pels,
+                  catches: mirror.catches,
+                  line: null,
+                  crate: null,
                 });
                 sync();
                 syncPlots();
@@ -455,6 +491,32 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "kitchen":
                 set({ kitchen: mirror.kitchen });
                 return;
+              case "crate":
+                set({ crate: mirror.crate });
+                return;
+              case "wallet":
+                set({ pels: mirror.pels });
+                // A sale says what it made. The crate's pay comes with its own line, and a price is seen first.
+                if (change.reason === "sale") {
+                  addToast({ ...PLAIN, key: "ui.toast.sold", vars: { pels: change.gained } });
+                  if (get().panel?.kind === "sell") askAgain();
+                }
+                return;
+              case "fishing": {
+                const news = mirror.line;
+                const out = news && news.state !== "caught" && news.state !== "lost";
+                const heardTick = link?.snapshot()?.tick ?? get().tick;
+                set({ line: out ? { ...news, heardTick } : null, catches: mirror.catches });
+                if (news?.state === "caught") {
+                  const name = lookups.item(news.item ?? "")?.name as StringKey | undefined;
+                  if (name && news.size !== undefined) {
+                    const vars = { name: en[name], size: news.size };
+                    addToast({ ...PLAIN, key: "ui.toast.caught", vars });
+                  }
+                }
+                if (news?.state === "lost") get().toast("ui.toast.gotAway");
+                return;
+              }
               case "plotRaised": {
                 const name = lookups.plotFeature(change.feature)?.name as StringKey | undefined;
                 if (name)
@@ -479,7 +541,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   "cooking",
                 );
                 const kind = cooking ? "cook" : "chest";
-                set({ kitchen: mirror.kitchen });
+                set({ kitchen: mirror.kitchen, crate: mirror.crate });
                 if (mirror.container && panel?.kind !== kind) set({ panel: { kind } });
                 if (!mirror.container && (panel?.kind === "chest" || panel?.kind === "cook")) {
                   set({ panel: null });
@@ -511,17 +573,23 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "chat":
                 set({ chat: mirror.chat, chatAtMs: Date.now() });
                 return;
-              case "reject":
+              case "reject": {
                 if (!QUIET.includes(change.reason)) get().toast(rejectKey(change.reason));
-                // A trade we counted down did not happen: ask again for what is left.
-                if (get().panel?.kind === "trade") askAgain();
+                // A trade or sale we counted on did not happen: ask again for what is left.
+                const open = get().panel?.kind;
+                if (open === "trade" || open === "sell") askAgain();
                 return;
+              }
               case "talk": {
                 const { talk } = change;
                 const { panel } = get();
                 // Asked again from the trade screen: only the counts change.
                 if (panel?.kind === "trade" && panel.talk.villager === talk.villager) {
                   set({ panel: { kind: "trade", talk: { ...panel.talk, trades: talk.trades } } });
+                } else if (panel?.kind === "sell" && panel.talk.villager === talk.villager) {
+                  set({
+                    panel: { kind: "sell", talk: { ...panel.talk, buysLeft: talk.buysLeft } },
+                  });
                 } else {
                   set({ panel: { kind: "talk", talk } });
                 }
@@ -604,6 +672,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
                 }
                 if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
+                // The crates paid at 6:00, or while we were away (6.9).
+                if (event.kind === "payout" && event.data.pels > 0) {
+                  addToast({
+                    ...PLAIN,
+                    key: event.data.away ? "ui.toast.payoutAway" : "ui.toast.payout",
+                    vars: { pels: event.data.pels },
+                  });
+                }
                 if (event.kind === "puff") {
                   gameBus.emit("world:puff", { x: event.data.x, y: event.data.y });
                 }
@@ -685,7 +761,29 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
 
       trade() {
         const { panel } = get();
-        if (panel?.kind === "talk") set({ panel: { kind: "trade", talk: panel.talk } });
+        if (panel?.kind === "talk" || panel?.kind === "sell") {
+          set({ panel: { kind: "trade", talk: panel.talk } });
+        }
+      },
+      sellMenu() {
+        const { panel } = get();
+        if (panel?.kind === "talk" || panel?.kind === "trade") {
+          set({ panel: { kind: "sell", talk: panel.talk } });
+        }
+      },
+      sellTo(slot, count) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "sell") return;
+        const { villager } = panel.talk;
+        link.send({ type: "sellTo", payload: { seq: link.nextSeq(), villager, slot, count } });
+      },
+      rttMs() {
+        return link?.rttMs() ?? 0;
+      },
+      setEasy(easy) {
+        setEasyMinigames(easy);
+        set({ easy });
+        link?.send({ type: "setEasy", payload: { easy } });
       },
       craft(recipeId, count) {
         const { panel } = get();

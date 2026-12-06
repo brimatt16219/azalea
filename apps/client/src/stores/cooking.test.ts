@@ -26,6 +26,7 @@ function setup() {
     nextSeq: createSeq(),
     snapshot: feed.snapshot,
     onSnapshot: feed.onSnapshot,
+    rttMs: () => 0,
   };
   const store = createPlayStore();
   store.getState().attach(link);

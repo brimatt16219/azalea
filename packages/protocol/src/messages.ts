@@ -530,6 +530,8 @@ export const clientMessages = {
   reelCancel: z.strictObject({}),
   /** Sells from a bag slot to a villager who buys that kind of thing (5.10). */
   sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
+  /** The easy minigames setting of this device (D-079), sent on joining and when it changes. */
+  setEasy: z.strictObject({ easy: z.boolean() }),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
@@ -567,6 +569,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   fishInput: "minigame",
   reelCancel: "action",
   sellTo: "action",
+  setEasy: "action",
 };
 
 // Server to client (7.2)
@@ -854,6 +857,17 @@ export const serverMessages = {
     line: z.string().min(1),
     trades: z.array(z.strictObject({ recipeId: RecipeIdSchema, left: z.number().int().min(0) })),
     missing: z.array(RoomProblemSchema),
+    /** How many more things they buy from the world today (5.10). What they buy is in content. */
+    buysLeft: z.number().int().min(0),
+  }),
+  /**
+   * A shipping crate, to whoever has it open: which slots are theirs, and the
+   * stacks of each item the crates sold this morning, for the day's dip (6.9).
+   */
+  crate: z.strictObject({
+    ...cell,
+    mine: z.array(z.boolean()),
+    sold: z.record(ItemIdSchema, z.number().int().min(1)),
   }),
   /** The features a plot can rise with, to whoever looked. They stay the same until it rises. */
   plotOffer: z.strictObject({
