@@ -912,6 +912,12 @@ Notes from building:
   - **Art:** the hammer, the six tool icons, the stroke mark and the grid mark are drawn in Dotquill (`packages/art/pixel/ui/build`).
   - **Protocol 23.**
 
+- **PR 17 (Wrap-up).**
+  - **The solo run** (`packages/sim/src/game/solo-hearth.test.ts`) plays on from the v0.2 run (`testing/solo.ts`): Water by hand, the Sprout capstone handed over as quests only (none of their rewards claimed), then the Forge to an iron pickaxe and the Kitchen to 15 dishes, on seed 5. It ends on day 20 of spring, about 6.5 hours of game time with no walking, which leaves room for the 8 to 12 hours of the target in a real player's pace. The balance pass changed no numbers.
+  - **The load island** adds, beside the v0.2 island, a formed Foundry with magma and copper chunks and its faucet open onto an ingot cast, 2 furnaces, a kitchen of 6 pieces with a stocked pantry, 4 copper sprinklers, a crate, and onions and strawberries among the crops. Bots join as saved characters at their job. Two of each of four jobs: wander (break and place, as before), ship (a stack at a time into the crate), cook (turnip soup from the pantry, taken out and eaten), and fish (off the east edge, hooking and tapping from the line news the host sends, as a client does). A run that does not ship, cook, eat and fish is over budget.
+  - **The timed passes** run with the load script: the 6:00 tick with 4 full crates, 30 sprinklers and 200 crops (5 ms), and finding a kitchen of 40 counters and a greenhouse of 12 tiles on a side, walls included (1 ms each, and kept once found). A greenhouse wider than that inside is no room at all: the fill gives up past `rooms.maxTiles`. Each is the median of 5 runs.
+  - **Kitchens are cached** per tile entity map, like greenhouses: every piece of a kitchen answers with the same list until a tile entity changes. **A greenhouse check looks up first:** a tile with no glass above it is not in a greenhouse, with no fill, and every tile of an open fill is kept as open.
+
 ## 16. Definition of done
 
 All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site and on the Android test build. No new Sentry errors during the playtest. The roadmap's done line holds: on a phone, from the first tree to an iron tool, and 15 dishes discovered. `CHANGELOG.md` and the decisions log are updated. The v0.4 hardening pass is opened.

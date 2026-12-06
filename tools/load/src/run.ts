@@ -3,9 +3,14 @@ import { MemoryStorage, WorldHost, wholeSave, type SyncView, type Transport } fr
 import { PROTOCOL_VERSION, type RejectReason, type ServerMessage } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, chunkCoord, createRng, gameLookups, type Rng } from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
-import { fullIsland, type IslandCounts } from "./island";
+import { ISLAND_JOBS, JOBS, botCharacter, fullIsland, type IslandCounts, type Job } from "./island";
+
+/** A line as the host tells its own fisher about it. */
+type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"];
 
 const TICK_MS = 50;
+/** The ground layer of the full island. */
+const GROUND = 8;
 const LOOKUPS = gameLookups(content);
 
 export interface LoadOptions {
@@ -30,6 +35,8 @@ export interface LoadReport {
   placed: number;
   refused: Record<string, number>;
   saves: number;
+  /** What the bots with a job did (v0.3 spec, 8): turnips shipped, dishes cooked and eaten, fish caught. */
+  jobs: { shipped: number; cooked: number; eaten: number; casts: number; caught: number };
   /** What stood on the island, when it was the full one. */
   island: IslandCounts | null;
   /** Wall time of one banked hour (72,000 ticks of catch-up) on the same island, in milliseconds. */
@@ -47,6 +54,9 @@ class CountingTransport implements Transport {
   broken = 0;
   placed = 0;
   readonly refused: Record<string, number> = {};
+  readonly jobs = { shipped: 0, cooked: 0, eaten: 0, casts: 0, caught: 0 };
+  /** Each session's own line as it was last told, as a client keeps it. */
+  readonly lines = new Map<string, LineNews>();
   private last = new Map<string, string>();
 
   send(sessionId: string, message: ServerMessage): void {
@@ -54,6 +64,12 @@ class CountingTransport implements Transport {
     if (message.type === "reject") {
       this.refused[message.payload.reason] = (this.refused[message.payload.reason] ?? 0) + 1;
     }
+    if (message.type === "fishing") {
+      this.lines.set(sessionId, message.payload);
+      if (message.payload.state === "waiting") this.jobs.casts += 1;
+      if (message.payload.state === "caught") this.jobs.caught += 1;
+    }
+    if (message.type === "event" && message.payload.kind === "dish") this.jobs.cooked += 1;
   }
 
   close(_sessionId: string, reason: RejectReason): void {
@@ -74,6 +90,7 @@ class CountingTransport implements Transport {
 interface Bot {
   sessionId: string;
   profileId: string;
+  job: Job;
   rng: Rng;
   seq: number;
   dx: -1 | 0 | 1;
@@ -94,8 +111,13 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   const transport = new CountingTransport();
   const storage = new MemoryStorage();
   const full = (options.island ?? "full") === "full" ? fullIsland(options.seed) : null;
+  // On the full island bots take turns at the jobs; on the starter island they only wander.
+  const jobOf = (i: number): Job => (full ? (JOBS[i % JOBS.length] ?? "wander") : "wander");
   if (full) {
-    await storage.saveWorld("load", wholeSave(full.state));
+    const characters = Array.from({ length: options.bots }, (_, i) =>
+      botCharacter(`bot${i}`, jobOf(i), ISLAND_JOBS),
+    );
+    await storage.saveWorld("load", wholeSave(full.state, characters));
     storage.saves = 0;
   }
   let now = 1_000_000;
@@ -112,6 +134,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     const bot: Bot = {
       sessionId: `s${i}`,
       profileId: `bot${i}`,
+      job: jobOf(i),
       rng: createRng(options.seed + 1 + i),
       seq: 0,
       dx: 0,
@@ -187,6 +210,141 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     }
   };
 
+  const slotOf = (bot: Bot, item: string) =>
+    host.state.players.get(bot.profileId)?.inventory.findIndex((stack) => stack?.item === item) ??
+    -1;
+  const hold = (bot: Bot, item: string) => {
+    const slot = slotOf(bot, item);
+    if (slot < 0 || slot >= balance.inventory.hotbarSlots) return false;
+    if (host.state.players.get(bot.profileId)?.selected !== slot) {
+      host.handleMessage(bot.sessionId, "selectSlot", { slot }, now);
+    }
+    return true;
+  };
+  const at = (cell: readonly [number, number]) => ({ x: cell[0], y: cell[1], z: GROUND + 1 });
+  const fishZ = GROUND;
+
+  /** One step of a bot's job, on its own turn. */
+  const work = (bot: Bot) => {
+    const player = host.state.players.get(bot.profileId);
+    if (!player) return;
+    if (bot.job === "ship") {
+      // Ships one handful of turnips; the crate pays at 6:00.
+      if (!hold(bot, "item.turnip")) {
+        // The next stack comes up from the bag into the hand's slot.
+        const from = slotOf(bot, "item.turnip");
+        if (from < 0) return;
+        host.handleMessage(
+          bot.sessionId,
+          "moveItem",
+          {
+            seq: ++bot.seq,
+            from: { c: "inv", slot: from },
+            to: { c: "inv", slot: player.selected },
+            count: 64,
+          },
+          now,
+        );
+        return;
+      }
+      const seq = ++bot.seq;
+      host.handleMessage(
+        bot.sessionId,
+        "interact",
+        { seq, verb: "ship", ...at(ISLAND_JOBS.crate) },
+        now,
+      );
+      // A full crate refuses; only what went in counts.
+      if (!host.state.players.get(bot.profileId)?.inventory[player.selected]) {
+        transport.jobs.shipped += 1;
+      }
+      return;
+    }
+    if (bot.job === "cook") {
+      // Eats a soup it has, takes out one that is done, or starts one from the pantry.
+      const soup = slotOf(bot, "item.turnip_soup");
+      if (soup >= 0) {
+        const before = player.inventory[soup]?.count ?? 0;
+        host.handleMessage(
+          bot.sessionId,
+          "interact",
+          { seq: ++bot.seq, verb: "use", slot: soup },
+          now,
+        );
+        const after = host.state.players.get(bot.profileId)?.inventory[soup]?.count ?? 0;
+        if (after < before) transport.jobs.eaten += 1;
+        return;
+      }
+      const pot = at(ISLAND_JOBS.pot);
+      const station = host.state.zones[HOME_ZONE]?.tileEntities.get(`${pot.x},${pot.y},${pot.z}`);
+      const done =
+        station?.state.container?.slots.findIndex((stack) => stack?.item === "item.turnip_soup") ??
+        -1;
+      if (done >= 0) {
+        host.handleMessage(
+          bot.sessionId,
+          "interact",
+          { seq: ++bot.seq, verb: "open", ...pot },
+          now,
+        );
+        host.handleMessage(
+          bot.sessionId,
+          "moveItem",
+          {
+            seq: ++bot.seq,
+            from: { c: "container", slot: done },
+            to: { c: "inv", slot: -1 },
+            count: 1,
+          },
+          now,
+        );
+        host.handleMessage(bot.sessionId, "containerClose", {}, now);
+        return;
+      }
+      if (station?.state.cooking?.dish) return;
+      host.handleMessage(
+        bot.sessionId,
+        "kitchenCook",
+        { seq: ++bot.seq, ...pot, recipeId: "cook.turnip_soup" },
+        now,
+      );
+      return;
+    }
+  };
+
+  /** A fishing bot plays its line as a client would, from what it was told. */
+  const fish = (bot: Bot) => {
+    const line = transport.lines.get(bot.sessionId);
+    const fishing = host.state.players.get(bot.profileId)?.fishing ?? null;
+    if (!fishing) {
+      if (bot.actIn-- > 0) return;
+      bot.actIn = bot.rng.int(10, 40);
+      if (!hold(bot, "item.wood_rod")) return;
+      const [x, y] = ISLAND_JOBS.fishAt;
+      host.handleMessage(
+        bot.sessionId,
+        "cast",
+        { seq: ++bot.seq, x, y: y + (bot.rng.int(0, 2) - 1), z: fishZ },
+        now,
+      );
+      return;
+    }
+    if (line?.state === "bite") {
+      host.handleMessage(bot.sessionId, "fishInput", { kind: "hook" }, now);
+      return;
+    }
+    if (line?.state === "reeling" && line.pattern && line.startTick !== undefined) {
+      const period = Math.max(2, line.pattern.periodTicks);
+      const since = host.state.tick - line.startTick;
+      const phase = (((since % period) + period) % period) / period;
+      const marker = phase < 0.5 ? phase * 2 : 2 - phase * 2;
+      const mid = (line.pattern.zoneFrom + line.pattern.zoneTo) / 2;
+      if (Math.abs(marker - mid) < 0.02) {
+        host.handleMessage(bot.sessionId, "fishInput", { kind: "tap" }, now);
+      }
+    }
+  };
+
   const countBlocks = () => {
     let count = 0;
     for (const chunk of zone().grid.chunks.values()) {
@@ -207,15 +365,28 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
         bot.dx = bot.rng.pick(STEPS);
         bot.dy = bot.rng.pick(STEPS);
       }
+      // Bots with a job stand at it; the rest wander.
+      const still = bot.job !== "wander";
       host.handleMessage(
         bot.sessionId,
         "input",
-        { seq: ++bot.seq, dx: bot.dx, dy: bot.dy, leap: false, dtMs: TICK_MS },
+        {
+          seq: ++bot.seq,
+          dx: still ? 0 : bot.dx,
+          dy: still ? 0 : bot.dy,
+          leap: false,
+          dtMs: TICK_MS,
+        },
         now,
       );
+      if (bot.job === "fish") {
+        fish(bot);
+        continue;
+      }
       if (bot.actIn-- <= 0) {
         bot.actIn = bot.rng.int(10, 40);
-        act(bot);
+        if (bot.job === "wander") act(bot);
+        else work(bot);
       }
     }
     host.advance(now);
@@ -259,6 +430,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     placed: transport.placed,
     refused: transport.refused,
     saves: storage.saves,
+    jobs: transport.jobs,
     island: full?.counts ?? null,
     bankedHourMs,
   };
@@ -286,6 +458,14 @@ export function overBudget(report: LoadReport): string[] {
   }
   if (report.broken === 0 || report.placed === 0) {
     problems.push("the bots did not both break and place, so nothing was really measured");
+  }
+  if (report.island) {
+    const { shipped, cooked, eaten, casts } = report.jobs;
+    if (shipped === 0 || cooked === 0 || eaten === 0 || casts === 0) {
+      problems.push(
+        "the bots did not ship, cook, eat and fish, so the v0.3 island was not measured",
+      );
+    }
   }
   return problems;
 }

@@ -22,10 +22,12 @@ export {
   bestRecipe,
   fillsNeed,
   ingredientOf,
+  kitchenAt,
   namesOf,
   type CookLookups,
   type Ingredient,
 } from "./game/cooking";
+export { inGreenhouse } from "./game/fields";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
 export { markerAt } from "./game/fishing";
 export { beatAt, needleAt } from "./game/minigames";
