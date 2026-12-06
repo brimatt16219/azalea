@@ -205,6 +205,8 @@ const WHITE = "__WHITE";
 const GLOW_SIZE = 64;
 /** A character in bed is looked for in a bed this close to where the body stands. */
 const BED_REACH = 3;
+/** A character sprite is this many pixels tall, feet to the top of the head. */
+const CHARACTER_HEIGHT = 24;
 
 interface LightSpot extends LightCell {
   px: number;
@@ -276,6 +278,8 @@ export class WorldScene extends Phaser.Scene {
   private target: Target | null = null;
   private ghost!: Phaser.GameObjects.Image;
   private cracks!: Phaser.GameObjects.Image;
+  /** Where each player's head was drawn this frame, in world pixels, for chat bubbles. */
+  private heads = new Map<string, { px: number; py: number }>();
   /** Each line out in the zone: its bobber, and the "!" over it on a bite (6.8). */
   private bobbers = new Map<
     string,
@@ -414,6 +418,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawSelf(timeMs);
     this.aim(timeMs);
     this.drawOthers(timeMs);
+    this.tellHeads();
     this.drawVillagers(timeMs);
     this.drawLines(timeMs);
     this.drawDrops(timeMs);
@@ -835,6 +840,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.self.view.shade(this.dropTo(x, y, body.h), this.shadowLook.stretch, this.shadowLook.alpha);
     this.self.view.setAlpha(body.fallMs > 0 ? 0.5 : 1);
+    this.heads.set(this.self.latest.profileId, bed ? this.bedHead(bed) : { px, py });
     this.follow(px, py - TILE);
     this.thinFacesOver(x, y, px, py);
     this.standOn(x, y, body.h);
@@ -846,6 +852,7 @@ export class WorldScene extends Phaser.Scene {
       const { px, py } = this.snap(worldToPixel(at.x, at.y, at.h));
       const { latest } = other;
       const bed = PLAYER_ACTIONS[latest.action] === "sleep" ? this.bedNear(at.x, at.y, at.h) : null;
+      this.heads.set(latest.profileId, bed ? this.bedHead(bed) : { px, py });
       if (bed) {
         this.drawTucked(other.view, latest, bed, timeMs);
       } else {
@@ -959,6 +966,36 @@ export class WorldScene extends Phaser.Scene {
       view.mark.destroy();
       this.bobbers.delete(id);
     }
+  }
+
+  /** Where a character tucked in a bed has its feet, as `drawTucked` places it. */
+  private bedHead(bed: CellRef): { px: number; py: number } {
+    return { px: (bed.x + 0.5) * TILE, py: floorPy(bed.y, bed.z) - TILE - TUCK_RISE + 24 };
+  }
+
+  /**
+   * Tells the UI where each player's head is on the screen, in CSS pixels,
+   * so a chat line can float over whoever said it (owner's request,
+   * 2026-12-05). Players who left are dropped.
+   */
+  private tellHeads(): void {
+    const camera = this.cameras.main;
+    const { zoom, width, height, scrollX, scrollY } = camera;
+    const here = new Set((this.link.snapshot()?.players ?? []).map((p) => p.profileId));
+    if (this.self) here.add(this.self.latest.profileId);
+    const heads: Record<string, { x: number; y: number }> = {};
+    for (const [profileId, { px, py }] of this.heads) {
+      if (!here.has(profileId)) {
+        this.heads.delete(profileId);
+        continue;
+      }
+      // The camera zooms around its middle: screen = (world - scroll - half) * zoom + half.
+      heads[profileId] = {
+        x: (px - scrollX - width / 2) * zoom + width / 2,
+        y: (py - CHARACTER_HEIGHT - scrollY - height / 2) * zoom + height / 2,
+      };
+    }
+    gameBus.emit("world:heads", { heads });
   }
 
   /** Where the villagers are drawn now, for aiming at them. */

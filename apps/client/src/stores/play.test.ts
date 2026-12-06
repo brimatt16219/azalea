@@ -268,6 +268,29 @@ describe("the play store (11.4)", () => {
     expect(sent).toEqual([{ type: "chat", payload: { seq: 1, text: "hi Ben" } }]);
   });
 
+  test("a chat line floats over its speaker for a while, the newest one only", () => {
+    const { mirror, state } = setup();
+    const say = (profileId: string, text: string) =>
+      mirror.apply({
+        type: "chat",
+        payload: { from: { profileId, name: profileId }, text, ts: 1 },
+      });
+    state().setHeads({ ada: { x: 10, y: 20 } });
+    expect(state().heads).toEqual({});
+    say("ada", "hello");
+    state().setHeads({ ada: { x: 10, y: 20 } });
+    expect(state().heads).toEqual({ ada: { x: 10, y: 20 } });
+    vi.advanceTimersByTime(2000);
+    say("ada", "over here!");
+    expect(state().bubbles["ada"]?.text).toBe("over here!");
+    // The first line's timer passing does not take down the second.
+    vi.advanceTimersByTime(3000);
+    expect(state().bubbles["ada"]?.text).toBe("over here!");
+    vi.advanceTimersByTime(5000);
+    expect(state().bubbles).toEqual({});
+    expect(state().heads).toEqual({});
+  });
+
   test("the bar of something being made runs from the tick it began", () => {
     const { mirror, feed, state } = setup();
     feed.push({ tick: 400, players: [], drops: [], villagers: [], sky: FIRST_SKY });

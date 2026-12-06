@@ -279,6 +279,9 @@ export const balance = {
   },
   chat: {
     maxLength: 200,
+    /** How long a chat line floats over its speaker's head, at least, and more per character. */
+    bubbleSec: 4,
+    bubblePerCharSec: 0.05,
     historyOnJoin: 50,
     keptLines: 200,
   },
