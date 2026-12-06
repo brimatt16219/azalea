@@ -73,6 +73,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -122,6 +203,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -171,6 +333,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -220,6 +463,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -269,6 +593,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -318,6 +723,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -367,6 +853,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -416,6 +983,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -465,6 +1113,87 @@
         "leaf_2": "wood_2",
         "leaf_3": "wood_3",
         "leaf_4": "wood_4"
+      },
+      "anvil": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "berry": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_3",
+        "leaf_3": "petal_4",
+        "leaf_4": "petal_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "reef": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "leaf_4": "water_4",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "clay": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "pine": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_3",
+        "leaf_3": "grass_4",
+        "leaf_4": "grass_5",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
+      },
+      "linen": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_3",
+        "leaf_3": "metal_4",
+        "leaf_4": "metal_5",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "hay": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "leaf_4": "warm_5",
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3"
+      },
+      "wine": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "lilac": {
+        "leaf_1": "petal_1",
+        "leaf_2": "petal_2",
+        "leaf_3": "petal_3",
+        "leaf_4": "petal_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },

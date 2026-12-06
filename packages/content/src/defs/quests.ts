@@ -850,4 +850,69 @@ export const quests = [
       icon: "item.fish@sunfin",
     }),
   ),
+  // Neighbors (docs/25-milestone-v0.4-spec.md, 5.13, v0.4 stage A). Friendship,
+  // requests and chains. The Merit and license quests of the spec's list come
+  // with Merit in stage C, and the pet reward with pets in stage E.
+  defineQuest(
+    hearth("neighbors", "meet_everyone", {
+      objectives: [{ count: "met", atLeast: 4 }],
+      items: { "item.satchel_common": 1 },
+      pos: [0, 19],
+      icon: "item.daisy",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "loved_gift", {
+      needs: ["meet_everyone"],
+      objectives: [{ count: "loved_gift", atLeast: 1 }],
+      items: { "item.speed_feed": 2 },
+      pos: [1, 19],
+      icon: "item.strawberry",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "two_hearts", {
+      needs: ["loved_gift"],
+      objectives: [{ befriended: 1, hearts: 2 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 19],
+      icon: "item.cherry",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "daily_request", {
+      needs: ["meet_everyone"],
+      objectives: [{ count: "requests", atLeast: 1 }],
+      items: { "item.bait": 10 },
+      pos: [1, 20],
+      icon: "item.satchel_common",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "chain_step", {
+      needs: ["meet_everyone"],
+      objectives: [{ count: "chain_steps", atLeast: 1 }],
+      items: { "item.rich_loam": 2 },
+      pos: [1, 21],
+      icon: "item.rich_loam",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "heart_scene", {
+      needs: ["two_hearts"],
+      objectives: [{ count: "scenes", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [3, 19],
+      icon: "item.dish.salad",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "six_neighbors", {
+      needs: ["meet_everyone"],
+      objectives: [{ villagers: 6 }],
+      items: { "item.bed": 1 },
+      pos: [1, 22],
+      icon: "te.bed.idle",
+    }),
+  ),
 ] as const;

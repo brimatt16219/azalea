@@ -2,7 +2,24 @@
   "body": "char.body",
   "outfit": "char.outfit",
   "hair": "char.hair",
-  "outfits": ["meadow", "tide", "blossom", "sprout", "slate", "sunny", "russet"],
+  "outfits": [
+    "meadow",
+    "tide",
+    "blossom",
+    "sprout",
+    "slate",
+    "sunny",
+    "russet",
+    "anvil",
+    "berry",
+    "reef",
+    "clay",
+    "pine",
+    "linen",
+    "hay",
+    "wine",
+    "lilac"
+  ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {
     "idle_down": {

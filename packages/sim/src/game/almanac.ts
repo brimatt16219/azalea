@@ -160,6 +160,10 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     return toward(check.census.freeHomesOf(), objective.freeHomes);
   }
   if ("villagers" in objective) return toward(villagersHere(draft), objective.villagers);
+  // Friendship arrives with the v0.4 stage A rules (docs/25-milestone-v0.4-spec.md, 6.1).
+  // Until then nobody has any hearts.
+  if ("friendship" in objective) return toward(0, objective.hearts);
+  if ("befriended" in objective) return toward(0, objective.befriended);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 

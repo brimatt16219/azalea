@@ -1,4 +1,5 @@
 import { blocks } from "./defs/blocks";
+import { chainSteps } from "./defs/chains";
 import { modifiers, seasons, weathers } from "./defs/calendar";
 import { mutations } from "./defs/fields";
 import { fluids } from "./defs/fluids";
@@ -19,6 +20,7 @@ import { zoneTemplates } from "./defs/zones";
 import type {
   BlockDef,
   BloomDef,
+  ChainStepDef,
   CookRecipeDef,
   FishDef,
   FluidDef,
@@ -50,6 +52,7 @@ import { en } from "./strings/en";
 export {
   blocks,
   blooms,
+  chainSteps,
   cookRecipes,
   fish,
   fluids,
@@ -97,6 +100,7 @@ toolModifiers satisfies readonly ToolModifierDef[];
 mutations satisfies readonly MutationDef[];
 cookRecipes satisfies readonly CookRecipeDef[];
 fish satisfies readonly FishDef[];
+chainSteps satisfies readonly ChainStepDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -116,6 +120,7 @@ export type PlotFeatureId = (typeof plotFeatures)[number]["id"];
 export type PodOutcomeId = (typeof podOutcomes)[number]["id"];
 export type VillagerId = (typeof villagers)[number]["id"];
 export type BloomId = (typeof blooms)[number]["id"];
+export type ChainStepId = (typeof chainSteps)[number]["id"];
 export type MaterialId = (typeof materials)[number]["id"];
 export type ToolModifierId = (typeof toolModifiers)[number]["id"];
 export type MutationId = (typeof mutations)[number]["id"];
@@ -182,6 +187,7 @@ export const content = {
   mutations,
   cookRecipes,
   fish,
+  chainSteps,
   strings: en,
   starter,
 };

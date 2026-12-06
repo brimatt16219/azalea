@@ -22,7 +22,7 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 |---|---|---|---|
 | 1 | v0.4 is about twice v0.3 | **One milestone in six stages**, each playable and deployed on its own: Neighbors, Adventure, Town, Hospitality, Home and Ranch, Festivals and the second Blooming. About 30 PRs. See section 15 | D-093 |
 | 2 | Where combat goes | **Stage B**, right after villagers. The Sprout dungeon island is finished there, so the new verb is playtested early and the Rootcellar of stage F builds on a tested engine | D-093 |
-| 3 | Which villagers arrive when. Chapter 05 has the Hearth Blooming bring the tavern keeper, tailor, rancher, fisher and smith's apprentice. Chapter 10 lists nine Bloom 2 villagers. The capstone wants 8 housed | **Five arrive during Hearth**, each when the island already uses what they teach: Odette (smith, a Foundry formed), Hazel (cook, 5 named dishes), Coral (fisher, 3 kinds of fish), Posy (potter, a wheel or a loom placed) and Linden (carpenter, the Town Hearth started). With the first four that makes 9. **The second Blooming brings four**: Basil (cafe), Thatch (rancher), Mabel (innkeeper) and Thimble (tailor). The villager cap is 12 during Hearth and 20 after its Blooming (chapter 10's caps, read as "during this Bloom") | **owner**, D-094 |
+| 3 | Which villagers arrive when. Chapter 05 has the Hearth Blooming bring the tavern keeper, tailor, rancher, fisher and smith's apprentice. Chapter 10 lists nine Bloom 2 villagers. The capstone wants 8 housed | **Five arrive during Hearth**, each when the island already uses what they teach: Odette (smith, a Foundry formed), Hazel (cook, 5 named dishes), Coral (fisher, 3 kinds of fish), Posy (potter, a wheel or a loom placed) and Linden (carpenter, six villagers living on the island). With the first four that makes 9. **The second Blooming brings four**: Basil (cafe), Thatch (rancher), Mabel (innkeeper) and Thimble (tailor). The villager cap is 12 during Hearth and 20 after its Blooming (chapter 10's caps, read as "during this Bloom") | **owner**, D-094 |
 | 4 | The cafe, animals, the tavern and the tailor come with villagers who arrive at the Blooming | Their systems are in v0.4 and open after the second Blooming. None of them is in the Hearth capstone. Dev presets (D-086) reach them for playtests | **owner**, D-094 |
 | 5 | Is the dungeon island part of the home zone or a zone of its own | **A zone of its own**, the first second zone. It docks beside the home island's edge with a gangplank, and walking onto the gangplank moves the player to it. One dungeon zone per world at a time, shared by everyone in the world (no per-party instances). This starts per-zone interest management (chapter 02) | D-095 |
 | 6 | When a dungeon resets | **Never while it matters.** Rooms cleared, doors opened, puzzles solved and chests looted stay that way. Creatures in rooms not yet cleared come back to full health when the zone empties. A boss beaten is beaten for good (a world flag). After its boss, a dungeon island stays docked as a calm place to visit, its creatures come back each morning and give their drops again, and its chests do not refill | **owner**, D-095 |
@@ -156,7 +156,7 @@ Thirteen in all by the end of v0.4. The four of Bloom 1 gain likes, birthdays, s
 | Hazel | Cook | 5 named dishes discovered | Warm, bossy in the kitchen, feeds everyone | any 3-star dish, onions, flour | Autumn 21 |
 | Coral | Fisher | 3 kinds of fish caught | Easygoing, tells tall tales, early riser | rare fish, bait, fish chowder | Summer 6 |
 | Posy | Potter and weaver | a pottery wheel or a loom placed | Shy, artistic, hums patterns | linen, rugs, glazed pots | Spring 18 |
-| Linden | Carpenter | the Town Hearth started | Cheerful planner, always measuring | planks, glass, bread | Winter 22 |
+| Linden | Carpenter | six villagers living on the island | Cheerful planner, always measuring | planks, glass, bread | Winter 22 |
 | Basil | Cafe host | second Blooming | Polite, a little dramatic, loves a full room | named dishes, flowers in a vase | Summer 15 |
 | Thatch | Rancher | second Blooming | Slow-spoken, kind to every creature | hay, eggs, carrots | Autumn 10 |
 | Mabel | Innkeeper | second Blooming | Hearty, competitive at games, knows everyone's news | berry juice, pear cooler, a win at draughts | Winter 2 |
@@ -220,7 +220,7 @@ Three daily milestones each morning, per character, drawn from 20 kinds (harvest
 | Bathhouse | 100 bricks, 40 planks, 2000 mb of water from buckets, 10 linen | warm bath | sitting in it gives "refreshed" (move speed +10 percent, 10 minutes) |
 | Fishing Pier | 120 planks, 20 rope, 10 copper ingots | pier post | cloud fishing from the pier bites 25 percent sooner |
 
-A project is proposed at the notice board once its `requires` hold (the Town Hearth after Linden's arrival quest, the others after the Town Hearth). Placing shows the footprint ghost on empty cells and turns. Donating is a deposit at the site. When all is given, the next morning brings the opening: villagers gather, a short line each, and the structure fills its empty cells.
+A project is proposed at the notice board once its `requires` hold (the Town Hearth once Linden has arrived, the others after the Town Hearth). Placing shows the footprint ghost on empty cells and turns. Donating is a deposit at the site. When all is given, the next morning brings the opening: villagers gather, a short line each, and the structure fills its empty cells.
 
 **House kits** (Linden, Pels and materials): a cottage (5x5 room with a door and a roof), an extra room (4x4), a porch (5x2 with a fence). Same placing rule.
 
@@ -617,6 +617,10 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 21 | Wrap-up | | The load island with a dungeon, the solo run to the Hearth capstone, balance pass, changelog | section 14 |
 
 Some rows will split in two when they are built, as in v0.3. The order of stages D and E can swap if a playtest asks for it.
+
+### Notes from the build
+
+- **PR 1 (Neighbors content).** Linden arrives once six villagers live on the island, not when the Town Hearth starts: the Town Hearth is proposed after he comes, so the first rule could never hold. Basil, Thatch, Mabel and Thimble, and their trades, likes and lines, are added in stage F with the second Blooming that brings them; until then nothing could ever reach them. Their outfits (linen, hay, wine, lilac) are drawn now and can already be worn by players. The Neighbors chapter has seven quests: the Merit and license quests of 5.13 join it in stage C, and its pet reward in stage E. Scenes have lines, walks and waits; emotes come with the client PR that draws them. A villager's chain steps are kept apart from the Almanac (`chainSteps`), since they are per character. Each of the nine has three steps (27), at 0, 2 and 4 hearts; the later steps of 5.3 that need feasts, projects or the hammer's stars come with those systems. Until the stage A rules, no one has any hearts. New outfits are ramp swaps of the shared outfit drawing, the outline kept on the darkest tone of each ramp.
 
 ## 16. Definition of done
 

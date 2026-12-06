@@ -18,6 +18,7 @@ import type {
   TileEntityDef,
   ToolModifierDef,
   VillagerDef,
+  ChainStepDef,
   PlotFeatureDef,
   PodOutcomeDef,
   WeatherDef,
@@ -75,6 +76,9 @@ export function definePodOutcome<const T extends PodOutcomeDef>(def: T): T {
   return def;
 }
 export function defineVillager<const T extends VillagerDef>(def: T): T {
+  return def;
+}
+export function defineChainStep<const T extends ChainStepDef>(def: T): T {
   return def;
 }
 export function defineBloom<const T extends BloomDef>(def: T): T {

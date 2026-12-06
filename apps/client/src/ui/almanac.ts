@@ -40,6 +40,11 @@ const COUNT_KEYS: Record<string, StringKey> = {
   picked: "ui.almanac.obj.picked",
   potted: "ui.almanac.obj.potted",
   caught: "ui.almanac.obj.caught",
+  met: "ui.almanac.obj.met",
+  loved_gift: "ui.almanac.obj.loved_gift",
+  requests: "ui.almanac.obj.requests",
+  chain_steps: "ui.almanac.obj.chain_steps",
+  scenes: "ui.almanac.obj.scenes",
 };
 
 /** How much an objective asks for, as the host counts it. */
@@ -51,6 +56,8 @@ export function objectiveTarget(objective: Objective): number {
   if ("helpers" in objective) return objective.helpers;
   if ("freeHomes" in objective) return objective.freeHomes;
   if ("villagers" in objective) return objective.villagers;
+  if ("friendship" in objective) return objective.hearts;
+  if ("befriended" in objective) return objective.befriended;
   return objective.atLeast;
 }
 
@@ -81,6 +88,16 @@ export function objectiveText(objective: Objective): string {
   }
   if ("villagers" in objective) {
     return t("ui.almanac.obj.villagers", { count: objective.villagers });
+  }
+  if ("friendship" in objective) {
+    const name = t(`${objective.friendship}.name` as StringKey);
+    return t("ui.almanac.obj.friendship", { count: objective.hearts, name });
+  }
+  if ("befriended" in objective) {
+    return t("ui.almanac.obj.befriended", {
+      count: objective.befriended,
+      hearts: objective.hearts,
+    });
   }
   return t("ui.almanac.obj.flag");
 }
