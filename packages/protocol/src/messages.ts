@@ -404,12 +404,19 @@ export const PublicTileEntitySchema = z.strictObject({
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
 
-export const ChatLineSchema = z.strictObject({
-  from: z.strictObject({ profileId: id, name: z.string().min(1).max(32) }),
-  text: z.string().min(1).max(balance.chat.maxLength),
-  /** When the host received it, in milliseconds since 1970. */
-  ts: z.number().int().min(0),
-});
+export const ChatLineSchema = z
+  .strictObject({
+    from: z.strictObject({ profileId: id, name: z.string().min(1).max(32) }),
+    /** What was said. Empty on a line about someone coming or going. */
+    text: z.string().max(balance.chat.maxLength),
+    /** When the host received it, in milliseconds since 1970. */
+    ts: z.number().int().min(0),
+    /** A line the host writes when `from` joins or leaves the world, never saved. */
+    about: z.enum(["join", "leave"]).optional(),
+  })
+  .refine((line) => line.text.length > 0 || line.about !== undefined, {
+    message: "a chat line says something, or is about someone coming or going",
+  });
 export type ChatLine = z.infer<typeof ChatLineSchema>;
 
 /** Options a client passes when joining a world room. */

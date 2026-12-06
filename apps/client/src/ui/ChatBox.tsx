@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { t } from "../i18n";
 import { usePlay } from "../services";
 import { Button, TextField } from "./controls";
+import { chatText } from "./chatLine";
 import { Sheet } from "./Sheet";
 
 /** Writing a chat line (7.6). Enter sends and goes back to the island. */
@@ -22,8 +23,8 @@ export function ChatBox() {
     <Sheet title={t("ui.hud.chat")} onClose={close}>
       <ul className="mt-3 flex max-h-[40dvh] flex-col gap-1 overflow-y-auto">
         {chat.slice(-12).map((line, i) => (
-          <li key={`${line.ts}-${i}`} className="break-words">
-            {t("ui.chat.says", { name: line.from.name, text: line.text })}
+          <li key={`${line.ts}-${i}`} className={`break-words ${line.about ? "text-ink-2" : ""}`}>
+            {chatText(line)}
           </li>
         ))}
       </ul>

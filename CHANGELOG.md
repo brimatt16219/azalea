@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.3 Forge and Kitchen)
 
+- The chat now says when a friend comes to the island or heads home, so you know who is around. Opening the game in a second tab does not count as leaving. Protocol 21: please refresh.
 - No more energy bar. Tools and work never tire you out, and food heals your hearts instead. A dish still gives its buffs and counts toward your food journal, and you can eat one with full hearts for its buff. Raw food waits until you are hurt. Buffs that used to save energy now do other things: turnip soup and bread make you break blocks faster, tomato soup is easier on your tools, fruit salad brings luck, berry juice puts a spring in your step, and wood tools are a little lucky. Protocol 20: please refresh.
 - Dev tools for playtesting: on a server that allows them (`DEV_TOOLS=1`, and always on the local dev server), the world menu gains a Dev tools section. One button per stage of the build finishes the quests before it and fills your bag with what it needs, and there are buttons to set the hour and the weather, add 1000 Pels and give any item by id. A server without the setting refuses them all, so nothing changes for players. "Kit: " worlds on the local dev server now use the same presets. Protocol 19: please refresh.
 - When someone says something in chat, it now floats in a little bubble over their head for a few seconds (longer for longer lines), so you can see who is talking. A new line replaces their last one.

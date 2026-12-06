@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { ChatBubbles } from "./ChatBubbles";
+import { chatText } from "./chatLine";
 import { FishingBar } from "./FishingBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
@@ -90,8 +91,11 @@ function ChatLog() {
   return (
     <ul aria-live="polite" className="flex max-w-[70vw] flex-col items-start gap-1 sm:max-w-sm">
       {chat.slice(-4).map((line, i) => (
-        <li key={`${line.ts}-${i}`} className={`${frame} px-2 py-0.5 text-sm break-words`}>
-          {t("ui.chat.says", { name: line.from.name, text: line.text })}
+        <li
+          key={`${line.ts}-${i}`}
+          className={`${frame} px-2 py-0.5 text-sm break-words ${line.about ? "text-ink-2" : ""}`}
+        >
+          {chatText(line)}
         </li>
       ))}
     </ul>

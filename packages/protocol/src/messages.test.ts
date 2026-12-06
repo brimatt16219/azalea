@@ -422,6 +422,13 @@ describe("server messages (7.2)", () => {
     expect(parses("welcome", { ...welcome, chat: tooMuchChat })).toBe(false);
   });
 
+  test("a chat line says something, unless it is about someone joining or leaving", () => {
+    expect(parses("chat", { ...line, text: "" })).toBe(false);
+    expect(parses("chat", { ...line, text: "", about: "join" })).toBe(true);
+    expect(parses("chat", { ...line, text: "", about: "leave" })).toBe(true);
+    expect(parses("chat", { ...line, about: "wave" })).toBe(false);
+  });
+
   test("an item stack is an item id, a count of at least 1, and its instance data", () => {
     const delta = (stack: unknown) =>
       parses("inventoryDelta", { container: "inv", slots: [{ slot: 0, stack }] });
@@ -657,8 +664,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 20", () => {
-  expect(PROTOCOL_VERSION).toBe(20);
+test("the protocol is at version 21", () => {
+  expect(PROTOCOL_VERSION).toBe(21);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

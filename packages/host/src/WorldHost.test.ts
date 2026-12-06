@@ -9,7 +9,7 @@ import {
 import { decodeChunk } from "@azalea/sim";
 import { LAWN, defs, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
-import { Rig, WORLD } from "./testing/rig";
+import { Rig, WORLD, type Client } from "./testing/rig";
 
 const HOME_CHUNK = { zoneId: "home", coords: [{ cx: 0, cy: 0 }] };
 
@@ -256,12 +256,45 @@ describe("chat (7.6, acceptance test 35)", () => {
     const b = await rig.join("b");
     expect(a.send("chat", { text: "  hi\u0007 there  " })).toBeUndefined();
     const line = { from: { profileId: "a", name: "Ada" }, text: "hi there", ts: rig.now };
-    expect(a.got("chat")).toEqual([line]);
+    // Ada heard Ben come in.
+    expect(a.got("chat")).toEqual([
+      { from: { profileId: "b", name: "b" }, text: "", ts: rig.now, about: "join" },
+      line,
+    ]);
     expect(b.got("chat")).toEqual([line]);
     expect(a.send("chat", { text: "x".repeat(200) })).toBeUndefined();
     expect(a.send("chat", { text: "x".repeat(201) })).toBe("chat_too_long");
     expect(a.send("chat", { text: "   " })).toBe("bad_message");
     expect(b.got("chat")).toHaveLength(2);
+  });
+
+  test("everyone else hears when someone joins or leaves, and the history keeps none of it", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a", { name: "Ada" });
+    // Nobody else is here to tell.
+    expect(a.got("chat")).toEqual([]);
+    const b = await rig.join("b", { name: "Ben" });
+    const about = (client: Client) =>
+      client.got("chat").map((line) => [line.from.name, line.about]);
+    expect(about(a)).toEqual([["Ben", "join"]]);
+    expect(b.got("chat")).toEqual([]);
+
+    // A second tab takes over without a word.
+    const again = await rig.join("b", { name: "Ben" });
+    expect(about(a)).toEqual([["Ben", "join"]]);
+
+    again.leave();
+    expect(about(a)).toEqual([
+      ["Ben", "join"],
+      ["Ben", "leave"],
+    ]);
+    // Coming back within the grace period is still news.
+    await rig.join("b", { name: "Ben" });
+    expect(about(a).at(-1)).toEqual(["Ben", "join"]);
+
+    const c = await rig.join("c");
+    expect(c.got("welcome")[0]?.chat).toEqual([]);
+    expect(rig.storage.worlds.get(WORLD)?.chat ?? []).toEqual([]);
   });
 
   test("too many lines at once are refused, and a new joiner gets the last 50", async () => {
