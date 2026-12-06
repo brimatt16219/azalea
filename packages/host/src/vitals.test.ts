@@ -7,7 +7,7 @@ import { Rig, WORLD, type Client } from "./testing/rig";
 
 /**
  * v0.3 stage A through real messages (docs/24-milestone-v0.3-spec.md, 7 and
- * 8): hearts and energy on the wire, the furnace's XP, and a v0.2 save.
+ * 8): hearts on the wire, the furnace's XP, and a v0.2 save.
  * The rules themselves are tested in packages/sim.
  */
 const LOG = { block: "block.heartwood_log", from: [2, 1, 9] } as const;
@@ -19,60 +19,54 @@ const welcome = (client: Client) => {
   return first;
 };
 
-describe("hearts and energy (7.2 and 7.3)", () => {
-  test("the welcome carries them, a tool use sends the new energy, and friends see hearts and tired", async () => {
+describe("hearts (7.2 and 7.3, D-087)", () => {
+  test("the welcome carries them, food heals them, and friends see hearts", async () => {
+    const full = 5 * balance.character.hpPerHeart;
     const rig = await Rig.of([LAWN, LOG], [], {
-      // A wood axe is gentle (0.9 a use): from 99.5 one chop shows as 99.
       a: {
         at: [1.5, 1.5],
-        items: [...stacks("item.wood_axe"), one("item.turnip")],
-        more: { energy: 99.5 },
+        items: [...stacks("item.wood_axe"), one("item.turnip", 2)],
+        more: { health: full / 2 },
       },
       b: { at: [1.5, 2.5] },
     });
     const a = await rig.join("a");
     const b = await rig.join("b");
     expect(welcome(a).character).toMatchObject({
-      health: 10,
+      health: full / 2,
       maxHearts: 5,
-      energy: 100,
-      maxEnergy: 100,
       pels: 0,
       journal: [],
       cookbook: [],
       backpack: false,
     });
-    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hearts: 5, tired: false });
+    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hearts: 3 });
 
+    // A tool use costs nothing.
     expect(a.send("breakStart", AT)).toBeUndefined();
     rig.runUntil(() => !rig.block(2, 1, 9));
-    expect(a.got("vitalsDelta")).toEqual([{ energy: 99 }]);
-    // Energy is the player's own.
-    expect(b.got("vitalsDelta")).toEqual([]);
+    expect(a.got("vitalsDelta")).toEqual([]);
 
     a.send("selectSlot", { slot: 1 });
     expect(a.send("interact", { verb: "use", slot: 1 })).toBeUndefined();
-    expect(a.got("vitalsDelta").at(-1)).toEqual({ energy: 100 });
-    expect(a.has("item.turnip")).toBe(0);
+    expect(a.got("vitalsDelta")).toEqual([{ health: full / 2 + 8 }]);
+    // Hearts are the player's own to hear about, and friends see them on the player.
+    expect(b.got("vitalsDelta")).toEqual([]);
+    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hearts: 3 });
+    expect(a.has("item.turnip")).toBe(1);
   });
 
-  test("a rest in bed sends a point at a time, not a message a tick", async () => {
-    const rig = await Rig.of(
-      [LAWN],
-      [{ def: "te.bed", at: [2, 1, 9] }],
-      {
-        a: { at: [1.5, 1.5], more: { energy: 0 } },
-      },
-      { hour: 12 },
-    );
+  test("a character saved with energy loses it, and its hearts stay as they were", async () => {
+    const rig = await Rig.of([LAWN], [], {
+      a: { at: [1.5, 1.5], more: { health: 6, energy: 40, maxEnergy: 100 } as never },
+    });
     const a = await rig.join("a");
-    expect(welcome(a).character.energy).toBe(0);
-    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ tired: true });
-    expect(a.send("interact", { verb: "sleep", ...AT })).toBeUndefined();
-    rig.run(balance.time.ticksPerHour);
-    const sent = a.got("vitalsDelta").map((delta) => delta.energy);
-    expect(sent).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ tired: false });
+    // 3 of 5 hearts, at 2 a heart then.
+    expect(welcome(a).character.health).toBe(3 * balance.character.hpPerHeart);
+    expect(welcome(a).character).not.toHaveProperty("energy");
+    a.leave();
+    await rig.host.settled();
+    expect(rig.storage.worlds.get(WORLD)?.characters.get("a")).not.toHaveProperty("maxEnergy");
   });
 });
 
@@ -106,7 +100,7 @@ describe("the furnace through the wire (acceptance test 94)", () => {
 });
 
 describe("a save from v0.2 (acceptance test 105)", () => {
-  test("a version 3 save loads as version 5, and its characters get full hearts and energy", async () => {
+  test("a version 3 save loads as version 5, and its characters get full hearts", async () => {
     const first = await Rig.starter({ a: { at: [1.5, 4.5], items: stacks("item.wood_axe") } });
     await first.host.stop();
     const stored = first.storage.worlds.get(WORLD);
@@ -119,31 +113,20 @@ describe("a save from v0.2 (acceptance test 105)", () => {
     const character = stored.characters.get("a");
     if (!character) throw new Error("no character");
     // A v0.2 character has none of what v0.3 adds.
-    const {
-      health,
-      maxHearts,
-      energy,
-      maxEnergy,
-      pels,
-      journal,
-      cookbook,
-      backpack,
-      catches,
-      casts,
-      ...old
-    } = character as CharacterState;
-    void [health, maxHearts, energy, maxEnergy, pels, journal, cookbook, backpack, catches, casts];
+    const { health, maxHearts, pels, journal, cookbook, backpack, catches, casts, ...old } =
+      character as CharacterState;
+    void [health, maxHearts, pels, journal, cookbook, backpack, catches, casts];
     storage.worlds.get(WORLD)?.characters.set("a", old as never);
 
     const rig = await Rig.fresh(storage);
     const a = await rig.join("a");
-    expect(welcome(a).character).toMatchObject({ health: 10, energy: 100, maxEnergy: 100 });
+    expect(welcome(a).character).toMatchObject({ health: 100, maxHearts: 5 });
     // A tool saved before modular tools reads as one (D-076).
     expect(a.has("item.wood_axe")).toBe(1);
     a.leave();
     await rig.host.settled();
     const saved = storage.worlds.get(WORLD);
     expect(saved?.state).toMatchObject({ saveVersion: 5, sold: {}, unpaid: {} });
-    expect(saved?.characters.get("a")).toMatchObject({ health: 10, energy: 100, journal: [] });
+    expect(saved?.characters.get("a")).toMatchObject({ health: 100, journal: [] });
   });
 });

@@ -50,7 +50,6 @@ import {
   workSpeedOf,
 } from "./skills";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
-import { spendToolEnergy } from "./vitals";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
 
@@ -168,18 +167,15 @@ export function heldTool(draft: Draft, player: Player): HeldTool | undefined {
 }
 
 /**
- * One use of the tool in a slot (6.1, 6.3): it spends energy, takes one use
- * off the tool (or none, by the `toolWear` stat) and gives it one XP, which
+ * One use of the tool in a slot (6.3): it takes one use off the tool (or none, by the `toolWear` stat) and gives it one XP, which
  * may raise its level. A tool at 0 stays in the bag, worn, and keeps its
  * level and modifiers.
  */
-export function useTool(draft: Draft, listed: Player, slot: number): Player {
-  const stack = listed.inventory[slot];
+export function useTool(draft: Draft, player: Player, slot: number): Player {
+  const stack = player.inventory[slot];
   const rules = draft.balance.tools;
   const tool = toolOf(draft.lookups, rules, stack);
-  if (!stack || !tool || tool.durability < 1) return listed;
-  // Every use of a tool costs energy, even one the tool is spared (6.1).
-  const player = spendToolEnergy(draft, listed);
+  if (!stack || !tool || tool.durability < 1) return player;
   const spare = wearSpared(draft, player);
   // Every use rolls, spared or not, so a trait never shifts the rest of the world's luck.
   const roll = draft.rng.chance(spare);

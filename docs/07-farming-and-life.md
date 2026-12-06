@@ -51,7 +51,7 @@ Food is central to Azalea: it powers the player, pleases villagers, anchors fest
 ### Freeform ingredient cooking
 
 - Every ingredient has **food properties**: a food group (grain, vegetable, fruit, protein, dairy, sweet, spice, fungus, flower), flavors (savory, sweet, sour, bitter, spicy, fresh) and quality stars.
-- Any valid mix of 1 to 5 ingredients in a station produces a dish. The dish's energy, buffs and star rating are computed from the ingredients' properties and the station.
+- Any valid mix of 1 to 5 ingredients in a station produces a dish. The dish's healing, buffs and star rating are computed from the ingredients' properties and the station.
 - **Named recipes** are specific combinations (by item or by group) that produce a better, named dish. Cooking a matching mix for the first time discovers the recipe and adds it to the cookbook. Hints come from villagers, festivals and tasting other players' food.
 - Mixes that match nothing make a plain but usable "hearty stew" or "mixed salad", never a wasted failure.
 - Stations change the result: pot (soups, stews), skillet (fried), oven (baked), mixing bowl (cold dishes), smoker, grill, steamer, dessert bench, drink bar.
@@ -66,7 +66,7 @@ Food is central to Azalea: it powers the player, pleases villagers, anchors fest
 Inspired by Spice of Life.
 
 - Each distinct dish eaten for the first time is recorded in the character's food journal.
-- Milestones at 10, 25, 50, 80, 120, 170 and 230 dishes grant permanent bonus hearts and energy.
+- Milestones at 10, 25, 50, 80, 120, 170 and 230 dishes grant permanent bonus hearts.
 - Makes the whole cookbook worth cooking, alone or together, and rewards trading dishes with friends.
 
 ### Connected kitchen

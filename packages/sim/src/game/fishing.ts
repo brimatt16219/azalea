@@ -148,7 +148,7 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
   const place = fishPlaceAt(zone, cell);
   if (!place) return "no_water";
 
-  // A new cast ends the old line, and costs a little energy and wear like any tool use.
+  // A new cast ends the old line, and wears the rod like any tool use.
   let player = useTool(draft, listed, listed.selected);
   const day = draft.clock.day;
   const count = player.casts.day === day ? player.casts.count + 1 : 1;

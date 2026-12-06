@@ -272,8 +272,6 @@ const welcome = {
     activity: { kind: "craft", recipe: "recipe.wood_hoe", count: 1, endsAtTick: 1240 },
     health: 10,
     maxHearts: 5,
-    energy: 73,
-    maxEnergy: 100,
     pels: 0,
     journal: ["item.turnip"],
     cookbook: [],
@@ -358,7 +356,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
   plotRaised: { px: 1, py: 0, feature: "plot.pond" },
   skillDelta: { skill: "skill.foraging", level: 3, xp: 18, gained: 6 },
-  vitalsDelta: { energy: 0 },
+  vitalsDelta: { health: 60 },
   modifierDelta: { added: [], removed: ["modifier.woozy"] },
   event: { kind: "pickup", data: { item: "item.twig", count: 2 } },
   chat: line,
@@ -435,9 +433,9 @@ describe("server messages (7.2)", () => {
     // v0.3: quality stars, and a cooked dish's numbers.
     expect(delta({ item: "item.turnip", count: 3, inst: { stars: 2 } })).toBe(true);
     expect(delta({ item: "item.turnip", count: 1, inst: { stars: 4 } })).toBe(false);
-    const dish = { stars: 1, energy: 30, buffs: [{ modifier: "modifier.woozy", sec: 60 }] };
+    const dish = { stars: 1, heal: 30, buffs: [{ modifier: "modifier.woozy", sec: 60 }] };
     expect(delta({ item: "item.turnip", count: 2, inst: { dish } })).toBe(true);
-    expect(delta({ item: "item.turnip", count: 1, inst: { dish: { ...dish, energy: -1 } } })).toBe(
+    expect(delta({ item: "item.turnip", count: 1, inst: { dish: { ...dish, heal: -1 } } })).toBe(
       false,
     );
     expect(parses("inventoryDelta", { container: cell, slots: [{ slot: 17, stack: null }] })).toBe(
@@ -659,8 +657,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 18", () => {
-  expect(PROTOCOL_VERSION).toBe(19);
+test("the protocol is at version 20", () => {
+  expect(PROTOCOL_VERSION).toBe(20);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

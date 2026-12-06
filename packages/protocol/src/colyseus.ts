@@ -30,10 +30,8 @@ export const PlayerState = schema(
     lastSeq: t.uint32(),
     /** True while the character is woozy from a night without sleep. */
     woozy: t.boolean(),
-    /** Hearts the character has, for friends to see (v0.3). Energy is only for its owner. */
+    /** Hearts the character has, for friends to see (v0.3). */
     hearts: t.uint8(),
-    /** True at 0 energy: they work slower. */
-    tired: t.boolean(),
     /** The character's fishing line and the cell its bobber floats over, as `lineCode` packs them (v0.3). */
     line: t.uint32(),
   },

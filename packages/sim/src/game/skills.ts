@@ -167,8 +167,6 @@ export function statOf(
   const held: (ModifierDef | undefined)[] = player.modifiers.map((one) =>
     draft.lookups.modifier(one.id),
   );
-  // Tired is held for as long as energy is 0, never for a set time (D-075).
-  if (isTired(player)) held.push(draft.lookups.modifier(draft.balance.character.tired));
   const effects = [...held, ...worldModifiers(draft)].flatMap((def) => def?.effects ?? []);
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
@@ -196,12 +194,7 @@ export function wearSpared(draft: Draft, player: Player): number {
   return Math.min(1, Math.max(0, 1 - factorOf(draft, player, "toolWear")));
 }
 
-/** True at 0 energy: work is slower, nothing else (D-075). */
-export function isTired(player: Player): boolean {
-  return player.energy <= 0;
-}
-
-/** A stat that starts at 1 and is scaled by skills and modifiers (`energyUse`, `workSpeed`). */
+/** A stat that starts at 1 and is scaled by skills and modifiers (`workSpeed`, `toolWear`). */
 export function factorOf(draft: Draft, player: Player, stat: string): number {
   const { add, mul } = statOf(draft, player, [stat]);
   return Math.max(0, (1 + add) * mul);

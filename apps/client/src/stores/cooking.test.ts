@@ -122,7 +122,7 @@ describe("the cooking screen (11.4)", () => {
     expect(needText({ group: "veg" })).toBe("any vegetable");
     expect(needText({ tag: "berry" })).toBe("any berry");
     expect(plainDishName("item.plain_salad", ["item.turnip"])).toBe("Turnip salad");
-    const dish = { stars: 2 as const, energy: 10, buffs: [], from: ["item.potato", "item.bean"] };
+    const dish = { stars: 2 as const, heal: 10, buffs: [], from: ["item.potato", "item.bean"] };
     expect(stackLabel({ item: "item.plain_soup", count: 1, inst: { dish } })).toBe(
       "Potato and beans soup, 2 of 3 stars",
     );

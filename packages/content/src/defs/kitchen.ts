@@ -64,7 +64,7 @@ const DISHES = {
   turnip_soup: {
     station: "pot",
     needs: [item("turnip"), WATER],
-    buff: [["energyUse", "mul", 0.9]],
+    buff: [["breakSpeed", "mul", 1.1]],
     sprite: "item.dish.soup",
   },
   mushroom_soup: {
@@ -76,7 +76,7 @@ const DISHES = {
   tomato_soup: {
     station: "pot",
     needs: [item("tomato"), item("tomato"), item("onion")],
-    buff: [["maxEnergy", "add", 10]],
+    buff: [["toolWear", "mul", 0.9]],
     sprite: "item.dish.soup@tomato",
   },
   pumpkin_soup: {
@@ -144,7 +144,7 @@ const DISHES = {
     needs: [FISH, item("potato"), item("flour")],
     buff: [
       ["fishingBite", "mul", 0.85],
-      ["energyUse", "mul", 0.95],
+      ["fishingSize", "add", 0.05],
     ],
     sprite: "item.dish.plate@fishcake",
   },
@@ -158,7 +158,7 @@ const DISHES = {
   bread: {
     station: "oven",
     needs: [item("flour"), WATER],
-    buff: [["energyUse", "mul", 0.9]],
+    buff: [["breakSpeed", "mul", 1.1]],
     sprite: "item.dish.bread",
   },
   apple_pie: {
@@ -204,7 +204,7 @@ const DISHES = {
   fruit_salad: {
     station: "mixing_bowl",
     needs: [FRUIT, FRUIT, FRUIT],
-    buff: [["maxEnergy", "add", 10]],
+    buff: [["luck", "add", 2]],
     sprite: "item.dish.salad@fruit",
   },
   petal_salad: {
@@ -216,7 +216,7 @@ const DISHES = {
   berry_juice: {
     station: "mixing_bowl",
     needs: [BERRY, BERRY, WATER],
-    buff: [["energyUse", "mul", 0.9]],
+    buff: [["moveSpeed", "mul", 1.05]],
     sprite: "item.dish.glass",
     drink: true,
   },
@@ -251,7 +251,7 @@ const PLAIN_NAMES = Object.keys(PLAIN) as (keyof typeof PLAIN)[];
 /** The one buff of a plain dish, from the strongest flavor in the mix (6.7). */
 const FLAVOR_BUFFS = {
   sweet: ["luck", "add", 1],
-  savory: ["energyUse", "mul", 0.95],
+  savory: ["breakSpeed", "mul", 1.05],
   spicy: ["workSpeed", "mul", 1.05],
   fresh: ["moveSpeed", "mul", 1.05],
   earthy: ["toolWear", "mul", 0.95],
@@ -287,7 +287,7 @@ export const cookRecipes = NAMED_DISHES.map((dish) => {
     needs: [...spec.needs],
     dish: `item.${dish}`,
     buffs: [{ modifier: `modifier.dish.${dish}`, sec: cooking.buffSec }],
-    energyMul: cooking.energyMul,
+    healMul: cooking.healMul,
   });
 });
 

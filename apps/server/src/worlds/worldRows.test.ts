@@ -84,7 +84,7 @@ test("what was loaded wakes a world that is the one that was saved", async () =>
   expect(host.state.zones["home"]?.events).toEqual(delta.state.zones["home"]?.events);
 });
 
-test("a v0.2 state still loads, and a character keeps its hearts and energy", async () => {
+test("a v0.2 state still loads, and a character keeps its hearts", async () => {
   const delta = await firstSave();
   const row = rowAfter(saveWorldArgs(WORLD, delta)) as { state: Record<string, unknown> };
   const { sold, ...v3 } = row.state;
@@ -93,8 +93,11 @@ test("a v0.2 state still loads, and a character keeps its hearts and energy", as
   expect(loaded?.state.saveVersion).toBe(3);
   expect(() => worldSaveFromRow({ ...row, state: { ...v3, saveVersion: 4 } })).toThrow();
 
-  const character = throughJson({ ...delta.characters[0], energy: 41.5, journal: ["item.turnip"] });
-  expect(characterFromRow(character)).toMatchObject({ energy: 41.5, journal: ["item.turnip"] });
+  const character = throughJson({ ...delta.characters[0], health: 41, journal: ["item.turnip"] });
+  expect(characterFromRow(character)).toMatchObject({ health: 41, journal: ["item.turnip"] });
+  // A character saved with energy (before D-087) keeps it, for the host to scale its health.
+  const old = throughJson({ ...delta.characters[0], health: 6, energy: 41.5, maxEnergy: 100 });
+  expect(characterFromRow(old)).toMatchObject({ health: 6, maxEnergy: 100 });
 });
 
 test("a world that was never saved, or does not exist, loads as nothing", () => {

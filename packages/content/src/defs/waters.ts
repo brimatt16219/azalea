@@ -36,7 +36,7 @@ interface FishSpec {
 }
 
 /** What a fish gives raw, by rarity (5.6: fish 10 to 20). */
-const ENERGY: Record<Rarity, number> = { common: 10, uncommon: 14, rare: 18, legendary: 20 };
+const HEAL: Record<Rarity, number> = { common: 10, uncommon: 14, rare: 18, legendary: 20 };
 
 const FISH = {
   pond_minnow: {
@@ -203,7 +203,7 @@ export const watersItems = [
     const spec: FishSpec = FISH[name];
     return defineItem({
       ...basic(`item.${name}`, spec.sprite, ["fish"]),
-      food: { group: "fish", flavors: spec.flavors, energy: ENERGY[spec.rarity] },
+      food: { group: "fish", flavors: spec.flavors, heal: HEAL[spec.rarity] },
       hasQuality: true,
       instanceSchema: "quality",
       sellPrice: balance.economy.prices.fish[spec.rarity],

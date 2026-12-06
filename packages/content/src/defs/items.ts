@@ -57,7 +57,7 @@ export const items = priced([
   defineItem({
     ...basic("item.turnip", ["plant", "crop"]),
     hasQuality: true,
-    food: { group: "veg", flavors: { earthy: 2, fresh: 1 }, energy: 8 },
+    food: { group: "veg", flavors: { earthy: 2, fresh: 1 }, heal: 8 },
   }),
   defineItem({ ...basic("item.sapling", ["plant"]), places: "te.sapling" }),
   defineItem({ ...basic("item.turnip_seeds", ["plant", "seed"]), places: "te.crop_turnip" }),
@@ -193,19 +193,19 @@ export const items = priced([
   defineItem({
     ...basic("item.carrot", ["plant", "crop"]),
     hasQuality: true,
-    food: { group: "veg", flavors: { sweet: 1, earthy: 1 }, energy: 8 },
+    food: { group: "veg", flavors: { sweet: 1, earthy: 1 }, heal: 8 },
   }),
   defineItem({ ...basic("item.carrot_seeds", ["plant", "seed"]), places: "te.crop_carrot" }),
   // Planted as it is.
   defineItem({
     ...basic("item.potato", ["plant", "crop"]),
     places: "te.crop_potato",
-    food: { group: "veg", flavors: { earthy: 2 }, energy: 10 },
+    food: { group: "veg", flavors: { earthy: 2 }, heal: 10 },
   }),
   defineItem({
     ...basic("item.bean", ["plant", "crop"]),
     hasQuality: true,
-    food: { group: "veg", flavors: { savory: 1, fresh: 1 }, energy: 6 },
+    food: { group: "veg", flavors: { savory: 1, fresh: 1 }, heal: 6 },
   }),
   defineItem({ ...basic("item.bean_seeds", ["plant", "seed"]), places: "te.crop_bean" }),
   defineItem({ ...basic("item.flax_seeds", ["plant", "seed"]), places: "te.crop_flax" }),

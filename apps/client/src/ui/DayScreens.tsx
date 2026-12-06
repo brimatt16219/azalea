@@ -57,58 +57,33 @@ export function SkyClock() {
   );
 }
 
-/**
- * Hearts and the energy bar under the clock (11.1), and the tired mark while
- * energy is at 0 (D-075). Half a heart is one hit point.
- */
+/** Hearts under the clock (11.1, D-087), with half hearts. */
 function VitalsLine() {
   const vitals = usePlay((state) => state.vitals);
   // Twice the size on a large screen, where the UI is drawn at 3x.
   const big = useUiScale() === 3;
   if (!vitals) return null;
-  const { health, maxHearts, energy, maxEnergy } = vitals;
+  const { health, maxHearts } = vitals;
   const per = balance.character.hpPerHeart;
-  const fill = Math.max(0, Math.min(1, energy / maxEnergy));
-  const tired = energy <= 0;
   const label = t("ui.hud.vitals", {
     hearts: Math.round((health / per) * 10) / 10,
     max: maxHearts,
-    energy,
-    maxEnergy,
   });
   return (
-    <>
-      <div
-        role="status"
-        aria-label={label}
-        data-testid="vitals"
-        className={`${frame} flex items-center gap-2 px-2 py-1`}
-      >
-        <span className="flex gap-px" aria-hidden="true">
-          {Array.from({ length: maxHearts }, (_, i) => {
-            const left = health - i * per;
-            const look = left >= per ? "full" : left > 0 ? "half" : "empty";
-            return <Sprite key={i} id={`ui.mark.heart_${look}`} scale={big ? 2 : 1} />;
-          })}
-        </span>
-        <span
-          aria-hidden="true"
-          className={`relative border border-wood-4 bg-ink-1 ${big ? "h-4 w-28" : "h-2.5 w-16"}`}
-        >
-          <span
-            className={`absolute inset-y-0 left-0 ${fill > 0.25 ? "bg-glow-1" : "bg-warm-2"}`}
-            style={{ width: `${fill * 100}%` }}
-          />
-        </span>
-      </div>
-      {tired && (
-        <p role="status" className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
-          <Sprite id="ui.mark.tired" scale={1} />
-          {t("modifier.tired.name" as StringKey)}
-          <span className="sr-only">{t("ui.hud.tired")}</span>
-        </p>
-      )}
-    </>
+    <div
+      role="status"
+      aria-label={label}
+      data-testid="vitals"
+      className={`${frame} flex items-center gap-2 px-2 py-1`}
+    >
+      <span className="flex gap-px" aria-hidden="true">
+        {Array.from({ length: maxHearts }, (_, i) => {
+          const left = health - i * per;
+          const look = left >= per ? "full" : left > 0 ? "half" : "empty";
+          return <Sprite key={i} id={`ui.mark.heart_${look}`} scale={big ? 2 : 1} />;
+        })}
+      </span>
+    </div>
   );
 }
 

@@ -111,7 +111,7 @@ describe("matching (6.7, acceptance test 116)", () => {
     }
   });
 
-  test("the recipe with the most needs wins, and each extra adds half its energy", () => {
+  test("the recipe with the most needs wins, and each extra adds half its healing", () => {
     // Turnip soup is tried first and fits, but pumpkin soup fills three needs.
     const world = station("pot", [
       one("item.turnip"),
@@ -122,7 +122,7 @@ describe("matching (6.7, acceptance test 116)", () => {
     const dish = cookAll(world);
     expect(dish?.item).toBe("item.pumpkin_soup");
     // (12 + 6 + 0) x 1.5, and half the turnip's 8.
-    expect(numbers(dish)?.energy).toBe(Math.round(18 * cooking.energyMul + 8 * 0.5));
+    expect(numbers(dish)?.heal).toBe(Math.round(18 * cooking.healMul + 8 * 0.5));
     expect(numbers(dish)?.buffs).toEqual([
       { modifier: "modifier.dish.pumpkin_soup", sec: cooking.buffSec },
     ]);
@@ -170,7 +170,7 @@ describe("plain dishes (6.7, acceptance test 117)", () => {
     expect(dish?.item).toBe("item.plain_soup");
     expect(numbers(dish)).toEqual({
       stars: 0,
-      energy: Math.round((6 + 10 + 0) * cooking.plainEnergy),
+      heal: Math.round((6 + 10 + 0) * cooking.plainHeal),
       // Earthy 2 against savory 1 and fresh 1.
       buffs: [{ modifier: "modifier.flavor.earthy", sec: cooking.buffSec }],
       from: ["item.potato", "item.bean"],
@@ -186,14 +186,14 @@ describe("plain dishes (6.7, acceptance test 117)", () => {
     // Water has no flavor, so a cup of it alone gives no buff.
     const water = station("mixing_bowl", [one("item.water_cup")]);
     expect(numbers(cookAll(water))).toMatchObject({
-      energy: 0,
+      heal: 0,
       buffs: [],
       from: ["item.water_cup"],
     });
   });
 });
 
-describe("stars, energy and buff time (6.7, acceptance test 118)", () => {
+describe("stars, healing and buff time (6.7, acceptance test 118)", () => {
   const cook = (level: number, stars: Stars[]) => {
     const world = World.of([LAWN]).join("a", 1.5, 1.5);
     world.patch("a", { skills: { "skill.cooking": { level, xp: 0 } } });
@@ -208,17 +208,17 @@ describe("stars, energy and buff time (6.7, acceptance test 118)", () => {
   };
 
   test.each([0, 1, 2, 3] as const)("one %i star mushroom, at Cooking 1 and 10", (s) => {
-    // Fried mushrooms: one fungus, 8 energy times 1.5.
-    const base = 8 * cooking.energyMul;
+    // Fried mushrooms: one fungus, heals 8, times 1.5.
+    const base = 8 * cooking.healMul;
     const plain = cook(1, [s]);
     expect(plain?.stars).toBe(s);
-    expect(plain?.energy).toBe(Math.round(base * (1 + cooking.energyPerStar * s)));
+    expect(plain?.heal).toBe(Math.round(base * (1 + cooking.healPerStar * s)));
     expect(plain?.buffs[0]?.sec).toBeCloseTo(cooking.buffSec * (1 + cooking.buffSecPerStar * s));
 
     // Level 10 adds 0.9 stars, which a whole number of stars never reaches.
     const skilled = cook(10, [s]);
     expect(skilled?.stars).toBe(s);
-    expect(skilled?.energy).toBe(Math.round(base * (1 + cooking.energyPerStar * s) * 1.18));
+    expect(skilled?.heal).toBe(Math.round(base * (1 + cooking.healPerStar * s) * 1.18));
   });
 
   test("a cook's level lifts a mix of 1 and 2 stars to 2, and never past 3", () => {
@@ -227,7 +227,7 @@ describe("stars, energy and buff time (6.7, acceptance test 118)", () => {
     expect(dishStars(3, 50, cooking.starsPerCookingLevel)).toBe(3);
     expect(dishStars(0, 1, cooking.starsPerCookingLevel)).toBe(0);
     // Two mushrooms: one fills the need, the other is an extra.
-    expect(cook(1, [0, 0])?.energy).toBe(Math.round(8 * cooking.energyMul + 8 * 0.5));
+    expect(cook(1, [0, 0])?.heal).toBe(Math.round(8 * cooking.healMul + 8 * 0.5));
   });
 });
 

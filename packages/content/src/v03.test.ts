@@ -553,7 +553,7 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     for (const id of ["item.wheat", "item.apple", "item.chanterelle", "item.daisy", "item.flour"]) {
       expect(item(id)?.food, id).toBeDefined();
     }
-    expect(item("item.water_cup")?.food).toEqual({ group: "water", flavors: {}, energy: 0 });
+    expect(item("item.water_cup")?.food).toEqual({ group: "water", flavors: {}, heal: 0 });
     expect(recipe("recipe.flour")?.station).toBe("station.quern");
     expect(recipe("recipe.sugar")?.inputs).toEqual([
       { ref: { item: "item.sugar_beet" }, count: 1 },
@@ -568,7 +568,7 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
       needs: [{ item: "item.twig" }, { tag: "nothing_has_this" }],
       dish: "item.wheat",
       buffs: [{ modifier: "modifier.nope", sec: 10 }],
-      energyMul: 1,
+      healMul: 1,
     };
     const found = codes({ ...content, cookRecipes: [...content.cookRecipes, bad] } as RawContent);
     expect(found).toEqual(

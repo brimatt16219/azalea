@@ -69,11 +69,9 @@ export const NEW_CHARACTER = {
   bed: null,
   hasSlept: false,
   lying: null,
-  // v0.3 (D-075): full hearts and a full bar, an empty wallet and journal.
+  // v0.3 (D-087): full hearts, an empty wallet and journal.
   health: balance.character.hearts * balance.character.hpPerHeart,
   maxHearts: balance.character.hearts,
-  energy: balance.character.energy,
-  maxEnergy: balance.character.energy,
   pels: 0,
   journal: [],
   cookbook: [],

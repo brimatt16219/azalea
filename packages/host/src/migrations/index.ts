@@ -1,3 +1,4 @@
+import { balance } from "@azalea/content";
 import { CATCH_UP_FLAG, NEW_CHARACTER } from "@azalea/sim";
 import {
   NEW_WORLD_REST,
@@ -42,7 +43,7 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
   }
   if (state.saveVersion === 3) {
     // 3 -> 4 (v0.3): nothing sold yet today. Characters get their hearts
-    // and energy when they load (`migrateCharacter`), and tools stay as they
+    // when they load (`migrateCharacter`), and tools stay as they
     // are until modular tools arrive (D-073 allows a reset there).
     state = { ...state, saveVersion: 4, sold: {} };
   }
@@ -77,13 +78,24 @@ export function migrateTileEntity<T extends { readonly def: string }>(entity: T)
 /**
  * A saved character with everything v0.2 and v0.3 added. One from v0.1
  * starts every skill at level 1, with no bed, nothing claimed and nothing
- * pinned. One from before v0.3 has full hearts, a full bar and an empty
- * wallet and journal.
+ * pinned. One from before v0.3 has full hearts and an empty wallet and
+ * journal. One from before D-087 loses its energy, and its health, saved at
+ * 2 a heart, is counted in today's points.
  */
 export function migrateCharacter(saved: SavedCharacter): CharacterState {
   // Lying in a bed is of the moment: it is never part of a saved character.
   const { lying, fishing, ...fresh } = NEW_CHARACTER;
   void lying;
   void fishing;
-  return { ...fresh, ...saved };
+  const { energy, maxEnergy, ...rest } = saved;
+  void energy;
+  if (maxEnergy === undefined || rest.health === undefined) return { ...fresh, ...rest };
+  return {
+    ...fresh,
+    ...rest,
+    health: rest.health * (balance.character.hpPerHeart / OLD_HP_PER_HEART),
+  };
 }
+
+/** Health points in a heart before D-087. */
+const OLD_HP_PER_HEART = 2;

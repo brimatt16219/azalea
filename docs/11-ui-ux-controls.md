@@ -33,7 +33,7 @@ A dedicated mode for comfortable construction, important on touch: grid overlay,
 
 ## HUD
 
-- Top left: hearts, energy bar, active buffs.
+- Top left: hearts, active buffs.
 - Top right: clock, day, season, weather icon, Pels, minimap.
 - Bottom center: hotbar (9 slots, 6 visible on narrow phones with swipe).
 - Left edge: pinned quests (up to 3), collapsible.

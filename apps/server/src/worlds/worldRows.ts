@@ -212,6 +212,7 @@ const CharacterRow = z.object({
   // From v0.3.
   health: z.number().min(0).optional(),
   maxHearts: int.min(1).optional(),
+  // Only on a character saved before D-087: the host scales its health.
   energy: z.number().min(0).optional(),
   maxEnergy: int.min(1).optional(),
   pels: int.min(0).optional(),

@@ -421,12 +421,12 @@ export type Flavor = z.infer<typeof FlavorSchema>;
 
 /**
  * What an item is as food (engine 5): its group and flavors for cooking, and
- * the energy it gives when eaten raw. A drink's buff sits beside a meal's.
+ * the health it heals when eaten raw (D-087). A drink's buff sits beside a meal's.
  */
 export const FoodSchema = z.strictObject({
   group: FoodGroupSchema,
   flavors: z.partialRecord(FlavorSchema, z.union([z.literal(1), z.literal(2), z.literal(3)])),
-  energy: z.number().min(0),
+  heal: z.number().min(0),
   drink: z.literal(true).optional(),
 });
 export type Food = z.infer<typeof FoodSchema>;
@@ -503,7 +503,7 @@ export const ItemDefSchema = z.strictObject({
     .optional(),
   /** Eaten with "use" (6.1). A cooked dish's own numbers are on its stack. */
   food: FoodSchema.optional(),
-  /** A cooked dish (6.7): its energy, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
+  /** A cooked dish (6.7): its healing, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
   dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
@@ -977,10 +977,8 @@ export const StatIdSchema = z.enum([
   "toolWear",
   /** Tiles further a character reaches (a glass lens). */
   "reach",
-  // Vitals (D-075): hearts and energy, and what eating and being tired change.
+  // Vitals (D-087): hearts, and how fast work goes.
   "maxHealth",
-  "maxEnergy",
-  "energyUse",
   "workSpeed",
   // How fast trees and crops grow. A season changes them for the whole world.
   "treeGrowth",
@@ -990,8 +988,8 @@ export const StatIdSchema = z.enum([
   // Fishing (5.7): the wait for a bite, and the size a catch rolls.
   "fishingBite",
   "fishingSize",
-  /** How much energy a character's dishes give (the Cooking passive, 6.7). */
-  "dishEnergy",
+  /** How much a character's dishes heal (the Cooking passive, 6.7). */
+  "dishHeal",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1355,8 +1353,8 @@ export type CookNeed = z.infer<typeof CookNeedSchema>;
 /**
  * A named recipe (engine 3, docs/24-milestone-v0.3-spec.md, 5.6). It matches
  * when each need is filled by a different ingredient in the station's slots,
- * and is tried before the station's plain dish. Its dish gives the energy of
- * what filled the needs times `energyMul`, and its buffs for `sec` at 0 stars.
+ * and is tried before the station's plain dish. Its dish heals what filled
+ * the needs would heal raw, times `healMul`, and gives its buffs for `sec` at 0 stars.
  */
 export const CookRecipeDefSchema = z.strictObject({
   id: CookRecipeIdSchema,
@@ -1364,7 +1362,7 @@ export const CookRecipeDefSchema = z.strictObject({
   needs: z.array(CookNeedSchema).min(1).max(5),
   dish: ItemIdSchema,
   buffs: z.array(z.strictObject({ modifier: ModifierIdSchema, sec: z.number().positive() })).min(1),
-  energyMul: z.number().positive(),
+  healMul: z.number().positive(),
 });
 export type CookRecipeDef = z.infer<typeof CookRecipeDefSchema>;
 

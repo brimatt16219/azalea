@@ -21,8 +21,8 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 | # | Question | Answer in this spec | |
 |---|---|---|---|
 | 1 | v0.3 is larger than v0.2 | Built in **five stages**, each playable and deployed on its own: Forge, Fields, Kitchen, Waters and Pels, Crafts and Storage. The platform work runs beside them as its own track. About 22 PRs. See section 15 | **owner** (D-074) |
-| 2 | Cooking needs health and energy, which wait for combat in the roadmap | **Hearts and energy arrive in v0.3.** 5 hearts (10 HP) and 100 energy. Nothing hurts a player yet, so hearts only grow (variety hearts). Energy is spent by tool use (1 a use, nothing for hands, crafting or walking) and refilled by food and sleep. At 0 energy a character is **tired**: work is 40 percent slower, nothing else. Nobody faints, nothing is lost | **owner** (D-075) |
-| 3 | Do energy costs fit a cozy game | They give food its reason (pillar 7) and are gentle: a full bar is about 100 swings, a simple dish gives 20 to 40, and sleep refills it. The alternative is no energy at all, with food giving only buffs | **owner** (D-075) |
+| 2 | Cooking needs health and energy, which wait for combat in the roadmap | **Hearts and energy arrive in v0.3.** 5 hearts (10 HP) and 100 energy. Nothing hurts a player yet, so hearts only grow (variety hearts). Energy is spent by tool use (1 a use, nothing for hands, crafting or walking) and refilled by food and sleep. At 0 energy a character is **tired**: work is 40 percent slower, nothing else. Nobody faints, nothing is lost. **Superseded by D-087:** there is no energy, and food heals hearts | **owner** (D-075) |
+| 3 | Do energy costs fit a cozy game | They give food its reason (pillar 7) and are gentle: a full bar is about 100 swings, a simple dish gives 20 to 40, and sleep refills it. The alternative is no energy at all, with food giving only buffs. **Superseded by D-087** | **owner** (D-075) |
 | 4 | Modular tools and the wood and stone tools already in the game | **Every tool is a modular tool** (`ToolInstance` on the stack). The workbench recipes for wood and stone tools stay and make a tool with fixed parts. The Tool Bench builds a tool from any parts. One code path for all tools. Worlds before release are wiped (D-073), so the old fixed tools are simply replaced | D-076 |
 | 5 | Which tool kinds | Axe, pickaxe, shovel, hoe, hammer as now, plus **sickle** (cuts grass and crops in a 3x3), **watering can** (replaces watering with a bucket, waters 1 tile, 3 in a row at iron) and **fishing rod**. Weapons wait for combat in v0.4 (D-071), and their parts use the same Foundry | |
 | 6 | Materials of v0.3 | Wood, stone, flint, copper, bronze and iron. Tin only makes bronze. Steel waits (it is tier 4, Hearth, but nothing in v0.3 needs it). Each material has one trait (5.3) | |
@@ -39,7 +39,7 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 | 17 | Freeform cooking has no ingredients for dairy, eggs or meat yet | Ingredients in v0.3: 5 crops from v0.2, 7 new crops, 3 fruits, mushrooms, 6 flowers, 15 fish, flour and sugar (a quern). **26 named recipes** are discoverable from them, and plain dishes (a hearty stew, a mixed salad) take any other mix | |
 | 18 | Spoilage and the fridge | Nothing spoils in v0.3. The fridge comes with the cafe in v0.4 | |
 | 19 | Feasts, dish mastery, the cafe | Wait for v0.4 (cafe and feasts) and v0.8 (mastery) | |
-| 20 | Eating | Using a dish eats it: energy and a buff set. One meal buff set at a time (a new meal replaces it), plus one drink. The food journal records every distinct dish eaten, and variety hearts give +1 heart at 10 dishes and +1 heart and +20 energy at 25 | **owner** |
+| 20 | Eating | Using a dish eats it: it heals (D-087) and gives a buff set. One meal buff set at a time (a new meal replaces it), plus one drink. The food journal records every distinct dish eaten, and variety hearts give +1 heart at 10 dishes and +1 heart at 25 | **owner** |
 | 21 | Connected kitchen | Counters, a pantry cabinet, a sink and cooking stations touching each other form one kitchen. A station in a kitchen cooks from every container in it and lists what can be made, with what is missing. The sink gives water | |
 | 22 | Craft minigames and the authoritative server | The client cannot be trusted with a score (rule 1). **The host judges each tap by the tick it arrives**, against windows widened by that player's measured round trip, and every window is generous. Skipping the minigame gives base quality, and **easy mode** (a setting) widens every window. The same applies to the fishing minigame | **owner** (D-079) |
 | 23 | Which minigames | **Forge hammering** (at the anvil, raises a cast or carved tool head's quality), **pottery wheel** (clay pots, plates and a few kitchen pieces), **weaving** (linen cloth, rugs). One input each: hold and release, or tap | |
@@ -57,7 +57,7 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 
 ## 2. Scope
 
-**In:** hearts and energy, tired, eating, buffs, the food journal and variety hearts. Ore pieces in the sieve tables, ore chunks, the furnace, charcoal and fuel, ingots, the Foundry (the multiblock engine), magma heat, molten metal in mb, alloying bronze, casts and casting, the Tool Bench, modular tools with parts, materials, traits, levels and three modifiers, the anvil (repair and forge hammering), the sickle, the watering can and the fishing rod. Seasons per crop, resting crops, greenhouses as rooms, 7 new crops, mushrooms on a log, 3 fruit trees, sprinklers (copper and iron), fertilizer (speed and quality), crop quality stars, flower types and mutations. Food properties on ingredients, the quern (flour and sugar), four cooking stations, freeform cooking, 26 named recipes, the cookbook, the connected kitchen. Fishing v1 with 15 fish, ponds and cloud fishing, bait. Pels, wallets, the shipping crate, sell prices with the daily dip, villager shops in Pels. Pottery wheel, loom and weaving, linen, copper and iron chests and their upgrade kits, drawers, the backpack. The Hearth tab of the Almanac (five chapters). Cooking and Fishing skills. Capacitor and Tauri test builds, build mode, control remapping, haptics.
+**In:** hearts (energy and tired were removed by D-087), eating, buffs, the food journal and variety hearts. Ore pieces in the sieve tables, ore chunks, the furnace, charcoal and fuel, ingots, the Foundry (the multiblock engine), magma heat, molten metal in mb, alloying bronze, casts and casting, the Tool Bench, modular tools with parts, materials, traits, levels and three modifiers, the anvil (repair and forge hammering), the sickle, the watering can and the fishing rod. Seasons per crop, resting crops, greenhouses as rooms, 7 new crops, mushrooms on a log, 3 fruit trees, sprinklers (copper and iron), fertilizer (speed and quality), crop quality stars, flower types and mutations. Food properties on ingredients, the quern (flour and sugar), four cooking stations, freeform cooking, 26 named recipes, the cookbook, the connected kitchen. Fishing v1 with 15 fish, ponds and cloud fishing, bait. Pels, wallets, the shipping crate, sell prices with the daily dip, villager shops in Pels. Pottery wheel, loom and weaving, linen, copper and iron chests and their upgrade kits, drawers, the backpack. The Hearth tab of the Almanac (five chapters). Cooking and Fishing skills. Capacitor and Tauri test builds, build mode, control remapping, haptics.
 
 **Out (do not build yet):** combat, weapons and creatures (v0.4), the dungeon islands (v0.4), damage of any kind, the cafe, feasts, dish mastery, spoilage and the fridge, friendship, gifts, villager quests, licenses and Merit, the order board and caravans, pebble crabs, animals, eggs, milk, bees, the smoker, grill, steamer, dessert bench and drink bar, crop genetics, essences, crows, steel and higher tiers, accessories, enchanting, reforging, drawer controllers, larger chests, void fishing, the fishing derby, perks, blueprints, store listings, offline local worlds.
 
@@ -69,10 +69,8 @@ Changes from version 3 only.
 
 ```ts
 interface CharacterState {          // per member, as in v0.2, plus:
-  health: number;                   // HP, 2 per heart. Nothing lowers it in v0.3
+  health: number;                   // HP, 20 per heart (D-087). Food heals it, nothing lowers it in v0.3
   maxHearts: number;                // 5, plus variety hearts
-  energy: number;                   // 0 to maxEnergy
-  maxEnergy: number;                // 100, plus variety hearts
   pels: number;                     // the wallet
   journal: DishId[];                // every distinct dish eaten, in order
   cookbook: RecipeId[];             // named recipes discovered
@@ -102,7 +100,7 @@ interface ToolInstance {
 
 interface DishInstance {            // a dish's numbers are worked out once, when it is cooked
   stars: 0 | 1 | 2 | 3;
-  energy: number;
+  heal: number;                     // health it heals (D-087)
   buffs: { modifier: ModifierId; sec: number }[];
 }
 ```
@@ -125,13 +123,13 @@ Both are worked out from what stands in the world (like rooms in v0.2) and cache
 - **Materials** (engine 5): `MaterialDef = { id, tier, head: { power, speed, durability }, handle: { durabilityMul }, binding: { durability }, trait: TraitId, repair: ItemId, sprite ramp }`. Traits are modifiers with a condition (`TraitDef = { id, effects, when?: "rain" | "day" | "night" | "lowDurability" }`).
 - **Tool parts**: items tagged `part` with `part: { slot: "head" | "handle" | "binding", kind?: ToolKind, material: MaterialId }`.
 - **Multiblocks** (engine 1): `PatternDef = { id, controller: TileEntityId, cells: { dx, dy, dz, block?: BlockId, tag?: TagId, tileEntity?: TileEntityId }[], rotates: boolean }`.
-- **Food properties** (engine 5): an item may have `food: { group: FoodGroup, flavors: Partial<Record<Flavor, 1 | 2 | 3>>, energy: number }`.
-- **Cooking recipes** (engine 3): `CookRecipeDef = { id, station: StationId, needs: ({ item } | { group } | { tag })[], dish: ItemId, buffs: { modifier, sec }[], energyMul }`. A named recipe is matched before the freeform rule (6.7).
+- **Food properties** (engine 5): an item may have `food: { group: FoodGroup, flavors: Partial<Record<Flavor, 1 | 2 | 3>>, heal: number }` (D-087).
+- **Cooking recipes** (engine 3): `CookRecipeDef = { id, station: StationId, needs: ({ item } | { group } | { tag })[], dish: ItemId, buffs: { modifier, sec }[], healMul }`. A named recipe is matched before the freeform rule (6.7).
 - **Fish** (engine 6 data): `FishDef = { id, where: ("pond" | "cloud")[], seasons, weather?, hours?: [from, to], rarity, difficulty: 1 to 5, food }`.
 - **Prices**: `sellPrice` on an item (Pels). Recipe inputs and outputs may be `{ pels: n }`, which is how villager shops sell (D-065).
 - **Species** gain `seasons`, `quality: true`, and for flowers `type` and `rarity`. `MutationDef = { id, chance, weather?, seasons?, hours?, ramp }`.
 - **Minigames**: a recipe may have `minigame: "hammer" | "wheel" | "loom"` and `quality: true`. Without the minigame it gives base quality.
-- **Stats** (engine 8) added: `maxHealth`, `maxEnergy`, `energyUse`, `workSpeed`, `fishingBite`, `fishingSize`, `luck`, `sellPrice`, `breakSpeed.hoe`, `breakSpeed.sickle`, `reach`.
+- **Stats** (engine 8) added: `maxHealth`, `workSpeed`, `dishHeal`, `fishingBite`, `fishingSize`, `luck`, `sellPrice`, `breakSpeed.hoe`, `breakSpeed.sickle`, `reach`.
 - **Validator**: every material has a repair item and a ramp, every part names a material that exists, every named cook recipe can be cooked from reachable ingredients, every fish can be caught somewhere in some season, every crop has at least one season, the Foundry pattern's blocks are craftable, and the reachability check (acceptance test 84 of v0.2) covers ore, ingots, parts, dishes and fish.
 
 ## 5. Content
@@ -190,7 +188,7 @@ Glass and lanterns exist from v0.2. A roof of glass makes a greenhouse (6.4).
 
 | Material | Power | Head speed | Head durability | Binding durability | Handle durability | Trait | Repair item |
 |---|---|---|---|---|---|---|---|
-| Wood | 1 | 1.0 | 40 | 10 | x1.0 | Gentle: `energyUse` x0.9 | planks |
+| Wood | 1 | 1.0 | 40 | 10 | x1.0 | Gentle: `luck` +1 (D-087) | planks |
 | Stone | 1 | 1.3 | 90 | 15 | x0.9 | Rugged: `toolWear` x0.9 | cobblestone |
 | Flint | 1 | 1.5 | 70 | 20 | x0.9 | Keen: `breakSpeed` x1.1 while above a quarter durability | flint |
 | Copper | 2 | 1.8 | 200 | 40 | x1.1 | Sunlit: `breakSpeed` x1.1 by day | copper ingot |
@@ -269,17 +267,17 @@ Shocked waits for thunderstorms. A mutation applies to crops and flowers alike a
 
 ### 5.6 Cooking
 
-**Food groups:** `veg`, `fruit`, `grain`, `fish`, `fungus`, `flower`, `sweet`, `water`. **Flavors:** sweet, savory, spicy, fresh, earthy. Each ingredient lists its group, its flavors (1 to 3 each) and its energy (raw produce 6 to 12, fish 10 to 20, flour and sugar 4, water 0).
+**Food groups:** `veg`, `fruit`, `grain`, `fish`, `fungus`, `flower`, `sweet`, `water`. **Flavors:** sweet, savory, spicy, fresh, earthy. Each ingredient lists its group, its flavors (1 to 3 each) and what it heals raw (D-087: raw produce 6 to 12, fish 10 to 20, flour and sugar 4, water 0).
 
 **Named recipes (26).** A need is an item, or a group ("any veg").
 
 | Station | Dish | Needs | Buff (3 game hours at 0 stars) |
 |---|---|---|---|
-| Pot | Turnip soup | turnip, water | `energyUse` x0.9 |
+| Pot | Turnip soup | turnip, water | `breakSpeed` x1.1 |
 | | Garden stew | 3 any veg | `workSpeed` x1.1 |
 | | Fish chowder | any fish, potato, water | `fishingBite` x0.85 |
 | | Mushroom soup | 2 any fungus, onion | `luck` +3 |
-| | Tomato soup | 2 tomato, onion | `maxEnergy` +10 |
+| | Tomato soup | 2 tomato, onion | `toolWear` x0.9 |
 | | Pumpkin soup | pumpkin, onion, water | `cropYield` +5 percent |
 | | Bean chili | bean, pepper, tomato | `breakSpeed.pickaxe` x1.15 |
 | | Flower tea | any flower, water | `moveSpeed` x1.1 (a drink) |
@@ -287,9 +285,9 @@ Shocked waits for thunderstorms. A mutation applies to crops and flowers alike a
 | | Pan-fried fish | any fish | `fishingSize` +10 percent |
 | | Fried mushrooms | any fungus | `luck` +2 |
 | | Stir fry | pepper, 2 any veg | `workSpeed` x1.1, `moveSpeed` x1.05 |
-| | Fish cakes | any fish, potato, flour | `fishingBite` x0.85, `energyUse` x0.95 |
+| | Fish cakes | any fish, potato, flour | `fishingBite` x0.85, `fishingSize` +0.05 |
 | | Glazed carrots | carrot, sugar | `breakSpeed.axe` x1.15 |
-| Oven | Bread | flour, water | `energyUse` x0.9 |
+| Oven | Bread | flour, water | `breakSpeed` x1.1 |
 | | Apple pie | apple, flour, sugar | `luck` +4 |
 | | Cherry tart | cherry, flour, sugar | `moveSpeed` x1.1 |
 | | Pumpkin pie | pumpkin, flour, sugar | `cropYield` +5 percent, `luck` +2 |
@@ -297,12 +295,12 @@ Shocked waits for thunderstorms. A mutation applies to crops and flowers alike a
 | | Baked fish | any fish, onion, any flower | `fishingSize` +15 percent |
 | | Garden flatbread | flour, tomato, any veg | `workSpeed` x1.1 |
 | Mixing bowl | Garden salad | 3 any veg | `moveSpeed` x1.1 |
-| | Fruit salad | 3 any fruit | `maxEnergy` +10 |
+| | Fruit salad | 3 any fruit | `luck` +2 |
 | | Petal salad | any flower, 2 any veg | `luck` +3 |
-| | Berry juice | 2 strawberry or cherry, water | `energyUse` x0.9 (a drink) |
+| | Berry juice | 2 strawberry or cherry, water | `moveSpeed` x1.05 (a drink) |
 | | Pear cooler | pear, sugar, water | `workSpeed` x1.05 (a drink) |
 
-**Plain dishes (4):** `plain_soup` (pot), `plain_fry` (skillet), `plain_bake` (oven), `plain_salad` (bowl). The name on the stack is built from its two ingredients with the most energy ("Carrot and Bean Soup"), so a mix still feels like a dish. Each plain dish counts once in the journal, whatever went in.
+**Plain dishes (4):** `plain_soup` (pot), `plain_fry` (skillet), `plain_bake` (oven), `plain_salad` (bowl). The name on the stack is built from its two ingredients that heal the most ("Carrot and Bean Soup"), so a mix still feels like a dish. Each plain dish counts once in the journal, whatever went in.
 
 ### 5.7 Fish
 
@@ -328,10 +326,9 @@ Every fish is food (group `fish`). A size is rolled on each catch and kept only 
 
 ### 5.8 Skills and modifiers
 
-- `skill.cooking`: 5 XP a dish plus 2 an ingredient, 25 more the first time a character discovers a named recipe. Passive per level above the first (D-060): dish energy +2 percent.
+- `skill.cooking`: 5 XP a dish plus 2 an ingredient, 25 more the first time a character discovers a named recipe. Passive per level above the first (D-060): dishes heal 2 percent more (`dishHeal`).
 - `skill.fishing`: `5 * difficulty` XP a catch. Passive per level above the first: `fishingBite` x0.98 and every fishing window +2 percent.
 - Smithing gains XP from smelting (4 an ingot, taken out, D-061), casting (2 per 100 mb, taken out), forging (5 a part) and building a tool (3).
-- `modifier.tired`: `workSpeed` x0.6 while energy is 0.
 - Meal buffs are modifiers named after their dish (`modifier.dish.<id>`), with the stars already applied.
 
 ### 5.9 The Hearth tab of the Almanac (first part)
@@ -362,8 +359,7 @@ The barter trades of v0.2 take Pels instead (D-065). Each villager also buys a f
 ### 5.11 Balance values (`balance.ts`, new)
 
 ```ts
-character: { hearts: 5, hpPerHeart: 2, energy: 100, energyPerToolUse: 1, tiredWorkSpeed: 0.6,
-             restEnergyPerHour: 10, varietyHearts: [{ dishes: 10, hearts: 1 }, { dishes: 25, hearts: 1, energy: 20 }] },
+character: { hearts: 5, hpPerHeart: 20, varietyHearts: [{ dishes: 10, hearts: 1 }, { dishes: 25, hearts: 1 }] },
 smelting:  { chunkSec: 10, glassSec: 6, fuelSec: { log: 15, planks: 7, twig: 2, charcoal: 80 } },
 foundry:   { tankMb: 4000, meltSec: 20, slots: 4, magmaPerMin: 100, mbPerIngot: 100, mbPerChunk: 200,
              mbPerNugget: 11, bronze: { copper: 75, tin: 25 } },
@@ -374,8 +370,8 @@ tools:     { maxLevel: 10, xpToLevel: [30, 80, 160, 280, 450, 680, 980, 1350, 18
 farming:   { speedFeed: 1.25, quality: { base: [70, 22, 7, 1], loam: [40, 35, 20, 5],
              perFarmingLevel: 0.5, everyDayWatered: 5 }, fruitTreeDays: 12, fruitEveryDays: 3, fruitPerPick: 3,
              mushroomEveryDays: 2, mushroomMax: 4 },
-cooking:   { slots: 5, potSec: 30, skilletSec: 10, ovenSec: 45, extraIngredientEnergy: 0.5, plainEnergy: 0.8,
-             starsPerCookingLevel: 0.1, energyPerStar: 0.15, buffSecPerStar: 0.25 },
+cooking:   { slots: 5, potSec: 30, skilletSec: 10, ovenSec: 45, healMul: 1.5, extraIngredientHeal: 0.5, plainHeal: 0.8,
+             starsPerCookingLevel: 0.1, healPerStar: 0.15, buffSecPerStar: 0.25 },
 fishing:   { castRange: 6, biteSec: [4, 12], hookWindowSec: 0.8, reelHits: 3, reelMisses: 3, junkChance: 0.1,
              zoneByDifficulty: [0.4, 0.32, 0.25, 0.2, 0.15], rarityWeights: [60, 25, 12, 3] },
 minigame:  { strikes: 3, windowMs: 180, rttAllowanceMs: 150, easyMul: 2, timeoutSec: 20 },
@@ -393,7 +389,7 @@ Sell prices (starting values): crops 15 to 60 by growth days, fruit 40, flowers 
 - **First copper:** a flint mesh on gravel gives a copper piece 12 percent of the time (5.13). A first ingot takes about 33 gravel, a copper pickaxe about 100. Gravel comes from hammering cobblestone from the stone spring. About 30 to 40 minutes from opening the tab to the first copper tool. An ore outcrop plot gives a head start.
 - **To iron:** iron pieces only come through the copper mesh, and iron ingots only from the Foundry, which needs magma from the crucible. An iron pickaxe is about 2.5 hours into the tab.
 - **15 dishes:** v0.2 crops, flowers and the sink already make 6 named dishes (turnip soup, garden stew, garden salad, flower tea, petal salad, roasted roots) and the 4 plain ones: 10. The first fish adds pan-fried fish and fish chowder, the first onion hash browns, the first mushrooms fried mushrooms and mushroom soup: 15, all within the first Hearth season and before the Foundry. 30 in all, so the second variety heart at 25 is a real goal.
-- **Energy:** 100 uses is about 15 minutes of steady chopping or mining. One dish of about 25 energy each quarter hour keeps a busy player going. A player who never cooks works at 60 percent speed after 15 minutes: a push toward the kitchen, not a wall.
+- **Healing (D-087):** 5 hearts are 100 health. Raw produce heals 6 to 12 (about half a heart), a simple dish 20 to 40 (one or two hearts). Nothing lowers hearts until combat, so in v0.3 a meal is eaten for its buff and the journal.
 
 ### 5.13 Sieve tables (additions)
 
@@ -410,13 +406,11 @@ Where a copper or iron mesh lists a higher chance for the same item, it replaces
 
 Every rule has a sim test. Numbers come from `balance.ts`.
 
-### 6.1 Energy, eating and hearts
+### 6.1 Eating and hearts (D-087, which removed energy)
 
-- A tool use spends `energyPerToolUse * energyUse`, with fractions carried over. Hands, crafting, walking, talking and cooking spend nothing.
-- At 0 energy the character gets `modifier.tired`, removed as soon as energy is above 0. They can still do everything.
-- Eating (`interact eat` on a dish or raw food) adds its energy up to the cap, replaces the meal buff (or the drink buff for a drink), and adds the dish to the journal if it is new. Raw food gives energy and no buff. A full character can still eat for the buff.
-- Variety hearts are checked when the journal grows, and raise `maxHearts` and `maxEnergy` for good. Health rises with max health.
-- Sleeping fills energy. Lying in bed before 20:00 adds `restEnergyPerHour` per game hour.
+- Health counts `hpPerHeart` (20) points a heart. Tools, work and sleep cost nothing and give nothing back.
+- Eating (`interact eat` on a dish or raw food) heals up to full hearts, replaces the meal buff (or the drink buff for a drink), and adds the dish to the journal if it is new. Raw food heals and gives no buff, and is refused with every heart full. A character with full hearts can still eat a dish for its buff.
+- Variety hearts are checked when the journal grows, and raise `maxHearts` for good. Health rises with max health.
 
 ### 6.2 Smelting and the Foundry
 
@@ -439,7 +433,7 @@ Every rule has a sim test. Numbers come from `balance.ts`.
 - **Tool XP:** 1 for each block broken that the tool suits, each can use, each sickle use that cut something, each catch with a rod. At each `xpToLevel` it levels up (an event the HUD shows). At levels 2, 4, 6, 8 and 10 it gains a modifier slot.
 - **Modifiers:** at the Tool Bench, a modifier item and a free slot add a level (Haste up to 3, Reach 1, Silken 1). An item that cannot apply is refused with a reason and not used up.
 - **Wear:** each use costs 1 durability (or none, by the `toolWear` chance). At 0 the tool is worn: it does nothing until repaired and keeps its level and modifiers. The anvil repairs `repairPerItem` of max durability per repair item of the head's material.
-- **New kinds:** the sickle cuts tall grass, grown flowers and ripe crops in a 3x3 in front, for one use and one energy. The watering can holds `canUses`, refills from a water block, tank or sink, and waters 1 tile, or 3 in a row with an iron can body. The fishing rod is 6.8.
+- **New kinds:** the sickle cuts tall grass, grown flowers and ripe crops in a 3x3 in front, for one use. The watering can holds `canUses`, refills from a water block, tank or sink, and waters 1 tile, or 3 in a row with an iron can body. The fishing rod is 6.8.
 - The workbench recipes for wood and stone tools stay, and make a tool with matching parts and quality 1.
 
 ### 6.4 Seasons, greenhouses, sprinklers and fertilizer
@@ -463,8 +457,8 @@ Every rule has a sim test. Numbers come from `balance.ts`.
 ### 6.7 Cooking
 
 - A station with ingredients in its slots starts when a player sends `cook`. Stations are not auto: the player chooses when. The pot, skillet and oven need heat (5.2). A dish finishes on the event queue after its time. The bowl finishes at once.
-- **Matching:** the station tries its named recipes in content order. A recipe matches when each need can be filled by a different ingredient in the slots. Of those that match, the one with the most needs wins, and content order breaks a tie. Leftover ingredients are **extras**: each adds `extraIngredientEnergy` of its energy. With no match, the station makes its plain dish, with `plainEnergy` of the ingredients' energy and one buff from the strongest flavor in the mix (sweet: `luck` +1, savory: `energyUse` x0.95, spicy: `workSpeed` x1.05, fresh: `moveSpeed` x1.05, earthy: `toolWear` x0.95).
-- **Stars:** `min(3, floor(mean ingredient stars + starsPerCookingLevel × (Cooking level − 1)))`. **Energy:** base × (1 + `energyPerStar` × stars) × the Cooking passive. **Buff time:** base × (1 + `buffSecPerStar` × stars).
+- **Matching:** the station tries its named recipes in content order. A recipe matches when each need can be filled by a different ingredient in the slots. Of those that match, the one with the most needs wins, and content order breaks a tie. Leftover ingredients are **extras**: each adds `extraIngredientHeal` of its healing. With no match, the station makes its plain dish, healing `plainHeal` of what its ingredients heal, with one buff from the strongest flavor in the mix (sweet: `luck` +1, savory: `breakSpeed` x1.05, spicy: `workSpeed` x1.05, fresh: `moveSpeed` x1.05, earthy: `toolWear` x0.95).
+- **Stars:** `min(3, floor(mean ingredient stars + starsPerCookingLevel × (Cooking level − 1)))`. **Healing:** base × (1 + `healPerStar` × stars) × the Cooking passive. **Buff time:** base × (1 + `buffSecPerStar` × stars).
 - **Discovery:** cooking a named recipe for the first time adds it to that character's cookbook and shows the dish card. Before that, the cookbook shows its silhouette and station only.
 - **Connected kitchen:** kitchen pieces (counter, pantry, sink, the four stations) that touch side to side, with at most one layer between them, form a kitchen. In a kitchen, `kitchenCook` makes a discovered named recipe: the host takes ingredients from the kitchen's containers (lowest stars first, so good ones wait for a hand-made mix), or refuses with `missing` and the list. Freeform mixes are always made by hand in the slots.
 
@@ -527,8 +521,8 @@ Version 11 with stage A, and one higher with each later stage that changes a mes
 
 | Message | Payload |
 |---|---|
-| `welcome` | gains for the character `health, maxHearts, energy, maxEnergy, pels, journal[], cookbook[], backpack, bindings?` |
-| `vitalsDelta` | `energy?, health?, maxHearts?, maxEnergy?` |
+| `welcome` | gains for the character `health, maxHearts, pels, journal[], cookbook[], backpack, bindings?` |
+| `vitalsDelta` | `health?, maxHearts?` |
 | `walletDelta` | `pels, gained, reason: "crate" \| "trade"` |
 | `minigame` | `session, kind, startTick, pattern` |
 | `minigameResult` | `session, good, quality` |
@@ -540,10 +534,10 @@ Version 11 with stage A, and one higher with each later stage that changes a mes
 ### 7.3 Synced state
 
 ```
-PlayerState adds { hearts: uint8, tired: boolean, fishing: uint8 (state), bobberX: float32, bobberY: float32 }
+PlayerState adds { hearts: uint8, fishing: uint8 (state), bobberX: float32, bobberY: float32 }
 ```
 
-Fishing state and the bobber are shared so friends see each other fish. Energy and Pels go only to their owner.
+Fishing state and the bobber are shared so friends see each other fish. Health numbers and Pels go only to their owner.
 
 ### 7.4 Refusal reasons (new)
 
@@ -574,14 +568,14 @@ All through Dotquill and the `azalea-pixel-art` skill, on the locked palette (D-
 - **Items:** 3 ore pieces, 3 chunks, 4 ingots, 4 nuggets, 4 molten buckets, 12 cast shapes and 12 patterns, 3 modifier items, 2 kits, backpack, 7 crops (seeds, stages, produce), 3 fruits and saplings, 4 mushrooms and spores, 2 fertilizers, flour, sugar, water cup, bait, 15 fish, 30 dishes, linen, rug, clay pot, plate, bowl.
 - **Parts and tools:** **one sprite per part shape in a neutral ramp, and each material is a ramp swap** (`variants`), so 10 part shapes cover every material. `art:build` composes each tool's icon and held sprite from its part sprites (handle, then binding, then head), so tools are never drawn per combination.
 - **Overlays:** quality stars (a corner badge from 3 tiny sprites), mutation looks as ramp swaps, a sparkle for Golden and Rainbow (engine particles).
-- **UI:** hearts (full, half, empty), energy bar pieces, the tired icon, the Pels coin, minigame bars and markers, the fishing bar, bobber and bite mark, the build mode toolbar (single, line, rectangle, undo, rotate, pick, grid), the cookbook frame.
+- **UI:** hearts (full, half, empty), the Pels coin, minigame bars and markers, the fishing bar, bobber and bite mark, the build mode toolbar (single, line, rectangle, undo, rotate, pick, grid), the cookbook frame.
 - **Effects:** molten metal glow (a light source, D-063), furnace and Foundry fire, steam from the pot, splash and ripples for fishing, a sprinkler spray. All engine particles (D-064).
 
 ## 11. Client
 
 ### 11.1 Screens and HUD
 
-- **HUD:** hearts and the energy bar under the clock, the tired icon, active meal and drink buffs with time left, Pels beside the bag button.
+- **HUD:** hearts under the clock, active meal and drink buffs with time left, Pels beside the bag button.
 - **Tool Bench:** three part slots and a modifier slot, the tool's stats and traits shown before building, level and XP when a tool is put in.
 - **Anvil:** forge, rework and repair tabs, and the hammer minigame.
 - **Foundry:** the tank as stacked colored bands with their mb, magma left, and the 4 melting slots with progress. On the controller and the drain.
@@ -620,9 +614,9 @@ Numbered after v0.2's 89. S: sim unit test. H: host integration test over the in
 
 **Stage A, Forge**
 
-90. S: a tool use spends 1 energy times `energyUse`. At 0 the character is tired, works at 0.6 speed, and can still do everything.
-91. S: eating adds energy up to the cap, replaces the meal buff (or drink buff), and adds a new dish to the journal once.
-92. S: the 10th and 25th distinct dish raise max hearts and max energy once each.
+90. S: a new character has 5 full hearts, and tools and work cost nothing (D-087).
+91. S: eating heals up to full hearts, replaces the meal buff (or drink buff), and adds a new dish to the journal once.
+92. S: the 10th and 25th distinct dish raise max hearts once each.
 93. S: the furnace burns fuel only when a recipe starts with no heat left, and smelts a chunk to an ingot in 10 s.
 94. H: Smithing XP for a furnace's ingot goes to whoever takes it out (D-061).
 95. S: the Foundry forms in all four rotations, unforms when a cell is broken, keeps its tank, and forms again when the cell is put back.
@@ -652,9 +646,9 @@ Numbered after v0.2's 89. S: sim unit test. H: host integration test over the in
 
 **Stage C, Kitchen**
 
-116. S: each of the 26 named recipes is matched by its needs, the one with the most needs wins, and extras add half their energy.
+116. S: each of the 26 named recipes is matched by its needs, the one with the most needs wins, and extras add half their healing.
 117. S: a mix with no named recipe gives the station's plain dish, named after its two strongest ingredients.
-118. S: dish stars, energy and buff time follow 6.7 for 0 to 3 star ingredients at Cooking levels 1 and 10.
+118. S: dish stars, healing and buff time follow 6.7 for 0 to 3 star ingredients at Cooking levels 1 and 10.
 119. S: the pot, skillet and oven refuse without heat. The bowl needs none.
 120. S: kitchen pieces that touch form one kitchen, and breaking one splits it.
 121. H: `kitchenCook` takes the lowest-star ingredients from the kitchen's containers, or refuses with the missing list.
@@ -870,6 +864,7 @@ Notes from building:
   - **Dev world "Kit: Waters"** (memory server with dev sign-in) hands out a rod, bait, a shipping crate, turnips with and without stars, potatoes and a full bucket.
   - **Art:** the Pels coin, the bobber and the bite mark.
   - **Protocol 18:** `setEasy`, `crate`, and `buysLeft` on `talk`.
+- **Backlog: food heals (D-087).** Energy, tired, rest and the tool cost are gone, and the notes above about them are history. Health counts 20 a heart, so every food and dish number carries over as healing (`heal`, `healMul`, `dishHeal`). Buffs that used `energyUse` or `maxEnergy` became `breakSpeed`, `toolWear`, `fishingSize`, `luck` and `moveSpeed`, and the wood trait Gentle is `luck` +1. A character saved with energy has its health scaled from 2 a heart. Protocol 20.
 
 ## 16. Definition of done
 
