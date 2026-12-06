@@ -858,6 +858,19 @@ Notes from building:
   - **Protocol 17:** `cast`, `fishInput` (its own `minigame` rate bucket), `reelCancel`, `sellTo` and `rttMs` on `ping`; `walletDelta`, `fishing` and the `payout` event; `catches` in the welcome; and `line` on each player, the line's state and its bobber's cell packed into one number (`lineCode`), so friends see a line. Three separate fields put the load script just over its 20 KB a second, since it counts a player's whole state each time anything about them changes.
   - **Not yet:** the load script's fishing and shipping bots wait for the definition of done pass, with its cooking ones.
 
+- **PR 14 (Waters client).**
+  - **The client pings every 2 seconds** and keeps the average of the last `rttSamples` round trips (`net/pinger.ts`). PR 13's slack needs it, and so does the reel bar: the marker is drawn where the host will find it when a tap sent now arrives, the tick the news was heard plus the time since plus one whole round trip (the news was half a trip old, and the tap takes the other half).
+  - **The line's cell comes only with the cast.** Later news (bite, reeling) carries no `at`, so the mirror keeps the cell it was told. Without it the use button on a bite cast again instead of hooking.
+  - **While a line is out, the use button works it**, wherever the aim is: reel in an empty line, hook a bite, tap the reel. A rod in hand casts at a water block aimed at, or at the sky where the whole column is open, and says `too_far` past `castRange` before anything is sent.
+  - **Bobbers come from `line` on each player**, so friends see each other's lines: on the top of the water in that column, or at the angler's height over the clouds. A "!" shows on a bite. The bobber bobs, still with reduced motion.
+  - **The crate screen** marks our own stacks with a coin and guesses tomorrow's pay with the host's own rules, slot by slot with each stack lowering the next of its kind, from a new `crate` message (`mine` per slot and the day's `sold`) sent when a crate opens or changes. The price helpers moved into pure functions in the sim (`stackUnitPrice`, `dipAfter`, `stackPels`) so the screen and the payout cannot disagree. "Prices are a little lower today" shows when anything of the kind has sold today, or a stack of ours would sell after another of its kind.
+  - **Selling to a villager** is a Sell button on their talk screen, beside Trade, listing what in the bag they buy with its price. `talk` now carries `buysLeft`, and a sale asks again for the new count, as a trade does.
+  - **Easy minigames** is a setting of the device (11.1) in the world menu. It reaches the host as `setEasy` on joining and when it changes, and a line cast with it on has a wider hook window, tap window and zone (`easyMul`, the zone capped at 0.9).
+  - **Haptics** use the browser's vibration API, on a bite and on the hook. The Capacitor shells can swap in their own with the platform track.
+  - **Dev world "Kit: Waters"** (memory server with dev sign-in) hands out a rod, bait, a shipping crate, turnips with and without stars, potatoes and a full bucket.
+  - **Art:** the Pels coin, the bobber and the bite mark.
+  - **Protocol 18:** `setEasy`, `crate`, and `buysLeft` on `talk`.
+
 ## 16. Definition of done
 
 All acceptance tests pass in CI. The solo check and the playtest script succeed on the live site and on the Android test build. No new Sentry errors during the playtest. The roadmap's done line holds: on a phone, from the first tree to an iron tool, and 15 dishes discovered. `CHANGELOG.md` and the decisions log are updated. The v0.4 hardening pass is opened.

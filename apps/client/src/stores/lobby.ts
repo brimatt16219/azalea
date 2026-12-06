@@ -4,6 +4,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { apiErrorKey, endKey } from "../errors";
 import type { Api } from "../net/api";
 import type { ConnectionEnd, GameConnection, WorldSession } from "../net/GameConnection";
+import { PING_EVERY_MS, createPinger, type Pinger } from "../net/pinger";
 import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink";
 import { createWorldMirror } from "../net/WorldMirror";
 
@@ -47,11 +48,19 @@ const idle = {
 export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<LobbyState> {
   return createStore<LobbyState>((set, get) => {
     let session: WorldSession | null = null;
+    let pinger: Pinger | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+    const stopPinging = () => {
+      if (pingTimer !== null) clearInterval(pingTimer);
+      pingTimer = null;
+      pinger = null;
+    };
     /** Bumped on every enter and leave, so a slow join that lost the race is thrown away. */
     let attempt = 0;
 
     const end = (reason: ConnectionEnd | "request", error: StringKey) => {
       session = null;
+      stopPinging();
       set({
         status: "ended",
         players: [],
@@ -68,6 +77,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
       async enter(worldId) {
         session?.leave();
         session = null;
+        stopPinging();
         const mine = ++attempt;
         set({ ...idle, status: "connecting", worldId });
 
@@ -108,6 +118,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
                 nextSeq: createSeq(),
                 snapshot: feed.snapshot,
                 onSnapshot: feed.onSnapshot,
+                rttMs: () => pinger?.rttMs() ?? 0,
               },
             });
           }
@@ -122,6 +133,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
           },
           onMessage: (message) => {
             if (mine !== attempt) return;
+            if (message.type === "pong") pinger?.pong(message.payload.seq);
             mirror.apply(message);
             progress();
           },
@@ -139,12 +151,20 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
         }
         session = joined.session;
         joinedSession = joined.session;
+        const live = joined.session;
+        pinger = createPinger(
+          (message) => live.send(message),
+          () => performance.now(),
+        );
+        pinger.ping();
+        pingTimer = setInterval(() => pinger?.ping(), PING_EVERY_MS);
         set({ status: "connected", selfSessionId: joined.session.sessionId });
         progress();
       },
 
       leave() {
         attempt += 1;
+        stopPinging();
         session?.leave();
         session = null;
         set({ ...idle });

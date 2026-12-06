@@ -22,7 +22,9 @@
  *     up after the first Blooming and hands out a sieve, a furnace, an anvil,
  *     a Tool Bench and a little ore, to smelt and build a copper pickaxe
  *     (acceptance test 141). One that starts with "Kit: Kitchen" hands out
- *     a pot, a campfire, a counter, a pantry and ingredients, to cook.
+ *     a pot, a campfire, a counter, a pantry and ingredients, to cook. One
+ *     that starts with "Kit: Waters" hands out a rod, bait, a shipping crate
+ *     and things that sell, to fish off the edge and fill the crate.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { HOME_TEMPLATE, HOME_ZONE, balance, content, zoneTemplates } from "@azalea/content";
@@ -56,6 +58,7 @@ const FORGE_WORLD = "Kit: Forge";
 const SMITH_WORLD = "Kit: Smith";
 const FIELDS_WORLD = "Kit: Fields";
 const KITCHEN_WORLD = "Kit: Kitchen";
+const WATERS_WORLD = "Kit: Waters";
 const KIT = [
   { item: "item.sieve", count: 1 },
   { item: "item.dirt", count: 4 },
@@ -134,6 +137,16 @@ const KITCHEN_KIT = [
   { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
 ];
 
+const WATERS_KIT = [
+  { item: "item.wood_rod", count: 1 },
+  { item: "item.bait", count: 8 },
+  { item: "item.shipping_crate", count: 1 },
+  { item: "item.turnip", count: 12 },
+  { item: "item.turnip", count: 4, inst: { stars: 2 } },
+  { item: "item.potato", count: 8 },
+  { item: "item.wood_bucket_water", count: 1, inst: { charges: 4 } },
+];
+
 const BUILD_KIT = [
   "item.heartwood_planks",
   "item.cobblestone",
@@ -170,7 +183,9 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
             ? FIELDS_KIT
             : name.startsWith(KITCHEN_WORLD)
               ? KITCHEN_KIT
-              : KIT;
+              : name.startsWith(WATERS_WORLD)
+                ? WATERS_KIT
+                : KIT;
   return {
     ...NEW_CHARACTER,
     energy: forge ? NEW_CHARACTER.maxEnergy / 2 : NEW_CHARACTER.energy,

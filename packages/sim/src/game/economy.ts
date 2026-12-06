@@ -3,7 +3,7 @@ import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, canMerge, takeFromSlot, withSlot, type Slots } from "./inventory";
 import { itemMatcher, reaches } from "./skills";
 import type { Cell, GameReject, Payout, PayoutLine, Player } from "./state";
-import { villagerCell } from "./villagers";
+import { buyKey, buysLeft, villagerCell } from "./villagers";
 
 /**
  * Pels (docs/24-milestone-v0.3-spec.md, 6.9, D-080): the wallet, the
@@ -13,22 +13,43 @@ import { villagerCell } from "./villagers";
 
 type Outcome = GameReject | undefined;
 
-/** What one of a stack sells for before the dip: its price, its stars and its mutation. */
-export function unitPrice(draft: Draft, stack: ItemStack): number | undefined {
-  const price = draft.lookups.item(stack.item)?.sellPrice;
+type Economy = Draft["balance"]["economy"];
+type PriceLookups = Pick<Draft["lookups"], "item" | "mutation">;
+
+/** What one of a stack sells for before the dip: its price, its stars and its mutation. Pure, so the client shows the same number. */
+export function stackUnitPrice(
+  lookups: PriceLookups,
+  economy: Economy,
+  stack: { readonly item: string; readonly inst?: object | undefined },
+): number | undefined {
+  const price = lookups.item(stack.item)?.sellPrice;
   if (price === undefined) return undefined;
   const inst = stack.inst;
-  const stars = inst && "stars" in inst ? inst.stars : 0;
-  const mutation = inst && "stars" in inst && inst.mutation ? inst.mutation : undefined;
-  const starMul = draft.balance.economy.starPrice[stars] ?? 1;
-  const mutationMul = mutation ? (draft.lookups.mutation(mutation)?.priceMul ?? 1) : 1;
+  const stars = inst && "stars" in inst && typeof inst.stars === "number" ? inst.stars : 0;
+  const mutation =
+    inst && "mutation" in inst && typeof inst.mutation === "string" ? inst.mutation : undefined;
+  const starMul = economy.starPrice[stars] ?? 1;
+  const mutationMul = mutation ? (lookups.mutation(mutation)?.priceMul ?? 1) : 1;
   return price * starMul * mutationMul;
 }
 
-/** The day's dip for an item: lower by `dipPerStack` for each stack sold today, to the floor. */
+/** The dip after some stacks of an item sold today: lower by `dipPerStack` each, to the floor. */
+export function dipAfter(economy: Economy, stacksSold: number): number {
+  return Math.max(economy.dipFloor, 1 - economy.dipPerStack * stacksSold);
+}
+
+/** What a whole stack pays: never less than one Pel. */
+export function stackPels(unit: number, count: number, dip = 1): number {
+  return Math.max(1, Math.round(unit * count * dip));
+}
+
+export function unitPrice(draft: Draft, stack: ItemStack): number | undefined {
+  return stackUnitPrice(draft.lookups, draft.balance.economy, stack);
+}
+
+/** The day's dip for an item. */
 export function dipOf(draft: Draft, item: string): number {
-  const { dipPerStack, dipFloor } = draft.balance.economy;
-  return Math.max(dipFloor, 1 - dipPerStack * (draft.sold[item] ?? 0));
+  return dipAfter(draft.balance.economy, draft.sold[item] ?? 0);
 }
 
 /** Adds to a character in the world's wallet and tells them. Counts what the world earned. */
@@ -89,7 +110,7 @@ export function payoutMorning(draft: Draft): void {
         const owner = owners[i];
         const unit = stack ? unitPrice(draft, stack) : undefined;
         if (!stack || !owner || unit === undefined) continue;
-        const pels = Math.max(1, Math.round(unit * stack.count * dipOf(draft, stack.item)));
+        const pels = stackPels(unit, stack.count, dipOf(draft, stack.item));
         draft.sold = { ...draft.sold, [stack.item]: (draft.sold[stack.item] ?? 0) + 1 };
         draft.count("sold", stack.item, stack.count);
         left = withSlot(left, i, null);
@@ -198,15 +219,6 @@ export function payPels(draft: Draft, player: Player, pels: number): Outcome {
   return undefined;
 }
 
-/** The daily count of things a villager has bought from the world. */
-const buyKey = (villager: string) => `buy:${villager}`;
-
-/** How many more things a villager buys today. */
-export function buysLeft(draft: Draft, villager: string): number {
-  const def = draft.lookups.villager(villager);
-  return Math.max(0, (def?.buys?.perDay ?? 0) - (draft.daily[buyKey(villager)] ?? 0));
-}
-
 /**
  * Sells from a slot to a villager who buys that kind of thing (5.10): at its
  * price with its stars and mutation, never the dip, up to what they still
@@ -234,7 +246,7 @@ export function sellTo(
   if (sold < 1) return "sold_out";
   const taken = takeFromSlot(player.inventory, slot, sold);
   if (!taken) return "missing_items";
-  const pels = Math.max(1, Math.round(unit * sold));
+  const pels = stackPels(unit, sold);
   draft.daily = { ...draft.daily, [buyKey(def.id)]: (draft.daily[buyKey(def.id)] ?? 0) + sold };
   draft.count("earned", "sale", pels);
   const after = { ...player, inventory: taken.slots };

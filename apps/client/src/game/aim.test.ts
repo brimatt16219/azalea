@@ -574,3 +574,47 @@ describe("fields under the use button (docs/24-milestone-v0.3-spec.md, 6.4)", ()
     expect(nextSeasonOf(lookups, [SPRING], SPRING)).toBe(SPRING);
   });
 });
+
+describe("fishing (6.8)", () => {
+  const rod = stack("item.wood_rod");
+  const pond = (): AimWorld => {
+    const base = world();
+    return {
+      ...base,
+      grid: setBlocks(base.grid, [
+        { x: 3, y: 3, z: 8, block: lookups.blockTable.numberOf("block.water") },
+      ]),
+    };
+  };
+
+  test("a rod casts into water and off the edge, and nowhere else", () => {
+    expect(resolve(pond(), actor(rod), GRASS).use).toMatchObject({
+      action: { kind: "cast", cell: { x: 3, y: 3, z: 8 } },
+      reject: null,
+      prompt: { key: "ui.prompt.cast" },
+    });
+    expect(resolve(world(), actor(rod), { kind: "sky", x: 5, py: -44 }).use).toMatchObject({
+      action: { kind: "cast" },
+      reject: null,
+    });
+    expect(resolve(world(), actor(rod), GRASS).use?.action.kind).not.toBe("cast");
+  });
+
+  test("too far a cast is refused before it is sent", () => {
+    const far = { x: 3.5, y: 3.5 + balance.fishing.castRange + 2, h: 18 };
+    expect(resolve(pond(), actor(rod, far), GRASS).use?.reject).toBe("too_far");
+  });
+
+  test("a line that is out takes the button: reel in, hook, tap", () => {
+    const at = { x: 3, y: 3, z: 8 };
+    const holding = (state: "waiting" | "bite" | "reeling") => ({
+      ...actor(rod),
+      line: { state, at },
+    });
+    const use = (state: "waiting" | "bite" | "reeling") =>
+      resolve(pond(), holding(state), TRUNK).use?.action;
+    expect(use("waiting")).toEqual({ kind: "reel", input: "cancel", cell: at });
+    expect(use("bite")).toEqual({ kind: "reel", input: "hook", cell: at });
+    expect(use("reeling")).toEqual({ kind: "reel", input: "tap", cell: at });
+  });
+});

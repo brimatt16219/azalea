@@ -56,12 +56,13 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   fishInput: { kind: "tap", clientTick: 1200 },
   reelCancel: {},
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
+  setEasy: { easy: true },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 29 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 30 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(29);
+    expect(types).toHaveLength(30);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -350,6 +351,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     line: "villager.fern.morning.1",
     trades: [{ recipeId: "recipe.trade.fern.carrot_seeds", left: 6 }],
     missing: ["no_light"],
+    buysLeft: 40,
   },
   plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
   plotRaised: { px: 1, py: 0, feature: "plot.pond" },
@@ -367,6 +369,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     ],
   },
   walletDelta: { pels: 120, gained: -10, reason: "trade" },
+  crate: { ...cell, mine: [true, false, false], sold: { "item.turnip": 2 } },
   fishing: {
     state: "reeling",
     startTick: 4000,
@@ -654,8 +657,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 17", () => {
-  expect(PROTOCOL_VERSION).toBe(17);
+test("the protocol is at version 18", () => {
+  expect(PROTOCOL_VERSION).toBe(18);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

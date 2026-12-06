@@ -24,6 +24,8 @@ export interface SyncedPlayer {
   lastSeq: number;
   /** Up past 2:00 with a bed at home (D-053). */
   woozy: boolean;
+  /** Their fishing line and the cell of its bobber, packed (`lineOf` reads it). 0 for none. */
+  line: number;
 }
 
 /** The calendar and the weather, as everyone sees them. */

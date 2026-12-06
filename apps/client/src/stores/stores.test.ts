@@ -231,13 +231,14 @@ describe("lobby", () => {
     const handlers = fake.joins[0]?.handlers;
 
     handlers?.onMessage(welcome);
-    expect(fake.send).toHaveBeenCalledOnce();
-    const asked = fake.send.mock.calls[0]?.[0];
+    // Beside the pings that measure the round trip (D-085), one request for chunks.
+    expect(chunkAsks(fake.send)).toHaveLength(1);
+    const asked = chunkAsks(fake.send)[0];
     expect(asked?.type === "requestChunks" && asked.payload.coords).toHaveLength(16);
     expect(store.getState().link).toBeNull();
 
     for (const chunk of chunks) handlers?.onMessage(chunk);
-    expect(fake.send).toHaveBeenCalledOnce();
+    expect(chunkAsks(fake.send)).toHaveLength(1);
     const { link } = store.getState();
     expect(link?.sessionId).toBe("s1");
     expect(link?.mirror.ready).toBe(true);
@@ -245,8 +246,9 @@ describe("lobby", () => {
     const patch = { tick: 5, players: [], drops: [], villagers: [], sky: FIRST_SKY };
     handlers?.onState(patch);
     expect(link?.snapshot()).toBe(patch);
+    const before = fake.send.mock.calls.length;
     link?.send({ type: "ping", payload: { seq: 1 } });
-    expect(fake.send).toHaveBeenCalledTimes(2);
+    expect(fake.send).toHaveBeenCalledTimes(before + 1);
   });
 
   test("a welcome that beats the join answer still gets its chunks asked for", async () => {
@@ -259,7 +261,7 @@ describe("lobby", () => {
     };
     const store = createLobbyStore({ api: fakeApi(), connection: fake.connection });
     await store.getState().enter(WORLD.id);
-    expect(fake.send).toHaveBeenCalledOnce();
+    expect(chunkAsks(fake.send)).toHaveLength(1);
   });
 
   test("leaving takes the world down", async () => {
@@ -359,3 +361,10 @@ describe("lobby", () => {
     });
   });
 });
+
+/** The chunk requests among everything a fake connection was asked to send. */
+function chunkAsks(send: ReturnType<typeof vi.fn<(message: ClientMessage) => void>>) {
+  return send.mock.calls
+    .map(([message]) => message)
+    .filter((message) => message.type === "requestChunks");
+}

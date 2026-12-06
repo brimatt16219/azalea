@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
+import { FishingBar } from "./FishingBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
 import { Dawn, SkyClock, SleepLine } from "./DayScreens";
@@ -240,6 +241,7 @@ export function Hud() {
                 >
                   {t("ui.hud.chat")}
                 </Button>
+                <Wallet />
                 <Button quiet className="pointer-events-auto" onClick={() => open({ kind: "bag" })}>
                   {t("ui.hud.bag")}
                 </Button>
@@ -268,8 +270,23 @@ export function Hud() {
           <PromptLine />
         </div>
         <ActivityBar />
+        <FishingBar />
         <Hotbar />
       </div>
     </div>
+  );
+}
+
+/** The wallet beside the bag button (D-080). */
+function Wallet() {
+  const pels = usePlay((state) => state.pels);
+  return (
+    <span
+      className="px-frame flex items-center gap-1 bg-glow-3 px-2 py-1 text-sm [--frame:var(--color-wood-4)]"
+      aria-label={t("ui.hud.pels", { pels })}
+    >
+      <Sprite id="ui.pels" scale={2} />
+      {pels}
+    </span>
   );
 }

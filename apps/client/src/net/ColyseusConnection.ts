@@ -62,6 +62,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       outfit: player.outfit,
       lastSeq: player.lastSeq,
       woozy: player.woozy,
+      line: player.line,
     });
   });
   state?.drops?.forEach((drop, id) => {

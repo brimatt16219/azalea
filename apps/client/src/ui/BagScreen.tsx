@@ -7,6 +7,7 @@ import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
+import { CatchesTab } from "./CatchesTab";
 import { CookbookTab } from "./CookbookTab";
 import { CraftList, itemDescription } from "./CraftList";
 import { ItemSlot } from "./ItemSlot";
@@ -29,7 +30,7 @@ export function BagScreen() {
   const close = usePlay((state) => state.close);
   const useItem = usePlay((state) => state.useItem);
   const lookUp = usePlay((state) => state.lookUp);
-  const [tab, setTab] = useState<"things" | "cookbook" | "skills">("things");
+  const [tab, setTab] = useState<"things" | "cookbook" | "catches" | "skills">("things");
   const [picked, setPicked] = useState<number | null>(null);
   const pickedStack = picked === null ? null : (inventory[picked] ?? null);
 
@@ -137,14 +138,22 @@ export function BagScreen() {
 
   return (
     <Sheet title={t("ui.bag.title")} onClose={close}>
-      <div className="mt-3 flex gap-2">
-        {(["things", "cookbook", "skills"] as const).map((id) => (
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(["things", "cookbook", "catches", "skills"] as const).map((id) => (
           <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
             {t(`ui.bag.tab.${id}`)}
           </Button>
         ))}
       </div>
-      {tab === "skills" ? <SkillsTab /> : tab === "cookbook" ? <CookbookTab /> : things}
+      {tab === "skills" ? (
+        <SkillsTab />
+      ) : tab === "cookbook" ? (
+        <CookbookTab />
+      ) : tab === "catches" ? (
+        <CatchesTab />
+      ) : (
+        things
+      )}
     </Sheet>
   );
 }

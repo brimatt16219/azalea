@@ -69,9 +69,22 @@ export type MirrorChange =
   /** The food journal or the cookbook grew (6.1, 6.7). */
   | { kind: "food" }
   /** What the kitchen of the open cooking station can make. */
-  | { kind: "kitchen" };
+  | { kind: "kitchen" }
+  /** The wallet changed (D-080). */
+  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" }
+  /** Our own fishing line changed (6.8). */
+  | { kind: "fishing" }
+  /** The open shipping crate's own slots or the day's sales changed (6.9). */
+  | { kind: "crate" };
 
 export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
+/** Our own fishing line as the host last told it, and when we heard (6.8). */
+export type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"] & {
+  /** `performance.now()` when the news arrived, for the reel marker. */
+  readonly heardAtMs: number;
+};
+/** The open shipping crate as we see it: our own slots and the day's sales. */
+export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
 /** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
 export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
 
@@ -135,6 +148,14 @@ export interface WorldMirror {
   readonly kitchen: KitchenOffer | null;
   /** What the island did while it was empty, when the welcome said so. */
   readonly away: AwaySummary | null;
+  /** The wallet (D-080). */
+  readonly pels: number;
+  /** The biggest of each fish caught, in centimeters, by fish id (6.8). */
+  readonly catches: Readonly<Record<string, number>>;
+  /** Our own line while it is out, or its last news (caught or lost). */
+  readonly line: LineNews | null;
+  /** The open shipping crate, while one is open. */
+  readonly crate: CrateView | null;
   /** Petals the Azalea has opened. */
   readonly blooms: number;
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -179,6 +200,10 @@ export function createWorldMirror(): WorldMirror {
   let cookbook: readonly string[] = [];
   let kitchen: KitchenOffer | null = null;
   let away: AwaySummary | null = null;
+  let pels = 0;
+  let catches: Readonly<Record<string, number>> = {};
+  let line: LineNews | null = null;
+  let crate: CrateView | null = null;
   let blooms = 0;
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
@@ -243,6 +268,10 @@ export function createWorldMirror(): WorldMirror {
         cookbook = payload.character.cookbook;
         kitchen = null;
         away = payload.away ?? null;
+        pels = payload.character.pels;
+        catches = payload.character.catches;
+        line = null;
+        crate = null;
         blooms = payload.blooms;
         plots.clear();
         offers.clear();
@@ -322,14 +351,16 @@ export function createWorldMirror(): WorldMirror {
       case "containerOpen": {
         const { x, y, z, slots } = message.payload;
         container = { x, y, z, slots: [...slots] };
-        // A kitchen's offer for this station follows, if it stands in one.
+        // A kitchen's offer for this station follows, if it stands in one, and a crate's view.
         kitchen = null;
+        crate = null;
         emit({ kind: "container" });
         return;
       }
       case "containerClosed":
         container = null;
         kitchen = null;
+        crate = null;
         emit({ kind: "container" });
         return;
       case "machineOpen":
@@ -438,6 +469,26 @@ export function createWorldMirror(): WorldMirror {
         kitchen = message.payload;
         emit({ kind: "kitchen" });
         return;
+      case "crate":
+        crate = message.payload;
+        emit({ kind: "crate" });
+        return;
+      case "walletDelta":
+        pels = message.payload.pels;
+        emit({ kind: "wallet", gained: message.payload.gained, reason: message.payload.reason });
+        return;
+      case "fishing": {
+        const news = message.payload;
+        // Only the cast says where the line is: later news keeps that cell.
+        const at = news.at ?? line?.at;
+        line = { ...news, ...(at ? { at } : {}), heardAtMs: performance.now() };
+        if (news.state === "caught" && news.fish && news.size !== undefined) {
+          const best = catches[news.fish] ?? 0;
+          if (news.size > best) catches = { ...catches, [news.fish]: news.size };
+        }
+        emit({ kind: "fishing" });
+        return;
+      }
       case "pong":
         return;
     }
@@ -501,6 +552,18 @@ export function createWorldMirror(): WorldMirror {
     },
     get away() {
       return away;
+    },
+    get pels() {
+      return pels;
+    },
+    get catches() {
+      return catches;
+    },
+    get line() {
+      return line;
+    },
+    get crate() {
+      return crate;
     },
     get blooms() {
       return blooms;

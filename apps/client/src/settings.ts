@@ -36,3 +36,38 @@ export function onLightingLevel(listener: (level: LightingLevel) => void): () =>
     listeners.delete(listener);
   };
 }
+
+const EASY_KEY = "azalea.easyMinigames";
+const easyListeners = new Set<(easy: boolean) => void>();
+
+function readEasy(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(EASY_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+let easy = readEasy();
+
+/** Easy minigames: every timing window and zone is wider (D-079). Off by default. */
+export function easyMinigames(): boolean {
+  return easy;
+}
+
+export function setEasyMinigames(next: boolean): void {
+  easy = next;
+  try {
+    globalThis.localStorage?.setItem(EASY_KEY, next ? "on" : "off");
+  } catch {
+    // Storage is off. The choice lasts until the tab closes.
+  }
+  for (const listener of [...easyListeners]) listener(next);
+}
+
+export function onEasyMinigames(listener: (easy: boolean) => void): () => void {
+  easyListeners.add(listener);
+  return () => {
+    easyListeners.delete(listener);
+  };
+}

@@ -161,6 +161,8 @@ export interface Actor {
   bodies: readonly { x: number; y: number; h: number }[];
   /** The season the world is in, for what crops say about it. */
   season?: string | undefined;
+  /** Our fishing line while it is out: then the use button works the line, whatever is aimed at (6.8). */
+  line?: { state: "waiting" | "bite" | "reeling"; at: Cell } | null;
 }
 
 export interface Prompt {
@@ -172,7 +174,11 @@ export type UseAction =
   | { kind: "place"; cell: Cell }
   | { kind: "interact"; verb: InteractVerb; cell: Cell }
   /** Opens a station's craft screen. The host is only asked when something is crafted. */
-  | { kind: "station"; cell: Cell; station: string };
+  | { kind: "station"; cell: Cell; station: string }
+  /** Casts a fishing line into water or off the island's edge (6.8). */
+  | { kind: "cast"; cell: Cell }
+  /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
+  | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
 
 export interface Target {
   /** What the primary action would break, if anything is there. */
@@ -350,6 +356,24 @@ function useTarget(
   const item = held ? lookups.item(held.item) : undefined;
   const reach = (cell: Cell): RejectReason | null =>
     inReach(actor.body, cell.x, cell.y, cell.z, config) ? null : "too_far";
+
+  // A line in the water takes the button, wherever the aim is.
+  if (actor.line) {
+    const { state, at } = actor.line;
+    const input = state === "waiting" ? "cancel" : state === "bite" ? "hook" : "tap";
+    const key =
+      state === "waiting"
+        ? "ui.prompt.reelIn"
+        : state === "bite"
+          ? "ui.prompt.hook"
+          : "ui.prompt.reel";
+    return {
+      action: { kind: "reel", input, cell: at },
+      ...drawnAt(at, false),
+      reject: null,
+      prompt: { key },
+    };
+  }
 
   // First, the thing standing on the face we point at.
   if (pick.kind === "top") {
@@ -587,6 +611,20 @@ function useTarget(
     }
   }
 
+  // A rod casts into water, or off the edge where the whole column is open sky.
+  if (item?.tags.includes("fishing_rod")) {
+    const cast = castCell(world, lookups, actor, pick);
+    if (cast) {
+      const far = Math.hypot(cast.x + 0.5 - actor.body.x, cast.y + 0.5 - actor.body.y);
+      return {
+        action: { kind: "cast", cell: cast },
+        ...drawnAt(cast, false),
+        reject: actor.busy ? "busy" : far > balance.fishing.castRange ? "too_far" : null,
+        prompt: { key: "ui.prompt.cast" },
+      };
+    }
+  }
+
   // Then what the thing in hand does to the block we point at.
   if (item?.use && pick.kind !== "sky") {
     const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
@@ -685,6 +723,19 @@ function useTarget(
         }
       : plantPrompt(lookups, places),
   };
+}
+
+/** Where a line would land: the water block aimed at, or open sky with nothing under it (6.8). */
+function castCell(world: AimWorld, lookups: GameLookups, actor: Actor, pick: Pick): Cell | null {
+  if (pick.kind !== "sky") {
+    const def = lookups.blockTable.defOf(blockAt(world.grid, pick.x, pick.y, pick.z));
+    return def?.tags.includes("water") ? { x: pick.x, y: pick.y, z: pick.z } : null;
+  }
+  const cell = skyCell(pick, Math.max(0, footLayer(actor.body.h)));
+  for (let layer = 0; layer < ZONE_LAYERS; layer++) {
+    if (blockAt(world.grid, cell.x, cell.y, layer) !== 0) return null;
+  }
+  return cell;
 }
 
 /** A seed names the seasons it grows in (6.4). Anything else is simply placed. */

@@ -1,5 +1,6 @@
+import { haptic } from "../haptics";
 import { balance, content, en, type StringKey } from "@azalea/content";
-import { FACINGS, PLAYER_ACTIONS, codeOf, type RejectReason } from "@azalea/protocol";
+import { FACINGS, PLAYER_ACTIONS, codeOf, lineOf, type RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
   blockAt,
@@ -24,6 +25,7 @@ import {
   pickInFront,
   resolveTarget,
   type Cell,
+  type Actor,
   type Pick,
   type Target,
 } from "./aim";
@@ -77,6 +79,7 @@ import { RISE, riseAt } from "./rising";
 import {
   LAYER,
   TILE,
+  WATER_DROP,
   buildStrip,
   floorPy,
   entityDepth,
@@ -273,6 +276,11 @@ export class WorldScene extends Phaser.Scene {
   private target: Target | null = null;
   private ghost!: Phaser.GameObjects.Image;
   private cracks!: Phaser.GameObjects.Image;
+  /** Each line out in the zone: its bobber, and the "!" over it on a bite (6.8). */
+  private bobbers = new Map<
+    string,
+    { bobber: Phaser.GameObjects.Image; mark: Phaser.GameObjects.Image; state: string }
+  >();
   /** What we are breaking, since when, and with which slot in hand. */
   private breaking: { cell: Cell; startMs: number; seconds: number; slot: number } | null = null;
   /** A cell the host said no to. Not tried again until the button is let go. */
@@ -407,6 +415,7 @@ export class WorldScene extends Phaser.Scene {
     this.aim(timeMs);
     this.drawOthers(timeMs);
     this.drawVillagers(timeMs);
+    this.drawLines(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
     const sprayFrom = this.sprayCheckedMs;
@@ -900,6 +909,55 @@ export class WorldScene extends Phaser.Scene {
         );
       }
       view.shade(this.dropTo(at.x, at.y, at.h), this.shadowLook.stretch, this.shadowLook.alpha);
+    }
+  }
+
+  /** A bobber for every line out, ours included, on the water it floats on or at the angler's height over the clouds. */
+  private drawLines(timeMs: number): void {
+    const seen = new Set<string>();
+    const { grid } = this.link.mirror;
+    for (const player of this.link.snapshot()?.players ?? []) {
+      const line = lineOf(player.line);
+      if (!line) continue;
+      seen.add(player.profileId);
+      let view = this.bobbers.get(player.profileId);
+      if (!view) {
+        view = {
+          bobber: this.add.image(0, 0, ATLAS, "ui.bobber"),
+          mark: this.add.image(0, 0, ATLAS, "ui.mark.bite").setVisible(false),
+          state: "",
+        };
+        this.bobbers.set(player.profileId, view);
+      }
+      let z = Math.max(0, footLayer(player.h));
+      let water = false;
+      for (let layer = ZONE_LAYERS - 1; layer >= 0; layer--) {
+        const def = lookups.blockTable.defOf(blockAt(grid, line.x, line.y, layer));
+        if (!def) continue;
+        z = layer;
+        water = def.tags.includes("water");
+        break;
+      }
+      const bite = line.state === "bite";
+      // It bobs gently while waiting, and ducks under on a bite.
+      const bob = !swayAllowed() ? 0 : Math.round(Math.sin(timeMs / (bite ? 90 : 450)));
+      const px = (line.x + 0.5) * TILE;
+      const py = topPy(line.y, z) + TILE / 2 + (water ? WATER_DROP : 0) + bob + (bite ? 1 : 0);
+      const depth = entityDepth(line.y + 0.5, 2 * z + 2);
+      view.bobber.setPosition(px, py).setDepth(depth);
+      view.mark
+        .setPosition(px, py - 10)
+        .setDepth(depth + 0.0001)
+        .setVisible(bite);
+      if (bite && view.state !== "bite" && player.sessionId === this.self?.latest.sessionId)
+        haptic("strong");
+      view.state = line.state;
+    }
+    for (const [id, view] of this.bobbers) {
+      if (seen.has(id)) continue;
+      view.bobber.destroy();
+      view.mark.destroy();
+      this.bobbers.delete(id);
     }
   }
 
@@ -1572,6 +1630,7 @@ export class WorldScene extends Phaser.Scene {
         facing: this.facing,
         bodies: [body, ...others],
         season: this.seasonNow(),
+        line: this.lineOut(),
       },
       pick,
       this.layerShift,
@@ -1747,7 +1806,31 @@ export class WorldScene extends Phaser.Scene {
       case "station":
         gameBus.emit("world:station", { cell: use.action.cell, station: use.action.station });
         return;
+      case "cast":
+        this.link.send({ type: "cast", payload: { seq, ...use.action.cell } });
+        return;
+      case "reel": {
+        if (use.action.input === "cancel") {
+          this.link.send({ type: "reelCancel", payload: {} });
+          return;
+        }
+        const clientTick = this.link.snapshot()?.tick;
+        this.link.send({
+          type: "fishInput",
+          payload: { kind: use.action.input, ...(clientTick !== undefined ? { clientTick } : {}) },
+        });
+        if (use.action.input === "hook") haptic("light");
+        return;
+      }
     }
+  }
+
+  /** Our own line while it is out, as the host last told us. */
+  private lineOut(): NonNullable<Actor["line"]> | null {
+    const news = this.link.mirror.line;
+    if (!news?.at) return null;
+    if (news.state === "caught" || news.state === "lost") return null;
+    return { state: news.state, at: news.at };
   }
 
   private say(reason: RejectReason): void {

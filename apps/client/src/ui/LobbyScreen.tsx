@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
 import { lightingLevel, setLightingLevel } from "../settings";
-import { config, useLobby, useSession, useWorldView, useWorlds } from "../services";
+import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { PlayOverlay } from "./PlayOverlay";
 
@@ -34,6 +34,8 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const setMenuOpen = useWorldView((state) => state.setMenuOpen);
   const [copied, setCopied] = useState(false);
   const [lighting, setLighting] = useState(lightingLevel);
+  const easy = usePlay((state) => state.easy);
+  const setEasy = usePlay((state) => state.setEasy);
 
   useEffect(() => {
     show(link);
@@ -140,6 +142,22 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
             }}
           >
             {t(`ui.menu.lighting.${level}`)}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.minigames")}</h2>
+      <p className="text-sm opacity-80">{t("ui.menu.minigames.hint")}</p>
+      <div className="mt-2 flex gap-2">
+        {([false, true] as const).map((on) => (
+          <Button
+            key={String(on)}
+            quiet
+            active={easy === on}
+            className="flex-1"
+            onClick={() => setEasy(on)}
+          >
+            {t(on ? "ui.menu.minigames.easy" : "ui.menu.minigames.normal")}
           </Button>
         ))}
       </div>

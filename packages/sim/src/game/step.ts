@@ -81,6 +81,7 @@ export const NEW_CHARACTER = {
   catches: {},
   casts: { day: 0, count: 0 },
   fishing: null,
+  easy: false,
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */

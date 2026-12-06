@@ -237,6 +237,7 @@ export function createDemoWorld(): DemoWorld {
     outfit: look.outfit,
     lastSeq,
     woozy: false,
+    line: 0,
   });
 
   const patch = () => {
@@ -300,6 +301,7 @@ export function createDemoWorld(): DemoWorld {
             .recipesAt(fern?.station ?? "")
             .map((recipe) => ({ recipeId: recipe.id, left: recipe.dailyLimit ?? 1 })),
           missing: ["no_light"],
+          buysLeft: fern?.buys?.perDay ?? 0,
         },
       });
       return;
@@ -321,6 +323,7 @@ export function createDemoWorld(): DemoWorld {
       nextSeq: createSeq(),
       snapshot: feed.snapshot,
       onSnapshot: feed.onSnapshot,
+      rttMs: () => 0,
     },
     stop: () => clearInterval(timer),
   };

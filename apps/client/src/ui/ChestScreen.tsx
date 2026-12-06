@@ -6,6 +6,7 @@ import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import type { SlotRef } from "../stores/play";
 import { bagOrder } from "./bagOrder";
+import { crateEstimate } from "./crate";
 import { Button } from "./controls";
 import { ItemSlot } from "./ItemSlot";
 import { Sheet } from "./Sheet";
@@ -21,6 +22,7 @@ export function ChestScreen() {
   const def = usePlay((state) => state.containerDef);
   const move = usePlay((state) => state.move);
   const close = usePlay((state) => state.close);
+  const crate = usePlay((state) => state.crate);
   const [byHand, setByHand] = useState(false);
   const [picked, setPicked] = useState<SlotRef | null>(null);
   if (!container) return null;
@@ -49,6 +51,10 @@ export function ChestScreen() {
   // Whatever holds things opens here: a chest, and the sieve with its mesh.
   const name = entityDef?.name as StringKey | undefined;
   const grid = "mt-2 grid grid-cols-6 justify-items-center gap-y-1 sm:grid-cols-9";
+  // A shipping crate (6.9): our own stacks have a coin, and tomorrow's pay is guessed below.
+  const sells = componentOf(entityDef, "container")?.sells === true;
+  const estimate = sells && crate ? crateEstimate(container.slots, crate.mine, crate.sold) : null;
+  const dippedToday = crate ? Object.values(crate.sold).some((count) => count > 0) : false;
 
   return (
     <Sheet title={t(name ?? "ui.chest.title")} onClose={close}>
@@ -61,9 +67,17 @@ export function ChestScreen() {
             stack={stack}
             chosen={isPicked({ c: "container", slot })}
             onPick={() => pick({ c: "container", slot }, stack !== null)}
+            {...(stack && crate?.mine[slot] ? { badge: "ui.pels" } : {})}
           />
         ))}
       </div>
+      {estimate && (
+        <div className="mt-2 text-ink-2" role="status">
+          <p>{t("ui.crate.hint")}</p>
+          <p className="font-bold text-ink-1">{t("ui.crate.estimate", { pels: estimate.pels })}</p>
+          {(estimate.dipped || dippedToday) && <p>{t("ui.crate.dip")}</p>}
+        </div>
+      )}
       <h2 className="mt-4 text-lg font-bold">{t("ui.chest.yours")}</h2>
       <div className={grid}>
         {bagOrder(inventory.length).map((slot) => (

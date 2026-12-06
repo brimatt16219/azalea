@@ -163,3 +163,41 @@ describe("paid while away (acceptance test 129)", () => {
     expect(a.events("payout")[0]?.data).toMatchObject({ pels: wallet?.pels, away: false });
   });
 });
+
+describe("the crate screen and easy minigames (PR 14)", () => {
+  test("whoever opens a crate hears which stacks are theirs and what sold today", async () => {
+    const rig = await Rig.of(
+      [LAWN],
+      [{ def: "te.shipping_crate", at: [2, 1, 9] }],
+      {
+        a: { at: [1.5, 1.5], items: stacks("item.turnip", 2) },
+        b: { at: [3.5, 2.5], items: stacks("item.carrot", 1) },
+      },
+      { hour: 12 },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.send("interact", { verb: "ship", ...CRATE })).toBeUndefined();
+    expect(b.send("interact", { verb: "open", ...CRATE })).toBeUndefined();
+    expect(b.got("crate").at(-1)).toMatchObject({ ...CRATE, sold: {} });
+    expect(b.got("crate").at(-1)?.mine.slice(0, 2)).toEqual([false, false]);
+    expect(
+      b.send("moveItem", {
+        from: { c: "inv", slot: 0 },
+        to: { c: "container", slot: -1 },
+        count: 1,
+      }),
+    ).toBeUndefined();
+    rig.run(1);
+    expect(b.got("crate").at(-1)?.mine.slice(0, 2)).toEqual([false, true]);
+    // a never opened it, so a hears nothing about it.
+    expect(a.got("crate")).toEqual([]);
+  });
+
+  test("easy minigames reach the rules", async () => {
+    const { rig, a } = await biting();
+    void rig;
+    expect(a.send("setEasy", { easy: true })).toBeUndefined();
+    expect(a.player.easy).toBe(true);
+  });
+});

@@ -1071,5 +1071,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return fishInput(draft, player, action.kind, action.slackTicks);
     case "reelCancel":
       return reelCancel(draft, player);
+    case "setEasy":
+      draft.setPlayer({ ...player, easy: action.easy });
+      return undefined;
   }
 }

@@ -27,3 +27,5 @@ export {
   type Ingredient,
 } from "./game/cooking";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
+export { markerAt } from "./game/fishing";
+export { dipAfter, stackPels, stackUnitPrice } from "./game/economy";

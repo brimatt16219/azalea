@@ -30,6 +30,8 @@ interface ItemSlotProps {
   onPick?: () => void;
   /** Asked for by a long press (a finger has no R key). */
   onLookUp?: (item: string) => void;
+  /** A small sprite in the corner: a crate marks our own stacks with a coin (6.9). */
+  badge?: string;
 }
 
 /** How long a finger rests on a slot before it means "tell me about this". */
@@ -39,7 +41,15 @@ const LONG_PRESS_MS = 500;
  * One inventory slot. A real button, so touch, mouse, keyboard focus and the
  * gamepad all press it the same way. Never smaller than 44 by 44 (12).
  */
-export function ItemSlot({ stack, index, scale, chosen = false, onPick, onLookUp }: ItemSlotProps) {
+export function ItemSlot({
+  stack,
+  index,
+  scale,
+  chosen = false,
+  onPick,
+  onLookUp,
+  badge,
+}: ItemSlotProps) {
   const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; long: boolean }>({
     timer: null,
     long: false,
@@ -104,6 +114,7 @@ export function ItemSlot({ stack, index, scale, chosen = false, onPick, onLookUp
       )}
       {worn === 0 && <Sprite id="ui.tool_worn" scale={scale} className="absolute" />}
       {chosen && <Sprite id="ui.hotbar_highlight" scale={scale} className="absolute" />}
+      {badge && <Sprite id={badge} scale={1} className="absolute top-1 left-1" />}
       {worn !== null && worn > 0 && worn < 1 && (
         <span className="absolute inset-x-2 bottom-1.5 h-[3px] bg-ink-1">
           <span
