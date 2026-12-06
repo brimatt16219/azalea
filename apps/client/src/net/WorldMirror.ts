@@ -4,6 +4,7 @@ import type {
   Appearance,
   AwaySummary,
   ChatLine,
+  DailyRequest,
   GameEventMessage,
   HeldModifier,
   ItemStack,
@@ -78,7 +79,13 @@ export type MirrorChange =
   /** Our own craft minigame began, moved on or ended (6.10). */
   | { kind: "minigame" }
   /** The open shipping crate's own slots or the day's sales changed (6.9). */
-  | { kind: "crate" };
+  | { kind: "crate" }
+  /** Our friendship with a villager changed: points, a story step, a scene (v0.4). */
+  | { kind: "friendship"; villager: string; heartUp: boolean }
+  | { kind: "chain"; villager: string; step: number }
+  | { kind: "scene" }
+  /** The day's requests were drawn, or one was done. */
+  | { kind: "requests" };
 
 export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
 /** Our own fishing line as the host last told it, and when we heard (6.8). */
@@ -95,6 +102,11 @@ export type MinigameNews = Extract<ServerMessage, { type: "minigame" }>["payload
 export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
 /** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
 export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
+type Welcome = Extract<ServerMessage, { type: "welcome" }>["payload"];
+/** One character's friendship with a villager (v0.4, 5.2). */
+export type Friendship = Welcome["character"]["friendship"][string];
+/** A heart scene as the host last told it: playing, seen to its end, or left. */
+export type SceneNews = Extract<ServerMessage, { type: "scene" }>["payload"];
 export type DevTools = NonNullable<
   Extract<ServerMessage, { type: "welcome" }>["payload"]["devTools"]
 >;
@@ -171,6 +183,14 @@ export interface WorldMirror {
   readonly crate: CrateView | null;
   /** Petals the Azalea has opened. */
   readonly blooms: number;
+  /** Our friendship with each villager we met, by villager id (v0.4). */
+  readonly friendship: Readonly<Record<string, Friendship>>;
+  /** Steps of each villager's story we claimed, by villager id. */
+  readonly chains: Readonly<Record<string, number>>;
+  /** The day's requests (5.4). */
+  readonly requests: readonly DailyRequest[];
+  /** Our own heart scene, while it plays, or its last news. */
+  readonly scene: SceneNews | null;
   /** The dev presets, when this world's server allows dev tools (D-086). */
   readonly devTools: DevTools | null;
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -222,11 +242,17 @@ export function createWorldMirror(): WorldMirror {
   let minigame: MinigameNews | null = null;
   let crate: CrateView | null = null;
   let blooms = 0;
+  let friendship: Readonly<Record<string, Friendship>> = {};
+  let chains: Readonly<Record<string, number>> = {};
+  let requests: readonly DailyRequest[] = [];
+  let scene: SceneNews | null = null;
   let devTools: DevTools | null = null;
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
   const listeners = new Set<(change: MirrorChange) => void>();
 
+  const friendshipWith = (villager: string): Friendship =>
+    friendship[villager] ?? { points: 0, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] };
   const emit = (change: MirrorChange) => {
     for (const listener of [...listeners]) listener(change);
   };
@@ -291,6 +317,10 @@ export function createWorldMirror(): WorldMirror {
         minigame = null;
         crate = null;
         blooms = payload.blooms;
+        friendship = payload.character.friendship;
+        chains = payload.character.chains;
+        requests = payload.requests;
+        scene = null;
         devTools = payload.devTools;
         plots.clear();
         offers.clear();
@@ -477,9 +507,6 @@ export function createWorldMirror(): WorldMirror {
         chat = [...chat, message.payload];
         emit({ kind: "chat", line: message.payload });
         return;
-      case "talk":
-        emit({ kind: "talk", talk: message.payload });
-        return;
       case "reject": {
         const { reason, missing } = message.payload;
         emit({ kind: "reject", reason, ...(missing ? { missing } : {}) });
@@ -512,6 +539,41 @@ export function createWorldMirror(): WorldMirror {
       case "minigame":
         minigame = { ...message.payload, heardAtMs: performance.now() };
         emit({ kind: "minigame" });
+        return;
+      case "talk": {
+        const { villager, points } = message.payload;
+        friendship = { ...friendship, [villager]: { ...friendshipWith(villager), points } };
+        emit({ kind: "talk", talk: message.payload });
+        return;
+      }
+      case "friendship": {
+        const { villager, points, heartUp } = message.payload;
+        friendship = { ...friendship, [villager]: { ...friendshipWith(villager), points } };
+        emit({ kind: "friendship", villager, heartUp });
+        return;
+      }
+      case "chain": {
+        const { villager, step } = message.payload;
+        chains = { ...chains, [villager]: Math.max(step, chains[villager] ?? 0) };
+        emit({ kind: "chain", villager, step });
+        return;
+      }
+      case "scene": {
+        scene = message.payload;
+        // A scene seen to its end is kept, so it can be played again.
+        if (scene.state === "done") {
+          const known = friendshipWith(scene.villager);
+          if (!known.scenes.includes(scene.scene)) {
+            const scenes = [...known.scenes, scene.scene];
+            friendship = { ...friendship, [scene.villager]: { ...known, scenes } };
+          }
+        }
+        emit({ kind: "scene" });
+        return;
+      }
+      case "requests":
+        requests = message.payload.list;
+        emit({ kind: "requests" });
         return;
       case "pong":
         return;
@@ -600,6 +662,18 @@ export function createWorldMirror(): WorldMirror {
     },
     get blooms() {
       return blooms;
+    },
+    get friendship() {
+      return friendship;
+    },
+    get chains() {
+      return chains;
+    },
+    get requests() {
+      return requests;
+    },
+    get scene() {
+      return scene;
     },
     plots,
     offers,

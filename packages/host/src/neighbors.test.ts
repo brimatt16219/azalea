@@ -51,7 +51,7 @@ describe("talk, gifts and friendship over messages", () => {
     });
     const a = await rig.join("a");
     const b = await rig.join("b");
-    expect(a.send("interact", { verb: "talk", ...FERN_CELL })).toBeUndefined();
+    expect(a.send("interact", { verb: "gift", ...FERN_CELL })).toBeUndefined();
     const [said] = a.got("talk");
     expect(said).toMatchObject({ villager: FERN, gave: "loved", paid: 0, scene: null });
     const points = balance.villagers.talk + balance.villagers.gift.loved;
@@ -65,8 +65,8 @@ describe("talk, gifts and friendship over messages", () => {
     expect(a.has("item.strawberry")).toBe(2);
 
     // Two a week: the third is refused.
-    expect(a.send("interact", { verb: "talk", ...FERN_CELL })).toBeUndefined();
-    expect(a.send("interact", { verb: "talk", ...FERN_CELL })).toBe("gift_week");
+    expect(a.send("interact", { verb: "gift", ...FERN_CELL })).toBeUndefined();
+    expect(a.send("interact", { verb: "gift", ...FERN_CELL })).toBe("gift_week");
 
     await rig.restart();
     const again = await rig.join("a");

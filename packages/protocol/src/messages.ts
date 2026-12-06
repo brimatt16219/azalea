@@ -296,6 +296,8 @@ export const InteractVerbSchema = z.enum([
   "upgrade",
   "store",
   "take",
+  // v0.4 stage A: the held thing handed to a villager (D-104)
+  "gift",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */

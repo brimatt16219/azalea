@@ -155,10 +155,20 @@ export function createDemoWorld(): DemoWorld {
         backpack: false,
         catches: {},
         bindings: {},
-        friendship: {},
+        friendship: {
+          "villager.fern": { points: 300, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+        },
         chains: {},
       },
-      requests: [],
+      requests: [
+        {
+          villager: "villager.fern",
+          kind: "bring",
+          ref: { item: "item.turnip" },
+          count: 3,
+          doneBy: null,
+        },
+      ],
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },
@@ -293,7 +303,8 @@ export function createDemoWorld(): DemoWorld {
 
   const send = (message: ClientMessage) => {
     // Fern answers as a villager would, with every trade of hers and a home that needs a light.
-    if (message.type === "interact" && message.payload.verb === "talk") {
+    const verb = message.type === "interact" ? message.payload.verb : null;
+    if (verb === "talk" || verb === "gift") {
       const fern = lookups.villager("villager.fern");
       mirror.apply({
         type: "talk",
@@ -308,10 +319,10 @@ export function createDemoWorld(): DemoWorld {
           })),
           missing: ["no_light"],
           buysLeft: fern?.buys?.perDay ?? 0,
-          points: 0,
-          gave: null,
+          points: 300,
+          gave: verb === "gift" ? "loved" : null,
           paid: 0,
-          chain: null,
+          chain: { step: "chain.fern.1", progress: [1], ready: false },
           scene: null,
         },
       });

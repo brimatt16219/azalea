@@ -615,7 +615,9 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "feed":
       return feed(draft, player, zone, cell);
     case "talk":
-      return talk(draft, player, zone, cell);
+      return talk(draft, player, zone, cell, false);
+    case "gift":
+      return talk(draft, player, zone, cell, true);
     case "bloom":
       return startBloom(draft, zone, cell);
     case "ship":

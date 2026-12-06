@@ -9,7 +9,7 @@ import { MachineScreen } from "./MachineScreen";
 import { Hud } from "./Hud";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
-import { SellScreen, TalkScreen, TradeScreen } from "./TalkScreen";
+import { SceneScreen, SellScreen, TalkScreen, TradeScreen } from "./TalkScreen";
 import { WorkbenchScreen } from "./WorkbenchScreen";
 
 /** Everything drawn over the world: the HUD, or the one screen that is open. */
@@ -44,6 +44,8 @@ export function PlayOverlay() {
       return <TradeScreen />;
     case "sell":
       return <SellScreen />;
+    case "scene":
+      return <SceneScreen />;
     default:
       return <Hud />;
   }

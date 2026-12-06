@@ -195,12 +195,19 @@ function givable(stack: Player["inventory"][number]): boolean {
 }
 
 /**
- * `interact talk` (6.1): the first talk of a day gives friendship. With
- * something in hand, an open request of theirs that it fills is handed over,
- * and otherwise one of it is a gift, two a week. A heart scene that is offered
- * and not yet seen plays. The answer carries their line, trades and story.
+ * `interact talk` (6.1): the first talk of a day gives friendship. A heart
+ * scene that is offered and not yet seen plays. `interact gift` is a talk
+ * that hands over what is in hand (D-104): an open request of theirs that it
+ * fills, and otherwise one of it as a gift, two a week. A plain talk never
+ * gives anything away. The answer carries their line, trades and story.
  */
-export function talk(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+export function talk(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  give: boolean,
+): Outcome {
   const found = villagerAt(draft, cell);
   if (!found) return "wrong_target";
   const [def, villager] = found;
@@ -217,7 +224,9 @@ export function talk(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
   let line: string | null = null;
   let gift = was;
 
-  if (held && givable(held)) {
+  if (give && !held) return "missing_items";
+  if (give && !givable(held)) return "not_allowed";
+  if (give && held) {
     const request = draft.requests.list.findIndex(
       (one) =>
         one.villager === def.id &&
