@@ -1,7 +1,12 @@
 import type { ComponentDef, RecipeDef, TileEntityDef, WeightedTable } from "@azalea/content";
 import { bodyOverlapsCell } from "../movement";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
-import { completeTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
+import {
+  completeTileEntity,
+  type ItemStack,
+  type Stars,
+  type TileEntity,
+} from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import {
   addStack,
@@ -135,6 +140,47 @@ function fit(draft: Draft, machine: Machine): { recipe: RecipeDef; slots: Slots 
   return undefined;
 }
 
+const starsOf = (stars: Stars | undefined) => (stars === undefined ? {} : { stars });
+
+function withoutStars<T extends { readonly stars?: Stars }>(state: T): Omit<T, "stars"> {
+  const { stars, ...rest } = state;
+  void stars;
+  return rest;
+}
+
+/**
+ * The stars a recipe carries from what goes in to what comes out: when one
+ * of its inputs names an item with quality and an output has quality too,
+ * the stars of the first such stack in the slots (a pot fired in the kiln
+ * keeps the stars the wheel gave it, 6.10). Undefined when nothing carries.
+ */
+export function carriedStars(draft: Draft, recipe: RecipeDef, slots: Slots): Stars | undefined {
+  if (!recipe.outputs.some((output) => draft.lookups.item(output.item)?.hasQuality)) {
+    return undefined;
+  }
+  for (const input of recipe.inputs) {
+    if (!("item" in input.ref) || !draft.lookups.item(input.ref.item)?.hasQuality) continue;
+    const id = input.ref.item;
+    const stack = slots.find((held) => held?.item === id);
+    const inst = stack?.inst;
+    if (inst && "stars" in inst) return inst.stars;
+    return undefined;
+  }
+  return undefined;
+}
+
+/** What a recipe makes, with the stars it carries put on everything that can hold them. */
+export function withStars(
+  draft: Draft,
+  stacks: ItemStack[],
+  stars: Stars | undefined,
+): ItemStack[] {
+  if (stars === undefined) return stacks;
+  return stacks.map((stack) =>
+    draft.lookups.item(stack.item)?.hasQuality ? { ...stack, inst: { stars } } : stack,
+  );
+}
+
 const eventOf = (kind: "proc" | "gen", cell: Cell) => `${kind}:${cell.x},${cell.y},${cell.z}`;
 
 /** How many times faster a thing works for the tiny helper living in it (a compost worm). */
@@ -213,7 +259,13 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     state: {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
-      processor: { ...machine.state, in: found.slots, recipe: found.recipe.id, doneAtTick },
+      processor: {
+        ...withoutStars(machine.state),
+        in: found.slots,
+        recipe: found.recipe.id,
+        doneAtTick,
+        ...starsOf(carriedStars(draft, found.recipe, machine.state.in)),
+      },
     },
   });
   zone.schedule({ atTick: doneAtTick, key: eventOf("proc", cell), kind: "processDone", x, y, z });
@@ -234,7 +286,7 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   let tank = machine.entity.state.tank;
   if (recipe) {
     const made = [
-      ...craftOutputs(draft, recipe, 1, true),
+      ...withStars(draft, craftOutputs(draft, recipe, 1, true), machine.state.stars),
       ...(recipe.loot ? zone.roll(recipe.loot, recipe.id) : []),
     ];
     const added = addStacks(out, made, draft.lookups.item);
@@ -258,7 +310,7 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     state: {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
-      processor: { ...machine.state, out, recipe: null, doneAtTick: null },
+      processor: { ...withoutStars(machine.state), out, recipe: null, doneAtTick: null },
     },
   });
   startMachine(draft, zone, cell);

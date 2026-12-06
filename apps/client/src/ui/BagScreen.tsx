@@ -15,6 +15,13 @@ import { stackLabel } from "./quality";
 import { Sheet } from "./Sheet";
 import { SkillsTab } from "./SkillsTab";
 
+/** What the button says for a thing used from the bag. */
+function useLabel(kind: string | undefined) {
+  if (kind === "plot") return "ui.bag.chooseLand";
+  if (kind === "backpack") return "ui.bag.wear";
+  return "ui.bag.open";
+}
+
 /**
  * The bag (11.4): every slot, the things made by hand, and the look picker,
  * with the skills on a tab of their own (11.1).
@@ -65,18 +72,16 @@ export function BagScreen() {
               <span className="font-bold">{stackLabel(pickedStack)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
-            {["open", "pod", "plot"].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
+            {["open", "pod", "plot", "backpack"].includes(
+              lookups.item(pickedStack.item)?.use?.kind ?? "",
+            ) && (
               <Button
                 onClick={() => {
                   useItem(picked);
                   setPicked(null);
                 }}
               >
-                {t(
-                  lookups.item(pickedStack.item)?.use?.kind === "plot"
-                    ? "ui.bag.chooseLand"
-                    : "ui.bag.open",
-                )}
+                {t(useLabel(lookups.item(pickedStack.item)?.use?.kind))}
               </Button>
             )}
             {(lookups.item(pickedStack.item)?.food !== undefined ||

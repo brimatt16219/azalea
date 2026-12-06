@@ -1,3 +1,4 @@
+import { endCraftGame } from "./minigames";
 import { balance, type ZoneTemplateDef } from "@azalea/content";
 import type { Balance } from "../context";
 import { bodyAt } from "../movement";
@@ -79,6 +80,7 @@ export const NEW_CHARACTER = {
   catches: {},
   casts: { day: 0, count: 0 },
   fishing: null,
+  craftGame: null,
   easy: false,
 } as const satisfies Partial<Player>;
 
@@ -167,6 +169,9 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     if (leaving.activity && leaving.activity.kind !== "fill") {
       finishActivity(draft, leaving.profileId);
     }
+    // So is a craft minigame, skipped.
+    const playing = draft.player(leaving.profileId);
+    if (playing?.craftGame) endCraftGame(draft, playing, true);
     draft.zone(leaving.zoneId)?.cancel(`activity:${leaving.profileId}`);
     const current = draft.player(leaving.profileId) ?? leaving;
     const player = {

@@ -6,6 +6,7 @@ import {
   CellSchema,
   HeldModifierSchema,
   INVENTORY_SLOTS,
+  MAX_INVENTORY_SLOTS,
   ItemStackSchema,
   SkillStateSchema,
   ZoneBoundsSchema,
@@ -199,7 +200,7 @@ const CharacterRow = z.object({
   appearance: AppearanceSchema,
   zoneId: z.string().min(1),
   pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
-  inventory: z.array(stack).length(INVENTORY_SLOTS),
+  inventory: z.array(stack).min(INVENTORY_SLOTS).max(MAX_INVENTORY_SLOTS),
   selected: int.min(0).max(balance.inventory.hotbarSlots - 1),
   activity: ActivitySchema.nullable(),
   // From v0.2. A character saved before it has none of these, and the host fills them in.

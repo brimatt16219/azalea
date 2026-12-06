@@ -45,7 +45,8 @@ worldViewStore.subscribe(({ link }) => play().attach(link));
 // The world listens only while nothing covers it.
 const listen = () => {
   const { link, menuOpen } = worldViewStore.getState();
-  input.setEnabled(link !== null && !menuOpen && play().panel === null);
+  const { panel, minigame } = play();
+  input.setEnabled(link !== null && !menuOpen && panel === null && minigame === null);
 };
 worldViewStore.subscribe(listen);
 playStore.subscribe(listen);

@@ -292,7 +292,59 @@ export interface Player {
   readonly fishing: FishingState | null;
   /** Easy minigames: every window and zone `easyMul` times wider (D-079). A client setting, never saved. */
   readonly easy: boolean;
+  /** A craft minigame under way (6.10), or null. Never saved. */
+  readonly craftGame: CraftGame | null;
 }
+
+/** How a craft minigame moves (6.10): the hammer's sweep, the wheel's rise or the loom's beat. */
+export interface CraftPattern {
+  readonly periodTicks: number;
+  /** The zone or band, as parts of the bar from 0 to 1. Unused by the loom. */
+  readonly zoneFrom: number;
+  readonly zoneTo: number;
+  /** Inputs that end the session. */
+  readonly rounds: number;
+}
+
+/** A craft minigame session, on the player who plays it (6.10, D-085). Its inputs are spent. */
+export interface CraftGame {
+  readonly kind: "hammer" | "wheel" | "loom";
+  /** Its id: the tick it began. */
+  readonly session: number;
+  readonly recipe: string;
+  readonly count: number;
+  /** The station: walking out of reach of it skips the session. */
+  readonly at: Cell;
+  readonly startTick: number;
+  readonly pattern: CraftPattern;
+  /** Inputs judged so far, and good results. */
+  readonly done: number;
+  readonly good: number;
+  /** The wheel: the tick a hold began, or null while nothing is held. */
+  readonly pressTick: number | null;
+  /** The loom: whether the first tap of the pair under way was good. */
+  readonly pairHit: boolean | null;
+  readonly easy: boolean;
+}
+
+/** A craft minigame's news, for the one who plays it. */
+export type MinigameNews =
+  | {
+      readonly state: "play";
+      readonly session: number;
+      readonly kind: CraftGame["kind"];
+      readonly startTick: number;
+      readonly pattern: CraftPattern;
+      readonly done: number;
+      readonly good: number;
+      readonly pressTick: number | null;
+    }
+  | {
+      readonly state: "done";
+      readonly session: number;
+      readonly good: number;
+      readonly quality: number;
+    };
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
 export interface SlotRef {
@@ -324,7 +376,13 @@ export type InteractVerb =
   | "enrich"
   | "convert"
   /** Puts the held stack into a shipping crate (6.9). */
-  | "ship";
+  | "ship"
+  /** Uses the kit in hand on a chest (6.11). */
+  | "upgrade"
+  /** Puts the held stack into a drawer, or with an empty hand every stack of its item (6.11). */
+  | "store"
+  /** Takes a stack out of a drawer (6.11). */
+  | "take";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -471,6 +529,16 @@ export type GameAction =
       readonly slackTicks: number;
     }
   | { readonly type: "reelCancel"; readonly profileId: string }
+  /** A strike, a press or release of the wheel, or a loom tap, judged on arrival (6.10). */
+  | {
+      readonly type: "minigameInput";
+      readonly profileId: string;
+      readonly session: number;
+      readonly kind: "press" | "release" | "tap";
+      readonly slackTicks: number;
+    }
+  /** Ends a craft minigame at once, with base quality. */
+  | { readonly type: "minigameSkip"; readonly profileId: string; readonly session: number }
   /** The player's easy minigames setting, from their device. */
   | { readonly type: "setEasy"; readonly profileId: string; readonly easy: boolean }
   /**
@@ -533,6 +601,10 @@ export type GameReject =
   | "no_water"
   /** A hook or a tap with no line in the water. */
   | "no_session"
+  | "kit_tier"
+  | "drawer_other"
+  | "drawer_full"
+  | "backpack_worn"
   | "no_pels"
   /** A stack in a crate belongs to whoever put it in (6.9). */
   | "not_yours"
@@ -676,6 +748,8 @@ export type GameEvent =
       readonly dish: string;
       readonly discovered: boolean;
     }
+  /** A craft minigame began, moved on or ended (6.10). */
+  | ({ readonly type: "minigame"; readonly profileId: string } & { readonly news: MinigameNews })
   /** A line changed: cast, bite, reeling, caught or lost (6.8). */
   | ({ readonly type: "fishing"; readonly profileId: string } & { readonly news: FishingNews })
   /** A character's wallet changed (6.9). */

@@ -91,6 +91,11 @@ export const RejectReasonSchema = z.enum([
   "no_pels",
   "not_yours",
   "cannot_sell",
+  // v0.3 stage E
+  "kit_tier",
+  "drawer_other",
+  "drawer_full",
+  "backpack_worn",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -137,11 +142,13 @@ const chunkY = z
 
 /** Slots in a character's inventory: the hotbar, then the bag. */
 export const INVENTORY_SLOTS = balance.inventory.hotbarSlots + balance.inventory.bagSlots;
+/** With a backpack worn, the bag is bigger for good (6.11). */
+export const MAX_INVENTORY_SLOTS = INVENTORY_SLOTS + balance.storage.backpackSlots;
 const slot = z
   .number()
   .int()
   .min(0)
-  .max(INVENTORY_SLOTS - 1);
+  .max(MAX_INVENTORY_SLOTS - 1);
 const hotbarSlot = z
   .number()
   .int()
@@ -240,7 +247,7 @@ export const SlotTargetSchema = z.strictObject({
     .number()
     .int()
     .min(-1)
-    .max(INVENTORY_SLOTS - 1),
+    .max(MAX_INVENTORY_SLOTS - 1),
 });
 
 export const InteractVerbSchema = z.enum([
@@ -273,6 +280,10 @@ export const InteractVerbSchema = z.enum([
   "convert",
   // v0.3 stage D: the stack in hand goes into a shipping crate
   "ship",
+  // v0.3 stage E: a kit on a chest, and a drawer's two ways
+  "upgrade",
+  "store",
+  "take",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -284,7 +295,7 @@ export const MachineTargetSchema = z.strictObject({
     .number()
     .int()
     .min(-1)
-    .max(INVENTORY_SLOTS - 1),
+    .max(MAX_INVENTORY_SLOTS - 1),
 });
 
 const mb = z.number().int().min(0);
@@ -400,6 +411,10 @@ export const PublicTileEntitySchema = z.strictObject({
     faucet: z.strictObject({ open: z.boolean() }).optional(),
     /** A cooking station: the tick its dish is done, or null while it rests (6.7). */
     cooking: z.strictObject({ doneAtTick: z.number().int().min(0).nullable() }).optional(),
+    /** A drawer: its item and how many, or a null item while it is empty (6.11). */
+    drawer: z
+      .strictObject({ item: ItemIdSchema.nullable(), count: z.number().int().min(0) })
+      .optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -536,6 +551,17 @@ export const clientMessages = {
    */
   fishInput: z.strictObject({ kind: z.enum(["hook", "tap"]), clientTick: tick.optional() }),
   reelCancel: z.strictObject({}),
+  /**
+   * A strike, a press or release of the wheel, or a loom tap (6.10), judged
+   * on the tick it arrives (D-079). `session` is the tick the session began.
+   */
+  minigameInput: z.strictObject({
+    session: tick,
+    kind: z.enum(["press", "release", "tap"]),
+    clientTick: tick.optional(),
+  }),
+  /** Ends a craft minigame at once, with base quality. */
+  minigameSkip: z.strictObject({ session: tick }),
   /** Sells from a bag slot to a villager who buys that kind of thing (5.10). */
   sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
   /** The easy minigames setting of this device (D-079), sent on joining and when it changes. */
@@ -592,6 +618,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   cast: "action",
   fishInput: "minigame",
   reelCancel: "action",
+  minigameInput: "minigame",
+  minigameSkip: "action",
   sellTo: "action",
   setEasy: "action",
   dev: "action",
@@ -794,7 +822,7 @@ export const serverMessages = {
       })
       .nullable(),
     character: z.strictObject({
-      inventory: slots.length(INVENTORY_SLOTS),
+      inventory: slots.min(INVENTORY_SLOTS).max(MAX_INVENTORY_SLOTS),
       selected: hotbarSlot,
       appearance: AppearanceSchema,
       activity: ActivitySchema.nullable(),
@@ -951,6 +979,33 @@ export const serverMessages = {
     fish: FishIdSchema.optional(),
     size: z.number().int().min(0).optional(),
   }),
+  /**
+   * The player's own craft minigame (6.10): the session under way, with its
+   * pattern from `startTick`, or its end with the quality it gave.
+   */
+  minigame: z.discriminatedUnion("state", [
+    z.strictObject({
+      state: z.literal("play"),
+      session: tick,
+      kind: z.enum(["hammer", "wheel", "loom"]),
+      startTick: tick,
+      pattern: z.strictObject({
+        periodTicks: z.number().int().min(1),
+        zoneFrom: z.number().min(0).max(1),
+        zoneTo: z.number().min(0).max(1),
+        rounds: z.number().int().min(1),
+      }),
+      done: z.number().int().min(0),
+      good: z.number().int().min(0),
+      pressTick: tick.nullable(),
+    }),
+    z.strictObject({
+      state: z.literal("done"),
+      session: tick,
+      good: z.number().int().min(0),
+      quality: z.number().int().min(1).max(3),
+    }),
+  ]),
   event: GameEventSchema,
   chat: ChatLineSchema,
   pong: z.strictObject({ seq }),

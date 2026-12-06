@@ -205,7 +205,7 @@ const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => d
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking } = entity.state;
+  const { helper, upkeep, foundry, faucet, cooking, drawer } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -246,6 +246,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         : {}),
       ...(faucet ? { faucet } : {}),
       ...(cooking ? { cooking: { doneAtTick: cooking.doneAtTick } } : {}),
+      ...(drawer ? { drawer: { item: drawer.item, count: drawer.count } } : {}),
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
@@ -667,7 +668,9 @@ export class WorldHost {
 
     // Back where it was, unless that spot is no longer somewhere to stand.
     const body = bodyAt(saved.pos.x, saved.pos.y, saved.pos.h);
-    const inventory = fresh.inventory.map((empty, slot) => saved.inventory[slot] ?? empty);
+    // A backpack worn adds its slots for good (6.11).
+    const size = fresh.inventory.length + (saved.backpack ? balance.storage.backpackSlots : 0);
+    const inventory = Array.from({ length: size }, (_, slot) => saved.inventory[slot] ?? null);
     return {
       ...fresh,
       body: saved.zoneId === zoneId && standsAt(body, view, MOVE) ? body : spawn,
@@ -971,6 +974,15 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), {
             type: "fishing",
             payload: fishingPayload(event.news),
+          });
+          break;
+        case "minigame":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "minigame",
+            payload:
+              event.news.state === "play"
+                ? { ...event.news, pattern: { ...event.news.pattern } }
+                : { ...event.news },
           });
           break;
         case "dish":
@@ -1343,6 +1355,19 @@ export class WorldHost {
         return;
       case "reelCancel":
         act({ type: "reelCancel", profileId });
+        return;
+      case "minigameInput":
+        // Judged on the tick it arrives, as a reel tap is (D-079).
+        act({
+          type: "minigameInput",
+          profileId,
+          session: message.payload.session,
+          kind: message.payload.kind,
+          slackTicks: slackTicksOf(session.rttMs),
+        });
+        return;
+      case "minigameSkip":
+        act({ type: "minigameSkip", profileId, session: message.payload.session });
         return;
       case "setEasy":
         act({ type: "setEasy", profileId, easy: message.payload.easy });
