@@ -155,7 +155,10 @@ export function createDemoWorld(): DemoWorld {
         backpack: false,
         catches: {},
         bindings: {},
+        friendship: {},
+        chains: {},
       },
+      requests: [],
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },
@@ -297,11 +300,19 @@ export function createDemoWorld(): DemoWorld {
         payload: {
           villager: "villager.fern",
           line: fern?.lines.morning[0] ?? "villager.fern.name",
-          trades: lookups
-            .recipesAt(fern?.station ?? "")
-            .map((recipe) => ({ recipeId: recipe.id, left: recipe.dailyLimit ?? 1 })),
+          trades: lookups.recipesAt(fern?.station ?? "").map((recipe) => ({
+            recipeId: recipe.id,
+            left: recipe.dailyLimit ?? 1,
+            pels: recipe.pels ?? 0,
+            hearts: recipe.hearts ?? 0,
+          })),
           missing: ["no_light"],
           buysLeft: fern?.buys?.perDay ?? 0,
+          points: 0,
+          gave: null,
+          paid: 0,
+          chain: null,
+          scene: null,
         },
       });
       return;

@@ -1,11 +1,19 @@
-import { HOME_ZONE, type RecipeDef, type VillagerDef } from "@azalea/content";
+import { HOME_ZONE, balance, type RecipeDef, type VillagerDef } from "@azalea/content";
 import { walkInto } from "../movement";
 import type { ZoneView } from "../world/zone";
 import { objectivesHold } from "./almanac";
 import { bedAt } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import {
+  advanceScene,
+  drawRequests,
+  heartsOf,
+  restockShops,
+  sceneStepOf,
+  weekOf,
+} from "./friendship";
 import { plotCap, plotsRaised } from "./plots";
-import { findRoom } from "./rooms";
+import { fillRoom, findRoom } from "./rooms";
 import { reaches } from "./skills";
 import type { Cell, GameReject, PathStep, Player, Villager, VillagerGoal } from "./state";
 
@@ -21,6 +29,14 @@ type Outcome = GameReject | undefined;
 export const VILLAGER_STATION = "station.villager.";
 /** The event key of the ritual. There is only ever one. */
 const RITUAL = "ritual";
+/** What a villager who just moved in feels: content, unfed, ungifted, in no scene. */
+export const VILLAGER_MOOD = {
+  happiness: balance.happiness.base,
+  fedDay: 0,
+  giftedWeek: -1,
+  scene: null,
+} as const satisfies Partial<Villager>;
+
 /** Villagers take a step every this many ticks. */
 export const VILLAGER_STEP_TICKS = 4;
 
@@ -118,14 +134,78 @@ export function villagersMorning(draft: Draft): void {
       arrivedOnDay: draft.clock.day,
       home: bed,
       pos: { x: spawn.x, y: spawn.y, h: spawn.h },
-      goal: goalOf(draft, true),
+      goal: goalOf(draft, def),
       facing: "down",
       path: null,
       asleep: false,
+      ...VILLAGER_MOOD,
+      happiness: draft.balance.happiness.base,
     });
     draft.out.push({ type: "arrived", villager: def.id });
     draft.almanacDirty = true;
   }
+}
+
+/**
+ * The morning after arrivals (6.2 and 5.4): each villager's happiness is
+ * worked out, and the day's requests are drawn from those on the island.
+ */
+export function villagersDay(draft: Draft): void {
+  const zone = home(draft);
+  if (zone) {
+    for (const def of draft.lookups.villagers) {
+      const villager = draft.villagers[def.id];
+      if (villager)
+        setVillager(draft, def.id, { ...villager, happiness: happinessOf(draft, zone, def) });
+    }
+  }
+  drawRequests(draft);
+}
+
+/** Pieces to sit or rest on in the room of a home, its comfort until furniture has its own (6.2). */
+function homeComfort(draft: Draft, zone: ZoneDraft, bed: Cell): number {
+  const { open, tiles } = fillRoom(draft, zone, bed);
+  if (open) return 0;
+  let comfort = 0;
+  for (const tile of tiles) {
+    const entity = zone.entity(tile.x, tile.y, tile.z);
+    const def = entity ? zone.entityDef(entity) : undefined;
+    if (def?.components.some((one) => one.kind === "seat" || one.kind === "comfort")) comfort += 1;
+  }
+  return comfort;
+}
+
+/**
+ * Happiness at 6:00 (6.2): a base, the comfort of their home, a friend
+ * living near, a favorite meal in the last few days and a gift this week,
+ * from 0 to 100. Jobs add theirs in stage C.
+ */
+export function happinessOf(draft: Draft, zone: ZoneDraft, def: VillagerDef): number {
+  const rules = draft.balance.happiness;
+  const villager = draft.villagers[def.id];
+  if (!villager) return rules.base;
+  const day = draft.clock.day;
+  let happiness = rules.base;
+  if (villager.home) {
+    happiness += rules.comfort * homeComfort(draft, zone, villager.home);
+    const own = villager.home;
+    const near = def.friends.some((friend) => {
+      const other = draft.villagers[friend]?.home;
+      return other && Math.hypot(other.x - own.x, other.y - own.y) <= rules.friendTiles;
+    });
+    if (near) happiness += rules.friendNear;
+  }
+  if (villager.fedDay > 0 && day - villager.fedDay <= draft.balance.villagers.fedDays) {
+    happiness += rules.fed;
+  }
+  if (villager.giftedWeek === weekOf(day)) happiness += rules.giftThisWeek;
+  return Math.max(0, Math.min(100, happiness));
+}
+
+/** How fast a villager works at a job for their happiness (6.2), from `workRate[0]` to `workRate[1]`. */
+export function workRate(draft: Draft, happiness: number): number {
+  const [low, high] = draft.balance.happiness.workRate;
+  return low + ((high - low) * Math.max(0, Math.min(100, happiness))) / 100;
 }
 
 function setVillager(draft: Draft, id: string, villager: Villager): void {
@@ -134,13 +214,16 @@ function setVillager(draft: Draft, id: string, villager: Villager): void {
 
 // The day
 
-/** Where the hour sends a villager: out to the plaza in the day, home in rain or the evening, bed at night. */
-function goalOf(draft: Draft, hasHome: boolean): VillagerGoal {
-  const rules = draft.balance.villagers;
+/**
+ * Where their schedule sends a villager at this hour (6.2): the block the
+ * hour is in, its rain spot on a rainy day. Festivals choose theirs in stage F.
+ */
+export function goalOf(draft: Draft, def: VillagerDef): VillagerGoal {
   const hour = hourOf(draft);
-  if (hour >= rules.bedHour && hasHome) return "bed";
-  if (hour >= rules.outHour && hour < rules.homeHour && !draft.raining) return "plaza";
-  return "home";
+  const block =
+    def.schedule.find((one) => one.from <= hour && hour < one.to) ?? def.schedule.at(-1);
+  if (!block) return "home";
+  return draft.raining && block.rain ? block.rain : block.at;
 }
 
 /** The view a villager walks in: they open doors as they go. */
@@ -283,13 +366,35 @@ function besideBed(walk: Walking, bed: Cell): PathStep | null {
   return null;
 }
 
-/** Where a villager is walking to. Without a home they wait in the plaza. */
-function targetOf(walk: Walking, id: string, villager: Villager): PathStep {
-  if (villager.goal !== "plaza" && villager.home) {
-    const beside = besideBed(walk, villager.home);
+/**
+ * Where a spot is for a villager (6.2). Home and bed are beside their bed; a
+ * friend's is beside the first friend's bed. A spot that does not exist yet
+ * (a work site, the cafe, the tavern), or a home they lack, is the plaza.
+ */
+function spotTarget(
+  walk: Walking,
+  def: VillagerDef,
+  villager: Villager,
+  spot: VillagerGoal,
+): PathStep {
+  const beds: (Cell | null)[] =
+    spot === "home" || spot === "bed"
+      ? [villager.home]
+      : spot === "friend"
+        ? def.friends.map((friend) => walk.draft.villagers[friend]?.home ?? null)
+        : [];
+  for (const bed of beds) {
+    const beside = bed ? besideBed(walk, bed) : null;
     if (beside) return beside;
   }
-  return plazaSpot(walk, id);
+  return plazaSpot(walk, def.id);
+}
+
+/** Where a villager is walking to: a scene's walk while one plays, else their schedule's spot. */
+function targetOf(walk: Walking, def: VillagerDef, villager: Villager): PathStep {
+  const step = sceneStepOf(walk.draft, def, villager);
+  if (step && "walk" in step) return spotTarget(walk, def, villager, step.walk);
+  return spotTarget(walk, def, villager, villager.goal);
 }
 
 /**
@@ -422,7 +527,15 @@ export function villagerStep(draft: Draft): void {
     if (villager.home && !bedAt(zone, villager.home)) {
       villager = { ...villager, home: null, path: null, asleep: false };
     }
-    const goal = goalOf(draft, villager.home !== null);
+    // A heart scene holds them to its own walks and stands (6.3).
+    if (villager.scene) {
+      const before = villager;
+      villager = sceneStep(step, def, villager, stride, planned);
+      if (before.path === null && villager.path !== null) planned = true;
+      setVillager(draft, id, villager);
+      continue;
+    }
+    const goal = goalOf(draft, def);
     if (goal !== villager.goal) {
       // Out of bed, they stand up beside it.
       const up = villager.asleep && villager.home ? besideBed(step, villager.home) : null;
@@ -437,9 +550,9 @@ export function villagerStep(draft: Draft): void {
     const here = villagerCell(villager);
     // The floor went from under them (or never was): straight to where they were going.
     if (!standable(step, here.x, here.y, villager.pos.h)) {
-      villager = puff(draft, id, villager, targetOf(step, id, villager));
+      villager = puff(draft, id, villager, targetOf(step, def, villager));
     } else if (villager.path === null && !planned) {
-      const target = targetOf(step, id, villager);
+      const target = targetOf(step, def, villager);
       if (here.x === target.x && here.y === target.y && villager.pos.h === target.h) {
         villager = { ...villager, path: [] };
       } else {
@@ -463,6 +576,36 @@ export function villagerStep(draft: Draft): void {
     }
     setVillager(draft, id, villager);
   }
+}
+
+/**
+ * A villager in a heart scene: they walk where the scene says and otherwise
+ * stand still, and the scene moves on or ends.
+ */
+function sceneStep(
+  step: Walking,
+  def: VillagerDef,
+  start: Villager,
+  stride: number,
+  planned: boolean,
+): Villager {
+  let villager = start;
+  const at = sceneStepOf(step.draft, def, villager);
+  let arrived = false;
+  if (at && "walk" in at) {
+    const target = targetOf(step, def, villager);
+    const here = villagerCell(villager);
+    if (here.x === target.x && here.y === target.y && villager.pos.h === target.h) {
+      villager = { ...villager, path: [] };
+    } else if (villager.path === null && !planned) {
+      const begin = { x: here.x, y: here.y, h: villager.pos.h };
+      const path = planPath(step, begin, target);
+      villager = path ? { ...villager, path } : puff(step.draft, def.id, villager, target);
+    }
+    villager = walk(step, villager, stride);
+    arrived = villager.path?.length === 0;
+  }
+  return advanceScene(step.draft, def, villager, arrived);
 }
 
 /** Walks a villager along their path by up to `stride` tiles. A blocked step means a new plan. */
@@ -506,7 +649,7 @@ function walk(step: Walking, start: Villager, stride: number): Villager {
 // Talking and trading
 
 /** The villager standing in (or lying at) a cell, if any. */
-function villagerAt(draft: Draft, cell: Cell): [VillagerDef, Villager] | undefined {
+export function villagerAt(draft: Draft, cell: Cell): [VillagerDef, Villager] | undefined {
   for (const def of draft.lookups.villagers) {
     const villager = draft.villagers[def.id];
     if (!villager) continue;
@@ -517,47 +660,6 @@ function villagerAt(draft: Draft, cell: Cell): [VillagerDef, Villager] | undefin
 }
 
 const tradeKey = (recipe: RecipeDef) => `trade:${recipe.id}`;
-
-function tradesLeft(draft: Draft, def: VillagerDef) {
-  return draft.lookups.recipesAt(def.station).map((recipe) => ({
-    recipeId: recipe.id,
-    left: Math.max(0, (recipe.dailyLimit ?? 0) - (draft.daily[tradeKey(recipe)] ?? 0)),
-  }));
-}
-
-/**
- * `interact talk` (6.11): a line for the hour and the weather, or about a home
- * that needs fixing, their trades with what is left today, and what the home lacks.
- */
-export function talk(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
-  const found = villagerAt(draft, cell);
-  if (!found) return "wrong_target";
-  const [def, villager] = found;
-  const room = villager.home ? findRoom(draft, zone, villager.home) : null;
-  const hour = hourOf(draft);
-  const mood =
-    room && !room.valid
-      ? "home_broken"
-      : draft.raining
-        ? "rain"
-        : hour < 12
-          ? "morning"
-          : hour < draft.balance.villagers.homeHour
-            ? "day"
-            : "evening";
-  const lines = def.lines[mood];
-  const line = lines[draft.rng.int(0, lines.length - 1)] ?? lines[0] ?? "";
-  draft.out.push({
-    type: "talk",
-    profileId: player.profileId,
-    villager: def.id,
-    line,
-    trades: tradesLeft(draft, def),
-    missing: room && !room.valid ? room.missing : [],
-    buysLeft: buysLeft(draft, def.id),
-  });
-  return undefined;
-}
 
 /** The daily count of things a villager has bought from the world. */
 export const buyKey = (villager: string) => `buy:${villager}`;
@@ -585,6 +687,8 @@ export function checkTrade(
   if (!def || !villager || def.station !== recipe.station) return "wrong_target";
   const at = villagerCell(villager);
   if (!reaches(draft, player, at)) return "too_far";
+  // A later stock tier opens with hearts, per character (6.4a).
+  if ((recipe.hearts ?? 0) > heartsOf(draft, player, def.id)) return "few_hearts";
   const used = draft.daily[tradeKey(recipe)] ?? 0;
   if (used + count > (recipe.dailyLimit ?? Infinity)) return "sold_out";
   const landSeed = recipe.outputs.some(
@@ -639,5 +743,7 @@ export function finishBloom(draft: Draft): void {
     draft.out.push({ type: "flags", set: fresh });
   }
   draft.out.push({ type: "bloom", index: next.index });
+  // Every shop restocks at once (D-102).
+  restockShops(draft);
   draft.almanacDirty = true;
 }

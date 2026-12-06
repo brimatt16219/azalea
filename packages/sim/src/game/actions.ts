@@ -61,7 +61,8 @@ import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
-import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
+import { claimChain, playScene, talk, tradePrice } from "./friendship";
+import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -709,7 +710,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   }
 
   // A price in Pels comes out of the wallet (6.9). It is checked first, and taken last.
-  const price = (recipe.pels ?? 0) * a.count;
+  const price = (trade ? tradePrice(draft, player, recipe) : (recipe.pels ?? 0)) * a.count;
   if (price > player.pels) return "no_pels";
   let inventory: Slots = player.inventory;
   const back: ItemStack[] = [];
@@ -1099,6 +1100,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return kitchenCook(draft, player, zone, action, action.recipeId);
     case "sellTo":
       return sellTo(draft, player, action.villager, action.slot, action.count);
+    case "claimChain":
+      return claimChain(draft, player, action.villager);
+    case "playScene":
+      return playScene(draft, player, action.villager, action.scene);
     case "cast":
       if (!isCell(action)) return "wrong_target";
       return cast(draft, player, zone, { x: action.x, y: action.y, z: action.z });

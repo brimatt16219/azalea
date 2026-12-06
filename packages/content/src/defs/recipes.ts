@@ -66,6 +66,8 @@ function trade<const Who extends string, const Gives extends string>(
     pels: number;
     perDay: number;
     requires?: Condition;
+    /** A later stock tier: offered from this many hearts (5.2). */
+    hearts?: number;
   },
 ) {
   return defineRecipe({
@@ -77,6 +79,7 @@ function trade<const Who extends string, const Gives extends string>(
     dailyLimit: deal.perDay,
     pels: deal.pels,
     ...(deal.requires ? { requires: deal.requires } : {}),
+    ...(deal.hearts ? { hearts: deal.hearts } : {}),
   });
 }
 
@@ -574,14 +577,14 @@ export const recipes = [
     trade("fern", `${flower}_seeds`, { out: [`item.${flower}_seeds`, 1], pels: 30, perDay: 6 }),
   ),
   trade("fern", "bone_meal", { out: ["item.bone_meal", 1], pels: 10, perDay: 10 }),
-  trade("fern", "speed_feed", { out: ["item.speed_feed", 1], pels: 80, perDay: 4 }),
+  trade("fern", "speed_feed", { out: ["item.speed_feed", 1], pels: 80, perDay: 4, hearts: 1 }),
   trade("bram", "brick", { out: ["item.brick", 1], pels: 8, perDay: 32 }),
   trade("bram", "clay", { out: ["item.clay", 1], pels: 6, perDay: 32 }),
   trade("bram", "glass", { out: ["item.glass", 1], pels: 12, perDay: 16 }),
-  trade("bram", "seared_clay", { out: ["item.seared_clay", 1], pels: 15, perDay: 16 }),
+  trade("bram", "seared_clay", { out: ["item.seared_clay", 1], pels: 15, perDay: 16, hearts: 1 }),
   trade("bram", "land_seed", { out: ["item.land_seed", 1], pels: 1500, perDay: 1 }),
   trade("pip", "satchel_common", { out: ["item.satchel_common", 1], pels: 120, perDay: 2 }),
-  trade("pip", "satchel_fine", { out: ["item.satchel_fine", 1], pels: 400, perDay: 1 }),
+  trade("pip", "satchel_fine", { out: ["item.satchel_fine", 1], pels: 400, perDay: 1, hearts: 6 }),
   trade("pip", "bait", { out: ["item.bait", 1], pels: 10, perDay: 20 }),
   ...WREN_GRAFTS.map((tree) =>
     trade("wren", `sapling_${tree}`, { out: [`item.sapling_${tree}`, 1], pels: 250, perDay: 1 }),
@@ -589,22 +592,22 @@ export const recipes = [
   ...WREN_FRUIT.map((tree) =>
     trade("wren", `sapling_${tree}`, { out: [`item.sapling_${tree}`, 1], pels: 400, perDay: 1 }),
   ),
-  trade("wren", "bonsai_pot", { out: ["item.bonsai_pot", 1], pels: 200, perDay: 2 }),
+  trade("wren", "bonsai_pot", { out: ["item.bonsai_pot", 1], pels: 200, perDay: 2, hearts: 1 }),
   // v0.4 (docs/25-milestone-v0.4-spec.md, 5.1): the neighbors who come during Hearth,
   // each selling what their craft uses.
   trade("odette", "copper_ingot", { out: ["item.copper_ingot", 1], pels: 40, perDay: 8 }),
-  trade("odette", "tin_ingot", { out: ["item.tin_ingot", 1], pels: 50, perDay: 4 }),
+  trade("odette", "tin_ingot", { out: ["item.tin_ingot", 1], pels: 50, perDay: 4, hearts: 1 }),
   trade("odette", "charcoal", { out: ["item.charcoal", 1], pels: 6, perDay: 16 }),
   trade("hazel", "flour", { out: ["item.flour", 1], pels: 10, perDay: 10 }),
-  trade("hazel", "sugar", { out: ["item.sugar", 1], pels: 12, perDay: 10 }),
+  trade("hazel", "sugar", { out: ["item.sugar", 1], pels: 12, perDay: 10, hearts: 1 }),
   trade("hazel", "onion_seeds", { out: ["item.onion_seeds", 1], pels: 20, perDay: 6 }),
   trade("coral", "bait", { out: ["item.bait", 1], pels: 8, perDay: 20 }),
-  trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2 }),
+  trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2, hearts: 1 }),
   trade("posy", "clay", { out: ["item.clay", 1], pels: 5, perDay: 32 }),
-  trade("posy", "flax_seeds", { out: ["item.flax_seeds", 1], pels: 15, perDay: 8 }),
+  trade("posy", "flax_seeds", { out: ["item.flax_seeds", 1], pels: 15, perDay: 8, hearts: 1 }),
   trade("linden", "glass", { out: ["item.glass", 1], pels: 12, perDay: 16 }),
   trade("linden", "door", { out: ["item.door", 1], pels: 40, perDay: 4 }),
-  trade("linden", "bed", { out: ["item.bed", 1], pels: 120, perDay: 2 }),
+  trade("linden", "bed", { out: ["item.bed", 1], pels: 120, perDay: 2, hearts: 1 }),
   trade("linden", "stool", { out: ["item.stool", 1], pels: 30, perDay: 4 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,

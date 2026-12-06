@@ -576,6 +576,11 @@ export const RecipeDefSchema = z
     minigame: z.enum(MINIGAMES).optional(),
     /** Its outputs carry the stars the minigame earned, `max(1, good)`. */
     quality: z.literal(true).optional(),
+    /**
+     * A villager's trade offered only from this many hearts with them, per
+     * character (docs/25-milestone-v0.4-spec.md, 5.2 and 6.4a).
+     */
+    hearts: z.number().int().min(1).max(10).optional(),
   })
   .refine(
     (recipe) =>

@@ -1024,6 +1024,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (recipe.pels !== undefined && !villagerStations.has(recipe.station)) {
       report("schema", `recipes[${recipe.id}].pels`, "only a villager's trade takes Pels");
     }
+    if (recipe.hearts !== undefined && !villagerStations.has(recipe.station)) {
+      report("schema", `recipes[${recipe.id}].hearts`, "only a villager's trade needs hearts");
+    }
   }
 
   // Blooms: one per petal, each opened by a quest that exists.

@@ -1,4 +1,4 @@
-import type { CookNeed } from "@azalea/content";
+import type { CookNeed, ItemRef } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
 import type { ItemStack, TileEntities, TileEntity } from "../world/tileEntities";
@@ -47,6 +47,36 @@ export interface GameState {
   readonly sold: Readonly<Record<string, number>>;
   /** What the crates paid characters who were away, given to them when they next come in. */
   readonly unpaid: Readonly<Record<string, Payout>>;
+  /** Today's favors, drawn at 6:00 (docs/25-milestone-v0.4-spec.md, 5.4). */
+  readonly requests: Requests;
+}
+
+/** The day's requests. A new day replaces them, done or not, with no penalty (5.4). */
+export interface Requests {
+  readonly day: number;
+  readonly list: readonly DailyRequest[];
+}
+
+/** One favor a villager asks of the whole world: hand over what it names in a talk. */
+export interface DailyRequest {
+  readonly villager: string;
+  readonly kind: "bring" | "cook" | "catch" | "craft";
+  readonly ref: ItemRef;
+  readonly count: number;
+  /** Who handed it over, or null while it is open. */
+  readonly doneBy: string | null;
+}
+
+/** One character's friendship with one villager (5.2). Points never go down. */
+export interface Friendship {
+  readonly points: number;
+  /** The last day this character talked to them. */
+  readonly talkedDay: number;
+  /** The week of `gifts`, and how many gifts were given in it. */
+  readonly giftWeek: number;
+  readonly gifts: number;
+  /** Heart scenes seen to their end. */
+  readonly scenes: readonly string[];
 }
 
 /** One line of a crate's payout: what sold, how many, and for how much. */
@@ -91,8 +121,8 @@ export interface FishingState {
   readonly easy: boolean;
 }
 
-/** Where a villager is headed: their home, their spot in the plaza, or bed. */
-export type VillagerGoal = "home" | "plaza" | "bed";
+/** Where a villager is headed: a spot of their schedule (6.2). */
+export type VillagerGoal = "home" | "plaza" | "work" | "cafe" | "tavern" | "friend" | "bed";
 
 /** One cell of a villager's walk, with the height of its floor in half layers. */
 export interface PathStep {
@@ -114,6 +144,24 @@ export interface Villager {
   readonly path: readonly PathStep[] | null;
   /** True while they lie in their bed. */
   readonly asleep: boolean;
+  /** 0 to 100, worked out each morning (6.2). */
+  readonly happiness: number;
+  /** The last day someone gave them a favorite dish, 0 for never. */
+  readonly fedDay: number;
+  /** The last week anyone gave them a gift, -1 for never. */
+  readonly giftedWeek: number;
+  /** A heart scene playing for one player (6.3). Never saved. */
+  readonly scene: ScenePlay | null;
+}
+
+/** A heart scene under way: whose, which, the step it is on and when that step ends. */
+export interface ScenePlay {
+  readonly profileId: string;
+  readonly scene: string;
+  readonly step: number;
+  readonly untilTick: number;
+  /** Where the player stood when it began: they may stay there or follow the villager. */
+  readonly from: { readonly x: number; readonly y: number };
 }
 
 /** A land plot of the home zone (docs/23-milestone-v0.2-spec.md, 3.1). */
@@ -305,6 +353,10 @@ export interface Player {
    * placed leaves the list.
    */
   readonly placed: readonly Placement[];
+  /** Friendship with each villager met (v0.4, 5.2). */
+  readonly friendship: Readonly<Record<string, Friendship>>;
+  /** Steps of each villager's story this character has claimed (5.3). */
+  readonly chains: Readonly<Record<string, number>>;
 }
 
 /** One placement a player can take back (6.12): what went where, and what it gives back. */
@@ -594,6 +646,15 @@ export type GameAction =
    */
   | { readonly type: "devGive"; readonly profileId: string; readonly items: readonly ItemStack[] }
   | { readonly type: "devPels"; readonly profileId: string; readonly pels: number }
+  /** Claims the open step of a villager's story (v0.4, 6.4). */
+  | { readonly type: "claimChain"; readonly profileId: string; readonly villager: string }
+  /** Plays a villager's heart scene again from the start (6.3). */
+  | {
+      readonly type: "playScene";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly scene: string;
+    }
   /** Sells from a slot to a villager who buys that kind of thing (5.10). */
   | {
       readonly type: "sellTo";
@@ -655,7 +716,11 @@ export type GameReject =
   /** A stack in a crate belongs to whoever put it in (6.9). */
   | "not_yours"
   | "nothing_to_undo"
-  | "cannot_sell";
+  | "cannot_sell"
+  /** Two gifts a week to each villager (v0.4, 5.2). */
+  | "gift_week"
+  /** A trade or a story step that needs more hearts (6.4a). */
+  | "few_hearts";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -753,13 +818,53 @@ export type GameEvent =
       readonly profileId: string;
       readonly villager: string;
       readonly line: string;
-      readonly trades: readonly { readonly recipeId: string; readonly left: number }[];
+      readonly trades: readonly TradeOffer[];
       readonly missing: readonly RoomProblem[];
       /** How many more things they buy today (5.10). */
       readonly buysLeft: number;
+      /** v0.4: this character's points with them, and what the talk did. */
+      readonly points: number;
+      /** How a gift was taken, or how a request went, when one was given. */
+      readonly gave: "loved" | "liked" | "neutral" | "disliked" | "request" | null;
+      /** Pels a request paid. */
+      readonly paid: number;
+      /** The open step of their story for this character, how far along, and whether it can be claimed. */
+      readonly chain: {
+        readonly step: string;
+        readonly progress: readonly number[];
+        readonly ready: boolean;
+      } | null;
+      /** A heart scene began. */
+      readonly scene: string | null;
     }
   /** A villager moved in. */
   | { readonly type: "arrived"; readonly villager: string }
+  /** A character's friendship with a villager changed: points, and whether a heart was reached. */
+  | {
+      readonly type: "friendship";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly points: number;
+      readonly hearts: number;
+      readonly heartUp: boolean;
+    }
+  /** A character claimed a step of a villager's story. */
+  | {
+      readonly type: "chain";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly step: number;
+    }
+  /** A heart scene began or ended for one player. */
+  | {
+      readonly type: "scene";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly scene: string;
+      readonly state: "play" | "done" | "left";
+    }
+  /** Today's requests changed: drawn in the morning, or one was done. */
+  | { readonly type: "requests" }
   /** A villager could find no way and took a shortcut: a small puff where they arrive. */
   | { readonly type: "puff"; readonly villager: string; readonly x: number; readonly y: number }
   /** The Blooming ritual began at the Azalea: it ends with `bloom` after `seconds`. */
@@ -853,6 +958,14 @@ export interface ReelPattern {
   readonly zoneTo: number;
   readonly hits: number;
   readonly misses: number;
+}
+
+/** One trade as a villager shows it: what is left today, its price for this character and the hearts it needs. */
+export interface TradeOffer {
+  readonly recipeId: string;
+  readonly left: number;
+  readonly pels: number;
+  readonly hearts: number;
 }
 
 /** Why a bed is not a home (6.11). */

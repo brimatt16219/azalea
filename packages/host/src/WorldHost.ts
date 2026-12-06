@@ -20,6 +20,7 @@ import {
   keepKnownBindings,
   type ChatLine,
   type ClientMessage,
+  type DailyRequest,
   type Facing,
   type MachineView,
   type AwaySummary,
@@ -203,6 +204,22 @@ const isPodOutcome = (id: string): id is PodOutcomeId =>
   content.podOutcomes.some((def) => def.id === id);
 const isVillager = (id: string): id is VillagerId => content.villagers.some((def) => def.id === id);
 const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => def.id === id);
+
+/** A record keyed by villager, with any villager the game no longer has left out. */
+function byVillager<T>(
+  record: Readonly<Record<string, T>> | undefined,
+): Partial<Record<VillagerId, T>> {
+  const kept: Partial<Record<VillagerId, T>> = {};
+  for (const [id, value] of Object.entries(record ?? {})) if (isVillager(id)) kept[id] = value;
+  return kept;
+}
+
+/** Today's requests as the protocol sends them (5.4). */
+function requestsView(list: GameState["requests"]["list"]): DailyRequest[] {
+  return list.flatMap((one) =>
+    isVillager(one.villager) ? [{ ...one, villager: one.villager }] : [],
+  );
+}
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
@@ -532,7 +549,15 @@ export class WorldHost {
           backpack: player.backpack,
           catches: { ...player.catches },
           bindings: { ...player.bindings },
+          friendship: Object.fromEntries(
+            Object.entries(byVillager(player.friendship)).map(([id, one]) => [
+              id,
+              { ...one, scenes: [...one.scenes] },
+            ]),
+          ),
+          chains: byVillager(player.chains),
         },
+        requests: requestsView(this.game.requests.list),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -699,6 +724,9 @@ export class WorldHost {
       catches: saved.catches,
       casts: saved.casts,
       bindings: keepKnownBindings(saved.bindings),
+      // A villager who is no longer in the game is forgotten.
+      friendship: byVillager(saved.friendship),
+      chains: byVillager(saved.chains),
     };
   }
 
@@ -727,6 +755,8 @@ export class WorldHost {
       catches: player.catches,
       casts: player.casts,
       bindings: player.bindings,
+      friendship: player.friendship,
+      chains: player.chains,
     };
   }
 
@@ -788,6 +818,8 @@ export class WorldHost {
     const touched = new Set<string>();
     /** Machines opened in this step: they have just been sent whole. */
     const opened = new Set<string>();
+    /** The day's requests were drawn or one was done: everyone gets the list once. */
+    let requestsChanged = false;
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
     const into = <T>(map: Map<string, Map<string, T>>, zoneId: string) => {
       const list = map.get(zoneId) ?? new Map<string, T>();
@@ -1084,15 +1116,44 @@ export class WorldHost {
             payload: {
               villager,
               line,
-              trades: trades.flatMap((trade) =>
-                isRecipe(trade.recipeId) ? [{ recipeId: trade.recipeId, left: trade.left }] : [],
+              trades: trades.flatMap(({ recipeId, ...trade }) =>
+                isRecipe(recipeId) ? [{ recipeId, ...trade }] : [],
               ),
               missing: [...missing],
               buysLeft: event.buysLeft,
+              points: event.points,
+              gave: event.gave,
+              paid: event.paid,
+              chain: event.chain ? { ...event.chain, progress: [...event.chain.progress] } : null,
+              scene: event.scene,
             },
           });
           break;
         }
+        case "friendship":
+          if (!isVillager(event.villager)) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "friendship",
+            payload: { villager: event.villager, points: event.points, heartUp: event.heartUp },
+          });
+          break;
+        case "chain":
+          if (!isVillager(event.villager)) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "chain",
+            payload: { villager: event.villager, step: event.step },
+          });
+          break;
+        case "scene":
+          if (!isVillager(event.villager)) break;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "scene",
+            payload: { villager: event.villager, scene: event.scene, state: event.state },
+          });
+          break;
+        case "requests":
+          requestsChanged = true;
+          break;
         case "arrived":
           if (!isVillager(event.villager)) break;
           this.broadcast({
@@ -1128,6 +1189,12 @@ export class WorldHost {
           break;
         }
       }
+    }
+    if (requestsChanged) {
+      this.broadcast({
+        type: "requests",
+        payload: { list: requestsView(this.game.requests.list) },
+      });
     }
 
     for (const [sessionId, session] of this.sessions) {
@@ -1412,6 +1479,17 @@ export class WorldHost {
       case "sellTo": {
         const { seq, ...rest } = message.payload;
         act({ type: "sellTo", profileId, ...rest }, seq);
+        return;
+      }
+      case "claimChain":
+        act(
+          { type: "claimChain", profileId, villager: message.payload.villager },
+          message.payload.seq,
+        );
+        return;
+      case "playScene": {
+        const { seq, villager, scene } = message.payload;
+        act({ type: "playScene", profileId, villager, scene }, seq);
         return;
       }
     }

@@ -140,7 +140,7 @@ describe("quests are the world's, rewards are each member's", () => {
 });
 
 describe("a world from v0.1 (acceptance test 46)", () => {
-  test("a version 2 save loads as version 5, and what already stands completes its quests on the first check", async () => {
+  test("a version 2 save loads as version 6, and what already stands completes its quests on the first check", async () => {
     const rig = await Rig.of(
       [LAWN],
       [BENCH, { def: "te.compost_barrel", at: [4, 1, 9] }, { def: "te.wood_chest", at: [5, 3, 9] }],
@@ -207,7 +207,7 @@ describe("a world from v0.1 (acceptance test 46)", () => {
     await rig.host.settled();
     const saved = rig.storage.worlds.get(WORLD);
     expect(saved?.state).toMatchObject({
-      saveVersion: 5,
+      saveVersion: 6,
       // The calendar started on day 1 at 6:00 and has run since, under a clear sky.
       time: { tick: time.tick, day: 1, tickOfDay: rig.host.state.clock.tickOfDay },
       weather: { today: "weather.clear", current: 0 },

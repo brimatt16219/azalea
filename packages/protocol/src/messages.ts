@@ -1,6 +1,10 @@
 import {
   BlockIdSchema,
   CHUNK_SIZE,
+  ChainStepIdSchema,
+  ItemRefSchema,
+  REQUEST_KINDS,
+  SceneIdSchema,
   CookNeedSchema,
   CookRecipeIdSchema,
   FishIdSchema,
@@ -99,6 +103,9 @@ export const RejectReasonSchema = z.enum([
   "backpack_worn",
   // v0.3 platform track
   "nothing_to_undo",
+  // v0.4 stage A
+  "gift_week",
+  "few_hearts",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -584,6 +591,10 @@ export const clientMessages = {
   minigameSkip: z.strictObject({ session: tick }),
   /** Sells from a bag slot to a villager who buys that kind of thing (5.10). */
   sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
+  /** Claims the open step of a villager's story (v0.4, 6.4). */
+  claimChain: z.strictObject({ seq, villager: VillagerIdSchema }),
+  /** Plays a heart scene again from its start, beside the villager (6.3). */
+  playScene: z.strictObject({ seq, villager: VillagerIdSchema, scene: SceneIdSchema }),
   /** The easy minigames setting of this device (D-079), sent on joining and when it changes. */
   setEasy: z.strictObject({ easy: z.boolean() }),
   /** The character's remapped keys and buttons (12), kept with it. The whole set, every time. */
@@ -645,6 +656,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   minigameInput: "minigame",
   minigameSkip: "action",
   sellTo: "action",
+  claimChain: "action",
+  playScene: "action",
   setEasy: "action",
   setBindings: "action",
   dev: "action",
@@ -837,6 +850,26 @@ export const VitalsSchema = z.strictObject({
 });
 export type Vitals = z.infer<typeof VitalsSchema>;
 
+/** One character's friendship with a villager (v0.4, 5.2). */
+const FriendshipSchema = z.strictObject({
+  points: z.number().int().min(0),
+  talkedDay: z.number().int().min(0),
+  giftWeek: z.number().int().min(-1),
+  gifts: z.number().int().min(0),
+  scenes: z.array(SceneIdSchema),
+});
+
+/** One of the day's favors (5.4). */
+export const DailyRequestSchema = z.strictObject({
+  villager: VillagerIdSchema,
+  kind: z.enum(REQUEST_KINDS),
+  ref: ItemRefSchema,
+  count: z.number().int().min(1),
+  /** Who handed it over, or null while it is open. */
+  doneBy: id.nullable(),
+});
+export type DailyRequest = z.infer<typeof DailyRequestSchema>;
+
 export const serverMessages = {
   welcome: z.strictObject({
     protocolVersion: z.number().int().min(1),
@@ -871,7 +904,13 @@ export const serverMessages = {
       catches: z.record(FishIdSchema, z.number().int().min(0)),
       /** Remapped keys and buttons (12). Empty when nothing is remapped. */
       bindings: InputBindingsSchema,
+      /** Friendship with each villager met (v0.4, 5.2). */
+      friendship: z.record(VillagerIdSchema, FriendshipSchema),
+      /** Steps of each villager's story claimed (5.3). */
+      chains: z.record(VillagerIdSchema, z.number().int().min(0)),
     }),
+    /** Today's requests (5.4). */
+    requests: z.array(DailyRequestSchema).max(8),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -946,11 +985,52 @@ export const serverMessages = {
     villager: VillagerIdSchema,
     /** A key in the strings table. */
     line: z.string().min(1),
-    trades: z.array(z.strictObject({ recipeId: RecipeIdSchema, left: z.number().int().min(0) })),
+    /** Each trade with what is left today, its price for this character and the hearts it needs (6.4a). */
+    trades: z.array(
+      z.strictObject({
+        recipeId: RecipeIdSchema,
+        left: z.number().int().min(0),
+        pels: z.number().int().min(0),
+        hearts: z.number().int().min(0).max(10),
+      }),
+    ),
     missing: z.array(RoomProblemSchema),
     /** How many more things they buy from the world today (5.10). What they buy is in content. */
     buysLeft: z.number().int().min(0),
+    /** This character's friendship points with them after the talk (v0.4, 5.2). */
+    points: z.number().int().min(0),
+    /** How a gift was taken, or a request handed over. */
+    gave: z.enum(["loved", "liked", "neutral", "disliked", "request"]).nullable(),
+    /** Pels a request paid. */
+    paid: z.number().int().min(0),
+    /** Their story's open step for this character, how far along, and whether it can be claimed. */
+    chain: z
+      .strictObject({
+        step: ChainStepIdSchema,
+        progress: z.array(z.number().min(0)),
+        ready: z.boolean(),
+      })
+      .nullable(),
+    /** A heart scene that began with this talk. */
+    scene: SceneIdSchema.nullable(),
   }),
+  /** This character's friendship with a villager changed (v0.4, 5.2). Private. */
+  friendship: z.strictObject({
+    villager: VillagerIdSchema,
+    points: z.number().int().min(0),
+    /** A new heart was reached. */
+    heartUp: z.boolean(),
+  }),
+  /** This character claimed a step of a villager's story. Private. */
+  chain: z.strictObject({ villager: VillagerIdSchema, step: z.number().int().min(1) }),
+  /** A heart scene began, was seen to its end, or was left. To its one player. */
+  scene: z.strictObject({
+    villager: VillagerIdSchema,
+    scene: SceneIdSchema,
+    state: z.enum(["play", "done", "left"]),
+  }),
+  /** Today's requests, to everyone: drawn at 6:00, or one was done. */
+  requests: z.strictObject({ list: z.array(DailyRequestSchema).max(8) }),
   /**
    * A shipping crate, to whoever has it open: which slots are theirs, and the
    * stacks of each item the crates sold this morning, for the day's dip (6.9).

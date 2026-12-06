@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { BIG_LAWN, defs, LAWN, World, stacks } from "../testing/game";
 import type { ItemStack } from "../world/tileEntities";
 import type { GameEvent, Villager } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
 
 /** Pels, the shipping crate and villager trades (docs/24-milestone-v0.3-spec.md, 6.9). */
 
@@ -209,6 +210,7 @@ function settle(world: World, id: string, at = { x: 2.5, y: 0.5, h: 18 }): void 
     facing: "down",
     path: null,
     asleep: false,
+    ...VILLAGER_MOOD,
   };
   world.state = {
     ...world.state,
