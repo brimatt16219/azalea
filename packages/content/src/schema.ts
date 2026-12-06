@@ -46,6 +46,10 @@ export const ChainStepIdSchema = idSchema("chain");
 export const SceneIdSchema = idSchema("scene");
 export const WeaponIdSchema = idSchema("weapon");
 export const StatusIdSchema = idSchema("status");
+export const CreatureIdSchema = idSchema("creature");
+export const DungeonIdSchema = idSchema("dungeon");
+export const RoomIdSchema = idSchema("room");
+export const MuralIdSchema = idSchema("mural");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -600,6 +604,34 @@ export const RecipeDefSchema = z
   });
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 
+/**
+ * What a dungeon piece does (D-106, 5.12): a door with a lock, the Keeper's
+ * door, a gate a fight or a puzzle holds shut, a plate, a bellflower rung from
+ * afar, a socket a leaf pad grows in, a wind vent, a treasure chest, a rest
+ * bench, the end of a link between two places (stairs, a drop, a chute, a
+ * lift, the gangplank), the board at the entrance, a mural stone, a puff pod
+ * that blocks a tunnel, a bramble wall, a challenge totem and a brazier.
+ */
+export const FIXTURE_ROLES = [
+  "door",
+  "keeperDoor",
+  "gate",
+  "plate",
+  "bell",
+  "socket",
+  "vent",
+  "chest",
+  "rest",
+  "link",
+  "board",
+  "mural",
+  "pod",
+  "bramble",
+  "totem",
+  "brazier",
+] as const;
+export type FixtureRole = (typeof FIXTURE_ROLES)[number];
+
 export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("container"),
@@ -757,6 +789,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * put in and forgotten when it is empty (6.11). Its front shows the item.
    */
   z.strictObject({ kind: z.literal("drawer"), stacks: count }),
+  /**
+   * A piece of a dungeon (D-106): what the rules do with it is its role. A
+   * dungeon map places it; nothing else does, and it is never broken.
+   */
+  z.strictObject({ kind: z.literal("fixture"), role: z.enum(FIXTURE_ROLES) }),
   /**
    * A cooking station (6.7): ingredients in its slots become a dish when a
    * player asks, after `sec`. It tries the named recipes of its station and
@@ -983,6 +1020,8 @@ export type PodOutcomeDef = z.infer<typeof PodOutcomeDefSchema>;
 /** The fixed starting layout of a zone, and its limits. */
 export const ZoneTemplateDefSchema = z.strictObject({
   id: ZoneTemplateIdSchema,
+  /** A dungeon zone is where combat is on (6.8). Home when absent. */
+  kind: z.enum(["home", "dungeon"]).optional(),
   /** Columns that can ever hold anything, inclusive. */
   bounds: z
     .strictObject({ minX: cell, minY: cell, maxX: cell, maxY: cell })
@@ -1648,3 +1687,287 @@ export const StatusDefSchema = z.strictObject({
   perSec: z.number().min(0),
 });
 export type StatusDef = z.infer<typeof StatusDefSchema>;
+
+/**
+ * How a creature moves and picks its moment (spec 4): a small fixed set of
+ * behaviors with their numbers in content. A Keeper or a mini-boss runs its
+ * phases instead.
+ */
+export const BEHAVIORS = [
+  "wander",
+  "guard",
+  "skittish",
+  "charger",
+  "rooted",
+  "drifter",
+  "boss",
+] as const;
+
+/** What a creature's attack is. Every one is shown before it lands (6.8). */
+export const CREATURE_ATTACKS = [
+  "bump",
+  "lunge",
+  "shot",
+  "fan",
+  "slam",
+  "bounce",
+  "ring",
+  "leap",
+  "roll",
+  "burst",
+  "summon",
+  "yawn",
+] as const;
+
+/**
+ * One attack of a creature. `windupSec` is how long it is shown before it
+ * lands, at least `balance.combat.telegraphMinSec`. A `yawn` is an opening:
+ * hit by `weakTo` during it, the creature is dizzy for `dizzySec` and takes
+ * `dizzyDamageMul` times damage (the Great Puffbun, 5.12).
+ */
+export const CreatureAttackDefSchema = z.strictObject({
+  kind: z.enum(CREATURE_ATTACKS),
+  windupSec: z.number().positive(),
+  cooldownSec: z.number().positive(),
+  /** How far away it starts, in tiles. */
+  range: z.number().min(0),
+  /** Health it takes from a player; 0 for none (a shove, a yawn). */
+  damage: z.number().int().min(0),
+  /** How far around a ring, a slam or a burst reaches. */
+  radius: z.number().positive().optional(),
+  /** Thistles in a fan, kits in a summon, walls in a roll. */
+  count: z.number().int().min(1).optional(),
+  /** Only on every nth attack of this creature (a high leap every fourth hop). */
+  every: z.number().int().min(2).optional(),
+  effect: z.union([StatusIdSchema, z.enum(["knockback", "pull", "push"])]).optional(),
+  /** What a summon calls. */
+  summons: CreatureIdSchema.optional(),
+  weakTo: ItemIdSchema.optional(),
+  dizzySec: z.number().positive().optional(),
+  dizzyDamageMul: z.number().gt(1).optional(),
+  /** After it, the creature sits dizzy this long (a roll that ends in a wall). */
+  thenDizzySec: z.number().positive().optional(),
+});
+export type CreatureAttackDef = z.infer<typeof CreatureAttackDefSchema>;
+
+/**
+ * A creature (engine 9, 5.11). Health is for one player; a boss scales by
+ * players in the zone (6.8). `phases` belong to a boss: each starts when its
+ * health falls to `below` (a fraction), the first at 1. Soothed at 0 health
+ * (D-107), a creature poofs and drops `drops`, rolled per player; a boss also
+ * gives `soothed` once to the world and, with `stays`, stays calm where it is.
+ */
+export const CreatureDefSchema = z.strictObject({
+  id: CreatureIdSchema,
+  name: StringKeySchema,
+  health: z.number().int().min(1),
+  defense: z.number().min(0),
+  /** Tiles a second. */
+  speed: z.number().min(0),
+  /** Its footprint in tiles. */
+  size: z.tuple([z.number().positive(), z.number().positive()]),
+  behavior: z.enum(BEHAVIORS),
+  attacks: z.array(CreatureAttackDefSchema),
+  /** Damage from in front is times this (a shellbug: go around). */
+  frontArmor: z.number().min(0).lt(1).optional(),
+  /** Given one of these, it calms and stops fighting for the run (a puffbun and a turnip). */
+  calmedBy: z.array(ItemRefSchema).optional(),
+  phases: z
+    .array(
+      z.strictObject({
+        below: z.number().gt(0).max(1),
+        attacks: z.array(CreatureAttackDefSchema).min(1),
+      }),
+    )
+    .optional(),
+  drops: LootTableSchema,
+  soothed: z
+    .strictObject({
+      gives: z.array(z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) })),
+      /** Stays calm where it was soothed, to be visited (a Keeper). */
+      stays: z.boolean(),
+    })
+    .optional(),
+  xp: XpSchema,
+  sprite: SpriteRefSchema,
+  tags: z.array(TagSchema),
+});
+export type CreatureDef = z.infer<typeof CreatureDefSchema>;
+
+/**
+ * A mural (D-106): five fragments on the walls of one dungeon, found by
+ * touching their stones (the fifth comes from the Keeper). The world keeps
+ * which it has found. Its lines are the piece of the Tender's story it tells.
+ */
+export const MuralDefSchema = z.strictObject({
+  id: MuralIdSchema,
+  name: StringKeySchema,
+  /** One line for each fragment, in order. */
+  lines: z.array(StringKeySchema).length(5),
+  sprite: SpriteRefSchema,
+});
+export type MuralDef = z.infer<typeof MuralDefSchema>;
+
+/** A room is screens of this many cells (5.12). */
+export const SCREEN = { w: 15, h: 11 } as const;
+export const SIDES = ["n", "e", "s", "w"] as const;
+export type Side = (typeof SIDES)[number];
+
+/**
+ * What holds a door shut (5.12): a small key of its floor, the Keeper's key,
+ * creatures still up in the room (the door opens when they poof), the room's
+ * puzzle, or the dungeon item.
+ */
+export const DOOR_LOCKS = ["key", "keeper", "clear", "puzzle", "item"] as const;
+export type DoorLock = (typeof DOOR_LOCKS)[number];
+
+export const ROOM_ROLES = [
+  "dock",
+  "field",
+  "entrance",
+  "fight",
+  "puzzle",
+  "maze",
+  "lore",
+  "secret",
+  "rest",
+  "drop",
+  "shortcut",
+  "challenge",
+  "treasure",
+  "gate",
+  "miniBoss",
+  "keeper",
+] as const;
+export type RoomRole = (typeof ROOM_ROLES)[number];
+
+export const PUZZLE_KINDS = [
+  "plates",
+  "braziers",
+  "bridge",
+  "vine",
+  "bells",
+  "sockets",
+  "vents",
+  "cracked",
+] as const;
+export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
+/** Puzzles only the dungeon item solves. */
+export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents"];
+
+const roomCell = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
+const given = z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) });
+
+/**
+ * One column of a room, named by a character of its rows. `blocks` stack up
+ * from the floor's ground layer (an empty list is a chasm); absent, it is the
+ * floor's ground. A tile entity stands on top.
+ *
+ * Three characters mean the same in every room and are not in a legend:
+ * `.` the floor's ground, `#` its wall (ground and two wall blocks) and `_`
+ * a chasm.
+ */
+export const RoomColumnSchema = z.strictObject({
+  blocks: z.array(BlockIdSchema).max(4).optional(),
+  te: TileEntityIdSchema.optional(),
+});
+export type RoomColumn = z.infer<typeof RoomColumnSchema>;
+
+/**
+ * A room of a dungeon map (D-106, 5.12), made by hand. `rows` are its cells,
+ * `SCREEN.h` rows a screen high and `SCREEN.w` characters a screen wide.
+ *
+ * - A door is an opening at `at` cells along a side, counted from the top or
+ *   the left. The room across must have a door at the same place, with the
+ *   same lock. `open` sides have no wall at all (the surface).
+ * - A link is one end of a way between two places that are not side by side
+ *   (stairs, a drop, a chute, a lift): two ends share a `pair`. `out` can be
+ *   taken from here, `in` only arrives here. A `shortcut` opens from its far
+ *   side and is never needed.
+ * - A chest holds things, a key or the Keeper's key. With `afterPuzzle` it
+ *   opens once the room's puzzle is solved.
+ */
+export const RoomDefSchema = z.strictObject({
+  id: RoomIdSchema,
+  name: StringKeySchema,
+  role: z.enum(ROOM_ROLES),
+  screens: z.tuple([z.number().int().min(1).max(3), z.number().int().min(1).max(3)]),
+  legend: z.record(z.string().regex(/^[^._#\s]$/), RoomColumnSchema),
+  rows: z.array(z.string()).min(1),
+  doors: z.array(
+    z.strictObject({
+      side: z.enum(SIDES),
+      at: z.number().int().min(0),
+      lock: z.enum(DOOR_LOCKS).optional(),
+    }),
+  ),
+  open: z.array(z.enum(SIDES)).optional(),
+  links: z
+    .array(
+      z.strictObject({
+        at: roomCell,
+        kind: z.enum(["stairs", "drop", "chute", "lift", "gangplank"]),
+        pair: z.string().regex(/^[a-z][a-z0-9_]*$/),
+        way: z.enum(["both", "out", "in"]),
+        shortcut: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
+  spawns: z.array(z.strictObject({ creature: CreatureIdSchema, at: roomCell })).optional(),
+  chests: z
+    .array(
+      z.strictObject({
+        at: roomCell,
+        items: z.array(given).optional(),
+        loot: LootTableSchema.optional(),
+        key: z.enum(["small", "keeper"]).optional(),
+        afterPuzzle: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
+  puzzle: z
+    .strictObject({
+      kind: z.enum(PUZZLE_KINDS),
+      /** What the room hands out for it (blocks for plates or a bridge, a vine seed). */
+      gives: z.array(given).optional(),
+      /** A plate holds the doors open this long; a block on it holds them for good. */
+      holdSec: z.number().positive().optional(),
+    })
+    .optional(),
+  /** Which fragment of the dungeon's mural its mural stone shows, 1 to 4. */
+  mural: z.number().int().min(1).max(4).optional(),
+});
+export type RoomDef = z.infer<typeof RoomDefSchema>;
+
+/**
+ * A capstone dungeon (D-106, 5.12): the island's surface and the floors
+ * below it, one hand-made map, the same in every world. The first floor is
+ * the surface. It docks once `docksAfter` are done (6.9).
+ */
+export const DungeonDefSchema = z.strictObject({
+  id: DungeonIdSchema,
+  name: StringKeySchema,
+  /** What it means (D-107): one line for the island's sign. */
+  theme: StringKeySchema,
+  template: ZoneTemplateIdSchema,
+  docksAfter: z.array(QuestIdSchema),
+  floors: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^[a-z][a-z0-9_]*$/),
+        name: StringKeySchema,
+        kind: z.enum(["surface", "below"]),
+        ground: BlockIdSchema,
+        wall: BlockIdSchema,
+        rooms: z.array(z.strictObject({ room: RoomIdSchema, at: roomCell })).min(1),
+      }),
+    )
+    .min(2),
+  keeper: CreatureIdSchema,
+  miniBoss: CreatureIdSchema,
+  /** The dungeon item (5.12): the mini-boss gives it when soothed. */
+  item: ItemIdSchema,
+  keystone: ItemIdSchema,
+  mural: MuralIdSchema,
+});
+export type DungeonDef = z.infer<typeof DungeonDefSchema>;

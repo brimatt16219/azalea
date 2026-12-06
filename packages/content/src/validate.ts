@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { balance } from "./balance";
+import { walkDungeon } from "./dungeonMap";
 import { checkReachability } from "./reachability";
 import {
   mutationLook,
@@ -29,6 +30,10 @@ import {
   VillagerDefSchema,
   WeaponDefSchema,
   StatusDefSchema,
+  CreatureDefSchema,
+  DungeonDefSchema,
+  MuralDefSchema,
+  RoomDefSchema,
   AREA_PATTERNS,
   COUNTED_PATTERNS,
   LASTING_PATTERNS,
@@ -62,6 +67,10 @@ import {
   type VillagerDef,
   type ChainStepDef,
   type StatusDef,
+  type CreatureDef,
+  type DungeonDef,
+  type MuralDef,
+  type RoomDef,
   type WeaponDef,
   type WeatherDef,
   type ZoneTemplateDef,
@@ -74,6 +83,7 @@ export type ContentIssueCode =
   | "missing_string"
   | "missing_sprite"
   | "unreachable"
+  | "unsolvable"
   | "cycle";
 
 export interface ContentIssue {
@@ -111,6 +121,10 @@ export interface RawContent {
   chainSteps?: readonly unknown[];
   weapons?: readonly unknown[];
   statuses?: readonly unknown[];
+  creatures?: readonly unknown[];
+  rooms?: readonly unknown[];
+  dungeons?: readonly unknown[];
+  murals?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -154,6 +168,10 @@ export interface ValidationResult {
     chainSteps: number;
     weapons: number;
     statuses: number;
+    creatures: number;
+    rooms: number;
+    dungeons: number;
+    murals: number;
     strings: number;
   };
 }
@@ -257,6 +275,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
 
   const weapons = parseFamily<WeaponDef>("weapons", WeaponDefSchema, raw.weapons ?? []);
   const statuses = parseFamily<StatusDef>("statuses", StatusDefSchema, raw.statuses ?? []);
+  const creatures = parseFamily<CreatureDef>("creatures", CreatureDefSchema, raw.creatures ?? []);
+  const rooms = parseFamily<RoomDef>("rooms", RoomDefSchema, raw.rooms ?? []);
+  const dungeons = parseFamily<DungeonDef>("dungeons", DungeonDefSchema, raw.dungeons ?? []);
+  const murals = parseFamily<MuralDef>("murals", MuralDefSchema, raw.murals ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -1087,6 +1109,140 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.maxStack !== 1) report("schema", `${path}.maxStack`, "a weapon does not stack");
   }
 
+  // Creatures (5.11): every attack is shown before it lands, what it names
+  // exists, and a boss's phases go down from full health.
+  const creatureIds = new Set(creatures.map((one) => one.id));
+  for (const creature of creatures) {
+    const path = `creatures[${creature.id}]`;
+    checkString(`${path}.name`, creature.name);
+    checkSprite(`${path}.sprite`, creature.sprite);
+    checkLoot(`${path}.drops`, creature.drops);
+    checkXp(`${path}.xp`, creature.xp);
+    for (const ref of creature.calmedBy ?? []) checkItemRef(`${path}.calmedBy`, ref);
+    for (const one of creature.soothed?.gives ?? []) checkItem(`${path}.soothed`, one.item);
+    const all = [creature.attacks, ...(creature.phases ?? []).map((p) => p.attacks)].flat();
+    all.forEach((attack, i) => {
+      const at = `${path}.attacks[${i}]`;
+      if (attack.windupSec < balance.combat.telegraphMinSec) {
+        report(
+          "schema",
+          `${at}.windupSec`,
+          `is shown for at least ${balance.combat.telegraphMinSec} s`,
+        );
+      }
+      const effect = attack.effect;
+      if (effect?.startsWith("status.") && !statusIds.has(effect)) {
+        report("dangling_ref", `${at}.effect`, `status "${effect}" is not defined`);
+      }
+      if (attack.kind === "summon" && attack.summons === undefined) {
+        report("schema", `${at}.summons`, "a summon says what it calls");
+      }
+      if (attack.summons !== undefined && !creatureIds.has(attack.summons)) {
+        report("dangling_ref", `${at}.summons`, `creature "${attack.summons}" is not defined`);
+      }
+      if (attack.weakTo !== undefined) {
+        checkItem(`${at}.weakTo`, attack.weakTo);
+        if (attack.dizzySec === undefined || attack.dizzyDamageMul === undefined) {
+          report("schema", at, "an opening says how long and how much more it is hurt");
+        }
+      }
+    });
+    if (creature.behavior === "boss") {
+      const phases = creature.phases ?? [];
+      if (phases[0]?.below !== 1)
+        report("schema", `${path}.phases`, "the first phase starts at full health (1)");
+      if (phases.some((phase, i) => i > 0 && phase.below >= (phases[i - 1]?.below ?? 1))) {
+        report("schema", `${path}.phases`, "each phase starts lower than the one before");
+      }
+      if (!creature.soothed) report("schema", path, "a boss gives something when soothed (D-107)");
+    } else if (creature.phases !== undefined) {
+      report("schema", `${path}.phases`, "only a boss has phases");
+    }
+    if (creature.behavior !== "boss" && all.length === 0 && creature.behavior !== "drifter") {
+      report("schema", `${path}.attacks`, "a creature that fights has an attack");
+    }
+  }
+
+  // Murals, rooms and dungeons (D-106, 5.12).
+  for (const mural of murals) {
+    const path = `murals[${mural.id}]`;
+    checkString(`${path}.name`, mural.name);
+    mural.lines.forEach((line, i) => checkString(`${path}.lines[${i}]`, line));
+    checkSprite(`${path}.sprite`, mural.sprite);
+  }
+  const fixturesById = new Map(tileEntities.map((te) => [te.id, te]));
+  const roleOf = (te: string) =>
+    fixturesById.get(te)?.components.find((c) => c.kind === "fixture")?.role;
+  for (const room of rooms) {
+    const path = `rooms[${room.id}]`;
+    checkString(`${path}.name`, room.name);
+    for (const [char, column] of Object.entries(room.legend)) {
+      for (const block of column.blocks ?? []) checkBlock(`${path}.legend[${char}]`, block);
+      if (column.te !== undefined) checkTileEntity(`${path}.legend[${char}]`, column.te);
+    }
+    for (const spawn of room.spawns ?? []) {
+      if (!creatureIds.has(spawn.creature)) {
+        report("dangling_ref", `${path}.spawns`, `creature "${spawn.creature}" is not defined`);
+      }
+    }
+    for (const chest of room.chests ?? []) {
+      for (const one of chest.items ?? []) checkItem(`${path}.chests`, one.item);
+      if (chest.loot) checkLoot(`${path}.chests`, chest.loot);
+    }
+    for (const one of room.puzzle?.gives ?? []) checkItem(`${path}.puzzle.gives`, one.item);
+  }
+  const placedRooms = new Set<string>();
+  for (const dungeon of dungeons) {
+    const path = `dungeons[${dungeon.id}]`;
+    checkString(`${path}.name`, dungeon.name);
+    checkString(`${path}.theme`, dungeon.theme);
+    const template = zoneTemplates.find((one) => one.id === dungeon.template);
+    if (!template)
+      report("dangling_ref", `${path}.template`, `"${dungeon.template}" is not defined`);
+    else if (template.kind !== "dungeon")
+      report("schema", `${path}.template`, "is not a dungeon zone");
+    for (const quest of dungeon.docksAfter) {
+      if (!questIds.has(quest))
+        report("dangling_ref", `${path}.docksAfter`, `quest "${quest}" is not defined`);
+    }
+    for (const floor of dungeon.floors) {
+      checkString(`${path}.floors[${floor.id}].name`, floor.name);
+      checkBlock(`${path}.floors[${floor.id}].ground`, floor.ground);
+      checkBlock(`${path}.floors[${floor.id}].wall`, floor.wall);
+      for (const one of floor.rooms) {
+        if (placedRooms.has(one.room))
+          report("schema", path, `room "${one.room}" is in two dungeons`);
+        placedRooms.add(one.room);
+      }
+    }
+    checkItem(`${path}.item`, dungeon.item);
+    checkItem(`${path}.keystone`, dungeon.keystone);
+    if (!murals.some((one) => one.id === dungeon.mural)) {
+      report("dangling_ref", `${path}.mural`, `mural "${dungeon.mural}" is not defined`);
+    }
+    const keeper = creatures.find((one) => one.id === dungeon.keeper);
+    const mini = creatures.find((one) => one.id === dungeon.miniBoss);
+    if (!keeper || keeper.behavior !== "boss" || keeper.soothed?.stays !== true) {
+      report("schema", `${path}.keeper`, "is a boss that stays when soothed (D-107)");
+    } else if (!keeper.soothed.gives.some((one) => one.item === dungeon.keystone)) {
+      report("schema", `${path}.keeper`, "gives the Keystone Seed when soothed");
+    }
+    if (!mini || mini.behavior !== "boss") {
+      report("schema", `${path}.miniBoss`, "is a boss");
+    } else if (!mini.soothed?.gives.some((one) => one.item === dungeon.item)) {
+      report("schema", `${path}.miniBoss`, "gives the dungeon item when soothed");
+    }
+    const walk = walkDungeon(dungeon, {
+      room: (id) => rooms.find((one) => one.id === id),
+      role: roleOf,
+      blocksMovement: (te) => fixturesById.get(te)?.blocksMovement === true,
+    });
+    for (const problem of walk.problems) report("unsolvable", problem.path, problem.message);
+  }
+  for (const room of rooms) {
+    if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -1408,6 +1564,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       patterns,
       cookRecipes,
       fish,
+      dungeons,
+      rooms,
+      creatures,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1462,6 +1621,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       chainSteps: chainSteps.length,
       weapons: weapons.length,
       statuses: statuses.length,
+      creatures: creatures.length,
+      rooms: rooms.length,
+      dungeons: dungeons.length,
+      murals: murals.length,
       strings: Object.keys(raw.strings).length,
     },
   };

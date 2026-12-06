@@ -2857,5 +2857,11 @@
         "petal_5": "glow_3"
       }
     }
+  },
+  "block.meadow_turf.top": {
+    "edges": "rough"
+  },
+  "block.burrow_earth.top": {
+    "edges": "rough"
   }
 }

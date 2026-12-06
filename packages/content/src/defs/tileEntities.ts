@@ -5,6 +5,7 @@ import { balance } from "../balance";
 import { defineTileEntity } from "../define";
 import { FIELD_CROPS, FRUITS, MUSHROOMS, fieldsTileEntities } from "./fields";
 import { forgeTileEntities } from "./forge";
+import { dungeonTileEntities } from "./dungeons";
 import { foundryTileEntities } from "./foundry";
 import type { LootTable } from "../schema";
 
@@ -520,4 +521,5 @@ export const tileEntities = [
   ...kitchenTileEntities,
   ...watersTileEntities,
   ...craftsTileEntities,
+  ...dungeonTileEntities,
 ] as const;

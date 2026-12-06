@@ -3,6 +3,8 @@ import type {
   BlockDef,
   CookNeed,
   CookRecipeDef,
+  CreatureDef,
+  DungeonDef,
   FishDef,
   FluidDef,
   ItemDef,
@@ -14,6 +16,7 @@ import type {
   PodOutcomeDef,
   QuestDef,
   RecipeDef,
+  RoomDef,
   SpeciesDef,
   StructureDef,
   TileEntityDef,
@@ -43,6 +46,9 @@ export interface ReachabilityInput {
   patterns?: readonly PatternDef[];
   cookRecipes?: readonly CookRecipeDef[];
   fish?: readonly FishDef[];
+  dungeons?: readonly DungeonDef[];
+  rooms?: readonly RoomDef[];
+  creatures?: readonly CreatureDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -84,8 +90,8 @@ export interface ReachabilityResult {
  * (warm, if it needs heat) and something fills each of its needs. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
- * only a later quest gives is caught here. Sources from later engines (fishing, creature loot)
- * get added here when those engines arrive.
+ * only a later quest gives is caught here. A docked dungeon island gives its chests, and to
+ * a player who holds a weapon, its creatures' drops and what its Keepers give when soothed.
  */
 export function checkReachability(input: ReachabilityInput): ReachabilityResult {
   const haveItems = new Set(input.starter.items);
@@ -510,6 +516,35 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       add(doneQuests, quest.id);
       for (const reward of quest.rewards.items ?? []) add(haveItems, reward.item);
       for (const flag of quest.rewards.flags ?? []) add(flags, flag);
+    }
+
+    // A dungeon island (D-106), once it has docked: its chests, and what its
+    // creatures drop and give when soothed, for a player who holds a weapon.
+    const armed = [...haveItems].some((id) => itemsById.get(id)?.weapon !== undefined);
+    for (const dungeon of input.dungeons ?? []) {
+      if (!dungeon.docksAfter.every((quest) => doneQuests.has(quest))) continue;
+      const placed = new Set(dungeon.floors.flatMap((floor) => floor.rooms.map((r) => r.room)));
+      for (const room of input.rooms ?? []) {
+        if (!placed.has(room.id)) continue;
+        for (const chest of room.chests ?? []) {
+          for (const one of chest.items ?? []) add(haveItems, one.item);
+          if (chest.loot) addLoot(chest.loot);
+        }
+        if (!armed) continue;
+        for (const spawn of room.spawns ?? []) {
+          const creature = (input.creatures ?? []).find((one) => one.id === spawn.creature);
+          if (!creature) continue;
+          addLoot(creature.drops);
+          for (const one of creature.soothed?.gives ?? []) add(haveItems, one.item);
+          for (const attack of [
+            creature.attacks,
+            ...(creature.phases ?? []).map((p) => p.attacks),
+          ].flat()) {
+            const called = (input.creatures ?? []).find((one) => one.id === attack.summons);
+            if (called) addLoot(called.drops);
+          }
+        }
+      }
     }
 
     // The ritual can always be done once the capstone is.

@@ -1,0 +1,508 @@
+import {
+  ITEM_PUZZLES,
+  SCREEN,
+  type DoorLock,
+  type DungeonDef,
+  type FixtureRole,
+  type RoomColumn,
+  type RoomDef,
+  type Side,
+} from "./schema";
+
+/**
+ * Reading and checking a dungeon map (D-106, 5.12). Pure: the validator uses
+ * it to prove a map can be finished, and the host (PR 7) to build the zone.
+ */
+
+/** What a cell of a room is, as far as walking goes. */
+export type CellKind = "ground" | "wall" | "chasm";
+
+export interface MapLookups {
+  room: (id: string) => RoomDef | undefined;
+  /** The fixture role of a tile entity, if it is a dungeon piece. */
+  role: (te: string) => FixtureRole | undefined;
+  /** Whether a tile entity is in the way of walking. */
+  blocksMovement: (te: string) => boolean;
+}
+
+export interface MapProblem {
+  path: string;
+  message: string;
+}
+
+export interface WalkResult {
+  problems: MapProblem[];
+  /** Rooms in the order the walk first reached them. */
+  order: string[];
+}
+
+/** The column a character of a room's rows stands for. */
+export function columnOf(room: RoomDef, char: string): RoomColumn | "ground" | "wall" | "chasm" {
+  if (char === ".") return "ground";
+  if (char === "#") return "wall";
+  if (char === "_") return "chasm";
+  return room.legend[char] ?? "ground";
+}
+
+/** Whether a player can stand on a cell (a door, a plate or a chest still counts as a place). */
+export function cellKind(room: RoomDef, x: number, y: number): CellKind {
+  const char = room.rows[y]?.[x];
+  if (char === undefined) return "wall";
+  const column = columnOf(room, char);
+  if (column === "ground" || column === "wall" || column === "chasm") return column;
+  if (column.blocks !== undefined) {
+    if (column.blocks.length === 0) return "chasm";
+    if (column.blocks.length >= 2) return "wall";
+  }
+  return "ground";
+}
+
+/** The tile entity standing on a cell, if any. */
+export function teAt(room: RoomDef, x: number, y: number): string | undefined {
+  const char = room.rows[y]?.[x];
+  if (char === undefined) return undefined;
+  const column = columnOf(room, char);
+  return typeof column === "string" ? undefined : column.te;
+}
+
+const sizeOf = (room: RoomDef) => ({
+  w: room.screens[0] * SCREEN.w,
+  h: room.screens[1] * SCREEN.h,
+});
+
+/** The cell of a door, inside its room. */
+export function doorCell(room: RoomDef, side: Side, at: number): [number, number] {
+  const { w, h } = sizeOf(room);
+  if (side === "n") return [at, 0];
+  if (side === "s") return [at, h - 1];
+  if (side === "w") return [0, at];
+  return [w - 1, at];
+}
+
+/** A key naming a place on a boundary between screens, the same from either side. */
+function edgeKey(
+  floor: string,
+  side: Side,
+  origin: [number, number],
+  room: RoomDef,
+  at: number,
+): string {
+  const { w, h } = sizeOf(room);
+  const [ox, oy] = origin;
+  if (side === "n") return `${floor}:h:${oy}:${ox + at}`;
+  if (side === "s") return `${floor}:h:${oy + h}:${ox + at}`;
+  if (side === "w") return `${floor}:v:${ox}:${oy + at}`;
+  return `${floor}:v:${ox + w}:${oy + at}`;
+}
+
+interface Edge {
+  from: string;
+  to: string;
+  lock?: DoorLock | undefined;
+  /** The door pair, for spending one key on it once. */
+  door?: string;
+  floor: string;
+  /** Rooms whose puzzle opens a `puzzle` lock. */
+  puzzleRooms: string[];
+}
+
+/** Checks a room's own shape: size, legend, doors, links, chests, spawns and its puzzle's pieces. */
+function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: string) => void) {
+  const path = `rooms[${room.id}]`;
+  const { w, h } = sizeOf(room);
+  if (room.rows.length !== h) report(`${path}.rows`, `needs ${h} rows, has ${room.rows.length}`);
+  room.rows.forEach((row, y) => {
+    if (row.length !== w) report(`${path}.rows[${y}]`, `needs ${w} cells, has ${row.length}`);
+    for (const char of row) {
+      if (char !== "." && char !== "#" && char !== "_" && room.legend[char] === undefined) {
+        report(`${path}.rows[${y}]`, `"${char}" is not in the legend`);
+      }
+    }
+  });
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h;
+  room.doors.forEach((door, i) => {
+    const span = door.side === "n" || door.side === "s" ? w : h;
+    if (door.at >= span) {
+      report(`${path}.doors[${i}]`, `is past the end of the ${door.side} side`);
+      return;
+    }
+    const [x, y] = doorCell(room, door.side, door.at);
+    if (cellKind(room, x, y) !== "ground") {
+      report(`${path}.doors[${i}]`, "opens onto a wall or a chasm");
+    }
+  });
+  const fixturesAt = (role: FixtureRole) => {
+    const cells: string[] = [];
+    room.rows.forEach((row, y) =>
+      [...row].forEach((_, x) => {
+        const te = teAt(room, x, y);
+        if (te !== undefined && look.role(te) === role) cells.push(`${x},${y}`);
+      }),
+    );
+    return cells;
+  };
+  const expect = (role: FixtureRole, at: readonly [number, number][], what: string) => {
+    const there = new Set(fixturesAt(role));
+    at.forEach(([x, y]) => {
+      if (!there.has(`${x},${y}`)) report(path, `${what} at ${x},${y} has no ${role} there`);
+    });
+    if (there.size !== at.length) {
+      report(path, `has ${there.size} ${role} pieces for ${at.length} ${what}s`);
+    }
+  };
+  expect(
+    "chest",
+    (room.chests ?? []).map((one) => one.at),
+    "chest",
+  );
+  expect(
+    "link",
+    (room.links ?? []).map((one) => one.at),
+    "link",
+  );
+  for (const chest of room.chests ?? []) {
+    if (!chest.items?.length && !chest.loot && !chest.key) {
+      report(`${path}.chests`, `the chest at ${chest.at.join(",")} holds nothing`);
+    }
+    if (chest.afterPuzzle && !room.puzzle) {
+      report(`${path}.chests`, "a chest opens after a puzzle the room does not have");
+    }
+  }
+  for (const spawn of room.spawns ?? []) {
+    const [x, y] = spawn.at;
+    if (!inside(x, y) || cellKind(room, x, y) !== "ground") {
+      report(`${path}.spawns`, `${spawn.creature} at ${x},${y} is not on the ground`);
+    }
+  }
+  if (room.mural !== undefined && fixturesAt("mural").length !== 1) {
+    report(`${path}.mural`, "needs exactly one mural stone");
+  }
+  if (room.puzzle) {
+    const kind = room.puzzle.kind;
+    const pieces: Partial<Record<typeof kind, FixtureRole>> = {
+      plates: "plate",
+      braziers: "brazier",
+      bells: "bell",
+      sockets: "socket",
+      vents: "vent",
+    };
+    const piece = pieces[kind];
+    if (piece !== undefined && fixturesAt(piece).length === 0) {
+      report(`${path}.puzzle`, `a ${kind} puzzle needs a ${piece}`);
+    }
+    const given = (room.puzzle.gives ?? []).reduce((sum, one) => sum + one.count, 0);
+    if (kind === "plates") {
+      // One player stands on one plate; a block holds every other (rule 7).
+      const plates = fixturesAt("plate").length;
+      if (given < plates - 1) {
+        report(`${path}.puzzle`, `${plates} plates need ${plates - 1} blocks for one player`);
+      }
+    }
+    if (kind === "vine" && given === 0) report(`${path}.puzzle`, "a vine puzzle gives the seed");
+    if (kind === "bridge") {
+      const need = bridgeCost(room, look);
+      if (need > given) {
+        report(`${path}.puzzle`, `the gap needs ${need} blocks and the room gives ${given}`);
+      }
+    }
+  }
+}
+
+/**
+ * The fewest blocks to place so that every door, link and chest of a room can
+ * be reached from its first door (0-1 search: a chasm cell costs one block).
+ */
+export function bridgeCost(room: RoomDef, look: MapLookups): number {
+  const { w, h } = sizeOf(room);
+  const starts = room.doors.map((door) => doorCell(room, door.side, door.at));
+  const first = starts[0] ?? room.links?.[0]?.at;
+  if (!first) return 0;
+  const cost = new Map<string, number>();
+  const deque: [number, number, number][] = [[first[0], first[1], 0]];
+  cost.set(`${first[0]},${first[1]}`, 0);
+  while (deque.length > 0) {
+    const next = deque.shift();
+    if (!next) break;
+    const [x, y, c] = next;
+    if ((cost.get(`${x},${y}`) ?? Infinity) < c) continue;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const kind = cellKind(room, nx, ny);
+      const te = teAt(room, nx, ny);
+      const blocked =
+        kind === "wall" ||
+        (te !== undefined && look.role(te) === undefined && look.blocksMovement(te));
+      if (blocked) continue;
+      const step = kind === "chasm" ? 1 : 0;
+      const key = `${nx},${ny}`;
+      if (c + step < (cost.get(key) ?? Infinity)) {
+        cost.set(key, c + step);
+        if (step === 0) deque.unshift([nx, ny, c]);
+        else deque.push([nx, ny, c + 1]);
+      }
+    }
+  }
+  const targets = [
+    ...starts,
+    ...(room.links ?? []).map((l) => l.at),
+    ...(room.chests ?? []).map((c) => c.at),
+  ];
+  return Math.max(0, ...targets.map(([x, y]) => cost.get(`${x},${y}`) ?? Infinity));
+}
+
+/**
+ * Checks a dungeon map and walks it from the dock as a player would (5.12):
+ * every door and link is matched, every puzzle can be solved with what its
+ * room gives, and a walk that picks up keys and the dungeon item as it goes
+ * reaches every room and the Keeper. Whenever the walk can only go on through
+ * locked doors, the keys of that floor in reach must be at least the locked
+ * doors in reach, so no order of opening them can waste a key.
+ */
+export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
+  const problems: MapProblem[] = [];
+  const report = (path: string, message: string) => problems.push({ path, message });
+  const where = `dungeons[${dungeon.id}]`;
+
+  const placed = new Map<string, { floor: string; origin: [number, number]; def: RoomDef }>();
+  for (const floor of dungeon.floors) {
+    const taken = new Map<string, string>();
+    for (const { room: id, at } of floor.rooms) {
+      const def = look.room(id);
+      if (!def) {
+        report(`${where}.floors[${floor.id}]`, `room "${id}" is not defined`);
+        continue;
+      }
+      if (placed.has(id)) {
+        report(`${where}.floors[${floor.id}]`, `room "${id}" is placed twice`);
+        continue;
+      }
+      for (let sx = 0; sx < def.screens[0]; sx++) {
+        for (let sy = 0; sy < def.screens[1]; sy++) {
+          const key = `${at[0] + sx},${at[1] + sy}`;
+          const other = taken.get(key);
+          if (other) report(`${where}.floors[${floor.id}]`, `${id} overlaps ${other}`);
+          taken.set(key, id);
+        }
+      }
+      placed.set(id, {
+        floor: floor.id,
+        origin: [at[0] * SCREEN.w, at[1] * SCREEN.h],
+        def,
+      });
+      checkRoom(def, look, report);
+    }
+  }
+
+  // Doors and open sides meet their match across the boundary.
+  const edges: Edge[] = [];
+  const ends = new Map<string, { room: string; lock?: DoorLock | undefined }[]>();
+  for (const [id, { floor, origin, def }] of placed) {
+    for (const door of def.doors) {
+      const key = edgeKey(floor, door.side, origin, def, door.at);
+      ends.set(key, [...(ends.get(key) ?? []), { room: id, lock: door.lock }]);
+    }
+    const { w, h } = sizeOf(def);
+    for (const side of def.open ?? []) {
+      const span = side === "n" || side === "s" ? w : h;
+      for (let at = 0; at < span; at++) {
+        if (cellKind(def, ...doorCell(def, side, at)) !== "ground") continue;
+        const key = `open:${edgeKey(floor, side, origin, def, at)}`;
+        ends.set(key, [...(ends.get(key) ?? []), { room: id }]);
+      }
+    }
+  }
+  for (const [key, pair] of ends) {
+    const [a, b] = pair;
+    if (pair.length !== 2 || !a || !b) {
+      const room = pair[0]?.room ?? "?";
+      report(
+        `rooms[${room}]`,
+        `a ${key.startsWith("open:") ? "open side" : "door"} leads nowhere (${key})`,
+      );
+      continue;
+    }
+    if (a.lock !== b.lock) {
+      report(`rooms[${a.room}]`, `its door to ${b.room} is locked differently on each side`);
+    }
+    const floor = placed.get(a.room)?.floor ?? "";
+    const puzzleRooms = [a.room, b.room].filter((r) => placed.get(r)?.def.puzzle);
+    if (a.lock === "puzzle" && puzzleRooms.length === 0) {
+      report(`rooms[${a.room}]`, `a puzzle door to ${b.room} with no puzzle on either side`);
+    }
+    for (const [from, to] of [
+      [a.room, b.room],
+      [b.room, a.room],
+    ] as const) {
+      edges.push({ from, to, lock: a.lock, door: key, floor, puzzleRooms });
+    }
+  }
+
+  // Links: two ends to a pair, walked from an end that can be left to one that can be reached.
+  const linkEnds = new Map<string, { room: string; way: string; shortcut: boolean }[]>();
+  for (const [id, { def }] of placed) {
+    for (const link of def.links ?? []) {
+      const list = linkEnds.get(link.pair) ?? [];
+      list.push({ room: id, way: link.way, shortcut: link.shortcut === true });
+      linkEnds.set(link.pair, list);
+    }
+  }
+  for (const [pair, list] of linkEnds) {
+    const [a, b] = list;
+    if (list.length !== 2 || !a || !b) {
+      report(`${where}.links[${pair}]`, `needs two ends, has ${list.length}`);
+      continue;
+    }
+    if (a.shortcut || b.shortcut) continue; // never needed to finish
+    const leaves = (way: string) => way !== "in";
+    const arrives = (way: string) => way !== "out";
+    if (leaves(a.way) && arrives(b.way)) {
+      edges.push({ from: a.room, to: b.room, floor: "", puzzleRooms: [] });
+    }
+    if (leaves(b.way) && arrives(a.way)) {
+      edges.push({ from: b.room, to: a.room, floor: "", puzzleRooms: [] });
+    }
+  }
+
+  // The rooms the map must have.
+  const rooms = [...placed.values()];
+  const withRole = (role: RoomDef["role"]) => rooms.filter((one) => one.def.role === role);
+  const docks = withRole("dock");
+  const surface = dungeon.floors[0]?.id;
+  if (docks.length !== 1 || docks[0]?.floor !== surface) {
+    report(where, "needs exactly one dock room, on the surface");
+  }
+  if (dungeon.floors[0]?.kind !== "surface") report(where, "its first floor is the surface");
+  for (const floor of dungeon.floors.slice(1)) {
+    if (floor.kind !== "below")
+      report(`${where}.floors[${floor.id}]`, "only the first floor is the surface");
+    if (!rooms.some((one) => one.floor === floor.id && one.def.role === "rest")) {
+      report(`${where}.floors[${floor.id}]`, "needs a rest room");
+    }
+  }
+  const spawnsOf = (def: RoomDef) => (def.spawns ?? []).map((one) => one.creature);
+  const keeperRooms = rooms.filter((one) => spawnsOf(one.def).includes(dungeon.keeper));
+  if (keeperRooms.length !== 1 || keeperRooms[0]?.def.role !== "keeper") {
+    report(where, "the Keeper stands in exactly one room, of role keeper");
+  }
+  const miniRooms = rooms.filter((one) => spawnsOf(one.def).includes(dungeon.miniBoss));
+  if (miniRooms.length !== 1 || miniRooms[0]?.def.role !== "miniBoss") {
+    report(where, "the mini-boss stands in exactly one room, of role miniBoss");
+  }
+  const keeperKeys = rooms.flatMap((one) =>
+    (one.def.chests ?? []).filter((c) => c.key === "keeper"),
+  );
+  if (keeperKeys.length !== 1) report(where, "needs exactly one chest with the Keeper's key");
+  const murals = rooms.flatMap((one) => (one.def.mural === undefined ? [] : [one.def.mural]));
+  for (const n of [1, 2, 3, 4]) {
+    const found = murals.filter((m) => m === n).length;
+    if (found !== 1) report(where, `mural fragment ${n} is on ${found} stones (one is right)`);
+  }
+
+  // The walk.
+  const reached = new Set<string>();
+  const order: string[] = [];
+  const keysFound = new Map<string, number>();
+  const keysSpent = new Map<string, number>();
+  const opened = new Set<string>();
+  let hasItem = false;
+  let hasKeeperKey = false;
+
+  const solvable = (id: string): boolean => {
+    const puzzle = placed.get(id)?.def.puzzle;
+    if (!puzzle) return false;
+    if (ITEM_PUZZLES.includes(puzzle.kind)) return hasItem;
+    if (puzzle.kind === "braziers") return hasItem || (puzzle.gives?.length ?? 0) > 0;
+    return true;
+  };
+  const collected = new Set<string>();
+  const collect = () => {
+    for (const id of reached) {
+      const room = placed.get(id);
+      if (!room) continue;
+      if (spawnsOf(room.def).includes(dungeon.miniBoss)) hasItem = true;
+      (room.def.chests ?? []).forEach((chest, i) => {
+        const key = `${id}#${i}`;
+        if (collected.has(key) || (chest.afterPuzzle && !solvable(id))) return;
+        collected.add(key);
+        if (chest.key === "small") keysFound.set(room.floor, (keysFound.get(room.floor) ?? 0) + 1);
+        if (chest.key === "keeper") hasKeeperKey = true;
+      });
+    }
+  };
+  const passable = (edge: Edge): boolean => {
+    switch (edge.lock) {
+      case undefined:
+      case "clear":
+        return true;
+      case "puzzle":
+        return edge.puzzleRooms.some((r) => reached.has(r) && solvable(r));
+      case "item":
+        return hasItem;
+      case "keeper":
+        return hasKeeperKey;
+      case "key":
+        return edge.door !== undefined && opened.has(edge.door);
+      default:
+        return false;
+    }
+  };
+
+  const start = docks[0];
+  if (start) {
+    const startId = [...placed].find(([, value]) => value === start)?.[0];
+    if (startId) {
+      reached.add(startId);
+      order.push(startId);
+    }
+  }
+  for (;;) {
+    let grew = true;
+    while (grew) {
+      grew = false;
+      collect();
+      for (const edge of edges) {
+        if (reached.has(edge.from) && !reached.has(edge.to) && passable(edge)) {
+          reached.add(edge.to);
+          order.push(edge.to);
+          grew = true;
+        }
+      }
+    }
+    // Only locked doors are left: the keys in reach must cover every one in reach.
+    const frontier = new Map<string, Set<string>>();
+    for (const edge of edges) {
+      if (edge.lock !== "key" || !edge.door || opened.has(edge.door)) continue;
+      if (reached.has(edge.from) && !reached.has(edge.to)) {
+        const set = frontier.get(edge.floor) ?? new Set<string>();
+        set.add(edge.door);
+        frontier.set(edge.floor, set);
+      }
+    }
+    if (frontier.size === 0) break;
+    for (const [floor, doors] of frontier) {
+      const left = (keysFound.get(floor) ?? 0) - (keysSpent.get(floor) ?? 0);
+      if (left < doors.size) {
+        report(
+          `${where}.floors[${floor}]`,
+          left === 0
+            ? `${doors.size} locked door(s) in reach and no key: the way is stuck`
+            : `${doors.size} locked doors in reach and only ${left} key(s): a key could be wasted`,
+        );
+      }
+      keysSpent.set(floor, (keysSpent.get(floor) ?? 0) + doors.size);
+      for (const door of doors) opened.add(door);
+    }
+  }
+
+  for (const id of placed.keys()) {
+    if (!reached.has(id)) report(`rooms[${id}]`, "cannot be reached from the dock");
+  }
+  return { problems, order };
+}

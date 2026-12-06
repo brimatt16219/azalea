@@ -16,6 +16,7 @@ import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { blooms, villagers } from "./defs/villagers";
 import { statuses, weapons } from "./defs/combat";
+import { creatures, dungeons, murals, rooms } from "./defs/dungeons";
 import { fish } from "./defs/waters";
 import { zoneTemplates } from "./defs/zones";
 import type {
@@ -38,6 +39,10 @@ import type {
   SkillDef,
   SpeciesDef,
   StatusDef,
+  CreatureDef,
+  DungeonDef,
+  MuralDef,
+  RoomDef,
   StructureDef,
   TileEntityDef,
   ToolModifierDef,
@@ -79,6 +84,10 @@ export {
   zoneTemplates,
   weapons,
   statuses,
+  creatures,
+  rooms,
+  dungeons,
+  murals,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -108,6 +117,10 @@ fish satisfies readonly FishDef[];
 chainSteps satisfies readonly ChainStepDef[];
 weapons satisfies readonly WeaponDef[];
 statuses satisfies readonly StatusDef[];
+creatures satisfies readonly CreatureDef[];
+rooms satisfies readonly RoomDef[];
+dungeons satisfies readonly DungeonDef[];
+murals satisfies readonly MuralDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -135,6 +148,8 @@ export type CookRecipeId = (typeof cookRecipes)[number]["id"];
 export type FishId = (typeof fish)[number]["id"];
 export type WeaponId = (typeof weapons)[number]["id"];
 export type StatusId = (typeof statuses)[number]["id"];
+export type CreatureId = (typeof creatures)[number]["id"];
+export type DungeonId = (typeof dungeons)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -199,6 +214,10 @@ export const content = {
   chainSteps,
   weapons,
   statuses,
+  creatures,
+  rooms,
+  dungeons,
+  murals,
   strings: en,
   starter,
 };
