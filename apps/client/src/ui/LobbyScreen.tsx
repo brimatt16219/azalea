@@ -6,6 +6,7 @@ import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { DevTools } from "./DevTools";
 import { PlayOverlay } from "./PlayOverlay";
+import { inShell } from "../platform/shell";
 
 /**
  * Inside a world. While the island arrives this is a waiting screen. After
@@ -77,7 +78,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
       <Screen>
         <Notice message={error} />
         <div className="mt-5 flex flex-col gap-3">
-          {needsRefresh ? (
+          {needsRefresh && inShell ? null : needsRefresh ? (
             <Button autoFocus onClick={() => window.location.reload()}>
               {t("ui.refresh.button")}
             </Button>

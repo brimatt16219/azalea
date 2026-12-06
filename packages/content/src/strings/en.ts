@@ -969,6 +969,7 @@ export const en = {
   "error.generic": "Something went a little sideways. Please try again.",
   "error.offline": "Can't reach the sky right now. Check your connection.",
   "error.pleaseRefresh": "Azalea has been updated. Please refresh to keep playing.",
+  "error.pleaseUpdate": "Azalea has been updated. Install the newest test build to keep playing.",
   "error.invite.invalid": "That invite code didn't work. Ask your friend for a fresh one.",
   "error.invite.expired": "That invite has expired. Ask your friend for a fresh one.",
   "error.world.full": "That world is full (8 friends already live there).",

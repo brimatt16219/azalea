@@ -16,7 +16,9 @@ kill_timeout = "30s"
   PORT = "2567"
   # Public values only.
   SUPABASE_URL = "https://jqwspcdpbwcjufveepas.supabase.co"
-  CLIENT_ORIGINS = "https://azalea-rose.vercel.app"
+  # The live site, then the shells (11.3): Android's web view, iOS's, Tauri on macOS
+  # and Linux, and Tauri on Windows.
+  CLIENT_ORIGINS = "https://azalea-rose.vercel.app,https://localhost,capacitor://localhost,tauri://localhost,http://tauri.localhost"
 
 [http_service]
   internal_port = 2567

@@ -22,6 +22,7 @@ Only public values are in the repo. Secrets live in the service that needs them 
 | `VITE_SERVER_URL` (the Fly.io address, `https://<app>.fly.dev`) | Vercel project environment variables | No |
 | `VITE_GOOGLE_SIGN_IN` | Vercel, `true` once Google is set up in Supabase | No |
 | `SUPABASE_URL`, `PORT`, `CLIENT_ORIGINS` | `fly.toml` | No |
+| `SHELL_GOOGLE_SIGN_IN` (`true` shows Google sign-in in the shell builds, once `azalea://auth` is in Supabase's redirect URLs) | GitHub Actions repository variable | No |
 | `SUPABASE_SECRET_KEY` | Fly.io secret (`fly secrets set`) | **Yes** |
 | `VITE_SENTRY_DSN` (client error reports) | Vercel project environment variables | No |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (source map upload during the client build) | Vercel project environment variables | Token: **Yes** |
@@ -30,7 +31,11 @@ Only public values are in the repo. Secrets live in the service that needs them 
 | `FLY_API_TOKEN` | GitHub Actions secret (a Fly deploy token for this one app) | **Yes** |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` | GitHub Actions secrets | **Yes** |
 
-`CLIENT_ORIGINS` is the list of sites allowed to call the server from a browser. It holds the live site address. Preview deploys have other addresses, so a preview can show screens but cannot sign in to the live server.
+`CLIENT_ORIGINS` is the list of sites allowed to call the server from a browser. It holds the live site address and the origins of the phone and desktop shells (D-090). Preview deploys have other addresses, so a preview can show screens but cannot sign in to the live server.
+
+## Shell test builds
+
+`.github/workflows/shells.yml` builds the Android debug APK and the Windows, macOS and Linux bundles on every push to `main` (and by hand from the Actions tab). Download them from the run's artifacts. They talk to the live server. Google sign-in in them needs `azalea://auth` in Supabase's redirect URLs (Authentication, URL Configuration) and the `SHELL_GOOGLE_SIGN_IN` variable. Guest play needs nothing. The builds are unsigned: Windows shows a SmartScreen warning, and macOS needs a right click and Open.
 
 ## Rules that keep worlds safe
 

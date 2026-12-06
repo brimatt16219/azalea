@@ -39,7 +39,7 @@ function variantsOf(id: string): Record<string, unknown> | undefined {
 const drawn: Source[] = readdirSync(pixelDir, { withFileTypes: true, recursive: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith(".pixel.json"))
   .map((entry) => relative(pixelDir, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
-  .filter((path) => ![".dotquill", "exports", "style"].includes(path.split("/")[0] ?? ""))
+  .filter((path) => ![".dotquill", "app", "exports", "style"].includes(path.split("/")[0] ?? ""))
   .map((path) => {
     const id = path.replace(/\.pixel\.json$/, "").replaceAll("/", ".");
     const variants = variantsOf(id);

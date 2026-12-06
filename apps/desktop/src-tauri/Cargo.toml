@@ -1,0 +1,22 @@
+[package]
+name = "azalea"
+version = "0.3.0"
+description = "Azalea, a cozy co-op sky-island game"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# The generated context writes plugin settings as JSON.
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

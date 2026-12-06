@@ -1,0 +1,109 @@
+name: Shells
+
+# Test builds of the phone and desktop shells (docs/24-milestone-v0.3-spec.md, 11.3):
+# an Android debug APK, and Windows, macOS and Linux bundles, uploaded as artifacts
+# of the run. Built on main, by hand from the Actions tab, and on pull requests that
+# touch the shells. iOS waits for an Apple developer account (owner).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/desktop/**"
+      - "apps/client/src/platform/**"
+      - ".github/workflows/shells.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: shells-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The shells talk to the live server. Public values only (rule 8).
+env:
+  VITE_SUPABASE_URL: https://jqwspcdpbwcjufveepas.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_kulsKdqC9DoN5y0PYznZRA_mXcdjXlc
+  VITE_SERVER_URL: https://azalea-brian.fly.dev
+  # A repository variable, set to true once azalea://auth is in Supabase's redirect list.
+  VITE_GOOGLE_SIGN_IN: ${{ vars.SHELL_GOOGLE_SIGN_IN || 'false' }}
+
+jobs:
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@azalea/client
+      # Copies the built client and the plugins into the Android project.
+      - run: pnpm --filter @azalea/mobile sync
+      - name: Debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: azalea-android-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+
+  desktop:
+    name: desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Linux libraries for the web view
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      # Rust comes with the runner images. Cargo's downloads and builds are cached.
+      - run: rustup toolchain install stable --profile minimal
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@azalea/client
+      - run: pnpm --filter @azalea/desktop bundle
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: azalea-desktop-${{ runner.os }}
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/**/*.msi
+            apps/desktop/src-tauri/target/release/bundle/**/*.exe
+            apps/desktop/src-tauri/target/release/bundle/**/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/**/*.deb
+            apps/desktop/src-tauri/target/release/bundle/**/*.rpm
+            apps/desktop/src-tauri/target/release/bundle/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
