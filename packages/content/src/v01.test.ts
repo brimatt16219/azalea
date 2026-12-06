@@ -76,13 +76,19 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   });
 
   test("only the bedrock root, still water and the bud cannot be broken", () => {
-    expect(blocks.filter((b) => "unbreakable" in b).map((b) => b.id)).toEqual([
-      "block.water",
-      "block.bedrock_root",
-    ]);
-    expect(tileEntities.filter((te) => !("breakable" in te)).map((te) => te.id)).toEqual([
-      "te.azalea",
-    ]);
+    // A dungeon's walls and pieces are never broken (D-095); they are not home blocks.
+    const home = <T extends { tags: readonly string[] }>(defs: readonly T[]) =>
+      defs.filter((d) => !d.tags.includes("dungeon"));
+    expect(
+      home(blocks)
+        .filter((b) => "unbreakable" in b)
+        .map((b) => b.id),
+    ).toEqual(["block.water", "block.bedrock_root"]);
+    expect(
+      home(tileEntities)
+        .filter((te) => !("breakable" in te))
+        .map((te) => te.id),
+    ).toEqual(["te.azalea"]);
   });
 
   test("8 compost units make 1 dirt, and every accepted item fits", () => {

@@ -22,6 +22,10 @@ import type {
   PlotFeatureDef,
   PodOutcomeDef,
   StatusDef,
+  CreatureDef,
+  DungeonDef,
+  MuralDef,
+  RoomDef,
   WeaponDef,
   WeatherDef,
   ZoneTemplateDef,
@@ -109,5 +113,17 @@ export function defineWeapon<const T extends WeaponDef>(def: T): T {
   return def;
 }
 export function defineStatus<const T extends StatusDef>(def: T): T {
+  return def;
+}
+export function defineCreature<const T extends CreatureDef>(def: T): T {
+  return def;
+}
+export function defineRoom<const T extends RoomDef>(def: T): T {
+  return def;
+}
+export function defineDungeon<const T extends DungeonDef>(def: T): T {
+  return def;
+}
+export function defineMural<const T extends MuralDef>(def: T): T {
   return def;
 }

@@ -1,5 +1,6 @@
 import { defineBlock } from "../define";
 import { fieldsBlocks } from "./fields";
+import { dungeonBlocks } from "./dungeons";
 import { foundryBlocks } from "./foundry";
 
 /** The usual shape of a block: a full cube you can stand on. */
@@ -395,6 +396,7 @@ export const blocks = [
   ...compressed("sand", 0.6, "shovel"),
   ...compressed("dust", 0.5, "shovel"),
   ...foundryBlocks,
+  ...dungeonBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
 ] as const;
