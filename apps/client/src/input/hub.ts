@@ -1,3 +1,4 @@
+import type { InputBindings } from "@azalea/protocol";
 import type { HeldInput } from "../game/prediction";
 
 /** The device a player is using right now. The HUD shows its glyphs (12). */
@@ -89,6 +90,10 @@ export interface InputHub {
   build(): BuildState;
   setBuild(state: Partial<BuildState>): void;
   onBuild(listener: (state: BuildState) => void): () => void;
+
+  /** The character's remapped keys and buttons (12). Devices read them on every input. */
+  bindings(): InputBindings;
+  setBindings(bindings: InputBindings): void;
 }
 
 export function createInputHub(first: Device = "keyboard"): InputHub {
@@ -101,6 +106,7 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
   const deviceListeners = new Set<(device: Device) => void>();
   const buildListeners = new Set<(state: BuildState) => void>();
   let build: BuildState = { on: false, tool: "single", facing: "s" };
+  let bindings: InputBindings = {};
 
   const used = (next: Device) => {
     if (next === device) return;
@@ -179,6 +185,11 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
       return () => {
         buildListeners.delete(listener);
       };
+    },
+
+    bindings: () => bindings,
+    setBindings(next) {
+      bindings = next;
     },
   };
 }

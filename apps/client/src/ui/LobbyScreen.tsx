@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
-import { lightingLevel, setLightingLevel } from "../settings";
+import {
+  hapticsOn,
+  lightingLevel,
+  setHapticsOn,
+  setLightingLevel,
+  setTouchHand,
+  touchHand,
+  type TouchHand,
+} from "../settings";
 import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
+import { ControlsScreen } from "./ControlsScreen";
 import { DevTools } from "./DevTools";
 import { PlayOverlay } from "./PlayOverlay";
 import { inShell } from "../platform/shell";
@@ -38,6 +47,9 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const [lighting, setLighting] = useState(lightingLevel);
   const easy = usePlay((state) => state.easy);
   const setEasy = usePlay((state) => state.setEasy);
+  const [controls, setControls] = useState(false);
+  const [hand, setHand] = useState(touchHand);
+  const [buzz, setBuzz] = useState(hapticsOn);
 
   useEffect(() => {
     show(link);
@@ -104,6 +116,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   }
 
   if (!menuOpen) return <PlayOverlay />;
+  if (controls) return <ControlsScreen onClose={() => setControls(false)} />;
 
   return (
     <Screen>
@@ -160,6 +173,48 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
             onClick={() => setEasy(on)}
           >
             {t(on ? "ui.menu.minigames.easy" : "ui.menu.minigames.normal")}
+          </Button>
+        ))}
+      </div>
+
+      <Button quiet className="mt-5 w-full" onClick={() => setControls(true)}>
+        {t("ui.menu.controls")}
+      </Button>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.touchHand")}</h2>
+      <p className="text-sm opacity-80">{t("ui.menu.touchHand.hint")}</p>
+      <div className="mt-2 flex gap-2">
+        {(["both", "left", "right"] as const satisfies readonly TouchHand[]).map((each) => (
+          <Button
+            key={each}
+            quiet
+            active={hand === each}
+            className="flex-1 !px-1"
+            onClick={() => {
+              setTouchHand(each);
+              setHand(each);
+            }}
+          >
+            {t(`ui.menu.touchHand.${each}`)}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.haptics")}</h2>
+      <p className="text-sm opacity-80">{t("ui.menu.haptics.hint")}</p>
+      <div className="mt-2 flex gap-2">
+        {([true, false] as const).map((on) => (
+          <Button
+            key={String(on)}
+            quiet
+            active={buzz === on}
+            className="flex-1"
+            onClick={() => {
+              setHapticsOn(on);
+              setBuzz(on);
+            }}
+          >
+            {t(on ? "ui.menu.haptics.on" : "ui.menu.haptics.off")}
           </Button>
         ))}
       </div>

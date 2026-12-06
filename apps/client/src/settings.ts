@@ -71,3 +71,99 @@ export function onEasyMinigames(listener: (easy: boolean) => void): () => void {
     easyListeners.delete(listener);
   };
 }
+
+/** A choice kept on this device, told to listeners when it changes. */
+function deviceSetting<T>(key: string, fallback: T, parse: (stored: string) => T | null) {
+  const listeners = new Set<(value: T) => void>();
+  let value: T = fallback;
+  try {
+    const stored = globalThis.localStorage?.getItem(key);
+    if (stored !== null && stored !== undefined) value = parse(stored) ?? fallback;
+  } catch {
+    // Storage is off. The choice lasts until the tab closes.
+  }
+  return {
+    get: (): T => value,
+    set(next: T, stored: string): void {
+      value = next;
+      try {
+        globalThis.localStorage?.setItem(key, stored);
+      } catch {
+        // See above.
+      }
+      for (const listener of [...listeners]) listener(next);
+    },
+    on(listener: (value: T) => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+const haptics = deviceSetting("azalea.haptics", true, (stored) => stored !== "off");
+
+/** Buzzes on a bite, a hook, a catch and a harvest (11.1). On by default. */
+export function hapticsOn(): boolean {
+  return haptics.get();
+}
+
+export function setHapticsOn(next: boolean): void {
+  haptics.set(next, next ? "on" : "off");
+}
+
+/**
+ * The touch layout (12): `both` has the stick on the left and the buttons on
+ * the right. `left` and `right` put the stick, the buttons and the build
+ * tools all on one side, for one thumb.
+ */
+export type TouchHand = "both" | "left" | "right";
+
+const TOUCH_HANDS: readonly TouchHand[] = ["both", "left", "right"];
+const touchHandSetting = deviceSetting<TouchHand>(
+  "azalea.touchHand",
+  "both",
+  (stored) => TOUCH_HANDS.find((hand) => hand === stored) ?? null,
+);
+
+export function touchHand(): TouchHand {
+  return touchHandSetting.get();
+}
+
+export function setTouchHand(next: TouchHand): void {
+  touchHandSetting.set(next, next);
+}
+
+export function onTouchHand(listener: (hand: TouchHand) => void): () => void {
+  return touchHandSetting.on(listener);
+}
+
+/**
+ * The last bindings used on this device (12). A character with none of its
+ * own takes these, so a remap follows the player into a new world.
+ */
+const deviceBindings = deviceSetting<Readonly<Record<string, string>>>(
+  "azalea.bindings",
+  {},
+  (stored) => {
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+      const entries = Object.entries(parsed).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      );
+      return Object.fromEntries(entries);
+    } catch {
+      return null;
+    }
+  },
+);
+
+export function lastBindings(): Readonly<Record<string, string>> {
+  return deviceBindings.get();
+}
+
+export function keepBindings(bindings: Readonly<Record<string, string>>): void {
+  deviceBindings.set(bindings, JSON.stringify(bindings));
+}

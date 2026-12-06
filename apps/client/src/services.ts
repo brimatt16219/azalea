@@ -55,6 +55,11 @@ worldViewStore.subscribe(listen);
 playStore.subscribe(listen);
 
 input.onDevice((device) => play().setDevice(device));
+// Devices read the character's remapped keys and buttons through the hub (12).
+input.setBindings(play().bindings);
+playStore.subscribe(({ bindings }) => {
+  if (bindings !== input.bindings()) input.setBindings(bindings);
+});
 input.onBuild((build) => play().setBuild(build));
 // Build mode ends with the world it was used in.
 worldViewStore.subscribe(({ link }) => {

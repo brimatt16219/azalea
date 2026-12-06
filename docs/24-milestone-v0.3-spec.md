@@ -606,7 +606,7 @@ A HUD toggle (touch), `B` on the keyboard and a gamepad button. In build mode: a
 | Rotate | `R` | the toolbar button | right shoulder in build mode |
 | Pick block | middle click | the toolbar button | right stick press in build mode |
 
-Remapping covers every keyboard and gamepad action and is saved with the character. Every new screen works with focus movement on a gamepad and has 44 pixel targets on touch. Nothing is hover only.
+Remapping covers every keyboard and gamepad action and is saved with the character (D-092): Escape and Start always open the menu, and the mouse, the digits and the sticks stay as they are. Every new screen works with focus movement on a gamepad and has 44 pixel targets on touch. Nothing is hover only.
 
 ## 13. Acceptance tests
 
@@ -923,3 +923,9 @@ All acceptance tests pass in CI. The solo check and the playtest script succeed 
 - Owner actions: an Apple developer account for iOS builds, and the deep link redirect URL in Supabase.
 - Whether weapons in v0.4 share the tool modifier slots or get their own set.
 - The Sprout dungeon island, the first combat and the rest of the Hearth tab belong to the v0.4 hardening pass (D-070, D-071).
+- **PR P3 (Input).**
+  - **Bindings are one flat record on the character** (D-092): `key.<action>` or `pad.<action>` to a key code (with `Ctrl+` for a chord), a pad button `b0` to `b16`, or `none`. The action lists and the schema live in `packages/protocol` (`bindings.ts`): at most 64 entries, a known action, and never Escape or Start. The sim keeps them on `Player.bindings` without reading them, the host saves them with the character and forgets an entry that is no longer valid when it loads. Protocol 24: `setBindings` (the whole set each time) and `bindings` in the welcome.
+  - **The client resolves them** in `input/bindings.ts`: an action with no entry keeps its defaults, less any input another action of an overlapping mode was given. Leap and look up are for play, take back, turn and pick for build mode on a pad, so LB and the right stick keep two jobs (D-091); a mode's own action wins in its mode. A new binding swaps with whatever had the input. On the pad, build mode stays the hold of whichever button opens the Almanac.
+  - **The Controls page** (world menu) lists the keyboard's and the pad's actions with their inputs; choose one and press the new key or button, Escape or Start to cancel. Menu navigation with the pad rests while it waits. Back to the defaults resets one device. A character with no bindings takes this device's last ones and tells the host.
+  - **One-handed touch** is a device setting (two hands, left hand, right hand). With one hand the stick takes that half, and the round buttons (mirrored for the left hand) and the build tools stand on that side.
+  - **Haptics** are a device setting, on by default, and buzz on a bite, a hook, a catch and a harvest.

@@ -57,7 +57,7 @@ Inventory and equipment, crafting (with recipe book, search, "craftable now" fil
 
 ## Accessibility
 
-- Remappable controls, hold-to-toggle options, one-handed touch layout.
+- Remappable controls (keyboard and gamepad, kept with the character, D-092), hold-to-toggle options, one-handed touch layout (left or right).
 - Text size scale, high contrast UI theme, color-blind safe indicators (shape plus color for mutation and quality marks).
 - Reduce motion and screen shake toggles, flash reduction.
 - Fishing and other timing minigames have an easy mode.

@@ -1113,6 +1113,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setEasy":
       draft.setPlayer({ ...player, easy: action.easy });
       return undefined;
+    case "setBindings":
+      draft.setPlayer({ ...player, bindings: { ...action.bindings } });
+      return undefined;
     case "devGive": {
       const added = addStacks(player.inventory, action.items, draft.lookups.item);
       if (added.left.length > 0) return "inventory_full";

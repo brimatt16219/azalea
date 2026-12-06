@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { t } from "./i18n";
+import { isCapturing } from "./input/capture";
 import { startGamepadFocus } from "./input/gamepadFocus";
 import { useRouter } from "./router";
 import { goBack, input, lookUpFocused, useSession } from "./services";
@@ -24,7 +25,12 @@ export function App() {
     const onPopState = () => sync(window.location.pathname);
     window.addEventListener("popstate", onPopState);
     // In a menu the pad moves the focus. In the world it steers the character instead.
-    const stopGamepad = startGamepadFocus(goBack, () => input.enabled, lookUpFocused);
+    // While the Controls screen waits for a button, the pad is not moving the focus either.
+    const stopGamepad = startGamepadFocus(
+      goBack,
+      () => input.enabled || isCapturing(),
+      lookUpFocused,
+    );
     return () => {
       window.removeEventListener("popstate", onPopState);
       stopGamepad();

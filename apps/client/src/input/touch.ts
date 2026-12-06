@@ -1,3 +1,4 @@
+import { touchHand, type TouchHand } from "../settings";
 import type { InputHub } from "./hub";
 
 /** The stick as the HUD draws it: where the thumb went down, and where it is now. */
@@ -18,15 +19,25 @@ export const STICK_RADIUS = 40;
 const DEAD_ZONE = 0.35;
 
 type Finger =
-  | { role: "undecided"; x: number; y: number; timer: number; left: boolean }
+  | { role: "undecided"; x: number; y: number; timer: number; stickSide: boolean }
   | { role: "stick"; x: number; y: number }
   | { role: "aim" }
   | { role: "hold" };
 
 /**
- * Touch on the world (12). A finger on the left half that drags becomes the
- * stick, right under the thumb. Anywhere, a tap uses or places on the tile
- * under it, and a finger that rests breaks it. Dragging on the right half
+ * Whether a finger at `x` is on the stick's half: the left one, or the right
+ * one in the right-handed layout (12), where the stick and the buttons share
+ * one side.
+ */
+export function onStickSide(x: number, width: number, hand: TouchHand = touchHand()): boolean {
+  return hand === "right" ? x >= width / 2 : x < width / 2;
+}
+
+/**
+ * Touch on the world (12). A finger on the stick's half that drags becomes the
+ * stick, right under the thumb (the left half, or the right with the
+ * right-handed layout). Anywhere, a tap uses or places on the tile under it,
+ * and a finger that rests breaks it. Dragging on the other half
  * moves the aim, or in build mode with the line or rectangle tool draws a
  * stroke. The round buttons of the HUD do the rest.
  */
@@ -67,7 +78,13 @@ export function startTouch(
       hub.point("touch", { kind: "point", x, y });
       hub.hold("touch", { primary: true });
     }, HOLD_MS);
-    fingers.set(id, { role: "undecided", x, y, timer, left: x < world.clientWidth / 2 });
+    fingers.set(id, {
+      role: "undecided",
+      x,
+      y,
+      timer,
+      stickSide: onStickSide(x, world.clientWidth),
+    });
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -79,7 +96,7 @@ export function startTouch(
       clearTimeout(finger.timer);
       const already = [...fingers.values()].some((other) => other.role === "stick");
       const build = hub.build();
-      if (finger.left && !already) {
+      if (finger.stickSide && !already) {
         fingers.set(event.pointerId, { role: "stick", x: finger.x, y: finger.y });
       } else if (build.on && build.tool !== "single") {
         // In build mode a drag off the stick draws a line or a rectangle from where it went down (11.2).

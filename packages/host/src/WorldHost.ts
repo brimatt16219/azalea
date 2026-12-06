@@ -17,6 +17,7 @@ import {
   codeOf,
   parseClientMessage,
   type Appearance,
+  keepKnownBindings,
   type ChatLine,
   type ClientMessage,
   type Facing,
@@ -530,6 +531,7 @@ export class WorldHost {
           cookbook: [...player.cookbook],
           backpack: player.backpack,
           catches: { ...player.catches },
+          bindings: { ...player.bindings },
         },
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
@@ -696,6 +698,7 @@ export class WorldHost {
       backpack: saved.backpack,
       catches: saved.catches,
       casts: saved.casts,
+      bindings: keepKnownBindings(saved.bindings),
     };
   }
 
@@ -723,6 +726,7 @@ export class WorldHost {
       backpack: player.backpack,
       catches: player.catches,
       casts: player.casts,
+      bindings: player.bindings,
     };
   }
 
@@ -1398,6 +1402,9 @@ export class WorldHost {
         return;
       case "setEasy":
         act({ type: "setEasy", profileId, easy: message.payload.easy });
+        return;
+      case "setBindings":
+        act({ type: "setBindings", profileId, bindings: message.payload.bindings });
         return;
       case "dev":
         this.dev(sessionId, profileId, message.payload);

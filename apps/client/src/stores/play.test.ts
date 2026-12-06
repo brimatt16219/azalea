@@ -21,6 +21,7 @@ import { awayLines, canSleepAt, clockText, seasonOfDay, spanText } from "../ui/d
 import { lockOf, usesOf, waysToGet } from "../ui/lookup";
 import { craftable, sortedRecipes, tagName } from "../ui/recipes";
 import { lookups } from "../net/WorldMirror";
+import { keepBindings, lastBindings } from "../settings";
 import { MORNING_MS, createPlayStore } from "./play";
 
 function setup() {
@@ -971,5 +972,31 @@ describe("Waters and Pels in the play store (docs/24-milestone-v0.3-spec.md, 11.
     expect(state().easy).toBe(true);
     expect(sent.at(-1)).toEqual({ type: "setEasy", payload: { easy: true } });
     state().setEasy(false);
+  });
+});
+
+describe("remapped controls (12)", () => {
+  afterEach(() => keepBindings({}));
+
+  test("a character with none takes this device's last bindings, and tells the host", () => {
+    keepBindings({ "key.openBag": "KeyB" });
+    const { sent, state } = setup();
+    expect(state().bindings).toEqual({ "key.openBag": "KeyB" });
+    expect(sent).toContainEqual({
+      type: "setBindings",
+      payload: { bindings: { "key.openBag": "KeyB" } },
+    });
+  });
+
+  test("a remap is sent whole and kept on this device", () => {
+    const { sent, state } = setup();
+    expect(state().bindings).toEqual({});
+    expect(sent.some((message) => message.type === "setBindings")).toBe(false);
+    state().setBindings({ "pad.leap": "b1" });
+    expect(sent.at(-1)).toEqual({
+      type: "setBindings",
+      payload: { bindings: { "pad.leap": "b1" } },
+    });
+    expect(lastBindings()).toEqual({ "pad.leap": "b1" });
   });
 });

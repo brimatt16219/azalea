@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { VIEW_HOLD_MS, createViewButton, inBuild } from "./gamepad";
+import { resolve } from "./bindings";
+import { VIEW_HOLD_MS, createViewButton, padPress } from "./gamepad";
 import { createInputHub, type BuildState } from "./hub";
 
 /** Build mode in the action layer (docs/24-milestone-v0.3-spec.md, 11.2 and 12). */
@@ -29,13 +30,15 @@ describe("build mode in the action layer", () => {
   });
 
   test("the pad's shoulders take back and turn only in build mode, and the right stick picks there", () => {
-    expect(inBuild({ type: "undo" }, false)).toBeNull();
-    expect(inBuild({ type: "rotate" }, false)).toBeNull();
-    expect(inBuild({ type: "undo" }, true)).toEqual({ type: "undo" });
-    expect(inBuild({ type: "rotate" }, true)).toEqual({ type: "rotate" });
-    expect(inBuild({ type: "lookUp" }, false)).toEqual({ type: "lookUp" });
-    expect(inBuild({ type: "lookUp" }, true)).toEqual({ type: "pickBlock" });
-    expect(inBuild({ type: "openBag" }, true)).toEqual({ type: "openBag" });
+    const pad = resolve("pad", {});
+    // LB leaps outside build mode, which is held state and no press.
+    expect(padPress(pad, 4, false)).toBeNull();
+    expect(padPress(pad, 5, false)).toBeNull();
+    expect(padPress(pad, 4, true)).toEqual({ type: "undo" });
+    expect(padPress(pad, 5, true)).toEqual({ type: "rotate" });
+    expect(padPress(pad, 11, false)).toEqual({ type: "lookUp" });
+    expect(padPress(pad, 11, true)).toEqual({ type: "pickBlock" });
+    expect(padPress(pad, 3, true)).toEqual({ type: "openBag" });
   });
 
   test("a tap of View opens the Almanac, and a hold turns build mode on or off once", () => {
