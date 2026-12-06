@@ -532,6 +532,22 @@ export const clientMessages = {
   sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
   /** The easy minigames setting of this device (D-079), sent on joining and when it changes. */
   setEasy: z.strictObject({ easy: z.boolean() }),
+  /**
+   * Dev tools (D-086), honored only on a world whose server allows them:
+   * a stage preset, things for the bag, the hour, the weather, Pels.
+   */
+  dev: z.discriminatedUnion("do", [
+    z.strictObject({ seq, do: z.literal("kit"), kit: z.string().min(1).max(32) }),
+    z.strictObject({
+      seq,
+      do: z.literal("give"),
+      item: ItemIdSchema,
+      count: z.number().int().min(1).max(999),
+    }),
+    z.strictObject({ seq, do: z.literal("hour"), hour: z.number().int().min(6).max(25) }),
+    z.strictObject({ seq, do: z.literal("weather"), weather: WeatherIdSchema }),
+    z.strictObject({ seq, do: z.literal("pels"), pels: z.number().int().min(1).max(100_000) }),
+  ]),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
@@ -570,6 +586,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   reelCancel: "action",
   sellTo: "action",
   setEasy: "action",
+  dev: "action",
 };
 
 // Server to client (7.2)
@@ -765,6 +782,14 @@ export const serverMessages = {
     zoneId: id,
     bounds: ZoneBoundsSchema,
     tick,
+    /** The dev presets, when this world's server allows dev tools (D-086). */
+    devTools: z
+      .strictObject({
+        kits: z
+          .array(z.strictObject({ id: z.string().min(1).max(32), label: z.string().max(64) }))
+          .max(32),
+      })
+      .nullable(),
     character: z.strictObject({
       inventory: slots.length(INVENTORY_SLOTS),
       selected: hotbarSlot,
@@ -900,7 +925,7 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale"]),
+    reason: z.enum(["crate", "trade", "sale", "dev"]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

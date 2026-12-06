@@ -29,6 +29,8 @@ export interface WorldRoomDeps {
   startQuests?: (worldId: string) => readonly string[] | undefined;
   /** Local development only: world flags a world wakes up with (the smoke test's forge). */
   startFlags?: (worldId: string) => readonly string[] | undefined;
+  /** Dev tools in every world (D-086). Off unless the server is set to allow them. */
+  devTools?: boolean;
 }
 
 /** Only what the room itself needs. The host checks the protocol version. */
@@ -120,6 +122,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         storage: deps.repo,
         seed,
         nowMs: deps.nowMs(),
+        devTools: deps.devTools === true,
         onSaveError: (error) => {
           deps.log.error("world_save_failed", { worldId, message: String(error) });
         },

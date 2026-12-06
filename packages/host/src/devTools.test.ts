@@ -1,0 +1,70 @@
+import { balance, content } from "@azalea/content";
+import { gameLookups } from "@azalea/sim";
+import { describe, expect, test } from "vitest";
+import { DEV_KITS, devKit } from "./devKits";
+import { Rig } from "./testing/rig";
+
+/** Dev tools (D-086): stage presets and small helpers, only where the server allows them. */
+
+const SPAWN = { at: [2.5, 4.5] as const };
+const lookups = gameLookups(content);
+
+describe("dev tools", () => {
+  test("every preset names things, quests and weather that exist", () => {
+    for (const kit of DEV_KITS) {
+      for (const stack of kit.items) expect(lookups.item(stack.item), stack.item).toBeDefined();
+      for (const quest of kit.quests ?? []) expect(lookups.quest(quest), quest).toBeDefined();
+      if (kit.weather) expect(lookups.weather(kit.weather), kit.weather).toBeDefined();
+      expect(kit.items.length).toBeLessThanOrEqual(
+        balance.inventory.hotbarSlots + balance.inventory.bagSlots,
+      );
+    }
+  });
+
+  test("off by default: the welcome says so and every dev message is refused", async () => {
+    const rig = await Rig.starter({ ada: SPAWN });
+    const ada = await rig.join("ada");
+    expect(ada.got("welcome")[0]?.devTools).toBeNull();
+    expect(ada.send("dev", { do: "kit", kit: "waters" })).toBe("not_allowed");
+    expect(ada.send("dev", { do: "pels", pels: 100 })).toBe("not_allowed");
+    expect(ada.has("item.wood_rod")).toBe(0);
+    expect(ada.player.pels).toBe(0);
+  });
+
+  test("a preset fills the bag and opens its stage, and the helpers work", async () => {
+    const rig = await Rig.starter({ ada: SPAWN });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.got("welcome")[0]?.devTools?.kits.map((kit) => kit.id)).toContain("waters");
+
+    expect(ada.send("dev", { do: "kit", kit: "waters" })).toBeUndefined();
+    expect(ada.has("item.wood_rod")).toBe(1);
+    expect(rig.host.state.flags["bloom.1"]).toBe(true);
+
+    expect(ada.send("dev", { do: "give", item: "item.cobblestone", count: 30 })).toBeUndefined();
+    expect(ada.has("item.cobblestone")).toBe(30);
+    expect(ada.send("dev", { do: "give", item: "item.not_a_thing", count: 1 })).toBe("not_allowed");
+    expect(ada.send("dev", { do: "kit", kit: "no_such_kit" })).toBe("not_allowed");
+
+    expect(ada.send("dev", { do: "pels", pels: 250 })).toBeUndefined();
+    expect(ada.player.pels).toBe(250);
+    expect(ada.got("walletDelta").at(-1)).toMatchObject({ pels: 250, reason: "dev" });
+
+    expect(ada.send("dev", { do: "hour", hour: 20 })).toBeUndefined();
+    const { dayStartHour, ticksPerHour } = balance.time;
+    expect(rig.host.state.clock.tickOfDay).toBe((20 - dayStartHour) * ticksPerHour);
+
+    const capstone = devKit("bloom")?.quests?.[0];
+    expect(ada.send("dev", { do: "kit", kit: "bloom" })).toBeUndefined();
+    if (capstone) expect(rig.host.state.quests[capstone]).toBeDefined();
+  });
+
+  test("a full bag takes nothing, all or nothing", async () => {
+    const full = Array.from({ length: 36 }, () => ({ item: "item.leaves", count: 64 }));
+    const rig = await Rig.starter({ ada: { ...SPAWN, items: full } });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.send("dev", { do: "kit", kit: "machines" })).toBe("inventory_full");
+    expect(ada.has("item.sieve")).toBe(0);
+  });
+});

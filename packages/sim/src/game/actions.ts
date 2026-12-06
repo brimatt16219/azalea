@@ -7,7 +7,7 @@ import { claimQuest, pinQuest, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
-import { crateMove, payPels, sellTo, sells, ship } from "./economy";
+import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
@@ -1073,6 +1073,17 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return reelCancel(draft, player);
     case "setEasy":
       draft.setPlayer({ ...player, easy: action.easy });
+      return undefined;
+    case "devGive": {
+      const added = addStacks(player.inventory, action.items, draft.lookups.item);
+      if (added.left.length > 0) return "inventory_full";
+      draft.setPlayer({ ...player, inventory: added.slots });
+      draft.out.push({ type: "inventory", profileId: player.profileId });
+      return undefined;
+    }
+    case "devPels":
+      if (!Number.isInteger(action.pels) || action.pels < 1) return "not_allowed";
+      credit(draft, player, action.pels, "dev");
       return undefined;
   }
 }

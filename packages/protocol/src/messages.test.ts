@@ -57,12 +57,13 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   reelCancel: {},
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
   setEasy: { easy: true },
+  dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 30 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 31 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(30);
+    expect(types).toHaveLength(31);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -263,6 +264,7 @@ const welcome = {
   zoneId: "home",
   bounds: { minX: -22, minY: -22, maxX: 25, maxY: 25 },
   tick: 1200,
+  devTools: null,
   character: {
     inventory: [axe, { item: "item.twig", count: 4 }, ...Array<null>(34).fill(null)],
     selected: 0,
@@ -658,7 +660,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 18", () => {
-  expect(PROTOCOL_VERSION).toBe(18);
+  expect(PROTOCOL_VERSION).toBe(19);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

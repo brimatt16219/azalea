@@ -4,6 +4,7 @@ import { pathOf, useRouter } from "../router";
 import { lightingLevel, setLightingLevel } from "../settings";
 import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
+import { DevTools } from "./DevTools";
 import { PlayOverlay } from "./PlayOverlay";
 
 /**
@@ -178,6 +179,8 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
           )}
         </div>
       )}
+
+      <DevTools />
 
       <Notice message={error} />
 

@@ -141,6 +141,7 @@ export function createDemoWorld(): DemoWorld {
       zoneId: HOME_ZONE,
       bounds: { minX: 0, minY: 0, maxX: SIZE - 1, maxY: SIZE - 1 },
       tick: 0,
+      devTools: null,
       character: {
         inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
         selected: 0,

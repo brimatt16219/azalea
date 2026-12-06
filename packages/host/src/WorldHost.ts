@@ -57,6 +57,7 @@ import {
   type TileEntity,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
+import { DEV_KITS, devKit } from "./devKits";
 import { TokenBucket } from "./rateLimiter";
 import {
   chunkBytes,
@@ -98,6 +99,8 @@ export interface WorldHostOptions {
   nowMs: number;
   /** Told about every save that fails. The host retries on its own. */
   onSaveError?: (error: unknown) => void;
+  /** Dev tools (D-086): honor `dev` messages. Off unless the server is set to allow them. */
+  devTools?: boolean;
 }
 
 export interface JoinRequest {
@@ -370,6 +373,41 @@ export class WorldHost {
     this.apply({ type: "finishQuests", quests, flags });
   }
 
+  /** A dev tool (D-086), only on a world whose server allows them. */
+  private dev(sessionId: string, profileId: string, payload: ClientPayload<"dev">): void {
+    const { seq } = payload;
+    const refuse = (reason: RejectReason) => this.refuse(sessionId, reason, seq);
+    if (this.options.devTools !== true) return refuse("not_allowed");
+    const act = (action: GameAction) => {
+      const reject = this.apply(action);
+      if (reject) refuse(reject);
+    };
+    switch (payload.do) {
+      case "kit": {
+        const kit = devKit(payload.kit);
+        if (!kit) return refuse("not_allowed");
+        if (kit.quests || kit.flags) this.finishQuests(kit.quests ?? [], kit.flags ?? []);
+        if (kit.hour !== undefined) this.setHour(kit.hour);
+        if (kit.weather !== undefined) this.setWeather(kit.weather);
+        if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
+        return;
+      }
+      case "give":
+        if (!LOOKUPS.item(payload.item)) return refuse("not_allowed");
+        return act({
+          type: "devGive",
+          profileId,
+          items: [{ item: payload.item, count: payload.count }],
+        });
+      case "hour":
+        return this.setHour(payload.hour);
+      case "weather":
+        return this.setWeather(payload.weather);
+      case "pels":
+        return act({ type: "devPels", profileId, pels: payload.pels });
+    }
+  }
+
   /** The live game, for tests and tools. Never change it. */
   get state(): GameState {
     return this.game;
@@ -476,6 +514,10 @@ export class WorldHost {
         zoneId: player.zoneId,
         bounds: zone?.bounds ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 },
         tick: this.game.tick,
+        devTools:
+          this.options.devTools === true
+            ? { kits: DEV_KITS.map(({ id, label }) => ({ id, label })) }
+            : null,
         character: {
           inventory: [...player.inventory],
           selected: player.selected,
@@ -1293,6 +1335,9 @@ export class WorldHost {
       case "setEasy":
         act({ type: "setEasy", profileId, easy: message.payload.easy });
         return;
+      case "dev":
+        this.dev(sessionId, profileId, message.payload);
+        return;
       case "sellTo": {
         const { seq, ...rest } = message.payload;
         act({ type: "sellTo", profileId, ...rest }, seq);
@@ -1695,6 +1740,11 @@ export function slackTicksOf(rttMs: readonly number[]): number {
   const forgiven = Math.min(average, balance.minigame.rttAllowanceMs);
   return Math.round((forgiven / 2 / 1000) * SIM_TICK_RATE);
 }
+
+type ClientPayload<K extends ClientMessage["type"]> = Extract<
+  ClientMessage,
+  { type: K }
+>["payload"];
 
 type ServerPayload<K extends ServerMessage["type"]> = Extract<
   ServerMessage,

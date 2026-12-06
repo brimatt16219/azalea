@@ -53,7 +53,12 @@ export function dipOf(draft: Draft, item: string): number {
 }
 
 /** Adds to a character in the world's wallet and tells them. Counts what the world earned. */
-function credit(draft: Draft, player: Player, gained: number, reason: "crate" | "trade" | "sale") {
+export function credit(
+  draft: Draft,
+  player: Player,
+  gained: number,
+  reason: "crate" | "trade" | "sale" | "dev",
+) {
   const pels = player.pels + gained;
   draft.setPlayer({ ...player, pels });
   draft.out.push({ type: "wallet", profileId: player.profileId, pels, gained, reason });

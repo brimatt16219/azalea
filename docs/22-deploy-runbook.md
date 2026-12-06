@@ -26,6 +26,7 @@ Only public values are in the repo. Secrets live in the service that needs them 
 | `VITE_SENTRY_DSN` (client error reports) | Vercel project environment variables | No |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (source map upload during the client build) | Vercel project environment variables | Token: **Yes** |
 | `SENTRY_DSN` (server error reports) | Fly.io secret | No, but kept with the others |
+| `DEV_TOOLS` (`1` turns on the dev tools in every world on the server, D-086) | Fly.io secret, or unset | No. Unset it before release |
 | `FLY_API_TOKEN` | GitHub Actions secret (a Fly deploy token for this one app) | **Yes** |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` | GitHub Actions secrets | **Yes** |
 

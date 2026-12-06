@@ -14,6 +14,7 @@ test("reads settings and applies defaults", () => {
     clientOrigins: ["http://localhost:5173"],
     sentryDsn: null,
     release: "dev",
+    devTools: false,
   });
   const custom = loadConfig({
     ...good,
@@ -22,6 +23,9 @@ test("reads settings and applies defaults", () => {
   });
   expect(custom.port).toBe(8080);
   expect(custom.clientOrigins).toEqual(["https://a.test", "https://b.test"]);
+  // Dev tools only with exactly "1" (D-086).
+  expect(loadConfig({ ...good, DEV_TOOLS: "1" }).devTools).toBe(true);
+  expect(loadConfig({ ...good, DEV_TOOLS: "true" }).devTools).toBe(false);
 });
 
 test("a missing or wrong-looking secret stops the server, without printing it", () => {

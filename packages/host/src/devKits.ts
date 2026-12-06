@@ -1,0 +1,175 @@
+import { balance, content } from "@azalea/content";
+import type { ItemStack } from "@azalea/sim";
+
+/**
+ * Dev tools (D-086): one preset per stage of the build, to playtest it
+ * without playing up to it. The same presets give the local "Kit: " worlds
+ * their bags. A preset finishes quests (with everything they need) and sets
+ * world flags, may set the hour and the weather, and puts its things in the
+ * bag of whoever asked. Nothing is taken away and nothing a player built is
+ * touched (rule 5).
+ */
+export interface DevKit {
+  readonly id: string;
+  /** Shown on the button. Dev text, not in the i18n table. */
+  readonly label: string;
+  readonly items: readonly ItemStack[];
+  readonly quests?: readonly string[];
+  readonly flags?: readonly string[];
+  readonly hour?: number;
+  readonly weather?: string;
+}
+
+const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
+/** After the first Blooming: the Hearth recipes are open. */
+const BLOOMED = ["bloom.1"];
+
+export const DEV_KITS: readonly DevKit[] = [
+  {
+    id: "machines",
+    label: "Sprout: sieve, kiln, bed",
+    items: [
+      { item: "item.sieve", count: 1 },
+      { item: "item.dirt", count: 4 },
+      { item: "item.string_mesh", count: 1 },
+      { item: "item.kiln", count: 1 },
+      { item: "item.clay", count: 1 },
+      { item: "item.twig", count: 1 },
+      { item: "item.bed", count: 1 },
+      { item: "item.torch", count: 2 },
+    ],
+  },
+  {
+    id: "garden",
+    label: "Sprout: garden and sky",
+    items: [
+      { item: "item.bonsai_pot", count: 1 },
+      { item: "item.sapling", count: 1 },
+      { item: "item.bone_meal", count: 4 },
+      { item: "item.daisy_seeds", count: 2 },
+      { item: "item.compost_barrel", count: 1 },
+      { item: "item.compost_worm", count: 1 },
+      { item: "item.silk_moth_cocoon", count: 1 },
+      { item: "item.leaves", count: 4 },
+      { item: "item.mystery_pod", count: 2 },
+      { item: "item.dirt", count: 4 },
+      { item: "item.land_seed", count: 3 },
+    ],
+  },
+  {
+    id: "build",
+    label: "Blocks to build with",
+    items: [
+      "item.heartwood_planks",
+      "item.cobblestone",
+      "item.dirt",
+      "item.bricks",
+      "item.glass",
+      "item.plank_slab",
+      "item.plank_stairs",
+      "item.ladder",
+      "item.plank_fence",
+      "item.sand",
+      "item.gravel",
+      "item.heartwood_log",
+      "item.cobble_slab",
+      "item.cobble_stairs",
+      "item.brick_slab",
+      "item.clay_block",
+    ].map((item) => ({ item, count: 64 })),
+  },
+  {
+    id: "bloom",
+    label: "Sprout capstone done",
+    items: [],
+    quests: sproutCapstone ? [sproutCapstone] : [],
+  },
+  {
+    id: "smith",
+    label: "Hearth: smelt and smith",
+    flags: BLOOMED,
+    items: [
+      { item: "item.sieve", count: 1 },
+      { item: "item.gravel", count: 4 },
+      { item: "item.furnace", count: 1 },
+      { item: "item.copper_chunk", count: 1 },
+      { item: "item.charcoal", count: 2 },
+      { item: "item.anvil", count: 1 },
+      { item: "item.tool_bench", count: 1 },
+      { item: "item.copper_ingot", count: 2 },
+      { item: "item.wood_handle", count: 1 },
+      { item: "item.wood_binding", count: 1 },
+      { item: "item.flint_mesh", count: 1 },
+    ],
+  },
+  {
+    id: "forge",
+    label: "Hearth: axe and food",
+    flags: BLOOMED,
+    items: [
+      { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
+      { item: "item.turnip", count: 4 },
+      { item: "item.carrot", count: 4 },
+      { item: "item.potato", count: 4 },
+      { item: "item.bean", count: 4 },
+    ],
+  },
+  {
+    id: "fields",
+    label: "Hearth: fields and mutations",
+    flags: BLOOMED,
+    items: [
+      { item: "item.wood_hoe", count: 1, inst: { durability: 120 } },
+      { item: "item.turnip_seeds", count: 8 },
+      { item: "item.pumpkin_seeds", count: 4 },
+      { item: "item.sprinkler_copper", count: 1 },
+      { item: "item.speed_feed", count: 4 },
+      { item: "item.rich_loam", count: 4 },
+      { item: "item.button_cap_spore", count: 2 },
+      { item: "item.turnip", count: 3, inst: { stars: 3, mutation: "mutation.golden" } },
+      { item: "item.turnip", count: 2, inst: { stars: 2, mutation: "mutation.giant" } },
+      { item: "item.apple", count: 1, inst: { stars: 1, mutation: "mutation.wet" } },
+      { item: "item.daisy", count: 1, inst: { stars: 0, mutation: "mutation.rainbow" } },
+      { item: "item.turnip", count: 5, inst: { stars: 1 } },
+      { item: "item.cherry", count: 2, inst: { stars: 2, mutation: "mutation.moonlit" } },
+      { item: "item.heartwood_log", count: 2 },
+    ],
+  },
+  {
+    id: "kitchen",
+    label: "Hearth: a kitchen",
+    flags: BLOOMED,
+    items: [
+      { item: "item.pot", count: 1 },
+      { item: "item.campfire", count: 1 },
+      { item: "item.counter", count: 1 },
+      { item: "item.pantry", count: 1 },
+      { item: "item.turnip", count: 6, inst: { stars: 1 } },
+      { item: "item.water_cup", count: 6 },
+      { item: "item.potato", count: 4 },
+      { item: "item.bean", count: 4 },
+      { item: "item.carrot", count: 4 },
+      { item: "item.wood_axe", count: 1, inst: { durability: 120 } },
+    ],
+  },
+  {
+    id: "waters",
+    label: "Hearth: fishing and the crate",
+    flags: BLOOMED,
+    items: [
+      { item: "item.wood_rod", count: 1 },
+      { item: "item.bait", count: 8 },
+      { item: "item.shipping_crate", count: 1 },
+      { item: "item.turnip", count: 12 },
+      { item: "item.turnip", count: 4, inst: { stars: 2 } },
+      { item: "item.potato", count: 8 },
+      { item: "item.wood_bucket_water", count: 1, inst: { charges: 4 } },
+    ],
+  },
+  { id: "night", label: "Night (20:00)", items: [], hour: balance.sleep.fromHour },
+  { id: "rain", label: "Rain", items: [], weather: "weather.rain" },
+];
+
+export function devKit(id: string): DevKit | undefined {
+  return DEV_KITS.find((kit) => kit.id === id);
+}

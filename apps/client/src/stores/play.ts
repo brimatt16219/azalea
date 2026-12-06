@@ -2,6 +2,7 @@ import { balance, content, en, type StringKey } from "@azalea/content";
 import type {
   Activity,
   Appearance,
+  ClientMessage,
   AwaySummary,
   ChatLine,
   HeldModifier,
@@ -25,6 +26,7 @@ import type { WorldLink } from "../net/WorldLink";
 import {
   lookups,
   type CrateView,
+  type DevTools,
   type KitchenOffer,
   type LineNews,
   type OpenContainer,
@@ -32,6 +34,14 @@ import {
   type TalkAnswer,
 } from "../net/WorldMirror";
 import { easyMinigames, setEasyMinigames } from "../settings";
+
+type DevPayload = Extract<ClientMessage, { type: "dev" }>["payload"];
+/** One dev tool (D-086), without the seq the store adds. */
+export type DevCommand = DevPayload extends infer P
+  ? P extends DevPayload
+    ? Omit<P, "seq">
+    : never
+  : never;
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
@@ -148,6 +158,8 @@ export interface PlayState {
   away: AwaySummary | null;
   /** Petals the Azalea has opened. */
   blooms: number;
+  /** The dev presets, when this world's server allows dev tools (D-086). */
+  devTools: DevTools | null;
   /** Plots the players raised, by `plotKey`. */
   plots: Readonly<Record<string, { readonly feature?: string }>>;
   /** Features offered for the plots we looked at, by `plotKey`. */
@@ -208,6 +220,8 @@ export interface PlayState {
   lookUp(item: string): void;
   setLook(look: Appearance): void;
   say(text: string): void;
+  /** A dev tool (D-086): the host refuses it unless the server allows them. */
+  dev(command: DevCommand): void;
   toast(key: StringKey, vars?: Record<string, string | number>): void;
   setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
@@ -274,6 +288,7 @@ const rest = {
   morning: null,
   away: null,
   blooms: 0,
+  devTools: null,
   plots: {},
   offers: {},
   panel: null,
@@ -479,6 +494,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           catches: mirror.catches,
           easy: easyMinigames(),
           blooms: mirror.blooms,
+          devTools: mirror.devTools,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
           tick: next.snapshot()?.tick ?? 0,
@@ -493,6 +509,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             switch (change.kind) {
               case "welcome":
                 set({
+                  devTools: mirror.devTools,
                   quests: mirror.quests,
                   skills: mirror.skills,
                   flags: mirror.flags,
@@ -975,6 +992,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const trimmed = text.trim();
         if (!link || trimmed === "") return;
         link.send({ type: "chat", payload: { seq: link.nextSeq(), text: trimmed } });
+      },
+      dev(command) {
+        if (!link || !get().devTools) return;
+        link.send({ type: "dev", payload: { seq: link.nextSeq(), ...command } });
       },
 
       toast(key, vars = {}) {
