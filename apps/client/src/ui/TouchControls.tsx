@@ -1,8 +1,9 @@
 import type { StringKey } from "@azalea/content";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { t } from "../i18n";
 import type { InputAction } from "../input/hub";
 import { input, usePlay } from "../services";
+import { onTouchHand, touchHand, type TouchHand } from "../settings";
 import { Sprite } from "./sprites";
 
 interface RoundButtonProps {
@@ -72,14 +73,22 @@ export function Badge({ count }: { count: number }) {
 
 const press = (action: InputAction) => () => input.press("touch", action);
 
+/** The touch layout of this device (12), following the setting as it changes. */
+export function useTouchHand(): TouchHand {
+  return useSyncExternalStore(onTouchHand, touchHand);
+}
+
 /**
  * The buttons a phone needs (12): break, place or use, leap, layer up and
- * down, bag and chat. The Almanac's book sits at the top, beside the menu. The stick is not here: it appears under the thumb
- * wherever it lands on the left half of the world.
+ * down, bag and chat. The Almanac's book sits at the top, beside the menu.
+ * The stick is not here: it appears under the thumb wherever it lands on its
+ * half of the world. With the left-handed layout the buttons stand in the
+ * bottom left corner, mirrored so the use button is still at the outer edge.
  */
 export function TouchControls() {
   const stick = usePlay((state) => state.stick);
   const open = usePlay((state) => state.open);
+  const hand = useTouchHand();
   return (
     <>
       {stick && (
@@ -97,7 +106,14 @@ export function TouchControls() {
           </div>
         </div>
       )}
-      <div className="absolute right-2 bottom-16 grid grid-cols-3 gap-2">
+      <div
+        data-testid="touch-buttons"
+        className={`absolute bottom-16 grid grid-cols-3 gap-2 ${
+          hand === "left"
+            ? "left-[max(0.5rem,env(safe-area-inset-left))] [direction:rtl]"
+            : "right-[max(0.5rem,env(safe-area-inset-right))]"
+        }`}
+      >
         <RoundButton label="ui.hud.layerUp" onPress={press({ type: "layerUp" })}>
           {t("ui.hud.layerUp")}
         </RoundButton>

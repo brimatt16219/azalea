@@ -34,7 +34,8 @@ import {
   type QuestBook,
   type TalkAnswer,
 } from "../net/WorldMirror";
-import { easyMinigames, setEasyMinigames } from "../settings";
+import { haptic } from "../haptics";
+import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
 type DevPayload = Extract<ClientMessage, { type: "dev" }>["payload"];
 /** One dev tool (D-086), without the seq the store adds. */
@@ -144,6 +145,8 @@ export interface PlayState {
   pels: number;
   /** The biggest of each fish caught, in centimeters, by fish id (6.8). */
   catches: Readonly<Record<string, number>>;
+  /** The character's remapped keys and buttons (12). The input hub follows them. */
+  bindings: Readonly<Record<string, string>>;
   /** Our own fishing line while it is out (6.8), with the host tick we had when the news came. */
   line: (LineNews & { heardTick: number }) | null;
   /** Our own craft minigame while it is under way (6.10), with the host tick we had when the news came. */
@@ -196,6 +199,8 @@ export interface PlayState {
   /** Sells from a bag slot to the villager of the open sell screen. */
   sellTo(slot: number, count: number): void;
   setEasy(easy: boolean): void;
+  /** Remaps keys and buttons (12): kept with the character and on this device. */
+  setBindings(bindings: Readonly<Record<string, string>>): void;
   /** A strike, a press or release of the wheel, or a loom tap, for the minigame under way (6.10). */
   minigameInput(kind: "press" | "release" | "tap"): void;
   /** Ends the minigame under way at once, with base quality. */
@@ -293,6 +298,7 @@ const rest = {
   pels: 0,
   easy: easyMinigames(),
   catches: {},
+  bindings: {},
   line: null,
   minigame: null,
   crate: null,
@@ -322,6 +328,23 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
     let link: WorldLink | null = null;
     let detach: (() => void)[] = [];
     let nextToast = 1;
+
+    /**
+     * The character's bindings once the welcome is in. A character with none
+     * takes this device's last ones (and tells the host), so a remap follows
+     * the player into a new world.
+     */
+    const adoptBindings = (): Readonly<Record<string, string>> => {
+      const own = link?.mirror.bindings ?? null;
+      if (own === null) return get().bindings;
+      const device = lastBindings();
+      if (Object.keys(own).length === 0 && Object.keys(device).length > 0) {
+        link?.send({ type: "setBindings", payload: { bindings: { ...device } } });
+        return device;
+      }
+      keepBindings(own);
+      return own;
+    };
 
     const expire = (id: number) => {
       setTimeout(() => {
@@ -508,6 +531,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           cookbook: mirror.cookbook,
           pels: mirror.pels,
           catches: mirror.catches,
+          bindings: adoptBindings(),
           easy: easyMinigames(),
           blooms: mirror.blooms,
           devTools: mirror.devTools,
@@ -535,6 +559,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   cookbook: mirror.cookbook,
                   pels: mirror.pels,
                   catches: mirror.catches,
+                  bindings: adoptBindings(),
                   line: null,
                   minigame: null,
                   crate: null,
@@ -601,6 +626,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 const heardTick = link?.snapshot()?.tick ?? get().tick;
                 set({ line: out ? { ...news, heardTick } : null, catches: mirror.catches });
                 if (news?.state === "caught") {
+                  haptic("strong");
                   const name = lookups.item(news.item ?? "")?.name as StringKey | undefined;
                   if (name && news.size !== undefined) {
                     const vars = { name: en[name], size: news.size };
@@ -894,6 +920,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const game = get().minigame;
         if (!link || !game) return;
         link.send({ type: "minigameSkip", payload: { session: game.session } });
+      },
+      setBindings(bindings) {
+        keepBindings(bindings);
+        set({ bindings });
+        link?.send({ type: "setBindings", payload: { bindings: { ...bindings } } });
       },
       setEasy(easy) {
         setEasyMinigames(easy);

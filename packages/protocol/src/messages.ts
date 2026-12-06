@@ -23,6 +23,7 @@ import {
   zoneTemplates,
 } from "@azalea/content";
 import { z } from "zod";
+import { InputBindingsSchema } from "./bindings";
 
 /**
  * Every message between a client and a world host
@@ -585,6 +586,8 @@ export const clientMessages = {
   sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
   /** The easy minigames setting of this device (D-079), sent on joining and when it changes. */
   setEasy: z.strictObject({ easy: z.boolean() }),
+  /** The character's remapped keys and buttons (12), kept with it. The whole set, every time. */
+  setBindings: z.strictObject({ bindings: InputBindingsSchema }),
   /**
    * Dev tools (D-086), honored only on a world whose server allows them:
    * a stage preset, things for the bag, the hour, the weather, Pels.
@@ -643,6 +646,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   minigameSkip: "action",
   sellTo: "action",
   setEasy: "action",
+  setBindings: "action",
   dev: "action",
 };
 
@@ -865,6 +869,8 @@ export const serverMessages = {
       backpack: z.boolean(),
       /** The biggest of each fish caught, in centimeters (6.8). */
       catches: z.record(FishIdSchema, z.number().int().min(0)),
+      /** Remapped keys and buttons (12). Empty when nothing is remapped. */
+      bindings: InputBindingsSchema,
     }),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),

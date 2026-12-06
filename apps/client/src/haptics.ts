@@ -1,4 +1,5 @@
 import { nativeBuzz } from "./platform/native";
+import { hapticsOn } from "./settings";
 
 /**
  * A short buzz where the device has one (11.1). A phone shell uses its own
@@ -17,6 +18,8 @@ function vibrate(kind: HapticKind): void {
 }
 
 export function haptic(kind: HapticKind): void {
+  // Off in the settings: nothing buzzes (11.1).
+  if (!hapticsOn()) return;
   nativeBuzz(kind === "strong").then(
     (done) => {
       if (!done) vibrate(kind);

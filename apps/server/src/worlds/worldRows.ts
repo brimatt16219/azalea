@@ -222,6 +222,8 @@ const CharacterRow = z.object({
   backpack: z.boolean().optional(),
   catches: z.record(z.string(), int.min(0)).optional(),
   casts: z.object({ day: int.min(0), count: int.min(0) }).optional(),
+  // From v0.3 P3: remapped controls. Checked again on load, so an old entry never blocks it.
+  bindings: z.record(z.string(), z.string()).optional(),
 });
 
 const ChatRow = z.object({

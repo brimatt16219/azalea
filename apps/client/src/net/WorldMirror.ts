@@ -161,6 +161,8 @@ export interface WorldMirror {
   readonly pels: number;
   /** The biggest of each fish caught, in centimeters, by fish id (6.8). */
   readonly catches: Readonly<Record<string, number>>;
+  /** The character's remapped keys and buttons (12), or null before the welcome. */
+  readonly bindings: Readonly<Record<string, string>> | null;
   /** Our own line while it is out, or its last news (caught or lost). */
   readonly line: LineNews | null;
   /** Our own craft minigame while it is under way, or its last news (done). */
@@ -215,6 +217,7 @@ export function createWorldMirror(): WorldMirror {
   let away: AwaySummary | null = null;
   let pels = 0;
   let catches: Readonly<Record<string, number>> = {};
+  let bindings: Readonly<Record<string, string>> | null = null;
   let line: LineNews | null = null;
   let minigame: MinigameNews | null = null;
   let crate: CrateView | null = null;
@@ -283,6 +286,7 @@ export function createWorldMirror(): WorldMirror {
         away = payload.away ?? null;
         pels = payload.character.pels;
         catches = payload.character.catches;
+        bindings = payload.character.bindings;
         line = null;
         minigame = null;
         crate = null;
@@ -578,6 +582,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get catches() {
       return catches;
+    },
+    get bindings() {
+      return bindings;
     },
     get line() {
       return line;

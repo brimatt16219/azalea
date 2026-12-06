@@ -1892,6 +1892,8 @@ export class WorldScene extends Phaser.Scene {
           type: "interact",
           payload: { seq, verb: use.action.verb, ...use.action.cell },
         });
+        // A little buzz on a harvest (chapter 11), where the device has one.
+        if (use.action.verb === "harvest") haptic("light");
         return;
       case "station":
         gameBus.emit("world:station", { cell: use.action.cell, station: use.action.station });

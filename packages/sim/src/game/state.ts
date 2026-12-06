@@ -292,6 +292,11 @@ export interface Player {
   readonly fishing: FishingState | null;
   /** Easy minigames: every window and zone `easyMul` times wider (D-079). A client setting, never saved. */
   readonly easy: boolean;
+  /**
+   * Remapped keys and buttons (12), kept with the character as the client
+   * sent them. No rule reads them: the protocol checks their shape.
+   */
+  readonly bindings: Readonly<Record<string, string>>;
   /** A craft minigame under way (6.10), or null. Never saved. */
   readonly craftGame: CraftGame | null;
   /**
@@ -577,6 +582,11 @@ export type GameAction =
   | { readonly type: "minigameSkip"; readonly profileId: string; readonly session: number }
   /** The player's easy minigames setting, from their device. */
   | { readonly type: "setEasy"; readonly profileId: string; readonly easy: boolean }
+  | {
+      readonly type: "setBindings";
+      readonly profileId: string;
+      readonly bindings: Readonly<Record<string, string>>;
+    }
   /**
    * Dev tools only (D-086): things put straight into a bag, all or nothing,
    * and Pels straight into a wallet. The host sends these only when its

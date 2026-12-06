@@ -181,6 +181,8 @@ export interface CharacterV3 {
   readonly catches: Readonly<Record<string, number>>;
   /** Casts today, for the junk-free first casts. */
   readonly casts: { readonly day: number; readonly count: number };
+  /** Remapped keys and buttons (12). Empty when nothing is remapped. */
+  readonly bindings: Readonly<Record<string, string>>;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

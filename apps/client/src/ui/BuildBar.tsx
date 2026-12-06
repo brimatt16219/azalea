@@ -4,6 +4,7 @@ import type { BuildTool, InputAction } from "../input/hub";
 import { input, usePlay } from "../services";
 import { Button } from "./controls";
 import { Sprite } from "./sprites";
+import { useTouchHand } from "./TouchControls";
 
 const TOOLS: readonly { tool: BuildTool; label: StringKey; icon: string }[] = [
   { tool: "single", label: "ui.build.single", icon: "ui.build.icon.single" },
@@ -65,21 +66,25 @@ export function BuildToggle() {
 /**
  * The build toolbar over the hotbar (v0.3 spec, 11.2): one at a time, line
  * and rectangle, then take back, turn and pick. A stroke drawn by a finger
- * waits here for its tick. `side` is the copy on the left edge, for touch.
+ * waits here for its tick. `side` is the copy on an edge of the screen, for touch.
  */
 export function BuildBar({ side }: { side: boolean }) {
   const build = usePlay((state) => state.build);
   const device = usePlay((state) => state.device);
   const stroke = usePlay((state) => state.stroke);
-  // On a phone the bottom right holds the round buttons: the tools stand on the left edge instead.
+  const hand = useTouchHand();
+  // On a phone the round buttons hold a bottom corner: the tools stand on an edge instead, the
+  // left one with two hands, the side of the thumb with one (12).
   const touch = device === "touch";
+  const edge =
+    hand === "right"
+      ? "right-[max(0.5rem,env(safe-area-inset-right))] items-end"
+      : "left-[max(0.5rem,env(safe-area-inset-left))] items-start";
   if (!build.on || touch !== side) return null;
   return (
     <div
       className={
-        touch
-          ? "absolute top-1/4 left-[max(0.5rem,env(safe-area-inset-left))] flex flex-col items-start gap-2"
-          : "flex flex-col items-center gap-1"
+        touch ? `absolute top-1/4 flex flex-col gap-2 ${edge}` : "flex flex-col items-center gap-1"
       }
       data-testid="build-bar"
     >

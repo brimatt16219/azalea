@@ -1,3 +1,5 @@
+import { PAD_MENU_BUTTON } from "@azalea/protocol";
+import { actionAt, pressOf, resolve, type Resolved } from "./bindings";
 import type { PadLike } from "./gamepadFocus";
 import type { InputAction, InputHub } from "./hub";
 
@@ -7,37 +9,10 @@ const TRIGGER_THRESHOLD = 0.4;
 /** View held this long turns build mode on or off. A shorter press opens the Almanac (D-091). */
 export const VIEW_HOLD_MS = 400;
 
-/** Standard mapping button numbers (12). */
-const BUTTON = {
-  a: 0,
-  x: 2,
-  y: 3,
-  lb: 4,
-  rb: 5,
-  rt: 7,
-  view: 8,
-  start: 9,
-  rightStick: 11,
-  up: 12,
-  down: 13,
-  left: 14,
-  right: 15,
-} as const;
-
-const PRESSES: readonly (readonly [number, InputAction])[] = [
-  [BUTTON.a, { type: "secondary" }],
-  [BUTTON.y, { type: "openBag" }],
-  [BUTTON.x, { type: "openChat" }],
-  // In build mode the shoulders take back and turn (v0.3 spec, 12). LB still leaps outside it.
-  [BUTTON.lb, { type: "undo" }],
-  [BUTTON.rb, { type: "rotate" }],
-  [BUTTON.rightStick, { type: "lookUp" }],
-  [BUTTON.start, { type: "menu" }],
-  [BUTTON.up, { type: "layerUp" }],
-  [BUTTON.down, { type: "layerDown" }],
-  [BUTTON.left, { type: "hotbarPrev" }],
-  [BUTTON.right, { type: "hotbarNext" }],
-];
+/** Buttons of the standard mapping (12): 17, the last being Home. */
+const BUTTONS = 17;
+/** Start always opens the menu, whatever is remapped. */
+const START = PAD_MENU_BUTTON;
 
 /**
  * View is two buttons in one (D-091): a tap opens the Almanac, a hold turns
@@ -74,25 +49,21 @@ export function createViewButton(): {
   };
 }
 
-/**
- * What a pad press means with build mode on or off. The shoulders only take
- * back and turn in build mode, and the right stick picks there instead of
- * looking up.
- */
-export function inBuild(action: InputAction, building: boolean): InputAction | null {
-  if (action.type === "undo" || action.type === "rotate") return building ? action : null;
-  if (action.type === "lookUp" && building) return { type: "pickBlock" };
-  return action;
-}
-
 type ButtonLike = PadLike["buttons"][number] & { value?: number };
 const isDown = (pad: PadLike, index: number): boolean => {
   const button: ButtonLike | undefined = pad.buttons[index];
   return (button?.pressed ?? false) || (button?.value ?? 0) > TRIGGER_THRESHOLD;
 };
 
-/** What a gamepad says right now, in the terms of the action layer. */
-export function readWorldPad(pad: PadLike) {
+const anyDown = (pad: PadLike, inputs: readonly string[] | undefined): boolean =>
+  (inputs ?? []).some((input) => isDown(pad, Number(input.slice(1))));
+
+/**
+ * What a gamepad says right now, in the terms of the action layer, with the
+ * character's bindings (12): the sticks, the held actions, every button
+ * down, and whether the Almanac's button is down (a tap or a hold, D-091).
+ */
+export function readWorldPad(pad: PadLike, resolved: Resolved) {
   const push = (value: number | undefined, threshold: number) =>
     Math.abs(value ?? 0) > threshold ? (value ?? 0) : 0;
   return {
@@ -100,16 +71,35 @@ export function readWorldPad(pad: PadLike) {
     dy: push(pad.axes[1], STICK_THRESHOLD),
     aimX: push(pad.axes[2], AIM_THRESHOLD),
     aimY: push(pad.axes[3], AIM_THRESHOLD),
-    leap: isDown(pad, BUTTON.lb),
-    primary: isDown(pad, BUTTON.rt),
-    pressed: PRESSES.filter(([index]) => isDown(pad, index)).map(([index]) => index),
-    view: isDown(pad, BUTTON.view),
+    leap: anyDown(pad, resolved.get("leap")),
+    primary: anyDown(pad, resolved.get("primary")),
+    down: Array.from({ length: BUTTONS }, (_, index) => index).filter((index) =>
+      isDown(pad, index),
+    ),
+    view: anyDown(pad, resolved.get("openAlmanac")),
   };
 }
 
 /**
- * The gamepad in the world (12): left stick to move, right stick to aim
- * inside reach (let go and the aim is what is in front), RT to break, A to
+ * What a fresh press of a button does: Start opens the menu, the Almanac's
+ * button is left to the tap or hold, held actions are read as state, and
+ * anything else is the action bound to it in this mode.
+ */
+export function padPress(
+  resolved: Resolved,
+  button: number,
+  building: boolean,
+): InputAction | null {
+  if (button === START) return { type: "menu" };
+  const input = `b${button}`;
+  if (resolved.get("openAlmanac")?.includes(input)) return null;
+  return pressOf(actionAt("pad", resolved, input, building));
+}
+
+/**
+ * The gamepad in the world (12), as it is before any remapping: left stick
+ * to move, right stick to aim inside reach (let go and the aim is what is in
+ * front), RT to break, A to
  * place and use, the d-pad for layers and the hotbar, LB to leap, Y for the
  * bag, X to chat, View (Select) for the Almanac or held for build mode, a click
  * of the right stick to look up the thing in hand, Start for the menu. In build
@@ -119,6 +109,8 @@ export function readWorldPad(pad: PadLike) {
 export function startGamepad(hub: InputHub): () => void {
   let frame = 0;
   let before = new Set<number>();
+  let boundFrom = hub.bindings();
+  let resolved = resolve("pad", boundFrom);
   let aiming = false;
   let active = false;
   const view = createViewButton();
@@ -127,11 +119,15 @@ export function startGamepad(hub: InputHub): () => void {
     frame = requestAnimationFrame(tick);
     const pad = navigator.getGamepads?.().find((entry) => entry !== null);
     if (!pad) return;
-    const now = readWorldPad(pad);
-    const pressed = new Set(now.pressed);
-    const fresh = now.pressed.filter((index) => !before.has(index));
+    const bindings = hub.bindings();
+    if (bindings !== boundFrom) {
+      boundFrom = bindings;
+      resolved = resolve("pad", bindings);
+    }
+    const now = readWorldPad(pad, resolved);
+    const fresh = now.down.filter((index) => !before.has(index));
     // Always tracked, so a button still down from closing a menu does not fire in the world.
-    before = pressed;
+    before = new Set(now.down);
     if (!hub.enabled) {
       active = false;
       // A View still down from a menu must not count as a tap when it comes up.
@@ -154,13 +150,12 @@ export function startGamepad(hub: InputHub): () => void {
     const viewed = view.step(now.view, performance.now());
     if (viewed) hub.press("gamepad", viewed);
     const building = hub.build().on;
-    for (const [index, pressed] of PRESSES) {
-      const action = inBuild(pressed, building);
-      if (action && fresh.includes(index)) {
-        // Whoever presses a pad button wants the aim of the pad, not of a mouse left lying.
-        if (hub.device() !== "gamepad" && !aiming) hub.point("gamepad", { kind: "front" });
-        hub.press("gamepad", action);
-      }
+    for (const index of fresh) {
+      const action = padPress(resolved, index, building);
+      if (!action) continue;
+      // Whoever presses a pad button wants the aim of the pad, not of a mouse left lying.
+      if (hub.device() !== "gamepad" && !aiming) hub.point("gamepad", { kind: "front" });
+      hub.press("gamepad", action);
     }
   };
 

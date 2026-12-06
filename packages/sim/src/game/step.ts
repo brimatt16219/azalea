@@ -83,6 +83,7 @@ export const NEW_CHARACTER = {
   craftGame: null,
   placed: [],
   easy: false,
+  bindings: {},
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */

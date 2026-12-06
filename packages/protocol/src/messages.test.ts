@@ -9,6 +9,7 @@ import {
   RejectReasonSchema,
   clientMessages,
   closeCodeForReject,
+  keepKnownBindings,
   parseClientMessage,
   parseServerMessage,
   rejectForCloseCode,
@@ -69,13 +70,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   undoPlace: { seq: 31 },
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
   setEasy: { easy: true },
+  setBindings: { bindings: { "key.openBag": "KeyB", "pad.leap": "b1", "key.undo": "Ctrl+KeyY" } },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 35 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 36 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(35);
+    expect(types).toHaveLength(36);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -299,6 +301,7 @@ const welcome = {
     cookbook: [],
     backpack: false,
     catches: { "fish.pond_minnow": 14 },
+    bindings: {},
   },
   chat: [line],
   flags: ["bloom.one"],
@@ -701,8 +704,31 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 23", () => {
-  expect(PROTOCOL_VERSION).toBe(23);
+test("the protocol is at version 24", () => {
+  expect(PROTOCOL_VERSION).toBe(24);
+});
+
+describe("bindings (12)", () => {
+  const good = (bindings: unknown) => ok("setBindings", { bindings });
+  test("known actions with keys, chords, buttons or none are fine", () => {
+    expect(good({})).toBe(true);
+    expect(good({ "key.moveUp": "KeyI", "key.undo": "Ctrl+KeyZ", "pad.rotate": "b16" })).toBe(true);
+    expect(good({ "key.pickBlock": "none" })).toBe(true);
+  });
+  test("an unknown action, the menu's own inputs or odd values are refused", () => {
+    expect(good({ "key.menu": "KeyM" })).toBe(false);
+    expect(good({ "mouse.primary": "KeyM" })).toBe(false);
+    expect(good({ "pad.moveUp": "b12" })).toBe(false);
+    expect(good({ "key.openBag": "Escape" })).toBe(false);
+    expect(good({ "pad.openBag": "b9" })).toBe(false);
+    expect(good({ "pad.openBag": "b17" })).toBe(false);
+    expect(good({ "key.openBag": "Key B" })).toBe(false);
+  });
+  test("saved bindings keep only what is still valid", () => {
+    expect(
+      keepKnownBindings({ "key.openBag": "KeyB", "key.gone": "KeyG", "pad.leap": "b9" }),
+    ).toEqual({ "key.openBag": "KeyB" });
+  });
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

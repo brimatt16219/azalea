@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import { readWorldPad } from "./gamepad";
+import { resolve } from "./bindings";
+import { padPress, readWorldPad } from "./gamepad";
 import { createInputHub, type InputAction } from "./hub";
 
 const on = () => {
@@ -66,9 +67,10 @@ describe("reading a gamepad in the world (12)", () => {
       value: values[index] ?? 0,
     })),
   });
+  const defaults = resolve("pad", {});
 
   test("sticks have a dead zone, the aim stick a smaller one", () => {
-    expect(readWorldPad(pad([0.4, -0.9, 0.4, 0.2]))).toMatchObject({
+    expect(readWorldPad(pad([0.4, -0.9, 0.4, 0.2]), defaults)).toMatchObject({
       dx: 0,
       dy: -0.9,
       aimX: 0.4,
@@ -76,17 +78,33 @@ describe("reading a gamepad in the world (12)", () => {
     });
   });
 
-  test("RT breaks when pulled part of the way, LB leaps (and takes back in build mode), the rest are presses", () => {
-    const now = readWorldPad(pad([0, 0, 0, 0], [0, 4, 15], { 7: 0.6 }));
+  test("RT breaks when pulled part of the way, LB leaps, every button down is listed", () => {
+    const now = readWorldPad(pad([0, 0, 0, 0], [0, 4, 15], { 7: 0.6 }), defaults);
     expect(now.primary).toBe(true);
     expect(now.leap).toBe(true);
-    expect(now.pressed).toEqual([0, 4, 15]);
-    expect(readWorldPad(pad([0, 0, 0, 0], [], { 7: 0.2 })).primary).toBe(false);
+    expect(now.down).toEqual([0, 4, 7, 15]);
+    expect(readWorldPad(pad([0, 0, 0, 0], [], { 7: 0.2 }), defaults).primary).toBe(false);
   });
 
-  test("X is chat, RB turns and a click of the right stick looks up; View is read on its own", () => {
-    const now = readWorldPad(pad([0, 0, 0, 0], [2, 5, 8, 11]));
-    expect(now.pressed).toEqual([2, 5, 11]);
-    expect(now.view).toBe(true);
+  test("X is chat, RB turns only in build mode, Start is the menu, and View is left to its tap or hold", () => {
+    expect(padPress(defaults, 2, false)).toEqual({ type: "openChat" });
+    expect(padPress(defaults, 5, false)).toBeNull();
+    expect(padPress(defaults, 5, true)).toEqual({ type: "rotate" });
+    expect(padPress(defaults, 9, false)).toEqual({ type: "menu" });
+    expect(padPress(defaults, 8, false)).toBeNull();
+    // Held actions are read as state, never pressed.
+    expect(padPress(defaults, 7, false)).toBeNull();
+    expect(readWorldPad(pad([0, 0, 0, 0], [8]), defaults).view).toBe(true);
+  });
+
+  test("a remapped pad leaps with B and opens the Almanac with Y", () => {
+    const remapped = resolve("pad", {
+      "pad.leap": "b1",
+      "pad.openAlmanac": "b3",
+      "pad.openBag": "b8",
+    });
+    expect(readWorldPad(pad([0, 0, 0, 0], [1]), remapped).leap).toBe(true);
+    expect(readWorldPad(pad([0, 0, 0, 0], [3]), remapped).view).toBe(true);
+    expect(padPress(remapped, 8, false)).toEqual({ type: "openBag" });
   });
 });
