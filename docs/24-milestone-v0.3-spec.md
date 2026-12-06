@@ -168,7 +168,7 @@ Glass and lanterns exist from v0.2. A roof of glass makes a greenhouse (6.4).
 | `te.sprinkler_copper`, `te.sprinkler_iron` | none | Waters the 4 tiles beside it (copper) or the 3x3 around it (iron) at 6:00 |
 | `te.shipping_crate` | container 27, each stack remembers who put it in | Sells at 6:00 (6.9) |
 | `te.pottery_wheel`, `te.loom` | station, minigame `wheel` or `loom` | 6.10 |
-| `te.chest_copper`, `te.chest_iron` | container 27, 36 | Made by using an upgrade kit on a chest (6.11) |
+| `te.copper_chest`, `te.iron_chest` | container 27, 36 | Made by using an upgrade kit on a chest (6.11) |
 | `te.drawer` | one item kind, 32 stacks | Shows the item's icon on its front. Primary takes a stack, secondary puts in what is held, a long press puts in every stack of it from the bag |
 
 ### 5.3 Items
@@ -864,6 +864,19 @@ Notes from building:
   - **Dev world "Kit: Waters"** (memory server with dev sign-in) hands out a rod, bait, a shipping crate, turnips with and without stars, potatoes and a full bucket.
   - **Art:** the Pels coin, the bobber and the bite mark.
   - **Protocol 18:** `setEasy`, `crate`, and `buysLeft` on `talk`.
+- **PR 15 (Crafts and storage content).**
+  - **Crafts are goods, not furniture** (D-088). Linen, six rugs, pots, plates and bowls are items with prices. Placing them as decor waits for the furniture work. A fired bowl makes a mixing bowl at the workbench, beside the 3 plank recipe.
+  - **One rug per flower** (`item.rug_<flower>`, 6 linen and 2 of that flower), the six of v0.3, each a ramp swap of one rug sprite.
+  - **Pottery is two items each:** the wheel throws `item.unfired_<piece>` from 2 clay, and the kiln fires it with one fuel, as v0.2's clay is fired. Each carries stars. **The kiln keeps the stars** of a one-input firing whose input and output both have quality: a rule in PR 16, with the session engine.
+  - **Recipes gain `minigame` and `quality`** (section 4). The validator refuses quality without a minigame and a quality recipe whose output cannot carry stars. The anvil's forge recipes get `minigame: "hammer"` in PR 16, when the stars have somewhere to go on a tool part.
+  - **Crafts never mutate,** so the mutation looks are asked only of quality items that are food (everything grown or caught).
+  - **Ids follow the wood chest:** `te.copper_chest` and `te.iron_chest` (5.2 first wrote `te.chest_copper`), with items that place them. A kit is an item `use` of kind `upgrade` (`from`, `into`), checked to grow the slots. Broken, a copper or iron chest gives back itself, never a wooden chest and a kit. Reachability follows a kit used on a chest that can stand.
+  - **The drawer is a component** `{ kind: "drawer", stacks }`, breakable only when empty. **The backpack** is a `use` of kind `backpack`, a stack of one. `balance.storage` holds the slots, the drawer's stacks and the backpack's slots, and the wooden chest reads `chestWood` from it.
+  - **No skill XP for the wheel and the loom** yet: v0.3 has no crafting skill. Firing pottery gives a little Smithing, as the kiln does.
+  - **The Waters and Coin chapter rewards a drawer** for 500 Pels, in place of the fine satchel PR 12 put there.
+  - **Acceptance test 136** checks the Hearth tab: no cycle, every quest reachable, needs only on the tab, and a quest that asks for what only a later quest gives is caught.
+  - **Dev preset "crafts"** (and the world "Kit: Crafts") hands out the wheel, the loom, a kiln, clay, fiber, linen, a chest, both kits, a drawer and a backpack, ready for PR 16.
+  - **Art:** the pottery wheel and the loom (idle and working each), a copper chest (closed and open) with the iron chest as a ramp swap of its straps, the drawer with a dark face for the item's icon, the chest kit (iron as a ramp swap), the backpack, linen, a rug in the petal ramp with a swap per flower, and the pot, plate and bowl in terracotta with the unfired look as a swap to the clay's ramp.
 - **Backlog: food heals (D-087).** Energy, tired, rest and the tool cost are gone, and the notes above about them are history. Health counts 20 a heart, so every food and dish number carries over as healing (`heal`, `healMul`, `dishHeal`). Buffs that used `energyUse` or `maxEnergy` became `breakSpeed`, `toolWear`, `fishingSize`, `luck` and `moveSpeed`, and the wood trait Gentle is `luck` +1. A character saved with energy has its health scaled from 2 a heart. Protocol 20.
 - **Backlog: join and leave lines in chat.** When someone joins or leaves, everyone else gets a `chat` line with `about: "join" | "leave"` and no text, written by the host. A takeover by a second tab says nothing, and leaving while others are away has nobody to tell. The lines are of the moment: never kept in the history or saved. They show in the log only, never as a bubble. Protocol 21.
 

@@ -1,3 +1,4 @@
+import { craftsTileEntities } from "./crafts";
 import { kitchenTileEntities } from "./kitchen";
 import { watersTileEntities } from "./waters";
 import { balance } from "../balance";
@@ -149,7 +150,7 @@ export const tileEntities = [
     footprint: [1, 1],
     blocksMovement: true,
     breakable: furniture("item.wood_chest", true),
-    components: [{ kind: "container", slots: 18 }],
+    components: [{ kind: "container", slots: balance.storage.chestWood }],
     sprite: "te.wood_chest.closed",
     looks: { open: "te.wood_chest.open" },
     tags: [],
@@ -518,4 +519,5 @@ export const tileEntities = [
   ...fieldsTileEntities,
   ...kitchenTileEntities,
   ...watersTileEntities,
+  ...craftsTileEntities,
 ] as const;

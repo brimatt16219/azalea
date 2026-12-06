@@ -2022,5 +2022,111 @@
     "looks": [
       "mutation"
     ]
+  },
+  "te.copper_chest.closed": {
+    "variants": {
+      "iron": {
+        "warm_2": "metal_2",
+        "warm_3": "metal_3",
+        "warm_4": "metal_4"
+      }
+    }
+  },
+  "te.copper_chest.open": {
+    "variants": {
+      "iron": {
+        "warm_2": "metal_2",
+        "warm_3": "metal_3"
+      }
+    }
+  },
+  "item.chest_kit": {
+    "variants": {
+      "iron": {
+        "warm_1": "metal_1",
+        "warm_2": "metal_2",
+        "warm_3": "metal_3",
+        "warm_4": "metal_4"
+      }
+    }
+  },
+  "item.clay_pot": {
+    "variants": {
+      "unfired": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4",
+        "skin_5": "metal_5"
+      }
+    }
+  },
+  "item.plate": {
+    "variants": {
+      "unfired": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4",
+        "skin_5": "metal_5"
+      }
+    }
+  },
+  "item.bowl": {
+    "variants": {
+      "unfired": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4",
+        "skin_5": "metal_5"
+      }
+    }
+  },
+  "item.rug": {
+    "variants": {
+      "daisy": {
+        "petal_1": "stone_2",
+        "petal_2": "stone_3",
+        "petal_3": "stone_4",
+        "petal_4": "stone_5",
+        "petal_5": "glow_1"
+      },
+      "clover": {
+        "petal_1": "grass_1",
+        "petal_2": "grass_2",
+        "petal_3": "grass_3",
+        "petal_4": "grass_4",
+        "petal_5": "grass_5"
+      },
+      "bluebell": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "sky_3"
+      },
+      "poppy": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "marigold": {
+        "petal_1": "wood_2",
+        "petal_2": "warm_3",
+        "petal_3": "warm_4",
+        "petal_4": "glow_1",
+        "petal_5": "glow_2"
+      },
+      "buttercup": {
+        "petal_1": "wood_3",
+        "petal_2": "wood_4",
+        "petal_3": "glow_1",
+        "petal_4": "glow_2",
+        "petal_5": "glow_3"
+      }
+    }
   }
 }

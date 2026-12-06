@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
+import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
@@ -46,6 +47,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...fieldsItems.filter((item) => item.tags.includes("sprinkler")),
     // Cooking waits for the Blooming, and the pot, skillet and oven for a fire.
     ...kitchenItems,
+    // Crafts and storage are made at the workbench after it (some from metal).
+    ...craftsItems,
   ].map((item) => item.id),
 );
 

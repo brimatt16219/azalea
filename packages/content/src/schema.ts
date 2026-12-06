@@ -209,6 +209,20 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * sets the tile's quality odds to rich loam until the season changes.
    */
   z.strictObject({ kind: z.literal("enrich"), effect: z.enum(["speed", "loam"]) }),
+  /**
+   * Used up on a tile entity of the kind `from`, which becomes `into` in
+   * place, every stack keeping its slot (an upgrade kit on a chest, 6.11).
+   */
+  z.strictObject({
+    kind: z.literal("upgrade"),
+    from: TileEntityIdSchema,
+    into: TileEntityIdSchema,
+  }),
+  /**
+   * Used up from the bag: the character wears it for good and gains
+   * `balance.storage.backpackSlots` bag slots. A second one is refused (6.11).
+   */
+  z.strictObject({ kind: z.literal("backpack") }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -515,6 +529,10 @@ export const ItemDefSchema = z.strictObject({
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
 
+/** The craft minigames (docs/24-milestone-v0.3-spec.md, 6.10). */
+export const MINIGAMES = ["hammer", "wheel", "loom"] as const;
+export type Minigame = (typeof MINIGAMES)[number];
+
 export const RecipeDefSchema = z
   .strictObject({
     id: RecipeIdSchema,
@@ -549,6 +567,13 @@ export const RecipeDefSchema = z
     dailyLimit: count.optional(),
     /** Pels taken from the maker's wallet, as well as the inputs (a villager's price, 6.9). */
     pels: count.optional(),
+    /**
+     * Made through a craft minigame (6.10, D-079). Skipping it, or making it
+     * where no minigame can be played, gives base quality.
+     */
+    minigame: z.enum(MINIGAMES).optional(),
+    /** Its outputs carry the stars the minigame earned, `max(1, good)`. */
+    quality: z.literal(true).optional(),
   })
   .refine(
     (recipe) =>
@@ -556,7 +581,10 @@ export const RecipeDefSchema = z
       (recipe.loot?.rolls.length ?? 0) > 0 ||
       recipe.fluidOut !== undefined,
     { message: "a recipe must give something: outputs, loot or a fluid" },
-  );
+  )
+  .refine((recipe) => !recipe.quality || recipe.minigame !== undefined, {
+    message: "only a minigame gives quality",
+  });
 export type RecipeDef = z.infer<typeof RecipeDefSchema>;
 
 export const ComponentDefSchema = z.discriminatedUnion("kind", [
@@ -711,6 +739,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   /** A cell of a Foundry that pours, while open, onto a casting machine beside it. */
   z.strictObject({ kind: z.literal("faucet") }),
   z.strictObject({ kind: z.literal("portal"), target: otherId }),
+  /**
+   * Holds up to `stacks` full stacks of one item kind, set by the first one
+   * put in and forgotten when it is empty (6.11). Its front shows the item.
+   */
+  z.strictObject({ kind: z.literal("drawer"), stacks: count }),
   /**
    * A cooking station (6.7): ingredients in its slots become a dish when a
    * player asks, after `sec`. It tries the named recipes of its station and

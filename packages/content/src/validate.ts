@@ -435,6 +435,24 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       checkBlock(`${path}.use.block`, item.use.block);
       checkTileEntity(`${path}.use.into`, item.use.into);
     }
+    if (item.use?.kind === "upgrade") {
+      checkTileEntity(`${path}.use.from`, item.use.from);
+      checkTileEntity(`${path}.use.into`, item.use.into);
+      // Every stack keeps its slot (6.11), so the new one holds at least as many.
+      const slotsOf = (id: string) =>
+        tileEntities
+          .find((def) => def.id === id)
+          ?.components.find((component) => component.kind === "container")?.slots;
+      const from = slotsOf(item.use.from);
+      const into = slotsOf(item.use.into);
+      if (from === undefined || into === undefined || into < from) {
+        report(
+          "schema",
+          `${path}.use`,
+          "an upgrade turns a container into one with at least as many slots",
+        );
+      }
+    }
     if (item.helper && !helperHomes.has(item.id)) {
       report("schema", `${path}.helper`, "no tile entity has a slot for this helper");
     }
@@ -872,6 +890,19 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
   }
   for (const recipe of recipes) {
+    if (recipe.quality) {
+      // The stars land on the outputs, so each must be able to carry them.
+      recipe.outputs.forEach((output, i) => {
+        const made = itemsById.get(output.item);
+        if (made && !made.hasQuality) {
+          report(
+            "schema",
+            `recipes[${recipe.id}].outputs[${i}]`,
+            "a quality recipe makes things with stars",
+          );
+        }
+      });
+    }
     if (recipe.dailyLimit !== undefined && !villagerStations.has(recipe.station)) {
       report("schema", `recipes[${recipe.id}].dailyLimit`, "only a villager's trade has one");
     }
@@ -970,9 +1001,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       report("dangling_ref", `${path}.weather`, `weather "${mutation.weather}" is not defined`);
     }
     checkSeasons(`${path}.seasons`, mutation.seasons);
-    // Every item that carries quality is drawn in every mutation's look.
+    // Everything grown or caught that carries quality (all of it food) is
+    // drawn in every mutation's look. Crafts carry stars but never mutate.
     for (const item of items) {
-      if (item.hasQuality)
+      if (item.hasQuality && item.food)
         checkSprite(`${path}.variant`, mutationLook(item.sprite, mutation.variant));
     }
   }

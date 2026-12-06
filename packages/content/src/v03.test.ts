@@ -469,7 +469,7 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     expect(new Set(mutations.map((one) => one.variant)).size).toBe(mutations.length);
   });
 
-  test("every quality item must be drawn in every mutation's look", () => {
+  test("every grown or caught quality item must be drawn in every mutation's look", () => {
     expect(mutationLook("item.turnip", "wet")).toBe("item.turnip@wet");
     expect(mutationLook("item.button_cap@chanterelle", "wet")).toBe(
       "item.button_cap@chanterelle_wet",
@@ -478,7 +478,8 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     const missing = validateContent(content as RawContent, { spriteIds: drawn }).issues.filter(
       (issue) => issue.path.endsWith(".variant"),
     );
-    expect(missing.length).toBe(mutations.length * allItems.filter((one) => one.hasQuality).length);
+    const mutable = allItems.filter((one) => one.hasQuality && one.food);
+    expect(missing.length).toBe(mutations.length * mutable.length);
     expect(missing[0]?.code).toBe("missing_sprite");
   });
 
@@ -749,5 +750,171 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
     expect(codes({ ...content, fish: content.fish.slice(1) } as RawContent)).toContain(
       `unreachable items[${base?.item}]`,
     );
+  });
+});
+
+describe("v0.3 stage E content, Crafts and storage (5.2, 5.3, 5.5, 5.9, 6.10, 6.11)", () => {
+  const allTileEntities: readonly TileEntityDef[] = tileEntities;
+  const te = (id: string) => allTileEntities.find((one) => one.id === id);
+  const slotsOf = (id: string) =>
+    te(id)?.components.find((component) => component.kind === "container")?.slots;
+
+  test("the Hearth tab has no cycle, every quest is reachable, and none needs what comes after it (acceptance test 136)", () => {
+    const issues = validateContent(content as RawContent).issues;
+    expect(issues.filter((issue) => issue.code === "cycle")).toEqual([]);
+    const reach = checkReachability(content);
+    expect(reach.unreachableQuests).toEqual([]);
+    expect(hearth.length).toBeGreaterThanOrEqual(34);
+    // Every quest on the tab needs only quests on the tab.
+    const onTab = new Set(hearth.map((quest) => quest.id));
+    for (const quest of hearth) {
+      for (const need of quest.needs)
+        expect(onTab.has(need), `${quest.id} needs ${need}`).toBe(true);
+    }
+    // A quest that asks for something only a later quest gives is never done.
+    const first = hearth[0];
+    if (!first) throw new Error("the Hearth tab is empty");
+    const early: QuestDef = {
+      ...first,
+      id: "quest.hearth.test_early",
+      needs: [first.id],
+      objectives: [{ have: { item: "item.test_prize" }, count: 1 }],
+      rewards: {},
+    };
+    const late: QuestDef = {
+      ...first,
+      id: "quest.hearth.test_late",
+      needs: [early.id],
+      objectives: [],
+      rewards: { items: [{ item: "item.test_prize", count: 1 }] },
+    };
+    const prize: ItemDef = { ...(item("item.twig") as ItemDef), id: "item.test_prize", tags: [] };
+    const out = checkReachability({
+      ...content,
+      items: [...content.items, prize],
+      quests: [...content.quests, early, late],
+    });
+    expect(out.unreachableQuests).toEqual(["quest.hearth.test_early", "quest.hearth.test_late"]);
+  });
+
+  test("the wheel, the loom, the kits, the drawer, the backpack and every craft are reachable", () => {
+    expect(checkReachability(content).unreachableItems).toEqual([]);
+    for (const id of [
+      "item.pottery_wheel",
+      "item.loom",
+      "item.linen",
+      "item.rug_poppy",
+      "item.clay_pot",
+      "item.plate",
+      "item.bowl",
+      "item.copper_chest_kit",
+      "item.iron_chest_kit",
+      "item.copper_chest",
+      "item.iron_chest",
+      "item.drawer",
+      "item.backpack",
+    ]) {
+      expect(item(id), id).toBeDefined();
+    }
+  });
+
+  test("the loom and the wheel make things with stars through their minigame", () => {
+    for (const one of allRecipes.filter((r) => r.minigame !== undefined)) {
+      expect(one.quality, one.id).toBe(true);
+      for (const out of one.outputs) expect(item(out.item)?.hasQuality, one.id).toBe(true);
+    }
+    expect(recipe("recipe.linen")).toMatchObject({ station: "station.loom", minigame: "loom" });
+    expect(recipe("recipe.linen")?.inputs).toEqual([{ ref: { item: "item.fiber" }, count: 4 }]);
+    // One rug per flower, in its color.
+    const rugs = allRecipes.filter((r) => r.id.startsWith("recipe.rug_"));
+    expect(rugs).toHaveLength(6);
+    for (const rug of rugs) {
+      expect(rug.inputs[0]).toEqual({ ref: { item: "item.linen" }, count: 6 });
+      const flower = rug.inputs[1]?.ref;
+      expect(flower && "item" in flower && item(flower.item)?.tags).toContain("flower");
+    }
+    // Pottery is thrown on the wheel, then fired in the kiln with fuel.
+    for (const piece of ["clay_pot", "plate", "bowl"]) {
+      expect(recipe(`recipe.throw_${piece}`)).toMatchObject({
+        station: "station.pottery_wheel",
+        minigame: "wheel",
+        outputs: [{ item: `item.unfired_${piece}`, count: 1 }],
+      });
+      expect(recipe(`recipe.throw_${piece}`)?.inputs).toEqual([
+        { ref: { item: "item.clay" }, count: 2 },
+      ]);
+      expect(recipe(`recipe.fire_${piece}`)).toMatchObject({
+        station: "station.kiln",
+        outputs: [{ item: `item.${piece}`, count: 1 }],
+      });
+    }
+    // A fired bowl also makes a mixing bowl (5.3).
+    expect(recipe("recipe.mixing_bowl_from_bowl")?.outputs).toEqual([
+      { item: "item.mixing_bowl", count: 1 },
+    ]);
+    // Crafts carry stars but never mutate, so they have no mutation looks.
+    expect(item("item.linen")?.food).toBeUndefined();
+  });
+
+  test("chests grow by kit in place: 18, 27, 36, and a drawer holds 32 stacks", () => {
+    const { storage } = balance;
+    expect([
+      slotsOf("te.wood_chest"),
+      slotsOf("te.copper_chest"),
+      slotsOf("te.iron_chest"),
+    ]).toEqual([storage.chestWood, storage.chestCopper, storage.chestIron]);
+    expect(item("item.copper_chest_kit")?.use).toEqual({
+      kind: "upgrade",
+      from: "te.wood_chest",
+      into: "te.copper_chest",
+    });
+    expect(item("item.iron_chest_kit")?.use).toEqual({
+      kind: "upgrade",
+      from: "te.copper_chest",
+      into: "te.iron_chest",
+    });
+    // Nothing inside is ever spilled: a full chest or drawer is not broken.
+    for (const id of ["te.copper_chest", "te.iron_chest", "te.drawer"]) {
+      expect(te(id)?.breakable?.requiresEmpty, id).toBe(true);
+    }
+    expect(te("te.drawer")?.components).toEqual([{ kind: "drawer", stacks: storage.drawerStacks }]);
+    expect(item("item.backpack")?.use).toEqual({ kind: "backpack" });
+    expect(recipe("recipe.backpack")?.inputs.map((input) => input.ref)).toContainEqual({
+      item: "item.linen",
+    });
+    // The Waters chapter rewards a drawer now that drawers exist (5.9).
+    const quest = hearth.find((q) => q.id === "quest.hearth.five_hundred");
+    expect(quest?.rewards.items).toEqual([{ item: "item.drawer", count: 1 }]);
+  });
+
+  test("the validator refuses a kit onto something smaller and stars without a minigame", () => {
+    const kit = item("item.iron_chest_kit");
+    if (!kit) throw new Error("no iron kit");
+    const backwards = {
+      ...kit,
+      use: { kind: "upgrade", from: "te.iron_chest", into: "te.wood_chest" },
+    };
+    expect(
+      codes({
+        ...content,
+        items: content.items.map((one) => (one.id === kit.id ? backwards : one)),
+      } as RawContent),
+    ).toContain("schema items[item.iron_chest_kit].use");
+    const linen = recipe("recipe.linen");
+    if (!linen) throw new Error("no linen recipe");
+    const plain = {
+      ...linen,
+      id: "recipe.plain_cloth",
+      outputs: [{ item: "item.fiber", count: 1 }],
+    };
+    expect(codes({ ...content, recipes: [...content.recipes, plain] } as RawContent)).toContain(
+      "schema recipes[recipe.plain_cloth].outputs[0]",
+    );
+    const noGame = { ...linen, id: "recipe.lucky_cloth", minigame: undefined };
+    expect(
+      codes({ ...content, recipes: [...content.recipes, noGame] } as RawContent).some((code) =>
+        code.startsWith("schema recipes"),
+      ),
+    ).toBe(true);
   });
 });
