@@ -575,6 +575,13 @@ export const balance = {
       /** Everything else that sells. */
       items: {
         "item.fiber": 2,
+        // What the Meadow Shelf's creatures drop (v0.4, 5.11).
+        "item.puff_fluff": 4,
+        "item.thistle_down": 4,
+        "item.gust_feather": 6,
+        "item.shell_chip": 6,
+        "item.snap_seed": 5,
+        "item.pollen_dust": 5,
         "item.flour": 15,
         "item.sugar": 15,
         "item.water_cup": 1,

@@ -1,4 +1,5 @@
 import { defineZoneTemplate } from "../define";
+import { meadowShelfZone } from "./meadowShelf";
 
 /** v0.1 zone templates (docs/20-milestone-v0.1-spec.md, 3.1 and 3.5). */
 export const zoneTemplates = [
@@ -33,4 +34,5 @@ export const zoneTemplates = [
       },
     ],
   }),
+  meadowShelfZone,
 ] as const;

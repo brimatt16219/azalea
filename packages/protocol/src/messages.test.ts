@@ -135,7 +135,10 @@ describe("client messages (7.1)", () => {
     const at = (x: number, y: number, z: number) => ok("breakStart", { seq: 1, x, y, z });
     expect(at(-22, -22, 0)).toBe(true);
     expect(at(25, 25, 15)).toBe(true);
-    expect(at(26, 0, 8)).toBe(false);
+    // The widest zone is the Meadow Shelf, its floors side by side (D-095).
+    expect(at(239, 47, 8)).toBe(true);
+    expect(at(240, 0, 8)).toBe(false);
+    expect(at(0, 48, 8)).toBe(false);
     expect(at(0, -23, 8)).toBe(false);
     expect(at(0, 0, 16)).toBe(false);
     expect(at(0, 0, -1)).toBe(false);
@@ -237,7 +240,7 @@ describe("client messages (7.1)", () => {
     expect(ok("requestChunks", { zoneId: "home", coords: coords(16) })).toBe(true);
     expect(ok("requestChunks", { zoneId: "home", coords: coords(17) })).toBe(false);
     expect(ok("requestChunks", { zoneId: "home", coords: [] })).toBe(false);
-    expect(ok("requestChunks", { zoneId: "home", coords: [{ cx: 2, cy: 0 }] })).toBe(false);
+    expect(ok("requestChunks", { zoneId: "home", coords: [{ cx: 15, cy: 0 }] })).toBe(false);
     expect(ok("requestChunks", { zoneId: "home", coords: [{ cx: 0, cy: -3 }] })).toBe(false);
     expect(ok("requestChunks", { zoneId: "", coords: coords(1) })).toBe(false);
   });
@@ -469,7 +472,7 @@ describe("server messages (7.2)", () => {
     expect(parses("chunk", chunk)).toBe(true);
     expect(parses("chunk", { ...chunk, bytes: new Uint8Array(0), tileEntities: [] })).toBe(true);
     expect(parses("chunk", { ...chunk, bytes: [1, 0, 1] })).toBe(false);
-    expect(parses("chunk", { ...chunk, cx: 2 })).toBe(false);
+    expect(parses("chunk", { ...chunk, cx: 15 })).toBe(false);
   });
 
   test("welcome needs all 36 slots and a held slot on the hotbar", () => {

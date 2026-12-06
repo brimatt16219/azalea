@@ -1,12 +1,13 @@
 import { defineBlock, defineTileEntity } from "../define";
-import type { CreatureDef, DungeonDef, FixtureRole, MuralDef, RoomDef } from "../schema";
+import type { FixtureRole } from "../schema";
+import { hollowBurrow, hollowBurrowMural, hollowBurrowRooms, meadowCreatures } from "./meadowShelf";
 
 /**
  * v0.4 stage B, Adventure: the dungeon islands (docs/25-milestone-v0.4-spec.md,
  * 5.12, D-106). This file holds the pieces every dungeon is built from: the
  * Meadow Shelf's blocks and the fixtures (doors, plates, bells, sockets,
- * vents, chests, links). The creatures, the rooms of the Hollow Burrow and
- * the dungeon itself join in the next PR, with the items they give.
+ * vents, chests, links). The Hollow Burrow itself, its creatures and its map
+ * are in `meadowShelf.ts`.
  */
 
 const nothing = { rolls: [] };
@@ -125,11 +126,11 @@ export const dungeonTileEntities = [
   fixture("gangplank", "link", { blocksMovement: false }),
 ] as const;
 
-/** The creatures of the dungeon islands (5.11). The Meadow Shelf's arrive with the Hollow Burrow. */
-export const creatures: readonly CreatureDef[] = [];
+/** The creatures of the dungeon islands (5.11). */
+export const creatures = [...meadowCreatures] as const;
 /** Rooms of the dungeon maps (5.12). */
-export const rooms: readonly RoomDef[] = [];
+export const rooms = [...hollowBurrowRooms] as const;
 /** The capstone dungeons (D-106). */
-export const dungeons: readonly DungeonDef[] = [];
+export const dungeons = [hollowBurrow] as const;
 /** The murals of the dungeons (D-106, D-107). */
-export const murals: readonly MuralDef[] = [];
+export const murals = [hollowBurrowMural] as const;

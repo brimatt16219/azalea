@@ -51,4 +51,12 @@ export const skills = [
     // Bigger catches for the catch log (v0.3, 6.8).
     passive: { stat: "fishingSize", perLevel: 0.02 },
   }),
+  defineSkill({
+    id: "skill.combat",
+    name: "skill.combat.name",
+    description: "skill.combat.desc",
+    icon: "ui.skill.combat",
+    // Every weapon a little stronger (v0.4, 5.11). Levelled by soothing creatures.
+    passive: { stat: "attackPower", perLevel: 0.01 },
+  }),
 ] as const;

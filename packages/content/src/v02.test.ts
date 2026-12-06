@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { combatItems } from "./defs/combat";
+import { meadowItems } from "./defs/meadowShelf";
 import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
@@ -52,6 +53,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...craftsItems,
     // Weapons are made at the Tool Bench or sold by villagers who arrive with it.
     ...combatItems,
+    // The Hollow Burrow docks after the capstone's last quest before the Blooming.
+    ...meadowItems,
   ].map((item) => item.id),
 );
 
@@ -92,7 +95,7 @@ function withQuests(list: QuestDef[], extra: Partial<RawContent> = {}): RawConte
 }
 
 describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () => {
-  test("has the four skills (and Cooking and Fishing from v0.3) and the Roots chapter", () => {
+  test("has the four skills (and Cooking and Fishing from v0.3, Combat from v0.4) and the Roots chapter", () => {
     expect(skills.map((s) => s.id)).toEqual([
       "skill.farming",
       "skill.foraging",
@@ -100,6 +103,7 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
       "skill.smithing",
       "skill.cooking",
       "skill.fishing",
+      "skill.combat",
     ]);
     expect(quests.filter((q) => q.chapter === "roots")).toHaveLength(10);
   });
