@@ -345,9 +345,15 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
   }
 
   // Links: two ends to a pair, walked from an end that can be left to one that can be reached.
+  // The gangplank is the one link whose other end is the home island's (6.9).
   const linkEnds = new Map<string, { room: string; way: string; shortcut: boolean }[]>();
+  const gangplanks: string[] = [];
   for (const [id, { def }] of placed) {
     for (const link of def.links ?? []) {
+      if (link.kind === "gangplank") {
+        gangplanks.push(id);
+        continue;
+      }
       const list = linkEnds.get(link.pair) ?? [];
       list.push({ room: id, way: link.way, shortcut: link.shortcut === true });
       linkEnds.set(link.pair, list);
@@ -379,6 +385,9 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
     report(where, "needs exactly one dock room, on the surface");
   }
   if (dungeon.floors[0]?.kind !== "surface") report(where, "its first floor is the surface");
+  if (gangplanks.length !== 1 || placed.get(gangplanks[0] ?? "")?.def.role !== "dock") {
+    report(where, "needs exactly one gangplank, in the dock room");
+  }
   for (const floor of dungeon.floors.slice(1)) {
     if (floor.kind !== "below")
       report(`${where}.floors[${floor.id}]`, "only the first floor is the surface");

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { dungeonTileEntities } from "./defs/dungeons";
+import { meadowShelfZone } from "./defs/meadowShelf";
 import { bridgeCost, walkDungeon, type MapLookups } from "./dungeonMap";
 import { checkReachability } from "./reachability";
 import { content } from "./registry";
@@ -18,6 +19,7 @@ const H = SCREEN.h;
 /** Pieces by legend character. */
 const legend = {
   C: { te: "te.burrow_chest" },
+  G: { te: "te.gangplank" },
   L: { te: "te.burrow_stairs" },
   M: { te: "te.mural_stone" },
   P: { te: "te.pressure_plate" },
@@ -101,8 +103,12 @@ function sample(change: (rooms: RoomDef[]) => RoomDef[] = (r) => r) {
       put: [
         [CENTER, MID, "L"],
         [3, 3, "M"],
+        [CENTER, 9, "G"],
       ],
-      links: [{ at: [CENTER, MID], kind: "stairs", pair: "down", way: "both" }],
+      links: [
+        { at: [CENTER, MID], kind: "stairs", pair: "down", way: "both" },
+        { at: [CENTER, 9], kind: "gangplank", pair: "home", way: "both" },
+      ],
       mural: 1,
     }),
     room({
@@ -299,6 +305,25 @@ describe("dungeon maps (D-106, 5.12, acceptance test 159)", () => {
     expect(found).toContain("cannot be reached from the dock");
   });
 
+  test("the dock has exactly one gangplank, the end that meets home (6.9)", () => {
+    const { rooms, dungeon } = sample((all) =>
+      all.map((one) =>
+        one.id === "room.t_dock"
+          ? {
+              ...one,
+              rows: one.rows.map((row, y) =>
+                y === 9 ? row.slice(0, CENTER) + "." + row.slice(CENTER + 1) : row,
+              ),
+              links: (one.links ?? []).filter((link) => link.kind !== "gangplank"),
+            }
+          : one,
+      ),
+    );
+    expect(messages(walkDungeon(dungeon, look(rooms)))).toContain(
+      "needs exactly one gangplank, in the dock room",
+    );
+  });
+
   test("an item puzzle opens only once the mini-boss has given the item", () => {
     // A socket puzzle in the rest room opens the way down instead of a key.
     const { rooms, dungeon } = sample((all) =>
@@ -413,30 +438,23 @@ describe("dungeons in content validation (D-106, D-107)", () => {
     const { rooms, dungeon } = sample();
     return {
       ...content,
-      zoneTemplates: [
-        ...content.zoneTemplates,
-        {
-          ...content.zoneTemplates[0],
-          id: "zone.t_island",
-          kind: "dungeon" as const,
-          giftsBeside: undefined,
-          gifts: [],
-        },
-      ].map((one) => {
-        const { giftsBeside, ...rest } = one;
-        return giftsBeside === undefined ? rest : one;
-      }),
-      creatures: changes.creatures ?? [
-        creature("creature.t_mini", {
-          soothed: { gives: [{ item: "item.twig", count: 1 }], stays: false },
-        }),
-        creature("creature.t_keeper", {
-          soothed: { gives: [{ item: "item.leaves", count: 1 }], stays: true },
-        }),
+      zoneTemplates: [...content.zoneTemplates, { ...meadowShelfZone, id: "zone.t_island" }],
+      // The test island joins the real ones.
+      creatures: [
+        ...content.creatures,
+        ...(changes.creatures ?? [
+          creature("creature.t_mini", {
+            soothed: { gives: [{ item: "item.twig", count: 1 }], stays: false },
+          }),
+          creature("creature.t_keeper", {
+            soothed: { gives: [{ item: "item.leaves", count: 1 }], stays: true },
+          }),
+        ]),
       ],
-      rooms,
-      dungeons: [dungeon],
+      rooms: [...content.rooms, ...rooms],
+      dungeons: [...content.dungeons, dungeon],
       murals: [
+        ...content.murals,
         {
           id: "mural.t",
           name: "test.mural.name",
@@ -464,7 +482,7 @@ describe("dungeons in content validation (D-106, D-107)", () => {
   test("a finishable dungeon with its Keeper and mini-boss passes", () => {
     const result = validateContent(raw());
     expect(result.issues).toEqual([]);
-    expect(result.counts.dungeons).toBe(1);
+    expect(result.counts.dungeons).toBe(2);
   });
 
   test("a Keeper must give the Keystone Seed and stay; every wind-up is shown long enough", () => {
@@ -543,5 +561,32 @@ describe("what a dungeon island gives (reachability)", () => {
     expect(run(["quest.never"], ["item.t_blade"])).toEqual(["item.t_gem", "item.t_fluff"]);
     expect(run([], [])).toEqual(["item.t_fluff", "item.t_blade"]);
     expect(run([], ["item.t_blade"])).toEqual([]);
+  });
+});
+
+describe("the Hollow Burrow (5.12, D-106)", () => {
+  const burrow = content.dungeons.find((one) => one.id === "dungeon.hollow_burrow");
+  const at = (order: string[], id: string) => order.indexOf(`room.${id}`);
+
+  test("its map walks clean from the dock to the Hollow Heart, through all 33 rooms", () => {
+    expect(burrow).toBeDefined();
+    if (!burrow) return;
+    const result = walkDungeon(burrow, look(content.rooms));
+    expect(result.problems).toEqual([]);
+    expect(result.order).toHaveLength(33);
+    expect(result.order[0]).toBe("room.meadow_dock");
+    // The surface, then 27 rooms below it (5.12).
+    expect(burrow.floors[0]?.rooms).toHaveLength(6);
+    expect(burrow.floors.slice(1).flatMap((floor) => floor.rooms)).toHaveLength(27);
+  });
+
+  test("the Seed Sling comes before every place only it reaches, the Acorn Key before the Keeper", () => {
+    if (!burrow) return;
+    const { order } = walkDungeon(burrow, look(content.rooms));
+    const prickle = at(order, "archive_prickles_den");
+    for (const id of ["archive_hidden_archive", "archive_root_chute", "vault_pollen_hall"]) {
+      expect(at(order, id)).toBeGreaterThan(prickle);
+    }
+    expect(at(order, "vault_hollow_heart")).toBeGreaterThan(at(order, "vault_seed_vault"));
   });
 });

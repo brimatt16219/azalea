@@ -231,6 +231,13 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * `balance.storage.backpackSlots` bag slots. A second one is refused (6.11).
    */
   z.strictObject({ kind: z.literal("backpack") }),
+  /**
+   * A sling (the Seed Sling, 5.12): fires a seed from the bag up to `range`
+   * tiles the way the character faces. In a dungeon it rings bells, grows pads
+   * in sockets, pops puff pods and plugs vents; at home it plants on farmland
+   * in range and knocks ripe fruit from a tree. It does no damage.
+   */
+  z.strictObject({ kind: z.literal("sling"), range: z.number().positive() }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -453,6 +460,39 @@ export const FoodSchema = z.strictObject({
 });
 export type Food = z.infer<typeof FoodSchema>;
 
+/** The numbers that modifiers change (engine 8). More arrive with their systems. */
+export const StatIdSchema = z.enum([
+  "moveSpeed",
+  "breakSpeed",
+  "breakSpeed.axe",
+  "breakSpeed.pickaxe",
+  "breakSpeed.shovel",
+  "cropYield",
+  "toolWear",
+  /** Tiles further a character reaches (a glass lens). */
+  "reach",
+  // Vitals (D-087): hearts, and how fast work goes.
+  "maxHealth",
+  "workSpeed",
+  // How fast trees and crops grow. A season changes them for the whole world.
+  "treeGrowth",
+  "cropGrowth",
+  /** Percent points added to every mutation chance above 0 (5.4). */
+  "luck",
+  // Fishing (5.7): the wait for a bite, and the size a catch rolls.
+  "fishingBite",
+  "fishingSize",
+  /** How much a character's dishes heal (the Cooking passive, 6.7). */
+  "dishHeal",
+  // Combat (v0.4, 5.11): every weapon's power, cooldown and reach, and how hard a hit lands.
+  "attackPower",
+  "attackCooldown",
+  "attackRange",
+  "critChance",
+  "defense",
+]);
+export type StatId = z.infer<typeof StatIdSchema>;
+
 export const ItemDefSchema = z.strictObject({
   id: ItemIdSchema,
   name: StringKeySchema,
@@ -527,6 +567,16 @@ export const ItemDefSchema = z.strictObject({
   food: FoodSchema.optional(),
   /** A weapon (v0.4, D-098): what it does is in its weapon definition. Goes in a weapon slot. */
   weapon: WeaponIdSchema.optional(),
+  /** An accessory (5.11): worn in an accessory slot, its effects held while worn. */
+  accessory: z
+    .strictObject({
+      effects: z
+        .array(
+          z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
+        )
+        .min(1),
+    })
+    .optional(),
   /** A cooked dish (6.7): its healing, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
   dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
   /** 0..3 stars stored on the stack. */
@@ -1050,39 +1100,6 @@ export const ZoneTemplateDefSchema = z.strictObject({
   ),
 });
 export type ZoneTemplateDef = z.infer<typeof ZoneTemplateDefSchema>;
-
-/** The numbers that modifiers change (engine 8). More arrive with their systems. */
-export const StatIdSchema = z.enum([
-  "moveSpeed",
-  "breakSpeed",
-  "breakSpeed.axe",
-  "breakSpeed.pickaxe",
-  "breakSpeed.shovel",
-  "cropYield",
-  "toolWear",
-  /** Tiles further a character reaches (a glass lens). */
-  "reach",
-  // Vitals (D-087): hearts, and how fast work goes.
-  "maxHealth",
-  "workSpeed",
-  // How fast trees and crops grow. A season changes them for the whole world.
-  "treeGrowth",
-  "cropGrowth",
-  /** Percent points added to every mutation chance above 0 (5.4). */
-  "luck",
-  // Fishing (5.7): the wait for a bite, and the size a catch rolls.
-  "fishingBite",
-  "fishingSize",
-  /** How much a character's dishes heal (the Cooking passive, 6.7). */
-  "dishHeal",
-  // Combat (v0.4, 5.11): every weapon's power, cooldown and reach, and how hard a hit lands.
-  "attackPower",
-  "attackCooldown",
-  "attackRange",
-  "critChance",
-  "defense",
-]);
-export type StatId = z.infer<typeof StatIdSchema>;
 
 /** A named change to one or more stats, stacked with others by whoever holds it. */
 export const ModifierDefSchema = z.strictObject({

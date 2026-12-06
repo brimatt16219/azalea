@@ -84,7 +84,7 @@ describe("breaking and placing", () => {
     expect(place(3, 1, 9)).toBe("blocked");
     expect(place(2, 1, 9, 5)).toBe("wrong_target");
     // No message can even name a cell outside the widest zone.
-    expect(place(26, 1, 8)).toBe("bad_message");
+    expect(place(240, 1, 8)).toBe("bad_message");
     expect(place(2, 1, 16)).toBe("bad_message");
     expect(a.has("item.dirt")).toBe(9);
     expect(a.got("inventoryDelta")).toEqual([]);
