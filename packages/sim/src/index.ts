@@ -28,4 +28,5 @@ export {
 } from "./game/cooking";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
 export { markerAt } from "./game/fishing";
+export { beatAt, needleAt } from "./game/minigames";
 export { dipAfter, stackPels, stackUnitPrice } from "./game/economy";

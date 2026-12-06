@@ -113,6 +113,8 @@ export interface TileEntityState {
     readonly out: readonly (ItemStack | null)[];
     readonly recipe: string | null;
     readonly doneAtTick: number | null;
+    /** The stars of what went in, kept for what comes out (a fired pot keeps the wheel's, 6.10). */
+    readonly stars?: Stars;
   };
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
   /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
@@ -127,6 +129,15 @@ export interface TileEntityState {
    * began, and when it is done. Its ingredients wait in `container`.
    */
   readonly cooking?: { readonly dish: ItemStack | null; readonly doneAtTick: number | null };
+  /**
+   * A drawer (6.11): its one item, set by the first one put in, how many it
+   * holds, and the instance data every one of them shares. Empty, it forgets.
+   */
+  readonly drawer?: {
+    readonly item: string | null;
+    readonly count: number;
+    readonly inst?: ItemInstance;
+  };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;
   /** Something that eats: fed until a tick, and napping when that has passed. */
@@ -205,6 +216,8 @@ function freshState(def: TileEntityDef): TileEntityState {
         container: { slots: empty(component.slots) },
         cooking: { dish: null, doneAtTick: null },
       };
+    } else if (component.kind === "drawer") {
+      state = { ...state, drawer: { item: null, count: 0 } };
     } else if (component.kind === "faucet") {
       state = { ...state, faucet: { open: false } };
     }

@@ -29,6 +29,7 @@ import {
   type DevTools,
   type KitchenOffer,
   type LineNews,
+  type MinigameNews,
   type OpenContainer,
   type QuestBook,
   type TalkAnswer,
@@ -145,6 +146,8 @@ export interface PlayState {
   catches: Readonly<Record<string, number>>;
   /** Our own fishing line while it is out (6.8), with the host tick we had when the news came. */
   line: (LineNews & { heardTick: number }) | null;
+  /** Our own craft minigame while it is under way (6.10), with the host tick we had when the news came. */
+  minigame: (Extract<MinigameNews, { state: "play" }> & { heardTick: number }) | null;
   /** The open shipping crate: our own slots and the day's sales (6.9). */
   crate: CrateView | null;
   /** Easy minigames, from this device's settings (D-079). */
@@ -189,6 +192,10 @@ export interface PlayState {
   /** Sells from a bag slot to the villager of the open sell screen. */
   sellTo(slot: number, count: number): void;
   setEasy(easy: boolean): void;
+  /** A strike, a press or release of the wheel, or a loom tap, for the minigame under way (6.10). */
+  minigameInput(kind: "press" | "release" | "tap"): void;
+  /** Ends the minigame under way at once, with base quality. */
+  minigameSkip(): void;
   /** The round trip to the host, averaged, in milliseconds (0 before the first pong). */
   rttMs(): number;
   repair(slot: number): void;
@@ -281,6 +288,7 @@ const rest = {
   easy: easyMinigames(),
   catches: {},
   line: null,
+  minigame: null,
   crate: null,
   cooking: null,
   lying: false,
@@ -520,6 +528,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   pels: mirror.pels,
                   catches: mirror.catches,
                   line: null,
+                  minigame: null,
                   crate: null,
                 });
                 sync();
@@ -565,6 +574,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   if (get().panel?.kind === "sell") askAgain();
                 }
                 return;
+              case "minigame": {
+                const news = mirror.minigame;
+                if (news?.state === "play") {
+                  const heardTick = link?.snapshot()?.tick ?? get().tick;
+                  // The game takes the place of the craft screen it was started from.
+                  const panel = get().panel?.kind === "workbench" ? null : get().panel;
+                  set({ minigame: { ...news, heardTick }, panel });
+                } else {
+                  set({ minigame: null });
+                  if (news) get().toast("ui.toast.minigameDone", { stars: news.quality });
+                }
+                return;
+              }
               case "fishing": {
                 const news = mirror.line;
                 const out = news && news.state !== "caught" && news.state !== "lost";
@@ -843,6 +865,20 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       rttMs() {
         return link?.rttMs() ?? 0;
+      },
+      minigameInput(kind) {
+        const game = get().minigame;
+        if (!link || !game) return;
+        const clientTick = link.snapshot()?.tick;
+        link.send({
+          type: "minigameInput",
+          payload: { session: game.session, kind, ...(clientTick ? { clientTick } : {}) },
+        });
+      },
+      minigameSkip() {
+        const game = get().minigame;
+        if (!link || !game) return;
+        link.send({ type: "minigameSkip", payload: { session: game.session } });
       },
       setEasy(easy) {
         setEasyMinigames(easy);

@@ -212,14 +212,14 @@ describe("messages (section 7)", () => {
     expect(a.has("item.twig")).toBe(5);
   });
 
-  test("bad shapes, far cells and slots past 35 are refused and change nothing (acceptance test 36)", async () => {
+  test("bad shapes, far cells and slots past 44 are refused and change nothing (acceptance test 36)", async () => {
     const rig = await Rig.of([LAWN], [], { a: { at: [1.5, 1.5], items: stacks("item.dirt", 3) } });
     const a = await rig.join("a");
     const before = rig.host.state;
     const bad: [unknown, unknown][] = [
       ["dance", {}],
       [7, {}],
-      ["place", { seq: 1, slot: 36, x: 2, y: 1, z: 9 }],
+      ["place", { seq: 1, slot: 45, x: 2, y: 1, z: 9 }],
       ["place", { seq: 2, slot: 0, x: 999, y: 1, z: 9 }],
       ["place", { seq: 3, slot: 0, x: 2, y: 1, z: 16 }],
       ["breakStart", { seq: 4, x: 2, y: 1, z: 8, extra: true }],

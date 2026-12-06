@@ -147,6 +147,8 @@ interface SplashView {
   onGround: boolean;
 }
 
+/** How far into a drawer's top the item it keeps sits, in world pixels (6.11). */
+const DRAWER_LABEL_SINK = 8;
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
@@ -617,6 +619,9 @@ export class WorldScene extends Phaser.Scene {
       const stage = azaleaLook(this.link.mirror, lookups);
       look.sprite = (stage && def.looks?.[stage]) ?? def.sprite;
     }
+    // A drawer shows what it keeps lying on its top (6.11).
+    const kept = entity.state.drawer?.item;
+    if (kept) look.mark = lookups.item(kept)?.sprite ?? look.mark;
     // It stands on the floor of its cell, in the middle of its row.
     const px = (x + 0.5) * TILE;
     const py = floorPy(y, z);
@@ -649,8 +654,10 @@ export class WorldScene extends Phaser.Scene {
     if (markFrame && view.mark && view.mark.frame.name !== markFrame) {
       view.mark.setFrame(markFrame);
     } else if (markFrame && !view.mark) {
+      // What a drawer keeps lies on its top face; any other mark floats over the thing.
+      const markY = kept ? view.image.getBounds().top + DRAWER_LABEL_SINK : py - TILE - 2;
       view.mark = this.add
-        .image(px, py - TILE - 2, ATLAS, markFrame)
+        .image(px, markY, ATLAS, markFrame)
         .setOrigin(0.5, 1)
         .setDepth(depth + 0.0005);
     } else if (!look.mark && view.mark) {

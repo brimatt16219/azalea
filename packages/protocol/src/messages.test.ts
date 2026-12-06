@@ -2,6 +2,7 @@ import { balance, en } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import {
   INVENTORY_SLOTS,
+  MAX_INVENTORY_SLOTS,
   JoinOptionsSchema,
   PROTOCOL_VERSION,
   RATE_CLASS,
@@ -55,15 +56,17 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   cast: { seq: 6, ...cell },
   fishInput: { kind: "tap", clientTick: 1200 },
   reelCancel: {},
+  minigameInput: { session: 400, kind: "press", clientTick: 410 },
+  minigameSkip: { session: 400 },
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
   setEasy: { easy: true },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 31 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 33 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(31);
+    expect(types).toHaveLength(33);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -131,12 +134,13 @@ describe("client messages (7.1)", () => {
     }
   });
 
-  test("slots must be 0 to 35, and the held slot 0 to 8 (acceptance test 36)", () => {
+  test("slots must be 0 to 44 (35 without a backpack), and the held slot 0 to 8 (acceptance test 36)", () => {
     expect(INVENTORY_SLOTS).toBe(36);
+    expect(MAX_INVENTORY_SLOTS).toBe(45);
     for (const type of ["place", "repair", "dropItem"] as const) {
       const good = GOOD_CLIENT[type] as object;
-      expect(ok(type, { ...good, slot: 35 })).toBe(true);
-      expect(ok(type, { ...good, slot: 36 })).toBe(false);
+      expect(ok(type, { ...good, slot: 44 })).toBe(true);
+      expect(ok(type, { ...good, slot: 45 })).toBe(false);
       expect(ok(type, { ...good, slot: -1 })).toBe(false);
       expect(ok(type, { ...good, slot: 1.5 })).toBe(false);
     }
@@ -164,7 +168,8 @@ describe("client messages (7.1)", () => {
 
   test("an interaction is aimed at a cell, or uses the thing in a slot (v0.2, 7.1)", () => {
     expect(ok("interact", { seq: 1, verb: "use", slot: 3 })).toBe(true);
-    expect(ok("interact", { seq: 1, verb: "use", slot: 36 })).toBe(false);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 44 })).toBe(true);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 45 })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "use", ...cell })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "till", slot: 3 })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "use", slot: 3, ...cell })).toBe(false);
@@ -201,7 +206,8 @@ describe("client messages (7.1)", () => {
   test("interact only knows its twelve verbs", () => {
     const interact = GOOD_CLIENT.interact as object;
     const verbs = ["open", "till", "fill", "water", "harvest", "deposit", "collect"];
-    for (const verb of [...verbs, "work", "pour", "toggle", "sleep", "wake", "enrich", "convert"]) {
+    const later = ["work", "pour", "toggle", "sleep", "wake", "enrich", "convert"];
+    for (const verb of [...verbs, ...later, "upgrade", "store", "take"]) {
       expect(ok("interact", { ...interact, verb })).toBe(true);
     }
     expect(ok("interact", { ...interact, verb: "explode" })).toBe(false);
@@ -240,8 +246,9 @@ describe("client messages (7.1)", () => {
     expect(RATE_CLASS.chat).toBe("chat");
     // Hooks and reel taps have a bucket of their own, so a fast reel never starves the bag.
     expect(RATE_CLASS.fishInput).toBe("minigame");
+    expect(RATE_CLASS.minigameInput).toBe("minigame");
     const others = Object.entries(RATE_CLASS).filter(
-      ([type]) => !["input", "requestChunks", "chat", "fishInput"].includes(type),
+      ([type]) => !["input", "requestChunks", "chat", "fishInput", "minigameInput"].includes(type),
     );
     expect(others.every(([, rate]) => rate === "action")).toBe(true);
     expect(balance.net.rates).toEqual({
@@ -374,6 +381,16 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     state: "reeling",
     startTick: 4000,
     pattern: { periodTicks: 48, zoneFrom: 0.2, zoneTo: 0.6, hits: 1, misses: 0 },
+  },
+  minigame: {
+    state: "play",
+    session: 400,
+    kind: "wheel",
+    startTick: 400,
+    pattern: { periodTicks: 28, zoneFrom: 0.5, zoneTo: 0.7, rounds: 3 },
+    done: 1,
+    good: 1,
+    pressTick: 430,
   },
 };
 
@@ -629,8 +646,12 @@ describe("refusal reasons (7.4)", () => {
       "no_pels",
       "not_yours",
       "cannot_sell",
+      "kit_tier",
+      "drawer_other",
+      "drawer_full",
+      "backpack_worn",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(47);
+    expect(RejectReasonSchema.options).toHaveLength(51);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -664,8 +685,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 21", () => {
-  expect(PROTOCOL_VERSION).toBe(21);
+test("the protocol is at version 22", () => {
+  expect(PROTOCOL_VERSION).toBe(22);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

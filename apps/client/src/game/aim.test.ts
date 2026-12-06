@@ -618,3 +618,36 @@ describe("fishing (6.8)", () => {
     expect(use("reeling")).toEqual({ kind: "reel", input: "tap", cell: at });
   });
 });
+
+describe("chests and drawers (6.11)", () => {
+  const AT = GRASS;
+
+  test("a kit upgrades the chest it names, and another chest says why not", () => {
+    const kit = actor(stack("item.copper_chest_kit"));
+    const wood = world(standing("te.wood_chest"));
+    expect(resolve(wood, kit, AT).use).toMatchObject({
+      action: { kind: "interact", verb: "upgrade" },
+      reject: null,
+    });
+    const iron = world(standing("te.iron_chest"));
+    expect(resolve(iron, kit, AT).use).toMatchObject({
+      action: { verb: "upgrade" },
+      reject: "kit_tier",
+    });
+  });
+
+  test("a drawer takes its item in hand, says no to others and gives a stack to an empty hand", () => {
+    const empty = world(standing("te.drawer", { drawer: { item: null, count: 0 } }));
+    expect(resolve(empty, actor(), AT).use).toBeNull();
+    expect(resolve(empty, actor(stack("item.dirt", 5)), AT).use).toMatchObject({
+      action: { verb: "store" },
+      reject: null,
+    });
+    const dirt = world(standing("te.drawer", { drawer: { item: "item.dirt", count: 70 } }));
+    expect(resolve(dirt, actor(stack("item.twig")), AT).use?.reject).toBe("drawer_other");
+    expect(resolve(dirt, actor(), AT).use).toMatchObject({
+      action: { verb: "take" },
+      prompt: { key: "ui.prompt.drawerTake", vars: { count: 70 } },
+    });
+  });
+});

@@ -6,6 +6,7 @@ import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { ChatBubbles } from "./ChatBubbles";
 import { chatText } from "./chatLine";
+import { CraftGame } from "./CraftGame";
 import { FishingBar } from "./FishingBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
@@ -199,6 +200,7 @@ export function Hud() {
   const setMenuOpen = useWorldView((state) => state.setMenuOpen);
   const stats = useWorldView((state) => state.stats);
   const device = usePlay((state) => state.device);
+  const playing = usePlay((state) => state.minigame !== null);
   const open = usePlay((state) => state.open);
   const waiting = usePlay((state) => waitingClaims(state.quests));
 
@@ -266,7 +268,8 @@ export function Hud() {
         <Toasts />
       </div>
 
-      {device === "touch" && <TouchControls />}
+      {/* A craft minigame has its own button, and the world rests meanwhile. */}
+      {device === "touch" && !playing && <TouchControls />}
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
@@ -277,6 +280,7 @@ export function Hud() {
         </div>
         <ActivityBar />
         <FishingBar />
+        <CraftGame />
         <Hotbar />
       </div>
     </div>

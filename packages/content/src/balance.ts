@@ -432,6 +432,17 @@ export const balance = {
     timeoutSec: 20,
     /** The round trip is the average of this many of a player's last pings. */
     rttSamples: 10,
+    /** The hammer's marker crosses the bar and comes back in this long (6.10). */
+    hammerSec: 1.6,
+    /** The part of the bar a strike must land in. */
+    hammerZone: 0.22,
+    /** The wheel's needle rises from the bottom to the top in this long, held. */
+    wheelRiseSec: 1.4,
+    /** The band a release must land in, as parts of the needle's rise. */
+    wheelBand: 0.2,
+    /** The loom's beat, and how many taps it wants (counted in pairs). */
+    loomBeatSec: 0.7,
+    loomTaps: 6,
   },
   /** Pels and the shipping crate (6.9). Sell prices are starting values (5.11). */
   economy: {

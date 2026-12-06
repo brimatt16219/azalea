@@ -1,7 +1,12 @@
 import type { RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
-import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
+import {
+  createTileEntity,
+  type ItemStack,
+  type Stars,
+  type TileEntity,
+} from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
@@ -9,6 +14,7 @@ import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
+import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -37,6 +43,7 @@ import {
   settleAround,
   toggleDoor,
   tookFromGenerator,
+  withStars,
   work,
 } from "./machines";
 import { plotLook, plotRaise } from "./plots";
@@ -49,6 +56,7 @@ import {
   wearSpared,
   workSpeedOf,
 } from "./skills";
+import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, talk } from "./villagers";
@@ -98,7 +106,7 @@ function setInventory(draft: Draft, player: Player, inventory: Slots): Player {
  * in any of its slots, something half made, or a fluid in its tank.
  */
 export function holdsSomething(entity: TileEntity): boolean {
-  const { container, accumulator, processor, tank, planter, cooking } = entity.state;
+  const { container, accumulator, processor, tank, planter, cooking, drawer } = entity.state;
   const any = (slots: Slots | undefined) => slots?.some((slot) => slot !== null) === true;
   return (
     any(container?.slots) ||
@@ -108,7 +116,8 @@ export function holdsSomething(entity: TileEntity): boolean {
     (processor?.recipe ?? null) !== null ||
     (tank?.mb ?? 0) > 0 ||
     (planter ?? null) !== null ||
-    (cooking?.dish ?? null) !== null
+    (cooking?.dish ?? null) !== null ||
+    (drawer?.count ?? 0) > 0
   );
 }
 
@@ -601,6 +610,12 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return startBloom(draft, zone, cell);
     case "ship":
       return ship(draft, player, zone, cell);
+    case "upgrade":
+      return upgradeChest(draft, player, zone, cell);
+    case "store":
+      return drawerStore(draft, player, zone, cell);
+    case "take":
+      return drawerTake(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
@@ -654,8 +669,14 @@ export function deliverCraft(
   profileId: string,
   recipe: RecipeDef,
   count: number,
+  stars?: Stars,
 ): void {
-  const stacks = craftOutputs(draft, recipe, count, true);
+  // A minigame's stars land on what it made (6.10).
+  const stacks = withStars(
+    draft,
+    craftOutputs(draft, recipe, count, true),
+    recipe.quality ? (stars ?? 1) : undefined,
+  );
   draft.give(profileId, stacks);
   for (const stack of stacks) draft.count("crafted", stack.item, stack.count);
   addXp(draft, profileId, recipe.xp, count);
@@ -667,7 +688,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
   if (!madeFromList(recipe)) return "not_allowed";
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
-  if (player.activity) return "busy";
+  if (player.activity || player.craftGame) return "busy";
   const trade = recipe.station.startsWith(VILLAGER_STATION);
   if (trade) {
     const refused = checkTrade(draft, player, recipe, a.villager, a.count);
@@ -718,6 +739,11 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     spent = draft.player(player.profileId) ?? spent;
   }
   if (trade) countTrade(draft, recipe, a.count);
+  // A craft minigame takes the place of the wait (6.10).
+  if (recipe.minigame && a.station && recipe.station !== "hand" && !trade) {
+    startCraftGame(draft, spent, { ...recipe, minigame: recipe.minigame }, a.count, a.station);
+    return undefined;
+  }
   if (recipe.timeSec <= 0) {
     deliverCraft(draft, player.profileId, recipe, a.count);
     return undefined;
@@ -1067,6 +1093,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return fishInput(draft, player, action.kind, action.slackTicks);
     case "reelCancel":
       return reelCancel(draft, player);
+    case "minigameInput":
+      return minigameInput(draft, player, action.session, action.kind, action.slackTicks);
+    case "minigameSkip":
+      return minigameSkip(draft, player, action.session);
     case "setEasy":
       draft.setPlayer({ ...player, easy: action.easy });
       return undefined;

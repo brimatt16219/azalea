@@ -1,3 +1,4 @@
+import { wearBackpack } from "./storage";
 import { HOME_ZONE, type Objective, type QuestDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
@@ -344,6 +345,7 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (isEdible(draft, player, slot)) return eat(draft, player, slot);
   const held = player.inventory[slot];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (use?.kind === "backpack") return wearBackpack(draft, player, slot);
   const zone = draft.zone(player.zoneId);
   if ((use?.kind !== "open" && use?.kind !== "pod") || !zone) return "wrong_target";
   const taken = takeFromSlot(player.inventory, slot, 1);

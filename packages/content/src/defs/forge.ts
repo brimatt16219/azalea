@@ -181,6 +181,14 @@ const HEAD_MATERIALS = ["wood", "stone", "flint", ...PART_METALS] as const;
 /** Handles and bindings: wood (a fiber cord) and the metals (a wire wrap). */
 const FITTING_MATERIALS = ["wood", ...PART_METALS] as const;
 
+/**
+ * A metal head, blade, hook or can body carries the stars of the hammer
+ * minigame, and a tool built on it takes them as its quality (6.10).
+ */
+const FORGED = { hasQuality: true, instanceSchema: "quality" } as const;
+/** The hammer minigame on an anvil recipe for a head-slot part. */
+const HAMMERED = { minigame: "hammer", quality: true } as const;
+
 const variantOf = (material: string) => (material === "wood" ? "" : `@${material}`);
 
 function head<const M extends string, const K extends ToolKind>(material: M, kind: K) {
@@ -190,7 +198,7 @@ function head<const M extends string, const K extends ToolKind>(material: M, kin
     ]),
     maxStack: 16,
     part: { slot: "head", kind, material: `material.${material}` },
-    ...(isMetal(material) ? melts(material, PART_MB.head) : {}),
+    ...(isMetal(material) ? { ...melts(material, PART_MB.head), ...FORGED } : {}),
   });
 }
 
@@ -289,7 +297,7 @@ export const forgeItems = [
       ]),
       maxStack: 16,
       part: { slot: "head", kind: "sickle", material: `material.${material}` },
-      ...(isMetal(material) ? melts(material, PART_MB.blade) : {}),
+      ...(isMetal(material) ? { ...melts(material, PART_MB.blade), ...FORGED } : {}),
     }),
   ),
   // The fishing rod's hook (6.8): small, so it takes what a binding does.
@@ -298,7 +306,7 @@ export const forgeItems = [
       ...basic(`item.${material}_hook`, `item.part.hook${variantOf(material)}`, ["part"]),
       maxStack: 16,
       part: { slot: "head", kind: "rod", material: `material.${material}` },
-      ...(isMetal(material) ? melts(material, PART_MB.fitting) : {}),
+      ...(isMetal(material) ? { ...melts(material, PART_MB.fitting), ...FORGED } : {}),
     }),
   ),
   defineItem({
@@ -306,6 +314,7 @@ export const forgeItems = [
     maxStack: 16,
     part: { slot: "head", kind: "can", material: "material.copper" },
     ...melts("copper", PART_MB.blade),
+    ...FORGED,
   }),
   ...forgeTools,
   defineItem({
@@ -521,8 +530,8 @@ export const forgeRecipes = [
   ),
   workbench("recipe.glass_lens", [["item.glass", 2]], "item.glass_lens"),
   workbench("recipe.moth_silk_wrap", [["item.silk", 2]], "item.moth_silk_wrap"),
-  // Metal parts are forged at the anvil (5.5). The hammer minigame and
-  // quality come with the session engine in stage D.
+  // Metal parts are forged at the anvil (5.5). Head-slot parts are hammered
+  // for their quality (6.10). Handles and bindings have none.
   ...PART_METALS.flatMap((metal) => [
     ...HEADS.map((kind) =>
       defineRecipe({
@@ -533,6 +542,7 @@ export const forgeRecipes = [
         timeSec: 3,
         requires: AFTER_BLOOM,
         xp: SMITHING(5),
+        ...HAMMERED,
       }),
     ),
     ...(metal === "copper"
@@ -547,6 +557,7 @@ export const forgeRecipes = [
         timeSec: 3,
         requires: AFTER_BLOOM,
         xp: SMITHING(4),
+        ...HAMMERED,
       }),
     ),
     ...(["handle", "binding", "hook"] as const).map((slot) =>
@@ -558,6 +569,7 @@ export const forgeRecipes = [
         timeSec: 3,
         requires: AFTER_BLOOM,
         xp: SMITHING(5),
+        ...(slot === "hook" ? HAMMERED : {}),
       }),
     ),
   ]),

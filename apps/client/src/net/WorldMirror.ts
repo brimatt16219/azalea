@@ -14,6 +14,7 @@ import type {
   SkillState,
   Vitals,
 } from "@azalea/protocol";
+import { MAX_INVENTORY_SLOTS } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
   blockAt,
@@ -74,6 +75,8 @@ export type MirrorChange =
   | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" | "dev" }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }
+  /** Our own craft minigame began, moved on or ended (6.10). */
+  | { kind: "minigame" }
   /** The open shipping crate's own slots or the day's sales changed (6.9). */
   | { kind: "crate" };
 
@@ -81,6 +84,11 @@ export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
 /** Our own fishing line as the host last told it, and when we heard (6.8). */
 export type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"] & {
   /** `performance.now()` when the news arrived, for the reel marker. */
+  readonly heardAtMs: number;
+};
+/** Our own craft minigame as the host last told it, and when we heard (6.10). */
+export type MinigameNews = Extract<ServerMessage, { type: "minigame" }>["payload"] & {
+  /** `performance.now()` when the news arrived, for the marker. */
   readonly heardAtMs: number;
 };
 /** The open shipping crate as we see it: our own slots and the day's sales. */
@@ -155,6 +163,8 @@ export interface WorldMirror {
   readonly catches: Readonly<Record<string, number>>;
   /** Our own line while it is out, or its last news (caught or lost). */
   readonly line: LineNews | null;
+  /** Our own craft minigame while it is under way, or its last news (done). */
+  readonly minigame: MinigameNews | null;
   /** The open shipping crate, while one is open. */
   readonly crate: CrateView | null;
   /** Petals the Azalea has opened. */
@@ -206,6 +216,7 @@ export function createWorldMirror(): WorldMirror {
   let pels = 0;
   let catches: Readonly<Record<string, number>> = {};
   let line: LineNews | null = null;
+  let minigame: MinigameNews | null = null;
   let crate: CrateView | null = null;
   let blooms = 0;
   let devTools: DevTools | null = null;
@@ -273,6 +284,7 @@ export function createWorldMirror(): WorldMirror {
         pels = payload.character.pels;
         catches = payload.character.catches;
         line = null;
+        minigame = null;
         crate = null;
         blooms = payload.blooms;
         devTools = payload.devTools;
@@ -338,9 +350,12 @@ export function createWorldMirror(): WorldMirror {
       case "inventoryDelta": {
         const { container: where, slots } = message.payload;
         if (where === "inv") {
+          // A backpack grows the bag for good (6.11): its slots arrive as new ones.
           const next = [...inventory];
-          for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
-          inventory = next;
+          for (const { slot, stack } of slots) {
+            if (slot < MAX_INVENTORY_SLOTS) next[slot] = stack;
+          }
+          inventory = Array.from(next, (stack) => stack ?? null);
           emit({ kind: "inventory" });
         } else if (container && container.x === where.x && container.y === where.y) {
           if (container.z !== where.z) return;
@@ -490,6 +505,10 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "fishing" });
         return;
       }
+      case "minigame":
+        minigame = { ...message.payload, heardAtMs: performance.now() };
+        emit({ kind: "minigame" });
+        return;
       case "pong":
         return;
     }
@@ -562,6 +581,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get line() {
       return line;
+    },
+    get minigame() {
+      return minigame;
     },
     get crate() {
       return crate;

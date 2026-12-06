@@ -64,6 +64,10 @@ const END: Record<ConnectionEnd, StringKey> = {
   no_pels: "refuse.noPels",
   not_yours: "refuse.notYours",
   cannot_sell: "refuse.cannotSell",
+  kit_tier: "refuse.kitTier",
+  drawer_other: "refuse.drawerOther",
+  drawer_full: "refuse.drawerFull",
+  backpack_worn: "refuse.backpackWorn",
   left: "error.generic",
   lost: "error.offline",
 };

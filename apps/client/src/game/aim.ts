@@ -419,6 +419,36 @@ function useTarget(
           key: state.faucet.open ? "ui.prompt.faucetClose" : "ui.prompt.faucetOpen",
         });
       }
+      // A kit turns the chest it names into the next one (6.11).
+      if (item?.use?.kind === "upgrade" && componentOf(def, "container")) {
+        return interact(
+          "upgrade",
+          { key: "ui.prompt.upgrade" },
+          def.id === item.use.from ? null : "kit_tier",
+        );
+      }
+      // A drawer: the stack in hand goes in with every like stack, an empty hand takes one out.
+      const drawer = componentOf(def, "drawer");
+      if (drawer && state.drawer) {
+        const { item: holds, count } = state.drawer;
+        if (held && item) {
+          const singular = held.inst !== undefined && !("stars" in held.inst);
+          const other = singular || (holds !== null && holds !== held.item);
+          const full = holds !== null && count >= drawer.stacks * item.maxStack;
+          return interact(
+            "store",
+            { key: "ui.prompt.putIn" },
+            other ? "drawer_other" : full ? "drawer_full" : null,
+          );
+        }
+        if (holds !== null && count > 0) {
+          return interact("take", {
+            key: "ui.prompt.drawerTake",
+            vars: { name: nameOf(holds), count },
+          });
+        }
+        return null;
+      }
       // A Foundry drain: magma or metal in a bucket pours in, an empty bucket takes metal out.
       if (componentOf(def, "drain") && held && item) {
         const fluid = item.holds ? lookups.fluid(item.holds) : undefined;
