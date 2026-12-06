@@ -515,6 +515,8 @@ export const en = {
   "ui.chat.placeholder": "Say something nice",
   "ui.chat.send": "Send",
   "ui.chat.says": "{name}: {text}",
+  "ui.chat.joined": "{name} came to the island",
+  "ui.chat.left": "{name} headed home",
 
   "item.satchel_common.name": "Common satchel",
   "item.satchel_common.desc": "A little bag of something useful. Open it and see.",

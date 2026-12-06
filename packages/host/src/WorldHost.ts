@@ -428,6 +428,8 @@ export class WorldHost {
 
     // One body per profile: a second tab or device takes over from the first.
     const previous = this.sessionOf.get(profileId);
+    // A takeover by another tab is not news. A first arrival or a return is.
+    const arriving = previous === undefined;
     if (previous !== undefined) {
       this.options.transport.close(previous, "signed_in_elsewhere");
       this.sessions.delete(previous);
@@ -494,6 +496,7 @@ export class WorldHost {
       rttMs: [],
     });
     this.sessionOf.set(profileId, request.sessionId);
+    if (arriving) this.announce(profileId, "join", nowMs);
 
     const zone = this.game.zones[player.zoneId];
     const away = this.awayNote && nowMs <= this.awayNote.untilMs ? this.awayNote.summary : null;
@@ -613,7 +616,27 @@ export class WorldHost {
     if (this.game.players.has(profileId) && !this.sessionOf.has(profileId)) {
       this.away.set(profileId, nowMs + balance.player.disconnectGraceSec * 1000);
     }
+    if (!this.sessionOf.has(profileId)) this.announce(profileId, "leave", nowMs);
     this.sync();
+  }
+
+  /**
+   * A chat line for everyone else when someone comes or goes. It is of the
+   * moment: never kept in the history or saved.
+   */
+  private announce(profileId: string, about: "join" | "leave", nowMs: number): void {
+    const name = this.metas.get(profileId)?.name;
+    if (!name) return;
+    const line: ChatLine = {
+      from: { profileId, name },
+      text: "",
+      ts: Math.max(0, Math.floor(nowMs)),
+      about,
+    };
+    for (const [sessionId, session] of this.sessions) {
+      if (session.presence.profileId === profileId) continue;
+      this.options.transport.send(sessionId, { type: "chat", payload: line });
+    }
   }
 
   private removeCharacter(profileId: string): void {

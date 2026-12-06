@@ -865,6 +865,7 @@ Notes from building:
   - **Art:** the Pels coin, the bobber and the bite mark.
   - **Protocol 18:** `setEasy`, `crate`, and `buysLeft` on `talk`.
 - **Backlog: food heals (D-087).** Energy, tired, rest and the tool cost are gone, and the notes above about them are history. Health counts 20 a heart, so every food and dish number carries over as healing (`heal`, `healMul`, `dishHeal`). Buffs that used `energyUse` or `maxEnergy` became `breakSpeed`, `toolWear`, `fishingSize`, `luck` and `moveSpeed`, and the wood trait Gentle is `luck` +1. A character saved with energy has its health scaled from 2 a heart. Protocol 20.
+- **Backlog: join and leave lines in chat.** When someone joins or leaves, everyone else gets a `chat` line with `about: "join" | "leave"` and no text, written by the host. A takeover by a second tab says nothing, and leaving while others are away has nobody to tell. The lines are of the moment: never kept in the history or saved. They show in the log only, never as a bubble. Protocol 21.
 
 ## 16. Definition of done
 

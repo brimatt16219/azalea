@@ -15,6 +15,7 @@ import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink"
 import { homeMessages, homeMirror } from "../testing/world";
 import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
+import { chatText } from "../ui/chatLine";
 import { plotGrid } from "../ui/plots";
 import { awayLines, canSleepAt, clockText, seasonOfDay, spanText } from "../ui/days";
 import { lockOf, usesOf, waysToGet } from "../ui/lookup";
@@ -278,6 +279,17 @@ describe("the play store (11.4)", () => {
     expect(state().devTools?.kits).toEqual(kits);
     state().dev({ do: "kit", kit: "waters" });
     expect(sent).toEqual([{ type: "dev", payload: { seq: 1, do: "kit", kit: "waters" } }]);
+  });
+
+  test("someone coming or going shows in the chat log, never over a head", () => {
+    const { mirror, state } = setup();
+    state().setHeads({ ben: { x: 10, y: 20 } });
+    const line = { from: { profileId: "ben", name: "Ben" }, text: "", ts: 1 };
+    mirror.apply({ type: "chat", payload: { ...line, about: "join" } });
+    expect(state().chat.map(chatText)).toEqual([en["ui.chat.joined"].replace("{name}", "Ben")]);
+    expect(state().bubbles).toEqual({});
+    mirror.apply({ type: "chat", payload: { ...line, about: "leave" } });
+    expect(chatText(state().chat[1] ?? line)).toBe(en["ui.chat.left"].replace("{name}", "Ben"));
   });
 
   test("a chat line floats over its speaker for a while, the newest one only", () => {

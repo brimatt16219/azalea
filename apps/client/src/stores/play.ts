@@ -635,7 +635,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "chat":
                 set({ chat: mirror.chat, chatAtMs: Date.now() });
-                bubble(change.line.from.profileId, change.line.text);
+                // Coming and going shows in the log only, never over a head.
+                if (!change.line.about) bubble(change.line.from.profileId, change.line.text);
                 return;
               case "reject": {
                 if (!QUIET.includes(change.reason)) get().toast(rejectKey(change.reason));

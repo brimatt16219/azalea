@@ -82,7 +82,7 @@ Server to client:
 | `inventoryDelta` | `container, slots[]` |
 | `containerOpen` / `containerClosed` | the container's cell, and its slots on open |
 | `event` | `kind, data` (toasts, sounds, quest progress, level up) |
-| `chat` | `from, channel, text, ts` |
+| `chat` | `from, channel, text, ts, about?` (`join` or `leave`, a line the host writes when someone comes or goes) |
 | `reject` | `seq, reason` |
 
 All schemas live in `packages/protocol` and are shared by both sides.
