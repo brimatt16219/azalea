@@ -78,6 +78,8 @@ Build-ready spec: `24-milestone-v0.3-spec.md`. Built in five playable stages and
 
 ### v0.4 Town
 
+Build-ready spec: `25-milestone-v0.4-spec.md`.
+
 - Villagers in full: homes, shops, friendship, gifts, schedules, slice-of-life scenes, happiness, jobs.
 - Villager quest chains (Bloom 1 and 2 steps) and daily requests. Licenses and Merit.
 - Community projects, starting with the Town Hearth. Homes and upgrades.

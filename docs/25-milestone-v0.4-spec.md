@@ -1,0 +1,631 @@
+# 25. Milestone v0.4 "Town": Build-Ready Spec
+
+Prerequisite: v0.3 "Forge and Kitchen" is merged (`24-milestone-v0.3-spec.md`). This spec follows the same layout and only describes what v0.4 adds or changes. Anything not mentioned works as in v0.3.
+
+Status: **hardened draft, waiting for owner approval.** Nothing in here is built until this document is merged. Section 1 lists the calls the owner should look at first.
+
+All numbers are starting values and live in `packages/content/src/balance.ts` (rules) or in content definitions (per item, villager, quest, creature), never inline. Villager names, personalities, likes and lines are placeholders written for the owner to rewrite (open question 4 in the decisions log).
+
+## Goal
+
+Hearth ends. The island becomes a town: neighbors who have lives of their own, remember what you give them and ask for small favors; a notice board where the town proposes buildings and everyone chips in; Merit and licenses for doing a bit of everything; a cafe, feasts and the first animals; furniture to make a house a home; and festivals. Danger arrives too, gently and only off the island: weapons that fight by themselves, a dodge roll, and the first two dungeon islands that drift in and dock at the edge, one to finish Sprout and one to finish Hearth. The milestone ends with the second Blooming.
+
+**Done when (roadmap):** a festival day feels like an event solo and with four players, a villager runs a field alone, and the Hearth capstone is completable. Target length of what v0.4 adds: 12 to 16 hours alone, less with friends.
+
+The owner chose (2026-12-06) one milestone built in stages, with combat early, nothing deferred, and villagers drafted by Claude for the owner to rewrite (D-093).
+
+## 1. Calls made in this pass
+
+Places where the design docs were silent, disagreed with each other, or asked for more than one milestone can hold. Each has a recommended answer already written into this spec. Entries marked **owner** change scope or feel and deserve a real look.
+
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 1 | v0.4 is about twice v0.3 | **One milestone in six stages**, each playable and deployed on its own: Neighbors, Adventure, Town, Hospitality, Home and Ranch, Festivals and the second Blooming. About 30 PRs. See section 15 | D-093 |
+| 2 | Where combat goes | **Stage B**, right after villagers. The Sprout dungeon island is finished there, so the new verb is playtested early and the Rootcellar of stage F builds on a tested engine | D-093 |
+| 3 | Which villagers arrive when. Chapter 05 has the Hearth Blooming bring the tavern keeper, tailor, rancher, fisher and smith's apprentice. Chapter 10 lists nine Bloom 2 villagers. The capstone wants 8 housed | **Five arrive during Hearth**, each when the island already uses what they teach: Odette (smith, a Foundry formed), Hazel (cook, 5 named dishes), Coral (fisher, 3 kinds of fish), Posy (potter, a wheel or a loom placed) and Linden (carpenter, the Town Hearth started). With the first four that makes 9. **The second Blooming brings four**: Basil (cafe), Thatch (rancher), Mabel (innkeeper) and Thimble (tailor). The villager cap is 12 during Hearth and 20 after its Blooming (chapter 10's caps, read as "during this Bloom") | **owner**, D-094 |
+| 4 | The cafe, animals, the tavern and the tailor come with villagers who arrive at the Blooming | Their systems are in v0.4 and open after the second Blooming. None of them is in the Hearth capstone. Dev presets (D-086) reach them for playtests | **owner**, D-094 |
+| 5 | Is the dungeon island part of the home zone or a zone of its own | **A zone of its own**, the first second zone. It docks beside the home island's edge with a gangplank, and walking onto the gangplank moves the player to it. One dungeon zone per world at a time, shared by everyone in the world (no per-party instances). This starts per-zone interest management (chapter 02) | D-095 |
+| 6 | When a dungeon resets | **Never while it matters.** Rooms cleared, doors opened, puzzles solved and chests looted stay that way. Creatures in rooms not yet cleared come back to full health when the zone empties. A boss beaten is beaten for good (a world flag). After its boss, a dungeon island stays docked as a calm place to visit, its creatures come back each morning and give their drops again, and its chests do not refill | **owner**, D-095 |
+| 7 | Death in combat (D-009) | At 0 health a character is **down** for 20 seconds, during which anyone can revive them by standing beside them for 3 seconds. Then they wake at their bed (or the Azalea) with every item, minus 5 percent of carried Pels (at most 500), woozy for 2 game hours. The Harsher world setting waits | |
+| 8 | Weapons and the tool system | **A weapon is a modular tool** (D-076): a weapon head, a handle and a binding, built at the Tool Bench, with material traits, quality from the hammer, levels and modifier slots. Six kinds: sword, spear and bow (damage), bloom wand (healing), bell (utility) and seed pouch (summon). Weapons have **their own modifiers** (Keen, Swift, Wide), not the tool ones (open question in the v0.3 spec, 17) | **owner** |
+| 9 | Weapon slots (D-071) | One slot from the start of v0.4, a second after the second Blooming. Weapons only attack in a zone where combat is on: never on the home island | |
+| 10 | Defense | No armor. **Two accessory slots**, with eight accessories found in dungeon chests and made from creature drops (a charm, a ring, a sash...). Accessories are modifiers (engine 8) | |
+| 11 | Creature and boss art. D-050 sends "detailed creatures, bosses and portraits" to local diffusion | v0.4 creatures (16x16 to 32x32) and bosses (48x48) are pixel sprites at the size of the world's other things, so they are **drawn in Dotquill**. Diffusion waits for portraits and the large creatures of later Blooms. | **owner**, D-096 |
+| 12 | Villager portraits in dialogue | None in v0.4. The dialogue box shows the villager's own sprite, larger, as an icon | **owner**, D-096 |
+| 13 | Heart scenes (chapter 10) | A **scene** is a short script: lines, emotes, and walks to marked cells, played for the one player who triggered it while the world goes on. No camera moves. One scene per villager at 4 hearts in v0.4. The 10 heart scenes come with the full chains in later Blooms | **owner** |
+| 14 | Quest chains of 8 to 12 steps across all Blooms | v0.4 writes the **Bloom 1 and Bloom 2 steps**: 3 or 4 per villager, 46 in all. Later steps arrive with their Blooms | |
+| 15 | Daily requests, the order board and caravans overlap | **Daily requests** are small favors a villager asks in person (1 to 3 a day for the town). **Orders** are bigger posted jobs on the notice board with a deadline in days. **Caravans** are merchants who dock on set days. Three separate things, each with its own screen | |
+| 16 | Merit and licenses | Merit per character, from 3 daily milestones (drawn each morning from a table) and lifetime milestones. Six licenses in v0.4: a larger backpack, the ranch permit, the cafe permit, a second helper slot, shop stock II and the cozy bench (sitting heals a little) | **owner** |
+| 17 | Community projects (chapter 10) | **Five projects in v0.4**, the Town Hearth first: Town Hearth, Bakery, Clock Tower, Bathhouse, Fishing Pier. The capstone wants 3. A project is a structure placed with a footprint ghost into **empty cells only** (D-059), donated to at its site, and finished with a small opening. Its blocks are ordinary blocks afterward: break or restyle them freely, the perk lives in one function tile entity | |
+| 18 | "Quantities scale down for solo worlds" | A project's amounts are written for one player and multiplied by `1 + 0.25` per world member beyond the first, at most 2. The multiplier is fixed when the project is placed | |
+| 19 | Homes and upgrades (chapter 10) | A player **claims a home** by sleeping in a bed in a valid room, which gives a **personal locker**. Linden sells **house kits**: small structures (a cottage, an extra room, a porch) placed like a project, into empty cells only. Cellars and attics (interiors) wait for pocket rooms | **owner** |
+| 20 | Spoilage and the fridge | Still nothing spoils. The **fridge** is a kitchen piece that holds dishes, and the cafe serves from it | |
+| 21 | The cafe | Any room with a cafe counter, at least 2 tables with seats, and a kitchen touching it can be registered with the cafe permit. Ringing the bell opens service for up to 2 game hours. Guests order from the menu the players set, you cook or take from the fridge and serve by placing the dish on their table. Demand scales with players online and island rating. Closing early costs nothing | |
+| 22 | Feasts | A **dining table** is table pieces in a line (1x1 each, joined like a kitchen). Lay 3 to 8 different dishes on it and sit: everyone seated gets the **feast** buff, and villagers sitting there gain friendship. Villagers come and sit in their evening block. The capstone counts the first feast with at least 3 different dishes and one seat taken | |
+| 23 | Animals | Three barn animals: **clucker** (eggs), **woolie** (wool), **moo-ffin** (milk), bought from Thatch with the ranch permit. They live in a **barn**: a valid room with a trough and a feeder. Fed daily from the feeder (hay or seeds), petted daily for affection, products quality follows affection. Genetics wait for v0.8 | |
+| 24 | Pets | **One active pet per player.** The first pet is a quest reward (kitten, pup or firefly, chosen once). The pup carries 9 slots, the kitten finds one small thing a day, the firefly lights the dark in dungeons. More pets come with later Blooms | **owner** |
+| 25 | Furniture | **Four sets of 12 pieces**: Rustic, Garden, Cafe and Cloud, plus paths, fences, lamps and signs. Every piece is 1x1 (large furniture keeps waiting). v0.3's rugs, pots and plates become placeable. Sitting is a verb on chairs and benches. Six dyes from flowers recolor dye-able pieces by ramp swap (D-083) | |
+| 26 | Signs | A sign holds 2 lines of 24 characters, written by world members only and seen by everyone in the world. The world owner can blank any sign. The chat profanity filter (D-047) arrives for signs and chat together | |
+| 27 | Character customization | A **mirror** opens the creator again: body, 5 skin tones, 3 eye styles, hair and outfit. Thimble adds 4 hairs and 4 outfits and dyes outfits. Wardrobe slots are cosmetic only (there is no armor) | |
+| 28 | Photo mode | Hides the HUD, pauses the camera on your character with a free pan, offers 4 frames and 3 palette filters (warm, cool, sepia), and saves a PNG. Filters are palette maps, never blur | |
+| 29 | Festivals | **Sprout Day** (spring 7, opens with the first petal: seed hunt race) and the **Harvest Fair** (autumn 14, opens with the second: grange display and cook-off). On a festival day villagers skip work and gather at the Town Hearth, stalls sell festival goods, and a minigame runs at set hours. Villagers fill empty places, so one player has rivals and four have a crowd | |
+| 30 | A festival day while nobody is online | The calendar never moves offline (D-007), so a festival is always reached by play. A festival day that is slept through (night skip) still happened: it is missed until next year, and nothing is lost | |
+| 31 | The tavern and Petal Draughts | Mabel's **tavern** is a room with a bar counter, registered like the cafe (no permit). **Petal Draughts** is a 6x6 draughts game for two at a game table: against a villager (a simple search in the sim) or another player | |
+| 32 | Island rating (chapter 10) | 0 to 5 stars each morning from villagers and their happiness, decor score and variety, greenery, tidiness and projects. Museum and districts join later. It raises caravan stock and cafe demand and gives festival extras. The rating screen lists three suggestions | |
+| 33 | Villager jobs (chapter 10) | A **job board** assigns a villager to a job site during their work block: tend a field (water, harvest into a chest, replant), keep a machine (fill from a chest, empty into a chest), care for animals, fish into a chest, or staff the cafe. Haul and guard wait. Work rate follows happiness. Jobs never use what a player is holding | |
+| 34 | Daily requests and friendship decay | Requests are always optional, expire at the end of the day with no penalty, and friendship never decays (chapter 10) | |
+| 35 | The second Blooming | Opens petal 2. The home zone grows from 48x48 to **72x72** columns, with a 5x5 grid of 12x12 plots (cap 14). Brings the four villagers of call 3, the Harvest Fair, island rating's caravan tiers and the second weapon slot. The sky palette and the music gain a layer | |
+| 36 | The Sprout capstone gains its dungeon (D-070) | Worlds before release are wiped (D-073), so the Sprout capstone simply gains "the Hollow Burrow cleared" as its last objective. The island docks when the rest of the capstone is done | |
+
+## 2. Scope
+
+**In:** villagers in full (friendship, gifts, chat, birthdays, schedules, scenes, happiness, reactions), the nine Hearth villagers, villager quest chains (Bloom 1 and 2 steps), daily requests, the notice board, orders, sky caravans, Merit, daily and lifetime milestones, licenses, community projects, house kits, claimed homes and personal lockers, room comfort, the job board and five jobs, the cafe, the fridge, menus and service, dining tables and feasts, eggs, milk and wool and their recipes, three barn animals, barns, three pets, four furniture sets, placeable crafts, dyes, signs, the mirror, wardrobe, photo mode, festivals (engine and two festivals), the tavern and Petal Draughts, island rating, combat core (health loss, weapons, the dodge roll, accessories, creatures with behavior trees, status effects, down and revive), the Combat skill, the zone engine for a second zone, per-zone interest management, two dungeon islands with rooms, puzzles, treasure and a boss each, the rest of the Hearth tab and its capstone, the second Blooming, the profanity filter.
+
+**Out (do not build yet):** the Harsher death setting, raids, delves, the roguelike island, biome islands and travel, mounts, a third weapon slot, armor, enchanting and reforging (Odette's reforging service waits for modifiers on weapons to settle, open question 5), villager workshops and job levels, districts, the museum and codex, genetics and breeding, bees, truffle snufflers, cloud koi, artisan goods (cheese, kegs), dish mastery, signature dishes, spoilage, mail, the market, visiting, the Kite and Cloud Fair and every other festival, Sprig cards, perks, villager 10 heart scenes and keepsakes, villager portraits, cellars and attics, blueprints, large furniture, the remaining furniture sets.
+
+## 3. World model
+
+### 3.1 Save version 5
+
+Changes from version 4 only. Worlds made before release are wiped (D-073); the migration from 4 fills every new field with its empty value.
+
+```ts
+interface CharacterState {          // as in v0.3, plus:
+  friendship: Record<VillagerId, { points: number; talkedDay: number; giftsWeek: number;
+                                   giftWeek: number; scenes: SceneId[] }>;
+  chains: Record<VillagerId, { step: number; progress: Record<string, number> }>;
+  merit: number;
+  milestones: { day: number; ids: MilestoneId[]; done: MilestoneId[] };   // today's three
+  lifetime: MilestoneId[];          // lifetime milestones reached
+  licenses: LicenseId[];
+  weapons: (ItemStack | null)[];    // one slot, two after the second Blooming
+  accessories: (ItemStack | null)[];// two slots
+  pet: { species: PetId; name: string } | null;
+  wardrobe: { skin: number; eyes: number; hair: string; outfit: string; dye?: DyeId };
+  home: Cell | null;                // the bed of the home they claimed
+  locker: (ItemStack | null)[];     // 18 slots, reached from any locker block
+}
+
+interface WorldState {              // as in v0.3, plus:
+  requests: { day: number; list: DailyRequest[] };
+  orders: Order[];                  // open orders on the notice board
+  projects: Record<ProjectId, ProjectState>;
+  rating: { stars: number; parts: Record<RatingPart, number>; day: number };
+  festival: FestivalState | null;   // only on a festival day
+  dungeons: Record<DungeonId, DungeonState>;
+  caravan: { day: number; stock: TradeStock[] } | null;
+}
+
+interface VillagerState {           // as in v0.2, plus:
+  happiness: number;                // 0 to 100, worked out each morning
+  job: { kind: JobKind; site: Cell; chest: Cell } | null;
+  fedDay: number;                   // the last day someone shared a favorite meal
+}
+
+interface ProjectState { at: Cell; rotation: 0 | 1 | 2 | 3; mul: number;
+  given: Record<ItemId, number>; done: boolean }
+
+interface DungeonState { docked: boolean; seed: number; cleared: RoomId[]; opened: string[];
+  looted: string[]; bossBeaten: boolean }
+```
+
+Tile entity state gains `barn` animals (species, name, affection, fedDay, pettedDay, product), `table` (the dish on a table piece), `seat` (who sits), `sign` (two lines), `cafe` (registered, menu, open until tick, guests), `project` (the site's function piece), `locker` (nothing, it opens the character's locker), `draughts` (a game under way, never saved).
+
+### 3.2 Zones and the dungeon island
+
+The home island stays `zone.home`. A dungeon island is `zone.dungeon.<id>`, made from its template and seed the first time it docks (4.4), kept in the save like any zone, and loaded only while someone is in it. A character has a `zoneId` (as since v0.1). The gangplank tile entity on the home edge and the one on the dungeon's dock move a player between them. Nothing ticks in a zone with no players (chapter 02), and creatures in it are put back as 6 describes when it empties.
+
+### 3.3 Found, not saved
+
+Rooms, homes, barns, the cafe room, dining tables, comfort and kitchens are worked out from what stands in the world and cached as in v0.3. Island rating parts are worked out at 6:00 and kept on the world for the screen.
+
+## 4. Engine extensions to `packages/content`
+
+- **Villagers** (engine 10): `VillagerDef` gains `birthday: { season, day }`, `likes: { loved, liked, disliked }` (items, tags or food groups), `favoriteDishes`, `friends: VillagerId[]`, `schedule` (4.2), `chain` (quest steps, 4.3), `scenes`, `requests` (the kinds of favor they ask), `job` preferences.
+- **Schedules**: `ScheduleDef = { blocks: { from: hour, to: hour, at: SpotId, rain?: SpotId, festival?: SpotId }[], weekday?: number[] }`. Spots are named places: `home`, `plaza`, `work`, `cafe`, `tavern`, `friend`, `bed`. A spot that does not exist on the island falls back to `plaza`, then `home`.
+- **Scenes**: `SceneDef = { id, villager, hearts, steps: ({ say: StringId } | { emote: EmoteId } | { walk: SpotId } | { wait: sec })[] }`.
+- **Quests** gain objective kinds: `friendship` (hearts with a villager), `befriended` (any n villagers at n hearts), `defeat` (a creature or a boss), `cleared` (a dungeon), `project` (done), `feast`, `served` (cafe dishes), `licensed`, `festival` (took part), `rating` (stars). A villager's chain steps are `QuestDef`s with `villager` set and a `hearts` gate, kept per character (5.3).
+- **Milestones** (engine 7): `MilestoneDef = { id, kind: "daily" | "lifetime", objective: Objective, merit }`.
+- **Licenses**: `LicenseDef = { id, merit, requires?: Objective[], grants: FlagId[] | { stat, value } }`.
+- **Projects** (engine 1 and 7): `ProjectDef = { id, structure: StructureId, needs: { item, count }[], pels?: number, requires?: Objective[], function: TileEntityId, perk: ModifierId | FlagId }`. Structures gain `footprint` and `rotates`.
+- **Weapons** (engine 5 and 9): tool kinds `sword`, `spear`, `bow`, `wand`, `bell`, `pouch`. A weapon head part names an `attack` (`AttackDef = { pattern: "arc" | "thrust" | "shot" | "ring" | "heal" | "slow" | "summon", range, cooldownSec, power, count?, effect?: StatusId, sprite }`).
+- **Creatures** (engine 9): `CreatureDef = { id, health, attack, defense, speed, size, behavior: BehaviorId, attacks: CreatureAttackDef[], drops: DropTable, xp, zoneTags }`. `CreatureAttackDef = { kind: "bump" | "lunge" | "shot" | "slam" | "bounce", windupSec (at least 0.5), range, damage, cooldownSec, effect? }`.
+- **Behaviors**: a small fixed set of trees with numbers from content: `wander`, `guard` (stays in its room), `skittish` (keeps distance, shoots), `charger` (wind-up, lunge, rest), and one tree per boss (phases with health thresholds).
+- **Statuses** (engine 8): modifiers with a duration and a look: `slowed`, `soaked`, `chilled`, `singed`, `dazzled`, `rooted`.
+- **Accessories**: items with `accessory: { effects }`.
+- **Zone templates** gain `kind: "home" | "dungeon"`, and dungeons a **room set**: `DungeonDef = { id, template, rooms: RoomDef[], length: [min, max], boss: CreatureId, keystone: ItemId }` and `RoomDef = { id, role: "entrance" | "fight" | "puzzle" | "treasure" | "boss" | "rest", size, doors: Side[], fills, tileEntities, spawns: { creature, at }[], puzzle?: PuzzleDef }`.
+- **Puzzles**: `PuzzleDef` of four kinds, all on the game's own verbs: `plates` (stand or put a block on every plate), `braziers` (light them all with a torch or fire), `bridge` (place blocks across a gap, the room gives the blocks), `vine` (plant a vine seed on rich soil and wait for it).
+- **Animals and pets** (engine 6 and 9): `AnimalDef = { id, product: ItemId, everyDays, feed: Ref[], price }`, `PetDef = { id, follows: true, perk: "carry" | "find" | "light" }`.
+- **Furniture**: blocks or tile entities tagged `furniture` with `comfort`, `set`, `seat?`, `table?`, `dye?: true`.
+- **Festivals** (engine 11): `FestivalDef = { id, season, day, opens: FlagId, minigame: "seedHunt" | "grange" | "cookOff", hours: [from, to], stalls: TradeStock[], prizes }`.
+- **Validator**: every villager has lines for each mood, a schedule whose spots exist or fall back, likes that exist, chain quests that can be finished from reachable items; every creature can be defeated with a v0.4 weapon; every dungeon can be assembled for every seed in a test sweep, and every puzzle is solvable with what its room gives; every project's needs are reachable before the Hearth capstone; every license is reachable by Merit in a test week.
+
+## 5. Content
+
+### 5.1 Villagers
+
+Thirteen in all by the end of v0.4. The four of Bloom 1 gain likes, birthdays, schedules, chains and a scene. Personalities and lines are drafts for the owner.
+
+| Villager | Role | Arrives | Personality (draft) | Loves | Birthday |
+|---|---|---|---|---|---|
+| Fern | Gardener | first petal | Patient, hums while she works, names her seedlings | strawberries, daisies, rich loam | Spring 12 |
+| Bram | Mason | first petal | Gruff, soft-hearted, collects odd pebbles | flint, bricks, turnip soup | Autumn 3 |
+| Pip | Courier | first petal | Breathless, curious, always in a hurry | fish of any kind, satchels | Summer 20 |
+| Wren | Orchardist | first petal and a resource tree | Dreamy, talks to trees, keeps a seed diary | cherries, apples, saplings | Spring 25 |
+| Odette | Smith | a Foundry formed | Exact, proud of clean work, secretly sentimental | iron ingots, bronze, pan-fried fish | Winter 9 |
+| Hazel | Cook | 5 named dishes discovered | Warm, bossy in the kitchen, feeds everyone | any 3-star dish, onions, flour | Autumn 21 |
+| Coral | Fisher | 3 kinds of fish caught | Easygoing, tells tall tales, early riser | rare fish, bait, fish chowder | Summer 6 |
+| Posy | Potter and weaver | a pottery wheel or a loom placed | Shy, artistic, hums patterns | linen, rugs, glazed pots | Spring 18 |
+| Linden | Carpenter | the Town Hearth started | Cheerful planner, always measuring | planks, glass, bread | Winter 22 |
+| Basil | Cafe host | second Blooming | Polite, a little dramatic, loves a full room | named dishes, flowers in a vase | Summer 15 |
+| Thatch | Rancher | second Blooming | Slow-spoken, kind to every creature | hay, eggs, carrots | Autumn 10 |
+| Mabel | Innkeeper | second Blooming | Hearty, competitive at games, knows everyone's news | berry juice, pear cooler, a win at draughts | Winter 2 |
+| Thimble | Tailor | second Blooming | Fussy about colors, generous with compliments | wool, dyes, linen | Spring 3 |
+
+Each villager has 3 lines per mood (morning, day, evening, rain, home broken, from v0.2) plus 2 per heart band (0 to 2, 3 to 5, 6 to 8, 9 to 10), a birthday line, a line for each liked group of gift and 3 reactions (a Blooming, a project opened, a feast). That is about 40 strings each.
+
+Villager friendships (for shared lines and feast seating): Fern and Wren, Bram and Odette, Pip and Coral, Hazel and Basil, Posy and Thimble, Linden and Mabel, Thatch and Fern.
+
+### 5.2 Friendship and gifts
+
+- 250 points a heart, 10 hearts. Never decays.
+- Talking the first time each day: 20. A gift: loved 80, liked 45, neutral 20, disliked 0 (with a kind "oh... thank you"). On their birthday, times 3. Two gifts a week each (the week starts on day 1, 8, 15 and 22 of a season).
+- A favorite dish given counts as loved and also sets `fedDay`, which lifts happiness for 3 days.
+- A daily request done: 60. A chain step done: 150. Seated at a feast: 40. Took part in a festival with them: 30.
+- Hearts give: 2, their shop sells 5 percent cheaper and stocks more (stock II); 4, the scene; 6, a recipe or a pattern (5.3); 8 and 10 wait for later Blooms.
+
+### 5.3 Quest chains
+
+Steps are per character. Step 1 of each chain is open when the villager arrives, later steps need hearts. 46 steps in v0.4; a few shown here, the full list goes in the content PR.
+
+| Villager | Steps in v0.4 (hearts needed) | Masterwork (at the end of the full chain, later) |
+|---|---|---|
+| Fern | Grow 3 kinds of crop (0), a 3-star harvest (2), a crop in a greenhouse in winter (4), give her a mutated flower (6, gives the recipe for a garden bench) | Evergreen soil |
+| Bram | Bring 20 bricks (0), raise a plot (2), build a stone spring (4) | |
+| Pip | Ship 10 stacks (0), catch a cloud fish (2), deliver a parcel to Coral (4) | |
+| Wren | Graft a sapling (0), harvest 10 fruit (2), grow a bonsai (4) | |
+| Odette | Cast a copper ingot (0), build a bronze tool (2), a 3-star head from the hammer (4), an iron weapon (6, gives the Keen modifier recipe) | |
+| Hazel | Cook 3 named dishes (0), lay a feast (2), 15 dishes in your journal (4), a dish for each villager's favorite (6) | |
+| Coral | Catch 5 kinds (0), a fish over 40 cm (2), fish in the rain at night (4) | |
+| Posy | Weave 5 linen (0), throw 3 pots with 2 stars (2), a rug in each of three colors (4) | |
+| Linden | Donate to the Town Hearth (0), place a house kit (2), furnish a room to comfort 8 (4), finish a second project (6) | |
+| Basil, Thatch, Mabel, Thimble | 3 steps each about the cafe, animals, the tavern and the wardrobe | |
+
+### 5.4 Daily requests, orders and caravans
+
+- **Requests**: each morning 1 to 3 (1 per 4 villagers, rounded up, at most 3) are drawn from the villagers on the island, from their `requests` kinds: bring an item (from what is reachable this Bloom), cook a dish of a group, catch a fish, craft a thing, decorate (a piece of a furniture set near their home). Reward: Pels (the item's price times 1.5), friendship 60, Merit 5.
+- **Orders**: the notice board shows up to 4. A new one appears each morning when there are fewer than 4. An order asks for 5 to 40 of something, sometimes with a quality, and lasts 3 to 7 days. Reward: Pels at twice the price, Merit 15, and sometimes a rare seed or a furniture piece. Any player fills an order, also in parts.
+- **Caravans**: dock on day 3, 10, 17 and 24 of each season and on Windy days, from 9:00 to 18:00, at the caravan dock (a tile entity placed once from a quest reward). Stock: 6 trades drawn from a table with tiers by island rating (seeds of other seasons, rare saplings, dyes, furniture, a pet treat).
+
+### 5.5 Merit and licenses
+
+Three daily milestones each morning, per character, drawn from 20 kinds (harvest 20 crops, cook 3 dishes, talk to 5 villagers, catch 3 fish, place 30 blocks, ship 5 stacks, finish a request...). Each gives 10 Merit. All three give 10 more. Lifetime milestones (24 in v0.4, such as 1,000 blocks placed, 25 kinds of fish, 10 hearts total) give 25 to 100.
+
+| License | Merit | Needs | Grants |
+|---|---|---|---|
+| Larger backpack | 250 | the backpack | +9 more slots |
+| Ranch permit | 300 | second Blooming | buying animals, the barn pieces |
+| Cafe permit | 300 | second Blooming | registering a cafe |
+| Second helper slot | 200 | | one more tiny helper |
+| Shop stock II | 200 | | villager shops stock tier 2 |
+| Cozy bench | 150 | | sitting heals 1 health a second |
+
+### 5.6 Community projects and house kits
+
+| Project | Needs (solo) | Function piece | Perk |
+|---|---|---|---|
+| Town Hearth (first, the signature structure) | 200 cobblestone, 60 bricks, 40 planks, 10 copper ingots, 1 turnip soup | communal oven (cooks like an oven, open to all) | the plaza: festivals and villagers gather here; feasts at the Hearth's long table |
+| Bakery | 120 planks, 40 bricks, 20 glass, 30 flour | bread basket | one loaf of bread a day for each character, from the basket |
+| Clock Tower | 150 cobblestone, 20 bronze ingots, 10 glass, 1 iron ingot | clock | woozy starts at 3:00 instead of 2:00 |
+| Bathhouse | 100 bricks, 40 planks, 2000 mb of water from buckets, 10 linen | warm bath | sitting in it gives "refreshed" (move speed +10 percent, 10 minutes) |
+| Fishing Pier | 120 planks, 20 rope, 10 copper ingots | pier post | cloud fishing from the pier bites 25 percent sooner |
+
+A project is proposed at the notice board once its `requires` hold (the Town Hearth after Linden's arrival quest, the others after the Town Hearth). Placing shows the footprint ghost on empty cells and turns. Donating is a deposit at the site. When all is given, the next morning brings the opening: villagers gather, a short line each, and the structure fills its empty cells.
+
+**House kits** (Linden, Pels and materials): a cottage (5x5 room with a door and a roof), an extra room (4x4), a porch (5x2 with a fence). Same placing rule.
+
+### 5.7 Cafe, fridge and feasts
+
+- Pieces: cafe counter, cafe table, cafe chair (Cafe set), the fridge (a kitchen piece, 18 dish slots), dining table piece, the bell.
+- **Menu**: up to 6 dishes the players have cooked. A guest orders one of them, weighted toward dishes the fridge or kitchen can make.
+- **Service**: ring the bell. Guests (villagers and, from rating 3, visiting guests drawn as villagers with no home) arrive every `cafe.arriveSec`, up to `seats` at once. A guest waits `cafe.patienceSec` (no penalty if they leave, only no pay). Serve: place the ordered dish on their table piece. Pay: the dish's price times 1.2, plus a tip by stars (0 to 30 percent). Each serving: Cooking XP, friendship 20 for a villager, a cafe point.
+- **Cafe rating** 1 to 5 from the last 20 servings (stars of dishes, wait time, variety of the menu).
+- **Feast**: dishes on the pieces of one dining table. 3 to 8 different ones. Sitting at a seat beside it gives the feast buff: a combined set made of each dish's buffs at half length, plus `maxHealth` +20, for 2 game hours. Villagers sit during their evening block when a feast is laid within reach of their path.
+
+### 5.8 New food
+
+Eggs, milk and wool from animals; butter (a churn, a new processor) from milk. Food groups: egg (protein), milk and butter (dairy). Eight named recipes join: omelette (skillet), pancakes (skillet), custard (oven), cheese-free quiche (oven), egg salad (bowl), milk pudding (pot), creamy chowder (pot), butter cookies (oven). The cookbook reaches 34 named recipes, so "25 different dishes" in the capstone has room.
+
+### 5.9 Animals and pets
+
+| Animal | Price (Pels) | Product | Every | Feed |
+|---|---|---|---|---|
+| Clucker | 400 | egg | 1 day | seeds or hay |
+| Woolie | 800 | wool | 3 days | hay |
+| Moo-ffin | 1200 | milk | 1 day | hay |
+
+- **Barn**: a valid room (v0.2 rooms, no bed) with a trough (water, filled by bucket or sink pipe later) and a feeder (hay or seeds put in). Up to 8 animals a barn. Animals wander inside, sleep at night, and come out on clear days to a fenced pen touching the barn door.
+- Each morning, an animal that was fed yesterday has its product ready (pick it up from the animal). Petted yesterday: affection +10 (0 to 100). Product stars follow affection.
+- **Hay**: tall grass cut with a sickle, or wheat on a drying rack (a processor, 1 game day).
+- **Pets**: follow their player within 3 tiles, hop over steps, wait at the gangplank of a dungeon unless it is the firefly. Pup: carries 9 slots (opens like a chest). Kitten: once a day brings one item from the island's forage table. Firefly: light radius 5 in a dungeon.
+
+### 5.10 Furniture, decor, dyes and the wardrobe
+
+- **Sets** (12 pieces each): Rustic (wood: chair, table, bench, bed, shelf, wardrobe, lamp, stool, crate, plant pot, wall clock, rug), Garden (bench, arch, planter, birdbath, lantern, trellis, stone path, flower pot, table, chair, gnome, fountain), Cafe (counter, table, chair, menu board, bell, display case, stool, pendant lamp, tea set, cake stand, plant, rug), Cloud (puff chair, puff bed, cloud lamp, star mobile, cloud table, cloud shelf, soft rug, cloud stool, dream lamp, moon clock, sky window, cloud plant).
+- **Plus**: 4 path blocks, 3 fences and a gate, 2 lamps, a sign, a locker, a mirror, a game table.
+- **Comfort** (from v0.2 rooms): each piece gives 1 to 3, with +1 per distinct piece and +2 per set with 4 pieces in the room, capped at 20. Villager happiness and island rating read it.
+- **Dyes**: six, from the six v0.3 flowers at the mixing bowl (rose red, daisy white, sunflower yellow, cornflower blue, violet, mint green). A dye-able piece takes a look per dye (D-083 look sets).
+- **Wardrobe**: skin tones and dyes are ramp swaps. New hairs and outfits are drawn for every direction of the template.
+
+### 5.11 Combat: weapons, accessories and creatures
+
+| Weapon | Pattern | Range | Cooldown | Power (copper) | Note |
+|---|---|---|---|---|---|
+| Sword | arc around the player | 1.5 | 0.9 s | 6 | hits everything in the arc |
+| Spear | thrust at the nearest | 2.5 | 1.1 s | 8 | pierces 2 |
+| Bow | shot at the nearest | 6 | 1.3 s | 5 | |
+| Bloom wand | heal self and friends within 3 | 3 | 6 s | 10 health | no damage |
+| Bell | slow creatures within 3 for 2 s | 3 | 5 s | | `slowed` |
+| Seed pouch | plant a turret flower for 8 s | 2 | 10 s | 3 a shot | one at a time |
+
+Materials scale power: wood 0.6, stone 0.8, flint 0.9, copper 1, bronze 1.2, iron 1.4. Weapon modifiers: Keen (crit +5 percent a level), Swift (cooldown -6 percent a level), Wide (range +0.25 a level).
+
+Accessories (8): Puff charm (+1 heart), Thistle ring (crit +5 percent), Feather sash (move speed +8 percent), Moss brooch (defense +2), Root band (dodge cooldown -20 percent), Ember pin (`singed` immunity), Dew pendant (heal 1 a second out of combat), Glow bead (light radius 3).
+
+| Zone | Creatures |
+|---|---|
+| Meadow Shelf (Hollow Burrow) | Puffbun (wander, bounce), Thistle Imp (skittish, thrown thistle, `slowed`), Gust Sprite (charger, pushes back) |
+| Mosswood (Rootcellar) | Moss Mite (wander, many), Root Nibbler (guard, lunge, `rooted`), Sporeling (skittish, spore puff, `dazzled`), Glowmoth (wander, harmless, lights the room) |
+
+Bosses: **the Great Puffbun** (health 400 solo: bounces that shake the floor in a ring, then a big landing with a shadow 1 s ahead; at half health, small puffbuns spill out) and **Old Mossback** (health 900 solo: a slow slam in a line with a 1 s wind-up, a root wave; its moss armor halves damage unless it stands on glowing moss, which it tramples after each slam, so the player leads it there).
+
+Drops: puff fluff, thistle down, gust feather, moss clump, root knot, spore dust. Bosses drop the Keystone Seed of their Bloom and a trophy (decor).
+
+### 5.12 The dungeon islands
+
+| Dungeon | Island | Rooms | Puzzles | Treasure |
+|---|---|---|---|---|
+| The Hollow Burrow | Meadow Shelf | entrance, 6 to 8 rooms, 1 rest room, boss arena | plates, bridge | copper and bronze weapon heads, 2 accessories, a fine satchel |
+| The Rootcellar | Mosswood | entrance, 8 to 10 rooms, 2 rest rooms, boss arena | braziers, vine, plates | iron weapon heads, 4 accessories, a rare satchel, the cozy bench recipe |
+
+Each has 14 hand-made rooms of which a run uses its length, laid out as a main path with one or two side branches, from the dungeon's seed. Doors of a fight room shut while its creatures are up and open when they are all poofed. A rest room has a bench and a campfire and is a revive point. The arena's door shuts behind the party and opens when the boss is beaten.
+
+### 5.13 The Hearth tab (second part) and the capstone
+
+Four chapters, 30 quests, after the five of v0.3.
+
+| Chapter | Quests | Covers | Rewards of note |
+|---|---|---|---|
+| Neighbors | 35 to 42 | talk to every villager, a gift loved, 2 hearts with one villager, a daily request, a chain step, Merit, a license, a scene | a fine satchel, a pet (call 24) |
+| Adventure | 43 to 49 | a sword at the Tool Bench, the dodge roll, a creature defeated, an accessory, the Rootcellar docks, Old Mossback | the caravan dock, a rare satchel |
+| The Town | 50 to 57 | the notice board, the Town Hearth, a house kit, a room with comfort 10, a job assigned, a field tended by a villager for a day, 2 more projects, 8 villagers housed | a dining table set |
+| Hospitality | 58 to 64 | a feast laid, 20 dishes in a journal, 25 dishes discovered, a fridge, a feast with 3 villagers, a 3-star dish given as a favorite, the Hearth capstone | |
+
+**The Hearth capstone** ("Ready to Bloom"): the Foundry formed, 8 villagers housed, 3 community projects finished, 25 different dishes discovered, a feast hosted, then the Rootcellar docks and Old Mossback is beaten. The Blooming ritual of v0.2 opens petal 2.
+
+The Sprout tab gains, before "Ready to Bloom": "An island drifts in" (the Hollow Burrow docks once the rest of the Sprout capstone holds) and "The Great Puffbun".
+
+A third tab, **Life**, opens with the second Blooming with 12 quests on the cafe, animals, the tavern, the wardrobe and the Harvest Fair. It has no capstone in v0.4.
+
+### 5.14 Festivals
+
+- **Sprout Day**, spring 7, from the first petal. 9:00 to 18:00. Stalls: Fern (rare seeds), Pip (satchels), a flower crown. Minigame at 12:00, the **seed hunt**: 30 seed pods hidden in empty cells around the island (never inside rooms, never on crops), 3 minutes, find the most. Villagers hunt too, at a pace set so a casual player often wins solo and a group shares the lead. Prizes: Pels, a Garden set piece, a festival ribbon (decor).
+- **Harvest Fair**, autumn 14, from the second petal. 9:00 to 20:00. Stalls: Thatch, Hazel, Thimble. The **grange display** (all day): put up to 9 items in your display box; at 16:00 Mabel judges by quality, variety and kinds. The **cook-off** at 18:00: each player brings one dish, villagers bring theirs, judged by stars, ingredients and how many named recipes the island knows. Prizes: Pels, a Rustic set piece, a trophy.
+- On a festival day work blocks are off, the Town Hearth is every villager's spot, and the music changes. Festival scores scale with players online, starting at one.
+
+### 5.15 Balance values (`balance.ts`, new)
+
+```ts
+villagers: { capByBloom: [4, 12, 20, 28, 32], pointsPerHeart: 250, hearts: 10,
+             gift: { loved: 80, liked: 45, neutral: 20, disliked: 0 }, birthdayMul: 3, giftsPerWeek: 2,
+             talk: 20, request: 60, chainStep: 150, feastSeat: 40, festival: 30,
+             discountAt2: 0.05, fedDays: 3 },
+happiness: { base: 50, comfort: 1.5, friendNear: 10, likedJob: 10, fed: 15, giftThisWeek: 5,
+             priceRange: 0.1, workRate: [0.6, 1.2] },
+requests:  { perVillagers: 4, max: 3, priceMul: 1.5, merit: 5 },
+orders:    { max: 4, count: [5, 40], days: [3, 7], priceMul: 2, merit: 15 },
+merit:     { daily: 10, allThree: 10, lifetime: [25, 100] },
+projects:  { perMember: 0.25, maxMul: 2 },
+combat:    { hpPerHeart: 20, critMul: 1.5, baseCrit: 0.05, defenseMul: 0.5, iframesSec: 0.4,
+             dodge: { distance: 2.5, sec: 0.3, cooldownSec: 1.2, invulnSec: 0.3 },
+             downSec: 20, reviveSec: 3, deathPelsLoss: 0.05, deathPelsCap: 500, woozyHours: 2,
+             telegraphMinSec: 0.5, creaturesPerZone: 24, bossPerExtraPlayer: 0.6,
+             assist: { damageMul: 0.5, windupMul: 1.5 } },
+weaponMaterial: { wood: 0.6, stone: 0.8, flint: 0.9, copper: 1, bronze: 1.2, iron: 1.4 },
+cafe:      { arriveSec: 40, patienceSec: 120, serviceHours: 2, priceMul: 1.2, tipByStars: [0, 0.1, 0.2, 0.3] },
+feast:     { minDishes: 3, maxDishes: 8, buffMul: 0.5, maxHealth: 20, hours: 2 },
+animals:   { affectionPerPet: 10, barnMax: 8, quality: [60, 25, 12, 3] },
+festival:  { seedPods: 30, seedHuntSec: 180, displaySlots: 9 },
+rating:    { parts: { villagers: 1, happiness: 1, decor: 1, greenery: 0.5, tidiness: 0.5, projects: 1 } },
+home:      { lockerSlots: 18, bloom2Bounds: 72, plotGrid: 5, plotCap: [6, 14] },
+```
+
+### 5.16 Balance check (so the done line is reachable alone)
+
+- 8 villagers housed: 9 arrive during Hearth, each needs a valid home. A house kit costs about 2 game hours of materials, so 5 homes is one long session.
+- 3 projects: the Town Hearth plus two others is about 1,000 common items alone, about 4 hours with a stone spring and a few sieves running.
+- 25 dishes: 34 named recipes and plain dishes for each station make 25 reachable from the v0.3 crops, fish and the v0.4 eggs and milk (only after the Blooming, so the capstone is checked without them: 26 are reachable before).
+- The Rootcellar alone: an iron sword or spear, the Puff charm and one healing dish clear it in about 40 minutes for a careful player, Assist off.
+- The scripted solo run (section 14) is extended from iron and 15 dishes to the Hearth capstone, with combat played by a scripted dodge rule.
+
+## 6. Rules (`packages/sim`)
+
+### 6.1 Talk, gifts and hearts
+
+Talking is `interact` with verb `talk` on a villager in reach. The first talk each day adds `talk` points. A gift is `talk` while holding something: the villager takes one, the reaction is from their likes, and the weekly count rises. A gift past the weekly count is refused with `gift_week`. A heart band reached fires a `hearts` event, and at 4 hearts the scene is offered (6.3).
+
+### 6.2 Schedules and happiness
+
+Each villager has 4 blocks a day. At the start of a block they pick their spot from the schedule (rain and festival variants first), and path there with the v0.2 pathing. Happiness is worked out at 6:00: `base + comfort * homeComfort + friendNear (a friend's home within 12 tiles) + likedJob + fed + giftThisWeek`, clamped to 0 to 100. Shop prices move by `priceRange` around 50, and job work rate goes from `workRate[0]` at 0 to `workRate[1]` at 100.
+
+### 6.3 Scenes
+
+A scene is offered with a "!" over the villager. Talking plays it for that player only: the client shows the lines, the host moves the villager along the scene's walks and holds them still meanwhile. The world goes on. Leaving or walking away ends it, and it can be played again from the start later. A scene seen is recorded on the character.
+
+### 6.4 Chains, requests and orders
+
+A chain step is a quest kept per character, whose objectives count only that character's actions (or world facts, where it says so). Claiming it gives its rewards and `chainStep` points. Requests are drawn at 6:00 from the villagers on the island; any member fulfils one by handing the thing over in a talk. Orders take deposits at the notice board in any amount; the order closes when full or at the end of its last day (what was given is paid for).
+
+### 6.5 Merit and licenses
+
+Milestones count from the same counters as the Almanac (events of each character). Daily ones are drawn at 6:00 for each character online, or when they first join that day. A license is bought at Pip's station for Merit and grants its flags or stats for that character.
+
+### 6.6 Projects and kits
+
+`projectPlace` puts a project's site: every cell of the footprint must be empty or the cell is skipped (the ghost shows which), and nothing is replaced (D-059). The site holds the function piece as scaffolding. Donations are deposits counted against `needs * mul`. Finished, the next 6:00 runs the opening and fills the structure's cells that are still empty. A kit places at once, also into empty cells only.
+
+### 6.7 Jobs
+
+A villager with a job, in their work block, walks to the site and does one step every `jobStepSec / workRate`: **field** (for each farmland in the site's room or within 4 tiles: water if thirsty, harvest if ripe into the chest, replant from seeds in the chest), **machine** (move inputs from the chest, outputs into it), **animals** (fill the feeder from the chest, collect products into it, pet), **fish** (a catch every 90 s from the cloud or pond table into the chest, no stars above 1), **cafe** (takes orders and serves from the fridge while service is open). A job with an empty or full chest says so and waits. Jobs are machines in spirit: each step is a scheduled event (no polling), and banked time runs them only up to the end of their work block.
+
+### 6.8 Combat
+
+- **Where**: only in a zone of kind `dungeon`. Weapons do nothing elsewhere, and nothing lowers health elsewhere except falling into the void (as since v0.1, no damage, the forgiving respawn).
+- **Weapons**: each equipped weapon has a cooldown; when it is ready and its pattern finds a target in range, it fires on that tick. Targets are the nearest creature for thrust and shot, every creature in range for arc and ring. Hits are resolved on the host at once (no projectiles in flight on the host: a shot is a hit with a travel delay the client draws).
+- **Damage**: `max(1, round(power * material * quality * (crit ? critMul : 1) - defense * defenseMul))`. Crit chance is `baseCrit` plus modifiers.
+- **Dodge**: the one combat button. Moves `distance` over `sec`, invulnerable for `invulnSec`, cooldown `cooldownSec`. It is a movement input flag, predicted by the client with the same rule from `sim`.
+- **Creatures**: run their behavior every tick while a player is in their zone. Every attack has a wind-up of at least `telegraphMinSec`, sent as an event so the client can show it. A hit on a player gives `iframesSec` of safety.
+- **Statuses** are modifiers with durations (engine 8).
+- **Down and revive**: at 0 health a player is down for `downSec`. Another player standing within 1.5 tiles for `reviveSec` brings them back at 1 heart. A solo player down wakes at once.
+- **Boss scaling**: health `* (1 + bossPerExtraPlayer * (players in the zone - 1))`. Assist (a world setting, off by default) multiplies boss damage and wind-ups.
+- **Creature cap**: at most `creaturesPerZone` active at once; a room's spawns wait if the zone is at the cap.
+- **XP**: Combat XP to whoever landed the last hit and anyone within 8 tiles, each the full amount (cozy co-op). Drops are per player (chapter 10): each player in range gets their own roll, picked up only by them.
+
+### 6.9 Dungeons
+
+When a capstone's other objectives hold, the next 6:00 docks the island: its zone is made from its seed, and the gangplank appears at a fixed edge spot of the home zone, on a cell the island never builds on (the dock is placed beyond the last plot, into void). Rooms are assembled by a seeded walk on a grid of room slots: entrance, main path to the arena with rest rooms spaced evenly, side branches for treasure and puzzles. The same seed always gives the same layout. Room state (cleared, doors, puzzle parts, chests) is in `DungeonState` and survives leaving. A zone that empties puts its creatures back as call 6 says.
+
+### 6.10 The cafe, feasts and seats
+
+`sit` on a seat piece puts the character on it until they move. Feast detection: a dining table is found like a kitchen, its dishes are read from its pieces, and a seat beside it counts. The cafe runs as a service with guests as villager-like walkers that do not live on the island. Serving is `interact` `serve` on a guest's table with the dish in hand.
+
+### 6.11 Animals and pets
+
+Animals are entities of the zone (like villagers, not tile entities) with a barn. Their product, affection and feeding are checked at 6:00. A pet is an entity owned by a character that follows them and is removed when they leave.
+
+### 6.12 Festivals
+
+At 6:00 on a festival day the world's `festival` state is made. Villager schedules take their festival spots. The minigame runs as a session at its hour (like the craft sessions, D-085, but world-wide): the seed hunt places pods as drops only that festival's players can pick up; the grange and the cook-off take deposits and judge at their hour. Results are sent as an event and prizes go to bags (or the lost and found).
+
+### 6.13 Petal Draughts
+
+A game at a game table: two seats. 6x6, 6 pieces each on dark squares, diagonal moves forward, captures by jumping (a capture must be taken), a piece reaching the far row blooms and moves both ways. Ten moves without a capture is a draw. A villager opponent searches 2 moves ahead with a seeded tie-break. The game lives on the table's tile entity and is never saved.
+
+### 6.14 Island rating
+
+Each part is 0 to 1: villagers (housed out of the cap), happiness (average / 100), decor (sum of room comfort, capped), greenery (trees, flowers and crops per 100 tiles, capped), tidiness (1 minus loose drops and lost-and-found items, scaled), projects (finished out of 5). Stars are the weighted sum scaled to 5 and rounded down to half stars.
+
+## 7. Network protocol (`packages/protocol`)
+
+Protocol 25 at the first stage, rising with each stage that changes messages.
+
+### 7.1 Client to server (new)
+
+| Message | Payload |
+|---|---|
+| `dodge` | as a flag on `input`: `dodge: boolean` |
+| `equip` | `{ seq, from: SlotRef, to: { c: "weapon" | "accessory", slot } }` and back |
+| `revive` | none: standing beside a downed player is enough |
+| `projectPlace` | `{ seq, project, x, y, z, rotation }` |
+| `kitPlace` | `{ seq, slot, x, y, z, rotation }` |
+| `licenseBuy` | `{ seq, license }` |
+| `jobAssign` | `{ seq, villager, kind, site: Cell, chest: Cell } | { seq, villager, kind: null }` |
+| `menuSet` | `{ seq, cafe: Cell, dishes: ItemId[] }` |
+| `signWrite` | `{ seq, x, y, z, lines: [string, string] }` |
+| `wardrobe` | `{ seq, skin, eyes, hair, outfit, dye? }` at a mirror in reach |
+| `petName` | `{ seq, name }` |
+| `draughtsMove` | `{ seq, x, y, z, from: number, to: number }` |
+| `festivalEnter` | `{ seq, entry: "seedHunt" | "grange" | "cookOff" }` |
+
+New interact verbs: `talk`, `serve`, `sit`, `pet`, `feed`, `donate`, `fill_order`, `ring`, `travel` (a gangplank), `light` (a brazier).
+
+### 7.2 Server to client (new)
+
+`dialogue` (a villager's line, mood and hearts), `scene` (steps for the one player), `friendship` (private: points per villager), `requests`, `orders`, `merit` (private), `hit` (who, how much, crit, from where: for numbers and flashes), `telegraph` (a creature's wind-up, its shape and time), `down` and `revived`, `zoneEnter` (the new zone's metadata, before its chunks), `festival` (state and results), `rating` (stars and parts), `draughts` (board for the two players and onlookers).
+
+### 7.3 Synced state
+
+Creatures (`id, def, x, y, h, facing, action, health fraction, statuses`), animals, pets and cafe guests join players, drops and villagers in the shared state. **Per-zone filtering starts** (chapter 02): each client gets only the entities of its own zone, through Colyseus `StateView`.
+
+### 7.4 Refusal reasons (new)
+
+`gift_week`, `not_here` (a villager in another spot or zone), `no_merit`, `licensed`, `no_license`, `project_blocked`, `not_member` (signs), `seat_taken`, `no_service`, `wrong_dish`, `busy_game`, `not_your_turn`, `illegal_move`, `in_combat` (some screens), `downed`.
+
+## 8. Host (`packages/host`)
+
+- **Zones**: the host keeps a set of live zones; a zone is loaded from storage when the first player enters it and saved and dropped when the last leaves and the world saves. Every per-zone message (chunks, deltas, entities) goes only to players in that zone.
+- **Rate classes**: `dodge` in the movement class; `talk`, `serve`, `sit` in the interact class; `draughtsMove` 4 a second.
+- Creature ticks run inside the zone's tick, in the same budget.
+- Festival sessions and the cafe service live in the sim (D-085), not the host.
+- The welcome gains the character's friendship, chains, Merit, licenses, weapons, accessories, pet and wardrobe.
+
+## 9. Server and database
+
+No new tables: zones are already in the schema (`zones`, `chunks`, `tile_entities` keyed by zone). The world save grows by the new world and character fields. The profanity filter is a word list in `packages/content` and a world setting (on by default), applied by the host to chat and signs.
+
+## 10. Art checklist
+
+Everything through its tool (D-050), from the locked palette. Dotquill unless noted.
+
+- Nine villagers on the character template (new hairs and outfits where they need them), and the four new outfits and hairs of Thimble.
+- Six weapon kinds: head part sprites per kind (recolored per material by ramp swap, D-076), weapon icons composed by `art:build`. Attack effects: arc, thrust, arrow, heal glow, bell ring, turret flower (engine particles and small Dotquill sprites, D-064).
+- Eight accessories. Six creatures (16x16 to 32x32, 4 to 6 frames each: idle, move, wind-up, attack, hit, poof) and two bosses (48x48, phases). The poof into petals is engine particles.
+- Two dungeon tile sets: Meadow Shelf (grass, burrow earth, roots, mushroom lamps) and Mosswood (moss stone, roots, glowing moss, vine). Plates, braziers, gangplank, dock.
+- Four furniture sets (48), paths, fences, lamps, sign, locker, mirror, game table, Petal Draughts board and pieces, dining table, fridge, churn, drying rack, cafe pieces, bell.
+- Three animals and three pets (walk, idle, sleep), eggs, milk, wool, butter, hay, eight dishes.
+- Five project structures (blocks and one function piece each) and three house kits (from existing blocks).
+- UI: heart bands, gift reactions, Merit and license icons, festival icons, rating stars, the down and revive ring, telegraph shapes.
+
+## 11. Client
+
+### 11.1 Screens and HUD
+
+- **Dialogue**: the villager's sprite at 4x, their name, hearts, the line; buttons Talk, Gift (with the held item), Requests, Shop, Chain. A scene plays in the same box with a Next button.
+- **Villagers screen** (bag tab): each villager you met with hearts, birthday, loved things you found out, and their chain.
+- **Notice board**: requests of the day, orders with progress, projects (proposed, placed, opening), and the caravan's next day.
+- **Merit**: today's three, lifetime list, licenses to buy.
+- **Job board**: villagers with their job, assign by picking a site on the map.
+- **Combat HUD**: weapon cooldown rings by the hotbar, the dodge button (touch), damage numbers, a boss bar, telegraph shapes on the ground, the down ring.
+- **Cafe**: menu picker, service bar, guests' orders as bubbles.
+- **Mirror**, **sign**, **photo mode**, **Petal Draughts**, **festival** screens (entry, timer, results), **rating** screen.
+
+### 11.2 Zones
+
+Walking onto the gangplank fades out, shows the island's name, and fades into the new zone. The minimap and chunks are per zone.
+
+## 12. Input on the three platforms
+
+| Action | Keyboard and mouse | Touch | Gamepad |
+|---|---|---|---|
+| Dodge | Space | the dodge button (right side), or a swipe on the right half | B (D-091) |
+| Talk, gift, serve, sit | E or right click | tap the villager or piece | A |
+| Weapons screen | in the bag | in the bag | in the bag |
+| Photo mode | P | in the menu | in the menu |
+
+Dodge joins the remap list (D-092). Weapons fire on their own, so no other combat input exists (D-071).
+
+## 13. Acceptance tests
+
+Numbered after v0.3's 143. S: sim unit test. H: host integration test over the in-memory transport. C: content validation. P: Playwright.
+
+**Stage A, Neighbors**
+
+144. S: the first talk of a day gives friendship once; a loved gift gives 80, on their birthday 240; a third gift in a week is refused with `gift_week`.
+145. S: friendship never goes down, whatever is given.
+146. S: a villager's schedule moves them to its spot at each block, the rain spot on a rainy day, and a missing spot falls back to the plaza then home.
+147. S: happiness at 6:00 follows its formula, and prices and work rate move with it.
+148. S: a scene is offered at 4 hearts, plays for one player, and can be replayed; the villager stands still while it plays.
+149. S: chain steps are per character: one player's step does not open another's.
+150. S: daily requests are drawn at 6:00 by the number of villagers, are optional, and expire with no penalty.
+151. S: a Hearth villager arrives the morning after their condition holds and a free valid home exists, up to the cap.
+152. C: every villager has every line, a schedule, likes that exist and a chain that can be finished.
+
+**Stage B, Adventure**
+
+153. S: weapons never fire and nothing loses health in the home zone.
+154. S: a weapon fires when its cooldown is ready and a target is in its pattern, with the damage formula.
+155. S: the dodge moves, gives invulnerability for its window, and waits for its cooldown; prediction and host agree.
+156. S: every creature attack has a wind-up of at least 0.5 s, sent before it lands.
+157. S: a downed player is revived by a friend within 20 s, and otherwise wakes at their bed with every item, 5 percent of carried Pels gone (at most 500) and woozy.
+158. S: drops are rolled per player and only that player can pick theirs up.
+159. S: the dungeon layout is the same for the same seed, and every room set assembles for 1,000 seeds.
+160. S: cleared rooms, opened doors, solved puzzles and looted chests survive leaving; creatures in uncleared rooms come back when the zone empties.
+161. S: boss health scales by players in the zone; Assist halves its damage and stretches its wind-ups.
+162. H: a player who walks onto the gangplank is in the dungeon zone, gets its chunks and only its entities; the home zone's players no longer get theirs.
+163. H: two players in a dungeon, one downed, the other revives them.
+164. S: the Hollow Burrow docks when the rest of the Sprout capstone holds, and the Blooming waits for the Great Puffbun.
+165. C: every puzzle is solvable with what its room gives, every creature can be beaten with a copper weapon.
+
+**Stage C, Town**
+
+166. S: Merit milestones are drawn each morning per character, give Merit once each and 10 more for all three.
+167. S: a license costs Merit, grants its flags, and is refused twice with `licensed`.
+168. S: a project's site and structure fill only empty cells; nothing built is replaced.
+169. S: project amounts are multiplied by members when placed and fixed after.
+170. S: the opening the morning after a project is done fills the structure and grants its perk.
+171. S: a claimed home gives a locker that opens from any locker block, the same items everywhere.
+172. S: a villager on a field job waters, harvests into the chest and replants during the work block only, at the happiness rate; with an empty seed chest they wait.
+173. S: orders take deposits in parts and pay for what was given when they close.
+174. H: a job's steps run through banked time up to the end of the work block and no further.
+
+**Stage D, Hospitality**
+
+175. S: a registered cafe opens on the bell, guests arrive and order from the menu, a served dish pays with its tip, a guest who waits too long leaves with no penalty.
+176. S: a feast needs 3 different dishes on one table and a seat taken; seated players get the feast buff, seated villagers friendship once a day.
+177. S: the fridge holds dishes and counts as kitchen storage for kitchenCook and the cafe.
+178. S: 34 named recipes are each cooked from their needs.
+
+**Stage E, Home and Ranch**
+
+179. S: an animal fed yesterday has its product at 6:00, its stars follow affection, and petting raises affection once a day.
+180. S: a barn needs a trough and a feeder in a valid room; up to 8 animals.
+181. S: a pet follows its player, is removed when they leave, and the pup's slots keep their items across sessions.
+182. S: comfort counts pieces, distinct pieces and sets, capped at 20.
+183. S: a sign is written by members only, filtered when the filter is on, and blanked by the owner.
+184. S: the wardrobe changes only at a mirror in reach.
+185. C: every dye-able piece has a look for each dye.
+
+**Stage F, Festivals and the second Blooming**
+
+186. S: on Sprout Day villagers gather at the Town Hearth, the seed hunt places 30 pods only on empty outdoor cells, and the winner gets the prize.
+187. S: the grange judges by quality, variety and kinds; the cook-off by stars, ingredients and known recipes; scores scale with players online.
+188. S: a slept-through festival day is missed with nothing lost.
+189. S: Petal Draughts: legal moves, forced captures, blooming, the ten-move draw, and the villager answers in under 5 ms.
+190. S: island rating parts and stars at 6:00.
+191. S: the Rootcellar docks when the rest of the Hearth capstone holds, and beating Old Mossback opens the way to the Blooming.
+192. S: the second Blooming opens petal 2, grows the home zone to 72x72 with 25 plots, brings Basil, Thatch, Mabel and Thimble, opens the second weapon slot and the Harvest Fair.
+193. H: the caravan docks on its days and its stock follows the rating tier.
+194. P: on a phone, talk to a villager, give a gift and see the hearts move; on a desktop, a sword clears a fight room in the Hollow Burrow with a dodge by keyboard.
+195. P: two browsers in a dungeon: one is downed and revived by the other.
+196. P: a feast laid and sat at, by gamepad.
+197. P: the seed hunt by touch.
+198. C: reachability covers weapons, accessories, project needs, the 25 dishes of the capstone and every license.
+
+## 14. Performance checks
+
+- The load island gains a dungeon zone with 24 creatures fighting 4 bots, while 4 bots stay home: worst tick under 10 ms, network under 20 KB/s per client.
+- A field job on 40 crops, a cafe service with 8 guests and a festival with 8 players and 12 villagers each keep the tick under the budget.
+- A dungeon of 10 rooms assembles in under 5 ms.
+- The villager search of Petal Draughts answers in under 5 ms.
+
+## 15. Build order
+
+One PR each, in this order. Each stage ends with a deploy that is fun on its own. Art is drawn in the PR that adds its content.
+
+| # | Stage | PR | Contains | Passes |
+|---|---|---|---|---|
+| 1 | A Neighbors | Content | VillagerDef extensions, the nine villagers (drafts), likes, schedules, chains, scenes, requests, the Neighbors chapter, sprites | 152 |
+| 2 | | Sim and host | Talk, gifts, hearts, schedules, happiness, scenes, chains, requests, arrivals, save version 5, protocol 25 | 144 to 151 |
+| 3 | | Client | Dialogue, villagers screen, gift reactions, scenes | |
+| 4 | B Adventure | Content | Weapon parts and kinds, accessories, creatures, behaviors, the two dungeon templates and Meadow Shelf room set, the Adventure chapter, sprites | 165 |
+| 5 | | Zone engine | Second zones, the gangplank, per-zone interest management, load and drop of zones | 162 |
+| 6 | | Sim and host: combat | Health, weapons, dodge, creatures, statuses, down and revive, Combat skill | 153 to 158, 163 |
+| 7 | | Sim and host: dungeons | Assembly, rooms, puzzles, doors, treasure, the Great Puffbun, docking, the Sprout capstone | 159 to 161, 164 |
+| 8 | | Client | Combat HUD, telegraphs, zone travel, boss bar | 194 |
+| 9 | C Town | Content | Milestones, licenses, the notice board, projects, kits, locker, the Town chapter, sprites | |
+| 10 | | Sim and host | Merit, licenses, projects and openings, kits, homes and lockers, orders, jobs | 166 to 174 |
+| 11 | | Client | Notice board, Merit, job board, project ghost | |
+| 12 | D Hospitality | Content | Fridge, cafe pieces, dining table, 8 recipes (with stage E's ingredients behind the Blooming), the Hospitality chapter, sprites | |
+| 13 | | Sim, host and client | Cafe, feasts, seats | 175 to 178, 196 |
+| 14 | E Home and Ranch | Content | Four furniture sets, paths, fences, lamps, signs, mirror, dyes, animals, pets, churn, drying rack, sprites | 185 |
+| 15 | | Sim and host | Comfort, signs and the filter, wardrobe, animals, barns, pets | 179 to 184 |
+| 16 | | Client | Furniture placing and sitting, sign and mirror screens, photo mode, animals and pets | |
+| 17 | F Festivals and the Blooming | Content | Festivals, stalls, Petal Draughts, the Rootcellar room set, Old Mossback, the Life tab, the second Blooming, sprites | |
+| 18 | | Sim and host: festivals | Festival engine, seed hunt, grange, cook-off, Petal Draughts, rating, caravans | 186 to 190, 193, 197 |
+| 19 | | Sim and host: the Hearth capstone | The Rootcellar, the capstone, the second Blooming | 191, 192 |
+| 20 | | Client | Festival screens, draughts, rating, caravan, Blooming 2 look | 195 |
+| 21 | Wrap-up | | The load island with a dungeon, the solo run to the Hearth capstone, balance pass, changelog | section 14 |
+
+Some rows will split in two when they are built, as in v0.3. The order of stages D and E can swap if a playtest asks for it.
+
+## 16. Definition of done
+
+All acceptance tests pass in CI. The solo check (the scripted run to the Hearth capstone) and a playtest succeed on the live site and on the Android test build, solo and with four players on a festival day. No new Sentry errors during the playtest. `CHANGELOG.md` and the decisions log are updated. The v0.5 hardening pass is opened.
+
+## 17. Open after this spec
+
+- Names, personalities, likes and every line of the thirteen villagers (the owner rewrites the drafts).
+- Names of the bosses, creatures, dungeons and islands, all marked "to confirm" in chapter 09.
+- Every number in 5.15, after the first playtest of each stage.
+- Which villagers offer services (open question 5) now that weapons have modifiers.
+- When local diffusion is set up for portraits and later bosses (call 11).
