@@ -80,7 +80,7 @@ Build-ready spec: `24-milestone-v0.3-spec.md`. Built in five playable stages and
 
 Build-ready spec: `25-milestone-v0.4-spec.md`.
 
-- Villagers in full: homes, shops, friendship, gifts, schedules, slice-of-life scenes, happiness, jobs. Relationship tiers that open more stock and services, raised mostly by finishing a villager's story (D-097).
+- Villagers in full: homes, shops, friendship, gifts, schedules, slice-of-life scenes, happiness, jobs. Relationship tiers that open more stock and services, raised mostly by finishing a villager's story (D-097). A welcome token chooses which home a villager moves into, and a Blooming or a boss restocks every shop (D-102).
 - Villager stories (their quest chains, Bloom 1 and 2 chapters) with pieces of the island's lore (D-101), and daily requests. Licenses and Merit.
 - Each villager's signature weapon: a friend at 4 hearts comes along into a dungeon as a companion (D-099). Tally the Treasurer, the town's cozy tax collector (D-100).
 - Community projects, starting with the Town Hearth. Homes and upgrades.
@@ -97,7 +97,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 - Network engine with Torque. Windmill, waterwheel, shafts, belts, kinetic machines.
 - Moving contraptions.
-- Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), the first evolutions, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
+- Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), made from Gale materials or found in dungeons and on creatures, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
 - Zones: sky-boat, anchored biome islands (first 3), drifting islands, zone catch-up. Glider and grappling hook.
 - Sailing the home island: sails, helm, sky chart, sky regions.
 - Gale Roost dungeon and the Squall Matron. Weather vane and forecast. Remaining skills.
@@ -172,29 +172,6 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - **Done when:** the v1.0 success criteria in the vision doc are met and a solo player can go from first tree to Full Bloom.
 
 ---
-
-## Ideas backlog
-
-Candidates for later milestones, gathered on 2026-12-06 from All the Mods 10 (ATM10) at the owner's request. Only mods seen on the pack's CurseForge list are named as in it; the list there has 497 entries and about a quarter were read. Nothing here is in scope until the owner picks it and a milestone's hardening pass places it. Mechanics only: names, art and text stay original (chapter 00).
-
-| Idea | Seen in ATM10 as | Fits | Notes |
-|---|---|---|---|
-| A restyling bench: any block or furniture piece turns into its variants (bricks to herringbone, planks to parquet) for free | Chipped, Chisel Reborn | v0.4 decor or v0.6 | Cheap content, big decor variety (D-031 asks for variety). Variants are ramp and pattern swaps |
-| Copycat blocks: a slab, stair or panel that takes the look of any block put in it | Create: Copycats+ | v0.5 with Create-style blocks | Building freedom without a sprite per shape and material |
-| Gear affixes by rarity and gems in sockets | Apotheosis | v0.5 combat v1 | Fits unique weapons: a found weapon can roll a rarity and one or two affixes; gems socket for small bonuses. Keep it light |
-| Quirky dungeon-found accessories (a lucky clover, a snorkel, a cloud in a bottle) | Artifacts | v0.4 onward | Already the shape of our accessories; take the idea of odd, funny effects |
-| Copy and paste a build, swap every block of one kind for another | Building Gadgets | v0.5 build mode II | Builds on build mode (D-091) |
-| Tiered stone generators (cobble, then deepslate-like and basalt-like stone, faster with each tier) | Cobblegen Galore | v0.5 or v0.6 | Extends the stone spring (D-054) |
-| Pocket rooms that are bigger inside | Compact Machines | v0.10 (already planned) | Confirms the plan |
-| Pot farming of any crop or tree on a shelf | Botany Pots | v0.6 | Grows from bonsai pots; a compact farm for a small island |
-| Display shelves, clipboards and readable books as decor | Bibliocraft | v0.4 or v0.6 decor | Lets players show off items and write notes |
-| Spells that drive machines, machines that cast spells | Ars Creo, Ars Technica | v0.9 | A cross-branch link, the endgame needs every branch (pillar 4) |
-| Programmable little robots (a block-code helper that digs, carries, farms) | CC: Tweaked | v0.6 signals and logic | A cozy visual code editor, not text. Could be the tiny helpers' upgrade |
-| Automated enchanting and liquid experience | Create: Enchantment Industry | v0.7 | Ties magic to Torque |
-| An endgame metal past iron with its own realm | Allthemodium | v0.11 | We have realms; one could hold the top metal tier |
-| Train-like contraptions on tracks between islands | Create: Bells & Whistles (and Create trains) | v0.10 | A cozy delivery line between anchored islands |
-
-Not confirmed in the pages read, but commonly in packs like it, for the owner's eye only: tiered ore processing (Mekanism-style doubling and tripling), resource crops that grow ores (Mystical Agriculture-style; a compat addon for it was seen), bees that make resources (Productive Bees-style), backpacks with upgrades (Sophisticated Backpacks-style), waystones for fast travel, and a spell-casting book school (Iron's Spells-style).
 
 ## Standing tracks (every milestone)
 
