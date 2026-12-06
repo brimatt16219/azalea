@@ -35,6 +35,7 @@ const summary =
   `${counts.modifiers} modifiers, ${counts.weathers} weathers, ${counts.seasons} seasons, ` +
   `${counts.plotFeatures} plot features, ${counts.podOutcomes} pod outcomes, ` +
   `${counts.villagers} villagers, ${counts.blooms} blooms, ${counts.fish} fish, ` +
+  `${counts.weapons} weapons, ${counts.statuses} statuses, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {

@@ -393,6 +393,40 @@ export const balance = {
     /** Days a favorite dish lifts happiness. */
     fedDays: 3,
   },
+  /** Combat (docs/25-milestone-v0.4-spec.md, 5.11 and 5.15). Health counts 20 a heart (D-087). */
+  combat: {
+    critMul: 1.5,
+    baseCrit: 0.05,
+    /** Damage taken is power minus this much of defense, at least 1. */
+    defenseMul: 0.5,
+    /** After a hit, a player cannot be hit again for this long. */
+    iframesSec: 0.4,
+    dodge: { distance: 2.5, sec: 0.3, cooldownSec: 1.2, invulnSec: 0.3 },
+    downSec: 20,
+    reviveSec: 3,
+    /** A creature's attack is always shown this long before it lands. */
+    telegraphMinSec: 0.5,
+    creaturesPerZone: 24,
+    /** A boss's health grows by this much of its solo health for each extra player. */
+    bossPerExtraPlayer: 0.6,
+    /** Assist mode: creatures hit for half and wind up half again as long. */
+    assist: { damageMul: 0.5, windupMul: 1.5 },
+  },
+  /**
+   * The base numbers of each weapon class (call 42): reach in tiles, seconds
+   * between attacks, and power. A weapon's attack multiplies the power and may
+   * set its own cooldown and range.
+   */
+  weaponClass: {
+    sword: { range: 1.5, cooldownSec: 0.9, power: 12 },
+    dagger: { range: 2.5, cooldownSec: 0.5, power: 5 },
+    bow: { range: 6, cooldownSec: 1.3, power: 8 },
+    staff: { range: 3, cooldownSec: 2, power: 6 },
+  },
+  /** Odette's tempering (5.17): up to this level, each adding this much power. */
+  temper: { maxLevel: 5, perLevel: 0.1 },
+  /** A companion stays this close to its player, one each (call 40). */
+  companion: { follow: 4, perPlayer: 1 },
   /** Heart scenes (6.3): how long a line stays, how long a walk may take, how far the player may stray. */
   scenes: {
     saySec: 3,

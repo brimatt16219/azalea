@@ -15,6 +15,7 @@ import { recipes } from "./defs/recipes";
 import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { blooms, villagers } from "./defs/villagers";
+import { statuses, weapons } from "./defs/combat";
 import { fish } from "./defs/waters";
 import { zoneTemplates } from "./defs/zones";
 import type {
@@ -36,10 +37,12 @@ import type {
   SeasonDef,
   SkillDef,
   SpeciesDef,
+  StatusDef,
   StructureDef,
   TileEntityDef,
   ToolModifierDef,
   VillagerDef,
+  WeaponDef,
   WeatherDef,
   ZoneTemplateDef,
 } from "./schema";
@@ -74,6 +77,8 @@ export {
   villagers,
   weathers,
   zoneTemplates,
+  weapons,
+  statuses,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -101,6 +106,8 @@ mutations satisfies readonly MutationDef[];
 cookRecipes satisfies readonly CookRecipeDef[];
 fish satisfies readonly FishDef[];
 chainSteps satisfies readonly ChainStepDef[];
+weapons satisfies readonly WeaponDef[];
+statuses satisfies readonly StatusDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -126,6 +133,8 @@ export type ToolModifierId = (typeof toolModifiers)[number]["id"];
 export type MutationId = (typeof mutations)[number]["id"];
 export type CookRecipeId = (typeof cookRecipes)[number]["id"];
 export type FishId = (typeof fish)[number]["id"];
+export type WeaponId = (typeof weapons)[number]["id"];
+export type StatusId = (typeof statuses)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -188,6 +197,8 @@ export const content = {
   cookRecipes,
   fish,
   chainSteps,
+  weapons,
+  statuses,
   strings: en,
   starter,
 };

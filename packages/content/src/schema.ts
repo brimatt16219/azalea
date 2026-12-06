@@ -44,6 +44,8 @@ export const CookRecipeIdSchema = idSchema("cook");
 export const FishIdSchema = idSchema("fish");
 export const ChainStepIdSchema = idSchema("chain");
 export const SceneIdSchema = idSchema("scene");
+export const WeaponIdSchema = idSchema("weapon");
+export const StatusIdSchema = idSchema("status");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -519,6 +521,8 @@ export const ItemDefSchema = z.strictObject({
     .optional(),
   /** Eaten with "use" (6.1). A cooked dish's own numbers are on its stack. */
   food: FoodSchema.optional(),
+  /** A weapon (v0.4, D-098): what it does is in its weapon definition. Goes in a weapon slot. */
+  weapon: WeaponIdSchema.optional(),
   /** A cooked dish (6.7): its healing, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
   dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
   /** 0..3 stars stored on the stack. */
@@ -527,7 +531,9 @@ export const ItemDefSchema = z.strictObject({
    * What the stack's `inst` carries: a modular tool, quality stars (and a
    * mutation) on produce, fish and flowers, or a cooked dish's numbers.
    */
-  instanceSchema: z.enum(["tool", "quality", "dish", "genome", "spell", "echo", "none"]).optional(),
+  instanceSchema: z
+    .enum(["tool", "quality", "dish", "genome", "spell", "echo", "weapon", "none"])
+    .optional(),
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
 
@@ -1030,6 +1036,12 @@ export const StatIdSchema = z.enum([
   "fishingSize",
   /** How much a character's dishes heal (the Cooking passive, 6.7). */
   "dishHeal",
+  // Combat (v0.4, 5.11): every weapon's power, cooldown and reach, and how hard a hit lands.
+  "attackPower",
+  "attackCooldown",
+  "attackRange",
+  "critChance",
+  "defense",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1321,6 +1333,8 @@ export const VillagerDefSchema = z.strictObject({
     .min(1),
   /** Heart scenes, played for one player (6.3). */
   scenes: z.array(SceneDefSchema),
+  /** Their signature weapon (call 40, D-099): used by them alone, as a companion. */
+  weapon: WeaponIdSchema,
   /** What they say about friendship, gifts, their birthday and the town's news. */
   talk: z.strictObject({
     /** One list for each band of hearts: 0 to 2, 3 to 5, 6 to 8, 9 to 10. */
@@ -1540,3 +1554,97 @@ export const FishDefSchema = z.strictObject({
   difficulty: z.number().int().min(1).max(5),
 });
 export type FishDef = z.infer<typeof FishDefSchema>;
+
+/** The four weapon classes (call 42, D-098). A class sets a weapon's base numbers. */
+export const WEAPON_CLASSES = ["sword", "dagger", "bow", "staff"] as const;
+export const WeaponClassSchema = z.enum(WEAPON_CLASSES);
+export type WeaponClass = z.infer<typeof WeaponClassSchema>;
+
+/** The shared attack patterns (5.11). A new weapon is a pick of these and its numbers. */
+export const ATTACK_PATTERNS = [
+  "slash",
+  "thrust",
+  "shot",
+  "volley",
+  "line",
+  "orbit",
+  "aura",
+  "zone",
+  "lob",
+  "boomerang",
+  "bounce",
+  "strike",
+  "summon",
+  "heal",
+  "shield",
+] as const;
+export const AttackPatternSchema = z.enum(ATTACK_PATTERNS);
+export type AttackPattern = z.infer<typeof AttackPatternSchema>;
+
+/** Patterns that leave something behind for a while: they say for how long. */
+export const LASTING_PATTERNS: readonly AttackPattern[] = ["orbit", "zone", "summon", "shield"];
+/** Patterns that are several things at once: they say how many. */
+export const COUNTED_PATTERNS: readonly AttackPattern[] = ["volley", "orbit", "bounce"];
+/** Patterns that work around a spot or the player: they say how far. */
+export const AREA_PATTERNS: readonly AttackPattern[] = ["aura", "zone", "heal", "lob"];
+
+/** What a pattern aims at when it picks a creature by itself. */
+export const ATTACK_TARGETS = ["nearest", "random", "farthest", "facing"] as const;
+
+/**
+ * One attack of a weapon (5.11). It fires by itself whenever a creature is in
+ * its range (D-071). `power` is times its class's power (a heal: times the
+ * class's power, in health). Numbers it leaves out are its class's.
+ */
+export const AttackDefSchema = z.strictObject({
+  pattern: AttackPatternSchema,
+  power: z.number().min(0),
+  cooldownSec: z.number().positive().optional(),
+  range: z.number().positive().optional(),
+  /** Shots of a volley, things of an orbit, creatures a bounce reaches, knives in a row. */
+  count: z.number().int().min(1).optional(),
+  /** Only on every nth attack of the weapon's first pattern (a wind wave every third swing). */
+  every: z.number().int().min(2).optional(),
+  target: z.enum(ATTACK_TARGETS).optional(),
+  /** Goes through every creature in its way. */
+  pierce: z.literal(true).optional(),
+  /** How long a zone, an orbit, a summon or a shield lasts. */
+  sec: z.number().positive().optional(),
+  /** How far around an aura, a zone, a heal or a landing reaches, in tiles. */
+  radius: z.number().positive().optional(),
+  /** A status it leaves on what it hits, or a shove. */
+  effect: z.union([StatusIdSchema, z.enum(["knockback", "pull"])]).optional(),
+});
+export type AttackDef = z.infer<typeof AttackDefSchema>;
+
+/**
+ * A weapon (v0.4, D-098): a class and its attacks, unique to it. Players hold
+ * one as an item that names it. A weapon with `villager` is that villager's
+ * signature weapon (D-099): only they use it, and no item names it.
+ */
+export const WeaponDefSchema = z.strictObject({
+  id: WeaponIdSchema,
+  name: StringKeySchema,
+  description: StringKeySchema,
+  class: WeaponClassSchema,
+  attacks: z.array(AttackDefSchema).min(1),
+  villager: VillagerIdSchema.optional(),
+});
+export type WeaponDef = z.infer<typeof WeaponDefSchema>;
+
+/**
+ * A status (engine 8, 5.11): a modifier with a duration and a look, put on a
+ * creature or a player by a hit. `perSec` is health lost each second while it
+ * lasts (poisoned, singed); 0 for none.
+ */
+export const StatusDefSchema = z.strictObject({
+  id: StatusIdSchema,
+  name: StringKeySchema,
+  icon: SpriteRefSchema,
+  sec: z.number().positive(),
+  effects: z.array(
+    z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
+  ),
+  perSec: z.number().min(0),
+});
+export type StatusDef = z.infer<typeof StatusDefSchema>;

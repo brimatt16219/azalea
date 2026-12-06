@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { checkReachability } from "./reachability";
 import { chainSteps, content, quests, recipes, villagers } from "./registry";
-import { VILLAGER_MOODS, type ChainStepDef, type QuestDef, type VillagerDef } from "./schema";
+import { balance } from "./balance";
+import {
+  ATTACK_PATTERNS,
+  VILLAGER_MOODS,
+  WEAPON_CLASSES,
+  type ChainStepDef,
+  type ItemDef,
+  type QuestDef,
+  type VillagerDef,
+} from "./schema";
 import { en } from "./strings/en";
 import { validateContent, type RawContent } from "./validate";
 
@@ -165,5 +174,100 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
         three,
       ]),
     ).toContain("dangling_ref chainSteps[chain.fern.1].objectives[0].friendship");
+  });
+});
+
+describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)", () => {
+  const { weapons, statuses } = content;
+  const items: readonly ItemDef[] = content.items;
+
+  test("204: every weapon has a class, known patterns and their numbers", () => {
+    expect(weapons.length).toBeGreaterThan(0);
+    for (const weapon of weapons) {
+      expect(WEAPON_CLASSES).toContain(weapon.class);
+      for (const attack of weapon.attacks) {
+        expect(ATTACK_PATTERNS).toContain(attack.pattern);
+        expect(attack.power).toBeGreaterThanOrEqual(0);
+      }
+    }
+    // Every class has its base numbers.
+    for (const kind of WEAPON_CLASSES) {
+      const base = balance.weaponClass[kind];
+      expect(base.range).toBeGreaterThan(0);
+      expect(base.cooldownSec).toBeGreaterThan(0);
+      expect(base.power).toBeGreaterThan(0);
+    }
+  });
+
+  test("204: every villager has a signature weapon of their own, and no item holds one", () => {
+    for (const villager of villagers) {
+      const weapon = weapons.find((one) => one.id === villager.weapon);
+      expect(weapon?.villager).toBe(villager.id);
+      expect(items.some((item) => item.weapon === villager.weapon)).toBe(false);
+    }
+    expect(new Set(villagers.map((villager) => villager.weapon)).size).toBe(villagers.length);
+  });
+
+  test("the first weapons: four at the Tool Bench, Seedshot from Pip at 1 heart, Brambleguard from Odette at 6", () => {
+    const made = recipes
+      .filter((recipe) => recipe.station === "station.tool_bench")
+      .flatMap((recipe) => recipe.outputs.map((output) => output.item))
+      .filter((item) => item.startsWith("item.") && items.find((one) => one.id === item)?.weapon);
+    expect(made.sort()).toEqual([
+      "item.bloom_staff",
+      "item.reed_bow",
+      "item.thistle_knives",
+      "item.twig_blade",
+    ]);
+    const seedshot = recipes.find((recipe) => recipe.id === "recipe.trade.pip.seedshot");
+    expect(seedshot?.hearts).toBe(1);
+    const bramble = recipes.find((recipe) => recipe.id === "recipe.trade.odette.brambleguard");
+    expect(bramble?.hearts).toBe(6);
+    // One of each class to start with.
+    const first = ["twig_blade", "thistle_knives", "reed_bow", "bloom_staff"].map(
+      (name) => weapons.find((weapon) => weapon.id === `weapon.${name}`)?.class,
+    );
+    expect(first).toEqual(["sword", "dagger", "bow", "staff"]);
+  });
+
+  test("seven statuses, each a change or a loss each second", () => {
+    expect(statuses.map((status) => status.id)).toEqual([
+      "status.slowed",
+      "status.poisoned",
+      "status.rooted",
+      "status.soaked",
+      "status.chilled",
+      "status.singed",
+      "status.dazzled",
+    ]);
+  });
+
+  test("the validator catches a weapon with no every-time attack, a pattern missing its numbers, and a shared signature", () => {
+    const twig = weapons.find((weapon) => weapon.id === "weapon.twig_blade");
+    if (!twig) throw new Error("no twig blade");
+    const withWeapon = (weapon: object) => ({
+      ...content,
+      weapons: [...weapons.filter((one) => one.id !== twig.id), weapon],
+    });
+    expect(
+      issuesOf(withWeapon({ ...twig, attacks: [{ pattern: "slash", power: 1, every: 3 }] })),
+    ).toContain("schema weapons[weapon.twig_blade].attacks");
+    expect(issuesOf(withWeapon({ ...twig, attacks: [{ pattern: "zone", power: 1 }] }))).toEqual(
+      expect.arrayContaining([
+        "schema weapons[weapon.twig_blade].attacks[0].sec",
+        "schema weapons[weapon.twig_blade].attacks[0].radius",
+      ]),
+    );
+    expect(
+      issuesOf(
+        withWeapon({ ...twig, attacks: [{ pattern: "slash", power: 1, effect: "status.nope" }] }),
+      ),
+    ).toContain("dangling_ref weapons[weapon.twig_blade].attacks[0].effect");
+    expect(issuesOf(withWeapon({ ...twig, villager: "villager.fern" }))).toEqual(
+      expect.arrayContaining([
+        "schema weapons[weapon.twig_blade].villager",
+        "schema weapons[weapon.twig_blade]",
+      ]),
+    );
   });
 });
