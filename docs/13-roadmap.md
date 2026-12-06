@@ -80,13 +80,14 @@ Build-ready spec: `24-milestone-v0.3-spec.md`. Built in five playable stages and
 
 Build-ready spec: `25-milestone-v0.4-spec.md`.
 
-- Villagers in full: homes, shops, friendship, gifts, schedules, slice-of-life scenes, happiness, jobs.
-- Villager quest chains (Bloom 1 and 2 steps) and daily requests. Licenses and Merit.
+- Villagers in full: homes, shops, friendship, gifts, schedules, slice-of-life scenes, happiness, jobs. Relationship tiers that open more stock and services, raised mostly by finishing a villager's story (D-097). A welcome token chooses which home a villager moves into, and a Blooming or a boss restocks every shop (D-102).
+- Villager stories (their quest chains, Bloom 1 and 2 chapters) with pieces of the island's lore (D-101), and daily requests. Licenses and Merit.
+- Each villager's signature weapon: a friend at 4 hearts comes along into a dungeon as a companion (D-099). Tally the Treasurer, the town's cozy tax collector (D-100).
 - Community projects, starting with the Town Hearth. Homes and upgrades.
 - The cafe. Feasts and shared tables. Order board and sky caravans. Island rating.
 - First animals and pets. Decor and furniture sets (first 4), character customization, dyes, signs, photo mode.
 - Festivals framework with Sprout Day and the Harvest Fair, tavern and Petal Draughts.
-- Combat core (D-071): auto-attack weapons in one slot, the dodge roll, health, creatures with behavior trees, death rules. A second zone for the first time: dungeon islands that drift in and dock at the edge (D-070). The Sprout dungeon island joins the Sprout capstone, and the Rootcellar island with Old Mossback ends the Hearth capstone.
+- Combat core (D-071): auto-attack weapons in one slot, four classes (sword, dagger, bow, staff) with every weapon unique (D-098), the dodge roll, health, creatures with behavior trees, death rules. A second zone for the first time: dungeon islands that drift in and dock at the edge (D-070). The Sprout dungeon island joins the Sprout capstone, and the Rootcellar island with Old Mossback ends the Hearth capstone.
 - Second Blooming.
 - **Done when:** a festival day feels like an event solo and with four players, a villager runs a field alone, and the Hearth capstone is completable.
 
@@ -96,7 +97,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 - Network engine with Torque. Windmill, waterwheel, shafts, belts, kinetic machines.
 - Moving contraptions.
-- Combat v1: many more weapons (damage, healing, utility, summons), accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
+- Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), made from Gale materials or found in dungeons and on creatures, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
 - Zones: sky-boat, anchored biome islands (first 3), drifting islands, zone catch-up. Glider and grappling hook.
 - Sailing the home island: sails, helm, sky chart, sky regions.
 - Gale Roost dungeon and the Squall Matron. Weather vane and forecast. Remaining skills.

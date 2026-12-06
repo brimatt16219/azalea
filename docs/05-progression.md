@@ -174,7 +174,7 @@ Unlocked at the Calling Stones when Bloom 4 begins.
 - A calling is a role with its own rank (1 to 10), a signature tool, three perks and a capstone ability.
 - **One active calling at a time, switch freely at the Azalea, each calling keeps its own rank.** A solo player can master all of them. A group naturally splits them.
 - Calling XP comes from doing that calling's activities while it is active.
-- Callings only add speed, yield and convenience. Nothing is locked behind one.
+- Callings add speed, yield and convenience, and each has its own weapon making, more advanced with its rank (D-098). Nothing is locked for good: callings switch freely, so a solo player can master all of them.
 
 | Calling | Focus | Signature tool | Capstone ability |
 |---|---|---|---|

@@ -20,7 +20,7 @@
 | Utility | A bell that slows creatures around the player, a fan that pushes them back, a shield charm that blocks the next hit on a timer |
 | Summons | A tome that calls sprites to fight alongside, a seed pouch that plants a turret flower for a while |
 
-- Weapons level up with use and can be forged, reforged and enchanted like tools (chapter 06). Their abilities, ranges and cooldowns are content (engine 3 and 5 data), so a new weapon needs no engine change (rule 3).
+- Weapons come in four classes, sword, dagger, bow and staff, and every weapon is unique (D-098). Better weapons are new weapons: made from each Bloom's materials, found in dungeons and on bosses and creatures, and from Bloom 4 made through each calling. They can be tempered, reforged and enchanted (chapter 06). Their abilities, ranges and cooldowns are content (engine 3 and 5 data), so a new weapon needs no engine change (rule 3).
 - **Dodge roll** with brief invulnerability and a cooldown. It is the one combat button.
 - Damage: `max(1, attack * weaponMult * crit - defense * 0.5)`. Status effects are modifiers: slowed, soaked, chilled, burning (cozy: "singed"), dazzled, rooted.
 - Creatures use behavior trees: wander, notice, telegraph (always at least 0.5 seconds of visible wind-up), attack, recover, flee. Hordes are capped per zone to protect the tick and network budgets (chapter 01), so a fight feels busy without hundreds of bodies.
