@@ -1,0 +1,260 @@
+import { balance } from "../balance";
+import { defineFish, defineItem, defineRecipe, defineTileEntity } from "../define";
+import type { Food } from "../schema";
+
+/**
+ * v0.3 stage D, Waters and Pels (docs/24-milestone-v0.3-spec.md, 5.3, 5.7
+ * and 6.9): fifteen fish, bait and the shipping crate. The rod and its hooks
+ * are modular tools in `forge.ts`. Casting, reeling and the crate's payout
+ * are rules in packages/sim.
+ */
+
+const AFTER_BLOOM = { flag: "bloom.1" } as const;
+
+const SPRING = "season.spring";
+const SUMMER = "season.summer";
+const AUTUMN = "season.autumn";
+const WINTER = "season.winter";
+const ALL = [SPRING, SUMMER, AUTUMN, WINTER];
+
+/** Hours of the day, from the first to the second (it may pass midnight). */
+const DAY = [6, 20] as const;
+const NIGHT = [20, 2] as const;
+
+type Rarity = "common" | "uncommon" | "rare" | "legendary";
+
+interface FishSpec {
+  where: "pond" | "cloud";
+  seasons: readonly string[];
+  weather?: "weather.rain" | "weather.windy" | "weather.clear";
+  hours?: readonly [number, number];
+  rarity: Rarity;
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  /** Its drawing: one of the fish shapes, or a ramp swap of one. */
+  sprite: string;
+  flavors: Food["flavors"];
+}
+
+/** What a fish gives raw, by rarity (5.6: fish 10 to 20). */
+const ENERGY: Record<Rarity, number> = { common: 10, uncommon: 14, rare: 18, legendary: 20 };
+
+const FISH = {
+  pond_minnow: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 1,
+    sprite: "item.fish",
+    flavors: { savory: 1 },
+  },
+  reed_perch: {
+    where: "pond",
+    seasons: [SPRING, SUMMER],
+    hours: DAY,
+    rarity: "common",
+    difficulty: 2,
+    sprite: "item.fish@perch",
+    flavors: { savory: 1, fresh: 1 },
+  },
+  mud_loach: {
+    where: "pond",
+    seasons: [AUTUMN, WINTER],
+    rarity: "common",
+    difficulty: 2,
+    sprite: "item.fish_long@loach",
+    flavors: { savory: 1, earthy: 1 },
+  },
+  bubble_carp: {
+    where: "pond",
+    seasons: ALL,
+    weather: "weather.rain",
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@carp",
+    flavors: { savory: 2 },
+  },
+  lantern_fish: {
+    where: "pond",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@lantern",
+    flavors: { savory: 1, fresh: 1 },
+  },
+  frost_char: {
+    where: "pond",
+    seasons: [WINTER],
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@char",
+    flavors: { fresh: 2 },
+  },
+  petal_koi: {
+    where: "pond",
+    seasons: [SPRING],
+    hours: DAY,
+    rarity: "rare",
+    difficulty: 4,
+    sprite: "item.fish@koi",
+    flavors: { sweet: 1, fresh: 1 },
+  },
+  cloud_sprat: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 1,
+    sprite: "item.fish@sprat",
+    flavors: { fresh: 1 },
+  },
+  mist_herring: {
+    where: "cloud",
+    seasons: [SPRING, AUTUMN],
+    hours: [6, 10],
+    rarity: "common",
+    difficulty: 2,
+    sprite: "item.fish@herring",
+    flavors: { savory: 1, fresh: 1 },
+  },
+  puff_trout: {
+    where: "cloud",
+    seasons: [SUMMER],
+    rarity: "common",
+    difficulty: 2,
+    sprite: "item.fish@trout",
+    flavors: { savory: 1, fresh: 1 },
+  },
+  drift_eel: {
+    where: "cloud",
+    seasons: [AUTUMN, WINTER],
+    weather: "weather.windy",
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish_long",
+    flavors: { savory: 2, earthy: 1 },
+  },
+  sunfin: {
+    where: "cloud",
+    seasons: [SUMMER],
+    hours: [10, 16],
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@sunfin",
+    flavors: { fresh: 1, sweet: 1 },
+  },
+  gale_pike: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.windy",
+    rarity: "rare",
+    difficulty: 4,
+    sprite: "item.fish_long@pike",
+    flavors: { savory: 2, fresh: 1 },
+  },
+  moon_ray: {
+    where: "cloud",
+    seasons: ALL,
+    hours: [22, 2],
+    rarity: "rare",
+    difficulty: 4,
+    sprite: "item.fish_ray",
+    flavors: { fresh: 2, savory: 1 },
+  },
+  starscale: {
+    where: "cloud",
+    seasons: [WINTER],
+    weather: "weather.clear",
+    hours: NIGHT,
+    rarity: "legendary",
+    difficulty: 5,
+    sprite: "item.fish_ray@star",
+    flavors: { fresh: 2, sweet: 1 },
+  },
+} as const satisfies Record<string, FishSpec>;
+
+type FishName = keyof typeof FISH;
+const FISH_NAMES = Object.keys(FISH) as FishName[];
+
+export const fish = FISH_NAMES.map((name) => {
+  const spec: FishSpec = FISH[name];
+  return defineFish({
+    id: `fish.${name}`,
+    item: `item.${name}`,
+    where: [spec.where],
+    seasons: [...spec.seasons],
+    ...(spec.weather ? { weather: spec.weather } : {}),
+    ...(spec.hours ? { hours: [spec.hours[0], spec.hours[1]] as [number, number] } : {}),
+    rarity: spec.rarity,
+    difficulty: spec.difficulty,
+  });
+});
+
+const basic = <const Id extends string>(id: Id, sprite: string, tags: string[] = []) => ({
+  id,
+  name: `${id}.name`,
+  description: `${id}.desc`,
+  maxStack: 99,
+  sprite,
+  tags,
+});
+
+export const watersItems = [
+  ...FISH_NAMES.map((name) => {
+    const spec: FishSpec = FISH[name];
+    return defineItem({
+      ...basic(`item.${name}`, spec.sprite, ["fish"]),
+      food: { group: "fish", flavors: spec.flavors, energy: ENERGY[spec.rarity] },
+      hasQuality: true,
+      instanceSchema: "quality",
+      sellPrice: balance.economy.prices.fish[spec.rarity],
+    });
+  }),
+  // Halves the wait for a bite, and is used up only on a catch (6.8).
+  defineItem(basic("item.bait", "item.bait", ["bait"])),
+  defineItem({
+    ...basic("item.shipping_crate", "te.shipping_crate.idle"),
+    places: "te.shipping_crate",
+  }),
+] as const;
+
+export const watersTileEntities = [
+  defineTileEntity({
+    id: "te.shipping_crate",
+    name: "te.shipping_crate.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 1,
+      tool: "axe",
+      minTier: 0,
+      drops: { rolls: [{ item: "item.shipping_crate", min: 1, max: 1, chance: 1 }] },
+      requiresEmpty: true,
+    },
+    components: [{ kind: "container", slots: balance.economy.shippingCrateSlots, sells: true }],
+    sprite: "te.shipping_crate.idle",
+    tags: [],
+  }),
+] as const;
+
+export const watersRecipes = [
+  // Two of anything grown makes bait (5.3).
+  defineRecipe({
+    id: "recipe.bait",
+    station: "station.workbench",
+    inputs: [{ ref: { tag: "crop" }, count: 2 }],
+    outputs: [{ item: "item.bait", count: 4 }],
+    timeSec: 1,
+    requires: AFTER_BLOOM,
+  }),
+  defineRecipe({
+    id: "recipe.shipping_crate",
+    station: "station.workbench",
+    inputs: [
+      { ref: { item: "item.heartwood_planks" }, count: 8 },
+      { ref: { item: "item.rope" }, count: 1 },
+    ],
+    outputs: [{ item: "item.shipping_crate", count: 1 }],
+    timeSec: 2,
+    requires: AFTER_BLOOM,
+  }),
+] as const;

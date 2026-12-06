@@ -1,4 +1,6 @@
 import { kitchenItems } from "./kitchen";
+import { priced } from "./prices";
+import { watersItems } from "./waters";
 import { defineItem } from "../define";
 import { fieldsItems } from "./fields";
 import { FOOD } from "./food";
@@ -40,7 +42,7 @@ const COMPRESSED = ["cobblestone", "dirt", "gravel", "sand", "dust"] as const;
 const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
 
 /** v0.1 items (docs/20-milestone-v0.1-spec.md, 5.3). */
-export const items = [
+export const items = priced([
   defineItem({ ...basic("item.heartwood_log", ["wood", "fuel"]), places: "block.heartwood_log" }),
   defineItem({
     ...basic("item.heartwood_planks", ["wood", "fuel"]),
@@ -262,4 +264,6 @@ export const items = [
   // v0.3 stage B, Fields in Season.
   ...fieldsItems,
   ...kitchenItems,
-] as const;
+  // v0.3 stage D, Waters and Pels.
+  ...watersItems,
+] as const);

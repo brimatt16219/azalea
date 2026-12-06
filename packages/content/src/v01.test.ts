@@ -100,7 +100,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   test("wood tools: tier 1, power 2, 120 uses, mended with 1 planks", () => {
     const all: readonly ItemDef[] = items;
     const tools = all.filter((item) => item.tool && item.id.startsWith("item.wood_"));
-    // The hammer and sickle of wood came with the Tool Bench in v0.3.
+    // The hammer, sickle and rod of wood came with the Tool Bench in v0.3.
     expect(tools.map((item) => item.id)).toEqual([
       "item.wood_axe",
       "item.wood_shovel",
@@ -108,6 +108,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       "item.wood_pickaxe",
       "item.wood_hammer",
       "item.wood_sickle",
+      "item.wood_rod",
     ]);
     for (const item of tools) {
       expect(item.maxStack).toBe(1);

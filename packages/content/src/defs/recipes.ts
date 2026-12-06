@@ -1,4 +1,5 @@
 import { kitchenRecipes } from "./kitchen";
+import { watersRecipes } from "./waters";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
@@ -611,4 +612,6 @@ export const recipes = [
   // v0.3 stage B, Fields in Season.
   ...fieldsRecipes,
   ...kitchenRecipes,
+  // v0.3 stage D, Waters and Pels.
+  ...watersRecipes,
 ] as const;

@@ -137,6 +137,7 @@ export const SHAPES: readonly Shape[] = [
   },
   { id: "handle", mb: PART_MB.fitting, sec: casting.partSec, makes: partOf("handle") },
   { id: "binding", mb: PART_MB.fitting, sec: casting.partSec, makes: partOf("binding") },
+  { id: "hook", mb: PART_MB.fitting, sec: casting.partSec, makes: partOf("hook") },
 ];
 
 export const castItems = SHAPES.flatMap((shape) => [

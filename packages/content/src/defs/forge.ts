@@ -206,8 +206,8 @@ function fitting<const M extends string, const S extends "handle" | "binding">(
   });
 }
 
-/** Kinds of tool with a head of each material, beside the sickle and the can (6.3). */
-const TOOL_KINDS = [...HEADS, "sickle"] as const;
+/** Kinds of tool with a head of each material, beside the can (6.3). A rod's head is its hook (6.8). */
+const TOOL_KINDS = [...HEADS, "sickle", "rod"] as const;
 
 /**
  * A whole tool. The Tool Bench makes the one whose kind and head material
@@ -220,6 +220,7 @@ function modularTool<const M extends string, const K extends ToolKind>(material:
     ...basic(`item.${material}_${kind}`, `item.stone_${kind}${variant}`, [
       "tool",
       `tool_${material}`,
+      ...(kind === "rod" ? ["fishing_rod"] : []),
     ]),
     maxStack: 1,
     tool: {
@@ -289,6 +290,15 @@ export const forgeItems = [
       maxStack: 16,
       part: { slot: "head", kind: "sickle", material: `material.${material}` },
       ...(isMetal(material) ? melts(material, PART_MB.blade) : {}),
+    }),
+  ),
+  // The fishing rod's hook (6.8): small, so it takes what a binding does.
+  ...HEAD_MATERIALS.map((material) =>
+    defineItem({
+      ...basic(`item.${material}_hook`, `item.part.hook${variantOf(material)}`, ["part"]),
+      maxStack: 16,
+      part: { slot: "head", kind: "rod", material: `material.${material}` },
+      ...(isMetal(material) ? melts(material, PART_MB.fitting) : {}),
     }),
   ),
   defineItem({
@@ -489,6 +499,17 @@ export const forgeRecipes = [
   }),
   ...(["wood", "stone", "flint"] as const).map((material) =>
     defineRecipe({
+      id: `recipe.${material}_hook`,
+      station: "station.tool_bench",
+      inputs: [input(HEAD_FROM[material], 1)],
+      outputs: output(`item.${material}_hook`),
+      timeSec: 1,
+      requires: AFTER_BLOOM,
+      xp: SMITHING(2),
+    }),
+  ),
+  ...(["wood", "stone", "flint"] as const).map((material) =>
+    defineRecipe({
       id: `recipe.${material}_sickle_blade`,
       station: "station.tool_bench",
       inputs: [input(HEAD_FROM[material], 2)],
@@ -528,7 +549,7 @@ export const forgeRecipes = [
         xp: SMITHING(4),
       }),
     ),
-    ...(["handle", "binding"] as const).map((slot) =>
+    ...(["handle", "binding", "hook"] as const).map((slot) =>
       defineRecipe({
         id: `recipe.forge_${metal}_${slot}`,
         station: "station.anvil",
