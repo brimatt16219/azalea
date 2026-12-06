@@ -70,6 +70,16 @@ Calls 37 to 44 were added on 2026-12-06 after the owner asked for a deeper relat
 | 43 | Core Keeper's merchants (page text from the owner) | Two ideas taken. **A welcome token chooses the home**: when a villager's arrival holds, a token with their name is put in the lost and found basket. Placed in a valid home, it reserves that home for them, so a player decides where each neighbor lives; with no token placed they take the first free home as before (Core Keeper moves a merchant in where their spawning item is placed). **Milestones restock every shop**: shops already restock each morning (daily limits), and a Blooming or a boss beaten also restocks every villager's shop at once. Core Keeper's limit of 64 tiles to a room is close to our 12 to 120 and needs no change; its teleport home is our villagers' pathing home. The Seasonal Merchant, who trades items instead of coins, is like the festival stalls and caravans already | **owner**, D-102 |
 | 44 | Ideas from All the Mods 10 | None taken (owner, 2026-12-06) | |
 
+Calls 45 to 49 were added on 2026-12-06 after the owner asked for dungeons and islands that are big, complex, well themed and meaningful, as the heart of the adventure side of the game.
+
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 45 | How big a capstone dungeon is, and how it is made (supersedes the 14 room set and the seeded assembly of 5.12) | **A whole island and a dungeon of three floors, made by hand as one map.** The island surface is open ground to explore; below it, three floors of about nine rooms each, each floor with its own look, creatures and idea, then the Keeper's heart. The Hollow Burrow has 27 rooms. A first clear takes a solo player 45 to 75 minutes and can be spread over sessions, since nothing in it resets (D-095). Seeded assembly from room sets stays for the repeatable delves of chapter 09 | **owner**, D-106 |
+| 46 | What makes a dungeon more than a row of fights | **The grammar of a good dungeon**: small keys (never more locks in reach than keys, so nothing can be stuck), a **dungeon item** won from a mini-boss at the midpoint that opens many locks after it and stays useful at home, the **Keeper's key** for the last door, shortcuts that open from below, secrets (cracked walls, places only the item reaches), a challenge room, a map, and a story on the walls. Puzzles use the game's own verbs plus the item. See 5.12 | **owner**, D-106 |
+| 47 | Down in a dungeon (refines call 7) | A player who is down in a dungeon and not revived wakes at the **last rest room they touched** in it (or its entrance), not at their bed, with the same small costs. A fall into a chasm puts them back at the door they came in by, with no damage | D-106 |
+| 48 | What the bosses are, and what each dungeon means | **Each boss is a Keeper**, a creature the Tender (who tended the first Azalea, chapter 09) trusted with one of the five Keystone Seeds before the sky broke. A Keeper is **soothed, not slain**: at 0 health it gives up the seed, calms and stays on its island as a friend to visit. Each dungeon's theme is the meaning of its Bloom (Sprout: beginnings, Hearth: home, Gale: journeys, Canopy: many hands, Full Bloom: wholeness), and its five mural fragments tell one piece of the Tender's story | **owner**, D-107 |
+| 49 | The Meadow Shelf creatures | **Six**, so a big dungeon has room for variety: the puffbun, thistle imp and gust sprite of chapter 09, and the shellbug (armored in front, go around it), the snapdragon (a plant that stays put and snaps) and the pollen puff (drifts close and pops into a dazzling cloud that dazzles creatures too). Two behaviors join the four: `rooted` and `drifter` | |
+
 ## 2. Scope
 
 **In:** villagers in full (friendship, gifts, chat, birthdays, schedules, scenes, happiness, reactions, relationship tiers, services, signature weapons and companions), the ten Hearth villagers (Tally the Treasurer included), villager quest chains (Bloom 1 and 2 steps), daily requests, the notice board, orders, sky caravans, Merit, daily and lifetime milestones, licenses, community projects, house kits, claimed homes and personal lockers, room comfort, the job board and five jobs, the cafe, the fridge, menus and service, dining tables and feasts, eggs, milk and wool and their recipes, three barn animals, barns, three pets, four furniture sets, placeable crafts, dyes, signs, the mirror, wardrobe, photo mode, festivals (engine and two festivals), the tavern and Petal Draughts, island rating, combat core (health loss, weapons, the dodge roll, accessories, creatures with behavior trees, status effects, down and revive), the Combat skill, the zone engine for a second zone, per-zone interest management, two dungeon islands with rooms, puzzles, treasure and a boss each, the rest of the Hearth tab and its capstone, the second Blooming, the profanity filter.
@@ -146,12 +156,13 @@ Rooms, homes, barns, the cafe room, dining tables, comfort and kitchens are work
 - **Behaviors**: a small fixed set of trees with numbers from content: `wander`, `guard` (stays in its room), `skittish` (keeps distance, shoots), `charger` (wind-up, lunge, rest), and one tree per boss (phases with health thresholds).
 - **Statuses** (engine 8): modifiers with a duration and a look: `slowed`, `soaked`, `chilled`, `singed`, `dazzled`, `rooted`.
 - **Accessories**: items with `accessory: { effects }`.
-- **Zone templates** gain `kind: "home" | "dungeon"`, and dungeons a **room set**: `DungeonDef = { id, template, rooms: RoomDef[], length: [min, max], boss: CreatureId, keystone: ItemId }` and `RoomDef = { id, role: "entrance" | "fight" | "puzzle" | "treasure" | "boss" | "rest", size, doors: Side[], fills, tileEntities, spawns: { creature, at }[], puzzle?: PuzzleDef }`.
-- **Puzzles**: `PuzzleDef` of four kinds, all on the game's own verbs: `plates` (stand or put a block on every plate), `braziers` (light them all with a torch or fire), `bridge` (place blocks across a gap, the room gives the blocks), `vine` (plant a vine seed on rich soil and wait for it).
+- **Dungeons** (engine 12, D-106): zone templates gain `kind: "home" | "dungeon"`. A capstone dungeon is one hand-made map: `DungeonDef = { id, name, theme: StringId, surface: ZoneTemplateId, floors: FloorDef[], keeper: CreatureId, miniBoss: CreatureId, item: ItemId, keystone: ItemId, mural: MuralId }`, `FloorDef = { id, name, rooms: { room: RoomId, at: [col, row] }[] }` (rooms on a grid of screens) and `RoomDef = { id, name, role: "entrance" | "fight" | "puzzle" | "maze" | "lore" | "secret" | "rest" | "drop" | "shortcut" | "challenge" | "treasure" | "gate" | "miniBoss" | "keeper", screens: [w, h], legend, rows, doors: { side, at, lock?: "key" | "keeper" | "clear" | "puzzle" | "item" | "oneWay" }[], spawns: { creature, at }[], chests: { at, loot | item }[], puzzle?: PuzzleDef, mural?: 1..5 }`. A screen is 15 by 11 cells. `rows` are the room's cells written as text with a `legend` from a character to a column of blocks and tile entities, like a zone template's fills: a room is a level, not a sprite, so rule 9 does not apply to it.
+- **Puzzles**: `PuzzleDef` of eight kinds, all on the game's own verbs or the dungeon item's: `plates` (stand or put a block on every plate; a plate can hold a door open for a time), `braziers` (light them all with fire), `bridge` (place blocks across a gap, the room gives the blocks), `vine` (plant a vine seed on rich soil and wait for it), `bells` (ring every bellflower, from afar with the dungeon item), `sockets` (grow a leaf pad in a socket to cross a chasm), `vents` (wind that carries a player over a gap; plug the wrong ones), `cracked` (a wall that a pickaxe breaks).
+- **Murals**: `MuralDef = { id, name, fragments: 5, lore: StringId[] }`. Fragments are items found in a dungeon; the whole mural is a piece of the lore (chapter 09) and waits for the museum's Lore Wing to be hung.
 - **Animals and pets** (engine 6 and 9): `AnimalDef = { id, product: ItemId, everyDays, feed: Ref[], price }`, `PetDef = { id, follows: true, perk: "carry" | "find" | "light" }`.
 - **Furniture**: blocks or tile entities tagged `furniture` with `comfort`, `set`, `seat?`, `table?`, `dye?: true`.
 - **Festivals** (engine 11): `FestivalDef = { id, season, day, opens: FlagId, minigame: "seedHunt" | "grange" | "cookOff", hours: [from, to], stalls: TradeStock[], prizes }`.
-- **Validator**: every villager has lines for each mood, a schedule whose spots exist or fall back, likes that exist, chain quests that can be finished from reachable items; every creature can be defeated with a v0.4 weapon; every dungeon can be assembled for every seed in a test sweep, and every puzzle is solvable with what its room gives; every project's needs are reachable before the Hearth capstone; every license is reachable by Merit in a test week.
+- **Validator**: every villager has lines for each mood, a schedule whose spots exist or fall back, likes that exist, chain quests that can be finished from reachable items; every creature can be defeated with a v0.4 weapon; every dungeon can be finished: a walk from its entrance that picks up keys and the dungeon item as it goes reaches the Keeper, and at every step the keys in reach are at least the locks in reach, so no key can be wasted and nothing can be stuck; every puzzle is solvable with what its room gives; every project's needs are reachable before the Hearth capstone; every license is reachable by Merit in a test week.
 
 ## 5. Content
 
@@ -339,21 +350,115 @@ Accessories (8): Puff charm (+1 heart), Thistle ring (crit +5 percent), Feather 
 
 | Zone | Creatures |
 |---|---|
-| Meadow Shelf (Hollow Burrow) | Puffbun (wander, bounce), Thistle Imp (skittish, thrown thistle, `slowed`), Gust Sprite (charger, pushes back) |
+| Meadow Shelf (Hollow Burrow) | Puffbun (wander, bounce, a small ring where it lands), Thistle Imp (skittish, thrown thistle, `slowed`), Gust Sprite (charger, pushes back), Shellbug (guard, armored in front: half damage from ahead, turns slowly, so go around), Snapdragon (rooted, never moves, snaps at anyone within 1 tile), Pollen Puff (drifter, floats toward a player and pops into a cloud that `dazzles` players and creatures alike, so popping it near creatures helps) |
 | Mosswood (Rootcellar) | Moss Mite (wander, many), Root Nibbler (guard, lunge, `rooted`), Sporeling (skittish, spore puff, `dazzled`), Glowmoth (wander, harmless, lights the room) |
 
-Bosses: **the Great Puffbun** (health 400 solo: bounces that shake the floor in a ring, then a big landing with a shadow 1 s ahead; at half health, small puffbuns spill out) and **Old Mossback** (health 900 solo: a slow slam in a line with a 1 s wind-up, a root wave; its moss armor halves damage unless it stands on glowing moss, which it tramples after each slam, so the player leads it there).
+Bosses (the Keepers, call 48): **the Great Puffbun** (5.12) and **Old Mossback** (health 900 solo: a slow slam in a line with a 1 s wind-up, a root wave; its moss armor halves damage unless it stands on glowing moss, which it tramples after each slam, so the player leads it there).
 
-Drops: puff fluff, thistle down, gust feather, moss clump, root knot, spore dust. Bosses drop the Keystone Seed of their Bloom and a trophy (decor).
+Drops: puff fluff, thistle down, gust feather, shell chip, snap seed, pollen dust, moss clump, root knot, spore dust. Bosses drop the Keystone Seed of their Bloom and a trophy (decor).
 
 ### 5.12 The dungeon islands
 
-| Dungeon | Island | Rooms | Puzzles | Treasure |
-|---|---|---|---|---|
-| The Hollow Burrow | Meadow Shelf | entrance, 6 to 8 rooms, 1 rest room, boss arena | plates, bridge | copper and bronze weapon heads, 2 accessories, a fine satchel |
-| The Rootcellar | Mosswood | entrance, 8 to 10 rooms, 2 rest rooms, boss arena | braziers, vine, plates | iron weapon heads, 4 accessories, a rare satchel, the cozy bench recipe |
+A capstone dungeon is the biggest adventure of its Bloom (calls 45 to 48): a whole island to walk, and under it a dungeon of three floors made by hand as one map, with keys, a dungeon item, a mini-boss, secrets, a story told on its walls and a Keeper at its heart. A first clear takes a solo player 45 to 75 minutes and can be spread over several sessions, since nothing in it resets (D-095).
 
-Each has 14 hand-made rooms of which a run uses its length, laid out as a main path with one or two side branches, from the dungeon's seed. Doors of a fight room shut while its creatures are up and open when they are all poofed. A rest room has a bench and a campfire and is a revive point. The arena's door shuts behind the party and opens when the boss is beaten.
+**What every capstone dungeon has** (D-106):
+
+- **An island surface** around the entrance: open ground with the biome's creatures, things to gather, a landmark, the first mural fragment, and at least one place only the dungeon item reaches, so the player comes back to it with new eyes.
+- **Three floors**, each with its own look, creatures and idea, joined by stairs and drops. Rooms are screens of 15 by 11 cells; a big room is 2 by 1 or 2 by 2 screens. Each floor teaches one thing, tests it, then mixes it with what came before.
+- **Small keys** open the locked doors of their floor. Wherever the group stands, the keys in reach are at least the locks in reach (the validator walks it), so no key is wasted and nothing is ever stuck. Keys belong to the dungeon, not to a character.
+- **The dungeon item**, won from the mini-boss halfway down: a new verb that opens many locks from then on (Mark Brown's "one key for many locks"), kept forever and useful at home.
+- **The Keeper's key** in the last floor's vault opens the Keeper's door.
+- **Rest rooms**, one a floor, with a bench, a campfire to cook on and a lantern. Touching one makes it where a downed player wakes (call 47).
+- **Shortcuts**: each floor opens a one-way way back up (a chute, a root lift) from below, so a return trip never walks it all again. After the Keeper, a lift goes from the heart to the surface.
+- **Secrets**: cracked walls a pickaxe breaks, places only the item reaches, a hidden lore room, and a **challenge room** (optional waves for the best accessory).
+- **A map** found on the first floor shows every room. A charm found later shows the chests still closed.
+- **A mural** in five fragments: one on the surface, three on the floors, one from the Keeper. Together they tell one piece of the Tender's story (call 48, chapter 09).
+- **Cozy rules**: a fall into a chasm puts the player back at the door they came in by, with no damage. No door or puzzle needs two players: a plate takes a block as well as a foot (rule 7).
+
+#### The Meadow Shelf and the Hollow Burrow (Bloom 1, Sprout)
+
+*Beginnings.* The Meadow Shelf was the Tender's seed meadow. Under its Elder Stump is the burrow where the puffbuns kept the Tender's seed vault. When the sky broke, the oldest of them, the Great Puffbun, swallowed the Sprout Keystone Seed to keep it safe, and has hidden from the sky ever since. Thistle imps moved into the empty halls and stir up the burrow. The player does not take the seed: the Keeper gives it back once she trusts that the sky is mending.
+
+**The surface** (an island of about 40 by 40 columns):
+
+| Place | What is there |
+|---|---|
+| The Dock | the gangplank from home, a signpost with the island's name |
+| Puffbun Meadow | puffbuns and thistle imps in the open, the first gentle fights |
+| The Stone Ring | mural fragment 1 on a fallen standing stone: a figure planting five seeds |
+| The Broken Windmill | a loft reached only over leaf pads (the Seed Sling): the Feather Sash |
+| The Gusty Edge | gust sprites over vents at the rim, wild flowers and fiber to gather |
+| The Elder Stump | the Stump Gate, the way down. After the Keeper, her root lift comes up here |
+
+**Floor 1, the Nursery Warren.** Soft tunnels, nests of fluff, kits' scratch drawings on the walls. Teaches fighting, the dodge, plates and cracked walls.
+
+| # | Room | Role | What happens |
+|---|---|---|---|
+| 1 | Stump Gate | entrance | the burrow board (the dungeon's name and floors), signs on the dodge |
+| 2 | Soft Tunnels | fight | puffbuns; the doors shut until they poof. Learn to read a landing ring |
+| 3 | Kit Burrow | lore | drawings of a huge puffbun hiding from a cracked sky. A lone puffbun given a turnip calms and hops to a cracked wall |
+| 4 | Plate Hall | puzzle (plates) | three plates and three dirt blocks; a chest with the Burrow Map |
+| 5 | Snug Hollow | secret | behind the cracked wall: the Puff Charm |
+| 6 | Clover Run | fight | puffbuns and thistle imps together; a small key |
+| 7 | Burrow Commons | rest | through the floor's locked door: bench, campfire, lantern |
+| 8 | The Long Drop | drop | a hole down to floor 2. Its root chute back up opens from below |
+
+**Floor 2, the Root Archive.** Shelves of seed jars in a hall of roots, where the thistle imps now live. Teaches finding the way, bridges and timed doors, then the Seed Sling.
+
+| # | Room | Role | What happens |
+|---|---|---|---|
+| 9 | Root Landing | fight | thistle imps behind root screens: close the distance |
+| 10 | Jar Shelves | maze | shellbugs patrol a maze of shelves; mural fragment 2 at its heart |
+| 11 | Gap Hall | puzzle (bridge) | a chasm and a crate of planks; a small key beyond |
+| 12 | Snapdragon Beds | fight | snapdragons in rows with a path between them; a small key |
+| 13 | Sorting Room | puzzle (plates) | a plate holds a door open for 10 s, a block holds it for good; a chest with the Puff Nose (shows closed chests) |
+| 14 | Archive Rest | rest | |
+| 15 | Prickle's Den | mini-boss | Old Prickle, behind the floor's second locked door |
+| 16 | Sling Gallery | puzzle (bells, sockets) | the Seed Sling taught: ring a bell across a gap, grow a pad to cross |
+| 17 | Root Chute | shortcut | a chute up to the Burrow Commons, opened by a bell from below |
+| 18 | Hidden Archive | secret | over leaf pads across a dark gap: mural fragment 3 and the Leaf Boomerang |
+
+**Floor 3, the Wind Vault.** Hollow roots where the island keeps its winds, gusts and drifting pollen. Teaches vents, then mixes everything.
+
+| # | Room | Role | What happens |
+|---|---|---|---|
+| 19 | Vault Stairs | fight | gust sprites that push toward the chasms (a fall only puts you back at the door) |
+| 20 | Vent Crossing | puzzle (vents) | plug the wrong vents with seeds so the right one carries you over |
+| 21 | Pollen Hall | fight | pollen puffs drift among shellbugs; pop a puff beside them to dazzle them |
+| 22 | The Thicket Trial | challenge | optional, three waves of everything so far: the Thistle Ring and a fine satchel |
+| 23 | Vault Rest | rest | the last rest before the Keeper |
+| 24 | Keeper's Tale | lore | mural fragment 4: the Tender handing a seed to a small puffbun |
+| 25 | Seed Vault | treasure | the Acorn Key (the Keeper's key), the Gale Cutter, copper and bronze tool heads |
+| 26 | Acorn Door | gate | the Keeper's door, and the root lift that works once she is soothed |
+| 27 | The Hollow Heart | keeper | the Great Puffbun (2 by 2 screens, four root pillars) |
+
+**The Seed Sling** (the dungeon item). A sling in the hotbar that fires a seed up to 7 tiles in the facing direction (or at the cursor). It rings bellflower switches, grows a leaf pad in a socket (a platform over a chasm that stays), pops the puff pods that block tunnels, and plugs wind vents. At home it plants a seed on farmland within its range and knocks ripe fruit from a tree. It is a tool, not a weapon, and does no damage, with one exception below.
+
+**Old Prickle** (mini-boss, health 160 solo). The chief of the thistle imps, who found the sling and will not give it back. He leaps between three stumps behind bramble walls and throws fans of thistles (`slowed`). A bramble wall falls in 3 hits and grows back after 8 s. At half health he calls two imps. Soothed, he drops the Seed Sling and leaves the burrow in a sulk; he turns up later on the surface, friendly, picking thistles.
+
+**The Great Puffbun** (Keeper, health 400 solo):
+
+- **Phase 1** (100 to 60 percent): she hops after the nearest player. Every landing sends a ring along the floor (dodge through it), and every fourth hop is a high leap whose shadow shows 1 s ahead.
+- **Phase 2** (60 to 30 percent): she yawns, and six kits tumble out and bounce about (one hit each). A seed from the Seed Sling into her open mouth makes her sneeze and sit dizzy for 4 s, taking double damage.
+- **Phase 3** (below 30 percent): gusts roll her across the arena, bouncing off the walls three times. The root pillars stop her, so stand behind one. After each roll she is dizzy for 3 s.
+- **Soothed**: she sneezes up the Sprout Keystone Seed, mural fragment 5, the Sprout Staff and her trophy, and settles in the Hollow Heart, where she can be visited and petted. Her kits keep her company, and her creatures come back each morning as D-095 says.
+
+#### Mosswood and the Rootcellar (Bloom 2, Hearth)
+
+*Home.* Mosswood is what is left of the Tender's own house and garden, sunk into moss. Its cellar holds the Hearth Keystone Seed, kept warm on the hearthstone by Old Mossback, the household's old tortoise, who fell asleep there when the sky broke. The murals show the Tender's home life: meals, a full table, a door always open. Same shape as the Hollow Burrow, written in full with stage F's content:
+
+- **Surface**: the mossed cottage and garden, an overgrown orchard, a well, a greenhouse only the Ember Lantern opens.
+- **Floors**: the Pantry (moss mites and root nibblers among jars and barrels), the Cellar Halls (dark rooms where light matters: sporelings, glowmoths that light the way), the Hearth Below (glowing moss, the vault and the Keeper).
+- **The dungeon item, the Ember Lantern**: carries a flame. It lights braziers, burns brambles, gives light in the dark, and wakes glowing moss, which Old Mossback's fight needs. At home it lights a campfire, a lamp or a furnace from a few tiles away.
+- **Mini-boss**: the Pantry Thief, a great root nibbler who has been eating the Tender's preserves for a hundred years.
+- **Puzzles**: braziers, vines, plates, the dark, and the Lantern on glowing moss.
+
+Old Mossback (Keeper, health 900 solo): a slow slam in a line with a 1 s wind-up, then a root wave. His moss armor halves damage unless he stands on glowing moss, which he tramples after each slam, so the player wakes moss with the Lantern and leads him onto it. Soothed, he gives the Hearth Keystone Seed and stays by the hearth, where it is always warm.
+
+| Dungeon | Floors and rooms | Dungeon item | Mini-boss | Treasure |
+|---|---|---|---|---|
+| The Hollow Burrow | surface, 3 floors, 27 rooms | Seed Sling | Old Prickle | the Gale Cutter, the Leaf Boomerang, the Sprout Staff, copper and bronze tool heads, the Puff Charm, the Thistle Ring, the Feather Sash, a fine satchel, the Burrow Map, the Puff Nose |
+| The Rootcellar | surface, 3 floors, about 30 rooms | Ember Lantern | the Pantry Thief | the Poison Flask, the Little Almanac, the Dew Longbow, iron heads, four accessories, a rare satchel, the cozy bench recipe |
 
 ### 5.13 The Hearth tab (second part) and the capstone
 
@@ -368,7 +473,7 @@ Four chapters, 30 quests, after the five of v0.3.
 
 **The Hearth capstone** ("Ready to Bloom"): the Foundry formed, 8 villagers housed, 3 community projects finished, 25 different dishes discovered, a feast hosted, then the Rootcellar docks and Old Mossback is beaten. The Blooming ritual of v0.2 opens petal 2.
 
-The Sprout tab gains, before "Ready to Bloom": "An island drifts in" (the Hollow Burrow docks once the rest of the Sprout capstone holds) and "The Great Puffbun".
+The Sprout tab gains, before "Ready to Bloom": "An island drifts in" (the Meadow Shelf docks once the rest of the Sprout capstone holds), "Into the Burrow" (reach the Burrow Commons), "The Seed Sling" (soothe Old Prickle) and "The Great Puffbun".
 
 A third tab, **Life**, opens with the second Blooming with 12 quests on the cafe, animals, the tavern, the wardrobe and the Harvest Fair. It has no capstone in v0.4.
 
@@ -488,7 +593,7 @@ A villager with a job, in their work block, walks to the site and does one step 
 
 ### 6.9 Dungeons
 
-When a capstone's other objectives hold, the next 6:00 docks the island: its zone is made from its seed, and the gangplank appears at a fixed edge spot of the home zone, on a cell the island never builds on (the dock is placed beyond the last plot, into void). Rooms are assembled by a seeded walk on a grid of room slots: entrance, main path to the arena with rest rooms spaced evenly, side branches for treasure and puzzles. The same seed always gives the same layout. Room state (cleared, doors, puzzle parts, chests) is in `DungeonState` and survives leaving. A zone that empties puts its creatures back as call 6 says.
+When a capstone's other objectives hold, the next 6:00 docks the island: its zone is built from the dungeon's surface template and its floors' rooms, all from the map (D-106), and the gangplank appears at a fixed edge spot of the home zone, on a cell the island never builds on (the dock is placed beyond the last plot, into void). Every world gets the same map. Floors lie side by side in the zone; stairs, drops, chutes and lifts are paired tile entities that move a player between their two cells, as the gangplank does between zones. Room state (cleared, doors, keys held, puzzle parts, pads grown, chests, shortcuts, rest rooms touched) is in `DungeonState`, survives leaving, and never resets. Small keys belong to the dungeon, not to a character: a key picked up is the group's, so a friend who logs off never takes one away. A zone that empties puts its creatures back as call 6 says. A fall into a chasm puts the player at the door they came in by with no damage; a player down and not revived wakes at the last rest room they touched (call 47). The dungeon item works by the same rules everywhere: in the dungeon it rings bells, grows pads in sockets, pops puff pods and plugs vents; at home it plants a seed on farmland within its range and knocks ripe fruit from a tree.
 
 ### 6.10 The cafe, feasts and seats
 
@@ -565,8 +670,8 @@ Everything through its tool (D-050), from the locked palette. Dotquill unless no
 
 - Nine villagers on the character template (new hairs and outfits where they need them), and the four new outfits and hairs of Thimble.
 - Six weapon kinds: head part sprites per kind (recolored per material by ramp swap, D-076), weapon icons composed by `art:build`. Attack effects: arc, thrust, arrow, heal glow, bell ring, turret flower (engine particles and small Dotquill sprites, D-064).
-- Eight accessories. Six creatures (16x16 to 32x32, 4 to 6 frames each: idle, move, wind-up, attack, hit, poof) and two bosses (48x48, phases). The poof into petals is engine particles.
-- Two dungeon tile sets: Meadow Shelf (grass, burrow earth, roots, mushroom lamps) and Mosswood (moss stone, roots, glowing moss, vine). Plates, braziers, gangplank, dock.
+- Eight accessories. Ten creatures (16x16 to 32x32, 4 to 6 frames each: idle, move, wind-up, attack, hit, poof), two mini-bosses (32x32) and two Keepers (48x48, phases, and a calm pose for after). The poof into petals is engine particles. The Seed Sling and the Ember Lantern, mural fragments and a mural sheet for each dungeon.
+- Two island and dungeon tile sets, one look per floor: Meadow Shelf (meadow grass, standing stones, the windmill; burrow earth and kit drawings, root shelves and seed jars, the hollow wind roots) and Mosswood (moss stone, the cottage, pantry shelves, the dark cellar, the hearth). Plates, braziers, bellflowers, sockets and leaf pads, vents, cracked walls, locked doors and the Keeper's door, stairs, chutes and lifts, chests, the rest bench, gangplank, dock.
 - Four furniture sets (48), paths, fences, lamps, sign, locker, mirror, game table, Petal Draughts board and pieces, dining table, fridge, churn, drying rack, cafe pieces, bell.
 - Three animals and three pets (walk, idle, sleep), eggs, milk, wool, butter, hay, eight dishes.
 - Five project structures (blocks and one function piece each) and three house kits (from existing blocks).
@@ -624,7 +729,7 @@ Numbered after v0.3's 143. S: sim unit test. H: host integration test over the i
 156. S: every creature attack has a wind-up of at least 0.5 s, sent before it lands.
 157. S: a downed player is revived by a friend within 20 s, and otherwise wakes at their bed with every item, 5 percent of carried Pels gone (at most 500) and woozy.
 158. S: drops are rolled per player and only that player can pick theirs up.
-159. S: the dungeon layout is the same for the same seed, and every room set assembles for 1,000 seeds.
+159. S: every world gets the same dungeon map, and the lock and key walk finishes each dungeon from its entrance with no way to strand a key.
 160. S: cleared rooms, opened doors, solved puzzles and looted chests survive leaving; creatures in uncleared rooms come back when the zone empties.
 161. S: boss health scales by players in the zone; Assist halves its damage and stretches its wind-ups.
 162. H: a player who walks onto the gangplank is in the dungeon zone, gets its chunks and only its entities; the home zone's players no longer get theirs.
@@ -685,6 +790,10 @@ Added with calls 37 to 42:
 202. S: each of the fifteen patterns hits what it should (one test per pattern), and a class bonus from an accessory applies to every weapon of the class and to no other.
 203. S: tempering raises a weapon one level for its ingots, up to 5.
 204. C: every weapon has a class, a known pattern and its numbers; every villager has a signature weapon and their services exist as trades.
+205. S: a player down in a dungeon and not revived wakes at the last rest room they touched there, and a fall into a chasm puts them back at the door they came in by with no damage.
+206. S: the Seed Sling rings a bell across a gap, grows a pad in a socket that stays, and at home plants a seed on farmland within its range.
+207. S: a shortcut opens only from its far side and stays open for everyone; a small key picked up by one player opens a door for any player.
+208. S: a seed in the Great Puffbun's mouth while she yawns leaves her dizzy, taking double damage; soothed, she gives the Keystone Seed and stays in the Hollow Heart.
 
 ## 14. Performance checks
 
@@ -702,10 +811,10 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 1 | A Neighbors | Content | VillagerDef extensions, the nine villagers (drafts), likes, schedules, chains, scenes, requests, the Neighbors chapter, sprites | 152 |
 | 2 | | Sim and host | Talk, gifts, hearts, relationship tiers on trades, schedules, happiness, scenes, chains, requests, arrivals, save version 5, protocol 25 | 144 to 151, 199 |
 | 3 | | Client | Dialogue, villagers screen, gift reactions, scenes, shop tiers by hearts | |
-| 4 | B Adventure | Content | Weapon classes and patterns, the twelve weapons, the villagers' signature weapons, accessories, creatures, behaviors, the two dungeon templates and Meadow Shelf room set, the Adventure chapter, sprites | 165, 204 |
+| 4 | B Adventure | Content | Weapon classes and patterns, the twelve weapons, the villagers' signature weapons, accessories, creatures, behaviors, the dungeon map format, the Meadow Shelf and the Hollow Burrow map, the Seed Sling, the Adventure chapter, sprites | 165, 204 |
 | 5 | | Zone engine | Second zones, the gangplank, per-zone interest management, load and drop of zones | 162 |
 | 6 | | Sim and host: combat | Health, the fifteen patterns, dodge, creatures, statuses, down and revive, companions, Combat skill | 153 to 158, 163, 201, 202 |
-| 7 | | Sim and host: dungeons | Assembly, rooms, puzzles, doors, treasure, the Great Puffbun, docking, the Sprout capstone | 159 to 161, 164 |
+| 7 | | Sim and host: dungeons | Building the zone from the map, floors and stairs, rooms, keys and locks, puzzles, the Seed Sling, shortcuts, rest rooms, treasure, Old Prickle and the Great Puffbun, docking, the Sprout capstone | 159 to 161, 164, 205 to 208 |
 | 8 | | Client | Combat HUD, telegraphs, zone travel, boss bar | 194 |
 | 9 | C Town | Content | Milestones, licenses, the notice board, projects, kits, locker, the services of 5.17, Tally, the Town chapter, sprites | |
 | 10 | | Sim and host | Merit, licenses, projects and openings, kits, homes and lockers, orders, jobs, services, Tally, tempering | 166 to 174, 200, 203 |
@@ -728,6 +837,7 @@ Some rows will split in two when they are built, as in v0.3. The order of stages
 - **PR 1 (Neighbors content).** Linden arrives once six villagers live on the island, not when the Town Hearth starts: the Town Hearth is proposed after he comes, so the first rule could never hold. Basil, Thatch, Mabel and Thimble, and their trades, likes and lines, are added in stage F with the second Blooming that brings them; until then nothing could ever reach them. Their outfits (linen, hay, wine, lilac) are drawn now and can already be worn by players. The Neighbors chapter has seven quests: the Merit and license quests of 5.13 join it in stage C, and its pet reward in stage E. Scenes have lines, walks and waits; emotes come with the client PR that draws them. A villager's chain steps are kept apart from the Almanac (`chainSteps`), since they are per character. Each of the nine has three steps (27), at 0, 2 and 4 hearts; the later steps of 5.3 that need feasts, projects or the hammer's stars come with those systems. Until the stage A rules, no one has any hearts. New outfits are ramp swaps of the shared outfit drawing, the outline kept on the darkest tone of each ramp.
 - **PR 2 (Neighbors sim and host).** Save version 6 (version 5 was taken by v0.3's crate payouts): the world gains `requests`, villagers gain `happiness`, `fedDay` and `giftedWeek`, characters gain `friendship` and `chains`. The rest of 3.1 (Merit, licenses, weapons, pets, the wardrobe, homes and lockers) joins the save with the stage that uses it, filled with empty values on load. A story step's objectives are measured like the Almanac's, against the world's counts, with "hold this" looking in the character's own bag and hearts their own (D-103); claiming it gives its items and 250 points. Talking with something in hand fills an open request of that villager when it can, and is a gift otherwise; tools and things with charges are never given. The first talk ever is the world's `met` count. A scene runs on the host, a line every `scenes.saySec`, a walk until arrival or `scenes.walkMaxSec`; it ends unseen when its player is more than `scenes.leaveTiles` from both where it began and the villager. A scene offered and unseen plays on a talk that gives nothing; `playScene` replays it. Work, the cafe and the tavern are not built yet, so those spots are the plaza; a friend's spot is beside the first friend's bed. Comfort is the number of seats and comfort pieces in the home until stage E gives furniture its own. Stock tiers in v0.4 are one trade per villager at 1 heart and Pip's fine satchel at 6. The welcome token of D-102 needs its item and comes with homes in stage C; the restock on a Blooming is here. New refusal `few_hearts`. Protocol 25.
 - **PR 3 (Neighbors client).** Gifting moved to its own verb, `gift`, so a plain talk gives nothing (D-104, protocol 26); a request is filled the same way. The dialogue shows the villager's sprite at 4x, their hearts, the line, the reaction to a gift, the open story step with its objectives and Claim, their open requests, the scenes already seen (to play again), Give (only with something givable in hand), Trade and Sell. Scenes play in the same box: the client steps through the scene's lines with Next, and the host's "left" closes it. The Villagers tab lists everyone met, with hearts, birthday, loved things (one more found out for each heart, favorite dishes first) and the story's progress. The shop shows each trade's price for this character, and a trade above their hearts shows locked with the hearts it needs. Hearts and reactions use the HUD's heart marks; drawn heart bands and gift reaction art wait for the art pass of this milestone.
+- **The dungeon pass (2026-12-06).** Before PR 4b the owner asked for dungeons and islands that are big, complex, well themed and meaningful. Calls 45 to 49 and the new 5.12 replace the 14-room seeded room sets with hand-made maps of an island and three floors, add the dungeon item, the Keepers and the murals (D-106, D-107), and add tests 205 to 208. Row 4b will likely split again: creatures, items and sprites, then the maps.
 - **PR 4a (Adventure content, weapons).** Row 4 splits in two. 4a holds what a player can have now: the four weapon classes, the fifteen attack patterns, the combat numbers in `balance.combat`, `balance.weaponClass`, `balance.temper` and `balance.companion`, seven statuses with their HUD marks, six weapons (twig blade, thistle knives, reed bow and bloom staff at the Tool Bench after the first Blooming, the seedshot in Pip's shop at 1 heart and the brambleguard in Odette's at 6) and the nine signature weapons of the villagers who live on the island now. Weapons are a content list of their own, `weapon.*`, and an item points at one; a signature weapon has no item, since nobody but its villager holds it (D-105). Every item must be reachable, so a weapon joins with what gives it: the Gale Cutter, Leaf Boomerang, Sprout Staff and the accessories come in 4b with the Meadow Shelf loot and creature drops, the Poison Flask, Little Almanac and Dew Longbow in stage F, Tally's Ledger with Tally in stage C. 4b holds the creatures, behaviors, the two dungeon templates, the Meadow Shelf room set, the Adventure chapter and test 165. Test 204 is checked for weapons here; its services part waits for stage C.
 
 ## 16. Definition of done

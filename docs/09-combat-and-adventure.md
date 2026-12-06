@@ -52,18 +52,21 @@ Many creatures can be **befriended** with the right food instead of fought, whic
 ## Dungeons and bosses
 
 - **Every Bloom ends on a dungeon island (D-070).** When the rest of a Bloom's capstone is done, an island with a biome of its own drifts in and docks at the home island's edge. Its dungeon holds creatures, puzzles and treasure, and the boss at its end opens the way to the Blooming. Eventful, challenging, rewarding and above all fun, and every one of them can be beaten alone.
-- **Capstone dungeons:** one per Bloom, plus one per Adventure chapter in Canopy. Instanced per party, hand-authored room sets assembled procedurally (entrance, 6 to 10 rooms, puzzle room, treasure room, boss arena). Puzzles use the game's own verbs: place blocks, power a shaft, grow a vine bridge.
-- **Repeatable delves:** shorter random dungeons with scaling tiers for materials, accessories and relics. Daily first-clear bonus.
+- **Capstone dungeons (D-106):** one per Bloom, plus one per Adventure chapter in Canopy. One per world, shared by everyone in it (D-095). Each is **a whole island and a dungeon of three floors, made by hand as one map**: the surface to explore, then floors with their own look, creatures and idea, about 27 to 30 rooms in all, a 45 to 75 minute first clear for one player that can be spread over sessions. Every one has small keys, a **dungeon item** won from a mini-boss halfway down (a new verb kept forever and useful at home), the Keeper's key, rest rooms, shortcuts back up, secrets, a challenge room, a map, and a mural in five fragments. Puzzles use the game's own verbs plus the dungeon item. The full shape is in `25-milestone-v0.4-spec.md`, 5.12.
+- **Repeatable delves:** shorter random dungeons with scaling tiers for materials, accessories and relics, assembled from room sets by seed. Daily first-clear bonus.
 - **The roguelike island (D-072):** a separate mode beside the delves. It summons the player into a run of waves with level-ups chosen during the run, and a run ends without loss. How deep a run can go is capped by the Blooms done, so it grows with the world. Its own rewards.
-- **Bosses:** each teaches and tests one mechanic and drops the Keystone Seed for its age plus a trophy for the museum.
+- **The Keepers (D-107):** before the sky broke, the Tender who tended the first Azalea gave each of its five Keystone Seeds to a creature to keep. Each capstone boss is that Keeper, still guarding its seed and wary of anyone who comes for it. A Keeper teaches and tests one mechanic (often with the dungeon item) and is **soothed, not slain**: it gives up the seed and a trophy, calms, and stays on its island as a friend to visit. In the finale, the five Keepers come to help.
+- **Meaning:** each capstone dungeon's theme is the meaning of its Bloom, and its mural tells one piece of the Tender's story.
 
-| Bloom | Dungeon island (biome) | Boss | Mechanic |
-|---|---|---|---|
-| 1 Sprout | Meadow Shelf, the Hollow Burrow (names to confirm) | The Great Puffbun (to confirm) | Bounces that shake the floor: keep moving, and dodge the landing |
-| 2 Hearth | Mosswood, the Rootcellar | Old Mossback | Dodge slams, stand by the glowing moss so the weapons hit it |
-| 3 Gale | Storm Reef, the Gale Roost | The Squall Matron | Wind pushes players toward edges, use cover blocks |
-| 4 Canopy | To be designed in the Canopy pass | | |
-| 5 Full Bloom | The way to the Hollow Sky | The Hollow Sky | See below |
+| Bloom | Meaning | Island, dungeon | Keeper | Dungeon item | Mechanic |
+|---|---|---|---|---|---|
+| 1 Sprout | Beginnings | Meadow Shelf, the Hollow Burrow: the Tender's seed vault under the Elder Stump | The Great Puffbun, who swallowed the seed to keep it safe | Seed Sling: ring bells, grow leaf pads, plant from afar | Read the landing rings and shadows; a seed in her yawn leaves her dizzy |
+| 2 Hearth | Home | Mosswood, the Rootcellar: the cellar of the Tender's own house | Old Mossback, the household tortoise asleep on the hearthstone | Ember Lantern: carry fire, light the dark, wake glowing moss | Dodge slams, lead him onto glowing moss so the weapons hit |
+| 3 Gale | Journeys | Storm Reef, the Gale Roost: the Tender's weather tower | The Squall Matron, a storm bird nesting on the seed | Gust Cloak: a short glide over gaps (the first step to the glider) | Wind pushes toward edges, use cover blocks and glide back |
+| 4 Canopy | Many hands | Proposed: the Lattice Grove, a tree town woven by many hands | Proposed: the Weaver, a great moth | Proposed: Grapple Vine | To be designed in the Canopy pass |
+| 5 Full Bloom | Wholeness | The way to the Hollow Sky | The Hollow Sky, with the five Keepers at the players' side | Every item so far | See below |
+
+Names are to confirm with the owner.
 
 The other bosses:
 
