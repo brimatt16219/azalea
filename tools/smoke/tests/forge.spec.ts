@@ -84,7 +84,11 @@ test("141: on a phone, by touch only, sieve, smelt and build a copper pickaxe", 
     `${en["ui.craft.make"].replace("{count}", "1")} ${name("item.copper_pickaxe_head.name")}`,
   ).tap();
   await expect(slot(page, name("item.copper_ingot.name"))).toHaveCount(0);
-  await button(page, en["ui.hud.close"]).tap();
+  // The head is hammered (D-089): skip the game, and the head still comes, at the base stars.
+  await button(page, en["ui.minigame.skip"]).tap();
+  await expect(slot(page, name("item.copper_pickaxe_head.name"))).toBeVisible();
+  const close = button(page, en["ui.hud.close"]);
+  if (await close.isVisible()) await close.tap();
 
   // Build: the Tool Bench picks the head, handle and binding and shows what they make.
   const bench = await freeTop(page, [
