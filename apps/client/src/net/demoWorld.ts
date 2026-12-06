@@ -154,6 +154,7 @@ export function createDemoWorld(): DemoWorld {
         journal: [],
         cookbook: [],
         backpack: false,
+        catches: {},
       },
       chat: [],
       flags: [],

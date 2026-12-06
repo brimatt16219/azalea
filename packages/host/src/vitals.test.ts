@@ -106,22 +106,33 @@ describe("the furnace through the wire (acceptance test 94)", () => {
 });
 
 describe("a save from v0.2 (acceptance test 105)", () => {
-  test("a version 3 save loads as version 4, and its characters get full hearts and energy", async () => {
+  test("a version 3 save loads as version 5, and its characters get full hearts and energy", async () => {
     const first = await Rig.starter({ a: { at: [1.5, 4.5], items: stacks("item.wood_axe") } });
     await first.host.stop();
     const stored = first.storage.worlds.get(WORLD);
     if (!stored) throw new Error("nothing saved");
     // Turn the save back into what v0.2 wrote.
-    const { sold: _sold, ...v3 } = stored.state as WorldState;
-    void _sold;
+    const { sold: _sold, unpaid: _unpaid, ...v3 } = stored.state as WorldState;
+    void [_sold, _unpaid];
     const storage = new MemoryStorage();
     storage.worlds.set(WORLD, { ...stored, state: { ...v3, saveVersion: 3 } as never });
     const character = stored.characters.get("a");
     if (!character) throw new Error("no character");
     // A v0.2 character has none of what v0.3 adds.
-    const { health, maxHearts, energy, maxEnergy, pels, journal, cookbook, backpack, ...old } =
-      character as CharacterState;
-    void [health, maxHearts, energy, maxEnergy, pels, journal, cookbook, backpack];
+    const {
+      health,
+      maxHearts,
+      energy,
+      maxEnergy,
+      pels,
+      journal,
+      cookbook,
+      backpack,
+      catches,
+      casts,
+      ...old
+    } = character as CharacterState;
+    void [health, maxHearts, energy, maxEnergy, pels, journal, cookbook, backpack, catches, casts];
     storage.worlds.get(WORLD)?.characters.set("a", old as never);
 
     const rig = await Rig.fresh(storage);
@@ -132,7 +143,7 @@ describe("a save from v0.2 (acceptance test 105)", () => {
     a.leave();
     await rig.host.settled();
     const saved = storage.worlds.get(WORLD);
-    expect(saved?.state).toMatchObject({ saveVersion: 4, sold: {} });
+    expect(saved?.state).toMatchObject({ saveVersion: 5, sold: {}, unpaid: {} });
     expect(saved?.characters.get("a")).toMatchObject({ health: 10, energy: 100, journal: [] });
   });
 });

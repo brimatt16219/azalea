@@ -46,6 +46,11 @@ for (const grown of species) {
 
 const EXPLICIT: Readonly<Record<string, number>> = rules.items;
 
+/** What the first harvest of a crop or flower sells for (Fern prices seeds from it). */
+export function harvestPrice(itemId: string): number | undefined {
+  return FROM_SPECIES.get(itemId);
+}
+
 /** What the price rules say an item sells for, before any dish is worked out. */
 function basePrice(item: Pick<ItemDef, "id" | "food" | "sellPrice">): number | undefined {
   if (item.sellPrice !== undefined) return item.sellPrice;

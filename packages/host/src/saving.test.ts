@@ -132,7 +132,7 @@ describe("saving (section 8)", () => {
     a.leave();
     await rig.host.settled();
     const saved = storage.worlds.get(WORLD);
-    expect(saved?.state).toMatchObject({ saveVersion: 4, seed: 7, time: { tick: 1234 } });
+    expect(saved?.state).toMatchObject({ saveVersion: 5, seed: 7, time: { tick: 1234 } });
     expect(saved?.chunks.size).toBe(1);
     expect(saved?.characters.has("a")).toBe(true);
   });
@@ -165,7 +165,7 @@ describe("saving (section 8)", () => {
     const v1 = { saveVersion: 1, seed: 7, rngState: 99, time: { tick: 1234 } } as const;
     const v2 = migrateWorldState(v1);
     const v3 = {
-      saveVersion: 4,
+      saveVersion: 5,
       seed: 7,
       rngState: 99,
       // Day 1 of spring at 6:00, under a clear sky, with nothing begun.
@@ -183,8 +183,9 @@ describe("saving (section 8)", () => {
       villagers: {},
       helpers: 0,
       daily: {},
-      // v0.3: nothing sold yet today.
+      // v0.3: nothing sold yet today, and nobody is owed a payout.
       sold: {},
+      unpaid: {},
     };
     expect(v2).toEqual(v3);
     expect(migrateWorldState(v2)).toBe(v2);
@@ -195,7 +196,7 @@ describe("saving (section 8)", () => {
       pity: played.pity,
       flags: { "almanac.catch_up": true },
     });
-    const future = { ...v2, saveVersion: 5 } as unknown as typeof v2;
+    const future = { ...v2, saveVersion: 6 } as unknown as typeof v2;
     expect(() => migrateWorldState(future)).toThrow();
   });
 

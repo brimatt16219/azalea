@@ -45,7 +45,7 @@ test("a save goes to the database and comes back the same", async () => {
   const delta = await firstSave();
   const args = saveWorldArgs(WORLD, delta);
   expect(args.p_world_id).toBe(WORLD);
-  expect(args.p_save_version).toBe(4);
+  expect(args.p_save_version).toBe(5);
   expect(args.p_chunks).toHaveLength(1);
   expect(typeof args.p_chunks[0]?.data).toBe("string");
   expect(args.p_characters).toEqual([{ profile_id: ADA, data: delta.characters[0] }]);

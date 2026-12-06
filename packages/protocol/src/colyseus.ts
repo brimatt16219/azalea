@@ -34,6 +34,8 @@ export const PlayerState = schema(
     hearts: t.uint8(),
     /** True at 0 energy: they work slower. */
     tired: t.boolean(),
+    /** The character's fishing line and the cell its bobber floats over, as `lineCode` packs them (v0.3). */
+    line: t.uint32(),
   },
   "PlayerState",
 );

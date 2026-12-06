@@ -95,7 +95,11 @@ export interface GrowableState {
 
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
-  readonly container?: { readonly slots: readonly (ItemStack | null)[] };
+  readonly container?: {
+    readonly slots: readonly (ItemStack | null)[];
+    /** A shipping crate's: who put each stack in, paid at 6:00 (6.9). */
+    readonly owners?: readonly (string | null)[];
+  };
   readonly accumulator?: {
     readonly units: number;
     readonly readyAtTick: number | null;

@@ -36,6 +36,7 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
         journal: [],
         cookbook: [],
         backpack: false,
+        catches: {},
       },
       chat: [],
       flags: [],

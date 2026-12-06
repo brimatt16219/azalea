@@ -46,6 +46,10 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
     // are until modular tools arrive (D-073 allows a reset there).
     state = { ...state, saveVersion: 4, sold: {} };
   }
+  if (state.saveVersion === 4) {
+    // 4 -> 5 (v0.3 stage D): nobody is owed a payout yet.
+    state = { ...state, saveVersion: 5, unpaid: {} };
+  }
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(
       `save version ${String((saved as { saveVersion: unknown }).saveVersion)} is not supported`,
@@ -78,7 +82,8 @@ export function migrateTileEntity<T extends { readonly def: string }>(entity: T)
  */
 export function migrateCharacter(saved: SavedCharacter): CharacterState {
   // Lying in a bed is of the moment: it is never part of a saved character.
-  const { lying, ...fresh } = NEW_CHARACTER;
+  const { lying, fishing, ...fresh } = NEW_CHARACTER;
   void lying;
+  void fishing;
   return { ...fresh, ...saved };
 }

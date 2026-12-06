@@ -860,10 +860,23 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (!recipes.some((recipe) => recipe.station === villager.station)) {
       report("dangling_ref", `${path}.station`, "has no trades");
     }
+    // What they buy must be something with a price (5.10).
+    villager.buys?.refs.forEach((ref, i) => {
+      checkItemRef(`${path}.buys.refs[${i}]`, ref);
+      const priced = items.some(
+        (item) =>
+          item.sellPrice !== undefined &&
+          ("item" in ref ? item.id === ref.item : item.tags.includes(ref.tag)),
+      );
+      if (!priced) report("schema", `${path}.buys.refs[${i}]`, "nothing it names has a price");
+    });
   }
   for (const recipe of recipes) {
     if (recipe.dailyLimit !== undefined && !villagerStations.has(recipe.station)) {
       report("schema", `recipes[${recipe.id}].dailyLimit`, "only a villager's trade has one");
+    }
+    if (recipe.pels !== undefined && !villagerStations.has(recipe.station)) {
+      report("schema", `recipes[${recipe.id}].pels`, "only a villager's trade takes Pels");
     }
   }
 
@@ -1035,6 +1048,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       report("unreachable", `${path}.hours`, "no hour of the day a player sees");
     }
   }
+  // A line brings up junk only where there are fish to cast for.
+  const junk: readonly string[] = fish.length ? balance.fishing.junk : [];
+  junk.forEach((id, i) => {
+    if (!itemIds.has(id))
+      report("dangling_ref", `balance.fishing.junk[${i}]`, `"${id}" is not an item`);
+  });
   for (const item of items) {
     if (item.food?.group === "fish" && !fishItems.has(item.id)) {
       report("unreachable", `items[${item.id}]`, "is a fish no fish definition catches");

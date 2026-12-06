@@ -43,6 +43,50 @@ export interface GameState {
   readonly sleep: SleepState;
   /** Villagers who have moved in, by villager id (6.11). */
   readonly villagers: Readonly<Record<string, Villager>>;
+  /** Stacks of each item the crates sold today, for the dip (v0.3, 6.9). Empty each morning. */
+  readonly sold: Readonly<Record<string, number>>;
+  /** What the crates paid characters who were away, given to them when they next come in. */
+  readonly unpaid: Readonly<Record<string, Payout>>;
+}
+
+/** One line of a crate's payout: what sold, how many, and for how much. */
+export interface PayoutLine {
+  readonly item: string;
+  readonly count: number;
+  readonly pels: number;
+}
+
+/** What the crates paid one character. */
+export interface Payout {
+  readonly pels: number;
+  readonly lines: readonly PayoutLine[];
+}
+
+/** Where a line lands: a pond (water) or the clouds past the island's edge (6.8). */
+export type FishPlace = "pond" | "cloud";
+
+/**
+ * A line in the water (6.8). Never saved: leaving, moving away or putting
+ * the rod down ends it, and nothing is lost.
+ */
+export interface FishingState {
+  readonly state: "waiting" | "bite" | "reeling";
+  /** Where the bobber floats. */
+  readonly at: Cell;
+  readonly place: FishPlace;
+  /** The fish that will bite, or null when the line brings up junk. */
+  readonly fish: string | null;
+  readonly junk: string | null;
+  readonly bait: boolean;
+  readonly biteAtTick: number;
+  /** While it bites: the last tick a hook counts. */
+  readonly hookUntilTick: number;
+  /** While reeling: when the marker set off, and the score so far. */
+  readonly reelStartTick: number;
+  /** Where the reel's zone starts on the bar, 0 to 1, drawn at the hook. */
+  readonly zoneFrom: number;
+  readonly hits: number;
+  readonly misses: number;
 }
 
 /** Where a villager is headed: their home, their spot in the plaza, or bed. */
@@ -241,6 +285,12 @@ export interface Player {
   readonly cookbook: readonly string[];
   /** True once a backpack is worn: 9 more slots. */
   readonly backpack: boolean;
+  /** The best size caught of each fish, in centimeters, by fish id (the catch log, 5.7). */
+  readonly catches: Readonly<Record<string, number>>;
+  /** Casts made on `castDay`: the first few of a day never bring up junk. */
+  readonly casts: { readonly day: number; readonly count: number };
+  /** A line in the water, or null. Never saved. */
+  readonly fishing: FishingState | null;
 }
 
 /** One side of an item move: a slot of the player's own inventory or of their open container. */
@@ -271,7 +321,9 @@ export type InteractVerb =
   | "bloom"
   | "cut"
   | "enrich"
-  | "convert";
+  | "convert"
+  /** Puts the held stack into a shipping crate (6.9). */
+  | "ship";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -404,7 +456,28 @@ export type GameAction =
       readonly type: "kitchenCook";
       readonly profileId: string;
       readonly recipeId: string;
-    } & Cell);
+    } & Cell)
+  /** Casts the rod in hand at a cell (6.8). */
+  | ({ readonly type: "cast"; readonly profileId: string } & Cell)
+  /**
+   * A hook or a reel tap, judged on the tick it arrives. `slackTicks` is
+   * the half round trip the host forgives, capped by `rttAllowanceMs` (D-079).
+   */
+  | {
+      readonly type: "fishInput";
+      readonly profileId: string;
+      readonly kind: "hook" | "tap";
+      readonly slackTicks: number;
+    }
+  | { readonly type: "reelCancel"; readonly profileId: string }
+  /** Sells from a slot to a villager who buys that kind of thing (5.10). */
+  | {
+      readonly type: "sellTo";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly slot: number;
+      readonly count: number;
+    };
 
 /** Why the simulation refused an action. Each maps to a friendly line on the client. */
 export type GameReject =
@@ -444,7 +517,16 @@ export type GameReject =
   /** It holds metal: the player is asked before it is broken (6.2). */
   | "confirm_break"
   /** A kitchen lacks what a recipe needs: the list goes beside the refusal (6.7). */
-  | "missing";
+  | "missing"
+  | "no_rod"
+  /** A cast lands neither on water nor past the island's edge (6.8). */
+  | "no_water"
+  /** A hook or a tap with no line in the water. */
+  | "no_session"
+  | "no_pels"
+  /** A stack in a crate belongs to whoever put it in (6.9). */
+  | "not_yours"
+  | "cannot_sell";
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -582,12 +664,56 @@ export type GameEvent =
       readonly dish: string;
       readonly discovered: boolean;
     }
+  /** A line changed: cast, bite, reeling, caught or lost (6.8). */
+  | ({ readonly type: "fishing"; readonly profileId: string } & { readonly news: FishingNews })
+  /** A character's wallet changed (6.9). */
+  | {
+      readonly type: "wallet";
+      readonly profileId: string;
+      readonly pels: number;
+      readonly gained: number;
+      readonly reason: "crate" | "trade" | "sale";
+    }
+  /** The crates paid a character, at 6:00 or, for one who was away, when they came in. */
+  | {
+      readonly type: "payout";
+      readonly profileId: string;
+      readonly payout: Payout;
+      readonly away: boolean;
+    }
   /** What a kitchen can make, to whoever opened one of its stations (6.7). */
   | ({
       readonly type: "kitchen";
       readonly profileId: string;
       readonly can: readonly { readonly recipeId: string; readonly missing: readonly CookNeed[] }[];
     } & Cell);
+
+/** A line's news for the one fishing, and for friends who watch the bobber (6.8, 7.2). */
+export type FishingNews =
+  | { readonly state: "waiting"; readonly at: Cell }
+  | { readonly state: "bite" }
+  | {
+      readonly state: "reeling";
+      readonly startTick: number;
+      readonly pattern: ReelPattern;
+    }
+  | {
+      readonly state: "caught";
+      readonly item: string;
+      readonly fish?: string;
+      readonly size?: number;
+    }
+  | { readonly state: "lost" };
+
+/** How the reel marker moves: there and back in `periodTicks`, and where the zone sits on the bar. */
+export interface ReelPattern {
+  readonly periodTicks: number;
+  /** The zone, as parts of the bar from 0 to 1. */
+  readonly zoneFrom: number;
+  readonly zoneTo: number;
+  readonly hits: number;
+  readonly misses: number;
+}
 
 /** Why a bed is not a home (6.11). */
 export type RoomProblem = "open" | "too_small" | "no_door" | "no_roof" | "no_light" | "no_comfort";

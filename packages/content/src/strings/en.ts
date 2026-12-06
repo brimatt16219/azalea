@@ -719,6 +719,8 @@ export const en = {
   "skill.smithing.desc": "Each level: 1% chance a tool takes no wear.",
   "skill.cooking.name": "Cooking",
   "skill.cooking.desc": "Each level: your dishes give 2% more energy.",
+  "skill.fishing.name": "Fishing",
+  "skill.fishing.desc": "Each level: the fish you land are 2% bigger.",
 
   "almanac.tab.sprout": "Sprout",
   "almanac.chapter.sprout.roots": "Roots",
@@ -1402,6 +1404,12 @@ export const en = {
     "Iron ore melts only in the Foundry. Make an iron tool, cast or hammered.",
   "refuse.notFormed": "The Foundry is not whole yet. Check its floor and its ring.",
   "refuse.missing": "The kitchen is short of something for that one.",
+  "refuse.noRod": "You'll want a fishing rod in hand for that.",
+  "refuse.noWater": "Cast into water, or out past the island's edge.",
+  "refuse.noSession": "Nothing on the line right now.",
+  "refuse.noPels": "Not quite enough Pels for that yet.",
+  "refuse.notYours": "That stack is a friend's. Only they can move it.",
+  "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.confirmBreak":
     "This Foundry still holds metal. Break it again and it all goes to the lost and found.",
   "ui.foundry.notFormed": "Not whole yet. It needs its floor, its ring and a drain.",

@@ -1,4 +1,5 @@
 import type {
+  FishDef,
   BlockDef,
   BloomDef,
   CookRecipeDef,
@@ -48,6 +49,7 @@ export interface GameContent {
   readonly patterns?: readonly PatternDef[];
   readonly mutations?: readonly MutationDef[];
   readonly cookRecipes?: readonly CookRecipeDef[];
+  readonly fish?: readonly FishDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -96,6 +98,8 @@ export interface GameLookups extends ZoneLookups {
   cookRecipe(id: string): CookRecipeDef | undefined;
   /** The named recipes of one cooking station, in the order they are tried (6.7). */
   cookRecipesAt(station: string): readonly CookRecipeDef[];
+  /** Every fish, in the order they are defined (6.8). */
+  readonly fish: readonly FishDef[];
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -187,6 +191,7 @@ export function gameLookups(content: GameContent): GameLookups {
     mutation: (id) => mutations.get(id),
     cookRecipe: (id) => cookRecipes.get(id),
     cookRecipesAt: (station) => cookByStation.get(station) ?? [],
+    fish: content.fish ?? [],
   };
   cache.set(content, lookups);
   return lookups;

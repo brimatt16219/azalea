@@ -90,6 +90,42 @@ const base = {
   rngState: z.number(),
   time: z.object({ tick: int.min(0) }),
 };
+/** What v0.3 saves of a world beside its version (docs/24-milestone-v0.3-spec.md, 3.1). */
+const v03 = {
+  seed: z.number(),
+  rngState: z.number(),
+  time: z.object({ tick: int.min(0), day: int.min(1), tickOfDay: int.min(0) }),
+  lastActiveAt: z.number().nullable(),
+  weather: z.object({ today: z.string().min(1), current: int.min(0).max(3) }),
+  blooms: int.min(0).max(5),
+  zones: z.record(z.string(), ZoneMetaRow),
+  pity: z.record(z.string(), int.min(0)),
+  flags: z.record(z.string(), z.literal(true)),
+  counters: z.record(z.string(), z.number().min(0)),
+  seen: z.record(z.string(), z.array(z.string())),
+  quests: z.record(z.string(), z.object({ doneOnDay: int.min(1) })),
+  plots: z.record(
+    z.string(),
+    z.object({
+      raised: z.boolean(),
+      feature: z.string().optional(),
+      offer: z.array(z.string()).optional(),
+    }),
+  ),
+  villagers: z.record(
+    z.string(),
+    z.object({
+      arrivedOnDay: int.nullable(),
+      home: CellSchema.nullable(),
+      pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
+      goal: z.enum(["home", "plaza", "bed"]),
+    }),
+  ),
+  helpers: int.min(0),
+  daily: z.record(z.string(), int.min(0)),
+  sold: z.record(z.string(), int.min(0)),
+};
+
 const StateRow = z.discriminatedUnion("saveVersion", [
   z.object({ saveVersion: z.literal(1), ...base }),
   z.object({
@@ -133,41 +169,19 @@ const StateRow = z.discriminatedUnion("saveVersion", [
     helpers: int.min(0),
     daily: z.record(z.string(), int.min(0)),
   }),
-  // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1): v0.2 and what was sold today.
+  // v0.3 stage C: v0.2 and what was sold today.
+  z.object({ saveVersion: z.literal(4), ...v03 }),
+  // v0.3 stage D: what the crates paid characters who were away (6.9).
   z.object({
-    saveVersion: z.literal(4),
-    seed: z.number(),
-    rngState: z.number(),
-    time: z.object({ tick: int.min(0), day: int.min(1), tickOfDay: int.min(0) }),
-    lastActiveAt: z.number().nullable(),
-    weather: z.object({ today: z.string().min(1), current: int.min(0).max(3) }),
-    blooms: int.min(0).max(5),
-    zones: z.record(z.string(), ZoneMetaRow),
-    pity: z.record(z.string(), int.min(0)),
-    flags: z.record(z.string(), z.literal(true)),
-    counters: z.record(z.string(), z.number().min(0)),
-    seen: z.record(z.string(), z.array(z.string())),
-    quests: z.record(z.string(), z.object({ doneOnDay: int.min(1) })),
-    plots: z.record(
+    saveVersion: z.literal(5),
+    ...v03,
+    unpaid: z.record(
       z.string(),
       z.object({
-        raised: z.boolean(),
-        feature: z.string().optional(),
-        offer: z.array(z.string()).optional(),
+        pels: int.min(0),
+        lines: z.array(z.object({ item: z.string().min(1), count: int.min(1), pels: int.min(0) })),
       }),
     ),
-    villagers: z.record(
-      z.string(),
-      z.object({
-        arrivedOnDay: int.nullable(),
-        home: CellSchema.nullable(),
-        pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
-        goal: z.enum(["home", "plaza", "bed"]),
-      }),
-    ),
-    helpers: int.min(0),
-    daily: z.record(z.string(), int.min(0)),
-    sold: z.record(z.string(), int.min(0)),
   }),
 ]);
 
@@ -204,6 +218,8 @@ const CharacterRow = z.object({
   journal: z.array(z.string()).optional(),
   cookbook: z.array(z.string()).optional(),
   backpack: z.boolean().optional(),
+  catches: z.record(z.string(), int.min(0)).optional(),
+  casts: z.object({ day: int.min(0), count: int.min(0) }).optional(),
 });
 
 const ChatRow = z.object({
