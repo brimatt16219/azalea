@@ -108,6 +108,10 @@ export interface PlayState {
   chat: readonly ChatLine[];
   /** When the last chat line arrived, so the log can fade when idle. */
   chatAtMs: number;
+  /** The newest chat line of each player, while it floats over their head. */
+  bubbles: Readonly<Record<string, { text: string; id: number }>>;
+  /** Where each player's head is on the screen, while any bubble shows. */
+  heads: Readonly<Record<string, { x: number; y: number }>>;
   toasts: readonly Toast[];
   quests: QuestBook;
   skills: Readonly<Record<string, SkillState>>;
@@ -209,6 +213,7 @@ export interface PlayState {
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
   setStick(stick: StickView | null): void;
+  setHeads(heads: Record<string, { x: number; y: number }>): void;
 }
 
 export interface SlotRef {
@@ -245,6 +250,8 @@ const rest = {
   appearance: null,
   chat: [],
   chatAtMs: 0,
+  bubbles: {},
+  heads: {},
   toasts: [],
   quests: { done: [], claimed: [], pins: [], progress: {} },
   skills: {},
@@ -347,6 +354,20 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (stack) counts.set(stack.item, (counts.get(stack.item) ?? 0) + stack.count);
       }
       for (const [item, count] of counts) changed(item, count);
+    };
+
+    /** A chat line floats over its speaker for a while; a newer line from them replaces it. */
+    let nextBubble = 1;
+    const bubble = (profileId: string, text: string) => {
+      const id = nextBubble++;
+      set({ bubbles: { ...get().bubbles, [profileId]: { text, id } } });
+      const { bubbleSec, bubblePerCharSec } = balance.chat;
+      const ms = (bubbleSec + bubblePerCharSec * text.length) * 1000;
+      setTimeout(() => {
+        const { [profileId]: shown, ...rest } = get().bubbles;
+        if (shown?.id !== id) return;
+        set(Object.keys(rest).length === 0 ? { bubbles: rest, heads: {} } : { bubbles: rest });
+      }, ms);
     };
 
     /** When the night was last slept through, to tell that morning from a plain one. */
@@ -597,6 +618,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "chat":
                 set({ chat: mirror.chat, chatAtMs: Date.now() });
+                bubble(change.line.from.profileId, change.line.text);
                 return;
               case "reject": {
                 if (!QUIET.includes(change.reason)) get().toast(rejectKey(change.reason));
@@ -964,6 +986,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
       setStick: (stick) => set({ stick }),
+      setHeads(heads) {
+        // Every frame the scene says where heads are; only worth a render while a bubble shows.
+        if (Object.keys(get().bubbles).length > 0) set({ heads });
+      },
     };
   });
 }

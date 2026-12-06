@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
+import { ChatBubbles } from "./ChatBubbles";
 import { FishingBar } from "./FishingBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
@@ -199,6 +200,7 @@ export function Hud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 p-[max(0.5rem,env(safe-area-inset-top))] select-none">
+      <ChatBubbles />
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col items-start gap-2">
           {debugMode && stats && (

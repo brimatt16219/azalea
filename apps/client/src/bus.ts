@@ -43,6 +43,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** The player used a crafting station. The UI opens its screen. */
   /** Our own predicted position, each time it changes. */
   "world:moved": { x: number; y: number };
+  /** Where each player's head is on the screen, in CSS pixels, every frame: chat bubbles float there. */
+  "world:heads": { heads: Record<string, { x: number; y: number }> };
   "world:station": { cell: Cell; station: string };
   /** A mystery pod opened here, in world tiles. */
   "world:pod": { outcome: string; x: number; y: number };
