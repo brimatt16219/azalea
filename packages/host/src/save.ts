@@ -17,6 +17,7 @@ import {
   type Grid,
   type HeldModifier,
   type ItemStack,
+  type Payout,
   type PlotState,
   type QuestDone,
   type ScheduledEvent,
@@ -32,7 +33,7 @@ import {
  * docs/23-milestone-v0.2-spec.md, 3.1). Bumped when the shape changes:
  * migrations live in `./migrations`.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** What M0 saved: a seed and a clock, nothing else. */
 export interface WorldStateV1 {
@@ -81,11 +82,6 @@ export interface WorldRest {
   readonly villagers: Readonly<Record<string, VillagerState>>;
   /** Helpers at work in the world, for the cap. */
   readonly helpers: number;
-  /**
-   * Stacks of each item sold today, for the daily dip (v0.3 stage D). In the
-   * save from version 4, so that stage needs no migration of its own.
-   */
-  readonly sold: Readonly<Record<string, number>>;
 }
 
 /** Nothing begun. */
@@ -93,7 +89,6 @@ export const NEW_WORLD_REST: WorldRest = {
   lastActiveAt: null,
   villagers: {},
   helpers: 0,
-  sold: {},
 };
 
 export interface WorldState extends WorldRest {
@@ -123,17 +118,29 @@ export interface WorldState extends WorldRest {
   readonly blooms: number;
   /** Land plots that were looked at or raised, by "px,py". */
   readonly plots: Readonly<Record<string, PlotState>>;
+  /** Stacks of each item the crates sold this morning, for the day's dip (v0.3, 6.9). */
+  readonly sold: Readonly<Record<string, number>>;
+  /** What the crates paid characters who were away, given when they next come in (6.9). */
+  readonly unpaid: Readonly<Record<string, Payout>>;
 }
 
 /** What v0.2 saved: everything but the parts v0.3 adds. */
-export type WorldStateV3 = Omit<WorldState, "saveVersion" | "sold"> & { readonly saveVersion: 3 };
+export type WorldStateV3 = Omit<WorldState, "saveVersion" | "sold" | "unpaid"> & {
+  readonly saveVersion: 3;
+};
 
-export type SavedWorldState = WorldStateV1 | WorldStateV2 | WorldStateV3 | WorldState;
+/** What v0.3 saved before fishing and the crate's payout (stage D). */
+export type WorldStateV4 = Omit<WorldState, "saveVersion" | "unpaid"> & {
+  readonly saveVersion: 4;
+};
+
+export type SavedWorldState =
+  WorldStateV1 | WorldStateV2 | WorldStateV3 | WorldStateV4 | WorldState;
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
-  const { lastActiveAt, villagers, helpers, sold } = state;
-  return { lastActiveAt, villagers, helpers, sold };
+  const { lastActiveAt, villagers, helpers } = state;
+  return { lastActiveAt, villagers, helpers };
 }
 
 /** A character as v0.1 saved it. */
@@ -172,6 +179,10 @@ export interface CharacterV3 {
   readonly journal: readonly string[];
   readonly cookbook: readonly string[];
   readonly backpack: boolean;
+  /** The biggest of each fish caught, in centimeters (6.8). */
+  readonly catches: Readonly<Record<string, number>>;
+  /** Casts today, for the junk-free first casts. */
+  readonly casts: { readonly day: number; readonly count: number };
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */
@@ -271,7 +282,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       ? { ...fresh, events: home.events, drops: home.drops, nextDropId: home.nextDropId }
       : fresh;
   }
-  const { pity, flags, counters, seen, quests, time, weather, daily, blooms, plots } = save.state;
+  const { pity, flags, counters, seen, quests, time, weather, daily, blooms, plots, sold, unpaid } =
+    save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
   for (const [id, saved] of Object.entries(save.state.villagers)) {
@@ -312,6 +324,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     // A vote does not outlive the world going to sleep.
     sleep: EMPTY_WORLD.sleep,
     villagers,
+    sold,
+    unpaid,
   };
 }
 
@@ -348,6 +362,8 @@ export function worldStateOf(
     quests: game.quests,
     blooms: game.blooms,
     plots: game.plots,
+    sold: game.sold,
+    unpaid: game.unpaid,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

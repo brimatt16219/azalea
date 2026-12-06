@@ -33,11 +33,14 @@ const questOf = (key: string): QuestDef => {
 const tradesOf = (who: string): RecipeDef[] =>
   recipes.filter((recipe) => recipe.station === `station.villager.${who}`);
 
-/** What a trade takes and gives, short: "32 item.brick > 1 item.land_seed (1 a day)". */
+/** What a trade costs and gives, short: "1500 Pels > 1 item.land_seed (1 a day)". */
 const deal = (recipe: RecipeDef) =>
-  `${recipe.inputs
-    .map((input) => `${input.count} ${"item" in input.ref ? input.ref.item : input.ref.tag}`)
-    .join(" + ")} > ${recipe.outputs
+  `${[
+    ...(recipe.pels ? [`${recipe.pels} Pels`] : []),
+    ...recipe.inputs.map(
+      (input) => `${input.count} ${"item" in input.ref ? input.ref.item : input.ref.tag}`,
+    ),
+  ].join(" + ")} > ${recipe.outputs
     .map((output) => `${output.count} ${output.item}`)
     .join(" + ")} (${recipe.dailyLimit ?? "no limit"} a day)`;
 
@@ -76,40 +79,61 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(balance.villagers.cap[0]).toBe(0);
   });
 
-  test("the trades are barter at each villager's station, with a limit a day (5.10)", () => {
-    expect(tradesOf("fern").map(deal)).toEqual([
-      "4 item.turnip > 3 item.carrot_seeds (6 a day)",
-      "4 item.turnip > 3 item.potato (6 a day)",
-      "4 item.turnip > 3 item.bean_seeds (6 a day)",
-      "4 item.turnip > 3 item.flax_seeds (6 a day)",
-      "4 flower > 2 item.daisy_seeds (4 a day)",
-      "4 flower > 2 item.clover_seeds (4 a day)",
-      "4 flower > 2 item.bluebell_seeds (4 a day)",
-      "4 flower > 2 item.poppy_seeds (4 a day)",
-      "4 flower > 2 item.marigold_seeds (4 a day)",
-      "4 flower > 2 item.buttercup_seeds (4 a day)",
-      "6 item.carrot > 4 item.bone_meal (2 a day)",
+  test("the trades take Pels at each villager's station, with a limit a day (5.10, v0.3 6.9)", () => {
+    const seeds = tradesOf("fern").slice(0, 12);
+    // Fern sells every crop's seeds in its seasons, at 0.8 of what the crop sells for.
+    expect(seeds.map(deal)).toEqual([
+      "20 Pels > 1 item.turnip_seeds (12 a day)",
+      "24 Pels > 1 item.carrot_seeds (12 a day)",
+      "29 Pels > 1 item.potato (12 a day)",
+      "20 Pels > 1 item.bean_seeds (12 a day)",
+      "20 Pels > 1 item.flax_seeds (12 a day)",
+      "20 Pels > 1 item.wheat_seeds (12 a day)",
+      "29 Pels > 1 item.tomato_seeds (12 a day)",
+      "24 Pels > 1 item.onion_seeds (12 a day)",
+      "24 Pels > 1 item.pepper_seeds (12 a day)",
+      "43 Pels > 1 item.pumpkin_seeds (12 a day)",
+      "29 Pels > 1 item.strawberry_seeds (12 a day)",
+      "29 Pels > 1 item.sugar_beet_seeds (12 a day)",
+    ]);
+    expect(seeds.every((recipe) => recipe.requires !== undefined)).toBe(true);
+    expect(tradesOf("fern").slice(12).map(deal)).toEqual([
+      "30 Pels > 1 item.daisy_seeds (6 a day)",
+      "30 Pels > 1 item.clover_seeds (6 a day)",
+      "30 Pels > 1 item.bluebell_seeds (6 a day)",
+      "30 Pels > 1 item.poppy_seeds (6 a day)",
+      "30 Pels > 1 item.marigold_seeds (6 a day)",
+      "30 Pels > 1 item.buttercup_seeds (6 a day)",
+      "10 Pels > 1 item.bone_meal (10 a day)",
+      "80 Pels > 1 item.speed_feed (4 a day)",
     ]);
     expect(tradesOf("bram").map(deal)).toEqual([
-      "32 item.brick > 1 item.land_seed (1 a day)",
-      "8 item.clay > 8 item.cobblestone (4 a day)",
-      "8 item.sand > 4 item.glass (4 a day)",
+      "8 Pels > 1 item.brick (32 a day)",
+      "6 Pels > 1 item.clay (32 a day)",
+      "12 Pels > 1 item.glass (16 a day)",
+      "15 Pels > 1 item.seared_clay (16 a day)",
+      "1500 Pels > 1 item.land_seed (1 a day)",
     ]);
     expect(tradesOf("pip").map(deal)).toEqual([
-      "16 item.fiber > 1 item.satchel_common (2 a day)",
-      "8 item.silk > 1 item.satchel_fine (1 a day)",
+      "120 Pels > 1 item.satchel_common (2 a day)",
+      "400 Pels > 1 item.satchel_fine (1 a day)",
+      "10 Pels > 1 item.bait (20 a day)",
     ]);
     expect(tradesOf("wren").map(deal)).toEqual([
-      "2 item.sapling + 8 item.clay > 1 item.sapling_claybark (1 a day)",
-      "2 item.sapling + 8 item.flint > 1 item.sapling_flintthorn (1 a day)",
-      "2 item.sapling + 8 item.sand > 1 item.sapling_sandwillow (1 a day)",
-      "4 item.brick > 1 item.bonsai_pot (2 a day)",
+      "250 Pels > 1 item.sapling_claybark (1 a day)",
+      "250 Pels > 1 item.sapling_flintthorn (1 a day)",
+      "250 Pels > 1 item.sapling_sandwillow (1 a day)",
+      "400 Pels > 1 item.sapling_apple (1 a day)",
+      "400 Pels > 1 item.sapling_pear (1 a day)",
+      "400 Pels > 1 item.sapling_cherry (1 a day)",
+      "200 Pels > 1 item.bonsai_pot (2 a day)",
     ]);
     // A trade is made on the spot, and only a trade has a limit.
     const trades = recipes.filter((recipe) => recipe.station.startsWith("station.villager."));
     expect(trades.every((recipe) => recipe.timeSec === 0)).toBe(true);
     expect(recipes.filter((recipe) => recipe.dailyLimit !== undefined)).toEqual(trades);
-    // Every flower can be traded in.
+    // Every villager buys something, and every flower has a buyer.
+    expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
     expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(6);
   });
 

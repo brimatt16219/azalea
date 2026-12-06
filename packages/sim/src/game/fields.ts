@@ -164,13 +164,13 @@ export function rollStars(draft: Draft, odds: readonly number[]): Stars {
 // Mutations (5.4, 6.5)
 
 /** The hour on the clock, 0 to 23. */
-function hourNow(draft: Draft): number {
+export function hourNow(draft: Draft): number {
   const { dayStartHour, ticksPerHour } = draft.balance.time;
   return (dayStartHour + Math.floor(draft.clock.tickOfDay / ticksPerHour)) % 24;
 }
 
 /** True within a span of hours that may pass midnight (20 to 2). */
-function inHours(hour: number, [from, to]: readonly [number, number]): boolean {
+export function inHours(hour: number, [from, to]: readonly [number, number]): boolean {
   return from <= to ? hour >= from && hour < to : hour >= from || hour < to % 24;
 }
 

@@ -103,6 +103,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const speciesById = new Map((input.species ?? []).map((s) => [s.id, s]));
   const structuresById = new Map((input.structures ?? []).map((s) => [s.id, s]));
 
+  const refMatches = (ref: ItemRef, id: string): boolean =>
+    "item" in ref ? ref.item === id : itemsById.get(id)?.tags.includes(ref.tag) === true;
+
   const hasRef = (ref: ItemRef): boolean => {
     if ("item" in ref) return haveItems.has(ref.item);
     for (const id of haveItems) {
@@ -124,6 +127,19 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   /** Villagers whose arrival can hold. */
   const arriving = (): VillagerDef[] =>
     (input.villagers ?? []).filter((villager) => villager.arrival.every(possible));
+
+  /** True when something held can be sold for Pels: in a crate that stands, or to a villager. */
+  const earning = (): boolean => {
+    const priced = [...haveItems].filter((id) => itemsById.get(id)?.sellPrice !== undefined);
+    if (priced.length === 0) return false;
+    const crate = [...worldTileEntities].some((id) =>
+      tileEntitiesById.get(id)?.components.some((c) => c.kind === "container" && c.sells === true),
+    );
+    if (crate) return true;
+    return arriving().some((villager) =>
+      priced.some((id) => villager.buys?.refs.some((ref) => refMatches(ref, id))),
+    );
+  };
 
   const stationAvailable = (station: string): boolean => {
     if (station === "hand") return true;
@@ -244,14 +260,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         if (of?.startsWith("item.")) return haveItems.has(of);
         return of === "pond" ? worldHasTag(["water"]) : true;
       }
-      // The crate pays: something that sells must stand.
-      if (kind === "earned") {
-        return [...worldTileEntities].some((id) =>
-          tileEntitiesById
-            .get(id)
-            ?.components.some((c) => c.kind === "container" && c.sells === true),
-        );
-      }
+      if (kind === "earned") return earning();
       if (kind === "kitchen") {
         // Pieces can be placed again and again, so one kind that stands is enough.
         return [...worldTileEntities].some((id) =>
@@ -432,6 +441,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (doneRecipes.has(recipe.id)) continue;
       if (!stationAvailable(recipe.station)) continue;
       if (!recipe.inputs.every((input) => hasRef(input.ref))) continue;
+      // A price in Pels needs a way to earn them.
+      if (recipe.pels !== undefined && !earning()) continue;
       if (recipe.fluidIn && !fluids.has(recipe.fluidIn.fluid)) continue;
       add(doneRecipes, recipe.id);
       if (recipe.fluidOut) add(fluids, recipe.fluidOut.fluid);

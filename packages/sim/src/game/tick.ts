@@ -1,3 +1,4 @@
+import { fishingTick } from "./fishing";
 import { bodyOverlapsCell } from "../movement";
 import { cellKey, forEachBlock } from "../world/grid";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
@@ -602,6 +603,7 @@ export function runTick(draft: Draft): void {
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);
   keepInReach(draft);
   breaking(draft);
+  fishingTick(draft);
   for (const zoneId of draft.zoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);

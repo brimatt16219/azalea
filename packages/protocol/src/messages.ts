@@ -3,6 +3,7 @@ import {
   CHUNK_SIZE,
   CookNeedSchema,
   CookRecipeIdSchema,
+  FishIdSchema,
   FluidIdSchema,
   ItemIdSchema,
   MutationIdSchema,
@@ -83,6 +84,13 @@ export const RejectReasonSchema = z.enum([
   "confirm_break",
   // v0.3 stage C
   "missing",
+  // v0.3 stage D
+  "no_rod",
+  "no_water",
+  "no_session",
+  "no_pels",
+  "not_yours",
+  "cannot_sell",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -262,6 +270,8 @@ export const InteractVerbSchema = z.enum([
   // v0.3 stage B: speed feed and rich loam on a crop, a spore on a log
   "enrich",
   "convert",
+  // v0.3 stage D: the stack in hand goes into a shipping crate
+  "ship",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -427,7 +437,8 @@ const CHAT_HARD_CAP = 2000;
 export const MAX_CHUNKS_PER_REQUEST = 16;
 
 export const clientMessages = {
-  ping: z.strictObject({ seq }),
+  /** `rttMs`: the round trip the client measured from its last pongs, for the minigame allowance (D-079). */
+  ping: z.strictObject({ seq, rttMs: z.number().int().min(0).max(60_000).optional() }),
   input: z.strictObject({
     seq,
     dx: step,
@@ -509,12 +520,22 @@ export const clientMessages = {
   cook: z.strictObject({ seq, ...cell }),
   /** Cooks a discovered named recipe at a station from its kitchen's pantries and counters. */
   kitchenCook: z.strictObject({ seq, ...cell, recipeId: CookRecipeIdSchema }),
+  /** Casts the rod in hand at a cell of water or of open sky (6.8). */
+  cast: z.strictObject({ seq, ...cell }),
+  /**
+   * A hook or a reel tap. It is judged on the tick it arrives (D-079):
+   * `clientTick` is only what the client thought, and changes nothing.
+   */
+  fishInput: z.strictObject({ kind: z.enum(["hook", "tap"]), clientTick: tick.optional() }),
+  reelCancel: z.strictObject({}),
+  /** Sells from a bag slot to a villager who buys that kind of thing (5.10). */
+  sellTo: z.strictObject({ seq, villager: VillagerIdSchema, slot, count }),
 } as const;
 
 export type ClientMessageType = keyof typeof clientMessages;
 
 /** Token buckets a player's messages are counted against (7.1). */
-export type RateClass = "move" | "action" | "chunks" | "chat";
+export type RateClass = "move" | "action" | "chunks" | "chat" | "minigame";
 
 export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   ping: "action",
@@ -542,6 +563,10 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   sleepVote: "action",
   cook: "action",
   kitchenCook: "action",
+  cast: "action",
+  fishInput: "minigame",
+  reelCancel: "action",
+  sellTo: "action",
 };
 
 // Server to client (7.2)
@@ -663,6 +688,21 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("dish"),
     data: z.strictObject({ dish: ItemIdSchema, discovered: z.boolean() }),
   }),
+  /** What the crates paid this character at 6:00, or while they were away (6.9). */
+  z.strictObject({
+    kind: z.literal("payout"),
+    data: z.strictObject({
+      pels: z.number().int().min(0),
+      lines: z.array(
+        z.strictObject({
+          item: ItemIdSchema,
+          count: z.number().int().min(1),
+          pels: z.number().int().min(0),
+        }),
+      ),
+      away: z.boolean(),
+    }),
+  }),
 ]);
 
 /** What a home lacks, as a villager says it (6.11). */
@@ -735,6 +775,8 @@ export const serverMessages = {
       /** Dishes cooked so far, named and plain, in the order they were found (6.7). */
       cookbook: z.array(ItemIdSchema),
       backpack: z.boolean(),
+      /** The biggest of each fish caught, in centimeters (6.8). */
+      catches: z.record(FishIdSchema, z.number().int().min(0)),
     }),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
@@ -839,6 +881,33 @@ export const serverMessages = {
     can: z.array(
       z.strictObject({ recipeId: CookRecipeIdSchema, missing: z.array(CookNeedSchema) }),
     ),
+  }),
+  /** The player's own wallet, whenever it changes (D-080). `gained` is negative for a purchase. */
+  walletDelta: z.strictObject({
+    pels: z.number().int().min(0),
+    gained: z.number().int(),
+    reason: z.enum(["crate", "trade", "sale"]),
+  }),
+  /**
+   * The player's own line (6.8): a cast waiting at a cell, a bite to hook,
+   * the reel with its marker and zone from `startTick`, or the end.
+   */
+  fishing: z.strictObject({
+    state: z.enum(["waiting", "bite", "reeling", "caught", "lost"]),
+    at: CellSchema.optional(),
+    startTick: tick.optional(),
+    pattern: z
+      .strictObject({
+        periodTicks: z.number().int().min(1),
+        zoneFrom: z.number().min(0).max(1),
+        zoneTo: z.number().min(0).max(1),
+        hits: z.number().int().min(0),
+        misses: z.number().int().min(0),
+      })
+      .optional(),
+    item: ItemIdSchema.optional(),
+    fish: FishIdSchema.optional(),
+    size: z.number().int().min(0).optional(),
   }),
   event: GameEventSchema,
   chat: ChatLineSchema,

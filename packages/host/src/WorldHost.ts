@@ -10,6 +10,7 @@ import {
 } from "@azalea/content";
 import {
   FACINGS,
+  lineCode,
   PLAYER_ACTIONS,
   PROTOCOL_VERSION,
   RATE_CLASS,
@@ -45,6 +46,7 @@ import {
   gameLookups,
   isTired,
   type Cell,
+  type FishingNews,
   type GameAction,
   type GameEvent,
   type BlockFacing,
@@ -124,6 +126,8 @@ interface Session {
   machine: boolean;
   /** Hearts and energy as this player last heard them. */
   sentVitals: Vitals;
+  /** The round trips the client last reported, newest last, for the minigame allowance (D-079). */
+  rttMs: number[];
 }
 
 /** What the host knows about a character in the world that the rules do not need. */
@@ -402,6 +406,8 @@ export class WorldHost {
 
     const wasEmpty = this.sessions.size === 0;
     if (wasEmpty) this.wake(nowMs);
+    // Paid by the join below, and told to the player once they have a session.
+    const owed = this.game.players.has(profileId) ? undefined : this.game.unpaid[profileId];
     if (!this.game.players.has(profileId)) {
       const meta: CharacterMeta = {
         name: request.name,
@@ -445,6 +451,7 @@ export class WorldHost {
         action: bucket("action"),
         chunks: bucket("chunks"),
         chat: bucket("chat"),
+        minigame: bucket("minigame"),
       },
       chunks: new Set(),
       credit: balance.net.inputCreditCapMs,
@@ -453,6 +460,7 @@ export class WorldHost {
       sentInventory: player.inventory,
       sentVitals: vitalsOf(player),
       machine: false,
+      rttMs: [],
     });
     this.sessionOf.set(profileId, request.sessionId);
 
@@ -478,6 +486,7 @@ export class WorldHost {
           journal: [...player.journal],
           cookbook: [...player.cookbook],
           backpack: player.backpack,
+          catches: { ...player.catches },
         },
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
@@ -500,6 +509,16 @@ export class WorldHost {
         ...(away ? { away } : {}),
       },
     });
+    // What the crates paid while this character was away, now in their wallet (6.9).
+    if (owed) {
+      this.options.transport.send(request.sessionId, {
+        type: "event",
+        payload: {
+          kind: "payout",
+          data: { pels: owed.pels, lines: owed.lines.map((line) => ({ ...line })), away: true },
+        },
+      });
+    }
     this.sync();
     return { ok: true };
   }
@@ -612,6 +631,8 @@ export class WorldHost {
       journal: saved.journal,
       cookbook: saved.cookbook,
       backpack: saved.backpack,
+      catches: saved.catches,
+      casts: saved.casts,
     };
   }
 
@@ -639,6 +660,8 @@ export class WorldHost {
       journal: player.journal,
       cookbook: player.cookbook,
       backpack: player.backpack,
+      catches: player.catches,
+      casts: player.casts,
     };
   }
 
@@ -852,6 +875,31 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
             payload: { kind: "journal", data: { dish: event.dish } },
+          });
+          break;
+        case "wallet":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "walletDelta",
+            payload: { pels: event.pels, gained: event.gained, reason: event.reason },
+          });
+          break;
+        case "payout":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: {
+              kind: "payout",
+              data: {
+                pels: event.payout.pels,
+                lines: event.payout.lines.map((line) => ({ ...line })),
+                away: event.away,
+              },
+            },
+          });
+          break;
+        case "fishing":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "fishing",
+            payload: fishingPayload(event.news),
           });
           break;
         case "dish":
@@ -1070,6 +1118,11 @@ export class WorldHost {
 
     switch (message.type) {
       case "ping":
+        if (message.payload.rttMs !== undefined) {
+          session.rttMs = [...session.rttMs, message.payload.rttMs].slice(
+            -balance.minigame.rttSamples,
+          );
+        }
         this.options.transport.send(sessionId, {
           type: "pong",
           payload: { seq: message.payload.seq },
@@ -1198,6 +1251,28 @@ export class WorldHost {
       case "kitchenCook": {
         const { seq, ...rest } = message.payload;
         act({ type: "kitchenCook", profileId, ...rest }, seq);
+        return;
+      }
+      case "cast": {
+        const { seq, ...cell } = message.payload;
+        act({ type: "cast", profileId, ...cell }, seq);
+        return;
+      }
+      case "fishInput":
+        // Judged on the tick it arrives: the client's own tick is never used (D-079).
+        act({
+          type: "fishInput",
+          profileId,
+          kind: message.payload.kind,
+          slackTicks: slackTicksOf(session.rttMs),
+        });
+        return;
+      case "reelCancel":
+        act({ type: "reelCancel", profileId });
+        return;
+      case "sellTo": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "sellTo", profileId, ...rest }, seq);
         return;
       }
     }
@@ -1391,6 +1466,9 @@ export class WorldHost {
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),
         tired: isTired(player),
+        line: player.fishing
+          ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
+          : 0,
       });
     }
 
@@ -1582,4 +1660,39 @@ function progressOf(progress: Readonly<Record<string, readonly number[]>>) {
 
 function seqOf(message: ClientMessage): number | undefined {
   return "seq" in message.payload ? message.payload.seq : undefined;
+}
+
+/**
+ * The slack a hook or a tap is given: half the client's average round trip,
+ * never more than half the allowance (D-079). No pings yet means none.
+ */
+export function slackTicksOf(rttMs: readonly number[]): number {
+  if (rttMs.length === 0) return 0;
+  const average = rttMs.reduce((sum, ms) => sum + ms, 0) / rttMs.length;
+  const forgiven = Math.min(average, balance.minigame.rttAllowanceMs);
+  return Math.round((forgiven / 2 / 1000) * SIM_TICK_RATE);
+}
+
+type ServerPayload<K extends ServerMessage["type"]> = Extract<
+  ServerMessage,
+  { type: K }
+>["payload"];
+
+/** A line's news as the `fishing` message says it. */
+function fishingPayload(news: FishingNews): ServerPayload<"fishing"> {
+  switch (news.state) {
+    case "waiting":
+      return { state: "waiting", at: { ...news.at } };
+    case "reeling":
+      return { state: "reeling", startTick: news.startTick, pattern: { ...news.pattern } };
+    case "caught":
+      return {
+        state: "caught",
+        item: news.item,
+        ...(news.fish ? { fish: news.fish } : {}),
+        ...(news.size !== undefined ? { size: news.size } : {}),
+      };
+    default:
+      return { state: news.state };
+  }
 }

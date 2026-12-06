@@ -7,6 +7,8 @@ import { claimQuest, pinQuest, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { crateMove, payPels, sellTo, sells, ship } from "./economy";
+import { cast, fishInput, reelCancel } from "./fishing";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -462,6 +464,8 @@ function water(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outco
 
 function deposit(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   if (machineAt(zone, cell)) return machineDeposit(draft, player, zone, cell);
+  // The quick deposit at a crate ships what is in hand (6.9).
+  if (sells(zone, zone.entity(cell.x, cell.y, cell.z))) return ship(draft, player, zone, cell);
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const component = entity ? componentOf(zone.entityDef(entity), "accumulator") : undefined;
   const state = entity?.state.accumulator;
@@ -599,6 +603,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return talk(draft, player, zone, cell);
     case "bloom":
       return startBloom(draft, zone, cell);
+    case "ship":
+      return ship(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
@@ -676,6 +682,9 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     if (!reaches(draft, player, a.station)) return "too_far";
   }
 
+  // A price in Pels comes out of the wallet (6.9). It is checked first, and taken last.
+  const price = (recipe.pels ?? 0) * a.count;
+  if (price > player.pels) return "no_pels";
   let inventory: Slots = player.inventory;
   const back: ItemStack[] = [];
   for (const input of recipe.inputs) {
@@ -707,7 +716,11 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     return "inventory_full";
   }
 
-  const spent = setInventory(draft, player, inventory);
+  let spent = setInventory(draft, player, inventory);
+  if (price > 0) {
+    payPels(draft, spent, price);
+    spent = draft.player(player.profileId) ?? spent;
+  }
   if (trade) countTrade(draft, recipe, a.count);
   if (recipe.timeSec <= 0) {
     deliverCraft(draft, player.profileId, recipe, a.count);
@@ -881,6 +894,10 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   if (usesChest && (!chest || !chestSlots)) return "not_allowed";
   // Nothing goes into a pot while it cooks (6.7).
   if (a.to.c === "container" && (chest?.state.cooking?.doneAtTick ?? null) !== null) return "busy";
+  // A shipping crate keeps each stack its owner's (6.9).
+  if (usesChest && chest && sells(zone, chest)) {
+    return crateMove(draft, player, zone, chest, a.from, a.to, a.count);
+  }
 
   const slotsOf = (ref: SlotRef): Slots =>
     ref.c === "inv" ? player.inventory : (chestSlots ?? []);
@@ -1045,5 +1062,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "kitchenCook":
       if (!isCell(action)) return "wrong_target";
       return kitchenCook(draft, player, zone, action, action.recipeId);
+    case "sellTo":
+      return sellTo(draft, player, action.villager, action.slot, action.count);
+    case "cast":
+      if (!isCell(action)) return "wrong_target";
+      return cast(draft, player, zone, { x: action.x, y: action.y, z: action.z });
+    case "fishInput":
+      return fishInput(draft, player, action.kind, action.slackTicks);
+    case "reelCancel":
+      return reelCancel(draft, player);
   }
 }

@@ -86,13 +86,14 @@ function withQuests(list: QuestDef[], extra: Partial<RawContent> = {}): RawConte
 }
 
 describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () => {
-  test("has the four skills (and Cooking from v0.3) and the Roots chapter", () => {
+  test("has the four skills (and Cooking and Fishing from v0.3) and the Roots chapter", () => {
     expect(skills.map((s) => s.id)).toEqual([
       "skill.farming",
       "skill.foraging",
       "skill.mining",
       "skill.smithing",
       "skill.cooking",
+      "skill.fishing",
     ]);
     expect(quests.filter((q) => q.chapter === "roots")).toHaveLength(10);
   });

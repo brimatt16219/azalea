@@ -21,6 +21,8 @@ export interface SyncPlayer {
   /** Hearts left, for friends to see. */
   readonly hearts: number;
   readonly tired: boolean;
+  /** The fishing line and its bobber's cell, as the protocol's `lineCode` packs them. */
+  readonly line: number;
 }
 
 export interface SyncDrop {

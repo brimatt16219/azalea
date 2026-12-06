@@ -185,7 +185,7 @@ describe("trades (6.11)", () => {
   const fernsHouse = house({ at: [6, 0] });
   const bramsHouse = house({ at: [6, 6] });
   /** Late at night, with Fern in bed and Bram at home: nobody walks off. */
-  const traders = (game: Partial<GameState>, items: readonly ItemStack[]): Town => ({
+  const traders = (game: Partial<GameState>, items: readonly ItemStack[], pels = 0): Town => ({
     homes: [fernsHouse, bramsHouse],
     options: { hour: 25.5 },
     game: {
@@ -196,42 +196,53 @@ describe("trades (6.11)", () => {
       },
       ...game,
     },
-    players: { a: { at: [8.5, 2.5], items }, b: { at: [8.5, 8.5], items } },
+    players: {
+      a: { at: [8.5, 2.5], items, more: { pels } },
+      b: { at: [8.5, 8.5], items, more: { pels } },
+    },
   });
 
   test("a trade takes and gives the right things, stops at its daily limit and is back the next morning (acceptance 80)", async () => {
-    const rig = await town(traders({}, stacks("item.turnip", 32)));
+    // Carrot seeds: 24 Pels each, 12 a day, in spring (v0.3, 6.9).
+    const rig = await town(traders({}, [], 24 * 14));
     const a = await rig.join("a");
     const trade = { recipeId: "recipe.trade.fern.carrot_seeds", villager: FERN };
     expect(a.send("craft", { ...trade, count: 2 })).toBeUndefined();
-    expect(a.has("item.turnip")).toBe(24);
-    expect(a.has("item.carrot_seeds")).toBe(6);
-    expect(a.send("craft", { ...trade, count: 4 })).toBeUndefined();
+    expect(a.has("item.carrot_seeds")).toBe(2);
+    expect(a.got("walletDelta").at(-1)).toEqual({
+      pels: 24 * 12,
+      gained: -48,
+      reason: "trade",
+    });
+    expect(a.send("craft", { ...trade, count: 10 })).toBeUndefined();
     expect(a.send("craft", { ...trade, count: 1 })).toBe("sold_out");
-    expect(a.has("item.turnip")).toBe(8);
-    expect(a.has("item.carrot_seeds")).toBe(18);
+    expect(a.has("item.carrot_seeds")).toBe(12);
+    expect(rig.host.state.players.get("a")?.pels).toBe(48);
     // Not Fern's trade, and nobody can trade with someone across the island.
     expect(a.send("craft", { ...trade, villager: BRAM, count: 1 })).toBe("wrong_target");
 
     rig.runUntil(() => rig.host.state.clock.day === 2, 1000);
     rig.run(8);
     expect(a.send("craft", { ...trade, count: 1 })).toBeUndefined();
-    expect(a.has("item.carrot_seeds")).toBe(21);
+    expect(a.has("item.carrot_seeds")).toBe(13);
+    // Too few Pels: nothing changes hands.
+    expect(a.send("craft", { ...trade, count: 2 })).toBe("no_pels");
+    expect(a.has("item.carrot_seeds")).toBe(13);
   });
 
   test("Bram's Land Seed sells once a day while a plot can rise, and never past the plot cap", async () => {
-    const open = await town(traders({ plots: raised(3) }, stacks("item.brick", 64)));
+    const open = await town(traders({ plots: raised(3) }, [], 3000));
     const b = await open.join("b");
     const seed = { recipeId: "recipe.trade.bram.land_seed", villager: BRAM, count: 1 };
     expect(b.send("craft", seed)).toBeUndefined();
     expect(b.has("item.land_seed")).toBe(1);
-    expect(b.has("item.brick")).toBe(32);
+    expect(open.host.state.players.get("b")?.pels).toBe(1500);
     expect(b.send("craft", seed)).toBe("sold_out");
 
-    const full = await town(traders({ plots: raised(14) }, stacks("item.brick", 64)));
+    const full = await town(traders({ plots: raised(14) }, [], 3000));
     const b2 = await full.join("b");
     expect(b2.send("craft", seed)).toBe("plot_cap");
-    expect(b2.has("item.brick")).toBe(64);
+    expect(full.host.state.players.get("b")?.pels).toBe(3000);
     expect(b2.has("item.land_seed")).toBe(0);
   });
 

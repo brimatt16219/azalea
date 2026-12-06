@@ -50,6 +50,7 @@ const PLAYER_FIELDS = [
   "woozy",
   "hearts",
   "tired",
+  "line",
 ] as const satisfies readonly (keyof SyncPlayer)[];
 const DROP_FIELDS = [
   "item",

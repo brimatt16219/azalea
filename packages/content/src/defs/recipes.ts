@@ -2,6 +2,9 @@ import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
+import type { Condition } from "../schema";
+import { species } from "./growth";
+import { harvestPrice } from "./prices";
 import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
@@ -50,40 +53,47 @@ const seasonSeeds = (...seasons: string[]) =>
 const SPORES = MUSHROOMS.map((kind) => roll(`${kind}_spore`, 0.03));
 
 /**
- * A villager's trade (5.10): barter, as a recipe at their own station, made
- * at once and at most `perDay` times a day for the whole world. The id says
- * who trades and what they give.
+ * A villager's trade (5.10, D-065): Pels from the wallet for a thing, as a
+ * recipe at their own station, made at once and at most `perDay` times a day
+ * for the whole world. The id says who trades and what they give.
  */
 function trade<const Who extends string, const Gives extends string>(
   who: Who,
   gives: Gives,
   deal: {
     out: readonly [item: string, count: number];
-    takes: readonly (readonly [ref: string, count: number])[];
+    pels: number;
     perDay: number;
+    requires?: Condition;
   },
 ) {
   return defineRecipe({
     id: `recipe.trade.${who}.${gives}`,
     station: `station.villager.${who}`,
-    inputs: deal.takes.map(([ref, count]) => ({
-      ref: ref.startsWith("item.") ? { item: ref } : { tag: ref },
-      count,
-    })),
+    inputs: [],
     outputs: output(deal.out[0], deal.out[1]),
     timeSec: 0,
     dailyLimit: deal.perDay,
+    pels: deal.pels,
+    ...(deal.requires ? { requires: deal.requires } : {}),
   });
 }
 
-/** Seeds Fern swaps for turnips: every v0.2 crop (a potato is its own seed). */
-const FERN_CROPS = ["carrot_seeds", "potato", "bean_seeds", "flax_seeds"] as const;
+/** Every crop Fern has seeds for, sold only in a season the crop grows in (5.10). */
+const FERN_SEEDS = species.flatMap((one) => {
+  const seed = one.kind === "crop" ? one.unripeDrops?.rolls[0]?.item : undefined;
+  const harvest = one.kind === "crop" ? one.harvest.rolls[0]?.item : undefined;
+  if (!seed || !harvest || one.kind !== "crop") return [];
+  const { mul, min, max } = balance.economy.seedPrice;
+  const pels = Math.min(max, Math.max(min, Math.round((harvestPrice(harvest) ?? min) * mul)));
+  const seasons = (one.seasons ?? []).map((season) => ({ season }));
+  const requires: Condition | undefined =
+    seasons.length === 1 ? seasons[0] : seasons.length > 1 ? { any: seasons } : undefined;
+  return [{ seed, pels, requires }];
+});
 const FERN_FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
-const WREN_GRAFTS = [
-  ["claybark", "item.clay"],
-  ["flintthorn", "item.flint"],
-  ["sandwillow", "item.sand"],
-] as const;
+const WREN_GRAFTS = ["claybark", "flintthorn", "sandwillow"] as const;
+const WREN_FRUIT = ["apple", "pear", "cherry"] as const;
 
 /** Packing nine into one and unpacking it again, with nothing gained or lost (5.5). */
 const packing = <const Material extends string>(material: Material) =>
@@ -550,62 +560,35 @@ export const recipes = [
   ...packing("gravel"),
   ...packing("sand"),
   ...packing("dust"),
-  // v0.2 stage E, the villagers' trades (5.10). Each kind of seed is a trade of its own.
-  ...FERN_CROPS.map((seed) =>
-    trade("fern", seed, {
-      out: [`item.${seed}`, 3],
-      takes: [["item.turnip", 4]],
-      perDay: 6,
+  // The villagers' trades, in Pels since v0.3 (5.10, D-065). Each thing is a trade of its own.
+  ...FERN_SEEDS.map(({ seed, pels, requires }) =>
+    trade("fern", seed.slice("item.".length), {
+      out: [seed, 1],
+      pels,
+      perDay: 12,
+      ...(requires ? { requires } : {}),
     }),
   ),
   ...FERN_FLOWERS.map((flower) =>
-    trade("fern", `${flower}_seeds`, {
-      out: [`item.${flower}_seeds`, 2],
-      takes: [["flower", 4]],
-      perDay: 4,
-    }),
+    trade("fern", `${flower}_seeds`, { out: [`item.${flower}_seeds`, 1], pels: 30, perDay: 6 }),
   ),
-  trade("fern", "bone_meal", {
-    out: ["item.bone_meal", 4],
-    takes: [["item.carrot", 6]],
-    perDay: 2,
-  }),
-  trade("bram", "land_seed", {
-    out: ["item.land_seed", 1],
-    takes: [["item.brick", 32]],
-    perDay: 1,
-  }),
-  trade("bram", "cobblestone", {
-    out: ["item.cobblestone", 8],
-    takes: [["item.clay", 8]],
-    perDay: 4,
-  }),
-  trade("bram", "glass", { out: ["item.glass", 4], takes: [["item.sand", 8]], perDay: 4 }),
-  trade("pip", "satchel_common", {
-    out: ["item.satchel_common", 1],
-    takes: [["item.fiber", 16]],
-    perDay: 2,
-  }),
-  trade("pip", "satchel_fine", {
-    out: ["item.satchel_fine", 1],
-    takes: [["item.silk", 8]],
-    perDay: 1,
-  }),
-  ...WREN_GRAFTS.map(([tree, material]) =>
-    trade("wren", `sapling_${tree}`, {
-      out: [`item.sapling_${tree}`, 1],
-      takes: [
-        ["item.sapling", 2],
-        [material, 8],
-      ],
-      perDay: 1,
-    }),
+  trade("fern", "bone_meal", { out: ["item.bone_meal", 1], pels: 10, perDay: 10 }),
+  trade("fern", "speed_feed", { out: ["item.speed_feed", 1], pels: 80, perDay: 4 }),
+  trade("bram", "brick", { out: ["item.brick", 1], pels: 8, perDay: 32 }),
+  trade("bram", "clay", { out: ["item.clay", 1], pels: 6, perDay: 32 }),
+  trade("bram", "glass", { out: ["item.glass", 1], pels: 12, perDay: 16 }),
+  trade("bram", "seared_clay", { out: ["item.seared_clay", 1], pels: 15, perDay: 16 }),
+  trade("bram", "land_seed", { out: ["item.land_seed", 1], pels: 1500, perDay: 1 }),
+  trade("pip", "satchel_common", { out: ["item.satchel_common", 1], pels: 120, perDay: 2 }),
+  trade("pip", "satchel_fine", { out: ["item.satchel_fine", 1], pels: 400, perDay: 1 }),
+  trade("pip", "bait", { out: ["item.bait", 1], pels: 10, perDay: 20 }),
+  ...WREN_GRAFTS.map((tree) =>
+    trade("wren", `sapling_${tree}`, { out: [`item.sapling_${tree}`, 1], pels: 250, perDay: 1 }),
   ),
-  trade("wren", "bonsai_pot", {
-    out: ["item.bonsai_pot", 1],
-    takes: [["item.brick", 4]],
-    perDay: 2,
-  }),
+  ...WREN_FRUIT.map((tree) =>
+    trade("wren", `sapling_${tree}`, { out: [`item.sapling_${tree}`, 1], pels: 400, perDay: 1 }),
+  ),
+  trade("wren", "bonsai_pot", { out: ["item.bonsai_pot", 1], pels: 200, perDay: 2 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,

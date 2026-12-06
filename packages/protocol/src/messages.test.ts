@@ -52,12 +52,16 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
   plotLook: { seq: 1, px: 1, py: 0 },
   plotRaise: { seq: 2, slot: 0, px: 1, py: 0, feature: "plot.pond" },
+  cast: { seq: 6, ...cell },
+  fishInput: { kind: "tap", clientTick: 1200 },
+  reelCancel: {},
+  sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 23 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 29 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(25);
+    expect(types).toHaveLength(29);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -232,8 +236,10 @@ describe("client messages (7.1)", () => {
     expect(RATE_CLASS.input).toBe("move");
     expect(RATE_CLASS.requestChunks).toBe("chunks");
     expect(RATE_CLASS.chat).toBe("chat");
+    // Hooks and reel taps have a bucket of their own, so a fast reel never starves the bag.
+    expect(RATE_CLASS.fishInput).toBe("minigame");
     const others = Object.entries(RATE_CLASS).filter(
-      ([type]) => !["input", "requestChunks", "chat"].includes(type),
+      ([type]) => !["input", "requestChunks", "chat", "fishInput"].includes(type),
     );
     expect(others.every(([, rate]) => rate === "action")).toBe(true);
     expect(balance.net.rates).toEqual({
@@ -241,6 +247,7 @@ describe("client messages (7.1)", () => {
       action: { burst: 20, perSec: 10 },
       chunks: { burst: 16, perSec: 4 },
       chat: { burst: 5, perSec: 0.5 },
+      minigame: { burst: 20, perSec: 20 },
     });
   });
 });
@@ -268,6 +275,7 @@ const welcome = {
     journal: ["item.turnip"],
     cookbook: [],
     backpack: false,
+    catches: { "fish.pond_minnow": 14 },
   },
   chat: [line],
   flags: ["bloom.one"],
@@ -357,6 +365,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     can: [
       { recipeId: "cook.turnip_soup", missing: [{ item: "item.water_cup" }, { group: "veg" }] },
     ],
+  },
+  walletDelta: { pels: 120, gained: -10, reason: "trade" },
+  fishing: {
+    state: "reeling",
+    startTick: 4000,
+    pattern: { periodTicks: 48, zoneFrom: 0.2, zoneTo: 0.6, hits: 1, misses: 0 },
   },
 };
 
@@ -599,8 +613,14 @@ describe("refusal reasons (7.4)", () => {
       "not_formed",
       "confirm_break",
       "missing",
+      "no_rod",
+      "no_water",
+      "no_session",
+      "no_pels",
+      "not_yours",
+      "cannot_sell",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(41);
+    expect(RejectReasonSchema.options).toHaveLength(47);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -634,8 +654,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 16", () => {
-  expect(PROTOCOL_VERSION).toBe(16);
+test("the protocol is at version 17", () => {
+  expect(PROTOCOL_VERSION).toBe(17);
 });
 
 test("join options require a world and a protocol version, and nothing else", () => {

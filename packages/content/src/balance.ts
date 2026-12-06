@@ -296,6 +296,8 @@ export const balance = {
       action: { burst: 20, perSec: 10 },
       chunks: { burst: 16, perSec: 4 },
       chat: { burst: 5, perSec: 0.5 },
+      /** Hooks and reel taps (D-079). */
+      minigame: { burst: 20, perSec: 20 },
     },
   },
   // v0.2 "Sprout" starting values (docs/23-milestone-v0.2-spec.md, 5.11). Each stage adds its own.
@@ -400,6 +402,30 @@ export const balance = {
     wearPerCast: 1,
     /** Fishing XP for a catch is this times the fish's difficulty. */
     xpPerDifficulty: 5,
+    /** Seconds for the reel marker to cross the bar and come back, by difficulty 1 to 5. */
+    reelSec: [2.4, 2, 1.7, 1.4, 1.2],
+    /** A catch's size in centimeters, by rarity, before `fishingSize`. Kept only in the catch log. */
+    sizeCm: {
+      common: [8, 20],
+      uncommon: [15, 35],
+      rare: [25, 60],
+      legendary: [40, 90],
+    },
+    /** What a line brings up instead of a fish, now and then (5.7). */
+    junk: ["item.twig", "item.leaves", "item.pebble", "item.turnip_seeds"],
+  },
+  /** Timing for fishing and the craft minigames (6.8, 6.10, D-079). */
+  minigame: {
+    strikes: 3,
+    /** How early an input may come and still count, before the round trip allowance. */
+    windowMs: 180,
+    /** At most this much round trip is forgiven, half of it each way. */
+    rttAllowanceMs: 150,
+    /** Easy mode multiplies every window and zone by this. */
+    easyMul: 2,
+    timeoutSec: 20,
+    /** The round trip is the average of this many of a player's last pings. */
+    rttSamples: 10,
   },
   /** Pels and the shipping crate (6.9). Sell prices are starting values (5.11). */
   economy: {
@@ -411,6 +437,8 @@ export const balance = {
     /** A sale's price times this, by stars 0 to 3. */
     starPrice: [1, 1.25, 1.5, 2],
     shippingCrateSlots: 27,
+    /** Fern's seeds cost this times what the crop sells for, from `min` to `max` (5.10). */
+    seedPrice: { mul: 0.8, min: 20, max: 60 },
     prices: {
       /** A crop is worth this a growth day of its first harvest, from `min` to `max`. */
       crop: { perDay: 6, min: 15, max: 60 },
@@ -448,6 +476,12 @@ export const balance = {
         "item.brick": 4,
         "item.glass": 6,
         "item.charcoal": 3,
+        // What Bram and Wren buy (5.10).
+        "item.cobblestone": 1,
+        "item.heartwood_log": 3,
+        "item.copper_piece": 3,
+        "item.tin_piece": 3,
+        "item.iron_piece": 6,
       },
     },
   },

@@ -1187,6 +1187,7 @@ export const SPRITES = {
   "ui.shadow.s": { atlas: "atlas", size: [8, 4], anchor: [4, 2], frames: 1, frameMs: 0 },
   "ui.skill.cooking": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.farming": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.skill.fishing": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.foraging": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.mining": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.skill.smithing": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

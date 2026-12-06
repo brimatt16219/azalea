@@ -6,6 +6,7 @@ import { applyPlayerAction, closeContainer } from "./actions";
 import { finishQuests, settleAlmanac } from "./almanac";
 import { Draft, type GameContext } from "./draft";
 import { recordKitchens } from "./cooking";
+import { payUnpaid } from "./economy";
 import { checkForming } from "./foundry";
 import { emptySlots } from "./inventory";
 import { gameLookups, type GameContent } from "./lookups";
@@ -51,6 +52,8 @@ export const EMPTY_WORLD = {
   plots: {},
   sleep: { vote: null, stayUp: false },
   villagers: {},
+  sold: {},
+  unpaid: {},
 } as const satisfies Partial<GameState>;
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
@@ -75,6 +78,9 @@ export const NEW_CHARACTER = {
   journal: [],
   cookbook: [],
   backpack: false,
+  catches: {},
+  casts: { day: 0, count: 0 },
+  fishing: null,
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */
@@ -149,6 +155,8 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
         profileId: player.profileId,
       });
     }
+    // What the crates paid while they were away (6.9).
+    payUnpaid(draft, player.profileId);
     // Who is here changes what "someone holds this" finds.
     draft.almanacDirty = true;
     return settled(draft);

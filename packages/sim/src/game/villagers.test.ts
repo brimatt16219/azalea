@@ -267,7 +267,7 @@ describe("talking (6.11)", () => {
     expect(said?.villager).toBe(FERN);
     expect(said?.line).toMatch(/^villager\.fern\.home_broken\.\d$/);
     expect(said?.missing).toEqual(["no_comfort"]);
-    expect(said?.trades.find((t) => t.recipeId === "recipe.trade.fern.bone_meal")?.left).toBe(2);
+    expect(said?.trades.find((t) => t.recipeId === "recipe.trade.fern.bone_meal")?.left).toBe(10);
   });
 
   test("nobody there is the wrong target", () => {

@@ -58,6 +58,12 @@ const END: Record<ConnectionEnd, StringKey> = {
   not_formed: "refuse.notFormed",
   confirm_break: "refuse.confirmBreak",
   missing: "refuse.missing",
+  no_rod: "refuse.noRod",
+  no_water: "refuse.noWater",
+  no_session: "refuse.noSession",
+  no_pels: "refuse.noPels",
+  not_yours: "refuse.notYours",
+  cannot_sell: "refuse.cannotSell",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -547,6 +547,8 @@ export const RecipeDefSchema = z
     xp: XpSchema.optional(),
     /** How many times the world may make it each day (a villager's trade), counted in `daily`. */
     dailyLimit: count.optional(),
+    /** Pels taken from the maker's wallet, as well as the inputs (a villager's price, 6.9). */
+    pels: count.optional(),
   })
   .refine(
     (recipe) =>
@@ -1194,6 +1196,11 @@ export const VillagerDefSchema = z.strictObject({
   }),
   /** The station of their trades. Nothing else provides it. */
   station: StationIdSchema,
+  /**
+   * What they buy at its sell price (5.10): stars and a mutation count, the
+   * day's dip does not. At most `perDay` things a day from the whole world.
+   */
+  buys: z.strictObject({ refs: z.array(ItemRefSchema).min(1), perDay: count }).optional(),
 });
 export type VillagerDef = z.infer<typeof VillagerDefSchema>;
 
