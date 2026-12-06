@@ -41,6 +41,7 @@ export const PatternIdSchema = idSchema("pattern");
 export const ToolModifierIdSchema = idSchema("toolmod");
 export const MutationIdSchema = idSchema("mutation");
 export const CookRecipeIdSchema = idSchema("cook");
+export const FishIdSchema = idSchema("fish");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -145,7 +146,7 @@ export const WeightedTableSchema = z.strictObject({
 });
 export type WeightedTable = z.infer<typeof WeightedTableSchema>;
 
-/** Kinds of tool. The sickle and the watering can arrive in v0.3 (spec 6.3). */
+/** Kinds of tool. The sickle, the watering can and the fishing rod arrive in v0.3 (spec 6.3, 6.8). */
 export const ToolKindSchema = z.enum([
   "axe",
   "pickaxe",
@@ -154,6 +155,7 @@ export const ToolKindSchema = z.enum([
   "hammer",
   "sickle",
   "can",
+  "rod",
 ]);
 export type ToolKind = z.infer<typeof ToolKindSchema>;
 
@@ -481,6 +483,11 @@ export const ItemDefSchema = z.strictObject({
   /** Transmutation value. */
   worth: z.number().min(0).optional(),
   /**
+   * What the shipping crate pays for one at 0 stars, in Pels (6.9). Set from
+   * the rules in `defs/prices.ts`. Nothing without one can be sold.
+   */
+  sellPrice: z.number().int().min(1).optional(),
+  /**
    * A tool part (D-076, docs/24-milestone-v0.3-spec.md section 4). A head
    * names the kind of tool it makes. Handles and bindings fit every kind.
    */
@@ -560,6 +567,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * here instead. Players only take from it.
      */
     lostAndFound: z.boolean().optional(),
+    /**
+     * The shipping crate (6.9): at 6:00 everything in it is sold, each stack
+     * paid to whoever put it in.
+     */
+    sells: z.boolean().optional(),
   }),
   z.strictObject({
     kind: z.literal("processor"),
@@ -1064,6 +1076,14 @@ export const COUNTER_KINDS = [
   "discovered",
   /** The most pieces a kitchen has had (6.7). */
   "kitchen",
+  /** A fish caught, by fish item. */
+  "fished",
+  /** A kind of fish caught for the first time in the world, by fish item. */
+  "fish_found",
+  /** A fish caught, by where: `fished_at:pond`, `fished_at:cloud`. */
+  "fished_at",
+  /** Pels the shipping crate paid out, to anyone. */
+  "earned",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1340,3 +1360,26 @@ export const CookRecipeDefSchema = z.strictObject({
   energyMul: z.number().positive(),
 });
 export type CookRecipeDef = z.infer<typeof CookRecipeDefSchema>;
+
+export const FISH_PLACES = ["pond", "cloud"] as const;
+export const FishPlaceSchema = z.enum(FISH_PLACES);
+export type FishPlace = z.infer<typeof FishPlaceSchema>;
+
+/**
+ * A fish (engine 6 data, docs/24-milestone-v0.3-spec.md, 5.7): where it
+ * bites, in which seasons, weather and hours, how rare it is and how hard to
+ * reel. Its item is food in the `fish` group.
+ */
+export const FishDefSchema = z.strictObject({
+  id: FishIdSchema,
+  item: ItemIdSchema,
+  where: z.array(FishPlaceSchema).min(1),
+  seasons: z.array(SeasonIdSchema).min(1),
+  /** Only in this weather. */
+  weather: WeatherIdSchema.optional(),
+  /** From the first hour to the second (it may pass midnight: 20 to 2). */
+  hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(0).max(24)]).optional(),
+  rarity: z.enum(["common", "uncommon", "rare", "legendary"]),
+  difficulty: z.number().int().min(1).max(5),
+});
+export type FishDef = z.infer<typeof FishDefSchema>;

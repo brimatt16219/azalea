@@ -802,4 +802,52 @@ export const quests = [
       icon: "item.dish.salad",
     }),
   ),
+  // Waters and Coin (5.9, quests 30 to 34). A rod comes from the Tool Bench,
+  // so the chapter opens with it.
+  defineQuest(
+    hearth("waters", "rod", {
+      needs: ["tool_bench"],
+      objectives: [{ have: { tag: "fishing_rod" }, count: 1 }],
+      items: { "item.bait": 10 },
+      pos: [0, 15],
+      icon: "item.stone_rod",
+      guide: ["recipe.wood_hook", "recipe.wood_handle", "recipe.wood_binding"],
+    }),
+  ),
+  defineQuest(
+    hearth("waters", "five_fish", {
+      needs: ["rod"],
+      objectives: [{ count: "fish_found", atLeast: 5 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 15],
+      icon: "item.fish",
+    }),
+  ),
+  defineQuest(
+    hearth("waters", "cloud_catch", {
+      needs: ["rod"],
+      objectives: [{ count: "fished_at:cloud", atLeast: 1 }],
+      items: { "item.bait": 10 },
+      pos: [1, 16],
+      icon: "item.fish@sprat",
+    }),
+  ),
+  defineQuest(
+    hearth("waters", "crate", {
+      objectives: [standing("te.shipping_crate")],
+      items: { "item.speed_feed": 2 },
+      pos: [0, 17],
+      icon: "te.shipping_crate.idle",
+      guide: ["recipe.shipping_crate"],
+    }),
+  ),
+  defineQuest(
+    hearth("waters", "five_hundred", {
+      needs: ["crate"],
+      objectives: [{ count: "earned", atLeast: 500 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 17],
+      icon: "item.fish@sunfin",
+    }),
+  ),
 ] as const;

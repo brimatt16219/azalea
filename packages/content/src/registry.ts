@@ -14,11 +14,13 @@ import { recipes } from "./defs/recipes";
 import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { blooms, villagers } from "./defs/villagers";
+import { fish } from "./defs/waters";
 import { zoneTemplates } from "./defs/zones";
 import type {
   BlockDef,
   BloomDef,
   CookRecipeDef,
+  FishDef,
   FluidDef,
   ItemDef,
   MaterialDef,
@@ -49,6 +51,7 @@ export {
   blocks,
   blooms,
   cookRecipes,
+  fish,
   fluids,
   items,
   materials,
@@ -93,6 +96,7 @@ patterns satisfies readonly PatternDef[];
 toolModifiers satisfies readonly ToolModifierDef[];
 mutations satisfies readonly MutationDef[];
 cookRecipes satisfies readonly CookRecipeDef[];
+fish satisfies readonly FishDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -116,6 +120,7 @@ export type MaterialId = (typeof materials)[number]["id"];
 export type ToolModifierId = (typeof toolModifiers)[number]["id"];
 export type MutationId = (typeof mutations)[number]["id"];
 export type CookRecipeId = (typeof cookRecipes)[number]["id"];
+export type FishId = (typeof fish)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -176,6 +181,7 @@ export const content = {
   toolModifiers,
   mutations,
   cookRecipes,
+  fish,
   strings: en,
   starter,
 };

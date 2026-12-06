@@ -2,6 +2,7 @@ import type {
   BloomDef,
   CookRecipeDef,
   BlockDef,
+  FishDef,
   FluidDef,
   ItemDef,
   MaterialDef,
@@ -92,5 +93,9 @@ export function defineMutation<const T extends MutationDef>(def: T): T {
   return def;
 }
 export function defineCookRecipe<const T extends CookRecipeDef>(def: T): T {
+  return def;
+}
+
+export function defineFish<const T extends FishDef>(def: T): T {
   return def;
 }

@@ -1677,6 +1677,12 @@
         "skin_4": "grass_2",
         "skin_5": "grass_3",
         "skin_6": "grass_4"
+      },
+      "chowder": {
+        "skin_3": "skin_4",
+        "skin_4": "skin_5",
+        "skin_5": "skin_6",
+        "skin_6": "metal_5"
       }
     }
   },
@@ -1727,6 +1733,27 @@
         "warm_3": "skin_4",
         "warm_4": "skin_5",
         "warm_5": "skin_5"
+      },
+      "fish": {
+        "warm_1": "stone_1",
+        "warm_2": "stone_2",
+        "warm_3": "metal_3",
+        "warm_4": "metal_4",
+        "warm_5": "metal_5"
+      },
+      "fishcake": {
+        "warm_1": "skin_1",
+        "warm_2": "skin_2",
+        "warm_3": "skin_3",
+        "warm_4": "skin_4",
+        "warm_5": "glow_1"
+      },
+      "baked": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_2",
+        "warm_3": "skin_4",
+        "warm_4": "skin_5",
+        "warm_5": "glow_2"
       }
     }
   },
@@ -1781,5 +1808,219 @@
         "warm_3": "grass_4"
       }
     }
+  },
+  "item.part.hook": {
+    "variants": {
+      "stone": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "flint": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
+      },
+      "copper": {
+        "wood_1": "warm_1",
+        "wood_2": "warm_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "warm_5"
+      },
+      "bronze": {
+        "wood_2": "wood_3",
+        "wood_3": "wood_4",
+        "wood_4": "wood_5",
+        "wood_5": "glow_1"
+      },
+      "iron": {
+        "wood_1": "ink_1",
+        "wood_2": "stone_1",
+        "wood_3": "metal_2",
+        "wood_4": "metal_3",
+        "wood_5": "metal_4"
+      }
+    }
+  },
+  "item.stone_rod": {
+    "variants": {
+      "wood": {
+        "stone_1": "wood_1",
+        "stone_2": "wood_2",
+        "stone_3": "wood_3",
+        "stone_4": "wood_4",
+        "stone_5": "wood_5"
+      },
+      "flint": {
+        "stone_1": "ink_1",
+        "stone_2": "ink_2",
+        "stone_3": "ink_3",
+        "stone_4": "stone_3",
+        "stone_5": "stone_4"
+      },
+      "copper": {
+        "stone_1": "warm_1",
+        "stone_2": "warm_2",
+        "stone_3": "warm_3",
+        "stone_4": "warm_4",
+        "stone_5": "warm_5"
+      },
+      "bronze": {
+        "stone_1": "wood_1",
+        "stone_2": "wood_3",
+        "stone_3": "wood_4",
+        "stone_4": "wood_5",
+        "stone_5": "glow_1"
+      },
+      "iron": {
+        "stone_1": "ink_1",
+        "stone_2": "stone_1",
+        "stone_3": "metal_2",
+        "stone_4": "metal_3",
+        "stone_5": "metal_4"
+      }
+    }
+  },
+  "item.cast.hook": {
+    "variants": {
+      "pattern": {
+        "soil_1": "wood_1",
+        "soil_2": "wood_2",
+        "soil_3": "wood_3",
+        "soil_4": "wood_4"
+      },
+      "unfired": {
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3",
+        "soil_4": "metal_4"
+      }
+    }
+  },
+  "item.fish": {
+    "variants": {
+      "perch": {
+        "water_1": "leaf_1",
+        "water_2": "leaf_2",
+        "water_3": "leaf_3",
+        "water_4": "leaf_4",
+        "metal_2": "warm_3",
+        "metal_3": "warm_4",
+        "metal_4": "glow_1",
+        "metal_5": "glow_2"
+      },
+      "carp": {
+        "water_1": "wood_1",
+        "water_2": "wood_2",
+        "water_3": "wood_3",
+        "water_4": "wood_4",
+        "metal_2": "skin_3",
+        "metal_3": "skin_4",
+        "metal_4": "skin_5",
+        "metal_5": "skin_6"
+      },
+      "lantern": {
+        "water_1": "ink_1",
+        "water_2": "ink_2",
+        "water_3": "ink_3",
+        "water_4": "glow_1",
+        "metal_2": "warm_4",
+        "metal_3": "glow_1",
+        "metal_4": "glow_2",
+        "metal_5": "glow_3"
+      },
+      "char": {
+        "water_1": "stone_1",
+        "water_2": "stone_2",
+        "water_3": "stone_3",
+        "water_4": "stone_4",
+        "metal_2": "warm_1",
+        "metal_3": "warm_2",
+        "metal_4": "warm_3",
+        "metal_5": "warm_4"
+      },
+      "koi": {
+        "water_1": "warm_1",
+        "water_2": "warm_2",
+        "water_3": "warm_3",
+        "water_4": "warm_4"
+      },
+      "sprat": {
+        "water_1": "water_1",
+        "water_2": "sky_1",
+        "water_3": "sky_2",
+        "water_4": "sky_3"
+      },
+      "herring": {
+        "water_1": "water_1",
+        "water_2": "metal_2",
+        "water_3": "metal_3",
+        "water_4": "metal_4"
+      },
+      "trout": {
+        "water_1": "petal_1",
+        "water_2": "petal_3",
+        "water_3": "petal_4",
+        "water_4": "petal_5"
+      },
+      "sunfin": {
+        "water_1": "warm_1",
+        "water_2": "warm_3",
+        "water_3": "warm_4",
+        "water_4": "warm_5",
+        "metal_2": "warm_4",
+        "metal_3": "glow_1",
+        "metal_4": "glow_2",
+        "metal_5": "glow_3"
+      }
+    },
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.fish_long": {
+    "variants": {
+      "loach": {
+        "water_1": "soil_1",
+        "water_2": "soil_2",
+        "water_3": "soil_3",
+        "metal_2": "soil_3",
+        "metal_3": "skin_3",
+        "metal_4": "skin_4",
+        "metal_5": "skin_5"
+      },
+      "pike": {
+        "water_1": "leaf_1",
+        "water_2": "leaf_2",
+        "water_3": "leaf_3",
+        "metal_2": "grass_2",
+        "metal_3": "grass_3",
+        "metal_4": "grass_4",
+        "metal_5": "grass_5"
+      }
+    },
+    "looks": [
+      "mutation"
+    ]
+  },
+  "item.fish_ray": {
+    "variants": {
+      "star": {
+        "water_1": "ink_1",
+        "water_2": "petal_1",
+        "water_3": "petal_2",
+        "water_4": "glow_2",
+        "metal_2": "glow_1",
+        "metal_4": "glow_2"
+      }
+    },
+    "looks": [
+      "mutation"
+    ]
   }
 }

@@ -378,4 +378,77 @@ export const balance = {
     /** How long the Blooming ritual lasts. Nothing can stop it. */
     ritualSec: 10,
   },
+  /** Fishing (docs/24-milestone-v0.3-spec.md, 5.7 and 6.8). */
+  fishing: {
+    /** How far a line can be cast, in tiles. */
+    castRange: 6,
+    /** A bite comes this many seconds after the cast, before `fishingBite`. Bait halves it. */
+    biteSec: [4, 12],
+    /** Seconds to hook a fish once it bites. */
+    hookWindowSec: 0.8,
+    /** Hits that land a fish, and misses that let it go. */
+    reelHits: 3,
+    reelMisses: 3,
+    /** A cast catches junk this often, never in a character's first 3 casts of a day. */
+    junkChance: 0.1,
+    junkFreeCasts: 3,
+    /** The share of the reel bar that counts as a hit, by difficulty 1 to 5. */
+    zoneByDifficulty: [0.4, 0.32, 0.25, 0.2, 0.15],
+    /** How often each rarity bites: common, uncommon, rare, legendary. */
+    rarityWeights: [60, 25, 12, 3],
+    /** A rod's durability used by a cast. */
+    wearPerCast: 1,
+    /** Fishing XP for a catch is this times the fish's difficulty. */
+    xpPerDifficulty: 5,
+  },
+  /** Pels and the shipping crate (6.9). Sell prices are starting values (5.11). */
+  economy: {
+    /** Each stack of an item sold that day in the world lowers its price this much, to the floor. */
+    dipPerStack: 0.05,
+    dipFloor: 0.4,
+    /** The hour the crate pays. */
+    payoutHour: 6,
+    /** A sale's price times this, by stars 0 to 3. */
+    starPrice: [1, 1.25, 1.5, 2],
+    shippingCrateSlots: 27,
+    prices: {
+      /** A crop is worth this a growth day of its first harvest, from `min` to `max`. */
+      crop: { perDay: 6, min: 15, max: 60 },
+      fruit: 40,
+      mushroom: 30,
+      flower: { common: 20, uncommon: 40 },
+      fish: { common: 20, uncommon: 60, rare: 120, legendary: 300 },
+      /** A named dish is worth what its needs are worth times this. */
+      dishMul: 1.6,
+      /** What a need for any food of a group is worth, in a dish's price. */
+      group: {
+        veg: 25,
+        fruit: 40,
+        grain: 15,
+        fish: 30,
+        fungus: 30,
+        flower: 20,
+        sweet: 15,
+        water: 0,
+      },
+      /** A plain dish, whatever went in. */
+      plainDish: 50,
+      /** Everything else that sells. */
+      items: {
+        "item.fiber": 2,
+        "item.flour": 15,
+        "item.sugar": 15,
+        "item.water_cup": 1,
+        "item.copper_ingot": 25,
+        "item.tin_ingot": 30,
+        "item.bronze_ingot": 45,
+        "item.iron_ingot": 60,
+        "item.silk": 8,
+        "item.clay": 2,
+        "item.brick": 4,
+        "item.glass": 6,
+        "item.charcoal": 3,
+      },
+    },
+  },
 } as const;

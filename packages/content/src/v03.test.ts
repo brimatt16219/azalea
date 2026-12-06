@@ -18,13 +18,15 @@ import {
   mutationLook,
   type BlockDef,
   type CookRecipeDef,
+  type FishDef,
   type ItemDef,
   type QuestDef,
   type RecipeDef,
   type SpeciesDef,
+  type TileEntityDef,
 } from "./schema";
 import { validFixture } from "./testing/fixtures";
-import { validateContent, type RawContent } from "./validate";
+import { fishHours, validateContent, type RawContent } from "./validate";
 
 const allItems: readonly ItemDef[] = items;
 const allRecipes: readonly RecipeDef[] = recipes;
@@ -260,8 +262,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
 
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
-    // Five heads and a sickle blade of each material, a can body, and two fittings of four.
-    expect(parts).toHaveLength(6 * 6 + 1 + 4 * 2);
+    // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of four.
+    expect(parts).toHaveLength(7 * 6 + 1 + 4 * 2);
     for (const material of materials) {
       for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
         const name = material.id.slice("material.".length);
@@ -508,8 +510,8 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     expect(reach.unreachableCookRecipes).toEqual([]);
     expect(reach.unreachableItems).toEqual([]);
     expect(reach.unreachableQuests).toEqual([]);
-    // 26 in 5.6, less the four fish dishes, which come with the fish.
-    expect(allCook).toHaveLength(22);
+    // The 26 of 5.6, the four fish dishes included since stage D.
+    expect(allCook).toHaveLength(26);
     expect(allCook.map((one) => one.dish)).toEqual(NAMED_DISHES.map((dish) => `item.${dish}`));
   });
 
@@ -534,7 +536,7 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
       expect(station?.kind === "cooking" && station.needsHeat === true, name).toBe(heat);
       expect(station?.kind === "cooking" && item(station.plain)?.dish, name).toBeTruthy();
     }
-    expect(allItems.filter((one) => one.dish)).toHaveLength(26);
+    expect(allItems.filter((one) => one.dish)).toHaveLength(30);
   });
 
   test("every dish has a buff named after it, and the three drinks say so", () => {
@@ -595,5 +597,157 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     expect(last?.objectives).toEqual([{ count: "discovered", atLeast: 15 }]);
     const rewards = chapter.flatMap((quest) => (quest.rewards.items ?? []).map((one) => one.item));
     expect(rewards).toContain("item.pantry");
+  });
+});
+
+describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
+  const allFish: readonly FishDef[] = content.fish;
+  const seasonsOf = content.seasons;
+
+  test("every fish can be caught in some place, season and hour (acceptance test 131)", () => {
+    expect(allFish).toHaveLength(15);
+    for (const one of allFish) {
+      const fishItem = item(one.item);
+      expect(fishItem?.food?.group, one.id).toBe("fish");
+      // A season of its own in which its weather (if it has one) can come.
+      const season = seasonsOf.find(
+        (s) =>
+          one.seasons.includes(s.id) &&
+          (one.weather === undefined ||
+            s.weather.some((w) => w.id === one.weather && w.weight > 0)),
+      );
+      expect(season, one.id).toBeDefined();
+      // An hour a player is awake for: 6:00 to 2:00 (D-053).
+      const hours = one.hours ? fishHours(one.hours) : [12];
+      expect(
+        hours.some((hour) => hour >= 6 || hour < 2),
+        one.id,
+      ).toBe(true);
+      expect(one.where.length, one.id).toBeGreaterThan(0);
+    }
+    // Both places have fish of every rarity below legendary.
+    for (const place of ["pond", "cloud"] as const) {
+      const here = allFish.filter((one) => one.where.includes(place));
+      for (const rarity of ["common", "uncommon", "rare"] as const) {
+        expect(
+          here.some((one) => one.rarity === rarity),
+          `${place} ${rarity}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  test("rods, hooks, bait, the crate and every fish dish are reachable", () => {
+    const reach = checkReachability(content);
+    expect(reach.unreachableItems).toEqual([]);
+    expect(reach.unreachableCookRecipes).toEqual([]);
+    for (const id of [
+      "item.wood_rod",
+      "item.stone_rod",
+      "item.iron_rod",
+      "item.wood_hook",
+      "item.iron_hook",
+      "item.bait",
+      "item.shipping_crate",
+      "item.fish_chowder",
+      "item.baked_fish",
+    ]) {
+      expect(item(id), id).toBeDefined();
+    }
+    expect(item("item.stone_rod")?.tags).toContain("fishing_rod");
+    expect(item("item.copper_hook")?.part).toEqual({
+      slot: "head",
+      kind: "rod",
+      material: "material.copper",
+    });
+    expect(recipe("recipe.wood_hook")?.station).toBe("station.tool_bench");
+  });
+
+  test("prices come from rules: fish by rarity, crops by growth days, dishes by their needs", () => {
+    const prices = balance.economy.prices;
+    for (const one of allFish) {
+      expect(item(one.item)?.sellPrice, one.id).toBe(prices.fish[one.rarity]);
+    }
+    const turnip = item("item.turnip")?.sellPrice ?? 0;
+    const pumpkin = item("item.pumpkin")?.sellPrice ?? 0;
+    expect(turnip).toBeGreaterThanOrEqual(prices.crop.min);
+    expect(pumpkin).toBeGreaterThan(turnip);
+    expect(pumpkin).toBeLessThanOrEqual(prices.crop.max);
+    // Turnip soup is a turnip and a cup of water, times the dish multiplier.
+    const water = item("item.water_cup")?.sellPrice ?? 0;
+    expect(item("item.turnip_soup")?.sellPrice).toBe(Math.round((turnip + water) * prices.dishMul));
+    expect(item("item.plain_soup")?.sellPrice).toBe(prices.plainDish);
+    // A dish always sells for more than what went into it.
+    for (const one of cookRecipes) {
+      expect(item(one.dish)?.sellPrice, one.dish).toBeGreaterThan(0);
+    }
+    // Tools, blocks and stations do not sell.
+    expect(item("item.stone_rod")?.sellPrice).toBeUndefined();
+    expect(item("item.shipping_crate")?.sellPrice).toBeUndefined();
+  });
+
+  test("the shipping crate is a container that sells", () => {
+    const all: readonly TileEntityDef[] = tileEntities;
+    const crate = all.find((one) => one.id === "te.shipping_crate");
+    expect(crate?.components).toEqual([
+      { kind: "container", slots: balance.economy.shippingCrateSlots, sells: true },
+    ]);
+    expect(crate?.breakable?.requiresEmpty).toBe(true);
+  });
+
+  test("the Waters chapter: a rod, five kinds of fish, a cloud catch, a crate and 500 Pels", () => {
+    const chapter = hearth.filter((quest) => quest.chapter === "waters");
+    expect(chapter.map((quest) => quest.id.replace("quest.hearth.", ""))).toEqual([
+      "rod",
+      "five_fish",
+      "cloud_catch",
+      "crate",
+      "five_hundred",
+    ]);
+    expect(chapter.find((q) => q.id === "quest.hearth.five_hundred")?.objectives).toEqual([
+      { count: "earned", atLeast: 500 },
+    ]);
+    expect(checkReachability(content).unreachableQuests).toEqual([]);
+  });
+
+  test("the validator refuses a fish nobody can catch", () => {
+    const base = content.fish[0];
+    const fishCodes = (extra: Partial<FishDef>[], more: Partial<RawContent> = {}) =>
+      codes({
+        ...content,
+        fish: [...content.fish, ...extra.map((one) => ({ ...base, ...one }))],
+        ...more,
+      } as RawContent).filter((code) => code.includes("fish"));
+    // Its weather never comes in its season: here, a summer with no wind.
+    const calm = seasonsOf.map((s) =>
+      s.id === "season.summer"
+        ? { ...s, weather: s.weather.filter((w) => w.id !== "weather.windy") }
+        : s,
+    );
+    expect(
+      fishCodes(
+        [
+          {
+            id: "fish.never",
+            item: "item.pond_minnow",
+            seasons: ["season.summer"],
+            weather: "weather.windy",
+          },
+        ],
+        { seasons: calm },
+      ),
+    ).toContain("unreachable fish[fish.never].weather");
+    // Only in the small hours, which pass in a blink.
+    expect(
+      fishCodes([{ id: "fish.night_owl", item: "item.pond_minnow", hours: [2, 6] }]),
+    ).toContain("unreachable fish[fish.night_owl].hours");
+    // An item that is not a fish.
+    expect(fishCodes([{ id: "fish.twig", item: "item.twig" }])).toContain(
+      "schema fish[fish.twig].item",
+    );
+    // A fish item with no fish to catch it.
+    expect(codes({ ...content, fish: content.fish.slice(1) } as RawContent)).toContain(
+      `unreachable items[${base?.item}]`,
+    );
   });
 });

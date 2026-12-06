@@ -1,4 +1,5 @@
 import { kitchenTileEntities } from "./kitchen";
+import { watersTileEntities } from "./waters";
 import { balance } from "../balance";
 import { defineTileEntity } from "../define";
 import { FIELD_CROPS, FRUITS, MUSHROOMS, fieldsTileEntities } from "./fields";
@@ -516,4 +517,5 @@ export const tileEntities = [
   // v0.3 stage B, Fields in Season.
   ...fieldsTileEntities,
   ...kitchenTileEntities,
+  ...watersTileEntities,
 ] as const;

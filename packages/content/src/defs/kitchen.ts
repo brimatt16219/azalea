@@ -13,8 +13,8 @@ import { FOOD } from "./food";
  * v0.3 stage C, the Kitchen (docs/24-milestone-v0.3-spec.md, 5.2, 5.3, 5.5
  * and 5.6): the quern, four cooking stations, the kitchen pieces, flour,
  * sugar and water cups, and every dish with its named recipe and its buff.
- * The rules that cook are in packages/sim (cooking.ts). The four fish dishes arrive
- * with the fish (stage D), so that every recipe here can be cooked.
+ * The rules that cook are in packages/sim (cooking.ts). The four fish dishes
+ * joined with the fish (stage D, `waters.ts`).
  */
 
 const AFTER_BLOOM = { flag: "bloom.1" } as const;
@@ -37,7 +37,8 @@ const STATION_NAMES = Object.keys(STATIONS) as CookStation[];
 
 // Dishes (5.6)
 
-type Need = { item: string } | { group: "veg" | "fruit" | "fungus" | "flower" } | { tag: string };
+type Need =
+  { item: string } | { group: "veg" | "fruit" | "fungus" | "flower" | "fish" } | { tag: string };
 type Effect = readonly [StatId, "add" | "mul", number];
 
 interface DishSpec {
@@ -55,6 +56,7 @@ const VEG: Need = { group: "veg" };
 const FRUIT: Need = { group: "fruit" };
 const FUNGUS: Need = { group: "fungus" };
 const FLOWER: Need = { group: "flower" };
+const FISH: Need = { group: "fish" };
 const BERRY: Need = { tag: "berry" };
 
 const DISHES = {
@@ -96,6 +98,12 @@ const DISHES = {
     sprite: "item.dish.tea",
     drink: true,
   },
+  fish_chowder: {
+    station: "pot",
+    needs: [FISH, item("potato"), WATER],
+    buff: [["fishingBite", "mul", 0.85]],
+    sprite: "item.dish.soup@chowder",
+  },
   // Any three vegetables: last, so a recipe that names its vegetables wins a tie.
   garden_stew: {
     station: "pot",
@@ -124,6 +132,21 @@ const DISHES = {
       ["moveSpeed", "mul", 1.05],
     ],
     sprite: "item.dish.plate@greens",
+  },
+  pan_fried_fish: {
+    station: "skillet",
+    needs: [FISH],
+    buff: [["fishingSize", "add", 0.1]],
+    sprite: "item.dish.plate@fish",
+  },
+  fish_cakes: {
+    station: "skillet",
+    needs: [FISH, item("potato"), item("flour")],
+    buff: [
+      ["fishingBite", "mul", 0.85],
+      ["energyUse", "mul", 0.95],
+    ],
+    sprite: "item.dish.plate@fishcake",
   },
   glazed_carrots: {
     station: "skillet",
@@ -164,6 +187,12 @@ const DISHES = {
     needs: [item("turnip"), item("carrot"), item("potato")],
     buff: [["toolWear", "mul", 0.85]],
     sprite: "item.dish.plate@roots",
+  },
+  baked_fish: {
+    station: "oven",
+    needs: [FISH, item("onion"), FLOWER],
+    buff: [["fishingSize", "add", 0.15]],
+    sprite: "item.dish.plate@baked",
   },
   garden_flatbread: {
     station: "oven",

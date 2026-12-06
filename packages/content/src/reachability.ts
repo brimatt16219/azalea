@@ -3,6 +3,7 @@ import type {
   BlockDef,
   CookNeed,
   CookRecipeDef,
+  FishDef,
   FluidDef,
   ItemDef,
   ItemRef,
@@ -41,6 +42,7 @@ export interface ReachabilityInput {
   fluids?: readonly FluidDef[];
   patterns?: readonly PatternDef[];
   cookRecipes?: readonly CookRecipeDef[];
+  fish?: readonly FishDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -77,7 +79,8 @@ export interface ReachabilityResult {
  * filled from a tank), the rewards of quests, the flags a Bloom sets once its
  * capstone is done, the trades of a villager who can arrive, tools built at
  * the Tool Bench from parts, what a Silken tool lifts whole, and dishes: a
- * station's plain dish from any food, a named one once its station stands
+ * station's plain dish from any food, fish on a rod (a cloud fish off any
+ * island's edge, a pond fish once water can stand), a named one once its station stands
  * (warm, if it needs heat) and something fills each of its needs. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
@@ -234,6 +237,20 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return of === undefined
           ? doneCooking.size > 0 || cookingStations().size > 0
           : haveItems.has(of);
+      }
+      // Fishing needs a rod. The island's edge is always there to cast past.
+      if (kind === "fished" || kind === "fish_found" || kind === "fished_at") {
+        if (!holdsTool("rod")) return false;
+        if (of?.startsWith("item.")) return haveItems.has(of);
+        return of === "pond" ? worldHasTag(["water"]) : true;
+      }
+      // The crate pays: something that sells must stand.
+      if (kind === "earned") {
+        return [...worldTileEntities].some((id) =>
+          tileEntitiesById
+            .get(id)
+            ?.components.some((c) => c.kind === "container" && c.sells === true),
+        );
       }
       if (kind === "kitchen") {
         // Pieces can be placed again and again, so one kind that stands is enough.
@@ -436,6 +453,16 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       for (const item of input.items) {
         const tool = item.tool;
         if (tool && holdsPart("head", tool.kind, tool.parts.head)) add(haveItems, item.id);
+      }
+    }
+
+    // Fishing (6.8): a rod cast off the island's edge, or into water that stands.
+    if (holdsTool("rod")) {
+      const pond = worldHasTag(["water"]);
+      for (const one of input.fish ?? []) {
+        if (one.where.includes("cloud") || (pond && one.where.includes("pond"))) {
+          add(haveItems, one.item);
+        }
       }
     }
 

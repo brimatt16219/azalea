@@ -7,6 +7,8 @@ import {
   BlockDefSchema,
   BloomDefSchema,
   CookRecipeDefSchema,
+  FISH_PLACES,
+  FishDefSchema,
   FluidDefSchema,
   ItemDefSchema,
   MaterialDefSchema,
@@ -30,6 +32,7 @@ import {
   type BlockDef,
   type BloomDef,
   type CookRecipeDef,
+  type FishDef,
   type Condition,
   type FluidDef,
   type ItemDef,
@@ -95,6 +98,7 @@ export interface RawContent {
   toolModifiers?: readonly unknown[];
   mutations?: readonly unknown[];
   cookRecipes?: readonly unknown[];
+  fish?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -134,6 +138,7 @@ export interface ValidationResult {
     toolModifiers: number;
     mutations: number;
     cookRecipes: number;
+    fish: number;
     strings: number;
   };
 }
@@ -228,6 +233,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     CookRecipeDefSchema,
     raw.cookRecipes ?? [],
   );
+  const fish = parseFamily<FishDef>("fish", FishDefSchema, raw.fish ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -341,6 +347,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       const known =
         of === undefined ||
         (kind === "stars" && ["1", "2", "3", "4"].includes(of)) ||
+        (kind === "fished_at" && (FISH_PLACES as readonly string[]).includes(of)) ||
         seasonIds.has(of) ||
         mutations.some((mutation) => mutation.id === of) ||
         itemIds.has(of) ||
@@ -998,6 +1005,42 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     );
   }
 
+  // Fish (5.7, acceptance test 131): each is a fish item, and can be caught
+  // in some place, season and hour: its weather comes in one of its seasons,
+  // and its hours meet the day a player sees (6:00 to 2:00).
+  const fishItems = new Set<string>();
+  for (const one of fish) {
+    const path = `fish[${one.id}]`;
+    checkItem(`${path}.item`, one.item);
+    if (itemIds.has(one.item) && itemsById.get(one.item)?.food?.group !== "fish") {
+      report("schema", `${path}.item`, `"${one.item}" is not food in the fish group`);
+    }
+    if (fishItems.has(one.item)) report("schema", `${path}.item`, "another fish is this item");
+    fishItems.add(one.item);
+    checkSeasons(`${path}.seasons`, one.seasons);
+    if (one.weather !== undefined) {
+      if (!weatherIds.has(one.weather)) {
+        report("dangling_ref", `${path}.weather`, `weather "${one.weather}" is not defined`);
+      } else if (
+        !seasons.some(
+          (season) =>
+            one.seasons.includes(season.id) &&
+            season.weather.some((w) => w.id === one.weather && w.weight > 0),
+        )
+      ) {
+        report("unreachable", `${path}.weather`, "never comes in any of its seasons");
+      }
+    }
+    if (one.hours !== undefined && !fishHours(one.hours).some(seenHour)) {
+      report("unreachable", `${path}.hours`, "no hour of the day a player sees");
+    }
+  }
+  for (const item of items) {
+    if (item.food?.group === "fish" && !fishItems.has(item.id)) {
+      report("unreachable", `items[${item.id}]`, "is a fish no fish definition catches");
+    }
+  }
+
   // Multiblocks (D-077): the controller stands at the origin, and every cell
   // asks for something that exists.
   for (const pattern of patterns) {
@@ -1112,6 +1155,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       fluids,
       patterns,
       cookRecipes,
+      fish,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1162,6 +1206,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       toolModifiers: toolModifiers.length,
       mutations: mutations.length,
       cookRecipes: cookRecipes.length,
+      fish: fish.length,
       strings: Object.keys(raw.strings).length,
     },
   };
@@ -1173,3 +1218,15 @@ function labelOf(def: unknown): string | undefined {
   }
   return undefined;
 }
+
+/** The hours from the first to the second, passing midnight if need be (20 to 2 is 20 to 1). */
+export function fishHours([from, to]: readonly [number, number]): number[] {
+  const hours: number[] = [];
+  for (let hour = from; hour !== to % 24 && hours.length < 24; hour = (hour + 1) % 24) {
+    hours.push(hour);
+  }
+  return hours;
+}
+
+/** A player sees 6:00 to 2:00. The small hours pass in a blink (D-053). */
+const seenHour = (hour: number): boolean => hour >= 6 || hour < 2;
