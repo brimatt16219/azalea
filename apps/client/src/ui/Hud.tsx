@@ -218,8 +218,9 @@ export function Hud() {
           <Pins />
           <ChatLog />
         </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex gap-2">
+        {/* On a narrow screen the buttons wrap, so Menu is never pushed off it. */}
+        <div className="flex min-w-0 flex-col items-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {device === "touch" && (
               <RoundButton
                 label="ui.hud.almanac"
