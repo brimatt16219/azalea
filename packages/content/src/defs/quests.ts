@@ -845,7 +845,7 @@ export const quests = [
     hearth("waters", "five_hundred", {
       needs: ["crate"],
       objectives: [{ count: "earned", atLeast: 500 }],
-      items: { "item.satchel_fine": 1 },
+      items: { "item.drawer": 1 },
       pos: [1, 17],
       icon: "item.fish@sunfin",
     }),

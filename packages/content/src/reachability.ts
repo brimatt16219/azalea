@@ -76,7 +76,7 @@ export interface ReachabilityResult {
  * fill up or run empty, things that open into other things, generators, leaves
  * that ripen and are picked, what a land plot rises with, what a pod showers, fluids
  * (rain in a tank, a poured bucket, a recipe that makes one, and a bucket
- * filled from a tank), the rewards of quests, the flags a Bloom sets once its
+ * filled from a tank), a kit used on the chest below it, the rewards of quests, the flags a Bloom sets once its
  * capstone is done, the trades of a villager who can arrive, tools built at
  * the Tool Bench from parts, what a Silken tool lifts whole, and dishes: a
  * station's plain dish from any food, fish on a rod (a cloud fish off any
@@ -397,6 +397,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
       // A spore turns a log in the world into a mushroom log (6.6).
       if (item.use?.kind === "convert" && worldBlocks.has(item.use.block)) {
+        add(worldTileEntities, item.use.into);
+      }
+      // A kit turns a chest that stands into the next one (6.11).
+      if (item.use?.kind === "upgrade" && worldTileEntities.has(item.use.from)) {
         add(worldTileEntities, item.use.into);
       }
       const places = item.places;

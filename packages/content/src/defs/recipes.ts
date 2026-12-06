@@ -1,3 +1,4 @@
+import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
 import { balance } from "../balance";
@@ -597,4 +598,5 @@ export const recipes = [
   ...kitchenRecipes,
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,
+  ...craftsRecipes,
 ] as const;

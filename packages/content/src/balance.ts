@@ -410,6 +410,16 @@ export const balance = {
     /** What a line brings up instead of a fish, now and then (5.7). */
     junk: ["item.twig", "item.leaves", "item.pebble", "item.turnip_seeds"],
   },
+  /** Chests, drawers and the backpack (6.11). */
+  storage: {
+    chestWood: 18,
+    chestCopper: 27,
+    chestIron: 36,
+    /** Full stacks of its one item a drawer holds. */
+    drawerStacks: 32,
+    /** Bag slots the backpack adds, once. */
+    backpackSlots: 9,
+  },
   /** Timing for fishing and the craft minigames (6.8, 6.10, D-079). */
   minigame: {
     strikes: 3,
@@ -442,6 +452,8 @@ export const balance = {
       mushroom: 30,
       flower: { common: 20, uncommon: 40 },
       fish: { common: 20, uncommon: 60, rare: 120, legendary: 300 },
+      /** A woven rug, of any flower's color (six linen and two flowers). */
+      rug: 130,
       /** A named dish is worth what its needs are worth times this. */
       dishMul: 1.6,
       /** What a need for any food of a group is worth, in a dish's price. */
@@ -472,6 +484,11 @@ export const balance = {
         "item.brick": 4,
         "item.glass": 6,
         "item.charcoal": 3,
+        // Crafts (5.3): a little more than what went in, for the work.
+        "item.linen": 14,
+        "item.clay_pot": 10,
+        "item.plate": 10,
+        "item.bowl": 10,
         // What Bram and Wren buy (5.10).
         "item.cobblestone": 1,
         "item.heartwood_log": 3,
