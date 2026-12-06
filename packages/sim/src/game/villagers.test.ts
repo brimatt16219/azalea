@@ -12,6 +12,7 @@ import {
 import { Draft } from "./draft";
 import { findRoom } from "./rooms";
 import type { GameEvent, Villager } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
 
 /** Villagers and their homes (docs/23-milestone-v0.2-spec.md, 6.11). */
 
@@ -51,6 +52,7 @@ function settle(world: World, id: string, home: House | null, at = { x: 0.5, y: 
     facing: "down",
     path: null,
     asleep: false,
+    ...VILLAGER_MOOD,
   };
   world.state = { ...world.state, villagers: { ...world.state.villagers, [id]: villager } };
 }

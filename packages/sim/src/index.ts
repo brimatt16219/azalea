@@ -33,3 +33,15 @@ export { markerAt } from "./game/fishing";
 export { beatAt, needleAt } from "./game/minigames";
 export { strokeCells } from "./game/building";
 export { dipAfter, stackPels, stackUnitPrice } from "./game/economy";
+export { VILLAGER_MOOD, goalOf, villagerCell } from "./game/villagers";
+export {
+  NO_FRIENDSHIP,
+  friendshipOf,
+  heartsFrom,
+  isBirthday,
+  likeOf,
+  offeredScene,
+  priceMul,
+  tradePrice,
+  weekOf,
+} from "./game/friendship";

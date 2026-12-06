@@ -71,6 +71,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   drawer_full: "refuse.drawerFull",
   backpack_worn: "refuse.backpackWorn",
   nothing_to_undo: "refuse.nothingToUndo",
+  gift_week: "refuse.giftWeek",
+  few_hearts: "refuse.fewHearts",
   left: "error.generic",
   lost: "error.offline",
 };

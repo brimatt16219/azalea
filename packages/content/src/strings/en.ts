@@ -1438,6 +1438,8 @@ export const en = {
   "refuse.noWater": "Cast into water, or out past the island's edge.",
   "refuse.noSession": "Nothing on the line right now.",
   "refuse.noPels": "Not quite enough Pels for that yet.",
+  "refuse.giftWeek": "Two gifts a week is plenty. They'll love the next one next week!",
+  "refuse.fewHearts": "Get to know them a little better first.",
   "refuse.notYours": "That stack is a friend's. Only they can move it.",
   "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.kitTier": "This kit fits a different chest.",

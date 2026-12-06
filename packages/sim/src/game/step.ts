@@ -55,6 +55,7 @@ export const EMPTY_WORLD = {
   villagers: {},
   sold: {},
   unpaid: {},
+  requests: { day: 0, list: [] },
 } as const satisfies Partial<GameState>;
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
@@ -84,6 +85,8 @@ export const NEW_CHARACTER = {
   placed: [],
   easy: false,
   bindings: {},
+  friendship: {},
+  chains: {},
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */

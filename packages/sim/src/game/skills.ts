@@ -1,4 +1,5 @@
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
+import { heartsOf } from "./friendship";
 import { inReach, type Body } from "../movement";
 import type { Draft } from "./draft";
 import { countWhere } from "./inventory";
@@ -268,5 +269,8 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("season" in condition) return seasonOf(draft)?.id === condition.season;
   if ("weather" in condition) return draft.weather.today === condition.weather;
   if ("time" in condition) return isNight(draft) === (condition.time === "night");
+  if ("villager" in condition) {
+    return player !== undefined && heartsOf(draft, player, condition.villager) >= condition.hearts;
+  }
   return false;
 }

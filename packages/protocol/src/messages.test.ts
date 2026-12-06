@@ -69,15 +69,17 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   },
   undoPlace: { seq: 31 },
   sellTo: { seq: 7, villager: "villager.pip", slot: 3, count: 2 },
+  claimChain: { seq: 8, villager: "villager.fern" },
+  playScene: { seq: 9, villager: "villager.fern", scene: "scene.fern.4" },
   setEasy: { easy: true },
   setBindings: { bindings: { "key.openBag": "KeyB", "pad.leap": "b1", "key.undo": "Ctrl+KeyY" } },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 36 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 38 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(36);
+    expect(types).toHaveLength(38);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -302,6 +304,10 @@ const welcome = {
     backpack: false,
     catches: { "fish.pond_minnow": 14 },
     bindings: {},
+    friendship: {
+      "villager.fern": { points: 270, talkedDay: 3, giftWeek: 0, gifts: 1, scenes: [] },
+    },
+    chains: { "villager.fern": 1 },
   },
   chat: [line],
   flags: ["bloom.one"],
@@ -320,6 +326,9 @@ const welcome = {
   weather: { today: "weather.rain", current: 2 },
   blooms: 1,
   plots: [{ px: 1, py: 0, feature: "plot.pond" }],
+  requests: [
+    { villager: "villager.fern", kind: "bring", ref: { tag: "crop" }, count: 4, doneBy: null },
+  ],
 };
 const summary = {
   awaySec: 10_800,
@@ -374,9 +383,28 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   talk: {
     villager: "villager.fern",
     line: "villager.fern.morning.1",
-    trades: [{ recipeId: "recipe.trade.fern.carrot_seeds", left: 6 }],
+    trades: [{ recipeId: "recipe.trade.fern.carrot_seeds", left: 6, pels: 19, hearts: 0 }],
     missing: ["no_light"],
     buysLeft: 40,
+    points: 120,
+    gave: "loved",
+    paid: 0,
+    chain: { step: "chain.fern.1", progress: [2], ready: false },
+    scene: null,
+  },
+  friendship: { villager: "villager.fern", points: 500, heartUp: true },
+  chain: { villager: "villager.fern", step: 1 },
+  scene: { villager: "villager.fern", scene: "scene.fern.4", state: "play" },
+  requests: {
+    list: [
+      {
+        villager: "villager.bram",
+        kind: "bring",
+        ref: { item: "item.brick" },
+        count: 8,
+        doneBy: "p1",
+      },
+    ],
   },
   plotOffer: { px: 1, py: 0, features: ["plot.pond", "plot.grove", "plot.cove"] },
   plotRaised: { px: 1, py: 0, feature: "plot.pond" },
@@ -669,8 +697,10 @@ describe("refusal reasons (7.4)", () => {
       "drawer_full",
       "backpack_worn",
       "nothing_to_undo",
+      "gift_week",
+      "few_hearts",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(52);
+    expect(RejectReasonSchema.options).toHaveLength(54);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -704,8 +734,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 24", () => {
-  expect(PROTOCOL_VERSION).toBe(24);
+test("the protocol is at version 25", () => {
+  expect(PROTOCOL_VERSION).toBe(25);
 });
 
 describe("bindings (12)", () => {

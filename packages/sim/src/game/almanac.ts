@@ -1,11 +1,12 @@
 import { wearBackpack } from "./storage";
-import { HOME_ZONE, type Objective, type QuestDef } from "@azalea/content";
+import { HOME_ZONE, type ChainStepDef, type Objective, type QuestDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { helpersAtWork } from "./helpers";
 import { plotsRaised } from "./plots";
 import { openPod } from "./pods";
+import { bestHearts, heartsOf } from "./friendship";
 import { freeHomes, villagersHere } from "./villagers";
 import { itemMatcher } from "./skills";
 import type { GameEvent, GameReject, Player } from "./state";
@@ -107,6 +108,11 @@ interface Check {
   /** True on the slow count (tiles, plots), which does not run on every change. */
   readonly slow: boolean;
   readonly lenient: boolean;
+  /**
+   * Set for a step of a villager's story (6.4): "hold this" looks in this
+   * character's bag only, and hearts are their own.
+   */
+  readonly player?: Player;
 }
 
 const toward = (value: number, target: number): Mark => ({
@@ -124,9 +130,10 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     // Met when any one member who is here holds them all.
     const matches = itemMatcher(draft, objective.have);
     let most = 0;
-    for (const player of draft.players.values()) {
+    for (const player of check.player ? [check.player] : draft.players.values()) {
       most = Math.max(most, countWhere(player.inventory, matches));
     }
+    if (check.player) return toward(most, objective.count);
     const mark = toward(most, objective.count);
     return check.lenient ? { value: objective.count, met: true } : mark;
   }
@@ -160,10 +167,14 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     return toward(check.census.freeHomesOf(), objective.freeHomes);
   }
   if ("villagers" in objective) return toward(villagersHere(draft), objective.villagers);
-  // Friendship arrives with the v0.4 stage A rules (docs/25-milestone-v0.4-spec.md, 6.1).
-  // Until then nobody has any hearts.
-  if ("friendship" in objective) return toward(0, objective.hearts);
-  if ("befriended" in objective) return toward(0, objective.befriended);
+  // Hearts (v0.4, 5.2): a story step's own, or the best of the members here for a world quest.
+  const hearts = (villager: string) =>
+    check.player ? heartsOf(draft, check.player, villager) : bestHearts(draft, villager);
+  if ("friendship" in objective) return toward(hearts(objective.friendship), objective.hearts);
+  if ("befriended" in objective) {
+    const friends = draft.lookups.villagers.filter((def) => hearts(def.id) >= objective.hearts);
+    return toward(friends.length, objective.befriended);
+  }
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 
@@ -174,6 +185,20 @@ function measure(check: Check, objective: Objective, before: number | undefined)
 export function objectivesHold(draft: Draft, objectives: readonly Objective[]): boolean {
   const check: Check = { draft, census: new Census(draft), slow: true, lenient: false };
   return objectives.every((objective) => measure(check, objective, undefined).met);
+}
+
+/**
+ * How far one character is with a step of a villager's story (6.4): world
+ * counts as the world has them, "hold this" in their own bag, hearts their own.
+ */
+export function chainProgress(
+  draft: Draft,
+  player: Player,
+  step: ChainStepDef,
+): { progress: number[]; ready: boolean } {
+  const check: Check = { draft, census: new Census(draft), slow: true, lenient: false, player };
+  const marks = step.objectives.map((objective) => measure(check, objective, undefined));
+  return { progress: marks.map((mark) => mark.value), ready: marks.every((mark) => mark.met) };
 }
 
 /** A record with one key left out. */

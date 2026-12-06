@@ -3,6 +3,7 @@ import type { Appearance, ChatLine } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
   EMPTY_WORLD,
+  VILLAGER_MOOD,
   chunkCoord,
   chunkKey,
   createZoneState,
@@ -11,7 +12,9 @@ import {
   gameLookups,
   type Activity,
   type Cell,
+  type DailyRequest,
   type Drop,
+  type Friendship,
   type GameContent,
   type GameState,
   type Grid,
@@ -24,6 +27,7 @@ import {
   type SkillState,
   type TileEntity,
   type Villager,
+  type VillagerGoal,
   type ZoneBounds,
   type ZoneState,
 } from "@azalea/sim";
@@ -33,7 +37,7 @@ import {
  * docs/23-milestone-v0.2-spec.md, 3.1). Bumped when the shape changes:
  * migrations live in `./migrations`.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** What M0 saved: a seed and a clock, nothing else. */
 export interface WorldStateV1 {
@@ -67,7 +71,11 @@ export interface VillagerState {
   readonly arrivedOnDay: number | null;
   readonly home: Cell | null;
   readonly pos: { readonly x: number; readonly y: number; readonly h: number };
-  readonly goal: "home" | "plaza" | "bed";
+  readonly goal: VillagerGoal;
+  /** v0.4 (save version 6): happiness, the last favorite meal and the last week of a gift. */
+  readonly happiness?: number;
+  readonly fedDay?: number;
+  readonly giftedWeek?: number;
 }
 
 /**
@@ -122,20 +130,27 @@ export interface WorldState extends WorldRest {
   readonly sold: Readonly<Record<string, number>>;
   /** What the crates paid characters who were away, given when they next come in (6.9). */
   readonly unpaid: Readonly<Record<string, Payout>>;
+  /** Today's requests (v0.4, 5.4). */
+  readonly requests: { readonly day: number; readonly list: readonly DailyRequest[] };
 }
 
+/** What v0.3 saved: everything but the parts v0.4 adds. */
+export type WorldStateV5 = Omit<WorldState, "saveVersion" | "requests"> & {
+  readonly saveVersion: 5;
+};
+
 /** What v0.2 saved: everything but the parts v0.3 adds. */
-export type WorldStateV3 = Omit<WorldState, "saveVersion" | "sold" | "unpaid"> & {
+export type WorldStateV3 = Omit<WorldState, "saveVersion" | "sold" | "unpaid" | "requests"> & {
   readonly saveVersion: 3;
 };
 
 /** What v0.3 saved before fishing and the crate's payout (stage D). */
-export type WorldStateV4 = Omit<WorldState, "saveVersion" | "unpaid"> & {
+export type WorldStateV4 = Omit<WorldState, "saveVersion" | "unpaid" | "requests"> & {
   readonly saveVersion: 4;
 };
 
 export type SavedWorldState =
-  WorldStateV1 | WorldStateV2 | WorldStateV3 | WorldStateV4 | WorldState;
+  WorldStateV1 | WorldStateV2 | WorldStateV3 | WorldStateV4 | WorldStateV5 | WorldState;
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
@@ -183,6 +198,9 @@ export interface CharacterV3 {
   readonly casts: { readonly day: number; readonly count: number };
   /** Remapped keys and buttons (12). Empty when nothing is remapped. */
   readonly bindings: Readonly<Record<string, string>>;
+  /** v0.4: friendship with each villager met, and the steps of each story claimed (5.2, 5.3). */
+  readonly friendship: Readonly<Record<string, Friendship>>;
+  readonly chains: Readonly<Record<string, number>>;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */
@@ -289,8 +307,21 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       ? { ...fresh, events: home.events, drops: home.drops, nextDropId: home.nextDropId }
       : fresh;
   }
-  const { pity, flags, counters, seen, quests, time, weather, daily, blooms, plots, sold, unpaid } =
-    save.state;
+  const {
+    pity,
+    flags,
+    counters,
+    seen,
+    quests,
+    time,
+    weather,
+    daily,
+    blooms,
+    plots,
+    sold,
+    unpaid,
+    requests,
+  } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
   for (const [id, saved] of Object.entries(save.state.villagers)) {
@@ -303,6 +334,10 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       facing: "down",
       path: null,
       asleep: false,
+      ...VILLAGER_MOOD,
+      happiness: saved.happiness ?? VILLAGER_MOOD.happiness,
+      fedDay: saved.fedDay ?? VILLAGER_MOOD.fedDay,
+      giftedWeek: saved.giftedWeek ?? VILLAGER_MOOD.giftedWeek,
     };
   }
   const lookups = gameLookups(values.content);
@@ -333,6 +368,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     villagers,
     sold,
     unpaid,
+    requests,
   };
 }
 
@@ -371,6 +407,7 @@ export function worldStateOf(
     plots: game.plots,
     sold: game.sold,
     unpaid: game.unpaid,
+    requests: game.requests,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [
@@ -380,6 +417,9 @@ export function worldStateOf(
           home: villager.home,
           pos: villager.pos,
           goal: villager.goal,
+          happiness: villager.happiness,
+          fedDay: villager.fedDay,
+          giftedWeek: villager.giftedWeek,
         },
       ]),
     ),

@@ -1,6 +1,6 @@
 import { content } from "@azalea/content";
 import { codeOf, PLAYER_ACTIONS } from "@azalea/protocol";
-import type { GameState, ItemStack, Villager } from "@azalea/sim";
+import { VILLAGER_MOOD, type GameState, type ItemStack, type Villager } from "@azalea/sim";
 import { BIG_LAWN, house, stacks, World, type House, type WorldOptions } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig, type Client, type Start } from "./testing/rig";
@@ -57,6 +57,7 @@ function living(home: House | null, at = { x: 0.5, y: 0.5, h: 18 }): Villager {
     facing: "down",
     path: null,
     asleep: false,
+    ...VILLAGER_MOOD,
   };
 }
 

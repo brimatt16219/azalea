@@ -127,6 +127,15 @@ const v03 = {
   sold: z.record(z.string(), int.min(0)),
 };
 
+/** What the crates owe characters who were away (v0.3, 6.9). */
+const unpaid = z.record(
+  z.string(),
+  z.object({
+    pels: int.min(0),
+    lines: z.array(z.object({ item: z.string().min(1), count: int.min(1), pels: int.min(0) })),
+  }),
+);
+
 const StateRow = z.discriminatedUnion("saveVersion", [
   z.object({ saveVersion: z.literal(1), ...base }),
   z.object({
@@ -173,16 +182,39 @@ const StateRow = z.discriminatedUnion("saveVersion", [
   // v0.3 stage C: v0.2 and what was sold today.
   z.object({ saveVersion: z.literal(4), ...v03 }),
   // v0.3 stage D: what the crates paid characters who were away (6.9).
+  z.object({ saveVersion: z.literal(5), ...v03, unpaid }),
+  // v0.4 stage A: villagers' moods and schedules, and the day's requests (5.4).
   z.object({
-    saveVersion: z.literal(5),
+    saveVersion: z.literal(6),
     ...v03,
-    unpaid: z.record(
+    unpaid,
+    villagers: z.record(
       z.string(),
       z.object({
-        pels: int.min(0),
-        lines: z.array(z.object({ item: z.string().min(1), count: int.min(1), pels: int.min(0) })),
+        arrivedOnDay: int.nullable(),
+        home: CellSchema.nullable(),
+        pos: z.object({ x: z.number(), y: z.number(), h: z.number() }),
+        goal: z.enum(["home", "plaza", "work", "cafe", "tavern", "friend", "bed"]),
+        happiness: z.number().min(0).max(100).optional(),
+        fedDay: int.min(0).optional(),
+        giftedWeek: int.min(-1).optional(),
       }),
     ),
+    requests: z.object({
+      day: int.min(0),
+      list: z.array(
+        z.object({
+          villager: z.string().min(1),
+          kind: z.enum(["bring", "cook", "catch", "craft"]),
+          ref: z.union([
+            z.object({ item: z.string().min(1) }),
+            z.object({ tag: z.string().min(1) }),
+          ]),
+          count: int.min(1),
+          doneBy: z.string().nullable(),
+        }),
+      ),
+    }),
   }),
 ]);
 
@@ -224,6 +256,20 @@ const CharacterRow = z.object({
   casts: z.object({ day: int.min(0), count: int.min(0) }).optional(),
   // From v0.3 P3: remapped controls. Checked again on load, so an old entry never blocks it.
   bindings: z.record(z.string(), z.string()).optional(),
+  // From v0.4: friendship with each villager met, and the steps of each story claimed.
+  friendship: z
+    .record(
+      z.string(),
+      z.object({
+        points: int.min(0),
+        talkedDay: int.min(0),
+        giftWeek: int.min(-1),
+        gifts: int.min(0),
+        scenes: z.array(z.string()),
+      }),
+    )
+    .optional(),
+  chains: z.record(z.string(), int.min(0)).optional(),
 });
 
 const ChatRow = z.object({

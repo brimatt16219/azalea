@@ -24,6 +24,9 @@ import { lookups } from "../net/WorldMirror";
 import { keepBindings, lastBindings } from "../settings";
 import { MORNING_MS, createPlayStore } from "./play";
 
+/** What a v0.4 talk adds, when nothing was given and nothing began. */
+const NO_NEWS = { points: 0, gave: null, paid: 0, chain: null, scene: null } as const;
+
 function setup() {
   const mirror = homeMirror();
   const feed = createSnapshotFeed();
@@ -824,9 +827,10 @@ describe("villagers in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", (
     payload: {
       villager: FERN,
       line: "villager.fern.morning.1",
-      trades: [{ recipeId: SEEDS, left }],
+      trades: [{ recipeId: SEEDS, left, pels: 20, hearts: 0 }],
       missing: ["no_light"],
       buysLeft: 40,
+      ...NO_NEWS,
     },
   });
 
@@ -949,7 +953,7 @@ describe("Waters and Pels in the play store (docs/24-milestone-v0.3-spec.md, 11.
     });
     const talk = (buysLeft: number): ServerMessage => ({
       type: "talk",
-      payload: { villager: buyer.id, line: "", trades: [], missing: [], buysLeft },
+      payload: { villager: buyer.id, line: "", trades: [], missing: [], buysLeft, ...NO_NEWS },
     });
     mirror.apply(talk(5));
     state().sellMenu();

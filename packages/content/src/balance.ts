@@ -385,12 +385,19 @@ export const balance = {
     /** Points for the first talk of the day, a daily request, a chain step. */
     talk: 20,
     request: 60,
-    chainStep: 150,
+    /** A step of their story is a full heart (call 37). */
+    chainStep: 250,
     /** Hearts from which a villager's shop is cheaper, and by how much. */
     discountHearts: 2,
     discount: 0.05,
     /** Days a favorite dish lifts happiness. */
     fedDays: 3,
+  },
+  /** Heart scenes (6.3): how long a line stays, how long a walk may take, how far the player may stray. */
+  scenes: {
+    saySec: 3,
+    walkMaxSec: 15,
+    leaveTiles: 8,
   },
   /** A villager's mood, worked out at 6:00 (6.2). */
   happiness: {

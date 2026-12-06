@@ -1,6 +1,7 @@
 import type {
   FishDef,
   BlockDef,
+  ChainStepDef,
   BloomDef,
   CookRecipeDef,
   FluidDef,
@@ -50,6 +51,7 @@ export interface GameContent {
   readonly mutations?: readonly MutationDef[];
   readonly cookRecipes?: readonly CookRecipeDef[];
   readonly fish?: readonly FishDef[];
+  readonly chainSteps?: readonly ChainStepDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -100,6 +102,8 @@ export interface GameLookups extends ZoneLookups {
   cookRecipesAt(station: string): readonly CookRecipeDef[];
   /** Every fish, in the order they are defined (6.8). */
   readonly fish: readonly FishDef[];
+  /** A villager's story step by its number (1 on), v0.4 (5.3). */
+  chainStep(villager: string, step: number): ChainStepDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -179,6 +183,8 @@ export function gameLookups(content: GameContent): GameLookups {
     quests: content.quests ?? [],
     villagers: content.villagers ?? [],
     villager: (id) => villagers.get(id),
+    chainStep: (villager, step) =>
+      (content.chainSteps ?? []).find((one) => one.villager === villager && one.step === step),
     bloom: (index) => blooms.get(index),
     material: (id) => materials.get(id),
     toolModifier: (id) => toolModifiers.get(id),

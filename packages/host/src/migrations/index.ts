@@ -51,6 +51,12 @@ export function migrateWorldState(saved: SavedWorldState): WorldState {
     // 4 -> 5 (v0.3 stage D): nobody is owed a payout yet.
     state = { ...state, saveVersion: 5, unpaid: {} };
   }
+  if (state.saveVersion === 5) {
+    // 5 -> 6 (v0.4 stage A): no requests yet; the first morning draws them.
+    // Villagers take their mood when they load (`gameFromSave`), and
+    // characters their friendship (`migrateCharacter`).
+    state = { ...state, saveVersion: 6, requests: { day: 0, list: [] } };
+  }
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(
       `save version ${String((saved as { saveVersion: unknown }).saveVersion)} is not supported`,

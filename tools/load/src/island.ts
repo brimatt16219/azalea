@@ -1,6 +1,7 @@
 import { HOME_ZONE, balance, content } from "@azalea/content";
 import type { CharacterState } from "@azalea/host";
 import {
+  VILLAGER_MOOD,
   NEW_CHARACTER,
   gameLookups,
   type GameState,
@@ -245,6 +246,7 @@ export function fullIsland(seed: number): { state: GameState; counts: IslandCoun
       facing: "down",
       path: null,
       asleep: false,
+      ...VILLAGER_MOOD,
     };
   });
 

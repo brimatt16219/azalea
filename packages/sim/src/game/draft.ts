@@ -26,6 +26,7 @@ import type {
   ScheduledEvent,
   SleepState,
   Payout,
+  Requests,
   Villager,
   Weather,
   ZoneState,
@@ -601,6 +602,7 @@ export class Draft {
   villagers: Readonly<Record<string, Villager>>;
   sold: Readonly<Record<string, number>>;
   unpaid: Readonly<Record<string, Payout>>;
+  requests: Requests;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -645,6 +647,7 @@ export class Draft {
     this.villagers = base.villagers;
     this.sold = base.sold;
     this.unpaid = base.unpaid;
+    this.requests = base.requests;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -813,6 +816,7 @@ export class Draft {
       villagers: this.villagers,
       sold: this.sold,
       unpaid: this.unpaid,
+      requests: this.requests,
     };
   }
 }

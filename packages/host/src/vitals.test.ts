@@ -100,7 +100,7 @@ describe("the furnace through the wire (acceptance test 94)", () => {
 });
 
 describe("a save from v0.2 (acceptance test 105)", () => {
-  test("a version 3 save loads as version 5, and its characters get full hearts", async () => {
+  test("a version 3 save loads as version 6, and its characters get full hearts", async () => {
     const first = await Rig.starter({ a: { at: [1.5, 4.5], items: stacks("item.wood_axe") } });
     await first.host.stop();
     const stored = first.storage.worlds.get(WORLD);
@@ -126,7 +126,7 @@ describe("a save from v0.2 (acceptance test 105)", () => {
     a.leave();
     await rig.host.settled();
     const saved = storage.worlds.get(WORLD);
-    expect(saved?.state).toMatchObject({ saveVersion: 5, sold: {}, unpaid: {} });
+    expect(saved?.state).toMatchObject({ saveVersion: 6, sold: {}, unpaid: {} });
     expect(saved?.characters.get("a")).toMatchObject({ health: 100, journal: [] });
   });
 });
