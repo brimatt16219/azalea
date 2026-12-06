@@ -71,7 +71,7 @@ export type MirrorChange =
   /** What the kitchen of the open cooking station can make. */
   | { kind: "kitchen" }
   /** The wallet changed (D-080). */
-  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" }
+  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" | "dev" }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }
   /** The open shipping crate's own slots or the day's sales changed (6.9). */
@@ -87,6 +87,9 @@ export type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"] & 
 export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
 /** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
 export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
+export type DevTools = NonNullable<
+  Extract<ServerMessage, { type: "welcome" }>["payload"]["devTools"]
+>;
 
 export interface OpenContainer extends CellRef {
   slots: (ItemStack | null)[];
@@ -158,6 +161,8 @@ export interface WorldMirror {
   readonly crate: CrateView | null;
   /** Petals the Azalea has opened. */
   readonly blooms: number;
+  /** The dev presets, when this world's server allows dev tools (D-086). */
+  readonly devTools: DevTools | null;
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
   readonly plots: ReadonlyMap<string, { readonly feature?: string }>;
   /** The features offered for plots we looked at, by `plotKey`. */
@@ -205,6 +210,7 @@ export function createWorldMirror(): WorldMirror {
   let line: LineNews | null = null;
   let crate: CrateView | null = null;
   let blooms = 0;
+  let devTools: DevTools | null = null;
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
   const listeners = new Set<(change: MirrorChange) => void>();
@@ -273,6 +279,7 @@ export function createWorldMirror(): WorldMirror {
         line = null;
         crate = null;
         blooms = payload.blooms;
+        devTools = payload.devTools;
         plots.clear();
         offers.clear();
         for (const plot of payload.plots) {
@@ -564,6 +571,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get crate() {
       return crate;
+    },
+    get devTools() {
+      return devTools;
     },
     get blooms() {
       return blooms;

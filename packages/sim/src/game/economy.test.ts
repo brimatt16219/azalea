@@ -279,3 +279,20 @@ describe("villager trades and buying (test 130)", () => {
     ).toBe("wrong_target");
   });
 });
+
+describe("dev tools (D-086)", () => {
+  test("a dev gift lands whole or not at all, and dev Pels are credited", () => {
+    const world = World.of([LAWN]).join("ada", 1.5, 0.5);
+    const give = (count: number) =>
+      world.act("ada", { type: "devGive", items: [{ item: TURNIP, count }] });
+    expect(give(5)).toBeUndefined();
+    expect(world.has("ada", TURNIP)).toBe(5);
+    expect(give(99 * 40)).toBe("inventory_full");
+    expect(world.has("ada", TURNIP)).toBe(5);
+
+    expect(world.act("ada", { type: "devPels", pels: 0 })).toBe("not_allowed");
+    expect(world.act("ada", { type: "devPels", pels: 1000 })).toBeUndefined();
+    expect(world.player("ada").pels).toBe(1000);
+    expect(of(world, "wallet").at(-1)).toMatchObject({ gained: 1000, reason: "dev" });
+  });
+});

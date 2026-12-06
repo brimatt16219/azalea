@@ -476,6 +476,13 @@ export type GameAction =
   | { readonly type: "reelCancel"; readonly profileId: string }
   /** The player's easy minigames setting, from their device. */
   | { readonly type: "setEasy"; readonly profileId: string; readonly easy: boolean }
+  /**
+   * Dev tools only (D-086): things put straight into a bag, all or nothing,
+   * and Pels straight into a wallet. The host sends these only when its
+   * world allows dev tools, never for a player's own message otherwise.
+   */
+  | { readonly type: "devGive"; readonly profileId: string; readonly items: readonly ItemStack[] }
+  | { readonly type: "devPels"; readonly profileId: string; readonly pels: number }
   /** Sells from a slot to a villager who buys that kind of thing (5.10). */
   | {
       readonly type: "sellTo";
@@ -680,7 +687,7 @@ export type GameEvent =
       readonly profileId: string;
       readonly pels: number;
       readonly gained: number;
-      readonly reason: "crate" | "trade" | "sale";
+      readonly reason: "crate" | "trade" | "sale" | "dev";
     }
   /** The crates paid a character, at 6:00 or, for one who was away, when they came in. */
   | {

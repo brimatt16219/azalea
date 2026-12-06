@@ -29,6 +29,7 @@ const server = createGameServer({
   clientOrigins: config.clientOrigins,
   nowMs,
   log,
+  devTools: config.devTools,
 });
 
 // On SIGTERM Colyseus closes every room first, and each room saves its world

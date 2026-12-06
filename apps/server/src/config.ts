@@ -11,6 +11,8 @@ const ConfigSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   /** Optional. The commit this build came from, set by the deploy workflow. */
   RELEASE: z.string().optional(),
+  /** Optional. "1" turns on the dev tools in every world (D-086). Off unless set. */
+  DEV_TOOLS: z.string().optional(),
 });
 
 export interface ServerConfig {
@@ -20,6 +22,7 @@ export interface ServerConfig {
   clientOrigins: string[];
   sentryDsn: string | null;
   release: string;
+  devTools: boolean;
 }
 
 /** Reads settings from the environment. Fails loudly at start, never later. */
@@ -39,5 +42,6 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
       .filter((origin) => origin.length > 0),
     sentryDsn: parsed.data.SENTRY_DSN || null,
     release: parsed.data.RELEASE || "dev",
+    devTools: parsed.data.DEV_TOOLS === "1",
   };
 }

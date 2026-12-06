@@ -23,6 +23,7 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       zoneId: HOME_ZONE,
       bounds,
       tick: 0,
+      devTools: null,
       character: {
         inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
         selected: 0,

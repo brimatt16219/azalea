@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { rejectKey } from "../errors";
 import { FIRST_SKY } from "../net/GameConnection";
 import { createSeq, createSnapshotFeed, type WorldLink } from "../net/WorldLink";
-import { homeMirror } from "../testing/world";
+import { homeMessages, homeMirror } from "../testing/world";
 import { objectiveLines, questState, waitingClaims, whatNow } from "../ui/almanac";
 import { bagOrder } from "../ui/bagOrder";
 import { plotGrid } from "../ui/plots";
@@ -266,6 +266,18 @@ describe("the play store (11.4)", () => {
     state().say("   ");
     state().say("  hi Ben ");
     expect(sent).toEqual([{ type: "chat", payload: { seq: 1, text: "hi Ben" } }]);
+  });
+
+  test("dev tools send only when the welcome offered them (D-086)", () => {
+    const { mirror, sent, state } = setup();
+    state().dev({ do: "pels", pels: 1000 });
+    expect(sent).toEqual([]);
+    const { welcome } = homeMessages();
+    const kits = [{ id: "waters", label: "Hearth: waters" }];
+    mirror.apply({ ...welcome, payload: { ...welcome.payload, devTools: { kits } } });
+    expect(state().devTools?.kits).toEqual(kits);
+    state().dev({ do: "kit", kit: "waters" });
+    expect(sent).toEqual([{ type: "dev", payload: { seq: 1, do: "kit", kit: "waters" } }]);
   });
 
   test("a chat line floats over its speaker for a while, the newest one only", () => {

@@ -19,7 +19,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 18;
+const PROTOCOL = 19;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -61,6 +61,8 @@ export class Rig {
   readonly transport = new MemoryTransport();
   now = 1_000_000;
   seq = 0;
+  /** Dev tools (D-086) for the next wake: off, as on a real server. */
+  devTools = false;
   private sessions = 0;
 
   private constructor(
@@ -119,7 +121,14 @@ export class Rig {
       storage: this.storage,
       seed: 7,
       nowMs: this.now,
+      devTools: this.devTools,
     });
+  }
+
+  /** Restarts the world with dev tools on (D-086). */
+  async allowDevTools(): Promise<void> {
+    this.devTools = true;
+    await this.restart();
   }
 
   async restart(): Promise<void> {

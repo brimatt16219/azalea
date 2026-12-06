@@ -16,6 +16,8 @@ export interface ServerDeps extends HttpDeps {
   startQuests?: (worldId: string) => readonly string[] | undefined;
   /** Local development only: world flags a world wakes up with (the smoke test's forge). */
   startFlags?: (worldId: string) => readonly string[] | undefined;
+  /** Dev tools in every world (D-086): stage presets, items, the hour, Pels. Off unless set. */
+  devTools?: boolean;
 }
 
 /** Wires the HTTP endpoints and the world room into one Colyseus server. Does not listen yet. */
