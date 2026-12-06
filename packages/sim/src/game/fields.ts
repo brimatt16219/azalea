@@ -52,11 +52,6 @@ export function inGreenhouse(draft: Draft, zone: ZoneDraft, cell: Cell): boolean
   const known = found.get(tileKey(cell));
   if (known !== undefined) return known;
 
-  const fill = fillRoom(draft, zone, cell);
-  if (fill.open) {
-    found.set(tileKey(cell), false);
-    return false;
-  }
   const within = draft.balance.rooms.roofWithin;
   const glassRoof = (tile: Cell) => {
     for (let up = 1; up <= within; up++) {
@@ -65,6 +60,18 @@ export function inGreenhouse(draft: Draft, zone: ZoneDraft, cell: Cell): boolean
     }
     return false;
   };
+  // Open sky or another roof overhead settles it without walking the room: most crops stop here.
+  if (!glassRoof(cell)) {
+    found.set(tileKey(cell), false);
+    return false;
+  }
+  const fill = fillRoom(draft, zone, cell);
+  if (fill.open) {
+    // Every tile the fill reached is part of the same open ground, so none of them is asked again.
+    for (const tile of fill.tiles) found.set(tileKey(tile), false);
+    found.set(tileKey(cell), false);
+    return false;
+  }
   const glass = fill.tiles.every(glassRoof);
   for (const tile of fill.tiles) found.set(tileKey(tile), glass);
   return glass;

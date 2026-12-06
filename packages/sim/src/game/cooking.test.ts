@@ -346,11 +346,16 @@ describe("kitchens (6.7, acceptance test 120)", () => {
     expect(world.state.counters["kitchen"]).toBe(4);
   });
 
-  test("a kitchen of 40 pieces is found whole", () => {
+  test("a kitchen of 40 pieces is found whole, once, and kept until a piece changes", () => {
     const pieces = Array.from({ length: 40 }, (_, i) => piece("counter", i % 8, Math.floor(i / 8)));
     const zone = draftOf(World.of([LAWN], pieces)).zone(HOME);
     if (!zone) throw new Error("no zone");
-    expect(kitchenAt(zone, { x: 0, y: 0, z: 9 })).toHaveLength(40);
+    const kitchen = kitchenAt(zone, { x: 0, y: 0, z: 9 });
+    expect(kitchen).toHaveLength(40);
+    // Asked from any of its pieces, the same kitchen comes back without a second search.
+    expect(kitchenAt(zone, { x: 7, y: 4, z: 9 })).toBe(kitchen);
+    zone.removeEntity(7, 4, 9);
+    expect(kitchenAt(zone, { x: 0, y: 0, z: 9 })).toHaveLength(39);
   });
 });
 

@@ -1,6 +1,12 @@
 import type { CookNeed, CookRecipeDef, Flavor, Food, TileEntityDef } from "@azalea/content";
 import { cellKey } from "../world/grid";
-import type { ItemInstance, ItemStack, Stars, TileEntity } from "../world/tileEntities";
+import type {
+  ItemInstance,
+  ItemStack,
+  Stars,
+  TileEntities,
+  TileEntity,
+} from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
 import { addStack, type Slots } from "./inventory";
@@ -243,11 +249,33 @@ function isPiece(zone: ZoneDraft, entity: TileEntity | undefined): entity is Til
 }
 
 /**
+ * Kitchens found, per tile entities, by the cell of each of their pieces. Any
+ * change to a tile entity makes a new map, so the cache drops itself (spec 8).
+ */
+const kitchens = new WeakMap<TileEntities, Map<string, readonly TileEntity[]>>();
+
+/**
  * The kitchen a piece belongs to: every kitchen piece reached from it side to
  * side, a layer up or down at most. Empty when the cell holds no piece. In
- * the order they were found, the piece itself first.
+ * the order they were found from the first piece looked at. Worked out once
+ * for the whole kitchen and kept.
  */
-export function kitchenAt(zone: ZoneDraft, cell: Cell): TileEntity[] {
+export function kitchenAt(zone: ZoneDraft, cell: Cell): readonly TileEntity[] {
+  let found = kitchens.get(zone.tileEntities);
+  if (!found) {
+    found = new Map();
+    kitchens.set(zone.tileEntities, found);
+  }
+  const key = cellKey(cell.x, cell.y, cell.z);
+  const known = found.get(key);
+  if (known) return known;
+  const kitchen = findKitchen(zone, cell);
+  for (const piece of kitchen) found.set(cellKey(piece.x, piece.y, piece.z), kitchen);
+  if (kitchen.length === 0) found.set(key, kitchen);
+  return kitchen;
+}
+
+function findKitchen(zone: ZoneDraft, cell: Cell): readonly TileEntity[] {
   const start = zone.entity(cell.x, cell.y, cell.z);
   if (!isPiece(zone, start)) return [];
   const seen = new Set([cellKey(start.x, start.y, start.z)]);

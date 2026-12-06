@@ -1,0 +1,1148 @@
+import { describe, expect, test } from "vitest";
+import { balance, quests as questDefs } from "@azalea/content";
+import { Draft } from "./draft";
+import { markerAt, reelPattern } from "./fishing";
+import { World, defs } from "../testing/game";
+import { GROUND, ME, ON, SPOT, Solo, rootsAndStone } from "../testing/solo";
+import type { ItemStack } from "../world/tileEntities";
+
+/**
+ * The scripted solo run of the v0.3 wrap-up (docs/24-milestone-v0.3-spec.md,
+ * build order 17, and the roadmap's done line): the v0.2 run, then the Water
+ * chapter, then the Hearth from the first glint of ore to an iron tool and 15
+ * dishes, with only what the island gives. The rest of the Sprout capstone
+ * (150 tiles, three plots, neighbors) is its own work with its own tests, so
+ * it is the one thing handed over: the quests it needs are finished and their
+ * rewards are never claimed.
+ */
+
+type Cell2 = readonly [number, number];
+
+/** Where things stand on the cobblestone yard laid north of the island (y below 0). */
+const AT = {
+  barrel: [0, -2],
+  kiln: [2, -2],
+  crucible: [4, -2],
+  fire: [5, -2],
+  furnace: [7, -2],
+  toolBench: [9, -2],
+  /** Where more chests go, as they fill: on the island first, then the yard once it is laid. */
+  chests: [
+    [0, 3],
+    [1, 3],
+    [9, -4],
+    [10, -4],
+    [9, -5],
+    [10, -5],
+    [9, -6],
+    [10, -6],
+    [9, -7],
+    [10, -7],
+    [9, -8],
+    [10, -8],
+    [9, -9],
+    [10, -9],
+  ],
+  crush: [7, -1],
+  springs: [
+    [0, -4],
+    [2, -4],
+    [4, -4],
+    [6, -4],
+  ],
+  /** The Foundry's controller. Its floor is the yard itself, in foundry bricks. */
+  foundry: [3, -7],
+  table: [3, -10],
+  pot: [-4, -6],
+  kitchenFire: [-3, -6],
+  skillet: [-2, -6],
+  oven: [-3, -7],
+  bowl: [-4, -8],
+  sink: [-2, -8],
+} as const;
+
+/** A tool with no wear left, which does nothing until it is mended. */
+function worn(stack: ItemStack | null | undefined): boolean {
+  const inst = stack?.inst;
+  if (!inst) return false;
+  if ("tool" in inst) return inst.tool.durability <= 0;
+  return "durability" in inst && inst.durability <= 0;
+}
+
+/** The farm: dirt laid on the ground layer south of the island. */
+const FARM: readonly Cell2[] = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((x) => [
+  [x, 5] as const,
+  [x, 6] as const,
+]);
+
+/** Beds of plain dirt for flowers, which do not grow on farmland. */
+const BEDS: readonly Cell2[] = [
+  [8, 5],
+  [8, 6],
+];
+
+/** What plants each crop. */
+const SEED: Readonly<Record<string, string>> = {
+  "item.turnip": "item.turnip_seeds",
+  "item.carrot": "item.carrot_seeds",
+  "item.potato": "item.potato",
+  "item.onion": "item.onion_seeds",
+  "item.strawberry": "item.strawberry_seeds",
+  "item.daisy": "item.daisy_seeds",
+};
+
+/** What stays in the bag; the rest goes to a chest. */
+const KEEP = new Set([
+  "item.wood_axe",
+  "item.stone_axe",
+  "item.stone_pickaxe",
+  "item.stone_hammer",
+  "item.wood_hoe",
+  "item.wood_rod",
+  "item.wood_bucket",
+  "item.wood_bucket_water",
+  "item.clay_bucket",
+  "item.clay_bucket_water",
+  "item.clay_bucket_magma",
+  "item.heartwood_planks",
+  "item.heartwood_log",
+  "item.twig",
+  "item.cobblestone",
+  "item.gravel",
+  "item.sand",
+  "item.dust",
+  "item.clay",
+  "item.pebble",
+  "item.dirt",
+  // For trees, the compost barrel and rope.
+  "item.sapling",
+  "item.leaves",
+  "item.fiber",
+  "item.turnip_seeds",
+  "item.flax_seeds",
+  "item.rope",
+]);
+
+class Hearth extends Solo {
+  /** Quests handed over, whose rewards are not claimed. */
+  readonly granted = new Set<string>();
+
+  override claimAll(): void {
+    this.world.tick(1);
+    const claimed = new Set(this.world.player(ME).claimed);
+    for (const id of Object.keys(this.world.state.quests)) {
+      if (!claimed.has(id) && !this.granted.has(id)) this.do({ type: "claimQuest", questId: id });
+    }
+  }
+
+  /** A few logs at a time: a whole stack of planks at once would not fit in the bag. */
+  override logsToPlanks(): void {
+    const logs = Math.min(this.count("item.heartwood_log"), 16);
+    if (logs > 0) this.craft("recipe.planks", logs);
+  }
+
+  /** What a recipe takes is fetched from the chests first. */
+  override craft(recipeId: string, count = 1, at?: Cell2): void {
+    for (const input of defs.recipe(recipeId)?.inputs ?? []) {
+      const need = input.count * (input.consumed === false ? 1 : count);
+      if ("item" in input.ref && this.count(input.ref.item) < need) this.pull(input.ref.item);
+    }
+    if (!this.world.player(ME).inventory.includes(null)) {
+      const inputs = defs.recipe(recipeId)?.inputs ?? [];
+      this.tidy(
+        new Set([...KEEP, ...inputs.flatMap((i) => ("item" in i.ref ? [i.ref.item] : []))]),
+      );
+    }
+    super.craft(recipeId, count, at);
+  }
+
+  override hold(item: string | null): void {
+    if (item !== null && this.count(item) === 0) this.pull(item);
+    if (!this.world.player(ME).inventory.includes(null)) this.tidy();
+    super.hold(item);
+  }
+
+  override place(item: string, x: number, y: number, z: number): void {
+    if (this.count(item) === 0) this.pull(item);
+    super.place(item, x, y, z);
+  }
+
+  // Storage
+
+  chests(): Cell2[] {
+    return [...this.world.zone.tileEntities.values()]
+      .filter((entity) => entity.def === "te.wood_chest")
+      .map((entity) => [entity.x, entity.y] as const);
+  }
+
+  slots(x: number, y: number): readonly (ItemStack | null)[] {
+    return this.world.entity(x, y, ON)?.state.container?.slots ?? [];
+  }
+
+  /** Everything not kept in the bag goes into a chest, with a new chest when they are full. */
+  tidy(keep: ReadonlySet<string> = KEEP): void {
+    // Pebbles past a few are worth more as cobblestone.
+    const pebbles = Math.floor((this.count("item.pebble") - 16) / 4);
+    if (pebbles > 0) this.craft("recipe.cobblestone", pebbles);
+    // One stack of each kept thing stays, and every tool that is not worn out.
+    const away = () => {
+      const seen = new Set<string>();
+      return this.world
+        .player(ME)
+        .inventory.map((stack, slot) => ({ stack, slot }))
+        .filter(({ stack }) => {
+          if (!stack) return false;
+          if (defs.item(stack.item)?.tool) return worn(stack);
+          if (!keep.has(stack.item) || seen.has(stack.item)) return true;
+          seen.add(stack.item);
+          return false;
+        });
+    };
+    if (away().length === 0) return;
+    for (const [x, y] of this.chests()) {
+      if (!this.slots(x, y).some((slot) => slot === null)) continue;
+      this.use("open", x, y, ON);
+      for (const { stack, slot } of away()) {
+        if (!stack) continue;
+        const moved = this.world.act(ME, {
+          type: "moveItem",
+          from: { c: "inv", slot },
+          to: { c: "container", slot: -1 },
+          count: stack.count,
+        });
+        if (moved === "inventory_full") break;
+      }
+      this.do({ type: "containerClose" });
+      if (away().length === 0) return;
+    }
+    const spot = AT.chests.find(
+      ([x, y]) =>
+        this.top(x, y) === GROUND && !this.world.entity(x, y, ON) && !this.world.block(x, y, ON),
+    );
+    if (!spot) throw new Error(`the chests are full: ${away().map(({ stack }) => stack?.item)}`);
+    this.planks(8);
+    this.craft("recipe.wood_chest", 1, SPOT.workbench);
+    this.place("item.wood_chest", spot[0], spot[1], ON);
+    this.tidy(keep);
+  }
+
+  /** How many of an item there are, in the bag and the chests. */
+  total(item: string): number {
+    let count = this.count(item);
+    for (const [x, y] of this.chests()) {
+      for (const stack of this.slots(x, y)) if (stack?.item === item) count += stack.count;
+    }
+    return count;
+  }
+
+  /** Takes every stack of an item out of the chests. */
+  pull(item: string): number {
+    if (!this.world.player(ME).inventory.includes(null)) this.tidy(new Set([...KEEP, item]));
+    for (const [x, y] of this.chests()) {
+      if (!this.slots(x, y).some((stack) => stack?.item === item)) continue;
+      this.use("open", x, y, ON);
+      for (;;) {
+        const slot = this.slots(x, y).findIndex((stack) => stack?.item === item);
+        const stack = this.slots(x, y)[slot];
+        if (!stack) break;
+        const moved = this.world.act(ME, {
+          type: "moveItem",
+          from: { c: "container", slot },
+          to: { c: "inv", slot: -1 },
+          count: stack.count,
+        });
+        if (moved) break;
+      }
+      this.do({ type: "containerClose" });
+    }
+    return this.count(item);
+  }
+
+  // Ground
+
+  /** Lays cobblestone on the ground layer over every empty cell of a rectangle, from the land out. */
+  pave(from: Cell2, to: Cell2, skip: (x: number, y: number) => boolean = () => false): void {
+    const todo: Cell2[] = [];
+    for (let y = Math.min(from[1], to[1]); y <= Math.max(from[1], to[1]); y++) {
+      for (let x = Math.min(from[0], to[0]); x <= Math.max(from[0], to[0]); x++) {
+        if (!skip(x, y) && this.top(x, y) === null) todo.push([x, y]);
+      }
+    }
+    while (todo.length > 0) {
+      const next = todo.findIndex(([x, y]) =>
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([dx = 0, dy = 0]) => this.world.block(x + dx, y + dy, GROUND)),
+      );
+      if (next < 0) throw new Error("nothing to lay the yard against");
+      const [x, y] = todo.splice(next, 1)[0] ?? [0, 0];
+      this.cobble(1);
+      this.place("item.cobblestone", x, y, GROUND);
+    }
+  }
+
+  /** A cell of the void beside the land, for a bucket of sky water. */
+  voidBeside(near: Cell2): Cell2 {
+    for (let r = 1; r < 30; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const x = near[0] + dx;
+          const y = near[1] + dy;
+          if (this.top(x, y) !== null) continue;
+          if (this.top(x + 1, y) !== null || this.top(x, y + 1) !== null) return [x, y];
+        }
+      }
+    }
+    throw new Error("no sky anywhere");
+  }
+
+  // Stone
+
+  springs(): Cell2[] {
+    return AT.springs.filter(([x, y]) => this.world.entity(x, y, ON)?.def === "te.stone_spring");
+  }
+
+  /** Takes the cobblestone the springs have made. */
+  collectSprings(): void {
+    for (const [x, y] of this.springs()) {
+      const held = this.slots(x, y)[0];
+      if (!held) continue;
+      this.use("open", x, y, ON);
+      this.do({
+        type: "moveItem",
+        from: { c: "container", slot: 0 },
+        to: { c: "inv", slot: -1 },
+        count: held.count,
+      });
+      this.do({ type: "containerClose" });
+    }
+  }
+
+  /** At least this much cobblestone: from the springs once there are any, else from pebbles. */
+  cobble(atLeast: number): void {
+    for (let round = 0; this.count("item.cobblestone") < atLeast; round++) {
+      if (round > 2000) throw new Error(`still short of ${atLeast} cobblestone`);
+      if (this.springs().length > 0) {
+        this.collectSprings();
+        if (this.count("item.cobblestone") < atLeast) {
+          this.tend();
+          this.world.tick(400);
+        }
+        continue;
+      }
+      const short = atLeast - this.count("item.cobblestone");
+      const pebbles = Math.min(short, Math.floor(this.count("item.pebble") / 4));
+      if (pebbles > 0) this.craft("recipe.cobblestone", pebbles);
+      else this.sieveDirt(1);
+    }
+  }
+
+  /** Sieves dirt through the flint mesh, making the dirt first when there is none. */
+  sieveDirt(times: number): void {
+    for (let i = 0; i < times; i++) {
+      if (this.count("item.dirt") === 0 && this.pull("item.dirt") === 0) this.dirt(1);
+      this.hold("item.dirt");
+      this.use("work", ...SPOT.sieve, ON);
+      this.gather();
+      this.tidy();
+    }
+  }
+
+  /** A stone hammer with wear left in hand. */
+  hammer(): void {
+    const fresh = () =>
+      this.world.player(ME).inventory.some((s) => s?.item === "item.stone_hammer" && !worn(s));
+    if (!fresh()) {
+      // A worn hammer goes into the chest; a new one is made.
+      this.cobble(2);
+      this.twigs(2);
+      this.craft("recipe.stone_hammer", 1, SPOT.workbench);
+    }
+    const inHand = this.world.player(ME).inventory[this.world.player(ME).selected];
+    if (inHand?.item === "item.stone_hammer" && !worn(inHand)) return;
+    // Clearing a hand can move things about, so the hammer is looked for after.
+    this.hold(null);
+    const target = this.world.player(ME).selected;
+    const slot = this.world
+      .player(ME)
+      .inventory.findIndex((s) => s?.item === "item.stone_hammer" && !worn(s));
+    if (slot >= 0 && slot !== target) {
+      this.do({
+        type: "moveItem",
+        from: { c: "inv", slot },
+        to: { c: "inv", slot: target },
+        count: 1,
+      });
+    }
+  }
+
+  /** Crushes one step down: cobblestone to gravel, gravel to sand, sand to dust. */
+  crush(from: string, times: number): void {
+    const [x, y] = AT.crush;
+    for (let i = 0; i < times; i++) {
+      this.place(from, x, y, ON);
+      this.hammer();
+      this.goNear(x, y);
+      this.do({ type: "breakStart", x, y, z: ON });
+      this.world.ticksUntil(() => !this.world.block(x, y, ON), 2000);
+      this.gather();
+    }
+  }
+
+  gravel(atLeast: number): void {
+    const short = atLeast - this.count("item.gravel");
+    if (short <= 0) return;
+    this.cobble(short);
+    this.crush("item.cobblestone", short);
+  }
+
+  sand(atLeast: number): void {
+    const short = atLeast - this.count("item.sand");
+    if (short <= 0) return;
+    this.gravel(short);
+    this.crush("item.gravel", short);
+  }
+
+  dust(atLeast: number): void {
+    const short = atLeast - this.count("item.dust");
+    if (short <= 0) return;
+    this.sand(short);
+    this.crush("item.sand", short);
+  }
+
+  // Water and clay
+
+  /** A full bucket of water, scooped from the sky beside the barrel. */
+  water(): void {
+    if (this.count("item.wood_bucket_water") > 0) return;
+    const [x, y] = this.voidBeside(AT.barrel);
+    this.hold("item.wood_bucket");
+    this.use("fill", x, y, GROUND);
+  }
+
+  /** At least this much clay from the rain barrel: dust and water. */
+  clay(atLeast: number): void {
+    const [x, y] = AT.barrel;
+    for (let round = 0; this.count("item.clay") < atLeast; round++) {
+      if (round > 200) throw new Error(`still short of ${atLeast} clay`);
+      const short = atLeast - this.count("item.clay");
+      const barrel = this.world.entity(x, y, ON)?.state;
+      if ((barrel?.tank?.mb ?? 0) < 250) {
+        this.water();
+        this.hold("item.wood_bucket_water");
+        this.use("pour", x, y, ON);
+      }
+      const waiting = barrel?.processor?.in.reduce((n, s) => n + (s?.count ?? 0), 0) ?? 0;
+      if (waiting === 0) {
+        this.dust(Math.min(short, 4));
+        this.hold("item.dust");
+        this.use("deposit", x, y, ON);
+      }
+      this.world.tick(200);
+      if (this.world.entity(x, y, ON)?.state.processor?.out[0]) this.use("collect", x, y, ON);
+    }
+  }
+
+  // Machines that work by themselves
+
+  /** Puts things and their fuel in a kiln or furnace, waits, and takes out what it made. */
+  fire(at: Cell2, item: string, count: number, makes: string): void {
+    const [x, y] = at;
+    const want = this.count(makes) + count;
+    this.planks(count);
+    this.hold(item);
+    const before = this.count(item);
+    this.use("deposit", x, y, ON);
+    if (this.count(item) !== before - count && this.count(item) !== 0) {
+      throw new Error(`the machine took ${before - this.count(item)} of ${count} ${item}`);
+    }
+    this.hold("item.heartwood_planks");
+    this.use("deposit", x, y, ON);
+    for (let round = 0; this.count(makes) < want; round++) {
+      if (round > 100) throw new Error(`no ${makes} came out`);
+      this.world.tick(240);
+      if (this.world.entity(x, y, ON)?.state.processor?.out[0]) this.use("collect", x, y, ON);
+    }
+    // Fuel that was not burnt comes back.
+    this.takeAll(at);
+  }
+
+  /** Empties a machine's input slots back into the bag. */
+  takeAll(at: Cell2): void {
+    const [x, y] = at;
+    const slots = this.world.entity(x, y, ON)?.state.processor?.in ?? [];
+    slots.forEach((stack, slot) => {
+      if (!stack) return;
+      this.goNear(x, y);
+      this.do({
+        type: "machineMove",
+        x,
+        y,
+        z: ON,
+        from: { c: "in", slot },
+        to: { c: "inv", slot: -1 },
+        count: stack.count,
+      });
+    });
+  }
+
+  /** A clay bucket of magma from the crucible. */
+  magma(): void {
+    const [x, y] = AT.crucible;
+    if (this.count("item.clay_bucket") === 0) throw new Error("no clay bucket for magma");
+    this.cobble(4);
+    this.hold("item.cobblestone");
+    this.goNear(x, y);
+    this.do({
+      type: "machineMove",
+      x,
+      y,
+      z: ON,
+      from: { c: "inv", slot: this.slotOf("item.cobblestone") },
+      to: { c: "in", slot: -1 },
+      count: 4,
+    });
+    this.world.ticksUntil(() => (this.world.entity(x, y, ON)?.state.tank?.mb ?? 0) >= 1000, 5000);
+    this.hold("item.clay_bucket");
+    this.use("fill", x, y, ON);
+  }
+
+  // Ore
+
+  /** Swaps the mesh in the sieve. */
+  setMesh(mesh: string): void {
+    const [x, y] = SPOT.sieve;
+    if (this.slots(x, y)[0]?.item === mesh) return;
+    this.pull(mesh);
+    this.use("open", x, y, ON);
+    const old = this.slots(x, y)[0];
+    if (old) {
+      this.do({
+        type: "moveItem",
+        from: { c: "container", slot: 0 },
+        to: { c: "inv", slot: -1 },
+        count: 1,
+      });
+    }
+    this.do({
+      type: "moveItem",
+      from: { c: "inv", slot: this.slotOf(mesh) },
+      to: { c: "container", slot: 0 },
+      count: 1,
+    });
+    this.do({ type: "containerClose" });
+  }
+
+  /** Sieves gravel until there are this many pieces of an ore, chests counted. */
+  ore(piece: string, atLeast: number): void {
+    for (let round = 0; this.count(piece) < atLeast; round++) {
+      if (round > 3000) throw new Error(`still short of ${atLeast} ${piece}`);
+      if (round % 20 === 0 && this.pull(piece) >= atLeast) return;
+      this.gravel(1);
+      this.hold("item.gravel");
+      this.use("work", ...SPOT.sieve, ON);
+      this.gather();
+      if (round % 10 === 9) this.tidy(new Set([...KEEP, piece]));
+      if (round % 40 === 39) this.tend();
+    }
+  }
+
+  /** Chunks of an ore, four pieces each. */
+  chunks(ore: string, count: number): void {
+    const chunk = `item.${ore}_chunk`;
+    const short = count - this.count(chunk);
+    if (short <= 0) return;
+    this.ore(`item.${ore}_piece`, short * 4);
+    this.craft(`recipe.${ore}_chunk`, short, SPOT.workbench);
+  }
+
+  /** Ingots from the furnace, a chunk each. */
+  smelt(metal: string, count: number): void {
+    const ingot = `item.${metal}_ingot`;
+    const short = count - this.count(ingot);
+    if (short <= 0) return;
+    this.chunks(metal, short);
+    this.fire(AT.furnace, `item.${metal}_chunk`, short, ingot);
+  }
+
+  /** A furnace, with its compressed cobblestone. */
+  furnace(): void {
+    this.cobble(85);
+    this.craft("recipe.compress_cobblestone_x1", 9, SPOT.workbench);
+    this.craft("recipe.compress_cobblestone_x2", 1, SPOT.workbench);
+    if (this.count("item.brick") < 2) this.pull("item.brick");
+    this.craft("recipe.furnace", 1, SPOT.workbench);
+  }
+
+  // The Foundry
+
+  /** Holds something and puts it in a machine. */
+  give(item: string, at: Cell2, z = ON): void {
+    this.hold(item);
+    this.use("deposit", at[0], at[1], z);
+  }
+
+  /** Waits for the Foundry to melt everything in it. */
+  melted(): void {
+    const [x, y] = AT.foundry;
+    this.world.ticksUntil(() => {
+      const state = this.world.entity(x, y, ON)?.state;
+      const left = state?.processor?.in.some(Boolean) ?? false;
+      return !left && (state?.foundry?.melting.length ?? 0) === 0;
+    }, 20_000);
+  }
+
+  /** What the Foundry's tank holds of a molten metal. */
+  molten(metal: string): number {
+    const tank = this.world.entity(...AT.foundry, ON)?.state.foundry?.tank ?? [];
+    return tank.find((entry) => entry.fluid === `fluid.molten_${metal}`)?.mb ?? 0;
+  }
+
+  /** Casts with a cast on the table until it has made this many, taking each one out. */
+  cast(cast: string, makes: string, count: number): void {
+    const [x, y] = AT.table;
+    const table = () => this.world.entity(x, y, ON)?.state.processor;
+    const inTable = table()?.in[0]?.item;
+    if (inTable && inTable !== cast) {
+      this.goNear(x, y);
+      this.do({
+        type: "machineMove",
+        x,
+        y,
+        z: ON,
+        from: { c: "in", slot: 0 },
+        to: { c: "inv", slot: -1 },
+        count: 1,
+      });
+    }
+    if (table()?.in[0]?.item !== cast) this.give(cast, AT.table);
+    const want = this.count(makes) + count;
+    for (let round = 0; this.count(makes) < want; round++) {
+      if (round > 100) throw new Error(`the table made no ${makes}`);
+      this.world.tick(40);
+      if (table()?.out[0]) this.use("collect", x, y, ON);
+    }
+  }
+
+  // Food
+
+  /** What the farm is growing toward, in the bag and the chests. Empty until it is laid. */
+  wants: Readonly<Record<string, number>> = {};
+
+  /** Lays the farm: tilled dirt for crops, and plain dirt beside it for flowers. */
+  farm(wants: Readonly<Record<string, number>>): void {
+    // Laid from where there is room to stand, outward.
+    const reachable = ([x, y]: Cell2) => {
+      try {
+        this.goNear(x, y);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const bare = [...FARM, ...BEDS].filter(([x, y]) => this.top(x, y) === null);
+    while (bare.length > 0) {
+      const next = bare.findIndex(reachable);
+      if (next < 0) throw new Error("nowhere to stand to lay the farm");
+      const [x, y] = bare.splice(next, 1)[0] ?? [0, 0];
+      if (this.count("item.dirt") === 0 && this.pull("item.dirt") === 0) this.dirt(1);
+      this.place("item.dirt", x, y, GROUND);
+    }
+    for (const [x, y] of FARM) {
+      if (!this.world.block(x, y, GROUND)?.startsWith("block.farmland")) {
+        this.hold("item.wood_hoe");
+        this.use("till", x, y, GROUND);
+      }
+    }
+    this.wants = wants;
+    this.tend();
+  }
+
+  /** What is still short, counting what is growing. */
+  short(): string[] {
+    return Object.entries(this.wants)
+      .filter(([item, n]) => this.total(item) + this.planted(item) < n)
+      .map(([item]) => item);
+  }
+
+  /** One round of the farm: plant what is short, water the thirsty, pick the ripe. */
+  tend(): void {
+    if (Object.keys(this.wants).length === 0) return;
+    const sow = (cells: readonly Cell2[], flowers: boolean) => {
+      for (const [x, y] of cells) {
+        const crop = this.world.entity(x, y, ON);
+        if (!crop) {
+          const seed = this.short()
+            .filter((item) => (item === "item.daisy") === flowers)
+            .map((item) => SEED[item])
+            .find((item) => item && (this.count(item) > 0 || this.pull(item) > 0));
+          if (!seed) continue;
+          // Bare farmland goes back to dirt in time.
+          if (!flowers && !this.world.block(x, y, GROUND)?.startsWith("block.farmland")) {
+            this.hold("item.wood_hoe");
+            this.use("till", x, y, GROUND);
+          }
+          this.goNear(x, y);
+          const refused = this.world.act(ME, {
+            type: "place",
+            slot: this.slotOf(seed),
+            x,
+            y,
+            z: ON,
+          });
+          if (refused) {
+            throw new Error(`${seed} on ${this.world.block(x, y, GROUND)} was refused: ${refused}`);
+          }
+          continue;
+        }
+        if (crop.state.growable?.thirsty) {
+          this.water();
+          this.hold("item.wood_bucket_water");
+          this.use("water", x, y, GROUND);
+        }
+        this.goNear(x, y);
+        if (this.world.act(ME, { type: "interact", verb: "harvest", x, y, z: ON }) === undefined) {
+          this.gather();
+        }
+      }
+    };
+    sow(FARM, false);
+    sow(BEDS, true);
+  }
+
+  /** Tends the farm until the bag and chests hold what is wanted. */
+  grow(): void {
+    const done = () => Object.entries(this.wants).every(([item, n]) => this.total(item) >= n);
+    for (let round = 0; !done(); round++) {
+      if (round > 400) throw new Error(`the farm never grew ${this.short()}`);
+      this.tend();
+      this.world.tick(600);
+      if (round % 4 === 3) this.mowGrass();
+    }
+  }
+
+  /** How many of a crop or flower are growing. */
+  planted(item: string): number {
+    const name = item.replace("item.", "");
+    return [...FARM, ...BEDS].filter(([x, y]) => {
+      const def = this.world.entity(x, y, ON)?.def;
+      return def === `te.crop_${name}` || def === `te.flower_${name}`;
+    }).length;
+  }
+
+  /** Sieves dirt until there is a seed, unless the farm has already grown its crop. */
+  seed(seed: string): void {
+    const crop = Object.keys(SEED).find((item) => SEED[item] === seed);
+    const want = crop ? (this.wants[crop] ?? 0) : 0;
+    if (crop && this.total(crop) + this.planted(crop) >= want) return;
+    for (let round = 0; this.count(seed) === 0 && this.pull(seed) === 0; round++) {
+      if (round > 400) throw new Error(`no ${seed} from the sieve`);
+      this.sieveDirt(1);
+    }
+  }
+
+  /** Casts off the edge of the island and reels in one fish. */
+  fish(): string {
+    const [x, y] = this.voidBeside(FARM[0] ?? [0, 5]);
+    this.hold("item.wood_rod");
+    this.goNear(x, y);
+    const before = new Set(Object.keys(this.world.player(ME).catches));
+    const caught = () =>
+      this.world.player(ME).inventory.filter((s) => s && defs.item(s.item)?.tags.includes("fish"));
+    const had = caught().reduce((n, s) => n + (s?.count ?? 0), 0);
+    for (let tries = 0; tries < 20; tries++) {
+      this.do({ type: "cast", x, y, z: GROUND });
+      this.world.ticksUntil(() => this.world.player(ME).fishing?.state === "bite", 20_000);
+      this.do({ type: "fishInput", kind: "hook", slackTicks: 0 });
+      for (let hits = 0; this.world.player(ME).fishing && hits < 10; hits++) {
+        const line = this.world.player(ME).fishing;
+        if (!line) break;
+        const pattern = reelPattern(new Draft(this.world.state, this.world.ctx, 0), line);
+        const inZone = () => {
+          const at = markerAt(pattern, this.world.state.tick - line.reelStartTick);
+          return at >= pattern.zoneFrom && at <= pattern.zoneTo;
+        };
+        this.world.ticksUntil(inZone, 2000);
+        this.do({ type: "fishInput", kind: "tap", slackTicks: 0 });
+      }
+      this.world.ticksUntil(() => !this.world.player(ME).fishing, 400);
+      const now = caught().reduce((n, s) => n + (s?.count ?? 0), 0);
+      if (now > had) {
+        const fresh = Object.keys(this.world.player(ME).catches).find((id) => !before.has(id));
+        return fresh ?? "again";
+      }
+    }
+    throw new Error("nothing bit in twenty casts");
+  }
+
+  /** A fish in the bag, any kind. */
+  aFish(): string {
+    const isFish = (stack: ItemStack | null) =>
+      stack !== null && defs.item(stack.item)?.tags.includes("fish") === true;
+    const held = this.world.player(ME).inventory.find(isFish);
+    if (held) return held.item;
+    for (const [x, y] of this.chests()) {
+      const stored = this.slots(x, y).find(isFish);
+      if (stored) return stored.item;
+    }
+    throw new Error("no fish");
+  }
+
+  /** Puts one of each thing in a station, cooks, and takes the dish out. Returns the dish. */
+  cook(at: Cell2, items: readonly string[]): string {
+    const [x, y] = at;
+    this.tidy(new Set([...KEEP, ...items]));
+    for (const item of items) {
+      if (this.count(item) === 0) this.pull(item);
+      if (this.count(item) < items.filter((one) => one === item).length) {
+        throw new Error(`not enough ${item} to cook ${items}: ${this.count(item)}`);
+      }
+    }
+    this.use("open", x, y, ON);
+    items.forEach((item, slot) => {
+      this.do({
+        type: "moveItem",
+        from: { c: "inv", slot: this.slotOf(item) },
+        to: { c: "container", slot },
+        count: 1,
+      });
+    });
+    this.do({ type: "containerClose" });
+    this.goNear(x, y);
+    this.do({ type: "cook", x, y, z: ON });
+    this.world.ticksUntil(() => this.world.entity(x, y, ON)?.state.cooking?.doneAtTick === null);
+    const dish = this.slots(x, y).findIndex((stack) => stack?.inst && "dish" in stack.inst);
+    const made = this.slots(x, y)[dish];
+    if (!made) throw new Error(`nothing cooked from ${items}`);
+    this.use("open", x, y, ON);
+    this.do({
+      type: "moveItem",
+      from: { c: "container", slot: dish },
+      to: { c: "inv", slot: -1 },
+      count: made.count,
+    });
+    this.do({ type: "containerClose" });
+    return made.item;
+  }
+
+  /** A clay bucket, shaped at the workbench and fired in the kiln. */
+  clayBucket(): void {
+    this.clay(3);
+    this.craft("recipe.clay_bucket_raw", 1, SPOT.workbench);
+    this.fire(AT.kiln, "item.clay_bucket_raw", 1, "item.clay_bucket");
+  }
+
+  /** One more stone spring: magma meets water. */
+  spring(at: Cell2): void {
+    this.magma();
+    this.water();
+    this.cobble(4);
+    this.craft("recipe.stone_spring", 1, SPOT.workbench);
+    this.place("item.stone_spring", at[0], at[1], ON);
+  }
+}
+
+/** The Water chapter: the barrel, clay, the kiln, bricks, the crucible, magma and the first spring. */
+function water(me: Hearth): void {
+  me.tidy();
+  // A strip of yard north of the island for the first machines.
+  me.pave([0, -1], [7, -1]);
+  me.pave([0, -2], [5, -2]);
+  me.rope(1);
+  me.planks(6);
+  me.craft("recipe.rain_barrel", 1, SPOT.workbench);
+  me.place("item.rain_barrel", ...AT.barrel, ON);
+  me.claimAll();
+
+  me.clay(4);
+  me.claimAll();
+  me.cobble(8);
+  me.craft("recipe.kiln", 1, SPOT.workbench);
+  me.place("item.kiln", ...AT.kiln, ON);
+  me.claimAll();
+
+  me.clay(8);
+  me.fire(AT.kiln, "item.clay", 8, "item.brick");
+  me.claimAll();
+
+  me.clay(6);
+  me.craft("recipe.crucible_raw", 1, SPOT.workbench);
+  me.fire(AT.kiln, "item.crucible_raw", 1, "item.crucible");
+  me.place("item.crucible", ...AT.crucible, ON);
+  me.cobble(4);
+  me.craft("recipe.campfire", 1, SPOT.workbench);
+  me.place("item.campfire", ...AT.fire, ON);
+  me.claimAll();
+
+  me.clayBucket();
+  me.magma();
+  me.claimAll();
+  me.pave([0, -3], [7, -4]);
+  // The magma already held goes into the first spring.
+  me.water();
+  me.cobble(4);
+  me.craft("recipe.stone_spring", 1, SPOT.workbench);
+  me.place("item.stone_spring", ...AT.springs[0], ON);
+  me.claimAll();
+}
+
+/** The Sprout capstone is handed over, with every quest it needs. Their rewards stay unclaimed. */
+function bloom(me: Hearth): void {
+  // Exactly the capstone and what it needs, less what was already played.
+  const needs = (id: string): string[] => [
+    id,
+    ...(questDefs.find((quest) => quest.id === id)?.needs ?? []).flatMap(needs),
+  ];
+  for (const id of needs("quest.sprout.first_petal")) {
+    if (!me.done(id)) me.granted.add(id);
+  }
+  me.world.step({ type: "finishQuests", quests: ["quest.sprout.first_petal"], flags: ["bloom.1"] });
+
+  // Three more springs, then the yard.
+  for (const at of AT.springs.slice(1)) me.spring(at);
+  me.pave([-5, -1], [10, -12], FOUNDRY_FLOOR);
+  me.claimAll();
+
+  // The farm goes in now and is tended between jobs: spring crops rest in summer.
+  // Onion and strawberry seeds are planted as the sieve turns them up.
+  me.farm({
+    "item.turnip": 8,
+    "item.carrot": 5,
+    "item.potato": 5,
+    "item.daisy": 3,
+    "item.onion": 2,
+    "item.strawberry": 2,
+  });
+}
+
+const FOUNDRY_FLOOR = (x: number, y: number) => x >= 2 && x <= 4 && y >= -9 && y <= -7;
+
+/** Ore and fire, and the Foundry, to an iron pickaxe. */
+function forge(me: Hearth): void {
+  // Copper and tin through the flint mesh.
+  me.setMesh("item.flint_mesh");
+  me.ore("item.copper_piece", 1);
+  me.claimAll();
+  me.furnace();
+  me.place("item.furnace", ...AT.furnace, ON);
+  me.smelt("copper", 1);
+  me.claimAll();
+  me.planks(4);
+  me.pull("item.flint");
+  me.craft("recipe.tool_bench", 1, SPOT.workbench);
+  me.place("item.tool_bench", ...AT.toolBench, ON);
+  me.claimAll();
+
+  // Foundry bricks: seared clay fired in the kiln.
+  me.clay(30);
+  // Sand is crushed from gravel, so it comes first.
+  me.sand(15);
+  me.gravel(15);
+  me.craft("recipe.seared_clay", 15, SPOT.workbench);
+  me.claimAll();
+  me.fire(AT.kiln, "item.seared_clay", 30, "item.foundry_brick");
+  me.claimAll();
+
+  // The Foundry: a second furnace, copper for its pieces, and the ring on a brick floor.
+  me.furnace();
+  me.smelt("copper", 5);
+  me.clayBucket();
+  me.craft("recipe.foundry", 1, SPOT.workbench);
+  me.craft("recipe.foundry_drain", 1, SPOT.workbench);
+  me.craft("recipe.foundry_faucet", 1, SPOT.workbench);
+  me.craft("recipe.casting_table", 1, SPOT.workbench);
+  for (let y = -9; y <= -7; y++) {
+    for (let x = 2; x <= 4; x++) me.place("item.foundry_brick", x, y, GROUND);
+  }
+  me.place("item.foundry", ...AT.foundry, ON);
+  me.place("item.foundry_drain", 4, -8, ON);
+  me.place("item.foundry_faucet", 3, -9, ON);
+  for (const [x, y] of [
+    [2, -7],
+    [4, -7],
+    [2, -8],
+    [2, -9],
+    [4, -9],
+  ] as const) {
+    me.place("item.foundry_brick", x, y, ON);
+  }
+  me.place("item.casting_table", ...AT.table, ON);
+  me.claimAll();
+  me.expectDone("quest.hearth.formed");
+
+  // Magma in through the drain.
+  me.magma();
+  me.hold("item.clay_bucket_magma");
+  me.use("pour", 4, -8, ON);
+  me.claimAll();
+
+  // Casts: a pattern carved, pressed into clay, fired.
+  me.clay(4);
+  for (const shape of ["ingot", "pickaxe_head"]) {
+    me.planks(2);
+    me.craft(`recipe.pattern_${shape}`, 1, AT.toolBench);
+    me.craft(`recipe.cast_${shape}_unfired`, 1, SPOT.workbench);
+    me.fire(AT.kiln, `item.cast_${shape}_unfired`, 1, `item.cast_${shape}`);
+  }
+  me.claimAll();
+
+  // Bronze: three copper to one tin, cast into ingots.
+  me.smelt("copper", 3);
+  me.smelt("tin", 1);
+  me.give("item.copper_ingot", AT.foundry);
+  me.give("item.tin_ingot", AT.foundry);
+  me.melted();
+  me.use("toggle", 3, -9, ON);
+  me.cast("item.cast_ingot", "item.bronze_ingot", 4);
+  me.claimAll();
+
+  // Copper for the kitchen and the mesh, melted two ingots a chunk.
+  me.chunks("copper", 4);
+  me.give("item.copper_chunk", AT.foundry);
+  me.melted();
+  me.cast("item.cast_ingot", "item.copper_ingot", 8);
+
+  // A copper mesh finds iron.
+  me.craft("recipe.copper_nuggets", 1, SPOT.workbench);
+  me.rope(2);
+  me.craft("recipe.copper_mesh", 1, SPOT.workbench);
+  me.setMesh("item.copper_mesh");
+  me.claimAll();
+  me.chunks("iron", 2);
+  me.give("item.iron_chunk", AT.foundry);
+  me.melted();
+  me.cast("item.cast_pickaxe_head", "item.iron_pickaxe_head", 1);
+  me.cast("item.cast_ingot", "item.iron_ingot", 1);
+
+  // The pickaxe, put together at the Tool Bench.
+  me.twigs(2);
+  me.craft("recipe.wood_handle", 1, AT.toolBench);
+  me.forage("item.fiber", 2);
+  me.craft("recipe.wood_binding", 1, AT.toolBench);
+  for (const part of ["item.iron_pickaxe_head", "item.wood_handle", "item.wood_binding"]) {
+    if (me.count(part) === 0) me.pull(part);
+  }
+  me.goNear(...AT.toolBench);
+  me.do({
+    type: "toolBuild",
+    head: me.slotOf("item.iron_pickaxe_head"),
+    handle: me.slotOf("item.wood_handle"),
+    binding: me.slotOf("item.wood_binding"),
+    x: AT.toolBench[0],
+    y: AT.toolBench[1],
+    z: ON,
+  });
+  me.claimAll();
+}
+
+/** A kitchen, a farm and a line off the edge: 15 different dishes. */
+function kitchen(me: Hearth): void {
+  me.pave([-5, -1], [-1, -9]);
+  me.craft("recipe.pot", 1, SPOT.workbench);
+  me.place("item.pot", ...AT.pot, ON);
+  me.cobble(4);
+  me.craft("recipe.campfire", 1, SPOT.workbench);
+  me.place("item.campfire", ...AT.kitchenFire, ON);
+  me.twigs(1);
+  me.craft("recipe.skillet", 1, SPOT.workbench);
+  me.place("item.skillet", ...AT.skillet, ON);
+  me.planks(3);
+  me.craft("recipe.mixing_bowl", 1, SPOT.workbench);
+  me.place("item.mixing_bowl", ...AT.bowl, ON);
+  me.clayBucket();
+  me.cobble(4);
+  me.craft("recipe.sink", 1, SPOT.workbench);
+  me.place("item.sink", ...AT.sink, ON);
+  if (me.count("item.brick") + me.pull("item.brick") < 8) {
+    me.clay(8 - me.count("item.brick"));
+    me.fire(AT.kiln, "item.clay", me.count("item.clay"), "item.brick");
+  }
+  me.craft("recipe.oven", 1, SPOT.workbench);
+  me.place("item.oven", ...AT.oven, ON);
+  me.claimAll();
+
+  me.seed("item.onion_seeds");
+  me.seed("item.strawberry_seeds");
+  me.grow();
+  me.claimAll();
+
+  // A wooden rod: a hook, a handle and a binding.
+  me.planks(1);
+  me.craft("recipe.wood_hook", 1, AT.toolBench);
+  me.twigs(2);
+  me.craft("recipe.wood_handle", 1, AT.toolBench);
+  me.forage("item.fiber", 2);
+  me.craft("recipe.wood_binding", 1, AT.toolBench);
+  for (const part of ["item.wood_hook", "item.wood_handle", "item.wood_binding"]) {
+    if (me.count(part) === 0) me.pull(part);
+  }
+  me.goNear(...AT.toolBench);
+  me.do({
+    type: "toolBuild",
+    head: me.slotOf("item.wood_hook"),
+    handle: me.slotOf("item.wood_handle"),
+    binding: me.slotOf("item.wood_binding"),
+    x: AT.toolBench[0],
+    y: AT.toolBench[1],
+    z: ON,
+  });
+  for (let i = 0; i < 3; i++) me.fish();
+  me.claimAll();
+
+  const cup = () => {
+    me.craft("recipe.water_cup", 1, AT.sink);
+    return "item.water_cup";
+  };
+  const dishes = [
+    me.cook(AT.pot, ["item.turnip", cup()]),
+    me.cook(AT.pot, ["item.daisy", cup()]),
+    me.cook(AT.pot, ["item.turnip", "item.carrot", "item.potato"]),
+    me.cook(AT.pot, ["item.carrot"]),
+    me.cook(AT.pot, [me.aFish(), "item.potato", cup()]),
+    me.cook(AT.skillet, [me.aFish()]),
+    me.cook(AT.skillet, ["item.turnip"]),
+    me.cook(AT.skillet, ["item.potato", "item.onion"]),
+    me.cook(AT.bowl, ["item.daisy", "item.turnip", "item.carrot"]),
+    me.cook(AT.bowl, ["item.turnip", "item.carrot", "item.potato"]),
+    me.cook(AT.bowl, ["item.turnip"]),
+    me.cook(AT.bowl, ["item.strawberry", "item.strawberry", cup()]),
+    me.cook(AT.oven, ["item.turnip", "item.carrot", "item.potato"]),
+    me.cook(AT.oven, ["item.turnip"]),
+    me.cook(AT.oven, [me.aFish(), "item.onion", "item.daisy"]),
+  ];
+  me.claimAll();
+  if (new Set(dishes).size !== dishes.length) throw new Error(`a dish came twice: ${dishes}`);
+}
+
+describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
+  test("one player goes from the first tree to an iron tool and 15 dishes", () => {
+    const world = World.starter({ seed: 5 });
+    rootsAndStone(world);
+    const me = new Hearth(world);
+
+    water(me);
+    for (const id of ["quest.sprout.rain_barrel", "quest.sprout.kiln", "quest.sprout.stone_spring"])
+      expect(me.done(id), id).toBe(true);
+    bloom(me);
+    forge(me);
+    expect(me.count("item.iron_pickaxe")).toBe(1);
+    expect(me.done("quest.hearth.iron_tool")).toBe(true);
+    kitchen(me);
+    expect(me.world.player(ME).cookbook.length).toBeGreaterThanOrEqual(15);
+    expect(me.done("quest.hearth.fifteen_dishes")).toBe(true);
+    // Roots, Stone and Water were played, not handed over, and no reward of what was handed
+    // over was claimed: everything else came from the island.
+    const played = questDefs
+      .filter((quest) => ["roots", "stone", "water"].includes(quest.chapter))
+      .map((quest) => quest.id);
+    expect(played.filter((id) => me.granted.has(id))).toEqual([]);
+    expect(world.player(ME).claimed.filter((id) => me.granted.has(id))).toEqual([]);
+    // All of it inside the first spring: about 20 days on this seed, some 6.5 hours of game
+    // time with no walking and no wrong turns. A player who walks and learns as they go takes
+    // longer, which is the 8 to 12 hours alone that the v0.3 spec aims for (the balance pass).
+    expect(world.state.clock.day).toBeLessThanOrEqual(balance.time.daysPerSeason);
+  }, 120_000);
+});

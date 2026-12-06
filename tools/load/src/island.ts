@@ -1,5 +1,13 @@
-import { content } from "@azalea/content";
-import { gameLookups, type GameState, type TileEntity, type Villager } from "@azalea/sim";
+import { HOME_ZONE, balance, content } from "@azalea/content";
+import type { CharacterState } from "@azalea/host";
+import {
+  NEW_CHARACTER,
+  gameLookups,
+  type GameState,
+  type ItemStack,
+  type TileEntity,
+  type Villager,
+} from "@azalea/sim";
 import { World, house, type House } from "@azalea/sim/testing";
 
 const LOOKUPS = gameLookups(content);
@@ -12,7 +20,7 @@ const LAWN = { from: -20, to: 23 } as const;
 const GROUND = 8;
 const ON = GROUND + 1;
 
-const CROPS = ["turnip", "carrot", "potato", "bean", "flax"] as const;
+const CROPS = ["turnip", "carrot", "potato", "bean", "flax", "onion", "strawberry"] as const;
 const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"] as const;
 const GRAFTS = ["claybark", "flintthorn", "sandwillow"] as const;
 const VILLAGERS = ["villager.fern", "villager.bram", "villager.pip", "villager.wren"] as const;
@@ -35,7 +43,53 @@ export interface IslandCounts {
   crops: number;
   nets: number;
   villagers: number;
+  kitchen: number;
+  sprinklers: number;
 }
+
+type Cell = readonly [number, number];
+
+/** Where the bots with a job stand, and what they aim at (v0.3 spec, 8). */
+export interface Jobs {
+  /** A bot ships turnips into it. */
+  crate: Cell;
+  /** A bot cooks turnip soup here from the kitchen's pantry, takes it out and eats it. */
+  pot: Cell;
+  /** A bot casts from the east edge into the open sky beyond it. */
+  fishFrom: Cell;
+  fishAt: Cell;
+}
+
+export type Job = "wander" | "ship" | "cook" | "fish";
+/** Two bots of each job among eight. */
+export const JOBS: readonly Job[] = ["wander", "ship", "cook", "fish"];
+
+/** The v0.3 corner of the island (v0.3 spec, 8): a Foundry, two furnaces, a kitchen, a crate. */
+const V3 = {
+  foundry: [13, 13],
+  table: [13, 10],
+  furnaces: [
+    [6, 10],
+    [8, 10],
+  ],
+  /** Six kitchen pieces in a row, with a campfire under the pot and the skillet. */
+  kitchen: ["te.pot", "te.skillet", "te.mixing_bowl", "te.sink", "te.counter", "te.pantry"],
+  kitchenAt: [6, 16],
+  crate: [16, 16],
+  sprinklers: [
+    [-16, 12],
+    [-11, 12],
+    [-6, 12],
+    [-1, 12],
+  ],
+} as const;
+
+export const ISLAND_JOBS: Jobs = {
+  crate: V3.crate,
+  pot: V3.kitchenAt,
+  fishFrom: [LAWN.to, 7],
+  fishAt: [LAWN.to + 1, 7],
+};
 
 /**
  * A full v0.2 island for the load check (docs/23-milestone-v0.2-spec.md, 14):
@@ -92,6 +146,30 @@ export function fullIsland(seed: number): { state: GameState; counts: IslandCoun
   boxes.push({ block: "block.heartwood_leaves", from: [20, 20, ON] });
   entities.push({ def: "te.silk_moth", at: [20, 20, ON + 1] });
 
+  // The Foundry: a brick floor in the lawn, its ring on top, a casting table at the faucet.
+  const [fx, fy] = V3.foundry;
+  for (let dy = -2; dy <= 0; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      boxes.push({ block: "block.foundry_brick", from: [fx + dx, fy + dy, GROUND] });
+      if (dx === 0 && dy >= -1) continue;
+      if (dx === 1 && dy === -1)
+        entities.push({ def: "te.foundry_drain", at: [fx + dx, fy + dy, ON] });
+      else if (dx === 0) entities.push({ def: "te.foundry_faucet", at: [fx, fy + dy, ON] });
+      else boxes.push({ block: "block.foundry_brick", from: [fx + dx, fy + dy, ON] });
+    }
+  }
+  entities.push({ def: "te.foundry", at: [fx, fy, ON] });
+  entities.push({ def: "te.casting_table", at: [V3.table[0], V3.table[1], ON] });
+  for (const [x, y] of V3.furnaces) entities.push({ def: "te.furnace", at: [x, y, ON] });
+  V3.kitchen.forEach((def, i) =>
+    entities.push({ def, at: [V3.kitchenAt[0] + i, V3.kitchenAt[1], ON] }),
+  );
+  for (const dx of [0, 1]) {
+    entities.push({ def: "te.campfire", at: [V3.kitchenAt[0] + dx, V3.kitchenAt[1] + 1, ON] });
+  }
+  entities.push({ def: "te.shipping_crate", at: [V3.crate[0], V3.crate[1], ON] });
+  for (const [x, y] of V3.sprinklers) entities.push({ def: "te.sprinkler_copper", at: [x, y, ON] });
+
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
   const zone = world.state.zones[zoneId];
@@ -100,6 +178,59 @@ export function fullIsland(seed: number): { state: GameState; counts: IslandCoun
   // Stock every machine that works by itself with the inputs of its first recipe.
   const stocked = new Map(zone.tileEntities);
   for (const [key, entity] of zone.tileEntities) stocked.set(key, stock(entity));
+  const patch = (x: number, y: number, change: (entity: TileEntity) => TileEntity) => {
+    const key = `${x},${y},${ON}`;
+    const entity = stocked.get(key);
+    if (!entity) throw new Error(`nothing at ${key}`);
+    stocked.set(key, change(entity));
+  };
+  // Formed and fed: copper chunks melting on magma, the faucet open onto an ingot cast.
+  patch(fx, fy, (entity) => ({
+    ...entity,
+    state: {
+      ...entity.state,
+      foundry: {
+        formed: true,
+        rotation: 0,
+        tank: [],
+        magmaMb: balance.foundry.magmaMb,
+        melting: [],
+        doneAtTick: null,
+        pausedTicks: null,
+      },
+      ...(entity.state.processor
+        ? {
+            processor: {
+              ...entity.state.processor,
+              in: entity.state.processor.in.map(() => ({ item: "item.copper_chunk", count: 16 })),
+            },
+          }
+        : {}),
+    },
+  }));
+  patch(fx, fy - 2, (entity) => ({
+    ...entity,
+    state: { ...entity.state, faucet: { open: true } },
+  }));
+  patch(V3.table[0], V3.table[1], (entity) =>
+    entity.state.processor
+      ? {
+          ...entity,
+          state: {
+            ...entity.state,
+            processor: { ...entity.state.processor, in: [{ item: "item.cast_ingot", count: 1 }] },
+          },
+        }
+      : entity,
+  );
+  // The pantry holds what the soup takes.
+  patch(V3.kitchenAt[0] + V3.kitchen.indexOf("te.pantry"), V3.kitchenAt[1], (entity) => {
+    const slots = entity.state.container?.slots ?? [];
+    const filled = slots.map((_, i) =>
+      i % 2 === 0 ? { item: "item.turnip", count: 64 } : { item: "item.water_cup", count: 64 },
+    );
+    return { ...entity, state: { ...entity.state, container: { slots: filled } } };
+  });
 
   const villagers: Record<string, Villager> = {};
   VILLAGERS.forEach((id, i) => {
@@ -126,7 +257,14 @@ export function fullIsland(seed: number): { state: GameState; counts: IslandCoun
   };
   return {
     state,
-    counts: { machines: MACHINES.length, crops, nets, villagers: Object.keys(villagers).length },
+    counts: {
+      machines: MACHINES.length + 1 + V3.furnaces.length,
+      crops,
+      nets,
+      villagers: Object.keys(villagers).length,
+      kitchen: V3.kitchen.length,
+      sprinklers: V3.sprinklers.length,
+    },
   };
 }
 
@@ -138,18 +276,58 @@ function stock(entity: TileEntity): TileEntity {
     return entity;
   }
   const { inSlots } = processor.auto;
+  // A tag (fuel) is filled with the first thing that has it.
+  const itemFor = (ref: { item: string } | { tag: string }) =>
+    "item" in ref ? ref.item : content.items.find((item) => item.tags.includes(ref.tag))?.id;
   const recipe = LOOKUPS.recipesAt(processor.station).find(
-    (one) => one.inputs.length <= inSlots && one.inputs.every((input) => "item" in input.ref),
+    (one) => one.inputs.length > 0 && one.inputs.length <= inSlots && !one.fluidIn,
   );
   if (!recipe) return entity;
   const slots = entity.state.processor.in.map((_, slot) => {
     const input = recipe.inputs[slot];
-    if (!input || !("item" in input.ref)) return null;
-    const item = input.ref.item;
+    const item = input && itemFor(input.ref);
+    if (!item) return null;
     return { item, count: LOOKUPS.item(item)?.maxStack ?? 1 };
   });
   return {
     ...entity,
     state: { ...entity.state, processor: { ...entity.state.processor, in: slots } },
+  };
+}
+
+/**
+ * A bot's saved character, so it comes in where its job is, with what the job
+ * takes: turnips to ship, a rod to fish, soup already in its cookbook.
+ */
+export function botCharacter(profileId: string, job: Job, jobs: Jobs): CharacterState {
+  const at: Cell =
+    job === "ship"
+      ? [jobs.crate[0], jobs.crate[1] - 1]
+      : job === "cook"
+        ? [jobs.pot[0], jobs.pot[1] - 1]
+        : job === "fish"
+          ? jobs.fishFrom
+          : [2, 0];
+  const size = balance.inventory.hotbarSlots + balance.inventory.bagSlots;
+  const items: ItemStack[] = [
+    { item: "item.wood_rod", count: 1 },
+    { item: "item.turnip", count: 64 },
+    { item: "item.cobblestone", count: 64 },
+  ];
+  // A shipper's bag is full of turnips, a stack for each trip to the crate.
+  if (job === "ship") {
+    while (items.length < size) items.push({ item: "item.turnip", count: 64 });
+  }
+  return {
+    ...NEW_CHARACTER,
+    profileId,
+    name: profileId,
+    appearance: { hair: 0, outfit: 0 },
+    zoneId: HOME_ZONE,
+    pos: { x: at[0] + 0.5, y: at[1] + 0.5, h: 2 * ON },
+    inventory: Array.from({ length: size }, (_, slot) => items[slot] ?? null),
+    selected: 0,
+    activity: null,
+    cookbook: ["item.turnip_soup"],
   };
 }
