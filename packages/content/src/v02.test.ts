@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
+import { combatItems } from "./defs/combat";
 import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
@@ -49,6 +50,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...kitchenItems,
     // Crafts and storage are made at the workbench after it (some from metal).
     ...craftsItems,
+    // Weapons are made at the Tool Bench or sold by villagers who arrive with it.
+    ...combatItems,
   ].map((item) => item.id),
 );
 

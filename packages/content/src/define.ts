@@ -21,6 +21,8 @@ import type {
   ChainStepDef,
   PlotFeatureDef,
   PodOutcomeDef,
+  StatusDef,
+  WeaponDef,
   WeatherDef,
   ZoneTemplateDef,
 } from "./schema";
@@ -101,5 +103,11 @@ export function defineCookRecipe<const T extends CookRecipeDef>(def: T): T {
 }
 
 export function defineFish<const T extends FishDef>(def: T): T {
+  return def;
+}
+export function defineWeapon<const T extends WeaponDef>(def: T): T {
+  return def;
+}
+export function defineStatus<const T extends StatusDef>(def: T): T {
   return def;
 }

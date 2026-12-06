@@ -1,0 +1,236 @@
+import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
+
+/**
+ * v0.4 stage B, Adventure (docs/25-milestone-v0.4-spec.md, 5.11, D-098):
+ * statuses, the weapons a player can have from the start of v0.4, and every
+ * villager's signature weapon (D-099). The weapons found in the dungeons and
+ * on their bosses join with the dungeon that gives them. How they attack is
+ * rules in packages/sim (PR 6).
+ */
+
+const SMITHING = (amount: number) => ({ skill: "skill.smithing", amount }) as const;
+const input = (item: string, count: number) => ({ ref: { item }, count });
+const tagged = (tag: string, count: number) => ({ ref: { tag }, count });
+
+/** What a hit can leave on a creature or a player (5.11). */
+export const statuses = [
+  defineStatus({
+    id: "status.slowed",
+    name: "status.slowed.name",
+    icon: "ui.status.slowed",
+    sec: 3,
+    effects: [{ stat: "moveSpeed", op: "mul", value: 0.6 }],
+    perSec: 0,
+  }),
+  defineStatus({
+    id: "status.poisoned",
+    name: "status.poisoned.name",
+    icon: "ui.status.poisoned",
+    sec: 4,
+    effects: [],
+    perSec: 3,
+  }),
+  defineStatus({
+    id: "status.rooted",
+    name: "status.rooted.name",
+    icon: "ui.status.rooted",
+    sec: 1.5,
+    effects: [{ stat: "moveSpeed", op: "mul", value: 0 }],
+    perSec: 0,
+  }),
+  defineStatus({
+    id: "status.soaked",
+    name: "status.soaked.name",
+    icon: "ui.status.soaked",
+    sec: 5,
+    effects: [
+      { stat: "moveSpeed", op: "mul", value: 0.85 },
+      { stat: "defense", op: "add", value: -1 },
+    ],
+    perSec: 0,
+  }),
+  defineStatus({
+    id: "status.chilled",
+    name: "status.chilled.name",
+    icon: "ui.status.chilled",
+    sec: 3,
+    effects: [
+      { stat: "moveSpeed", op: "mul", value: 0.85 },
+      { stat: "attackCooldown", op: "mul", value: 1.3 },
+    ],
+    perSec: 0,
+  }),
+  defineStatus({
+    id: "status.singed",
+    name: "status.singed.name",
+    icon: "ui.status.singed",
+    sec: 3,
+    effects: [],
+    perSec: 2,
+  }),
+  defineStatus({
+    id: "status.dazzled",
+    name: "status.dazzled.name",
+    icon: "ui.status.dazzled",
+    sec: 2.5,
+    effects: [{ stat: "attackRange", op: "mul", value: 0.6 }],
+    perSec: 0,
+  }),
+] as const;
+
+/** A weapon a player holds: one at a time in a slot, never stacked. */
+const weaponItem = <const Name extends string>(name: Name) =>
+  defineItem({
+    id: `item.${name}`,
+    name: `item.${name}.name`,
+    description: `item.${name}.desc`,
+    maxStack: 1,
+    sprite: `item.${name}`,
+    tags: ["weapon"] as string[],
+    weapon: `weapon.${name}`,
+    instanceSchema: "weapon",
+  });
+
+const weapon = <const Name extends string>(
+  name: Name,
+  def: Omit<Parameters<typeof defineWeapon>[0], "id" | "name" | "description">,
+) =>
+  defineWeapon({
+    id: `weapon.${name}`,
+    name: `weapon.${name}.name`,
+    description: `weapon.${name}.desc`,
+    ...def,
+  });
+
+/** Weapons a player can have from the start of v0.4: four at the Tool Bench, two in shops. */
+const playerWeapons = [
+  weapon("twig_blade", { class: "sword", attacks: [{ pattern: "slash", power: 1, range: 1.75 }] }),
+  weapon("brambleguard", {
+    class: "sword",
+    attacks: [
+      { pattern: "slash", power: 1.2 },
+      // While it guards, a hit on its holder pricks back.
+      { pattern: "shield", power: 0.5, cooldownSec: 6, sec: 1.5 },
+    ],
+  }),
+  weapon("thistle_knives", {
+    class: "dagger",
+    attacks: [{ pattern: "shot", power: 0.8, count: 3, target: "facing" }],
+  }),
+  weapon("reed_bow", {
+    class: "bow",
+    attacks: [{ pattern: "shot", power: 1, target: "nearest" }],
+  }),
+  weapon("seedshot", {
+    class: "bow",
+    attacks: [{ pattern: "volley", power: 0.7, count: 3, target: "nearest" }],
+  }),
+  weapon("bloom_staff", {
+    class: "staff",
+    attacks: [{ pattern: "heal", power: 1, cooldownSec: 6, radius: 3 }],
+  }),
+] as const;
+
+/** Every villager's own weapon (5.11): used by them alone, as a companion. */
+const signatureWeapons = [
+  weapon("trowel", {
+    class: "dagger",
+    villager: "villager.fern",
+    attacks: [{ pattern: "thrust", power: 1, effect: "status.rooted" }],
+  }),
+  weapon("masons_maul", {
+    class: "sword",
+    villager: "villager.bram",
+    attacks: [{ pattern: "slash", power: 1.2, cooldownSec: 1.2, effect: "knockback" }],
+  }),
+  weapon("satchel_slingshot", {
+    class: "bow",
+    villager: "villager.pip",
+    attacks: [{ pattern: "bounce", power: 0.8, count: 3 }],
+  }),
+  weapon("orchard_staff", {
+    class: "staff",
+    villager: "villager.wren",
+    attacks: [{ pattern: "zone", power: 0.5, cooldownSec: 4, sec: 3, radius: 1.5 }],
+  }),
+  weapon("forge_hammer", {
+    class: "sword",
+    villager: "villager.odette",
+    attacks: [
+      { pattern: "slash", power: 1.1 },
+      // A shock ring every third swing.
+      { pattern: "aura", power: 0.8, every: 3, radius: 2 },
+    ],
+  }),
+  weapon("pepper_pot", {
+    class: "dagger",
+    villager: "villager.hazel",
+    attacks: [{ pattern: "lob", power: 0.6, radius: 1.5, effect: "status.dazzled" }],
+  }),
+  weapon("harpoon", {
+    class: "bow",
+    villager: "villager.coral",
+    attacks: [{ pattern: "line", power: 1, pierce: true, effect: "pull" }],
+  }),
+  weapon("shuttle", {
+    class: "dagger",
+    villager: "villager.posy",
+    attacks: [{ pattern: "boomerang", power: 0.9 }],
+  }),
+  weapon("plumb_line", {
+    class: "bow",
+    villager: "villager.linden",
+    attacks: [{ pattern: "strike", power: 1.3, cooldownSec: 1.8 }],
+  }),
+] as const;
+
+export const weapons = [...playerWeapons, ...signatureWeapons] as const;
+
+export const combatItems = [
+  weaponItem("twig_blade"),
+  weaponItem("brambleguard"),
+  weaponItem("thistle_knives"),
+  weaponItem("reed_bow"),
+  weaponItem("seedshot"),
+  weaponItem("bloom_staff"),
+] as const;
+
+/** The four first weapons, made by hand at the Tool Bench (5.11). */
+export const combatRecipes = [
+  defineRecipe({
+    id: "recipe.twig_blade",
+    station: "station.tool_bench",
+    inputs: [input("item.heartwood_planks", 2), input("item.twig", 2), input("item.fiber", 2)],
+    outputs: [{ item: "item.twig_blade", count: 1 }],
+    timeSec: 3,
+    xp: SMITHING(3),
+    requires: { flag: "bloom.1" },
+  }),
+  defineRecipe({
+    id: "recipe.thistle_knives",
+    station: "station.tool_bench",
+    inputs: [input("item.flint", 3), input("item.twig", 2), input("item.fiber", 1)],
+    outputs: [{ item: "item.thistle_knives", count: 1 }],
+    timeSec: 3,
+    xp: SMITHING(3),
+    requires: { flag: "bloom.1" },
+  }),
+  defineRecipe({
+    id: "recipe.reed_bow",
+    station: "station.tool_bench",
+    inputs: [input("item.twig", 3), input("item.rope", 2)],
+    outputs: [{ item: "item.reed_bow", count: 1 }],
+    timeSec: 3,
+    xp: SMITHING(3),
+    requires: { flag: "bloom.1" },
+  }),
+  defineRecipe({
+    id: "recipe.bloom_staff",
+    station: "station.tool_bench",
+    inputs: [input("item.heartwood_log", 1), tagged("flower", 3)],
+    outputs: [{ item: "item.bloom_staff", count: 1 }],
+    timeSec: 3,
+    xp: SMITHING(3),
+    requires: { flag: "bloom.1" },
+  }),
+] as const;

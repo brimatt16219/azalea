@@ -119,6 +119,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(tradesOf("pip").map(deal)).toEqual([
       "120 Pels > 1 item.satchel_common (2 a day)",
       "400 Pels > 1 item.satchel_fine (1 a day)",
+      "300 Pels > 1 item.seedshot (1 a day)",
       "10 Pels > 1 item.bait (20 a day)",
     ]);
     expect(tradesOf("wren").map(deal)).toEqual([

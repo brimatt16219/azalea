@@ -27,6 +27,11 @@ import {
   TileEntityDefSchema,
   ToolModifierDefSchema,
   VillagerDefSchema,
+  WeaponDefSchema,
+  StatusDefSchema,
+  AREA_PATTERNS,
+  COUNTED_PATTERNS,
+  LASTING_PATTERNS,
   WeatherDefSchema,
   ZONE_LAYERS,
   ZoneTemplateDefSchema,
@@ -56,6 +61,8 @@ import {
   type ToolModifierDef,
   type VillagerDef,
   type ChainStepDef,
+  type StatusDef,
+  type WeaponDef,
   type WeatherDef,
   type ZoneTemplateDef,
 } from "./schema";
@@ -102,6 +109,8 @@ export interface RawContent {
   cookRecipes?: readonly unknown[];
   fish?: readonly unknown[];
   chainSteps?: readonly unknown[];
+  weapons?: readonly unknown[];
+  statuses?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -143,6 +152,8 @@ export interface ValidationResult {
     cookRecipes: number;
     fish: number;
     chainSteps: number;
+    weapons: number;
+    statuses: number;
     strings: number;
   };
 }
@@ -243,6 +254,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     ChainStepDefSchema,
     raw.chainSteps ?? [],
   );
+
+  const weapons = parseFamily<WeaponDef>("weapons", WeaponDefSchema, raw.weapons ?? []);
+  const statuses = parseFamily<StatusDef>("statuses", StatusDefSchema, raw.statuses ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -1004,6 +1018,75 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
   }
 
+  // Weapons (5.11, D-098, acceptance test 204): a class, known patterns and
+  // the numbers each pattern needs. A signature weapon belongs to the one
+  // villager who names it; every other weapon is held as exactly one item.
+  const statusIds = new Set(statuses.map((one) => one.id));
+  for (const status of statuses) {
+    const path = `statuses[${status.id}]`;
+    checkString(`${path}.name`, status.name);
+    checkSprite(`${path}.icon`, status.icon);
+    if (status.effects.length === 0 && status.perSec === 0) {
+      report("schema", path, "changes nothing: give it effects or a loss each second");
+    }
+  }
+  for (const weapon of weapons) {
+    const path = `weapons[${weapon.id}]`;
+    checkString(`${path}.name`, weapon.name);
+    checkString(`${path}.description`, weapon.description);
+    if (!weapon.attacks.some((attack) => attack.every === undefined)) {
+      report("schema", `${path}.attacks`, "needs an attack that comes every time");
+    }
+    weapon.attacks.forEach((attack, i) => {
+      const at = `${path}.attacks[${i}]`;
+      if (LASTING_PATTERNS.includes(attack.pattern) && attack.sec === undefined) {
+        report("schema", `${at}.sec`, `a ${attack.pattern} says how long it lasts`);
+      }
+      if (COUNTED_PATTERNS.includes(attack.pattern) && (attack.count ?? 1) < 2) {
+        report("schema", `${at}.count`, `a ${attack.pattern} is two things or more`);
+      }
+      if (AREA_PATTERNS.includes(attack.pattern) && attack.radius === undefined) {
+        report("schema", `${at}.radius`, `a ${attack.pattern} says how far it reaches`);
+      }
+      const effect = attack.effect;
+      if (effect?.startsWith("status.") && !statusIds.has(effect)) {
+        report("dangling_ref", `${at}.effect`, `status "${effect}" is not defined`);
+      }
+    });
+    if (weapon.villager !== undefined) {
+      const owner = villagers.find((one) => one.id === weapon.villager);
+      if (!owner) {
+        report("dangling_ref", `${path}.villager`, `"${weapon.villager}" is not a villager`);
+      } else if (owner.weapon !== weapon.id) {
+        report("schema", `${path}.villager`, `${owner.id} names another weapon`);
+      }
+    }
+    const held = items.filter((item) => item.weapon === weapon.id);
+    if (weapon.villager === undefined && held.length !== 1) {
+      report("schema", path, `must be held as exactly one item, found ${held.length}`);
+    }
+    if (weapon.villager !== undefined && held.length > 0) {
+      report("schema", path, "is a villager's own and no item may hold it");
+    }
+  }
+  for (const villager of villagers) {
+    if (!weapons.some((weapon) => weapon.id === villager.weapon)) {
+      report(
+        "dangling_ref",
+        `villagers[${villager.id}].weapon`,
+        `"${villager.weapon}" is not defined`,
+      );
+    }
+  }
+  for (const item of items) {
+    if (item.weapon === undefined) continue;
+    const path = `items[${item.id}]`;
+    if (!weapons.some((weapon) => weapon.id === item.weapon)) {
+      report("dangling_ref", `${path}.weapon`, `"${item.weapon}" is not defined`);
+    }
+    if (item.maxStack !== 1) report("schema", `${path}.maxStack`, "a weapon does not stack");
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -1377,6 +1460,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       cookRecipes: cookRecipes.length,
       fish: fish.length,
       chainSteps: chainSteps.length,
+      weapons: weapons.length,
+      statuses: statuses.length,
       strings: Object.keys(raw.strings).length,
     },
   };

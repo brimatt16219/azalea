@@ -1,3 +1,4 @@
+import { combatRecipes } from "./combat";
 import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
@@ -585,6 +586,8 @@ export const recipes = [
   trade("bram", "land_seed", { out: ["item.land_seed", 1], pels: 1500, perDay: 1 }),
   trade("pip", "satchel_common", { out: ["item.satchel_common", 1], pels: 120, perDay: 2 }),
   trade("pip", "satchel_fine", { out: ["item.satchel_fine", 1], pels: 400, perDay: 1, hearts: 6 }),
+  // Weapons in the shops' later tiers (5.11).
+  trade("pip", "seedshot", { out: ["item.seedshot", 1], pels: 300, perDay: 1, hearts: 1 }),
   trade("pip", "bait", { out: ["item.bait", 1], pels: 10, perDay: 20 }),
   ...WREN_GRAFTS.map((tree) =>
     trade("wren", `sapling_${tree}`, { out: [`item.sapling_${tree}`, 1], pels: 250, perDay: 1 }),
@@ -598,6 +601,12 @@ export const recipes = [
   trade("odette", "copper_ingot", { out: ["item.copper_ingot", 1], pels: 40, perDay: 8 }),
   trade("odette", "tin_ingot", { out: ["item.tin_ingot", 1], pels: 50, perDay: 4, hearts: 1 }),
   trade("odette", "charcoal", { out: ["item.charcoal", 1], pels: 6, perDay: 16 }),
+  trade("odette", "brambleguard", {
+    out: ["item.brambleguard", 1],
+    pels: 900,
+    perDay: 1,
+    hearts: 6,
+  }),
   trade("hazel", "flour", { out: ["item.flour", 1], pels: 10, perDay: 10 }),
   trade("hazel", "sugar", { out: ["item.sugar", 1], pels: 12, perDay: 10, hearts: 1 }),
   trade("hazel", "onion_seeds", { out: ["item.onion_seeds", 1], pels: 20, perDay: 6 }),
@@ -618,4 +627,5 @@ export const recipes = [
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,
   ...craftsRecipes,
+  ...combatRecipes,
 ] as const;

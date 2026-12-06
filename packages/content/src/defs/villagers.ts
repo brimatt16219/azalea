@@ -45,6 +45,19 @@ interface Person {
   scene: { lines: number; walk: "work" | "plaza" | "home" | "friend" };
 }
 
+/** Each villager's signature weapon (5.11, D-099), defined in `defs/combat.ts`. */
+const SIGNATURE: Readonly<Record<string, string>> = {
+  fern: "trowel",
+  bram: "masons_maul",
+  pip: "satchel_slingshot",
+  wren: "orchard_staff",
+  odette: "forge_hammer",
+  hazel: "pepper_pot",
+  coral: "harpoon",
+  posy: "shuttle",
+  linden: "plumb_line",
+};
+
 function villager<const Name extends string>(name: Name, person: Person) {
   const lines = Object.fromEntries(
     Object.entries(SAYS).map(([mood, count]) => [mood, keys(name, mood, count)]),
@@ -72,6 +85,7 @@ function villager<const Name extends string>(name: Name, person: Person) {
         steps: [...says.slice(0, -1), { walk: person.scene.walk }, ...says.slice(-1)],
       },
     ],
+    weapon: `weapon.${SIGNATURE[name] ?? name}`,
     talk: {
       hearts: [
         keys(name, "hearts_0", 2),
