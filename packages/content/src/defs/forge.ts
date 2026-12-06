@@ -28,7 +28,7 @@ export const materials = [
     binding: { durability: 20 },
     trait: {
       name: "trait.gentle.name",
-      effects: [{ stat: "energyUse", op: "mul", value: 0.9 }],
+      effects: [{ stat: "luck", op: "add", value: 1 }],
     },
     repair: "item.heartwood_planks",
   }),

@@ -6,7 +6,6 @@ import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
 import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
-import { restore } from "./vitals";
 import type { CatchUpSummary, Cell, Player } from "./state";
 import { runEvent } from "./tick";
 import { villagersMorning } from "./villagers";
@@ -272,10 +271,7 @@ function skipNight(draft: Draft, sleepers: readonly Player[]): void {
   for (const sleeper of sleepers) {
     const current = draft.player(sleeper.profileId);
     if (!current) continue;
-    const rested = { ...without(draft, current, time.woozy), lying: null, hasSlept: true };
-    draft.setPlayer(rested);
-    // A night's sleep fills the energy bar (6.1).
-    restore(draft, rested, rested.maxEnergy);
+    draft.setPlayer({ ...without(draft, current, time.woozy), lying: null, hasSlept: true });
   }
   draft.sleep = { vote: null, stayUp: false };
   draft.count("slept", "night");
@@ -297,15 +293,15 @@ export function sleepTick(draft: Draft): void {
       getUp(draft, listed);
       continue;
     }
-    let player = listed;
+    const player = listed;
     const lain = draft.tick - listed.lying.sinceTick;
     const woozy = player.modifiers.some((held) => held.id === time.woozy);
     if (lain >= ticks(rules.restSec) && (woozy || !player.hasSlept)) {
-      player = { ...without(draft, player, time.woozy), hasSlept: true };
-      draft.setPlayer(player);
+      const rested = { ...without(draft, player, time.woozy), hasSlept: true };
+      draft.setPlayer(rested);
+      sleepers.push(rested);
+      continue;
     }
-    // A rest in bed gives energy back, a little each tick.
-    player = restore(draft, player, draft.balance.character.restEnergyPerHour / time.ticksPerHour);
     sleepers.push(player);
   }
 

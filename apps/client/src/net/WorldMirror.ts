@@ -55,7 +55,7 @@ export type MirrorChange =
   | { kind: "skills" }
   | { kind: "flags" }
   | { kind: "modifiers" }
-  /** The player's own hearts or energy changed. */
+  /** The player's own hearts changed. */
   | { kind: "vitals" }
   /** The plots changed: one rose, or an offer for one came in. */
   | { kind: "plots" }
@@ -106,12 +106,10 @@ export interface QuestBook {
   readonly progress: Readonly<Record<string, readonly number[]>>;
 }
 
-/** A new character's hearts and energy, until the welcome says otherwise. */
+/** A new character's hearts, until the welcome says otherwise. */
 const NO_VITALS: Vitals = {
   health: balance.character.hearts * balance.character.hpPerHeart,
   maxHearts: balance.character.hearts,
-  energy: balance.character.energy,
-  maxEnergy: balance.character.energy,
 };
 
 const NO_QUESTS: QuestBook = { done: [], claimed: [], pins: [], progress: {} };
@@ -141,7 +139,7 @@ export interface WorldMirror {
   /** World flags that are set. */
   readonly flags: readonly string[];
   readonly modifiers: readonly HeldModifier[];
-  /** The player's own hearts and energy (v0.3). */
+  /** The player's own hearts (v0.3). */
   readonly vitals: Vitals;
   /** Every distinct dish eaten, in order (6.1). */
   readonly journal: readonly string[];
@@ -267,8 +265,6 @@ export function createWorldMirror(): WorldMirror {
         vitals = {
           health: payload.character.health,
           maxHearts: payload.character.maxHearts,
-          energy: payload.character.energy,
-          maxEnergy: payload.character.maxEnergy,
         };
         journal = payload.character.journal;
         cookbook = payload.character.cookbook;
@@ -406,12 +402,10 @@ export function createWorldMirror(): WorldMirror {
       }
       case "vitalsDelta":
         {
-          const { health, maxHearts, energy, maxEnergy } = message.payload;
+          const { health, maxHearts } = message.payload;
           vitals = {
             health: health ?? vitals.health,
             maxHearts: maxHearts ?? vitals.maxHearts,
-            energy: energy ?? vitals.energy,
-            maxEnergy: maxEnergy ?? vitals.maxEnergy,
           };
         }
         emit({ kind: "vitals" });

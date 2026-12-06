@@ -90,9 +90,9 @@ describe("stats (acceptance test 100)", () => {
     expect(factorOf(draftOf(world), world.player("a"), "toolWear")).toBeCloseTo(0.9);
     // A wood handle brings gentle along.
     world.patch("a", { inventory: [tool("item.stone_pickaxe")] });
-    expect(factorOf(draftOf(world), world.player("a"), "energyUse")).toBeCloseTo(0.9);
+    expect(statOf(draftOf(world), world.player("a"), ["luck"]).add).toBe(1);
     world.patch("a", { inventory: [tool("item.stone_pickaxe", { durability: 0 })] });
-    expect(factorOf(draftOf(world), world.player("a"), "energyUse")).toBe(1);
+    expect(statOf(draftOf(world), world.player("a"), ["luck"]).add).toBe(0);
   });
 
   test("keen holds above a quarter of durability, sunlit only by day", () => {
@@ -243,9 +243,8 @@ describe("wear and repair (acceptance test 102)", () => {
       expect(w.act("a", { type: "breakStart", x: 2, y: 1, z: 9 })).toBeUndefined();
       return w.ticksUntil(() => !w.block(2, 1, 9));
     };
-    // It breaks like a bare hand, and nothing is spent.
+    // It breaks like a bare hand.
     expect(time(world)).toBe(time(bare));
-    expect(world.player("a").energy).toBe(100);
     expect(toolIn(world, "a")).toMatchObject({ durability: 0, level: 3, xp: 100, modifiers });
   });
 
@@ -305,7 +304,6 @@ describe("the sickle and the watering can (acceptance test 103)", () => {
     expect(world.entity(3, 3, 9)?.def).toBe("te.crop_turnip");
     expect(world.entity(5, 2, 9)?.def).toBe("te.tall_grass");
     expect(toolIn(world, "a").xp).toBe(1);
-    expect(world.player("a").energy).toBeLessThan(100);
 
     expect(world.act("a", { ...cut, x: 4, y: 2, z: 9 })).toBeUndefined();
     expect(world.entity(5, 2, 9)).toBeUndefined();

@@ -188,7 +188,8 @@ export const ItemStackSchema = z.strictObject({
       z.strictObject({
         dish: z.strictObject({
           stars,
-          energy: z.number().min(0),
+          /** Health it heals when eaten (D-087). */
+          heal: z.number().min(0),
           buffs: z
             .array(z.strictObject({ modifier: z.string().min(1), sec: z.number().positive() }))
             .readonly(),
@@ -760,16 +761,11 @@ export const MachineViewSchema = z.strictObject({
 });
 export type MachineView = z.infer<typeof MachineViewSchema>;
 
-/**
- * Hearts and energy as a character sees them (D-075). Energy is shown in
- * whole points, rounded up, so 0 is shown only when the character is tired.
- */
+/** Hearts as a character sees them (D-087). */
 export const VitalsSchema = z.strictObject({
-  /** Hit points, 2 a heart. */
+  /** Health points, `balance.character.hpPerHeart` a heart. */
   health: z.number().int().min(0),
   maxHearts: z.number().int().min(1),
-  energy: z.number().int().min(0),
-  maxEnergy: z.number().int().min(1),
 });
 export type Vitals = z.infer<typeof VitalsSchema>;
 
@@ -908,7 +904,7 @@ export const serverMessages = {
     ...SkillStateSchema.shape,
     gained: z.number().positive(),
   }),
-  /** The player's own hearts and energy, whenever what they show changes. */
+  /** The player's own hearts, whenever what they show changes. */
   vitalsDelta: VitalsSchema.partial(),
   modifierDelta: z.strictObject({
     added: z.array(HeldModifierSchema),

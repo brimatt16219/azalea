@@ -273,12 +273,9 @@ export interface Player {
   readonly hasSlept: boolean;
   /** The bed this character lies in right now, and since when. Never saved. */
   readonly lying: (Cell & { readonly sinceTick: number }) | null;
-  /** Hit points, 2 a heart. Nothing lowers them in v0.3 (D-075). */
+  /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
-  /** 0 to `maxEnergy`, with fractions: a tool use may spend less than 1. */
-  readonly energy: number;
-  readonly maxEnergy: number;
   /** The wallet (D-080). */
   readonly pels: number;
   /** Every distinct dish eaten, in order. */
@@ -650,7 +647,7 @@ export type GameEvent =
   | ({ readonly type: "ritual"; readonly seconds: number } & Cell)
   /** The Blooming: a petal opened. */
   | { readonly type: "bloom"; readonly index: number }
-  /** A character's hearts or energy changed (v0.3, 6.1). */
+  /** A character's hearts changed (v0.3, 6.1). */
   | { readonly type: "vitals"; readonly profileId: string }
   /** The food journal gave a character more hearts. */
   | { readonly type: "varietyHeart"; readonly profileId: string; readonly hearts: number }

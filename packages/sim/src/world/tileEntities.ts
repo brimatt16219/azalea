@@ -44,7 +44,8 @@ export interface ToolInstance {
 /** A dish's numbers, worked out once when it is cooked. */
 export interface DishInstance {
   readonly stars: Stars;
-  readonly energy: number;
+  /** Health it heals when eaten (D-087). */
+  readonly heal: number;
   readonly buffs: readonly { readonly modifier: string; readonly sec: number }[];
   /** A plain dish: the items it is named after, strongest first ("Carrot and Bean Soup"). */
   readonly from?: readonly string[];

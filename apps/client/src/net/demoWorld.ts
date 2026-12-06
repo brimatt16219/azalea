@@ -149,8 +149,6 @@ export function createDemoWorld(): DemoWorld {
         activity: null,
         health: 10,
         maxHearts: 5,
-        energy: 100,
-        maxEnergy: 100,
         pels: 0,
         journal: [],
         cookbook: [],

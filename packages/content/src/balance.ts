@@ -144,22 +144,15 @@ export const balance = {
     /** Smithing XP for every 100 mb cast, to whoever takes it out (D-061). */
     xpPer100Mb: 2,
   },
-  /** Hearts and energy (D-075, spec 6.1). */
+  /** Hearts (D-087, spec 6.1). Food heals them. */
   character: {
     hearts: 5,
-    hpPerHeart: 2,
-    energy: 100,
-    /** Spent by each use of a tool, times the `energyUse` stat. Hands spend nothing. */
-    energyPerToolUse: 1,
-    /** At 0 energy a character is tired: `workSpeed` times this, nothing else. */
-    tiredWorkSpeed: 0.6,
-    tired: "modifier.tired",
-    /** Energy back for each game hour lying in a bed. Sleeping through the night fills it. */
-    restEnergyPerHour: 10,
-    /** Distinct dishes eaten, and what each step adds for good. */
+    /** Health points in one heart, so a turnip heals a little and a dish a heart or two. */
+    hpPerHeart: 20,
+    /** Distinct dishes eaten, and the hearts each step adds for good. */
     varietyHearts: [
-      { dishes: 10, hearts: 1, energy: 0 },
-      { dishes: 25, hearts: 1, energy: 20 },
+      { dishes: 10, hearts: 1 },
+      { dishes: 25, hearts: 1 },
     ],
   },
   fluids: {
@@ -222,16 +215,16 @@ export const balance = {
     bowlSec: 0,
     /** The quern: wheat to flour, sugar beet to sugar. */
     quernSec: 2,
-    /** A named dish gives the energy of what it needs times this. */
-    energyMul: 1.5,
-    /** Each ingredient past what a recipe needs adds this much of its energy. */
-    extraIngredientEnergy: 0.5,
-    /** A plain dish gives this much of its ingredients' energy. */
-    plainEnergy: 0.8,
+    /** A named dish heals what it needs would heal raw, times this. */
+    healMul: 1.5,
+    /** Each ingredient past what a recipe needs adds this much of its healing. */
+    extraIngredientHeal: 0.5,
+    /** A plain dish heals this much of what its ingredients would raw. */
+    plainHeal: 0.8,
     /** A dish's buff at 0 stars: 3 game hours. */
     buffSec: 180,
     starsPerCookingLevel: 0.1,
-    energyPerStar: 0.15,
+    healPerStar: 0.15,
     buffSecPerStar: 0.25,
     /** Cooking XP: for each dish, for each ingredient in it, and once for each named recipe found. */
     xpPerDish: 5,

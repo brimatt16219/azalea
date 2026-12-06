@@ -129,7 +129,7 @@ export interface PlayState {
   sky: Sky;
   /** Up past 2:00: a little slow until rested (D-053). */
   woozy: boolean;
-  /** Our own hearts and energy (D-075). Energy shows 0 only while tired. */
+  /** Our own hearts (D-087). */
   vitals: Vitals | null;
   /** Buffs and other modifiers we hold, with the tick each ends. */
   modifiers: readonly HeldModifier[];

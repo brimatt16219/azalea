@@ -40,8 +40,8 @@ export const skills = [
     name: "skill.cooking.name",
     description: "skill.cooking.desc",
     icon: "ui.skill.cooking",
-    // Dishes this character cooks give more energy (v0.3, 6.7).
-    passive: { stat: "dishEnergy", perLevel: 0.02 },
+    // Dishes this character cooks heal more (v0.3, 6.7).
+    passive: { stat: "dishHeal", perLevel: 0.02 },
   }),
   defineSkill({
     id: "skill.fishing",

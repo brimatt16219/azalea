@@ -31,7 +31,7 @@ interface ItemDef {
   maxStack: number; sprite: SpriteRef; tags: Tag[];
   places?: BlockId | TileEntityId;
   tool?: { kind: ToolKind; tier: number; power: number; durability: number };
-  food?: { energy: number; buffs: ModifierRef[]; durationSec: number };     // prepared dishes
+  food?: { heal: number; buffs: ModifierRef[]; durationSec: number };       // prepared dishes (D-087)
   ingredient?: { group: FoodGroup; flavors: Partial<Record<Flavor, number>> }; // freeform cooking
   aspects?: Partial<Record<AspectId, number>>;   // Aspectry
   worth?: number;                                // transmutation
@@ -132,7 +132,7 @@ interface WorldState {
 interface CharacterState {
   profileId: string; worldId: string; name: string; appearance: Appearance;
   zoneId: ZoneId; pos: { x: number; y: number; z: number };
-  health: number; energy: number;
+  health: number;
   inventory: ItemStack[]; hotbar: number; equipment: Record<EquipSlot, ItemStack | null>;
   pels: number;
   skills: Record<SkillId, { xp: number; level: number; perks: PerkId[] }>;

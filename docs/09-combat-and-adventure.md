@@ -8,7 +8,7 @@
 
 ## Combat model (engine 9)
 
-- Stats: health (hearts, 2 HP each, start with 5 hearts), energy (shared with tool use), attack, defense, crit chance, move speed.
+- Stats: health (hearts, 20 HP each, start with 5 hearts, healed by food, D-087), attack, defense, crit chance, move speed.
 - **Auto-attack (D-071), in the manner of Vampire Survivors.** Equipped weapons attack by themselves whenever a creature is in their range. The player walks and dodges. There is no aiming and no attack button, which plays the same on a phone, a gamepad and a keyboard.
 - **Weapon slots:** one at the start, a second after the second Blooming, a third after the fourth. Weapons sit in their own slots, apart from the hotbar, so tools stay in hand while exploring.
 - **Weapons** each have an attack pattern, an effect drawn with engine particles or a baked set piece (D-064), and abilities that trigger by themselves on their own timers. Roles mix freely:

@@ -170,11 +170,9 @@ export interface CharacterState extends CharacterStateV2, CharacterV3 {
 
 /** What v0.3 adds to a character (docs/24-milestone-v0.3-spec.md, 3.1). */
 export interface CharacterV3 {
-  /** Hit points, 2 a heart. */
+  /** Health points, `balance.character.hpPerHeart` a heart (D-087). */
   readonly health: number;
   readonly maxHearts: number;
-  readonly energy: number;
-  readonly maxEnergy: number;
   readonly pels: number;
   readonly journal: readonly string[];
   readonly cookbook: readonly string[];
@@ -187,7 +185,14 @@ export interface CharacterV3 {
 
 /** A character as storage hands it back: it may be from before v0.2. */
 export type SavedCharacter = CharacterStateV2 &
-  Partial<Omit<CharacterState, keyof CharacterStateV2>>;
+  Partial<Omit<CharacterState, keyof CharacterStateV2>> & {
+    /**
+     * Only on a character saved before D-087, when energy was a vital and
+     * health counted 2 a heart. `migrateCharacter` scales its health.
+     */
+    readonly energy?: number;
+    readonly maxEnergy?: number;
+  };
 
 export interface SavedChunk {
   readonly zoneId: string;

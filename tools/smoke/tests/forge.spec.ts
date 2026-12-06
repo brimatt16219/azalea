@@ -37,7 +37,7 @@ test("141: on a phone, by touch only, sieve, smelt and build a copper pickaxe", 
   await startWorld(page, "Smith", "Kit: Smith");
   await expect.poll(() => blockAt(page, 2, 4, 8), { timeout: 20_000 }).toBe("block.grass");
 
-  // Hearts and energy sit under the clock.
+  // Hearts sit under the clock.
   await expect(page.getByTestId("vitals")).toBeVisible();
 
   // Sieve: down to the east, and a tap with gravel in hand gives it a shake.

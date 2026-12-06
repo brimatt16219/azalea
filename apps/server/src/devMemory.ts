@@ -55,11 +55,11 @@ function kitFor(worldId: string, profileId: string): SavedCharacter | null {
   const spawn = zoneTemplates.find((template) => template.id === HOME_TEMPLATE)?.spawn;
   const kit = kitOf(worldId);
   if (!spawn || !kit) return null;
-  // The Forge preset tries eating: start with half the energy.
+  // The Forge preset tries eating: start with half the hearts.
   const hungry = kit.id === "forge";
   return {
     ...NEW_CHARACTER,
-    energy: hungry ? NEW_CHARACTER.maxEnergy / 2 : NEW_CHARACTER.energy,
+    health: hungry ? NEW_CHARACTER.health / 2 : NEW_CHARACTER.health,
     profileId,
     name: "",
     appearance: { hair: 0, outfit: 0 },

@@ -117,15 +117,15 @@ function strongestFlavor(ingredients: readonly Ingredient[]): Flavor | undefined
   return best;
 }
 
-/** The two different items with the most energy, strongest first, earlier slots winning a tie. */
+/** The two different items that heal the most, strongest first, earlier slots winning a tie. */
 export function namesOf(ingredients: readonly Ingredient[]): string[] {
   const best = new Map<string, number>();
   for (const one of ingredients) {
-    best.set(one.stack.item, Math.max(best.get(one.stack.item) ?? 0, one.food.energy));
+    best.set(one.stack.item, Math.max(best.get(one.stack.item) ?? 0, one.food.heal));
   }
   return [...best.entries()]
-    .map(([item, energy], order) => ({ item, energy, order }))
-    .sort((a, b) => b.energy - a.energy || a.order - b.order)
+    .map(([item, heal], order) => ({ item, heal, order }))
+    .sort((a, b) => b.heal - a.heal || a.order - b.order)
     .slice(0, 2)
     .map((one) => one.item);
 }
@@ -159,21 +159,19 @@ export function planDish(
   const rules = draft.balance.cooking;
   const mean = ingredients.reduce((sum, one) => sum + one.stars, 0) / ingredients.length;
   const stars = dishStars(mean, skillOf(player, COOKING_SKILL).level, rules.starsPerCookingLevel);
-  const energyScale = (1 + rules.energyPerStar * stars) * factorOf(draft, player, "dishEnergy");
+  const healScale = (1 + rules.healPerStar * stars) * factorOf(draft, player, "dishHeal");
   const secScale = 1 + rules.buffSecPerStar * stars;
-  const energyOf = (list: readonly Ingredient[]) =>
-    list.reduce((sum, one) => sum + one.food.energy, 0);
+  const healOf = (list: readonly Ingredient[]) => list.reduce((sum, one) => sum + one.food.heal, 0);
 
   const found = bestRecipe(draft, cooking.station, ingredients);
   if (found) {
     const { recipe, picked } = found;
     const filled = ingredients.filter((_, i) => picked.includes(i));
     const extras = ingredients.filter((_, i) => !picked.includes(i));
-    const base =
-      energyOf(filled) * recipe.energyMul + energyOf(extras) * rules.extraIngredientEnergy;
+    const base = healOf(filled) * recipe.healMul + healOf(extras) * rules.extraIngredientHeal;
     const dish = {
       stars,
-      energy: Math.round(base * energyScale),
+      heal: Math.round(base * healScale),
       buffs: recipe.buffs.map((buff) => ({ modifier: buff.modifier, sec: buff.sec * secScale })),
     };
     return { dish: { item: recipe.dish, count: 1, inst: { dish } }, recipe };
@@ -183,7 +181,7 @@ export function planDish(
   const modifier = flavor ? `modifier.flavor.${flavor}` : undefined;
   const dish = {
     stars,
-    energy: Math.round(energyOf(ingredients) * rules.plainEnergy * energyScale),
+    heal: Math.round(healOf(ingredients) * rules.plainHeal * healScale),
     buffs:
       modifier && draft.lookups.modifier(modifier)
         ? [{ modifier, sec: rules.buffSec * secScale }]

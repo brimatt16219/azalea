@@ -1,5 +1,4 @@
 import { kitchenModifiers } from "./kitchen";
-import { balance } from "../balance";
 import { defineModifier, defineSeason, defineWeather } from "../define";
 
 /**
@@ -16,12 +15,6 @@ export const modifiers = [
       { stat: "moveSpeed", op: "mul", value: 0.8 },
       { stat: "breakSpeed", op: "mul", value: 0.8 },
     ],
-  }),
-  // At 0 energy (D-075). Held while energy is 0, never for a set time.
-  defineModifier({
-    id: "modifier.tired",
-    name: "modifier.tired.name",
-    effects: [{ stat: "workSpeed", op: "mul", value: balance.character.tiredWorkSpeed }],
   }),
   defineModifier({
     id: "modifier.spring_growth",

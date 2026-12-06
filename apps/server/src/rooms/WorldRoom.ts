@@ -51,7 +51,6 @@ const PLAYER_FIELDS = [
   "lastSeq",
   "woozy",
   "hearts",
-  "tired",
   "line",
 ] as const satisfies readonly (keyof SyncPlayer)[];
 const DROP_FIELDS = [

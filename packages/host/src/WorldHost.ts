@@ -44,7 +44,6 @@ import {
   ticks,
   viewZone,
   gameLookups,
-  isTired,
   type Cell,
   type FishingNews,
   type GameAction,
@@ -127,7 +126,7 @@ interface Session {
   sentInventory: readonly (ItemStack | null)[];
   /** True while the thing this player has open is a machine, which has messages of its own. */
   machine: boolean;
-  /** Hearts and energy as this player last heard them. */
+  /** Hearts as this player last heard them. */
   sentVitals: Vitals;
   /** The round trips the client last reported, newest last, for the minigame allowance (D-079). */
   rttMs: number[];
@@ -143,17 +142,11 @@ interface CharacterMeta {
   movedAtTick: number;
 }
 
-const VITAL_KEYS = ["health", "maxHearts", "energy", "maxEnergy"] as const;
+const VITAL_KEYS = ["health", "maxHearts"] as const;
 
-/** Hearts and energy as a player sees them: energy in whole points, rounded up. */
+/** Hearts as a player sees them (D-087). */
 function vitalsOf(player: Player): Vitals {
-  return {
-    health: Math.round(player.health),
-    maxHearts: player.maxHearts,
-    // Rounded first, so a rest that adds up to 10.0000001 shows 10.
-    energy: Math.ceil(Math.round(player.energy * 1000) / 1000),
-    maxEnergy: player.maxEnergy,
-  };
+  return { health: Math.round(player.health), maxHearts: player.maxHearts };
 }
 
 function subscriptionKey(zoneId: string, cx: number, cy: number): string {
@@ -665,10 +658,8 @@ export class WorldHost {
       pins: saved.pins.filter((id) => LOOKUPS.quest(id)).slice(0, balance.almanac.pins),
       bed: saved.bed,
       hasSlept: saved.hasSlept,
-      health: saved.health,
+      health: Math.min(saved.health, saved.maxHearts * balance.character.hpPerHeart),
       maxHearts: saved.maxHearts,
-      energy: Math.min(saved.energy, saved.maxEnergy),
-      maxEnergy: saved.maxEnergy,
       pels: saved.pels,
       journal: saved.journal,
       cookbook: saved.cookbook,
@@ -696,8 +687,6 @@ export class WorldHost {
       hasSlept: player.hasSlept,
       health: player.health,
       maxHearts: player.maxHearts,
-      energy: player.energy,
-      maxEnergy: player.maxEnergy,
       pels: player.pels,
       journal: player.journal,
       cookbook: player.cookbook,
@@ -913,7 +902,7 @@ export class WorldHost {
           const player = this.game.players.get(event.profileId);
           const session = this.sessions.get(this.sessionOf.get(event.profileId) ?? "");
           if (!player || !session) break;
-          // Only what the player would see change: a whole point of energy, a heart.
+          // Only what the player would see change.
           const now = vitalsOf(player);
           const delta: Partial<Vitals> = {};
           for (const key of VITAL_KEYS) {
@@ -1533,7 +1522,6 @@ export class WorldHost {
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),
-        tired: isTired(player),
         line: player.fishing
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,
