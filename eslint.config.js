@@ -44,6 +44,10 @@ export default defineConfig(
       "tmp/**",
       "apps/client/public/atlas/**",
       "apps/client/src/generated/**",
+      // The shells' native projects: a copy of the built client and Tauri's build output.
+      "apps/mobile/android/**",
+      "apps/desktop/src-tauri/target/**",
+      "apps/desktop/src-tauri/gen/**",
     ],
   },
   js.configs.recommended,

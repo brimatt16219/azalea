@@ -4,6 +4,7 @@ import { gameBus } from "./bus";
 import { readConfig } from "./config";
 import { createApi } from "./net/api";
 import { createSupabaseAuth } from "./net/auth";
+import { keepAwake, onBackButton } from "./platform/native";
 import { createDevAuth } from "./net/devAuth";
 import { createColyseusConnection } from "./net/ColyseusConnection";
 import { createInputHub, type Device } from "./input/hub";
@@ -94,6 +95,29 @@ export function lookUpFocused(): void {
   const item = (document.activeElement as HTMLElement | null)?.dataset["item"];
   if (item) play().lookUp(item);
 }
+
+// The screen stays on while a world is open (11.3).
+let awake = false;
+worldViewStore.subscribe(({ link }) => {
+  if (awake === (link !== null)) return;
+  awake = link !== null;
+  void keepAwake(awake);
+});
+
+// Android's back button closes the screen on top (11.3). In a world with nothing open it
+// opens the world menu, as Escape does, so a stray press never leaves the world.
+void onBackButton((canGoBack) => {
+  const view = worldViewStore.getState();
+  if (view.link && !view.menuOpen && !play().panel && !play().minigame) {
+    view.setMenuOpen(true);
+    return true;
+  }
+  if (play().panel || view.menuOpen || canGoBack) {
+    goBack();
+    return true;
+  }
+  return false;
+});
 
 /** What the gamepad's B does in a menu: close the screen on top, else go back a page. */
 export function goBack(): void {

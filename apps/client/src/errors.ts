@@ -2,6 +2,7 @@ import type { StringKey } from "@azalea/content";
 import type { RejectReason } from "@azalea/protocol";
 import type { ApiError } from "./net/api";
 import type { ConnectionEnd } from "./net/GameConnection";
+import { inShell } from "./platform/shell";
 
 const API: Record<ApiError, StringKey> = {
   offline: "error.offline",
@@ -17,7 +18,8 @@ const API: Record<ApiError, StringKey> = {
 };
 
 const END: Record<ConnectionEnd, StringKey> = {
-  protocol_mismatch: "error.pleaseRefresh",
+  // A shell cannot fetch a newer game by refreshing: it needs the newer test build (section 9).
+  protocol_mismatch: inShell ? "error.pleaseUpdate" : "error.pleaseRefresh",
   bad_message: "error.generic",
   rate_limited: "error.tooFast",
   world_full: "error.world.full",

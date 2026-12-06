@@ -10,6 +10,7 @@ const STORAGE_KEY = "azalea-dev-token";
  */
 export function createDevAuth(serverUrl: string): AuthClient {
   return {
+    signsInOutside: false,
     getAccessToken: () => Promise.resolve(localStorage.getItem(STORAGE_KEY)),
     async signInAsGuest() {
       try {
@@ -30,5 +31,6 @@ export function createDevAuth(serverUrl: string): AuthClient {
       localStorage.removeItem(STORAGE_KEY);
       return Promise.resolve();
     },
+    onReturn: () => undefined,
   };
 }

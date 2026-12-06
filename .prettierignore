@@ -4,6 +4,10 @@ dist
 pnpm-lock.yaml
 tmp
 apps/client/public/atlas
+# The shells' native projects are written by Capacitor, Tauri and cargo
+apps/mobile/android
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
 # Design docs keep their hand-formatted tables.
 *.md
 .claude

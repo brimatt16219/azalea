@@ -35,7 +35,8 @@ export const previewDir = join(repoRoot, "tmp/preview");
 /** The Dotquill workspace: where art is drawn (D-050). */
 export const pixelDir = join(artDir, "pixel");
 /** Folders of the workspace that hold no sprites: Dotquill's own state, its exports, and approved style targets. */
-const NOT_SPRITES = new Set([".dotquill", "exports", "style"]);
+// `app` holds the shells' icon (11.3), drawn in Dotquill but never packed into the atlas.
+const NOT_SPRITES = new Set([".dotquill", "app", "exports", "style"]);
 export const charGuidePath = join(artDir, "src/char/char.guide.json");
 
 export interface Project {

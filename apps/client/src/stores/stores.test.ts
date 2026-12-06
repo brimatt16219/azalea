@@ -45,6 +45,7 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
 function fakeAuth(signedIn: boolean, overrides: Partial<AuthClient> = {}): AuthClient {
   let token = signedIn ? "access" : null;
   return {
+    signsInOutside: false,
     getAccessToken: () => Promise.resolve(token),
     signInAsGuest: () => {
       token = "access";
@@ -56,11 +57,36 @@ function fakeAuth(signedIn: boolean, overrides: Partial<AuthClient> = {}): AuthC
       token = null;
       return Promise.resolve();
     },
+    onReturn: () => undefined,
     ...overrides,
   };
 }
 
 describe("session", () => {
+  test("in a shell, Google opens outside and the deep link signs in (section 9)", async () => {
+    let back: (ok: boolean) => void = () => undefined;
+    let token: string | null = null;
+    const auth = fakeAuth(false, {
+      signsInOutside: true,
+      getAccessToken: () => Promise.resolve(token),
+      onReturn: (done) => {
+        back = done;
+      },
+    });
+    const store = createSessionStore({ auth, api: fakeApi() });
+    await store.getState().start();
+    await store.getState().signInWithGoogle();
+    // The game stays usable while the system browser is open.
+    expect(store.getState()).toMatchObject({ status: "signedOut", busy: false });
+
+    back(false);
+    expect(store.getState().error).toBe("error.signIn");
+
+    token = "access";
+    back(true);
+    await vi.waitFor(() => expect(store.getState().status).toBe("ready"));
+  });
+
   test("a new visitor is signed out", async () => {
     const store = createSessionStore({ auth: fakeAuth(false), api: fakeApi() });
     expect(store.getState().status).toBe("loading");

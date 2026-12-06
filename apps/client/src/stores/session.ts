@@ -57,9 +57,18 @@ export function createSessionStore({ auth, api }: SessionDeps): StoreApi<Session
         set({ busy: false, error: "error.signIn" });
       } else if (thenLoad) {
         await loadMe();
+      } else if (auth.signsInOutside) {
+        // A shell opened the system browser and the game stays. The deep link brings the result.
+        set({ busy: false });
       }
       // Otherwise the page is on its way to Google and comes back signed in.
     }
+
+    // A shell's sign-in comes back through a deep link while the game is open.
+    auth.onReturn((ok) => {
+      if (ok) void get().start();
+      else set({ busy: false, error: "error.signIn" });
+    });
 
     return {
       status: "loading",

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The sky behind the icon's island (palette sky, 9cc4ea). -->
+    <color name="ic_launcher_background">#9CC4EA</color>
+</resources>
