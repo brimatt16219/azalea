@@ -209,18 +209,39 @@ describe("the play store (11.4)", () => {
     expect(state().machine).toBeNull();
   });
 
-  test("pickups of one kind add up in one line, and lines go away", () => {
-    const { mirror, state } = setup();
-    const pickup = (item: string, count: number) =>
-      mirror.apply({ type: "event", payload: { kind: "pickup", data: { item, count } } });
-    pickup("item.heartwood_log", 1);
-    pickup("item.heartwood_log", 2);
-    pickup("item.sapling", 1);
-    expect(state().toasts.map((toast) => [toast.item, toast.count])).toEqual([
-      ["item.heartwood_log", 3],
-      ["item.sapling", 1],
+  test("what comes into the bag or leaves it adds up in one line per kind, and lines go away", () => {
+    const { give, state } = setup();
+    give(0, { item: "item.heartwood_log", count: 1 });
+    give(0, { item: "item.heartwood_log", count: 3 });
+    give(1, { item: "item.sapling", count: 1 });
+    give(0, { item: "item.heartwood_log", count: 2 });
+    expect(state().toasts.map((toast) => [toast.key, toast.item, toast.count])).toEqual([
+      ["ui.toast.pickup", "item.heartwood_log", 3],
+      ["ui.toast.pickup", "item.sapling", 1],
+      ["ui.toast.lost", "item.heartwood_log", -1],
     ]);
+    expect(state().toasts[2]?.vars).toEqual({ count: 1 });
     vi.advanceTimersByTime(3100);
+    expect(state().toasts).toEqual([]);
+  });
+
+  test("moving a stack inside the bag says nothing, nor does anything under an open screen", () => {
+    const { mirror, give, state } = setup();
+    give(0, { item: "item.heartwood_log", count: 2 });
+    vi.advanceTimersByTime(3100);
+    mirror.apply({
+      type: "inventoryDelta",
+      payload: {
+        container: "inv",
+        slots: [
+          { slot: 0, stack: null },
+          { slot: 5, stack: { item: "item.heartwood_log", count: 2 } },
+        ],
+      },
+    });
+    expect(state().toasts).toEqual([]);
+    state().open({ kind: "bag" });
+    give(1, { item: "item.sapling", count: 1 });
     expect(state().toasts).toEqual([]);
   });
 

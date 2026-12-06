@@ -229,6 +229,7 @@ export const en = {
   "ui.facing.w": "west",
 
   "ui.toast.pickup": "+{count}",
+  "ui.toast.lost": "-{count}",
   "ui.toast.layer": "Layer {layer}",
   "ui.toast.gift": "The Azalea bud left you a little gift.",
   "ui.toast.lostAndFound": "Something left on the ground is waiting at the Azalea.",
