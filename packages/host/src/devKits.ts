@@ -187,7 +187,16 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.cobblestone", count: 64 },
     ],
   },
-  { id: "night", label: "Night (20:00)", items: [], hour: balance.sleep.fromHour },
+  {
+    id: "night",
+    label: "Night (20:00)",
+    // A bed to sleep through it and torches to light it (acceptance test 88).
+    items: [
+      { item: "item.bed", count: 1 },
+      { item: "item.torch", count: 2 },
+    ],
+    hour: balance.sleep.fromHour,
+  },
   { id: "rain", label: "Rain", items: [], weather: "weather.rain" },
 ];
 

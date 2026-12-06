@@ -35,9 +35,7 @@ async function seesTheNight(page: Page) {
     .toBe(true);
 }
 
-test("88: a night slept through, the clock and the night on a desktop and a phone", async ({
-  browser,
-}) => {
+test("88: a night slept through, the clock and the night on a desktop", async ({ browser }) => {
   const { page } = await guest(browser, "Nell", { width: 1920, height: 1080 });
   await startWorld(page, "Nell", "Kit: Night Owl");
   await seesTheNight(page);
@@ -68,14 +66,17 @@ test("88: a night slept through, the clock and the night on a desktop and a phon
   await expect(page.getByText("Day 2, Spring")).toBeVisible({ timeout: 20_000 });
   expect((await sky(page))?.day).toBe(2);
   await expect(page.getByText(en["ui.sleep.settling"])).toHaveCount(0);
+});
 
-  // The same night on a small phone.
+// Its own test: three worlds drawn without a graphics card do not fit one time limit.
+test("88: the clock and the night on a small phone", async ({ browser }) => {
   const phone = await guest(browser, "Pip", { width: 360, height: 640 }, { hasTouch: true });
   await startWorld(phone.page, "Pip", "Kit: Night Light");
   await seesTheNight(phone.page);
   await phone.page.screenshot({ path: "test-results/days-night-phone.png" });
+});
 
-  // And a rainy morning: the rain icon is beside the clock, and the world keeps running under the rain.
+test("88: a rainy morning, and the world keeps running under the rain", async ({ browser }) => {
   const wet = await guest(browser, "Wren", { width: 1920, height: 1080 });
   const errors: string[] = [];
   wet.page.on("pageerror", (error) => errors.push(error.message));
