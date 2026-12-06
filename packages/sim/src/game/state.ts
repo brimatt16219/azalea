@@ -457,7 +457,9 @@ export type InteractVerb =
   /** Puts the held stack into a drawer, or with an empty hand every stack of its item (6.11). */
   | "store"
   /** Takes a stack out of a drawer (6.11). */
-  | "take";
+  | "take"
+  /** Hands the held thing to a villager: a request it fills, or a gift (D-104). */
+  | "gift";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {

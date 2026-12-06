@@ -31,6 +31,7 @@ const SPOTS = [
 ] as const;
 /** Fern stands at (2, 0), and players join beside her. */
 const TALK = { type: "interact", verb: "talk", x: 2, y: 0, z: 9 } as const;
+const GIFT = { ...TALK, verb: "gift" } as const;
 
 function townOf(homes: House[], options: WorldOptions = {}): World {
   const world = World.of(
@@ -92,7 +93,7 @@ describe("talk, gifts and hearts (6.1, acceptance 144 and 145)", () => {
 
   test("144: a loved gift gives 80, three times that on her birthday, and is taken from the hand", () => {
     const world = withFern("item.strawberry", 3);
-    world.act("ada", TALK);
+    world.act("ada", GIFT);
     expect(points(world)).toBe(rules.talk + rules.gift.loved);
     expect(world.has("ada", "item.strawberry")).toBe(2);
     const [said] = of(world, "talk");
@@ -102,38 +103,52 @@ describe("talk, gifts and hearts (6.1, acceptance 144 and 145)", () => {
 
     // Spring 12 is Fern's birthday.
     const birthday = withFern("item.strawberry", 1, { day: 12 });
-    birthday.act("ada", TALK);
+    birthday.act("ada", GIFT);
     expect(points(birthday)).toBe(rules.talk + rules.gift.loved * rules.birthdayMul);
     expect(points(birthday)).toBe(260);
   });
 
   test("144: a third gift in a week is refused with gift_week, and a new week takes gifts again", () => {
     const world = withFern("item.turnip", 5);
-    expect(world.act("ada", TALK)).toBeUndefined();
-    expect(world.act("ada", TALK)).toBeUndefined();
+    expect(world.act("ada", GIFT)).toBeUndefined();
+    expect(world.act("ada", GIFT)).toBeUndefined();
     const before = points(world);
-    expect(world.act("ada", TALK)).toBe("gift_week");
+    expect(world.act("ada", GIFT)).toBe("gift_week");
     expect(points(world)).toBe(before);
     expect(world.has("ada", "item.turnip")).toBe(3);
     // Day 8 starts the second week of the season.
     world.state = { ...world.state, clock: { ...world.state.clock, day: 8 } };
     expect(weekOf(8)).toBe(1);
-    expect(world.act("ada", TALK)).toBeUndefined();
+    expect(world.act("ada", GIFT)).toBeUndefined();
     expect(world.has("ada", "item.turnip")).toBe(2);
   });
 
-  test("a tool in hand is never given away", () => {
+  test("a tool in hand is never given away, and a plain talk gives nothing (D-104)", () => {
     const world = withFern("item.wood_pickaxe");
+    expect(world.act("ada", GIFT)).toBe("not_allowed");
     world.act("ada", TALK);
     expect(world.has("ada", "item.wood_pickaxe")).toBe(1);
     expect(of(world, "talk")[0]?.gave).toBeNull();
+
+    const berries = withFern("item.strawberry", 3);
+    berries.act("ada", TALK);
+    expect(berries.has("ada", "item.strawberry")).toBe(3);
+    expect(of(berries, "talk")[0]?.gave).toBeNull();
+    // With the week's gifts given, talking still works.
+    berries.act("ada", GIFT);
+    berries.act("ada", GIFT);
+    expect(berries.act("ada", GIFT)).toBe("gift_week");
+    expect(berries.act("ada", TALK)).toBeUndefined();
+    // An empty hand has nothing to give.
+    const empty = withFern();
+    expect(empty.act("ada", GIFT)).toBe("missing_items");
   });
 
   test("145: friendship never goes down, whatever is given", () => {
     const world = withFern("item.copper_piece", 1);
     world.patch("ada", { friendship: { [FERN]: { ...noFriend(), points: 300 } } });
     const seen: number[] = [points(world)];
-    world.act("ada", TALK);
+    world.act("ada", GIFT);
     expect(of(world, "talk")[0]?.gave).toBe("disliked");
     seen.push(points(world));
     for (const item of ["item.turnip", "item.dirt", "item.strawberry"]) {
@@ -144,7 +159,7 @@ describe("talk, gifts and hearts (6.1, acceptance 144 and 145)", () => {
         ...world.state,
         clock: { ...world.state.clock, day: world.state.clock.day + 7 },
       };
-      world.act("ada", TALK);
+      world.act("ada", GIFT);
       seen.push(points(world));
     }
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1] ?? 0);
@@ -153,7 +168,7 @@ describe("talk, gifts and hearts (6.1, acceptance 144 and 145)", () => {
   test("a heart reached is news", () => {
     const world = withFern("item.strawberry");
     world.patch("ada", { friendship: { [FERN]: { ...noFriend(), points: HEART - 50 } } });
-    world.act("ada", TALK);
+    world.act("ada", GIFT);
     const [news] = of(world, "friendship");
     expect(news).toMatchObject({ villager: FERN, hearts: 1, heartUp: true });
   });
@@ -464,7 +479,7 @@ describe("daily requests (5.4, acceptance 150)", () => {
       },
     };
     world.join("ada", 1.5, 0.5, stacks("item.turnip", 5));
-    world.act("ada", TALK);
+    world.act("ada", GIFT);
     const [said] = of(world, "talk");
     expect(said?.gave).toBe("request");
     const unit = world.ctx.content.items.find((item) => item.id === "item.turnip")?.sellPrice ?? 0;

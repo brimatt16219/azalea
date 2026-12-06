@@ -1,13 +1,21 @@
-import { en, type StringKey } from "@azalea/content";
+import { balance, en, type StringKey } from "@azalea/content";
+import type { DailyRequest, ItemStack } from "@azalea/protocol";
+import { codeOf, FACINGS, PLAYER_ACTIONS } from "@azalea/protocol";
+import { heartsFrom, openRequests, sceneLines, storySteps } from "../game/friends";
+import { characterPose } from "../game/looks";
+import { villagerLook } from "../game/villagers";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
+import { objectiveTarget, objectiveText } from "./almanac";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
 import { salePrice } from "./crate";
-import { ItemSlot } from "./ItemSlot";
-import { CraftList } from "./CraftList";
+import { ItemSlot, itemName } from "./ItemSlot";
+import { CraftList, type TradeOffer } from "./CraftList";
+import { tagName } from "./recipes";
 import { Sheet } from "./Sheet";
+import { Sprite } from "./sprites";
 
 /** A villager's name and what they do, as one title. */
 function nameOf(villager: string): { name: string; role: string } {
@@ -16,22 +24,137 @@ function nameOf(villager: string): { name: string; role: string } {
   return { name: t(def.name as StringKey), role: t(def.role as StringKey) };
 }
 
-/** What a villager said, and what their home lacks if anything (6.11). */
+/** A villager's sprite, standing and facing us, at 4x (11.1, D-096). */
+export function Portrait({ villager, scale = 4 }: { villager: string; scale?: number }) {
+  const pose = characterPose(
+    villagerLook(villager),
+    codeOf(FACINGS, "down"),
+    codeOf(PLAYER_ACTIONS, "idle"),
+    0,
+  );
+  return (
+    <span className="relative block shrink-0" style={{ width: 16 * scale, height: 24 * scale }}>
+      {[pose.body, pose.outfit, pose.hair].map((frame) => (
+        <Sprite key={frame} id={frame} scale={scale} className="absolute top-0 left-0" />
+      ))}
+    </span>
+  );
+}
+
+/** A row of hearts, full up to the ones reached (5.2). */
+export function HeartRow({ points, scale = 2 }: { points: number; scale?: number }) {
+  const hearts = heartsFrom(points);
+  const max = balance.villagers.hearts;
+  return (
+    <span
+      role="img"
+      aria-label={t("ui.talk.hearts", { hearts, max })}
+      className="flex flex-wrap gap-px"
+    >
+      {Array.from({ length: max }, (_, i) => (
+        <Sprite
+          key={i}
+          id={i < hearts ? "ui.mark.heart_full" : "ui.mark.heart_empty"}
+          scale={scale}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** A stack that can be handed to a villager: never a tool or something with charges (D-104). */
+export function givable(stack: ItemStack | null | undefined): stack is ItemStack {
+  if (!stack) return false;
+  const inst = stack.inst;
+  return !inst || "stars" in inst || "dish" in inst;
+}
+
+/** What a request asks for, as words: "3 Turnip", "2 any crop". */
+export function requestText(request: DailyRequest): string {
+  const name = "item" in request.ref ? itemName(request.ref.item) : tagName(request.ref.tag);
+  return t(`ui.talk.request.${request.kind}`, { count: request.count, name });
+}
+
+/** What a villager said, their hearts, story and requests, and what their home lacks (11.1). */
 export function TalkScreen() {
   const panel = usePlay((state) => state.panel);
   const close = usePlay((state) => state.close);
   const trade = usePlay((state) => state.trade);
   const sellMenu = usePlay((state) => state.sellMenu);
+  const give = usePlay((state) => state.give);
+  const claimChain = usePlay((state) => state.claimChain);
+  const playScene = usePlay((state) => state.playScene);
+  const requests = usePlay((state) => state.requests);
+  const friendship = usePlay((state) => state.friendship);
+  const held = usePlay((state) => state.inventory[state.selected]);
   if (panel?.kind !== "talk") return null;
-  const { villager, line, missing, trades } = panel.talk;
+  const { villager, line, missing, trades, gave, paid, chain } = panel.talk;
   const { name, role } = nameOf(villager);
   const said = Object.hasOwn(en, line) ? t(line as StringKey) : "";
+  const asks = openRequests(requests, villager);
+  const step = chain ? storySteps(villager).find((one) => one.id === chain.step) : undefined;
+  const seen = friendship[villager]?.scenes ?? [];
 
   return (
     <Sheet title={role ? t("ui.talk.title", { name, role }) : name} onClose={close}>
-      <p className="px-frame mt-1 bg-sky-4 px-3 py-2 text-lg [--frame:var(--color-wood-4)]">
-        {said}
-      </p>
+      <div className="mt-1 flex items-end gap-3">
+        <Portrait villager={villager} />
+        <div className="min-w-0 flex-1">
+          <HeartRow points={panel.talk.points} />
+          <p className="px-frame mt-2 bg-sky-4 px-3 py-2 text-lg [--frame:var(--color-wood-4)]">
+            {said}
+          </p>
+        </div>
+      </div>
+      {gave && (
+        <p className="mt-2 flex items-center gap-2" role="status">
+          <Sprite
+            id={gave === "disliked" ? "ui.mark.heart_half" : "ui.mark.heart_full"}
+            scale={2}
+          />
+          {gave === "request"
+            ? t("ui.talk.gave.request", { pels: paid })
+            : t(`ui.talk.gave.${gave}`, { name })}
+        </p>
+      )}
+      {step && chain && (
+        <div className="px-frame mt-3 bg-glow-3 px-3 py-2 [--frame:var(--color-wood-4)]">
+          <p className="font-bold">{t("ui.talk.story", { name: t(step.name as StringKey) })}</p>
+          <p className="text-sm">{t(step.text as StringKey)}</p>
+          <ul className="mt-1 text-sm">
+            {step.objectives.map((objective, i) => {
+              const target = objectiveTarget(objective);
+              const value = Math.min(chain.progress[i] ?? 0, target);
+              const text = objectiveText(objective);
+              return <li key={text}>{t("ui.talk.objective", { text, value, target })}</li>;
+            })}
+          </ul>
+          {chain.ready && (
+            <div className="mt-2 flex justify-end">
+              <Button autoFocus onClick={claimChain}>
+                {t("ui.talk.claim")}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {asks.length > 0 && (
+        <div className="mt-3">
+          <p className="font-bold">{t("ui.talk.requests")}</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {asks.map((ask) => (
+              <li
+                key={`${ask.kind}.${JSON.stringify(ask.ref)}`}
+                className="flex items-center gap-2"
+              >
+                {"item" in ask.ref && <Sprite id={ask.ref.item} scale={2} />}
+                {requestText(ask)}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm text-ink-2">{t("ui.talk.requestHint")}</p>
+        </div>
+      )}
       {missing.length > 0 && (
         <>
           <p className="mt-3">{t("ui.talk.missing")}</p>
@@ -42,8 +165,25 @@ export function TalkScreen() {
           </ul>
         </>
       )}
+      {seen.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-ink-2">{t("ui.talk.remember")}</span>
+          {seen.map((scene, i) => (
+            <Button key={scene} quiet onClick={() => playScene(scene)}>
+              {t("ui.talk.memory", { n: i + 1 })}
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        {givable(held) && (
+          <Button quiet onClick={give}>
+            {t("ui.talk.give", { name: itemName(held.item) })}
+          </Button>
+        )}
+      </div>
       {(trades.length > 0 || buyer(villager)) && (
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-2 flex justify-end gap-2">
           {buyer(villager) && (
             <Button quiet onClick={sellMenu}>
               {t("ui.talk.sell")}
@@ -60,22 +200,57 @@ export function TalkScreen() {
   );
 }
 
-/** A villager's trades: recipes at their station, each with a daily limit (D-055). */
+/**
+ * A villager's trades: recipes at their station, each with a daily limit
+ * (D-055), its price for us and the hearts it needs (6.4a). A trade above
+ * our hearts shows, locked, so there is something to look forward to.
+ */
 export function TradeScreen() {
   const panel = usePlay((state) => state.panel);
   const close = usePlay((state) => state.close);
   if (panel?.kind !== "trade") return null;
-  const { villager, trades } = panel.talk;
+  const { villager, trades, points } = panel.talk;
   const station = lookups.villager(villager)?.station ?? "";
-  const left = new Map(trades.map((trade) => [trade.recipeId, trade.left]));
+  const offers = new Map<string, TradeOffer>(trades.map((one) => [one.recipeId, one]));
 
   return (
     <Sheet title={t("ui.trade.title", { name: nameOf(villager).name })} onClose={close}>
       {trades.length === 0 ? (
         <p className="mt-2 text-ink-2">{t("ui.trade.none")}</p>
       ) : (
-        <CraftList station={station} left={left} />
+        <CraftList station={station} offers={offers} hearts={heartsFrom(points)} />
       )}
+    </Sheet>
+  );
+}
+
+/** A heart scene in the dialogue box (6.3, 11.1): its lines one at a time with Next. */
+export function SceneScreen() {
+  const panel = usePlay((state) => state.panel);
+  const close = usePlay((state) => state.close);
+  const next = usePlay((state) => state.sceneNext);
+  if (panel?.kind !== "scene") return null;
+  const lines = sceneLines(panel.villager, panel.scene);
+  const key = lines[panel.line];
+  const said = key && Object.hasOwn(en, key) ? t(key as StringKey) : "";
+  const last = panel.line + 1 >= lines.length;
+
+  return (
+    <Sheet title={nameOf(panel.villager).name} onClose={close}>
+      <div className="mt-1 flex items-end gap-3">
+        <Portrait villager={panel.villager} />
+        <p
+          className="px-frame min-w-0 flex-1 bg-sky-4 px-3 py-2 text-lg [--frame:var(--color-wood-4)]"
+          aria-live="polite"
+        >
+          {said}
+        </p>
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Button autoFocus onClick={next}>
+          {last ? t("ui.scene.end") : t("ui.scene.next")}
+        </Button>
+      </div>
     </Sheet>
   );
 }

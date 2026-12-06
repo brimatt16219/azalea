@@ -14,6 +14,7 @@ import { ItemSlot } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import { Sheet } from "./Sheet";
 import { SkillsTab } from "./SkillsTab";
+import { VillagersTab } from "./VillagersTab";
 
 /** What the button says for a thing used from the bag. */
 function useLabel(kind: string | undefined) {
@@ -37,7 +38,9 @@ export function BagScreen() {
   const close = usePlay((state) => state.close);
   const useItem = usePlay((state) => state.useItem);
   const lookUp = usePlay((state) => state.lookUp);
-  const [tab, setTab] = useState<"things" | "cookbook" | "catches" | "skills">("things");
+  const [tab, setTab] = useState<"things" | "cookbook" | "catches" | "skills" | "villagers">(
+    "things",
+  );
   const [picked, setPicked] = useState<number | null>(null);
   const pickedStack = picked === null ? null : (inventory[picked] ?? null);
 
@@ -144,13 +147,15 @@ export function BagScreen() {
   return (
     <Sheet title={t("ui.bag.title")} onClose={close}>
       <div className="mt-3 flex flex-wrap gap-2">
-        {(["things", "cookbook", "catches", "skills"] as const).map((id) => (
+        {(["things", "cookbook", "catches", "skills", "villagers"] as const).map((id) => (
           <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
             {t(`ui.bag.tab.${id}`)}
           </Button>
         ))}
       </div>
-      {tab === "skills" ? (
+      {tab === "villagers" ? (
+        <VillagersTab />
+      ) : tab === "skills" ? (
         <SkillsTab />
       ) : tab === "cookbook" ? (
         <CookbookTab />

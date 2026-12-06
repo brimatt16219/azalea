@@ -4,6 +4,7 @@ import type {
   Appearance,
   ClientMessage,
   AwaySummary,
+  DailyRequest,
   ChatLine,
   HeldModifier,
   ItemStack,
@@ -27,6 +28,7 @@ import {
   lookups,
   type CrateView,
   type DevTools,
+  type Friendship,
   type KitchenOffer,
   type LineNews,
   type MinigameNews,
@@ -35,6 +37,7 @@ import {
   type TalkAnswer,
 } from "../net/WorldMirror";
 import { haptic } from "../haptics";
+import { heartsFrom, sceneLines } from "../game/friends";
 import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
 type DevPayload = Extract<ClientMessage, { type: "dev" }>["payload"];
@@ -71,7 +74,9 @@ export type PlayPanel =
   /** What they buy from the bag, and how many more today (5.10). */
   | { kind: "sell"; talk: TalkAnswer }
   /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
-  | { kind: "plots"; slot: number; at: { px: number; py: number } | null };
+  | { kind: "plots"; slot: number; at: { px: number; py: number } | null }
+  /** A heart scene in the dialogue box (11.1): its lines, one at a time with Next. */
+  | { kind: "scene"; villager: string; scene: string; line: number };
 
 export interface Toast {
   id: number;
@@ -164,6 +169,12 @@ export interface PlayState {
   away: AwaySummary | null;
   /** Petals the Azalea has opened. */
   blooms: number;
+  /** Our friendship with each villager we met (v0.4). */
+  friendship: Readonly<Record<string, Friendship>>;
+  /** Steps of each villager's story we claimed. */
+  chains: Readonly<Record<string, number>>;
+  /** The day's requests (5.4). */
+  requests: readonly DailyRequest[];
   /** The dev presets, when this world's server allows dev tools (D-086). */
   devTools: DevTools | null;
   /** Plots the players raised, by `plotKey`. */
@@ -198,6 +209,14 @@ export interface PlayState {
   sellMenu(): void;
   /** Sells from a bag slot to the villager of the open sell screen. */
   sellTo(slot: number, count: number): void;
+  /** Hands the held thing to the villager of the open dialogue: a request or a gift (D-104). */
+  give(): void;
+  /** Claims the open step of the story of the villager in the dialogue (6.4). */
+  claimChain(): void;
+  /** Plays a heart scene of the villager in the dialogue again (6.3). */
+  playScene(scene: string): void;
+  /** The next line of the scene in the dialogue box; past the last, the box closes. */
+  sceneNext(): void;
   setEasy(easy: boolean): void;
   /** Remaps keys and buttons (12): kept with the character and on this device. */
   setBindings(bindings: Readonly<Record<string, string>>): void;
@@ -308,6 +327,9 @@ const rest = {
   morning: null,
   away: null,
   blooms: 0,
+  friendship: {},
+  chains: {},
+  requests: [],
   devTools: null,
   plots: {},
   offers: {},
@@ -534,6 +556,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           bindings: adoptBindings(),
           easy: easyMinigames(),
           blooms: mirror.blooms,
+          friendship: mirror.friendship,
+          chains: mirror.chains,
+          requests: mirror.requests,
           devTools: mirror.devTools,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -549,6 +574,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             switch (change.kind) {
               case "welcome":
                 set({
+                  friendship: mirror.friendship,
+                  chains: mirror.chains,
+                  requests: mirror.requests,
                   devTools: mirror.devTools,
                   quests: mirror.quests,
                   skills: mirror.skills,
@@ -704,6 +732,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "talk": {
                 const { talk } = change;
                 const { panel } = get();
+                set({ friendship: mirror.friendship });
+                // A heart scene began with this talk: the box plays it (6.3).
+                if (talk.scene) {
+                  const line = 0;
+                  set({
+                    panel: { kind: "scene", villager: talk.villager, scene: talk.scene, line },
+                  });
+                  return;
+                }
                 // Asked again from the trade screen: only the counts change.
                 if (panel?.kind === "trade" && panel.talk.villager === talk.villager) {
                   set({ panel: { kind: "trade", talk: { ...panel.talk, trades: talk.trades } } });
@@ -716,6 +753,47 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 return;
               }
+              case "friendship": {
+                set({ friendship: mirror.friendship });
+                const name = lookups.villager(change.villager)?.name as StringKey | undefined;
+                if (change.heartUp && name) {
+                  const hearts = heartsFrom(mirror.friendship[change.villager]?.points ?? 0);
+                  addToast({ ...PLAIN, key: "ui.toast.heartUp", vars: { name: en[name], hearts } });
+                  haptic("strong");
+                }
+                return;
+              }
+              case "chain": {
+                set({ chains: mirror.chains });
+                const { panel } = get();
+                // The step is claimed: the box stops offering it until the next talk.
+                if (panel?.kind === "talk" && panel.talk.villager === change.villager) {
+                  set({ panel: { kind: "talk", talk: { ...panel.talk, chain: null } } });
+                }
+                const name = lookups.villager(change.villager)?.name as StringKey | undefined;
+                if (name)
+                  addToast({ ...PLAIN, key: "ui.toast.chainStep", vars: { name: en[name] } });
+                return;
+              }
+              case "scene": {
+                const news = mirror.scene;
+                set({ friendship: mirror.friendship });
+                if (!news) return;
+                const { panel } = get();
+                const showing = panel?.kind === "scene" && panel.scene === news.scene;
+                if (news.state === "play" && !showing) {
+                  const { villager, scene } = news;
+                  set({ panel: { kind: "scene", villager, scene, line: 0 } });
+                }
+                if (news.state === "left") {
+                  if (showing) set({ panel: null });
+                  get().toast("ui.toast.sceneLeft");
+                }
+                return;
+              }
+              case "requests":
+                set({ requests: mirror.requests });
+                return;
               case "event": {
                 const { event } = change;
                 if (event.kind === "toast" && Object.hasOwn(en, event.data.text)) {
@@ -897,6 +975,33 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (panel?.kind === "talk" || panel?.kind === "trade") {
           set({ panel: { kind: "sell", talk: panel.talk } });
         }
+      },
+      give() {
+        const { panel } = get();
+        if (!link || panel?.kind !== "talk") return;
+        const villager = link.snapshot()?.villagers.find((one) => one.id === panel.talk.villager);
+        if (!villager) return;
+        const cell = villagerCell(villager);
+        link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "gift", ...cell } });
+      },
+      claimChain() {
+        const { panel } = get();
+        if (!link || panel?.kind !== "talk") return;
+        const { villager } = panel.talk;
+        link.send({ type: "claimChain", payload: { seq: link.nextSeq(), villager } });
+      },
+      playScene(scene) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "talk") return;
+        const { villager } = panel.talk;
+        link.send({ type: "playScene", payload: { seq: link.nextSeq(), villager, scene } });
+      },
+      sceneNext() {
+        const { panel } = get();
+        if (panel?.kind !== "scene") return;
+        const lines = sceneLines(panel.villager, panel.scene);
+        if (panel.line + 1 >= lines.length) set({ panel: null });
+        else set({ panel: { ...panel, line: panel.line + 1 } });
       },
       sellTo(slot, count) {
         const { panel } = get();

@@ -1004,3 +1004,91 @@ describe("remapped controls (12)", () => {
     expect(lastBindings()).toEqual({ "pad.leap": "b1" });
   });
 });
+
+describe("neighbors in the play store (docs/25-milestone-v0.4-spec.md, 11.1)", () => {
+  const FERN = "villager.fern";
+  const SCENE = "scene.fern.4";
+  const fernStands = (feed: ReturnType<typeof setup>["feed"]) =>
+    feed.push({
+      tick: 1,
+      players: [],
+      drops: [],
+      villagers: [{ id: FERN, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      sky: FIRST_SKY,
+    });
+  const talk = (news: Partial<typeof NO_NEWS> | Record<string, unknown> = {}): ServerMessage =>
+    ({
+      type: "talk",
+      payload: {
+        villager: FERN,
+        line: "villager.fern.morning.1",
+        trades: [],
+        missing: [],
+        buysLeft: 0,
+        ...NO_NEWS,
+        ...news,
+      },
+    }) as ServerMessage;
+
+  test("Give hands the held thing over with the gift verb, at the villager's cell (D-104)", () => {
+    const { mirror, feed, sent, state } = setup();
+    fernStands(feed);
+    mirror.apply(talk());
+    state().give();
+    expect(sent.at(-1)).toMatchObject({
+      type: "interact",
+      payload: { verb: "gift", x: 5, y: 6, z: 9 },
+    });
+  });
+
+  test("friendship follows the talk and the news, and a new heart is a toast", () => {
+    const { mirror, state } = setup();
+    mirror.apply(talk({ points: 20 }));
+    expect(state().friendship[FERN]?.points).toBe(20);
+    mirror.apply({ type: "friendship", payload: { villager: FERN, points: 250, heartUp: true } });
+    expect(state().friendship[FERN]?.points).toBe(250);
+    expect(state().toasts.at(-1)).toMatchObject({ key: "ui.toast.heartUp", vars: { hearts: 1 } });
+  });
+
+  test("a claimed story step leaves the dialogue and counts on the character", () => {
+    const { mirror, sent, state } = setup();
+    mirror.apply(talk({ chain: { step: "chain.fern.1", progress: [3], ready: true } }));
+    state().claimChain();
+    expect(sent.at(-1)).toMatchObject({ type: "claimChain", payload: { villager: FERN } });
+    mirror.apply({ type: "chain", payload: { villager: FERN, step: 1 } });
+    expect(state().chains).toEqual({ [FERN]: 1 });
+    const panel = state().panel;
+    expect(panel?.kind === "talk" && panel.talk.chain).toBeNull();
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.chainStep");
+  });
+
+  test("a scene plays in the box line by line, is kept when seen, and walking off closes it", () => {
+    const { mirror, state } = setup();
+    mirror.apply(talk({ scene: SCENE }));
+    expect(state().panel).toEqual({ kind: "scene", villager: FERN, scene: SCENE, line: 0 });
+    const lines = lookups.villager(FERN)?.scenes.find((one) => one.id === SCENE)?.steps;
+    const says = lines?.filter((step) => "say" in step).length ?? 0;
+    expect(says).toBeGreaterThan(1);
+    state().sceneNext();
+    expect(state().panel).toMatchObject({ kind: "scene", line: 1 });
+    mirror.apply({ type: "scene", payload: { villager: FERN, scene: SCENE, state: "done" } });
+    expect(state().friendship[FERN]?.scenes).toEqual([SCENE]);
+    for (let i = 1; i < says; i++) state().sceneNext();
+    expect(state().panel).toBeNull();
+
+    mirror.apply({ type: "scene", payload: { villager: FERN, scene: SCENE, state: "play" } });
+    expect(state().panel?.kind).toBe("scene");
+    mirror.apply({ type: "scene", payload: { villager: FERN, scene: SCENE, state: "left" } });
+    expect(state().panel).toBeNull();
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.sceneLeft");
+  });
+
+  test("the day's requests follow the host", () => {
+    const { mirror, state } = setup();
+    const list = [
+      { villager: FERN, kind: "bring", ref: { item: "item.turnip" }, count: 3, doneBy: null },
+    ] as const;
+    mirror.apply({ type: "requests", payload: { list: [...list] } });
+    expect(state().requests).toEqual(list);
+  });
+});
