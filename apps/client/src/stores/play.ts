@@ -65,9 +65,9 @@ export interface Toast {
   id: number;
   key: StringKey;
   vars: Record<string, string | number>;
-  /** An item to show beside the line (a pickup). */
+  /** An item to show beside the line: something gained or lost. */
   item: string | null;
-  /** How many of that item so far: pickups of one kind add up in one line. */
+  /** How many of that item so far, below zero for a loss: changes of one kind add up in one line. */
   count: number;
 }
 
@@ -306,23 +306,47 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const cell = villagerCell(villager);
       link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "talk", ...cell } });
     };
-    const pickedUp = (item: string, count: number) => {
+    /** A line for something that came into the bag or left it: "+3 Turnip", "-1 Planks". */
+    const changed = (item: string, count: number) => {
       const name = lookups.item(item)?.name as StringKey | undefined;
-      if (!name) return;
-      const same = get().toasts.find((toast) => toast.item === item);
+      if (!name || count === 0) return;
+      const key = count > 0 ? "ui.toast.pickup" : "ui.toast.lost";
+      const vars = (total: number) => ({ count: Math.abs(total) });
+      const same = get().toasts.find(
+        (toast) => toast.item === item && Math.sign(toast.count) === Math.sign(count),
+      );
       if (!same) {
-        addToast({ key: "ui.toast.pickup", vars: { count }, item, count });
+        addToast({ key, vars: vars(count), item, count });
         return;
       }
-      // One line per kind of thing: the count grows and the line stays a while longer.
+      // One line per kind of thing and way: the count grows and the line stays a while longer.
       const id = nextToast++;
       const total = same.count + count;
       set({
         toasts: get().toasts.map((toast) =>
-          toast === same ? { ...toast, id, count: total, vars: { count: total } } : toast,
+          toast === same ? { ...toast, id, count: total, vars: vars(total) } : toast,
         ),
       });
       expire(id);
+    };
+    /**
+     * Every change to what the bag holds, kind by kind (owner's request,
+     * 2026-12-05). Not while a screen is open: the screen shows it, and the
+     * lines would wait under it until it closed.
+     */
+    const bagChanged = (
+      before: readonly (ItemStack | null)[],
+      after: readonly (ItemStack | null)[],
+    ) => {
+      if (get().panel || before.length === 0) return;
+      const counts = new Map<string, number>();
+      for (const stack of before) {
+        if (stack) counts.set(stack.item, (counts.get(stack.item) ?? 0) - stack.count);
+      }
+      for (const stack of after) {
+        if (stack) counts.set(stack.item, (counts.get(stack.item) ?? 0) + stack.count);
+      }
+      for (const [item, count] of counts) changed(item, count);
     };
 
     /** When the night was last slept through, to tell that morning from a plain one. */
@@ -465,6 +489,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 showAway();
                 return;
               case "inventory":
+                bagChanged(get().inventory, mirror.inventory);
                 sync();
                 return;
               case "almanac":
@@ -597,7 +622,6 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "event": {
                 const { event } = change;
-                if (event.kind === "pickup") pickedUp(event.data.item, event.data.count);
                 if (event.kind === "toast" && Object.hasOwn(en, event.data.text)) {
                   get().toast(event.data.text as StringKey);
                 }
