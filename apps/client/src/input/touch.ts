@@ -27,7 +27,8 @@ type Finger =
  * Touch on the world (12). A finger on the left half that drags becomes the
  * stick, right under the thumb. Anywhere, a tap uses or places on the tile
  * under it, and a finger that rests breaks it. Dragging on the right half
- * moves the aim. The round buttons of the HUD do the rest.
+ * moves the aim, or in build mode with the line or rectangle tool draws a
+ * stroke. The round buttons of the HUD do the rest.
  */
 export function startTouch(
   hub: InputHub,
@@ -77,10 +78,17 @@ export function startTouch(
       if (Math.hypot(x - finger.x, y - finger.y) < DRAG_PX) return;
       clearTimeout(finger.timer);
       const already = [...fingers.values()].some((other) => other.role === "stick");
-      fingers.set(
-        event.pointerId,
-        finger.left && !already ? { role: "stick", x: finger.x, y: finger.y } : { role: "aim" },
-      );
+      const build = hub.build();
+      if (finger.left && !already) {
+        fingers.set(event.pointerId, { role: "stick", x: finger.x, y: finger.y });
+      } else if (build.on && build.tool !== "single") {
+        // In build mode a drag off the stick draws a line or a rectangle from where it went down (11.2).
+        fingers.set(event.pointerId, { role: "hold" });
+        hub.point("touch", { kind: "point", x: finger.x, y: finger.y });
+        hub.hold("touch", { primary: true });
+      } else {
+        fingers.set(event.pointerId, { role: "aim" });
+      }
     }
     const now = fingers.get(event.pointerId);
     if (now?.role === "stick") {

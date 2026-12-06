@@ -70,6 +70,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   drawer_other: "refuse.drawerOther",
   drawer_full: "refuse.drawerFull",
   backpack_worn: "refuse.backpackWorn",
+  nothing_to_undo: "refuse.nothingToUndo",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -76,15 +76,17 @@ describe("reading a gamepad in the world (12)", () => {
     });
   });
 
-  test("RT breaks when pulled part of the way, LB leaps, the rest are presses", () => {
+  test("RT breaks when pulled part of the way, LB leaps (and takes back in build mode), the rest are presses", () => {
     const now = readWorldPad(pad([0, 0, 0, 0], [0, 4, 15], { 7: 0.6 }));
     expect(now.primary).toBe(true);
     expect(now.leap).toBe(true);
-    expect(now.pressed).toEqual([0, 15]);
+    expect(now.pressed).toEqual([0, 4, 15]);
     expect(readWorldPad(pad([0, 0, 0, 0], [], { 7: 0.2 })).primary).toBe(false);
   });
 
-  test("X is chat, View is the Almanac and a click of the right stick is the lookup", () => {
-    expect(readWorldPad(pad([0, 0, 0, 0], [2, 8, 11])).pressed).toEqual([2, 8, 11]);
+  test("X is chat, RB turns and a click of the right stick looks up; View is read on its own", () => {
+    const now = readWorldPad(pad([0, 0, 0, 0], [2, 5, 8, 11]));
+    expect(now.pressed).toEqual([2, 5, 11]);
+    expect(now.view).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
-import type { InputAction, InputHub } from "../input/hub";
+import type { BuildState, InputAction, InputHub } from "../input/hub";
 import type { RoomSnapshot, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import { chunkRows, lookups, type CellRef, type MirrorChange } from "../net/WorldMirror";
@@ -23,6 +23,7 @@ import {
   footLayer,
   pickAt,
   pickInFront,
+  skyCell,
   resolveTarget,
   type Cell,
   type Actor,
@@ -74,6 +75,7 @@ import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from ".
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
+import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
 import { azaleaLook, isAzalea } from "./azalea";
 import { RISE, riseAt } from "./rising";
 import {
@@ -197,6 +199,10 @@ interface VillagerView {
 /** Faces this close in front of the player are thinned so the player stays visible (11.2). */
 const HIDE_ROWS = 2;
 const HIDE_ALPHA = 0.4;
+/** How solid the held block's ghost is in build mode. */
+const HELD_GHOST_ALPHA = 0.6;
+/** The build grid shows this many cells each way around the aim. */
+const GRID_REACH = 3;
 /** Never run more than this many input steps in one frame (a tab that was asleep). */
 const MAX_BACKLOG_MS = 250;
 
@@ -279,6 +285,17 @@ export class WorldScene extends Phaser.Scene {
 
   private target: Target | null = null;
   private ghost!: Phaser.GameObjects.Image;
+  /** Build mode (11.2): the held block, faint, where it would go. */
+  private heldGhost!: Phaser.GameObjects.Image;
+  /** The grid over the layer being built on, a few cells around the aim. */
+  private gridMarks: Phaser.GameObjects.Image[] = [];
+  /** One mark on each cell of the stroke being drawn or waiting for its tick. */
+  private strokeMarks: Phaser.GameObjects.Image[] = [];
+  /** Where the stroke being drawn started, and where it reaches now. */
+  private stroke: { from: Cell; to: Cell } | null = null;
+  /** On touch, a drawn stroke waits here for the tick (11.2). */
+  private pendingStroke: { from: Cell; to: Cell; tool: "line" | "rect" } | null = null;
+  private wasBuildPrimary = false;
   private cracks!: Phaser.GameObjects.Image;
   /** Where each player's head was drawn this frame, in world pixels, for chat bubbles. */
   private heads = new Map<string, { px: number; py: number }>();
@@ -354,6 +371,12 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(1e6 + 1);
     this.ghost.setVisible(false);
     this.cracks.setVisible(false);
+    this.heldGhost = this.add
+      .image(0, 0, ATLAS, "ui.cell_ok#1")
+      .setOrigin(0, 0)
+      .setDepth(1e6 - 1)
+      .setAlpha(HELD_GHOST_ALPHA)
+      .setVisible(false);
     this.makeGlow();
     const lightMap = this.textures.exists(LIGHT_MAP) && this.textures.get(LIGHT_MAP);
     this.lightMap =
@@ -1640,11 +1663,10 @@ export class WorldScene extends Phaser.Scene {
   // Aiming, breaking, placing and using (11.3)
 
   /** What the aim rests on right now, or null before we have a body. */
-  private pick(): Pick | null {
+  private pick(aim = this.hub.aim()): Pick | null {
     if (!this.prediction) return null;
     const { body } = this.prediction;
     const { mirror } = this.link;
-    const aim = this.hub.aim();
     if (aim.kind === "front") return pickInFront(mirror, body, this.facing);
     if (aim.kind === "point") {
       const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
@@ -1656,8 +1678,8 @@ export class WorldScene extends Phaser.Scene {
     return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2);
   }
 
-  private resolve(): Target | null {
-    const pick = this.pick();
+  private resolve(aim = this.hub.aim()): Target | null {
+    const pick = this.pick(aim);
     if (!pick || !this.prediction || this.prediction.body.fallMs > 0) return null;
     const { mirror } = this.link;
     const { body } = this.prediction;
@@ -1734,8 +1756,9 @@ export class WorldScene extends Phaser.Scene {
     const use = target?.use ?? null;
     const breaks = target?.break ?? null;
 
-    // Breaking: hold to start, let go or look away to stop.
-    const primary = this.hub.primary();
+    // Breaking: hold to start, let go or look away to stop. Build mode never breaks (11.2).
+    const build = this.hub.build();
+    const primary = this.hub.primary() && !build.on;
     if (!primary) {
       this.refused = null;
       this.digging = null;
@@ -1804,6 +1827,8 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
+    this.buildFrame(build, use);
+
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
     const note = target?.note ?? null;
@@ -1825,6 +1850,20 @@ export class WorldScene extends Phaser.Scene {
       });
       return;
     }
+    if (action.type === "undo") {
+      this.link.send({ type: "undoPlace", payload: { seq: this.link.nextSeq() } });
+      return;
+    }
+    if (action.type === "pickBlock") {
+      this.pickBlock();
+      return;
+    }
+    if (action.type === "strokeConfirm" || action.type === "strokeCancel") {
+      const waiting = this.pendingStroke;
+      this.setPending(null);
+      if (waiting && action.type === "strokeConfirm") this.sendStroke(waiting);
+      return;
+    }
     if (action.type !== "secondary") return;
     // A tap aims and presses in one go, so look again instead of trusting the last frame.
     const use = this.resolve()?.use;
@@ -1835,12 +1874,19 @@ export class WorldScene extends Phaser.Scene {
     }
     const seq = this.link.nextSeq();
     switch (use.action.kind) {
-      case "place":
+      case "place": {
+        const build = this.hub.build();
         this.link.send({
           type: "place",
-          payload: { seq, slot: this.link.mirror.selected, ...use.action.cell },
+          payload: {
+            seq,
+            slot: this.link.mirror.selected,
+            ...use.action.cell,
+            ...(build.on ? { facing: build.facing } : {}),
+          },
         });
         return;
+      }
       case "interact":
         this.link.send({
           type: "interact",
@@ -1867,6 +1913,154 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
     }
+  }
+
+  // Build mode (v0.3 spec, 11.2)
+
+  /**
+   * Build mode, each frame: the held block where it would go, a grid over the
+   * layer, and strokes. The button that breaks places instead: one block at a
+   * time, or held and dragged, a line or a rectangle on the layer it started on.
+   */
+  private buildFrame(build: BuildState, use: Target["use"]): void {
+    const pressed = this.hub.primary();
+    const rising = pressed && !this.wasBuildPrimary;
+    this.wasBuildPrimary = pressed;
+    if (!build.on) {
+      this.stroke = null;
+      if (this.pendingStroke) this.setPending(null);
+      this.heldGhost.setVisible(false);
+      this.showMarks(this.gridMarks, []);
+      this.showMarks(this.strokeMarks, []);
+      return;
+    }
+    const { mirror } = this.link;
+    const place = use && use.action.kind === "place" && !use.reject ? use.action.cell : null;
+    const held = mirror.inventory[mirror.selected] ?? null;
+
+    if (build.tool === "single") {
+      this.stroke = null;
+      if (rising && use) this.onAction({ type: "secondary" });
+    } else {
+      if (rising) {
+        if (this.pendingStroke) this.setPending(null);
+        // A finger may have moved on by the first frame: start where the press went down.
+        const first = this.resolve(this.hub.pressAim())?.use ?? null;
+        const from = first?.action.kind === "place" && !first.reject ? first.action.cell : null;
+        if (from) this.stroke = { from, to: from };
+        else if (first?.reject) this.say(first.reject);
+      }
+      if (this.stroke && pressed) {
+        this.stroke.to = this.aimOnLayer(this.stroke.from.z) ?? this.stroke.to;
+      } else if (this.stroke) {
+        // Let go: a mouse or a pad places at once, a finger shows the tick first.
+        const done = { ...this.stroke, tool: build.tool };
+        this.stroke = null;
+        if (this.hub.device() === "touch") this.setPending(done);
+        else this.sendStroke(done);
+      }
+    }
+
+    const drawn = this.stroke ? { ...this.stroke, tool: build.tool } : (this.pendingStroke ?? null);
+    const cells = drawn ? strokePreview(drawn.from, drawn.to, drawn.tool) : [];
+    this.showMarks(this.strokeMarks, cells, "ui.build.mark");
+
+    // The held block, faint, where one tap would put it.
+    const ghostAt = drawn ? null : place;
+    const icon = held && this.textures.get(ATLAS).has(held.item) ? held.item : null;
+    if (ghostAt && icon) {
+      this.heldGhost
+        .setFrame(icon)
+        .setPosition(ghostAt.x * TILE, topPy(ghostAt.y, ghostAt.z) - LAYER / 2)
+        .setVisible(true);
+    } else {
+      this.heldGhost.setVisible(false);
+    }
+
+    // A grid over the layer, around where the building happens.
+    const anchor = drawn?.to ?? place ?? null;
+    const grid: Cell[] = [];
+    if (anchor) {
+      for (let dy = -GRID_REACH; dy <= GRID_REACH; dy++) {
+        for (let dx = -GRID_REACH; dx <= GRID_REACH; dx++) {
+          grid.push({ x: anchor.x + dx, y: anchor.y + dy, z: anchor.z });
+        }
+      }
+    }
+    this.showMarks(this.gridMarks, grid, "ui.build.grid", 1e6 - 2);
+  }
+
+  /** The cell on layer `z` under the aim: a pointer anywhere, or what a stick or the front picks. */
+  private aimOnLayer(z: number): Cell | null {
+    const aim = this.hub.aim();
+    if (aim.kind === "point") {
+      const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
+      return cellOnLayer(at.x, at.y, z);
+    }
+    const pick = this.pick();
+    if (!pick) return null;
+    if (pick.kind === "sky") return { ...skyCell(pick, z - 1), z };
+    return { x: pick.x, y: pick.y, z };
+  }
+
+  private sendStroke(stroke: { from: Cell; to: Cell; tool: "line" | "rect" }): void {
+    const cells = strokePreview(stroke.from, stroke.to, stroke.tool);
+    const last = cells.at(-1) ?? stroke.from;
+    const { mirror } = this.link;
+    const build = this.hub.build();
+    // A rectangle cut short would be another rectangle: only a line is cut to its first cells.
+    const to = stroke.tool === "line" ? last : { ...stroke.to, z: stroke.from.z };
+    this.link.send({
+      type: "buildLine",
+      payload: {
+        seq: this.link.nextSeq(),
+        from: stroke.from,
+        to,
+        shape: stroke.tool,
+        slot: mirror.selected,
+        facing: build.facing,
+      },
+    });
+  }
+
+  private setPending(stroke: { from: Cell; to: Cell; tool: "line" | "rect" } | null): void {
+    this.pendingStroke = stroke;
+    gameBus.emit("world:stroke", {
+      cells: stroke ? strokePreview(stroke.from, stroke.to, stroke.tool).length : null,
+    });
+  }
+
+  /** The pick button: the block aimed at goes in hand, or its recipe opens (11.2). */
+  private pickBlock(): void {
+    const pick = this.pick();
+    if (!pick || pick.kind === "sky") return;
+    const found = pickedItem(this.link.mirror, lookups, pick);
+    if (!found) {
+      this.say("wrong_target");
+      return;
+    }
+    if (found.facing) this.hub.setBuild({ facing: found.facing });
+    gameBus.emit("world:picked", { item: found.item });
+  }
+
+  /** Puts one mark on each cell, from a pool that grows as needed and never shrinks. */
+  private showMarks(
+    pool: Phaser.GameObjects.Image[],
+    cells: readonly Cell[],
+    frame = "ui.build.mark",
+    depth = 1e6 - 1,
+  ): void {
+    while (pool.length < cells.length) {
+      pool.push(this.add.image(0, 0, ATLAS, frame).setOrigin(0, 0).setDepth(depth));
+    }
+    pool.forEach((mark, i) => {
+      const cell = cells[i];
+      if (!cell) {
+        mark.setVisible(false);
+        return;
+      }
+      mark.setPosition(cell.x * TILE, topPy(cell.y, cell.z)).setVisible(true);
+    });
   }
 
   /** Our own line while it is out, as the host last told us. */

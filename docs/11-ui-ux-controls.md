@@ -23,7 +23,7 @@
 | Almanac | J | Book button | Select |
 | Map | M | Map button | D-pad left |
 | Chat | Enter | Chat button, quick chat wheel | D-pad right |
-| Build mode | B | Hammer button | X hold |
+| Build mode | B | Hammer button | Select hold (a tap opens the Almanac, D-091) |
 
 Bindings are remappable. The current input mode switches automatically on last-used device and the HUD glyphs follow.
 

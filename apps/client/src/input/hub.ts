@@ -16,7 +16,28 @@ export type InputAction =
   | { type: "openAlmanac" }
   /** Tell me about the thing in hand. */
   | { type: "lookUp" }
-  | { type: "menu" };
+  | { type: "menu" }
+  /** Build mode (v0.3 spec, 6.12): on and off, take back, turn, pick what is aimed at. */
+  | { type: "buildMode" }
+  | { type: "undo" }
+  | { type: "rotate" }
+  | { type: "pickBlock" }
+  /** On touch a drawn stroke waits for a tick or a cross (11.2). */
+  | { type: "strokeConfirm" }
+  | { type: "strokeCancel" };
+
+/** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
+export type BuildTool = "single" | "line" | "rect";
+/** Which way build mode turns a block it places (R, RB, or the toolbar). */
+export type BuildFacing = "n" | "e" | "s" | "w";
+
+export interface BuildState {
+  on: boolean;
+  tool: BuildTool;
+  facing: BuildFacing;
+}
+
+export const FACINGS: readonly BuildFacing[] = ["s", "w", "n", "e"];
 
 /**
  * Where the player points. A point on the screen (mouse, a finger on the
@@ -49,6 +70,8 @@ export interface InputHub {
   /** True while the break button is down. */
   primary(): boolean;
   aim(): Aim;
+  /** Where the aim was when the break button went down: a build stroke starts there (11.2). */
+  pressAim(): Aim;
   device(): Device;
   /** False while a menu or a screen covers the world: everything rests. */
   readonly enabled: boolean;
@@ -61,15 +84,23 @@ export interface InputHub {
 
   onAction(listener: (action: InputAction) => void): () => void;
   onDevice(listener: (device: Device) => void): () => void;
+
+  /** Build mode, read by the scene and shown by the toolbar. Breaking is off while it is on. */
+  build(): BuildState;
+  setBuild(state: Partial<BuildState>): void;
+  onBuild(listener: (state: BuildState) => void): () => void;
 }
 
 export function createInputHub(first: Device = "keyboard"): InputHub {
   const held = new Map<Device, Held>();
   let aim: Aim = { kind: "front" };
+  let pressAim: Aim = aim;
   let device = first;
   let enabled = false;
   const actionListeners = new Set<(action: InputAction) => void>();
   const deviceListeners = new Set<(device: Device) => void>();
+  const buildListeners = new Set<(state: BuildState) => void>();
+  let build: BuildState = { on: false, tool: "single", facing: "s" };
 
   const used = (next: Device) => {
     if (next === device) return;
@@ -86,13 +117,15 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
         for (const state of held.values()) {
           dx += state.dx;
           dy += state.dy;
-          leap ||= state.leap;
+          // A build stroke drags with the button held: no leaping off the island mid-line.
+          leap ||= state.leap && !build.on;
         }
       }
       return { dx: sign(dx), dy: sign(dy), leap };
     },
     primary: () => enabled && [...held.values()].some((state) => state.primary),
     aim: () => aim,
+    pressAim: () => pressAim,
     device: () => device,
     get enabled() {
       return enabled;
@@ -105,7 +138,9 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
 
     hold(from, state) {
       if (!enabled) return;
-      const next = { ...(held.get(from) ?? REST), ...state };
+      const before = held.get(from) ?? REST;
+      const next = { ...before, ...state };
+      if (next.primary && !before.primary) pressAim = aim;
       held.set(from, next);
       if (next.dx !== 0 || next.dy !== 0 || next.leap || next.primary) used(from);
     },
@@ -129,6 +164,20 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
       deviceListeners.add(listener);
       return () => {
         deviceListeners.delete(listener);
+      };
+    },
+
+    build: () => build,
+    setBuild(state) {
+      const next = { ...build, ...state };
+      if (next.on === build.on && next.tool === build.tool && next.facing === build.facing) return;
+      build = next;
+      for (const listener of [...buildListeners]) listener(build);
+    },
+    onBuild(listener) {
+      buildListeners.add(listener);
+      return () => {
+        buildListeners.delete(listener);
       };
     },
   };

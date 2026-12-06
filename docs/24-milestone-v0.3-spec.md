@@ -494,7 +494,7 @@ Every rule has a sim test. Numbers come from `balance.ts`.
 ### 6.12 Build mode
 
 - `buildLine` places the held block along a line, or over a rectangle on one layer, up to `maxPerStroke` cells. Each cell is checked as a normal place, with reach measured from any position the player held in the last `reachTrailTicks` ticks (the host keeps them). It places as many as the player holds, in order, and reports what it skipped.
-- Each player has an undo list of their last `undoDepth` placements, in host memory, not saved. `undoPlace` breaks the newest one if that cell still holds what they placed, and the item goes to their bag (or drops if full). Undo never touches a cell changed since by anyone.
+- Each player has an undo list of their last `undoDepth` placements, kept on the player in the sim and never saved (D-091). `undoPlace` breaks the newest one if that cell still holds what they placed, and the item goes to their bag (or drops if full). Undo never touches a cell changed since by anyone.
 
 ## 7. Network protocol (`packages/protocol`)
 
@@ -549,7 +549,7 @@ Fishing state and the bobber are shared so friends see each other fish. Health n
 - **Foundry forming** is checked after block changes near a controller, at most once a tick per Foundry.
 - **The 6:00 pass** (sprinklers, payout, dip reset) runs inside the morning rule, after the dry-out and before growth, and once per morning in catch-up.
 - **Kitchens and greenhouses** are cached per zone and dropped when a block or tile entity in their area changes.
-- **Build mode:** the host keeps each player's last `reachTrailTicks` positions and their undo list.
+- **Build mode:** the host keeps each player's last `reachTrailTicks` positions. The undo list is on the sim's player (D-091).
 - **Saving:** save version 4. The migration from 3 turns tools into their modular equal and fills the new character fields with defaults (D-073 allows a plain reset where that is simpler).
 - **Load script:** the bots also eat, cook, fish and ship, on an island with a formed Foundry, 2 furnaces, a kitchen of 6 pieces, 4 sprinklers and a crate.
 
@@ -601,7 +601,7 @@ A HUD toggle (touch), `B` on the keyboard and a gamepad button. In build mode: a
 | Eat | use with the dish in hand | tap the hotbar item again | the use button |
 | Cast and reel | primary | the action button | the primary button |
 | Minigame input | space or left click | tap anywhere on the bar | the primary button |
-| Build mode | `B` | the HUD button | View or Select |
+| Build mode | `B` | the HUD button | hold View or Select (a tap opens the Almanac, D-091) |
 | Undo a placement | `Ctrl+Z` | the toolbar button | left shoulder in build mode |
 | Rotate | `R` | the toolbar button | right shoulder in build mode |
 | Pick block | middle click | the toolbar button | right stick press in build mode |
@@ -902,6 +902,15 @@ Notes from building:
   - **CI** (`.github/workflows/shells.yml`) builds an Android debug APK and the Windows, macOS and Linux bundles on `main`, by hand, and on pull requests that touch the shells. Each is an artifact of the run, kept 30 days. Google sign-in in the shell builds waits for the repository variable `SHELL_GOOGLE_SIGN_IN`, set once `azalea://auth` is in Supabase's redirect list.
 - **Backlog: food heals (D-087).** Energy, tired, rest and the tool cost are gone, and the notes above about them are history. Health counts 20 a heart, so every food and dish number carries over as healing (`heal`, `healMul`, `dishHeal`). Buffs that used `energyUse` or `maxEnergy` became `breakSpeed`, `toolWear`, `fishingSize`, `luck` and `moveSpeed`, and the wood trait Gentle is `luck` +1. A character saved with energy has its health scaled from 2 a heart. Protocol 20.
 - **Backlog: join and leave lines in chat.** When someone joins or leaves, everyone else gets a `chat` line with `about: "join" | "leave"` and no text, written by the host. A takeover by a second tab says nothing, and leaving while others are away has nobody to tell. The lines are of the moment: never kept in the history or saved. They show in the log only, never as a bubble. Protocol 21.
+- **PR P2 (Build mode).**
+  - **The undo list lives on the sim's `Player`** (`placed`), never saved, like a fishing line (D-085, D-091): the offline worker runs the same rules. Every placement goes on it, a tap or a stroke, up to `undoDepth`. A draft notes every cell it changes, and when it finishes it drops the entries whose cell changed after they were made, so "changed since by anyone" needs no lookups later. Undo passes over entries whose block is gone, refuses `supports_something` when something stands on the block and `not_empty` when a chest no longer matches how it was placed, and keeps the entry when it refuses. It needs no reach.
+  - **`buildLine`** walks a line by rounding along its longest axis (in 3D, so a column works) and a rectangle row by row from its first corner, on one layer (`wrong_target` across layers). Over `maxPerStroke` cells is `not_allowed`, an item that places nothing is `wrong_target`. Each cell is a plain `place`, carrying on from another stack of the same item when the slot runs out, and the `built` event lists what was skipped and why. A stroke that placed nothing is refused with the first reason.
+  - **Reach trail:** the host keeps the last `reachTrailTicks` bodies of each player and passes them as `reachFrom`, so a stroke drawn while walking still reaches its first cells.
+  - **Facing:** `place` and `buildLine` take an optional `facing`, which build mode sends. Pick takes the facing of the block it picks.
+  - **Client:** build mode state lives in the input hub. Breaking is off while it is on, and the break button places instead: one block a press with the single tool, a stroke while held with line and rectangle. A stroke starts where the press went down (a finger moves on before the next frame) and ends on the floor under the pointer, on the layer it started on. A mouse or a pad places on release; a finger shows the cells and waits for the tick. A grid of corner marks covers the layer around the aim, and the held block shows faint where a tap would put it. Leap rests in build mode, so a drag cannot carry anyone off an edge.
+  - **Input:** `B`, `Ctrl+Z` (or Cmd+Z), `R` to turn in build mode, middle click to pick. On a pad, a tap of View still opens the Almanac and a hold of 400 ms turns build mode on or off (D-091); in build mode LB takes back, RB turns and the right stick picks. On touch, the hammer button sits by the menu, the tools stand in a column on the left edge (the round buttons hold the bottom right), and a drag off the stick draws a stroke.
+  - **Art:** the hammer, the six tool icons, the stroke mark and the grid mark are drawn in Dotquill (`packages/art/pixel/ui/build`).
+  - **Protocol 23.**
 
 ## 16. Definition of done
 

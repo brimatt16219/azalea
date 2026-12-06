@@ -140,6 +140,8 @@ interface CharacterMeta {
   lastSeq: number;
   facing: Facing;
   movedAtTick: number;
+  /** Where the character stood in each of the last `reachTrailTicks` ticks (6.12). Never saved. */
+  trail: { x: number; y: number; h: number }[];
 }
 
 const VITAL_KEYS = ["health", "maxHearts"] as const;
@@ -451,6 +453,7 @@ export class WorldHost {
         lastSeq: 0,
         facing: "down",
         movedAtTick: -WALK_TICKS - 1,
+        trail: [],
       };
       this.metas.set(profileId, meta);
       this.parked.delete(profileId);
@@ -486,6 +489,7 @@ export class WorldHost {
         chunks: bucket("chunks"),
         chat: bucket("chat"),
         minigame: bucket("minigame"),
+        build: bucket("build"),
       },
       chunks: new Set(),
       credit: balance.net.inputCreditCapMs,
@@ -1010,6 +1014,15 @@ export class WorldHost {
             payload: { kind: "mutation", data: { item: event.item, mutation: event.mutation } },
           });
           break;
+        case "built":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: {
+              kind: "built",
+              data: { placed: event.placed, skipped: event.skipped.map((cell) => ({ ...cell })) },
+            },
+          });
+          break;
         case "toolLevel":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
@@ -1232,11 +1245,25 @@ export class WorldHost {
         act({ type: "breakCancel", profileId });
         return;
       case "place": {
-        const { seq, ...rest } = message.payload;
-        const facing = BLOCK_FACING[this.metas.get(profileId)?.facing ?? "down"];
+        const { seq, facing: turned, ...rest } = message.payload;
+        // Build mode may turn a block (6.12). Otherwise it faces the way its character does.
+        const facing = turned ?? BLOCK_FACING[this.metas.get(profileId)?.facing ?? "down"];
         act({ type: "place", profileId, ...rest, facing }, seq);
         return;
       }
+      case "buildLine": {
+        const { seq, facing: turned, ...rest } = message.payload;
+        const meta = this.metas.get(profileId);
+        const facing = turned ?? BLOCK_FACING[meta?.facing ?? "down"];
+        act(
+          { type: "buildLine", profileId, ...rest, facing, reachFrom: [...(meta?.trail ?? [])] },
+          seq,
+        );
+        return;
+      }
+      case "undoPlace":
+        act({ type: "undoPlace", profileId }, message.payload.seq);
+        return;
       case "interact": {
         const { payload } = message;
         if (payload.verb === "use") {
@@ -1527,12 +1554,24 @@ export class WorldHost {
         if (nowMs >= leaveAtMs) this.removeCharacter(profileId);
       }
       this.apply({ type: "tick" });
+      this.followTrails();
       if (this.game.tick % SYNC_EVERY === 0) this.sync();
       count += 1;
     }
     // Time is never owed after a stall: a hiccup must not fast-forward the world.
     if (this.accumulatorMs >= SIM_TICK_MS) this.accumulatorMs = 0;
     return count;
+  }
+
+  /** Notes where each character stands this tick, for build mode's reach (6.12). */
+  private followTrails(): void {
+    const keep = balance.buildMode.reachTrailTicks;
+    for (const [profileId, meta] of this.metas) {
+      const body = this.game.players.get(profileId)?.body;
+      if (!body) continue;
+      meta.trail.push({ x: body.x, y: body.y, h: body.h });
+      if (meta.trail.length > keep) meta.trail.splice(0, meta.trail.length - keep);
+    }
   }
 
   /** Hands the transport the state everyone shares (7.3). */

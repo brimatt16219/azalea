@@ -294,6 +294,8 @@ export const balance = {
       chat: { burst: 5, perSec: 0.5 },
       /** Hooks and reel taps (D-079). */
       minigame: { burst: 20, perSec: 20 },
+      /** Build mode strokes (6.12). */
+      build: { burst: 4, perSec: 2 },
     },
   },
   // v0.2 "Sprout" starting values (docs/23-milestone-v0.2-spec.md, 5.11). Each stage adds its own.
@@ -419,6 +421,15 @@ export const balance = {
     drawerStacks: 32,
     /** Bag slots the backpack adds, once. */
     backpackSlots: 9,
+  },
+  /** Build mode (6.12). */
+  buildMode: {
+    /** Cells one line or rectangle may cover. */
+    maxPerStroke: 64,
+    /** Placements a player can take back, newest first. */
+    undoDepth: 20,
+    /** A stroke's cells are in reach of anywhere the player stood in this many ticks. */
+    reachTrailTicks: 40,
   },
   /** Timing for fishing and the craft minigames (6.8, 6.10, D-079). */
   minigame: {

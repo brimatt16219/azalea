@@ -100,6 +100,8 @@ export class ZoneDraft {
    * near one of them looks at its pattern again when the step settles (6.2).
    */
   readonly reshaped: { x: number; y: number; z: number }[] = [];
+  /** Every cell whose block or tile entity changed in this step, for the undo lists (6.12). */
+  readonly edited = new Set<string>();
 
   constructor(
     readonly id: string,
@@ -140,6 +142,11 @@ export class ZoneDraft {
 
   blockDef(x: number, y: number, z: number): BlockDef | undefined {
     return this.draft.lookups.blockTable.defOf(blockAt(this.grid, x, y, z));
+  }
+
+  /** The id of the block in a cell, facing included, or undefined for an empty one. */
+  blockId(x: number, y: number, z: number): string | undefined {
+    return this.draft.lookups.blockTable.idOf(blockAt(this.grid, x, y, z));
   }
 
   entity(x: number, y: number, z: number): TileEntity | undefined {
@@ -224,6 +231,7 @@ export class ZoneDraft {
     this.blocksChanged = true;
     for (const c of changes) {
       this.reshaped.push({ x: c.x, y: c.y, z: c.z });
+      this.edited.add(cellKey(c.x, c.y, c.z));
       this.draft.out.push({ type: "block", zoneId: this.id, ...c });
       this.clearBreaking(cellKey(c.x, c.y, c.z));
       this.refreshIdle(c.x, c.y, c.z);
@@ -352,6 +360,7 @@ export class ZoneDraft {
   putEntity(entity: TileEntity, report: "tileEntity" | "container" = "tileEntity"): void {
     const { x, y, z } = entity;
     if (this.entity(x, y, z)?.def !== entity.def) this.reshaped.push({ x, y, z });
+    this.edited.add(cellKey(x, y, z));
     this.tileEntities = withTileEntity(this.tileEntities, entity);
     this.dirty = true;
     if (report === "container") {
@@ -372,6 +381,7 @@ export class ZoneDraft {
     this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
     this.dirty = true;
     this.reshaped.push({ x, y, z });
+    this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     const key = cellKey(x, y, z);
     this.cancel(`grow:${key}`);
@@ -755,9 +765,26 @@ export class Draft {
     }
   }
 
+  /**
+   * A placement leaves its player's undo list once its cell changes, by
+   * anyone (6.12). One made in this tick stays: the change was the placing.
+   */
+  private forgetEdited(): void {
+    for (const player of this.sortedPlayers()) {
+      if (player.placed.length === 0) continue;
+      const kept = player.placed.filter((done) => {
+        if (done.tick === this.tick) return true;
+        const edited = this.zones.get(done.zoneId)?.edited;
+        return !edited?.has(cellKey(done.x, done.y, done.z));
+      });
+      if (kept.length !== player.placed.length) this.setPlayer({ ...player, placed: kept });
+    }
+  }
+
   /** The state after this step. Players whose ground changed are re-seated (6.2). */
   finish(): GameState {
     let zones = this.base.zones;
+    this.forgetEdited();
     for (const [id, zone] of this.zones) {
       if (zone.blocksChanged) {
         for (const player of this.sortedPlayers(id)) {

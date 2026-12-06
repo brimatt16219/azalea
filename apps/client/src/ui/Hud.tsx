@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
+import { BuildBar, BuildToggle } from "./BuildBar";
 import { ChatBubbles } from "./ChatBubbles";
 import { chatText } from "./chatLine";
 import { CraftGame } from "./CraftGame";
@@ -255,6 +256,7 @@ export function Hud() {
                 </Button>
               </>
             )}
+            <BuildToggle />
             <Button className="pointer-events-auto" onClick={() => setMenuOpen(true)}>
               {t("ui.world.menu")}
             </Button>
@@ -270,6 +272,7 @@ export function Hud() {
 
       {/* A craft minigame has its own button, and the world rests meanwhile. */}
       {device === "touch" && !playing && <TouchControls />}
+      <BuildBar side />
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
@@ -281,6 +284,7 @@ export function Hud() {
         <ActivityBar />
         <FishingBar />
         <CraftGame />
+        <BuildBar side={false} />
         <Hotbar />
       </div>
     </div>

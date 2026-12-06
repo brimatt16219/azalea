@@ -19,7 +19,7 @@ import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import { villagerCell } from "../game/villagers";
-import type { Device } from "../input/hub";
+import type { BuildState, Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import { FIRST_SKY, type Sky } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
@@ -178,6 +178,10 @@ export interface PlayState {
   aim: { layer: number; rise: number } | null;
   device: Device;
   stick: StickView | null;
+  /** Build mode as the action layer has it (11.2), for the toolbar. */
+  build: BuildState;
+  /** A touch stroke waiting for its tick: how many cells it covers. */
+  stroke: number | null;
 
   attach(link: WorldLink | null): void;
   select(slot: number): void;
@@ -233,6 +237,8 @@ export interface PlayState {
   setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
+  setBuild(build: BuildState): void;
+  setStroke(cells: number | null): void;
   setStick(stick: StickView | null): void;
   setHeads(heads: Record<string, { x: number; y: number }>): void;
 }
@@ -472,6 +478,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       ...rest,
       pinsFolded: false,
       device: firstDevice,
+      build: { on: false, tool: "single", facing: "s" },
+      stroke: null,
 
       attach(next) {
         if (next === link) return;
@@ -691,6 +699,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   get().toast(event.data.ok ? "ui.toast.saveOk" : "ui.toast.saveTrouble");
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
+                // A stroke that placed all it covered says nothing more: the blocks are there.
+                if (event.kind === "built" && event.data.skipped.length > 0) {
+                  get().toast("ui.toast.builtSkipped", {
+                    placed: event.data.placed,
+                    skipped: event.data.skipped.length,
+                  });
+                }
                 if (event.kind === "lostAndFound") get().toast("ui.toast.lostAndFound");
                 if (event.kind === "formed") {
                   get().toast(
@@ -1043,6 +1058,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setPrompt: (prompt, note = null) => set({ prompt, note }),
       setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
+      setBuild: (build) => set({ build }),
+      setStroke: (stroke) => set({ stroke }),
       setStick: (stick) => set({ stick }),
       setHeads(heads) {
         // Every frame the scene says where heads are; only worth a render while a bubble shows.

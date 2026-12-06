@@ -96,6 +96,8 @@ export const RejectReasonSchema = z.enum([
   "drawer_other",
   "drawer_full",
   "backpack_worn",
+  // v0.3 platform track
+  "nothing_to_undo",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -126,6 +128,8 @@ const cellZ = z
   .min(0)
   .max(ZONE_LAYERS - 1);
 const cell = { x: cellX, y: cellY, z: cellZ };
+/** The way a block that rotates faces: north, east, south or west. */
+const BlockFacingSchema = z.enum(["n", "e", "s", "w"]);
 export const CellSchema = z.strictObject(cell);
 export type Cell = z.infer<typeof CellSchema>;
 
@@ -480,7 +484,22 @@ export const clientMessages = {
   /** `confirm` says yes to breaking a Foundry that holds metal (6.2). */
   breakStart: z.strictObject({ seq, ...cell, confirm: z.boolean().optional() }),
   breakCancel: z.strictObject({}),
-  place: z.strictObject({ seq, slot, ...cell }),
+  /** `facing`: the way a rotating block (stairs) faces, as build mode turned it. Else the character's. */
+  place: z.strictObject({ seq, slot, ...cell, facing: BlockFacingSchema.optional() }),
+  /**
+   * A line, or a rectangle on one layer, of the block in `slot` (6.12). The
+   * host checks each cell as a place and reports what it skipped.
+   */
+  buildLine: z.strictObject({
+    seq,
+    from: z.strictObject(cell),
+    to: z.strictObject(cell),
+    shape: z.enum(["line", "rect"]),
+    slot,
+    facing: BlockFacingSchema.optional(),
+  }),
+  /** Takes back the player's newest placement while its cell still holds it (6.12). */
+  undoPlace: z.strictObject({ seq }),
   /** Aimed at a cell, or `use`: use up the thing in a slot (open a satchel). */
   interact: z.union([
     z.strictObject({ seq, verb: InteractVerbSchema, ...cell }),
@@ -587,7 +606,7 @@ export const clientMessages = {
 export type ClientMessageType = keyof typeof clientMessages;
 
 /** Token buckets a player's messages are counted against (7.1). */
-export type RateClass = "move" | "action" | "chunks" | "chat" | "minigame";
+export type RateClass = "move" | "action" | "chunks" | "chat" | "minigame" | "build";
 
 export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   ping: "action",
@@ -597,6 +616,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   breakStart: "action",
   breakCancel: "action",
   place: "action",
+  buildLine: "build",
+  undoPlace: "action",
   interact: "action",
   containerClose: "action",
   craft: "action",
@@ -757,6 +778,14 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
         }),
       ),
       away: z.boolean(),
+    }),
+  }),
+  /** A build mode stroke was placed: how many, and the cells skipped with why (6.12). */
+  z.strictObject({
+    kind: z.literal("built"),
+    data: z.strictObject({
+      placed: z.number().int().min(1),
+      skipped: z.array(z.strictObject({ ...cell, reason: RejectReasonSchema })),
     }),
   }),
 ]);
