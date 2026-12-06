@@ -1,6 +1,15 @@
 import { en } from "@azalea/content";
 import { expect, test, type Page } from "@playwright/test";
-import { blockAt, freeTop, guest, startWorld, topFaceOnScreen, walkUntil } from "./helpers";
+import {
+  blockAt,
+  drops,
+  freeTop,
+  guest,
+  self,
+  startWorld,
+  topFaceOnScreen,
+  walkUntil,
+} from "./helpers";
 
 const hotbar = (page: Page, text: string | RegExp) =>
   page.getByRole("group", { name: en["ui.hud.hotbar"] }).getByRole("button", { name: text });
@@ -40,7 +49,36 @@ test("solo: one tree becomes a workbench and a chest, with mouse and keyboard", 
   // Around the bud to where the logs fell.
   await walk(page, "KeyA", "x", "under", 1.6);
   await walk(page, "KeyW", "y", "under", 2.2);
-  await expect(hotbar(page, `3 ${en["item.heartwood_log.name"]}`)).toBeVisible();
+  // A log that bounced out of reach is walked to: x first, then y.
+  const threeLogs = hotbar(page, `3 ${en["item.heartwood_log.name"]}`);
+  await expect(async () => {
+    if (await threeLogs.isVisible()) return;
+    const log = (await drops(page)).find((drop) => drop.item === "item.heartwood_log");
+    const me = await self(page);
+    if (log && me) {
+      if (Math.abs(log.x - me.x) > 0.3) {
+        const east = log.x > me.x;
+        await walk(
+          page,
+          east ? "KeyD" : "KeyA",
+          "x",
+          east ? "over" : "under",
+          log.x + (east ? -0.2 : 0.2),
+        );
+      }
+      if (Math.abs(log.y - me.y) > 0.3) {
+        const south = log.y > me.y;
+        await walk(
+          page,
+          south ? "KeyS" : "KeyW",
+          "y",
+          south ? "over" : "under",
+          log.y + (south ? -0.2 : 0.2),
+        );
+      }
+    }
+    await expect(threeLogs).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
 
   // Planks, then a workbench, by hand.
   await page.keyboard.press("Tab");

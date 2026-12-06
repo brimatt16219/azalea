@@ -188,6 +188,11 @@ if (import.meta.env.DEV) {
         // Where we have walked to on this side, ahead of the host's word on it.
         return moved ?? (me ? { x: me.x, y: me.y } : null);
       },
+      /** What lies on the ground, as this client sees it. */
+      drops(): { item: string; count: number; x: number; y: number }[] {
+        const drops = worldViewStore.getState().link?.snapshot()?.drops ?? [];
+        return drops.map(({ item, count, x, y }) => ({ item, count, x, y }));
+      },
       /** Petals the Azalea has opened, as this client knows it. */
       blooms(): number | null {
         const link = worldViewStore.getState().link;
