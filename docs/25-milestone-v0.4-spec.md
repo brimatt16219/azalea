@@ -27,7 +27,7 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 | 5 | Is the dungeon island part of the home zone or a zone of its own | **A zone of its own**, the first second zone. It docks beside the home island's edge with a gangplank, and walking onto the gangplank moves the player to it. One dungeon zone per world at a time, shared by everyone in the world (no per-party instances). This starts per-zone interest management (chapter 02) | D-095 |
 | 6 | When a dungeon resets | **Never while it matters.** Rooms cleared, doors opened, puzzles solved and chests looted stay that way. Creatures in rooms not yet cleared come back to full health when the zone empties. A boss beaten is beaten for good (a world flag). After its boss, a dungeon island stays docked as a calm place to visit, its creatures come back each morning and give their drops again, and its chests do not refill | **owner**, D-095 |
 | 7 | Death in combat (D-009) | At 0 health a character is **down** for 20 seconds, during which anyone can revive them by standing beside them for 3 seconds. Then they wake at their bed (or the Azalea) with every item, minus 5 percent of carried Pels (at most 500), woozy for 2 game hours. The Harsher world setting waits | |
-| 8 | Weapons and the tool system | **A weapon is a modular tool** (D-076): a weapon head, a handle and a binding, built at the Tool Bench, with material traits, quality from the hammer, levels and modifier slots. Six kinds: sword, spear and bow (damage), bloom wand (healing), bell (utility) and seed pouch (summon). Weapons have **their own modifiers** (Keen, Swift, Wide), not the tool ones (open question in the v0.3 spec, 17) | **owner** |
+| 8 | Weapons and the tool system | Replaced by call 42 (2026-12-06): weapons are not modular tools. Each is a unique weapon of one of four classes | **owner**, D-098 |
 | 9 | Weapon slots (D-071) | One slot from the start of v0.4, a second after the second Blooming. Weapons only attack in a zone where combat is on: never on the home island | |
 | 10 | Defense | No armor. **Two accessory slots**, with eight accessories found in dungeon chests and made from creature drops (a charm, a ring, a sash...). Accessories are modifiers (engine 8) | |
 | 11 | Creature and boss art. D-050 sends "detailed creatures, bosses and portraits" to local diffusion | v0.4 creatures (16x16 to 32x32) and bosses (48x48) are pixel sprites at the size of the world's other things, so they are **drawn in Dotquill**. Diffusion waits for portraits and the large creatures of later Blooms. | **owner**, D-096 |
@@ -57,11 +57,24 @@ Places where the design docs were silent, disagreed with each other, or asked fo
 | 35 | The second Blooming | Opens petal 2. The home zone grows from 48x48 to **72x72** columns, with a 5x5 grid of 12x12 plots (cap 14). Brings the four villagers of call 3, the Harvest Fair, island rating's caravan tiers and the second weapon slot. The sky palette and the music gain a layer | |
 | 36 | The Sprout capstone gains its dungeon (D-070) | Worlds before release are wiped (D-073), so the Sprout capstone simply gains "the Hollow Burrow cleared" as its last objective. The island docks when the rest of the capstone is done | |
 
+Calls 37 to 44 were added on 2026-12-06 after the owner asked for a deeper relationship system, villager stories, villagers who fight, a tax collector, a look at Terraria's NPCs and Core Keeper's merchants, ideas from All the Mods 10, and a simpler weapon set where every weapon is unique.
+
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 37 | What friendship unlocks | **Relationship tiers.** Every villager's hearts open their shop and their services in steps: more stock at 1, 3 and 6 hearts, a first service at 3 and a second at 6, a scene at 4, their companion offer at 4 (call 40). **Finishing a step of their story gives a full heart** (250 points, was 150), so quests are the main road to a friend, and gifts and talk fill in. See 5.2 and 5.17 | **owner**, D-097 |
+| 38 | Each villager's own story | A villager's chain is **their story**, told in one chapter per Bloom. Each step ends on a beat (a line, a short scene, a found keepsake) and each chapter ties their past to the shattering of the sky: where they came from, what they lost, what they hope for here. The lore stays slow and found (chapter 09): a story gives pieces, never the whole answer. v0.4 writes the Bloom 1 and 2 chapters | **owner**, D-101 |
+| 39 | Services (Terraria's Nurse, Tinkerer, Stylist, Angler, Dye Trader) | Each villager offers one or two **services**, trades at their station (engine 3) that act on something the player brings or on the player. Eleven in v0.4, listed in 5.17: Odette tempers a weapon, Hazel teaches a recipe a day, Coral posts a fish of the day, Posy dyes, Wren grafts, and so on. A service opens with hearts (call 37) | **owner**, D-097 |
+| 40 | Villagers who fight (Terraria's town NPCs) | Every villager has **their own signature weapon** and uses it by itself, like a player's, on any creature that comes within its range. Nothing comes to the home island (pillar 5), so this shows in two places: a villager at 4 hearts can **come along as a companion** into a dungeon (one per player, and a solo player's best help, rule 7), and later the opt-in raids of chapter 09 where they defend the town. A villager is never lost: at 0 health they are **worn out**, walk home and are back the next morning, with no cost to anyone | **owner**, D-099 |
+| 41 | A tax collector (Terraria's Tax Collector) | **Tally, the Treasurer**, the tenth villager of Hearth. The town's stalls and neighbors chip in a little: Tally keeps **2 Pels per housed villager per game hour for each player**, at most 600 each, and hands it over when talked to. Happiness moves the rate and the cap a third either way. Only hours that pass count (play and the night skip), never time away (D-007). Arrives once 8 villagers are housed. Cozy reskin: it is the town's thanks, not a tax. See 5.18 | **owner**, D-100 |
+| 42 | Weapons (supersedes call 8) | **Four classes: sword, dagger, bow and staff.** The class sets the base numbers and what accessories boost. Every weapon is **unique**: a class, an attack pattern from a shared list of fifteen (slash, thrust, shot, volley, line, orbit, aura, zone, lob, boomerang, bounce, strike, summon, heal, shield), its numbers and an effect. A staff can heal, a book is a staff, a sword can throw a wind wave, a poison flask is a dagger that is thrown. Weapons are found in dungeon chests and dropped by bosses, or crafted from a recipe; they gain stars from the hammer when crafted, levels from Odette's tempering, and the weapon modifiers Keen, Swift and Wide. **Evolutions** (a weapon at its last level plus a catalyst becomes a new weapon, from Vampire Survivors) are planned for a later Bloom. Twelve weapons in v0.4. See 5.11 | **owner**, D-098 |
+| 43 | Core Keeper's merchants | Their wiki pages could not be read (one site refused automated reading, the other had no such page), so nothing here is taken from them. The summoned, rotating merchant is already close to the sky caravans of 5.4 | |
+| 44 | Ideas from All the Mods 10 | A backlog of candidates is added to the roadmap (`13-roadmap.md`, "Ideas backlog") for the owner to pick from. Only the ones the pack was confirmed to hold are named after it. None changes v0.4 | **owner** |
+
 ## 2. Scope
 
-**In:** villagers in full (friendship, gifts, chat, birthdays, schedules, scenes, happiness, reactions), the nine Hearth villagers, villager quest chains (Bloom 1 and 2 steps), daily requests, the notice board, orders, sky caravans, Merit, daily and lifetime milestones, licenses, community projects, house kits, claimed homes and personal lockers, room comfort, the job board and five jobs, the cafe, the fridge, menus and service, dining tables and feasts, eggs, milk and wool and their recipes, three barn animals, barns, three pets, four furniture sets, placeable crafts, dyes, signs, the mirror, wardrobe, photo mode, festivals (engine and two festivals), the tavern and Petal Draughts, island rating, combat core (health loss, weapons, the dodge roll, accessories, creatures with behavior trees, status effects, down and revive), the Combat skill, the zone engine for a second zone, per-zone interest management, two dungeon islands with rooms, puzzles, treasure and a boss each, the rest of the Hearth tab and its capstone, the second Blooming, the profanity filter.
+**In:** villagers in full (friendship, gifts, chat, birthdays, schedules, scenes, happiness, reactions, relationship tiers, services, signature weapons and companions), the ten Hearth villagers (Tally the Treasurer included), villager quest chains (Bloom 1 and 2 steps), daily requests, the notice board, orders, sky caravans, Merit, daily and lifetime milestones, licenses, community projects, house kits, claimed homes and personal lockers, room comfort, the job board and five jobs, the cafe, the fridge, menus and service, dining tables and feasts, eggs, milk and wool and their recipes, three barn animals, barns, three pets, four furniture sets, placeable crafts, dyes, signs, the mirror, wardrobe, photo mode, festivals (engine and two festivals), the tavern and Petal Draughts, island rating, combat core (health loss, weapons, the dodge roll, accessories, creatures with behavior trees, status effects, down and revive), the Combat skill, the zone engine for a second zone, per-zone interest management, two dungeon islands with rooms, puzzles, treasure and a boss each, the rest of the Hearth tab and its capstone, the second Blooming, the profanity filter.
 
-**Out (do not build yet):** the Harsher death setting, raids, delves, the roguelike island, biome islands and travel, mounts, a third weapon slot, armor, enchanting and reforging (Odette's reforging service waits for modifiers on weapons to settle, open question 5), villager workshops and job levels, districts, the museum and codex, genetics and breeding, bees, truffle snufflers, cloud koi, artisan goods (cheese, kegs), dish mastery, signature dishes, spoilage, mail, the market, visiting, the Kite and Cloud Fair and every other festival, Sprig cards, perks, villager 10 heart scenes and keepsakes, villager portraits, cellars and attics, blueprints, large furniture, the remaining furniture sets.
+**Out (do not build yet):** the Harsher death setting, raids, delves, the roguelike island, biome islands and travel, mounts, a third weapon slot, armor, enchanting and reforging (Odette tempers weapons in v0.4; rerolling modifiers waits, open question 5), weapon evolutions, villagers defending against raids, villager workshops and job levels, districts, the museum and codex, genetics and breeding, bees, truffle snufflers, cloud koi, artisan goods (cheese, kegs), dish mastery, signature dishes, spoilage, mail, the market, visiting, the Kite and Cloud Fair and every other festival, Sprig cards, perks, villager 10 heart scenes and keepsakes, villager portraits, cellars and attics, blueprints, large furniture, the remaining furniture sets.
 
 ## 3. World model
 
@@ -144,7 +157,7 @@ Rooms, homes, barns, the cafe room, dining tables, comfort and kitchens are work
 
 ### 5.1 Villagers
 
-Thirteen in all by the end of v0.4. The four of Bloom 1 gain likes, birthdays, schedules, chains and a scene. Personalities and lines are drafts for the owner.
+Fourteen in all by the end of v0.4 (Tally added with call 41). The four of Bloom 1 gain likes, birthdays, schedules, chains and a scene. Personalities and lines are drafts for the owner.
 
 | Villager | Role | Arrives | Personality (draft) | Loves | Birthday |
 |---|---|---|---|---|---|
@@ -156,6 +169,7 @@ Thirteen in all by the end of v0.4. The four of Bloom 1 gain likes, birthdays, s
 | Hazel | Cook | 5 named dishes discovered | Warm, bossy in the kitchen, feeds everyone | any 3-star dish, onions, flour | Autumn 21 |
 | Coral | Fisher | 3 kinds of fish caught | Easygoing, tells tall tales, early riser | rare fish, bait, fish chowder | Summer 6 |
 | Posy | Potter and weaver | a pottery wheel or a loom placed | Shy, artistic, hums patterns | linen, rugs, glazed pots | Spring 18 |
+| Tally | Treasurer | 8 villagers housed (stage C) | Neat, cheerful about sums, keeps everyone's accounts with care | glass, pear cooler, any 3-star dish | Autumn 27 |
 | Linden | Carpenter | six villagers living on the island | Cheerful planner, always measuring | planks, glass, bread | Winter 22 |
 | Basil | Cafe host | second Blooming | Polite, a little dramatic, loves a full room | named dishes, flowers in a vase | Summer 15 |
 | Thatch | Rancher | second Blooming | Slow-spoken, kind to every creature | hay, eggs, carrots | Autumn 10 |
@@ -171,12 +185,22 @@ Villager friendships (for shared lines and feast seating): Fern and Wren, Bram a
 - 250 points a heart, 10 hearts. Never decays.
 - Talking the first time each day: 20. A gift: loved 80, liked 45, neutral 20, disliked 0 (with a kind "oh... thank you"). On their birthday, times 3. Two gifts a week each (the week starts on day 1, 8, 15 and 22 of a season).
 - A favorite dish given counts as loved and also sets `fedDay`, which lifts happiness for 3 days.
-- A daily request done: 60. A chain step done: 150. Seated at a feast: 40. Took part in a festival with them: 30.
-- Hearts give: 2, their shop sells 5 percent cheaper and stocks more (stock II); 4, the scene; 6, a recipe or a pattern (5.3); 8 and 10 wait for later Blooms.
+- A daily request done: 60. **A step of their story done: 250, a full heart** (call 37). Seated at a feast: 40. Took part in a festival with them: 30.
+- **Relationship tiers** (call 37). Hearts are per character, so each player opens these for themself:
+
+| Hearts | What opens |
+|---|---|
+| 0 | Their shop's first stock, step 1 of their story |
+| 1 | Stock II |
+| 2 | 5 percent off in their shop |
+| 3 | Their first service (5.17) |
+| 4 | Their heart scene, and they will come along as a companion (call 40) |
+| 6 | Stock III and their second service |
+| 8, 10 | Wait for later Blooms (an aura, a keepsake and their last scene) |
 
 ### 5.3 Quest chains
 
-Steps are per character. Step 1 of each chain is open when the villager arrives, later steps need hearts. 46 steps in v0.4; a few shown here, the full list goes in the content PR.
+Steps are per character. Step 1 of each chain is open when the villager arrives, later steps need hearts. A chain is **the villager's story** (call 38), in one chapter per Bloom. Each step has a beat: a line when it opens, one when it is done, and on the last step of a chapter a short scene or a keepsake that is a piece of the island's lore (where they lived before the sky shattered, what they carried, what they hope for here). The Bloom 1 and 2 chapters are written in v0.4; a few steps are shown here, the full list goes in the content PRs.
 
 | Villager | Steps in v0.4 (hearts needed) | Masterwork (at the end of the full chain, later) |
 |---|---|---|
@@ -259,16 +283,52 @@ Eggs, milk and wool from animals; butter (a churn, a new processor) from milk. F
 
 ### 5.11 Combat: weapons, accessories and creatures
 
-| Weapon | Pattern | Range | Cooldown | Power (copper) | Note |
-|---|---|---|---|---|---|
-| Sword | arc around the player | 1.5 | 0.9 s | 6 | hits everything in the arc |
-| Spear | thrust at the nearest | 2.5 | 1.1 s | 8 | pierces 2 |
-| Bow | shot at the nearest | 6 | 1.3 s | 5 | |
-| Bloom wand | heal self and friends within 3 | 3 | 6 s | 10 health | no damage |
-| Bell | slow creatures within 3 for 2 s | 3 | 5 s | | `slowed` |
-| Seed pouch | plant a turret flower for 8 s | 2 | 10 s | 3 a shot | one at a time |
+**Classes** (call 42). The class gives a weapon its base numbers, and accessories and buffs name a class ("+15 percent dagger speed"), never a single weapon.
 
-Materials scale power: wood 0.6, stone 0.8, flint 0.9, copper 1, bronze 1.2, iron 1.4. Weapon modifiers: Keen (crit +5 percent a level), Swift (cooldown -6 percent a level), Wide (range +0.25 a level).
+| Class | Reach | Cooldown | Power | Patterns it usually has |
+|---|---|---|---|---|
+| Sword | short (1.5) | middling (0.9 s) | high | slash, thrust, shield, and a projectile now and then |
+| Dagger | short to middling | fast (0.5 s) | low | shot in the facing direction, lob, boomerang, bounce, zone |
+| Bow | long (6) | slow (1.3 s) | middling | shot at the nearest, volley, line, strike |
+| Staff | middling (3) | slow (2 to 10 s) | low to high | orbit, aura, zone, summon, heal, shield (books are staffs) |
+
+**Patterns** are a shared list of fifteen, each with its numbers in the weapon's definition: slash (an arc in front), thrust (a line in front, can pierce), shot (at the nearest, a random or the farthest creature), volley (several shots in a spread or fixed directions), line (a beam that pierces), orbit (things circling the player), aura (around the player), zone (a patch on the ground that lingers), lob (an arc to a spot), boomerang (out and back), bounce (between creatures), strike (from above on a creature), summon (a helper that acts by itself), heal (the player and friends near), shield (a short guard). Any pattern can carry an effect: `slowed`, `poisoned`, `rooted`, `soaked`, `chilled`, knockback.
+
+**The twelve weapons of v0.4**, each unique:
+
+| Weapon | Class | Pattern | Effect, and what makes it its own | Found |
+|---|---|---|---|---|
+| Twig Blade | sword | slash | the first weapon; a wide arc | Tool Bench, from the start of v0.4 |
+| Gale Cutter | sword | slash, and every third swing a wind wave flies out (shot) | knockback | Hollow Burrow chest |
+| Brambleguard | sword | slash and shield | a hit on you while it is guarding pricks back | Odette, tier III |
+| Thistle Knives | dagger | shot in the facing direction, three in a row | | Tool Bench |
+| Poison Flask | dagger | lob, leaves a zone | `poisoned` | Rootcellar chest |
+| Leaf Boomerang | dagger | boomerang | hits going out and coming back | Hollow Burrow chest |
+| Reed Bow | bow | shot at the nearest | | Tool Bench |
+| Seedshot | bow | volley of three | | Pip, tier II |
+| Dew Longbow | bow | line, pierces all | `soaked` | Old Mossback |
+| Bloom Staff | staff | heal | heals you and friends within 3 | Tool Bench |
+| Sprout Staff | staff | summon | a turret flower for 8 s, one at a time | the Great Puffbun |
+| Little Almanac | staff (book) | orbit | three pages circle you | Rootcellar chest |
+
+Crafted weapons take stars from the hammer (D-089). Odette's **tempering** (5.17) raises a weapon a level, up to 5, each level +10 percent power, for ingots of its tier. The weapon modifiers Keen (crit +5 percent a level), Swift (cooldown -6 percent a level) and Wide (range +0.25 a level) go on as in v0.3's tool modifiers. **Evolutions** wait for a later Bloom.
+
+**Villagers' signature weapons** (call 40). Each villager has one unique weapon of their own, with the same rules, used only as a companion (and later in raids):
+
+| Villager | Weapon | Class, pattern |
+|---|---|---|
+| Fern | Trowel | dagger, thrust, `rooted` |
+| Bram | Mason's Maul | sword, slash, knockback |
+| Pip | Satchel Slingshot | bow, bounce |
+| Wren | Orchard Staff | staff, zone of falling blossoms |
+| Odette | Forge Hammer | sword, slash, a shock ring every third swing |
+| Hazel | Pepper Pot | dagger, lob, a sneezy cloud that `dazzles` |
+| Coral | Harpoon | bow, line, pulls a creature close |
+| Posy | Shuttle | dagger, boomerang |
+| Linden | Plumb Line | bow, strike from above |
+| Tally | Ledger | staff (book), orbit of coins |
+
+A companion follows its player within 4 tiles, fights by itself, never takes a drop and never opens a chest. At 0 health it is worn out and walks home. One companion per player; with friends, everyone may bring one.
 
 Accessories (8): Puff charm (+1 heart), Thistle ring (crit +5 percent), Feather sash (move speed +8 percent), Moss brooch (defense +2), Root band (dodge cooldown -20 percent), Ember pin (`singed` immunity), Dew pendant (heal 1 a second out of combat), Glow bead (light radius 3).
 
@@ -318,7 +378,7 @@ A third tab, **Life**, opens with the second Blooming with 12 quests on the cafe
 ```ts
 villagers: { capByBloom: [4, 12, 20, 28, 32], pointsPerHeart: 250, hearts: 10,
              gift: { loved: 80, liked: 45, neutral: 20, disliked: 0 }, birthdayMul: 3, giftsPerWeek: 2,
-             talk: 20, request: 60, chainStep: 150, feastSeat: 40, festival: 30,
+             talk: 20, request: 60, chainStep: 250, feastSeat: 40, festival: 30,
              discountAt2: 0.05, fedDays: 3 },
 happiness: { base: 50, comfort: 1.5, friendNear: 10, likedJob: 10, fed: 15, giftThisWeek: 5,
              priceRange: 0.1, workRate: [0.6, 1.2] },
@@ -338,6 +398,10 @@ animals:   { affectionPerPet: 10, barnMax: 8, quality: [60, 25, 12, 3] },
 festival:  { seedPods: 30, seedHuntSec: 180, displaySlots: 9 },
 rating:    { parts: { villagers: 1, happiness: 1, decor: 1, greenery: 0.5, tidiness: 0.5, projects: 1 } },
 home:      { lockerSlots: 18, bloom2Bounds: 72, plotGrid: 5, plotCap: [6, 14] },
+relations: { stock: [0, 1, 6], services: [3, 6], scene: 4, companion: 4, discountHearts: 2 },
+treasurer: { perVillagerHour: 2, cap: 600, happiness: [0.67, 1.33], arriveAt: 8 },
+companion: { follow: 4, perPlayer: 1 },
+temper:    { maxLevel: 5, perLevel: 0.1 },
 ```
 
 ### 5.16 Balance check (so the done line is reachable alone)
@@ -347,6 +411,27 @@ home:      { lockerSlots: 18, bloom2Bounds: 72, plotGrid: 5, plotCap: [6, 14] },
 - 25 dishes: 34 named recipes and plain dishes for each station make 25 reachable from the v0.3 crops, fish and the v0.4 eggs and milk (only after the Blooming, so the capstone is checked without them: 26 are reachable before).
 - The Rootcellar alone: an iron sword or spear, the Puff charm and one healing dish clear it in about 40 minutes for a careful player, Assist off.
 - The scripted solo run (section 14) is extended from iron and 15 dishes to the Hearth capstone, with combat played by a scripted dodge rule.
+
+### 5.17 Services
+
+A service is a trade at the villager's station that acts on something the player brings, or on the player (engine 3 and 5). Each opens with hearts (5.2).
+
+| Villager | Service at 3 hearts | Service at 6 hearts |
+|---|---|---|
+| Fern | soil reading: tells which crops would grow best on a farmland | seed swap: three seeds of one crop for one of another in season |
+| Bram | raise a plot for Pels instead of a land seed | |
+| Pip | fetch: one stack from any chest on the island to you | |
+| Wren | graft: a resource sapling from her stock of cuttings | |
+| Odette | temper a weapon or tool head (+1 level, up to 5) | rework a cast head to 1 to 3 stars with the hammer |
+| Hazel | a recipe of the day: learn one named dish | |
+| Coral | fish of the day: catch it for a bonus | |
+| Posy | dye a rug, a piece of furniture or an outfit | |
+| Linden | move a placed house kit or project site (nothing is lost) | |
+| Tally | hand over the town's thanks (5.18) | |
+
+### 5.18 Tally, the Treasurer
+
+The tenth Hearth villager, after Terraria's Tax Collector, made cozy. Arrives once 8 villagers are housed (the cap is 12). For each player, Tally keeps `treasurer.perVillagerHour` Pels per housed villager per game hour that passes, Tally included, up to `treasurer.cap`. The rate and the cap are multiplied by 0.67 to 1.33 with Tally's happiness. Each player's share is their own, kept on Tally's state, and handed over in full when they talk to Tally. A full purse stops filling until it is collected. Only game hours that pass count: play and the night skip, never time the world is empty (D-007), and banked time does not fill it.
 
 ## 6. Rules (`packages/sim`)
 
@@ -365,6 +450,10 @@ A scene is offered with a "!" over the villager. Talking plays it for that playe
 ### 6.4 Chains, requests and orders
 
 A chain step is a quest kept per character, whose objectives count only that character's actions (or world facts, where it says so). Claiming it gives its rewards and `chainStep` points. Requests are drawn at 6:00 from the villagers on the island; any member fulfils one by handing the thing over in a talk. Orders take deposits at the notice board in any amount; the order closes when full or at the end of its last day (what was given is paid for).
+
+### 6.4a Relationship tiers, services and Tally
+
+A trade or a service whose definition names `hearts` is offered only to a character with that many hearts with its villager. Stock tiers are trades with `hearts` 1 or 6. Tally's purse is per character on Tally's villager state, filled by the hour rule of 5.18 inside the calendar tick, so it runs in the night skip and never in banked time.
 
 ### 6.5 Merit and licenses
 
@@ -389,6 +478,7 @@ A villager with a job, in their work block, walks to the site and does one step 
 - **Down and revive**: at 0 health a player is down for `downSec`. Another player standing within 1.5 tiles for `reviveSec` brings them back at 1 heart. A solo player down wakes at once.
 - **Boss scaling**: health `* (1 + bossPerExtraPlayer * (players in the zone - 1))`. Assist (a world setting, off by default) multiplies boss damage and wind-ups.
 - **Creature cap**: at most `creaturesPerZone` active at once; a room's spawns wait if the zone is at the cap.
+- **Companions** (call 40): `companionInvite` at a villager with 4 hearts, standing at the gangplank, brings them into the dungeon with that player. They follow, fight with their signature weapon by the same weapon rules, and are worn out at 0 health (they walk home and come back at 6:00). They leave with their player. Creatures target players and companions alike.
 - **XP**: Combat XP to whoever landed the last hit and anyone within 8 tiles, each the full amount (cozy co-op). Drops are per player (chapter 10): each player in range gets their own roll, picked up only by them.
 
 ### 6.9 Dungeons
@@ -434,6 +524,7 @@ Protocol 25 at the first stage, rising with each stage that changes messages.
 | `signWrite` | `{ seq, x, y, z, lines: [string, string] }` |
 | `wardrobe` | `{ seq, skin, eyes, hair, outfit, dye? }` at a mirror in reach |
 | `petName` | `{ seq, name }` |
+| `companionInvite` | `{ seq, villager }` and `{ seq, villager: null }` to send them home |
 | `draughtsMove` | `{ seq, x, y, z, from: number, to: number }` |
 | `festivalEnter` | `{ seq, entry: "seedHunt" | "grange" | "cookOff" }` |
 
@@ -581,6 +672,15 @@ Numbered after v0.3's 143. S: sim unit test. H: host integration test over the i
 197. P: the seed hunt by touch.
 198. C: reachability covers weapons, accessories, project needs, the 25 dishes of the capstone and every license.
 
+Added with calls 37 to 42:
+
+199. S: a trade or service with `hearts` is refused below them and offered at them, per character; a story step done gives 250 points.
+200. S: Tally fills each player's purse by housed villagers per game hour, scaled by happiness, stops at the cap, pays it all on a talk, and gains nothing in banked time.
+201. S: a companion at 4 hearts follows its player into a dungeon, fights with its signature weapon, is worn out at 0 health and is home by the next 6:00.
+202. S: each of the fifteen patterns hits what it should (one test per pattern), and a class bonus from an accessory applies to every weapon of the class and to no other.
+203. S: tempering raises a weapon one level for its ingots, up to 5.
+204. C: every weapon has a class, a known pattern and its numbers; every villager has a signature weapon and their services exist as trades.
+
 ## 14. Performance checks
 
 - The load island gains a dungeon zone with 24 creatures fighting 4 bots, while 4 bots stay home: worst tick under 10 ms, network under 20 KB/s per client.
@@ -595,15 +695,15 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | # | Stage | PR | Contains | Passes |
 |---|---|---|---|---|
 | 1 | A Neighbors | Content | VillagerDef extensions, the nine villagers (drafts), likes, schedules, chains, scenes, requests, the Neighbors chapter, sprites | 152 |
-| 2 | | Sim and host | Talk, gifts, hearts, schedules, happiness, scenes, chains, requests, arrivals, save version 5, protocol 25 | 144 to 151 |
-| 3 | | Client | Dialogue, villagers screen, gift reactions, scenes | |
-| 4 | B Adventure | Content | Weapon parts and kinds, accessories, creatures, behaviors, the two dungeon templates and Meadow Shelf room set, the Adventure chapter, sprites | 165 |
+| 2 | | Sim and host | Talk, gifts, hearts, relationship tiers on trades, schedules, happiness, scenes, chains, requests, arrivals, save version 5, protocol 25 | 144 to 151, 199 |
+| 3 | | Client | Dialogue, villagers screen, gift reactions, scenes, shop tiers by hearts | |
+| 4 | B Adventure | Content | Weapon classes and patterns, the twelve weapons, the villagers' signature weapons, accessories, creatures, behaviors, the two dungeon templates and Meadow Shelf room set, the Adventure chapter, sprites | 165, 204 |
 | 5 | | Zone engine | Second zones, the gangplank, per-zone interest management, load and drop of zones | 162 |
-| 6 | | Sim and host: combat | Health, weapons, dodge, creatures, statuses, down and revive, Combat skill | 153 to 158, 163 |
+| 6 | | Sim and host: combat | Health, the fifteen patterns, dodge, creatures, statuses, down and revive, companions, Combat skill | 153 to 158, 163, 201, 202 |
 | 7 | | Sim and host: dungeons | Assembly, rooms, puzzles, doors, treasure, the Great Puffbun, docking, the Sprout capstone | 159 to 161, 164 |
 | 8 | | Client | Combat HUD, telegraphs, zone travel, boss bar | 194 |
-| 9 | C Town | Content | Milestones, licenses, the notice board, projects, kits, locker, the Town chapter, sprites | |
-| 10 | | Sim and host | Merit, licenses, projects and openings, kits, homes and lockers, orders, jobs | 166 to 174 |
+| 9 | C Town | Content | Milestones, licenses, the notice board, projects, kits, locker, the services of 5.17, Tally, the Town chapter, sprites | |
+| 10 | | Sim and host | Merit, licenses, projects and openings, kits, homes and lockers, orders, jobs, services, Tally, tempering | 166 to 174, 200, 203 |
 | 11 | | Client | Notice board, Merit, job board, project ghost | |
 | 12 | D Hospitality | Content | Fridge, cafe pieces, dining table, 8 recipes (with stage E's ingredients behind the Blooming), the Hospitality chapter, sprites | |
 | 13 | | Sim, host and client | Cafe, feasts, seats | 175 to 178, 196 |
@@ -628,7 +728,7 @@ All acceptance tests pass in CI. The solo check (the scripted run to the Hearth 
 
 ## 17. Open after this spec
 
-- Names, personalities, likes and every line of the thirteen villagers (the owner rewrites the drafts).
+- Names, personalities, likes and every line of the fourteen villagers (the owner rewrites the drafts).
 - Names of the bosses, creatures, dungeons and islands, all marked "to confirm" in chapter 09.
 - Every number in 5.15, after the first playtest of each stage.
 - Which villagers offer services (open question 5) now that weapons have modifiers.
