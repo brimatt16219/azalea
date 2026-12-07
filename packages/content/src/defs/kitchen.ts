@@ -485,7 +485,12 @@ export const kitchenItems = [
     food: FOOD.water_cup,
   }),
   ...(["egg", "milk", "butter"] as const).map((id) =>
-    defineItem({ ...simple(id, `item.${id}`, tagged("ingredient")), food: FOOD[id] }),
+    defineItem({
+      ...simple(id, `item.${id}`, tagged("ingredient", ...(id === "butter" ? [] : ["ranch"]))),
+      food: FOOD[id],
+      // Eggs and milk carry the stars of the animal's affection (5.9).
+      ...(id === "butter" ? {} : { hasQuality: true }),
+    }),
   ),
   ...NAMED_DISHES.map((dish) => {
     const spec: DishSpec = DISHES[dish];

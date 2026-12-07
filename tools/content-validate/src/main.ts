@@ -39,6 +39,7 @@ const summary =
   `${counts.rooms} rooms, ${counts.dungeons} dungeons, ${counts.murals} murals, ` +
   `${counts.milestones} milestones, ${counts.licenses} licenses, ` +
   `${counts.projects} projects, ${counts.services} services, ` +
+  `${counts.animals} animals, ${counts.pets} pets, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {

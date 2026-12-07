@@ -9,7 +9,9 @@ import {
   type ChainStepDef,
   type ItemDef,
   type QuestDef,
+  type RecipeDef,
   type StructureDef,
+  type TileEntityDef,
   type VillagerDef,
 } from "./schema";
 import { en } from "./strings/en";
@@ -523,5 +525,65 @@ describe("v0.4 stage E content, Home (docs/25-milestone-v0.4-spec.md, 5.10)", ()
     );
     expect(missing).toHaveLength(dyeable.length * dyes.length);
     expect(missing[0]?.code).toBe("missing_sprite");
+  });
+});
+
+describe("v0.4 stage E content, the Ranch (docs/25-milestone-v0.4-spec.md, 5.9)", () => {
+  const items = content.items as readonly ItemDef[];
+  const allRecipes = recipes as readonly RecipeDef[];
+  const kindsOf = (id: string) =>
+    content.tileEntities.find((te) => te.id === id)?.components.map((one) => one.kind) ?? [];
+
+  test("three barn animals with the spec's prices, products and days, each sold in a basket", () => {
+    const table = content.animals.map((one) => [one.id, one.price, one.product, one.everyDays]);
+    expect(table).toEqual([
+      ["animal.clucker", 400, "item.egg", 1],
+      ["animal.woolie", 800, "item.wool", 3],
+      ["animal.moo_ffin", 1200, "item.milk", 1],
+    ]);
+    for (const animal of content.animals) {
+      const basket = items.find(
+        (one) => one.use?.kind === "animal" && one.use.animal === animal.id,
+      );
+      expect(basket, animal.id).toBeDefined();
+      const sold = allRecipes.find((one) => one.outputs.some((out) => out.item === basket?.id));
+      expect(sold?.pels).toBe(animal.price);
+      // Every animal eats hay; the clucker eats seeds too.
+      expect(animal.feed).toContainEqual({ item: "item.hay" });
+      // What it gives carries the stars of its affection.
+      expect(items.find((one) => one.id === animal.product)?.hasQuality).toBe(true);
+    }
+    expect(content.animals[0]?.feed).toContainEqual({ tag: "seed" });
+  });
+
+  test("a barn's trough holds water and its feeder takes feed; hay is cut or dried", () => {
+    expect(kindsOf("te.trough")).toContain("tank");
+    expect(kindsOf("te.feeder")).toContain("container");
+    const hay = recipes.find((one) => one.id === "recipe.hay");
+    expect(hay?.station).toBe("station.drying_rack");
+    expect(hay?.timeSec).toBe(balance.animals.drySec);
+    const grass = (content.tileEntities as readonly TileEntityDef[]).find(
+      (te) => te.id === "te.tall_grass",
+    );
+    expect(grass?.breakable?.drops.rolls.map((roll) => roll.item)).toContain("item.hay");
+    // The churn makes butter from milk, by itself.
+    const butter = recipes.find((one) => one.id === "recipe.butter");
+    expect(butter?.station).toBe("station.churn");
+    expect(kindsOf("te.churn")).toContain("processor");
+  });
+
+  test("three pets, chosen once from a basket that a Neighbors quest gives", () => {
+    expect(content.pets.map((pet) => [pet.id, pet.perk, pet.intoDungeon])).toEqual([
+      ["pet.pup", "carry", false],
+      ["pet.kitten", "find", false],
+      ["pet.firefly", "light", true],
+    ]);
+    expect(content.pets[0]?.slots).toBe(9);
+    expect(content.pets[2]?.light).toBe(5);
+    const basket = items.find((one) => one.id === "item.pet_basket");
+    expect(basket?.use).toEqual({ kind: "pet", pets: ["pet.pup", "pet.kitten", "pet.firefly"] });
+    expect(
+      quests.some((quest) => quest.rewards.items?.some((one) => one.item === "item.pet_basket")),
+    ).toBe(true);
   });
 });

@@ -54,6 +54,8 @@ export const MilestoneIdSchema = idSchema("milestone");
 export const LicenseIdSchema = idSchema("license");
 export const ProjectIdSchema = idSchema("project");
 export const ServiceIdSchema = idSchema("service");
+export const AnimalIdSchema = idSchema("animal");
+export const PetIdSchema = idSchema("pet");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -252,6 +254,13 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * with the origin on the ground cell aimed at (a house kit, 5.6 and 6.6).
    */
   z.strictObject({ kind: z.literal("kit"), structure: StructureIdSchema }),
+  /**
+   * Used up inside a barn: the animal in the basket moves in (5.9). Needs the
+   * ranch permit and a barn with room.
+   */
+  z.strictObject({ kind: z.literal("animal"), animal: AnimalIdSchema }),
+  /** Used up once: the character picks one of these pets to keep for good (call 24). */
+  z.strictObject({ kind: z.literal("pet"), pets: z.array(PetIdSchema).min(1) }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -2235,3 +2244,52 @@ export const ServiceDefSchema = z.strictObject({
   perDay: count,
 });
 export type ServiceDef = z.infer<typeof ServiceDefSchema>;
+
+/**
+ * A barn animal (5.9, 6.11): an entity of the zone that lives in a barn. Fed
+ * yesterday, it has its product ready at 6:00, with stars that follow its
+ * affection. It is bought in a basket (an item whose use is `animal`).
+ */
+export const AnimalDefSchema = z.strictObject({
+  id: AnimalIdSchema,
+  name: StringKeySchema,
+  product: ItemIdSchema,
+  /** Game days between products. */
+  everyDays: count,
+  /** What it eats from a feeder, any one of them. */
+  feed: z.array(ItemRefSchema).min(1),
+  /** In Pels, what its basket costs. */
+  price: count,
+  sprite: SpriteRefSchema,
+  /** Drawn while it sleeps at night. */
+  sleep: SpriteRefSchema,
+});
+export type AnimalDef = z.infer<typeof AnimalDefSchema>;
+
+/**
+ * A pet (5.9, call 24): follows its character and has one small perk.
+ * `carry` opens `slots` like a chest, `find` brings one thing a day from
+ * `finds`, `light` glows `light` tiles in a dungeon.
+ */
+export const PetDefSchema = z
+  .strictObject({
+    id: PetIdSchema,
+    name: StringKeySchema,
+    description: StringKeySchema,
+    perk: z.enum(["carry", "find", "light"]),
+    slots: count.optional(),
+    finds: WeightedTableSchema.optional(),
+    light: z.number().int().min(1).max(15).optional(),
+    /** Comes along into a dungeon; the others wait at the gangplank. */
+    intoDungeon: z.boolean(),
+    sprite: SpriteRefSchema,
+    sleep: SpriteRefSchema,
+  })
+  .refine(
+    (pet) =>
+      (pet.perk === "carry") === (pet.slots !== undefined) &&
+      (pet.perk === "find") === (pet.finds !== undefined) &&
+      (pet.perk === "light") === (pet.light !== undefined),
+    { message: "a pet has exactly the field its perk needs" },
+  );
+export type PetDef = z.infer<typeof PetDefSchema>;

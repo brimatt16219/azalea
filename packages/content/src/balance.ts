@@ -563,6 +563,33 @@ export const balance = {
     xp: 8,
   },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
+  /** Barn animals and pets (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11). */
+  animals: {
+    /** Affection a day for an animal petted the day before (0 to 100). */
+    affectionPerPet: 10,
+    /** Animals a barn holds. */
+    barnMax: 8,
+    /** Chance in percent of 1 to 4 stars for a product at 0 affection; affection moves it toward the top. */
+    quality: [60, 25, 12, 3],
+    /** A drying rack turns wheat into hay in one game day (20 real minutes). */
+    drySec: 1200,
+    /** Hay from a bale of wheat. */
+    hayPerWheat: 2,
+    /** A churn makes butter from milk. */
+    churnSec: 60,
+    /** How much water a trough holds, in millibuckets. */
+    troughMb: 4000,
+    /** Feed a feeder holds. */
+    feederSlots: 9,
+    /** A pet stays this many tiles from its character. */
+    petFollow: 3,
+    /** The pup carries this many slots. */
+    pupSlots: 9,
+    /** The firefly's light in a dungeon. */
+    fireflyLight: 5,
+    /** Chance that cutting tall grass gives hay. */
+    hayFromGrass: 0.3,
+  },
   licenses: {
     /** More bag slots with the larger backpack, on top of the backpack's. */
     backpackSlots: 9,
@@ -722,6 +749,9 @@ export const balance = {
         "item.egg": 20,
         "item.milk": 20,
         "item.butter": 35,
+        // The ranch (5.9).
+        "item.wool": 30,
+        "item.hay": 2,
         "item.copper_ingot": 25,
         "item.tin_ingot": 30,
         "item.bronze_ingot": 45,

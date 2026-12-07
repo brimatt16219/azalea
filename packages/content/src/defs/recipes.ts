@@ -4,6 +4,7 @@ import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
 import { townRecipes } from "./town";
 import { homeRecipes } from "./home";
+import { ANIMALS, ranchRecipes } from "./ranch";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import type { Condition } from "../schema";
@@ -621,6 +622,16 @@ export const recipes = [
       requires: { flag: "bloom.2" },
     }),
   ),
+  // Animals in baskets (5.9), with Fern until the rancher arrives at the second Blooming (D-131).
+  ...ANIMALS.map((animal) => {
+    const name = animal.id.slice("animal.".length);
+    return trade("fern", `${name}_basket`, {
+      out: [`item.${name}_basket`, 1],
+      pels: animal.price,
+      perDay: 1,
+      requires: { flag: "bloom.2" },
+    });
+  }),
   trade("coral", "bait", { out: ["item.bait", 1], pels: 8, perDay: 20 }),
   trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2, hearts: 1 }),
   trade("posy", "clay", { out: ["item.clay", 1], pels: 5, perDay: 32 }),
@@ -643,4 +654,5 @@ export const recipes = [
   ...combatRecipes,
   ...townRecipes,
   ...homeRecipes,
+  ...ranchRecipes,
 ] as const;
