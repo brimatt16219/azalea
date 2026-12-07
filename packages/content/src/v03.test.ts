@@ -478,7 +478,10 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     const missing = validateContent(content as RawContent, { spriteIds: drawn }).issues.filter(
       (issue) => issue.path.endsWith(".variant"),
     );
-    const mutable = allItems.filter((one) => one.hasQuality && one.food);
+    // What animals give carries stars but never mutates (v0.4, 5.9).
+    const mutable = allItems.filter(
+      (one) => one.hasQuality && one.food && !one.tags.includes("ranch"),
+    );
     expect(missing.length).toBe(mutations.length * mutable.length);
     expect(missing[0]?.code).toBe("missing_sprite");
   });

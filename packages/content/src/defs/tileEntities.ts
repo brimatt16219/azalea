@@ -2,6 +2,7 @@ import { craftsTileEntities } from "./crafts";
 import { townTileEntities } from "./town";
 import { kitchenTileEntities } from "./kitchen";
 import { homeTileEntities } from "./home";
+import { ranchTileEntities } from "./ranch";
 import { watersTileEntities } from "./waters";
 import { balance } from "../balance";
 import { defineTileEntity } from "../define";
@@ -235,6 +236,8 @@ export const tileEntities = [
           { item: "item.fiber", min: 1, max: 1, chance: 0.6 },
           { item: "item.turnip_seeds", min: 1, max: 1, chance: 0.15 },
           { item: "item.flax_seeds", min: 1, max: 1, chance: 0.05 },
+          // Hay for the barn (5.9).
+          { item: "item.hay", min: 1, max: 1, chance: balance.animals.hayFromGrass },
           // Dew bugs come out in the rain.
           {
             item: "item.dew_bug",
@@ -527,4 +530,5 @@ export const tileEntities = [
   ...townTileEntities,
   // v0.4 stage E, Home.
   ...homeTileEntities,
+  ...ranchTileEntities,
 ] as const;

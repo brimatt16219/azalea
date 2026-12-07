@@ -8,6 +8,7 @@ import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
 import { homeItems } from "./defs/home";
+import { ranchItems } from "./defs/ranch";
 import { kitchenItems } from "./defs/kitchen";
 import { townItems } from "./defs/town";
 import { checkReachability } from "./reachability";
@@ -61,6 +62,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...(townItems as readonly ItemDef[]).filter((item) => item.use?.kind === "kit"),
     // Furniture and dyes are made after the Blooming, some from metal.
     ...homeItems,
+    // The ranch comes with the second Blooming.
+    ...ranchItems,
   ].map((item) => item.id),
 );
 

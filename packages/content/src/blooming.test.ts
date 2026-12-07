@@ -108,6 +108,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       "30 Pels > 1 item.buttercup_seeds (6 a day)",
       "10 Pels > 1 item.bone_meal (10 a day)",
       "80 Pels > 1 item.speed_feed (4 a day)",
+      "400 Pels > 1 item.clucker_basket (1 a day)",
+      "800 Pels > 1 item.woolie_basket (1 a day)",
+      "1200 Pels > 1 item.moo_ffin_basket (1 a day)",
     ]);
     expect(tradesOf("bram").map(deal)).toEqual([
       "8 Pels > 1 item.brick (32 a day)",
@@ -201,8 +204,11 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
 
   test("trades and the neighbors' quests can only be reached through the Blooming", () => {
     const noBloom = checkReachability({ ...content, blooms: [] });
+    // Butter is churned from milk, which only a shop sells until there are animals.
     expect(noBloom.unreachableRecipes).toEqual(
-      recipes.filter((r) => r.dailyLimit !== undefined).map((r) => r.id),
+      recipes
+        .filter((r) => r.dailyLimit !== undefined || r.id === "recipe.butter")
+        .map((r) => r.id),
     );
     expect(sprout(noBloom.unreachableQuests)).toEqual([
       "quest.sprout.first_petal",

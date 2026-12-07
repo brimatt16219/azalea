@@ -893,7 +893,7 @@ export const quests = [
   ),
   // Neighbors (docs/25-milestone-v0.4-spec.md, 5.13, v0.4 stage A). Friendship,
   // requests and chains. The Merit and license quests of the spec's list come
-  // with Merit in stage C, and the pet reward with pets in stage E.
+  // with Merit in stage C, and the pet reward (the heart scene's) came with pets in stage E.
   defineQuest(
     hearth("neighbors", "meet_everyone", {
       objectives: [{ count: "met", atLeast: 4 }],
@@ -942,7 +942,8 @@ export const quests = [
     hearth("neighbors", "heart_scene", {
       needs: ["two_hearts"],
       objectives: [{ count: "scenes", atLeast: 1 }],
-      items: { "item.satchel_fine": 1 },
+      // The first pet, chosen once (call 24).
+      items: { "item.satchel_fine": 1, "item.pet_basket": 1 },
       pos: [3, 19],
       icon: "item.dish.salad",
     }),

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- Ranch, animals and pets: after the second Blooming, Fern sells a Clucker, a Woolie and a Moo-ffin in baskets, and the workbench makes a churn, a drying rack, a trough and a feeder. Tall grass gives hay now. Finish the heart scene quest for a pet basket: a pup, a kitten or a firefly. They move in with the next update.
 - Home, furniture: four furniture sets to make at the workbench (Rustic, Garden, Cafe and Cloud, twelve pieces each), with paths, fences, a gate, lamp posts, a sign, a mirror and a game table. Press two flowers into a dye; rugs, cushions and shades will take them soon.
 - Hospitality, the cafe: with the cafe permit, ring the bell in a room with a counter, two tables with chairs and a kitchen. Your neighbors come in one at a time and order from what your kitchen holds; bring them the dish for its price, a tip for its stars, and a friend. Nobody minds if you are too slow. Protocol 40: please refresh.
 - Hospitality, feasts: sit on a chair, a stool or the warm bath. Lay three or more different dishes on a dining table and sit beside it for a feast: every dish's buff at once, and more hearts for a while, once a day. In the evening your neighbors come and join you, and sharing the table makes friends. The Cozy Bench license heals you while you sit. Protocol 39: please refresh.

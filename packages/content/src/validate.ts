@@ -42,6 +42,10 @@ import {
   type LicenseDef,
   type ProjectDef,
   type ServiceDef,
+  type AnimalDef,
+  type PetDef,
+  AnimalDefSchema,
+  PetDefSchema,
   AREA_PATTERNS,
   COUNTED_PATTERNS,
   LASTING_PATTERNS,
@@ -137,6 +141,8 @@ export interface RawContent {
   licenses?: readonly unknown[];
   projects?: readonly unknown[];
   services?: readonly unknown[];
+  animals?: readonly unknown[];
+  pets?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -188,6 +194,8 @@ export interface ValidationResult {
     licenses: number;
     projects: number;
     services: number;
+    animals: number;
+    pets: number;
     strings: number;
   };
 }
@@ -303,6 +311,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const licenses = parseFamily<LicenseDef>("licenses", LicenseDefSchema, raw.licenses ?? []);
   const projects = parseFamily<ProjectDef>("projects", ProjectDefSchema, raw.projects ?? []);
   const services = parseFamily<ServiceDef>("services", ServiceDefSchema, raw.services ?? []);
+  const animals = parseFamily<AnimalDef>("animals", AnimalDefSchema, raw.animals ?? []);
+  const pets = parseFamily<PetDef>("pets", PetDefSchema, raw.pets ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -578,6 +588,19 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.use?.kind === "convert") {
       checkBlock(`${path}.use.block`, item.use.block);
       checkTileEntity(`${path}.use.into`, item.use.into);
+    }
+    if (item.use?.kind === "animal") {
+      const wanted = item.use.animal;
+      if (!animals.some((one) => one.id === wanted)) {
+        report("dangling_ref", `${path}.use.animal`, `"${wanted}" is not an animal`);
+      }
+    }
+    if (item.use?.kind === "pet") {
+      item.use.pets.forEach((id, i) => {
+        if (!pets.some((one) => one.id === id)) {
+          report("dangling_ref", `${path}.use.pets[${i}]`, `"${id}" is not a pet`);
+        }
+      });
     }
     if (item.use?.kind === "kit" && !structureIds.has(item.use.structure)) {
       report("dangling_ref", `${path}.use.structure`, `"${item.use.structure}" is not defined`);
@@ -1352,6 +1375,22 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (serviceKeys.has(key)) report("schema", path, "a villager offers each service once");
     serviceKeys.add(key);
   }
+  for (const one of animals) {
+    const path = `animals[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkSprite(`${path}.sprite`, one.sprite);
+    checkSprite(`${path}.sleep`, one.sleep);
+    checkItem(`${path}.product`, one.product);
+    one.feed.forEach((ref, i) => checkItemRef(`${path}.feed[${i}]`, ref));
+  }
+  for (const one of pets) {
+    const path = `pets[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.description`, one.description);
+    checkSprite(`${path}.sprite`, one.sprite);
+    checkSprite(`${path}.sleep`, one.sleep);
+    one.finds?.entries.forEach((entry, i) => checkItem(`${path}.finds[${i}]`, entry.item));
+  }
   for (const room of rooms) {
     if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
   }
@@ -1472,9 +1511,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     checkSeasons(`${path}.seasons`, mutation.seasons);
     // Everything grown or caught that carries quality (all of it food) is
-    // drawn in every mutation's look. Crafts carry stars but never mutate.
+    // drawn in every mutation's look. Crafts and what animals give carry
+    // stars but never mutate.
     for (const item of items) {
-      if (item.hasQuality && item.food)
+      if (item.hasQuality && item.food && !item.tags.includes("ranch"))
         checkSprite(`${path}.variant`, mutationLook(item.sprite, mutation.variant));
     }
   }
@@ -1691,6 +1731,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       creatures,
       projects,
       licenses,
+      animals,
+      pets,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1756,6 +1798,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       licenses: licenses.length,
       projects: projects.length,
       services: services.length,
+      animals: animals.length,
+      pets: pets.length,
       strings: Object.keys(raw.strings).length,
     },
   };

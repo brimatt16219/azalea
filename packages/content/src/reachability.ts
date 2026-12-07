@@ -24,6 +24,8 @@ import type {
   VillagerDef,
   LicenseDef,
   ProjectDef,
+  AnimalDef,
+  PetDef,
 } from "./schema";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
@@ -53,6 +55,8 @@ export interface ReachabilityInput {
   creatures?: readonly CreatureDef[];
   projects?: readonly ProjectDef[];
   licenses?: readonly LicenseDef[];
+  animals?: readonly AnimalDef[];
+  pets?: readonly PetDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -451,6 +455,21 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         const built = structuresById.get(item.use.structure);
         for (const cell of built?.cells ?? []) add(worldBlocks, cell.block);
         for (const piece of built?.pieces ?? []) add(worldTileEntities, piece.te);
+      }
+      // An animal in its basket makes its product in a barn (5.9). A barn is
+      // a room with a trough and a feeder, all of it made at the workbench.
+      if (item.use?.kind === "animal") {
+        const wanted = item.use.animal;
+        const animal = input.animals?.find((one) => one.id === wanted);
+        if (animal) add(haveItems, animal.product);
+      }
+      // A pet that finds brings things from its table (5.9).
+      if (item.use?.kind === "pet") {
+        for (const id of item.use.pets) {
+          for (const entry of input.pets?.find((one) => one.id === id)?.finds?.entries ?? []) {
+            add(haveItems, entry.item);
+          }
+        }
       }
       // A kit turns a chest that stands into the next one (6.11).
       if (item.use?.kind === "upgrade" && worldTileEntities.has(item.use.from)) {

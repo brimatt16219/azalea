@@ -590,6 +590,7 @@ describe("the recipe lookup (11.1)", () => {
     expect(usesOf("item.wood_bucket_water")).toEqual([
       { kind: "recipe", recipe: recipe("recipe.stone_spring") },
       { kind: "pours", entity: "te.rain_barrel" },
+      { kind: "pours", entity: "te.trough" },
     ]);
     expect(tagName("fuel")).toBe("something to burn");
     // A recipe that hands a bucket back empty is listed like any other, and made from full buckets.
