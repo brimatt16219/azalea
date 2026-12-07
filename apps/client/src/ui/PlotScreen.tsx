@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { Button, Waiting } from "./controls";
-import { plotGrid, type PlotCell } from "./plots";
+import { homeGrid, plotGrid, type PlotCell } from "./plots";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
@@ -31,7 +31,8 @@ export function PlotScreen() {
   const [picked, setPicked] = useState<{ at: string; feature: string } | null>(null);
   if (panel?.kind !== "plots") return null;
 
-  const { cells, count, cap } = plotGrid(plots, blooms);
+  const grid = homeGrid(blooms);
+  const { cells, count, cap } = plotGrid(plots, blooms, grid);
   const at = panel.at ? plotKey(panel.at.px, panel.at.py) : null;
   const offer = at ? offers[at] : undefined;
   const feature = picked && picked.at === at ? picked.feature : null;
@@ -47,7 +48,10 @@ export function PlotScreen() {
       <p className="mt-2 text-ink-2">
         {t("ui.plots.count", { count, cap })}. {t(full ? "refuse.plotCap" : "ui.plots.hint")}
       </p>
-      <div className="mx-auto mt-3 grid max-w-sm grid-cols-3 gap-2">
+      <div
+        className="mx-auto mt-3 grid max-w-sm gap-2"
+        style={{ gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))` }}
+      >
         {cells.map((cell) => (
           <PlotButton
             key={plotKey(cell.px, cell.py)}

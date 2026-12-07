@@ -1716,6 +1716,14 @@ export class WorldHost {
             });
           }
           break;
+        case "zoneGrew":
+          // Every chunk of the zone's new columns is saved with the next save.
+          this.markZoneDirty(event.zoneId);
+          this.broadcast({
+            type: "zoneGrew",
+            payload: { zoneId: event.zoneId, bounds: event.bounds, shift: [...event.shift] },
+          });
+          break;
         case "docked":
           // A new island: all of it is saved with the next save (6.9).
           this.markZoneDirty(event.zoneId);

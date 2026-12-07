@@ -1364,6 +1364,15 @@ export const serverMessages = {
    * for the new one's as it did after the welcome.
    */
   zone: z.strictObject({ zoneId: id, bounds: ZoneBoundsSchema }),
+  /**
+   * A zone grew (the second Blooming makes home 72 by 72, call 35), to
+   * everyone. Plots keep their ground and move in the grid by `shift`.
+   */
+  zoneGrew: z.strictObject({
+    zoneId: id,
+    bounds: ZoneBoundsSchema,
+    shift: z.tuple([z.number().int(), z.number().int()]),
+  }),
   // Combat (v0.4, 7.2), to everyone in the zone where it happens.
   /** A player's weapon (or their companion's) fired from where it stands toward a spot, for its look. */
   fired: z.strictObject({

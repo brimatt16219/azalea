@@ -1,5 +1,17 @@
-import { balance } from "@azalea/content";
-import { plotCapFor, plotKey } from "@azalea/sim";
+import { balance, content, type BloomDef } from "@azalea/content";
+import { plotCapFor, plotGridSize, plotKey } from "@azalea/sim";
+
+/**
+ * Plots on a side of the home grid with this many petals: 3, then 5 once
+ * the second Blooming grows home to 72 by 72 (call 35).
+ */
+export function homeGrid(blooms: number): number {
+  const list: readonly BloomDef[] = content.blooms;
+  const grown = list.filter((one) => one.index <= blooms && one.home).at(-1)?.home;
+  const start = content.zoneTemplates.find((one) => one.id === "zone.home_start")?.bounds;
+  const bounds = grown ?? start;
+  return bounds ? plotGridSize(balance.plots, bounds) : 1;
+}
 
 /**
  * How one plot of the picker looks (11.1): the starter island, a plot the
@@ -32,7 +44,7 @@ const SIDES = [
 export function plotGrid(
   plots: Readonly<Record<string, { readonly feature?: string }>>,
   blooms: number,
-  grid: number = balance.plots.grid,
+  grid: number = homeGrid(blooms),
 ): { cells: PlotCell[]; count: number; cap: number } {
   const middle = Math.floor(grid / 2);
   const raised = (px: number, py: number) =>

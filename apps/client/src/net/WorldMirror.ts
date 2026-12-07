@@ -632,6 +632,24 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "modifiers" });
         return;
       }
+      case "zoneGrew": {
+        // The second Blooming: home is larger, and the plots move in the grid (never on the ground).
+        const { zoneId: grown, bounds: wider, shift } = message.payload;
+        const [dx, dy] = shift;
+        const moved = <T>(from: Map<string, T>) => {
+          const next = [...from].map(([key, value]): [string, T] => {
+            const [px = 0, py = 0] = key.split(",").map(Number);
+            return [plotKey(px + dx, py + dy), value];
+          });
+          from.clear();
+          for (const [key, value] of next) from.set(key, value);
+        };
+        moved(plots);
+        moved(offers);
+        if (grown === zoneId) bounds = wider;
+        emit({ kind: "plots" });
+        return;
+      }
       case "plotOffer": {
         const { px, py, features } = message.payload;
         offers.set(plotKey(px, py), features);

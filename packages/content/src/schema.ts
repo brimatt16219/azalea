@@ -1188,15 +1188,17 @@ export const PodOutcomeDefSchema = z.strictObject({
 });
 export type PodOutcomeDef = z.infer<typeof PodOutcomeDefSchema>;
 
+/** Columns that can ever hold anything, inclusive. */
+const zoneBounds = z
+  .strictObject({ minX: cell, minY: cell, maxX: cell, maxY: cell })
+  .refine((b) => b.minX <= b.maxX && b.minY <= b.maxY, { message: "bounds are inside out" });
+
 /** The fixed starting layout of a zone, and its limits. */
 export const ZoneTemplateDefSchema = z.strictObject({
   id: ZoneTemplateIdSchema,
   /** A dungeon zone is where combat is on (6.8). Home when absent. */
   kind: z.enum(["home", "dungeon"]).optional(),
-  /** Columns that can ever hold anything, inclusive. */
-  bounds: z
-    .strictObject({ minX: cell, minY: cell, maxX: cell, maxY: cell })
-    .refine((b) => b.minX <= b.maxX && b.minY <= b.maxY, { message: "bounds are inside out" }),
+  bounds: zoneBounds,
   /** Where new players stand. `h` is in half layers (docs/20-milestone-v0.1-spec.md, 3.1). */
   spawn: z.strictObject({ x: z.number(), y: z.number(), h: z.number().int().min(0) }),
   /** Solid boxes of one block, corner to corner inclusive, applied in order. */
@@ -1638,6 +1640,12 @@ export const BloomDefSchema = z.strictObject({
   name: StringKeySchema,
   capstone: QuestIdSchema,
   flags: z.array(otherId).min(1),
+  /**
+   * The home zone grows to these bounds (the second Blooming: 72 by 72,
+   * call 35). They hold the old bounds, with the same margin on each side, so
+   * the grid of plots grows round the one it had.
+   */
+  home: zoneBounds.optional(),
 });
 export type BloomDef = z.infer<typeof BloomDefSchema>;
 

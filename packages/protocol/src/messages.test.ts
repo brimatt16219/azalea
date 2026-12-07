@@ -428,6 +428,11 @@ const barrel = {
 const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   welcome,
   zone: { zoneId: "zone.meadow_shelf", bounds: { minX: 0, minY: 0, maxX: 239, maxY: 47 } },
+  zoneGrew: {
+    zoneId: "home",
+    bounds: { minX: -34, minY: -34, maxX: 37, maxY: 37 },
+    shift: [1, 1],
+  },
   fired: {
     profileId: "p1",
     villager: null,
@@ -897,7 +902,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 40", () => {
-  expect(PROTOCOL_VERSION).toBe(46);
+  expect(PROTOCOL_VERSION).toBe(47);
 });
 
 describe("bindings (12)", () => {

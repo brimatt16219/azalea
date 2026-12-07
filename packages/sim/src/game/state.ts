@@ -1456,6 +1456,13 @@ export type GameEvent =
     }
   /** A dungeon island drifted in and docked at the home island's edge (6.9). */
   | { readonly type: "docked"; readonly dungeon: string; readonly zoneId: string }
+  /** A zone's columns grew (the second Blooming), and the grid of plots moved by `shift`. */
+  | {
+      readonly type: "zoneGrew";
+      readonly zoneId: string;
+      readonly bounds: ZoneBounds;
+      readonly shift: readonly [number, number];
+    }
   /** A wind vent carried a player over a gap (row 7b). */
   | {
       readonly type: "carried";

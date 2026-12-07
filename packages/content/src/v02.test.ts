@@ -1364,9 +1364,9 @@ describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5
     expect(allItems.find((i) => i.id === "item.land_seed")?.use).toEqual({ kind: "plot" });
     expect(balance.plots).toEqual({
       size: 12,
-      grid: 3,
+      margin: 6,
       ground: { layer: 8, top: "block.grass", under: "block.dirt" },
-      cap: [6, 14, 24, 36, 999],
+      cap: [6, 9, 14, 24, 36, 999],
       offers: 3,
       startTiles: 36,
     });
