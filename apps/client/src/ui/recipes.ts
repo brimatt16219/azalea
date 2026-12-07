@@ -63,14 +63,10 @@ export function sortedRecipes(
   known: Known = NOTHING,
 ): { recipe: RecipeDef; times: number }[] {
   const all: readonly RecipeDef[] = recipes;
-  return (
-    all
-      .filter(
-        (recipe) => recipe.station === station && !recipe.loot && unlocked(recipe.requires, known),
-      )
-      // A bucket that comes back empty needs the machine rules, which are not in yet.
-      .filter((recipe) => !recipe.inputs.some((input) => input.emptied))
-      .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
-      .sort((a, b) => Number(b.times > 0) - Number(a.times > 0))
-  );
+  return all
+    .filter(
+      (recipe) => recipe.station === station && !recipe.loot && unlocked(recipe.requires, known),
+    )
+    .map((recipe) => ({ recipe, times: craftable(inventory, recipe) }))
+    .sort((a, b) => Number(b.times > 0) - Number(a.times > 0));
 }

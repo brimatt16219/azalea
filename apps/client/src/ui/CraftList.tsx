@@ -8,8 +8,10 @@ import { itemName } from "./ItemSlot";
 import { have, sortedRecipes, tagName, type RecipeInput } from "./recipes";
 import { Sprite } from "./sprites";
 
-const inputName = (input: RecipeInput): string =>
-  "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
+const inputName = (input: RecipeInput): string => {
+  const plain = "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
+  return input.emptied ? t("ui.lookup.emptied", { name: plain }) : plain;
+};
 
 /** A villager's trade as the host offered it to this character (6.4a). */
 export interface TradeOffer {
