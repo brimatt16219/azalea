@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { torqueItems } from "./defs/torque";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { combatItems } from "./defs/combat";
@@ -58,6 +59,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...craftsItems,
     // Weapons are made at the Tool Bench or sold by villagers who arrive with it.
     ...combatItems,
+    // Torque waits for the second Blooming (v0.5).
+    ...torqueItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
     // The Rootcellar docks late in Hearth, and its rare satchel comes with it.
@@ -119,6 +122,11 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
       "skill.cooking",
       "skill.fishing",
       "skill.combat",
+      // v0.5 (6.10).
+      "skill.engineering",
+      "skill.exploration",
+      "skill.husbandry",
+      "skill.friendship",
     ]);
     expect(quests.filter((q) => q.chapter === "roots")).toHaveLength(10);
   });

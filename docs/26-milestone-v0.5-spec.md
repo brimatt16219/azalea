@@ -101,7 +101,7 @@ Torque networks (rebuilt from the blocks on load and on change), belt item posit
 
 ## 4. Engine extensions
 
-- **Networks (engine 4), first network.** A `NetworkDef` (`network.torque`) with a unit, a conduit component and a solver. Tile entities gain components `torqueSource { tu }`, `torqueSink { tu }`, `torqueStore { capacity }` and `torqueConduit { axes }`. The solver finds connected components by conduit axes and adjacency, sums supply and demand, fills stores from surplus and gives each sink a `share` from 0 to 1. Only components touched by a change are solved again.
+- **Networks (engine 4), first network.** A `NetworkDef` (`network.torque`) with a unit, a conduit component and a solver. Torque pieces carry the existing `networkNode` component on `network.torque` (D-154): `producer` with a `rate` in TU and a `drive` (`crank`, `sails` or `water`), `consumer` with a `rate`, `storage` with a `capacity`, and `conduit`. Pieces join the torque pieces on their four sides. The solver finds connected components by adjacency, sums supply and demand, fills stores from surplus and gives each sink a `share` from 0 to 1. Only components touched by a change are solved again.
 - **Processing with a share.** An `auto` processor (D-056) with a `torqueSink` runs at its recipe time divided by its share, and stops at share 0. Its next completion is rescheduled on the event queue when the share changes.
 - **Belts.** A belt is a tile entity with a direction and up to 4 item slots along it, moved by the network's share. Funnels pull from and push to containers; splitters alternate. Belts move what stands on them (players, drops).
 - **Contraptions (engine 1 and 2).** A `contraption` component on a base (`bearing`, `piston`, `pulley`), glue cells marked by the glue tool, a block limit, and a move that lifts the glued cells into one entity, moves it over a set time and lays it down again. Movement checks every destination cell first.
@@ -146,10 +146,10 @@ Each has a story chapter, likes, a schedule and a birthday like the others. With
 | Flywheel | Store, 2,400 TU-seconds | | Iron, stone |
 | Auto-sieve | Sink 8 TU | | A sieve, copper, gears |
 | Auto-hammer | Sink 8 TU | | A stone hammer head, iron |
-| Mechanical press | Sink 16 TU, ingots to plates | | Iron |
-| Crusher | Sink 16 TU, ore chunks to 1.5 dust | | Iron, cobblestone |
+| Mechanical press | Sink 16 TU, an ingot to a sheet | | Iron |
+| Crusher | Sink 16 TU, an ore chunk to 1.5 grit, which smelts and melts as a chunk | | Iron, cobblestone |
 | Saw | Sink 8 TU, a log to 6 planks | | Iron |
-| Fan | Sink 4 TU; through water it washes (gravel to sand with a chance of an ore piece), through fire it smelts, through nothing it pushes drops | | Copper, linen |
+| Fan | Sink 4 TU; with water on one of its sides it washes gravel to sand with a chance of an ore piece (D-154) | | Copper, linen |
 | Winder | Sink 8 TU, winds an engine cart on the track beside it | | Iron, copper |
 | Booster track | Sink 2 TU per piece while a cart is on it | | Track, copper |
 | Belt | Moves at 1.5 tiles a second at full share | | Linen, planks |

@@ -37,6 +37,19 @@ function life<const Key extends string>(chapter: string, key: Key, node: Node) {
   };
 }
 
+/** A quest of the Gale tab (docs/26-milestone-v0.5-spec.md, 5.13): it opens with the second Blooming. */
+function gale<const Key extends string>(chapter: string, key: Key, node: Node) {
+  return {
+    ...sprout(chapter, key, { ...node, needs: [] }),
+    id: `quest.gale.${key}` as const,
+    tab: "gale",
+    name: `quest.gale.${key}.name`,
+    text: `quest.gale.${key}.text`,
+    needs: (node.needs ?? []).map((need) => `quest.gale.${need}`),
+    opensWith: "bloom.2",
+  };
+}
+
 /** A quest of the Sprout tab. Its name and text follow its id. */
 function sprout<const Key extends string>(chapter: string, key: Key, node: Node) {
   return {
@@ -1307,6 +1320,66 @@ export const quests = [
       items: { "item.satchel_fine": 1 },
       pos: [1, 8],
       icon: "item.harvest_trophy",
+    }),
+  ),
+  // The Gale tab (5.13), its first chapter: the Wind, Torque from a crank to a windmill.
+  defineQuest(
+    gale("wind", "a_turn_of_the_crank", {
+      objectives: [standing("te.hand_crank")],
+      items: { "item.copper_gear": 2 },
+      pos: [0, 0],
+      icon: "te.hand_crank.idle",
+      guide: ["item.hand_crank", "item.shaft"],
+    }),
+  ),
+  defineQuest(
+    gale("wind", "along_the_shaft", {
+      needs: ["a_turn_of_the_crank"],
+      objectives: [standing("te.shaft", 3)],
+      items: { "item.shaft": 4 },
+      pos: [1, 0],
+      icon: "te.shaft.idle",
+      guide: ["item.shaft", "item.gearbox"],
+    }),
+  ),
+  defineQuest(
+    gale("wind", "the_first_machine", {
+      needs: ["along_the_shaft"],
+      objectives: [{ count: "torque_runs", atLeast: 1 }],
+      items: { "item.belt": 4 },
+      pos: [2, 0],
+      icon: "te.auto_sieve.idle",
+      guide: ["item.auto_sieve", "item.auto_hammer", "item.saw"],
+    }),
+  ),
+  defineQuest(
+    gale("wind", "catch_the_wind", {
+      needs: ["the_first_machine"],
+      objectives: [standing("te.windmill_bearing"), standing("te.sail", 4)],
+      items: { "item.sail": 4 },
+      pos: [3, 0],
+      icon: "te.windmill_bearing.idle",
+      guide: ["item.windmill_bearing", "item.sail"],
+    }),
+  ),
+  defineQuest(
+    gale("wind", "a_heavy_wheel", {
+      needs: ["catch_the_wind"],
+      objectives: [standing("te.flywheel")],
+      items: { "item.iron_sheet": 2 },
+      pos: [4, 0],
+      icon: "te.flywheel.idle",
+      guide: ["item.flywheel"],
+    }),
+  ),
+  defineQuest(
+    gale("wind", "which_way_the_wind", {
+      needs: ["catch_the_wind"],
+      objectives: [standing("te.weather_vane")],
+      items: { "item.satchel_fine": 1 },
+      pos: [4, 1],
+      icon: "te.weather_vane.idle",
+      guide: ["item.weather_vane"],
     }),
   ),
 ] as const;

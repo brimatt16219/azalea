@@ -14,6 +14,7 @@ import { harvestPrice } from "./prices";
 import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
+import { torqueRecipes } from "./torque";
 
 const WORKBENCH = "station.workbench";
 
@@ -657,6 +658,13 @@ export const recipes = [
   ),
   trade("thimble", "linen", { out: ["item.linen", 1], pels: 30, perDay: 8 }),
   trade("thimble", "mirror", { out: ["item.mirror", 1], pels: 180, perDay: 1, hearts: 1 }),
+  // v0.5 stage A (5.1): Ember the tinkerer sells the pieces of a Torque line.
+  trade("ember", "shaft", { out: ["item.shaft", 2], pels: 40, perDay: 8 }),
+  trade("ember", "copper_gear", { out: ["item.copper_gear", 1], pels: 30, perDay: 8 }),
+  trade("ember", "belt", { out: ["item.belt", 4], pels: 60, perDay: 4 }),
+  trade("ember", "gearbox", { out: ["item.gearbox", 1], pels: 120, perDay: 2, hearts: 1 }),
+  trade("ember", "funnel", { out: ["item.funnel", 1], pels: 70, perDay: 2, hearts: 1 }),
+  trade("ember", "hand_crank", { out: ["item.hand_crank", 1], pels: 90, perDay: 1 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
@@ -671,4 +679,5 @@ export const recipes = [
   ...homeRecipes,
   ...ranchRecipes,
   ...festivalRecipes,
+  ...torqueRecipes,
 ] as const;

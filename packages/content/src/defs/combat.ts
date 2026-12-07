@@ -215,6 +215,12 @@ const signatureWeapons = [
       { pattern: "shot", power: 0.6, count: 4, target: "nearest", effect: "status.slowed" },
     ],
   }),
+  // v0.5 Gale (5.1).
+  weapon("spanner", {
+    class: "sword",
+    villager: "villager.ember",
+    attacks: [{ pattern: "boomerang", power: 1.1, effect: "knockback" }],
+  }),
 ] as const;
 
 export const weapons = [

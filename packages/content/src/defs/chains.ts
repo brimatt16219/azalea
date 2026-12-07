@@ -138,4 +138,11 @@ export const chainSteps = [
     { hearts: 2, objectives: [counted("dyed", 3)], items: { "item.dye_white": 2 } },
     { hearts: 4, objectives: [have("item.wool", 10)], items: { "item.satchel_fine": 1 } },
   ]),
+  // v0.5 Gale (5.1): Ember's chapter is the Wind, four steps.
+  ...chain("ember", [
+    { hearts: 0, objectives: [counted("torque_runs", 10)], items: { "item.copper_gear": 4 } },
+    { hearts: 2, objectives: [standing("te.flywheel")], items: { "item.belt": 8 } },
+    { hearts: 3, objectives: [standing("te.sail", 8)], items: { "item.iron_sheet": 4 } },
+    { hearts: 4, objectives: [counted("torque_runs", 200)], items: { "item.satchel_fine": 1 } },
+  ]),
 ] as const;

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.5 Gale)
 
+- Torque, the first machines (the pieces only for now, they start turning in the next update): a hand crank, a windmill bearing with sails, a waterwheel, shafts, gearboxes and a flywheel, and an auto-sieve, auto-hammer, press, crusher, saw and fan to run on them, with belts, funnels, splitters and a weather vane. All open with the second Blooming. Ember the tinkerer is on the way, the Almanac gains a Gale tab with its Wind chapter, and four new skills are listed: Engineering, Exploration, Husbandry and Friendship.
 - Fight your way: pick Aim under Fighting in the menu to draw your weapons (F, the left trigger, or the Draw button on a phone) and swing where you point with the mouse, the right stick or the use button. Auto still swings by itself, and both hit just as hard. Friends who come along always fight on their own.
 
 ## v0.4 Town

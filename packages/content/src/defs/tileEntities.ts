@@ -12,6 +12,7 @@ import { dungeonTileEntities } from "./dungeons";
 import { mosswoodTileEntities } from "./mosswood";
 import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
+import { torqueTileEntities } from "./torque";
 import type { LootTable } from "../schema";
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
@@ -535,4 +536,5 @@ export const tileEntities = [
   // v0.4 stage E, Home.
   ...homeTileEntities,
   ...ranchTileEntities,
+  ...torqueTileEntities,
 ] as const;

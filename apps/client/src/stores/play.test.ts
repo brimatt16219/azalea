@@ -522,6 +522,8 @@ describe("the recipe lookup (11.1)", () => {
   test("says how a thing is come by: recipes, drops, harvests, the barrel, satchels and rewards", () => {
     expect(waysToGet("item.heartwood_planks")).toEqual([
       { kind: "recipe", recipe: recipe("recipe.planks") },
+      // The saw of v0.5 (5.2).
+      { kind: "recipe", recipe: recipe("recipe.saw_log") },
       { kind: "reward", quest: TIMBER },
       { kind: "reward", quest: "quest.sprout.up_and_over" },
       { kind: "reward", quest: "quest.hearth.notice_board" },
@@ -561,6 +563,8 @@ describe("the recipe lookup (11.1)", () => {
     ]);
     // (Hearth quests give gravel too.)
     expect(waysToGet("item.gravel").filter((way) => way.kind !== "reward")).toEqual([
+      // The auto-hammer of v0.5 (5.2).
+      { kind: "recipe", recipe: recipe("recipe.hammer_cobblestone") },
       { kind: "drop", from: "block.cobblestone", sure: true, tool: "hammer" },
     ]);
     // A spring makes stone by itself, and a bucket is filled from a tank.

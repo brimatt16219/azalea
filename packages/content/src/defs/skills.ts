@@ -59,4 +59,35 @@ export const skills = [
     // Every weapon a little stronger (v0.4, 5.11). Levelled by soothing creatures.
     passive: { stat: "attackPower", perLevel: 0.01 },
   }),
+  // v0.5 (docs/26-milestone-v0.5-spec.md, 6.10): four skills that grow by doing.
+  defineSkill({
+    id: "skill.engineering",
+    name: "skill.engineering.name",
+    description: "skill.engineering.desc",
+    icon: "ui.skill.engineering",
+    // A crank this character turns gives a little more Torque.
+    passive: { stat: "crankPower", perLevel: 0.02 },
+  }),
+  defineSkill({
+    id: "skill.exploration",
+    name: "skill.exploration.name",
+    description: "skill.exploration.desc",
+    icon: "ui.skill.exploration",
+    passive: { stat: "voyageSpeed", perLevel: 0.01 },
+  }),
+  defineSkill({
+    id: "skill.husbandry",
+    name: "skill.husbandry.name",
+    description: "skill.husbandry.desc",
+    icon: "ui.skill.husbandry",
+    // Pats and feeds from this character give more affection.
+    passive: { stat: "affection", perLevel: 0.02 },
+  }),
+  defineSkill({
+    id: "skill.friendship",
+    name: "skill.friendship.name",
+    description: "skill.friendship.desc",
+    icon: "ui.skill.friendship",
+    passive: { stat: "friendship", perLevel: 0.01 },
+  }),
 ] as const;
