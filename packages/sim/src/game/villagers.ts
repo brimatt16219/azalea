@@ -15,6 +15,7 @@ import {
   weekOf,
 } from "./friendship";
 import { plotCap, plotsRaised } from "./plots";
+import { cafeGuests } from "./cafe";
 import { feastHours, feastStep, feastsIn } from "./hospitality";
 import { fillRoom, findRoom } from "./rooms";
 import { reaches } from "./skills";
@@ -259,6 +260,8 @@ interface Walking {
   spots?: PathStep[];
   /** In the evening, the spot beside a feast's seat each villager walks to (5.7). */
   feastSpots?: Map<string, PathStep>;
+  /** The spot beside a cafe seat each guest walks to (5.7). */
+  cafeSpots?: Map<string, PathStep>;
 }
 
 function walking(draft: Draft, zone: ZoneDraft): Walking {
@@ -436,6 +439,21 @@ function feastSpots(walk: Walking): Map<string, PathStep> {
   return spots;
 }
 
+/** Where each cafe guest stands: beside their table's seat (5.7). */
+function cafeSpots(walk: Walking): Map<string, PathStep> {
+  if (walk.cafeSpots) return walk.cafeSpots;
+  const spots = new Map<string, PathStep>();
+  walk.cafeSpots = spots;
+  const taken = new Set<string>();
+  for (const [id, guest] of cafeGuests(walk.zone)) {
+    const beside = besideSeat(walk, guest.seat, taken);
+    if (!beside) continue;
+    taken.add(`${beside.x},${beside.y}`);
+    spots.set(id, beside);
+  }
+  return spots;
+}
+
 /** A free standable cell beside a seat, not one another guest has. */
 function besideSeat(walk: Walking, seat: Cell, taken: ReadonlySet<string>): PathStep | null {
   for (const [dx, dy] of SIDES) {
@@ -456,6 +474,8 @@ function besideSeat(walk: Walking, seat: Cell, taken: ReadonlySet<string>): Path
 function targetOf(walk: Walking, def: VillagerDef, villager: Villager): PathStep {
   const step = sceneStepOf(walk.draft, def, villager);
   if (step && "walk" in step) return spotTarget(walk, def, villager, step.walk);
+  const guest = cafeSpots(walk).get(def.id);
+  if (guest) return guest;
   const feast = villager.goal === "bed" ? undefined : feastSpots(walk).get(def.id);
   if (feast) return feast;
   return spotTarget(walk, def, villager, villager.goal);

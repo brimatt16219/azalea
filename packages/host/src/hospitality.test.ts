@@ -1,5 +1,6 @@
 import { balance } from "@azalea/content";
-import { BIG_LAWN, World } from "@azalea/sim/testing";
+import { BIG_LAWN, house, World } from "@azalea/sim/testing";
+import { VILLAGER_MOOD, type Villager } from "@azalea/sim";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
@@ -71,5 +72,81 @@ describe("seats and feasts over messages", () => {
     expect(action === undefined ? undefined : PLAYER_ACTIONS[action]).toBe("sit");
     const held = rig.host.state.players.get("a")?.modifiers.map((one) => one.id) ?? [];
     expect(held).toContain(balance.feast.modifier);
+  });
+});
+
+describe("the cafe over messages", () => {
+  test("ringing the bell opens it, a guest's order reaches everyone, and serving pays", async () => {
+    const home = house({ width: 6, without: ["stool", "torch"] });
+    const cell = (x: number, y: number) => [x, y, Z] as const;
+    const world = World.of(
+      [BIG_LAWN, ...home.boxes],
+      [
+        ...home.entities,
+        { def: "te.pot", at: cell(9, 1) },
+        { def: "te.fridge", at: cell(10, 1) },
+        { def: "te.cafe_counter", at: cell(11, 1) },
+        { def: "te.cafe_bell", at: cell(12, 1) },
+        { def: "te.cafe_table", at: cell(7, 3) },
+        { def: "te.cafe_chair", at: cell(8, 3) },
+        { def: "te.cafe_table", at: cell(10, 3) },
+        { def: "te.cafe_chair", at: cell(11, 3) },
+      ],
+      { hour: 12 },
+    );
+    const game = world.state;
+    const zone = game.zones["home"];
+    if (!zone) throw new Error("no home zone");
+    const tileEntities = new Map(zone.tileEntities);
+    const fridge = tileEntities.get(`10,1,${Z}`);
+    if (!fridge) throw new Error("no fridge");
+    const slots = fridge.state.container?.slots.map((_, i) => (i === 0 ? dish("omelette") : null));
+    tileEntities.set(`10,1,${Z}`, {
+      ...fridge,
+      state: { ...fridge.state, container: { slots: slots ?? [] } },
+    });
+    const fern: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: 9.5, y: 2.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...game,
+        blooms: 2,
+        flags: { "bloom.1": true, "bloom.2": true },
+        villagers: { "villager.fern": fern },
+        zones: { ...game.zones, home: { ...zone, tileEntities } },
+      },
+      {
+        a: { at: [9.5, 2.5], items: [dish("omelette")], more: { licenses: ["license.cafe"] } },
+        b: { at: [10.5, 2.5] },
+      },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    b.send("requestChunks", { zoneId: "home", coords: [{ cx: 0, cy: 0 }] });
+    expect(b.send("interact", { verb: "ring", x: 12, y: 1, z: Z })).toBe("locked");
+    expect(a.send("interact", { verb: "ring", x: 12, y: 1, z: Z })).toBeUndefined();
+    expect(a.events("cafeOpened")).toEqual([
+      { kind: "cafeOpened", data: { rating: 1, menu: ["item.omelette"] } },
+    ]);
+    rig.run(balance.cafe.arriveSec * 20 + 1);
+    const seen = b.got("tileEntityDelta").flatMap((delta) => delta.changes);
+    const bell = seen.filter((one) => "def" in one && one.def === "te.cafe_bell").at(-1);
+    const guests = bell && "state" in bell ? (bell.state.cafe?.guests ?? []) : [];
+    expect(guests).toHaveLength(1);
+    const guest = guests[0];
+    if (!guest) throw new Error("no guest");
+    expect(guest).toMatchObject({ villager: "villager.fern", dish: "item.omelette" });
+    expect(
+      a.send("interact", { verb: "serve", x: guest.x, y: guest.y, z: guest.z }),
+    ).toBeUndefined();
+    expect(a.events("served")).toHaveLength(1);
   });
 });

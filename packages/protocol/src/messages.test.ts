@@ -808,8 +808,10 @@ describe("refusal reasons (7.4)", () => {
       "no_home",
       "project_blocked",
       "seat_taken",
+      "cafe_incomplete",
+      "wrong_dish",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(62);
+    expect(RejectReasonSchema.options).toHaveLength(64);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -846,8 +848,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 39", () => {
-  expect(PROTOCOL_VERSION).toBe(39);
+test("the protocol is at version 40", () => {
+  expect(PROTOCOL_VERSION).toBe(40);
 });
 
 describe("bindings (12)", () => {

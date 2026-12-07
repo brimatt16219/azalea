@@ -1163,6 +1163,24 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
                 }
                 if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
+                if (event.kind === "cafeOpened") {
+                  const n = event.data.menu.length;
+                  if (n === 0) addToast({ ...PLAIN, key: "ui.toast.cafeEmpty", vars: {} });
+                  else {
+                    addToast({
+                      ...PLAIN,
+                      key: "ui.toast.cafeOpened",
+                      vars: { n, stars: event.data.rating },
+                    });
+                  }
+                }
+                if (event.kind === "served") {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.served",
+                    vars: { pels: event.data.pels, tip: event.data.tip },
+                  });
+                }
                 if (event.kind === "feast") {
                   addToast({
                     ...PLAIN,

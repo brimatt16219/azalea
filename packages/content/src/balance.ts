@@ -389,6 +389,8 @@ export const balance = {
     chainStep: 250,
     /** A villager seated at a feast, for each player seated there, once a day. */
     feastSeat: 40,
+    /** A villager served at the cafe, for whoever served them. */
+    cafeServe: 20,
     /** Hearts from which a villager's shop is cheaper, and by how much. */
     discountHearts: 2,
     discount: 0.05,
@@ -538,6 +540,27 @@ export const balance = {
     fromHour: 17,
     toHour: 21,
     modifier: "modifier.feast",
+  },
+  /**
+   * The cafe (5.7). Open for `serviceHours` game hours on the bell, a guest
+   * comes every `arriveSec` to a free table and waits `patienceSec`. A dish
+   * pays its price times `priceMul`, plus a tip by its stars. The rating is
+   * 1 to 5 from the last `servings`: 1, plus the dishes' mean stars, plus a
+   * half for guests served quickly (within `quickShare` of their patience)
+   * and a half for a menu of `wideMenu` dishes or more.
+   */
+  cafe: {
+    arriveSec: 40,
+    patienceSec: 120,
+    serviceHours: 2,
+    priceMul: 1.2,
+    tipByStars: [0, 0.1, 0.2, 0.3],
+    menuMax: 6,
+    minTables: 2,
+    servings: 20,
+    quickShare: 0.5,
+    wideMenu: 4,
+    xp: 8,
   },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
   licenses: {

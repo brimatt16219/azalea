@@ -9,6 +9,7 @@ import { createTileEntity, type ItemStack, type TileEntity } from "../world/tile
 import { inBounds } from "../world/zone";
 import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
+import { cafeEvent } from "./cafe";
 import { seatTick } from "./hospitality";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { foundryContents, holdsMetal } from "./foundry";
@@ -314,6 +315,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return planterDone(draft, zone, cell);
     case "cookDone":
       return cookDone(draft, zone, cell);
+    case "cafe":
+      return cafeEvent(draft, zone, cell);
     case "nap":
       return nap(draft, zone, cell);
     case "ritual":

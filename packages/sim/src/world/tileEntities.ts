@@ -110,8 +110,28 @@ export interface LinkEnd {
   readonly h: number;
 }
 
+/** A villager at a cafe table, waiting for a dish (v0.4, 5.7). */
+export interface CafeGuest {
+  readonly villager: string;
+  readonly table: { readonly x: number; readonly y: number; readonly z: number };
+  readonly seat: { readonly x: number; readonly y: number; readonly z: number };
+  readonly dish: string;
+  readonly sinceTick: number;
+}
+
+/** A cafe, kept on its bell (v0.4, 5.7): when it closes, who waits, and the last servings. */
+export interface CafeState {
+  /** The tick it closes, or null while it is shut. */
+  readonly openUntil: number | null;
+  readonly guests: readonly CafeGuest[];
+  /** The last servings, newest last: the dish's stars and how long the guest waited. */
+  readonly servings: readonly { readonly stars: Stars; readonly waitTicks: number }[];
+}
+
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
+  /** A cafe's bell (v0.4, 5.7). */
+  readonly cafe?: CafeState;
   readonly container?: {
     readonly slots: readonly (ItemStack | null)[];
     /** A shipping crate's: who put each stack in, paid at 6:00 (6.9). */

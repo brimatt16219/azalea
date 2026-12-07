@@ -11,6 +11,7 @@ import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
+import { ring, serve } from "./cafe";
 import { sit, standUp } from "./hospitality";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
@@ -630,6 +631,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return sleep(draft, player, zone, cell);
     case "sit":
       return sit(draft, player, zone, cell);
+    case "ring":
+      return ring(draft, player, zone, cell);
+    case "serve":
+      return serve(draft, player, zone, cell);
     case "fertilize":
       return fertilize(draft, player, zone, cell);
     case "enrich":
