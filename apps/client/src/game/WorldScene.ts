@@ -1,7 +1,14 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
 import { balance, content, en, type StringKey } from "@azalea/content";
-import { FACINGS, PLAYER_ACTIONS, codeOf, lineOf, type RejectReason } from "@azalea/protocol";
+import {
+  FACINGS,
+  PLAYER_ACTIONS,
+  codeOf,
+  lineOf,
+  type PublicTileEntity,
+  type RejectReason,
+} from "@azalea/protocol";
 import {
   ZONE_LAYERS,
   blockAt,
@@ -191,6 +198,8 @@ interface EntityView {
   /** The shadow of a thing that stands tall enough to block the way. */
   shadow: Phaser.GameObjects.Image | null;
   sprite: string;
+  /** What rides a belt, small, front first (6.2). */
+  riders: Phaser.GameObjects.Image[];
 }
 
 interface DropView {
@@ -209,6 +218,14 @@ interface SplashView {
 
 /** How far into a drawer's top the item it keeps sits, in world pixels (6.11). */
 const DRAWER_LABEL_SINK = 8;
+
+/** The way a belt carries, as a step in tiles, from the way it faces. */
+function beltStep(facing: string | undefined): readonly [number, number] {
+  if (facing === "n") return [0, -1];
+  if (facing === "e") return [1, 0];
+  if (facing === "w") return [-1, 0];
+  return [0, 1];
+}
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
@@ -791,6 +808,7 @@ export class WorldScene extends Phaser.Scene {
       view?.image.destroy();
       view?.mark?.destroy();
       view?.shadow?.destroy();
+      for (const rider of view?.riders ?? []) rider.destroy();
       this.entities.delete(key);
       return;
     }
@@ -827,11 +845,13 @@ export class WorldScene extends Phaser.Scene {
         markSprite: null,
         shadow,
         sprite: look.sprite,
+        riders: [],
       };
       this.entities.set(key, view);
     }
     view.sprite = look.sprite;
     view.image.setFrame(frameAt(look.sprite, this.time.now));
+    this.syncRiders(view, entity.state, px, py, depth);
 
     // A mark can be animated (the nap's "zzz"): its frames are named `sprite#n`, and a
     // bare name that is not a frame would draw the first frame of the atlas instead.
@@ -850,6 +870,36 @@ export class WorldScene extends Phaser.Scene {
       view.mark.destroy();
       view.mark = null;
     }
+  }
+
+  /**
+   * Draws what rides a belt at half size, the front stack at the edge it leaves
+   * by and each one behind it a quarter of a tile back (6.2).
+   */
+  private syncRiders(
+    view: EntityView,
+    state: PublicTileEntity["state"],
+    px: number,
+    py: number,
+    depth: number,
+  ): void {
+    const items = state.belt?.items ?? [];
+    while (view.riders.length > items.length) view.riders.pop()?.destroy();
+    const [wx, wy] = beltStep(state.facing);
+    items.forEach((stack, i) => {
+      const sprite = lookups.item(stack.item)?.sprite;
+      if (!sprite) return;
+      const along = (0.375 - i * 0.25) * TILE;
+      const x = px + wx * along;
+      const y = py - TILE / 4 + wy * along;
+      const frame = frameAt(sprite, this.time.now);
+      const rider =
+        view.riders[i] ?? this.add.image(x, y, ATLAS, frame).setOrigin(0.5, 1).setScale(0.5);
+      view.riders[i] = rider
+        .setPosition(x, y)
+        .setFrame(frame)
+        .setDepth(depth + 0.0002);
+    });
   }
 
   /**

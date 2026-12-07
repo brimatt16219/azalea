@@ -219,3 +219,28 @@ describe("the garden and the sky (11.4)", () => {
     );
   });
 });
+
+describe("Torque looks (D-154)", () => {
+  test("a belt looks the way it faces", () => {
+    const belt = def("te.belt");
+    expect(tileEntityLook(belt, { facing: "e" }).sprite).toBe(belt.looks?.["e"]);
+    expect(tileEntityLook(belt, { facing: "n" }).sprite).toBe(belt.looks?.["n"]);
+  });
+
+  test("a shaft turns only while its network has a share", () => {
+    const shaft = def("te.shaft");
+    expect(tileEntityLook(shaft, { torque: { share: 0 } }).sprite).toBe(shaft.sprite);
+    expect(tileEntityLook(shaft, { torque: { share: 0.5 } }).sprite).toBe(shaft.looks?.["working"]);
+  });
+
+  test("a machine with work and no Torque waits", () => {
+    const press = def("te.press");
+    const working = { working: true, hasOutput: false };
+    expect(tileEntityLook(press, { processor: working, torque: { share: 0 } }).sprite).toBe(
+      press.sprite,
+    );
+    expect(tileEntityLook(press, { processor: working, torque: { share: 1 } }).sprite).toBe(
+      press.looks?.["working"],
+    );
+  });
+});

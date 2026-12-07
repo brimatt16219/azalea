@@ -37,6 +37,25 @@ export function weatherName(id: string): string {
   return weather ? t(weather.name as StringKey) : "";
 }
 
+/** The day's wind in a word (v0.5, 5.2), or nothing for a wind we do not know. */
+export function windName(wind: string | undefined): string {
+  return wind && WINDS.includes(wind) ? t(`ui.wind.${wind}` as StringKey) : "";
+}
+
+const WINDS = ["calm", "breeze", "windy", "gale"];
+
+/** A weather vane's days ahead, tomorrow first, from the synced `weather:wind,...`. */
+export function parseForecast(forecast: string | undefined): { weather: string; wind: string }[] {
+  if (!forecast) return [];
+  return forecast
+    .split(",")
+    .map((day) => {
+      const [weather = "", wind = ""] = day.split(":");
+      return { weather, wind };
+    })
+    .filter((day) => day.weather !== "");
+}
+
 /** "45 min", "2 h", "2 h 5 min": how long something took, in plain words. */
 export function spanText(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));

@@ -104,6 +104,12 @@ export interface Prediction {
 }
 
 /** A roll under way and its cooldown, kept when the host moves us: it sends only where we are. */
+/** True while the body stands on a belt that moves. */
+function onBelt(body: Body, view: ZoneView): boolean {
+  if (body.h % 2 !== 0) return false;
+  return view.belt(Math.floor(body.x), Math.floor(body.y), body.h / 2) !== undefined;
+}
+
 function rollOf(body: Body): Pick<Body, "dodge" | "dodgeCooldownMs"> {
   return {
     ...(body.dodge ? { dodge: body.dodge } : {}),
@@ -150,11 +156,13 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       // Pauses and falls are counted down by our own inputs, so keep sending
       // (with no direction) until both are over.
       // So are a roll and its cooldown, so the next roll is ready on both sides.
+      // A moving belt underfoot carries the body only through inputs too (v0.5, 6.2).
       const busy =
         body.pauseMs > 0 ||
         body.fallMs > 0 ||
         (body.dodge?.ms ?? 0) > 0 ||
-        (body.dodgeCooldownMs ?? 0) > 0;
+        (body.dodgeCooldownMs ?? 0) > 0 ||
+        onBelt(body, view);
       const attacking = held.attack === true;
       const fighting = attacking || wasAttacking;
       wasAttacking = attacking;

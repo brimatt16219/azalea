@@ -51,6 +51,10 @@ export interface Sky {
   weather: string;
   /** The edge the drift comes from: north, east, south, west (0 to 3). */
   current: number;
+  /** Today's wind (v0.5, 5.2). Missing on an old snapshot. */
+  wind?: string;
+  /** A weather vane's days ahead, tomorrow first, as `weather:wind` joined by commas. */
+  forecast?: string;
 }
 
 export const FIRST_SKY: Sky = { day: 1, minute: 0, weather: "weather.clear", current: 0 };

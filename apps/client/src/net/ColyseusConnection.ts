@@ -48,6 +48,8 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       minute: state?.minute ?? FIRST_SKY.minute,
       weather: state?.weather || FIRST_SKY.weather,
       current: state?.current ?? FIRST_SKY.current,
+      ...(state?.wind ? { wind: state.wind } : {}),
+      ...(state?.forecast ? { forecast: state.forecast } : {}),
     },
   };
   // The view holds only the zone our player is in (v0.4, 3.2).

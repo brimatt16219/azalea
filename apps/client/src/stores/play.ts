@@ -194,6 +194,8 @@ export interface PlayState {
   /** The tile entity definition of the open machine, and whether it is warm enough to work. */
   machineDef: string | null;
   machineWarm: boolean;
+  /** The open machine's share of its Torque network, or null for a machine not on Torque. */
+  machineShare: number | null;
   activity: Activity | null;
   /** The host tick when the activity began and the latest tick, for the bar. */
   activityFromTick: number;
@@ -501,6 +503,7 @@ const rest = {
   machine: null,
   machineDef: null,
   machineWarm: true,
+  machineShare: null,
   activity: null,
   activityFromTick: 0,
   tick: 0,
@@ -760,6 +763,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       // Asked once, and only of whoever is still up with nothing else open.
       if (first && !get().lying && !get().panel) set({ panel: { kind: "sleepVote" } });
     };
+
+    const shareAt = (cell: { x: number; y: number; z: number } | null) =>
+      (cell &&
+        link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.torque?.share) ??
+      null;
 
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
@@ -1088,6 +1096,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   machine,
                   machineDef: defAt(machine),
                   machineWarm: machine ? warmEnough(mirror, lookups, machine) : true,
+                  machineShare: shareAt(machine),
                 });
                 const { panel } = get();
                 if (machine && panel?.kind !== "machine") set({ panel: { kind: "machine" } });
@@ -1099,7 +1108,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 if (get().panel?.kind === "draughts") set({ draughts: readDraughts() });
                 // A campfire lit or put out beside the open machine.
                 const { machine } = get();
-                if (machine) set({ machineWarm: warmEnough(mirror, lookups, machine) });
+                if (machine) {
+                  set({
+                    machineWarm: warmEnough(mirror, lookups, machine),
+                    machineShare: shareAt(machine),
+                  });
+                }
                 return;
               }
               case "activity":
@@ -1441,7 +1455,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           next.onSnapshot((snapshot) => {
             const { sky } = snapshot;
             const now = get().sky;
-            if (sky.day !== now.day || sky.minute !== now.minute || sky.weather !== now.weather) {
+            if (
+              sky.day !== now.day ||
+              sky.minute !== now.minute ||
+              sky.weather !== now.weather ||
+              sky.wind !== now.wind ||
+              sky.forecast !== now.forecast
+            ) {
               set({ sky });
             }
             const me = snapshot.players.find((player) => player.sessionId === next.sessionId);
