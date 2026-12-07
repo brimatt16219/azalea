@@ -169,6 +169,13 @@ export function statOf(
     draft.lookups.modifier(one.id),
   );
   const effects = [...held, ...worldModifiers(draft)].flatMap((def) => def?.effects ?? []);
+  // What a character wears (accessories) and what is on them (statuses) count too (6.8).
+  for (const stack of player.accessories) {
+    if (stack) effects.push(...(draft.lookups.item(stack.item)?.accessory?.effects ?? []));
+  }
+  for (const status of player.statuses) {
+    effects.push(...(draft.lookups.status(status.id)?.effects ?? []));
+  }
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;

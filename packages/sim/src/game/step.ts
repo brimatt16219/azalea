@@ -18,6 +18,7 @@ import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
+import { spawnCreature } from "./combat";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
 export function createZoneState(
@@ -104,6 +105,11 @@ export const NEW_CHARACTER = {
   bindings: {},
   friendship: {},
   chains: {},
+  aim: { dx: 0, dy: 1 },
+  weapons: [null, null, null],
+  accessories: [null, null],
+  statuses: [],
+  combat: { ready: {}, fired: {}, safeUntilTick: 0, down: null },
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */
@@ -161,6 +167,14 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     refreshMachines(draft);
     refreshGrowing(draft);
     refreshHelpers(draft);
+    return settled(draft);
+  }
+  if (action.type === "spawnCreature") {
+    const zone = draft.zone(action.zoneId);
+    const made = zone
+      ? spawnCreature(draft, zone, action.creature, { x: action.x, y: action.y, h: action.h })
+      : undefined;
+    if (!made) return { state, events: [], reject: "not_allowed" };
     return settled(draft);
   }
   if (action.type === "join") {

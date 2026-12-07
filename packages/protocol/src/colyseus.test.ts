@@ -1,7 +1,14 @@
 import { Decoder, Encoder, type Schema } from "@colyseus/schema";
 import { expect, test } from "vitest";
-import { DropState, MemberState, PlayerState, WorldRoomState, ZoneSyncState } from "./colyseus";
-import { FACINGS, PLAYER_ACTIONS, codeOf, fromCode } from "./state";
+import {
+  CreatureState,
+  DropState,
+  MemberState,
+  PlayerState,
+  WorldRoomState,
+  ZoneSyncState,
+} from "./colyseus";
+import { CREATURE_ACTIONS, FACINGS, PLAYER_ACTIONS, codeOf, fromCode } from "./state";
 
 function addPlayer(state: ZoneSyncState, sessionId: string, name: string, isGuest: boolean) {
   const player = new PlayerState();
@@ -114,6 +121,32 @@ test("drops are synced, and a merged pile can pass 255", () => {
   server.drops.delete("7");
   patch();
   expect(client.drops.size).toBe(0);
+});
+
+test("creatures are synced with their health and statuses", () => {
+  const { server, client, full, patch } = link(zone);
+  full();
+  const creature = new CreatureState();
+  creature.def = "creature.puffbun";
+  creature.x = 4.5;
+  creature.y = 6.25;
+  creature.h = 18;
+  creature.action = codeOf(CREATURE_ACTIONS, "windup");
+  creature.health = 128;
+  creature.statuses = "status.slowed";
+  server.creatures.set("3", creature);
+  patch();
+  expect(client.creatures.get("3")).toMatchObject({
+    def: "creature.puffbun",
+    x: 4.5,
+    h: 18,
+    health: 128,
+    statuses: "status.slowed",
+  });
+  expect(fromCode(CREATURE_ACTIONS, client.creatures.get("3")?.action ?? 0)).toBe("windup");
+  server.creatures.delete("3");
+  patch();
+  expect(client.creatures.size).toBe(0);
 });
 
 test("the roster and the calendar reach everyone", () => {

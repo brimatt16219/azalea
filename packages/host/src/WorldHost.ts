@@ -9,6 +9,7 @@ import {
   type VillagerId,
 } from "@azalea/content";
 import {
+  CREATURE_ACTIONS,
   FACINGS,
   lineCode,
   PLAYER_ACTIONS,
@@ -75,7 +76,13 @@ import {
   type WorldRest,
 } from "./save";
 import type { Storage } from "./storage";
-import type { SyncDrop, SyncPlayer, SyncVillager, Transport } from "./transport";
+import type { SyncCreature, SyncDrop, SyncPlayer, SyncVillager, Transport } from "./transport";
+
+/** The way an aim mostly points, as a facing. */
+function facingOf(aim: { dx: number; dy: number }): Facing {
+  if (Math.abs(aim.dx) > Math.abs(aim.dy)) return aim.dx < 0 ? "left" : "right";
+  return aim.dy < 0 ? "up" : "down";
+}
 
 /** After a stall, run at most this many catch-up ticks per advance and drop the rest. */
 export const MAX_CATCH_UP_TICKS = 10;
@@ -126,6 +133,9 @@ interface Session {
   strikes: number[];
   /** The inventory as this player last heard it, to send only what changed. */
   sentInventory: readonly (ItemStack | null)[];
+  /** The weapon and accessory slots as this player last heard them (v0.4, 5.11). */
+  sentWeapons: readonly (ItemStack | null)[];
+  sentAccessories: readonly (ItemStack | null)[];
   /** True while the thing this player has open is a machine, which has messages of its own. */
   machine: boolean;
   /** Hearts as this player last heard them. */
@@ -419,6 +429,19 @@ export class WorldHost {
         return this.setWeather(payload.weather);
       case "pels":
         return act({ type: "devPels", profileId, pels: payload.pels });
+      case "creature": {
+        const player = this.game.players.get(profileId);
+        if (!player) return refuse("not_allowed");
+        const { body, aim } = player;
+        return act({
+          type: "spawnCreature",
+          zoneId: player.zoneId,
+          creature: payload.creature,
+          x: payload.x ?? body.x + aim.dx * 2,
+          y: payload.y ?? body.y + aim.dy * 2,
+          h: body.h,
+        });
+      }
     }
   }
 
@@ -514,6 +537,8 @@ export class WorldHost {
       creditAtMs: nowMs,
       strikes: [],
       sentInventory: player.inventory,
+      sentWeapons: player.weapons,
+      sentAccessories: player.accessories,
       sentVitals: vitalsOf(player),
       machine: false,
       rttMs: [],
@@ -539,6 +564,8 @@ export class WorldHost {
             : null,
         character: {
           inventory: [...player.inventory],
+          weapons: [...player.weapons],
+          accessories: [...player.accessories],
           selected: player.selected,
           appearance: meta.appearance,
           activity: player.activity,
@@ -715,7 +742,13 @@ export class WorldHost {
       pins: saved.pins.filter((id) => LOOKUPS.quest(id)).slice(0, balance.almanac.pins),
       bed: saved.bed,
       hasSlept: saved.hasSlept,
-      health: Math.min(saved.health, saved.maxHearts * balance.character.hpPerHeart),
+      // A character who left while down comes back on their feet, at 1 heart (6.8).
+      health: Math.max(
+        Math.min(saved.health, saved.maxHearts * balance.character.hpPerHeart),
+        balance.character.hpPerHeart,
+      ),
+      weapons: fresh.weapons.map((empty, slot) => saved.weapons[slot] ?? empty),
+      accessories: fresh.accessories.map((empty, slot) => saved.accessories[slot] ?? empty),
       maxHearts: saved.maxHearts,
       pels: saved.pels,
       journal: saved.journal,
@@ -757,6 +790,8 @@ export class WorldHost {
       bindings: player.bindings,
       friendship: player.friendship,
       chains: player.chains,
+      weapons: player.weapons,
+      accessories: player.accessories,
     };
   }
 
@@ -778,6 +813,14 @@ export class WorldHost {
 
   private broadcast(message: ServerMessage): void {
     for (const sessionId of this.sessions.keys()) this.options.transport.send(sessionId, message);
+  }
+
+  /** Sends a message to everyone whose player stands in a zone. */
+  private toZone(zoneId: string, message: ServerMessage): void {
+    for (const [sessionId, session] of this.sessions) {
+      const player = this.game.players.get(session.presence.profileId);
+      if (player?.zoneId === zoneId) this.options.transport.send(sessionId, message);
+    }
   }
 
   private entityAt(zoneId: string, cell: Cell): TileEntity | undefined {
@@ -1185,6 +1228,40 @@ export class WorldHost {
         case "zoneChanged":
           this.changedZone(event.profileId, event.from, event.to);
           break;
+        // Combat (v0.4, 7.2): only those in the zone see it.
+        case "fired": {
+          const { zoneId, type, ...payload } = event;
+          void type;
+          this.toZone(zoneId, { type: "fired", payload });
+          break;
+        }
+        case "hit": {
+          const { zoneId, type, ...payload } = event;
+          void type;
+          this.toZone(zoneId, { type: "hit", payload });
+          break;
+        }
+        case "telegraph": {
+          const { zoneId, type, ...payload } = event;
+          void type;
+          this.toZone(zoneId, { type: "telegraph", payload });
+          break;
+        }
+        case "soothed": {
+          const { zoneId, type, ...payload } = event;
+          void type;
+          this.toZone(zoneId, { type: "soothed", payload });
+          break;
+        }
+        case "down":
+          this.toZone(event.zoneId, { type: "down", payload: { profileId: event.profileId } });
+          break;
+        case "revived":
+          this.toZone(event.zoneId, {
+            type: "revived",
+            payload: { profileId: event.profileId, by: event.by },
+          });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -1250,14 +1327,23 @@ export class WorldHost {
         if (crate) this.options.transport.send(sessionId, { type: "crate", payload: crate });
       }
       if (inventories.has(player.profileId)) {
-        const slots = player.inventory
-          .map((stack, slot) => ({ slot, stack }))
-          .filter(({ stack, slot }) => stack !== session.sentInventory[slot]);
+        const changed = (now: readonly (ItemStack | null)[], sent: readonly (ItemStack | null)[]) =>
+          now
+            .map((stack, slot) => ({ slot, stack }))
+            .filter(({ stack, slot }) => stack !== sent[slot]);
+        const lists = [
+          ["inv", changed(player.inventory, session.sentInventory)],
+          ["weapon", changed(player.weapons, session.sentWeapons)],
+          ["accessory", changed(player.accessories, session.sentAccessories)],
+        ] as const;
         session.sentInventory = player.inventory;
-        if (slots.length > 0) {
+        session.sentWeapons = player.weapons;
+        session.sentAccessories = player.accessories;
+        for (const [container, slots] of lists) {
+          if (slots.length === 0) continue;
           this.options.transport.send(sessionId, {
             type: "inventoryDelta",
-            payload: { container: "inv", slots },
+            payload: { container, slots },
           });
         }
       }
@@ -1476,6 +1562,11 @@ export class WorldHost {
       case "setBindings":
         act({ type: "setBindings", profileId, bindings: message.payload.bindings });
         return;
+      case "equip": {
+        const { seq, from, to } = message.payload;
+        act({ type: "equip", profileId, from, to }, seq);
+        return;
+      }
       case "dev":
         this.dev(sessionId, profileId, message.payload);
         return;
@@ -1547,7 +1638,8 @@ export class WorldHost {
     session.credit -= input.dtMs;
 
     const { dx, dy, leap, dtMs } = input;
-    this.apply({ type: "move", profileId, input: { dx, dy, leap, dtMs } });
+    const dodge = input.dodge === true ? { dodge: true } : {};
+    this.apply({ type: "move", profileId, input: { dx, dy, leap, dtMs, ...dodge } });
     if (input.dx !== 0 || input.dy !== 0) {
       meta.movedAtTick = this.game.tick;
       meta.facing = input.dx < 0 ? "left" : input.dx > 0 ? "right" : input.dy < 0 ? "up" : "down";
@@ -1719,6 +1811,7 @@ export class WorldHost {
         line: player.fishing
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,
+        down: player.combat.down !== null,
       });
     }
 
@@ -1734,6 +1827,7 @@ export class WorldHost {
           y: drop.y,
           h: drop.h,
           blink: drop.despawnAtTick - this.game.tick <= blinkTicks,
+          owner: drop.for ?? "",
         });
       }
     }
@@ -1752,8 +1846,26 @@ export class WorldHost {
         action: codeOf(PLAYER_ACTIONS, villager.asleep ? "sleep" : walking ? "walk" : "idle"),
       });
     }
+    const creatures = new Map<string, SyncCreature>();
+    for (const zoneId of Object.keys(this.game.zones).sort()) {
+      for (const creature of this.game.zones[zoneId]?.combat?.creatures ?? []) {
+        creatures.set(`${zoneId}:${creature.id}`, {
+          zoneId,
+          id: creature.id,
+          def: creature.def,
+          x: creature.x,
+          y: creature.y,
+          h: creature.h,
+          facing: codeOf(FACINGS, facingOf(creature.aim)),
+          action: codeOf(CREATURE_ACTIONS, creature.windup ? "windup" : "idle"),
+          health: Math.ceil((255 * creature.health) / Math.max(1, creature.maxHealth)),
+          statuses: creature.statuses.map((one) => one.id).join(","),
+        });
+      }
+    }
     const { clock, weather } = this.game;
     this.options.transport.sync({
+      creatures,
       tick: this.game.tick,
       day: clock.day,
       minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),

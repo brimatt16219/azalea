@@ -34,6 +34,8 @@ export const PlayerState = schema(
     hearts: t.uint8(),
     /** The character's fishing line and the cell its bobber floats over, as `lineCode` packs them (v0.3). */
     line: t.uint32(),
+    /** True while the character is down in a fight, waiting for a friend (v0.4, 6.8). */
+    down: t.boolean(),
   },
   "PlayerState",
 );
@@ -50,6 +52,8 @@ export const DropState = schema(
     h: t.int8(),
     /** True for its last moments, so it can flicker before it goes. */
     blink: t.boolean(),
+    /** Only this profile may take it (a creature's drop, rolled for each player), or empty for anyone. */
+    owner: t.string(),
   },
   "DropState",
 );
@@ -69,6 +73,26 @@ export const VillagerState = schema(
   "VillagerState",
 );
 export type VillagerState = SchemaType<typeof VillagerState>;
+
+/** A creature in a dungeon (v0.4, 7.3): what it is, where, what it does and how hurt it is. */
+export const CreatureState = schema(
+  {
+    def: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    h: t.int8(),
+    /** Index into `FACINGS`. */
+    facing: t.uint8(),
+    /** Index into `CREATURE_ACTIONS`. */
+    action: t.uint8(),
+    /** Health left out of 255, for its bar. */
+    health: t.uint8(),
+    /** The statuses on it, as their ids joined by commas. */
+    statuses: t.string(),
+  },
+  "CreatureState",
+);
+export type CreatureState = SchemaType<typeof CreatureState>;
 
 /** Someone in the world, wherever they are: the players list (v0.4, 3.2). */
 export const MemberState = schema(
@@ -95,6 +119,8 @@ export const ZoneSyncState = schema(
     drops: t.map(DropState),
     /** Keyed by villager id. */
     villagers: t.map(VillagerState),
+    /** Keyed by the creature's number in its zone. */
+    creatures: t.map(CreatureState),
   },
   "ZoneSyncState",
 );

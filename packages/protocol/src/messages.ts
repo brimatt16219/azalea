@@ -22,6 +22,8 @@ import {
   PodOutcomeIdSchema,
   WeatherIdSchema,
   VillagerIdSchema,
+  WeaponIdSchema,
+  CreatureIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -106,6 +108,9 @@ export const RejectReasonSchema = z.enum([
   // v0.4 stage A
   "gift_week",
   "few_hearts",
+  // v0.4 stage B, combat
+  "downed",
+  "wrong_slot",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -116,6 +121,10 @@ const seq = z.number().int().min(0);
 const plotIndex = z.number().int().min(0).max(15);
 const id = z.string().min(1).max(64);
 const tick = z.number().int().min(0);
+/** A spot on the ground of any zone, in tiles. */
+const coord = z.number().min(-4096).max(4096);
+/** A creature's number in its zone. */
+const creatureKey = z.number().int().min(1);
 
 /** The widest any zone can be: no cell outside this is ever worth a look. */
 const LIMITS = zoneTemplates.reduce(
@@ -204,6 +213,13 @@ export const ItemStackSchema = z.strictObject({
         }),
       }),
       z.strictObject({ stars, mutation: z.string().min(1).optional() }),
+      // v0.4 (5.11): a weapon's stars from the hammer and Odette's tempering.
+      z.strictObject({
+        weapon: z.strictObject({
+          stars,
+          temper: z.number().int().min(0).max(balance.temper.maxLevel),
+        }),
+      }),
       z.strictObject({
         dish: z.strictObject({
           stars,
@@ -252,6 +268,11 @@ export type Appearance = z.infer<typeof AppearanceSchema>;
 /** One side of an item move. `container` is the one container the player has open. */
 const slotSide = z.enum(["inv", "container"]);
 export const SlotRefSchema = z.strictObject({ c: slotSide, slot });
+/** A bag slot, a weapon slot or an accessory slot (v0.4, 7.1). */
+export const EquipSlotSchema = z.strictObject({
+  c: z.enum(["inv", "weapon", "accessory"]),
+  slot,
+});
 /** On the receiving side, slot -1 means "wherever it fits". */
 export const SlotTargetSchema = z.strictObject({
   c: slotSide,
@@ -483,6 +504,8 @@ export const clientMessages = {
     dx: step,
     dy: step,
     leap: z.boolean(),
+    /** Starts a dodge roll the way the player moves, when its cooldown is over (v0.4, 6.8). */
+    dodge: z.boolean().optional(),
     dtMs: z.number().int().min(1).max(balance.net.maxInputDtMs),
   }),
   requestChunks: z.strictObject({
@@ -603,6 +626,8 @@ export const clientMessages = {
   setEasy: z.strictObject({ easy: z.boolean() }),
   /** The character's remapped keys and buttons (12), kept with it. The whole set, every time. */
   setBindings: z.strictObject({ bindings: InputBindingsSchema }),
+  /** Moves a weapon or an accessory between the bag and its own slots (v0.4, 7.1). */
+  equip: z.strictObject({ seq, from: EquipSlotSchema, to: EquipSlotSchema }),
   /**
    * Dev tools (D-086), honored only on a world whose server allows them:
    * a stage preset, things for the bag, the hour, the weather, Pels.
@@ -618,6 +643,14 @@ export const clientMessages = {
     z.strictObject({ seq, do: z.literal("hour"), hour: z.number().int().min(6).max(25) }),
     z.strictObject({ seq, do: z.literal("weather"), weather: WeatherIdSchema }),
     z.strictObject({ seq, do: z.literal("pels"), pels: z.number().int().min(1).max(100_000) }),
+    /** A creature where the player stands, a step ahead, or at a spot (v0.4, for trying combat). */
+    z.strictObject({
+      seq,
+      do: z.literal("creature"),
+      creature: CreatureIdSchema,
+      x: coord.optional(),
+      y: coord.optional(),
+    }),
   ]),
 } as const;
 
@@ -664,6 +697,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   playScene: "action",
   setEasy: "action",
   setBindings: "action",
+  equip: "action",
   dev: "action",
 };
 
@@ -893,6 +927,9 @@ export const serverMessages = {
       .nullable(),
     character: z.strictObject({
       inventory: slots.min(INVENTORY_SLOTS).max(MAX_INVENTORY_SLOTS),
+      /** Weapon slots, three of them, open or not (D-071). */
+      weapons: slots.length(3),
+      accessories: slots.max(4),
       selected: hotbarSlot,
       appearance: AppearanceSchema,
       activity: ActivitySchema.nullable(),
@@ -946,6 +983,43 @@ export const serverMessages = {
    * for the new one's as it did after the welcome.
    */
   zone: z.strictObject({ zoneId: id, bounds: ZoneBoundsSchema }),
+  // Combat (v0.4, 7.2), to everyone in the zone where it happens.
+  /** A player's weapon fired from where they stand toward a spot, for its look. */
+  fired: z.strictObject({
+    profileId: id,
+    weapon: WeaponIdSchema,
+    attack: z.number().int().min(0).max(7),
+    x: coord,
+    y: coord,
+    tx: coord,
+    ty: coord,
+  }),
+  /** Health lost (or healed) by a creature or a player. A shield's block is 0. */
+  hit: z.strictObject({
+    target: z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("creature"), id: creatureKey }),
+      z.strictObject({ kind: z.literal("player"), profileId: id }),
+    ]),
+    amount: z.number().int().min(0),
+    crit: z.boolean(),
+    heal: z.boolean(),
+    x: coord,
+    y: coord,
+  }),
+  /** A creature winds up: where it will land, how wide, and the tick it lands on. */
+  telegraph: z.strictObject({
+    creature: creatureKey,
+    attack: z.string().min(1).max(16),
+    x: coord,
+    y: coord,
+    radius: z.number().min(0).max(16),
+    landsAtTick: tick,
+  }),
+  /** A creature at 0 health calms and goes (D-107). */
+  soothed: z.strictObject({ creature: creatureKey, def: CreatureIdSchema, x: coord, y: coord }),
+  down: z.strictObject({ profileId: id }),
+  /** Back up: by a friend, or `by` null when they woke at the entrance. */
+  revived: z.strictObject({ profileId: id, by: id.nullable() }),
   chunk: z.strictObject({
     zoneId: id,
     cx: chunkX,
@@ -962,7 +1036,7 @@ export const serverMessages = {
   /** Every tile entity that changed in one tick. */
   tileEntityDelta: z.strictObject({ zoneId: id, changes: z.array(tileEntityChange).min(1) }),
   inventoryDelta: z.strictObject({
-    container: z.union([z.literal("inv"), CellSchema]),
+    container: z.union([z.literal("inv"), z.literal("weapon"), z.literal("accessory"), CellSchema]),
     slots: z
       .array(
         z.strictObject({
@@ -1081,7 +1155,7 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale", "dev"]),
+    reason: z.enum(["crate", "trade", "sale", "dev", "down"]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

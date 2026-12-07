@@ -1,3 +1,4 @@
+import { combatTick } from "./combat";
 import { fishingTick } from "./fishing";
 import { minigameTick } from "./minigames";
 import { bodyOverlapsCell } from "../movement";
@@ -525,6 +526,8 @@ function drops(draft: Draft, zone: ZoneDraft): void {
     let nearest: Player | undefined;
     let nearestDistance = Infinity;
     for (const player of draft.sortedPlayers(zone.id)) {
+      // A creature's drop is rolled for one player, and only they see it and take it (6.8).
+      if (drop.for !== undefined && drop.for !== player.profileId) continue;
       const held = drop.heldFrom;
       if (held && held.profileId === player.profileId && draft.tick < held.untilTick) continue;
       if (player.body.fallMs > 0) continue;
@@ -606,6 +609,7 @@ export function runTick(draft: Draft): void {
   breaking(draft);
   fishingTick(draft);
   minigameTick(draft);
+  combatTick(draft);
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);

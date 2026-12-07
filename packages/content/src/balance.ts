@@ -411,6 +411,32 @@ export const balance = {
     bossPerExtraPlayer: 0.6,
     /** Assist mode: creatures hit for half and wind up half again as long. */
     assist: { damageMul: 0.5, windupMul: 1.5 },
+    /** Weapon slots by Blooms opened (D-071): one, a second after the second, a third after the fourth. */
+    weaponSlots: [1, 1, 2, 2, 3, 3],
+    accessorySlots: 2,
+    /** Each star of a hammered weapon adds this much power. */
+    starPower: 0.1,
+    /** A creature notices a player this close, in tiles. */
+    aggroTiles: 6,
+    /** A guard never strays further than this from where it stands. */
+    leashTiles: 3,
+    /** A zone, an orbit or a summon hits what is in it this often. */
+    lastingHitSec: 0.5,
+    /** A knockback or a push moves its target this far. */
+    shoveTiles: 1.5,
+    /** Revive: stand this close to a friend who is down. */
+    reviveTiles: 1.5,
+    /** Combat XP for the last hit and for everyone this close (6.8). */
+    xpTiles: 8,
+    /** Waking from down: this much of carried Pels is lost, at most the cap (call 7). */
+    downPelsLoss: 0.05,
+    downPelsCap: 500,
+    /** How far a slash reaches either side of where its holder faces, in degrees. */
+    arcDegrees: 60,
+    /** How wide a thrust, a shot or a line is, in tiles. */
+    lineWidth: 0.6,
+    /** The spread between the shots of a volley, in degrees. */
+    volleyDegrees: 20,
   },
   /**
    * The base numbers of each weapon class (call 42): reach in tiles, seconds

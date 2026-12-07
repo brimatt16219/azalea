@@ -61,7 +61,8 @@ import {
 import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
-import type { Cell, GameAction, GameReject, Player, SlotRef } from "./state";
+import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
+import { weaponSlotsOpen } from "./combat";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
 
@@ -70,7 +71,17 @@ export { growCrop, reap } from "./growing";
 
 type PlayerAction = Exclude<
   GameAction,
-  { type: "tick" | "join" | "leave" | "setWeather" | "setClock" | "finishQuests" | "refresh" }
+  {
+    type:
+      | "tick"
+      | "join"
+      | "leave"
+      | "setWeather"
+      | "setClock"
+      | "finishQuests"
+      | "refresh"
+      | "spawnCreature";
+  }
 >;
 type ActionOf<T extends PlayerAction["type"]> = Extract<PlayerAction, { type: T }>;
 type Outcome = GameReject | undefined;
@@ -1025,15 +1036,77 @@ function dropItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"dr
   return undefined;
 }
 
+function aimOf(dx: number, dy: number): Aim {
+  const length = Math.hypot(dx, dy);
+  return { dx: dx / length, dy: dy / length };
+}
+
+function slotsOf(player: Player, c: EquipSlot["c"]): readonly (ItemStack | null)[] {
+  if (c === "weapon") return player.weapons;
+  if (c === "accessory") return player.accessories;
+  return player.inventory;
+}
+
+function withEquipSlot(
+  player: Player,
+  c: EquipSlot["c"],
+  slot: number,
+  stack: ItemStack | null,
+): Player {
+  const next = slotsOf(player, c).slice();
+  next[slot] = stack;
+  if (c === "weapon") return { ...player, weapons: next };
+  if (c === "accessory") return { ...player, accessories: next };
+  return { ...player, inventory: next };
+}
+
+/**
+ * Moves a weapon or an accessory between the bag and its own slots, swapping
+ * with what is there (5.11). Weapons sit apart from the hotbar, so tools stay
+ * in hand (D-071). Only open slots take anything: one weapon slot at first.
+ */
+function equip(draft: Draft, player: Player, from: EquipSlot, to: EquipSlot): Outcome {
+  const open = (ref: EquipSlot) => {
+    if (!Number.isInteger(ref.slot) || ref.slot < 0) return false;
+    if (ref.c === "weapon") return ref.slot < weaponSlotsOpen(draft);
+    if (ref.c === "accessory") return ref.slot < draft.balance.combat.accessorySlots;
+    return ref.slot < player.inventory.length;
+  };
+  if (!open(from) || !open(to)) return "wrong_slot";
+  if (from.c === to.c && from.slot === to.slot) return undefined;
+  const moving = slotsOf(player, from.c)[from.slot] ?? null;
+  const there = slotsOf(player, to.c)[to.slot] ?? null;
+  if (!moving) return "not_allowed";
+  const fits = (stack: ItemStack | null, c: EquipSlot["c"]) => {
+    if (!stack || c === "inv") return true;
+    const def = draft.lookups.item(stack.item);
+    return c === "weapon" ? def?.weapon !== undefined : def?.accessory !== undefined;
+  };
+  if (!fits(moving, to.c) || !fits(there, from.c)) return "wrong_slot";
+  const next = withEquipSlot(
+    withEquipSlot(player, from.c, from.slot, there),
+    to.c,
+    to.slot,
+    moving,
+  );
+  draft.setPlayer(next);
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
 /** Applies one player intent to the draft. Returns why it was refused, if it was. */
 export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
   const player = draft.player(action.profileId);
   const zone = player ? draft.zone(player.zoneId) : undefined;
   if (!player || !zone) return "not_allowed";
+  // A downed player waits for a friend: inputs still arrive and do nothing (6.8).
+  if (player.combat.down) return action.type === "move" ? undefined : "downed";
 
   switch (action.type) {
     case "move": {
       const moving = action.input.dx !== 0 || action.input.dy !== 0;
+      // Where a slash and a thrust go: the way the player last walked.
+      const aim = moving ? aimOf(action.input.dx, action.input.dy) : player.aim;
       // Moving gets a character out of bed.
       const mover = moving ? getUp(draft, player) : player;
       const speed = moveSpeedOf(draft, mover);
@@ -1044,9 +1117,15 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         mover.body.fallMs > 0 && mover.bed
           ? { ...zone.view, spawn: respawnOf(zone, mover) }
           : zone.view;
-      draft.setPlayer({ ...mover, body: stepMovement(mover.body, action.input, view, config) });
+      draft.setPlayer({
+        ...mover,
+        aim,
+        body: stepMovement(mover.body, action.input, view, config),
+      });
       return undefined;
     }
+    case "equip":
+      return equip(draft, player, action.from, action.to);
     case "sleepVote":
       return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":

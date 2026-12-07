@@ -73,13 +73,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   playScene: { seq: 9, villager: "villager.fern", scene: "scene.fern.4" },
   setEasy: { easy: true },
   setBindings: { bindings: { "key.openBag": "KeyB", "pad.leap": "b1", "key.undo": "Ctrl+KeyY" } },
+  equip: { seq: 9, from: { c: "inv", slot: 3 }, to: { c: "weapon", slot: 0 } },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 38 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 39 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(38);
+    expect(types).toHaveLength(39);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -296,6 +297,12 @@ const welcome = {
   devTools: null,
   character: {
     inventory: [axe, { item: "item.twig", count: 4 }, ...Array<null>(34).fill(null)],
+    weapons: [
+      { item: "item.twig_blade", count: 1, inst: { weapon: { stars: 2, temper: 1 } } },
+      null,
+      null,
+    ],
+    accessories: [null, null],
     selected: 0,
     appearance: { hair: 1, outfit: 2 },
     activity: { kind: "craft", recipe: "recipe.wood_hoe", count: 1, endsAtTick: 1240 },
@@ -355,6 +362,27 @@ const barrel = {
 const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   welcome,
   zone: { zoneId: "zone.meadow_shelf", bounds: { minX: 0, minY: 0, maxX: 239, maxY: 47 } },
+  fired: {
+    profileId: "p1",
+    weapon: "weapon.twig_blade",
+    attack: 0,
+    x: 3.5,
+    y: 4.5,
+    tx: 3.5,
+    ty: 5.5,
+  },
+  hit: {
+    target: { kind: "creature", id: 4 },
+    amount: 12,
+    crit: false,
+    heal: false,
+    x: 3.5,
+    y: 5.5,
+  },
+  telegraph: { creature: 4, attack: "bounce", x: 3.5, y: 4.5, radius: 1, landsAtTick: 1200 },
+  soothed: { creature: 4, def: "creature.puffbun", x: 3.5, y: 5.5 },
+  down: { profileId: "p1" },
+  revived: { profileId: "p1", by: null },
   blockDelta: {
     zoneId: "home",
     changes: [
@@ -703,8 +731,10 @@ describe("refusal reasons (7.4)", () => {
       "nothing_to_undo",
       "gift_week",
       "few_hearts",
+      "downed",
+      "wrong_slot",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(54);
+    expect(RejectReasonSchema.options).toHaveLength(56);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -738,8 +768,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 27", () => {
-  expect(PROTOCOL_VERSION).toBe(27);
+test("the protocol is at version 28", () => {
+  expect(PROTOCOL_VERSION).toBe(28);
 });
 
 describe("bindings (12)", () => {
@@ -771,4 +801,24 @@ test("join options require a world and a protocol version, and nothing else", ()
   expect(JoinOptionsSchema.safeParse({ worldId: "w1" }).success).toBe(false);
   expect(JoinOptionsSchema.safeParse({ protocolVersion: 1 }).success).toBe(false);
   expect(JoinOptionsSchema.safeParse({ ...good, name: "x" }).success).toBe(false);
+});
+
+const parses = (type: string, payload: unknown) => parseServerMessage(type, payload).ok;
+
+test("combat messages: a dodge flag, an equip between known slots, a hit on a player", () => {
+  expect(ok("input", { seq: 1, dx: 1, dy: 0, leap: false, dodge: true, dtMs: 50 })).toBe(true);
+  expect(ok("equip", { seq: 1, from: { c: "inv", slot: 0 }, to: { c: "hotbar", slot: 0 } })).toBe(
+    false,
+  );
+  expect(
+    parses("hit", {
+      target: { kind: "player", profileId: "p2" },
+      amount: 0,
+      crit: false,
+      heal: false,
+      x: 1,
+      y: 2,
+    }),
+  ).toBe(true);
+  expect(parses("revived", { profileId: "p1", by: "p2" })).toBe(true);
 });

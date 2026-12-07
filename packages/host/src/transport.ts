@@ -24,6 +24,8 @@ export interface SyncPlayer {
   readonly hearts: number;
   /** The fishing line and its bobber's cell, as the protocol's `lineCode` packs them. */
   readonly line: number;
+  /** True while down in a fight, waiting for a friend (v0.4, 6.8). */
+  readonly down: boolean;
 }
 
 export interface SyncDrop {
@@ -34,6 +36,27 @@ export interface SyncDrop {
   readonly y: number;
   readonly h: number;
   readonly blink: boolean;
+  /** Only this profile may take it (a creature's drop, rolled for each player), or empty for anyone. */
+  readonly owner: string;
+}
+
+/** A creature in a dungeon, as the players in its zone see it (v0.4, 7.3). */
+export interface SyncCreature {
+  readonly zoneId: string;
+  /** Its number in its zone. */
+  readonly id: number;
+  readonly def: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  /** Index into the protocol's `FACINGS`. */
+  readonly facing: number;
+  /** Index into the protocol's `CREATURE_ACTIONS`. */
+  readonly action: number;
+  /** Health left out of 255. */
+  readonly health: number;
+  /** Status ids joined by commas. */
+  readonly statuses: string;
 }
 
 /** A villager as every player sees them. */
@@ -68,6 +91,8 @@ export interface SyncView {
   readonly blooms: number;
   /** Keyed by villager id. */
   readonly villagers: ReadonlyMap<string, SyncVillager>;
+  /** Keyed by `zoneId:id`. */
+  readonly creatures: ReadonlyMap<string, SyncCreature>;
 }
 
 /**
