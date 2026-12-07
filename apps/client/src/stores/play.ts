@@ -37,6 +37,7 @@ import {
   type TalkAnswer,
 } from "../net/WorldMirror";
 import { haptic } from "../haptics";
+import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { heartsFrom, sceneLines } from "../game/friends";
 import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
@@ -138,6 +139,8 @@ export interface PlayState {
   woozy: boolean;
   /** Our own hearts (D-087). */
   vitals: Vitals | null;
+  /** The place we just came into (home or a dungeon floor), shown as a banner for a while (7.2). */
+  place: { key: StringKey; id: number } | null;
   /** Buffs and other modifiers we hold, with the tick each ends. */
   modifiers: readonly HeldModifier[];
   /** Every distinct dish eaten, in order (6.1). */
@@ -258,6 +261,8 @@ export interface PlayState {
   /** A dev tool (D-086): the host refuses it unless the server allows them. */
   dev(command: DevCommand): void;
   toast(key: StringKey, vars?: Record<string, string | number>): void;
+  /** The scene says we came into a new place: its name shows for a while. */
+  showPlace(key: StringKey): void;
   setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
@@ -285,6 +290,8 @@ const MAX_TOASTS = 4;
 const QUIET: readonly RejectReason[] = ["too_fast", "rate_limited", "bad_message"];
 
 const PLAIN = { item: null, count: 0 } as const;
+/** How long the name of a place we came into stays up. */
+const PLACE_MS = 3500;
 
 const rest = {
   active: false,
@@ -310,6 +317,7 @@ const rest = {
   sky: FIRST_SKY,
   woozy: false,
   vitals: null,
+  place: null,
   modifiers: [],
   journal: [],
   cookbook: [],
@@ -794,6 +802,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "requests":
                 set({ requests: mirror.requests });
                 return;
+              case "docked": {
+                const name = islandName(change.dungeon);
+                if (name) addToast({ ...PLAIN, key: "ui.toast.docked", vars: { name: en[name] } });
+                return;
+              }
+              case "dungeonEvent": {
+                const session = link?.sessionId;
+                const self = link?.snapshot()?.players.find((one) => one.sessionId === session);
+                const note = dungeonNote(change.event, self?.profileId ?? null);
+                // Each line once, but a second wave or mural piece is news too.
+                if (note) addToast({ ...PLAIN, ...note });
+                return;
+              }
               case "event": {
                 const { event } = change;
                 if (event.kind === "toast" && Object.hasOwn(en, event.data.text)) {
@@ -1184,6 +1205,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       dev(command) {
         if (!link || !get().devTools) return;
         link.send({ type: "dev", payload: { seq: link.nextSeq(), ...command } });
+      },
+
+      showPlace(key) {
+        const id = nextToast++;
+        set({ place: { key, id } });
+        setTimeout(() => {
+          if (get().place?.id === id) set({ place: null });
+        }, PLACE_MS);
       },
 
       toast(key, vars = {}) {

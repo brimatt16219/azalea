@@ -1106,3 +1106,68 @@ describe("neighbors in the play store (docs/25-milestone-v0.4-spec.md, 11.1)", (
     expect(state().requests).toEqual(list);
   });
 });
+
+describe("the dungeon on the HUD (v0.4, 7.2)", () => {
+  const self = {
+    sessionId: "s1",
+    profileId: "p1",
+    name: "Sol",
+    x: 2.5,
+    y: 4.5,
+    h: 18,
+    facing: 0,
+    action: 0,
+    held: "",
+    hair: 0,
+    outfit: 0,
+    lastSeq: 0,
+    woozy: false,
+    line: 0,
+  };
+
+  test("an island docking, our own thank-you and a new wave each have a line; a friend's gift does not", () => {
+    const { mirror, feed, state } = setup();
+    feed.push({ tick: 1, players: [self], drops: [], villagers: [], sky: FIRST_SKY });
+    mirror.apply({
+      type: "docked",
+      payload: { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
+    });
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.docked",
+      vars: { name: en["dungeon.hollow_burrow.floor.meadow"] },
+    });
+    const gave = (profileId: string) =>
+      mirror.apply({
+        type: "dungeonEvent",
+        payload: { kind: "gave", profileId, creature: "creature.great_puffbun", items: [] },
+      });
+    gave("p2");
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.docked");
+    gave("p1");
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.gave");
+    // Two waves in a row are two lines: each is news.
+    const wave = (n: number) =>
+      mirror.apply({
+        type: "dungeonEvent",
+        payload: { kind: "trialWave", room: "room.vault_thicket_trial", wave: n },
+      });
+    wave(0);
+    wave(1);
+    expect(
+      state()
+        .toasts.slice(-2)
+        .map((toast) => toast.vars),
+    ).toEqual([
+      { wave: 1, waves: 3 },
+      { wave: 2, waves: 3 },
+    ]);
+  });
+
+  test("the name of a new place shows for a while", () => {
+    const { state } = setup();
+    state().showPlace("dungeon.hollow_burrow.floor.warren");
+    expect(state().place?.key).toBe("dungeon.hollow_burrow.floor.warren");
+    vi.advanceTimersByTime(4000);
+    expect(state().place).toBeNull();
+  });
+});

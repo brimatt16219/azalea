@@ -114,6 +114,7 @@ gameBus.on("world:prompt", ({ prompt, note }) => play().setPrompt(prompt, note))
 gameBus.on("world:aim", ({ aim }) => play().setAim(aim));
 gameBus.on("world:heads", ({ heads }) => play().setHeads(heads));
 gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));
+gameBus.on("world:place", ({ key }) => play().showPlace(key));
 gameBus.on("world:station", ({ cell, station }) =>
   play().open({ kind: "workbench", cell, station }),
 );

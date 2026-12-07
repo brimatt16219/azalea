@@ -62,6 +62,17 @@ function Hotbar() {
   );
 }
 
+/** The name of the place we just came into: home, or a floor of a dungeon (7.2). */
+function PlaceBanner() {
+  const place = usePlay((state) => state.place);
+  if (!place) return null;
+  return (
+    <p role="status" className={`${frame} px-3 py-1 text-lg font-bold`}>
+      {t(place.key)}
+    </p>
+  );
+}
+
 function Toasts() {
   const toasts = usePlay((state) => state.toasts);
   return (
@@ -269,7 +280,8 @@ export function Hud() {
       </div>
       <Dawn />
 
-      <div className="absolute inset-x-0 top-16 flex flex-col items-center gap-1">
+      <div className="absolute inset-x-0 top-44 flex flex-col items-center gap-1 sm:top-16">
+        <PlaceBanner />
         <Toasts />
       </div>
 

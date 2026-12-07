@@ -393,6 +393,42 @@ function useTarget(
         prompt,
       });
       const { state } = entity;
+      // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
+      const piece = def.components.find((one) => one.kind === "fixture");
+      if (piece?.kind === "fixture") {
+        const look = state.fixture?.look ?? null;
+        switch (piece.role) {
+          case "link":
+            return interact("travel", {
+              key: "ui.prompt.travel",
+              vars: { name: en[def.name as StringKey] ?? def.id },
+            });
+          case "door":
+          case "keeperDoor":
+          case "gate":
+            // An open way needs nothing; a shut one asks for its key (or says why not).
+            return state.door?.open ? null : interact("activate", { key: "ui.prompt.unlock" });
+          case "chest":
+            return look === "open" ? null : interact("activate", { key: "ui.prompt.open" });
+          case "rest":
+            return interact("activate", { key: "ui.prompt.rest" });
+          case "mural":
+            return look === "found" ? null : interact("activate", { key: "ui.prompt.mural" });
+          case "totem":
+            return look === null ? interact("activate", { key: "ui.prompt.totem" }) : null;
+          case "plate": {
+            // A full block from the bag keeps a plate down for good (D-114).
+            const places = held ? lookups.item(held.item)?.places : undefined;
+            const block = places ? lookups.blockDef(places) : undefined;
+            return look === null && block?.solid && block.shape === "cube"
+              ? interact("activate", { key: "ui.prompt.plate" })
+              : null;
+          }
+          default:
+            // Bells, sockets, vents and pods answer the Sling, brambles a weapon.
+            return null;
+        }
+      }
       // With an empty hand and nothing else to do there, a helper comes back out.
       const helperOut = () =>
         state.helper && !held
