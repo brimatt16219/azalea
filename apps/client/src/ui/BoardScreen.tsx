@@ -10,7 +10,67 @@ import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 import { nameOf, requestText } from "./TalkScreen";
 
-const TABS: readonly BoardTab[] = ["requests", "orders", "projects", "merit"];
+const TABS: readonly BoardTab[] = ["requests", "orders", "projects", "jobs", "merit"];
+/** The jobs open in v0.4; animals and the cafe come with their rows (6.7). */
+const OPEN_JOBS = ["field", "machine", "fish"] as const;
+
+/**
+ * The job board (11.1): each villager we know with their job, and a button
+ * per kind that starts picking the site and then the chest in the world.
+ */
+function JobsTab() {
+  const jobs = usePlay((state) => state.jobs);
+  const friendship = usePlay((state) => state.friendship);
+  const assignJob = usePlay((state) => state.assignJob);
+  const endJob = usePlay((state) => state.endJob);
+  const known = [...new Set([...Object.keys(friendship), ...jobs.map((job) => job.villager)])];
+  const villagers = content.villagers.filter((def) => known.includes(def.id));
+  if (villagers.length === 0) return <p className="mt-3 text-ink-2">{t("ui.board.noJobs")}</p>;
+  return (
+    <>
+      <ul className="mt-3 flex flex-col gap-2">
+        {villagers.map((def) => {
+          const job = jobs.find((one) => one.villager === def.id);
+          const likes = def.jobs ?? [];
+          return (
+            <li key={def.id} className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="font-bold">{nameOf(def.id).name}</span>{" "}
+                <span className="text-sm text-ink-2">
+                  {job
+                    ? t(job.waiting ? `ui.board.job.waiting.${job.waiting}` : "ui.board.job.at", {
+                        job: t(`ui.board.job.${job.kind}`),
+                      })
+                    : t("ui.board.job.none")}
+                  {likes.length > 0 &&
+                    ` ${t("ui.board.job.likes", {
+                      jobs: likes.map((kind) => t(`ui.board.job.${kind}`)).join(", "),
+                    })}`}
+                </span>
+              </span>
+              {OPEN_JOBS.map((kind) => (
+                <Button
+                  key={kind}
+                  quiet
+                  active={job?.kind === kind}
+                  onClick={() => assignJob({ villager: def.id, kind })}
+                >
+                  {t(`ui.board.job.${kind}`)}
+                </Button>
+              ))}
+              {job && (
+                <Button quiet onClick={() => endJob(def.id)}>
+                  {t("ui.board.job.end")}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-sm text-ink-2">{t("ui.board.jobHint")}</p>
+    </>
+  );
+}
 
 /** The day's requests from every villager, open or done (5.4). */
 function RequestsTab() {
@@ -76,6 +136,7 @@ function ProjectsTab() {
   const projects = usePlay((state) => state.projects);
   const flags = usePlay((state) => state.flags);
   const friendship = usePlay((state) => state.friendship);
+  const placeProject = usePlay((state) => state.placeProject);
   const met = Object.keys(friendship);
   const shown = content.projects.filter(
     (def) => projects[def.id] !== undefined || looksProposed(def, flags, met),
@@ -100,6 +161,11 @@ function ProjectsTab() {
               <span className="text-sm text-ink-2">{t(status)}</span>
             </p>
             <p className="text-sm">{t(def.text as StringKey)}</p>
+            {!state && (
+              <div className="mt-1 flex justify-end">
+                <Button onClick={() => placeProject(def.id)}>{t("ui.board.place")}</Button>
+              </div>
+            )}
             {!state?.done && (
               <ul className="mt-1 grid grid-cols-1 gap-x-4 text-sm sm:grid-cols-2">
                 {projectNeeds(def, state).map((line) => (
@@ -147,6 +213,8 @@ export function BoardScreen() {
         <OrdersTab />
       ) : panel.tab === "projects" ? (
         <ProjectsTab />
+      ) : panel.tab === "jobs" ? (
+        <JobsTab />
       ) : panel.tab === "merit" ? (
         <MeritTab />
       ) : (

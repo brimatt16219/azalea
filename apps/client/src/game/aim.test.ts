@@ -677,3 +677,57 @@ describe("chests and drawers (6.11)", () => {
     });
   });
 });
+
+describe("the town in the aim (v0.4, row 11)", () => {
+  test("a notice board opens its screen, a site takes what is held, a locker opens our own", () => {
+    expect(resolve(world(standing("te.notice_board")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "board", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.board" },
+    });
+    const site = world(standing("te.project_site"));
+    expect(resolve(site, actor(), GRASS).use).toBeNull();
+    expect(resolve(site, actor(PLANKS), GRASS).use?.action).toMatchObject({
+      kind: "interact",
+      verb: "donate",
+    });
+    expect(resolve(world(standing("te.locker")), actor(), GRASS).use?.action).toMatchObject({
+      kind: "interact",
+      verb: "open",
+    });
+  });
+
+  test("a house kit in hand shows its footprint, turned, with the cells already taken", () => {
+    const w = world(standing("te.wood_chest"));
+    const kit = { ...actor(stack("item.kit_cottage")), slot: 4 };
+    const use = resolve(w, kit, { kind: "top", x: 1, y: 1, z: 8 }).use;
+    if (use?.action.kind !== "structure") throw new Error("no ghost");
+    expect(use.action).toMatchObject({ slot: 4, project: null, rotation: 0 });
+    // A 7 by 7 room: its footprint is 49 ground cells, and the chest's cell is taken.
+    expect(use.action.footprint).toHaveLength(49);
+    expect(use.action.footprint.find((cell) => cell.x === 3 && cell.y === 3)?.ok).toBe(false);
+    const turned = resolve(w, { ...kit, turn: 1 }, { kind: "top", x: 1, y: 1, z: 8 }).use;
+    if (turned?.action.kind !== "structure") throw new Error("no ghost");
+    expect(turned.action.rotation).toBe(1);
+    // A quarter turn clockwise sends the room to the left of the origin.
+    expect(Math.min(...turned.action.footprint.map((cell) => cell.x))).toBe(-5);
+  });
+
+  test("a project's site must stand on an empty cell", () => {
+    const placing = { ...actor(), placing: "project.town_hearth" };
+    const use = resolve(world(), placing, GRASS).use;
+    expect(use?.action).toMatchObject({ kind: "structure", project: "project.town_hearth" });
+    expect(use?.prompt.key).toBe("ui.prompt.placeProject");
+  });
+
+  test("a job's site and chest are picked by what they are, from any distance (6.7)", () => {
+    const far = { x: 30.5, y: 30.5, h: 18 };
+    const field = { ...actor(null, far), assigning: { kind: "field", step: "site" as const } };
+    // Grass is no farmland.
+    expect(resolve(world(), field, GRASS).use?.reject).toBe("wrong_target");
+    const chest = { ...actor(null, far), assigning: { kind: "field", step: "chest" as const } };
+    expect(resolve(world(standing("te.wood_chest")), chest, GRASS).use).toMatchObject({
+      action: { kind: "jobPick", cell: { x: 3, y: 3, z: 9 } },
+      reject: null,
+    });
+  });
+});

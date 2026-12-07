@@ -1,4 +1,5 @@
 import { HOME_ZONE, type MilestoneDef, type StructureDef } from "@azalea/content";
+import { bodyOverlapsCell } from "../movement";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
 import { createTileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
@@ -204,10 +205,13 @@ export function raiseStructure(
 ): number {
   const changes: { x: number; y: number; z: number; block: string }[] = [];
   const taken = new Set<string>();
+  const bodies = draft.sortedPlayers(zone.id).map((player) => player.body);
   const free = (x: number, y: number, z: number): boolean => {
     if (!inBounds(zone.bounds, x, y, z) || z < 0 || z >= ZONE_LAYERS) return false;
     const key = `${x},${y},${z}`;
     if (taken.has(key) || blockAt(zone.grid, x, y, z) !== 0 || zone.entity(x, y, z)) return false;
+    // Nobody is ever built into (as for placing a block).
+    if (bodies.some((body) => bodyOverlapsCell(body, x, y, z, draft.config))) return false;
     taken.add(key);
     return true;
   };

@@ -212,6 +212,7 @@ export const DEV_KITS: readonly DevKit[] = [
     // A board for orders and projects, and a locker that opens once its owner has slept in a bed.
     items: [
       { item: "item.notice_board", count: 1 },
+      { item: "item.kit_cottage", count: 1 },
       { item: "item.locker", count: 1 },
       { item: "item.bed", count: 1 },
       { item: "item.brick", count: 60 },

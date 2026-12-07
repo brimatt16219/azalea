@@ -65,6 +65,12 @@ export interface GameEvents extends Record<string, unknown> {
   "world:morning": Record<string, never>;
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
+  /** The UI chose a community project to place, or stopped placing one (5.6). */
+  "ui:placing": { project: string | null };
+  /** A job is being given at the board (6.7): which kind, and which cell is picked next. */
+  "ui:assigning": { assigning: { kind: string; step: "site" | "chest" } | null };
+  /** The player picked a job's site or chest in the world. */
+  "world:jobPick": { cell: Cell };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */
   "dev:effect": { sprite: string; x: number; y: number; z: number; hold?: number };
 }
