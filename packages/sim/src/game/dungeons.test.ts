@@ -48,6 +48,9 @@ describe("building the island (test 159)", () => {
       murals: [],
       rests: {},
       entries: {},
+      soothed: [],
+      thanked: {},
+      restockDay: 0,
     });
   });
 

@@ -59,6 +59,19 @@ describe("dev tools", () => {
     if (capstone) expect(rig.host.state.quests[capstone]).toBeDefined();
   });
 
+  test("the burrow kit docks the Hollow Burrow at once, for a playtest of the dungeon", async () => {
+    const rig = await Rig.starter({ ada: SPAWN });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.send("dev", { do: "kit", kit: "burrow" })).toBeUndefined();
+    expect(ada.has("item.twig_blade")).toBe(1);
+    rig.run(2);
+    expect(ada.got("docked")).toEqual([
+      { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
+    ]);
+    expect(rig.host.state.zones["zone.meadow_shelf"]).toBeDefined();
+  });
+
   test("a full bag takes nothing, all or nothing", async () => {
     const full = Array.from({ length: 36 }, () => ({ item: "item.leaves", count: 64 }));
     const rig = await Rig.starter({ ada: { ...SPAWN, items: full } });

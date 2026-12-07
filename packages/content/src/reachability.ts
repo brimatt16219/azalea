@@ -102,6 +102,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const doneQuests = new Set<string>();
   const flags = new Set<string>();
   const fluids = new Set<string>();
+  /** Rooms of docked dungeons, and creatures in them a weapon can soothe. */
+  const enterable = new Set<string>();
+  const soothable = new Set<string>();
 
   const itemsById = new Map(input.items.map((item) => [item.id, item]));
   const blocksById = new Map(input.blocks.map((block) => [block.id, block]));
@@ -285,6 +288,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return of === "pond" ? worldHasTag(["water"]) : true;
       }
       if (kind === "earned") return earning();
+      if (kind === "entered" && of !== undefined) return enterable.has(of);
+      if (kind === "soothed" && of !== undefined) return soothable.has(of);
       if (kind === "kitchen") {
         // Pieces can be placed again and again, so one kind that stands is enough.
         return [...worldTileEntities].some((id) =>
@@ -526,12 +531,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       const placed = new Set(dungeon.floors.flatMap((floor) => floor.rooms.map((r) => r.room)));
       for (const room of input.rooms ?? []) {
         if (!placed.has(room.id)) continue;
+        add(enterable, room.id);
         for (const chest of room.chests ?? []) {
           for (const one of chest.items ?? []) add(haveItems, one.item);
           if (chest.loot) addLoot(chest.loot);
         }
         if (!armed) continue;
-        for (const spawn of room.spawns ?? []) {
+        for (const spawn of [...(room.spawns ?? []), ...(room.waves ?? []).flat()]) {
+          add(soothable, spawn.creature);
           const creature = (input.creatures ?? []).find((one) => one.id === spawn.creature);
           if (!creature) continue;
           addLoot(creature.drops);

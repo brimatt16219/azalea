@@ -47,6 +47,17 @@ const have = (item: string, count = 1): Objective => ({ have: { item }, count })
 const standing = (id: string, atLeast = 1): Objective => ({ standing: id, atLeast });
 const crafted = (item: string, atLeast = 1): Objective => ({ count: `crafted:${item}`, atLeast });
 
+/** What the first Bloom asks of the island itself (5.9): checked to dock the Meadow Shelf, and again to bloom. */
+const SPROUT_ISLAND: Objective[] = [
+  { tiles: 150 },
+  { plots: 3 },
+  standing("te.stone_spring"),
+  standing("te.kiln"),
+  { count: "grown:resource_tree", atLeast: 3 },
+  { distinct: "harvested", atLeast: 10 },
+  { standing: "te.bed", atLeast: 1, perPlayer: true },
+];
+
 /**
  * The Almanac (docs/23-milestone-v0.2-spec.md, 5.9). Stage A has the first
  * chapter, Roots, which walks through the v0.1 loop. Its objectives look at
@@ -485,21 +496,51 @@ export const quests = [
     }),
   ),
   // Stage E: the first Blooming, and the neighbors it brings.
+  // The island the first Bloom asks for (5.9): with it done, the Meadow Shelf docks at the next 6:00 (D-070).
+  defineQuest(
+    sprout("blooming", "island_drifts", {
+      needs: ["stone_spring", "proper_garden", "three_corners", "resource_tree"],
+      objectives: SPROUT_ISLAND,
+      // Something to defend yourself with on the island that drifts in (D-115).
+      items: { "item.twig_blade": 1, "item.torch": 4 },
+      pos: [16, 4],
+      icon: "item.burrow_map",
+    }),
+  ),
+  defineQuest(
+    sprout("blooming", "into_the_burrow", {
+      needs: ["island_drifts"],
+      objectives: [{ count: "entered:room.warren_burrow_commons", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [17, 4],
+      icon: "item.puff_fluff",
+    }),
+  ),
+  defineQuest(
+    sprout("blooming", "seed_sling", {
+      needs: ["into_the_burrow"],
+      objectives: [{ count: "soothed:creature.old_prickle", atLeast: 1 }],
+      items: { "item.turnip_seeds": 5 },
+      pos: [18, 4],
+      icon: "item.seed_sling",
+    }),
+  ),
+  defineQuest(
+    sprout("blooming", "great_puffbun", {
+      needs: ["seed_sling"],
+      objectives: [{ count: "soothed:creature.great_puffbun", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [19, 4],
+      icon: "item.sprout_keystone",
+    }),
+  ),
   defineQuest(
     sprout("blooming", "ready_to_bloom", {
-      needs: ["stone_spring", "proper_garden", "three_corners", "resource_tree"],
-      // The capstone of the first Bloom (5.9).
-      objectives: [
-        { tiles: 150 },
-        { plots: 3 },
-        standing("te.stone_spring"),
-        standing("te.kiln"),
-        { count: "grown:resource_tree", atLeast: 3 },
-        { distinct: "harvested", atLeast: 10 },
-        { standing: "te.bed", atLeast: 1, perPlayer: true },
-      ],
+      needs: ["great_puffbun"],
+      // The capstone of the first Bloom (5.9): the island still holds, and the Keeper trusts it.
+      objectives: SPROUT_ISLAND,
       items: { "item.satchel_fine": 1 },
-      pos: [16, 4],
+      pos: [20, 4],
       icon: "item.buttercup",
     }),
   ),
@@ -508,7 +549,7 @@ export const quests = [
       needs: ["ready_to_bloom"],
       objectives: [{ flag: "bloom.1" }],
       items: { "item.satchel_fine": 1, "item.mystery_pod": 1 },
-      pos: [17, 4],
+      pos: [21, 4],
       icon: "item.poppy",
     }),
   ),
@@ -517,7 +558,7 @@ export const quests = [
       needs: ["first_petal"],
       objectives: [{ any: [{ freeHomes: 1 }, { villagers: 1 }] }],
       items: { "item.door": 1, "item.torch": 2 },
-      pos: [18, 4],
+      pos: [22, 4],
       icon: "item.door",
       guide: ["item.bed", "item.door", "item.torch"],
     }),
@@ -527,7 +568,7 @@ export const quests = [
       needs: ["home_for_a_friend"],
       objectives: [{ villagers: 4 }],
       items: { "item.satchel_fine": 2 },
-      pos: [19, 4],
+      pos: [23, 4],
       icon: "item.bed",
     }),
   ),

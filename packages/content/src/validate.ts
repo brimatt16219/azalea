@@ -402,7 +402,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         tileEntityIds.has(of) ||
         fluidIds.has(of) ||
         villagers.some((villager) => villager.id === of) ||
-        patterns.some((pattern) => pattern.id === of);
+        patterns.some((pattern) => pattern.id === of) ||
+        (kind === "soothed" && creatures.some((creature) => creature.id === of)) ||
+        (kind === "entered" && rooms.some((room) => room.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {
@@ -1158,7 +1160,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     } else if (creature.phases !== undefined) {
       report("schema", `${path}.phases`, "only a boss has phases");
     }
-    if (creature.behavior !== "boss" && all.length === 0 && creature.behavior !== "drifter") {
+    if (
+      creature.behavior !== "boss" &&
+      all.length === 0 &&
+      creature.behavior !== "drifter" &&
+      !creature.brittle
+    ) {
       report("schema", `${path}.attacks`, "a creature that fights has an attack");
     }
   }
@@ -1180,10 +1187,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       for (const block of column.blocks ?? []) checkBlock(`${path}.legend[${char}]`, block);
       if (column.te !== undefined) checkTileEntity(`${path}.legend[${char}]`, column.te);
     }
-    for (const spawn of room.spawns ?? []) {
+    for (const spawn of [...(room.spawns ?? []), ...(room.waves ?? []).flat()]) {
       if (!creatureIds.has(spawn.creature)) {
         report("dangling_ref", `${path}.spawns`, `creature "${spawn.creature}" is not defined`);
       }
+    }
+    // A trial is its waves, called by a totem (D-115).
+    if ((room.puzzle?.kind === "trial") !== (room.waves !== undefined)) {
+      report("schema", `${path}.waves`, "a trial puzzle has waves, and only a trial does");
     }
     for (const chest of room.chests ?? []) {
       for (const one of chest.items ?? []) checkItem(`${path}.chests`, one.item);
@@ -1204,6 +1215,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     for (const quest of dungeon.docksAfter) {
       if (!questIds.has(quest))
         report("dangling_ref", `${path}.docksAfter`, `quest "${quest}" is not defined`);
+    }
+    if (!blockIds.has(dungeon.dock.pier)) {
+      report("dangling_ref", `${path}.dock.pier`, `block "${dungeon.dock.pier}" is not defined`);
+    }
+    const home = zoneTemplates.find((one) => one.kind !== "dungeon");
+    const [dx, dy] = dungeon.dock.at;
+    if (home && (dx > home.bounds.maxX || dy > home.bounds.maxY)) {
+      report("schema", `${path}.dock.at`, "is outside the home zone");
     }
     for (const floor of dungeon.floors) {
       checkString(`${path}.floors[${floor.id}].name`, floor.name);

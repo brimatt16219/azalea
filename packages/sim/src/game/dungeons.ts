@@ -1,5 +1,6 @@
 import {
   GROUND_Z,
+  HOME_ZONE,
   columnOf,
   doorCell,
   layoutOf,
@@ -17,6 +18,7 @@ import {
 } from "../world/tileEntities";
 import { bodyAt } from "../movement";
 import { spawnCreature } from "./combat";
+import { ruleEvents } from "./tick";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { addStacks, takeFromSlot } from "./inventory";
 import type { GameLookups } from "./lookups";
@@ -71,6 +73,9 @@ export function freshDungeon(id: string): DungeonState {
     murals: [],
     rests: {},
     entries: {},
+    soothed: [],
+    thanked: {},
+    restockDay: 0,
   };
 }
 
@@ -182,6 +187,8 @@ export function buildDungeonZone(
           : "puzzle";
         state = { ...state, door: { open: lock === null }, fixture: { look: null, lock } };
       }
+      // A bramble wall stands shut until a weapon cuts it (row 7c).
+      if (role === "bramble") state = { ...state, door: { open: false } };
       const link = role === "link" ? linkOf(piece.room, piece.x, piece.y) : undefined;
       if (link) {
         const other = (linkEnds.get(link.pair) ?? []).find((end) => end !== piece);
@@ -264,11 +271,26 @@ export function dungeonTick(draft: Draft): void {
         arrived.push({ player, room });
       }
     }
+    // Once the Keeper is soothed the island is a calm place, and its creatures come back each morning (D-095).
+    if (state.soothed.includes(found.def.keeper) && draft.clock.day > state.restockDay) {
+      const cleared = state.cleared.filter((id) => {
+        const room = found.rooms.find((one) => one.def.id === id);
+        return (room?.def.spawns ?? []).every((spawn) => state.soothed.includes(spawn.creature));
+      });
+      state = { ...state, cleared, restockDay: draft.clock.day };
+    }
     if (state !== found.state) zone.setDungeon(state);
-    // What a puzzle needs, handed to whoever first comes in (rule 7: one player can solve it).
-    for (const { player, room } of arrived) handOut(draft, zone, player, room);
+    for (const { player, room } of arrived) {
+      draft.count("entered", room.def.id);
+      // What a puzzle needs, handed to whoever first comes in (rule 7: one player can solve it).
+      handOut(draft, zone, player, room);
+      // A friend who missed a boss finds what it gave where it was soothed (D-115).
+      for (const spawn of room.def.spawns ?? [])
+        thank(draft, zone, player.profileId, spawn.creature);
+    }
+    const soothed = zone.dungeon?.soothed ?? [];
     for (const room of occupied) {
-      const spawns = room.def.spawns ?? [];
+      const spawns = (room.def.spawns ?? []).filter((one) => !soothed.includes(one.creature));
       if (spawns.length === 0 || state.cleared.includes(room.def.id)) continue;
       if (zone.combat.creatures.some((one) => one.room === room.def.id)) continue;
       for (const spawn of spawns) {
@@ -279,15 +301,145 @@ export function dungeonTick(draft: Draft): void {
     for (const room of occupied) {
       pressPlates(draft, zone, room);
       checkPuzzle(draft, zone, room);
+      growBrambles(draft, zone, room);
+    }
+    // A trial nobody is in any more ends where it was, with nothing lost (D-115).
+    for (const room of found.rooms) {
+      if (!occupied.has(room) && room.def.waves) endTrial(draft, zone, room);
     }
     blowVents(draft, zone, found.rooms);
   }
 }
 
+// Brambles and the trial (5.12, row 7c, D-115)
+
+/** The thorns a weapon cuts: one creature per bramble wall that stands. */
+const BRAMBLE = "creature.bramble";
+
+/**
+ * Bramble walls in a room someone is in: a standing one has its thorns out
+ * for a weapon to cut, and a cut one grows back once its time is up and
+ * nobody stands in it.
+ */
+function growBrambles(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  for (const entity of [...zone.tileEntities.values()]) {
+    const fixture = entity.state.fixture;
+    if (!fixture || !inRoom(room, entity.x, entity.y)) continue;
+    if (fixtureRole(draft.lookups, entity.def) !== "bramble") continue;
+    const cx = entity.x + 0.5;
+    const cy = entity.y + 0.5;
+    if (fixture.look === "cut") {
+      if ((fixture.until ?? 0) > draft.tick) continue;
+      const inside = draft
+        .sortedPlayers(zone.id)
+        .some((one) => Math.floor(one.body.x) === entity.x && Math.floor(one.body.y) === entity.y);
+      if (inside) continue;
+      const rest = { ...fixture };
+      delete rest.until;
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, door: { open: false }, fixture: { ...rest, look: null } },
+      });
+    }
+    const out = zone.combat.creatures.some(
+      (one) =>
+        one.def === BRAMBLE && Math.floor(one.x) === entity.x && Math.floor(one.y) === entity.y,
+    );
+    if (!out) spawnCreature(draft, zone, BRAMBLE, { x: cx, y: cy, h: FEET_H });
+  }
+}
+
+/** A bramble's thorns were cut: its wall opens, and grows back after a while (5.12). */
+export function brambleCut(draft: Draft, zone: ZoneDraft, x: number, y: number): void {
+  const entity = zone.entity(Math.floor(x), Math.floor(y), GROUND_Z + 1);
+  const fixture = entity?.state.fixture;
+  if (!entity || !fixture || fixtureRole(draft.lookups, entity.def) !== "bramble") return;
+  const until = draft.tick + ticks(draft.balance.dungeon.brambleRegrowSec);
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, door: { open: true }, fixture: { ...fixture, look: "cut", until } },
+  });
+}
+
+/** A room's trial totem. */
+function totemOf(draft: Draft, zone: ZoneDraft, room: PlacedRoom): TileEntity | undefined {
+  return piecesOf(draft, zone, room).find((one) => one.role === "totem")?.entity;
+}
+
+/** Brings out a wave of a trial, its creatures counted as the room's. */
+function startWave(draft: Draft, zone: ZoneDraft, room: PlacedRoom, wave: number): void {
+  for (const spawn of room.def.waves?.[wave] ?? []) {
+    const at = { x: room.x + spawn.at[0] + 0.5, y: room.y + spawn.at[1] + 0.5, h: FEET_H };
+    spawnCreature(draft, zone, spawn.creature, at, room.def.id);
+  }
+  draft.out.push({ type: "trialWave", zoneId: zone.id, room: room.def.id, wave });
+}
+
+/** A lit totem in a room everyone left goes out, and its wave goes home. */
+function endTrial(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const totem = totemOf(draft, zone, room);
+  const fixture = totem?.state.fixture;
+  if (!totem || !fixture || fixture.look !== "lit") return;
+  const rest = { ...fixture };
+  delete rest.wave;
+  zone.putEntity({ ...totem, state: { ...totem.state, fixture: { ...rest, look: null } } });
+  zone.setCombat({
+    ...zone.combat,
+    creatures: zone.combat.creatures.filter((one) => one.room !== room.def.id),
+  });
+}
+
+// Bosses soothed (D-107, row 7c)
+
+/**
+ * What a soothed boss gives, to one character, once: the dungeon item from
+ * the mini-boss, the Keystone Seed and the rest from the Keeper (D-115).
+ */
+function thank(draft: Draft, zone: ZoneDraft, profileId: string, creature: string): void {
+  const state = zone.dungeon;
+  const def = draft.lookups.creature(creature);
+  const gives = def?.soothed?.gives ?? [];
+  const player = draft.player(profileId);
+  if (!state || !player || gives.length === 0 || !state.soothed.includes(creature)) return;
+  const already = state.thanked[creature] ?? [];
+  if (already.includes(profileId)) return;
+  zone.setDungeon({ ...state, thanked: { ...state.thanked, [creature]: [...already, profileId] } });
+  hand(draft, zone, player, gives);
+  draft.out.push({ type: "gave", zoneId: zone.id, profileId, creature, items: gives });
+}
+
+/**
+ * A boss was soothed: it never comes back, and everyone on the island gets
+ * what it gives. The Keeper also gives the mural's last fragment, and from
+ * the next morning the island's creatures come back each day (D-095).
+ */
+export function bossSoothed(draft: Draft, zone: ZoneDraft, creature: string): void {
+  const found = dungeonOf(draft, zone);
+  if (!found || found.state.soothed.includes(creature)) return;
+  let state: DungeonState = { ...found.state, soothed: [...found.state.soothed, creature] };
+  if (creature === found.def.keeper) {
+    state = { ...state, restockDay: draft.clock.day };
+    if (!state.murals.includes(KEEPER_FRAGMENT)) {
+      state = { ...state, murals: [...state.murals, KEEPER_FRAGMENT].sort((a, b) => a - b) };
+      draft.out.push({
+        type: "mural",
+        zoneId: zone.id,
+        dungeon: state.id,
+        fragment: KEEPER_FRAGMENT,
+      });
+    }
+  }
+  zone.setDungeon(state);
+  for (const player of draft.sortedPlayers(zone.id)) thank(draft, zone, player.profileId, creature);
+}
+
+/** The mural fragment only the Keeper gives (5.12). */
+const KEEPER_FRAGMENT = 5;
+
 // Puzzles (5.12, row 7b, D-114)
 
 /** The pieces a puzzle is made of. */
-const PIECE_ROLES: readonly string[] = ["plate", "bell", "socket", "vent"];
+const PIECE_ROLES: readonly string[] = ["plate", "bell", "socket", "vent", "totem"];
 
 /** What each piece shows when it is done. */
 const DONE_LOOK: Readonly<Record<string, string>> = {
@@ -295,6 +447,7 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   bell: "rung",
   socket: "grown",
   vent: "plugged",
+  totem: "done",
 };
 
 function inRoom(room: PlacedRoom, x: number, y: number): boolean {
@@ -506,7 +659,25 @@ export function roomCleared(draft: Draft, zone: ZoneDraft, roomId: string): void
   const found = dungeonOf(draft, zone);
   const room = found?.rooms.find((one) => one.def.id === roomId);
   if (!found || !room || found.state.cleared.includes(roomId)) return;
-  zone.setDungeon({ ...found.state, cleared: [...found.state.cleared, roomId] });
+  // A trial: the next wave, until the last is soothed and the totem is done (D-115).
+  const waves = room.def.waves;
+  if (waves) {
+    const totem = totemOf(draft, zone, room);
+    const fixture = totem?.state.fixture;
+    if (!totem || !fixture || fixture.look !== "lit") return;
+    const wave = (fixture.wave ?? 0) + 1;
+    if (wave < waves.length) {
+      zone.putEntity({ ...totem, state: { ...totem.state, fixture: { ...fixture, wave } } });
+      startWave(draft, zone, room, wave);
+      return;
+    }
+    const rest = { ...fixture };
+    delete rest.wave;
+    zone.putEntity({ ...totem, state: { ...totem.state, fixture: { ...rest, look: "done" } } });
+    checkPuzzle(draft, zone, room);
+  }
+  const now = zone.dungeon ?? found.state;
+  zone.setDungeon({ ...now, cleared: [...now.cleared, roomId] });
   for (const entity of doorPiecesOf(zone, room)) {
     if (entity.state.fixture?.lock === "clear" && !entity.state.door?.open) openDoor(zone, entity);
   }
@@ -614,6 +785,16 @@ export function useFixture(
       checkPuzzle(draft, zone, room);
       return undefined;
     }
+    case "totem": {
+      // The trial starts: three waves, one after another (D-115).
+      if (fixture.look !== null || !room.def.waves) return "not_allowed";
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: "lit", wave: 0 } },
+      });
+      startWave(draft, zone, room, 0);
+      return undefined;
+    }
     case "mural": {
       const fragment = room.def.mural;
       if (fragment === undefined || fixture.look === "found") return "not_allowed";
@@ -657,6 +838,9 @@ export function throughShortcut(
     const { cleared, solved } = found.state;
     if ((room.def.spawns ?? []).length > 0 && !cleared.includes(room.def.id)) return "shut";
     if (room.def.puzzle && !solved.includes(room.def.id)) return "shut";
+    // The way up beside the Keeper's door waits for the Keeper (5.12).
+    const keeperDoor = room.def.doors.some((door) => door.lock === "keeper");
+    if (keeperDoor && !found.state.soothed.includes(found.def.keeper)) return "shut";
   }
   zone.setDungeon({ ...found.state, shortcuts: [...found.state.shortcuts, fixture.pair] });
   // Both ends show it open.
@@ -670,4 +854,55 @@ export function throughShortcut(
   }
   draft.out.push({ type: "shortcutOpened", zoneId: zone.id, pair: fixture.pair });
   return undefined;
+}
+
+// Docking (6.9, D-070)
+
+/** The tile entity a docked island's gangplank is at home. */
+const GANGPLANK = "te.gangplank";
+
+/**
+ * At 6:00: a dungeon island whose `docksAfter` quests are done drifts in.
+ * Its zone is built from its map, frozen until someone walks in, and at
+ * home a pier runs from its dock cell toward the island until it meets
+ * ground, with the gangplank at its end. Only empty cells take the pier, so
+ * nothing anyone built is touched (rule 5).
+ */
+export function dockIslands(draft: Draft): void {
+  const home = draft.zone(HOME_ZONE);
+  if (!home) return;
+  for (const dungeon of draft.content.dungeons ?? []) {
+    const template = draft.lookups.zoneTemplate(dungeon.template);
+    if (!template || draft.zone(template.id)) continue;
+    if (!dungeon.docksAfter.every((quest) => draft.quests[quest])) continue;
+    const plank = draft.lookups.tileEntityDef(GANGPLANK);
+    if (!plank) continue;
+
+    const [x, y] = dungeon.dock.at;
+    const toX = home.spawn.x - (x + 0.5);
+    const toY = home.spawn.y - (y + 0.5);
+    const [sx, sy] = Math.abs(toX) >= Math.abs(toY) ? [Math.sign(toX), 0] : [0, Math.sign(toY)];
+    for (let step = 0; step < 64; step++) {
+      const cx = x + sx * step;
+      const cy = y + sy * step;
+      if (home.blockDef(cx, cy, GROUND_Z)?.solid) break;
+      if (!home.isEmpty(cx, cy, GROUND_Z) || !home.isEmpty(cx, cy, GROUND_Z + 1)) break;
+      home.setBlock(cx, cy, GROUND_Z, dungeon.dock.pier);
+    }
+
+    // The gangplank leads to the island's dock, and the island's back to the pier beside it.
+    const landing = { zoneId: HOME_ZONE, x: x + sx + 0.5, y: y + sy + 0.5, h: FEET_H };
+    const zone: ZoneState = {
+      ...buildDungeonZone(dungeon, template, draft.lookups, landing, draft.tick),
+      events: ruleEvents(draft.tick, draft.balance.rules),
+    };
+    draft.addZone(template.id, zone);
+    const entity = createTileEntity(plank, x, y, GROUND_Z + 1);
+    const to = { zoneId: template.id, ...template.spawn };
+    home.putEntity({
+      ...entity,
+      state: { ...entity.state, link: { to }, fixture: { look: null } },
+    });
+    draft.out.push({ type: "docked", dungeon: dungeon.id, zoneId: template.id });
+  }
 }

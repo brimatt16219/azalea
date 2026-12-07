@@ -38,6 +38,22 @@ export const meadowCreatures = [
     sprite: "creature.puffbun",
     tags: ["meadow"],
   }),
+  // A bramble wall's thorns (D-115): a weapon cuts it in 3 hits, and it grows back.
+  defineCreature({
+    id: "creature.bramble",
+    name: "creature.bramble.name",
+    health: 3,
+    defense: 0,
+    speed: 0,
+    size: [1, 1],
+    behavior: "rooted",
+    attacks: [],
+    brittle: true,
+    drops: { rolls: [] },
+    xp: COMBAT(0.5),
+    sprite: "te.bramble_wall.idle",
+    tags: ["meadow", "bramble"],
+  }),
   defineCreature({
     id: "creature.puffbun_kit",
     name: "creature.puffbun_kit.name",
@@ -1172,9 +1188,31 @@ export const hollowBurrowRooms = [
       "###############",
     ],
     doors: [{ side: "w", at: 5 }],
+    // Three waves of everything the burrow has shown so far, called by the totem.
+    puzzle: { kind: "trial" },
+    waves: [
+      [
+        { creature: "creature.puffbun", at: [3, 4] },
+        { creature: "creature.puffbun", at: [11, 4] },
+        { creature: "creature.thistle_imp", at: [7, 8] },
+      ],
+      [
+        { creature: "creature.shellbug", at: [4, 7] },
+        { creature: "creature.gust_sprite", at: [10, 7] },
+        { creature: "creature.thistle_imp", at: [3, 3] },
+        { creature: "creature.thistle_imp", at: [11, 3] },
+      ],
+      [
+        { creature: "creature.pollen_puff", at: [7, 2] },
+        { creature: "creature.shellbug", at: [3, 8] },
+        { creature: "creature.shellbug", at: [11, 8] },
+        { creature: "creature.gust_sprite", at: [7, 8] },
+        { creature: "creature.puffbun", at: [7, 3] },
+      ],
+    ],
     chests: [
-      { at: [3, 2], items: [{ item: "item.thistle_ring", count: 1 }] },
-      { at: [11, 2], items: [{ item: "item.satchel_fine", count: 1 }] },
+      { at: [3, 2], items: [{ item: "item.thistle_ring", count: 1 }], afterPuzzle: true },
+      { at: [11, 2], items: [{ item: "item.satchel_fine", count: 1 }], afterPuzzle: true },
     ],
   }),
   defineRoom({
@@ -1349,7 +1387,9 @@ export const hollowBurrow = defineDungeon({
   name: "dungeon.hollow_burrow.name",
   theme: "dungeon.hollow_burrow.theme",
   template: "zone.meadow_shelf",
-  docksAfter: ["quest.sprout.ready_to_bloom"],
+  docksAfter: ["quest.sprout.island_drifts"],
+  // West of the starter island, out past the plots. The pier is plain planks: anyone may take it up.
+  dock: { at: [-21, 2], pier: "block.heartwood_planks" },
   floors: [
     {
       id: "meadow",

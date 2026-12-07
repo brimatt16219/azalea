@@ -936,9 +936,21 @@ export const en = {
   "quest.sprout.lantern.name": "Light the way",
   "quest.sprout.lantern.text":
     "Charcoal and a twig make torches. A torch and two glass make a lantern. Set one down where evenings happen.",
+  "quest.sprout.island_drifts.name": "An island drifts in",
+  "quest.sprout.island_drifts.text":
+    "Grow an island worth visiting: 150 tiles, three raised plots, a stone spring, a kiln, three resource trees, ten kinds grown and a bed for everyone here. Then watch the west edge at dawn.",
+  "quest.sprout.into_the_burrow.name": "Into the Burrow",
+  "quest.sprout.into_the_burrow.text":
+    "Cross the gangplank, find the Elder Stump and go down into the burrow, as far as the Burrow Commons.",
+  "quest.sprout.seed_sling.name": "The Seed Sling",
+  "quest.sprout.seed_sling.text":
+    "Old Prickle, chief of the thistle imps, has something that isn't his. Calm him down in his den on the second floor.",
+  "quest.sprout.great_puffbun.name": "The Great Puffbun",
+  "quest.sprout.great_puffbun.text":
+    "Something big is hiding in the Hollow Heart, at the very bottom of the burrow. Show her the sky is mending.",
   "quest.sprout.ready_to_bloom.name": "Ready to bloom",
   "quest.sprout.ready_to_bloom.text":
-    "The Azalea waits for an island worth opening for: 150 tiles, three raised plots, a stone spring, a kiln, three resource trees, ten kinds grown and a bed for everyone here.",
+    "The Keeper has given back the seed. Keep the island as it is (150 tiles, three plots, a stone spring, a kiln, three resource trees, ten kinds grown, a bed each) and the Azalea is ready.",
   "quest.sprout.first_petal.name": "The first petal",
   "quest.sprout.first_petal.text":
     "The Azalea is ready. Go to it together, or alone, and let it bloom.",
@@ -2417,6 +2429,7 @@ export const en = {
   "skill.combat.desc": "Each level: every weapon hits 1% harder.",
   "creature.puffbun.name": "Puffbun",
   "creature.puffbun_kit.name": "Puffbun Kit",
+  "creature.bramble.name": "Bramble",
   "creature.thistle_imp.name": "Thistle Imp",
   "creature.gust_sprite.name": "Gust Sprite",
   "creature.shellbug.name": "Shellbug",
