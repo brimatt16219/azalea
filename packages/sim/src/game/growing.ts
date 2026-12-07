@@ -231,7 +231,7 @@ export function reap(
 }
 
 /** Ripe leaves are picked, not broken: they give their loot and are plain leaves again (6.6). */
-function pick(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+export function pick(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const def = zone.blockDef(cell.x, cell.y, cell.z);
   if (!def?.harvest) return "wrong_target";
   // The plain block starts ripening again as it is set.

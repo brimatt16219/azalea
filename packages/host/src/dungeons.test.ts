@@ -1,6 +1,6 @@
 import { balance, content } from "@azalea/content";
 import { openDungeon } from "@azalea/sim";
-import { LAWN, World } from "@azalea/sim/testing";
+import { LAWN, World, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
 
@@ -43,6 +43,7 @@ describe("activate in a dungeon", () => {
         keys: {},
         keeperKey: false,
         cleared: [],
+        solved: [],
         murals: [],
       },
     ]);
@@ -88,5 +89,32 @@ describe("activate in a dungeon", () => {
       x: 63.5,
       y: 2.5,
     });
+  });
+
+  test("the Seed Sling over messages: the seed's flight to everyone there, the bell's look, the puzzle", async () => {
+    const rig = await Rig.ofGame(burrowGame(), {
+      ada: { at: [156.5, 27.5], items: stacks("item.seed_sling"), more: { zoneId: ZONE } },
+      bo: { at: [155.5, 24.5], more: { zoneId: ZONE } },
+    });
+    const ada = await rig.join("ada");
+    const bo = await rig.join("bo");
+    bo.send("requestChunks", {
+      zoneId: ZONE,
+      coords: [
+        { cx: 9, cy: 1 },
+        { cx: 10, cy: 1 },
+      ],
+    });
+    // Ada walks east a step, so she faces the socket.
+    ada.walk(1, 0, 1);
+    rig.transport.clear();
+    expect(ada.send("interact", { verb: "use", slot: 0 })).toBeUndefined();
+    expect(bo.got("slung")).toEqual([expect.objectContaining({ profileId: "ada", hit: "socket" })]);
+    expect(bo.got("tileEntityDelta").flatMap((one) => one.changes)).toContainEqual(
+      expect.objectContaining({ x: 158, y: 27, z: 9, state: { fixture: { look: "grown" } } }),
+    );
+    expect(bo.got("blockDelta").flatMap((one) => one.changes)).toContainEqual(
+      expect.objectContaining({ x: 160, y: 27, z: 8 }),
+    );
   });
 });

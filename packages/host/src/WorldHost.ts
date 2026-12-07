@@ -842,6 +842,7 @@ export class WorldHost {
       keys: { ...dungeon.keys },
       keeperKey: dungeon.keeperKey,
       cleared: dungeon.cleared.filter(isRoom),
+      solved: dungeon.solved.filter(isRoom),
       murals: [...dungeon.murals],
     };
   }
@@ -1364,6 +1365,29 @@ export class WorldHost {
             payload: { kind: "shortcutOpened", pair: event.pair },
           });
           break;
+        case "puzzleSolved":
+          if (isRoom(event.room)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: { kind: "puzzleSolved", room: event.room },
+            });
+          }
+          dungeons.add(event.zoneId);
+          break;
+        case "carried": {
+          const { profileId, x, y } = event;
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "carried", profileId, x, y },
+          });
+          break;
+        }
+        case "slung": {
+          const { zoneId, type, ...payload } = event;
+          void type;
+          this.toZone(zoneId, { type: "slung", payload });
+          break;
+        }
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));

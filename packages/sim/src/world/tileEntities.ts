@@ -170,6 +170,10 @@ export interface TileEntityState {
     readonly lock?: "key" | "keeper" | "clear" | "puzzle" | "item" | null;
     readonly pair?: string;
     readonly shortcut?: "out" | "in";
+    /** A plate: the block laid on it, which holds it down for good (row 7b). */
+    readonly block?: string;
+    /** A plate a foot left: it stays down until this tick (a puzzle's `holdSec`). */
+    readonly until?: number;
   };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;

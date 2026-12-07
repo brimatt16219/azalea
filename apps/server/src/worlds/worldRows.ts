@@ -71,6 +71,8 @@ const TileEntityRow = z.looseObject({
         lock: z.enum(["key", "keeper", "clear", "puzzle", "item"]).nullable().optional(),
         pair: z.string().optional(),
         shortcut: z.enum(["out", "in"]).optional(),
+        block: z.string().min(1).optional(),
+        until: int.min(0).optional(),
       })
       .optional(),
   }),
@@ -113,6 +115,7 @@ const ZoneMetaRow = z.looseObject({
       id: z.string().min(1),
       cleared: z.array(z.string()),
       solved: z.array(z.string()),
+      given: z.array(z.string()),
       keys: z.record(z.string(), int.min(0)),
       keeperKey: z.boolean(),
       shortcuts: z.array(z.string()),

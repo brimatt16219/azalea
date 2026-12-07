@@ -46,6 +46,8 @@ export const dungeonBlocks = [
   // Floor 3, the Wind Vault: hollow roots that hold the island's winds.
   dungeonBlock("vault_floor", "block.heartwood_planks.front"),
   dungeonBlock("vault_wall"),
+  // A leaf pad: what the Seed Sling grows from a socket over a gap. It stays (5.12).
+  dungeonBlock("leaf_pad", "block.grass.front"),
   // A cracked wall: a pickaxe opens it (a `cracked` puzzle, a secret).
   defineBlock({
     id: "block.cracked_burrow",

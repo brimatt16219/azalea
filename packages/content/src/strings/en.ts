@@ -73,6 +73,7 @@ export const en = {
   "block.root_wall.name": "Root wall",
   "block.vault_floor.name": "Vault floor",
   "block.vault_wall.name": "Vault wall",
+  "block.leaf_pad.name": "Leaf pad",
   "block.cracked_burrow.name": "Cracked wall",
   "te.burrow_door.name": "Locked door",
   "te.acorn_door.name": "The Keeper's door",

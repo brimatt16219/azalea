@@ -396,8 +396,10 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     keys: { warren: 1 },
     keeperKey: false,
     cleared: ["room.warren_soft_tunnels"],
+    solved: ["room.warren_plate_hall"],
     murals: [2],
   },
+  slung: { profileId: "p1", x: 155.5, y: 24.5, tx: 162.2, ty: 24.5, hit: "bell" },
   dungeonEvent: {
     kind: "chestOpened",
     x: 101,
@@ -793,8 +795,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 30", () => {
-  expect(PROTOCOL_VERSION).toBe(30);
+test("the protocol is at version 31", () => {
+  expect(PROTOCOL_VERSION).toBe(31);
 });
 
 describe("bindings (12)", () => {

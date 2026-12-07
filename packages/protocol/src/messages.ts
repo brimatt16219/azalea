@@ -934,6 +934,8 @@ export const DungeonViewSchema = z.strictObject({
   keeperKey: z.boolean(),
   /** Rooms cleared of creatures, for the map. */
   cleared: z.array(RoomIdSchema),
+  /** Rooms whose puzzle is solved. */
+  solved: z.array(RoomIdSchema),
   /** Mural fragments found, 1 to 5. */
   murals: z.array(z.number().int().min(1).max(5)),
 });
@@ -1088,7 +1090,24 @@ export const serverMessages = {
     z.strictObject({ kind: z.literal("rested"), ...cell, profileId: id }),
     z.strictObject({ kind: z.literal("mural"), fragment: z.number().int().min(1).max(5) }),
     z.strictObject({ kind: z.literal("shortcutOpened"), pair: z.string().min(1).max(32) }),
+    z.strictObject({ kind: z.literal("puzzleSolved"), room: RoomIdSchema }),
+    /** A wind vent blew a player over a gap, to here. */
+    z.strictObject({ kind: z.literal("carried"), profileId: id, x: coord, y: coord }),
   ]),
+  /**
+   * A seed from a sling flew from a player to where it stopped, and what it
+   * did there (5.12), to everyone in the zone.
+   */
+  slung: z.strictObject({
+    profileId: id,
+    x: coord,
+    y: coord,
+    tx: coord,
+    ty: coord,
+    hit: z
+      .enum(["bell", "socket", "pod", "vent", "unplug", "gate", "creature", "planted", "fruit"])
+      .nullable(),
+  }),
   chunk: z.strictObject({
     zoneId: id,
     cx: chunkX,

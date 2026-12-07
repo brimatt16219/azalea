@@ -248,13 +248,15 @@ export function place(
   player: Player,
   zone: ZoneDraft,
   a: ActionOf<"place">,
+  /** False for a seed the Seed Sling plants from afar (5.12). */
+  checkReach = true,
 ): Outcome {
   if (!validSlot(player.inventory, a.slot)) return "not_allowed";
   const stack = player.inventory[a.slot];
   const places = stack ? draft.lookups.item(stack.item)?.places : undefined;
   if (!stack || !places) return "wrong_target";
   if (!isCell(a) || !inBounds(zone.bounds, a.x, a.y, a.z)) return "out_of_bounds";
-  if (!reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
+  if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
   if (!zone.isEmpty(a.x, a.y, a.z)) return "blocked";
 
   const taken = takeFromSlot(player.inventory, a.slot, 1);
