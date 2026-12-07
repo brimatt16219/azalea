@@ -19,6 +19,7 @@ import { statuses, weapons } from "./defs/combat";
 import { creatures, dungeons, murals, rooms } from "./defs/dungeons";
 import { fish } from "./defs/waters";
 import { zoneTemplates } from "./defs/zones";
+import { licenses, milestones, projects, services } from "./defs/town";
 import type {
   BlockDef,
   BloomDef,
@@ -42,6 +43,10 @@ import type {
   CreatureDef,
   DungeonDef,
   MuralDef,
+  MilestoneDef,
+  LicenseDef,
+  ProjectDef,
+  ServiceDef,
   RoomDef,
   StructureDef,
   TileEntityDef,
@@ -88,6 +93,10 @@ export {
   rooms,
   dungeons,
   murals,
+  milestones,
+  licenses,
+  projects,
+  services,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -121,6 +130,10 @@ creatures satisfies readonly CreatureDef[];
 rooms satisfies readonly RoomDef[];
 dungeons satisfies readonly DungeonDef[];
 murals satisfies readonly MuralDef[];
+milestones satisfies readonly MilestoneDef[];
+licenses satisfies readonly LicenseDef[];
+projects satisfies readonly ProjectDef[];
+services satisfies readonly ServiceDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -150,6 +163,10 @@ export type WeaponId = (typeof weapons)[number]["id"];
 export type StatusId = (typeof statuses)[number]["id"];
 export type CreatureId = (typeof creatures)[number]["id"];
 export type DungeonId = (typeof dungeons)[number]["id"];
+export type MilestoneId = (typeof milestones)[number]["id"];
+export type LicenseId = (typeof licenses)[number]["id"];
+export type ProjectId = (typeof projects)[number]["id"];
+export type ServiceId = (typeof services)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -218,6 +235,10 @@ export const content = {
   rooms,
   dungeons,
   murals,
+  milestones,
+  licenses,
+  projects,
+  services,
   strings: en,
   starter,
 };

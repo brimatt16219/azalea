@@ -8,6 +8,7 @@ import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
 import { kitchenItems } from "./defs/kitchen";
+import { townItems } from "./defs/town";
 import { checkReachability } from "./reachability";
 import {
   blocks,
@@ -55,6 +56,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...combatItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
+    // House kits are sold by Linden, who arrives during Hearth.
+    ...(townItems as readonly ItemDef[]).filter((item) => item.use?.kind === "kit"),
   ].map((item) => item.id),
 );
 
@@ -398,6 +401,7 @@ describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
       unreachableRecipes: [],
       unreachableCookRecipes: [],
       unreachableQuests: [],
+      unreachableProjects: [],
     });
   });
 });

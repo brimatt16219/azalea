@@ -492,7 +492,34 @@ export const balance = {
     max: 3,
     /** Pels paid, times the price of what was asked. */
     priceMul: 1.5,
+    merit: 5,
   },
+  /** Orders on the notice board (5.4). */
+  orders: { max: 4, count: [5, 40], days: [3, 7], priceMul: 2, merit: 15 },
+  /** Merit (5.5): three daily milestones a character, a bonus for all three. */
+  merit: { dailyCount: 3, daily: 10, allThree: 10, lifetime: [25, 100] },
+  /** What the licenses grant (5.5), read by the rules that check their flags. */
+  licenses: {
+    /** More bag slots with the larger backpack, on top of the backpack's. */
+    backpackSlots: 9,
+    /** Tiny helpers more with the second helper slot. */
+    helperSlots: 1,
+    /** Health a second while sitting, with the cozy bench. */
+    benchHealPerSec: 1,
+  },
+  /** Community projects (5.6, call 18): amounts times 1 + perMember for each member past the first. */
+  projects: {
+    perMember: 0.25,
+    maxMul: 2,
+    /** With the Clock Tower, woozy starts at this hour instead of 2:00 (26 is 2:00). */
+    clockWoozyHour: 27,
+    /** With the Fishing Pier, a cloud bite from the pier comes this much sooner. */
+    pierBiteMul: 0.75,
+  },
+  /** Homes (5.6 and 3.1): the locker every character has. */
+  home: { lockerSlots: 18 },
+  /** Tally (5.18): Pels per housed villager per game hour for each player, up to the cap. */
+  treasurer: { perVillagerHour: 2, cap: 600, happiness: [0.67, 1.33], arriveAt: 8 },
   bloom: {
     /** How long the Blooming ritual lasts. Nothing can stop it. */
     ritualSec: 10,

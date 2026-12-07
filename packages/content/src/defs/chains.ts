@@ -107,4 +107,10 @@ export const chainSteps = [
     { hearts: 2, objectives: [standing("te.door", 4)], items: { "item.stool": 2 } },
     { hearts: 4, objectives: [{ villagers: 8 }], items: { "item.satchel_fine": 1 } },
   ]),
+  // Tally (5.18): a treasurer's story is about the town's accounts, and its people.
+  ...chain("tally", [
+    { hearts: 0, objectives: [counted("earned", 1000)], items: { "item.glass": 8 } },
+    { hearts: 2, objectives: [counted("requests", 5)], items: { "item.satchel_common": 2 } },
+    { hearts: 4, objectives: [{ projects: 2 }], items: { "item.satchel_fine": 1 } },
+  ]),
 ] as const;

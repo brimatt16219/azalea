@@ -1,4 +1,5 @@
 import { craftsTileEntities } from "./crafts";
+import { townTileEntities } from "./town";
 import { kitchenTileEntities } from "./kitchen";
 import { watersTileEntities } from "./waters";
 import { balance } from "../balance";
@@ -522,4 +523,5 @@ export const tileEntities = [
   ...watersTileEntities,
   ...craftsTileEntities,
   ...dungeonTileEntities,
+  ...townTileEntities,
 ] as const;

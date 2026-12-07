@@ -34,6 +34,14 @@ import {
   DungeonDefSchema,
   MuralDefSchema,
   RoomDefSchema,
+  MilestoneDefSchema,
+  LicenseDefSchema,
+  ProjectDefSchema,
+  ServiceDefSchema,
+  type MilestoneDef,
+  type LicenseDef,
+  type ProjectDef,
+  type ServiceDef,
   AREA_PATTERNS,
   COUNTED_PATTERNS,
   LASTING_PATTERNS,
@@ -125,6 +133,10 @@ export interface RawContent {
   rooms?: readonly unknown[];
   dungeons?: readonly unknown[];
   murals?: readonly unknown[];
+  milestones?: readonly unknown[];
+  licenses?: readonly unknown[];
+  projects?: readonly unknown[];
+  services?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -172,6 +184,10 @@ export interface ValidationResult {
     rooms: number;
     dungeons: number;
     murals: number;
+    milestones: number;
+    licenses: number;
+    projects: number;
+    services: number;
     strings: number;
   };
 }
@@ -279,6 +295,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const rooms = parseFamily<RoomDef>("rooms", RoomDefSchema, raw.rooms ?? []);
   const dungeons = parseFamily<DungeonDef>("dungeons", DungeonDefSchema, raw.dungeons ?? []);
   const murals = parseFamily<MuralDef>("murals", MuralDefSchema, raw.murals ?? []);
+  const milestones = parseFamily<MilestoneDef>(
+    "milestones",
+    MilestoneDefSchema,
+    raw.milestones ?? [],
+  );
+  const licenses = parseFamily<LicenseDef>("licenses", LicenseDefSchema, raw.licenses ?? []);
+  const projects = parseFamily<ProjectDef>("projects", ProjectDefSchema, raw.projects ?? []);
+  const services = parseFamily<ServiceDef>("services", ServiceDefSchema, raw.services ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -420,6 +444,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (!villagers.some((villager) => villager.id === objective.friendship)) {
         report("dangling_ref", `${path}.friendship`, `"${objective.friendship}" is not a villager`);
       }
+    } else if ("project" in objective) {
+      if (!projects.some((one) => one.id === objective.project)) {
+        report("dangling_ref", `${path}.project`, `"${objective.project}" is not a project`);
+      }
     }
   };
   const checkString = (path: string, key: string) => {
@@ -550,6 +578,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (item.use?.kind === "convert") {
       checkBlock(`${path}.use.block`, item.use.block);
       checkTileEntity(`${path}.use.into`, item.use.into);
+    }
+    if (item.use?.kind === "kit" && !structureIds.has(item.use.structure)) {
+      report("dangling_ref", `${path}.use.structure`, `"${item.use.structure}" is not defined`);
     }
     if (item.use?.kind === "upgrade") {
       checkTileEntity(`${path}.use.from`, item.use.from);
@@ -1258,6 +1289,69 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
     for (const problem of walk.problems) report("unsolvable", problem.path, problem.message);
   }
+
+  // The Town (docs/25-milestone-v0.4-spec.md, 5.5, 5.6 and 5.17).
+  for (const structure of structures) {
+    (structure.pieces ?? []).forEach((piece, i) =>
+      checkTileEntity(`structures[${structure.id}].pieces[${i}]`, piece.te),
+    );
+  }
+  for (const milestone of milestones) {
+    const path = `milestones[${milestone.id}]`;
+    checkString(`${path}.name`, milestone.name);
+    checkObjective(`${path}.objective`, milestone.objective);
+    // A day's milestone counts what a character did that day, so it is a count.
+    if (milestone.kind === "daily" && !("count" in milestone.objective)) {
+      report("schema", `${path}.objective`, "a daily milestone is a count of what was done");
+    }
+  }
+  const { merit: meritRules, requests: requestRules } = balance;
+  /** The most Merit a test week gives (5.15): every daily milestone and request, no lifetime ones. */
+  const weekOfMerit =
+    7 *
+    (meritRules.dailyCount * meritRules.daily +
+      meritRules.allThree +
+      requestRules.max * requestRules.merit);
+  for (const one of licenses) {
+    const path = `licenses[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    checkSprite(`${path}.icon`, one.icon);
+    one.requires.forEach((o, i) => checkObjective(`${path}.requires[${i}]`, o));
+    if (one.merit > weekOfMerit) {
+      report("schema", `${path}.merit`, `is more than a week of Merit (${weekOfMerit})`);
+    }
+  }
+  for (const one of projects) {
+    const path = `projects[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    checkSprite(`${path}.icon`, one.icon);
+    one.needs.forEach((need, i) => checkItem(`${path}.needs[${i}]`, need.item));
+    (one.fluids ?? []).forEach((need, i) => {
+      if (!fluidIds.has(need.fluid)) {
+        report("dangling_ref", `${path}.fluids[${i}]`, `fluid "${need.fluid}" is not defined`);
+      }
+    });
+    one.requires.forEach((o, i) => checkObjective(`${path}.requires[${i}]`, o));
+    const built = structures.find((s) => s.id === one.structure);
+    if (!built) report("dangling_ref", `${path}.structure`, `"${one.structure}" is not defined`);
+    else if (!(built.pieces ?? []).some((piece) => piece.te === one.piece)) {
+      report("schema", `${path}.piece`, "is not one of its structure's pieces");
+    }
+  }
+  const serviceKeys = new Set<string>();
+  for (const one of services) {
+    const path = `services[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    if (!villagers.some((villager) => villager.id === one.villager)) {
+      report("dangling_ref", `${path}.villager`, `"${one.villager}" is not a villager`);
+    }
+    const key = `${one.villager}/${one.kind}`;
+    if (serviceKeys.has(key)) report("schema", path, "a villager offers each service once");
+    serviceKeys.add(key);
+  }
   for (const room of rooms) {
     if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
   }
@@ -1586,6 +1680,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       dungeons,
       rooms,
       creatures,
+      projects,
+      licenses,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1600,6 +1696,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         `cookRecipes[${id}]`,
         "can never be cooked from ingredients the island gives (acceptance test 123)",
       );
+    }
+    for (const id of reach.unreachableProjects) {
+      report("unreachable", `projects[${id}]`, "can never be finished from the starter island");
     }
     for (const id of reach.unreachableQuests) {
       report(
@@ -1644,6 +1743,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       rooms: rooms.length,
       dungeons: dungeons.length,
       murals: murals.length,
+      milestones: milestones.length,
+      licenses: licenses.length,
+      projects: projects.length,
+      services: services.length,
       strings: Object.keys(raw.strings).length,
     },
   };

@@ -37,6 +37,8 @@ const summary =
   `${counts.villagers} villagers, ${counts.blooms} blooms, ${counts.fish} fish, ` +
   `${counts.weapons} weapons, ${counts.statuses} statuses, ${counts.creatures} creatures, ` +
   `${counts.rooms} rooms, ${counts.dungeons} dungeons, ${counts.murals} murals, ` +
+  `${counts.milestones} milestones, ${counts.licenses} licenses, ` +
+  `${counts.projects} projects, ${counts.services} services, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {

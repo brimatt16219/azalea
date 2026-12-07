@@ -9,6 +9,7 @@ import {
   type ChainStepDef,
   type ItemDef,
   type QuestDef,
+  type StructureDef,
   type VillagerDef,
 } from "./schema";
 import { en } from "./strings/en";
@@ -38,7 +39,7 @@ const sayings = (villager: VillagerDef): string[] => [
 ];
 
 describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5.1 to 5.4)", () => {
-  test("nine neighbors live on the island during Hearth, five of them new", () => {
+  test("ten neighbors live on the island during Hearth, six of them new (Tally in stage C)", () => {
     expect(villagers.map((villager) => villager.id)).toEqual([
       "villager.fern",
       "villager.bram",
@@ -49,6 +50,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.coral",
       "villager.posy",
       "villager.linden",
+      "villager.tally",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -100,6 +102,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "quest.hearth.chain_step",
       "quest.hearth.heart_scene",
       "quest.hearth.six_neighbors",
+      "quest.hearth.first_merit",
+      "quest.hearth.license",
     ]);
     expect(neighbors.every((quest) => quest.opensWith === "bloom.1")).toBe(true);
   });
@@ -268,6 +272,131 @@ describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)",
         "schema weapons[weapon.twig_blade].villager",
         "schema weapons[weapon.twig_blade]",
       ]),
+    );
+  });
+});
+
+describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to 5.6, 5.17, 5.18)", () => {
+  test("twenty daily milestones and twenty-four lifetime ones, with Merit from the balance", () => {
+    const daily = content.milestones.filter((one) => one.kind === "daily");
+    const lifetime = content.milestones.filter((one) => one.kind === "lifetime");
+    expect(daily).toHaveLength(20);
+    expect(lifetime).toHaveLength(24);
+    expect(daily.every((one) => one.merit === balance.merit.daily)).toBe(true);
+    const [least, most] = balance.merit.lifetime;
+    expect(lifetime.every((one) => one.merit >= least && one.merit <= most)).toBe(true);
+    // A day's milestone counts what was done that day.
+    expect(daily.every((one) => "count" in one.objective)).toBe(true);
+  });
+
+  test("six licenses, each within a week of Merit, two waiting for the second Blooming", () => {
+    expect(content.licenses.map((one) => [one.id, one.merit])).toEqual([
+      ["license.backpack_plus", 250],
+      ["license.ranch", 300],
+      ["license.cafe", 300],
+      ["license.helper_slot", 200],
+      ["license.shop_stock", 200],
+      ["license.cozy_bench", 150],
+    ]);
+    const second = content.licenses.filter((one) =>
+      one.requires.some((o) => "flag" in o && o.flag === "bloom.2"),
+    );
+    expect(second.map((one) => one.id)).toEqual(["license.ranch", "license.cafe"]);
+  });
+
+  test("five projects, the Town Hearth first, each a structure with its function piece", () => {
+    expect(content.projects.map((one) => one.id)).toEqual([
+      "project.town_hearth",
+      "project.bakery",
+      "project.clock_tower",
+      "project.bathhouse",
+      "project.fishing_pier",
+    ]);
+    const [hearth, ...rest] = content.projects;
+    expect(hearth?.needs).toEqual([
+      { item: "item.cobblestone", count: 200 },
+      { item: "item.brick", count: 60 },
+      { item: "item.heartwood_planks", count: 40 },
+      { item: "item.copper_ingot", count: 10 },
+      { item: "item.turnip_soup", count: 1 },
+    ]);
+    for (const project of rest) {
+      expect(project.requires).toEqual([{ project: "project.town_hearth" }]);
+    }
+    for (const project of content.projects) {
+      const built: StructureDef | undefined = content.structures.find(
+        (one) => one.id === project.structure,
+      );
+      expect(built?.rotates).toBe(true);
+      expect(built?.pieces?.map((piece) => piece.te)).toContain(project.piece);
+    }
+    expect(content.projects.find((one) => one.id === "project.bathhouse")?.fluids).toEqual([
+      { fluid: "fluid.water", mb: 2000 },
+    ]);
+  });
+
+  test("house kits are rooms that a bed, a light and a seat make a home", () => {
+    const shape = (id: string) => {
+      const built: StructureDef | undefined = content.structures.find((one) => one.id === id);
+      if (!built) throw new Error(`no ${id}`);
+      return built;
+    };
+    for (const [id, inside] of [
+      ["structure.kit_cottage", 25],
+      ["structure.kit_room", 16],
+    ] as const) {
+      const built = shape(id);
+      // Walls two high around the floor, a roof over it and a door in the front wall.
+      const walls = built.cells.filter((cell) => cell.dz === 1);
+      const roof = built.cells.filter((cell) => cell.dz === 3);
+      const floor = built.cells.filter((cell) => cell.dz === 0);
+      expect(floor.length - walls.length - 1).toBe(inside);
+      expect(roof).toHaveLength(floor.length);
+      expect(built.pieces).toEqual([expect.objectContaining({ dz: 1, te: "te.door" })]);
+      expect(inside).toBeGreaterThanOrEqual(balance.rooms.minTiles);
+    }
+    const kits = (content.items as readonly ItemDef[]).filter((item) => item.use?.kind === "kit");
+    expect(kits.map((item) => item.id)).toEqual([
+      "item.kit_cottage",
+      "item.kit_room",
+      "item.kit_porch",
+    ]);
+  });
+
+  test("every project can be finished from the starter island, and its quests completed", () => {
+    const reach = checkReachability(content);
+    expect(reach.unreachableProjects).toEqual([]);
+    expect(reach.unreachableQuests).not.toContain("quest.hearth.three_projects");
+  });
+
+  test("a service for each villager of 5.17 at 3 hearts, Fern's and Odette's second at 6, Tally's thanks for anyone", () => {
+    const at = (hearts: number) =>
+      content.services.filter((one) => one.hearts === hearts).map((one) => one.villager);
+    expect(at(6)).toEqual(["villager.fern", "villager.odette"]);
+    expect(at(0)).toEqual(["villager.tally"]);
+    expect(new Set(at(3)).size).toBe(9);
+  });
+
+  test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {
+    const tally = byId("villager.tally");
+    expect(tally.arrival).toContainEqual({ villagers: balance.treasurer.arriveAt });
+    expect(tally.birthday).toEqual({ season: "season.autumn", day: 27 });
+    const ledger = content.weapons.find((one) => one.id === tally.weapon);
+    expect(ledger?.class).toBe("staff");
+    expect(ledger?.attacks[0]?.pattern).toBe("orbit");
+    expect(sayings(tally).every((key) => key in en)).toBe(true);
+  });
+
+  test("the validator catches a project piece outside its structure and a license too dear for a week", () => {
+    const [hearth, ...rest] = content.projects;
+    if (!hearth) throw new Error("no projects");
+    expect(issuesOf({ ...content, projects: [{ ...hearth, piece: "te.bed" }, ...rest] })).toContain(
+      "schema projects[project.town_hearth].piece",
+    );
+    const [first, ...others] = content.licenses;
+    if (!first) throw new Error("no licenses");
+    expect(issuesOf({ ...content, licenses: [{ ...first, merit: 5000 }, ...others] })).toContain(
+      "schema licenses[license.backpack_plus].merit",
     );
   });
 });

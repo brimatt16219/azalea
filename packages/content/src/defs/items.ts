@@ -1,5 +1,6 @@
 import { combatItems } from "./combat";
 import { craftsItems } from "./crafts";
+import { townItems } from "./town";
 import { kitchenItems } from "./kitchen";
 import { priced } from "./prices";
 import { watersItems } from "./waters";
@@ -273,4 +274,6 @@ export const items = priced([
   // v0.4 stage B, Adventure.
   ...combatItems,
   ...meadowItems,
+  // v0.4 stage C, the Town.
+  ...townItems,
 ] as const);

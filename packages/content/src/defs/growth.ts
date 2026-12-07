@@ -1,6 +1,7 @@
 import { defineSpecies, defineStructure } from "../define";
 import type { FLOWER_TYPES, RARITIES } from "../schema";
 import { fieldsSpecies, fieldsStructures } from "./fields";
+import { townStructures } from "./town";
 
 const LOG = "block.heartwood_log";
 const LEAVES = "block.heartwood_leaves";
@@ -63,6 +64,8 @@ export const structures = [
     cells: treeCells("block.sandwillow_leaves"),
   }),
   ...fieldsStructures,
+  // v0.4 stage C: the community projects and the house kits.
+  ...townStructures,
 ] as const;
 
 const FARMING = { skill: "skill.farming", amount: 6 } as const;

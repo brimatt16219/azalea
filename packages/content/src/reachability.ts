@@ -22,6 +22,8 @@ import type {
   TileEntityDef,
   ToolModifierDef,
   VillagerDef,
+  LicenseDef,
+  ProjectDef,
 } from "./schema";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
@@ -49,6 +51,8 @@ export interface ReachabilityInput {
   dungeons?: readonly DungeonDef[];
   rooms?: readonly RoomDef[];
   creatures?: readonly CreatureDef[];
+  projects?: readonly ProjectDef[];
+  licenses?: readonly LicenseDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -64,6 +68,8 @@ export interface ReachabilityResult {
   unreachableCookRecipes: string[];
   /** Quests that can never be completed, in the order a player would meet them. */
   unreachableQuests: string[];
+  /** Community projects that can never be finished. */
+  unreachableProjects: string[];
 }
 
 /**
@@ -100,6 +106,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const doneRecipes = new Set<string>();
   const doneCooking = new Set<string>();
   const doneQuests = new Set<string>();
+  const doneProjects = new Set<string>();
   const flags = new Set<string>();
   const fluids = new Set<string>();
   /** Rooms of docked dungeons, and creatures in them a weapon can soothe. */
@@ -297,6 +304,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         );
       }
       if (of === undefined) return true;
+      // Meeting, talking to or befriending a villager needs them on the island.
+      if (of.startsWith("villager.")) return arriving().some((one) => one.id === of);
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
       // A harvest in a season, of some stars or with a mutation needs a crop to grow.
@@ -321,6 +330,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if ("distinct" in objective) return growing(objective.tag).size >= objective.atLeast;
     if ("standing" in objective) return worldHas(objective.standing);
     if ("flag" in objective) return flags.has(objective.flag);
+    if ("project" in objective) return doneProjects.has(objective.project);
+    if ("projects" in objective) return doneProjects.size >= objective.projects;
+    if ("licensed" in objective) {
+      const open = (input.licenses ?? []).filter((one) => one.requires.every(possible));
+      return open.length >= objective.licensed;
+    }
     if ("villagers" in objective) {
       // Inside an arrival, count the round before; anywhere else, everyone who can come.
       return (inArrival > 0 ? arrivedBefore : arriving().length) >= objective.villagers;
@@ -431,6 +446,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (item.use?.kind === "convert" && worldBlocks.has(item.use.block)) {
         add(worldTileEntities, item.use.into);
       }
+      // A house kit puts up its structure at once (6.6).
+      if (item.use?.kind === "kit") {
+        const built = structuresById.get(item.use.structure);
+        for (const cell of built?.cells ?? []) add(worldBlocks, cell.block);
+        for (const piece of built?.pieces ?? []) add(worldTileEntities, piece.te);
+      }
       // A kit turns a chest that stands into the next one (6.11).
       if (item.use?.kind === "upgrade" && worldTileEntities.has(item.use.from)) {
         add(worldTileEntities, item.use.into);
@@ -513,6 +534,19 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
     }
 
+    // A community project opens once it can be proposed and everything it needs can be had (5.6).
+    for (const project of input.projects ?? []) {
+      if (doneProjects.has(project.id)) continue;
+      if (!project.requires.every(possible)) continue;
+      if (!project.needs.every((need) => haveItems.has(need.item))) continue;
+      if (!(project.fluids ?? []).every((need) => fluids.has(need.fluid))) continue;
+      add(doneProjects, project.id);
+      add(flags, project.perk);
+      const built = structuresById.get(project.structure);
+      for (const cell of built?.cells ?? []) add(worldBlocks, cell.block);
+      for (const piece of built?.pieces ?? []) add(worldTileEntities, piece.te);
+    }
+
     for (const quest of input.quests ?? []) {
       if (doneQuests.has(quest.id)) continue;
       if (!quest.needs.every((need) => doneQuests.has(need))) continue;
@@ -567,5 +601,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       .map((r) => r.id)
       .filter((id) => !doneCooking.has(id)),
     unreachableQuests: (input.quests ?? []).map((q) => q.id).filter((id) => !doneQuests.has(id)),
+    unreachableProjects: (input.projects ?? [])
+      .map((one) => one.id)
+      .filter((id) => !doneProjects.has(id)),
   };
 }

@@ -176,6 +176,15 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     const friends = draft.lookups.villagers.filter((def) => hearts(def.id) >= objective.hearts);
     return toward(friends.length, objective.befriended);
   }
+  // A project's opening sets its perk, a world flag named like the project (5.6).
+  if ("project" in objective) return toward(draft.flags[objective.project] === true ? 1 : 0, 1);
+  if ("projects" in objective) {
+    const done = draft.lookups.projects.filter((def) => draft.flags[def.perk] === true);
+    return toward(done.length, objective.projects);
+  }
+  // Merit and licenses join the character with their rules (row 10); until then none is held.
+  if ("merit" in objective) return toward(0, objective.merit);
+  if ("licensed" in objective) return toward(0, objective.licensed);
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 

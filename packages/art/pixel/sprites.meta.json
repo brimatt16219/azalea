@@ -154,6 +154,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -284,6 +293,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -414,6 +432,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -544,6 +571,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -674,6 +710,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -804,6 +849,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -934,6 +988,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1064,6 +1127,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1194,6 +1266,15 @@
         "soil_1": "stone_1",
         "soil_2": "stone_2",
         "soil_3": "stone_3"
+      },
+      "ledger": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -2866,5 +2947,48 @@
   },
   "block.leaf_pad.top": {
     "edges": "rough"
+  },
+  "item.house_kit": {
+    "variants": {
+      "room": {
+        "warm_1": "wood_2",
+        "warm_2": "wood_3",
+        "warm_3": "wood_4"
+      },
+      "porch": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3"
+      }
+    }
+  },
+  "ui.license": {
+    "variants": {
+      "ranch": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3"
+      },
+      "cafe": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3"
+      },
+      "helper_slot": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "water_3"
+      },
+      "shop_stock": {
+        "warm_1": "warm_3",
+        "warm_2": "warm_4",
+        "warm_3": "warm_5"
+      },
+      "cozy_bench": {
+        "warm_1": "leaf_1",
+        "warm_2": "leaf_2",
+        "warm_3": "leaf_3"
+      }
+    }
   }
 }

@@ -50,6 +50,10 @@ export const CreatureIdSchema = idSchema("creature");
 export const DungeonIdSchema = idSchema("dungeon");
 export const RoomIdSchema = idSchema("room");
 export const MuralIdSchema = idSchema("mural");
+export const MilestoneIdSchema = idSchema("milestone");
+export const LicenseIdSchema = idSchema("license");
+export const ProjectIdSchema = idSchema("project");
+export const ServiceIdSchema = idSchema("service");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -243,6 +247,11 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
     /** The block a seed grows in a socket's gap: a leaf pad that stays (row 7b). */
     pad: BlockIdSchema,
   }),
+  /**
+   * Used up when placed: its structure goes up at once, into empty cells only,
+   * with the origin on the ground cell aimed at (a house kit, 5.6 and 6.6).
+   */
+  z.strictObject({ kind: z.literal("kit"), structure: StructureIdSchema }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -840,7 +849,16 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.enum(["bed", "door", "seat", "comfort"]),
     value: z.number().optional(),
+    /** A seat that gives its sitter a modifier for a while (the warm bath gives "refreshed"). */
+    gives: z.strictObject({ modifier: ModifierIdSchema, minutes: count }).optional(),
   }),
+  /**
+   * The notice board (5.4 and 5.6): where projects are proposed and orders are
+   * posted. A locker opens the character's own locker (3.1), wherever it stands.
+   */
+  z.strictObject({ kind: z.enum(["noticeBoard", "locker"]) }),
+  /** Gives each character `perDay` of an item once a day, from 6:00 (the Bakery's bread basket). */
+  z.strictObject({ kind: z.literal("basket"), item: ItemIdSchema, perDay: count }),
   z.strictObject({ kind: z.literal("multiblockController"), pattern: otherId }),
   /**
    * A Foundry (6.2): melts what its processor holds into a tank of several
@@ -939,6 +957,26 @@ export const StructureDefSchema = z.strictObject({
       }),
     )
     .min(1),
+  /**
+   * Tile entities that come with it (a kit's door, a project's function
+   * piece), placed like its blocks, into empty cells only (6.6).
+   */
+  pieces: z
+    .array(
+      z.strictObject({
+        dx: cell,
+        dy: cell,
+        dz: z
+          .number()
+          .int()
+          .min(0)
+          .max(ZONE_LAYERS - 1),
+        te: TileEntityIdSchema,
+      }),
+    )
+    .optional(),
+  /** Can be turned a quarter at a time when placed (a project site, a house kit). */
+  rotates: z.literal(true).optional(),
 });
 export type StructureDef = z.infer<typeof StructureDefSchema>;
 
@@ -1224,6 +1262,23 @@ export const COUNTER_KINDS = [
   "soothed",
   /** A dungeon room someone walked into, by room. */
   "entered",
+  // v0.4 stage C (docs/25-milestone-v0.4-spec.md, 5.5): what the milestones count.
+  /** A block placed, by block. */
+  "placed",
+  /** A block broken, by block. */
+  "broken",
+  /** A stack put in a shipping crate. */
+  "shipped",
+  /** A first talk of the day with a villager, by villager. */
+  "talked",
+  /** A gift given, by villager. */
+  "gifted",
+  /** Things given to a community project, by project. */
+  "donated",
+  /** Things handed in to an order on the notice board. */
+  "orders",
+  /** A house kit put up, by kit item. */
+  "kits",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1262,6 +1317,14 @@ export type Objective =
   | { friendship: string; hearts: number }
   /** This many villagers at this many hearts or more. */
   | { befriended: number; hearts: number }
+  /** Merit earned in all (the character's own, or any member's for a world quest). */
+  | { merit: number }
+  /** Licenses held (the character's own, or any member's for a world quest). */
+  | { licensed: number }
+  /** A community project finished. */
+  | { project: string }
+  /** This many community projects finished. */
+  | { projects: number }
   | { flag: string };
 
 export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
@@ -1278,6 +1341,10 @@ export const ObjectiveSchema: z.ZodType<Objective> = z.lazy(() =>
     z.strictObject({ villagers: count }),
     z.strictObject({ friendship: VillagerIdSchema, hearts: hearts }),
     z.strictObject({ befriended: count, hearts: hearts }),
+    z.strictObject({ merit: count }),
+    z.strictObject({ licensed: count }),
+    z.strictObject({ project: ProjectIdSchema }),
+    z.strictObject({ projects: count }),
     z.strictObject({ flag: otherId }),
   ]),
 );
@@ -2032,3 +2099,92 @@ export const DungeonDefSchema = z.strictObject({
   mural: MuralIdSchema,
 });
 export type DungeonDef = z.infer<typeof DungeonDefSchema>;
+
+/**
+ * A milestone (docs/25-milestone-v0.4-spec.md, 5.5): something a character
+ * does that gives Merit. Three daily ones are drawn each morning for each
+ * character and count only that day; lifetime ones count for good.
+ */
+export const MilestoneDefSchema = z.strictObject({
+  id: MilestoneIdSchema,
+  kind: z.enum(["daily", "lifetime"]),
+  name: StringKeySchema,
+  objective: ObjectiveSchema,
+  merit: count,
+});
+export type MilestoneDef = z.infer<typeof MilestoneDefSchema>;
+
+/**
+ * A license (5.5): bought at Pip's station with Merit, it sets its flags for
+ * that character for good. What a flag does is the rule that reads it.
+ */
+export const LicenseDefSchema = z.strictObject({
+  id: LicenseIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  merit: count,
+  /** All of them must hold for the character before it is offered. */
+  requires: z.array(ObjectiveSchema),
+  grants: z.array(otherId).min(1),
+  icon: SpriteRefSchema,
+});
+export type LicenseDef = z.infer<typeof LicenseDefSchema>;
+
+/**
+ * A community project (5.6, engines 1 and 7): proposed at the notice board,
+ * placed as a site, given to by anyone, and opened the morning after it is
+ * full. Amounts are for one player, times `mul` (6.6). Its `piece` is one of
+ * the structure's pieces, standing as scaffolding until the opening.
+ */
+export const ProjectDefSchema = z.strictObject({
+  id: ProjectIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  structure: StructureIdSchema,
+  needs: z.array(z.strictObject({ item: ItemIdSchema, count })).min(1),
+  /** Fluids poured in from buckets, in millibuckets. */
+  fluids: z.array(z.strictObject({ fluid: FluidIdSchema, mb: count })).optional(),
+  /** All of them must hold for the world before it is proposed. */
+  requires: z.array(ObjectiveSchema),
+  piece: TileEntityIdSchema,
+  /** A world flag set at the opening; the rules that read it are the perk. */
+  perk: otherId,
+  icon: SpriteRefSchema,
+});
+export type ProjectDef = z.infer<typeof ProjectDefSchema>;
+
+/** What a villager's service does (5.17), each a rule of its own. */
+export const SERVICE_KINDS = [
+  "soil_reading",
+  "seed_swap",
+  "raise_plot",
+  "fetch",
+  "graft",
+  "temper",
+  "rework",
+  "recipe_of_day",
+  "fish_of_day",
+  "dye",
+  "move_site",
+  "thanks",
+] as const;
+export type ServiceKind = (typeof SERVICE_KINDS)[number];
+
+/**
+ * A service (5.17, D-097): something a villager does at their station for a
+ * character with enough hearts, on what they bring or on them. It gives no
+ * item of its own, so it is not a recipe (D-119).
+ */
+export const ServiceDefSchema = z.strictObject({
+  id: ServiceIdSchema,
+  villager: VillagerIdSchema,
+  kind: z.enum(SERVICE_KINDS),
+  name: StringKeySchema,
+  text: StringKeySchema,
+  /** Hearts with the villager before it is offered (0 for Tally's thanks). */
+  hearts: z.number().int().min(0).max(10),
+  pels: z.number().int().min(0),
+  /** How many times each character may use it a day. */
+  perDay: count,
+});
+export type ServiceDef = z.infer<typeof ServiceDefSchema>;
