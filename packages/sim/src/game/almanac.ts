@@ -182,9 +182,20 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     const done = draft.lookups.projects.filter((def) => draft.flags[def.perk] === true);
     return toward(done.length, objective.projects);
   }
-  // Merit and licenses join the character with their rules (row 10); until then none is held.
-  if ("merit" in objective) return toward(0, objective.merit);
-  if ("licensed" in objective) return toward(0, objective.licensed);
+  // Merit earned and licenses held (5.5): a story step's own, or the most of any member here.
+  const most = (of: (player: Player) => number) =>
+    check.player ? of(check.player) : Math.max(0, ...[...draft.players.values()].map(of));
+  if ("merit" in objective)
+    return toward(
+      most((one) => one.meritEarned),
+      objective.merit,
+    );
+  if ("licensed" in objective) {
+    return toward(
+      most((one) => one.licenses.length),
+      objective.licensed,
+    );
+  }
   return toward(draft.flags[objective.flag] === true ? 1 : 0, 1);
 }
 
@@ -194,6 +205,15 @@ function measure(check: Check, objective: Objective, before: number | undefined)
  */
 export function objectivesHold(draft: Draft, objectives: readonly Objective[]): boolean {
   const check: Check = { draft, census: new Census(draft), slow: true, lenient: false };
+  return objectives.every((objective) => measure(check, objective, undefined).met);
+}
+
+/**
+ * Whether objectives hold for one character, counted as a story step counts
+ * them (6.4): a license's needs (5.5) and a lifetime milestone.
+ */
+export function holdsFor(draft: Draft, player: Player, objectives: readonly Objective[]): boolean {
+  const check: Check = { draft, census: new Census(draft), slow: true, lenient: false, player };
   return objectives.every((objective) => measure(check, objective, undefined).met);
 }
 

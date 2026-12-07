@@ -506,6 +506,8 @@ export const balance = {
     helperSlots: 1,
     /** Health a second while sitting, with the cozy bench. */
     benchHealPerSec: 1,
+    /** With Shop stock II, a later shelf of a villager's shop opens from this many hearts. */
+    stockHearts: 1,
   },
   /** Community projects (5.6, call 18): amounts times 1 + perMember for each member past the first. */
   projects: {

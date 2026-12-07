@@ -64,6 +64,7 @@ import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
 import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
+import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
 
@@ -274,6 +275,8 @@ export function place(
     const id = block.rotates ? facedBlockId(block.id, a.facing ?? DEFAULT_FACING) : block.id;
     zone.setBlock(a.x, a.y, a.z, id);
     remember(draft, player.profileId, zone, a, stack.item, id);
+    // What Merit's milestones count (5.5).
+    draft.count("placed", stack.item);
     return undefined;
   }
 
@@ -293,6 +296,7 @@ export function place(
   startGrowth(draft, zone, entity);
   settleAround(draft, zone, a);
   remember(draft, player.profileId, zone, a, stack.item, null);
+  draft.count("placed", stack.item);
   return undefined;
 }
 
@@ -316,6 +320,8 @@ function open(draft: Draft, player: Player, zone: ZoneDraft, at: Cell): Outcome 
     cell = { x: owner.entity.x, y: owner.entity.y, z: owner.entity.z };
   }
   const entity = zone.entity(cell.x, cell.y, cell.z);
+  // A locker opens the character's own locker, the same from every one (3.1).
+  if (isLocker(zone, cell)) return openLocker(draft, closeContainer(draft, player), cell);
   // A chest shows its slots, a machine its own screen. Both are "open" to the rules.
   if (!entity?.state.container && !machineAt(zone, cell)) return "wrong_target";
   const closed = closeContainer(draft, player);
@@ -942,7 +948,9 @@ function toolModify(
 
 function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"moveItem">): Outcome {
   const chest = player.open ? zone.entity(player.open.x, player.open.y, player.open.z) : undefined;
-  const chestSlots = chest?.state.container?.slots;
+  // An open locker holds the character's own slots, not the block's (3.1).
+  const locker = player.open && isLocker(zone, player.open) ? player.locker : undefined;
+  const chestSlots = locker ?? chest?.state.container?.slots;
   const usesChest = a.from.c === "container" || a.to.c === "container";
   if (usesChest && (!chest || !chestSlots)) return "not_allowed";
   // Nothing goes into a pot while it cooks (6.7).
@@ -1016,7 +1024,10 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   const inventory = a.from.c === "inv" ? from : a.to.c === "inv" ? to : null;
   const container = a.from.c === "container" ? from : a.to.c === "container" ? to : null;
   if (inventory) setInventory(draft, player, inventory);
-  if (container && chest) {
+  if (container && locker) {
+    draft.setPlayer({ ...(draft.player(player.profileId) ?? player), locker: container });
+    draft.out.push({ type: "locker", profileId: player.profileId });
+  } else if (container && chest) {
     zone.putEntity(
       { ...chest, state: { ...chest.state, container: { slots: container } } },
       "container",
@@ -1139,6 +1150,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "licenseBuy":
+      return buyLicense(draft, player, action.license);
+    case "kitPlace":
+      return placeKit(draft, player, zone, action);
     case "sleepVote":
       return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":

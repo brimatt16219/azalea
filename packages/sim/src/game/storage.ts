@@ -3,6 +3,7 @@ import { completeTileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, canMerge, takeFromSlot } from "./inventory";
 import type { Cell, GameReject, Player } from "./state";
+import { licensed } from "./town";
 
 /**
  * Storage (docs/24-milestone-v0.3-spec.md, 6.11): a kit turns a chest into
@@ -156,6 +157,10 @@ export function wearBackpack(draft: Draft, player: Player, slot: number): Outcom
   if (!taken) return "missing_items";
   const extra = Array<null>(draft.balance.storage.backpackSlots).fill(null);
   const worn = { ...player, backpack: true };
-  setInventory(draft, worn, [...taken.slots, ...extra]);
+  // The larger backpack's slots come with the backpack, when it was bought first (5.5).
+  const more = licensed(player, "license.backpack_plus")
+    ? Array<null>(draft.balance.licenses.backpackSlots).fill(null)
+    : [];
+  setInventory(draft, worn, [...taken.slots, ...extra, ...more]);
   return undefined;
 }

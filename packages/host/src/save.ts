@@ -21,6 +21,7 @@ import {
   type DungeonState,
   type HeldModifier,
   type ItemStack,
+  type Milestones,
   type Payout,
   type PlotState,
   type QuestDone,
@@ -211,6 +212,13 @@ export interface CharacterV3 {
   /** v0.4: the weapon slots (three, open or not) and the accessory slots (5.11). */
   readonly weapons: readonly (ItemStack | null)[];
   readonly accessories: readonly (ItemStack | null)[];
+  /** v0.4 stage C: Merit, milestones and licenses (5.5), and the locker (3.1). */
+  readonly merit: number;
+  readonly meritEarned: number;
+  readonly milestones: Milestones;
+  readonly lifetime: readonly string[];
+  readonly licenses: readonly string[];
+  readonly locker: readonly (ItemStack | null)[];
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

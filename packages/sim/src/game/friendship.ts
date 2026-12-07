@@ -13,6 +13,7 @@ import type {
   TradeOffer,
   Villager,
 } from "./state";
+import { addMerit, tradeHearts } from "./town";
 import { buysLeft, villagerAt, villagerCell } from "./villagers";
 
 /**
@@ -160,7 +161,7 @@ export function tradeOffers(draft: Draft, player: Player, def: VillagerDef): Tra
     recipeId: recipe.id,
     left: Math.max(0, (recipe.dailyLimit ?? 0) - (draft.daily[tradeKey(recipe)] ?? 0)),
     pels: tradePrice(draft, player, recipe),
-    hearts: recipe.hearts ?? 0,
+    hearts: tradeHearts(draft, player, recipe.hearts ?? 0),
   }));
 }
 
@@ -248,6 +249,7 @@ export function talk(
       };
       draft.out.push({ type: "requests" });
       draft.tally("requests");
+      addMerit(draft, player.profileId, draft.balance.requests.merit);
       gave = "request";
       line = pick(draft, def.talk.gift.loved);
     } else {
@@ -281,7 +283,12 @@ export function talk(
     draft.tally("met");
   }
   let points = 0;
-  if (was.talkedDay !== day) points += rules.talk;
+  if (was.talkedDay !== day) {
+    points += rules.talk;
+    // What Merit's milestones count (5.5): a first talk of the day, and a gift.
+    draft.count("talked", def.id);
+  }
+  if (gave !== null && gave !== "request") draft.count("gifted", def.id);
   if (gave === "request") points += rules.request;
   else if (gave) points += rules.gift[gave] * (birthday ? rules.birthdayMul : 1);
   if (points > 0 || first) befriend(draft, player.profileId, def.id, points);

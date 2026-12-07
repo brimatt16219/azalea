@@ -1,6 +1,7 @@
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { takeFromSlot } from "./inventory";
 import { startGenerator, startMachine } from "./machines";
+import { licensedHelpers } from "./town";
 import type { Cell, GameReject, Player } from "./state";
 
 type Outcome = GameReject | undefined;
@@ -37,7 +38,7 @@ export function helpersAtWork(draft: Draft): number {
 /** How many helpers the world may have, by the petals it has opened. */
 export function helperCap(draft: Draft): number {
   const { cap } = draft.balance.helpers;
-  return cap[Math.min(draft.blooms, cap.length - 1)] ?? 0;
+  return (cap[Math.min(draft.blooms, cap.length - 1)] ?? 0) + licensedHelpers(draft);
 }
 
 /** The helper in hand moves into the slot of what the player points at (6.4). */

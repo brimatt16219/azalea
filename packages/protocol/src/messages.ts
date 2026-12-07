@@ -25,6 +25,8 @@ import {
   WeaponIdSchema,
   CreatureIdSchema,
   DungeonIdSchema,
+  LicenseIdSchema,
+  MilestoneIdSchema,
   RoomIdSchema,
   ZONE_LAYERS,
   balance,
@@ -115,6 +117,10 @@ export const RejectReasonSchema = z.enum([
   "wrong_slot",
   // v0.4 stage B, dungeons
   "shut",
+  // v0.4 stage C, the Town
+  "no_merit",
+  "licensed",
+  "no_home",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -168,7 +174,8 @@ const chunkY = z
 /** Slots in a character's inventory: the hotbar, then the bag. */
 export const INVENTORY_SLOTS = balance.inventory.hotbarSlots + balance.inventory.bagSlots;
 /** With a backpack worn, the bag is bigger for good (6.11). */
-export const MAX_INVENTORY_SLOTS = INVENTORY_SLOTS + balance.storage.backpackSlots;
+export const MAX_INVENTORY_SLOTS =
+  INVENTORY_SLOTS + balance.storage.backpackSlots + balance.licenses.backpackSlots;
 const slot = z
   .number()
   .int()
@@ -242,6 +249,27 @@ export const ItemStackSchema = z.strictObject({
 export type ItemStack = z.infer<typeof ItemStackSchema>;
 
 const slots = z.array(ItemStackSchema.nullable());
+
+/**
+ * A character's Merit (5.5): what they can spend, all they have earned,
+ * today's daily milestones with how far each is, the lifetime ones reached
+ * and the licenses held.
+ */
+export const MeritSchema = z.strictObject({
+  merit: z.number().int().min(0),
+  earned: z.number().int().min(0),
+  today: z.array(
+    z.strictObject({
+      milestone: MilestoneIdSchema,
+      value: z.number().int().min(0),
+      target: z.number().int().min(0),
+      done: z.boolean(),
+    }),
+  ),
+  lifetime: z.array(MilestoneIdSchema),
+  licenses: z.array(LicenseIdSchema),
+});
+export type Merit = z.infer<typeof MeritSchema>;
 
 export const ActivitySchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -643,6 +671,10 @@ export const clientMessages = {
   companionInvite: z.strictObject({ seq, villager: VillagerIdSchema.nullable() }),
   /** Turns Assist mode on or off for the world (6.8): bosses hit softer and wind up longer. */
   setAssist: z.strictObject({ seq, on: z.boolean() }),
+  /** Buys a license with Merit while Pip lives on the island (v0.4, 5.5). */
+  licenseBuy: z.strictObject({ seq, license: LicenseIdSchema }),
+  /** Puts up the house kit in `slot` with its origin on the ground cell aimed at, turned (5.6). */
+  kitPlace: z.strictObject({ seq, slot, ...cell, rotation: z.number().int().min(0).max(3) }),
   /**
    * Dev tools (D-086), honored only on a world whose server allows them:
    * a stage preset, things for the bag, the hour, the weather, Pels.
@@ -715,6 +747,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   equip: "action",
   companionInvite: "action",
   setAssist: "action",
+  licenseBuy: "action",
+  kitPlace: "action",
   dev: "action",
 };
 
@@ -987,6 +1021,10 @@ export const serverMessages = {
     }),
     /** Today's requests (5.4). */
     requests: z.array(DailyRequestSchema).max(8),
+    /** The character's Merit, milestones and licenses (v0.4, 5.5). */
+    merit: MeritSchema,
+    /** The character's own locker (3.1). */
+    locker: slots.max(balance.home.lockerSlots),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -1220,6 +1258,17 @@ export const serverMessages = {
   }),
   /** Today's requests, to everyone: drawn at 6:00, or one was done. */
   requests: z.strictObject({ list: z.array(DailyRequestSchema).max(8) }),
+  /**
+   * A character's Merit, milestones and licenses, to them alone (5.5), with
+   * the milestones just reached and the Merit each gave.
+   */
+  merit: MeritSchema.extend({
+    reached: z
+      .array(z.strictObject({ milestone: MilestoneIdSchema, merit: z.number().int().min(0) }))
+      .max(64),
+  }),
+  /** The character's own locker, to them alone, when it changes or they open one (3.1). */
+  locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
   /**
    * A shipping crate, to whoever has it open: which slots are theirs, and the
    * stacks of each item the crates sold this morning, for the day's dip (6.9).

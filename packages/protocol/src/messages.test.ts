@@ -76,13 +76,15 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   equip: { seq: 9, from: { c: "inv", slot: 3 }, to: { c: "weapon", slot: 0 } },
   companionInvite: { seq: 9, villager: "villager.bram" },
   setAssist: { seq: 9, on: true },
+  licenseBuy: { seq: 10, license: "license.cozy_bench" },
+  kitPlace: { seq: 11, slot: 0, x: 4, y: 5, z: 8, rotation: 1 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 41 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 43 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(41);
+    expect(types).toHaveLength(43);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -153,13 +155,13 @@ describe("client messages (7.1)", () => {
     }
   });
 
-  test("slots must be 0 to 44 (35 without a backpack), and the held slot 0 to 8 (acceptance test 36)", () => {
+  test("slots must be 0 to 53 (35 without a backpack, 44 without the larger one), and the held slot 0 to 8 (acceptance test 36)", () => {
     expect(INVENTORY_SLOTS).toBe(36);
-    expect(MAX_INVENTORY_SLOTS).toBe(45);
+    expect(MAX_INVENTORY_SLOTS).toBe(54);
     for (const type of ["place", "repair", "dropItem"] as const) {
       const good = GOOD_CLIENT[type] as object;
-      expect(ok(type, { ...good, slot: 44 })).toBe(true);
-      expect(ok(type, { ...good, slot: 45 })).toBe(false);
+      expect(ok(type, { ...good, slot: 53 })).toBe(true);
+      expect(ok(type, { ...good, slot: 54 })).toBe(false);
       expect(ok(type, { ...good, slot: -1 })).toBe(false);
       expect(ok(type, { ...good, slot: 1.5 })).toBe(false);
     }
@@ -187,8 +189,8 @@ describe("client messages (7.1)", () => {
 
   test("an interaction is aimed at a cell, or uses the thing in a slot (v0.2, 7.1)", () => {
     expect(ok("interact", { seq: 1, verb: "use", slot: 3 })).toBe(true);
-    expect(ok("interact", { seq: 1, verb: "use", slot: 44 })).toBe(true);
-    expect(ok("interact", { seq: 1, verb: "use", slot: 45 })).toBe(false);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 53 })).toBe(true);
+    expect(ok("interact", { seq: 1, verb: "use", slot: 54 })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "use", ...cell })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "till", slot: 3 })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "use", slot: 3, ...cell })).toBe(false);
@@ -342,6 +344,14 @@ const welcome = {
   requests: [
     { villager: "villager.fern", kind: "bring", ref: { tag: "crop" }, count: 4, doneBy: null },
   ],
+  merit: {
+    merit: 40,
+    earned: 90,
+    today: [{ milestone: "milestone.daily.harvest", value: 4, target: 20, done: false }],
+    lifetime: ["milestone.lifetime.place_1000"],
+    licenses: ["license.cozy_bench"],
+  },
+  locker: [null, null],
 };
 const summary = {
   awaySec: 10_800,
@@ -455,6 +465,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   friendship: { villager: "villager.fern", points: 500, heartUp: true },
   chain: { villager: "villager.fern", step: 1 },
   scene: { villager: "villager.fern", scene: "scene.fern.4", state: "play" },
+  merit: { ...welcome.merit, reached: [{ milestone: "milestone.daily.harvest", merit: 10 }] },
+  locker: { slots: [{ item: "item.dirt", count: 3 }, null] },
   requests: {
     list: [
       {
@@ -762,8 +774,11 @@ describe("refusal reasons (7.4)", () => {
       "downed",
       "wrong_slot",
       "shut",
+      "no_merit",
+      "licensed",
+      "no_home",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(57);
+    expect(RejectReasonSchema.options).toHaveLength(60);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -790,6 +805,9 @@ describe("refusal reasons (7.4)", () => {
       "refuse.tankFull",
       "refuse.tankEmpty",
       "refuse.missing",
+      "refuse.noMerit",
+      "refuse.licensed",
+      "refuse.noHome",
     ] as const) {
       expect(en[key].length).toBeGreaterThan(5);
       expect(en[key]).not.toContain("—");
@@ -797,8 +815,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 33", () => {
-  expect(PROTOCOL_VERSION).toBe(33);
+test("the protocol is at version 34", () => {
+  expect(PROTOCOL_VERSION).toBe(34);
 });
 
 describe("bindings (12)", () => {

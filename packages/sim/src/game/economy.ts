@@ -206,6 +206,8 @@ export function ship(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
     { ...crate, state: { ...crate.state, container: { slots: put.slots, owners: put.owners } } },
     "container",
   );
+  // What Merit's milestones count (5.5).
+  draft.count("shipped", held.item);
   return undefined;
 }
 
@@ -319,6 +321,7 @@ export function crateMove(
     const taken = takeFromSlot(inventory, from.slot, put.moved);
     if (!taken) return "missing_items";
     save(put.slots, put.owners, taken.slots);
+    draft.count("shipped", source.item);
     return undefined;
   }
 

@@ -25,6 +25,7 @@ import {
   type DungeonView,
   type Facing,
   type MachineView,
+  type Merit,
   type AwaySummary,
   type PlayerPresence,
   type PublicTileEntity,
@@ -236,6 +237,36 @@ function requestsView(list: GameState["requests"]["list"]): DailyRequest[] {
   return list.flatMap((one) =>
     isVillager(one.villager) ? [{ ...one, villager: one.villager }] : [],
   );
+}
+
+/**
+ * A character's Merit as the protocol sends it (5.5): today's milestones with
+ * how far each has come since it was drawn.
+ */
+function meritView(game: GameState, player: Player): Merit {
+  const { milestones } = player;
+  return {
+    merit: player.merit,
+    earned: player.meritEarned,
+    today: milestones.ids.flatMap((id, index) => {
+      const def = LOOKUPS.milestone(id);
+      const objective = def?.objective;
+      if (!objective || !("count" in objective) || !("atLeast" in objective)) return [];
+      const since = (game.counters[objective.count] ?? 0) - (milestones.base[index] ?? 0);
+      const done = milestones.done.includes(id);
+      const target = objective.atLeast;
+      return [
+        {
+          milestone: id,
+          value: done ? target : Math.max(0, Math.min(since, target)),
+          target,
+          done,
+        },
+      ];
+    }),
+    lifetime: player.lifetime.filter((id) => LOOKUPS.milestone(id) !== undefined),
+    licenses: player.licenses.filter((id) => LOOKUPS.license(id) !== undefined),
+  };
 }
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
@@ -598,6 +629,8 @@ export class WorldHost {
           chains: byVillager(player.chains),
         },
         requests: requestsView(this.game.requests.list),
+        merit: meritView(this.game, player),
+        locker: [...player.locker],
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -775,6 +808,13 @@ export class WorldHost {
       // A villager who is no longer in the game is forgotten.
       friendship: byVillager(saved.friendship),
       chains: byVillager(saved.chains),
+      merit: saved.merit,
+      meritEarned: saved.meritEarned,
+      // A milestone that is no longer in the game is forgotten (the day's draw keeps its place).
+      milestones: saved.milestones,
+      lifetime: saved.lifetime.filter((id) => LOOKUPS.milestone(id)),
+      licenses: saved.licenses.filter((id) => LOOKUPS.license(id)),
+      locker: fresh.locker.map((empty, slot) => saved.locker[slot] ?? empty),
     };
   }
 
@@ -807,6 +847,12 @@ export class WorldHost {
       chains: player.chains,
       weapons: player.weapons,
       accessories: player.accessories,
+      merit: player.merit,
+      meritEarned: player.meritEarned,
+      milestones: player.milestones,
+      lifetime: player.lifetime,
+      licenses: player.licenses,
+      locker: player.locker,
     };
   }
 
@@ -899,6 +945,10 @@ export class WorldHost {
     const opened = new Set<string>();
     /** The day's requests were drawn or one was done: everyone gets the list once. */
     let requestsChanged = false;
+    /** Characters whose Merit changed, with the milestones they reached (5.5). */
+    const merits = new Map<string, { milestone: string; merit: number }[]>();
+    /** Characters whose locker changed or who opened one (3.1). */
+    const lockers = new Set<string>();
     /** Dungeon zones whose progress changed, told once after the events. */
     const dungeons = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
@@ -1235,6 +1285,18 @@ export class WorldHost {
         case "requests":
           requestsChanged = true;
           break;
+        case "merit":
+          if (!merits.has(event.profileId)) merits.set(event.profileId, []);
+          break;
+        case "milestone": {
+          const reached = merits.get(event.profileId) ?? [];
+          reached.push({ milestone: event.milestone, merit: event.merit });
+          merits.set(event.profileId, reached);
+          break;
+        }
+        case "locker":
+          lockers.add(event.profileId);
+          break;
         case "arrived":
           if (!isVillager(event.villager)) break;
           this.broadcast({
@@ -1443,6 +1505,22 @@ export class WorldHost {
       this.broadcast({
         type: "requests",
         payload: { list: requestsView(this.game.requests.list) },
+      });
+    }
+    for (const [profileId, reached] of merits) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "merit",
+        payload: { ...meritView(this.game, player), reached },
+      });
+    }
+    for (const profileId of lockers) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "locker",
+        payload: { slots: [...player.locker] },
       });
     }
 
@@ -1744,6 +1822,16 @@ export class WorldHost {
       case "setAssist": {
         const { seq, on } = message.payload;
         act({ type: "setAssist", profileId, on }, seq);
+        return;
+      }
+      case "licenseBuy": {
+        const { seq, license } = message.payload;
+        act({ type: "licenseBuy", profileId, license }, seq);
+        return;
+      }
+      case "kitPlace": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "kitPlace", profileId, ...rest }, seq);
         return;
       }
       case "dev":

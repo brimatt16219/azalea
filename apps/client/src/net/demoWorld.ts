@@ -171,6 +171,8 @@ export function createDemoWorld(): DemoWorld {
           doneBy: null,
         },
       ],
+      merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
+      locker: [],
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },

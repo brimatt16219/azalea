@@ -343,6 +343,8 @@ function completeBreak(
   target: ReturnType<typeof breakTargetAt> & { ok: true },
 ): void {
   const { entity, tool: wanted, minTier, source, also } = target.target;
+  // What Merit's milestones count (5.5).
+  draft.count("broken", source);
   let bestTier = 0;
   // The first helper whose tool has drops of its own decides what falls (a hammer).
   let special: string | undefined;
