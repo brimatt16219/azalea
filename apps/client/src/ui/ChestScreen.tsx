@@ -1,4 +1,5 @@
 import type { StringKey } from "@azalea/content";
+import type { ItemStack } from "@azalea/protocol";
 import { componentOf } from "@azalea/sim";
 import { useState } from "react";
 import { t } from "../i18n";
@@ -16,10 +17,16 @@ import { Sheet } from "./Sheet";
  * stack across. With "Place by hand" on, pick a thing and then the exact
  * slot it should go to, on either side.
  */
-export function ChestScreen() {
+export function ChestScreen({
+  bag,
+}: {
+  bag?: { title: string; slots: readonly (ItemStack | null)[] };
+}) {
   const inventory = usePlay((state) => state.inventory);
-  const container = usePlay((state) => state.container);
-  const def = usePlay((state) => state.containerDef);
+  const open = usePlay((state) => state.container);
+  const def = usePlay((state) => (bag ? null : state.containerDef));
+  // The pup's bag opens here too, in place of a chest (5.9).
+  const container = bag ? { slots: bag.slots } : open;
   const move = usePlay((state) => state.move);
   const close = usePlay((state) => state.close);
   const crate = usePlay((state) => state.crate);
@@ -57,7 +64,7 @@ export function ChestScreen() {
   const dippedToday = crate ? Object.values(crate.sold).some((count) => count > 0) : false;
 
   return (
-    <Sheet title={t(name ?? "ui.chest.title")} onClose={close}>
+    <Sheet title={bag?.title ?? t(name ?? "ui.chest.title")} onClose={close}>
       <div className={grid}>
         {container.slots.map((stack, slot) => (
           <ItemSlot

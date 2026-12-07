@@ -12,6 +12,7 @@ import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
 import { PhotoBar } from "./PhotoBar";
 import { MirrorScreen, SignScreen } from "./HomeScreens";
+import { PetScreen, PupBagScreen } from "./PetScreens";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
 import { SceneScreen, SellScreen, TalkScreen, TradeScreen } from "./TalkScreen";
@@ -66,6 +67,10 @@ export function PlayOverlay() {
       return <SignScreen />;
     case "mirror":
       return <MirrorScreen />;
+    case "pet":
+      return <PetScreen />;
+    case "pupBag":
+      return <PupBagScreen />;
     default:
       return <Hud />;
   }
