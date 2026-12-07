@@ -1039,16 +1039,17 @@ export class WorldScene extends Phaser.Scene {
     if (place && !first) gameBus.emit("world:place", { key: place });
   }
 
-  /** A seed flies from a sling to where it stopped, and puffs there (5.12). */
+  /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
   private slung(shot: SlingShot): void {
-    if (!this.textures.get(ATLAS).has(SEED_SPRITE)) return;
+    const sprite = shot.tool === "lantern" ? GLINT : SEED_SPRITE;
+    if (!this.textures.get(ATLAS).has(sprite)) return;
     const from = this.groundPoint(shot.x, shot.y);
     const to = this.groundPoint(shot.tx, shot.ty);
     const flightMs = (1000 * Math.hypot(shot.tx - shot.x, shot.ty - shot.y)) / SEED_SPEED;
-    const image = this.add.image(from.px, from.py - TILE / 2, ATLAS, SEED_SPRITE).setDepth(1e6 - 2);
+    const image = this.add.image(from.px, from.py - TILE / 2, ATLAS, sprite).setDepth(1e6 - 2);
     this.effects.push({
       image,
-      sprite: SEED_SPRITE,
+      sprite,
       startMs: this.frameAtMs,
       untilMs: this.frameAtMs + flightMs,
       shot: { px: from.px, py: from.py - TILE / 2, tx: to.px, ty: to.py - TILE / 2, flightMs },

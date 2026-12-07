@@ -77,7 +77,15 @@ describe("world mirror", () => {
     changes.length = 0;
     const event = { kind: "mural", fragment: 2 } as const;
     mirror.apply({ type: "dungeonEvent", payload: event });
-    const shot = { profileId: "ada", x: 1.5, y: 2.5, tx: 5.5, ty: 2.5, hit: "bell" } as const;
+    const shot = {
+      profileId: "ada",
+      tool: "sling",
+      x: 1.5,
+      y: 2.5,
+      tx: 5.5,
+      ty: 2.5,
+      hit: "bell",
+    } as const;
     mirror.apply({ type: "slung", payload: shot });
     mirror.apply({
       type: "docked",

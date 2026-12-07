@@ -1465,12 +1465,27 @@ export const serverMessages = {
    */
   slung: z.strictObject({
     profileId: id,
+    /** A seed from the sling, or the Ember Lantern's flame (D-142). */
+    tool: z.enum(["sling", "lantern"]),
     x: coord,
     y: coord,
     tx: coord,
     ty: coord,
     hit: z
-      .enum(["bell", "socket", "pod", "vent", "unplug", "gate", "creature", "planted", "fruit"])
+      .enum([
+        "bell",
+        "socket",
+        "pod",
+        "vent",
+        "unplug",
+        "gate",
+        "creature",
+        "planted",
+        "fruit",
+        "brazier",
+        "moss",
+        "bramble",
+      ])
       .nullable(),
   }),
   chunk: z.strictObject({

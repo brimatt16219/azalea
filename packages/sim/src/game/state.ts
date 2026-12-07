@@ -424,7 +424,19 @@ export interface Spot {
  */
 /** What a sling's seed did where it stopped. */
 export type SlingHit =
-  "bell" | "socket" | "pod" | "vent" | "unplug" | "gate" | "creature" | "planted" | "fruit" | null;
+  | "bell"
+  | "socket"
+  | "pod"
+  | "vent"
+  | "unplug"
+  | "gate"
+  | "creature"
+  | "planted"
+  | "fruit"
+  | "brazier"
+  | "moss"
+  | "bramble"
+  | null;
 
 export interface DungeonState {
   readonly id: string;
@@ -1417,6 +1429,8 @@ export type GameEvent =
    */
   | {
       readonly type: "slung";
+      /** What flew: a seed from the sling, or the lantern's flame. */
+      readonly tool: "sling" | "lantern";
       readonly zoneId: string;
       readonly profileId: string;
       readonly x: number;

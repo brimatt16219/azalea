@@ -1,4 +1,5 @@
 import { wearBackpack } from "./storage";
+import { lanternShot } from "./lantern";
 import { slingShot } from "./sling";
 import { HOME_ZONE, type ChainStepDef, type Objective, type QuestDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
@@ -408,6 +409,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   const zone = draft.zone(player.zoneId);
   // The Seed Sling fires (5.12).
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);
+  // The Ember Lantern's flame (5.12).
+  if (use?.kind === "lantern" && zone) return lanternShot(draft, player, zone, use);
   if ((use?.kind !== "open" && use?.kind !== "pod") || !zone) return "wrong_target";
   const taken = takeFromSlot(player.inventory, slot, 1);
   if (!taken) return "missing_items";
