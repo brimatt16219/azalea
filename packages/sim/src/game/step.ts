@@ -148,6 +148,9 @@ export const NEW_CHARACTER = {
   lifetime: [],
   licenses: [],
   locker: Array<null>(balance.home.lockerSlots).fill(null),
+  pet: null,
+  petAt: null,
+  petOpen: false,
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */

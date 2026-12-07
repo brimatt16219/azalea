@@ -583,6 +583,12 @@ export const balance = {
     feederSlots: 9,
     /** A pet stays this many tiles from its character. */
     petFollow: 3,
+    /** Farther than this, a pet appears beside its character (a zone change, a fall). */
+    petSnapTiles: 10,
+    /** How far a pet walks in a tick, in tiles (a little faster than a walk, to keep up). */
+    petSpeed: 0.3,
+    /** A pet's name, at most this many characters. */
+    petNameChars: 16,
     /** The pup carries this many slots. */
     pupSlots: 9,
     /** The firefly's light in a dungeon. */

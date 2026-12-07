@@ -2582,6 +2582,7 @@ export const en = {
   "ui.toast.assistOff": "Assist is off.",
   "ui.toast.filterOn": "The word filter is on.",
   "ui.toast.filterOff": "The word filter is off.",
+  "ui.toast.petFound": "Your kitten found you a {name}.",
   "ui.toast.companionWorn": "{name} is worn out and heads home to rest.",
   "ui.talk.hearts": "{hearts} of {max} hearts",
   "ui.talk.give": "Give {name}",

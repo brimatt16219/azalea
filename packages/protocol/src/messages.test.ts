@@ -85,13 +85,16 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   signClear: { seq: 16, ...cell },
   setFilter: { seq: 17, on: false },
   wardrobe: { seq: 18, ...cell, skin: 4, eyes: 2, hair: 1, outfit: 0, dye: "blue" },
+  petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
+  petName: { seq: 20, name: "Biscuit" },
+  petOpen: { seq: 21 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 50 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 53 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(50);
+    expect(types).toHaveLength(53);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -361,6 +364,7 @@ const welcome = {
     licenses: ["license.cozy_bench"],
   },
   locker: [null, null],
+  pet: null,
   projects: {
     "project.town_hearth": {
       x: 7,
@@ -500,6 +504,10 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   scene: { villager: "villager.fern", scene: "scene.fern.4", state: "play" },
   merit: { ...welcome.merit, reached: [{ milestone: "milestone.daily.harvest", merit: 10 }] },
   locker: { slots: [{ item: "item.dirt", count: 3 }, null] },
+  pet: {
+    pet: { species: "pet.pup", name: "Biscuit", bag: [null, { item: "item.dirt", count: 2 }] },
+    open: true,
+  },
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
@@ -860,7 +868,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 40", () => {
-  expect(PROTOCOL_VERSION).toBe(42);
+  expect(PROTOCOL_VERSION).toBe(43);
 });
 
 describe("bindings (12)", () => {

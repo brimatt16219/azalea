@@ -2,6 +2,7 @@ import { balance, content, en, type JobKind, type StringKey } from "@azalea/cont
 import type {
   Activity,
   Appearance,
+  Pet,
   ClientMessage,
   AwaySummary,
   DailyRequest,
@@ -359,6 +360,9 @@ export interface PlayState {
   /** The profanity filter, and whether we own the world and may turn it (call 26). */
   filter: boolean;
   owner: boolean;
+  /** Our pet and the pup's bag (v0.4, call 24), and whether the bag is open. */
+  pet: Pet | null;
+  petOpen: boolean;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
   down: { untilMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
@@ -440,6 +444,8 @@ const rest = {
   assist: false,
   filter: true,
   owner: false,
+  pet: null,
+  petOpen: false,
   down: null,
   weaponReady: {},
   modifiers: [],
@@ -759,6 +765,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   assist: mirror.assist,
                   filter: mirror.filter,
                   owner: mirror.owner,
+                  pet: mirror.pet,
+                  petOpen: false,
                   down: null,
                   weaponReady: {},
                   friendship: mirror.friendship,
@@ -805,6 +813,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "assist":
                 set({ assist: mirror.assist });
                 get().toast(mirror.assist ? "ui.toast.assistOn" : "ui.toast.assistOff");
+                return;
+              case "pet":
+                set({ pet: mirror.pet, petOpen: mirror.petOpen });
                 return;
               case "filter":
                 set({ filter: mirror.filter });
@@ -1103,6 +1114,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   get().toast(event.data.ok ? "ui.toast.saveOk" : "ui.toast.saveTrouble");
                 }
                 if (event.kind === "gift") get().toast("ui.toast.gift");
+                if (event.kind === "petFound") {
+                  const name = lookups.item(event.data.item)?.name as StringKey | undefined;
+                  if (name)
+                    addToast({ ...PLAIN, key: "ui.toast.petFound", vars: { name: en[name] } });
+                }
                 // A stroke that placed all it covered says nothing more: the blocks are there.
                 if (event.kind === "built" && event.data.skipped.length > 0) {
                   get().toast("ui.toast.builtSkipped", {
