@@ -26,6 +26,7 @@ export function MachineScreen() {
   const machine = usePlay((state) => state.machine);
   const defId = usePlay((state) => state.machineDef);
   const warm = usePlay((state) => state.machineWarm);
+  const torqueShare = usePlay((state) => state.machineShare);
   const tick = usePlay((state) => state.tick);
   const move = usePlay((state) => state.machineMove);
   const close = usePlay((state) => state.close);
@@ -199,6 +200,14 @@ export function MachineScreen() {
       {needsHeat && (
         <p className={`mt-3 text-sm ${warm ? "text-ink-2" : "text-warm-1"}`}>
           {t(warm ? "ui.machine.warm" : "ui.machine.cold")}
+        </p>
+      )}
+
+      {torqueShare !== null && (
+        <p className={`mt-3 text-sm ${torqueShare > 0 ? "text-ink-2" : "text-warm-1"}`}>
+          {torqueShare > 0
+            ? t("ui.machine.torque", { percent: Math.round(torqueShare * 100) })
+            : t("ui.machine.noTorque")}
         </p>
       )}
 

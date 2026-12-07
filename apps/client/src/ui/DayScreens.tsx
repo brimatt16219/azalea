@@ -9,10 +9,12 @@ import {
   awayLines,
   canSleepAt,
   clockText,
+  parseForecast,
   seasonName,
   seasonOfDay,
   spanText,
   weatherName,
+  windName,
 } from "./days";
 import { Sheet } from "./Sheet";
 import { Sprite, useUiScale } from "./sprites";
@@ -43,7 +45,9 @@ export function SkyClock() {
         {season && <Sprite id={season.icon} scale={1} />}
         <span className="text-sm">{t("ui.hud.day", { day: sky.day })}</span>
         {weather && <Sprite id={weather.icon} scale={1} />}
+        {sky.wind && <span className="text-xs text-ink-2">{windName(sky.wind)}</span>}
       </p>
+      <ForecastLine forecast={sky.forecast} />
       <VitalsLine />
       <BuffsLine />
       {woozy && (
@@ -54,6 +58,28 @@ export function SkyClock() {
         </p>
       )}
     </div>
+  );
+}
+
+/** A weather vane's next days under the clock (5.2): each day's weather and wind. */
+function ForecastLine({ forecast }: { forecast: string | undefined }) {
+  const days = parseForecast(forecast);
+  if (days.length === 0) return null;
+  const label = t("ui.hud.forecast", {
+    days: days.map((day) => `${weatherName(day.weather)} ${windName(day.wind)}`).join(", "),
+  });
+  return (
+    <p role="status" aria-label={label} className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
+      {days.map((day, i) => {
+        const weather = lookups.weather(day.weather);
+        return (
+          <span key={i} className="flex items-center gap-1 text-xs text-ink-2">
+            {weather && <Sprite id={weather.icon} scale={1} />}
+            {windName(day.wind)}
+          </span>
+        );
+      })}
+    </p>
   );
 }
 

@@ -58,6 +58,12 @@ export function tileEntityLook(
 ): { sprite: string; mark: string | null } {
   const looks: Record<string, string> = def.looks ?? {};
   let sprite: string = def.sprite;
+  // A belt, funnel or splitter looks the way its player faced (D-154).
+  if (state.facing) sprite = looks[state.facing] ?? sprite;
+  // A Torque source, shaft or flywheel turns while its network has any share (6.1).
+  if (state.torque && state.torque.share > 0 && !state.processor) {
+    sprite = looks["working"] ?? sprite;
+  }
   if (state.growable && state.growable.stage >= 2) {
     // A flower has one grown look, its bloom.
     sprite = looks[`stage${state.growable.stage}`] ?? looks["bloom"] ?? sprite;
@@ -72,7 +78,10 @@ export function tileEntityLook(
     else if (units > 0) sprite = looks["filling"] ?? sprite;
   }
   if (state.processor?.hasOutput) sprite = looks["ready"] ?? sprite;
-  else if (state.processor?.working || busy) sprite = looks["working"] ?? sprite;
+  // A machine on Torque with no share waits, whatever it holds (6.1).
+  else if ((state.processor?.working && state.torque?.share !== 0) || busy) {
+    sprite = looks["working"] ?? sprite;
+  }
   if (state.tank && state.tank.mb > 0) {
     // A tank shows how full it is in thirds.
     const tank = def.components.find((component) => component.kind === "tank");
