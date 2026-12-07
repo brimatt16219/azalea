@@ -29,6 +29,7 @@ import type {
   Requests,
   Villager,
   Weather,
+  ZoneCombat,
   ZoneState,
 } from "./state";
 import { conditionHolds, seasonOf } from "./skills";
@@ -46,6 +47,8 @@ export const LOG_TAG = "log";
 export const LEAVES_TAG = "leaves";
 
 const EMPTY_LOOT: LootTable = { rolls: [] };
+/** A zone with no creatures and nothing left behind. */
+export const NO_COMBAT: ZoneCombat = { creatures: [], nextId: 1, lasting: [] };
 
 /**
  * The kinds of event that go on working through a catch-up (v0.2 spec, 6.3):
@@ -94,6 +97,8 @@ export class ZoneDraft {
   breaking: ReadonlyMap<string, BreakProgress>;
   /** The tick it froze at, while nobody is in it (D-110). Home never freezes. */
   pausedAt: number | undefined;
+  /** Creatures and what weapons left in it (v0.4, 6.8). Set with `setCombat`. */
+  combat: ZoneCombat;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -120,6 +125,7 @@ export class ZoneDraft {
     this.nextDropId = base.nextDropId;
     this.breaking = base.breaking;
     this.pausedAt = base.pausedAt;
+    this.combat = base.combat ?? NO_COMBAT;
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -136,7 +142,18 @@ export class ZoneDraft {
       nextDropId: this.nextDropId,
       breaking: this.breaking,
       ...(this.pausedAt !== undefined ? { pausedAt: this.pausedAt } : {}),
+      ...(this.combat !== NO_COMBAT ? { combat: this.combat } : {}),
     };
+  }
+
+  setCombat(combat: ZoneCombat): void {
+    this.combat = combat;
+    this.dirty = true;
+  }
+
+  /** True for a zone where weapons fire and creatures fight: a dungeon (6.8). */
+  get fights(): boolean {
+    return this.draft.lookups.zoneTemplate(this.base.template)?.kind === "dungeon";
   }
 
   get template(): string {
@@ -486,7 +503,14 @@ export class ZoneDraft {
    * Puts items on the ground. They settle onto whatever is below, or hover
    * where they are over the void, and join a same-item drop close by (6.6).
    */
-  spawnDrop(stack: ItemStack, x: number, y: number, h: number, heldFrom?: Drop["heldFrom"]): void {
+  spawnDrop(
+    stack: ItemStack,
+    x: number,
+    y: number,
+    h: number,
+    heldFrom?: Drop["heldFrom"],
+    owner?: string,
+  ): void {
     if (stack.count < 1) return;
     const rules = this.draft.balance.drops;
     const rest = this.surface(x, y, h, 0) ?? h;
@@ -497,6 +521,7 @@ export class ZoneDraft {
       const index = this.drops.findIndex(
         (other) =>
           !other.heldFrom &&
+          other.for === owner &&
           canMerge(other.stack, stack) &&
           Math.hypot(other.x - x, other.y - y) <= rules.mergeRadius &&
           Math.abs(other.h - rest) <= 2,
@@ -522,6 +547,7 @@ export class ZoneDraft {
       h: rest,
       despawnAtTick,
       ...(heldFrom ? { heldFrom } : {}),
+      ...(owner ? { for: owner } : {}),
     };
     this.nextDropId += 1;
     this.drops = [...this.drops, drop];

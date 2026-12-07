@@ -270,6 +270,9 @@ const CharacterRow = z.object({
     )
     .optional(),
   chains: z.record(z.string(), int.min(0)).optional(),
+  // From v0.4 stage B: the weapon and accessory slots.
+  weapons: z.array(stack).max(3).optional(),
+  accessories: z.array(stack).max(4).optional(),
 });
 
 const ChatRow = z.object({

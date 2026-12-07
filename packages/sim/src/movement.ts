@@ -19,6 +19,13 @@ export interface Body {
   readonly pauseMs: number;
   /** Above zero while falling into the void. At zero the body is back at spawn. */
   readonly fallMs: number;
+  /**
+   * A dodge roll (v0.4, 6.8): time left in it and its way, and the time until
+   * the next. Counted down by inputs, like a landing pause, so prediction and
+   * the host agree. Absent: none.
+   */
+  readonly dodge?: { readonly ms: number; readonly dx: number; readonly dy: number };
+  readonly dodgeCooldownMs?: number;
 }
 
 export interface MoveInput {
@@ -26,16 +33,27 @@ export interface MoveInput {
   readonly dy: -1 | 0 | 1;
   /** Held to step off edges on purpose. */
   readonly leap: boolean;
+  /** Pressed to roll (v0.4, 6.8): a quick dash that never goes off an edge. */
+  readonly dodge?: boolean;
   readonly dtMs: number;
 }
 
-export type MoveConfig = Balance["player"] & { readonly maxInputDtMs: number };
+export type MoveConfig = Balance["player"] & {
+  readonly maxInputDtMs: number;
+  readonly dodge: Balance["combat"]["dodge"];
+};
 
 export function moveConfig(values: {
   player: Balance["player"];
   net: { maxInputDtMs: number };
+  combat: { dodge: Balance["combat"]["dodge"] };
 }): MoveConfig {
-  return { ...values.player, maxInputDtMs: values.net.maxInputDtMs };
+  return { ...values.player, maxInputDtMs: values.net.maxInputDtMs, dodge: values.combat.dodge };
+}
+
+/** True while a body is mid-roll: nothing hits it (6.8). */
+export function dodging(body: Body): boolean {
+  return (body.dodge?.ms ?? 0) > 0;
 }
 
 export function bodyAt(x: number, y: number, h: number): Body {
@@ -285,9 +303,33 @@ export function stepMovement(
   }
 
   let next = body;
+  if ((next.dodgeCooldownMs ?? 0) > 0) {
+    const left = Math.max(0, (next.dodgeCooldownMs ?? 0) - dtMs);
+    next = withCooldown(next, left);
+  }
   if (next.pauseMs > 0) {
     const spent = Math.min(next.pauseMs, dtMs);
     next = { ...next, pauseMs: next.pauseMs - spent };
+    dtMs -= spent;
+  }
+  // A dodge starts on a pressed input with a way to go, once the last one has cooled.
+  const ready = (next.dodgeCooldownMs ?? 0) <= 0 && !dodging(next);
+  if (input.dodge === true && ready && dtMs > 0 && (input.dx !== 0 || input.dy !== 0)) {
+    const length = Math.hypot(input.dx, input.dy);
+    next = {
+      ...next,
+      dodge: { ms: config.dodge.sec * 1000, dx: input.dx / length, dy: input.dy / length },
+      dodgeCooldownMs: config.dodge.cooldownSec * 1000,
+    };
+  }
+  if (next.dodge && next.dodge.ms > 0 && dtMs > 0) {
+    const { dx, dy, ms } = next.dodge;
+    const spent = Math.min(ms, dtMs);
+    const distance = (config.dodge.distance * spent) / (config.dodge.sec * 1000);
+    // A roll stops at an edge rather than going over it.
+    if (dx !== 0) next = tryMove(next, next.x + dx * distance, next.y, false, view, config);
+    if (dy !== 0) next = tryMove(next, next.x, next.y + dy * distance, false, view, config);
+    next = withDodge(next, ms - spent, dx, dy);
     dtMs -= spent;
   }
   if (dtMs <= 0 || (input.dx === 0 && input.dy === 0)) return next;
@@ -303,6 +345,20 @@ export function stepMovement(
     next = tryMove(next, next.x, next.y + input.dy * distance, input.leap, view, config);
   }
   return next;
+}
+
+function withCooldown(body: Body, ms: number): Body {
+  if (ms > 0) return { ...body, dodgeCooldownMs: ms };
+  const { dodgeCooldownMs, ...rest } = body;
+  void dodgeCooldownMs;
+  return rest;
+}
+
+function withDodge(body: Body, ms: number, dx: number, dy: number): Body {
+  if (ms > 0) return { ...body, dodge: { ms, dx, dy } };
+  const { dodge, ...rest } = body;
+  void dodge;
+  return rest;
 }
 
 /**

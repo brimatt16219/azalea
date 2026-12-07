@@ -203,6 +203,9 @@ export interface CharacterV3 {
   /** v0.4: friendship with each villager met, and the steps of each story claimed (5.2, 5.3). */
   readonly friendship: Readonly<Record<string, Friendship>>;
   readonly chains: Readonly<Record<string, number>>;
+  /** v0.4: the weapon slots (three, open or not) and the accessory slots (5.11). */
+  readonly weapons: readonly (ItemStack | null)[];
+  readonly accessories: readonly (ItemStack | null)[];
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

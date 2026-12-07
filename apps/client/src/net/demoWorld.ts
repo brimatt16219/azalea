@@ -144,6 +144,8 @@ export function createDemoWorld(): DemoWorld {
       devTools: null,
       character: {
         inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
+        weapons: [null, null, null],
+        accessories: [null, null],
         selected: 0,
         appearance: { hair: 0, outfit: 0 },
         activity: null,
@@ -329,7 +331,8 @@ export function createDemoWorld(): DemoWorld {
       return;
     }
     if (message.type !== "input") return;
-    const input: MoveInput = message.payload;
+    const { dodge, ...plain } = message.payload;
+    const input: MoveInput = dodge === true ? { ...plain, dodge } : plain;
     const before = self;
     self = stepMovement(self, input, mirror.view, config);
     selfSeq = message.payload.seq;

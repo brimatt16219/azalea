@@ -1,0 +1,593 @@
+import { balance, content, type CreatureDef, type ItemDef, type WeaponDef } from "@azalea/content";
+import { describe, expect, test } from "vitest";
+import { stepMovement, type Body, type MoveInput } from "../movement";
+import type { Rng } from "../rng";
+import { config, makeView, type Box } from "../testing/zones";
+import { HOME, World, stacks, type WorldOptions } from "../testing/game";
+import { ticks } from "./draft";
+import type { GameContent } from "./lookups";
+import { skillOf } from "./skills";
+import type { AttackDef } from "@azalea/content";
+import type { Creature, GameEvent } from "./state";
+import type { ItemStack } from "../world/tileEntities";
+
+/** Combat (docs/25-milestone-v0.4-spec.md, 5.11 and 6.8, tests 153 to 158 and 202). */
+
+const FIELD: Box = { block: "block.grass", from: [-10, -10, 8], to: [10, 10, 8] };
+const DUMMY = "creature.t_dummy";
+const CHARM = "item.t_sword_charm";
+
+/** Luck that never crits, so a hit is exactly the formula. */
+const steady: Rng = {
+  next: () => 0.5,
+  int: (min) => min,
+  chance: () => false,
+  pick: (items) => {
+    const [first] = items;
+    if (first === undefined) throw new Error("empty pick");
+    return first;
+  },
+  state: 1,
+};
+
+const twig = content.items.find((item) => item.id === "item.twig_blade");
+if (!twig) throw new Error("no twig blade");
+const TWIG: ItemDef = twig;
+
+/** A weapon of the test's own with one attack, and the item that is it. */
+function testWeapon(name: string, cls: WeaponDef["class"], attacks: AttackDef[]) {
+  const weapon: WeaponDef = {
+    id: `weapon.t_${name}`,
+    name: TWIG.name,
+    description: TWIG.description,
+    class: cls,
+    attacks,
+  };
+  const item: ItemDef = { ...TWIG, id: `item.t_${name}`, weapon: weapon.id };
+  return { weapon, item };
+}
+
+const PATTERNS = {
+  slash: testWeapon("slash", "sword", [{ pattern: "slash", power: 1, range: 2 }]),
+  thrust: testWeapon("thrust", "dagger", [{ pattern: "thrust", power: 1, range: 3 }]),
+  pierce: testWeapon("pierce", "dagger", [{ pattern: "thrust", power: 1, range: 3, pierce: true }]),
+  shot: testWeapon("shot", "bow", [{ pattern: "shot", power: 1, count: 2, target: "nearest" }]),
+  strike: testWeapon("strike", "bow", [{ pattern: "strike", power: 1, target: "farthest" }]),
+  volley: testWeapon("volley", "bow", [{ pattern: "volley", power: 1, count: 3 }]),
+  line: testWeapon("line", "bow", [{ pattern: "line", power: 1, pierce: true }]),
+  boomerang: testWeapon("boomerang", "dagger", [{ pattern: "boomerang", power: 1, range: 4 }]),
+  aura: testWeapon("aura", "staff", [{ pattern: "aura", power: 1, radius: 1.5 }]),
+  lob: testWeapon("lob", "staff", [{ pattern: "lob", power: 1, radius: 1 }]),
+  bounce: testWeapon("bounce", "bow", [{ pattern: "bounce", power: 1, count: 3, range: 3 }]),
+  heal: testWeapon("heal", "staff", [{ pattern: "heal", power: 1, radius: 3 }]),
+  zone: testWeapon("zone", "staff", [
+    { pattern: "zone", power: 1, radius: 1, sec: 3, cooldownSec: 10 },
+  ]),
+  orbit: testWeapon("orbit", "sword", [
+    { pattern: "orbit", power: 1, radius: 1.5, sec: 3, cooldownSec: 10 },
+  ]),
+  summon: testWeapon("summon", "staff", [
+    { pattern: "summon", power: 1, sec: 3, cooldownSec: 10, count: 1 },
+  ]),
+  shield: testWeapon("shield", "sword", [{ pattern: "shield", power: 1, sec: 5, cooldownSec: 10 }]),
+  bow: testWeapon("bow", "bow", [{ pattern: "shot", power: 1 }]),
+} as const;
+
+const dummy: CreatureDef = {
+  id: DUMMY,
+  name: "creature.puffbun.name",
+  health: 1000,
+  defense: 0,
+  speed: 0,
+  size: [1, 1],
+  behavior: "rooted",
+  attacks: [],
+  drops: { rolls: [] },
+  xp: { skill: "skill.combat", amount: 1 },
+  sprite: "creature.puffbun",
+  tags: [],
+};
+
+const charm: ItemDef = {
+  ...TWIG,
+  id: CHARM,
+  weapon: undefined,
+  instanceSchema: undefined,
+  accessory: { effects: [{ stat: "attackPower.sword", op: "add", value: 1 }] },
+};
+
+const TEST_CONTENT: GameContent = {
+  ...content,
+  items: [...content.items, charm, ...Object.values(PATTERNS).map((one) => one.item)],
+  weapons: [...content.weapons, ...Object.values(PATTERNS).map((one) => one.weapon)],
+  creatures: [...content.creatures, dummy],
+};
+
+/** A grass field in a zone that fights (its template is a dungeon's). */
+function arena(options: WorldOptions = {}): World {
+  const world = World.of([FIELD], [], { content: TEST_CONTENT, rng: steady, ...options });
+  const home = world.state.zones[HOME];
+  if (!home) throw new Error("no home");
+  world.state = {
+    ...world.state,
+    zones: { ...world.state.zones, [HOME]: { ...home, template: "zone.meadow_shelf" } },
+  };
+  return world;
+}
+
+/** One of an item, which may be one of the test's own. */
+const own = (item: string): ItemStack => ({ item, count: 1 });
+
+function armed(world: World, profileId: string, item: string, x = 0.5, y = 0.5): World {
+  world.join(profileId, x, y);
+  return world.patch(profileId, { weapons: [own(item), null, null] });
+}
+
+function spawn(world: World, creature: string, x: number, y: number): number {
+  const before = creaturesOf(world).length;
+  const reject = world.step({ type: "spawnCreature", zoneId: HOME, creature, x, y, h: 18 });
+  if (reject) throw new Error(`spawn refused: ${reject}`);
+  const made = creaturesOf(world)[before];
+  if (!made) throw new Error("no creature");
+  return made.id;
+}
+
+function creaturesOf(world: World): readonly Creature[] {
+  return world.state.zones[HOME]?.combat?.creatures ?? [];
+}
+
+function healthOf(world: World, id: number): number {
+  return creaturesOf(world).find((one) => one.id === id)?.health ?? 0;
+}
+
+const hitsOn = (events: readonly GameEvent[], id: number) =>
+  events.filter(
+    (event) => event.type === "hit" && event.target.kind === "creature" && event.target.id === id,
+  );
+
+/** Spawns dummies, fires one weapon for a number of ticks, and returns how often each was hit. */
+function firing(item: string, spots: readonly [number, number][], count = 1): number[] {
+  const world = armed(arena(), "a", item);
+  const ids = spots.map(([x, y]) => spawn(world, DUMMY, x, y));
+  world.events = [];
+  world.tick(count);
+  return ids.map((id) => hitsOn(world.events, id).length);
+}
+
+describe("where combat happens (153)", () => {
+  test("weapons never fire and nothing loses health in the home zone", () => {
+    const world = World.of([FIELD], [], { content: TEST_CONTENT, rng: steady });
+    armed(world, "a", "item.twig_blade");
+    const puffbun = spawn(world, "creature.puffbun", 0.5, 1.5);
+    world.events = [];
+    world.tick(200);
+    expect(world.events.some((event) => ["fired", "hit", "telegraph"].includes(event.type))).toBe(
+      false,
+    );
+    expect(healthOf(world, puffbun)).toBe(20);
+    expect(world.player("a").health).toBe(100);
+  });
+});
+
+describe("weapons (154)", () => {
+  test("a weapon fires when its cooldown is ready and a target is in its pattern", () => {
+    const world = armed(arena(), "a", "item.twig_blade");
+    const id = spawn(world, DUMMY, 0.5, 1.5);
+    world.events = [];
+    world.tick(1);
+    // Twig blade: 1 x the sword's 12, no defense, no crit.
+    expect(hitsOn(world.events, id)).toEqual([
+      expect.objectContaining({ amount: 12, crit: false, heal: false }),
+    ]);
+    expect(world.events).toContainEqual(
+      expect.objectContaining({ type: "fired", profileId: "a", weapon: "weapon.twig_blade" }),
+    );
+    // A sword waits 0.9 s between swings.
+    const wait = ticks(balance.weaponClass.sword.cooldownSec);
+    world.tick(wait - 1);
+    expect(hitsOn(world.events, id)).toHaveLength(1);
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(2);
+    expect(healthOf(world, id)).toBe(1000 - 24);
+  });
+
+  test("with nothing in reach it does not fire, and fires at once when something comes", () => {
+    const world = armed(arena(), "a", "item.twig_blade");
+    world.tick(50);
+    expect(world.events.some((event) => event.type === "fired")).toBe(false);
+    const id = spawn(world, DUMMY, 0.5, 1.5);
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(1);
+  });
+
+  test("defense softens a hit by half its value, never below 1", () => {
+    const tough: CreatureDef = { ...dummy, id: "creature.t_tough", defense: 30 };
+    const world = arena({
+      content: { ...TEST_CONTENT, creatures: [...(TEST_CONTENT.creatures ?? []), tough] },
+    });
+    armed(world, "a", "item.twig_blade");
+    const id = spawn(world, tough.id, 0.5, 1.5);
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toEqual([expect.objectContaining({ amount: 1 })]);
+  });
+
+  test("a creature at 0 health is soothed: it goes, and everyone near gets the XP", () => {
+    const world = armed(arena(), "a", "item.twig_blade").join("b", 3.5, 0.5);
+    const id = spawn(world, "creature.puffbun_kit", 0.5, 1.5);
+    world.tick(1);
+    expect(creaturesOf(world).some((one) => one.id === id)).toBe(false);
+    expect(world.events).toContainEqual(
+      expect.objectContaining({ type: "soothed", creature: id, def: "creature.puffbun_kit" }),
+    );
+    expect(skillOf(world.player("a"), "skill.combat").xp).toBeGreaterThan(0);
+    expect(skillOf(world.player("b"), "skill.combat").xp).toBeGreaterThan(0);
+  });
+});
+
+describe("equipping", () => {
+  test("a weapon goes from the bag into an open weapon slot, and nothing else does", () => {
+    const world = arena();
+    world.join("a", 0.5, 0.5, [...stacks("item.twig_blade"), ...stacks("item.dirt")]);
+    expect(
+      world.act("a", { type: "equip", from: { c: "inv", slot: 1 }, to: { c: "weapon", slot: 0 } }),
+    ).toBe("wrong_slot");
+    // One slot is open before the second Blooming.
+    expect(
+      world.act("a", { type: "equip", from: { c: "inv", slot: 0 }, to: { c: "weapon", slot: 1 } }),
+    ).toBe("wrong_slot");
+    expect(
+      world.act("a", { type: "equip", from: { c: "inv", slot: 0 }, to: { c: "weapon", slot: 0 } }),
+    ).toBeUndefined();
+    expect(world.player("a").weapons[0]?.item).toBe("item.twig_blade");
+    expect(world.player("a").inventory[0]).toBeNull();
+    // And back.
+    expect(
+      world.act("a", { type: "equip", from: { c: "weapon", slot: 0 }, to: { c: "inv", slot: 5 } }),
+    ).toBeUndefined();
+    expect(world.player("a").inventory[5]?.item).toBe("item.twig_blade");
+  });
+});
+
+describe("the dodge (155)", () => {
+  const dodge = { dx: 1, dy: 0, leap: false, dodge: true, dtMs: 50 } as const;
+
+  test("moves the player, lasts its window, then waits for its cooldown; prediction and the host agree", () => {
+    const world = arena().join("a", 0.5, 0.5);
+    const start = world.player("a").body;
+    const inputs: MoveInput[] = [
+      dodge,
+      ...Array.from({ length: 5 }, () => ({ ...dodge, dodge: false })),
+    ];
+    for (const input of inputs) world.act("a", { type: "move", input });
+    const host = world.player("a").body;
+    expect(host.x - start.x).toBeCloseTo(balance.combat.dodge.distance, 1);
+    expect(host.dodge).toBeUndefined();
+    // The cooldown starts with the roll and counts down from the next input.
+    expect(host.dodgeCooldownMs).toBe(balance.combat.dodge.cooldownSec * 1000 - 250);
+    // Pressed again while it cools, it is a plain step.
+    world.act("a", { type: "move", input: dodge });
+    expect(world.player("a").body.dodge).toBeUndefined();
+    expect(predicted(start, inputs)).toEqual(host);
+  });
+
+  test("nothing lands on a player mid-roll", () => {
+    const world = arena().join("a", 0.5, 0.5);
+    const snap = spawn(world, "creature.snapdragon", 0.5, 1.5);
+    world.ticksUntil(() => world.events.some((event) => event.type === "telegraph"));
+    // A short start of a roll: still beside it, but rolling.
+    world.act("a", { type: "move", input: { ...dodge, dtMs: 20 } });
+    const windup = creaturesOf(world).find((one) => one.id === snap)?.windup;
+    if (!windup) throw new Error("no windup");
+    world.tick(windup.landsAtTick - world.state.tick + 1);
+    expect(world.player("a").health).toBe(100);
+  });
+
+  /** What the client predicts: the same function, over the same ground. */
+  function predicted(start: Body, inputs: readonly MoveInput[]): Body {
+    const view = makeView([FIELD]);
+    return inputs.reduce((body, input) => stepMovement(body, input, view, config), start);
+  }
+});
+
+describe("creature attacks (156)", () => {
+  test("every creature attack winds up for at least 0.5 s", () => {
+    for (const creature of content.creatures as readonly CreatureDef[]) {
+      const phases = [creature.attacks, ...(creature.phases ?? []).map((phase) => phase.attacks)];
+      for (const attack of phases.flat()) {
+        expect(attack.windupSec, `${creature.id} ${attack.kind}`).toBeGreaterThanOrEqual(
+          balance.combat.telegraphMinSec,
+        );
+      }
+    }
+  });
+
+  test("the telegraph is sent before the attack lands, and the hit waits for it", () => {
+    const quick: CreatureDef = {
+      ...dummy,
+      id: "creature.t_quick",
+      attacks: [{ kind: "bump", windupSec: 0.1, cooldownSec: 2, range: 1, damage: 10 }],
+    };
+    const world = arena({
+      content: { ...TEST_CONTENT, creatures: [...(TEST_CONTENT.creatures ?? []), quick] },
+    });
+    world.join("a", 0.5, 0.5);
+    spawn(world, quick.id, 0.5, 1.5);
+    world.ticksUntil(() => world.events.some((event) => event.type === "telegraph"));
+    const telegraph = world.events.find((event) => event.type === "telegraph");
+    if (telegraph?.type !== "telegraph") throw new Error("no telegraph");
+    expect(telegraph.landsAtTick - world.state.tick).toBeGreaterThanOrEqual(ticks(0.5) - 1);
+    world.tick(telegraph.landsAtTick - world.state.tick - 1);
+    expect(world.player("a").health).toBe(100);
+    world.tick(2);
+    expect(world.player("a").health).toBe(90);
+  });
+});
+
+/** One snapdragon bite away from down: rooted, so it never follows. */
+function nearlyDown(world: World, profileId: string, pels = 1000): number {
+  world.patch(profileId, { health: 1, pels });
+  const { x, y } = world.player(profileId).body;
+  return spawn(world, "creature.snapdragon", x, y + 1);
+}
+
+const downs = (world: World) => world.events.filter((event) => event.type === "down");
+
+describe("down and revive (157)", () => {
+  test("alone, a downed player wakes at once with every item, a few Pels less and woozy", () => {
+    const world = arena();
+    world.join("a", 0.5, 0.5, stacks("item.dirt", 7));
+    nearlyDown(world, "a", 1000);
+    world.ticksUntil(() => downs(world).length > 0);
+    const woke = world.player("a");
+    expect(woke.combat.down).toBeNull();
+    expect(woke.health).toBe(100);
+    expect(woke.pels).toBe(950);
+    expect(world.has("a", "item.dirt")).toBe(7);
+    expect(woke.modifiers.map((one) => one.id)).toContain(balance.time.woozy);
+    expect(world.events).toContainEqual({
+      type: "revived",
+      zoneId: HOME,
+      profileId: "a",
+      by: null,
+    });
+    expect(world.events).toContainEqual(
+      expect.objectContaining({ type: "wallet", profileId: "a", gained: -50, reason: "down" }),
+    );
+  });
+
+  test("no more than 500 Pels are ever lost", () => {
+    const world = arena().join("a", 0.5, 0.5);
+    nearlyDown(world, "a", 20_000);
+    world.ticksUntil(() => downs(world).length > 0);
+    expect(world.player("a").pels).toBe(19_500);
+  });
+
+  test("a friend standing by brings a downed player back at 1 heart", () => {
+    const world = arena().join("a", 0.5, 0.5).join("b", 0.5, -0.5);
+    nearlyDown(world, "a");
+    world.ticksUntil(() => downs(world).length > 0);
+    expect(world.player("a").combat.down).not.toBeNull();
+    // While down, nothing but waiting.
+    expect(world.act("a", { type: "selectSlot", slot: 2 })).toBe("downed");
+    world.ticksUntil(() => world.events.some((event) => event.type === "revived"));
+    expect(world.events).toContainEqual({ type: "revived", zoneId: HOME, profileId: "a", by: "b" });
+    expect(world.player("a")).toMatchObject({ health: balance.character.hpPerHeart, pels: 1000 });
+  });
+
+  test("with nobody close enough, the player wakes when the time is up", () => {
+    const world = arena().join("a", 0.5, 0.5).join("b", 4.5, -3.5);
+    nearlyDown(world, "a");
+    world.ticksUntil(() => downs(world).length > 0);
+    const waited = world.ticksUntil(() => world.events.some((event) => event.type === "revived"));
+    expect(waited).toBe(ticks(balance.combat.downSec));
+    expect(world.player("a").pels).toBe(950);
+  });
+});
+
+describe("drops (158)", () => {
+  const lucky: Rng = { ...steady, chance: () => true };
+
+  test("drops are rolled for each player, and only that player can pick theirs up", () => {
+    const world = armed(arena({ rng: lucky }), "a", "item.reed_bow", 0.5, -4.5).join("b", 0.5, 0.5);
+    world.patch("b", { health: 1000 });
+    spawn(world, "creature.puffbun", 0.5, 1.5);
+    world.ticksUntil(() => world.events.some((event) => event.type === "soothed"));
+    // b stood by and took theirs at once; a's waits for a alone.
+    expect(world.state.zones[HOME]?.drops.map((drop) => drop.for)).toEqual(["a"]);
+    world.tick(40);
+    // b took theirs; a's waits for a, though b stands closer.
+    expect(world.has("b", "item.puff_fluff")).toBe(1);
+    expect(world.has("a", "item.puff_fluff")).toBe(0);
+    expect(world.state.zones[HOME]?.drops.map((drop) => drop.for)).toEqual(["a"]);
+  });
+});
+
+describe("the fifteen patterns (202)", () => {
+  test("slash: an arc in front", () => {
+    expect(
+      firing("item.t_slash", [
+        [0.5, 1.5],
+        [1.5, 1.5],
+        [0.5, -0.5],
+      ]),
+    ).toEqual([1, 1, 0]);
+  });
+
+  test("thrust: the first in a line ahead, or all of them with pierce", () => {
+    const spots: [number, number][] = [
+      [0.5, 1.5],
+      [0.5, 2.5],
+      [1.5, 1.5],
+    ];
+    expect(firing("item.t_thrust", spots)).toEqual([1, 0, 0]);
+    expect(firing("item.t_pierce", spots)).toEqual([1, 1, 0]);
+  });
+
+  test("shot: its count of shots at its target", () => {
+    expect(
+      firing("item.t_shot", [
+        [0.5, 2.5],
+        [0.5, 4.5],
+      ]),
+    ).toEqual([2, 0]);
+  });
+
+  test("strike: one target anywhere in reach, here the farthest", () => {
+    expect(
+      firing("item.t_strike", [
+        [0.5, 2.5],
+        [0.5, 4.5],
+        [0.5, 9.5],
+      ]),
+    ).toEqual([0, 1, 0]);
+  });
+
+  test("volley: shots fanned out around the nearest", () => {
+    const side = (degrees: number): [number, number] => {
+      const r = (degrees * Math.PI) / 180;
+      return [0.5 + 3 * Math.sin(r), 0.5 + 3 * Math.cos(r)];
+    };
+    expect(firing("item.t_volley", [[0.5, 3.5], side(20), side(-20), [0.5, -2.5]])).toEqual([
+      1, 1, 1, 0,
+    ]);
+  });
+
+  test("line: through everything toward the nearest", () => {
+    expect(
+      firing("item.t_line", [
+        [0.5, 1.5],
+        [0.5, 3.5],
+        [3.5, 0.5],
+      ]),
+    ).toEqual([1, 1, 0]);
+  });
+
+  test("boomerang: everything on its way, out and back", () => {
+    expect(
+      firing("item.t_boomerang", [
+        [0.5, 1.5],
+        [0.5, 3.5],
+        [3.5, 0.5],
+      ]),
+    ).toEqual([2, 2, 0]);
+  });
+
+  test("aura: everything around its holder", () => {
+    expect(
+      firing("item.t_aura", [
+        [1.5, 0.5],
+        [0.5, -0.5],
+        [3.5, 0.5],
+      ]),
+    ).toEqual([1, 1, 0]);
+  });
+
+  test("lob: an area where the target stands", () => {
+    expect(
+      firing("item.t_lob", [
+        [0.5, 1.5],
+        [1.3, 1.5],
+        [0.5, -2.5],
+      ]),
+    ).toEqual([1, 1, 0]);
+  });
+
+  test("bounce: hop to hop, its count of times", () => {
+    expect(
+      firing("item.t_bounce", [
+        [0.5, 1.5],
+        [0.5, 3.5],
+        [0.5, 5.5],
+        [0.5, 7.5],
+      ]),
+    ).toEqual([1, 1, 1, 0]);
+  });
+
+  test("zone: a patch that keeps hitting what is in it", () => {
+    const every = ticks(balance.combat.lastingHitSec);
+    const hits = firing(
+      "item.t_zone",
+      [
+        [0.5, 2.5],
+        [1.2, 2.5],
+        [0.5, 5.5],
+      ],
+      every * 2 + 1,
+    );
+    expect(hits[0]).toBeGreaterThanOrEqual(3);
+    expect(hits[1]).toBe(hits[0]);
+    expect(hits[2]).toBe(0);
+  });
+
+  test("orbit: a ring around its holder", () => {
+    const every = ticks(balance.combat.lastingHitSec);
+    const hits = firing(
+      "item.t_orbit",
+      [
+        [1.5, 0.5],
+        [4.5, 0.5],
+      ],
+      every * 2 + 1,
+    );
+    expect(hits[0]).toBeGreaterThanOrEqual(3);
+    expect(hits[1]).toBe(0);
+  });
+
+  test("summon: a helper that hits one creature at a time", () => {
+    const every = ticks(balance.combat.lastingHitSec);
+    const hits = firing(
+      "item.t_summon",
+      [
+        [0.5, 1.5],
+        [0.5, 2.5],
+      ],
+      every * 2 + 1,
+    );
+    expect(hits).toEqual([3, 0]);
+  });
+
+  test("heal: friends near who are hurt", () => {
+    const world = armed(arena(), "a", "item.t_heal").join("b", 1.5, 0.5).join("c", 8.5, 0.5);
+    world.patch("b", { health: 50 }).patch("c", { health: 50 });
+    world.tick(1);
+    // A staff's 6.
+    expect(world.player("b").health).toBe(56);
+    expect(world.player("c").health).toBe(50);
+    expect(world.events).toContainEqual(
+      expect.objectContaining({
+        type: "hit",
+        target: { kind: "player", profileId: "b" },
+        heal: true,
+      }),
+    );
+  });
+
+  test("shield: a guard that takes a hit and pricks back", () => {
+    const world = armed(arena(), "a", "item.t_shield");
+    const snap = spawn(world, "creature.snapdragon", 0.5, 1.5);
+    world.ticksUntil(() => world.events.some((event) => event.type === "telegraph"));
+    world.tick(ticks(1));
+    expect(world.player("a").health).toBe(100);
+    expect(healthOf(world, snap)).toBeLessThan(30);
+  });
+
+  test("a class bonus from an accessory applies only to that class", () => {
+    const hitWith = (item: string) => {
+      const world = arena();
+      world.join("a", 0.5, 0.5, [own(item), own(CHARM)]);
+      world.act("a", { type: "equip", from: { c: "inv", slot: 0 }, to: { c: "weapon", slot: 0 } });
+      world.act("a", {
+        type: "equip",
+        from: { c: "inv", slot: 1 },
+        to: { c: "accessory", slot: 0 },
+      });
+      const id = spawn(world, DUMMY, 0.5, 1.5);
+      world.tick(1);
+      return hitsOn(world.events, id)[0];
+    };
+    // Twig blade, a sword: 12, doubled by the charm.
+    expect(hitWith("item.twig_blade")).toMatchObject({ amount: 24 });
+    // The bow is not a sword: its 8 stays.
+    expect(hitWith("item.t_bow")).toMatchObject({ amount: 8 });
+  });
+});

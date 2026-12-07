@@ -237,6 +237,8 @@ export interface ZoneState {
    * The home zone never freezes.
    */
   readonly pausedAt?: number;
+  /** Creatures and what weapons left behind (v0.4, 6.8). Never saved. */
+  readonly combat?: ZoneCombat;
 }
 
 export type EventKind =
@@ -283,6 +285,8 @@ export interface Drop {
   readonly despawnAtTick: number;
   /** The player who dropped it cannot take it back until this tick. */
   readonly heldFrom?: { readonly profileId: string; readonly untilTick: number };
+  /** Only this player can take it: a creature's drop is rolled for each player (6.8). */
+  readonly for?: string;
 }
 
 export type Activity =
@@ -363,6 +367,97 @@ export interface Player {
   readonly friendship: Readonly<Record<string, Friendship>>;
   /** Steps of each villager's story this character has claimed (5.3). */
   readonly chains: Readonly<Record<string, number>>;
+  /** Where the character last walked, for what a weapon aims at in front (v0.4). Never saved. */
+  readonly aim: Aim;
+  /** Weapon slots (D-071): how many are open depends on the Blooms. Saved. */
+  readonly weapons: readonly (ItemStack | null)[];
+  /** Accessory slots (call 10). Saved. */
+  readonly accessories: readonly (ItemStack | null)[];
+  /** Statuses a hit left (5.11). Never saved. */
+  readonly statuses: readonly HeldStatus[];
+  /** Cooldowns, safety after a hit, and being down (6.8). Never saved. */
+  readonly combat: CombatState;
+}
+
+/** A direction on the ground, of length 1. */
+export interface Aim {
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** A status held until a tick. Damage over time lands each whole second since `sinceTick`. */
+export interface HeldStatus {
+  readonly id: string;
+  readonly sinceTick: number;
+  readonly untilTick: number;
+  /** Who left it, for the XP of a creature it soothes. */
+  readonly from?: string;
+}
+
+/** A player's fight (6.8). */
+export interface CombatState {
+  /** The tick each attack can fire again, keyed `slot:attack`. */
+  readonly ready: Readonly<Record<string, number>>;
+  /** How often each slot's first attack fired, for the attacks that come every nth time. */
+  readonly fired: Readonly<Record<string, number>>;
+  /** No hit lands before this tick (`iframesSec` after one). */
+  readonly safeUntilTick: number;
+  /** At 0 health: down until a friend revives them or the time is up. */
+  readonly down: { readonly untilTick: number; readonly revive: number } | null;
+}
+
+/** A creature in a zone (engine 9, 5.11). Never saved: rooms put them back (D-095). */
+export interface Creature {
+  readonly id: number;
+  readonly def: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly aim: Aim;
+  readonly health: number;
+  /** Health for this many players in the zone (a boss scales, 6.8). */
+  readonly maxHealth: number;
+  /** Where it was put: a guard stays near, and it goes back when the zone empties. */
+  readonly home: { readonly x: number; readonly y: number; readonly h: number };
+  readonly statuses: readonly HeldStatus[];
+  /** The tick each of its attacks can start again. */
+  readonly ready: readonly number[];
+  /** Attacks it has made, for the ones that come every nth time. */
+  readonly made: number;
+  /** An attack winding up: which one, when it lands and where it aims. */
+  readonly windup: {
+    readonly attack: number;
+    readonly landsAtTick: number;
+    readonly x: number;
+    readonly y: number;
+  } | null;
+  /** Where it is ambling to while nobody is near. */
+  readonly roam: { readonly x: number; readonly y: number } | null;
+  /** Who landed the last hit, for its XP. */
+  readonly lastHitBy: string | null;
+}
+
+/** Something a weapon left that keeps hitting for a while (5.11): an orbit, a zone, a summon or a shield. */
+export interface Lasting {
+  readonly id: number;
+  readonly owner: string;
+  readonly pattern: "orbit" | "zone" | "summon" | "shield";
+  /** The weapon slot and attack it came from. */
+  readonly slot: number;
+  readonly attack: number;
+  /** Where it is. An orbit and a shield follow their owner. */
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly untilTick: number;
+  readonly nextHitTick: number;
+}
+
+/** A zone's fight: its creatures and what weapons left in it. Absent: none. */
+export interface ZoneCombat {
+  readonly creatures: readonly Creature[];
+  readonly nextId: number;
+  readonly lasting: readonly Lasting[];
 }
 
 /** One placement a player can take back (6.12): what went where, and what it gives back. */
@@ -469,6 +564,12 @@ export type InteractVerb =
   /** Goes through a gangplank or another link to where it leads (v0.4, 3.2). */
   | "travel";
 
+/** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
+export interface EquipSlot {
+  readonly c: "inv" | "weapon" | "accessory";
+  readonly slot: number;
+}
+
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
   readonly c: "inv" | "in" | "out";
@@ -519,6 +620,22 @@ export type GameAction =
     }
   /** Takes back the player's newest placement that is still as they left it (6.12). */
   | { readonly type: "undoPlace"; readonly profileId: string }
+  /** Moves a weapon or an accessory between the bag and its slots (v0.4, 7.1). */
+  | {
+      readonly type: "equip";
+      readonly profileId: string;
+      readonly from: EquipSlot;
+      readonly to: EquipSlot;
+    }
+  /** Puts a creature in a zone: a room's spawn (row 7), a test or a dev tool. Not a player's. */
+  | {
+      readonly type: "spawnCreature";
+      readonly zoneId: string;
+      readonly creature: string;
+      readonly x: number;
+      readonly y: number;
+      readonly h: number;
+    }
   | ({
       readonly type: "machineMove";
       readonly profileId: string;
@@ -727,10 +844,19 @@ export type GameReject =
   | "not_yours"
   | "nothing_to_undo"
   | "cannot_sell"
+  /** At 0 health: nothing but being revived until they are up (v0.4, 7.4). */
+  | "downed"
+  /** A weapon slot that is not open yet, or the wrong kind of thing for a slot. */
+  | "wrong_slot"
   /** Two gifts a week to each villager (v0.4, 5.2). */
   | "gift_week"
   /** A trade or a story step that needs more hearts (6.4a). */
   | "few_hearts";
+
+/** What a hit landed on. */
+export type CombatTarget =
+  | { readonly kind: "creature"; readonly id: number }
+  | { readonly kind: "player"; readonly profileId: string };
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -755,6 +881,57 @@ export type GameEvent =
   | ({ readonly type: "gift"; readonly zoneId: string; readonly item: string } & Cell)
   /** The character as it left, for the host to save. */
   | { readonly type: "left"; readonly player: Player }
+  /** A weapon fired (6.8): what it was and where it went, for the client to draw. */
+  | {
+      readonly type: "fired";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly weapon: string;
+      readonly attack: number;
+      readonly x: number;
+      readonly y: number;
+      readonly tx: number;
+      readonly ty: number;
+    }
+  /** A hit landed on a creature or a player, or a heal (6.8). */
+  | {
+      readonly type: "hit";
+      readonly zoneId: string;
+      readonly target: CombatTarget;
+      readonly amount: number;
+      readonly crit: boolean;
+      readonly heal: boolean;
+      readonly x: number;
+      readonly y: number;
+    }
+  /** A creature winds up an attack: it lands at `landsAtTick` (6.8). */
+  | {
+      readonly type: "telegraph";
+      readonly zoneId: string;
+      readonly creature: number;
+      readonly attack: string;
+      readonly x: number;
+      readonly y: number;
+      readonly radius: number;
+      readonly landsAtTick: number;
+    }
+  /** A creature at 0 health calms and goes (D-107). */
+  | {
+      readonly type: "soothed";
+      readonly zoneId: string;
+      readonly creature: number;
+      readonly def: string;
+      readonly x: number;
+      readonly y: number;
+    }
+  | { readonly type: "down"; readonly zoneId: string; readonly profileId: string }
+  /** Back up: revived by a friend, or woke alone when the time was up (`by` null). */
+  | {
+      readonly type: "revived";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly by: string | null;
+    }
   /** A player went through a link into another zone (v0.4, 3.2). */
   | {
       readonly type: "zoneChanged";
@@ -934,7 +1111,7 @@ export type GameEvent =
       readonly profileId: string;
       readonly pels: number;
       readonly gained: number;
-      readonly reason: "crate" | "trade" | "sale" | "dev";
+      readonly reason: "crate" | "trade" | "sale" | "dev" | "down";
     }
   /** The crates paid a character, at 6:00 or, for one who was away, when they came in. */
   | {

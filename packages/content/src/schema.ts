@@ -490,6 +490,19 @@ export const StatIdSchema = z.enum([
   "attackRange",
   "critChance",
   "defense",
+  // The same for one weapon class only (call 42): "+15 percent dagger speed".
+  "attackPower.sword",
+  "attackPower.dagger",
+  "attackPower.bow",
+  "attackPower.staff",
+  "attackCooldown.sword",
+  "attackCooldown.dagger",
+  "attackCooldown.bow",
+  "attackCooldown.staff",
+  "attackRange.sword",
+  "attackRange.dagger",
+  "attackRange.bow",
+  "attackRange.staff",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 

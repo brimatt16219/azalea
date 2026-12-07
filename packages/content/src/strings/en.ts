@@ -1468,6 +1468,8 @@ export const en = {
   "refuse.noPels": "Not quite enough Pels for that yet.",
   "refuse.giftWeek": "Two gifts a week is plenty. They'll love the next one next week!",
   "refuse.fewHearts": "Get to know them a little better first.",
+  "refuse.downed": "You're down. A friend can help you up.",
+  "refuse.wrongSlot": "That doesn't go there.",
   "refuse.notYours": "That stack is a friend's. Only they can move it.",
   "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.kitTier": "This kit fits a different chest.",

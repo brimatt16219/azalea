@@ -17,7 +17,15 @@ export type ItemInstance =
   | { readonly charges: number }
   | { readonly tool: ToolInstance }
   | { readonly stars: Stars; readonly mutation?: string }
-  | { readonly dish: DishInstance };
+  | { readonly dish: DishInstance }
+  | { readonly weapon: WeaponInstance };
+
+/** A weapon's own numbers (v0.4, 5.11): stars from the hammer and Odette's tempering. */
+export interface WeaponInstance {
+  readonly stars: Stars;
+  /** 0 to `balance.temper.maxLevel`. */
+  readonly temper: number;
+}
 
 export type Stars = 0 | 1 | 2 | 3;
 

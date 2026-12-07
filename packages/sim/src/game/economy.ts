@@ -57,7 +57,7 @@ export function credit(
   draft: Draft,
   player: Player,
   gained: number,
-  reason: "crate" | "trade" | "sale" | "dev",
+  reason: "crate" | "trade" | "sale" | "dev" | "down",
 ) {
   const pels = player.pels + gained;
   draft.setPlayer({ ...player, pels });

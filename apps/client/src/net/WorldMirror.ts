@@ -75,7 +75,7 @@ export type MirrorChange =
   /** What the kitchen of the open cooking station can make. */
   | { kind: "kitchen" }
   /** The wallet changed (D-080). */
-  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" | "dev" }
+  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" | "dev" | "down" }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }
   /** Our own craft minigame began, moved on or ended (6.10). */
@@ -148,6 +148,9 @@ export interface WorldMirror {
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
   readonly inventory: readonly (ItemStack | null)[];
+  /** The weapon slots (three, open or not) and the accessory slots (v0.4, 5.11). */
+  readonly weapons: readonly (ItemStack | null)[];
+  readonly accessories: readonly (ItemStack | null)[];
   readonly selected: number;
   readonly appearance: Appearance | null;
   readonly activity: Activity | null;
@@ -222,6 +225,8 @@ export function createWorldMirror(): WorldMirror {
   const entities = new Map<string, PublicTileEntity>();
   const arrived = new Set<string>();
   let inventory: (ItemStack | null)[] = [];
+  let weapons: (ItemStack | null)[] = [];
+  let accessories: (ItemStack | null)[] = [];
   let selected = 0;
   let appearance: Appearance | null = null;
   let activity: Activity | null = null;
@@ -294,6 +299,8 @@ export function createWorldMirror(): WorldMirror {
         entities.clear();
         arrived.clear();
         inventory = [...payload.character.inventory];
+        weapons = [...payload.character.weapons];
+        accessories = [...payload.character.accessories];
         selected = payload.character.selected;
         appearance = payload.character.appearance;
         activity = payload.character.activity;
@@ -405,6 +412,12 @@ export function createWorldMirror(): WorldMirror {
             if (slot < MAX_INVENTORY_SLOTS) next[slot] = stack;
           }
           inventory = Array.from(next, (stack) => stack ?? null);
+          emit({ kind: "inventory" });
+        } else if (where === "weapon" || where === "accessory") {
+          const next = where === "weapon" ? [...weapons] : [...accessories];
+          for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
+          if (where === "weapon") weapons = next;
+          else accessories = next;
           emit({ kind: "inventory" });
         } else if (container && container.x === where.x && container.y === where.y) {
           if (container.z !== where.z) return;
@@ -608,6 +621,12 @@ export function createWorldMirror(): WorldMirror {
     tileEntities: entities,
     get inventory() {
       return inventory;
+    },
+    get weapons() {
+      return weapons;
+    },
+    get accessories() {
+      return accessories;
     },
     get selected() {
       return selected;

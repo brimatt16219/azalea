@@ -1,3 +1,4 @@
+import { restCreatures } from "./combat";
 import { HOME_ZONE } from "@azalea/content";
 import { bodyAt } from "../movement";
 import type { LinkEnd } from "../world/tileEntities";
@@ -21,6 +22,8 @@ export function freezeIfEmpty(draft: Draft, zoneId: string): void {
   if (draft.sortedPlayers(zoneId).length > 0) return;
   zone.pausedAt = draft.tick;
   zone.dirty = true;
+  // Creatures of rooms not cleared heal and go home (D-095).
+  restCreatures(zone);
 }
 
 /** Wakes a frozen zone for someone who walks in: its timers wait out the time it was frozen. */

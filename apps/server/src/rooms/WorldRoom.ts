@@ -1,6 +1,7 @@
 import { balance } from "@azalea/content";
 import {
   WorldHost,
+  type SyncCreature,
   type SyncDrop,
   type SyncPlayer,
   type SyncView,
@@ -9,6 +10,7 @@ import {
 } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
 import {
+  CreatureState,
   DropState,
   MemberState,
   PlayerState,
@@ -60,6 +62,7 @@ const PLAYER_FIELDS = [
   "woozy",
   "hearts",
   "line",
+  "down",
 ] as const satisfies readonly (keyof SyncPlayer)[];
 const DROP_FIELDS = [
   "item",
@@ -68,6 +71,7 @@ const DROP_FIELDS = [
   "y",
   "h",
   "blink",
+  "owner",
 ] as const satisfies readonly (keyof SyncDrop)[];
 const MEMBER_FIELDS = [
   "profileId",
@@ -82,6 +86,16 @@ const VILLAGER_FIELDS = [
   "facing",
   "action",
 ] as const satisfies readonly (keyof SyncVillager)[];
+const CREATURE_FIELDS = [
+  "def",
+  "x",
+  "y",
+  "h",
+  "facing",
+  "action",
+  "health",
+  "statuses",
+] as const satisfies readonly (keyof SyncCreature)[];
 
 /** Join refusals reach the client as an error whose message is a RejectReason. */
 const JOIN_REFUSED = 4000;
@@ -225,7 +239,12 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       const group = (zoneId: string): Grouped => {
         let found = byZone.get(zoneId);
         if (!found) {
-          found = { players: new Map(), drops: new Map(), villagers: new Map() };
+          found = {
+            players: new Map(),
+            drops: new Map(),
+            villagers: new Map(),
+            creatures: new Map(),
+          };
           byZone.set(zoneId, found);
         }
         return found;
@@ -234,6 +253,10 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       for (const [key, drop] of view.drops) group(drop.zoneId).drops.set(key, drop);
       for (const [key, villager] of view.villagers) {
         group(villager.zoneId).villagers.set(key, villager);
+      }
+      // A creature is known by its number in its zone, as the combat messages name it.
+      for (const creature of view.creatures.values()) {
+        group(creature.zoneId).creatures.set(String(creature.id), creature);
       }
       const { zones } = this.state;
       for (const zoneId of [...zones.keys()]) if (!byZone.has(zoneId)) zones.delete(zoneId);
@@ -246,6 +269,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         mirror(zone.players, grouped.players, () => new PlayerState(), PLAYER_FIELDS);
         mirror(zone.drops, grouped.drops, () => new DropState(), DROP_FIELDS);
         mirror(zone.villagers, grouped.villagers, () => new VillagerState(), VILLAGER_FIELDS);
+        mirror(zone.creatures, grouped.creatures, () => new CreatureState(), CREATURE_FIELDS);
       }
 
       for (const [sessionId, client] of this.sockets) {
@@ -277,6 +301,7 @@ interface Grouped {
   players: Map<string, SyncPlayer>;
   drops: Map<string, SyncDrop>;
   villagers: Map<string, SyncVillager>;
+  creatures: Map<string, SyncCreature>;
 }
 
 /** A Schema map that can be read and written by key, as `MapSchema` is. */

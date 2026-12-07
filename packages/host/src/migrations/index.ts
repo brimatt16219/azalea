@@ -90,11 +90,14 @@ export function migrateTileEntity<T extends { readonly def: string }>(entity: T)
  */
 export function migrateCharacter(saved: SavedCharacter): CharacterState {
   // Lying in a bed is of the moment: it is never part of a saved character.
-  const { lying, fishing, craftGame, placed, ...fresh } = NEW_CHARACTER;
+  const { lying, fishing, craftGame, placed, aim, statuses, combat, ...fresh } = NEW_CHARACTER;
   void lying;
   void fishing;
   void craftGame;
   void placed;
+  void aim;
+  void statuses;
+  void combat;
   const { energy, maxEnergy, ...rest } = saved;
   void energy;
   if (maxEnergy === undefined || rest.health === undefined) return { ...fresh, ...rest };

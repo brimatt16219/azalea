@@ -73,6 +73,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   nothing_to_undo: "refuse.nothingToUndo",
   gift_week: "refuse.giftWeek",
   few_hearts: "refuse.fewHearts",
+  downed: "refuse.downed",
+  wrong_slot: "refuse.wrongSlot",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -23,6 +23,9 @@ import type {
   VillagerDef,
   WeatherDef,
   ZoneTemplateDef,
+  WeaponDef,
+  StatusDef,
+  CreatureDef,
 } from "@azalea/content";
 import { createZoneLookups, type ZoneLookups } from "../world/zone";
 
@@ -52,6 +55,9 @@ export interface GameContent {
   readonly cookRecipes?: readonly CookRecipeDef[];
   readonly fish?: readonly FishDef[];
   readonly chainSteps?: readonly ChainStepDef[];
+  readonly weapons?: readonly WeaponDef[];
+  readonly statuses?: readonly StatusDef[];
+  readonly creatures?: readonly CreatureDef[];
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -104,6 +110,10 @@ export interface GameLookups extends ZoneLookups {
   readonly fish: readonly FishDef[];
   /** A villager's story step by its number (1 on), v0.4 (5.3). */
   chainStep(villager: string, step: number): ChainStepDef | undefined;
+  /** Combat (v0.4, 5.11). */
+  weapon(id: string): WeaponDef | undefined;
+  status(id: string): StatusDef | undefined;
+  creature(id: string): CreatureDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -131,6 +141,9 @@ export function gameLookups(content: GameContent): GameLookups {
   const fluids = byId(content.fluids ?? []);
   const patterns = byId(content.patterns ?? []);
   const mutations = byId(content.mutations ?? []);
+  const weapons = byId(content.weapons ?? []);
+  const statuses = byId(content.statuses ?? []);
+  const creatures = byId(content.creatures ?? []);
   const modifierByItem = new Map((content.toolModifiers ?? []).map((def) => [def.item, def]));
   const toolItems = new Map<string, ItemDef>();
   for (const item of content.items) {
@@ -198,6 +211,9 @@ export function gameLookups(content: GameContent): GameLookups {
     cookRecipe: (id) => cookRecipes.get(id),
     cookRecipesAt: (station) => cookByStation.get(station) ?? [],
     fish: content.fish ?? [],
+    weapon: (id) => weapons.get(id),
+    status: (id) => statuses.get(id),
+    creature: (id) => creatures.get(id),
   };
   cache.set(content, lookups);
   return lookups;

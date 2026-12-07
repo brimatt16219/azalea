@@ -26,6 +26,8 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       devTools: null,
       character: {
         inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
+        weapons: [null, null, null],
+        accessories: [null, null],
         selected: 0,
         appearance: { hair: 0, outfit: 0 },
         activity: null,
