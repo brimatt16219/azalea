@@ -227,14 +227,19 @@ function QuestSheet({ quest }: { quest: QuestDef }) {
       )}
 
       <h3 className="mt-3 font-bold">{t("ui.almanac.objectives")}</h3>
+      {state === "locked" && <p className="text-ink-2">{t("ui.almanac.countsOnceOpen")}</p>}
       <ul className="flex flex-col gap-2">
         {objectiveLines(book, quest).map((line, index) => (
           <li key={index}>
             <p className="flex justify-between gap-3">
               <span className="min-w-0 break-words">{line.text}</span>
-              <span className="font-bold">{t("ui.almanac.progress", { ...line })}</span>
+              {line.counted && (
+                <span className="font-bold">
+                  {t("ui.almanac.progress", { value: line.value, target: line.target })}
+                </span>
+              )}
             </p>
-            <Meter value={line.value} target={line.target} />
+            {line.counted && <Meter value={line.value} target={line.target} />}
           </li>
         ))}
       </ul>

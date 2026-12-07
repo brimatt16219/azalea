@@ -486,8 +486,11 @@ describe("what the Almanac screens work out", () => {
   test("objectives read as words with how far along they are, full once the quest is done", () => {
     const open = { ...book, done: [], progress: { [LEAVES]: [3] } };
     expect(objectiveLines(open, quest(LEAVES))).toEqual([
-      { text: `Hold 4 ${en["item.leaves.name"]}`, value: 3, target: 4 },
+      { text: `Hold 4 ${en["item.leaves.name"]}`, value: 3, target: 4, counted: true },
     ]);
+    // A locked quest is not counted yet (D-060), so it shows no numbers rather than zeros.
+    expect(objectiveLines(book, quest("quest.sprout.workbench"))[0]?.counted).toBe(false);
+    expect(objectiveLines(book, quest(TIMBER))[0]?.counted).toBe(true);
     expect(objectiveLines(book, quest(LEAVES))[0]).toMatchObject({ value: 4, target: 4 });
     expect(objectiveLines(book, quest(TREE))[0]?.text).toBe(
       `Hold 1 ${en["item.sapling.name"]} or 1 ${en["te.sapling.name"]} standing on the island`,
