@@ -512,15 +512,15 @@ describe("arrivals (acceptance 151)", () => {
       counters: { "formed:pattern.foundry": 1, discovered: 5, fish_found: 3 },
     };
     world.ticksUntil(() => of(world, "morning").length > 0);
-    // One petal open: room for 4.
-    expect(Object.keys(world.state.villagers)).toHaveLength(4);
-
-    // The second petal raises the cap: the next morning the rest who can come, do.
-    world.state = { ...world.state, blooms: 2 };
-    world.events = [];
-    world.ticksUntil(() => of(world, "morning").length > 0, 30_000);
+    // One petal open: during Hearth there is room for 12 (D-094), so everyone who can come,
+    // does, one to a free home. Wren waits for a resource tree.
     const arrived = Object.keys(world.state.villagers);
-    expect(arrived).toEqual(expect.arrayContaining(["villager.odette", "villager.hazel"]));
-    expect(arrived.length).toBe(6);
+    expect(arrived).toEqual(
+      expect.arrayContaining(["villager.odette", "villager.hazel", "villager.coral"]),
+    );
+    expect(arrived).not.toContain("villager.wren");
+    // Six homes, six neighbors: Linden, who comes once six live here, waits for a free home.
+    expect(arrived).toHaveLength(SPOTS.length);
+    expect(arrived).not.toContain("villager.linden");
   });
 });

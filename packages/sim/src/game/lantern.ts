@@ -66,6 +66,19 @@ export function lanternShot(
         break;
       }
     }
+    // A root gate locked for the dungeon's item burns open, as a seed opens it.
+    if (
+      entity &&
+      fixture &&
+      entity.state.door &&
+      fixture.lock === "item" &&
+      !entity.state.door.open
+    ) {
+      zone.putEntity({ ...entity, state: { ...entity.state, door: { open: true } } });
+      hit = "gate";
+      puzzleCell = { x, y };
+      break;
+    }
     if (zone.blockDef(x, y, ground + 1)?.solid) break;
     if (entity && zone.entityDef(entity)?.blocksMovement && !entity.state.door?.open) break;
   }

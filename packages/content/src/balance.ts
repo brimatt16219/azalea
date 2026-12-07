@@ -365,8 +365,12 @@ export const balance = {
     roofWithin: 6,
   },
   villagers: {
-    /** How many villagers can live in a world, by Blooms done (0 before the first). */
-    cap: [0, 4, 12, 20, 28, 32],
+    /**
+     * How many villagers can live in a world during each Bloom, by Blooms done
+     * (chapter 10, D-094): 4 in Sprout (arrivals wait for its petal), 12 in
+     * Hearth, 20 after its Blooming.
+     */
+    cap: [4, 12, 20, 28, 32],
     /** Their spot in the plaza is a free cell this close to the Azalea. */
     plazaRadius: 5,
     /** Tiles a second. */
