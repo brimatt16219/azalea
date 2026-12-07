@@ -39,6 +39,7 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
         backpack: false,
         catches: {},
         bindings: {},
+        combatMode: "auto",
         friendship: {},
         chains: {},
       },

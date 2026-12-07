@@ -27,6 +27,8 @@ export type InputAction =
   | { type: "strokeConfirm" }
   /** A dodge roll the way the player moves, or faces (v0.4, 6.8). */
   | { type: "dodge" }
+  /** Manual combat: weapons out or away (D-151). */
+  | { type: "draw" }
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
@@ -41,6 +43,15 @@ export interface BuildState {
 }
 
 export const FACINGS: readonly BuildFacing[] = ["s", "w", "n", "e"];
+
+/**
+ * Manual combat (D-151): whether the character aims by hand, and whether its
+ * weapons are out, so the button that breaks attacks instead.
+ */
+export interface CombatState {
+  manual: boolean;
+  drawn: boolean;
+}
 
 /**
  * Where the player points. A point on the screen (mouse, a finger on the
@@ -96,6 +107,11 @@ export interface InputHub {
   /** The character's remapped keys and buttons (12). Devices read them on every input. */
   bindings(): InputBindings;
   setBindings(bindings: InputBindings): void;
+
+  /** Manual combat and drawn weapons (D-151), read by the scene and shown by the HUD. */
+  combat(): CombatState;
+  setCombat(state: Partial<CombatState>): void;
+  onCombat(listener: (state: CombatState) => void): () => void;
 }
 
 export function createInputHub(first: Device = "keyboard"): InputHub {
@@ -109,6 +125,8 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
   const buildListeners = new Set<(state: BuildState) => void>();
   let build: BuildState = { on: false, tool: "single", facing: "s" };
   let bindings: InputBindings = {};
+  let combat: CombatState = { manual: false, drawn: false };
+  const combatListeners = new Set<(state: CombatState) => void>();
 
   const used = (next: Device) => {
     if (next === device) return;
@@ -192,6 +210,22 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
     bindings: () => bindings,
     setBindings(next) {
       bindings = next;
+    },
+
+    combat: () => combat,
+    setCombat(state) {
+      const next = { ...combat, ...state };
+      // Only manual combat draws weapons.
+      if (!next.manual) next.drawn = false;
+      if (next.manual === combat.manual && next.drawn === combat.drawn) return;
+      combat = next;
+      for (const listener of [...combatListeners]) listener(combat);
+    },
+    onCombat(listener) {
+      combatListeners.add(listener);
+      return () => {
+        combatListeners.delete(listener);
+      };
     },
   };
 }

@@ -259,6 +259,8 @@ export interface WorldMirror {
   readonly catches: Readonly<Record<string, number>>;
   /** The character's remapped keys and buttons (12), or null before the welcome. */
   readonly bindings: Readonly<Record<string, string>> | null;
+  /** Auto-attack or aim by hand (D-151), from the welcome. */
+  readonly combatMode: "auto" | "manual";
   /** Our own line while it is out, or its last news (caught or lost). */
   readonly line: LineNews | null;
   /** Our own craft minigame while it is under way, or its last news (done). */
@@ -347,6 +349,7 @@ export function createWorldMirror(): WorldMirror {
   let pels = 0;
   let catches: Readonly<Record<string, number>> = {};
   let bindings: Readonly<Record<string, string>> | null = null;
+  let combatMode: "auto" | "manual" = "auto";
   let line: LineNews | null = null;
   let minigame: MinigameNews | null = null;
   let crate: CrateView | null = null;
@@ -445,6 +448,7 @@ export function createWorldMirror(): WorldMirror {
         pels = payload.character.pels;
         catches = payload.character.catches;
         bindings = payload.character.bindings;
+        combatMode = payload.character.combatMode;
         line = null;
         minigame = null;
         crate = null;
@@ -943,6 +947,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get bindings() {
       return bindings;
+    },
+    get combatMode() {
+      return combatMode;
     },
     get line() {
       return line;

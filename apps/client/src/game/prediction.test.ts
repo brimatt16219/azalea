@@ -18,6 +18,16 @@ const hostAt = (body: { x: number; y: number; h: number }, lastSeq: number) => (
 });
 
 describe("movement prediction (7.5)", () => {
+  test("manual combat: a held attack is sent standing still, and its release once (D-151)", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    const swing = prediction.step({ ...STILL, attack: true, aim: { dx: 0, dy: 1 } }, view);
+    expect(swing?.payload).toMatchObject({ attack: true, aim: { dx: 0, dy: 1 }, dx: 0, dy: 0 });
+    const release = prediction.step(STILL, view);
+    expect(release?.payload).not.toHaveProperty("attack");
+    expect(prediction.step(STILL, view)).toBeNull();
+  });
+
   test("standing still sends nothing", () => {
     const prediction = createPrediction(SPAWN, config);
     expect(prediction.step(STILL, homeMirror().view)).toBeNull();

@@ -225,6 +225,8 @@ export interface CharacterV3 {
   readonly casts: { readonly day: number; readonly count: number };
   /** Remapped keys and buttons (12). Empty when nothing is remapped. */
   readonly bindings: Readonly<Record<string, string>>;
+  /** v0.5: auto-attack or aim by hand (D-151). Absent is auto. */
+  readonly combatMode?: "auto" | "manual";
   /** v0.4: friendship with each villager met, and the steps of each story claimed (5.2, 5.3). */
   readonly friendship: Readonly<Record<string, Friendship>>;
   readonly chains: Readonly<Record<string, number>>;

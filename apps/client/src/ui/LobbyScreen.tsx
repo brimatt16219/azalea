@@ -50,6 +50,8 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const [lighting, setLighting] = useState(lightingLevel);
   const easy = usePlay((state) => state.easy);
   const setEasy = usePlay((state) => state.setEasy);
+  const combatMode = usePlay((state) => state.combatMode);
+  const setCombatMode = usePlay((state) => state.setCombatMode);
   const [controls, setControls] = useState(false);
   const [hand, setHand] = useState(touchHand);
   const [buzz, setBuzz] = useState(hapticsOn);
@@ -176,6 +178,22 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
             onClick={() => setEasy(on)}
           >
             {t(on ? "ui.menu.minigames.easy" : "ui.menu.minigames.normal")}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.combat")}</h2>
+      <p className="text-sm opacity-80">{t("ui.menu.combat.hint")}</p>
+      <div className="mt-2 flex gap-2">
+        {(["auto", "manual"] as const).map((mode) => (
+          <Button
+            key={mode}
+            quiet
+            active={combatMode === mode}
+            className="flex-1"
+            onClick={() => setCombatMode(mode)}
+          >
+            {t(`ui.menu.combat.${mode}`)}
           </Button>
         ))}
       </div>

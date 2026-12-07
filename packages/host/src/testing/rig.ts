@@ -24,7 +24,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 48;
+const PROTOCOL = 49;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -296,6 +296,8 @@ export class Client {
       "minigameSkip",
       "setEasy",
       "setBindings",
+      "setCombatMode",
+      "draw",
     ];
     this.raw(type, bare.includes(type) ? payload : { seq, ...payload });
     const reject = this.got("reject")[before];

@@ -73,6 +73,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   playScene: { seq: 9, villager: "villager.fern", scene: "scene.fern.4" },
   setEasy: { easy: true },
   setBindings: { bindings: { "key.openBag": "KeyB", "pad.leap": "b1", "key.undo": "Ctrl+KeyY" } },
+  setCombatMode: { mode: "manual" },
+  draw: { on: true },
   equip: { seq: 9, from: { c: "inv", slot: 3 }, to: { c: "weapon", slot: 0 } },
   companionInvite: { seq: 9, villager: "villager.bram" },
   setAssist: { seq: 9, on: true },
@@ -93,9 +95,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 54 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 56 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(54);
+    expect(types).toHaveLength(56);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -329,6 +331,7 @@ const welcome = {
     backpack: false,
     catches: { "fish.pond_minnow": 14 },
     bindings: {},
+    combatMode: "auto",
     friendship: {
       "villager.fern": { points: 270, talkedDay: 3, giftWeek: 0, gifts: 1, scenes: [] },
     },
@@ -901,8 +904,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 40", () => {
-  expect(PROTOCOL_VERSION).toBe(48);
+test("the protocol is at version 49", () => {
+  expect(PROTOCOL_VERSION).toBe(49);
 });
 
 describe("bindings (12)", () => {

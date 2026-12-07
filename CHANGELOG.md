@@ -2,7 +2,11 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
-## Unreleased (v0.4 Town)
+## Unreleased (v0.5 Gale)
+
+- Fight your way: pick Aim under Fighting in the menu to draw your weapons (F, the left trigger, or the Draw button on a phone) and swing where you point with the mouse, the right stick or the use button. Auto still swings by itself, and both hit just as hard. Friends who come along always fight on their own.
+
+## v0.4 Town
 
 - The Hearth capstone can be finished now: the town takes up to 12 neighbors during Hearth (it stopped at 4, short of the eight the capstone asks for), meeting Linden opens the Town Hearth, and the Ember Lantern burns the Rootcellar's root gates open. One player was scripted from the first tree to the second petal to check it, fights and all.
 - The load check now runs a dungeon too: four bots fight 24 creatures in the Hollow Burrow while four keep their jobs at home, and a field job, a busy cafe, a festival, building a dungeon and the draughts villager are each timed. Building a dungeon island is about three times faster.

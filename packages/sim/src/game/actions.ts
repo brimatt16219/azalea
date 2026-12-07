@@ -1200,8 +1200,15 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
   switch (action.type) {
     case "move": {
       const moving = action.input.dx !== 0 || action.input.dy !== 0;
-      // Where a slash and a thrust go: the way the player last walked.
-      const aim = moving ? aimOf(action.input.dx, action.input.dy) : player.aim;
+      // Where a slash and a thrust go: where the player points in manual mode,
+      // else the way they last walked (D-151).
+      const pointed = action.input.aim;
+      const manualAim =
+        player.combatMode === "manual" && pointed && Math.hypot(pointed.dx, pointed.dy) > 0.01
+          ? aimOf(pointed.dx, pointed.dy)
+          : undefined;
+      const aim = manualAim ?? (moving ? aimOf(action.input.dx, action.input.dy) : player.aim);
+      const attacking = player.combatMode === "manual" && action.input.attack === true;
       // Moving gets a character out of bed.
       const mover = moving ? standUp(draft, getUp(draft, player)) : player;
       const speed = moveSpeedOf(draft, mover);
@@ -1224,7 +1231,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           ? { ...zone.view, spawn: respawnOf(zone, mover) }
           : zone.view;
       const body = stepMovement(mover.body, action.input, view, config);
-      draft.setPlayer({ ...mover, aim, body });
+      draft.setPlayer({ ...mover, aim, attacking, body });
       // Each roll counts for the Almanac (the Adventure chapter).
       if (!dodging(mover.body) && dodging(body)) draft.tally("dodged");
       return undefined;
@@ -1266,8 +1273,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "selectSlot":
       if (!Number.isInteger(action.slot) || action.slot < 0) return "not_allowed";
       if (action.slot >= draft.balance.inventory.hotbarSlots) return "not_allowed";
-      // Changing what is held stops the breaking it was doing (6.4).
-      draft.setPlayer({ ...player, selected: action.slot, breaking: null });
+      // Changing what is held stops the breaking it was doing (6.4), and puts
+      // drawn weapons away (D-151).
+      draft.setPlayer({ ...player, selected: action.slot, breaking: null, drawn: false });
       return undefined;
     case "breakStart":
       return breakStart(draft, player, zone, action);
@@ -1342,6 +1350,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return minigameSkip(draft, player, action.session);
     case "setEasy":
       draft.setPlayer({ ...player, easy: action.easy });
+      return undefined;
+    case "setCombatMode":
+      // Auto has nothing drawn or held: its weapons fire by themselves.
+      draft.setPlayer({ ...player, combatMode: action.mode, drawn: false, attacking: false });
+      return undefined;
+    case "draw":
+      if (player.combatMode !== "manual") return "not_allowed";
+      draft.setPlayer({ ...player, drawn: action.on, attacking: action.on && player.attacking });
       return undefined;
     case "setBindings":
       draft.setPlayer({ ...player, bindings: { ...action.bindings } });

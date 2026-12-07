@@ -721,6 +721,11 @@ export const clientMessages = {
     leap: z.boolean(),
     /** Starts a dodge roll the way the player moves, when its cooldown is over (v0.4, 6.8). */
     dodge: z.boolean().optional(),
+    /** Manual combat (v0.5, D-151): attack is held, toward `aim`. */
+    attack: z.boolean().optional(),
+    aim: z
+      .strictObject({ dx: z.number().min(-1).max(1), dy: z.number().min(-1).max(1) })
+      .optional(),
     dtMs: z.number().int().min(1).max(balance.net.maxInputDtMs),
   }),
   requestChunks: z.strictObject({
@@ -841,6 +846,10 @@ export const clientMessages = {
   setEasy: z.strictObject({ easy: z.boolean() }),
   /** The character's remapped keys and buttons (12), kept with it. The whole set, every time. */
   setBindings: z.strictObject({ bindings: InputBindingsSchema }),
+  /** Auto-attack or aim by hand (v0.5, D-151). */
+  setCombatMode: z.strictObject({ mode: z.enum(["auto", "manual"]) }),
+  /** Manual mode: weapons out or put away. */
+  draw: z.strictObject({ on: z.boolean() }),
   /** Moves a weapon or an accessory between the bag and its own slots (v0.4, 7.1). */
   equip: z.strictObject({ seq, from: EquipSlotSchema, to: EquipSlotSchema }),
   /**
@@ -998,6 +1007,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   playScene: "action",
   setEasy: "action",
   setBindings: "action",
+  setCombatMode: "action",
+  draw: "action",
   equip: "action",
   companionInvite: "action",
   setAssist: "action",
@@ -1305,6 +1316,8 @@ export const serverMessages = {
       catches: z.record(FishIdSchema, z.number().int().min(0)),
       /** Remapped keys and buttons (12). Empty when nothing is remapped. */
       bindings: InputBindingsSchema,
+      /** Auto-attack or aim by hand (v0.5, D-151). */
+      combatMode: z.enum(["auto", "manual"]),
       /** Friendship with each villager met (v0.4, 5.2). */
       friendship: z.record(VillagerIdSchema, FriendshipSchema),
       /** Steps of each villager's story claimed (5.3). */

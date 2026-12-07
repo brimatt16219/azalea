@@ -91,6 +91,9 @@ export function TouchControls() {
   const hand = useTouchHand();
   // Only where something can be dodged: a dungeon (6.8).
   const inDungeon = usePlay((state) => state.inDungeon);
+  // Manual combat (D-151): weapons out or away, where there is something to fight.
+  const manual = usePlay((state) => state.combatMode === "manual");
+  const drawn = usePlay((state) => state.drawn);
   return (
     <>
       {stick && (
@@ -134,7 +137,13 @@ export function TouchControls() {
         <RoundButton label="ui.hud.place" onPress={press({ type: "secondary" })}>
           <Sprite id="ui.touch.icon.place" scale={2} />
         </RoundButton>
-        <span />
+        {inDungeon && manual ? (
+          <RoundButton label="ui.hud.draw" onPress={press({ type: "draw" })}>
+            {t(drawn ? "ui.hud.sheathe" : "ui.hud.draw")}
+          </RoundButton>
+        ) : (
+          <span />
+        )}
         {inDungeon ? (
           <RoundButton label="ui.hud.dodge" onPress={press({ type: "dodge" })}>
             {t("ui.hud.dodge")}

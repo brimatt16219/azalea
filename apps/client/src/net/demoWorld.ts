@@ -157,6 +157,7 @@ export function createDemoWorld(): DemoWorld {
         backpack: false,
         catches: {},
         bindings: {},
+        combatMode: "auto",
         friendship: {
           "villager.fern": { points: 300, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
         },
@@ -347,8 +348,8 @@ export function createDemoWorld(): DemoWorld {
       return;
     }
     if (message.type !== "input") return;
-    const { dodge, ...plain } = message.payload;
-    const input: MoveInput = dodge === true ? { ...plain, dodge } : plain;
+    const { dodge, dx, dy, leap, dtMs } = message.payload;
+    const input: MoveInput = { dx, dy, leap, dtMs, ...(dodge === true ? { dodge } : {}) };
     const before = self;
     self = stepMovement(self, input, mirror.view, config);
     selfSeq = message.payload.seq;

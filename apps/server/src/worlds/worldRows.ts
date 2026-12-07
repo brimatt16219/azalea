@@ -330,6 +330,8 @@ const CharacterRow = z.looseObject({
   casts: z.looseObject({ day: int.min(0), count: int.min(0) }).optional(),
   // From v0.3 P3: remapped controls. Checked again on load, so an old entry never blocks it.
   bindings: z.record(z.string(), z.string()).optional(),
+  // From v0.5: auto-attack or aim by hand (D-151).
+  combatMode: z.enum(["auto", "manual"]).optional(),
   // From v0.4: friendship with each villager met, and the steps of each story claimed.
   friendship: z
     .record(
