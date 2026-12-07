@@ -245,6 +245,38 @@ export interface ZoneState {
   readonly pausedAt?: number;
   /** Creatures and what weapons left behind (v0.4, 6.8). Never saved. */
   readonly combat?: ZoneCombat;
+  /** A dungeon island's progress (6.9): saved, and never reset (D-095). */
+  readonly dungeon?: DungeonState;
+}
+
+/** A spot in a zone, feet in half layers. */
+export interface Spot {
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+}
+
+/**
+ * What a group has done in a dungeon (6.9). Doors, chests and mural stones
+ * keep whether they are open in their own state; this holds the rest.
+ */
+export interface DungeonState {
+  readonly id: string;
+  /** Rooms whose creatures were all soothed: they never come back (D-095). */
+  readonly cleared: readonly string[];
+  /** Rooms whose puzzle is solved (row 7b). */
+  readonly solved: readonly string[];
+  /** Small keys the group holds, by floor: anyone may use them (call 46). */
+  readonly keys: Readonly<Record<string, number>>;
+  readonly keeperKey: boolean;
+  /** Shortcuts opened, by their pair. */
+  readonly shortcuts: readonly string[];
+  /** Mural fragments found. */
+  readonly murals: readonly number[];
+  /** The last rest each character touched here: where they wake when down (call 47). */
+  readonly rests: Readonly<Record<string, Spot>>;
+  /** Where each character came into the room they are in: a fall into a chasm puts them back there. */
+  readonly entries: Readonly<Record<string, Spot & { readonly room: string }>>;
 }
 
 export type EventKind =
@@ -441,6 +473,8 @@ export interface Creature {
   readonly roam: { readonly x: number; readonly y: number } | null;
   /** Who landed the last hit, for its XP. */
   readonly lastHitBy: string | null;
+  /** The dungeon room it belongs to, or null for one put in by hand. */
+  readonly room: string | null;
   /** Players in the zone its health was last scaled for (a boss, 6.8). */
   readonly scaledFor: number;
   /** Sitting dizzy until this tick: no attacks, no steps, and hits count `dizzyMul` times. */
@@ -604,7 +638,9 @@ export type InteractVerb =
   /** Hands the held thing to a villager: a request it fills, or a gift (D-104). */
   | "gift"
   /** Goes through a gangplank or another link to where it leads (v0.4, 3.2). */
-  | "travel";
+  | "travel"
+  /** Uses a dungeon piece: a locked door, a chest, a rest bench, a mural stone (6.9). */
+  | "activate";
 
 /** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
 export interface EquipSlot {
@@ -901,7 +937,9 @@ export type GameReject =
   /** Two gifts a week to each villager (v0.4, 5.2). */
   | "gift_week"
   /** A trade or a story step that needs more hearts (6.4a). */
-  | "few_hearts";
+  | "few_hearts"
+  /** A dungeon door or shortcut that is still shut (6.9). */
+  | "shut";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1000,6 +1038,44 @@ export type GameEvent =
       readonly untilTick: number;
     }
   | { readonly type: "assist"; readonly on: boolean }
+  // Dungeons (6.9)
+  /** Every creature of a dungeon room was soothed: it stays clear. */
+  | { readonly type: "roomCleared"; readonly zoneId: string; readonly room: string }
+  /** A locked door opened with the group's key or the Keeper's key. */
+  | {
+      readonly type: "unlocked";
+      readonly zoneId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly by: string;
+    }
+  | {
+      readonly type: "chestOpened";
+      readonly zoneId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly by: string;
+      readonly items: readonly ItemStack[];
+      readonly key: "small" | "keeper" | null;
+    }
+  /** A player touched a rest bench: they wake here when down. */
+  | {
+      readonly type: "rested";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+    }
+  | {
+      readonly type: "mural";
+      readonly zoneId: string;
+      readonly dungeon: string;
+      readonly fragment: number;
+    }
+  | { readonly type: "shortcutOpened"; readonly zoneId: string; readonly pair: string }
   /** A player went through a link into another zone (v0.4, 3.2). */
   | {
       readonly type: "zoneChanged";

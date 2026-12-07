@@ -390,6 +390,23 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   dizzy: { creature: 4, untilTick: 1300 },
   companion: { villager: "villager.bram", worn: false },
   assist: { on: true },
+  dungeon: {
+    zoneId: "zone.meadow_shelf",
+    dungeon: "dungeon.hollow_burrow",
+    keys: { warren: 1 },
+    keeperKey: false,
+    cleared: ["room.warren_soft_tunnels"],
+    murals: [2],
+  },
+  dungeonEvent: {
+    kind: "chestOpened",
+    x: 101,
+    y: 19,
+    z: 9,
+    by: "p1",
+    items: [{ item: "item.pebble", count: 3 }],
+    key: "small",
+  },
   blockDelta: {
     zoneId: "home",
     changes: [
@@ -740,8 +757,9 @@ describe("refusal reasons (7.4)", () => {
       "few_hearts",
       "downed",
       "wrong_slot",
+      "shut",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(56);
+    expect(RejectReasonSchema.options).toHaveLength(57);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -775,8 +793,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 29", () => {
-  expect(PROTOCOL_VERSION).toBe(29);
+test("the protocol is at version 30", () => {
+  expect(PROTOCOL_VERSION).toBe(30);
 });
 
 describe("bindings (12)", () => {

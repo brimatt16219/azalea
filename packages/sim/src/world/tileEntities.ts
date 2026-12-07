@@ -160,6 +160,17 @@ export interface TileEntityState {
    * nowhere yet.
    */
   readonly link?: { readonly to: LinkEnd | null };
+  /**
+   * A dungeon piece (v0.4, 6.9), laid down by the map. `look` names the look
+   * it shows (open, found, pressed); `lock` is what holds a door shut; a link
+   * knows its `pair`, and whether it is a `shortcut` that opens from its far side.
+   */
+  readonly fixture?: {
+    readonly look: string | null;
+    readonly lock?: "key" | "keeper" | "clear" | "puzzle" | "item" | null;
+    readonly pair?: string;
+    readonly shortcut?: "out" | "in";
+  };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;
   /** Something that eats: fed until a tick, and napping when that has passed. */

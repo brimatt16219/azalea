@@ -1,4 +1,5 @@
 import { combatTick } from "./combat";
+import { dungeonTick } from "./dungeons";
 import { fishingTick } from "./fishing";
 import { minigameTick } from "./minigames";
 import { bodyOverlapsCell } from "../movement";
@@ -609,6 +610,7 @@ export function runTick(draft: Draft): void {
   breaking(draft);
   fishingTick(draft);
   minigameTick(draft);
+  dungeonTick(draft);
   combatTick(draft);
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);

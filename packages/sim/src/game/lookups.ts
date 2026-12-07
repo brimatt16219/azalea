@@ -26,6 +26,8 @@ import type {
   WeaponDef,
   StatusDef,
   CreatureDef,
+  DungeonDef,
+  RoomDef,
 } from "@azalea/content";
 import { createZoneLookups, type ZoneLookups } from "../world/zone";
 
@@ -47,6 +49,8 @@ export interface GameContent {
   readonly podOutcomes?: readonly PodOutcomeDef[];
   readonly villagers?: readonly VillagerDef[];
   readonly blooms?: readonly BloomDef[];
+  readonly rooms?: readonly RoomDef[];
+  readonly dungeons?: readonly DungeonDef[];
   readonly materials?: readonly MaterialDef[];
   readonly toolModifiers?: readonly ToolModifierDef[];
   readonly fluids?: readonly FluidDef[];
@@ -114,6 +118,11 @@ export interface GameLookups extends ZoneLookups {
   weapon(id: string): WeaponDef | undefined;
   status(id: string): StatusDef | undefined;
   creature(id: string): CreatureDef | undefined;
+  /** Dungeon maps (v0.4, 5.12). */
+  room(id: string): RoomDef | undefined;
+  dungeon(id: string): DungeonDef | undefined;
+  /** The dungeon whose island a zone template is. */
+  dungeonOf(template: string): DungeonDef | undefined;
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -144,6 +153,9 @@ export function gameLookups(content: GameContent): GameLookups {
   const weapons = byId(content.weapons ?? []);
   const statuses = byId(content.statuses ?? []);
   const creatures = byId(content.creatures ?? []);
+  const rooms = byId(content.rooms ?? []);
+  const dungeons = byId(content.dungeons ?? []);
+  const dungeonByTemplate = new Map((content.dungeons ?? []).map((one) => [one.template, one]));
   const modifierByItem = new Map((content.toolModifiers ?? []).map((def) => [def.item, def]));
   const toolItems = new Map<string, ItemDef>();
   for (const item of content.items) {
@@ -214,6 +226,9 @@ export function gameLookups(content: GameContent): GameLookups {
     weapon: (id) => weapons.get(id),
     status: (id) => statuses.get(id),
     creature: (id) => creatures.get(id),
+    room: (id) => rooms.get(id),
+    dungeon: (id) => dungeons.get(id),
+    dungeonOf: (template) => dungeonByTemplate.get(template),
   };
   cache.set(content, lookups);
   return lookups;

@@ -100,6 +100,86 @@ test("a v0.2 state still loads, and a character keeps its hearts", async () => {
   expect(characterFromRow(old)).toMatchObject({ health: 6, maxEnergy: 100 });
 });
 
+test("nothing the host saves is dropped on the way back: a frozen dungeon, its links and pieces, a drawer", async () => {
+  const delta = await firstSave();
+  const home = delta.state.zones["home"];
+  if (!home) throw new Error("no home");
+  const ZONE = "zone.meadow_shelf";
+  const dungeon = {
+    id: "dungeon.hollow_burrow",
+    cleared: ["room.warren_soft_tunnels"],
+    solved: [],
+    keys: { warren: 1 },
+    keeperKey: false,
+    shortcuts: ["root_chute"],
+    murals: [1],
+    rests: { [ADA]: { x: 78.5, y: 25.5, h: 18 } },
+    entries: { [ADA]: { room: "room.warren_burrow_commons", x: 82.5, y: 23.5, h: 18 } },
+  };
+  const entities = [
+    {
+      def: "te.burrow_stairs",
+      x: 36,
+      y: 15,
+      z: 9,
+      state: {
+        link: { to: { zoneId: ZONE, x: 63.5, y: 2.5, h: 18 } },
+        fixture: { look: null, pair: "stump" },
+      },
+    },
+    {
+      def: "te.burrow_door",
+      x: 82,
+      y: 21,
+      z: 9,
+      state: { door: { open: true }, fixture: { look: null, lock: "key" } },
+    },
+    {
+      def: "te.root_lift",
+      x: 32,
+      y: 19,
+      z: 9,
+      state: { link: { to: null }, fixture: { look: "open", pair: "heart_lift", shortcut: "in" } },
+    },
+  ];
+  const saved = {
+    ...delta,
+    state: {
+      ...delta.state,
+      zones: { ...delta.state.zones, [ZONE]: { ...home, template: ZONE, pausedAt: 120, dungeon } },
+    },
+    tileEntityChunks: [
+      ...delta.tileEntityChunks,
+      { zoneId: ZONE, cx: 2, cy: 0, entities },
+      {
+        zoneId: "home",
+        cx: 1,
+        cy: 1,
+        entities: [
+          {
+            def: "te.drawer",
+            x: 20,
+            y: 20,
+            z: 9,
+            state: { drawer: { item: "item.pebble", count: 40 } },
+          },
+        ],
+      },
+    ],
+  } as SaveDelta;
+  const loaded = worldSaveFromRow(rowAfter(saveWorldArgs(WORLD, saved)));
+  expect(loaded?.state).toEqual(saved.state);
+  expect(loaded?.tileEntities).toEqual(
+    expect.arrayContaining([
+      ...entities.map((one) => ({ ...one, zoneId: ZONE })),
+      expect.objectContaining({
+        def: "te.drawer",
+        state: { drawer: { item: "item.pebble", count: 40 } },
+      }),
+    ]),
+  );
+});
+
 test("a world that was never saved, or does not exist, loads as nothing", () => {
   expect(worldSaveFromRow(null)).toBeNull();
   expect(

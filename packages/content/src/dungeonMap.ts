@@ -65,6 +65,56 @@ export function teAt(room: RoomDef, x: number, y: number): string | undefined {
   return typeof column === "string" ? undefined : column.te;
 }
 
+/**
+ * How a dungeon's floors lie in its zone (D-109): side by side, each this many
+ * screens wide, the surface first. Every floor's ground is at `GROUND_Z`, its
+ * walls the two layers above.
+ */
+export const FLOOR_SCREENS = 4;
+export const GROUND_Z = 8;
+
+/** The zone cell where a floor's top left corner is. */
+export function floorOrigin(index: number): [number, number] {
+  return [index * FLOOR_SCREENS * SCREEN.w, 0];
+}
+
+/** One room as it lies in the zone. */
+export interface PlacedRoom {
+  readonly def: RoomDef;
+  readonly floor: string;
+  readonly floorIndex: number;
+  /** The zone cell of its top left corner. */
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** Every room of a dungeon where it lies in the zone, floor by floor. Unknown rooms are left out. */
+export function layoutOf(
+  dungeon: DungeonDef,
+  room: (id: string) => RoomDef | undefined,
+): PlacedRoom[] {
+  const placed: PlacedRoom[] = [];
+  dungeon.floors.forEach((floor, floorIndex) => {
+    const [fx, fy] = floorOrigin(floorIndex);
+    for (const { room: id, at } of floor.rooms) {
+      const def = room(id);
+      if (!def) continue;
+      placed.push({
+        def,
+        floor: floor.id,
+        floorIndex,
+        x: fx + at[0] * SCREEN.w,
+        y: fy + at[1] * SCREEN.h,
+        w: def.screens[0] * SCREEN.w,
+        h: def.screens[1] * SCREEN.h,
+      });
+    }
+  });
+  return placed;
+}
+
 const sizeOf = (room: RoomDef) => ({
   w: room.screens[0] * SCREEN.w,
   h: room.screens[1] * SCREEN.h,
@@ -282,6 +332,12 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
       if (placed.has(id)) {
         report(`${where}.floors[${floor.id}]`, `room "${id}" is placed twice`);
         continue;
+      }
+      if (at[0] + def.screens[0] > FLOOR_SCREENS) {
+        report(
+          `${where}.floors[${floor.id}]`,
+          `${id} is past the floor's ${FLOOR_SCREENS} screens`,
+        );
       }
       for (let sx = 0; sx < def.screens[0]; sx++) {
         for (let sy = 0; sy < def.screens[1]; sy++) {

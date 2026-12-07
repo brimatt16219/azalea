@@ -1,5 +1,7 @@
 import { endCraftGame } from "./minigames";
-import { balance, type ZoneTemplateDef } from "@azalea/content";
+import { balance, type DungeonDef, type ZoneTemplateDef } from "@azalea/content";
+import type { LinkEnd } from "../world/tileEntities";
+import { buildDungeonZone } from "./dungeons";
 import type { Balance } from "../context";
 import { bodyAt } from "../movement";
 import { generateZone } from "../world/zone";
@@ -75,6 +77,28 @@ export function openZone(
   if (state.zones[zoneId]) return state;
   const zone = { ...createZoneState(template, values, state.tick), pausedAt: state.tick };
   return { ...state, zones: { ...state.zones, [zoneId]: zone } };
+}
+
+/**
+ * Adds a dungeon's island, built from its map and frozen until someone walks
+ * in (6.9). Every world gets the same island. Its gangplank leads to `home`.
+ * One that is already there is kept as it is.
+ */
+export function openDungeon(
+  state: GameState,
+  dungeon: DungeonDef,
+  values: { content: GameContent; balance: Balance },
+  home: LinkEnd | null,
+): GameState {
+  const lookups = gameLookups(values.content);
+  const template = lookups.zoneTemplate(dungeon.template);
+  if (!template) throw new Error(`dungeon ${dungeon.id} has no zone ${dungeon.template}`);
+  if (state.zones[template.id]) return state;
+  const zone: ZoneState = {
+    ...buildDungeonZone(dungeon, template, lookups, home, state.tick),
+    events: ruleEvents(state.tick, values.balance.rules),
+  };
+  return { ...state, zones: { ...state.zones, [template.id]: zone } };
 }
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
