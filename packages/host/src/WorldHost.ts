@@ -27,6 +27,7 @@ import {
   type MachineView,
   type Merit,
   type Order,
+  type VillagerJob,
   type ProjectState as ProjectStateView,
   type AwaySummary,
   type PlayerPresence,
@@ -255,6 +256,17 @@ function projectsView(projects: GameState["projects"]): Record<string, ProjectSt
     };
   }
   return view;
+}
+
+/** The villagers' jobs as the protocol sends them (6.7). */
+function jobsView(villagers: GameState["villagers"]): VillagerJob[] {
+  const list: VillagerJob[] = [];
+  for (const [id, villager] of Object.entries(villagers)) {
+    if (!villager.job || !isVillager(id)) continue;
+    const { kind, site, chest, waiting } = villager.job;
+    list.push({ villager: id, kind, site: { ...site }, chest: { ...chest }, waiting });
+  }
+  return list.sort((a, b) => (a.villager < b.villager ? -1 : 1));
 }
 
 /** The orders on the notice board as the protocol sends them (5.4). */
@@ -655,6 +667,7 @@ export class WorldHost {
         merit: meritView(this.game, player),
         locker: [...player.locker],
         projects: projectsView(this.game.projects),
+        jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
@@ -978,6 +991,7 @@ export class WorldHost {
     let projectsChanged = false;
     let projectOpened: string | null = null;
     let ordersChanged = false;
+    let jobsChanged = false;
     /** Dungeon zones whose progress changed, told once after the events. */
     const dungeons = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
@@ -1342,6 +1356,9 @@ export class WorldHost {
         case "orders":
           ordersChanged = true;
           break;
+        case "villagerJob":
+          jobsChanged = true;
+          break;
         case "arrived":
           if (!isVillager(event.villager)) break;
           this.broadcast({
@@ -1565,6 +1582,9 @@ export class WorldHost {
         type: "projects",
         payload: { projects: projectsView(this.game.projects), opened: projectOpened },
       });
+    }
+    if (jobsChanged) {
+      this.broadcast({ type: "jobs", payload: { list: jobsView(this.game.villagers) } });
     }
     if (ordersChanged) {
       this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
@@ -1896,6 +1916,11 @@ export class WorldHost {
       case "service": {
         const { seq, ...rest } = message.payload;
         act({ type: "service", profileId, ...rest }, seq);
+        return;
+      }
+      case "jobAssign": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "jobAssign", profileId, ...rest }, seq);
         return;
       }
       case "dev":

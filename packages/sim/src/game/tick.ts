@@ -1,3 +1,4 @@
+import { jobEvent } from "./jobs";
 import { combatTick } from "./combat";
 import { dungeonTick } from "./dungeons";
 import { fishingTick } from "./fishing";
@@ -325,6 +326,9 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
     case "sprout":
       sprout(draft, zone);
       zone.schedule({ ...event, atTick: zone.after(rules.tallGrassEverySec) });
+      return;
+    case "job":
+      if (event.villager !== undefined) jobEvent(draft, zone, event.villager);
       return;
     case "gift":
       gift(draft, zone);

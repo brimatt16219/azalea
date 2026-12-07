@@ -64,6 +64,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "planterDone",
   "nap",
   "cookDone",
+  // A villager's job works through banked time, to the end of their work block (6.7).
+  "job",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -652,6 +654,8 @@ export class Draft {
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
   catchUpEnd: number | null = null;
+  /** While a catch-up runs: the tick it began at, so a villager's job knows the hour (6.7). */
+  catchUpFrom: number | null = null;
   /** While a catch-up runs: what it did so far. */
   summary: {
     grown: Record<string, number>;

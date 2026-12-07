@@ -256,3 +256,50 @@ describe("services and Tally over messages", () => {
     expect(b.send("service", { service: "service.odette.temper", slot: 0 })).toBe("few_hearts");
   });
 });
+
+describe("villager jobs over messages", () => {
+  test("a job is sent to everyone and kept through a restart, with its next step", async () => {
+    const home = house({ at: [10, 0] });
+    const world = World.of(
+      [BIG_LAWN, { block: "block.farmland", from: [4, 4, LAWN], to: [6, 6, LAWN] }, ...home.boxes],
+      [...home.entities, { def: "te.wood_chest", at: [3, 5, LAWN + 1] }],
+      { hour: 9 },
+    );
+    const fern: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: 5.5, y: 3.5, h: 18 },
+      goal: "work",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...world.state,
+        blooms: 1,
+        flags: { "bloom.1": true },
+        villagers: { "villager.fern": fern },
+      },
+      { a: { at: [2.5, 3.5] }, b: { at: [3.5, 2.5] } },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.got("welcome")[0]?.jobs).toEqual([]);
+    const job = {
+      villager: "villager.fern",
+      kind: "field",
+      site: { x: 5, y: 5, z: LAWN },
+      chest: { x: 3, y: 5, z: LAWN + 1 },
+    };
+    expect(a.send("jobAssign", job)).toBeUndefined();
+    expect(b.got("jobs").slice(-1)[0]?.list).toEqual([{ ...job, waiting: null }]);
+    await rig.runSaving(1);
+    await rig.restart();
+    const again = await rig.join("a");
+    expect(again.got("welcome")[0]?.jobs).toEqual([{ ...job, waiting: null }]);
+    expect(again.send("jobAssign", { villager: "villager.fern", kind: null })).toBeUndefined();
+    expect(again.got("jobs").slice(-1)[0]?.list).toEqual([]);
+  });
+});

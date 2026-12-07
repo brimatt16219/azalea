@@ -1393,6 +1393,14 @@ const spot = z.enum(SPOTS);
 /** Hours of the game day, 6:00 to 2:00 the next morning as 26. */
 const scheduleHour = z.number().int().min(6).max(26);
 
+/**
+ * The jobs a villager can be given on the job board (6.7). Animals and the
+ * cafe open with their systems; until then assigning one is refused.
+ */
+export const JOB_KINDS = ["field", "machine", "fish", "animals", "cafe"] as const;
+export const JobKindSchema = z.enum(JOB_KINDS);
+export type JobKind = z.infer<typeof JobKindSchema>;
+
 /** The kinds of favor a villager asks (5.4). */
 export const REQUEST_KINDS = ["bring", "cook", "catch", "craft"] as const;
 
@@ -1466,6 +1474,8 @@ export const VillagerDefSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** Jobs they like doing (6.2): one of these lifts their happiness. */
+  jobs: z.array(JobKindSchema).optional(),
   /** What they ask for as a daily request (5.4). */
   requests: z
     .array(

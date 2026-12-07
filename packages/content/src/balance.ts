@@ -505,6 +505,8 @@ export const balance = {
     priceRange: 0.1,
     /** Job work rate at 0 and at 100. */
     workRate: [0.6, 1.2],
+    /** A job they like. */
+    likedJob: 10,
   },
   /** Daily requests (5.4): one for every this many villagers, at most `max`. */
   requests: {
@@ -514,6 +516,8 @@ export const balance = {
     priceMul: 1.5,
     merit: 5,
   },
+  /** Villager jobs (6.7): a step this often at work rate 1, fish this often, farmland this close to the site. */
+  jobs: { stepSec: 6, fishSec: 90, range: 4, chestTiles: 8, nearSite: 3 },
   /** Orders on the notice board (5.4). */
   orders: { max: 4, count: [5, 40], days: [3, 7], priceMul: 2, merit: 15 },
   /** Merit (5.5): three daily milestones a character, a bonus for all three. */

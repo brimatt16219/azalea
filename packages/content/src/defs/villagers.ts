@@ -41,6 +41,8 @@ interface Person {
   friends: string[];
   schedule?: Schedule;
   requests: VillagerDef["requests"];
+  /** Jobs they like (6.2). */
+  jobs?: VillagerDef["jobs"];
   /** Lines of their 4 heart scene, and where it walks to before the last one. */
   scene: { lines: number; walk: "work" | "plaza" | "home" | "friend" };
 }
@@ -79,6 +81,7 @@ function villager<const Name extends string>(name: Name, person: Person) {
     friends: person.friends,
     schedule: person.schedule ?? DAY,
     requests: person.requests,
+    ...(person.jobs ? { jobs: person.jobs } : {}),
     scenes: [
       {
         id: `scene.${name}.4`,
@@ -124,6 +127,7 @@ const tag = (name: string): ItemRef => ({ tag: name });
  */
 export const villagers = [
   villager("fern", {
+    jobs: ["field"],
     look: { hair: "bun", outfit: "sprout" },
     arrival: [FIRST_PETAL],
     buys: { refs: [{ tag: "crop" }, { tag: "flower" }], perDay: 40 },
@@ -140,6 +144,7 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   villager("bram", {
+    jobs: ["machine"],
     look: { hair: "crop", outfit: "slate" },
     arrival: [FIRST_PETAL],
     buys: { refs: [{ item: "item.cobblestone" }, { tag: "ore" }], perDay: 64 },
@@ -156,6 +161,7 @@ export const villagers = [
     scene: { lines: 5, walk: "plaza" },
   }),
   villager("pip", {
+    jobs: ["fish"],
     look: { hair: "cap", outfit: "sunny" },
     arrival: [FIRST_PETAL],
     buys: { refs: [{ tag: "fish" }], perDay: 20 },
@@ -172,6 +178,7 @@ export const villagers = [
     scene: { lines: 5, walk: "friend" },
   }),
   villager("wren", {
+    jobs: ["field"],
     look: { hair: "braid", outfit: "russet" },
     arrival: [FIRST_PETAL, { count: "grown:resource_tree", atLeast: 1 }],
     buys: { refs: [{ tag: "fruit" }, { tag: "wood" }], perDay: 40 },
@@ -188,6 +195,7 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   villager("odette", {
+    jobs: ["machine"],
     look: { hair: "tail", outfit: "anvil" },
     arrival: [FIRST_PETAL, { count: "formed:pattern.foundry", atLeast: 1 }],
     buys: { refs: [{ tag: "ingot" }, { tag: "ore" }], perDay: 32 },
@@ -204,6 +212,7 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   villager("hazel", {
+    jobs: ["cafe", "field"],
     look: { hair: "bob", outfit: "berry" },
     arrival: [FIRST_PETAL, { count: "discovered", atLeast: 5 }],
     buys: { refs: [{ tag: "dish" }, { tag: "ingredient" }], perDay: 20 },
@@ -220,6 +229,7 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   villager("coral", {
+    jobs: ["fish"],
     look: { hair: "tuft", outfit: "reef" },
     arrival: [FIRST_PETAL, { count: "fish_found", atLeast: 3 }],
     buys: { refs: [{ tag: "fish" }], perDay: 20 },
@@ -242,6 +252,7 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   villager("posy", {
+    jobs: ["machine"],
     look: { hair: "bun", outfit: "clay" },
     arrival: [
       FIRST_PETAL,
@@ -266,6 +277,7 @@ export const villagers = [
     scene: { lines: 5, walk: "home" },
   }),
   villager("linden", {
+    jobs: ["machine"],
     look: { hair: "cap", outfit: "pine" },
     // The town needs a carpenter once it has outgrown a handful of houses.
     arrival: [FIRST_PETAL, { villagers: 6 }],

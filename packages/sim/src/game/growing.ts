@@ -291,6 +291,42 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
   return undefined;
 }
 
+/**
+ * A villager on a field job takes a ripe crop (6.7): its loot at the plain
+ * odds, no stars and no XP, only when `store` has room for all of it. A crop
+ * that regrows stays a stage short of ripe. Returns false and changes
+ * nothing when the crop is not ripe or the loot does not fit.
+ */
+export function harvestCropInto(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+  store: (stacks: ItemStack[]) => boolean,
+): boolean {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (!entity || entity.state.planter !== undefined) return false;
+  const species = speciesOf(draft, zone, entity);
+  if (species?.kind !== "crop") return false;
+  const loot = zone.entityLoot(entity);
+  if (!loot.ripe) return false;
+  const stacks = zone.roll(loot.table, loot.source);
+  if (!store(stacks)) return false;
+  const state = entity.state.growable;
+  if (species.regrowSec !== undefined && state) {
+    const again = putGrowable(
+      zone,
+      entity,
+      grownState({ ...state, fed: false, parched: false }, species.stages - 1, false),
+    );
+    scheduleCrop(draft, zone, again, species, stageSecOf(draft, species, false, species.regrowSec));
+  } else {
+    zone.removeEntity(cell.x, cell.y, cell.z);
+  }
+  draft.count("harvested", loot.source);
+  draft.see("harvested", loot.source);
+  return true;
+}
+
 const FACES = [
   [1, 0, 0],
   [-1, 0, 0],

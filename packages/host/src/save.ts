@@ -17,6 +17,7 @@ import {
   type Friendship,
   type GameContent,
   type GameState,
+  type Job,
   type Grid,
   type DungeonState,
   type HeldModifier,
@@ -84,6 +85,8 @@ export interface VillagerState {
   readonly giftedWeek?: number;
   /** Tally's thanks kept for each character (v0.4, 5.18). Missing for everyone else. */
   readonly purse?: Readonly<Record<string, number>>;
+  /** Their job from the job board (v0.4, 6.7). Missing: none. */
+  readonly job?: Job | null;
 }
 
 /**
@@ -368,6 +371,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       fedDay: saved.fedDay ?? VILLAGER_MOOD.fedDay,
       giftedWeek: saved.giftedWeek ?? VILLAGER_MOOD.giftedWeek,
       purse: saved.purse ?? VILLAGER_MOOD.purse,
+      job: saved.job ?? null,
     };
   }
   const lookups = gameLookups(values.content);
@@ -461,6 +465,7 @@ export function worldStateOf(
           fedDay: villager.fedDay,
           giftedWeek: villager.giftedWeek,
           ...(Object.keys(villager.purse).length > 0 ? { purse: villager.purse } : {}),
+          ...(villager.job ? { job: villager.job } : {}),
         },
       ]),
     ),

@@ -317,6 +317,11 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 }
 
 /** True when some recipe of the machine's station uses the item. */
+/** True when a machine takes an item into its input: a villager's job asks too (6.7). */
+export function machineTakes(draft: Draft, machine: Machine, item: string): boolean {
+  return takes(draft, machine, item);
+}
+
 function takes(draft: Draft, machine: Machine, item: string): boolean {
   // A Foundry takes anything that melts (6.2).
   if (componentOf(machine.def, "foundry")) return draft.lookups.item(item)?.melts !== undefined;
