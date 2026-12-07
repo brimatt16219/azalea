@@ -378,6 +378,23 @@ const welcome = {
     },
   },
   orders: [{ id: 1, item: "item.turnip", count: 12, lastDay: 9, given: { a: 3 } }],
+  festival: {
+    id: "festival.sprout_day",
+    done: [0],
+    hunt: { game: 0, endsAtTick: 900, found: { a: 4 } },
+  },
+  rating: {
+    stars: 2.5,
+    parts: {
+      villagers: 0.5,
+      happiness: 0.6,
+      decor: 0.2,
+      greenery: 0.4,
+      tidiness: 1,
+      projects: 0.2,
+    },
+  },
+  caravan: { id: "caravan.sky", trades: ["recipe.trade.caravan.dye_red"] },
   jobs: [
     {
       villager: "villager.fern",
@@ -510,6 +527,17 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
+  festival: { festival: welcome.festival },
+  festivalResult: {
+    festival: "festival.sprout_day",
+    game: 0,
+    places: [
+      { profileId: "a", score: 9, prize: 0 },
+      { villager: "villager.fern", score: 6, prize: -1 },
+    ],
+  },
+  rating: welcome.rating,
+  caravan: { caravan: welcome.caravan },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
   jobs: { list: welcome.jobs },
   requests: {
@@ -868,7 +896,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 40", () => {
-  expect(PROTOCOL_VERSION).toBe(43);
+  expect(PROTOCOL_VERSION).toBe(44);
 });
 
 describe("bindings (12)", () => {

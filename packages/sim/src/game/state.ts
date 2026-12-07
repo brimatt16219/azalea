@@ -60,6 +60,55 @@ export interface GameState {
   /** Barn animals, by id (v0.4, 5.9 and 6.11). */
   readonly animals: Readonly<Record<string, Animal>>;
   readonly nextOrder: number;
+  /** Today's festival, from 6:00 on its day until its hours end (5.14, 6.12). */
+  readonly festival: FestivalState | null;
+  /** The island rating, worked out at 6:00 (6.14). */
+  readonly rating: IslandRating;
+  /** The sky caravan docked today, with its stock (5.4). */
+  readonly caravan: CaravanVisit | null;
+}
+
+/** A festival under way (6.12): who came, which games were played, the hunt while it runs. */
+export interface FestivalState {
+  readonly id: string;
+  /** The day it is on. */
+  readonly day: number;
+  /** Characters who were on the island during its hours. */
+  readonly joined: readonly string[];
+  /** The games played, by index. */
+  readonly done: readonly number[];
+  readonly hunt: HuntState | null;
+}
+
+/** The seed hunt while it runs (5.14): its game, when it ends and the pods each character found. */
+export interface HuntState {
+  readonly game: number;
+  readonly endsAtTick: number;
+  readonly found: Readonly<Record<string, number>>;
+}
+
+/** The parts of the island rating (6.14). */
+export type RatingPart = "villagers" | "happiness" | "decor" | "greenery" | "tidiness" | "projects";
+
+/** The island rating (6.14): each part from 0 to 1, and the stars, in half stars. */
+export interface IslandRating {
+  readonly stars: number;
+  readonly parts: Readonly<Record<RatingPart, number>>;
+}
+
+/** The caravan docked today (5.4): its trades, drawn at 6:00. */
+export interface CaravanVisit {
+  readonly id: string;
+  readonly day: number;
+  readonly trades: readonly string[];
+}
+
+/** One place of a festival game (5.14): a character or a villager, the score and the prize won (-1 for none). */
+export interface FestivalPlace {
+  readonly profileId?: string;
+  readonly villager?: string;
+  readonly score: number;
+  readonly prize: number;
 }
 
 /**
@@ -82,7 +131,16 @@ export interface Job {
 
 /** Why a wallet changed (6.9, 5.4, 5.17, 5.18). */
 export type WalletReason =
-  "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks" | "cafe";
+  | "crate"
+  | "trade"
+  | "sale"
+  | "dev"
+  | "down"
+  | "order"
+  | "service"
+  | "thanks"
+  | "cafe"
+  | "festival";
 
 /**
  * What a service works on (5.17): a bag slot or a weapon slot, a cell (a
@@ -1519,6 +1577,19 @@ export type GameEvent =
   | { readonly type: "projectOpened"; readonly project: string }
   /** The orders on the notice board changed (5.4). */
   | { readonly type: "orders" }
+  /** The festival began, moved on or ended (6.12). */
+  | { readonly type: "festival" }
+  /** A festival game was judged (5.14). */
+  | {
+      readonly type: "festivalResult";
+      readonly festival: string;
+      readonly game: number;
+      readonly places: readonly FestivalPlace[];
+    }
+  /** The island rating was worked out (6.14). */
+  | { readonly type: "rating" }
+  /** The caravan docked or left (5.4). */
+  | { readonly type: "caravan" }
   /** A character's Merit, milestones or licenses changed (5.5): sent to them alone. */
   | { readonly type: "merit"; readonly profileId: string }
   /** A milestone reached, and the Merit it gave (all three of a day give a bonus too). */

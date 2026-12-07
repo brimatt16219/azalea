@@ -26,6 +26,7 @@ import {
   type Facing,
   type MachineView,
   type Merit,
+  type FestivalView,
   type Order,
   type VillagerJob,
   type ProjectState as ProjectStateView,
@@ -279,6 +280,26 @@ function jobsView(villagers: GameState["villagers"]): VillagerJob[] {
     list.push({ villager: id, kind, site: { ...site }, chest: { ...chest }, waiting });
   }
   return list.sort((a, b) => (a.villager < b.villager ? -1 : 1));
+}
+
+/** Today's festival as the protocol sends it (6.12). */
+function festivalView(festival: GameState["festival"]): FestivalView | null {
+  if (!festival) return null;
+  return {
+    id: festival.id,
+    done: [...festival.done],
+    hunt: festival.hunt ? { ...festival.hunt, found: { ...festival.hunt.found } } : null,
+  };
+}
+
+/** The caravan docked today as the protocol sends it (5.4). */
+function caravanView(caravan: GameState["caravan"]): { id: string; trades: string[] } | null {
+  return caravan ? { id: caravan.id, trades: [...caravan.trades] } : null;
+}
+
+/** The island rating as the protocol sends it (6.14). */
+function ratingView(rating: GameState["rating"]): GameState["rating"] {
+  return { stars: rating.stars, parts: { ...rating.parts } };
 }
 
 /** The orders on the notice board as the protocol sends them (5.4). */
@@ -715,6 +736,9 @@ export class WorldHost {
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
+        festival: festivalView(this.game.festival),
+        rating: ratingView(this.game.rating),
+        caravan: caravanView(this.game.caravan),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -1045,6 +1069,9 @@ export class WorldHost {
     let projectOpened: string | null = null;
     let ordersChanged = false;
     let jobsChanged = false;
+    let festivalChanged = false;
+    let ratingChanged = false;
+    let caravanChanged = false;
     /** Dungeon zones whose progress changed, told once after the events. */
     const dungeons = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
@@ -1439,6 +1466,25 @@ export class WorldHost {
         case "orders":
           ordersChanged = true;
           break;
+        case "festival":
+          festivalChanged = true;
+          break;
+        case "festivalResult":
+          this.broadcast({
+            type: "festivalResult",
+            payload: {
+              festival: event.festival,
+              game: event.game,
+              places: event.places.map((place) => ({ ...place })),
+            },
+          });
+          break;
+        case "rating":
+          ratingChanged = true;
+          break;
+        case "caravan":
+          caravanChanged = true;
+          break;
         case "villagerJob":
           jobsChanged = true;
           break;
@@ -1697,6 +1743,13 @@ export class WorldHost {
     }
     if (ordersChanged) {
       this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
+    }
+    if (festivalChanged) {
+      this.broadcast({ type: "festival", payload: { festival: festivalView(this.game.festival) } });
+    }
+    if (ratingChanged) this.broadcast({ type: "rating", payload: ratingView(this.game.rating) });
+    if (caravanChanged) {
+      this.broadcast({ type: "caravan", payload: { caravan: caravanView(this.game.caravan) } });
     }
     for (const profileId of pets) {
       const player = this.game.players.get(profileId);

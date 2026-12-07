@@ -655,6 +655,36 @@ export const balance = {
     displaySlots: 9,
     /** Friendship with each villager a character took part in a festival with. */
     friendship: 30,
+    /**
+     * The seed hunt: pods kept at least `spacing` tiles apart, and the two
+     * villagers who hunt find these shares of the pods, split by the players
+     * online, so a casual player often wins solo and a group shares the lead.
+     */
+    hunt: { spacing: 3, rivals: [0.2, 0.12] },
+    /** The grange: points per item shown times (1 + its stars), per kind shown, and the villagers' boxes. */
+    grange: {
+      perItem: 10,
+      perKind: 15,
+      kinds: [
+        "crop",
+        "fruit",
+        "berry",
+        "mushroom",
+        "flower",
+        "fish",
+        "dish",
+        "animal",
+        "rug",
+        "pottery",
+        "cloth",
+      ],
+      rivals: [120, 90, 60],
+    },
+    /** The cook-off: points per star, per ingredient, per named recipe the island has cooked (capped). */
+    cookoff: { perStar: 40, perIngredient: 10, perKnown: 2, knownCap: 25, rivals: [140, 110, 80] },
+    /** A villager's festival score grows by this much per player online past the first, at most `rivalMax` times. */
+    rivalPerPlayer: 0.25,
+    rivalMax: 2,
   },
   /** The sky caravan (5.4): its days of each season and its hours, and how many trades it brings. */
   caravan: { days: [3, 10, 17, 24], from: 9, to: 18, stock: 6 },
@@ -664,6 +694,16 @@ export const balance = {
   rating: {
     parts: { villagers: 1, happiness: 1, decor: 1, greenery: 0.5, tidiness: 0.5, projects: 1 },
     stars: 5,
+    /** Room comfort of the villagers' homes, summed, that makes decor whole. */
+    decorFull: 60,
+    /** Trees, flowers and crops per 100 walkable tiles that make greenery whole. */
+    greeneryFull: 8,
+    /** Leaf tops that count as one tree. */
+    leavesPerTree: 6,
+    /** Loose drops and lost and found stacks that bring tidiness to nothing. */
+    tidyFull: 40,
+    /** Projects finished that make the projects part whole. */
+    projectsFull: 5,
   },
   /** Tally (5.18): Pels per housed villager per game hour for each player, up to the cap. */
   treasurer: { perVillagerHour: 2, cap: 600, happiness: [0.67, 1.33], arriveAt: 8 },

@@ -155,6 +155,10 @@ export interface WorldState extends WorldRest {
   /** Orders on the notice board, and the next order's id (5.4). Missing in older saves: none. */
   readonly orders?: GameState["orders"];
   readonly nextOrder?: number;
+  /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). Missing in older saves: none. */
+  readonly festival?: GameState["festival"];
+  readonly rating?: GameState["rating"];
+  readonly caravan?: GameState["caravan"];
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -362,6 +366,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     projects,
     orders,
     nextOrder,
+    festival,
+    rating,
+    caravan,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -418,6 +425,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     projects: projects ?? EMPTY_WORLD.projects,
     orders: orders ?? EMPTY_WORLD.orders,
     nextOrder: nextOrder ?? EMPTY_WORLD.nextOrder,
+    festival: festival ?? EMPTY_WORLD.festival,
+    rating: rating ?? EMPTY_WORLD.rating,
+    caravan: caravan ?? EMPTY_WORLD.caravan,
   };
 }
 
@@ -465,6 +475,9 @@ export function worldStateOf(
     projects: game.projects,
     orders: game.orders,
     nextOrder: game.nextOrder,
+    festival: game.festival,
+    rating: game.rating,
+    caravan: game.caravan,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

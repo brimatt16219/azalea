@@ -4,6 +4,10 @@ import type {
   Appearance,
   Pet,
   AwaySummary,
+  CaravanView,
+  FestivalPlace,
+  FestivalView,
+  IslandRating,
   ChatLine,
   DailyRequest,
   DungeonView,
@@ -84,7 +88,17 @@ export type MirrorChange =
   | {
       kind: "wallet";
       gained: number;
-      reason: "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks" | "cafe";
+      reason:
+        | "crate"
+        | "trade"
+        | "sale"
+        | "dev"
+        | "down"
+        | "order"
+        | "service"
+        | "thanks"
+        | "cafe"
+        | "festival";
     }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }
@@ -124,6 +138,13 @@ export type MirrorChange =
   | { kind: "projects"; opened: string | null }
   | { kind: "orders" }
   | { kind: "jobs" }
+  /** Today's festival began, moved on or ended (6.12). */
+  | { kind: "festival" }
+  /** A festival game was judged, with its places (5.14). */
+  | { kind: "festivalResult"; festival: string; game: number; places: readonly FestivalPlace[] }
+  /** The island rating or the caravan changed (5.4, 6.14). */
+  | { kind: "rating" }
+  | { kind: "caravan" }
   /** A villager's service was done for us, with what it names (5.17). */
   | { kind: "service"; service: string; items: readonly string[] };
 
@@ -267,6 +288,10 @@ export interface WorldMirror {
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
   readonly orders: readonly Order[];
+  /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
+  readonly festival: FestivalView | null;
+  readonly rating: IslandRating;
+  readonly caravan: CaravanView | null;
   /** The villagers' jobs (6.7). */
   readonly jobs: readonly VillagerJob[];
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -337,6 +362,12 @@ export function createWorldMirror(): WorldMirror {
   let petOpen = false;
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
+  let festival: FestivalView | null = null;
+  let rating: IslandRating = {
+    stars: 0,
+    parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
+  };
+  let caravan: CaravanView | null = null;
   let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
@@ -433,6 +464,9 @@ export function createWorldMirror(): WorldMirror {
         petOpen = false;
         projects = payload.projects;
         orders = payload.orders;
+        festival = payload.festival;
+        rating = payload.rating;
+        caravan = payload.caravan;
         jobs = payload.jobs;
         plots.clear();
         offers.clear();
@@ -734,6 +768,21 @@ export function createWorldMirror(): WorldMirror {
         orders = message.payload.list;
         emit({ kind: "orders" });
         return;
+      case "festival":
+        festival = message.payload.festival;
+        emit({ kind: "festival" });
+        return;
+      case "festivalResult":
+        emit({ kind: "festivalResult", ...message.payload });
+        return;
+      case "rating":
+        rating = message.payload;
+        emit({ kind: "rating" });
+        return;
+      case "caravan":
+        caravan = message.payload.caravan;
+        emit({ kind: "caravan" });
+        return;
       case "jobs":
         jobs = message.payload.list;
         emit({ kind: "jobs" });
@@ -921,6 +970,15 @@ export function createWorldMirror(): WorldMirror {
     },
     get orders() {
       return orders;
+    },
+    get festival() {
+      return festival;
+    },
+    get rating() {
+      return rating;
+    },
+    get caravan() {
+      return caravan;
     },
     get jobs() {
       return jobs;

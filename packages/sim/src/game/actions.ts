@@ -1,6 +1,6 @@
 import { adoptPet, namePet, openPetBag } from "./pets";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
-import type { RecipeDef } from "@azalea/content";
+import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import {
@@ -23,6 +23,7 @@ import { linkNear, travel } from "./zones";
 import { fallBack, useFixture } from "./dungeons";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
+import { caravanDock, caravanOpen, isCaravanStation } from "./festivals";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
   addStack,
@@ -75,6 +76,9 @@ import { donate, fillOrder, placeProject } from "./projects";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, villagerAt } from "./villagers";
 import { payThanks, useService } from "./services";
 import { assignJob } from "./jobs";
+
+/** The tag of a grange display box, which belongs to whoever set it down (5.14). */
+const DISPLAY_TAG = "display_box";
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -307,8 +311,12 @@ export function place(
   setInventory(draft, player, taken.slots);
   const made = createTileEntity(def, a.x, a.y, a.z);
   // A craft set down keeps its stars, and gives them back when broken (D-132).
-  const entity =
+  const kept =
     def.keepsItem && stack.inst ? { ...made, state: { ...made.state, kept: stack.inst } } : made;
+  // A display box is its owner's at the grange (5.14).
+  const entity = def.tags.includes(DISPLAY_TAG)
+    ? { ...kept, state: { ...kept.state, owner: player.profileId } }
+    : kept;
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   settleAround(draft, zone, a);
@@ -775,9 +783,21 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   if (!Number.isInteger(a.count) || a.count < 1 || a.count > 99) return "not_allowed";
   if (player.activity || player.craftGame) return "busy";
   const trade = recipe.station.startsWith(VILLAGER_STATION);
+  const caravan = isCaravanStation(draft, recipe.station);
   if (trade) {
     const refused = checkTrade(draft, player, recipe, a.villager, a.count);
     if (refused) return refused;
+  } else if (caravan) {
+    // The caravan trades at its dock while it is docked, from today's stock (5.4).
+    if (!caravanOpen(draft, recipe)) return "locked";
+    if (!a.station || !isCell(a.station)) return "wrong_target";
+    const dock = zone.entity(a.station.x, a.station.y, a.station.z);
+    if (zone.id !== HOME_ZONE || dock?.def !== caravanDock(draft, recipe.station)) {
+      return "wrong_target";
+    }
+    if (!reaches(draft, player, a.station)) return "too_far";
+    const used = draft.daily[`trade:${recipe.id}`] ?? 0;
+    if (used + a.count > (recipe.dailyLimit ?? Infinity)) return "sold_out";
   } else if (recipe.station !== "hand") {
     if (!a.station || !isCell(a.station)) return "wrong_target";
     if (stationAt(zone, a.station) !== recipe.station) return "wrong_target";
@@ -823,9 +843,9 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     payPels(draft, spent, price);
     spent = draft.player(player.profileId) ?? spent;
   }
-  if (trade) countTrade(draft, recipe, a.count);
+  if (trade || caravan) countTrade(draft, recipe, a.count);
   // A craft minigame takes the place of the wait (6.10).
-  if (recipe.minigame && a.station && recipe.station !== "hand" && !trade) {
+  if (recipe.minigame && a.station && recipe.station !== "hand" && !trade && !caravan) {
     startCraftGame(draft, spent, { ...recipe, minigame: recipe.minigame }, a.count, a.station);
     return undefined;
   }

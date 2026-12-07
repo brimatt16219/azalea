@@ -295,5 +295,6 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
     return player !== undefined && heartsOf(draft, player, condition.villager) >= condition.hearts;
   }
   if ("festival" in condition) return festivalOn(draft, condition.festival);
+  if ("islandRating" in condition) return draft.rating.stars >= condition.islandRating;
   return false;
 }
