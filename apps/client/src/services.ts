@@ -73,6 +73,11 @@ gameBus.on("world:picked", ({ item }) => {
   else if (lookups.item(item)) play().lookUp(item);
 });
 input.onAction((action) => {
+  // Photo mode (call 28) takes no actions: the menu button ends it.
+  if (play().photo) {
+    if (action.type === "menu") play().closePhoto();
+    return;
+  }
   switch (action.type) {
     case "hotbar":
       return play().select(action.slot);
@@ -123,6 +128,20 @@ gameBus.on("world:station", ({ cell, station }) =>
 gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 gameBus.on("world:jobPick", ({ cell }) => play().pickJobCell(cell));
 gameBus.on("world:sign", ({ cell }) => play().open({ kind: "sign", cell }));
+gameBus.on("world:photo", (taken) => play().setPhoto({ taken }));
+// P starts and ends photo mode on a keyboard (12). Touch and gamepads find it in the menu.
+globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
+  if (event.code !== "KeyP" || event.repeat || event.ctrlKey || event.metaKey) return;
+  // A key remapped to P keeps its action.
+  if (Object.values(input.bindings()).includes("KeyP")) return;
+  const target = event.target;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+  const { link, menuOpen } = worldViewStore.getState();
+  const { panel, minigame, photo } = play();
+  if (!link || menuOpen || panel !== null || minigame !== null) return;
+  if (photo) play().closePhoto();
+  else play().openPhoto();
+});
 gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));
 

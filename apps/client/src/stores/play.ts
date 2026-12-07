@@ -25,6 +25,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
+import type { PhotoFilter, PhotoFrame } from "../game/photo";
 import { villagerCell } from "../game/villagers";
 import type { BuildState, Device } from "../input/hub";
 import type { StickView } from "../input/touch";
@@ -114,6 +115,14 @@ export type Wardrobe = Omit<
   Extract<ClientMessage, { type: "wardrobe" }>["payload"],
   "seq" | "x" | "y" | "z"
 >;
+
+/** Photo mode (call 28, D-136). */
+export interface PhotoMode {
+  readonly filter: PhotoFilter;
+  readonly frame: PhotoFrame;
+  /** The photo taken, waiting to be saved, or null while framing it. */
+  readonly taken: { readonly url: string; readonly name: string } | null;
+}
 
 /** The tabs of the notice board. */
 export type BoardTab = "requests" | "orders" | "projects" | "jobs" | "merit";
@@ -398,6 +407,16 @@ export interface PlayState {
   boss: { def: string; health: number } | null;
   /** The dungeon floor we stand on, by index, or null outside a dungeon. */
   floor: number | null;
+  /** Photo mode (call 28): its filter and frame, and the photo once taken. Null when not in it. */
+  photo: PhotoMode | null;
+  /** Starts photo mode: the HUD hides and the camera pans. */
+  openPhoto(): void;
+  /** Ends photo mode, back to the world. */
+  closePhoto(): void;
+  /** Picks a filter or a frame, holds the photo taken, or goes back to take another. */
+  setPhoto(change: Partial<PhotoMode>): void;
+  /** Takes the photo as the world is drawn now. */
+  takePhoto(): void;
   showFloor(index: number | null): void;
   /** The scene says which boss is in the fight, or none. */
   showBoss(boss: { def: string; health: number } | null): void;
@@ -459,6 +478,7 @@ const rest = {
   inDungeon: false,
   dungeon: null,
   floor: null,
+  photo: null,
   boss: null,
   weapons: [],
   accessories: [],
@@ -1691,6 +1711,24 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "dev", payload: { seq: link.nextSeq(), ...command } });
       },
 
+      openPhoto() {
+        if (!link || get().photo) return;
+        set({ photo: { filter: "none", frame: "none", taken: null } });
+        gameBus.emit("ui:photo", { on: true });
+      },
+      closePhoto() {
+        if (!get().photo) return;
+        set({ photo: null });
+        gameBus.emit("ui:photo", { on: false });
+      },
+      setPhoto(change) {
+        const photo = get().photo;
+        if (photo) set({ photo: { ...photo, ...change } });
+      },
+      takePhoto() {
+        const photo = get().photo;
+        if (photo) gameBus.emit("ui:photoTake", { filter: photo.filter, frame: photo.frame });
+      },
       showFloor(index) {
         if (get().floor !== index) set({ floor: index });
       },

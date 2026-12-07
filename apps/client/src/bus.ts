@@ -1,5 +1,6 @@
 import type { StringKey } from "@azalea/content";
 import type { Cell, Prompt } from "./game/aim";
+import type { PhotoFilter, PhotoFrame } from "./game/photo";
 
 /**
  * Typed event bus between the Phaser layer and the React UI.
@@ -76,6 +77,12 @@ export interface GameEvents extends Record<string, unknown> {
   /** The player used a sign or a mirror (v0.4, calls 26 and 27). The UI opens it. */
   "world:sign": { cell: Cell };
   "world:mirror": { cell: Cell };
+  /** Photo mode began or ended (call 28): the camera pans and the player stands still. */
+  "ui:photo": { on: boolean };
+  /** Take the photo as it is now, with a filter and a frame. */
+  "ui:photoTake": { filter: PhotoFilter; frame: PhotoFrame };
+  /** The photo taken, as a PNG data URL, and the file name to save it as. */
+  "world:photo": { url: string; name: string };
   /** The new spot of a project's site being moved by Linden's service (5.17). */
   "world:moveSite": { cell: Cell; rotation: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */

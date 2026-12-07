@@ -44,6 +44,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   const show = useWorldView((state) => state.show);
   const menuOpen = useWorldView((state) => state.menuOpen);
   const setMenuOpen = useWorldView((state) => state.setMenuOpen);
+  const openPhoto = usePlay((state) => state.openPhoto);
   const [copied, setCopied] = useState(false);
   const [lighting, setLighting] = useState(lightingLevel);
   const easy = usePlay((state) => state.easy);
@@ -177,6 +178,17 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
           </Button>
         ))}
       </div>
+
+      <Button
+        quiet
+        className="mt-5 w-full"
+        onClick={() => {
+          setMenuOpen(false);
+          openPhoto();
+        }}
+      >
+        {t("ui.menu.photo")}
+      </Button>
 
       <FilterSetting />
 
