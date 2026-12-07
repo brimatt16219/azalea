@@ -106,16 +106,22 @@ export interface ObjectiveLine {
   text: string;
   value: number;
   target: number;
+  /**
+   * False while the quest is locked: the host counts a quest only once it
+   * opens (D-060), so a locked quest has no numbers to show, only zeros.
+   */
+  counted: boolean;
 }
 
 /** A quest's objectives with how far along each is. A finished quest shows them all full. */
 export function objectiveLines(book: QuestBook, quest: QuestDef): ObjectiveLine[] {
   const finished = book.done.includes(quest.id);
   const progress = book.progress[quest.id];
+  const counted = questState(book, quest) !== "locked";
   return quest.objectives.map((objective, index) => {
     const target = objectiveTarget(objective);
     const value = finished ? target : Math.min(progress?.[index] ?? 0, target);
-    return { text: objectiveText(objective), value, target };
+    return { text: objectiveText(objective), value, target, counted };
   });
 }
 

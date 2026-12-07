@@ -439,6 +439,8 @@ export const en = {
   "ui.almanac.state.claimed": "done",
   "ui.almanac.node": "{name}, {state}",
   "ui.almanac.progress": "{value}/{target}",
+  "ui.almanac.countsOnceOpen":
+    "Progress starts counting once this quest opens, so finish the ones above first. Anything already done counts right away.",
   "ui.almanac.obj.have": "Hold {count} {name}",
   "ui.almanac.obj.standing": "{count} {name} standing on the island",
   "ui.almanac.obj.harvested": "Harvest {count} {name}",

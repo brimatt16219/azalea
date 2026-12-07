@@ -136,7 +136,9 @@ function Pins() {
             <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
             {objectiveLines(book, quest).map((line, index) => (
               <span key={index} className="block break-words">
-                {line.text} {t("ui.almanac.progress", { ...line })}
+                {line.text}
+                {line.counted &&
+                  ` ${t("ui.almanac.progress", { value: line.value, target: line.target })}`}
               </span>
             ))}
           </button>
