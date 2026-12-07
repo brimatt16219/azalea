@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { dungeonTileEntities } from "./defs/dungeons";
+import { mosswoodTileEntities } from "./defs/mosswood";
 import { meadowShelfZone } from "./defs/meadowShelf";
 import { bridgeCost, walkDungeon, type MapLookups } from "./dungeonMap";
 import { checkReachability } from "./reachability";
@@ -74,12 +75,12 @@ function room(sketch: Sketch): RoomDef {
   };
 }
 
+const fixtures = [...dungeonTileEntities, ...mosswoodTileEntities];
 const look = (rooms: readonly RoomDef[]): MapLookups => ({
   room: (id) => rooms.find((one) => one.id === id),
   role: (te) =>
-    dungeonTileEntities.find((one) => one.id === te)?.components.find((c) => c.kind === "fixture")
-      ?.role,
-  blocksMovement: (te) => dungeonTileEntities.find((one) => one.id === te)?.blocksMovement ?? false,
+    fixtures.find((one) => one.id === te)?.components.find((c) => c.kind === "fixture")?.role,
+  blocksMovement: (te) => fixtures.find((one) => one.id === te)?.blocksMovement ?? false,
 });
 
 const MID = 5; // the middle row of a screen
@@ -483,7 +484,7 @@ describe("dungeons in content validation (D-106, D-107)", () => {
   test("a finishable dungeon with its Keeper and mini-boss passes", () => {
     const result = validateContent(raw());
     expect(result.issues).toEqual([]);
-    expect(result.counts.dungeons).toBe(2);
+    expect(result.counts.dungeons).toBe(3);
   });
 
   test("a Keeper must give the Keystone Seed and stay; every wind-up is shown long enough", () => {
@@ -589,5 +590,43 @@ describe("the Hollow Burrow (5.12, D-106)", () => {
       expect(at(order, id)).toBeGreaterThan(prickle);
     }
     expect(at(order, "vault_hollow_heart")).toBeGreaterThan(at(order, "vault_seed_vault"));
+  });
+});
+
+describe("the Rootcellar (5.12, D-138)", () => {
+  const cellar = content.dungeons.find((one) => one.id === "dungeon.rootcellar");
+  const at = (order: string[], id: string) => order.indexOf(`room.${id}`);
+
+  test("its map walks clean from the dock to the Hearthstone, through all 36 rooms", () => {
+    expect(cellar).toBeDefined();
+    if (!cellar) return;
+    const result = walkDungeon(cellar, look(content.rooms));
+    expect(result.problems).toEqual([]);
+    expect(result.order).toHaveLength(36);
+    expect(result.order[0]).toBe("room.mosswood_dock");
+    // The surface, then 30 rooms below it (5.12: about 30).
+    expect(cellar.floors[0]?.rooms).toHaveLength(6);
+    expect(cellar.floors.slice(1).flatMap((floor) => floor.rooms)).toHaveLength(30);
+  });
+
+  test("the Ember Lantern comes before every room it lights, the Keeper's key before the Keeper", () => {
+    if (!cellar) return;
+    const { order } = walkDungeon(cellar, look(content.rooms));
+    const thief = at(order, "pantry_thief_den");
+    for (const id of ["cellar_brazier_hall", "hearth_moss_walk", "hearth_vault", "hearth_heart"]) {
+      expect(at(order, id)).toBeGreaterThan(thief);
+    }
+    expect(at(order, "hearth_heart")).toBeGreaterThan(at(order, "hearth_vault"));
+  });
+
+  test("Old Mossback's moss armor has glowing moss in his room to lead him onto", () => {
+    const mossback = content.creatures.find((one) => one.id === "creature.old_mossback");
+    expect(mossback?.armor).toEqual({ mul: 0.5, unlessOn: "moss" });
+    const heart = content.rooms.find((one) => one.id === "room.hearth_heart");
+    const moss = Object.entries(heart?.legend ?? {}).find(
+      ([, column]) => column.te === "te.glow_moss",
+    );
+    expect(moss).toBeDefined();
+    expect(heart?.rows.some((row) => row.includes(moss?.[0] ?? "?"))).toBe(true);
   });
 });

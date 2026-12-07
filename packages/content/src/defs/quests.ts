@@ -58,6 +58,15 @@ const SPROUT_ISLAND: Objective[] = [
   { standing: "te.bed", atLeast: 1, perPlayer: true },
 ];
 
+/** What the Hearth capstone asks of the island (5.13), before and after the Rootcellar. */
+const HEARTH_ISLAND: Objective[] = [
+  { count: "formed:pattern.foundry", atLeast: 1 },
+  { villagers: 8 },
+  { projects: 3 },
+  { count: "discovered", atLeast: 25 },
+  { count: "feasts", atLeast: 1 },
+];
+
 /**
  * The Almanac (docs/23-milestone-v0.2-spec.md, 5.9). Stage A has the first
  * chapter, Roots, which walks through the v0.1 loop. Its objectives look at
@@ -1081,6 +1090,106 @@ export const quests = [
       items: { "item.satchel_fine": 1 },
       pos: [2, 28],
       icon: "ui.mark.heart_full",
+    }),
+  ),
+  // The Hearth capstone (5.13): the town holds, then the Rootcellar drifts in
+  // and docks at the next 6:00 (D-070), east of the starter island.
+  defineQuest(
+    hearth("hospitality", "island_drifts", {
+      needs: ["three_projects", "eight_housed", "twenty_five_dishes", "first_feast"],
+      objectives: HEARTH_ISLAND,
+      items: { "item.satchel_fine": 1, "item.torch": 4 },
+      pos: [0, 29],
+      icon: "item.burrow_map@cellar",
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "ready_to_bloom", {
+      needs: ["old_mossback"],
+      // The capstone of the second Bloom: the town still holds, and the Keeper trusts it.
+      objectives: HEARTH_ISLAND,
+      items: { "item.satchel_rare": 1 },
+      pos: [1, 29],
+      icon: "item.sprout_keystone@hearth",
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "second_petal", {
+      needs: ["ready_to_bloom"],
+      objectives: [{ flag: "bloom.2" }],
+      items: { "item.satchel_rare": 1, "item.mystery_pod": 2 },
+      pos: [2, 29],
+      icon: "item.poppy",
+    }),
+  ),
+  // Adventure (5.13, quests 43 to 49): the first weapon, the roll, and the
+  // way through the Rootcellar to Old Mossback.
+  defineQuest(
+    hearth("adventure", "a_blade", {
+      objectives: [crafted("item.twig_blade")],
+      items: { "item.torch": 4 },
+      pos: [0, 31],
+      icon: "item.twig_blade",
+      guide: [
+        "recipe.twig_blade",
+        "recipe.thistle_knives",
+        "recipe.reed_bow",
+        "recipe.bloom_staff",
+      ],
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "roll", {
+      needs: ["a_blade"],
+      objectives: [{ count: "dodged", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      pos: [1, 31],
+      icon: "item.feather_sash",
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "soothed", {
+      needs: ["a_blade"],
+      objectives: [{ count: "soothed", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      pos: [1, 32],
+      icon: "item.puff_fluff",
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "accessory", {
+      needs: ["soothed"],
+      objectives: [{ have: { tag: "accessory" }, count: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 32],
+      icon: "item.puff_charm",
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "into_the_rootcellar", {
+      needs: ["island_drifts", "roll", "accessory"],
+      objectives: [{ count: "entered:room.pantry_rest", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [3, 31],
+      icon: "item.puff_fluff@moss",
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "ember_lantern", {
+      needs: ["into_the_rootcellar"],
+      objectives: [{ count: "soothed:creature.pantry_thief", atLeast: 1 }],
+      items: { "item.charcoal": 4 },
+      pos: [4, 31],
+      icon: "item.lantern@ember",
+    }),
+  ),
+  defineQuest(
+    hearth("adventure", "old_mossback", {
+      needs: ["ember_lantern"],
+      objectives: [{ count: "soothed:creature.old_mossback", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      pos: [5, 31],
+      icon: "item.old_mossback_trophy",
     }),
   ),
 ] as const;

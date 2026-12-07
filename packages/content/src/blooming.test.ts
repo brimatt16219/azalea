@@ -152,6 +152,14 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
         capstone: "quest.sprout.ready_to_bloom",
         flags: ["bloom.1"],
       },
+      // The second, at the end of Hearth (v0.4, 5.13).
+      {
+        id: "bloom.hearth",
+        index: 2,
+        name: "bloom.hearth.name",
+        capstone: "quest.hearth.ready_to_bloom",
+        flags: ["bloom.2"],
+      },
     ]);
     const azalea = tileEntities.find((te) => te.id === "te.azalea");
     expect(azalea?.sprite).toBe("te.azalea.bud");

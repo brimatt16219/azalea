@@ -3,6 +3,7 @@ import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { combatItems } from "./defs/combat";
 import { meadowItems } from "./defs/meadowShelf";
+import { mosswoodItems } from "./defs/mosswood";
 import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
@@ -58,10 +59,13 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...combatItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
+    // The Rootcellar docks late in Hearth, and its rare satchel comes with it.
+    ...mosswoodItems,
     // House kits are sold by Linden, who arrives during Hearth.
     ...(townItems as readonly ItemDef[]).filter((item) => item.use?.kind === "kit"),
     // Furniture and dyes are made after the Blooming, some from metal.
     ...homeItems,
+    { id: "item.satchel_rare" },
     // The ranch comes with the second Blooming.
     ...ranchItems,
   ].map((item) => item.id),
@@ -818,6 +822,11 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
     expect(edgeSprites(block("block.heartwood_leaves"))).toEqual({
       top: "block.heartwood_leaves.edge.top",
       front: "block.heartwood_leaves.edge.front",
+    });
+    // A face that is a look of another block's has that look's edge set (D-138).
+    expect(edgeSprites(block("block.cellar_wall"))).toEqual({
+      top: "block.root_wall.edge.top@cellar",
+      front: "block.root_wall.edge.front@cellar",
     });
   });
 

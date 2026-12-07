@@ -2,6 +2,7 @@ import { defineBlock } from "../define";
 import { fieldsBlocks } from "./fields";
 import { homeBlocks } from "./home";
 import { dungeonBlocks } from "./dungeons";
+import { mosswoodBlocks } from "./mosswood";
 import { foundryBlocks } from "./foundry";
 
 /** The usual shape of a block: a full cube you can stand on. */
@@ -398,6 +399,7 @@ export const blocks = [
   ...compressed("dust", 0.5, "shovel"),
   ...foundryBlocks,
   ...dungeonBlocks,
+  ...mosswoodBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
   // v0.4 stage E, Home.

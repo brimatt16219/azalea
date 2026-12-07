@@ -100,8 +100,8 @@ export interface ReachabilityResult {
  * (warm, if it needs heat) and something fills each of its needs. A machine that needs heat
  * counts once something warm can stand in the world. A quest counts once the quests it needs count and each of its
  * objectives names something that can exist, so a quest that asks for an item
- * only a later quest gives is caught here. A docked dungeon island gives its chests, and to
- * a player who holds a weapon, its creatures' drops and what its Keepers give when soothed.
+ * only a later quest gives is caught here. A docked dungeon island gives its chests and its
+ * puzzles' gifts, and to a player who holds a weapon, its creatures' drops and what its Keepers give when soothed.
  */
 export function checkReachability(input: ReachabilityInput): ReachabilityResult {
   const haveItems = new Set(input.starter.items);
@@ -589,6 +589,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           for (const one of chest.items ?? []) add(haveItems, one.item);
           if (chest.loot) addLoot(chest.loot);
         }
+        // What a room gives for its puzzle (a vine seed, blocks for a bridge or the plates).
+        for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);
         if (!armed) continue;
         for (const spawn of [...(room.spawns ?? []), ...(room.waves ?? []).flat()]) {
           add(soothable, spawn.creature);

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- The Rootcellar: once your town holds (the Foundry, eight neighbors housed, three projects, 25 dishes and a feast), a second island drifts in on the east side at dawn. Explore the Tender's mossy old cottage and the cellar under it, three floors deep, win back the Ember Lantern from the Pantry Thief, and soothe Old Mossback, the Keeper who has kept the Hearth seed warm all this time. A new Adventure chapter in the Almanac walks you there.
 - Animals and pets, on screen: set a basket down in a barn, then pet your animals and feed them hay or seeds. A clucker shows its egg when one is waiting, and everyone sleeps at night. Choose your pet from the basket, name them, and open the pup's bag from your own. A firefly glows beside you.
 - Photo mode: press P, or find it in the menu. The HUD steps aside, you pan around your island, pick a warm, cool or sepia filter and a frame, and save the picture.
 - Home, on screen: write on signs, change your skin, eyes, hair and outfit at a mirror, and wear a dye. Hold a dye to recolor a rug or a chair. Posy dyes things for you too, anywhere on the island. The island's owner finds the word filter in the menu.

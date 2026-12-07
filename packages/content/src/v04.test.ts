@@ -451,7 +451,12 @@ describe("v0.4 stage D content, Hospitality (docs/25-milestone-v0.4-spec.md, 5.7
 
   test("the Hospitality chapter has six quests before the capstone", () => {
     const chapter = quests.filter((one) => one.tab === "hearth" && one.chapter === "hospitality");
-    expect(chapter).toHaveLength(6);
+    // Then the capstone of 5.13: the island drifts in, Ready to Bloom and the petal.
+    const capstone = ["island_drifts", "ready_to_bloom", "second_petal"];
+    expect(
+      chapter.filter((one) => !capstone.some((key) => one.id.endsWith(`.${key}`))),
+    ).toHaveLength(6);
+    expect(chapter).toHaveLength(9);
   });
 });
 
