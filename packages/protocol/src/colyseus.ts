@@ -30,6 +30,11 @@ export const PlayerState = schema(
     skin: t.uint8(),
     eyes: t.uint8(),
     dye: t.string(),
+    /** The character's pet and where it stands, or empty when it has none or it waits (v0.4, 5.9). */
+    pet: t.string(),
+    petX: t.float32(),
+    petY: t.float32(),
+    petH: t.int8(),
     /** The last movement input the host has applied, so the client can replay the rest. */
     lastSeq: t.uint32(),
     /** True while the character is woozy from a night without sleep. */

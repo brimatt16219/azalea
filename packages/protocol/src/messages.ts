@@ -28,6 +28,7 @@ import {
   LicenseIdSchema,
   ProjectIdSchema,
   ServiceIdSchema,
+  PetIdSchema,
   JobKindSchema,
   MilestoneIdSchema,
   RoomIdSchema,
@@ -360,6 +361,14 @@ export const AppearanceSchema = z.strictObject({
   dye: dyeLook.optional(),
 });
 export type Appearance = z.infer<typeof AppearanceSchema>;
+
+/** A character's pet (v0.4, call 24): its kind, its name (empty for none) and the pup's bag. */
+export type Pet = z.infer<typeof PetSchema>;
+export const PetSchema = z.strictObject({
+  species: PetIdSchema,
+  name: z.string().max(balance.animals.petNameChars),
+  bag: slots.max(balance.animals.pupSlots),
+});
 
 /** One side of an item move. `container` is the one container the player has open. */
 const slotSide = z.enum(["inv", "container"]);
@@ -812,6 +821,12 @@ export const clientMessages = {
     outfit: wardrobeIndex(balance.wardrobe.outfits),
     dye: dyeLook.optional(),
   }),
+  /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
+  petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
+  /** A name for the pet. The host cleans, cuts and filters it. */
+  petName: z.strictObject({ seq, name: z.string().max(64) }),
+  /** Opens the pup's bag like a chest (5.9). */
+  petOpen: z.strictObject({ seq }),
   /** Places a community project's site with its origin on the ground cell aimed at (5.6). */
   projectPlace: z.strictObject({
     seq,
@@ -900,6 +915,9 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   signClear: "action",
   setFilter: "action",
   wardrobe: "action",
+  petAdopt: "action",
+  petName: "action",
+  petOpen: "action",
   dev: "action",
 };
 
@@ -914,6 +932,10 @@ const tileEntityChange = z.union([
 export const GameEventSchema = z.discriminatedUnion("kind", [
   /** A line to show briefly. `text` is a key in the strings table. */
   z.strictObject({ kind: z.literal("toast"), data: z.strictObject({ text: z.string().min(1) }) }),
+  z.strictObject({
+    kind: z.literal("petFound"),
+    data: z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }),
+  }),
   z.strictObject({
     kind: z.literal("pickup"),
     data: z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }),
@@ -1198,6 +1220,8 @@ export const serverMessages = {
     merit: MeritSchema,
     /** The character's own locker (3.1). */
     locker: slots.max(balance.home.lockerSlots),
+    /** The character's pet and the pup's bag (v0.4, call 24), or null. */
+    pet: PetSchema.nullable(),
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
     /** The villagers' jobs (6.7). */
@@ -1455,6 +1479,8 @@ export const serverMessages = {
   }),
   /** The character's own locker, to them alone, when it changes or they open one (3.1). */
   locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
+  /** Our pet as it now is, to us alone: adopted, named, its bag changed (call 24). */
+  pet: z.strictObject({ pet: PetSchema.nullable(), open: z.boolean() }),
   /** The community projects, to everyone, when one is placed, given to or opened (5.6). */
   projects: z.strictObject({ projects: ProjectsSchema, opened: ProjectIdSchema.nullable() }),
   /** The villagers' jobs, to everyone, when one is given, taken away or waits (6.7). */

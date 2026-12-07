@@ -12,6 +12,7 @@ import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
 import { seatTick } from "./hospitality";
 import { animalsTick } from "./ranch";
+import { petsTick } from "./pets";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { foundryContents, holdsMetal } from "./foundry";
 import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./growing";
@@ -621,6 +622,7 @@ export function runTick(draft: Draft): void {
   sleepTick(draft);
   seatTick(draft);
   animalsTick(draft);
+  petsTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);
   keepInReach(draft);
   breaking(draft);

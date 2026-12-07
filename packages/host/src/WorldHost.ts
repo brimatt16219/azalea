@@ -316,6 +316,21 @@ function meritView(game: GameState, player: Player): Merit {
   };
 }
 
+/** A character's pet as they are told of it (call 24). */
+function petView(player: Player) {
+  const { pet } = player;
+  return pet ? { species: pet.species, name: pet.name, bag: [...pet.bag] } : null;
+}
+
+/** A saved pet, if its kind is still in the game, with the pup's bag at its size (5.9). */
+function savedPet(saved: Player["pet"] | undefined): Player["pet"] {
+  const def = saved ? LOOKUPS.pet(saved.species) : undefined;
+  if (!saved || !def) return null;
+  const size = def.perk === "carry" ? (def.slots ?? 0) : 0;
+  const bag = Array.from({ length: size }, (_, slot) => saved.bag[slot] ?? null);
+  return { species: def.id, name: saved.name, bag };
+}
+
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
@@ -696,6 +711,7 @@ export class WorldHost {
         requests: requestsView(this.game.requests.list),
         merit: meritView(this.game, player),
         locker: [...player.locker],
+        pet: petView(player),
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
@@ -885,6 +901,8 @@ export class WorldHost {
       lifetime: saved.lifetime.filter((id) => LOOKUPS.milestone(id)),
       licenses: saved.licenses.filter((id) => LOOKUPS.license(id)),
       locker: fresh.locker.map((empty, slot) => saved.locker[slot] ?? empty),
+      // A pet that is no longer in the game is forgotten; the pup's bag keeps its size.
+      pet: savedPet(saved.pet),
     };
   }
 
@@ -923,6 +941,7 @@ export class WorldHost {
       lifetime: player.lifetime,
       licenses: player.licenses,
       locker: player.locker,
+      pet: player.pet,
     };
   }
 
@@ -1019,6 +1038,8 @@ export class WorldHost {
     const merits = new Map<string, { milestone: string; merit: number }[]>();
     /** Characters whose locker changed or who opened one (3.1). */
     const lockers = new Set<string>();
+    /** Characters whose pet changed (call 24). */
+    const pets = new Set<string>();
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
     let projectOpened: string | null = null;
@@ -1393,6 +1414,15 @@ export class WorldHost {
         case "locker":
           lockers.add(event.profileId);
           break;
+        case "pet":
+          pets.add(event.profileId);
+          break;
+        case "petFound":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "petFound", data: { item: event.item, count: event.count } },
+          });
+          break;
         case "projects":
           projectsChanged = true;
           break;
@@ -1656,6 +1686,14 @@ export class WorldHost {
     }
     if (ordersChanged) {
       this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
+    }
+    for (const profileId of pets) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "pet",
+        payload: { pet: petView(player), open: player.petOpen },
+      });
     }
     for (const profileId of lockers) {
       const player = this.game.players.get(profileId);
@@ -2009,6 +2047,17 @@ export class WorldHost {
         act({ type: "setFilter", profileId, on }, seq);
         return;
       }
+      case "petAdopt": {
+        const { seq, slot, pet } = message.payload;
+        act({ type: "petAdopt", profileId, slot, pet }, seq);
+        return;
+      }
+      case "petName":
+        act({ type: "petName", profileId, name: message.payload.name }, message.payload.seq);
+        return;
+      case "petOpen":
+        act({ type: "petOpen", profileId }, message.payload.seq);
+        return;
       case "wardrobe": {
         const { seq, x, y, z, dye, ...rest } = message.payload;
         const look = { ...rest, ...(dye === undefined ? {} : { dye }) };
@@ -2261,6 +2310,14 @@ export class WorldHost {
         skin: meta.appearance.skin ?? 0,
         eyes: meta.appearance.eyes ?? 0,
         dye: meta.appearance.dye ?? "",
+        // A pet goes with its player: one waiting out a disconnect shows none (acceptance 181).
+        pet:
+          player.petAt && player.pet && this.sessionOf.has(player.profileId)
+            ? player.pet.species
+            : "",
+        petX: player.petAt?.x ?? 0,
+        petY: player.petAt?.y ?? 0,
+        petH: player.petAt?.h ?? 0,
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),

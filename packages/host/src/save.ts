@@ -33,6 +33,7 @@ import {
   type VillagerGoal,
   type ZoneBounds,
   type ZoneState,
+  type PetState,
 } from "@azalea/sim";
 
 /**
@@ -233,6 +234,8 @@ export interface CharacterV3 {
   readonly lifetime: readonly string[];
   readonly licenses: readonly string[];
   readonly locker: readonly (ItemStack | null)[];
+  /** v0.4 stage E: the character's pet and the pup's bag (call 24). */
+  readonly pet: PetState | null;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

@@ -1,3 +1,4 @@
+import { adoptPet, namePet, openPetBag } from "./pets";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import type { RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, stepMovement } from "../movement";
@@ -319,8 +320,14 @@ export function place(
 // Using things (6.6, 6.7)
 
 export function closeContainer(draft: Draft, player: Player): Player {
-  if (!player.open) return player;
-  const next = { ...player, open: null };
+  if (!player.open) {
+    // The pup's bag closes too (5.9).
+    if (!player.petOpen) return player;
+    const next = { ...player, petOpen: false };
+    draft.setPlayer(next);
+    return next;
+  }
+  const next = { ...player, open: null, petOpen: false };
   draft.setPlayer(next);
   draft.out.push({ type: "containerClosed", profileId: player.profileId, ...player.open });
   return next;
@@ -991,9 +998,11 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   const chest = player.open ? zone.entity(player.open.x, player.open.y, player.open.z) : undefined;
   // An open locker holds the character's own slots, not the block's (3.1).
   const locker = player.open && isLocker(zone, player.open) ? player.locker : undefined;
-  const chestSlots = locker ?? chest?.state.container?.slots;
+  // The pup's bag, open in place of a chest (5.9).
+  const pupBag = !player.open && player.petOpen ? player.pet?.bag : undefined;
+  const chestSlots = locker ?? pupBag ?? chest?.state.container?.slots;
   const usesChest = a.from.c === "container" || a.to.c === "container";
-  if (usesChest && (!chest || !chestSlots)) return "not_allowed";
+  if (usesChest && !pupBag && (!chest || !chestSlots)) return "not_allowed";
   // Nothing goes into a pot while it cooks (6.7).
   if (a.to.c === "container" && (chest?.state.cooking?.doneAtTick ?? null) !== null) return "busy";
   // A shipping crate keeps each stack its owner's (6.9).
@@ -1065,7 +1074,14 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   const inventory = a.from.c === "inv" ? from : a.to.c === "inv" ? to : null;
   const container = a.from.c === "container" ? from : a.to.c === "container" ? to : null;
   if (inventory) setInventory(draft, player, inventory);
-  if (container && locker) {
+  const pet = draft.player(player.profileId)?.pet ?? player.pet;
+  if (container && pupBag && pet) {
+    draft.setPlayer({
+      ...(draft.player(player.profileId) ?? player),
+      pet: { ...pet, bag: container },
+    });
+    draft.out.push({ type: "pet", profileId: player.profileId });
+  } else if (container && locker) {
     draft.setPlayer({ ...(draft.player(player.profileId) ?? player), locker: container });
     draft.out.push({ type: "locker", profileId: player.profileId });
   } else if (container && chest) {
@@ -1241,6 +1257,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "containerClose":
       closeContainer(draft, player);
       return undefined;
+    case "petAdopt":
+      return adoptPet(draft, player, action.slot, action.pet);
+    case "petName":
+      return namePet(draft, player, action.name);
+    case "petOpen":
+      return openPetBag(draft, player);
     case "craft":
       return craft(draft, player, zone, action);
     case "repair":

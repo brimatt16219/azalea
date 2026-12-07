@@ -234,6 +234,13 @@ export interface Villager {
   readonly purse: Readonly<Record<string, number>>;
 }
 
+/** A character's pet (5.9): its kind, the name it was given (empty for none) and the pup's bag. */
+export interface PetState {
+  readonly species: string;
+  readonly name: string;
+  readonly bag: readonly (ItemStack | null)[];
+}
+
 /** A barn animal (5.9): where it lives and stands, how fond it is, and what it has made. */
 export interface Animal {
   readonly id: string;
@@ -542,6 +549,12 @@ export interface Player {
   readonly licenses: readonly string[];
   /** The character's own locker, the same from every locker block (3.1). */
   readonly locker: readonly (ItemStack | null)[];
+  /** The character's pet (v0.4, call 24), chosen once, with the pup's bag. Saved. */
+  readonly pet: PetState | null;
+  /** Where the pet stands, or null while it waits (a dungeon). Never saved. */
+  readonly petAt: { readonly x: number; readonly y: number; readonly h: number } | null;
+  /** True while the pup's bag is open in place of a chest. Never saved. */
+  readonly petOpen: boolean;
 }
 
 /**
@@ -875,6 +888,16 @@ export type GameAction =
     }
   /** Turns Assist mode on or off for the world (6.8). */
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
+  /** Takes the pet chosen from the pet basket in a slot (call 24). */
+  | {
+      readonly type: "petAdopt";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly pet: string;
+    }
+  | { readonly type: "petName"; readonly profileId: string; readonly name: string }
+  /** Opens the pup's bag like a chest. */
+  | { readonly type: "petOpen"; readonly profileId: string }
   /** Turns the profanity filter on or off. The host lets only the world's owner (call 26). */
   | { readonly type: "setFilter"; readonly profileId: string; readonly on: boolean }
   /** Writes a sign in reach (call 26). */
@@ -1189,6 +1212,15 @@ export type GameEvent =
       readonly count: number;
     }
   | { readonly type: "activity"; readonly profileId: string }
+  /** A character's pet changed: adopted, named, its bag opened or changed (5.9). */
+  | { readonly type: "pet"; readonly profileId: string }
+  /** A kitten brought its character something this morning. */
+  | {
+      readonly type: "petFound";
+      readonly profileId: string;
+      readonly item: string;
+      readonly count: number;
+    }
   /** A zone's barn animals changed (5.9). */
   | { readonly type: "animals"; readonly zoneId: string }
   /** A character petted an animal today. */

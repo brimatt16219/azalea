@@ -2,6 +2,7 @@ import { HOME_TEMPLATE, balance, content, zoneTemplates, type CookNeed } from "@
 import type {
   Activity,
   Appearance,
+  Pet,
   AwaySummary,
   ChatLine,
   DailyRequest,
@@ -113,6 +114,8 @@ export type MirrorChange =
   | { kind: "assist" }
   /** The profanity filter was turned on or off (call 26). */
   | { kind: "filter" }
+  /** Our pet was adopted or named, or the pup's bag opened or changed (call 24). */
+  | { kind: "pet" }
   /** Our own look changed at a mirror (call 27). */
   | { kind: "appearance" }
   /** Our Merit changed, with the milestones just reached (5.5). */
@@ -257,6 +260,9 @@ export interface WorldMirror {
   readonly merit: Merit;
   /** Our own locker's slots (3.1). */
   readonly locker: readonly (ItemStack | null)[];
+  /** Our pet and the pup's bag (v0.4, call 24), and whether the bag is open. */
+  readonly pet: Pet | null;
+  readonly petOpen: boolean;
   /** The community projects placed, by project id (5.6). */
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
@@ -327,6 +333,8 @@ export function createWorldMirror(): WorldMirror {
   let devTools: DevTools | null = null;
   let merit: Merit = NO_MERIT;
   let locker: (ItemStack | null)[] = [];
+  let pet: Pet | null = null;
+  let petOpen = false;
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
   let jobs: readonly VillagerJob[] = [];
@@ -421,6 +429,8 @@ export function createWorldMirror(): WorldMirror {
         devTools = payload.devTools;
         merit = payload.merit;
         locker = [...payload.locker];
+        pet = payload.pet;
+        petOpen = false;
         projects = payload.projects;
         orders = payload.orders;
         jobs = payload.jobs;
@@ -703,6 +713,11 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "merit", reached });
         return;
       }
+      case "pet":
+        pet = message.payload.pet;
+        petOpen = message.payload.open;
+        emit({ kind: "pet" });
+        return;
       case "locker":
         locker = [...message.payload.slots];
         // An open locker shows our own slots, whichever locker block it is.
@@ -894,6 +909,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get locker() {
       return locker;
+    },
+    get pet() {
+      return pet;
+    },
+    get petOpen() {
+      return petOpen;
     },
     get projects() {
       return projects;

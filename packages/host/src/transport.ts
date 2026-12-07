@@ -22,6 +22,11 @@ export interface SyncPlayer {
   readonly eyes: number;
   /** A dye's look, or empty. */
   readonly dye: string;
+  /** The pet's kind where it stands, or empty when there is none or it waits (v0.4, 5.9). */
+  readonly pet: string;
+  readonly petX: number;
+  readonly petY: number;
+  readonly petH: number;
   readonly lastSeq: number;
   readonly woozy: boolean;
   /** Hearts left, for friends to see. */
