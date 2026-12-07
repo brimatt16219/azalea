@@ -16,6 +16,7 @@ import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
 import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
 import { linkNear, travel } from "./zones";
+import { fallBack, useFixture } from "./dungeons";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -642,6 +643,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return drawerTake(draft, player, zone, cell);
     case "travel":
       return travel(draft, player, zone, cell);
+    case "activate":
+      return useFixture(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
@@ -1112,9 +1115,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const speed = moveSpeedOf(draft, mover);
       const config =
         speed === 1 ? draft.config : { ...draft.config, moveSpeed: draft.config.moveSpeed * speed };
-      // A fall ends beside the character's own bed, while it stands (6.10).
-      const view =
-        mover.body.fallMs > 0 && mover.bed
+      // A fall ends beside the character's own bed, while it stands (6.10); in a
+      // dungeon, at the door they came into the room by (call 47).
+      const back = mover.body.fallMs > 0 ? fallBack(zone, mover.profileId) : undefined;
+      const view = back
+        ? { ...zone.view, spawn: back }
+        : mover.body.fallMs > 0 && mover.bed
           ? { ...zone.view, spawn: respawnOf(zone, mover) }
           : zone.view;
       draft.setPlayer({

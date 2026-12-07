@@ -30,6 +30,7 @@ import type {
   Villager,
   Weather,
   ZoneCombat,
+  DungeonState,
   ZoneState,
 } from "./state";
 import { conditionHolds, seasonOf } from "./skills";
@@ -99,6 +100,8 @@ export class ZoneDraft {
   pausedAt: number | undefined;
   /** Creatures and what weapons left in it (v0.4, 6.8). Set with `setCombat`. */
   combat: ZoneCombat;
+  /** A dungeon's progress (6.9). Set with `setDungeon`. */
+  dungeon: DungeonState | undefined;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -126,6 +129,7 @@ export class ZoneDraft {
     this.breaking = base.breaking;
     this.pausedAt = base.pausedAt;
     this.combat = base.combat ?? NO_COMBAT;
+    this.dungeon = base.dungeon;
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -143,11 +147,17 @@ export class ZoneDraft {
       breaking: this.breaking,
       ...(this.pausedAt !== undefined ? { pausedAt: this.pausedAt } : {}),
       ...(this.combat !== NO_COMBAT ? { combat: this.combat } : {}),
+      ...(this.dungeon ? { dungeon: this.dungeon } : {}),
     };
   }
 
   setCombat(combat: ZoneCombat): void {
     this.combat = combat;
+    this.dirty = true;
+  }
+
+  setDungeon(dungeon: DungeonState): void {
+    this.dungeon = dungeon;
     this.dirty = true;
   }
 

@@ -82,6 +82,8 @@ export function tileEntityLook(
   }
   if (state.foundry?.working) sprite = looks["working"] ?? sprite;
   if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
+  // A dungeon piece names its look: a chest opened, a mural stone found (6.9).
+  if (state.fixture?.look) sprite = looks[state.fixture.look] ?? sprite;
   const mark = state.growable?.thirsty
     ? (looks["thirsty"] ?? null)
     : state.upkeep?.napping

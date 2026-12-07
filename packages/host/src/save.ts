@@ -18,6 +18,7 @@ import {
   type GameContent,
   type GameState,
   type Grid,
+  type DungeonState,
   type HeldModifier,
   type ItemStack,
   type Payout,
@@ -57,6 +58,8 @@ export interface ZoneMeta {
   readonly nextDropId: number;
   /** The tick a zone with nobody in it froze at (D-110). Never set on home. */
   readonly pausedAt?: number;
+  /** What the group has done in a dungeon zone (v0.4, 6.9). Only on a dungeon. */
+  readonly dungeon?: DungeonState;
 }
 
 /** What v0.1 saved: the island's zones and the pity counts. */
@@ -398,6 +401,7 @@ export function worldStateOf(
       drops: zone.drops,
       nextDropId: zone.nextDropId,
       ...(zone.pausedAt !== undefined ? { pausedAt: zone.pausedAt } : {}),
+      ...(zone.dungeon ? { dungeon: zone.dungeon } : {}),
     };
   }
   return {

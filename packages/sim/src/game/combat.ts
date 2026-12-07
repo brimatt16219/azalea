@@ -10,6 +10,7 @@ import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
+import { restOf, roomCleared } from "./dungeons";
 import { addXp, statOf } from "./skills";
 import { HOME_ZONE } from "@azalea/content";
 import type {
@@ -243,6 +244,7 @@ export function spawnCreature(
   zone: ZoneDraft,
   id: string,
   at: { x: number; y: number; h: number },
+  room: string | null = null,
 ): Creature | undefined {
   const def = draft.lookups.creature(id);
   if (!def) return undefined;
@@ -270,6 +272,7 @@ export function spawnCreature(
     windup: null,
     roam: null,
     lastHitBy: null,
+    room,
     scaledFor: Math.max(1, players),
     dizzyUntilTick: 0,
     dizzyMul: 1,
@@ -1202,6 +1205,12 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
     ...zone.combat,
     creatures: zone.combat.creatures.filter((one) => one.health > 0),
   });
+  // A dungeon room whose last creature went is clear for good (6.9).
+  for (const room of new Set(gone.map((one) => one.room))) {
+    if (room !== null && !zone.combat.creatures.some((one) => one.room === room)) {
+      roomCleared(draft, zone, room);
+    }
+  }
   const range = draft.balance.combat.xpTiles;
   for (const creature of gone) {
     const def = draft.lookups.creature(creature.def);
@@ -1264,7 +1273,8 @@ function goDown(draft: Draft, zone: ZoneDraft, player: Player): void {
 function wake(draft: Draft, zone: ZoneDraft, player: Player): void {
   const rules = draft.balance.combat;
   const lost = Math.floor(Math.min(player.pels * rules.downPelsLoss, rules.downPelsCap));
-  const { spawn } = zone;
+  // At the last rest room they touched here, or the zone's door (call 47).
+  const spawn = restOf(zone, player.profileId) ?? zone.spawn;
   const woke: Player = {
     ...player,
     health: maxHealthOf(draft, player),

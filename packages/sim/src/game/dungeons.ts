@@ -1,0 +1,450 @@
+import {
+  GROUND_Z,
+  columnOf,
+  doorCell,
+  layoutOf,
+  type DungeonDef,
+  type PlacedRoom,
+  type RoomDef,
+  type ZoneTemplateDef,
+} from "@azalea/content";
+import { EMPTY_GRID, cellKey, setBlocks, type BlockChange } from "../world/grid";
+import {
+  createTileEntity,
+  type LinkEnd,
+  type TileEntity,
+  type TileEntityState,
+} from "../world/tileEntities";
+import { spawnCreature } from "./combat";
+import type { Draft, ZoneDraft } from "./draft";
+import { addStacks } from "./inventory";
+import type { GameLookups } from "./lookups";
+import type { Cell, DungeonState, GameReject, Player, Spot, ZoneState } from "./state";
+
+/**
+ * Dungeons (docs/25-milestone-v0.4-spec.md, 5.12 and 6.9, D-106, D-113). A
+ * dungeon island is built once from its hand-made map, the same in every
+ * world, and nothing in it ever resets: cleared rooms, open doors, the
+ * group's keys, looted chests and opened shortcuts are kept in the save.
+ * Creatures of a room come out when a player walks into it, and a room whose
+ * creatures were all soothed stays clear.
+ */
+
+type Lock = NonNullable<NonNullable<TileEntityState["fixture"]>["lock"]>;
+
+/** Feet on a floor's ground, in half layers. */
+const FEET_H = 2 * GROUND_Z + 2;
+
+const DOOR_ROLES: readonly string[] = ["door", "keeperDoor", "gate"];
+
+const layouts = new WeakMap<DungeonDef, PlacedRoom[]>();
+
+/** A dungeon's rooms where they lie in its zone, worked out once. */
+export function roomsOf(dungeon: DungeonDef, lookups: Pick<GameLookups, "room">): PlacedRoom[] {
+  const cached = layouts.get(dungeon);
+  if (cached) return cached;
+  const placed = layoutOf(dungeon, (id) => lookups.room(id));
+  layouts.set(dungeon, placed);
+  return placed;
+}
+
+/** The room a zone cell is in, if any. */
+export function roomAt(rooms: readonly PlacedRoom[], x: number, y: number): PlacedRoom | undefined {
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  return rooms.find(
+    (one) => cx >= one.x && cy >= one.y && cx < one.x + one.w && cy < one.y + one.h,
+  );
+}
+
+/** A dungeon with nothing done in it. */
+export function freshDungeon(id: string): DungeonState {
+  return {
+    id,
+    cleared: [],
+    solved: [],
+    keys: {},
+    keeperKey: false,
+    shortcuts: [],
+    murals: [],
+    rests: {},
+    entries: {},
+  };
+}
+
+// Building the island (6.9)
+
+/** The lock on each door piece of the map, by its zone cell. */
+function locksOf(rooms: readonly PlacedRoom[], lookups: GameLookups): Map<string, Lock | null> {
+  const locks = new Map<string, Lock | null>();
+  for (const room of rooms) {
+    for (const door of room.def.doors) {
+      const [dx, dy] = doorCell(room.def, door.side, door.at);
+      const char = room.def.rows[dy]?.[dx];
+      const column = char === undefined ? "wall" : columnOf(room.def, char);
+      if (typeof column === "string" || !column.te) continue;
+      const role = fixtureRole(lookups, column.te);
+      if (role && DOOR_ROLES.includes(role)) {
+        locks.set(`${room.x + dx},${room.y + dy}`, door.lock ?? null);
+      }
+    }
+  }
+  return locks;
+}
+
+function fixtureRole(lookups: GameLookups, te: string): string | undefined {
+  const def = lookups.tileEntityDef(te);
+  const fixture = def?.components.find((one) => one.kind === "fixture");
+  return fixture?.kind === "fixture" ? fixture.role : undefined;
+}
+
+/**
+ * A dungeon's zone, built from its map: each floor's ground, its walls two
+ * layers high, chasms left open, every piece of the legend in its place and
+ * every link pointing at its pair. The gangplank leads to `home`.
+ */
+export function buildDungeonZone(
+  dungeon: DungeonDef,
+  template: ZoneTemplateDef,
+  lookups: GameLookups,
+  home: LinkEnd | null,
+  tick: number,
+): Omit<ZoneState, "events"> {
+  const { blockTable } = lookups;
+  const block = (id: string): number => {
+    const number = blockTable.numberOf(id);
+    if (number === 0) throw new Error(`dungeon ${dungeon.id} uses unknown block ${id}`);
+    return number;
+  };
+  const rooms = roomsOf(dungeon, lookups);
+  const locks = locksOf(rooms, lookups);
+  const changes: BlockChange[] = [];
+  const pieces: { te: string; x: number; y: number; z: number; room: PlacedRoom }[] = [];
+
+  for (const room of rooms) {
+    const floor = dungeon.floors[room.floorIndex];
+    if (!floor) continue;
+    const ground = block(floor.ground);
+    const wall = block(floor.wall);
+    room.def.rows.forEach((row, ry) => {
+      [...row].forEach((char, rx) => {
+        const x = room.x + rx;
+        const y = room.y + ry;
+        const column = columnOf(room.def, char);
+        if (column === "chasm") return;
+        if (column === "ground" || column === "wall") {
+          changes.push({ x, y, z: GROUND_Z, block: ground });
+          if (column === "wall") {
+            changes.push({ x, y, z: GROUND_Z + 1, block: wall });
+            changes.push({ x, y, z: GROUND_Z + 2, block: wall });
+          }
+          return;
+        }
+        const stack = column.blocks ?? [floor.ground];
+        stack.forEach((id, i) => changes.push({ x, y, z: GROUND_Z + i, block: block(id) }));
+        if (column.te && stack.length > 0) {
+          pieces.push({ te: column.te, x, y, z: GROUND_Z + stack.length, room });
+        }
+      });
+    });
+  }
+
+  // Links: each end knows its pair, and leads to the other end unless it only arrives.
+  const linkEnds = new Map<string, { x: number; y: number; z: number }[]>();
+  const linkOf = (room: PlacedRoom, x: number, y: number) =>
+    (room.def.links ?? []).find((one) => one.at[0] === x - room.x && one.at[1] === y - room.y);
+  for (const piece of pieces) {
+    const link = linkOf(piece.room, piece.x, piece.y);
+    if (link && link.kind !== "gangplank") {
+      linkEnds.set(link.pair, [...(linkEnds.get(link.pair) ?? []), piece]);
+    }
+  }
+
+  const tileEntities = new Map<string, TileEntity>();
+  for (const piece of pieces) {
+    const def = lookups.tileEntityDef(piece.te);
+    if (!def) throw new Error(`dungeon ${dungeon.id} uses unknown ${piece.te}`);
+    let entity = createTileEntity(def, piece.x, piece.y, piece.z);
+    const role = fixtureRole(lookups, piece.te);
+    if (role !== undefined) {
+      let state: TileEntityState = { ...entity.state, fixture: { look: null } };
+      if (DOOR_ROLES.includes(role)) {
+        // A door with no lock stands open; a gate inside a room waits for its puzzle.
+        const lock = locks.has(`${piece.x},${piece.y}`)
+          ? (locks.get(`${piece.x},${piece.y}`) ?? null)
+          : "puzzle";
+        state = { ...state, door: { open: lock === null }, fixture: { look: null, lock } };
+      }
+      const link = role === "link" ? linkOf(piece.room, piece.x, piece.y) : undefined;
+      if (link) {
+        const other = (linkEnds.get(link.pair) ?? []).find((end) => end !== piece);
+        const to =
+          link.kind === "gangplank"
+            ? home
+            : link.way === "in" || !other
+              ? null
+              : { zoneId: template.id, x: other.x + 0.5, y: other.y + 0.5, h: FEET_H };
+        state = {
+          ...state,
+          link: { to },
+          fixture: {
+            look: null,
+            pair: link.pair,
+            ...(link.shortcut ? { shortcut: link.way === "in" ? "in" : "out" } : {}),
+          },
+        };
+      }
+      entity = { ...entity, state };
+    }
+    tileEntities.set(cellKey(piece.x, piece.y, piece.z), entity);
+  }
+
+  return {
+    template: template.id,
+    bounds: template.bounds,
+    spawn: template.spawn,
+    grid: setBlocks(EMPTY_GRID, changes),
+    tileEntities,
+    drops: [],
+    nextDropId: 1,
+    breaking: new Map(),
+    pausedAt: tick,
+    dungeon: freshDungeon(dungeon.id),
+  };
+}
+
+// The rules (6.9)
+
+function dungeonOf(draft: Draft, zone: ZoneDraft) {
+  const state = zone.dungeon;
+  const def = state ? draft.lookups.dungeon(state.id) : undefined;
+  return state && def ? { state, def, rooms: roomsOf(def, draft.lookups) } : undefined;
+}
+
+/** Where a fall into a chasm puts a player back: the door they came into the room by (call 47). */
+export function fallBack(zone: ZoneDraft, profileId: string): Spot | undefined {
+  const entry = zone.dungeon?.entries[profileId];
+  return entry ? { x: entry.x, y: entry.y, h: entry.h } : undefined;
+}
+
+/** Where a player down and not revived wakes: the last rest room they touched here (call 47). */
+export function restOf(zone: ZoneDraft, profileId: string): Spot | undefined {
+  return zone.dungeon?.rests[profileId];
+}
+
+/**
+ * Once a tick in a dungeon with players in it: note the room each player
+ * stands in and where they came into it, and bring out the creatures of a
+ * room a player walks into that is not clear yet.
+ */
+export function dungeonTick(draft: Draft): void {
+  for (const zoneId of draft.liveZoneIds()) {
+    const zone = draft.zone(zoneId);
+    const found = zone ? dungeonOf(draft, zone) : undefined;
+    if (!zone || !found) continue;
+    let { state } = found;
+    const occupied = new Set<PlacedRoom>();
+    for (const player of draft.sortedPlayers(zoneId)) {
+      const { body } = player;
+      if (body.fallMs > 0 || player.combat.down) continue;
+      const room = roomAt(found.rooms, body.x, body.y);
+      if (!room) continue;
+      occupied.add(room);
+      if (state.entries[player.profileId]?.room !== room.def.id) {
+        const entry = { room: room.def.id, x: body.x, y: body.y, h: body.h };
+        state = { ...state, entries: { ...state.entries, [player.profileId]: entry } };
+      }
+    }
+    if (state !== found.state) zone.setDungeon(state);
+    for (const room of occupied) {
+      const spawns = room.def.spawns ?? [];
+      if (spawns.length === 0 || state.cleared.includes(room.def.id)) continue;
+      if (zone.combat.creatures.some((one) => one.room === room.def.id)) continue;
+      for (const spawn of spawns) {
+        const at = { x: room.x + spawn.at[0] + 0.5, y: room.y + spawn.at[1] + 0.5, h: FEET_H };
+        spawnCreature(draft, zone, spawn.creature, at, room.def.id);
+      }
+    }
+  }
+}
+
+/** Opens a door piece for good. */
+function openDoor(zone: ZoneDraft, entity: TileEntity): void {
+  zone.putEntity({ ...entity, state: { ...entity.state, door: { open: true } } });
+}
+
+/** The door pieces on a room's doors: on its own side or just across. */
+function doorPiecesOf(zone: ZoneDraft, room: PlacedRoom): TileEntity[] {
+  const out: TileEntity[] = [];
+  for (const door of room.def.doors) {
+    const [dx, dy] = doorCell(room.def, door.side, door.at);
+    const x = room.x + dx;
+    const y = room.y + dy;
+    const steps = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] } as const;
+    const [sx, sy] = steps[door.side];
+    for (const [cx, cy] of [
+      [x, y],
+      [x + sx, y + sy],
+    ] as const) {
+      const entity = zone.entity(cx, cy, GROUND_Z + 1);
+      if (entity?.state.door && entity.state.fixture) out.push(entity);
+    }
+  }
+  return out;
+}
+
+/**
+ * A room whose creatures were all soothed is clear for good: its doors that
+ * wait for that open, and its creatures never come back (D-095).
+ */
+export function roomCleared(draft: Draft, zone: ZoneDraft, roomId: string): void {
+  const found = dungeonOf(draft, zone);
+  const room = found?.rooms.find((one) => one.def.id === roomId);
+  if (!found || !room || found.state.cleared.includes(roomId)) return;
+  zone.setDungeon({ ...found.state, cleared: [...found.state.cleared, roomId] });
+  for (const entity of doorPiecesOf(zone, room)) {
+    if (entity.state.fixture?.lock === "clear" && !entity.state.door?.open) openDoor(zone, entity);
+  }
+  draft.out.push({ type: "roomCleared", zoneId: zone.id, room: roomId });
+}
+
+/** Hands things to a player; what does not fit drops at their feet, for them alone. */
+function hand(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  items: readonly { item: string; count: number }[],
+) {
+  const added = addStacks(player.inventory, items, draft.lookups.item);
+  draft.setPlayer({ ...player, inventory: added.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  const { x, y, h } = player.body;
+  for (const stack of added.left) zone.spawnDrop(stack, x, y, h, undefined, player.profileId);
+}
+
+/**
+ * `activate` on a dungeon piece: a locked door with a key the group holds, a chest,
+ * a rest bench, a mural stone (6.9).
+ */
+export function useFixture(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+): GameReject | undefined {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const found = dungeonOf(draft, zone);
+  const fixture = entity?.state.fixture;
+  const role = entity ? fixtureRole(draft.lookups, entity.def) : undefined;
+  if (!entity || !found || !fixture || !role) return "wrong_target";
+  const room = roomAt(found.rooms, cell.x, cell.y);
+  if (!room) return "wrong_target";
+  const { state } = found;
+
+  if (DOOR_ROLES.includes(role)) {
+    if (entity.state.door?.open) return "not_allowed";
+    if (fixture.lock === "key") {
+      const held = state.keys[room.floor] ?? 0;
+      if (held <= 0) return "shut";
+      zone.setDungeon({ ...state, keys: { ...state.keys, [room.floor]: held - 1 } });
+    } else if (fixture.lock !== "keeper" || !state.keeperKey) {
+      return "shut";
+    }
+    openDoor(zone, entity);
+    draft.out.push({ type: "unlocked", zoneId: zone.id, ...cell, by: player.profileId });
+    return undefined;
+  }
+
+  switch (role) {
+    case "chest": {
+      if (fixture.look === "open") return "not_allowed";
+      const chest = chestOf(room, cell);
+      if (!chest) return "wrong_target";
+      if (chest.afterPuzzle && !state.solved.includes(room.def.id)) return "shut";
+      const items = [...(chest.items ?? [])];
+      if (chest.loot) items.push(...zone.roll(chest.loot, `${room.def.id}:chest`));
+      let next = state;
+      if (chest.key === "small") {
+        next = { ...next, keys: { ...next.keys, [room.floor]: (next.keys[room.floor] ?? 0) + 1 } };
+      }
+      if (chest.key === "keeper") next = { ...next, keeperKey: true };
+      if (next !== state) zone.setDungeon(next);
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: "open" } },
+      });
+      if (items.length > 0) hand(draft, zone, player, items);
+      draft.out.push({
+        type: "chestOpened",
+        zoneId: zone.id,
+        ...cell,
+        by: player.profileId,
+        items,
+        key: chest.key ?? null,
+      });
+      draft.count("looted", draft.lookups.dungeon(state.id)?.id ?? state.id);
+      return undefined;
+    }
+    case "rest": {
+      const { x, y, h } = player.body;
+      zone.setDungeon({ ...state, rests: { ...state.rests, [player.profileId]: { x, y, h } } });
+      draft.out.push({ type: "rested", zoneId: zone.id, profileId: player.profileId, ...cell });
+      return undefined;
+    }
+    case "mural": {
+      const fragment = room.def.mural;
+      if (fragment === undefined || fixture.look === "found") return "not_allowed";
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: "found" } },
+      });
+      zone.setDungeon({ ...state, murals: [...state.murals, fragment].sort((a, b) => a - b) });
+      draft.out.push({ type: "mural", zoneId: zone.id, dungeon: state.id, fragment });
+      return undefined;
+    }
+    default:
+      return "not_allowed";
+  }
+}
+
+function chestOf(room: PlacedRoom, cell: Cell): NonNullable<RoomDef["chests"]>[number] | undefined {
+  return (room.def.chests ?? []).find(
+    (one) => one.at[0] === cell.x - room.x && one.at[1] === cell.y - room.y,
+  );
+}
+
+/**
+ * Before a link is taken: a shortcut opens only from its far side, the end
+ * that leaves, once its room is clear and its puzzle solved (the Root Chute
+ * waits for its bell), and then stays open for everyone (call 46).
+ */
+export function throughShortcut(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  if (!fixture?.shortcut || !fixture.pair) return undefined;
+  const found = dungeonOf(draft, zone);
+  if (!found) return undefined;
+  if (found.state.shortcuts.includes(fixture.pair)) return undefined;
+  if (fixture.shortcut === "in") return "shut";
+  const room = roomAt(found.rooms, entity.x, entity.y);
+  if (room) {
+    const { cleared, solved } = found.state;
+    if ((room.def.spawns ?? []).length > 0 && !cleared.includes(room.def.id)) return "shut";
+    if (room.def.puzzle && !solved.includes(room.def.id)) return "shut";
+  }
+  zone.setDungeon({ ...found.state, shortcuts: [...found.state.shortcuts, fixture.pair] });
+  // Both ends show it open.
+  for (const one of zone.tileEntities.values()) {
+    if (one.state.fixture?.pair === fixture.pair) {
+      zone.putEntity({
+        ...one,
+        state: { ...one.state, fixture: { ...one.state.fixture, look: "open" } },
+      });
+    }
+  }
+  draft.out.push({ type: "shortcutOpened", zoneId: zone.id, pair: fixture.pair });
+  return undefined;
+}

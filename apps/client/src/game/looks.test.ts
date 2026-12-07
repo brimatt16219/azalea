@@ -124,6 +124,15 @@ describe("looks", () => {
     expect(tileEntityLook(door, { door: { open: false } }).sprite).toBe(door.sprite);
     expect(tileEntityLook(door, { door: { open: true } }).sprite).toBe(door.looks?.["open"]);
 
+    // A dungeon piece shows the look it names (6.9).
+    const chest = def("te.burrow_chest");
+    expect(tileEntityLook(chest, { fixture: { look: null } }).sprite).toBe(chest.sprite);
+    expect(tileEntityLook(chest, { fixture: { look: "open" } }).sprite).toBe(chest.looks?.["open"]);
+    const stone = def("te.mural_stone");
+    expect(tileEntityLook(stone, { fixture: { look: "found" } }).sprite).toBe(
+      stone.looks?.["found"],
+    );
+
     // A sieve has no state everyone sees: it shakes for whoever is shaking it.
     const sieve = def("te.sieve");
     expect(tileEntityLook(sieve, {}).sprite).toBe(sieve.sprite);

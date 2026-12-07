@@ -24,6 +24,8 @@ import {
   VillagerIdSchema,
   WeaponIdSchema,
   CreatureIdSchema,
+  DungeonIdSchema,
+  RoomIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -111,6 +113,8 @@ export const RejectReasonSchema = z.enum([
   // v0.4 stage B, combat
   "downed",
   "wrong_slot",
+  // v0.4 stage B, dungeons
+  "shut",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -321,6 +325,8 @@ export const InteractVerbSchema = z.enum([
   "gift",
   // v0.4 stage B: through a gangplank or another link (3.2)
   "travel",
+  // v0.4 stage B: a dungeon's door, chest, rest bench or mural stone (6.9)
+  "activate",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -436,6 +442,8 @@ export const PublicTileEntitySchema = z.strictObject({
     /** How many things a generator has waiting. */
     generator: z.strictObject({ count: z.number().int().min(0) }).optional(),
     door: z.strictObject({ open: z.boolean() }).optional(),
+    /** A dungeon piece: which of its looks it shows (a chest opened, a stone found), or null (6.9). */
+    fixture: z.strictObject({ look: z.string().min(1).max(32).nullable() }).optional(),
     /** What grows in a pot, and whether it can be picked. Null for an empty pot. */
     planter: z.strictObject({ species: SpeciesIdSchema, ready: z.boolean() }).nullable().optional(),
     /** The tiny helper living in this thing's slot. Null for an empty slot. */
@@ -917,6 +925,20 @@ export const DailyRequestSchema = z.strictObject({
 });
 export type DailyRequest = z.infer<typeof DailyRequestSchema>;
 
+/** A dungeon's progress as its players see it (6.9). */
+export const DungeonViewSchema = z.strictObject({
+  zoneId: id,
+  dungeon: DungeonIdSchema,
+  /** Small keys held, by floor id. */
+  keys: z.record(z.string().min(1).max(32), z.number().int().min(0)),
+  keeperKey: z.boolean(),
+  /** Rooms cleared of creatures, for the map. */
+  cleared: z.array(RoomIdSchema),
+  /** Mural fragments found, 1 to 5. */
+  murals: z.array(z.number().int().min(1).max(5)),
+});
+export type DungeonView = z.infer<typeof DungeonViewSchema>;
+
 export const serverMessages = {
   welcome: z.strictObject({
     protocolVersion: z.number().int().min(1),
@@ -1046,6 +1068,27 @@ export const serverMessages = {
   }),
   /** Assist mode was turned on or off, to everyone (6.8). */
   assist: z.strictObject({ on: z.boolean() }),
+  /**
+   * What the group has done in the dungeon a player is in (6.9): sent when
+   * they come into it and to everyone there when it changes. Keys are the
+   * group's, per floor.
+   */
+  dungeon: DungeonViewSchema,
+  /** Something done in a dungeon, to everyone in it, for its sound and its note (6.9). */
+  dungeonEvent: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("roomCleared"), room: RoomIdSchema }),
+    z.strictObject({ kind: z.literal("unlocked"), ...cell, by: id }),
+    z.strictObject({
+      kind: z.literal("chestOpened"),
+      ...cell,
+      by: id,
+      items: z.array(ItemStackSchema).max(16),
+      key: z.enum(["small", "keeper"]).nullable(),
+    }),
+    z.strictObject({ kind: z.literal("rested"), ...cell, profileId: id }),
+    z.strictObject({ kind: z.literal("mural"), fragment: z.number().int().min(1).max(5) }),
+    z.strictObject({ kind: z.literal("shortcutOpened"), pair: z.string().min(1).max(32) }),
+  ]),
   chunk: z.strictObject({
     zoneId: id,
     cx: chunkX,

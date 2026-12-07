@@ -22,6 +22,7 @@ import {
   type ChatLine,
   type ClientMessage,
   type DailyRequest,
+  type DungeonView,
   type Facing,
   type MachineView,
   type AwaySummary,
@@ -213,6 +214,10 @@ const isPlotFeature = (id: string): id is PlotFeatureId =>
 const isPodOutcome = (id: string): id is PodOutcomeId =>
   content.podOutcomes.some((def) => def.id === id);
 const isVillager = (id: string): id is VillagerId => content.villagers.some((def) => def.id === id);
+const isDungeon = (id: string): id is DungeonView["dungeon"] =>
+  content.dungeons.some((def) => def.id === id);
+const isRoom = (id: string): id is DungeonView["cleared"][number] =>
+  content.rooms.some((def) => def.id === id);
 const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => def.id === id);
 
 /** A record keyed by villager, with any villager the game no longer has left out. */
@@ -235,7 +240,7 @@ function requestsView(list: GameState["requests"]["list"]): DailyRequest[] {
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking, drawer } = entity.state;
+  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -269,6 +274,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
       ...(door ? { door } : {}),
+      // A dungeon piece shows only its look: its lock and pair stay on the host.
+      ...(fixture ? { fixture: { look: fixture.look } } : {}),
       ...(helper !== undefined ? { helper: helper ? { id: helper.id } : null } : {}),
       ...(upkeep ? { upkeep: { napping: upkeep.napping } } : {}),
       ...(foundry
@@ -617,6 +624,7 @@ export class WorldHost {
         },
       });
     }
+    this.sendDungeon(request.sessionId, player.zoneId);
     this.sync();
     return { ok: true };
   }
@@ -824,6 +832,25 @@ export class WorldHost {
     }
   }
 
+  /** What the group has done in a dungeon zone, or nothing for a zone that is not one (6.9). */
+  private dungeonView(zoneId: string): DungeonView | undefined {
+    const dungeon = this.game.zones[zoneId]?.dungeon;
+    if (!dungeon || !isDungeon(dungeon.id)) return undefined;
+    return {
+      zoneId,
+      dungeon: dungeon.id,
+      keys: { ...dungeon.keys },
+      keeperKey: dungeon.keeperKey,
+      cleared: dungeon.cleared.filter(isRoom),
+      murals: [...dungeon.murals],
+    };
+  }
+
+  private sendDungeon(sessionId: string, zoneId: string): void {
+    const view = this.dungeonView(zoneId);
+    if (view) this.send(sessionId, { type: "dungeon", payload: view });
+  }
+
   private entityAt(zoneId: string, cell: Cell): TileEntity | undefined {
     return this.game.zones[zoneId]?.tileEntities.get(`${cell.x},${cell.y},${cell.z}`);
   }
@@ -864,6 +891,8 @@ export class WorldHost {
     const opened = new Set<string>();
     /** The day's requests were drawn or one was done: everyone gets the list once. */
     let requestsChanged = false;
+    /** Dungeon zones whose progress changed, told once after the events. */
+    const dungeons = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
     const into = <T>(map: Map<string, Map<string, T>>, zoneId: string) => {
       const list = map.get(zoneId) ?? new Map<string, T>();
@@ -1278,6 +1307,63 @@ export class WorldHost {
         case "assist":
           this.broadcast({ type: "assist", payload: { on: event.on } });
           break;
+        // Dungeons (6.9): the moment, then the group's progress, to those in the zone.
+        case "roomCleared":
+          if (isRoom(event.room)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: { kind: "roomCleared", room: event.room },
+            });
+          }
+          dungeons.add(event.zoneId);
+          break;
+        case "unlocked": {
+          const { x, y, z, by } = event;
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "unlocked", x, y, z, by },
+          });
+          dungeons.add(event.zoneId);
+          break;
+        }
+        case "chestOpened": {
+          const { x, y, z, by, items, key } = event;
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: {
+              kind: "chestOpened",
+              x,
+              y,
+              z,
+              by,
+              items: items.map((one) => ({ ...one })),
+              key,
+            },
+          });
+          dungeons.add(event.zoneId);
+          break;
+        }
+        case "rested": {
+          const { x, y, z, profileId } = event;
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "rested", x, y, z, profileId },
+          });
+          break;
+        }
+        case "mural":
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "mural", fragment: event.fragment },
+          });
+          dungeons.add(event.zoneId);
+          break;
+        case "shortcutOpened":
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "shortcutOpened", pair: event.pair },
+          });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -1285,6 +1371,10 @@ export class WorldHost {
           break;
         }
       }
+    }
+    for (const zoneId of dungeons) {
+      const view = this.dungeonView(zoneId);
+      if (view) this.toZone(zoneId, { type: "dungeon", payload: view });
     }
     if (requestsChanged) {
       this.broadcast({
@@ -1795,6 +1885,7 @@ export class WorldHost {
     }
     session.machine = false;
     this.send(sessionId, { type: "zone", payload: { zoneId: to, bounds: zone.bounds } });
+    this.sendDungeon(sessionId, to);
     this.sync();
   }
 

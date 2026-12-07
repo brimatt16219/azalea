@@ -1,4 +1,5 @@
 import { releaseCompanion, restCreatures } from "./combat";
+import { throughShortcut } from "./dungeons";
 import { HOME_ZONE } from "@azalea/content";
 import { bodyAt } from "../movement";
 import type { LinkEnd } from "../world/tileEntities";
@@ -52,6 +53,11 @@ export function travel(
   zone: ZoneDraft,
   cell: Cell,
 ): GameReject | undefined {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (entity?.state.fixture?.shortcut) {
+    const shut = throughShortcut(draft, zone, entity);
+    if (shut) return shut;
+  }
   const to = linkAt(zone, cell);
   if (!to) return "not_allowed";
   const there = draft.zone(to.zoneId);
