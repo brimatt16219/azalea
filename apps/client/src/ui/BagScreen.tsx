@@ -12,6 +12,7 @@ import { CookbookTab } from "./CookbookTab";
 import { FightTab } from "./FightTab";
 import { CraftList, itemDescription } from "./CraftList";
 import { ItemSlot } from "./ItemSlot";
+import { PetSection } from "./PetScreens";
 import { MeritTab } from "./MeritTab";
 import { stackLabel } from "./quality";
 import { Sheet } from "./Sheet";
@@ -22,6 +23,7 @@ import { VillagersTab } from "./VillagersTab";
 function useLabel(kind: string | undefined) {
   if (kind === "plot") return "ui.bag.chooseLand";
   if (kind === "backpack") return "ui.bag.wear";
+  if (kind === "pet") return "ui.bag.choosePet";
   return "ui.bag.open";
 }
 
@@ -77,7 +79,7 @@ export function BagScreen() {
               <span className="font-bold">{stackLabel(pickedStack)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
-            {["open", "pod", "plot", "backpack"].includes(
+            {["open", "pod", "plot", "backpack", "pet"].includes(
               lookups.item(pickedStack.item)?.use?.kind ?? "",
             ) && (
               <Button
@@ -120,6 +122,8 @@ export function BagScreen() {
 
       <h2 className="mt-4 text-lg font-bold">{t("ui.bag.recipes")}</h2>
       <CraftList station="hand" />
+
+      <PetSection />
 
       <h2 className="mt-4 text-lg font-bold">{t("ui.bag.look")}</h2>
       {appearance &&

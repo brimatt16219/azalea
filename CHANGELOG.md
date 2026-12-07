@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- Animals and pets, on screen: set a basket down in a barn, then pet your animals and feed them hay or seeds. A clucker shows its egg when one is waiting, and everyone sleeps at night. Choose your pet from the basket, name them, and open the pup's bag from your own. A firefly glows beside you.
 - Photo mode: press P, or find it in the menu. The HUD steps aside, you pan around your island, pick a warm, cool or sepia filter and a frame, and save the picture.
 - Home, on screen: write on signs, change your skin, eyes, hair and outfit at a mirror, and wear a dye. Hold a dye to recolor a rug or a chair. Posy dyes things for you too, anywhere on the island. The island's owner finds the word filter in the menu.
 - Pets, the rules: open the pet basket and choose a pup, a kitten or a firefly to keep. Give them a name. They trot after you around the island and wait at home while you explore a dungeon, all but the firefly, who comes along. The pup carries nine slots of your things, and the kitten brings you a little something every morning.

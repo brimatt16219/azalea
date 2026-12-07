@@ -958,6 +958,17 @@ function useTarget(
     }
   }
 
+  // An animal's basket is set down on the floor of a barn (5.9). The host checks the barn.
+  if (item?.use?.kind === "animal" && actor.held && pick.kind === "top") {
+    const cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+    return {
+      action: { kind: "place", cell },
+      ...drawnAt(cell, true),
+      reject: actor.busy ? "busy" : isEmpty(world, cell) ? reach(cell) : "blocked",
+      prompt: { key: "ui.prompt.setDown", vars: { name: nameOf(actor.held.item) } },
+    };
+  }
+
   // Last, placing what is in hand.
   const places = item?.places;
   if (!places) return null;

@@ -24,6 +24,11 @@ export interface SyncedPlayer {
   skin?: number;
   eyes?: number;
   dye?: string;
+  /** Their pet's kind and where it stands, or "" with none or while it waits (v0.4, 5.9). */
+  pet?: string;
+  petX?: number;
+  petY?: number;
+  petH?: number;
   /** The last movement input the host applied for this player. */
   lastSeq: number;
   /** Up past 2:00 with a bed at home (D-053). */

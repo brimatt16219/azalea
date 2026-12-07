@@ -221,6 +221,22 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "ranch",
+    label: "Hearth: a barn and a pet",
+    flags: BLOOMED,
+    // A cottage kit stands up a closed room: with a trough and a feeder and no bed it is a barn.
+    items: [
+      { item: "item.kit_cottage", count: 1 },
+      { item: "item.trough", count: 1 },
+      { item: "item.feeder", count: 1 },
+      { item: "item.clucker_basket", count: 1 },
+      { item: "item.woolie_basket", count: 1 },
+      { item: "item.pet_basket", count: 1 },
+      { item: "item.hay", count: 20 },
+      { item: "item.clay_bucket_water", count: 1 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

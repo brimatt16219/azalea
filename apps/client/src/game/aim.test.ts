@@ -748,3 +748,14 @@ describe("the town in the aim (v0.4, row 11)", () => {
     });
   });
 });
+
+describe("animal baskets (5.9, D-137)", () => {
+  test("a basket in hand is set down on the floor aimed at; the host checks the barn", () => {
+    const target = resolve(world(), actor(stack("item.clucker_basket")), GRASS).use;
+    expect(target).toMatchObject({
+      action: { kind: "place", cell: { x: 3, y: 3, z: 9 } },
+      reject: null,
+      prompt: { key: "ui.prompt.setDown" },
+    });
+  });
+});

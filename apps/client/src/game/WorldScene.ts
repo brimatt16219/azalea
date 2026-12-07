@@ -33,6 +33,7 @@ import {
 } from "../net/WorldMirror";
 import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { CreatureLayer } from "./creatures";
+import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
 import { calmSpots } from "./fightLooks";
 import {
   footLayer,
@@ -349,6 +350,7 @@ export class WorldScene extends Phaser.Scene {
   /** True while the world fades out on the way to another zone. */
   /** Creatures, their wind-ups and the numbers of a fight (11.1). */
   private creatures: CreatureLayer | null = null;
+  private critters: CritterLayer | null = null;
   /** The dungeon floor we were last told to be on, for the HUD's keys and map. */
   private floorTold: number | null = null;
   /** A roll was pressed and waits for the next step of our body. */
@@ -454,6 +456,12 @@ export class WorldScene extends Phaser.Scene {
       gameBus.emit("world:boss", { boss: null });
     });
     creatures.showCalm(calmSpots(mirror.dungeon));
+    const critters = new CritterLayer(this, ATLAS);
+    this.critters = critters;
+    this.cleanups.push(() => {
+      critters.destroy();
+      this.critters = null;
+    });
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
     const snapshot = this.link.snapshot();
@@ -561,6 +569,7 @@ export class WorldScene extends Phaser.Scene {
     this.tellHeads();
     this.drawVillagers(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
+    this.critters?.draw(this.time.now, timeMs);
     this.markDown(timeMs);
     this.drawLines(timeMs);
     this.drawDrops(timeMs);
@@ -953,6 +962,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.syncVillagers(snapshot.villagers, now);
     this.creatures?.sync(snapshot.creatures, now);
+    this.critters?.sync(crittersOf(snapshot.animals ?? [], snapshot.players), now);
     const boss = this.creatures?.boss();
     gameBus.emit("world:boss", { boss: boss ? { def: boss.def, health: boss.health } : null });
 
@@ -1483,6 +1493,16 @@ export class WorldScene extends Phaser.Scene {
       const at = other.track.at(this.time.now);
       carried(other.latest.held, at.x, at.y, at.h);
     }
+    // A firefly pet lights the way beside its character.
+    for (const pet of petLights(this.link.snapshot()?.players ?? [])) {
+      const { px, py } = worldToPixel(pet.x, pet.y, pet.h);
+      const cell = {
+        x: Math.floor(pet.x),
+        y: Math.floor(pet.y),
+        z: Math.min(ZONE_LAYERS - 1, footLayer(pet.h)),
+      };
+      spots.push({ px, py: py - TILE / 2, ...cell, value: pet.value, color: "glow" });
+    }
     return spots;
   }
 
@@ -2010,7 +2030,7 @@ export class WorldScene extends Phaser.Scene {
       this.layerShift,
     );
     const villager = this.villagerAimed(pick);
-    if (!villager) return target;
+    if (!villager) return this.animalAimed(pick, body, target);
     const cell = villagerCell(villager);
     if (!inReach(body, cell.x, cell.y, cell.z, config)) return target;
     const def = villagerDef(villager.id);
@@ -2025,6 +2045,57 @@ export class WorldScene extends Phaser.Scene {
         py,
         reject: null,
         prompt: { key: "ui.prompt.talk", vars: { name } },
+      },
+    };
+  }
+
+  /**
+   * A barn animal the aim rests on (5.9): its feed in hand feeds it, anything
+   * else pets it and picks up what waits on it. Nothing else is aimed at while
+   * one stands there, so a pat never breaks the floor under it.
+   */
+  private animalAimed(
+    pick: Pick,
+    body: { x: number; y: number; h: number },
+    target: Target | null,
+  ): Target | null {
+    if (!this.critters || pick.kind === "sky") return target;
+    // A front is the face of the cell south of the one it belongs to.
+    const y = pick.kind === "front" ? pick.y + 1 : pick.y;
+    const found = this.critters.animalAt(pick.x, y, Math.floor(body.h / 2), this.time.now);
+    if (!found) return target;
+    const animal = this.link
+      .snapshot()
+      ?.animals?.find((one) => `animal:${one.id}` === found.critter.id);
+    const def = animal ? lookups.animal(animal.def) : undefined;
+    if (!animal || !def) return target;
+    const cell = { x: Math.floor(found.x), y: Math.floor(found.y), z: Math.floor(found.h / 2) };
+    const held = this.link.mirror.inventory[this.link.mirror.selected] ?? null;
+    const name = en[def.name as StringKey] ?? def.id;
+    const feeds = held !== null && animalFeeds(def, held.item);
+    const product = lookups.item(def.product);
+    const { px, py } = worldToPixel(found.x, found.y, found.h);
+    return {
+      break: null,
+      note: null,
+      use: {
+        action: { kind: "interact", verb: feeds ? "feed" : "pet", cell },
+        px,
+        py,
+        reject: inReach(body, cell.x, cell.y, cell.z, config) ? null : "too_far",
+        prompt: feeds
+          ? {
+              key: "ui.prompt.feed",
+              vars: {
+                name: held ? (en[lookups.item(held.item)?.name as StringKey] ?? held.item) : "",
+              },
+            }
+          : animal.ready && product
+            ? {
+                key: "ui.prompt.takeFrom",
+                vars: { item: en[product.name as StringKey] ?? def.product, name },
+              }
+            : { key: "ui.prompt.pet", vars: { name } },
       },
     };
   }

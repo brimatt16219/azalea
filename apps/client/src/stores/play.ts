@@ -108,7 +108,11 @@ export type PlayPanel =
   /** A sign to read and write (call 26). */
   | { kind: "sign"; cell: Cell }
   /** A mirror: skin, eyes, hair, outfit and a dye (call 27). */
-  | { kind: "mirror"; cell: Cell };
+  | { kind: "mirror"; cell: Cell }
+  /** A pet basket's choice, or our pet to name (call 24): `slot` is the basket, null once adopted. */
+  | { kind: "pet"; slot: number | null }
+  /** The pup's bag, open like a chest (5.9). */
+  | { kind: "pupBag" };
 
 /** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
 export type Wardrobe = Omit<
@@ -365,6 +369,12 @@ export interface PlayState {
   signLines(cell: Cell): readonly string[];
   /** Writes a sign in reach. The host cleans and filters the lines. */
   writeSign(cell: Cell, lines: readonly string[]): void;
+  /** Takes a pet from the basket in a bag slot, for good (call 24). */
+  adoptPet(slot: number, species: string): void;
+  /** Names our pet (cut to 16 and filtered by the host). */
+  namePet(name: string): void;
+  /** Opens the pup's bag. */
+  openPupBag(): void;
   /** Blanks a sign: the world's owner only. */
   clearSign(cell: Cell): void;
   /** Turns the profanity filter on or off: the world's owner only. */
@@ -868,6 +878,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "pet":
                 set({ pet: mirror.pet, petOpen: mirror.petOpen });
+                // The pup's bag shows when the host opens it, and goes when it closes.
+                if (mirror.petOpen && get().panel?.kind !== "pupBag")
+                  set({ panel: { kind: "pupBag" } });
+                if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
               case "filter":
                 set({ filter: mirror.filter });
@@ -1348,7 +1362,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       close() {
         const { panel } = get();
-        if (panel?.kind === "chest" || panel?.kind === "cook" || panel?.kind === "machine") {
+        if (
+          panel?.kind === "chest" ||
+          panel?.kind === "cook" ||
+          panel?.kind === "machine" ||
+          panel?.kind === "pupBag"
+        ) {
           link?.send({ type: "containerClose", payload: {} });
         }
         // A lookup goes back to the screen it was asked from, a quest sheet to the graph.
@@ -1580,7 +1599,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       move(from, to) {
         if (!link) return;
-        const slots = from.c === "inv" ? get().inventory : (get().container?.slots ?? []);
+        const chest = get().panel?.kind === "pupBag" ? get().pet?.bag : get().container?.slots;
+        const slots = from.c === "inv" ? get().inventory : (chest ?? []);
         const stack = slots[from.slot];
         if (!stack) return;
         link.send({
@@ -1625,6 +1645,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link || !stack) return;
         if (lookups.item(stack.item)?.use?.kind === "plot") {
           set({ panel: { kind: "plots", slot, at: null } });
+          return;
+        }
+        // A pet basket asks which pet first (call 24).
+        if (lookups.item(stack.item)?.use?.kind === "pet") {
+          set({ panel: { kind: "pet", slot } });
           return;
         }
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "use", slot } });
@@ -1676,6 +1701,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         return (
           link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.sign?.lines ?? []
         );
+      },
+      adoptPet(slot, species) {
+        if (!link) return;
+        link.send({ type: "petAdopt", payload: { seq: link.nextSeq(), slot, pet: species } });
+        set({ panel: { kind: "pet", slot: null } });
+      },
+      namePet(name) {
+        if (!link) return;
+        link.send({ type: "petName", payload: { seq: link.nextSeq(), name } });
+      },
+      openPupBag() {
+        if (!link) return;
+        link.send({ type: "petOpen", payload: { seq: link.nextSeq() } });
       },
       writeSign(cell, lines) {
         if (!link) return;
