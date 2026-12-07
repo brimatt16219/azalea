@@ -10,6 +10,7 @@ import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
+import { PhotoBar } from "./PhotoBar";
 import { MirrorScreen, SignScreen } from "./HomeScreens";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
@@ -19,6 +20,9 @@ import { WorkbenchScreen } from "./WorkbenchScreen";
 /** Everything drawn over the world: the HUD, or the one screen that is open. */
 export function PlayOverlay() {
   const panel = usePlay((state) => state.panel);
+  const photo = usePlay((state) => state.photo);
+  // Photo mode hides the HUD (call 28).
+  if (photo) return <PhotoBar />;
   switch (panel?.kind) {
     case "bag":
       return <BagScreen />;

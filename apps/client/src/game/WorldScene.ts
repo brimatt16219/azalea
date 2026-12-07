@@ -1,4 +1,5 @@
 import { haptic } from "../haptics";
+import { hexColor } from "@azalea/art";
 import { balance, content, en, type StringKey } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, lineOf, type RejectReason } from "@azalea/protocol";
 import {
@@ -87,12 +88,26 @@ import {
   spriteOrigin,
   tileEntityLook,
 } from "./looks";
-import { INPUT_STEP_MS, createPrediction, moveSpeedOf, type Prediction } from "./prediction";
+import {
+  INPUT_STEP_MS,
+  createPrediction,
+  moveSpeedOf,
+  type HeldInput,
+  type Prediction,
+} from "./prediction";
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
 import { azaleaLook, isAzalea } from "./azalea";
+import {
+  filterPixels,
+  frameInset,
+  frameRects,
+  photoName,
+  type PhotoFilter,
+  type PhotoFrame,
+} from "./photo";
 import { RISE, riseAt } from "./rising";
 import {
   LAYER,
@@ -137,6 +152,9 @@ const FACING_STEP: Record<(typeof FACINGS)[number], { dx: -1 | 0 | 1; dy: -1 | 0
   right: { dx: 1, dy: 0 },
 };
 const ZONE_FADE_IN_MS = 260;
+/** Photo mode's pan (call 28): screen pixels a step at full tilt, and how far from the player. */
+const PHOTO_PAN_SPEED = 6;
+const PHOTO_PAN_TILES = 14;
 /** How fast a sling's seed flies, in tiles a second: quick, but there to be seen. */
 const SEED_SPEED = 24;
 const SEED_SPRITE = "fx.drift_seed";
@@ -335,6 +353,9 @@ export class WorldScene extends Phaser.Scene {
   private floorTold: number | null = null;
   /** A roll was pressed and waits for the next step of our body. */
   private dodgeAsked = false;
+  /** Photo mode (call 28): the player stands still and the camera pans from where it was. */
+  private photo = false;
+  private photoAt = { px: 0, py: 0 };
   private leaving = false;
   private drawCalls = 0;
   private statsAtMs = 0;
@@ -490,7 +511,16 @@ export class WorldScene extends Phaser.Scene {
       gameBus.on("ui:assigning", ({ assigning }) => {
         this.assigning = assigning;
       }),
+      gameBus.on("ui:photo", ({ on }) => {
+        this.photo = on;
+        const { midPoint } = this.cameras.main;
+        this.photoAt = { px: midPoint.x, py: midPoint.y };
+      }),
+      gameBus.on("ui:photoTake", ({ filter, frame }) => this.takePhoto(filter, frame)),
     );
+    const drag = (pointer: Phaser.Input.Pointer) => this.dragPhoto(pointer);
+    this.input.on("pointermove", drag);
+    this.cleanups.push(() => this.input.off("pointermove", drag));
     if (import.meta.env.DEV) {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
       this.cleanups.push(
@@ -1037,13 +1067,16 @@ export class WorldScene extends Phaser.Scene {
     this.backlogMs = Math.min(this.backlogMs + deltaMs, MAX_BACKLOG_MS);
     while (this.backlogMs >= INPUT_STEP_MS) {
       this.backlogMs -= INPUT_STEP_MS;
-      const held = this.hub.held();
+      // In photo mode the stick and keys pan the camera, so the body is told to stand.
+      const held: HeldInput = this.photo
+        ? { ...this.hub.held(), dx: 0, dy: 0, leap: false }
+        : this.hub.held();
       // The same rule the host uses, so everyone sees us face the same way.
       if (held.dx !== 0 || held.dy !== 0) {
         this.facing = held.dx < 0 ? "left" : held.dx > 0 ? "right" : held.dy < 0 ? "up" : "down";
       }
       // A roll goes the way we move, or the way we face when standing still.
-      const roll = this.dodgeAsked;
+      const roll = this.dodgeAsked && !this.photo;
       this.dodgeAsked = false;
       const way = held.dx !== 0 || held.dy !== 0 ? held : FACING_STEP[this.facing];
       const message = this.prediction.step(
@@ -1104,7 +1137,8 @@ export class WorldScene extends Phaser.Scene {
     this.self.view.shade(this.dropTo(x, y, body.h), this.shadowLook.stretch, this.shadowLook.alpha);
     this.self.view.setAlpha(body.fallMs > 0 ? 0.5 : 1);
     this.heads.set(this.self.latest.profileId, bed ? this.bedHead(bed) : { px, py });
-    this.follow(px, py - TILE);
+    if (this.photo) this.panPhoto(px, py - TILE);
+    else this.follow(px, py - TILE);
     this.thinFacesOver(x, y, px, py);
     this.standOn(x, y, body.h);
   }
@@ -1947,6 +1981,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private resolve(aim = this.hub.aim()): Target | null {
+    // Nothing is aimed at while a photo is framed.
+    if (this.photo) return null;
     const pick = this.pick(aim);
     if (!pick || !this.prediction || this.prediction.body.fallMs > 0) return null;
     const { mirror } = this.link;
@@ -2113,6 +2149,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private onAction(action: InputAction): void {
+    if (this.photo) return;
     if (action.type === "dodge") {
       // Taken by the next step of our own body, which the host runs the same way (6.8).
       this.dodgeAsked = true;
@@ -2425,6 +2462,68 @@ export class WorldScene extends Phaser.Scene {
       return (Math.round(target * zoom - half) + half) / zoom - half;
     };
     camera.setScroll(snapped(px, width), snapped(py, height));
+  }
+
+  /**
+   * Photo mode's free pan (call 28): the stick, the keys or a drag move the
+   * camera, never further than PHOTO_PAN_TILES from the player.
+   */
+  private panPhoto(px: number, py: number): void {
+    const held = this.hub.held();
+    const step = PHOTO_PAN_SPEED / this.cameras.main.zoom;
+    const reach = PHOTO_PAN_TILES * TILE;
+    const clampTo = (n: number, mid: number) => Math.max(mid - reach, Math.min(mid + reach, n));
+    this.photoAt = {
+      px: clampTo(this.photoAt.px + held.dx * step, px),
+      py: clampTo(this.photoAt.py + held.dy * step, py),
+    };
+    this.follow(this.photoAt.px, this.photoAt.py);
+  }
+
+  /** A drag in photo mode pans too, for a finger or a mouse. */
+  private dragPhoto(pointer: Phaser.Input.Pointer): void {
+    if (!this.photo || !pointer.isDown) return;
+    const zoom = this.cameras.main.zoom;
+    this.photoAt = {
+      px: this.photoAt.px - (pointer.position.x - pointer.prevPosition.x) / zoom,
+      py: this.photoAt.py - (pointer.position.y - pointer.prevPosition.y) / zoom,
+    };
+  }
+
+  /**
+   * Takes the photo (call 28): the world canvas as drawn, mapped through the
+   * filter, inside the frame, as a PNG for the UI to offer. The HUD is not
+   * in it: it is drawn over the canvas, not in it.
+   */
+  private takePhoto(filter: PhotoFilter, frame: PhotoFrame): void {
+    const day = this.link.snapshot()?.sky.day ?? 1;
+    this.game.renderer.snapshot((shot) => {
+      if (!(shot instanceof HTMLImageElement)) return;
+      // A frame band is one world pixel wide per unit, at the zoom the world is drawn at.
+      const unit = Math.max(
+        1,
+        Math.round((this.cameras.main.zoom * shot.width) / this.scale.width),
+      );
+      const inset = frameInset(frame, unit);
+      const canvas = document.createElement("canvas");
+      canvas.width = shot.width + inset.side * 2;
+      canvas.height = shot.height + inset.side + inset.bottom;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.imageSmoothingEnabled = false;
+      for (const rect of frameRects(frame, unit, canvas.width, canvas.height)) {
+        context.fillStyle = hexColor(rect.color);
+        context.fillRect(rect.x, rect.y, rect.w, rect.h);
+      }
+      context.drawImage(shot, inset.side, inset.side);
+      const picture = context.getImageData(inset.side, inset.side, shot.width, shot.height);
+      filterPixels(picture.data, filter);
+      context.putImageData(picture, inset.side, inset.side);
+      gameBus.emit("world:photo", {
+        url: canvas.toDataURL("image/png"),
+        name: photoName(day, new Date()),
+      });
+    });
   }
 
   /** Whole screen pixels only, so sprites never shimmer while the camera moves. */
