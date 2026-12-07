@@ -46,6 +46,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** Where each player's head is on the screen, in CSS pixels, every frame: chat bubbles float there. */
   "world:heads": { heads: Record<string, { x: number; y: number }> };
   "world:station": { cell: Cell; station: string };
+  /** The player used a notice board. The UI opens it (11.1). */
+  "world:board": { cell: Cell };
   /** A touch stroke drawn and waiting for the tick: how many cells it covers, or null when it is gone. */
   "world:stroke": { cells: number | null };
   /** The pick button found what places the block aimed at. */

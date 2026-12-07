@@ -10,10 +10,14 @@ import type {
   HeldModifier,
   ItemStack,
   MachineView,
+  Merit,
+  Order,
+  ProjectState,
   PublicTileEntity,
   RejectReason,
   ServerMessage,
   SkillState,
+  VillagerJob,
   Vitals,
 } from "@azalea/protocol";
 import { MAX_INVENTORY_SLOTS } from "@azalea/protocol";
@@ -106,7 +110,15 @@ export type MirrorChange =
   /** Our companion came along or went home, worn out when `worn` (call 40). */
   | { kind: "companion"; worn: boolean }
   /** Assist mode was turned on or off for the world (6.8). */
-  | { kind: "assist" };
+  | { kind: "assist" }
+  /** Our Merit changed, with the milestones just reached (5.5). */
+  | { kind: "merit"; reached: readonly { milestone: string; merit: number }[] }
+  /** The community projects changed, and the one that just opened (5.6). */
+  | { kind: "projects"; opened: string | null }
+  | { kind: "orders" }
+  | { kind: "jobs" }
+  /** A villager's service was done for us, with what it names (5.17). */
+  | { kind: "service"; service: string; items: readonly string[] };
 
 /** The fight messages, drawn by the scene as they come (v0.4, 7.2). */
 export type FightMessage = Extract<
@@ -163,6 +175,8 @@ const NO_VITALS: Vitals = {
 };
 
 const NO_QUESTS: QuestBook = { done: [], claimed: [], pins: [], progress: {} };
+
+const NO_MERIT: Merit = { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] };
 
 /**
  * The client's copy of the world it is in: blocks, tile entities, the
@@ -232,6 +246,16 @@ export interface WorldMirror {
   readonly scene: SceneNews | null;
   /** The dev presets, when this world's server allows dev tools (D-086). */
   readonly devTools: DevTools | null;
+  /** Our Merit, today's milestones, the lifetime ones and our licenses (5.5). */
+  readonly merit: Merit;
+  /** Our own locker's slots (3.1). */
+  readonly locker: readonly (ItemStack | null)[];
+  /** The community projects placed, by project id (5.6). */
+  readonly projects: Readonly<Record<string, ProjectState>>;
+  /** The orders on the notice board (5.4). */
+  readonly orders: readonly Order[];
+  /** The villagers' jobs (6.7). */
+  readonly jobs: readonly VillagerJob[];
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
   readonly plots: ReadonlyMap<string, { readonly feature?: string }>;
   /** The features offered for plots we looked at, by `plotKey`. */
@@ -291,12 +315,23 @@ export function createWorldMirror(): WorldMirror {
   let requests: readonly DailyRequest[] = [];
   let scene: SceneNews | null = null;
   let devTools: DevTools | null = null;
+  let merit: Merit = NO_MERIT;
+  let locker: (ItemStack | null)[] = [];
+  let projects: Readonly<Record<string, ProjectState>> = {};
+  let orders: readonly Order[] = [];
+  let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
   const listeners = new Set<(change: MirrorChange) => void>();
 
   const friendshipWith = (villager: string): Friendship =>
     friendship[villager] ?? { points: 0, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] };
+  /** True when the cell holds a locker block, which opens our own slots (3.1). */
+  const isLocker = (cell: CellRef) => {
+    const entity = entities.get(cellKey(cell.x, cell.y, cell.z));
+    const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    return def?.components.some((component) => component.kind === "locker") === true;
+  };
   const emit = (change: MirrorChange) => {
     for (const listener of [...listeners]) listener(change);
   };
@@ -371,6 +406,11 @@ export function createWorldMirror(): WorldMirror {
         requests = payload.requests;
         scene = null;
         devTools = payload.devTools;
+        merit = payload.merit;
+        locker = [...payload.locker];
+        projects = payload.projects;
+        orders = payload.orders;
+        jobs = payload.jobs;
         plots.clear();
         offers.clear();
         for (const plot of payload.plots) {
@@ -471,7 +511,7 @@ export function createWorldMirror(): WorldMirror {
       }
       case "containerOpen": {
         const { x, y, z, slots } = message.payload;
-        container = { x, y, z, slots: [...slots] };
+        container = { x, y, z, slots: isLocker({ x, y, z }) ? [...locker] : [...slots] };
         // A kitchen's offer for this station follows, if it stands in one, and a crate's view.
         kitchen = null;
         crate = null;
@@ -644,6 +684,35 @@ export function createWorldMirror(): WorldMirror {
         requests = message.payload.list;
         emit({ kind: "requests" });
         return;
+      case "merit": {
+        const { reached, ...rest } = message.payload;
+        merit = rest;
+        emit({ kind: "merit", reached });
+        return;
+      }
+      case "locker":
+        locker = [...message.payload.slots];
+        // An open locker shows our own slots, whichever locker block it is.
+        if (container && isLocker(container)) {
+          container = { ...container, slots: [...locker] };
+          emit({ kind: "container" });
+        }
+        return;
+      case "projects":
+        projects = message.payload.projects;
+        emit({ kind: "projects", opened: message.payload.opened });
+        return;
+      case "orders":
+        orders = message.payload.list;
+        emit({ kind: "orders" });
+        return;
+      case "jobs":
+        jobs = message.payload.list;
+        emit({ kind: "jobs" });
+        return;
+      case "service":
+        emit({ kind: "service", ...message.payload });
+        return;
       case "dungeon":
         // Only the dungeon we stand in: news of one we just left is stale.
         if (message.payload.zoneId !== zoneId) return;
@@ -790,6 +859,21 @@ export function createWorldMirror(): WorldMirror {
     },
     get scene() {
       return scene;
+    },
+    get merit() {
+      return merit;
+    },
+    get locker() {
+      return locker;
+    },
+    get projects() {
+      return projects;
+    },
+    get orders() {
+      return orders;
+    },
+    get jobs() {
+      return jobs;
     },
     plots,
     offers,

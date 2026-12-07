@@ -269,6 +269,9 @@ describe("the locker (3.1, acceptance 171)", () => {
     world.patch("ada", { bed: { x: home.bed[0], y: home.bed[1], z: home.bed[2] } });
     expect(world.act("ada", first)).toBeUndefined();
     expect(world.player("ada").locker).toHaveLength(balance.home.lockerSlots);
+    // It stays open while the player stands by it, though the block holds nothing itself.
+    world.tick(5);
+    expect(world.player("ada").open).toEqual({ x: 0, y: 3, z: 9 });
     expect(
       world.act("ada", {
         type: "moveItem",

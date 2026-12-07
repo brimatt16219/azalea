@@ -10,8 +10,12 @@ import type {
   HeldModifier,
   ItemStack,
   MachineView,
+  Merit,
+  Order,
+  ProjectState,
   RejectReason,
   SkillState,
+  VillagerJob,
   Vitals,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
@@ -84,7 +88,12 @@ export type PlayPanel =
   /** A heart scene in the dialogue box (11.1): its lines, one at a time with Next. */
   | { kind: "scene"; villager: string; scene: string; line: number }
   /** The map of the dungeon floor we are on (D-106). */
-  | { kind: "map" };
+  | { kind: "map" }
+  /** A notice board (11.1): requests, orders, projects and Merit, on one of its tabs. */
+  | { kind: "board"; cell: Cell; tab: BoardTab };
+
+/** The tabs of the notice board. */
+export type BoardTab = "requests" | "orders" | "projects" | "merit";
 
 export interface Toast {
   id: number;
@@ -185,6 +194,18 @@ export interface PlayState {
   chains: Readonly<Record<string, number>>;
   /** The day's requests (5.4). */
   requests: readonly DailyRequest[];
+  /** Our Merit, today's milestones and our licenses (5.5). */
+  merit: Merit;
+  /** The community projects placed, by project id (5.6). */
+  projects: Readonly<Record<string, ProjectState>>;
+  /** The orders on the notice board (5.4). */
+  orders: readonly Order[];
+  /** The villagers' jobs (6.7). */
+  jobs: readonly VillagerJob[];
+  /** Gives the stack in hand to an order on the open notice board (5.4). */
+  fillOrder(): void;
+  /** Buys a license with Merit (5.5). */
+  buyLicense(license: string): void;
   /** The dev presets, when this world's server allows dev tools (D-086). */
   devTools: DevTools | null;
   /** Plots the players raised, by `plotKey`. */
@@ -382,6 +403,10 @@ const rest = {
   friendship: {},
   chains: {},
   requests: [],
+  merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
+  projects: {},
+  orders: [],
+  jobs: [],
   devTools: null,
   plots: {},
   offers: {},
@@ -611,6 +636,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           friendship: mirror.friendship,
           chains: mirror.chains,
           requests: mirror.requests,
+          merit: mirror.merit,
+          projects: mirror.projects,
+          orders: mirror.orders,
+          jobs: mirror.jobs,
           devTools: mirror.devTools,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -637,6 +666,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   friendship: mirror.friendship,
                   chains: mirror.chains,
                   requests: mirror.requests,
+                  merit: mirror.merit,
+                  projects: mirror.projects,
+                  orders: mirror.orders,
+                  jobs: mirror.jobs,
                   devTools: mirror.devTools,
                   quests: mirror.quests,
                   skills: mirror.skills,
@@ -733,6 +766,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 if (change.reason === "sale") {
                   addToast({ ...PLAIN, key: "ui.toast.sold", vars: { pels: change.gained } });
                   if (get().panel?.kind === "sell") askAgain();
+                }
+                if (change.reason === "order" && change.gained > 0) {
+                  addToast({ ...PLAIN, key: "ui.toast.orderPaid", vars: { pels: change.gained } });
                 }
                 return;
               case "minigame": {
@@ -893,6 +929,37 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "requests":
                 set({ requests: mirror.requests });
+                return;
+              case "merit":
+                set({ merit: mirror.merit });
+                for (const { milestone, merit } of change.reached) {
+                  const def = content.milestones.find((one) => one.id === milestone);
+                  if (!def) continue;
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.milestone",
+                    vars: { name: en[def.name as StringKey], merit },
+                  });
+                }
+                return;
+              case "projects": {
+                set({ projects: mirror.projects });
+                const def = content.projects.find((one) => one.id === change.opened);
+                if (def)
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.projectOpened",
+                    vars: { name: en[def.name as StringKey] },
+                  });
+                return;
+              }
+              case "orders":
+                set({ orders: mirror.orders });
+                return;
+              case "jobs":
+                set({ jobs: mirror.jobs });
+                return;
+              case "service":
                 return;
               case "dungeon":
               case "zone":
@@ -1100,6 +1167,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!villager) return;
         const cell = villagerCell(villager);
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "gift", ...cell } });
+      },
+      fillOrder() {
+        const { panel } = get();
+        if (!link || panel?.kind !== "board") return;
+        const { x, y, z } = panel.cell;
+        link.send({
+          type: "interact",
+          payload: { seq: link.nextSeq(), verb: "fill_order", x, y, z },
+        });
+      },
+      buyLicense(license) {
+        if (!link) return;
+        link.send({ type: "licenseBuy", payload: { seq: link.nextSeq(), license } });
       },
       claimChain() {
         const { panel } = get();

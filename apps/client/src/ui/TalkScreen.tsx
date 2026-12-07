@@ -18,7 +18,7 @@ import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
 /** A villager's name and what they do, as one title. */
-function nameOf(villager: string): { name: string; role: string } {
+export function nameOf(villager: string): { name: string; role: string } {
   const def = lookups.villager(villager);
   if (!def) return { name: villager, role: "" };
   return { name: t(def.name as StringKey), role: t(def.role as StringKey) };
