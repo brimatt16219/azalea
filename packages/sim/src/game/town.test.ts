@@ -230,6 +230,16 @@ describe("house kits (5.6)", () => {
     expect(world.entity(at.x + door.dx, at.y + door.dy, at.z + door.dz)?.def).toBe("te.door");
   });
 
+  test("a kit is never built into anyone: a cell someone stands in stays empty", () => {
+    // Ada stands on the cottage's corner, where a wall would go.
+    const world = town(stacks(COTTAGE), [6.5, 8.5]);
+    const at = { x: 6, y: 8, z: LAWN_Z };
+    expect(world.act("ada", { type: "kitPlace", slot: 0, rotation: 0, ...at })).toBeUndefined();
+    expect(world.block(6, 8, LAWN_Z + 1)).toBeUndefined();
+    // The wall beside her went up as usual.
+    expect(world.block(7, 8, LAWN_Z + 1)).toBe("block.heartwood_planks");
+  });
+
   test("168 (kits): nothing that stands is replaced", () => {
     const world = town([...stacks(COTTAGE), ...stacks("item.cobblestone", 2)], [4.5, 7.5]);
     const at = { x: 6, y: 8, z: LAWN_Z };

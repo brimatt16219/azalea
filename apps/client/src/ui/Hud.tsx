@@ -391,6 +391,8 @@ export function Hud() {
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
+        <PlacingLine />
+        <AssigningLine />
         <DownLine />
         <NoteLine />
         <div className="flex items-center gap-1">
@@ -404,6 +406,43 @@ export function Hud() {
         <WeaponBars />
         <Hotbar />
       </div>
+    </div>
+  );
+}
+
+/** A project's site being placed (5.6): what it is, how to turn it, and a way out. */
+function PlacingLine() {
+  const placing = usePlay((state) => state.placing);
+  const placeProject = usePlay((state) => state.placeProject);
+  const def = placing ? lookups.project(placing) : undefined;
+  if (!def) return null;
+  return (
+    <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
+      <span>{t("ui.hud.placing", { name: t(def.name as StringKey) })}</span>
+      <Button quiet className="pointer-events-auto" onClick={() => placeProject(null)}>
+        {t("ui.hud.stopPlacing")}
+      </Button>
+    </div>
+  );
+}
+
+/** A job being given (6.7): what to pick next in the world, and a way out. */
+function AssigningLine() {
+  const assigning = usePlay((state) => state.assigning);
+  const assignJob = usePlay((state) => state.assignJob);
+  const def = assigning ? lookups.villager(assigning.villager) : undefined;
+  if (!assigning || !def) return null;
+  const name = t(def.name as StringKey);
+  return (
+    <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
+      <span>
+        {assigning.site
+          ? t("ui.hud.jobChest", { name })
+          : t(`ui.hud.jobSite.${assigning.kind}`, { name })}
+      </span>
+      <Button quiet className="pointer-events-auto" onClick={() => assignJob(null)}>
+        {t("ui.hud.stopPlacing")}
+      </Button>
     </div>
   );
 }

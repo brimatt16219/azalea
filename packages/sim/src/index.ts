@@ -32,6 +32,7 @@ export {
 export { inGreenhouse } from "./game/fields";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
 export { projectNeed } from "./game/projects";
+export { turned } from "./game/town";
 export { markerAt } from "./game/fishing";
 export { beatAt, needleAt } from "./game/minigames";
 export { strokeCells } from "./game/building";

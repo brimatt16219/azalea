@@ -9,6 +9,7 @@ import {
   inBounds,
   inReach,
   toolOf,
+  turned,
   toolStats,
   type GameLookups,
   type Grid,
@@ -154,6 +155,8 @@ export interface Actor {
   body: { x: number; y: number; h: number };
   /** The stack in the selected slot. */
   held: ItemStack | null;
+  /** Which bag slot that is. */
+  slot?: number;
   busy: boolean;
   /** The way the body looks. A block that turns is placed facing this way. */
   facing?: "down" | "up" | "left" | "right";
@@ -163,6 +166,17 @@ export interface Actor {
   season?: string | undefined;
   /** Our fishing line while it is out: then the use button works the line, whatever is aimed at (6.8). */
   line?: { state: "waiting" | "bite" | "reeling"; at: Cell } | null;
+  /** The community project whose site we are placing, chosen at the notice board (5.6). */
+  placing?: string | null;
+  /** A job being given at the board (6.7): its kind, and whether its site is picked yet. */
+  assigning?: { kind: string; step: "site" | "chest" } | null;
+  /** Quarter turns for a structure that turns (a kit, a project), from build mode's facing. */
+  turn?: number;
+}
+
+/** One ground cell under a structure's ghost: free to build on or not. */
+export interface FootCell extends Cell {
+  ok: boolean;
 }
 
 /** A community project's site, standing until its opening (6.6). */
@@ -180,6 +194,20 @@ export type UseAction =
   | { kind: "station"; cell: Cell; station: string }
   /** Opens a notice board's screen (11.1). Orders are filled from there. */
   | { kind: "board"; cell: Cell }
+  /**
+   * Puts up a house kit from the bag slot, or a project's site, with its
+   * origin on the ground cell aimed at, turned (5.6). The footprint is the ghost.
+   */
+  | {
+      kind: "structure";
+      cell: Cell;
+      rotation: number;
+      slot: number | null;
+      project: string | null;
+      footprint: readonly FootCell[];
+    }
+  /** Picks a job's site, then its chest, for the job being given (6.7). */
+  | { kind: "jobPick"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
@@ -292,6 +320,114 @@ export function checkPlace(
 }
 
 /** Where a thing in a cell is drawn: a block by its top face, a tile entity standing on the floor. */
+/**
+ * The cell a job works on or keeps its things in (6.7), as the host checks
+ * it: farmland for a field, a machine that runs by itself, water or open sky
+ * for fish, and a chest that is not a crate or the lost and found. Any
+ * distance will do: the villager walks there.
+ */
+function jobPickTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  assigning: { kind: string; step: "site" | "chest" },
+): Target["use"] {
+  const above = (cell: Cell) => {
+    const entity = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
+    const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    return entity && def ? { entity, def } : undefined;
+  };
+  let cell: Cell | null = null;
+  if (assigning.step === "chest") {
+    const thing = pick.kind === "top" ? above(pick) : undefined;
+    const container = componentOf(thing?.def, "container");
+    if (thing && container && !container.lostAndFound && !container.sells) {
+      cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
+    }
+  } else if (assigning.kind === "fish") {
+    cell = castCell(world, lookups, actor, pick);
+  } else if (pick.kind === "top" && assigning.kind === "machine") {
+    const thing = above(pick);
+    if (thing && componentOf(thing.def, "processor")?.auto) {
+      cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
+    }
+  } else if (pick.kind === "top" && assigning.kind === "field") {
+    const def = lookups.blockTable.defOf(blockAt(world.grid, pick.x, pick.y, pick.z));
+    if (def?.tags.includes("farmland")) cell = { x: pick.x, y: pick.y, z: pick.z };
+  }
+  const shown = cell ?? (pick.kind === "sky" ? null : { x: pick.x, y: pick.y, z: pick.z });
+  if (!shown) return null;
+  return {
+    action: { kind: "jobPick", cell: shown },
+    ...drawnAt(shown, false),
+    reject: cell ? null : "wrong_target",
+    prompt: { key: assigning.step === "site" ? "ui.prompt.jobSite" : "ui.prompt.jobChest" },
+  };
+}
+
+/**
+ * Where a house kit or a project's site would go (5.6): the ghost of its
+ * footprint on the ground aimed at, turned. Undefined when nothing of the
+ * kind is in hand or being placed. Only empty cells fill (D-059), so the
+ * ghost marks the cells already taken.
+ */
+function structureTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] | undefined {
+  const project = actor.placing ? lookups.project(actor.placing) : undefined;
+  const item = actor.held ? lookups.item(actor.held.item) : undefined;
+  const kit = !project && item?.use?.kind === "kit" ? item.use.structure : undefined;
+  const id = project?.structure ?? kit;
+  if (!id) return undefined;
+  const def = lookups.structure(id);
+  if (!def || pick.kind !== "top") return null;
+  const origin: Cell = { x: pick.x, y: pick.y, z: pick.z };
+  const rotation = def.rotates ? (actor.turn ?? 0) : 0;
+  const free = (x: number, y: number, z: number) =>
+    world.bounds !== null &&
+    inBounds(world.bounds, x, y, z) &&
+    blockAt(world.grid, x, y, z) === 0 &&
+    !world.tileEntities.has(cellKey(x, y, z));
+  const seen = new Set<string>();
+  const footprint: FootCell[] = [];
+  for (const one of [...def.cells, ...(def.pieces ?? [])]) {
+    const [dx, dy] = turned(one.dx, one.dy, rotation);
+    const [x, y] = [origin.x + dx, origin.y + dy];
+    const key = `${x},${y}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    footprint.push({ x, y, z: origin.z, ok: free(x, y, origin.z + 1) });
+  }
+  let reject: RejectReason | null = reach(origin);
+  if (project) {
+    const piece = def.pieces?.find((one) => one.te === project.piece);
+    const [dx, dy] = piece ? turned(piece.dx, piece.dy, rotation) : [0, 0];
+    const site = piece && free(origin.x + dx, origin.y + dy, origin.z + piece.dz);
+    if (!site) reject ??= "project_blocked";
+  } else if (!footprint.some((one) => one.ok)) {
+    reject ??= "blocked";
+  }
+  const name = en[(project?.name ?? item?.name ?? "") as StringKey] ?? id;
+  return {
+    action: {
+      kind: "structure",
+      cell: origin,
+      rotation,
+      slot: project ? null : (actor.slot ?? null),
+      project: project?.id ?? null,
+      footprint,
+    },
+    ...drawnAt(origin, false),
+    reject,
+    prompt: { key: project ? "ui.prompt.placeProject" : "ui.prompt.putUp", vars: { name } },
+  };
+}
+
 function drawnAt(cell: Cell, standing: boolean): { px: number; py: number } {
   return {
     px: cell.x * TILE,
@@ -361,6 +497,13 @@ function useTarget(
   const item = held ? lookups.item(held.item) : undefined;
   const reach = (cell: Cell): RejectReason | null =>
     inReach(actor.body, cell.x, cell.y, cell.z, config) ? null : "too_far";
+
+  // A job being given takes the button: pick where the villager works, then their chest.
+  if (actor.assigning) return jobPickTarget(world, lookups, actor, pick, actor.assigning);
+
+  // A structure to put up takes the button: a project site being placed, or a house kit in hand.
+  const structure = structureTarget(world, lookups, actor, pick, reach);
+  if (structure !== undefined) return structure;
 
   // A line in the water takes the button, wherever the aim is.
   if (actor.line) {

@@ -15,7 +15,12 @@ import Phaser from "phaser";
 import { gameBus } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
-import type { BuildState, InputAction, InputHub } from "../input/hub";
+import {
+  FACINGS as BUILD_TURNS,
+  type BuildState,
+  type InputAction,
+  type InputHub,
+} from "../input/hub";
 import type { RoomSnapshot, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import {
@@ -36,6 +41,7 @@ import {
   resolveTarget,
   type Cell,
   type Actor,
+  type FootCell,
   type Pick,
   type Target,
 } from "./aim";
@@ -118,6 +124,11 @@ export interface WorldSceneData {
 /** How long the world fades out and in when we go through a link to another zone. */
 const ZONE_FADE_OUT_MS = 180;
 /** The way each facing points, for a roll from standing still. */
+/** A structure's footprint ghost: grass 4 where it fills, warm 2 where taken (D-040). */
+const FOOT_OK = 0x84bf55;
+const FOOT_TAKEN = 0xc4443c;
+const FOOT_ALPHA = 0.4;
+
 const FACING_STEP: Record<(typeof FACINGS)[number], { dx: -1 | 0 | 1; dy: -1 | 0 | 1 }> = {
   down: { dx: 0, dy: 1 },
   up: { dx: 0, dy: -1 },
@@ -324,6 +335,12 @@ export class WorldScene extends Phaser.Scene {
 
   private target: Target | null = null;
   private ghost!: Phaser.GameObjects.Image;
+  /** The footprint of a house kit or a project site being placed, one mark per ground cell (5.6). */
+  private footprint: Phaser.GameObjects.Rectangle[] = [];
+  /** The community project whose site is being placed, chosen at the notice board. */
+  private placing: string | null = null;
+  /** A job being given at the board, and which of its cells is picked next (6.7). */
+  private assigning: { kind: string; step: "site" | "chest" } | null = null;
   /** Build mode (11.2): the held block, faint, where it would go. */
   private heldGhost!: Phaser.GameObjects.Image;
   /** The grid over the layer being built on, a few cells around the aim. */
@@ -460,6 +477,14 @@ export class WorldScene extends Phaser.Scene {
       this.riseWindow = null;
       this.risingCells.clear();
     });
+    this.cleanups.push(
+      gameBus.on("ui:placing", ({ project }) => {
+        this.placing = project;
+      }),
+      gameBus.on("ui:assigning", ({ assigning }) => {
+        this.assigning = assigning;
+      }),
+    );
     if (import.meta.env.DEV) {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
       this.cleanups.push(
@@ -1869,7 +1894,11 @@ export class WorldScene extends Phaser.Scene {
       {
         body,
         held: mirror.inventory[mirror.selected] ?? null,
+        slot: mirror.selected,
         busy: mirror.activity !== null,
+        placing: this.placing,
+        assigning: this.assigning,
+        turn: Math.max(0, BUILD_TURNS.indexOf(this.hub.build().facing)),
         facing: this.facing,
         bodies: [body, ...others],
         season: this.seasonNow(),
@@ -1994,6 +2023,7 @@ export class WorldScene extends Phaser.Scene {
     } else {
       this.ghost.setVisible(false);
     }
+    this.drawFootprint(use && use.action.kind === "structure" ? use.action.footprint : []);
     // And the layer is written beside the prompt, with how far up or down it is from our feet.
     const aimed = working || !mark?.reject ? cell : null;
     const told = aimed ? `${aimed.z},${aimed.z - this.ground}` : "";
@@ -2083,6 +2113,18 @@ export class WorldScene extends Phaser.Scene {
       case "board":
         gameBus.emit("world:board", { cell: use.action.cell });
         return;
+      case "jobPick":
+        gameBus.emit("world:jobPick", { cell: use.action.cell });
+        return;
+      case "structure": {
+        const { cell, rotation, slot, project } = use.action;
+        if (project) {
+          this.link.send({ type: "projectPlace", payload: { seq, project, rotation, ...cell } });
+        } else if (slot !== null) {
+          this.link.send({ type: "kitPlace", payload: { seq, slot, rotation, ...cell } });
+        }
+        return;
+      }
       case "cast":
         this.link.send({ type: "cast", payload: { seq, ...use.action.cell } });
         return;
@@ -2256,6 +2298,32 @@ export class WorldScene extends Phaser.Scene {
     if (!news?.at) return null;
     if (news.state === "caught" || news.state === "lost") return null;
     return { state: news.state, at: news.at };
+  }
+
+  /**
+   * Tints each ground cell of a structure's footprint: green (grass 4) where
+   * it fills, red (warm 2) where something already stands, as the palette has them.
+   */
+  private drawFootprint(cells: readonly FootCell[]): void {
+    while (this.footprint.length < cells.length) {
+      this.footprint.push(
+        this.add
+          .rectangle(0, 0, TILE, TILE, FOOT_OK, FOOT_ALPHA)
+          .setOrigin(0, 0)
+          .setDepth(1e6 - 1),
+      );
+    }
+    this.footprint.forEach((mark, i) => {
+      const cell = cells[i];
+      if (!cell) {
+        mark.setVisible(false);
+        return;
+      }
+      mark
+        .setFillStyle(cell.ok ? FOOT_OK : FOOT_TAKEN, FOOT_ALPHA)
+        .setPosition(cell.x * TILE, topPy(cell.y, cell.z))
+        .setVisible(true);
+    });
   }
 
   private say(reason: RejectReason): void {

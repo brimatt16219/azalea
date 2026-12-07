@@ -1,4 +1,4 @@
-import { balance, content, en, type StringKey } from "@azalea/content";
+import { balance, content, en, type JobKind, type StringKey } from "@azalea/content";
 import type {
   Activity,
   Appearance,
@@ -93,7 +93,14 @@ export type PlayPanel =
   | { kind: "board"; cell: Cell; tab: BoardTab };
 
 /** The tabs of the notice board. */
-export type BoardTab = "requests" | "orders" | "projects" | "merit";
+export type BoardTab = "requests" | "orders" | "projects" | "jobs" | "merit";
+
+/** A job being given at the board (6.7): the villager, the kind, and the site once picked. */
+export interface Assigning {
+  readonly villager: string;
+  readonly kind: JobKind;
+  readonly site: Cell | null;
+}
 
 export interface Toast {
   id: number;
@@ -202,6 +209,18 @@ export interface PlayState {
   orders: readonly Order[];
   /** The villagers' jobs (6.7). */
   jobs: readonly VillagerJob[];
+  /** The community project whose site is being placed, chosen at the notice board (5.6). */
+  placing: string | null;
+  /** Starts placing a project's site (the screen closes), or stops with null. */
+  placeProject(project: string | null): void;
+  /** A job being given: its site and then its chest are picked in the world. */
+  assigning: Assigning | null;
+  /** Starts giving a villager a job of a kind (the screen closes), or stops with null. */
+  assignJob(job: { villager: string; kind: JobKind } | null): void;
+  /** The site, then the chest, picked in the world for the job being given. */
+  pickJobCell(cell: Cell): void;
+  /** Takes a villager's job away. */
+  endJob(villager: string): void;
   /** Gives the stack in hand to an order on the open notice board (5.4). */
   fillOrder(): void;
   /** Buys a license with Merit (5.5). */
@@ -403,6 +422,8 @@ const rest = {
   friendship: {},
   chains: {},
   requests: [],
+  placing: null,
+  assigning: null,
   merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
   projects: {},
   orders: [],
@@ -767,6 +788,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   addToast({ ...PLAIN, key: "ui.toast.sold", vars: { pels: change.gained } });
                   if (get().panel?.kind === "sell") askAgain();
                 }
+                if (change.reason === "thanks" && change.gained > 0) {
+                  addToast({ ...PLAIN, key: "ui.toast.thanks", vars: { pels: change.gained } });
+                }
                 if (change.reason === "order" && change.gained > 0) {
                   addToast({ ...PLAIN, key: "ui.toast.orderPaid", vars: { pels: change.gained } });
                 }
@@ -944,6 +968,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "projects": {
                 set({ projects: mirror.projects });
+                // The site went up: placing is done.
+                const placing = get().placing;
+                if (placing && mirror.projects[placing]) get().placeProject(null);
                 const def = content.projects.find((one) => one.id === change.opened);
                 if (def)
                   addToast({
@@ -964,6 +991,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "dungeon":
               case "zone":
                 set({ inDungeon: mirror.dungeon !== null, dungeon: mirror.dungeon });
+                // A site is placed at home: going elsewhere stops placing one.
+                if (change.kind === "zone" && get().placing) get().placeProject(null);
+                if (change.kind === "zone" && get().assigning) get().assignJob(null);
                 return;
               case "docked": {
                 const name = islandName(change.dungeon);
@@ -1167,6 +1197,41 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!villager) return;
         const cell = villagerCell(villager);
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "gift", ...cell } });
+      },
+      placeProject(project) {
+        set(project ? { placing: project, panel: null } : { placing: null });
+        gameBus.emit("ui:placing", { project });
+      },
+      assignJob(job) {
+        const assigning = job ? { ...job, site: null } : null;
+        set(assigning ? { assigning, panel: null } : { assigning: null });
+        gameBus.emit("ui:assigning", {
+          assigning: assigning ? { kind: assigning.kind, step: "site" } : null,
+        });
+      },
+      pickJobCell(cell) {
+        const { assigning } = get();
+        if (!assigning) return;
+        if (!assigning.site) {
+          set({ assigning: { ...assigning, site: cell } });
+          gameBus.emit("ui:assigning", { assigning: { kind: assigning.kind, step: "chest" } });
+          return;
+        }
+        link?.send({
+          type: "jobAssign",
+          payload: {
+            seq: link.nextSeq(),
+            villager: assigning.villager,
+            kind: assigning.kind,
+            site: assigning.site,
+            chest: cell,
+          },
+        });
+        get().assignJob(null);
+      },
+      endJob(villager) {
+        if (!link) return;
+        link.send({ type: "jobAssign", payload: { seq: link.nextSeq(), villager, kind: null } });
       },
       fillOrder() {
         const { panel } = get();
