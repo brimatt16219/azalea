@@ -255,6 +255,67 @@ describe("services and Tally over messages", () => {
     expect(a.has(ingot)).toBe(0);
     expect(b.send("service", { service: "service.odette.temper", slot: 0 })).toBe("few_hearts");
   });
+
+  test("Pip tells only the asker what is in a chest, then brings what was picked (D-126)", async () => {
+    const home = house({ at: [6, 0] });
+    const world = World.of(
+      [BIG_LAWN, ...home.boxes],
+      [...home.entities, { def: "te.wood_chest", at: [12, 12, LAWN + 1] }],
+      { hour: 9 },
+    );
+    const zone = world.state.zones["home"];
+    const chest = world.entity(12, 12, LAWN + 1);
+    if (!zone || !chest) throw new Error("no chest");
+    const tileEntities = new Map(zone.tileEntities);
+    tileEntities.set(`12,12,${LAWN + 1}`, {
+      ...chest,
+      state: { container: { slots: [{ item: "item.cobblestone", count: 9 }, null] } },
+    });
+    const pip: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: 3.5, y: 3.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const hearts = {
+      "villager.pip": {
+        points: 3 * balance.villagers.pointsPerHeart,
+        talkedDay: 0,
+        giftWeek: -1,
+        gifts: 0,
+        scenes: [],
+      },
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...world.state,
+        zones: { ...world.state.zones, home: { ...zone, tileEntities } },
+        blooms: 1,
+        flags: { "bloom.1": true },
+        villagers: { "villager.pip": pip },
+      },
+      {
+        a: { at: [2.5, 3.5], more: { pels: 100, friendship: hearts } },
+        b: { at: [4.5, 3.5] },
+      },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    const cell = { x: 12, y: 12, z: LAWN + 1 };
+    expect(a.send("service", { service: "service.pip.fetch", cell })).toBeUndefined();
+    expect(a.got("service")).toEqual([
+      { service: "service.pip.fetch", items: ["item.cobblestone"] },
+    ]);
+    expect(b.got("service")).toEqual([]);
+    expect(
+      a.send("service", { service: "service.pip.fetch", cell, item: "item.cobblestone" }),
+    ).toBeUndefined();
+    expect(a.has("item.cobblestone")).toBe(9);
+  });
 });
 
 describe("villager jobs over messages", () => {

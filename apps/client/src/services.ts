@@ -122,6 +122,7 @@ gameBus.on("world:station", ({ cell, station }) =>
 );
 gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 gameBus.on("world:jobPick", ({ cell }) => play().pickJobCell(cell));
+gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));
 
 /**
  * Looks up the thing in focus on a screen: a slot, or anything else that

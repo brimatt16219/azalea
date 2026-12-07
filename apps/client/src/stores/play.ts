@@ -48,6 +48,11 @@ import { heartsFrom, sceneLines } from "../game/friends";
 import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
 type DevPayload = Extract<ClientMessage, { type: "dev" }>["payload"];
+/** What a service is used on (5.17): everything of its message but the counter and the id. */
+export type ServiceExtra = Omit<
+  Extract<ClientMessage, { type: "service" }>["payload"],
+  "seq" | "service"
+>;
 /** One dev tool (D-086), without the seq the store adds. */
 export type DevCommand = DevPayload extends infer P
   ? P extends DevPayload
@@ -83,8 +88,15 @@ export type PlayPanel =
   | { kind: "trade"; talk: TalkAnswer }
   /** What they buy from the bag, and how many more today (5.10). */
   | { kind: "sell"; talk: TalkAnswer }
-  /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
-  | { kind: "plots"; slot: number; at: { px: number; py: number } | null }
+  /**
+   * The plot picker (11.1), for the Land Seed in `slot` or for Bram's service
+   * (5.17), and the plot being looked at.
+   */
+  | { kind: "plots"; slot: number; at: { px: number; py: number } | null; service?: string }
+  /** A villager's services (5.17), from their dialogue. */
+  | { kind: "services"; villager: string }
+  /** What is in the chest Pip looked into (D-126): pick one to have it brought. */
+  | { kind: "fetch"; villager: string; service: string; cell: Cell; items: readonly string[] }
   /** A heart scene in the dialogue box (11.1): its lines, one at a time with Next. */
   | { kind: "scene"; villager: string; scene: string; line: number }
   /** The map of the dungeon floor we are on (D-106). */
@@ -94,6 +106,13 @@ export type PlayPanel =
 
 /** The tabs of the notice board. */
 export type BoardTab = "requests" | "orders" | "projects" | "jobs" | "merit";
+
+/** A cell picked in the world for a service (5.17): a field for Fern, a chest for Pip. */
+export interface ServicePick {
+  readonly service: string;
+  readonly villager: string;
+  readonly kind: "soil" | "fetch";
+}
 
 /** A job being given at the board (6.7): the villager, the kind, and the site once picked. */
 export interface Assigning {
@@ -221,6 +240,22 @@ export interface PlayState {
   pickJobCell(cell: Cell): void;
   /** Takes a villager's job away. */
   endJob(villager: string): void;
+  /** A service whose cell is being picked in the world (5.17). */
+  servicePick: ServicePick | null;
+  /** Linden's service while a project's site is being moved (5.17), else null. */
+  moving: string | null;
+  /** A villager's services, from their dialogue (5.17). */
+  openServices(): void;
+  /** Uses a service with what it needs (5.17). */
+  useService(service: string, use?: ServiceExtra): void;
+  /** Starts picking the cell a service needs in the world (the screen closes), or stops with null. */
+  pickForService(pick: ServicePick | null): void;
+  /** Starts moving a project's site with Linden's service, or stops with null. */
+  moveSite(service: string, project: string | null): void;
+  /** The site's new spot, picked in the world while moving it. */
+  placeMovedSite(cell: Cell, rotation: number): void;
+  /** Bram's plot picker (5.17): the plot screen, paid in Pels. */
+  raiseForService(service: string): void;
   /** Gives the stack in hand to an order on the open notice board (5.4). */
   fillOrder(): void;
   /** Buys a license with Merit (5.5). */
@@ -424,6 +459,8 @@ const rest = {
   requests: [],
   placing: null,
   assigning: null,
+  servicePick: null,
+  moving: null,
   merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
   projects: {},
   orders: [],
@@ -475,6 +512,39 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const id = nextToast++;
       set({ toasts: [...get().toasts, { ...toast, id }].slice(-MAX_TOASTS) });
       expire(id);
+    };
+    /** The chest Pip was asked to look into, until the host says what is in it (D-126). */
+    let fetchFrom: { villager: string; cell: Cell } | null = null;
+    /** A service's answer (5.17): what Pip saw, or the seeds, dish or fish it names. */
+    const serviceDone = (service: string, items: readonly string[]) => {
+      const def = lookups.service(service);
+      if (!def) return;
+      const villager = en[(lookups.villager(def.villager)?.name ?? "") as StringKey] ?? "";
+      const names = items.map((item) => en[(lookups.item(item)?.name ?? "") as StringKey] ?? item);
+      if (def.kind === "fetch") {
+        const from = fetchFrom;
+        fetchFrom = null;
+        if (from) set({ panel: { kind: "fetch", service, ...from, items } });
+        return;
+      }
+      const key =
+        def.kind === "soil_reading"
+          ? names.length > 0
+            ? "ui.toast.soilReading"
+            : "ui.toast.soilNothing"
+          : def.kind === "recipe_of_day"
+            ? "ui.toast.recipeOfDay"
+            : def.kind === "fish_of_day"
+              ? "ui.toast.fishOfDay"
+              : undefined;
+      if (!key) return;
+      addToast({
+        key,
+        vars: { name: villager, items: names.join(", ") },
+        // A dish or a fish shows with its sprite and name after the line.
+        item: def.kind === "soil_reading" ? null : (items[0] ?? null),
+        count: 0,
+      });
     };
     /** Talks to the villager of the open trade screen again, for fresh counts. */
     const askAgain = () => {
@@ -970,7 +1040,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 set({ projects: mirror.projects });
                 // The site went up: placing is done.
                 const placing = get().placing;
-                if (placing && mirror.projects[placing]) get().placeProject(null);
+                if (placing && !get().moving && mirror.projects[placing]) get().placeProject(null);
                 const def = content.projects.find((one) => one.id === change.opened);
                 if (def)
                   addToast({
@@ -987,6 +1057,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 set({ jobs: mirror.jobs });
                 return;
               case "service":
+                serviceDone(change.service, change.items);
                 return;
               case "dungeon":
               case "zone":
@@ -994,6 +1065,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 // A site is placed at home: going elsewhere stops placing one.
                 if (change.kind === "zone" && get().placing) get().placeProject(null);
                 if (change.kind === "zone" && get().assigning) get().assignJob(null);
+                if (change.kind === "zone" && get().servicePick) get().pickForService(null);
                 return;
               case "docked": {
                 const name = islandName(change.dungeon);
@@ -1199,7 +1271,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "gift", ...cell } });
       },
       placeProject(project) {
-        set(project ? { placing: project, panel: null } : { placing: null });
+        set(project ? { placing: project, panel: null } : { placing: null, moving: null });
         gameBus.emit("ui:placing", { project });
       },
       assignJob(job) {
@@ -1210,6 +1282,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
       },
       pickJobCell(cell) {
+        const pick = get().servicePick;
+        if (pick) {
+          get().pickForService(null);
+          if (pick.kind === "fetch") fetchFrom = { villager: pick.villager, cell };
+          get().useService(pick.service, { cell });
+          return;
+        }
         const { assigning } = get();
         if (!assigning) return;
         if (!assigning.site) {
@@ -1228,6 +1307,41 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           },
         });
         get().assignJob(null);
+      },
+      openServices() {
+        const { panel } = get();
+        if (panel?.kind !== "talk") return;
+        set({ panel: { kind: "services", villager: panel.talk.villager } });
+      },
+      useService(service, use = {}) {
+        if (!link) return;
+        link.send({ type: "service", payload: { seq: link.nextSeq(), service, ...use } });
+      },
+      pickForService(pick) {
+        set(pick ? { servicePick: pick, panel: null } : { servicePick: null });
+        gameBus.emit("ui:assigning", {
+          assigning: pick
+            ? pick.kind === "soil"
+              ? { kind: "field", step: "site", prompt: "ui.prompt.soil" }
+              : { kind: "fetch", step: "chest", prompt: "ui.prompt.fetch" }
+            : null,
+        });
+      },
+      moveSite(service, project) {
+        set({ moving: project ? service : null });
+        get().placeProject(project);
+      },
+      placeMovedSite(cell, rotation) {
+        const { moving, placing } = get();
+        if (!link || !moving || !placing) return;
+        link.send({
+          type: "service",
+          payload: { seq: link.nextSeq(), service: moving, project: placing, cell, rotation },
+        });
+        get().moveSite(moving, null);
+      },
+      raiseForService(service) {
+        set({ panel: { kind: "plots", slot: 0, at: null, service } });
       },
       endJob(villager) {
         if (!link) return;
@@ -1418,6 +1532,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       raisePlot(feature) {
         const { panel } = get();
         if (!link || panel?.kind !== "plots" || !panel.at) return;
+        if (panel.service) {
+          get().useService(panel.service, { plot: { ...panel.at, feature } });
+          return;
+        }
         link.send({
           type: "plotRaise",
           payload: { seq: link.nextSeq(), slot: panel.slot, ...panel.at, feature },

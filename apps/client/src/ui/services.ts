@@ -1,0 +1,151 @@
+import { balance, content, type ServiceDef } from "@azalea/content";
+import type { ItemStack, ProjectState } from "@azalea/protocol";
+import { componentOf } from "@azalea/sim";
+import { lookups } from "../net/WorldMirror";
+import { seasonOfDay } from "./days";
+
+/**
+ * The villagers' services as the dialogue offers them (docs/25-milestone-v0.4-spec.md,
+ * 5.17, D-122, D-126). Pure, so it is tested without a screen. The host
+ * still checks every rule: these only say what is worth offering.
+ */
+
+/** What the services screen asks for before a service can be used. */
+export type ServiceAsk =
+  /** Nothing: one button. */
+  | "ask"
+  /** A farmland, picked in the world. */
+  | "field"
+  /** A seed stack from the bag and a seed in season. */
+  | "seeds"
+  /** A plot and its feature, on the plot screen. */
+  | "plot"
+  /** A chest, picked in the world, then a thing in it. */
+  | "chest"
+  /** A resource sapling. */
+  | "sapling"
+  /** A weapon, in a weapon slot or the bag. */
+  | "weapon"
+  /** A tool or a weapon. */
+  | "head"
+  /** A project's site, then its new spot in the world. */
+  | "site"
+  /** Not open yet in this version. */
+  | "later";
+
+const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
+  soil_reading: "field",
+  seed_swap: "seeds",
+  raise_plot: "plot",
+  fetch: "chest",
+  graft: "sapling",
+  temper: "weapon",
+  rework: "head",
+  recipe_of_day: "ask",
+  fish_of_day: "ask",
+  move_site: "site",
+  thanks: "ask",
+  dye: "later",
+};
+
+export function serviceAsk(def: ServiceDef): ServiceAsk {
+  return ASKS[def.kind];
+}
+
+/** A villager's services, fewest hearts first. */
+export function servicesOf(villager: string): ServiceDef[] {
+  return (content.services ?? [])
+    .filter((def) => def.villager === villager)
+    .sort((a, b) => a.hearts - b.hearts);
+}
+
+/** The crop species a seed or sapling item plants, if it plants one. */
+function speciesOf(item: string) {
+  const places = lookups.item(item)?.places;
+  const te = places ? lookups.tileEntityDef(places) : undefined;
+  const id = componentOf(te, "growable")?.species;
+  return id ? lookups.species(id) : undefined;
+}
+
+/** Seeds of crops that grow on `day`'s season: what Fern can swap for. */
+export function seedsInSeason(day: number): string[] {
+  const season = seasonOfDay(day);
+  return lookups.items
+    .filter((item) => {
+      if (!item.tags.includes("seed")) return false;
+      const species = speciesOf(item.id);
+      return species?.kind === "crop" && (!season || (species.seasons ?? []).includes(season.id));
+    })
+    .map((item) => item.id);
+}
+
+/** Bag slots holding enough seeds of one crop for Fern's swap. */
+export function swapSlots(inventory: readonly (ItemStack | null)[]): number[] {
+  const need = balance.services.seedSwap;
+  return inventory.flatMap((stack, slot) =>
+    stack && !stack.inst && stack.count >= need && lookups.item(stack.item)?.tags.includes("seed")
+      ? [slot]
+      : [],
+  );
+}
+
+/** The resource saplings Wren may graft: the host takes those the island has grown before. */
+export function graftable(): string[] {
+  return lookups.items
+    .filter((item) => {
+      const species = speciesOf(item.id);
+      return species?.kind === "tree" && (species.tags ?? []).includes("resource_tree");
+    })
+    .map((item) => item.id);
+}
+
+/** Where a thing Odette works on sits: a weapon slot or a bag slot. */
+export type HeldAt = { weaponSlot: number } | { slot: number };
+
+export interface Workable {
+  readonly at: HeldAt;
+  readonly stack: ItemStack;
+  /** What the next level of temper asks, as an ingot and a count, for a weapon below the top. */
+  readonly ingots?: readonly [string, number];
+}
+
+/** A weapon's own numbers, plain for one that never had any. */
+function weaponOf(stack: ItemStack): { stars: number; temper: number } | undefined {
+  if (stack.inst && "weapon" in stack.inst) return stack.inst.weapon;
+  return lookups.item(stack.item)?.weapon ? { stars: 0, temper: 0 } : undefined;
+}
+
+/** Everything Odette could temper (weapons below level 5) or rework (below three stars). */
+export function workables(
+  kind: "temper" | "rework",
+  weapons: readonly (ItemStack | null)[],
+  inventory: readonly (ItemStack | null)[],
+): Workable[] {
+  const found: Workable[] = [];
+  const look = (stack: ItemStack | null, at: HeldAt) => {
+    if (!stack) return;
+    const weapon = weaponOf(stack);
+    if (kind === "temper") {
+      if (!weapon || weapon.temper >= balance.temper.maxLevel) return;
+      const cost = balance.temper.ingots[weapon.temper];
+      found.push({ at, stack, ...(cost ? { ingots: cost } : {}) });
+      return;
+    }
+    const most = balance.services.reworkStars;
+    const tool = stack.inst && "tool" in stack.inst ? stack.inst.tool : undefined;
+    if (tool ? tool.quality < most : weapon ? weapon.stars < most : false) {
+      found.push({ at, stack });
+    }
+  };
+  weapons.forEach((stack, slot) => look(stack, { weaponSlot: slot }));
+  inventory.forEach((stack, slot) => look(stack, { slot }));
+  return found;
+}
+
+/** The sites Linden can move: set out, not opened yet. */
+export function movableSites(projects: Readonly<Record<string, ProjectState>>): string[] {
+  return Object.entries(projects)
+    .filter(([, state]) => !state.done)
+    .map(([id]) => id)
+    .sort();
+}

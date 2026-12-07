@@ -169,7 +169,7 @@ export interface Actor {
   /** The community project whose site we are placing, chosen at the notice board (5.6). */
   placing?: string | null;
   /** A job being given at the board (6.7): its kind, and whether its site is picked yet. */
-  assigning?: { kind: string; step: "site" | "chest" } | null;
+  assigning?: { kind: string; step: "site" | "chest"; prompt?: string } | null;
   /** Quarter turns for a structure that turns (a kit, a project), from build mode's facing. */
   turn?: number;
 }
@@ -331,7 +331,7 @@ function jobPickTarget(
   lookups: GameLookups,
   actor: Actor,
   pick: Pick,
-  assigning: { kind: string; step: "site" | "chest" },
+  assigning: { kind: string; step: "site" | "chest"; prompt?: string },
 ): Target["use"] {
   const above = (cell: Cell) => {
     const entity = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
@@ -362,7 +362,10 @@ function jobPickTarget(
     action: { kind: "jobPick", cell: shown },
     ...drawnAt(shown, false),
     reject: cell ? null : "wrong_target",
-    prompt: { key: assigning.step === "site" ? "ui.prompt.jobSite" : "ui.prompt.jobChest" },
+    prompt: {
+      key: (assigning.prompt ??
+        (assigning.step === "site" ? "ui.prompt.jobSite" : "ui.prompt.jobChest")) as StringKey,
+    },
   };
 }
 
@@ -407,7 +410,12 @@ function structureTarget(
   if (project) {
     const piece = def.pieces?.find((one) => one.te === project.piece);
     const [dx, dy] = piece ? turned(piece.dx, piece.dy, rotation) : [0, 0];
-    const site = piece && free(origin.x + dx, origin.y + dy, origin.z + piece.dz);
+    const at = piece && { x: origin.x + dx, y: origin.y + dy, z: origin.z + piece.dz };
+    // A site being moved may stay where its scaffold already stands.
+    const site =
+      at &&
+      (free(at.x, at.y, at.z) ||
+        world.tileEntities.get(cellKey(at.x, at.y, at.z))?.def === "te.project_site");
     if (!site) reject ??= "project_blocked";
   } else if (!footprint.some((one) => one.ok)) {
     reject ??= "blocked";
