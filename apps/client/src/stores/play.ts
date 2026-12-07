@@ -1163,6 +1163,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
                 }
                 if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
+                if (event.kind === "feast") {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.feast",
+                    vars: { n: event.data.dishes.length },
+                  });
+                }
                 // The crates paid at 6:00, or while we were away (6.9).
                 if (event.kind === "payout" && event.data.pels > 0) {
                   addToast({

@@ -292,7 +292,7 @@ export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
   /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
-  readonly from?: "meal" | "drink";
+  readonly from?: "meal" | "drink" | "feast";
 }
 
 export interface ZoneState {
@@ -454,6 +454,8 @@ export interface Player {
   readonly hasSlept: boolean;
   /** The bed this character lies in right now, and since when. Never saved. */
   readonly lying: (Cell & { readonly sinceTick: number }) | null;
+  /** The seat this character sits on right now, and since when. Never saved (6.10). */
+  readonly sitting: (Cell & { readonly sinceTick: number }) | null;
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
@@ -752,7 +754,9 @@ export type InteractVerb =
   /** Hands the held stack in to an order at the notice board (5.4). */
   | "fill_order"
   /** Uses a dungeon piece: a locked door, a chest, a rest bench, a mural stone (6.9). */
-  | "activate";
+  | "activate"
+  /** Sits on a seat piece until the character moves (6.10). */
+  | "sit";
 
 /** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
 export interface EquipSlot {
@@ -1086,7 +1090,9 @@ export type GameReject =
   /** A locker opens only for a character with a home (3.1). */
   | "no_home"
   /** A project's site cannot go where its function piece would stand (6.6). */
-  | "project_blocked";
+  | "project_blocked"
+  /** Someone already sits on that seat (6.10). */
+  | "seat_taken";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1438,6 +1444,8 @@ export type GameEvent =
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
   /** A dish went into a character's food journal for the first time (6.1). */
   | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
+  /** A character sat down at a feast and took its buff (5.7). */
+  | { readonly type: "feast"; readonly profileId: string; readonly dishes: readonly string[] }
   /** A character cooked a dish, and whether it was new to their cookbook (6.7). */
   | {
       readonly type: "dish";

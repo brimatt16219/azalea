@@ -176,7 +176,7 @@ test("the roster and the calendar reach everyone", () => {
 
 test("facings and actions keep their numbers, and unknown numbers read as the first", () => {
   expect(FACINGS).toEqual(["down", "up", "left", "right"]);
-  expect(PLAYER_ACTIONS).toEqual(["idle", "walk", "tool", "falling", "sleep"]);
+  expect(PLAYER_ACTIONS).toEqual(["idle", "walk", "tool", "falling", "sleep", "sit"]);
   expect(codeOf(PLAYER_ACTIONS, "falling")).toBe(3);
   expect(fromCode(FACINGS, 3)).toBe("right");
   expect(fromCode(FACINGS, 9)).toBe("down");

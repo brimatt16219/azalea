@@ -88,9 +88,10 @@ function VitalsLine() {
 }
 
 /** The sprite for a food buff: the dish it came from, or a plain dish for a flavor's buff. */
-function buffSprite(id: string, from: "meal" | "drink" | undefined): string {
+function buffSprite(id: string, from: "meal" | "drink" | "feast" | undefined): string {
   const dish = /^modifier\.dish\.(.+)$/.exec(id)?.[1];
   if (dish) return `item.${dish}`;
+  if (id === balance.feast.modifier) return "te.dining_table.idle";
   return from === "drink" ? "item.dish.glass" : "item.plain_soup";
 }
 

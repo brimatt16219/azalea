@@ -1165,6 +1165,12 @@ export class WorldHost {
             payload: { kind: "journal", data: { dish: event.dish } },
           });
           break;
+        case "feast":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "feast", data: { dishes: [...event.dishes] } },
+          });
+          break;
         case "wallet":
           this.send(this.sessionOf.get(event.profileId), {
             type: "walletDelta",
@@ -2144,11 +2150,13 @@ export class WorldHost {
           ? "falling"
           : player.lying
             ? "sleep"
-            : player.breaking
-              ? "tool"
-              : walking
-                ? "walk"
-                : "idle";
+            : player.sitting
+              ? "sit"
+              : player.breaking
+                ? "tool"
+                : walking
+                  ? "walk"
+                  : "idle";
       players.set(this.sessionOf.get(player.profileId) ?? `away:${player.profileId}`, {
         zoneId: player.zoneId,
         profileId: player.profileId,

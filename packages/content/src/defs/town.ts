@@ -223,6 +223,11 @@ export const townModifiers = [
     name: "modifier.refreshed.name",
     effects: [{ stat: "moveSpeed", op: "mul", value: 1.1 }],
   }),
+  defineModifier({
+    id: "modifier.feast",
+    name: "modifier.feast.name",
+    effects: [{ stat: "maxHealth", op: "add", value: balance.feast.maxHealth }],
+  }),
 ] as const;
 
 const KITS = ["cottage", "room", "porch"] as const;

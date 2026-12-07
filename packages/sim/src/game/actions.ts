@@ -11,6 +11,7 @@ import { inBounds } from "../world/zone";
 import { claimQuest, pinQuest, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
+import { sit, standUp } from "./hospitality";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
@@ -573,6 +574,7 @@ function sleep(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outco
   draft.setPlayer({
     ...closed,
     breaking: null,
+    sitting: null,
     bed: cell,
     lying: { ...cell, sinceTick: draft.tick },
   });
@@ -626,6 +628,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return collect(draft, player, zone, cell);
     case "sleep":
       return sleep(draft, player, zone, cell);
+    case "sit":
+      return sit(draft, player, zone, cell);
     case "fertilize":
       return fertilize(draft, player, zone, cell);
     case "enrich":
@@ -1138,7 +1142,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       // Where a slash and a thrust go: the way the player last walked.
       const aim = moving ? aimOf(action.input.dx, action.input.dy) : player.aim;
       // Moving gets a character out of bed.
-      const mover = moving ? getUp(draft, player) : player;
+      const mover = moving ? standUp(draft, getUp(draft, player)) : player;
       const speed = moveSpeedOf(draft, mover);
       const config =
         speed === 1 ? draft.config : { ...draft.config, moveSpeed: draft.config.moveSpeed * speed };

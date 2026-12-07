@@ -267,6 +267,9 @@ export function talk(
         [def.id]: { ...villager, giftedWeek: week, fedDay: fed ? day : villager.fedDay },
       };
       if (like === "loved") draft.tally("loved_gift");
+      // A three star dish given as a favorite (5.13).
+      const stars = held.inst && "dish" in held.inst ? held.inst.dish.stars : 0;
+      if (fed && stars === 3) draft.tally("favorite_dish");
       gave = like;
       line = pick(draft, def.talk.gift[like]);
     }
