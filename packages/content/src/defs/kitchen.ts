@@ -18,6 +18,7 @@ import { FOOD } from "./food";
  */
 
 const AFTER_BLOOM = { flag: "bloom.1" } as const;
+const SECOND_PETAL = { flag: "bloom.2" } as const;
 const { cooking } = balance;
 
 /** Tags as plain strings, so a family's tag lists stay one type. */
@@ -58,6 +59,8 @@ const FUNGUS: Need = { group: "fungus" };
 const FLOWER: Need = { group: "flower" };
 const FISH: Need = { group: "fish" };
 const BERRY: Need = { tag: "berry" };
+const EGG = item("egg");
+const MILK = item("milk");
 
 const DISHES = {
   // The pot.
@@ -98,6 +101,22 @@ const DISHES = {
     sprite: "item.dish.tea",
     drink: true,
   },
+  // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.8): the eight dishes of eggs and dairy.
+  creamy_chowder: {
+    station: "pot",
+    needs: [FISH, MILK, item("potato")],
+    buff: [
+      ["fishingSize", "add", 0.1],
+      ["fishingBite", "mul", 0.9],
+    ],
+    sprite: "item.dish.soup@creamy",
+  },
+  milk_pudding: {
+    station: "pot",
+    needs: [MILK, item("sugar"), item("flour")],
+    buff: [["luck", "add", 2]],
+    sprite: "item.dish.soup@pudding",
+  },
   fish_chowder: {
     station: "pot",
     needs: [FISH, item("potato"), WATER],
@@ -132,6 +151,21 @@ const DISHES = {
       ["moveSpeed", "mul", 1.05],
     ],
     sprite: "item.dish.plate@greens",
+  },
+  omelette: {
+    station: "skillet",
+    needs: [EGG, EGG, item("onion")],
+    buff: [
+      ["breakSpeed", "mul", 1.1],
+      ["luck", "add", 1],
+    ],
+    sprite: "item.dish.plate@omelette",
+  },
+  pancakes: {
+    station: "skillet",
+    needs: [item("flour"), EGG, MILK],
+    buff: [["moveSpeed", "mul", 1.1]],
+    sprite: "item.dish.plate@pancake",
   },
   pan_fried_fish: {
     station: "skillet",
@@ -182,6 +216,27 @@ const DISHES = {
     ],
     sprite: "item.dish.pie@pumpkin",
   },
+  custard: {
+    station: "oven",
+    needs: [EGG, MILK, item("sugar")],
+    buff: [["luck", "add", 3]],
+    sprite: "item.dish.pie@custard",
+  },
+  quiche: {
+    station: "oven",
+    needs: [EGG, item("flour"), VEG],
+    buff: [["cropYield", "add", 0.05]],
+    sprite: "item.dish.pie@quiche",
+  },
+  butter_cookies: {
+    station: "oven",
+    needs: [item("butter"), item("flour"), item("sugar")],
+    buff: [
+      ["moveSpeed", "mul", 1.05],
+      ["luck", "add", 2],
+    ],
+    sprite: "item.dish.bread@cookie",
+  },
   roasted_roots: {
     station: "oven",
     needs: [item("turnip"), item("carrot"), item("potato")],
@@ -212,6 +267,12 @@ const DISHES = {
     needs: [FLOWER, VEG, VEG],
     buff: [["luck", "add", 3]],
     sprite: "item.dish.salad@petal",
+  },
+  egg_salad: {
+    station: "mixing_bowl",
+    needs: [EGG, VEG],
+    buff: [["workSpeed", "mul", 1.05]],
+    sprite: "item.dish.salad@egg",
   },
   berry_juice: {
     station: "mixing_bowl",
@@ -303,6 +364,19 @@ const dishItem = (id: string, sprite: string, drink: boolean) =>
     dish: drink ? { drink: true } : {},
   });
 
+/**
+ * The dining and cafe pieces (docs/25-milestone-v0.4-spec.md, 5.7). A dining
+ * table piece holds two dishes, and pieces side by side are one table. A cafe
+ * table holds the dish served there. The rules are in packages/sim (row 13).
+ */
+const HOSPITALITY = [
+  { id: "dining_table", slots: 2, tags: ["dining_table"], seat: false },
+  { id: "cafe_counter", slots: 0, tags: ["cafe_counter"], seat: false },
+  { id: "cafe_table", slots: 1, tags: ["cafe_table"], seat: false },
+  { id: "cafe_chair", slots: 0, tags: ["seat"], seat: true },
+  { id: "cafe_bell", slots: 0, tags: ["cafe_bell"], seat: false },
+] as const;
+
 // The kitchen pieces (5.2) and what they make (5.3)
 
 /** Everything that joins a connected kitchen (6.7). */
@@ -355,9 +429,41 @@ export const kitchenTileEntities = [
   piece("counter", "te.counter.idle", [{ kind: "container", slots: 9 }]),
   // An endless tap: a cup of water whenever it is asked.
   piece("sink", "te.sink.idle", [{ kind: "processor", station: "station.sink" }]),
+  // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.7). The fridge holds dishes
+  // and joins the kitchen, so cooking and the cafe take from it.
+  piece("fridge", "te.fridge.idle", [{ kind: "container", slots: 18, filter: ["dish"] }]),
+  ...HOSPITALITY.map(({ id, slots, tags, seat }) =>
+    defineTileEntity({
+      id: `te.${id}`,
+      name: `te.${id}.name`,
+      footprint: [1, 1],
+      blocksMovement: true,
+      breakable: {
+        hardness: 1,
+        tool: "any",
+        minTier: 0,
+        drops: one(`item.${id}`),
+        ...(slots ? { requiresEmpty: true } : {}),
+      },
+      components: [
+        ...(slots ? [{ kind: "container" as const, slots, filter: ["dish"] }] : []),
+        ...(seat ? [{ kind: "seat" as const }] : []),
+      ],
+      sprite: `te.${id}.idle`,
+      tags: [...tags],
+    }),
+  ),
 ];
 
-const PLACED = [...STATION_NAMES, "quern", "pantry", "counter", "sink"] as const;
+const PLACED = [
+  ...STATION_NAMES,
+  "quern",
+  "pantry",
+  "counter",
+  "sink",
+  "fridge",
+  ...HOSPITALITY.map((one) => one.id),
+] as const;
 
 const simple = (id: string, sprite: string, tags: string[]) => ({
   id: `item.${id}`,
@@ -376,6 +482,9 @@ export const kitchenItems = [
     ...simple("water_cup", "item.dish.glass@water", tagged("ingredient")),
     food: FOOD.water_cup,
   }),
+  ...(["egg", "milk", "butter"] as const).map((id) =>
+    defineItem({ ...simple(id, `item.${id}`, tagged("ingredient")), food: FOOD[id] }),
+  ),
   ...NAMED_DISHES.map((dish) => {
     const spec: DishSpec = DISHES[dish];
     return dishItem(dish, spec.sprite, spec.drink === true);
@@ -419,6 +528,53 @@ export const kitchenRecipes = [
     "item.oven",
   ),
   workbench("recipe.mixing_bowl", [["item.heartwood_planks", 3]], "item.mixing_bowl"),
+  // v0.4 stage D (5.7): the fridge and the dining table for feasts in Hearth,
+  // the cafe pieces once the second petal opens the cafe.
+  workbench(
+    "recipe.fridge",
+    [
+      ["item.copper_ingot", 4],
+      ["item.glass", 2],
+      ["item.pantry", 1],
+    ],
+    "item.fridge",
+  ),
+  workbench("recipe.dining_table", [["item.heartwood_planks", 6]], "item.dining_table"),
+  ...(
+    [
+      [
+        "cafe_counter",
+        [
+          ["item.heartwood_planks", 4],
+          ["item.linen", 2],
+        ],
+      ],
+      [
+        "cafe_table",
+        [
+          ["item.heartwood_planks", 3],
+          ["item.linen", 1],
+        ],
+      ],
+      ["cafe_chair", [["item.heartwood_planks", 3]]],
+      [
+        "cafe_bell",
+        [
+          ["item.copper_ingot", 2],
+          ["item.twig", 1],
+        ],
+      ],
+    ] as const
+  ).map(([id, inputs]) =>
+    defineRecipe({
+      id: `recipe.${id}`,
+      station: "station.workbench",
+      inputs: inputs.map(([one, count]) => input(one, count)),
+      outputs: [{ item: `item.${id}`, count: 1 }],
+      timeSec: 2,
+      requires: SECOND_PETAL,
+    }),
+  ),
   workbench(
     "recipe.pantry",
     [

@@ -975,8 +975,7 @@ export const quests = [
     }),
   ),
   // The Town (5.13, v0.4 stage C). A job, a field a villager tends and a room
-  // of comfort 10 join with jobs (row 10) and furniture (stage E); the dining
-  // table set waits for the dining table (stage D).
+  // of comfort 10 join with jobs (row 10) and furniture (stage E).
   defineQuest(
     hearth("town", "notice_board", {
       needs: ["six_neighbors"],
@@ -1019,9 +1018,68 @@ export const quests = [
     hearth("town", "eight_housed", {
       needs: ["house_kit"],
       objectives: [{ villagers: 8 }],
-      items: { "item.locker": 1 },
+      // The dining table set of 5.13.
+      items: { "item.locker": 1, "item.dining_table": 2, "item.stool": 4 },
       pos: [2, 25],
       icon: "te.locker.idle",
+    }),
+  ),
+  // Hospitality (5.13, v0.4 stage D, quests 58 to 63). The Hearth capstone
+  // joins with the Rootcellar (row 19).
+  defineQuest(
+    hearth("hospitality", "first_feast", {
+      needs: ["fifteen_dishes"],
+      objectives: [{ count: "feasts", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 27],
+      icon: "te.dining_table.idle",
+      guide: ["recipe.dining_table"],
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "fridge", {
+      needs: ["fifteen_dishes"],
+      objectives: [standing("te.fridge")],
+      items: { "item.flour": 5, "item.sugar": 5 },
+      pos: [0, 28],
+      icon: "te.fridge.idle",
+      guide: ["recipe.fridge"],
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "twenty_eaten", {
+      needs: ["first_feast"],
+      objectives: [{ count: "journal", atLeast: 20 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 27],
+      icon: "item.dish.bread",
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "twenty_five_dishes", {
+      needs: ["first_feast"],
+      objectives: [{ count: "discovered", atLeast: 25 }],
+      items: { "item.satchel_fine": 2 },
+      pos: [1, 28],
+      icon: "item.dish.salad",
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "feast_friends", {
+      needs: ["first_feast"],
+      objectives: [{ count: "feast_guests", atLeast: 3 }],
+      items: { "item.dining_table": 1, "item.stool": 2 },
+      pos: [2, 27],
+      icon: "te.stool.idle",
+    }),
+  ),
+  defineQuest(
+    hearth("hospitality", "favorite_dish", {
+      needs: ["first_feast"],
+      objectives: [{ count: "favorite_dish", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 28],
+      icon: "ui.mark.heart_full",
     }),
   ),
 ] as const;

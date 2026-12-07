@@ -660,6 +660,8 @@ export const balance = {
         flower: 20,
         sweet: 15,
         water: 0,
+        protein: 20,
+        dairy: 20,
       },
       /** A plain dish, whatever went in. */
       plainDish: 50,
@@ -676,6 +678,10 @@ export const balance = {
         "item.flour": 15,
         "item.sugar": 15,
         "item.water_cup": 1,
+        // Eggs, milk and butter (v0.4 stage D, 5.8).
+        "item.egg": 20,
+        "item.milk": 20,
+        "item.butter": 35,
         "item.copper_ingot": 25,
         "item.tin_ingot": 30,
         "item.bronze_ingot": 45,

@@ -2493,6 +2493,18 @@
         "skin_4": "skin_5",
         "skin_5": "skin_6",
         "skin_6": "metal_5"
+      },
+      "pudding": {
+        "skin_3": "glow_1",
+        "skin_4": "glow_2",
+        "skin_5": "glow_3",
+        "skin_6": "glow_3"
+      },
+      "creamy": {
+        "skin_3": "stone_3",
+        "skin_4": "stone_4",
+        "skin_5": "stone_5",
+        "skin_6": "sky_4"
       }
     }
   },
@@ -2564,6 +2576,20 @@
         "warm_3": "skin_4",
         "warm_4": "skin_5",
         "warm_5": "glow_2"
+      },
+      "omelette": {
+        "warm_1": "warm_3",
+        "warm_2": "warm_4",
+        "warm_3": "glow_1",
+        "warm_4": "glow_2",
+        "warm_5": "glow_3"
+      },
+      "pancake": {
+        "warm_1": "wood_2",
+        "warm_2": "wood_3",
+        "warm_3": "wood_4",
+        "warm_4": "skin_5",
+        "warm_5": "glow_2"
       }
     }
   },
@@ -2580,6 +2606,12 @@
         "wood_3": "soil_3",
         "wood_4": "soil_4",
         "wood_5": "wood_4"
+      },
+      "cookie": {
+        "wood_1": "wood_2",
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "glow_2"
       }
     }
   },
@@ -2592,6 +2624,14 @@
       "pumpkin": {
         "glow_1": "warm_3",
         "glow_2": "warm_4"
+      },
+      "custard": {
+        "glow_1": "warm_4",
+        "glow_2": "glow_1"
+      },
+      "quiche": {
+        "glow_1": "grass_4",
+        "glow_2": "glow_1"
       }
     }
   },
@@ -2616,6 +2656,11 @@
         "grass_5": "leaf_4",
         "warm_2": "grass_3",
         "warm_3": "grass_4"
+      },
+      "egg": {
+        "grass_3": "glow_1",
+        "grass_4": "glow_2",
+        "grass_5": "glow_3"
       }
     }
   },

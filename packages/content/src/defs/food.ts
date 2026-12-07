@@ -25,4 +25,8 @@ export const FOOD = {
   flour: { group: "grain", flavors: { earthy: 1 }, heal: 4 },
   sugar: { group: "sweet", flavors: { sweet: 3 }, heal: 4 },
   water_cup: { group: "water", flavors: {}, heal: 0 },
+  // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.8): from animals and the churn.
+  egg: { group: "protein", flavors: { savory: 1 }, heal: 8 },
+  milk: { group: "dairy", flavors: { sweet: 1, fresh: 1 }, heal: 6 },
+  butter: { group: "dairy", flavors: { savory: 1, sweet: 1 }, heal: 6 },
 } as const satisfies Record<string, Food>;
