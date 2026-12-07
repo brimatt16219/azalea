@@ -457,6 +457,9 @@ export const FoodGroupSchema = z.enum([
   "flower",
   "sweet",
   "water",
+  // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.8): eggs, and milk and butter.
+  "protein",
+  "dairy",
 ]);
 export type FoodGroup = z.infer<typeof FoodGroupSchema>;
 export const FlavorSchema = z.enum(["sweet", "savory", "spicy", "fresh", "earthy"]);
@@ -1279,6 +1282,15 @@ export const COUNTER_KINDS = [
   "orders",
   /** A house kit put up, by kit item. */
   "kits",
+  // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.7 and 5.13): what the Hospitality quests count.
+  /** A feast someone sat down to. */
+  "feasts",
+  /** The most villagers seated at one feast. */
+  "feast_guests",
+  /** The most dishes in any character's food journal. */
+  "journal",
+  /** A dish of three stars given to a villager as their favorite. */
+  "favorite_dish",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 

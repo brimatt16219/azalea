@@ -400,3 +400,55 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
     );
   });
 });
+
+describe("v0.4 stage D content, Hospitality (docs/25-milestone-v0.4-spec.md, 5.7, 5.8, 5.13)", () => {
+  test("the cookbook reaches 34 named recipes, the eight new ones made of eggs and dairy", () => {
+    expect(content.cookRecipes).toHaveLength(34);
+    const dairy = new Set(["item.egg", "item.milk", "item.butter"]);
+    const fresh = [
+      "omelette",
+      "pancakes",
+      "custard",
+      "quiche",
+      "egg_salad",
+      "milk_pudding",
+      "creamy_chowder",
+      "butter_cookies",
+    ];
+    for (const dish of fresh) {
+      const recipe = content.cookRecipes.find((one) => one.dish === `item.${dish}`);
+      expect(recipe?.needs.some((need) => "item" in need && dairy.has(need.item))).toBe(true);
+    }
+  });
+
+  test("no two named recipes of one station ask for the same things", () => {
+    const seen = new Set<string>();
+    for (const recipe of content.cookRecipes) {
+      const key = `${recipe.station}:${recipe.needs
+        .map((need) => JSON.stringify(need))
+        .sort()
+        .join(",")}`;
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+    }
+  });
+
+  test("the fridge joins the kitchen and holds only dishes, and the cafe waits for the second petal", () => {
+    const fridge = content.tileEntities.find((one) => one.id === "te.fridge");
+    expect(fridge?.tags).toContain("kitchen");
+    expect(fridge?.components).toContainEqual({ kind: "container", slots: 18, filter: ["dish"] });
+    const chair = content.tileEntities.find((one) => one.id === "te.cafe_chair");
+    expect(chair?.components.some((one) => one.kind === "seat")).toBe(true);
+    for (const id of ["cafe_counter", "cafe_table", "cafe_chair", "cafe_bell"]) {
+      const recipe = recipes.find((one) => one.id === `recipe.${id}`);
+      expect(recipe && "requires" in recipe ? recipe.requires : undefined).toEqual({
+        flag: "bloom.2",
+      });
+    }
+  });
+
+  test("the Hospitality chapter has six quests before the capstone", () => {
+    const chapter = quests.filter((one) => one.tab === "hearth" && one.chapter === "hospitality");
+    expect(chapter).toHaveLength(6);
+  });
+});

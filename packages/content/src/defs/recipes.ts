@@ -611,6 +611,15 @@ export const recipes = [
   trade("hazel", "flour", { out: ["item.flour", 1], pels: 10, perDay: 10 }),
   trade("hazel", "sugar", { out: ["item.sugar", 1], pels: 12, perDay: 10, hearts: 1 }),
   trade("hazel", "onion_seeds", { out: ["item.onion_seeds", 1], pels: 20, perDay: 6 }),
+  // Eggs and dairy until the ranch has animals and a churn (stage E).
+  ...(["egg", "milk", "butter"] as const).map((id) =>
+    trade("hazel", id, {
+      out: [`item.${id}`, 1],
+      pels: id === "butter" ? 45 : 25,
+      perDay: 6,
+      requires: { flag: "bloom.2" },
+    }),
+  ),
   trade("coral", "bait", { out: ["item.bait", 1], pels: 8, perDay: 20 }),
   trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2, hearts: 1 }),
   trade("posy", "clay", { out: ["item.clay", 1], pels: 5, perDay: 32 }),
