@@ -73,6 +73,29 @@ function PlaceBanner() {
   );
 }
 
+/** The boss of the fight we are in: its name and how much is left of it (6.10). */
+function BossBar() {
+  const boss = usePlay((state) => state.boss);
+  const name = boss ? (lookups.creature(boss.def)?.name as StringKey | undefined) : undefined;
+  if (!boss || !name) return null;
+  const share = Math.round((100 * boss.health) / 255);
+  return (
+    <div className={`${frame} flex w-64 max-w-[80vw] flex-col gap-0.5 px-2 py-1`}>
+      <span className="text-center font-bold">{t(name)}</span>
+      <div
+        role="progressbar"
+        aria-label={t(name)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={share}
+        className="h-2 bg-ink-1"
+      >
+        <div className="h-full bg-warm-2" style={{ width: `${share}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function Toasts() {
   const toasts = usePlay((state) => state.toasts);
   return (
@@ -281,6 +304,7 @@ export function Hud() {
       <Dawn />
 
       <div className="absolute inset-x-0 top-44 flex flex-col items-center gap-1 sm:top-16">
+        <BossBar />
         <PlaceBanner />
         <Toasts />
       </div>

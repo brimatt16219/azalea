@@ -269,7 +269,7 @@ describe("lobby", () => {
     expect(link?.sessionId).toBe("s1");
     expect(link?.mirror.ready).toBe(true);
 
-    const patch = { tick: 5, players: [], drops: [], villagers: [], sky: FIRST_SKY };
+    const patch = { tick: 5, players: [], drops: [], villagers: [], creatures: [], sky: FIRST_SKY };
     handlers?.onState(patch);
     expect(link?.snapshot()).toBe(patch);
     const before = fake.send.mock.calls.length;

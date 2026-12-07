@@ -1,0 +1,296 @@
+import { hexColor, numColor } from "@azalea/art";
+import { balance } from "@azalea/content";
+import { SIM_TICK_RATE } from "@azalea/sim";
+import type Phaser from "phaser";
+import type { SyncedCreature } from "../net/GameConnection";
+import { lookups, type FightMessage } from "../net/WorldMirror";
+import { barFill, creaturePose, hitColor, hitText, numberRise, telegraphShare } from "./fightLooks";
+import { createTrack, type Track } from "./interpolation";
+import { TILE, entityDepth, worldToPixel } from "./strips";
+
+/**
+ * The fight as the scene draws it (docs/25-milestone-v0.4-spec.md, 11.1,
+ * D-116): creatures with their health bars, the rings of their wind-ups,
+ * the numbers of each hit and the calm Keepers who stay. Everything here is
+ * drawn from what the host sent; nothing decides anything.
+ */
+
+const TICK_MS = 1000 / SIM_TICK_RATE;
+/** Over everything in the world, under the marks of the aim. */
+const OVERLAY = 1e6 - 3;
+const BAR_W = 12;
+const SHADOW = "ui.shadow.m";
+const NUMBER_FONT = '"Pixelify Sans Variable", monospace';
+
+interface CreatureView {
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image | null;
+  bar: Phaser.GameObjects.Graphics;
+  track: Track;
+  latest: SyncedCreature;
+  seed: number;
+  /** When it was last hit, for a short blink. */
+  hitAtMs: number;
+}
+
+interface Ring {
+  graphics: Phaser.GameObjects.Graphics;
+  creature: string;
+  px: number;
+  py: number;
+  radiusPx: number;
+  fromMs: number;
+  landsAtMs: number;
+}
+
+interface FloatingNumber {
+  text: Phaser.GameObjects.Text;
+  px: number;
+  py: number;
+  bornMs: number;
+}
+
+/** Where the top of the ground under a spot is, in world pixels: given by the scene, which has the blocks. */
+export type GroundAt = (x: number, y: number) => { px: number; py: number };
+
+export class CreatureLayer {
+  private views = new Map<string, CreatureView>();
+  private rings: Ring[] = [];
+  private numbers: FloatingNumber[] = [];
+  private calm = new Map<string, Phaser.GameObjects.Image>();
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly atlas: string,
+    private readonly groundAt: GroundAt,
+  ) {}
+
+  /** The creatures of the latest patch: new ones appear, gone ones are taken away. */
+  sync(creatures: readonly SyncedCreature[], nowMs: number): void {
+    const seen = new Set<string>();
+    for (const creature of creatures) {
+      seen.add(creature.id);
+      let view = this.views.get(creature.id);
+      if (!view) {
+        const made = this.make(creature);
+        if (!made) continue;
+        view = made;
+        this.views.set(creature.id, view);
+      }
+      view.latest = creature;
+      view.track.push(nowMs, creature.x, creature.y, creature.h);
+    }
+    for (const [id, view] of this.views) {
+      if (seen.has(id)) continue;
+      this.forget(view);
+      this.views.delete(id);
+    }
+  }
+
+  private make(creature: SyncedCreature): CreatureView | null {
+    const def = lookups.creature(creature.def);
+    if (!def) return null;
+    const textures = this.scene.textures.get(this.atlas);
+    // A bramble's thorns stand in its wall, which is drawn already: only its bar shows.
+    const sprite = def.brittle ? null : def.sprite;
+    const image = this.scene.add.image(
+      0,
+      0,
+      this.atlas,
+      sprite && textures.has(sprite) ? sprite : undefined,
+    );
+    image.setOrigin(0.5, 1).setVisible(sprite !== null && textures.has(sprite));
+    const shadow =
+      sprite && textures.has(SHADOW)
+        ? this.scene.add.image(0, 0, this.atlas, SHADOW).setOrigin(0.5, 0.5).setAlpha(0.35)
+        : null;
+    const bar = this.scene.add.graphics().setDepth(OVERLAY);
+    const seed = [...creature.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return {
+      image,
+      shadow,
+      bar,
+      track: createTrack(balance.net.interpolationMs),
+      latest: creature,
+      seed,
+      hitAtMs: -1e9,
+    };
+  }
+
+  private forget(view: CreatureView): void {
+    view.image.destroy();
+    view.shadow?.destroy();
+    view.bar.destroy();
+  }
+
+  /** What a fight message shows: a number, a ring, a creature calming. Returns where a puff belongs. */
+  fight(message: FightMessage, nowMs: number, tick: number): { x: number; y: number } | null {
+    switch (message.type) {
+      case "hit": {
+        const { payload } = message;
+        if (payload.target.kind === "creature") {
+          const view = this.views.get(String(payload.target.id));
+          if (view && !payload.heal) view.hitAtMs = nowMs;
+        }
+        const onPlayer = payload.target.kind !== "creature";
+        this.number(payload.x, payload.y, hitText(payload.amount, payload.heal), {
+          color: hitColor(payload.heal, payload.crit, onPlayer),
+          big: payload.crit,
+          nowMs,
+        });
+        return null;
+      }
+      case "telegraph": {
+        const { payload } = message;
+        const { px, py } = this.groundAt(payload.x, payload.y);
+        const graphics = this.scene.add.graphics().setDepth(OVERLAY - 1);
+        this.rings.push({
+          graphics,
+          creature: String(payload.creature),
+          px,
+          py,
+          radiusPx: Math.max(TILE / 2, payload.radius * TILE),
+          fromMs: nowMs,
+          landsAtMs: nowMs + Math.max(0, payload.landsAtTick - tick) * TICK_MS,
+        });
+        return null;
+      }
+      case "soothed": {
+        const { payload } = message;
+        // Its ring goes with it: nothing lands from a calm creature.
+        this.rings = this.rings.filter((ring) => {
+          if (ring.creature !== String(payload.creature)) return true;
+          ring.graphics.destroy();
+          return false;
+        });
+        return { x: payload.x, y: payload.y };
+      }
+      default:
+        return null;
+    }
+  }
+
+  private number(
+    x: number,
+    y: number,
+    value: string,
+    { color, big, nowMs }: { color: string; big: boolean; nowMs: number },
+  ): void {
+    const { px, py } = this.groundAt(x, y);
+    const text = this.scene.add
+      .text(px, py - TILE, value, {
+        fontFamily: NUMBER_FONT,
+        fontSize: big ? "10px" : "8px",
+        color: hexColor(color),
+        stroke: hexColor("ink_1"),
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(OVERLAY + 1);
+    this.numbers.push({ text, px, py: py - TILE, bornMs: nowMs });
+  }
+
+  /**
+   * Bosses soothed in this dungeon stay where they were met, calm (D-107).
+   * `spots` is each one's sprite and where it stands, from the dungeon's map.
+   */
+  showCalm(spots: readonly { def: string; x: number; y: number }[]): void {
+    const wanted = new Set(spots.map((spot) => spot.def));
+    for (const [def, image] of this.calm) {
+      if (wanted.has(def)) continue;
+      image.destroy();
+      this.calm.delete(def);
+    }
+    for (const spot of spots) {
+      if (this.calm.has(spot.def)) continue;
+      const sprite = lookups.creature(spot.def)?.sprite;
+      if (!sprite || !this.scene.textures.get(this.atlas).has(sprite)) continue;
+      const { px, py } = this.groundAt(spot.x, spot.y);
+      const image = this.scene.add
+        .image(Math.round(px), Math.round(py), this.atlas, sprite)
+        .setOrigin(0.5, 1)
+        .setDepth(entityDepth(spot.y, 0));
+      this.calm.set(spot.def, image);
+    }
+  }
+
+  draw(nowMs: number, timeMs: number): void {
+    for (const view of this.views.values()) {
+      const at = view.track.at(nowMs);
+      const { px, py } = worldToPixel(at.x, at.y, at.h);
+      const pose = creaturePose(view.latest.action, timeMs, view.seed);
+      // A short blink when struck: on and off twice.
+      const struck =
+        nowMs - view.hitAtMs < 240 && Math.floor((nowMs - view.hitAtMs) / 60) % 2 === 0;
+      view.image
+        .setPosition(Math.round(px), Math.round(py - pose.lift))
+        .setScale(pose.scaleX, pose.scaleY)
+        .setRotation(pose.angle)
+        .setAlpha(struck ? 0.4 : 1)
+        .setDepth(entityDepth(at.y, at.h));
+      view.shadow
+        ?.setPosition(Math.round(px), Math.round(py))
+        .setDepth(entityDepth(at.y, at.h) - 0.5);
+
+      // A bar only once it has been hurt, over its head.
+      view.bar.clear();
+      if (view.latest.health < 255) {
+        const height = view.image.visible ? view.image.displayHeight : TILE;
+        const left = Math.round(px - BAR_W / 2);
+        const top = Math.round(py - height - 4);
+        view.bar.fillStyle(numColor("ink_1"), 1).fillRect(left - 1, top - 1, BAR_W + 2, 4);
+        view.bar
+          .fillStyle(numColor("warm_2"), 1)
+          .fillRect(left, top, barFill(view.latest.health, BAR_W), 2);
+      }
+    }
+
+    this.rings = this.rings.filter((ring) => {
+      const share = telegraphShare(nowMs, ring.fromMs, ring.landsAtMs);
+      // It lingers a moment after it lands, then goes.
+      if (nowMs > ring.landsAtMs + 150) {
+        ring.graphics.destroy();
+        return false;
+      }
+      const { graphics } = ring;
+      graphics.clear();
+      graphics.lineStyle(1, numColor("warm_2"), 0.9).strokeCircle(ring.px, ring.py, ring.radiusPx);
+      graphics
+        .fillStyle(numColor("warm_3"), 0.15 + 0.25 * share)
+        .fillCircle(ring.px, ring.py, ring.radiusPx * share);
+      return true;
+    });
+
+    this.numbers = this.numbers.filter((number) => {
+      const rise = numberRise(nowMs - number.bornMs);
+      if (!rise) {
+        number.text.destroy();
+        return false;
+      }
+      number.text
+        .setPosition(Math.round(number.px), Math.round(number.py - rise.rise))
+        .setAlpha(rise.alpha);
+      return true;
+    });
+  }
+
+  /** The boss of the fight we are in, for the HUD's bar: the first creature that has phases or a gift. */
+  boss(): SyncedCreature | null {
+    for (const view of this.views.values()) {
+      const def = lookups.creature(view.latest.def);
+      if (def?.phases || def?.soothed) return view.latest;
+    }
+    return null;
+  }
+
+  destroy(): void {
+    for (const view of this.views.values()) this.forget(view);
+    this.views.clear();
+    for (const ring of this.rings) ring.graphics.destroy();
+    this.rings = [];
+    for (const number of this.numbers) number.text.destroy();
+    this.numbers = [];
+    for (const image of this.calm.values()) image.destroy();
+    this.calm.clear();
+  }
+}

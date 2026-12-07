@@ -147,4 +147,26 @@ describe("other players (7.5)", () => {
     track.push(100, 2.5, 4.5, 18);
     expect(track.at(150)).toMatchObject({ x: 2.5, y: 4.5 });
   });
+
+  test("a dodge is sent once and rolls further than a walk, then keeps counting its cooldown", () => {
+    const { view } = homeMirror();
+    const walker = createPrediction(SPAWN, config);
+    walker.step(LEFT, view);
+    const roller = createPrediction(SPAWN, config);
+    const message = roller.step({ ...LEFT, dodge: true }, view);
+    expect(message?.payload.dodge).toBe(true);
+    expect(roller.body.x).toBeLessThan(walker.body.x);
+    // Standing still while the roll and its cooldown run, inputs still go out.
+    const next = roller.step(STILL, view);
+    expect(next).not.toBeNull();
+    expect(next?.payload.dodge).toBeUndefined();
+  });
+
+  test("a roll survives a correction from the host", () => {
+    const { view } = homeMirror();
+    const prediction = createPrediction(SPAWN, config);
+    prediction.step({ ...LEFT, dodge: true }, view);
+    prediction.reconcile(hostAt({ x: 2, y: 4.5, h: 18 }, 1), view);
+    expect(prediction.body.dodgeCooldownMs ?? 0).toBeGreaterThan(0);
+  });
 });

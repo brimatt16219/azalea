@@ -321,12 +321,12 @@ describe("the play store (11.4)", () => {
 
   test("the bar of something being made runs from the tick it began", () => {
     const { mirror, feed, state } = setup();
-    feed.push({ tick: 400, players: [], drops: [], villagers: [], sky: FIRST_SKY });
+    feed.push({ tick: 400, players: [], drops: [], villagers: [], creatures: [], sky: FIRST_SKY });
     const activity = { kind: "craft" as const, recipe: "recipe.planks", count: 1, endsAtTick: 440 };
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity } } });
     expect(state().activity).toEqual(activity);
     expect(state().activityFromTick).toBe(400);
-    feed.push({ tick: 420, players: [], drops: [], villagers: [], sky: FIRST_SKY });
+    feed.push({ tick: 420, players: [], drops: [], villagers: [], creatures: [], sky: FIRST_SKY });
     expect(state().tick).toBe(420);
     mirror.apply({ type: "event", payload: { kind: "activity", data: { activity: null } } });
     expect(state().activity).toBeNull();
@@ -661,12 +661,20 @@ describe("the recipe lookup (11.1)", () => {
         players: [player("s1", "p1", "idle", true)],
         drops: [],
         villagers: [],
+        creatures: [],
         sky,
       });
       expect(state().sky).toEqual(sky);
       expect(state().woozy).toBe(true);
       expect(state().lying).toBe(false);
-      feed.push({ tick: 2, players: [player("s1", "p1", "sleep")], drops: [], villagers: [], sky });
+      feed.push({
+        tick: 2,
+        players: [player("s1", "p1", "sleep")],
+        drops: [],
+        villagers: [],
+        creatures: [],
+        sky,
+      });
       expect(state().lying).toBe(true);
       expect(state().woozy).toBe(false);
     });
@@ -674,7 +682,7 @@ describe("the recipe lookup (11.1)", () => {
     test("someone else in bed asks once, and Stay up answers", () => {
       const { mirror, feed, sent, state } = setup();
       const players = [player("s1", "p1", "idle"), player("s2", "p2", "sleep")];
-      feed.push({ tick: 1, players, drops: [], villagers: [], sky: FIRST_SKY });
+      feed.push({ tick: 1, players, drops: [], villagers: [], creatures: [], sky: FIRST_SKY });
       mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p2"] } }));
       expect(state().vote).toMatchObject({ secondsLeft: 60, names: ["Fern"] });
       expect(state().panel).toEqual({ kind: "sleepVote" });
@@ -700,6 +708,7 @@ describe("the recipe lookup (11.1)", () => {
         players: [player("s1", "p1", "sleep")],
         drops: [],
         villagers: [],
+        creatures: [],
         sky: FIRST_SKY,
       });
       mirror.apply(event({ kind: "sleepVote", data: { secondsLeft: 60, sleepers: ["p1"] } }));
@@ -878,6 +887,7 @@ describe("villagers in the play store (docs/23-milestone-v0.2-spec.md, 11.1)", (
       players: [],
       drops: [],
       villagers: [{ id: FERN, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      creatures: [],
       sky: FIRST_SKY,
     });
     mirror.apply(talk(3));
@@ -963,6 +973,7 @@ describe("Waters and Pels in the play store (docs/24-milestone-v0.3-spec.md, 11.
       players: [],
       drops: [],
       villagers: [{ id: buyer.id, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      creatures: [],
       sky: FIRST_SKY,
     });
     const talk = (buysLeft: number): ServerMessage => ({
@@ -1028,6 +1039,7 @@ describe("neighbors in the play store (docs/25-milestone-v0.4-spec.md, 11.1)", (
       players: [],
       drops: [],
       villagers: [{ id: FERN, x: 5.5, y: 6.5, h: 18, facing: 0, action: 0 }],
+      creatures: [],
       sky: FIRST_SKY,
     });
   const talk = (news: Partial<typeof NO_NEWS> | Record<string, unknown> = {}): ServerMessage =>
@@ -1127,7 +1139,14 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
 
   test("an island docking, our own thank-you and a new wave each have a line; a friend's gift does not", () => {
     const { mirror, feed, state } = setup();
-    feed.push({ tick: 1, players: [self], drops: [], villagers: [], sky: FIRST_SKY });
+    feed.push({
+      tick: 1,
+      players: [self],
+      drops: [],
+      villagers: [],
+      creatures: [],
+      sky: FIRST_SKY,
+    });
     mirror.apply({
       type: "docked",
       payload: { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
@@ -1161,6 +1180,32 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
       { wave: 1, waves: 3 },
       { wave: 2, waves: 3 },
     ]);
+  });
+
+  test("the boss bar follows the scene, and a dungeon brings out the touch roll", () => {
+    const { mirror, state } = setup();
+    expect(state().inDungeon).toBe(false);
+    mirror.apply({
+      type: "dungeon",
+      payload: {
+        zoneId: mirror.zoneId ?? "home",
+        dungeon: "dungeon.hollow_burrow",
+        keys: {},
+        keeperKey: false,
+        cleared: [],
+        solved: [],
+        murals: [],
+        soothed: [],
+      },
+    });
+    expect(state().inDungeon).toBe(true);
+    state().showBoss({ def: "creature.great_puffbun", health: 200 });
+    const shown = state().boss;
+    state().showBoss({ def: "creature.great_puffbun", health: 200 });
+    // The same numbers again change nothing, so the HUD does not redraw each patch.
+    expect(state().boss).toBe(shown);
+    state().showBoss(null);
+    expect(state().boss).toBeNull();
   });
 
   test("the name of a new place shows for a while", () => {

@@ -31,6 +31,8 @@ export const KEY_ACTIONS = [
   "undo",
   "rotate",
   "pickBlock",
+  // v0.4: the dodge roll (6.8)
+  "dodge",
 ] as const;
 
 /**
@@ -52,6 +54,8 @@ export const PAD_ACTIONS = [
   "undo",
   "rotate",
   "pickBlock",
+  // v0.4: the dodge roll on B (D-091)
+  "dodge",
 ] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];
