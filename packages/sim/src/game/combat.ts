@@ -9,8 +9,20 @@ import { bodyAt, dodging, standsAt } from "../movement";
 import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
+import { heartsOf } from "./friendship";
 import { addXp, statOf } from "./skills";
-import type { Aim, CombatTarget, Creature, HeldStatus, Lasting, Player } from "./state";
+import { HOME_ZONE } from "@azalea/content";
+import type {
+  Aim,
+  CombatTarget,
+  Companion,
+  Creature,
+  GameReject,
+  HeldStatus,
+  Lasting,
+  Player,
+  Villager,
+} from "./state";
 
 /**
  * Combat (docs/25-milestone-v0.4-spec.md, 5.11 and 6.8, D-071, D-098). Only
@@ -50,16 +62,17 @@ export interface AttackNumbers {
 
 function classStat(
   draft: Draft,
-  player: Player,
+  player: Player | null,
   stat: "attackPower" | "attackCooldown" | "attackRange",
   cls: WeaponClass,
 ) {
-  return statOf(draft, player, [stat, `${stat}.${cls}`]);
+  return player ? statOf(draft, player, [stat, `${stat}.${cls}`]) : { add: 0, mul: 1 };
 }
 
+/** The numbers of an attack. A companion (no player) fights with the plain numbers. */
 export function attackNumbers(
   draft: Draft,
-  player: Player,
+  player: Player | null,
   weapon: WeaponDef,
   attack: AttackDef,
   stack: ItemStack | null | undefined,
@@ -83,7 +96,7 @@ export function attackNumbers(
       1,
       Math.round(ticks(attack.cooldownSec ?? base.cooldownSec) * (1 + cooldown.add) * cooldown.mul),
     ),
-    crit: Math.max(0, rules.baseCrit + statOf(draft, player, ["critChance"]).add),
+    crit: Math.max(0, rules.baseCrit + (player ? statOf(draft, player, ["critChance"]).add : 0)),
   };
 }
 
@@ -132,17 +145,82 @@ function alongRay(ox: number, oy: number, aim: Aim, x: number, y: number) {
   return { along, across };
 }
 
+// Who fights: a player, or a villager along as a companion (call 40)
+
+const COMPANION_KEY = "companion:";
+
+/** Whoever holds a weapon in a fight. Both fire by the same rules (D-099). */
+interface Fighter {
+  /** What it leaves is keyed by this: a profile id, or `companion:<villager>`. */
+  readonly key: string;
+  /** Whom a hit counts for: the player, or the player a companion came with. */
+  readonly credit: string;
+  /** The villager, for a companion. */
+  readonly villager: string | null;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly aim: Aim;
+  /** A player's own numbers; a companion has none. */
+  readonly player: Player | null;
+}
+
+function playerFighter(player: Player): Fighter {
+  const { x, y, h } = player.body;
+  const key = player.profileId;
+  return { key, credit: key, villager: null, x, y, h, aim: player.aim, player };
+}
+
+function companionFighter(one: Companion): Fighter {
+  const { x, y, h, aim } = one;
+  const key = COMPANION_KEY + one.villager;
+  return { key, credit: one.owner, villager: one.villager, x, y, h, aim, player: null };
+}
+
+/** A fighter still able to fight in this zone, by its key. */
+function fighterOf(draft: Draft, zone: ZoneDraft, key: string): Fighter | undefined {
+  if (key.startsWith(COMPANION_KEY)) {
+    const villager = key.slice(COMPANION_KEY.length);
+    const one = zone.combat.companions.find((c) => c.villager === villager);
+    return one ? companionFighter(one) : undefined;
+  }
+  const player = draft.player(key);
+  if (!player || player.zoneId !== zone.id || player.combat.down) return undefined;
+  return playerFighter(player);
+}
+
+/** A villager's signature weapon (D-105). */
+function signatureOf(draft: Draft, villager: string): WeaponDef | undefined {
+  const id = draft.lookups.villager(villager)?.weapon;
+  return id ? draft.lookups.weapon(id) : undefined;
+}
+
+/** The weapon a fighter holds in a slot, and its stack (a companion's has none). */
+function armsOf(
+  draft: Draft,
+  fighter: Fighter,
+  slot: number,
+): { weapon: WeaponDef; stack: ItemStack | null } | undefined {
+  if (fighter.player) {
+    const stack = fighter.player.weapons[slot] ?? null;
+    const weapon = weaponOf(draft, stack);
+    return weapon ? { weapon, stack } : undefined;
+  }
+  const weapon = fighter.villager && slot === 0 ? signatureOf(draft, fighter.villager) : undefined;
+  return weapon ? { weapon, stack: null } : undefined;
+}
+
 // The zone's creatures
 
 function sameFloor(a: { h: number }, b: { h: number }): boolean {
   return Math.abs(a.h - b.h) <= SAME_FLOOR_HALF;
 }
 
-/** Creatures a player can fight now, nearest first. */
-function creaturesNear(zone: ZoneDraft, from: Player, range: number): Creature[] {
+/** Creatures a fighter can reach now, nearest first. */
+function creaturesNear(zone: ZoneDraft, from: Fighter, range: number): Creature[] {
   return zone.combat.creatures
-    .filter((one) => one.health > 0 && sameFloor(one, from.body))
-    .map((one) => ({ one, d: dist(from.body.x, from.body.y, one.x, one.y) }))
+    .filter((one) => one.health > 0 && sameFloor(one, from))
+    .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
     .filter(({ d }) => d <= range)
     .sort((a, b) => a.d - b.d || a.one.id - b.one.id)
     .map(({ one }) => one);
@@ -192,6 +270,10 @@ export function spawnCreature(
     windup: null,
     roam: null,
     lastHitBy: null,
+    scaledFor: Math.max(1, players),
+    dizzyUntilTick: 0,
+    dizzyMul: 1,
+    opening: null,
   };
   zone.setCombat({
     ...zone.combat,
@@ -210,6 +292,7 @@ export function restCreatures(zone: ZoneDraft): void {
   zone.setCombat({
     ...zone.combat,
     lasting: [],
+    companions: [],
     creatures: zone.combat.creatures.map((one) => ({
       ...one,
       ...one.home,
@@ -217,6 +300,8 @@ export function restCreatures(zone: ZoneDraft): void {
       statuses: [],
       windup: null,
       roam: null,
+      dizzyUntilTick: 0,
+      opening: null,
     })),
   });
 }
@@ -243,7 +328,7 @@ function withStatus(statuses: readonly HeldStatus[], held: HeldStatus): HeldStat
 function hitCreature(
   draft: Draft,
   zone: ZoneDraft,
-  player: Player,
+  by: Fighter,
   target: Creature,
   numbers: AttackNumbers,
   attack: AttackDef,
@@ -256,8 +341,10 @@ function hitCreature(
   const crit = draft.rng.chance(Math.min(1, numbers.crit));
   const defense = def.defense + statusEffects(draft, found.statuses, "defense").add;
   let raw = numbers.power * (crit ? rules.critMul : 1) - defense * rules.defenseMul;
+  // Sitting dizzy, it takes more (a sneeze, the end of a roll).
+  if (found.dizzyUntilTick > draft.tick) raw *= found.dizzyMul;
   // Armored in front: a hit from where it faces is softened (a shellbug: go around).
-  const from = toward(found.x, found.y, player.body.x, player.body.y);
+  const from = toward(found.x, found.y, by.x, by.y);
   if (def.frontArmor !== undefined && !options.fromAbove) {
     if (from.dx * found.aim.dx + from.dy * found.aim.dy > 0.5) raw *= def.frontArmor;
   }
@@ -265,9 +352,9 @@ function hitCreature(
   let next: Creature = {
     ...found,
     health: Math.max(0, found.health - amount),
-    lastHitBy: player.profileId,
+    lastHitBy: by.credit,
   };
-  next = applyEffect(draft, zone, next, attack.effect, player);
+  next = applyEffect(draft, zone, next, attack.effect, by);
   updateCreature(zone, next);
   emitHit(draft, zone, { kind: "creature", id: found.id }, amount, next, crit);
 }
@@ -278,16 +365,16 @@ function applyEffect(
   zone: ZoneDraft,
   creature: Creature,
   effect: AttackDef["effect"],
-  by: Player,
+  by: Fighter,
 ): Creature {
   if (!effect) return creature;
   if (effect === "knockback" || effect === "pull") {
-    const away = toward(by.body.x, by.body.y, creature.x, creature.y);
+    const away = toward(by.x, by.y, creature.x, creature.y);
     const rules = draft.balance.combat;
     const to =
       effect === "knockback"
         ? { x: creature.x + away.dx * rules.shoveTiles, y: creature.y + away.dy * rules.shoveTiles }
-        : { x: by.body.x + away.dx, y: by.body.y + away.dy };
+        : { x: by.x + away.dx, y: by.y + away.dy };
     return standsAt(bodyAt(to.x, to.y, creature.h), zone.view, draft.config)
       ? { ...creature, ...to }
       : creature;
@@ -298,7 +385,7 @@ function applyEffect(
     id: effect,
     sinceTick: draft.tick,
     untilTick: draft.tick + ticks(status.sec),
-    from: by.profileId,
+    from: by.credit,
   };
   return { ...creature, statuses: withStatus(creature.statuses, held) };
 }
@@ -309,20 +396,20 @@ function applyEffect(
 function fire(
   draft: Draft,
   zone: ZoneDraft,
-  player: Player,
+  fighter: Fighter,
   slot: number,
-  weapon: WeaponDef,
   index: number,
 ): boolean {
-  const attack = weapon.attacks[index];
-  if (!attack) return false;
-  const stack = player.weapons[slot];
-  const numbers = attackNumbers(draft, player, weapon, attack, stack);
+  const arms = armsOf(draft, fighter, slot);
+  const weapon = arms?.weapon;
+  const attack = weapon?.attacks[index];
+  if (!arms || !weapon || !attack) return false;
+  const numbers = attackNumbers(draft, fighter.player, weapon, attack, arms.stack);
   const rules = draft.balance.combat;
-  const near = creaturesNear(zone, player, numbers.range);
-  const { x, y } = player.body;
+  const near = creaturesNear(zone, fighter, numbers.range);
+  const { x, y, aim } = fighter;
   const hit = (target: Creature, fromAbove = false) =>
-    hitCreature(draft, zone, player, target, numbers, attack, { fromAbove });
+    hitCreature(draft, zone, fighter, target, numbers, attack, { fromAbove });
   const pick = (): Creature | undefined => {
     switch (attack.target ?? "nearest") {
       case "nearest":
@@ -332,7 +419,7 @@ function fire(
       case "random":
         return near.length > 0 ? draft.rng.pick(near) : undefined;
       case "facing":
-        return inLine(near, player.aim)[0];
+        return inLine(near, aim)[0];
     }
   };
   const inLine = (list: readonly Creature[], aim: Aim) =>
@@ -345,7 +432,8 @@ function fire(
     draft.out.push({
       type: "fired",
       zoneId: zone.id,
-      profileId: player.profileId,
+      profileId: fighter.credit,
+      villager: fighter.villager,
       weapon: weapon.id,
       attack: index,
       x,
@@ -359,18 +447,18 @@ function fire(
       const cos = Math.cos((rules.arcDegrees * Math.PI) / 180);
       const inArc = near.filter((one) => {
         const to = toward(x, y, one.x, one.y);
-        return to.dx * player.aim.dx + to.dy * player.aim.dy >= cos;
+        return to.dx * aim.dx + to.dy * aim.dy >= cos;
       });
       if (inArc.length === 0) return false;
       for (const one of inArc) hit(one);
-      fired(x + player.aim.dx, y + player.aim.dy);
+      fired(x + aim.dx, y + aim.dy);
       return true;
     }
     case "thrust": {
-      const line = inLine(near, player.aim);
+      const line = inLine(near, aim);
       if (line.length === 0) return false;
       for (const one of attack.pierce ? line : line.slice(0, 1)) hit(one);
-      fired(x + player.aim.dx * numbers.range, y + player.aim.dy * numbers.range);
+      fired(x + aim.dx * numbers.range, y + aim.dy * numbers.range);
       return true;
     }
     case "shot":
@@ -421,7 +509,7 @@ function fire(
       const landed = zone.combat.creatures.filter(
         (one) =>
           one.health > 0 &&
-          sameFloor(one, player.body) &&
+          sameFloor(one, fighter) &&
           dist(target.x, target.y, one.x, one.y) <= radius,
       );
       for (const one of landed) hit(one);
@@ -456,7 +544,23 @@ function fire(
             one.health < maxHealthOf(draft, one) &&
             dist(x, y, one.body.x, one.body.y) <= radius,
         );
-      if (hurt.length === 0) return false;
+      const hurtCompanions = zone.combat.companions.filter(
+        (one) => one.health < one.maxHealth && dist(x, y, one.x, one.y) <= radius,
+      );
+      if (hurt.length === 0 && hurtCompanions.length === 0) return false;
+      for (const one of hurtCompanions) {
+        const amount = Math.min(Math.round(numbers.power), one.maxHealth - one.health);
+        updateCompanion(zone, { ...one, health: one.health + amount });
+        emitHit(
+          draft,
+          zone,
+          { kind: "companion", villager: one.villager },
+          amount,
+          one,
+          false,
+          true,
+        );
+      }
       for (const one of hurt) {
         const amount = Math.min(Math.round(numbers.power), maxHealthOf(draft, one) - one.health);
         draft.setPlayer({ ...one, health: one.health + amount });
@@ -480,10 +584,10 @@ function fire(
     case "shield": {
       const target = pick();
       if (!target) return false;
-      const at = attack.pattern === "zone" ? target : player.body;
+      const at = attack.pattern === "zone" ? target : fighter;
       const lasting: Lasting = {
         id: zone.combat.nextId,
-        owner: player.profileId,
+        owner: fighter.key,
         pattern: attack.pattern,
         slot,
         attack: index,
@@ -495,7 +599,7 @@ function fire(
       };
       // One at a time of each: a new one takes the old one's place.
       const kept = zone.combat.lasting.filter(
-        (one) => !(one.owner === player.profileId && one.slot === slot && one.attack === index),
+        (one) => !(one.owner === fighter.key && one.slot === slot && one.attack === index),
       );
       zone.setCombat({
         ...zone.combat,
@@ -523,7 +627,7 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
       if (!player) return;
       const key = `${slot}:${index}`;
       if ((player.combat.ready[key] ?? 0) > draft.tick) return;
-      if (!fire(draft, zone, player, slot, weapon, index)) return;
+      if (!fire(draft, zone, playerFighter(player), slot, index)) return;
       const after = draft.player(profileId) ?? player;
       const numbers = attackNumbers(draft, after, weapon, attack, after.weapons[slot]);
       const ready = { ...after.combat.ready, [key]: draft.tick + numbers.cooldownTicks };
@@ -535,7 +639,7 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
         weapon.attacks.forEach((extra, extraIndex) => {
           if (extra.every === undefined || count % extra.every !== 0) return;
           const now = draft.player(profileId);
-          if (now) fire(draft, zone, now, slot, weapon, extraIndex);
+          if (now) fire(draft, zone, playerFighter(now), slot, extraIndex);
         });
         return;
       }
@@ -551,12 +655,10 @@ function lastingTick(draft: Draft, zone: ZoneDraft): void {
   const kept: Lasting[] = [];
   const due: Lasting[] = [];
   for (const one of zone.combat.lasting) {
-    const owner = draft.player(one.owner);
-    if (one.untilTick <= draft.tick || !owner || owner.zoneId !== zone.id || owner.combat.down) {
-      continue;
-    }
+    const owner = fighterOf(draft, zone, one.owner);
+    if (one.untilTick <= draft.tick || !owner) continue;
     const follows = one.pattern === "orbit" || one.pattern === "shield";
-    const at = follows ? { x: owner.body.x, y: owner.body.y } : one;
+    const at = follows ? { x: owner.x, y: owner.y } : one;
     const next = { ...one, x: at.x, y: at.y };
     if (next.nextHitTick <= draft.tick && one.pattern !== "shield") {
       due.push(next);
@@ -567,15 +669,14 @@ function lastingTick(draft: Draft, zone: ZoneDraft): void {
   }
   zone.setCombat({ ...zone.combat, lasting: kept });
   for (const one of due) {
-    const owner = draft.player(one.owner);
-    const weapon = owner ? weaponOf(draft, owner.weapons[one.slot]) : undefined;
-    const attack = weapon?.attacks[one.attack];
-    if (!owner || !weapon || !attack) continue;
-    const numbers = attackNumbers(draft, owner, weapon, attack, owner.weapons[one.slot]);
+    const owner = fighterOf(draft, zone, one.owner);
+    const arms = owner ? armsOf(draft, owner, one.slot) : undefined;
+    const attack = arms?.weapon.attacks[one.attack];
+    if (!owner || !arms || !attack) continue;
+    const numbers = attackNumbers(draft, owner.player, arms.weapon, attack, arms.stack);
     const inside = zone.combat.creatures
       .filter(
-        (c) =>
-          c.health > 0 && sameFloor(c, owner.body) && dist(one.x, one.y, c.x, c.y) <= one.radius,
+        (c) => c.health > 0 && sameFloor(c, owner) && dist(one.x, one.y, c.x, c.y) <= one.radius,
       )
       .sort((a, b) => dist(one.x, one.y, a.x, a.y) - dist(one.x, one.y, b.x, b.y) || a.id - b.id);
     // A summon picks one creature at a time; a zone and an orbit touch everything in them.
@@ -585,9 +686,30 @@ function lastingTick(draft: Draft, zone: ZoneDraft): void {
   }
 }
 
-/** The shield a player holds up now, if any (5.11: a hit while it guards pricks back). */
-function shieldOf(zone: ZoneDraft, profileId: string): Lasting | undefined {
-  return zone.combat.lasting.find((one) => one.owner === profileId && one.pattern === "shield");
+/** The shield a fighter holds up now, if any (5.11: a hit while it guards pricks back). */
+function shieldOf(zone: ZoneDraft, key: string): Lasting | undefined {
+  return zone.combat.lasting.find((one) => one.owner === key && one.pattern === "shield");
+}
+
+/** A guard takes a hit and pricks back. False when there is none. */
+function guarded(
+  draft: Draft,
+  zone: ZoneDraft,
+  fighter: Fighter,
+  target: CombatTarget,
+  creature: Creature,
+  attack: CreatureAttackDef,
+): boolean {
+  const shield = shieldOf(zone, fighter.key);
+  if (!shield) return false;
+  emitHit(draft, zone, target, 0, fighter);
+  const arms = armsOf(draft, fighter, shield.slot);
+  const guard = arms?.weapon.attacks[shield.attack];
+  if (arms && guard && attack.damage > 0) {
+    const numbers = attackNumbers(draft, fighter.player, arms.weapon, guard, arms.stack);
+    hitCreature(draft, zone, fighter, creature, numbers, guard);
+  }
+  return true;
 }
 
 // Creatures (engine 9)
@@ -618,27 +740,41 @@ function stepToward(
   return { ...creature, x, y, aim };
 }
 
-/** The nearest player a creature can see and go for. */
-function targetOf(draft: Draft, zone: ZoneDraft, creature: Creature): Player | undefined {
+/** Where a creature aims: a player or a companion it can see. */
+interface Foe {
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+}
+
+/** The nearest player or companion a creature can see and go for (call 40: alike). */
+function targetOf(draft: Draft, zone: ZoneDraft, creature: Creature): Foe | undefined {
   const aggro = draft.balance.combat.aggroTiles;
-  return draft
+  const players: Foe[] = draft
     .sortedPlayers(zone.id)
-    .filter((one) => !one.combat.down && one.body.fallMs <= 0 && sameFloor(one.body, creature))
-    .map((one) => ({ one, d: dist(one.body.x, one.body.y, creature.x, creature.y) }))
+    .filter((one) => !one.combat.down && one.body.fallMs <= 0)
+    .map((one) => one.body);
+  return [...players, ...zone.combat.companions]
+    .filter((one) => sameFloor(one, creature))
+    .map((one) => ({ one, d: dist(one.x, one.y, creature.x, creature.y) }))
     .filter(({ d }) => d <= aggro)
     .sort((a, b) => a.d - b.d)[0]?.one;
 }
+
+/** Attacks centered on the creature itself, with no reach: started at any distance once it has a foe. */
+const SELF_KINDS: readonly string[] = ["ring", "burst", "bump", "summon", "yawn"];
 
 /** Picks the attack it can start now: one whose turn it is (every nth), then any that is ready and in reach. */
 function readyAttack(
   draft: Draft,
   creature: Creature,
   attacks: readonly CreatureAttackDef[],
-  target: Player,
+  target: Foe,
 ): number | undefined {
-  const d = dist(creature.x, creature.y, target.body.x, target.body.y);
+  const d = dist(creature.x, creature.y, target.x, target.y);
   const usable = (attack: CreatureAttackDef, index: number) =>
-    (creature.ready[index] ?? 0) <= draft.tick && d <= attack.range + 0.5;
+    (creature.ready[index] ?? 0) <= draft.tick &&
+    (d <= attack.range + 0.5 || (attack.range === 0 && SELF_KINDS.includes(attack.kind)));
   const turn = attacks.findIndex(
     (attack, index) =>
       attack.every !== undefined &&
@@ -652,21 +788,28 @@ function readyAttack(
   return plain >= 0 ? plain : undefined;
 }
 
+/** Assist mode (6.8) is gentler with bosses only. */
+function assisted(draft: Draft, def: CreatureDef): boolean {
+  return draft.assist && def.behavior === "boss";
+}
+
 function startAttack(
   draft: Draft,
   zone: ZoneDraft,
   creature: Creature,
+  def: CreatureDef,
   attacks: readonly CreatureAttackDef[],
   index: number,
-  target: Player,
+  target: Foe,
 ): Creature {
   const attack = attacks[index];
   if (!attack) return creature;
   const rules = draft.balance.combat;
-  const windup = ticks(Math.max(attack.windupSec, rules.telegraphMinSec));
+  const stretch = assisted(draft, def) ? rules.assist.windupMul : 1;
+  const windup = ticks(Math.max(attack.windupSec * stretch, rules.telegraphMinSec));
   const landsAtTick = draft.tick + windup;
-  const self = ["ring", "burst", "bump", "summon", "yawn"].includes(attack.kind);
-  const spot = self ? { x: creature.x, y: creature.y } : { x: target.body.x, y: target.body.y };
+  const self = SELF_KINDS.includes(attack.kind);
+  const spot = self ? { x: creature.x, y: creature.y } : { x: target.x, y: target.y };
   const ready = attacks.map((_, at) =>
     at === index ? landsAtTick + ticks(attack.cooldownSec) : (creature.ready[at] ?? draft.tick),
   );
@@ -680,13 +823,119 @@ function startAttack(
     radius: attack.radius ?? MELEE_RADIUS,
     landsAtTick,
   });
+  // A yawn is an opening from its first breath until a moment after it ends (5.12).
+  const opening =
+    attack.kind === "yawn" && attack.weakTo !== undefined
+      ? {
+          weakTo: attack.weakTo,
+          untilTick: landsAtTick + ticks(rules.yawnSec),
+          dizzySec: attack.dizzySec ?? 1,
+          mul: attack.dizzyDamageMul ?? 1,
+        }
+      : creature.opening;
   return {
     ...creature,
-    aim: toward(creature.x, creature.y, target.body.x, target.body.y),
+    aim: toward(creature.x, creature.y, target.x, target.y),
     ready,
     made: creature.made + 1,
     windup: { attack: index, landsAtTick, ...spot },
+    opening,
   };
+}
+
+/** Leaves a creature sitting dizzy: what it was winding up is gone, and hits count `mul` times. */
+function makeDizzy(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  sec: number,
+  mul: number,
+): Creature {
+  const untilTick = draft.tick + ticks(sec);
+  const next = {
+    ...creature,
+    windup: null,
+    opening: null,
+    dizzyUntilTick: untilTick,
+    dizzyMul: mul,
+  };
+  updateCreature(zone, next);
+  draft.out.push({ type: "dizzy", zoneId: zone.id, creature: creature.id, untilTick });
+  return next;
+}
+
+/**
+ * Something thrown into a creature (the Seed Sling into a yawn, row 7): when
+ * it is what the creature's opening is weak to, it sits dizzy. True when it was.
+ */
+export function throwInto(
+  draft: Draft,
+  zone: ZoneDraft,
+  creatureId: number,
+  item: string,
+): boolean {
+  const creature = creatureById(zone, creatureId);
+  const opening = creature?.opening;
+  if (!creature || !opening || creature.health <= 0) return false;
+  if (opening.untilTick < draft.tick || opening.weakTo !== item) return false;
+  makeDizzy(draft, zone, creature, opening.dizzySec, opening.mul);
+  return true;
+}
+
+/** Who stands within a circle on the creature's floor: players and companions. */
+interface Struck {
+  readonly players: Set<string>;
+  readonly companions: Set<string>;
+}
+
+function strikeWithin(draft: Draft, zone: ZoneDraft, at: Foe, r: number, into: Struck): void {
+  for (const one of draft.sortedPlayers(zone.id)) {
+    if (sameFloor(one.body, at) && dist(one.body.x, one.body.y, at.x, at.y) <= r) {
+      into.players.add(one.profileId);
+    }
+  }
+  for (const one of zone.combat.companions) {
+    if (sameFloor(one, at) && dist(one.x, one.y, at.x, at.y) <= r)
+      into.companions.add(one.villager);
+  }
+}
+
+/** Rolling step by step, a roll bounces off what it cannot pass, one bounce a leg. */
+const ROLL_STEP = 0.25;
+
+function roll(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  aim: Aim,
+  attack: CreatureAttackDef,
+  struck: Struck,
+): Creature {
+  const radius = attack.radius ?? MELEE_RADIUS;
+  const free = (x: number, y: number) =>
+    standsAt(bodyAt(x, y, creature.h), zone.view, draft.config);
+  let { x, y } = creature;
+  let way = aim;
+  for (let leg = 0; leg < (attack.count ?? 1); leg++) {
+    for (let gone = 0; gone < attack.range; gone += ROLL_STEP) {
+      const nx = x + way.dx * ROLL_STEP;
+      const ny = y + way.dy * ROLL_STEP;
+      if (!free(nx, ny)) {
+        // Off the wall it bounces: back along whichever way was blocked.
+        const flipX = !free(nx, y);
+        const flipY = !free(x, ny);
+        way = {
+          dx: flipX || !flipY ? -way.dx : way.dx,
+          dy: flipY || !flipX ? -way.dy : way.dy,
+        };
+        break;
+      }
+      x = nx;
+      y = ny;
+      strikeWithin(draft, zone, { x, y, h: creature.h }, radius, struck);
+    }
+  }
+  return { ...creature, x, y, aim: way };
 }
 
 /** A wound-up attack lands: on whoever is still where it aimed. */
@@ -697,42 +946,51 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
   if (!windup || !attack) return next;
   const radius = attack.radius ?? MELEE_RADIUS;
   const rules = draft.balance.combat;
-  const struck = new Set<string>();
-
-  const playersWithin = (x: number, y: number, r: number) =>
-    draft
-      .sortedPlayers(zone.id)
-      .filter((one) => sameFloor(one.body, next) && dist(one.body.x, one.body.y, x, y) <= r);
+  const struck: Struck = { players: new Set(), companions: new Set() };
 
   switch (attack.kind) {
     case "lunge":
     case "leap":
-    case "bounce":
-    case "roll": {
+    case "bounce": {
       // It goes to where it aimed, as far as its reach and the ground let it.
       const way = toward(next.x, next.y, windup.x, windup.y);
       const far = Math.min(attack.range, dist(next.x, next.y, windup.x, windup.y));
       const to = { x: next.x + way.dx * far, y: next.y + way.dy * far };
       if (standsAt(bodyAt(to.x, to.y, next.h), zone.view, draft.config)) next = { ...next, ...to };
-      for (const one of playersWithin(next.x, next.y, radius)) struck.add(one.profileId);
+      strikeWithin(draft, zone, next, radius, struck);
       break;
     }
+    case "roll":
+      // A roll goes on past where it aimed, leg after leg off the walls (5.12).
+      next = roll(draft, zone, next, toward(next.x, next.y, windup.x, windup.y), attack, struck);
+      break;
     case "shot":
     case "fan": {
       const aim = toward(next.x, next.y, windup.x, windup.y);
       const count = attack.kind === "fan" ? (attack.count ?? 3) : 1;
+      const foes = [
+        ...draft
+          .sortedPlayers(zone.id)
+          .map((one) => ({ x: one.body.x, y: one.body.y, h: one.body.h, player: one.profileId })),
+        ...zone.combat.companions.map((one) => ({
+          x: one.x,
+          y: one.y,
+          h: one.h,
+          player: null,
+          villager: one.villager,
+        })),
+      ].filter((one) => sameFloor(one, next));
       for (let shot = 0; shot < count; shot++) {
         const way = turn(aim, (shot - (count - 1) / 2) * rules.volleyDegrees);
-        const first = draft
-          .sortedPlayers(zone.id)
-          .filter((one) => sameFloor(one.body, next))
-          .map((one) => ({ one, ...alongRay(next.x, next.y, way, one.body.x, one.body.y) }))
+        const first = foes
+          .map((one) => ({ one, ...alongRay(next.x, next.y, way, one.x, one.y) }))
           .filter(
             ({ along, across }) =>
               along > 0 && along <= attack.range + 0.5 && across <= rules.lineWidth,
           )
-          .sort((a, b) => a.along - b.along)[0];
-        if (first) struck.add(first.one.profileId);
+          .sort((a, b) => a.along - b.along)[0]?.one;
+        if (first?.player) struck.players.add(first.player);
+        else if (first && "villager" in first) struck.companions.add(first.villager);
       }
       break;
     }
@@ -748,14 +1006,24 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
       break;
     }
     case "yawn":
-      // An opening, not a hit (the Great Puffbun, 6b).
+      // An opening, not a hit: it began with the wind-up (startAttack).
       break;
     default:
-      for (const one of playersWithin(windup.x, windup.y, radius)) struck.add(one.profileId);
+      strikeWithin(draft, zone, { x: windup.x, y: windup.y, h: next.h }, radius, struck);
   }
   updateCreature(zone, next);
-  for (const profileId of struck) hitPlayer(draft, zone, profileId, next, attack);
-  return creatureById(zone, next.id) ?? next;
+  for (const profileId of struck.players) hitPlayer(draft, zone, profileId, next, def, attack);
+  for (const villager of struck.companions) hitCompanion(draft, zone, villager, next, def, attack);
+  const after = creatureById(zone, next.id) ?? next;
+  if (attack.thenDizzySec !== undefined && after.health > 0) {
+    return makeDizzy(draft, zone, after, attack.thenDizzySec, 1);
+  }
+  return after;
+}
+
+/** The damage of a creature's attack before defense: softened for a boss in Assist mode. */
+function attackDamage(draft: Draft, def: CreatureDef, attack: CreatureAttackDef): number {
+  return attack.damage * (assisted(draft, def) ? draft.balance.combat.assist.damageMul : 1);
 }
 
 /** A creature's hit on a player: missed while they roll or just after a hit, blocked by a shield. */
@@ -764,27 +1032,21 @@ function hitPlayer(
   zone: ZoneDraft,
   profileId: string,
   creature: Creature,
+  def: CreatureDef,
   attack: CreatureAttackDef,
 ): void {
   const player = draft.player(profileId);
   if (!player || player.combat.down) return;
   if (dodging(player.body) || player.combat.safeUntilTick > draft.tick) return;
   const rules = draft.balance.combat;
-  const shield = shieldOf(zone, profileId);
-  if (shield) {
-    // The guard takes the hit and pricks back.
-    const weapon = weaponOf(draft, player.weapons[shield.slot]);
-    const guard = weapon?.attacks[shield.attack];
-    emitHit(draft, zone, { kind: "player", profileId }, 0, player.body);
-    if (weapon && guard && attack.damage > 0) {
-      const numbers = attackNumbers(draft, player, weapon, guard, player.weapons[shield.slot]);
-      hitCreature(draft, zone, player, creature, numbers, guard);
-    }
+  if (
+    guarded(draft, zone, playerFighter(player), { kind: "player", profileId }, creature, attack)
+  ) {
     return;
   }
   const defense = statOf(draft, player, ["defense"]).add;
-  const amount =
-    attack.damage > 0 ? Math.max(1, Math.round(attack.damage - defense * rules.defenseMul)) : 0;
+  const damage = attackDamage(draft, def, attack);
+  const amount = damage > 0 ? Math.max(1, Math.round(damage - defense * rules.defenseMul)) : 0;
   let next: Player = {
     ...player,
     health: Math.max(0, player.health - amount),
@@ -819,6 +1081,8 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   const def = start ? draft.lookups.creature(start.def) : undefined;
   if (!start || !def || start.health <= 0) return;
   let creature = start;
+  // Sitting dizzy: it does nothing at all.
+  if (creature.dizzyUntilTick > draft.tick) return;
   if (creature.windup) {
     if (draft.tick >= creature.windup.landsAtTick) landAttack(draft, zone, creature, def);
     return;
@@ -827,7 +1091,7 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   const attacks = attacksOf(def, creature);
   const index = target ? readyAttack(draft, creature, attacks, target) : undefined;
   if (target && index !== undefined) {
-    updateCreature(zone, startAttack(draft, zone, creature, attacks, index, target));
+    updateCreature(zone, startAttack(draft, zone, creature, def, attacks, index, target));
     return;
   }
   const step = creatureSpeed(draft, creature, def);
@@ -838,12 +1102,10 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
       break;
     case "guard": {
       const leash = rules.leashTiles;
-      const fromHome = target
-        ? dist(target.body.x, target.body.y, creature.home.x, creature.home.y)
-        : 0;
+      const fromHome = target ? dist(target.x, target.y, creature.home.x, creature.home.y) : 0;
       if (target && fromHome <= leash + reach) {
-        if (dist(creature.x, creature.y, target.body.x, target.body.y) > reach * 0.8) {
-          creature = stepToward(draft, zone, creature, target.body, step);
+        if (dist(creature.x, creature.y, target.x, target.y) > reach * 0.8) {
+          creature = stepToward(draft, zone, creature, target, step);
         }
       } else {
         creature = stepToward(draft, zone, creature, creature.home, step);
@@ -852,9 +1114,9 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
     }
     case "skittish": {
       if (target) {
-        const d = dist(creature.x, creature.y, target.body.x, target.body.y);
-        if (d < reach * 0.6) creature = stepToward(draft, zone, creature, target.body, step, true);
-        else if (d > reach) creature = stepToward(draft, zone, creature, target.body, step);
+        const d = dist(creature.x, creature.y, target.x, target.y);
+        if (d < reach * 0.6) creature = stepToward(draft, zone, creature, target, step, true);
+        else if (d > reach) creature = stepToward(draft, zone, creature, target, step);
       } else {
         creature = roam(draft, zone, creature, step);
       }
@@ -863,8 +1125,8 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
     default: {
       // Wanderers, chargers, drifters and bosses close in; with nobody near they amble.
       if (target) {
-        if (dist(creature.x, creature.y, target.body.x, target.body.y) > reach * 0.8) {
-          creature = stepToward(draft, zone, creature, target.body, step);
+        if (dist(creature.x, creature.y, target.x, target.y) > reach * 0.8) {
+          creature = stepToward(draft, zone, creature, target, step);
         }
       } else if (def.behavior !== "boss") {
         creature = roam(draft, zone, creature, step * 0.5);
@@ -1068,13 +1330,229 @@ function downTick(draft: Draft, zone: ZoneDraft): void {
   }
 }
 
+// Companions (call 40, D-099)
+
+function updateCompanion(zone: ZoneDraft, next: Companion): void {
+  zone.setCombat({
+    ...zone.combat,
+    companions: zone.combat.companions.map((one) => (one.villager === next.villager ? next : one)),
+  });
+}
+
+function setVillagerOf(draft: Draft, id: string, villager: Villager): void {
+  draft.villagers = { ...draft.villagers, [id]: villager };
+}
+
+/** The villager along with a player, if any. */
+export function companionOf(draft: Draft, profileId: string): string | undefined {
+  return Object.entries(draft.villagers).find(([, one]) => one.companionOf === profileId)?.[0];
+}
+
+/** True while a villager is off with their player in another zone: they are not at home. */
+export function awayAsCompanion(draft: Draft, villager: Villager): boolean {
+  if (!villager.companionOf) return false;
+  const owner = draft.player(villager.companionOf);
+  return owner !== undefined && owner.zoneId !== HOME_ZONE;
+}
+
+/**
+ * A companion goes home: sent home, worn out (back from the next 6:00), or
+ * because their player left the dungeon or the world. They walk home at once.
+ */
+export function releaseCompanion(draft: Draft, profileId: string, worn = false): void {
+  const id = companionOf(draft, profileId);
+  const villager = id ? draft.villagers[id] : undefined;
+  if (!id || !villager) return;
+  setVillagerOf(draft, id, {
+    ...villager,
+    companionOf: null,
+    restsUntilDay: worn ? draft.clock.day + 1 : villager.restsUntilDay,
+  });
+  for (const zoneId of draft.liveZoneIds()) {
+    const zone = draft.zone(zoneId);
+    if (!zone || !zone.combat.companions.some((one) => one.villager === id)) continue;
+    const key = COMPANION_KEY + id;
+    zone.setCombat({
+      ...zone.combat,
+      companions: zone.combat.companions.filter((one) => one.villager !== id),
+      lasting: zone.combat.lasting.filter((one) => one.owner !== key),
+    });
+  }
+  draft.out.push({ type: "companion", profileId, villager: null, worn });
+}
+
+/**
+ * `companionInvite`: a villager at 4 hearts or more comes along, asked
+ * standing at a gangplank (or any link). `villager` null sends them home.
+ */
+export function inviteCompanion(
+  draft: Draft,
+  player: Player,
+  villager: string | null,
+  linkNear: boolean,
+): GameReject | undefined {
+  if (villager === null) {
+    if (!companionOf(draft, player.profileId)) return "not_allowed";
+    releaseCompanion(draft, player.profileId);
+    return undefined;
+  }
+  const def = draft.lookups.villager(villager);
+  const one = draft.villagers[villager];
+  if (!def || !one || !signatureOf(draft, villager)) return "not_allowed";
+  if (!linkNear) return "too_far";
+  if (heartsOf(draft, player, villager) < draft.balance.villagers.companionHearts)
+    return "few_hearts";
+  if (one.companionOf === player.profileId) return undefined;
+  if (one.companionOf !== null || one.scene || one.restsUntilDay > draft.clock.day) return "busy";
+  // One each (perPlayer): a new friend takes the place of the one before.
+  if (companionOf(draft, player.profileId)) releaseCompanion(draft, player.profileId);
+  setVillagerOf(draft, villager, { ...one, companionOf: player.profileId, path: null });
+  draft.out.push({ type: "companion", profileId: player.profileId, villager, worn: false });
+  return undefined;
+}
+
+/** A creature's hit on a companion: worn out at 0 health, they walk home (call 40). */
+function hitCompanion(
+  draft: Draft,
+  zone: ZoneDraft,
+  villager: string,
+  creature: Creature,
+  def: CreatureDef,
+  attack: CreatureAttackDef,
+): void {
+  const one = zone.combat.companions.find((c) => c.villager === villager);
+  if (!one || one.safeUntilTick > draft.tick) return;
+  const target: CombatTarget = { kind: "companion", villager };
+  if (guarded(draft, zone, companionFighter(one), target, creature, attack)) return;
+  const damage = attackDamage(draft, def, attack);
+  const amount = damage > 0 ? Math.max(1, Math.round(damage)) : 0;
+  const rules = draft.balance.combat;
+  const next: Companion = {
+    ...one,
+    health: Math.max(0, one.health - amount),
+    safeUntilTick: draft.tick + ticks(rules.iframesSec),
+  };
+  updateCompanion(zone, next);
+  emitHit(draft, zone, target, amount, next);
+  if (next.health <= 0) releaseCompanion(draft, one.owner, true);
+}
+
+/** Their weapon fires what is ready and has a target, by the player's rules. */
+function companionWeapons(draft: Draft, zone: ZoneDraft, villager: string): void {
+  const weapon = signatureOf(draft, villager);
+  if (!weapon) return;
+  weapon.attacks.forEach((attack, index) => {
+    if (attack.every !== undefined) return;
+    const one = zone.combat.companions.find((c) => c.villager === villager);
+    if (!one || (one.ready[String(index)] ?? 0) > draft.tick) return;
+    if (!fire(draft, zone, companionFighter(one), 0, index)) return;
+    const after = zone.combat.companions.find((c) => c.villager === villager) ?? one;
+    const numbers = attackNumbers(draft, null, weapon, attack, null);
+    const ready = { ...after.ready, [String(index)]: draft.tick + numbers.cooldownTicks };
+    const fired = index === 0 ? after.fired + 1 : after.fired;
+    updateCompanion(zone, { ...after, ready, fired });
+    if (index !== 0) return;
+    weapon.attacks.forEach((extra, extraIndex) => {
+      if (extra.every === undefined || fired % extra.every !== 0) return;
+      const now = zone.combat.companions.find((c) => c.villager === villager);
+      if (now) fire(draft, zone, companionFighter(now), 0, extraIndex);
+    });
+  });
+}
+
+/**
+ * Companions in a zone that fights: one comes in beside a player who brought
+ * them, keeps within `follow` tiles of them, faces the nearest creature and
+ * fights. One whose player is gone from the zone goes with them.
+ */
+function companionsTick(draft: Draft, zone: ZoneDraft): void {
+  const rules = draft.balance.companion;
+  for (const player of draft.sortedPlayers(zone.id)) {
+    const id = companionOf(draft, player.profileId);
+    if (!id || zone.combat.companions.some((one) => one.villager === id)) continue;
+    const { x, y, h } = player.body;
+    const one: Companion = {
+      villager: id,
+      owner: player.profileId,
+      x,
+      y,
+      h,
+      aim: player.aim,
+      health: rules.health,
+      maxHealth: rules.health,
+      ready: {},
+      fired: 0,
+      safeUntilTick: draft.tick,
+    };
+    zone.setCombat({ ...zone.combat, companions: [...zone.combat.companions, one] });
+  }
+  const step = rules.speed / ticks(1);
+  for (const start of [...zone.combat.companions]) {
+    const owner = draft.player(start.owner);
+    if (
+      !owner ||
+      owner.zoneId !== zone.id ||
+      draft.villagers[start.villager]?.companionOf !== owner.profileId
+    ) {
+      zone.setCombat({
+        ...zone.combat,
+        companions: zone.combat.companions.filter((one) => one.villager !== start.villager),
+      });
+      continue;
+    }
+    const body = owner.body;
+    const d = dist(start.x, start.y, body.x, body.y);
+    let one = start;
+    if (d > rules.follow * 2 || !sameFloor(one, body)) {
+      // Left far behind (stairs, a fall): they catch up at once.
+      one = { ...one, x: body.x, y: body.y, h: body.h };
+    } else if (d > rules.follow / 2) {
+      const way = toward(one.x, one.y, body.x, body.y);
+      const travel = Math.min(step, d - rules.follow / 4);
+      const x = one.x + way.dx * travel;
+      const y = one.y + way.dy * travel;
+      if (standsAt(bodyAt(x, y, one.h), zone.view, draft.config)) one = { ...one, x, y, aim: way };
+    }
+    const near = creaturesNear(zone, companionFighter(one), draft.balance.combat.aggroTiles)[0];
+    if (near) one = { ...one, aim: toward(one.x, one.y, near.x, near.y) };
+    if (one !== start) updateCompanion(zone, one);
+    companionWeapons(draft, zone, one.villager);
+  }
+}
+
+// Bosses (6.8)
+
+/** A boss's health follows the players in its zone, keeping how hurt it is. */
+function scaleBosses(draft: Draft, zone: ZoneDraft): void {
+  const players = Math.max(1, draft.sortedPlayers(zone.id).length);
+  for (const creature of zone.combat.creatures) {
+    if (creature.scaledFor === players || creature.health <= 0) continue;
+    const def = draft.lookups.creature(creature.def);
+    if (!def || def.behavior !== "boss") continue;
+    const maxHealth = Math.round(
+      def.health * (1 + draft.balance.combat.bossPerExtraPlayer * (players - 1)),
+    );
+    const health = Math.max(1, Math.round((creature.health / creature.maxHealth) * maxHealth));
+    updateCreature(zone, { ...creature, maxHealth, health, scaledFor: players });
+  }
+}
+
+/** `setAssist`: any member may turn Assist mode on or off for the world (6.8, D-112). */
+export function setAssist(draft: Draft, on: boolean): void {
+  if (draft.assist === on) return;
+  draft.assist = on;
+  draft.out.push({ type: "assist", on });
+}
+
 /** One tick of the fight in every live zone that fights (6.8). Nowhere else does anything happen. */
 export function combatTick(draft: Draft): void {
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone || !zone.fights) continue;
+    scaleBosses(draft, zone);
     statusTick(draft, zone);
     for (const player of draft.sortedPlayers(zoneId)) playerWeapons(draft, zone, player.profileId);
+    companionsTick(draft, zone);
     lastingTick(draft, zone);
     for (const creature of [...zone.combat.creatures]) creatureTick(draft, zone, creature.id);
     soothe(draft, zone);

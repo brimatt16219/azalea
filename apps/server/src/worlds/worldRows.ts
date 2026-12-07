@@ -215,6 +215,8 @@ const StateRow = z.discriminatedUnion("saveVersion", [
         }),
       ),
     }),
+    /** Assist mode (v0.4, 6.8). Missing in saves from before it: off. */
+    assist: z.boolean().optional(),
   }),
 ]);
 

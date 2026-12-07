@@ -15,7 +15,7 @@ import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
 import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
-import { travel } from "./zones";
+import { linkNear, travel } from "./zones";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -62,7 +62,7 @@ import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
-import { weaponSlotsOpen } from "./combat";
+import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
 
@@ -1126,6 +1126,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     }
     case "equip":
       return equip(draft, player, action.from, action.to);
+    case "companionInvite":
+      return inviteCompanion(draft, player, action.villager, linkNear(draft, zone, player));
+    case "setAssist":
+      setAssist(draft, action.on);
+      return undefined;
     case "sleepVote":
       return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":

@@ -74,13 +74,15 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   setEasy: { easy: true },
   setBindings: { bindings: { "key.openBag": "KeyB", "pad.leap": "b1", "key.undo": "Ctrl+KeyY" } },
   equip: { seq: 9, from: { c: "inv", slot: 3 }, to: { c: "weapon", slot: 0 } },
+  companionInvite: { seq: 9, villager: "villager.bram" },
+  setAssist: { seq: 9, on: true },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 39 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 41 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(39);
+    expect(types).toHaveLength(41);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -335,6 +337,7 @@ const welcome = {
   clock: { day: 3, tickOfDay: 16_800 },
   weather: { today: "weather.rain", current: 2 },
   blooms: 1,
+  assist: false,
   plots: [{ px: 1, py: 0, feature: "plot.pond" }],
   requests: [
     { villager: "villager.fern", kind: "bring", ref: { tag: "crop" }, count: 4, doneBy: null },
@@ -364,6 +367,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   zone: { zoneId: "zone.meadow_shelf", bounds: { minX: 0, minY: 0, maxX: 239, maxY: 47 } },
   fired: {
     profileId: "p1",
+    villager: null,
     weapon: "weapon.twig_blade",
     attack: 0,
     x: 3.5,
@@ -383,6 +387,9 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   soothed: { creature: 4, def: "creature.puffbun", x: 3.5, y: 5.5 },
   down: { profileId: "p1" },
   revived: { profileId: "p1", by: null },
+  dizzy: { creature: 4, untilTick: 1300 },
+  companion: { villager: "villager.bram", worn: false },
+  assist: { on: true },
   blockDelta: {
     zoneId: "home",
     changes: [
@@ -768,8 +775,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 28", () => {
-  expect(PROTOCOL_VERSION).toBe(28);
+test("the protocol is at version 29", () => {
+  expect(PROTOCOL_VERSION).toBe(29);
 });
 
 describe("bindings (12)", () => {
@@ -821,4 +828,20 @@ test("combat messages: a dodge flag, an equip between known slots, a hit on a pl
     }),
   ).toBe(true);
   expect(parses("revived", { profileId: "p1", by: "p2" })).toBe(true);
+});
+
+test("companions: asked along or sent home, hit as companions, firing as themselves", () => {
+  expect(ok("companionInvite", { seq: 1, villager: null })).toBe(true);
+  expect(ok("companionInvite", { seq: 1, villager: "bram" })).toBe(false);
+  expect(
+    parses("hit", {
+      target: { kind: "companion", villager: "villager.bram" },
+      amount: 4,
+      crit: false,
+      heal: false,
+      x: 1,
+      y: 2,
+    }),
+  ).toBe(true);
+  expect(parses("companion", { villager: null, worn: true })).toBe(true);
 });

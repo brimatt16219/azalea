@@ -69,6 +69,8 @@ export const VillagerState = schema(
     facing: t.uint8(),
     /** Index into `PLAYER_ACTIONS` (idle, walk or sleep). */
     action: t.uint8(),
+    /** Health out of 255: full at home, less for a companion hurt in a dungeon (v0.4, call 40). */
+    health: t.uint8(),
   },
   "VillagerState",
 );

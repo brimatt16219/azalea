@@ -390,6 +390,8 @@ export const balance = {
     /** Hearts from which a villager's shop is cheaper, and by how much. */
     discountHearts: 2,
     discount: 0.05,
+    /** Hearts from which a villager comes along as a companion (call 40). */
+    companionHearts: 4,
     /** Days a favorite dish lifts happiness. */
     fedDays: 3,
   },
@@ -437,6 +439,8 @@ export const balance = {
     lineWidth: 0.6,
     /** The spread between the shots of a volley, in degrees. */
     volleyDegrees: 20,
+    /** A yawn stays open this long after it lands, for something thrown in (5.12). */
+    yawnSec: 1,
   },
   /**
    * The base numbers of each weapon class (call 42): reach in tiles, seconds
@@ -451,8 +455,11 @@ export const balance = {
   },
   /** Odette's tempering (5.17): up to this level, each adding this much power. */
   temper: { maxLevel: 5, perLevel: 0.1 },
-  /** A companion stays this close to its player, one each (call 40). */
-  companion: { follow: 4, perPlayer: 1 },
+  /**
+   * A companion stays this close to its player, one each (call 40), with
+   * health of 5 hearts and a walk a little quicker than a player's.
+   */
+  companion: { follow: 4, perPlayer: 1, health: 100, speed: 5 },
   /** Heart scenes (6.3): how long a line stays, how long a walk may take, how far the player may stray. */
   scenes: {
     saySec: 3,

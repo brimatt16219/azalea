@@ -13,7 +13,7 @@ export const PLAYER_ACTIONS = ["idle", "walk", "tool", "falling", "sleep"] as co
 export type PlayerAction = (typeof PLAYER_ACTIONS)[number];
 
 /** What a creature is doing: standing, moving, or winding up an attack (v0.4). */
-export const CREATURE_ACTIONS = ["idle", "walk", "windup"] as const;
+export const CREATURE_ACTIONS = ["idle", "walk", "windup", "dizzy"] as const;
 export type CreatureAction = (typeof CREATURE_ACTIONS)[number];
 
 /** Where a character's fishing line is, as friends see it: none, waiting, bite or reeling (v0.3). */

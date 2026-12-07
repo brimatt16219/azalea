@@ -18,7 +18,7 @@ import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
-import { spawnCreature } from "./combat";
+import { releaseCompanion, spawnCreature } from "./combat";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
 export function createZoneState(
@@ -52,6 +52,7 @@ export const EMPTY_WORLD = {
   weather: { today: "weather.clear", current: 0 },
   daily: {},
   blooms: 0,
+  assist: false,
   plots: {},
   sleep: { vote: null, stayUp: false },
   villagers: {},
@@ -218,6 +219,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       breaking: null,
       lying: null,
     };
+    releaseCompanion(draft, player.profileId);
     draft.removePlayer(player.profileId);
     freezeIfEmpty(draft, player.zoneId);
     draft.out.push({ type: "left", player });
