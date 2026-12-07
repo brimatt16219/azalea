@@ -10,6 +10,7 @@
 
 - Stats: health (hearts, 20 HP each, start with 5 hearts, healed by food, D-087), attack, defense, crit chance, move speed.
 - **Auto-attack (D-071), in the manner of Vampire Survivors.** Equipped weapons attack by themselves whenever a creature is in their range. The player walks and dodges. There is no aiming and no attack button, which plays the same on a phone, a gamepad and a keyboard.
+- **Manual mode (D-151).** A player who likes to aim turns auto off: they draw their weapons, aim, and hold attack, as in Core Keeper or Terraria. The numbers are the same in both modes.
 - **Weapon slots:** one at the start, a second after the second Blooming, a third after the fourth. Weapons sit in their own slots, apart from the hotbar, so tools stay in hand while exploring.
 - **Weapons** each have an attack pattern, an effect drawn with engine particles or a baked set piece (D-064), and abilities that trigger by themselves on their own timers. Roles mix freely:
 
@@ -42,8 +43,8 @@
 | Frost Spire | Snow Puff, Icicle Bat, Rime Stag | |
 | Mushroom Hollow | Sporeling, Cap Crawler, Glowmoth | |
 | Storm Reef | Static Eel, Thunder Gull | |
-| Ember Crag | Cinder Pup, Slag Snail | |
-| Ancient Ruins | Clockwork Sentry, Dust Scholar | Relics |
+| Ember Crag | Cinder Pup, Slag Snail, Ash Moth | |
+| Ancient Ruins | Clockwork Sentry, Dust Scholar, Ivy Creeper | Relics |
 | Underside | Gloom Mote, Hollow Lantern, Root Lurker | Light matters |
 | Realms | Unique sets per realm | |
 
@@ -72,7 +73,7 @@ The other bosses:
 
 | Boss | Where | Mechanic |
 |---|---|---|
-| Dune Warden, Rime Stag King, Mycelial Mother | Biome islands | One each, need any three for the chapter |
+| Dune Warden, Rime Stag King, Mycelial Mother, Old Smolder, Ruin Sentinel | Biome islands | One each (the last two added in D-149), need any three for the chapter |
 | The Unraveled | Aspectry | Match aspects |
 | The Lamplighter | Underside | Keep braziers lit |
 | Realm wardens (3) | Realms | Use realm traversal gear |

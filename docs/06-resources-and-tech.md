@@ -129,7 +129,7 @@ Cozy take on mob farms.
 
 - **Rope bridge and zipline:** early links between nearby islands.
 - **Sky-boat:** Gale, player-steered, carries 2 players and a small chest.
-- **Sky rails:** track laid between owned islands, carts for players and cargo, stations with schedules (load until full, wait for time). Carts are simulated abstractly when no player is near (travel time only).
+- **Carts and track (v0.5, D-148):** ready-made carts (engine, rider, cargo, hand) on track players lay anywhere on one island, the engine wound on Torque. **Sky rails (v0.6):** track between owned islands, stations with schedules (load until full, wait for time), signals, and villagers riding. Carts are simulated abstractly when no player is near (travel time only).
 - **Airship:** Logistics capstone. A buildable multiblock hull with an interior pocket room, parks at an Airship Dock, carries the whole group and cargo to far islands and realms. Routes can be automated for cargo between docks.
 
 ## Sprout additions
@@ -180,7 +180,7 @@ Inspired by SkyFactory 4's resource trees. A planned alternative to random sievi
 
 Inspired by Create.
 
-- **Glue** binds a set of blocks into a contraption attached to a **bearing** (rotates), **piston** (slides), **pulley** (raises and lowers) or **cart assembler** (rides rails).
+- **Glue** binds a set of blocks into a contraption attached to a **bearing** (rotates), **piston** (slides), **pulley** (raises and lowers). Carts are ready-made, so there is no cart assembler (D-148).
 - Uses: elevators, drawbridges, hidden doors, rotating sail towers, drill carts that mine a stone spring wall, harvesters on a sliding gantry over a field.
 - Contraptions run on Torque. While moving they are a single entity with a collision shape. Block count limit per contraption protects the tick budget.
 - Players and villagers can ride them.

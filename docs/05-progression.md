@@ -98,7 +98,7 @@ The game must be 100 percent completable by a single player.
 
 - Signature structure: the Great Windmill and the Helm.
 - Capstone: an unattended kinetic sieve line, the island sailed to 3 sky regions, 3 anchored islands discovered, a contraption built, and the Gale Roost cleared (boss: the Squall Matron).
-- The Blooming brings: the sky sailor's crew, tinkerer, cartographer, guard captain, the Kite and Cloud Fair, and the Calling Stones.
+- The sky sailor, tinkerer, cartographer and guard captain arrive during Gale as their systems are used (D-150). The Blooming brings the Kite and Cloud Fair and the Calling Stones.
 
 ## Bloom 4: Canopy
 
