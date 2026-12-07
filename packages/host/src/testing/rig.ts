@@ -19,7 +19,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 31;
+const PROTOCOL = 32;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -156,6 +156,15 @@ export class Rig {
     );
     if (!result.ok) throw new Error(`join refused: ${result.reason}`);
     return new Client(this, sessionId, profileId);
+  }
+
+  /**
+   * Changes the live game between two ticks, as a rule would (a creature at
+   * 0 health, as from a last hit). Only for what a test cannot reach by messages.
+   */
+  patchGame(change: (game: GameState) => GameState): void {
+    const host = this.host as unknown as { game: GameState };
+    host.game = change(host.game);
   }
 
   /** Runs the world for a number of ticks of real time. */

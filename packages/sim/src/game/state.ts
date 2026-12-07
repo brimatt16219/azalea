@@ -283,6 +283,12 @@ export interface DungeonState {
   readonly rests: Readonly<Record<string, Spot>>;
   /** Where each character came into the room they are in: a fall into a chasm puts them back there. */
   readonly entries: Readonly<Record<string, Spot & { readonly room: string }>>;
+  /** Bosses soothed here, by creature: they never come back (D-107). */
+  readonly soothed: readonly string[];
+  /** Who has had what a soothed boss gives, by creature: each character once (row 7c, D-115). */
+  readonly thanked: Readonly<Record<string, readonly string[]>>;
+  /** The day the island's creatures last came back, once its Keeper is soothed (D-095). */
+  readonly restockDay: number;
 }
 
 export type EventKind =
@@ -1098,6 +1104,23 @@ export type GameEvent =
       readonly ty: number;
       readonly hit: SlingHit;
     }
+  /** A soothed boss gave a player what it held (row 7c): the dungeon item, the Keystone Seed. */
+  | {
+      readonly type: "gave";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly creature: string;
+      readonly items: readonly { readonly item: string; readonly count: number }[];
+    }
+  /** A trial totem brought out a wave (row 7c), from 0. */
+  | {
+      readonly type: "trialWave";
+      readonly zoneId: string;
+      readonly room: string;
+      readonly wave: number;
+    }
+  /** A dungeon island drifted in and docked at the home island's edge (6.9). */
+  | { readonly type: "docked"; readonly dungeon: string; readonly zoneId: string }
   /** A wind vent carried a player over a gap (row 7b). */
   | {
       readonly type: "carried";

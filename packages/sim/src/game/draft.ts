@@ -664,6 +664,8 @@ export class Draft {
   /** With a `missing` refusal: what a kitchen lacks (6.7). */
   missing: readonly CookNeed[] | null = null;
   private readonly zones = new Map<string, ZoneDraft>();
+  /** Zones made during this step. */
+  private readonly added = new Map<string, ZoneState>();
 
   constructor(
     private readonly base: GameState,
@@ -744,10 +746,20 @@ export class Draft {
     return this.ctx.balance;
   }
 
+  get content(): GameContext["content"] {
+    return this.ctx.content;
+  }
+
+  /** Adds a zone made during this step (a dungeon island docking). One already there is kept. */
+  addZone(id: string, zone: ZoneState): void {
+    if (this.base.zones[id] || this.added.has(id)) return;
+    this.added.set(id, zone);
+  }
+
   zone(id: string): ZoneDraft | undefined {
     let zone = this.zones.get(id);
     if (!zone) {
-      const base = this.base.zones[id];
+      const base = this.base.zones[id] ?? this.added.get(id);
       if (!base) return undefined;
       zone = new ZoneDraft(id, base, this);
       this.zones.set(id, zone);
@@ -762,7 +774,7 @@ export class Draft {
 
   /** Zone ids in the one fixed order every rule uses. */
   zoneIds(): string[] {
-    return Object.keys(this.base.zones).sort();
+    return [...new Set([...Object.keys(this.base.zones), ...this.added.keys()])].sort();
   }
 
   /** The zones that are not frozen, in the same order: only these tick (D-110). */
@@ -835,6 +847,7 @@ export class Draft {
   /** The state after this step. Players whose ground changed are re-seated (6.2). */
   finish(): GameState {
     let zones = this.base.zones;
+    for (const [id, zone] of this.added) zones = { ...zones, [id]: zone };
     this.forgetEdited();
     for (const [id, zone] of this.zones) {
       if (zone.blocksChanged) {

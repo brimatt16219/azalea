@@ -938,6 +938,8 @@ export const DungeonViewSchema = z.strictObject({
   solved: z.array(RoomIdSchema),
   /** Mural fragments found, 1 to 5. */
   murals: z.array(z.number().int().min(1).max(5)),
+  /** Bosses soothed: a Keeper among them stays calm in her room, to be visited (row 7c). */
+  soothed: z.array(CreatureIdSchema),
 });
 export type DungeonView = z.infer<typeof DungeonViewSchema>;
 
@@ -1093,7 +1095,22 @@ export const serverMessages = {
     z.strictObject({ kind: z.literal("puzzleSolved"), room: RoomIdSchema }),
     /** A wind vent blew a player over a gap, to here. */
     z.strictObject({ kind: z.literal("carried"), profileId: id, x: coord, y: coord }),
+    /** A soothed boss gave a player what it held (the dungeon item, the Keystone Seed). */
+    z.strictObject({
+      kind: z.literal("gave"),
+      profileId: id,
+      creature: CreatureIdSchema,
+      items: z.array(ItemStackSchema).max(16),
+    }),
+    /** A trial totem brought out a wave, from 0. */
+    z.strictObject({
+      kind: z.literal("trialWave"),
+      room: RoomIdSchema,
+      wave: z.number().int().min(0).max(16),
+    }),
   ]),
+  /** A dungeon island drifted in and docked at the home island's edge, to everyone (6.9). */
+  docked: z.strictObject({ dungeon: DungeonIdSchema, zoneId: id }),
   /**
    * A seed from a sling flew from a player to where it stopped, and what it
    * did there (5.12), to everyone in the zone.

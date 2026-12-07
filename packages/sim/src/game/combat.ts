@@ -10,7 +10,7 @@ import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
-import { restOf, roomCleared } from "./dungeons";
+import { bossSoothed, brambleCut, restOf, roomCleared } from "./dungeons";
 import { addXp, statOf } from "./skills";
 import { HOME_ZONE } from "@azalea/content";
 import type {
@@ -351,7 +351,8 @@ function hitCreature(
   if (def.frontArmor !== undefined && !options.fromAbove) {
     if (from.dx * found.aim.dx + from.dy * found.aim.dy > 0.5) raw *= def.frontArmor;
   }
-  const amount = Math.max(1, Math.round(raw));
+  // Thorns are cut, not hurt: every hit takes one (a bramble wall, D-115).
+  const amount = def.brittle ? 1 : Math.max(1, Math.round(raw));
   let next: Creature = {
     ...found,
     health: Math.max(0, found.health - amount),
@@ -1214,6 +1215,11 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
   const range = draft.balance.combat.xpTiles;
   for (const creature of gone) {
     const def = draft.lookups.creature(creature.def);
+    // Thorns cut open their bramble wall, which grows back; nobody is owed anything (D-115).
+    if (def?.brittle) {
+      brambleCut(draft, zone, creature.x, creature.y);
+      continue;
+    }
     draft.out.push({
       type: "soothed",
       zoneId: zone.id,
@@ -1224,6 +1230,7 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
     });
     if (!def) continue;
     draft.count("soothed", creature.def);
+    if (def.soothed) bossSoothed(draft, zone, creature.def);
     // The last hit and everyone near: each gets the whole XP and their own roll (cozy co-op).
     const near = draft
       .sortedPlayers(zone.id)

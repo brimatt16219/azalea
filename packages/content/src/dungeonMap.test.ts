@@ -173,6 +173,7 @@ function sample(change: (rooms: RoomDef[]) => RoomDef[] = (r) => r) {
     theme: "test.dungeon.theme",
     template: "zone.t_island",
     docksAfter: [],
+    dock: { at: [0, 0], pier: "block.heartwood_planks" },
     floors: [
       {
         id: "top",

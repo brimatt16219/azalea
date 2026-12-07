@@ -108,7 +108,10 @@ export const dungeonTileEntities = [
   }),
   fixture("puff_pod", "pod", { blocksMovement: true }),
   fixture("bramble_wall", "bramble", { blocksMovement: true }),
-  fixture("trial_totem", "totem", { blocksMovement: true, looks: { lit: "te.trial_totem.lit" } }),
+  fixture("trial_totem", "totem", {
+    blocksMovement: true,
+    looks: { lit: "te.trial_totem.lit", done: "te.trial_totem.lit" },
+  }),
   // Treasure, rest and the story.
   fixture("burrow_chest", "chest", {
     blocksMovement: true,

@@ -218,6 +218,8 @@ const isDungeon = (id: string): id is DungeonView["dungeon"] =>
   content.dungeons.some((def) => def.id === id);
 const isRoom = (id: string): id is DungeonView["cleared"][number] =>
   content.rooms.some((def) => def.id === id);
+const isCreature = (id: string): id is DungeonView["soothed"][number] =>
+  content.creatures.some((def) => def.id === id);
 const isRecipe = (id: string): id is RecipeId => content.recipes.some((def) => def.id === id);
 
 /** A record keyed by villager, with any villager the game no longer has left out. */
@@ -419,6 +421,10 @@ export class WorldHost {
         if (!kit) return refuse("not_allowed");
         if (kit.quests || kit.flags) this.finishQuests(kit.quests ?? [], kit.flags ?? []);
         if (kit.hour !== undefined) this.setHour(kit.hour);
+        if (kit.dawn) {
+          const { hoursPerDay, ticksPerHour } = balance.time;
+          this.apply({ type: "setClock", tickOfDay: hoursPerDay * ticksPerHour - 1 });
+        }
         if (kit.weather !== undefined) this.setWeather(kit.weather);
         if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
         return;
@@ -844,6 +850,7 @@ export class WorldHost {
       cleared: dungeon.cleared.filter(isRoom),
       solved: dungeon.solved.filter(isRoom),
       murals: [...dungeon.murals],
+      soothed: dungeon.soothed.filter(isCreature),
     };
   }
 
@@ -1388,6 +1395,38 @@ export class WorldHost {
           this.toZone(zoneId, { type: "slung", payload });
           break;
         }
+        case "gave":
+          if (isCreature(event.creature)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: {
+                kind: "gave",
+                profileId: event.profileId,
+                creature: event.creature,
+                items: event.items.map((one) => ({ ...one })),
+              },
+            });
+          }
+          dungeons.add(event.zoneId);
+          break;
+        case "trialWave":
+          if (isRoom(event.room)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: { kind: "trialWave", room: event.room, wave: event.wave },
+            });
+          }
+          break;
+        case "docked":
+          // A new island: all of it is saved with the next save (6.9).
+          this.markZoneDirty(event.zoneId);
+          if (isDungeon(event.dungeon)) {
+            this.broadcast({
+              type: "docked",
+              payload: { dungeon: event.dungeon, zoneId: event.zoneId },
+            });
+          }
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -2048,12 +2087,16 @@ export class WorldHost {
   // Saving (section 8)
 
   private markAllDirty(): void {
-    for (const [zoneId, zone] of Object.entries(this.game.zones)) {
-      for (const { cx, cy } of chunksOf(zone.bounds)) {
-        const key = subscriptionKey(zoneId, cx, cy);
-        this.dirtyChunks.add(key);
-        this.dirtyEntityChunks.add(key);
-      }
+    for (const zoneId of Object.keys(this.game.zones)) this.markZoneDirty(zoneId);
+  }
+
+  private markZoneDirty(zoneId: string): void {
+    const zone = this.game.zones[zoneId];
+    if (!zone) return;
+    for (const { cx, cy } of chunksOf(zone.bounds)) {
+      const key = subscriptionKey(zoneId, cx, cy);
+      this.dirtyChunks.add(key);
+      this.dirtyEntityChunks.add(key);
     }
   }
 

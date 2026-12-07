@@ -18,6 +18,8 @@ export interface DevKit {
   readonly flags?: readonly string[];
   readonly hour?: number;
   readonly weather?: string;
+  /** Runs the clock to the next 6:00, for what happens at dawn (an island docking). */
+  readonly dawn?: true;
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
@@ -83,6 +85,22 @@ export const DEV_KITS: readonly DevKit[] = [
     label: "Sprout capstone done",
     items: [],
     quests: sproutCapstone ? [sproutCapstone] : [],
+  },
+  {
+    id: "burrow",
+    label: "Sprout: the Hollow Burrow docks",
+    // The island the first Bloom asks for, then dawn: the Meadow Shelf drifts in (6.9).
+    quests: ["quest.sprout.island_drifts"],
+    dawn: true,
+    items: [
+      { item: "item.twig_blade", count: 1 },
+      { item: "item.thistle_knives", count: 1 },
+      { item: "item.reed_bow", count: 1 },
+      { item: "item.bloom_staff", count: 1 },
+      { item: "item.turnip", count: 10 },
+      { item: "item.dirt", count: 6 },
+      { item: "item.torch", count: 4 },
+    ],
   },
   {
     id: "smith",

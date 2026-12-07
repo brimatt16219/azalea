@@ -1,6 +1,7 @@
 import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { dockIslands } from "./dungeons";
 import { payoutMorning } from "./economy";
 import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
@@ -122,6 +123,8 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   morningHelpers(draft);
+  // A dungeon island whose quests are done drifts in at dawn (6.9).
+  dockIslands(draft);
   villagersMorning(draft);
   villagersDay(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });

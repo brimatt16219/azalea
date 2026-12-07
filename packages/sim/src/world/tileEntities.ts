@@ -172,8 +172,10 @@ export interface TileEntityState {
     readonly shortcut?: "out" | "in";
     /** A plate: the block laid on it, which holds it down for good (row 7b). */
     readonly block?: string;
-    /** A plate a foot left: it stays down until this tick (a puzzle's `holdSec`). */
+    /** A plate a foot left: it stays down until this tick (a puzzle's `holdSec`); a cut bramble grows back then (row 7c). */
     readonly until?: number;
+    /** A trial totem: the wave that is out now, from 0 (row 7c). */
+    readonly wave?: number;
   };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;

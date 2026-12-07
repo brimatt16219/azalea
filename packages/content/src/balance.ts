@@ -395,6 +395,11 @@ export const balance = {
     /** Days a favorite dish lifts happiness. */
     fedDays: 3,
   },
+  /** Dungeon pieces (docs/25-milestone-v0.4-spec.md, 5.12). */
+  dungeon: {
+    /** A cut bramble wall grows back after this long. */
+    brambleRegrowSec: 8,
+  },
   /** Combat (docs/25-milestone-v0.4-spec.md, 5.11 and 5.15). Health counts 20 a heart (D-087). */
   combat: {
     critMul: 1.5,

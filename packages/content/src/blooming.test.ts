@@ -166,12 +166,18 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(content.zoneTemplates[0]?.tileEntities).toEqual([{ def: "te.azalea", at: [2, 3, 9] }]);
   });
 
-  test("the last four quests: the capstone, the petal and the neighbors (5.9)", () => {
-    expect(questOf("ready_to_bloom").needs).toEqual([
+  test("the last quests: the island, the Hollow Burrow, the capstone, the petal and the neighbors (5.9, v0.4 5.13)", () => {
+    expect(questOf("island_drifts").needs).toEqual([
       "quest.sprout.stone_spring",
       "quest.sprout.proper_garden",
       "quest.sprout.three_corners",
       "quest.sprout.resource_tree",
+    ]);
+    // The island the Bloom asks for docks the Meadow Shelf, and the Blooming waits for its Keeper (D-070).
+    expect(questOf("island_drifts").objectives).toEqual(questOf("ready_to_bloom").objectives);
+    expect(questOf("ready_to_bloom").needs).toEqual(["quest.sprout.great_puffbun"]);
+    expect(questOf("great_puffbun").objectives).toEqual([
+      { count: "soothed:creature.great_puffbun", atLeast: 1 },
     ]);
     expect(questOf("ready_to_bloom").objectives).toEqual([
       { tiles: 150 },
@@ -188,8 +194,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     ]);
     expect(questOf("full_house").objectives).toEqual([{ villagers: 4 }]);
     expect(questOf("full_house").rewards.items).toEqual([{ item: "item.satchel_fine", count: 2 }]);
-    // Acceptance test 45, in full: 47 quests, no loop, and every one can be done.
-    expect(quests).toHaveLength(47);
+    // Acceptance test 45, in full: 51 quests, no loop, and every one can be done.
+    expect(quests).toHaveLength(51);
     expect(checkReachability(content).unreachableQuests).toEqual([]);
   });
 

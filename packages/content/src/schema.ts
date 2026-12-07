@@ -1220,6 +1220,10 @@ export const COUNTER_KINDS = [
   "chain_steps",
   /** A heart scene watched to its end, by villager. */
   "scenes",
+  /** A creature soothed, by creature (a mini-boss, a Keeper). */
+  "soothed",
+  /** A dungeon room someone walked into, by room. */
+  "entered",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1805,6 +1809,11 @@ export const CreatureDefSchema = z.strictObject({
   attacks: z.array(CreatureAttackDefSchema),
   /** Damage from in front is times this (a shellbug: go around). */
   frontArmor: z.number().min(0).lt(1).optional(),
+  /**
+   * Not a foe but a thing in the way (a bramble wall, D-115): every hit takes
+   * exactly 1 health, and cutting it gives no XP, drops or count.
+   */
+  brittle: z.literal(true).optional(),
   /** Given one of these, it calms and stops fighting for the run (a puffbun and a turnip). */
   calmedBy: z.array(ItemRefSchema).optional(),
   phases: z
@@ -1885,6 +1894,7 @@ export const PUZZLE_KINDS = [
   "sockets",
   "vents",
   "cracked",
+  "trial",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
@@ -1949,6 +1959,13 @@ export const RoomDefSchema = z.strictObject({
     )
     .optional(),
   spawns: z.array(z.strictObject({ creature: CreatureIdSchema, at: roomCell })).optional(),
+  /**
+   * A challenge room's waves (a `trial` puzzle, D-115): the totem brings out
+   * the first, and each comes when the one before is soothed.
+   */
+  waves: z
+    .array(z.array(z.strictObject({ creature: CreatureIdSchema, at: roomCell })).min(1))
+    .optional(),
   chests: z
     .array(
       z.strictObject({
@@ -1986,6 +2003,15 @@ export const DungeonDefSchema = z.strictObject({
   theme: StringKeySchema,
   template: ZoneTemplateIdSchema,
   docksAfter: z.array(QuestIdSchema),
+  /**
+   * The home cell where its gangplank stands once it docks, out in the void
+   * past the plots; a pier of `pier` blocks runs from it toward home's spawn
+   * until it meets ground (6.9, D-115).
+   */
+  dock: z.strictObject({
+    at: z.tuple([z.number().int(), z.number().int()]),
+    pier: BlockIdSchema,
+  }),
   floors: z
     .array(
       z.strictObject({
