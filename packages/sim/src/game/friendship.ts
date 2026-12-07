@@ -283,7 +283,7 @@ export function talk(
   });
   if (first && !(draft.seen["met"] ?? []).includes(def.id)) {
     draft.see("met", def.id);
-    draft.tally("met");
+    draft.count("met", def.id);
   }
   let points = 0;
   if (was.talkedDay !== day) {

@@ -503,11 +503,18 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
       });
     }
   };
+  // A clear door opens when a room beside it is soothed clear, so it lets a
+  // player through only from a room with creatures (or a trial's waves).
+  const clears = (id: string) => {
+    const def = placed.get(id)?.def;
+    return (def?.spawns?.length ?? 0) > 0 || (def?.waves?.length ?? 0) > 0;
+  };
   const passable = (edge: Edge): boolean => {
     switch (edge.lock) {
       case undefined:
-      case "clear":
         return true;
+      case "clear":
+        return clears(edge.from);
       case "puzzle":
         return edge.puzzleRooms.some((r) => reached.has(r) && solvable(r));
       case "item":

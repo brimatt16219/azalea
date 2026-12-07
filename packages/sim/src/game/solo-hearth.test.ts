@@ -1,8 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { balance, quests as questDefs } from "@azalea/content";
+import { balance, content, quests as questDefs } from "@azalea/content";
 import { Draft } from "./draft";
+import { findRoom } from "./rooms";
+import { villagerCap } from "./villagers";
 import { markerAt, reelPattern } from "./fishing";
-import { World, defs } from "../testing/game";
+import { Delver } from "../testing/delver";
+import { HOME, World, defs } from "../testing/game";
 import { GROUND, ME, ON, SPOT, Solo, rootsAndStone } from "../testing/solo";
 import type { ItemStack } from "../world/tileEntities";
 
@@ -131,7 +134,9 @@ class Hearth extends Solo {
     this.world.tick(1);
     const claimed = new Set(this.world.player(ME).claimed);
     for (const id of Object.keys(this.world.state.quests)) {
-      if (!claimed.has(id) && !this.granted.has(id)) this.do({ type: "claimQuest", questId: id });
+      if (claimed.has(id) || this.granted.has(id)) continue;
+      if (!this.world.player(ME).inventory.includes(null)) this.tidy();
+      this.do({ type: "claimQuest", questId: id });
     }
   }
 
@@ -900,6 +905,8 @@ function bloom(me: Hearth): void {
     if (!me.done(id)) me.granted.add(id);
   }
   me.world.step({ type: "finishQuests", quests: ["quest.sprout.first_petal"], flags: ["bloom.1"] });
+  // The Blooming itself is handed over too: the first petal is open.
+  me.world.state = { ...me.world.state, blooms: Math.max(me.world.state.blooms, 1) };
 
   // Three more springs, then the yard.
   for (const at of AT.springs.slice(1)) me.spring(at);
@@ -1117,6 +1124,320 @@ function kitchen(me: Hearth): void {
   if (new Set(dishes).size !== dishes.length) throw new Error(`a dish came twice: ${dishes}`);
 }
 
+// The Hearth capstone (docs/25-milestone-v0.4-spec.md, section 14 and build order 21).
+
+/**
+ * What the run hands over rather than makes: the stocks a town is built
+ * from (planks by the hundred, bricks, ingots, linen, glass) and the
+ * Hospitality ingredients Hazel sells. Making them is the v0.3 run again at
+ * a larger scale. Everything v0.4 adds is played with its own verbs.
+ */
+const HANDED: Record<string, number> = {};
+
+function given(me: Hearth, item: string, count: number): void {
+  HANDED[item] = (HANDED[item] ?? 0) + count;
+  const max = defs.item(item)?.maxStack ?? 1;
+  let left = count;
+  while (left > 0) {
+    const inventory = [...me.world.player(ME).inventory];
+    let slot = inventory.findIndex((stack) => stack === null);
+    if (slot < 0) {
+      me.tidy();
+      slot = me.world.player(ME).inventory.findIndex((stack) => stack === null);
+      if (slot < 0) throw new Error(`no room in the bag for ${item}`);
+      inventory.splice(0, inventory.length, ...me.world.player(ME).inventory);
+    }
+    const put = Math.min(left, max);
+    inventory[slot] = { item, count: put };
+    me.world.patch(ME, { inventory });
+    left -= put;
+  }
+}
+
+/** Plays on to the next 6:00, and claims what came of it. */
+function dawn(me: Hearth): void {
+  const day = me.world.state.clock.day;
+  me.world.ticksUntil(() => me.world.state.clock.day > day, DAY_TICKS + 100);
+  me.claimAll();
+}
+
+const DAY_TICKS = balance.time.hoursPerDay * balance.time.ticksPerHour;
+
+/** Eight cottages in two rows south of the farm, each a home: a bed, a torch and a stool. */
+const COTTAGES: readonly Cell2[] = [
+  [-21, 8],
+  [-14, 8],
+  [-7, 8],
+  [0, 8],
+  [7, 8],
+  [14, 8],
+  [-7, 16],
+  [0, 16],
+];
+
+/** Stands the player inside a cottage-to-be, on the layer its floor will fill. */
+function standIn(me: Hearth, x: number, y: number): void {
+  me.world.patch(ME, { body: { ...me.world.player(ME).body, x: x + 0.5, y: y + 0.5, h: 2 * ON } });
+}
+
+function talkTo(me: Hearth, id: string): void {
+  const villager = me.world.state.villagers[id];
+  if (!villager) throw new Error(`${id} is not on the island`);
+  const { x, y, z } = { x: Math.floor(villager.pos.x), y: Math.floor(villager.pos.y), z: ON };
+  me.goNear(x, y);
+  me.do({ type: "interact", verb: "talk", x, y, z });
+}
+
+/** Eight homes, the villagers who come to them, a notice board and three projects. */
+function town(me: Hearth): void {
+  for (const [ox, oy] of COTTAGES) {
+    me.tidy();
+    given(me, "item.kit_cottage", 1);
+    standIn(me, ox + 1, oy + 1);
+    me.do({
+      type: "kitPlace",
+      slot: me.slotOf("item.kit_cottage"),
+      rotation: 0,
+      x: ox,
+      y: oy,
+      z: GROUND,
+    });
+    given(me, "item.bed", 1);
+    given(me, "item.torch", 1);
+    given(me, "item.stool", 1);
+    me.place("item.bed", ox + 4, oy + 2, ON);
+    me.place("item.torch", ox + 5, oy + 4, ON);
+    me.place("item.stool", ox + 2, oy + 4, ON);
+  }
+  // Coral comes once three kinds of fish have been found.
+  for (let i = 0; i < 40 && (me.world.state.counters["fish_found"] ?? 0) < 3; i++) me.fish();
+  // Posy comes to an island with a loom.
+  given(me, "item.loom", 1);
+  me.place("item.loom", ...me.freeCell(), ON);
+  dawn(me);
+  dawn(me);
+  const here = Object.keys(me.world.state.villagers);
+  if (here.length < 8) {
+    const draft = new Draft(me.world.state, me.world.ctx, 0);
+    const zone = draft.zone(HOME);
+    const beds = [...me.world.zone.tileEntities.values()].filter((one) => one.def === "te.bed");
+    const rooms = beds.map((bed) => (zone ? JSON.stringify(findRoom(draft, zone, bed)) : "-"));
+    throw new Error(
+      `only ${here.length} villagers came: ${here.join(" ")}; blooms ${me.world.state.blooms} cap ${villagerCap(draft)}; ${rooms.join(" ")}`,
+    );
+  }
+  // Everyone is met, and a notice board goes up in the plaza.
+  for (const id of here) talkTo(me, id);
+  given(me, "item.notice_board", 1);
+  me.place("item.notice_board", ...me.freeCell(), ON);
+  me.claimAll();
+  me.expectDone("quest.hearth.six_neighbors");
+  me.expectDone("quest.hearth.eight_housed");
+}
+
+/** The three projects, on open sky north of the yard: the Town Hearth first. */
+const PROJECTS: readonly (readonly [string, Cell2])[] = [
+  ["project.town_hearth", [-21, -21]],
+  ["project.clock_tower", [-12, -21]],
+  ["project.fishing_pier", [-6, -21]],
+];
+
+/** Places a project's site, gives it what it needs and waits for the morning it opens. */
+function project(me: Hearth, id: string, [ox, oy]: Cell2): void {
+  const def = defs.project(id);
+  const shape = def ? defs.structure(def.structure) : undefined;
+  const piece = shape?.pieces?.find((one) => one.te === def?.piece);
+  if (!def || !piece) throw new Error(`no ${id}`);
+  const site = { x: ox + piece.dx, y: oy + piece.dy, z: GROUND + piece.dz };
+  standIn(me, ox - 1, oy + 1);
+  me.do({ type: "projectPlace", project: id, rotation: 0, x: ox, y: oy, z: GROUND });
+  for (const need of def.needs) {
+    // The soup is cooked on the island; the stocks are handed over.
+    if (need.item === "item.turnip_soup") {
+      if (me.count(need.item) === 0) me.pull(need.item);
+    } else given(me, need.item, need.count);
+    while (me.count(need.item) > 0 && !me.world.state.projects[id]?.full) {
+      me.hold(need.item);
+      standIn(me, site.x - 1, site.y);
+      // Refused once this need is met: the rest stays in the bag.
+      if (me.world.act(ME, { type: "interact", verb: "donate", ...site })) break;
+    }
+  }
+  if (!me.world.state.projects[id]?.full) throw new Error(`${id} is not full`);
+  dawn(me);
+  if (!me.world.state.flags[id]) throw new Error(`${id} did not open`);
+}
+
+/** Enough of something in the bag: from the island first, handed over only if it has none. */
+function ensure(me: Hearth, item: string, count: number): void {
+  if (me.count(item) < count) me.pull(item);
+  if (me.count(item) < count) given(me, item, count - me.count(item));
+}
+
+/** Free ground on the island or the yard: nothing standing on it and nothing above. */
+function freeGround(me: Hearth, x: number, y: number): boolean {
+  return (
+    me.top(x, y) === GROUND &&
+    !me.world.entity(x, y, ON) &&
+    !me.world.block(x, y, ON) &&
+    !me.world.block(x, y, ON + 1)
+  );
+}
+
+/** Ten more dishes, the new ones of Hospitality among them, and a feast at a laid table. */
+function hospitality(me: Hearth): void {
+  const cup = () => {
+    me.craft("recipe.water_cup", 1, AT.sink);
+    return "item.water_cup";
+  };
+  const plan: [Cell2, string[]][] = [
+    [AT.pot, ["item.tomato", "item.tomato", "item.onion"]],
+    [AT.pot, ["item.milk", "item.sugar", "item.flour"]],
+    [AT.skillet, ["item.carrot", "item.sugar"]],
+    [AT.skillet, ["item.egg", "item.egg", "item.onion"]],
+    [AT.skillet, ["item.flour", "item.egg", "item.milk"]],
+    [AT.skillet, ["fish", "item.potato", "item.flour"]],
+    [AT.oven, ["item.flour", "cup"]],
+    [AT.oven, ["item.egg", "item.milk", "item.sugar"]],
+    [AT.oven, ["item.butter", "item.flour", "item.sugar"]],
+    [AT.bowl, ["item.egg", "item.turnip"]],
+  ];
+  const dishes: string[] = [];
+  for (const [at, wanted] of plan) {
+    const items = wanted.map((one) => (one === "fish" ? me.aFish() : one === "cup" ? cup() : one));
+    for (const item of new Set(items)) ensure(me, item, items.filter((one) => one === item).length);
+    dishes.push(me.cook(at, items));
+  }
+  if (new Set(dishes).size !== dishes.length) throw new Error(`a dish came twice: ${dishes}`);
+  me.claimAll();
+
+  // The dining table of the eight homes' reward: two pieces, a stool and three dishes on it.
+  let spot: Cell2 | undefined;
+  for (let y = -12; y <= 3 && !spot; y++) {
+    for (let x = -5; x <= 9 && !spot; x++) {
+      if (freeGround(me, x, y) && freeGround(me, x + 1, y) && freeGround(me, x, y + 1))
+        spot = [x, y];
+    }
+  }
+  if (!spot) throw new Error("no room for a table");
+  const [tx, ty] = spot;
+  ensure(me, "item.dining_table", 2);
+  ensure(me, "item.stool", 1);
+  me.place("item.dining_table", tx, ty, ON);
+  me.place("item.dining_table", tx + 1, ty, ON);
+  me.place("item.stool", tx, ty + 1, ON);
+  const laid = [...new Set(dishes)].slice(0, 3);
+  laid.forEach((dish, index) => {
+    const x = tx + (index < 2 ? 0 : 1);
+    if (me.count(dish) === 0) me.pull(dish);
+    me.use("open", x, ty, ON);
+    me.do({
+      type: "moveItem",
+      from: { c: "inv", slot: me.slotOf(dish) },
+      to: { c: "container", slot: index % 2 },
+      count: 1,
+    });
+    me.do({ type: "containerClose" });
+  });
+  me.goNear(tx, ty + 1);
+  me.do({ type: "interact", verb: "sit", x: tx, y: ty + 1, z: ON });
+  me.world.tick(5);
+  me.claimAll();
+  me.expectDone("quest.hearth.first_feast");
+  me.expectDone("quest.hearth.twenty_five_dishes");
+  me.expectDone("quest.hearth.island_drifts");
+}
+
+/** The Azalea, where a Bloom opens. */
+const AZALEA = [2, 3] as const;
+
+/**
+ * A blade from the tool bench, then dawn: Mosswood docks east of the island.
+ * The whole Rootcellar is played by the scripted delver (testing/delver.ts),
+ * fights by its dodge rule, and the second petal opens at the Azalea.
+ */
+function adventure(me: Hearth): void {
+  me.tidy();
+  me.planks(2);
+  me.twigs(2);
+  me.forage("item.fiber", 2);
+  me.craft("recipe.twig_blade", 1, AT.toolBench);
+  me.claimAll();
+  me.expectDone("quest.hearth.a_blade");
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.twig_blade") },
+    to: { c: "weapon", slot: 0 },
+  });
+  // Something to eat in the dark: the island's own soups.
+  for (let i = 0; i < 12; i++) {
+    ensure(me, "item.turnip", 1);
+    me.craft("recipe.water_cup", 1, AT.sink);
+    me.cook(AT.pot, ["item.turnip", "item.water_cup"]);
+  }
+
+  dawn(me);
+  const dungeon = content.dungeons.find((one) => one.id === "dungeon.rootcellar");
+  if (!dungeon || !me.world.state.zones[dungeon.template]) throw new Error("Mosswood did not dock");
+  const [px, py] = dungeon.dock.at;
+  me.goNear(px - 1, py);
+  me.do({ type: "interact", verb: "travel", x: px, y: py, z: ON });
+
+  const food = ["item.turnip_soup"];
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const first = new Delver(me.world, ME, dungeon, { food, pickaxe: "item.iron_pickaxe" });
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, {
+    food,
+    pickaxe: "item.iron_pickaxe",
+    item: "item.ember_lantern",
+  });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(() => soothed(dungeon.keeper));
+  me.world.tick(5);
+  DELVED.rolls = first.report.rolls + second.report.rolls;
+  DELVED.sec = (first.report.ticks + second.report.ticks) / 20;
+  DELVED.rooms = new Set(second.report.rooms).size;
+
+  // Home by the gangplank, and the Blooming.
+  const zone = me.world.state.zones[dungeon.template];
+  const plank = [...(zone?.tileEntities.values() ?? [])].find((one) => one.def === "te.gangplank");
+  if (!plank) throw new Error("no gangplank in Mosswood");
+  me.world.patch(ME, {
+    body: { ...me.world.player(ME).body, x: plank.x + 0.5, y: plank.y + 1.5 },
+  });
+  me.do({ type: "interact", verb: "travel", x: plank.x, y: plank.y, z: plank.z });
+  me.claimAll();
+  for (const id of [
+    "roll",
+    "soothed",
+    "accessory",
+    "into_the_rootcellar",
+    "ember_lantern",
+    "old_mossback",
+  ])
+    me.expectDone(`quest.hearth.${id}`);
+  me.expectDone("quest.hearth.ready_to_bloom");
+  me.goNear(...AZALEA);
+  me.do({ type: "interact", verb: "bloom", x: AZALEA[0], y: AZALEA[1], z: ON });
+  me.world.ticksUntil(() => me.world.state.flags["bloom.2"] === true, 20 * 120);
+  me.claimAll();
+  me.expectDone("quest.hearth.second_petal");
+}
+
+const DELVED = { rolls: 0, sec: 0, rooms: 0 };
+
+/** From the town to the second petal. */
+function hearthCapstone(me: Hearth): void {
+  town(me);
+  for (const [id, at] of PROJECTS) project(me, id, at);
+  me.expectDone("quest.hearth.three_projects");
+  hospitality(me);
+  adventure(me);
+}
+
 describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
   test("one player goes from the first tree to an iron tool and 15 dishes", () => {
     const world = World.starter({ seed: 5 });
@@ -1144,5 +1465,16 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     // time with no walking and no wrong turns. A player who walks and learns as they go takes
     // longer, which is the 8 to 12 hours alone that the v0.3 spec aims for (the balance pass).
     expect(world.state.clock.day).toBeLessThanOrEqual(balance.time.daysPerSeason);
-  }, 120_000);
+
+    // The Hearth capstone (v0.4 spec, section 14): the town, the kitchen's next ten dishes
+    // and a feast, then the Rootcellar with combat played by a scripted dodge rule, to the
+    // second petal. What was handed over is listed in HANDED; nothing of it is a quest reward.
+    const day = world.state.clock.day;
+    hearthCapstone(me);
+    expect(world.state.flags["bloom.2"]).toBe(true);
+    expect(world.state.blooms).toBe(2);
+    expect(DELVED.rolls).toBeGreaterThan(0);
+    expect(DELVED.rooms).toBeGreaterThanOrEqual(36);
+    expect(world.state.clock.day - day).toBeLessThanOrEqual(balance.time.daysPerSeason);
+  }, 300_000);
 });

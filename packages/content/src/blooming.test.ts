@@ -76,9 +76,10 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       { flag: "bloom.1" },
       { count: "grown:resource_tree", atLeast: 1 },
     ]);
-    // The first Bloom has room for all four.
-    expect(balance.villagers.cap[1]).toBe(4);
-    expect(balance.villagers.cap[0]).toBe(0);
+    // Chapter 10's caps by Bloom, read as "during this Bloom" (D-094): 4 in Sprout, whose
+    // villagers wait for its petal, then 12 during Hearth, with room for its five.
+    expect(balance.villagers.cap[0]).toBe(4);
+    expect(balance.villagers.cap[1]).toBe(12);
   });
 
   test("the trades take Pels at each villager's station, with a limit a day (5.10, v0.3 6.9)", () => {

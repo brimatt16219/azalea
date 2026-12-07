@@ -863,7 +863,8 @@ export const rootcellarRooms = [
       { side: "w", at: 5, lock: "puzzle" },
       { side: "n", at: 11, lock: "key" },
       { side: "e", at: 5 },
-      { side: "s", at: 7, lock: "clear" },
+      // Into the Pantry Thief's den: open, since the rest room has nothing to clear.
+      { side: "s", at: 7 },
     ],
     links: [{ at: [11, 7], kind: "lift", pair: "cellar_lift", way: "in", shortcut: true }],
   }),
@@ -910,7 +911,7 @@ export const rootcellarRooms = [
       "#.............#",
       "###############",
     ],
-    doors: [{ side: "n", at: 7, lock: "clear" }],
+    doors: [{ side: "n", at: 7 }],
     links: [{ at: [7, 8], kind: "drop", pair: "hatch", way: "out" }],
     spawns: [{ creature: "creature.pantry_thief", at: [7, 5] }],
   }),

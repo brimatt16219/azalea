@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- The Hearth capstone can be finished now: the town takes up to 12 neighbors during Hearth (it stopped at 4, short of the eight the capstone asks for), meeting Linden opens the Town Hearth, and the Ember Lantern burns the Rootcellar's root gates open. One player was scripted from the first tree to the second petal to check it, fights and all.
 - The load check now runs a dungeon too: four bots fight 24 creatures in the Hollow Burrow while four keep their jobs at home, and a field job, a busy cafe, a festival, building a dungeon and the draughts villager are each timed. Building a dungeon island is about three times faster.
 - Festivals show on screen: a line under the clock names the next game, and during the seed hunt counts your pods and the seconds left. The island rating has its own screen in the world menu, the sky caravan's dock opens its wares, and a game table opens a board of Petal Draughts to play with a friend or a villager. After the second Blooming the sky gains a band, and walking stays smooth while slowed or wearing the feather sash.
 - The second Blooming opens the second petal: home grows to 72 by 72 with a 5 by 5 grid of plots (up to 14 raised), the second weapon slot opens, and Basil, Thatch, Mabel and Thimble can move in. The Rootcellar drifts in east of the island once the town holds.
