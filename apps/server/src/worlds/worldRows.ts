@@ -319,6 +319,20 @@ const CharacterRow = z.looseObject({
   // From v0.4 stage B: the weapon and accessory slots.
   weapons: z.array(stack).max(3).optional(),
   accessories: z.array(stack).max(4).optional(),
+  // From v0.4 stage C: Merit, the day's milestones, lifetime milestones, licenses and the locker.
+  merit: int.min(0).optional(),
+  meritEarned: int.min(0).optional(),
+  milestones: z
+    .looseObject({
+      day: int.min(0),
+      ids: z.array(z.string()).max(8),
+      base: z.array(int.min(0)).max(8),
+      done: z.array(z.string()).max(8),
+    })
+    .optional(),
+  lifetime: z.array(z.string()).max(256).optional(),
+  licenses: z.array(z.string()).max(64).optional(),
+  locker: z.array(stack).max(64).optional(),
 });
 
 const ChatRow = z.looseObject({

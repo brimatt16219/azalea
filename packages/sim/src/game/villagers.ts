@@ -16,6 +16,7 @@ import {
 import { plotCap, plotsRaised } from "./plots";
 import { fillRoom, findRoom } from "./rooms";
 import { reaches } from "./skills";
+import { tradeHearts } from "./town";
 import type { Cell, GameReject, PathStep, Player, Villager, VillagerGoal } from "./state";
 
 /**
@@ -693,7 +694,9 @@ export function checkTrade(
   const at = villagerCell(villager);
   if (!reaches(draft, player, at)) return "too_far";
   // A later stock tier opens with hearts, per character (6.4a).
-  if ((recipe.hearts ?? 0) > heartsOf(draft, player, def.id)) return "few_hearts";
+  // Shop stock II opens every later shelf at once (5.5).
+  const need = tradeHearts(draft, player, recipe.hearts ?? 0);
+  if (need > heartsOf(draft, player, def.id)) return "few_hearts";
   const used = draft.daily[tradeKey(recipe)] ?? 0;
   if (used + count > (recipe.dailyLimit ?? Infinity)) return "sold_out";
   const landSeed = recipe.outputs.some(

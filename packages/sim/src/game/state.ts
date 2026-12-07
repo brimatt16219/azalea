@@ -427,6 +427,29 @@ export interface Player {
   readonly statuses: readonly HeldStatus[];
   /** Cooldowns, safety after a hit, and being down (6.8). Never saved. */
   readonly combat: CombatState;
+  /** Merit to spend on licenses (v0.4, 5.5), and all the Merit ever earned. */
+  readonly merit: number;
+  readonly meritEarned: number;
+  /** Today's three daily milestones (5.5). */
+  readonly milestones: Milestones;
+  /** Lifetime milestones reached. */
+  readonly lifetime: readonly string[];
+  /** Licenses bought, by license id. */
+  readonly licenses: readonly string[];
+  /** The character's own locker, the same from every locker block (3.1). */
+  readonly locker: readonly (ItemStack | null)[];
+}
+
+/**
+ * The daily milestones drawn for one character on `day` (5.5). Each counts a
+ * world counter from where it stood when it was drawn (`base`, one per id),
+ * so whatever the group does that day counts, as stories count (D-103).
+ */
+export interface Milestones {
+  readonly day: number;
+  readonly ids: readonly string[];
+  readonly base: readonly number[];
+  readonly done: readonly string[];
 }
 
 /** A direction on the ground, of length 1. */
@@ -725,6 +748,15 @@ export type GameAction =
     }
   /** Turns Assist mode on or off for the world (6.8). */
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
+  /** Buys a license with Merit (v0.4, 5.5). */
+  | { readonly type: "licenseBuy"; readonly profileId: string; readonly license: string }
+  /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
+  | ({
+      readonly type: "kitPlace";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly rotation: number;
+    } & Cell)
   /** Puts a creature in a zone: a room's spawn (row 7), a test or a dev tool. Not a player's. */
   | {
       readonly type: "spawnCreature";
@@ -951,7 +983,13 @@ export type GameReject =
   /** A trade or a story step that needs more hearts (6.4a). */
   | "few_hearts"
   /** A dungeon door or shortcut that is still shut (6.9). */
-  | "shut";
+  | "shut"
+  /** Not enough Merit for a license (5.5). */
+  | "no_merit"
+  /** A license already held. */
+  | "licensed"
+  /** A locker opens only for a character with a home (3.1). */
+  | "no_home";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1256,6 +1294,17 @@ export type GameEvent =
     }
   /** Today's requests changed: drawn in the morning, or one was done. */
   | { readonly type: "requests" }
+  /** A character's Merit, milestones or licenses changed (5.5): sent to them alone. */
+  | { readonly type: "merit"; readonly profileId: string }
+  /** A milestone reached, and the Merit it gave (all three of a day give a bonus too). */
+  | {
+      readonly type: "milestone";
+      readonly profileId: string;
+      readonly milestone: string;
+      readonly merit: number;
+    }
+  /** A character's locker changed, or they opened one (3.1): sent to them alone. */
+  | { readonly type: "locker"; readonly profileId: string }
   /** A villager could find no way and took a shortcut: a small puff where they arrive. */
   | { readonly type: "puff"; readonly villager: string; readonly x: number; readonly y: number }
   /** The Blooming ritual began at the Azalea: it ends with `bloom` after `seconds`. */

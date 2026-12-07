@@ -1,0 +1,149 @@
+import { balance, content } from "@azalea/content";
+import { VILLAGER_MOOD, type Villager } from "@azalea/sim";
+import { BIG_LAWN, house, stacks, World } from "@azalea/sim/testing";
+import { describe, expect, test } from "vitest";
+import { Rig, type Start } from "./testing/rig";
+
+/**
+ * The Town for a character over real messages (docs/25-milestone-v0.4-spec.md,
+ * 5.5, 5.6, 3.1 and section 7): Merit in the welcome and as it changes, a
+ * license bought, a house kit put up and kept, and the locker. The rules are
+ * tested in packages/sim.
+ */
+const PIP = "villager.pip";
+const LAWN = 8;
+
+async function town(players: Record<string, Start>) {
+  const home = house({ at: [6, 0] });
+  const world = World.of(
+    [BIG_LAWN, ...home.boxes],
+    [...home.entities, { def: "te.locker", at: [2, 6, LAWN + 1] }],
+    { hour: 7 },
+  );
+  const pip: Villager = {
+    arrivedOnDay: 1,
+    home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+    pos: { x: 7.5, y: 2.5, h: 18 },
+    goal: "home",
+    facing: "down",
+    path: null,
+    asleep: false,
+    ...VILLAGER_MOOD,
+  };
+  return {
+    rig: await Rig.ofGame(
+      { ...world.state, blooms: 1, flags: { "bloom.1": true }, villagers: { [PIP]: pip } },
+      players,
+    ),
+    bed: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+  };
+}
+
+describe("Merit and licenses over messages", () => {
+  test("the welcome has today's milestones, and a license is bought and kept", async () => {
+    const { rig } = await town({
+      a: { at: [2.5, 3.5], more: { merit: 300, meritEarned: 300 } },
+      b: { at: [3.5, 3.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    const welcome = a.got("welcome")[0];
+    expect(welcome?.merit.merit).toBe(300);
+    expect(welcome?.merit.today).toHaveLength(balance.merit.dailyCount);
+    for (const one of welcome?.merit.today ?? []) {
+      expect(one).toMatchObject({ value: 0, done: false });
+      expect(one.target).toBeGreaterThan(0);
+    }
+
+    expect(a.send("licenseBuy", { license: "license.cozy_bench" })).toBeUndefined();
+    const [merit] = a.got("merit").slice(-1);
+    expect(merit).toMatchObject({ merit: 150, earned: 300, licenses: ["license.cozy_bench"] });
+    expect(b.got("merit")).toEqual([]);
+    expect(a.send("licenseBuy", { license: "license.cozy_bench" })).toBe("licensed");
+    expect(a.send("licenseBuy", { license: "license.shop_stock" })).toBe("no_merit");
+
+    await rig.restart();
+    const again = await rig.join("a");
+    expect(again.got("welcome")[0]?.merit).toMatchObject({
+      merit: 150,
+      licenses: ["license.cozy_bench"],
+    });
+  });
+
+  test("a milestone reached sends Merit and what was reached", async () => {
+    const { rig } = await town({ a: { at: [2.5, 3.5], items: stacks("item.dirt", 4) } });
+    const a = await rig.join("a");
+    const today = a.got("welcome")[0]?.merit.today ?? [];
+    expect(today).toHaveLength(3);
+    const need = content.milestones.find((one) => one.id === "milestone.daily.place");
+    if (!need || !("atLeast" in need.objective)) throw new Error("no place milestone");
+    const atLeast = need.objective.atLeast;
+    // Make the day's draw one about placing, with all but one block already placed.
+    rig.patchGame((game) => {
+      const player = game.players.get("a");
+      if (!player) return game;
+      const players = new Map(game.players);
+      const ids = ["milestone.daily.place", ...player.milestones.ids.slice(1)];
+      const placed = game.counters["placed"] ?? 0;
+      const base = [placed, ...player.milestones.base.slice(1)];
+      players.set("a", { ...player, milestones: { ...player.milestones, ids, base } });
+      return { ...game, players, counters: { ...game.counters, placed: placed + atLeast - 1 } };
+    });
+    expect(a.send("place", { slot: 0, x: 2, y: 4, z: LAWN + 1 })).toBeUndefined();
+    const sent = a.got("merit").flatMap((one) => one.reached);
+    expect(sent).toContainEqual({ milestone: "milestone.daily.place", merit: balance.merit.daily });
+    const last = a.got("merit").slice(-1)[0];
+    expect(last?.today.find((one) => one.milestone === "milestone.daily.place")).toMatchObject({
+      done: true,
+    });
+  });
+});
+
+describe("house kits and the locker over messages", () => {
+  test("a kit goes up for everyone and stays through a restart", async () => {
+    const { rig } = await town({
+      a: { at: [1.5, 9.5], items: stacks("item.kit_room") },
+      b: { at: [3.5, 3.5] },
+    });
+    const a = await rig.join("a");
+    await rig.join("b");
+    expect(a.send("kitPlace", { slot: 0, x: 0, y: 10, z: LAWN, rotation: 0 })).toBeUndefined();
+    expect(a.has("item.kit_room")).toBe(0);
+    const shape = content.structures.find((one) => one.id === "structure.kit_room");
+    const wall = shape?.cells.find((cell) => cell.dz === 1);
+    if (!wall) throw new Error("no wall");
+    expect(rig.block(wall.dx, 10 + wall.dy, LAWN + 1)).toBe(wall.block);
+    expect(a.send("kitPlace", { slot: 0, x: 0, y: 10, z: LAWN, rotation: 0 })).toBe("wrong_target");
+    await rig.runSaving(1);
+    await rig.restart();
+    expect(rig.block(wall.dx, 10 + wall.dy, LAWN + 1)).toBe(wall.block);
+  });
+
+  test("the locker opens for a character with a home and keeps their things", async () => {
+    const { rig, bed } = await town({ a: { at: [2.5, 5.5], items: stacks("item.dirt", 4) } });
+    const a = await rig.join("a");
+    const open = { verb: "open", x: 2, y: 6, z: LAWN + 1 };
+    expect(a.send("interact", open)).toBe("no_home");
+    rig.patchGame((game) => {
+      const player = game.players.get("a");
+      if (!player) return game;
+      const players = new Map(game.players);
+      players.set("a", { ...player, bed });
+      return { ...game, players };
+    });
+    expect(a.send("interact", open)).toBeUndefined();
+    expect(a.got("locker").slice(-1)[0]?.slots).toHaveLength(balance.home.lockerSlots);
+    expect(
+      a.send("moveItem", {
+        from: { c: "inv", slot: 0 },
+        to: { c: "container", slot: -1 },
+        count: 4,
+      }),
+    ).toBeUndefined();
+    expect(a.got("locker").slice(-1)[0]?.slots[0]).toMatchObject({ item: "item.dirt", count: 4 });
+    await rig.runSaving(1);
+    await rig.restart();
+    const again = await rig.join("a");
+    expect(again.got("welcome")[0]?.locker[0]).toMatchObject({ item: "item.dirt", count: 4 });
+  });
+});

@@ -20,6 +20,7 @@ import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
+import { settleMerit } from "./town";
 import { releaseCompanion, spawnCreature } from "./combat";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
@@ -135,6 +136,12 @@ export const NEW_CHARACTER = {
   accessories: [null, null],
   statuses: [],
   combat: { ready: {}, fired: {}, safeUntilTick: 0, down: null },
+  merit: 0,
+  meritEarned: 0,
+  milestones: { day: 0, ids: [], base: [], done: [] },
+  lifetime: [],
+  licenses: [],
+  locker: Array<null>(balance.home.lockerSlots).fill(null),
 } as const satisfies Partial<Player>;
 
 /** A brand new character standing at a zone's spawn with empty hands. */
@@ -277,6 +284,9 @@ function settled(draft: Draft): GameResult {
   // A kitchen may have grown, and a pattern formed or broken, with what changed (6.2, 6.7).
   recordKitchens(draft);
   checkForming(draft);
+  // Merit's milestones count what the step changed, and a new day draws them (5.5).
+  // First, so a quest about Merit sees what this step earned.
+  settleMerit(draft);
   settleAlmanac(draft);
   return { state: draft.finish(), events: draft.out };
 }

@@ -76,6 +76,9 @@ const END: Record<ConnectionEnd, StringKey> = {
   downed: "refuse.downed",
   wrong_slot: "refuse.wrongSlot",
   shut: "refuse.shut",
+  no_merit: "refuse.noMerit",
+  licensed: "refuse.licensed",
+  no_home: "refuse.noHome",
   left: "error.generic",
   lost: "error.offline",
 };
