@@ -52,6 +52,48 @@ describe("world mirror", () => {
     expect(mirror.grid.chunks.size).toBe(0);
   });
 
+  test("keeps what the group did in the dungeon it stands in, and passes on the dungeon's news (row 8)", () => {
+    const mirror = homeMirror();
+    const changes: MirrorChange[] = [];
+    mirror.onChange((change) => changes.push(change));
+    const view = {
+      zoneId: "zone.meadow_shelf",
+      dungeon: "dungeon.hollow_burrow",
+      keys: { warren: 1 },
+      keeperKey: false,
+      cleared: [],
+      solved: [],
+      murals: [],
+      soothed: [],
+    };
+    // News of a dungeon we are not in is stale.
+    mirror.apply({ type: "dungeon", payload: view });
+    expect(mirror.dungeon).toBeNull();
+    const bounds = { minX: 0, minY: 0, maxX: 239, maxY: 47 };
+    mirror.apply({ type: "zone", payload: { zoneId: "zone.meadow_shelf", bounds } });
+    mirror.apply({ type: "dungeon", payload: view });
+    expect(mirror.dungeon?.keys).toEqual({ warren: 1 });
+
+    changes.length = 0;
+    const event = { kind: "mural", fragment: 2 } as const;
+    mirror.apply({ type: "dungeonEvent", payload: event });
+    const shot = { profileId: "ada", x: 1.5, y: 2.5, tx: 5.5, ty: 2.5, hit: "bell" } as const;
+    mirror.apply({ type: "slung", payload: shot });
+    mirror.apply({
+      type: "docked",
+      payload: { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
+    });
+    expect(changes).toEqual([
+      { kind: "dungeonEvent", event },
+      { kind: "slung", shot },
+      { kind: "docked", dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
+    ]);
+
+    // Back home, the dungeon is behind us.
+    mirror.apply({ type: "zone", payload: { zoneId: "home", bounds } });
+    expect(mirror.dungeon).toBeNull();
+  });
+
   test("holds the island the host sent", () => {
     const mirror = homeMirror();
     expect(idAt(mirror, 2, 4, 8)).toBe("block.grass");

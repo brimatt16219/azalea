@@ -338,6 +338,32 @@ describe("machines, tanks and doors under the use button (docs/23-milestone-v0.2
     expect(says(open, null, { bodies: [SPAWN, inIt] })).toEqual(["toggle", "blocked"]);
   });
 
+  test("a link is gone through, and a dungeon piece is used by what it is (v0.4, 6.9)", () => {
+    const piece = (def: string, state: PublicTileEntity["state"]) => world(standing(def, state));
+    const look = (value: string | null) => ({ fixture: { look: value } });
+    expect(use(piece("te.gangplank", look(null)), null)).toMatchObject({
+      action: { kind: "interact", verb: "travel" },
+      prompt: { key: "ui.prompt.travel", vars: { name: "Gangplank" } },
+    });
+    // A shut door asks for its key; an open one is just a way through, not a door to close.
+    const door = (open: boolean) => piece("te.burrow_door", { ...look(null), door: { open } });
+    expect(use(door(false), null)?.prompt).toEqual({ key: "ui.prompt.unlock" });
+    expect(says(door(false), null)).toEqual(["activate", null]);
+    expect(use(door(true), null)).toBeNull();
+    expect(says(piece("te.burrow_chest", look(null)), null)).toEqual(["activate", null]);
+    expect(use(piece("te.burrow_chest", look("open")), null)).toBeNull();
+    expect(use(piece("te.trial_totem", look(null)), null)?.prompt).toEqual({
+      key: "ui.prompt.totem",
+    });
+    expect(use(piece("te.trial_totem", look("lit")), null)).toBeNull();
+    // A plate takes a full block from the hand, and nothing else.
+    const plate = piece("te.pressure_plate", look(null));
+    expect(says(plate, stack("item.dirt"))).toEqual(["activate", null]);
+    expect(use(plate, null)).toBeNull();
+    // A bell answers the Sling, not a hand.
+    expect(use(piece("te.bellflower", look(null)), null)).toBeNull();
+  });
+
   test("a machine that shows it holds something is emptied before it is picked up", () => {
     const states: PublicTileEntity["state"][] = [
       { processor: { working: true, hasOutput: false } },

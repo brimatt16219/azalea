@@ -5,6 +5,7 @@ import type {
   AwaySummary,
   ChatLine,
   DailyRequest,
+  DungeonView,
   GameEventMessage,
   HeldModifier,
   ItemStack,
@@ -87,7 +88,18 @@ export type MirrorChange =
   | { kind: "chain"; villager: string; step: number }
   | { kind: "scene" }
   /** The day's requests were drawn, or one was done. */
-  | { kind: "requests" };
+  | { kind: "requests" }
+  /** What the group has done in the dungeon we are in changed (6.9). */
+  | { kind: "dungeon" }
+  /** Something happened in the dungeon we are in: a room cleared, a chest opened, a gift (6.9). */
+  | { kind: "dungeonEvent"; event: DungeonEvent }
+  /** A dungeon island docked at home (row 7c). */
+  | { kind: "docked"; dungeon: string; zoneId: string }
+  /** A seed flew from a sling in our zone (5.12). */
+  | { kind: "slung"; shot: SlingShot };
+
+export type DungeonEvent = Extract<ServerMessage, { type: "dungeonEvent" }>["payload"];
+export type SlingShot = Extract<ServerMessage, { type: "slung" }>["payload"];
 
 export type TalkAnswer = Extract<ServerMessage, { type: "talk" }>["payload"];
 /** Our own fishing line as the host last told it, and when we heard (6.8). */
@@ -144,6 +156,8 @@ const NO_QUESTS: QuestBook = { done: [], claimed: [], pins: [], progress: {} };
  */
 export interface WorldMirror {
   readonly zoneId: string | null;
+  /** What the group has done in the dungeon we are in, or null outside a dungeon. */
+  readonly dungeon: DungeonView | null;
   readonly bounds: ZoneBounds | null;
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
@@ -220,6 +234,7 @@ export interface WorldMirror {
 export function createWorldMirror(): WorldMirror {
   const { blockTable } = lookups;
   let zoneId: string | null = null;
+  let dungeon: DungeonView | null = null;
   let bounds: ZoneBounds | null = null;
   let grid: Grid = { chunks: new Map() };
   const entities = new Map<string, PublicTileEntity>();
@@ -294,6 +309,7 @@ export function createWorldMirror(): WorldMirror {
       case "welcome": {
         const { payload } = message;
         zoneId = payload.zoneId;
+        dungeon = null;
         bounds = payload.bounds;
         grid = { chunks: new Map() };
         entities.clear();
@@ -342,6 +358,7 @@ export function createWorldMirror(): WorldMirror {
       case "zone": {
         // Another zone: what we had of the old one is gone, and its chunks are asked for again.
         zoneId = message.payload.zoneId;
+        dungeon = null;
         bounds = message.payload.bounds;
         grid = { chunks: new Map() };
         entities.clear();
@@ -603,6 +620,21 @@ export function createWorldMirror(): WorldMirror {
         requests = message.payload.list;
         emit({ kind: "requests" });
         return;
+      case "dungeon":
+        // Only the dungeon we stand in: news of one we just left is stale.
+        if (message.payload.zoneId !== zoneId) return;
+        dungeon = message.payload;
+        emit({ kind: "dungeon" });
+        return;
+      case "dungeonEvent":
+        emit({ kind: "dungeonEvent", event: message.payload });
+        return;
+      case "docked":
+        emit({ kind: "docked", ...message.payload });
+        return;
+      case "slung":
+        emit({ kind: "slung", shot: message.payload });
+        return;
       case "pong":
         return;
     }
@@ -611,6 +643,9 @@ export function createWorldMirror(): WorldMirror {
   return {
     get zoneId() {
       return zoneId;
+    },
+    get dungeon() {
+      return dungeon;
     },
     get bounds() {
       return bounds;

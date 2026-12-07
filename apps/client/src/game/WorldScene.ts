@@ -18,7 +18,14 @@ import { rejectKey } from "../errors";
 import type { BuildState, InputAction, InputHub } from "../input/hub";
 import type { RoomSnapshot, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
-import { chunkRows, lookups, type CellRef, type MirrorChange } from "../net/WorldMirror";
+import {
+  chunkRows,
+  lookups,
+  type CellRef,
+  type MirrorChange,
+  type SlingShot,
+} from "../net/WorldMirror";
+import { placeAt } from "../ui/dungeonNotes";
 import {
   footLayer,
   pickAt,
@@ -102,7 +109,16 @@ export interface WorldSceneData {
   input: InputHub;
   /** Shows frames a second and draw calls, for the renderer check (11.2). */
   debug: boolean;
+  /** We just came through a link from another zone: the scene fades in (7.2). */
+  arrived?: boolean;
 }
+
+/** How long the world fades out and in when we go through a link to another zone. */
+const ZONE_FADE_OUT_MS = 180;
+const ZONE_FADE_IN_MS = 260;
+/** How fast a sling's seed flies, in tiles a second: quick, but there to be seen. */
+const SEED_SPEED = 24;
+const SEED_SPRITE = "fx.drift_seed";
 
 interface Strip {
   blitter: Phaser.GameObjects.Blitter;
@@ -175,6 +191,8 @@ interface EffectView {
   fly?: { px: number; py: number; vx: number; vy: number };
   /** A drop of a sprinkler's spray: from the head to the middle of a tile it waters. */
   arc?: { px: number; py: number; tx: number; ty: number };
+  /** A sling's seed in flight: straight from the player to where it stopped, then a puff. */
+  shot?: { px: number; py: number; tx: number; ty: number; flightMs: number };
 }
 
 const HOLD_MS = 4000;
@@ -280,6 +298,12 @@ export class WorldScene extends Phaser.Scene {
   private lightTold = "";
   private fadedAt = "";
   private cleanups: (() => void)[] = [];
+  /** What the scene was started with, to start it again in another zone. */
+  private startData!: WorldSceneData;
+  /** The name of the place we stand in, as last told to the HUD. */
+  private placeTold: string | null = null;
+  /** True while the world fades out on the way to another zone. */
+  private leaving = false;
   private drawCalls = 0;
   private statsAtMs = 0;
 
@@ -327,6 +351,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   init(data: WorldSceneData): void {
+    this.startData = data;
+    this.placeTold = null;
+    this.leaving = false;
     this.link = data.link;
     this.hub = data.input;
     this.target = null;
@@ -426,6 +453,7 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(gameBus.on("world:morning", () => this.sprinklers(() => true)));
 
     this.layout();
+    if (this.startData.arrived) this.cameras.main.fadeIn(ZONE_FADE_IN_MS, 0, 0, 0);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.cleanups.push(() => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
     if (this.debug) this.countDrawCalls();
@@ -440,6 +468,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawRain(timeMs, deltaMs);
     this.drawDrift(timeMs);
     this.stepSelf();
+    this.tellPlace();
     this.drawSelf(timeMs);
     this.aim(timeMs);
     this.drawOthers(timeMs);
@@ -589,6 +618,16 @@ export class WorldScene extends Phaser.Scene {
       case "almanac":
         // A capstone done: the Azalea is ready.
         this.syncAzaleas();
+        return;
+      case "zone":
+        this.leaveZone();
+        return;
+      case "slung":
+        this.slung(change.shot);
+        return;
+      case "dungeonEvent":
+        // A vent's gust: a puff where it set the player down.
+        if (change.event.kind === "carried") this.puff(change.event.x, change.event.y);
         return;
       case "event":
         if (change.event.kind === "ritual") this.ritual(change.event.data);
@@ -813,6 +852,61 @@ export class WorldScene extends Phaser.Scene {
     }
     this.self.latest = player;
     this.prediction.reconcile(host, this.link.mirror.view);
+  }
+
+  /**
+   * Through a link into another zone (7.2): everything drawn belongs to the
+   * zone we left, so the world fades out and the scene starts again on the new
+   * one, whose chunks are on their way.
+   */
+  private leaveZone(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    const camera = this.cameras.main;
+    camera.fadeOut(ZONE_FADE_OUT_MS, 0, 0, 0);
+    camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.restart({ ...this.startData, arrived: true });
+    });
+  }
+
+  /** The HUD shows the name of each new place we come into: home, or a floor of a dungeon. */
+  private tellPlace(): void {
+    if (!this.prediction) return;
+    const { mirror } = this.link;
+    const place = placeAt(mirror.zoneId, mirror.dungeon?.dungeon ?? null, this.prediction.body.x);
+    if (place === this.placeTold) return;
+    // The first place of a session is where the world opened: nothing to announce.
+    const first = this.placeTold === null && !this.startData.arrived;
+    this.placeTold = place;
+    if (place && !first) gameBus.emit("world:place", { key: place });
+  }
+
+  /** A seed flies from a sling to where it stopped, and puffs there (5.12). */
+  private slung(shot: SlingShot): void {
+    if (!this.textures.get(ATLAS).has(SEED_SPRITE)) return;
+    const from = this.groundPoint(shot.x, shot.y);
+    const to = this.groundPoint(shot.tx, shot.ty);
+    const flightMs = (1000 * Math.hypot(shot.tx - shot.x, shot.ty - shot.y)) / SEED_SPEED;
+    const image = this.add.image(from.px, from.py - TILE / 2, ATLAS, SEED_SPRITE).setDepth(1e6 - 2);
+    this.effects.push({
+      image,
+      sprite: SEED_SPRITE,
+      startMs: this.frameAtMs,
+      untilMs: this.frameAtMs + flightMs,
+      shot: { px: from.px, py: from.py - TILE / 2, tx: to.px, ty: to.py - TILE / 2, flightMs },
+    });
+  }
+
+  /** Where the top of the highest solid block under a spot is, in world pixels. */
+  private groundPoint(x: number, y: number): { px: number; py: number } {
+    const { grid } = this.link.mirror;
+    let z = ZONE_LAYERS - 1;
+    while (
+      z > 0 &&
+      !lookups.blockTable.defOf(blockAt(grid, Math.floor(x), Math.floor(y), z))?.solid
+    )
+      z--;
+    return { px: x * TILE, py: topPy(y, z) + TILE / 2 };
   }
 
   private stepSelf(): void {
@@ -1382,11 +1476,8 @@ export class WorldScene extends Phaser.Scene {
 
   private puff(x: number, y: number): void {
     if (!this.link) return;
-    const { grid } = this.link.mirror;
-    const [cx, cy] = [Math.floor(x), Math.floor(y)];
-    let z = ZONE_LAYERS - 1;
-    while (z > 0 && !lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid) z--;
-    this.playEffect("fx.puff", x * TILE, topPy(y, z) + TILE / 2);
+    const { px, py } = this.groundPoint(x, y);
+    this.playEffect("fx.puff", px, py);
   }
 
   private playEffect(
@@ -1580,8 +1671,23 @@ export class WorldScene extends Phaser.Scene {
 
   private animateEffects(timeMs: number): void {
     if (this.effects.length === 0) return;
+    const landed: { px: number; py: number }[] = [];
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
+      if (effect.shot) {
+        const { px, py, tx, ty, flightMs } = effect.shot;
+        const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
+        if (share >= 1) {
+          effect.image.destroy();
+          landed.push({ px: tx, py: ty + TILE / 2 });
+          return false;
+        }
+        effect.image.setPosition(
+          Math.round(px + (tx - px) * share),
+          Math.round(py + (ty - py) * share),
+        );
+        return true;
+      }
       const frame =
         effect.untilMs !== undefined
           ? timeMs < effect.untilMs
@@ -1627,6 +1733,7 @@ export class WorldScene extends Phaser.Scene {
       }
       return true;
     });
+    for (const { px, py } of landed) this.playEffect("fx.puff", px, py);
   }
 
   /** Thins the faces drawn after the player and over the player's sprite (11.2). */
