@@ -1,3 +1,4 @@
+import { fillPurses } from "./services";
 import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -138,6 +139,8 @@ export function morning(draft: Draft, woozy: boolean): void {
 /** One tick of the calendar. At the end of the day the morning comes. */
 export function advanceClock(draft: Draft): void {
   const tickOfDay = draft.clock.tickOfDay + 1;
+  // An hour that passes fills Tally's purses (5.18).
+  if (tickOfDay % draft.balance.time.ticksPerHour === 0) fillPurses(draft, 1);
   if (tickOfDay >= dayTicks(draft)) morning(draft, true);
   else draft.clock = { ...draft.clock, tickOfDay };
 }
@@ -201,7 +204,13 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
   draft.tick = end;
   draft.catchUpEnd = null;
   draft.summary = null;
-  if (calendar) draft.clock = { ...draft.clock, tickOfDay: draft.clock.tickOfDay + count };
+  if (calendar) {
+    // The hours a night skip passes fill Tally's purses; banked time never does (5.18).
+    const perHour = draft.balance.time.ticksPerHour;
+    const from = draft.clock.tickOfDay;
+    fillPurses(draft, Math.floor((from + count) / perHour) - Math.floor(from / perHour));
+    draft.clock = { ...draft.clock, tickOfDay: from + count };
+  }
   return summary;
 }
 

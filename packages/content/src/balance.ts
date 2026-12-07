@@ -459,7 +459,27 @@ export const balance = {
     staff: { range: 3, cooldownSec: 2, power: 6 },
   },
   /** Odette's tempering (5.17): up to this level, each adding this much power. */
-  temper: { maxLevel: 5, perLevel: 0.1 },
+  temper: {
+    maxLevel: 5,
+    perLevel: 0.1,
+    /** The ingots each level asks, from the first to the fifth. */
+    ingots: [
+      ["item.copper_ingot", 3],
+      ["item.copper_ingot", 6],
+      ["item.bronze_ingot", 4],
+      ["item.iron_ingot", 4],
+      ["item.iron_ingot", 8],
+    ],
+  },
+  /** Villagers' services (5.17). */
+  services: {
+    /** Seeds of one crop Fern takes for one of another. */
+    seedSwap: 3,
+    /** Coral's fish of the day pays its price this many times over, once a day. */
+    fishOfDayMul: 1,
+    /** A reworked head gains one star each time, up to this many. */
+    reworkStars: 3,
+  },
   /**
    * A companion stays this close to its player, one each (call 40), with
    * health of 5 hearts and a walk a little quicker than a player's.

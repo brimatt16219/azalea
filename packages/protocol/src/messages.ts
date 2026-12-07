@@ -27,6 +27,7 @@ import {
   DungeonIdSchema,
   LicenseIdSchema,
   ProjectIdSchema,
+  ServiceIdSchema,
   MilestoneIdSchema,
   RoomIdSchema,
   ZONE_LAYERS,
@@ -703,6 +704,22 @@ export const clientMessages = {
   licenseBuy: z.strictObject({ seq, license: LicenseIdSchema }),
   /** Puts up the house kit in `slot` with its origin on the ground cell aimed at, turned (5.6). */
   kitPlace: z.strictObject({ seq, slot, ...cell, rotation: z.number().int().min(0).max(3) }),
+  /**
+   * Uses a villager's service (5.17), on what it needs: a bag or weapon slot,
+   * a cell (a farmland, a chest, a site's new origin), an item wanted, a plot
+   * with its feature, or a project.
+   */
+  service: z.strictObject({
+    seq,
+    service: ServiceIdSchema,
+    slot: slot.optional(),
+    weaponSlot: z.number().int().min(0).max(2).optional(),
+    cell: CellSchema.optional(),
+    item: ItemIdSchema.optional(),
+    plot: z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema }).optional(),
+    project: ProjectIdSchema.optional(),
+    rotation: z.number().int().min(0).max(3).optional(),
+  }),
   /** Places a community project's site with its origin on the ground cell aimed at (5.6). */
   projectPlace: z.strictObject({
     seq,
@@ -785,6 +802,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   licenseBuy: "action",
   kitPlace: "action",
   projectPlace: "action",
+  service: "action",
   dev: "action",
 };
 
@@ -1311,6 +1329,11 @@ export const serverMessages = {
   locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
   /** The community projects, to everyone, when one is placed, given to or opened (5.6). */
   projects: z.strictObject({ projects: ProjectsSchema, opened: ProjectIdSchema.nullable() }),
+  /** A service done, to its character, with what it names: seeds, a dish or a fish (5.17). */
+  service: z.strictObject({
+    service: ServiceIdSchema,
+    items: z.array(ItemIdSchema).max(8),
+  }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
   orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),
   /**
@@ -1353,7 +1376,7 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order"]),
+    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order", "service", "thanks"]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

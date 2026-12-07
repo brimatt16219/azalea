@@ -205,3 +205,54 @@ describe("community projects and orders over messages", () => {
     ).toBe("project_blocked");
   });
 });
+
+describe("services and Tally over messages", () => {
+  test("Odette tempers a weapon for its character alone", async () => {
+    const home = house({ at: [6, 0] });
+    const world = World.of([BIG_LAWN, ...home.boxes], home.entities, { hour: 9 });
+    const odette: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: 3.5, y: 3.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const [ingot, count] = balance.temper.ingots[0] ?? [];
+    if (!ingot || !count) throw new Error("no first level");
+    const hearts = {
+      "villager.odette": {
+        points: 3 * balance.villagers.pointsPerHeart,
+        talkedDay: 0,
+        giftWeek: -1,
+        gifts: 0,
+        scenes: [],
+      },
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...world.state,
+        blooms: 1,
+        flags: { "bloom.1": true },
+        villagers: { "villager.odette": odette },
+      },
+      {
+        a: {
+          at: [2.5, 3.5],
+          items: [{ item: "item.twig_blade", count: 1 }, ...stacks(ingot, count)],
+          more: { pels: 1000, friendship: hearts },
+        },
+        b: { at: [4.5, 3.5] },
+      },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.send("service", { service: "service.odette.temper", slot: 0 })).toBeUndefined();
+    expect(a.got("walletDelta").slice(-1)[0]).toMatchObject({ gained: -250, reason: "service" });
+    expect(b.got("walletDelta")).toEqual([]);
+    expect(a.has(ingot)).toBe(0);
+    expect(b.send("service", { service: "service.odette.temper", slot: 0 })).toBe("few_hearts");
+  });
+});

@@ -39,6 +39,7 @@ export const VILLAGER_MOOD = {
   scene: null,
   companionOf: null,
   restsUntilDay: 0,
+  purse: {},
 } as const satisfies Partial<Villager>;
 
 /** Villagers take a step every this many ticks. */

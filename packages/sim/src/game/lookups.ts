@@ -1,6 +1,7 @@
 import type {
   FishDef,
   LicenseDef,
+  ServiceDef,
   MilestoneDef,
   ProjectDef,
   BlockDef,
@@ -54,6 +55,7 @@ export interface GameContent {
   readonly projects?: readonly ProjectDef[];
   readonly milestones?: readonly MilestoneDef[];
   readonly licenses?: readonly LicenseDef[];
+  readonly services?: readonly ServiceDef[];
   readonly blooms?: readonly BloomDef[];
   readonly rooms?: readonly RoomDef[];
   readonly dungeons?: readonly DungeonDef[];
@@ -104,6 +106,11 @@ export interface GameLookups extends ZoneLookups {
   readonly milestones: readonly MilestoneDef[];
   milestone(id: string): MilestoneDef | undefined;
   license(id: string): LicenseDef | undefined;
+  /** The villagers' services (5.17). */
+  service(id: string): ServiceDef | undefined;
+  /** Every named and plain cooking recipe (6.7). */
+  readonly cookRecipes: readonly CookRecipeDef[];
+  fishDef(id: string): FishDef | undefined;
   villager(id: string): VillagerDef | undefined;
   /** The Bloom that opens a petal, by its index (1 to 5). */
   bloom(index: number): BloomDef | undefined;
@@ -226,6 +233,9 @@ export function gameLookups(content: GameContent): GameLookups {
     milestones: content.milestones ?? [],
     milestone: (id) => milestoneById.get(id),
     license: (id) => (content.licenses ?? []).find((def) => def.id === id),
+    service: (id) => (content.services ?? []).find((def) => def.id === id),
+    cookRecipes: content.cookRecipes ?? [],
+    fishDef: (id) => (content.fish ?? []).find((def) => def.id === id),
     villager: (id) => villagers.get(id),
     chainStep: (villager, step) =>
       (content.chainSteps ?? []).find((one) => one.villager === villager && one.step === step),

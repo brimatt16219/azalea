@@ -64,6 +64,26 @@ export interface GameState {
  * fluids (in millibuckets) by id. Full, it opens at the next 6:00, and then
  * it is done.
  */
+/** Why a wallet changed (6.9, 5.4, 5.17, 5.18). */
+export type WalletReason =
+  "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks";
+
+/**
+ * What a service works on (5.17): a bag slot or a weapon slot, a cell (a
+ * farmland, a chest, a new origin), an item wanted, a plot, or a project.
+ */
+export interface ServiceUse {
+  readonly service: string;
+  readonly slot?: number | undefined;
+  readonly weaponSlot?: number | undefined;
+  readonly cell?: Cell | undefined;
+  readonly item?: string | undefined;
+  readonly plot?:
+    { readonly px: number; readonly py: number; readonly feature: string } | undefined;
+  readonly project?: string | undefined;
+  readonly rotation?: number | undefined;
+}
+
 export interface ProjectState {
   readonly at: Cell;
   readonly rotation: number;
@@ -192,6 +212,8 @@ export interface Villager {
   readonly companionOf: string | null;
   /** Worn out: they rest at home and can come along again from this day's 6:00. Never saved. */
   readonly restsUntilDay: number;
+  /** Tally's thanks kept for each character, in Pels with fractions (5.18). Empty for everyone else. */
+  readonly purse: Readonly<Record<string, number>>;
 }
 
 /** A heart scene under way: whose, which, the step it is on and when that step ends. */
@@ -795,6 +817,8 @@ export type GameAction =
     } & Cell)
   /** Buys a license with Merit (v0.4, 5.5). */
   | { readonly type: "licenseBuy"; readonly profileId: string; readonly license: string }
+  /** Uses a villager's service (5.17). */
+  | ({ readonly type: "service"; readonly profileId: string } & ServiceUse)
   /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
   | ({
       readonly type: "kitPlace";
@@ -1404,13 +1428,20 @@ export type GameEvent =
   | ({ readonly type: "minigame"; readonly profileId: string } & { readonly news: MinigameNews })
   /** A line changed: cast, bite, reeling, caught or lost (6.8). */
   | ({ readonly type: "fishing"; readonly profileId: string } & { readonly news: FishingNews })
+  /** A service was done for a character, with what it names (seeds, a dish, a fish). */
+  | {
+      readonly type: "service";
+      readonly profileId: string;
+      readonly service: string;
+      readonly items: readonly string[];
+    }
   /** A character's wallet changed (6.9). */
   | {
       readonly type: "wallet";
       readonly profileId: string;
       readonly pels: number;
       readonly gained: number;
-      readonly reason: "crate" | "trade" | "sale" | "dev" | "down" | "order";
+      readonly reason: WalletReason;
     }
   /** The crates paid a character, at 6:00 or, for one who was away, when they came in. */
   | {

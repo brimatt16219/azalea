@@ -79,13 +79,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   licenseBuy: { seq: 10, license: "license.cozy_bench" },
   kitPlace: { seq: 11, slot: 0, x: 4, y: 5, z: 8, rotation: 1 },
   projectPlace: { seq: 12, project: "project.town_hearth", x: 4, y: 4, z: 8, rotation: 0 },
+  service: { seq: 13, service: "service.odette.temper", weaponSlot: 0 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
   test("there is a schema, a good example and a rate class for exactly the same 43 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(44);
+    expect(types).toHaveLength(45);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -483,6 +484,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   locker: { slots: [{ item: "item.dirt", count: 3 }, null] },
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
+  service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
   requests: {
     list: [
       {
@@ -832,8 +834,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 35", () => {
-  expect(PROTOCOL_VERSION).toBe(35);
+test("the protocol is at version 36", () => {
+  expect(PROTOCOL_VERSION).toBe(36);
 });
 
 describe("bindings (12)", () => {
