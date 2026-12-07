@@ -81,13 +81,17 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   projectPlace: { seq: 12, project: "project.town_hearth", x: 4, y: 4, z: 8, rotation: 0 },
   service: { seq: 13, service: "service.odette.temper", weaponSlot: 0 },
   jobAssign: { seq: 14, villager: "villager.fern", kind: null },
+  signWrite: { seq: 15, ...cell, lines: ["Welcome home!", "Mind the bees"] },
+  signClear: { seq: 16, ...cell },
+  setFilter: { seq: 17, on: false },
+  wardrobe: { seq: 18, ...cell, skin: 4, eyes: 2, hair: 1, outfit: 0, dye: "blue" },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 43 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 50 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(46);
+    expect(types).toHaveLength(50);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -343,6 +347,8 @@ const welcome = {
   weather: { today: "weather.rain", current: 2 },
   blooms: 1,
   assist: false,
+  filter: true,
+  owner: true,
   plots: [{ px: 1, py: 0, feature: "plot.pond" }],
   requests: [
     { villager: "villager.fern", kind: "bring", ref: { tag: "crop" }, count: 4, doneBy: null },
@@ -425,6 +431,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   dizzy: { creature: 4, untilTick: 1300 },
   companion: { villager: "villager.bram", worn: false },
   assist: { on: true },
+  filter: { on: false },
+  appearance: { profileId: "p1", appearance: { hair: 1, outfit: 2, skin: 3, eyes: 0, dye: "red" } },
   dungeon: {
     zoneId: "zone.meadow_shelf",
     dungeon: "dungeon.hollow_burrow",
@@ -810,8 +818,9 @@ describe("refusal reasons (7.4)", () => {
       "seat_taken",
       "cafe_incomplete",
       "wrong_dish",
+      "not_owner",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(64);
+    expect(RejectReasonSchema.options).toHaveLength(65);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -849,7 +858,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 40", () => {
-  expect(PROTOCOL_VERSION).toBe(40);
+  expect(PROTOCOL_VERSION).toBe(41);
 });
 
 describe("bindings (12)", () => {

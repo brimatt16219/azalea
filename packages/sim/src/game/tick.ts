@@ -397,7 +397,7 @@ function completeBreak(
         cell,
         tended: tendedOf(draft, entity.state.growable),
       });
-    } else zone.spawnDrops(zone.roll(loot.table, loot.source), x, y, h);
+    } else zone.spawnDrops(zone.entityDrops(entity, loot), x, y, h);
     teach(xp);
     return;
   }

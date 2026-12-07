@@ -111,6 +111,10 @@ export type MirrorChange =
   | { kind: "companion"; worn: boolean }
   /** Assist mode was turned on or off for the world (6.8). */
   | { kind: "assist" }
+  /** The profanity filter was turned on or off (call 26). */
+  | { kind: "filter" }
+  /** Our own look changed at a mirror (call 27). */
+  | { kind: "appearance" }
   /** Our Merit changed, with the milestones just reached (5.5). */
   | { kind: "merit"; reached: readonly { milestone: string; merit: number }[] }
   /** The community projects changed, and the one that just opened (5.6). */
@@ -192,6 +196,9 @@ export interface WorldMirror {
   readonly companion: string | null;
   /** Assist mode, a world setting (6.8). */
   readonly assist: boolean;
+  /** The profanity filter, a world setting, and whether we may turn it (call 26). */
+  readonly filter: boolean;
+  readonly owner: boolean;
   readonly bounds: ZoneBounds | null;
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
@@ -281,6 +288,9 @@ export function createWorldMirror(): WorldMirror {
   let dungeon: DungeonView | null = null;
   let companion: string | null = null;
   let assist = false;
+  let filter = true;
+  let owner = false;
+  let me: string | null = null;
   let bounds: ZoneBounds | null = null;
   let grid: Grid = { chunks: new Map() };
   const entities = new Map<string, PublicTileEntity>();
@@ -376,6 +386,7 @@ export function createWorldMirror(): WorldMirror {
         accessories = [...payload.character.accessories];
         selected = payload.character.selected;
         appearance = payload.character.appearance;
+        me = payload.profileId;
         activity = payload.character.activity;
         container = null;
         machine = null;
@@ -400,6 +411,8 @@ export function createWorldMirror(): WorldMirror {
         crate = null;
         blooms = payload.blooms;
         assist = payload.assist;
+        filter = payload.filter;
+        owner = payload.owner;
         companion = null;
         friendship = payload.character.friendship;
         chains = payload.character.chains;
@@ -745,6 +758,16 @@ export function createWorldMirror(): WorldMirror {
         assist = message.payload.on;
         emit({ kind: "assist" });
         return;
+      case "filter":
+        filter = message.payload.on;
+        emit({ kind: "filter" });
+        return;
+      case "appearance":
+        // Friends' looks arrive with their synced state; only ours is kept here.
+        if (message.payload.profileId !== me) return;
+        appearance = message.payload.appearance;
+        emit({ kind: "appearance" });
+        return;
       case "pong":
         return;
     }
@@ -762,6 +785,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get assist() {
       return assist;
+    },
+    get filter() {
+      return filter;
+    },
+    get owner() {
+      return owner;
     },
     get bounds() {
       return bounds;

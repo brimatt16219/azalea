@@ -45,7 +45,7 @@ export interface LoadReport {
 
 /**
  * A transport that only counts. Messages are measured as JSON, and the shared
- * state as the JSON of the entries that changed since the last sync, which
+ * state as the JSON of the fields that changed since the last sync, which
  * every client gets. The real server packs both tighter, so this is a ceiling.
  */
 class CountingTransport implements Transport {
@@ -57,7 +57,7 @@ class CountingTransport implements Transport {
   readonly jobs = { shipped: 0, cooked: 0, eaten: 0, casts: 0, caught: 0 };
   /** Each session's own line as it was last told, as a client keeps it. */
   readonly lines = new Map<string, LineNews>();
-  private last = new Map<string, string>();
+  private last = new Map<string, Record<string, string>>();
 
   send(sessionId: string, message: ServerMessage): void {
     this.bytes.set(sessionId, (this.bytes.get(sessionId) ?? 0) + JSON.stringify(message).length);
@@ -77,11 +77,22 @@ class CountingTransport implements Transport {
   }
 
   sync(view: SyncView): void {
-    const now = new Map<string, string>();
-    for (const [key, player] of view.players) now.set(`p:${key}`, JSON.stringify(player));
-    for (const [key, drop] of view.drops) now.set(`d:${key}`, JSON.stringify(drop));
-    for (const [key, villager] of view.villagers) now.set(`v:${key}`, JSON.stringify(villager));
-    for (const [key, text] of now) if (this.last.get(key) !== text) this.shared += text.length;
+    // Colyseus sends the fields that changed, so a record costs what changed in it,
+    // as JSON (still well above its binary size). A new record costs all of it.
+    const now = new Map<string, Record<string, string>>();
+    const fields = (record: object) =>
+      Object.fromEntries(
+        Object.entries(record).map(([key, value]) => [key, JSON.stringify(value)]),
+      );
+    for (const [key, player] of view.players) now.set(`p:${key}`, fields(player));
+    for (const [key, drop] of view.drops) now.set(`d:${key}`, fields(drop));
+    for (const [key, villager] of view.villagers) now.set(`v:${key}`, fields(villager));
+    for (const [key, record] of now) {
+      const before = this.last.get(key);
+      for (const [field, text] of Object.entries(record)) {
+        if (before?.[field] !== text) this.shared += field.length + text.length + 4;
+      }
+    }
     for (const key of this.last.keys()) if (!now.has(key)) this.shared += key.length;
     this.last = now;
   }

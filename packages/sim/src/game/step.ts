@@ -56,6 +56,7 @@ export const EMPTY_WORLD = {
   daily: {},
   blooms: 0,
   assist: false,
+  filter: true,
   plots: {},
   sleep: { vote: null, stayUp: false },
   villagers: {},

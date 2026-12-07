@@ -441,16 +441,26 @@ export class ZoneDraft {
     return { table: def?.breakable?.drops ?? EMPTY_LOOT, source: entity.def, ripe: false };
   }
 
+  /**
+   * Rolls what a broken tile entity gives. What it kept from the item it was
+   * placed from (a craft's stars) goes back on that item (D-132).
+   */
+  entityDrops(entity: TileEntity, loot: { table: LootTable; source: string }): ItemStack[] {
+    const stacks = this.roll(loot.table, loot.source);
+    const kept = entity.state.kept;
+    if (!kept) return stacks;
+    const own = this.entityDef(entity)?.breakable?.drops.rolls[0]?.item;
+    const at = stacks.findIndex((stack) => stack.item === own && stack.count === 1);
+    return at < 0
+      ? stacks
+      : stacks.map((stack, i) => (i === at ? { ...stack, inst: kept } : stack));
+  }
+
   /** Removes a tile entity and leaves its drops on the ground. */
   popEntity(entity: TileEntity): void {
     const loot = this.entityLoot(entity);
     this.removeEntity(entity.x, entity.y, entity.z);
-    this.spawnDrops(
-      this.roll(loot.table, loot.source),
-      entity.x + 0.5,
-      entity.y + 0.5,
-      2 * entity.z,
-    );
+    this.spawnDrops(this.entityDrops(entity, loot), entity.x + 0.5, entity.y + 0.5, 2 * entity.z);
   }
 
   // Breaking progress
@@ -641,6 +651,7 @@ export class Draft {
   daily: Readonly<Record<string, number>>;
   blooms: number;
   assist: boolean;
+  filter: boolean;
   plots: Readonly<Record<string, PlotState>>;
   sleep: SleepState;
   villagers: Readonly<Record<string, Villager>>;
@@ -694,6 +705,7 @@ export class Draft {
     this.daily = base.daily;
     this.blooms = base.blooms;
     this.assist = base.assist;
+    this.filter = base.filter;
     this.plots = base.plots;
     this.sleep = base.sleep;
     this.villagers = base.villagers;
@@ -883,6 +895,7 @@ export class Draft {
       daily: this.daily,
       blooms: this.blooms,
       assist: this.assist,
+      filter: this.filter,
       plots: this.plots,
       sleep: this.sleep,
       villagers: this.villagers,

@@ -66,6 +66,7 @@ import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
 import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
+import { changeWardrobe, clearSign, dyePiece, setFilter, writeSign } from "./home";
 import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { donate, fillOrder, placeProject } from "./projects";
@@ -296,7 +297,10 @@ export function place(
     return "helper_cap";
   }
   setInventory(draft, player, taken.slots);
-  const entity = createTileEntity(def, a.x, a.y, a.z);
+  const made = createTileEntity(def, a.x, a.y, a.z);
+  // A craft set down keeps its stars, and gives them back when broken (D-132).
+  const entity =
+    def.keepsItem && stack.inst ? { ...made, state: { ...made.state, kept: stack.inst } } : made;
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   settleAround(draft, zone, a);
@@ -631,6 +635,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return sleep(draft, player, zone, cell);
     case "sit":
       return sit(draft, player, zone, cell);
+    case "dye":
+      return dyePiece(draft, player, zone, cell, (slots) => setInventory(draft, player, slots));
     case "ring":
       return ring(draft, player, zone, cell);
     case "serve":
@@ -1173,6 +1179,18 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "setFilter":
+      setFilter(draft, action.on);
+      return undefined;
+    case "signWrite":
+      if (!isCell(action)) return "wrong_target";
+      return writeSign(draft, player, zone, action, action.lines);
+    case "signClear":
+      if (!isCell(action)) return "wrong_target";
+      return clearSign(draft, zone, action);
+    case "wardrobe":
+      if (!isCell(action)) return "wrong_target";
+      return changeWardrobe(draft, player, zone, action, action.look);
     case "projectPlace":
       return placeProject(draft, player, zone, action);
     case "licenseBuy":

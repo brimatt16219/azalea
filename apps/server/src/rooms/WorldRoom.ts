@@ -58,6 +58,9 @@ const PLAYER_FIELDS = [
   "held",
   "hair",
   "outfit",
+  "skin",
+  "eyes",
+  "dye",
   "lastSeq",
   "woozy",
   "hearts",
@@ -189,6 +192,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
           profileId: auth.profileId,
           name: auth.name,
           isGuest: auth.isGuest,
+          // Only the owner blanks signs and turns the filter (call 26).
+          owner: (await deps.repo.getRole(auth.worldId, auth.profileId)) === "owner",
           protocolVersion: parsed.success ? parsed.data.protocolVersion : undefined,
         },
         deps.nowMs(),

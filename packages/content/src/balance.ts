@@ -610,7 +610,20 @@ export const balance = {
     pierBiteMul: 0.75,
   },
   /** Homes (5.6 and 3.1): the locker every character has. */
-  home: { lockerSlots: 18 },
+  home: {
+    lockerSlots: 18,
+    /** Room comfort (5.10): each piece's own, plus this per distinct piece, capped. */
+    comfortPerDistinct: 1,
+    /** And this for each set with `setPieces` distinct pieces in the room. */
+    comfortPerSet: 2,
+    setPieces: 4,
+    comfortCap: 20,
+    /** A sign holds this many lines of this many characters (call 26). */
+    signLines: 2,
+    signChars: 24,
+  },
+  /** What a mirror offers (call 27): body tones and eye styles, and the player hairs and outfits. */
+  wardrobe: { skins: 5, eyes: 3, hairs: 3, outfits: 3 },
   /** Tally (5.18): Pels per housed villager per game hour for each player, up to the cap. */
   treasurer: { perVillagerHour: 2, cap: 600, happiness: [0.67, 1.33], arriveAt: 8 },
   bloom: {

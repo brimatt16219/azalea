@@ -57,6 +57,8 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       weather: { today: "weather.clear", current: 0 },
       blooms: 0,
       assist: false,
+      filter: true,
+      owner: true,
       plots: [],
     },
   };

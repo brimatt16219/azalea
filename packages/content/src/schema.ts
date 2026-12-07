@@ -940,6 +940,11 @@ export const TileEntityDefSchema = z.strictObject({
   placeOn: z.array(TagSchema).min(1).optional(),
   /** One of the four columns beside it must be empty from top to bottom (a sky net). */
   needsOpenSide: z.boolean().optional(),
+  /**
+   * Placed from an item that carries instance data (a craft's stars), which it
+   * keeps and gives back on the item when broken (v0.4, 5.10, D-132).
+   */
+  keepsItem: z.literal(true).optional(),
   /** How it is broken and what it gives back. Cannot be broken when absent. */
   breakable: z
     .strictObject({

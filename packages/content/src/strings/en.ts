@@ -1525,6 +1525,7 @@ export const en = {
   "refuse.cafeIncomplete":
     "A cafe needs a closed room with a counter, two tables with chairs and a kitchen.",
   "refuse.wrongDish": "That is not what they ordered.",
+  "refuse.notOwner": "Only the island's owner can do that.",
   "refuse.notYours": "That stack is a friend's. Only they can move it.",
   "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.kitTier": "This kit fits a different chest.",
@@ -2577,6 +2578,8 @@ export const en = {
   "ui.map.unknown": "Not yet",
   "ui.toast.assistOn": "Assist is on: bosses go easier.",
   "ui.toast.assistOff": "Assist is off.",
+  "ui.toast.filterOn": "The word filter is on.",
+  "ui.toast.filterOff": "The word filter is off.",
   "ui.toast.companionWorn": "{name} is worn out and heads home to rest.",
   "ui.talk.hearts": "{hearts} of {max} hearts",
   "ui.talk.give": "Give {name}",

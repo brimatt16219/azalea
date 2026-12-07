@@ -18,6 +18,10 @@ export interface SyncPlayer {
   readonly held: string;
   readonly hair: number;
   readonly outfit: number;
+  readonly skin: number;
+  readonly eyes: number;
+  /** A dye's look, or empty. */
+  readonly dye: string;
   readonly lastSeq: number;
   readonly woozy: boolean;
   /** Hearts left, for friends to see. */

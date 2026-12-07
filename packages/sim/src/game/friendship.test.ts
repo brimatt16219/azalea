@@ -239,12 +239,15 @@ describe("happiness (6.2, acceptance 147)", () => {
     };
     world.ticksUntil(() => of(world, "morning").length > 0);
     const h = balance.happiness;
-    // The test house has one stool to sit on.
+    // The test house has a bed (2) and a stool (1), two distinct pieces: comfort 5 (5.10).
+    const comfort = 5;
     expect(world.state.villagers[FERN]?.happiness).toBe(
-      h.base + h.comfort * 1 + h.friendNear + h.fed + h.giftThisWeek,
+      h.base + h.comfort * comfort + h.friendNear + h.fed + h.giftThisWeek,
     );
     // Wren's friends list is Fern's: she lives near too, with no meal or gift.
-    expect(world.state.villagers[WREN]?.happiness).toBe(h.base + h.comfort + h.friendNear);
+    expect(world.state.villagers[WREN]?.happiness).toBe(
+      h.base + h.comfort * comfort + h.friendNear,
+    );
   });
 
   test("147: a meal lifts it for three days, and it stays between 0 and 100", () => {
