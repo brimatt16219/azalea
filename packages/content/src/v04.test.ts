@@ -58,6 +58,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.thatch",
       "villager.mabel",
       "villager.thimble",
+      // v0.5 Gale (D-150).
+      "villager.ember",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -70,7 +72,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
     for (const villager of villagers.slice(0, 10)) {
       expect(villager.arrival).toContainEqual({ flag: "bloom.1" });
     }
-    for (const villager of villagers.slice(10)) {
+    for (const villager of villagers.slice(10, 14)) {
       expect(villager.arrival).toEqual([{ flag: "bloom.2" }]);
     }
     // Every outfit is its own; hairs are shared out.
@@ -91,12 +93,14 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       expect(villager.requests.length).toBeGreaterThan(0);
       // One scene, at 4 hearts (call 13).
       expect(villager.scenes.map((scene) => scene.hearts)).toEqual([4]);
-      // Three steps of their chain, the first at 0 hearts, then 2 and 4.
+      // Three steps of their chain, the first at 0 hearts, then 2 and 4. A Gale villager's
+      // chapter has four (v0.5, 5.1).
       const steps = allSteps.filter((step) => step.villager === villager.id);
+      const gale = villager.arrival.some((o) => "count" in o && o.count === "torque_runs");
       expect(
         steps.map((step) => step.hearts),
         villager.id,
-      ).toEqual([0, 2, 4]);
+      ).toEqual(gale ? [0, 2, 3, 4] : [0, 2, 4]);
       // And they trade.
       expect(recipes.some((recipe) => recipe.station === villager.station)).toBe(true);
     }

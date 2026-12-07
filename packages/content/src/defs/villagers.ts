@@ -63,6 +63,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   thatch: "shepherds_crook",
   mabel: "keg_mallet",
   thimble: "pin_cushion",
+  ember: "spanner",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -401,6 +402,31 @@ export const villagers = [
       { kind: "craft", refs: [item("linen")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "home" },
+  }),
+  // v0.5 Gale (5.1, D-150): each arrives once the island uses what they teach.
+  villager("ember", {
+    jobs: ["machine"],
+    look: { hair: "cap", outfit: "soot" },
+    arrival: [SECOND_PETAL, { count: "torque_runs", atLeast: 1 }],
+    buys: { refs: [{ tag: "ingot" }, { tag: "sheet" }, { tag: "gear" }], perDay: 20 },
+    birthday: ["summer", 7],
+    loved: [item("copper_gear"), item("iron_sheet"), item("bronze_ingot")],
+    liked: [tag("ingot"), tag("torque"), tag("ore")],
+    disliked: [tag("flower")],
+    favoriteDishes: ["item.garden_stew"],
+    friends: ["villager.odette", "villager.bram"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "work" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
+      { kind: "craft", refs: [item("copper_gear")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
   }),
 ] as const;
 

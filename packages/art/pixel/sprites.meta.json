@@ -163,6 +163,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -299,6 +308,15 @@
         "leaf_2": "sky_2",
         "leaf_3": "sky_3",
         "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -441,6 +459,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -577,6 +604,15 @@
         "leaf_2": "sky_2",
         "leaf_3": "sky_3",
         "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -719,6 +755,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -855,6 +900,15 @@
         "leaf_2": "sky_2",
         "leaf_3": "sky_3",
         "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -997,6 +1051,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1136,6 +1199,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1272,6 +1344,15 @@
         "leaf_2": "sky_2",
         "leaf_3": "sky_3",
         "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "soot": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -4069,6 +4150,49 @@
         "petal_3": "warm_3",
         "petal_4": "warm_4",
         "petal_5": "warm_5"
+      }
+    }
+  },
+  "item.sheet": {
+    "variants": {
+      "tin": {
+        "warm_1": "metal_2",
+        "warm_2": "metal_3",
+        "warm_3": "metal_4",
+        "warm_4": "metal_5",
+        "warm_5": "sky_4"
+      },
+      "bronze": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_3",
+        "warm_3": "wood_4",
+        "warm_4": "wood_5",
+        "warm_5": "glow_1"
+      },
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3",
+        "warm_5": "metal_4"
+      }
+    }
+  },
+  "item.grit": {
+    "variants": {
+      "tin": {
+        "warm_1": "metal_2",
+        "warm_2": "metal_3",
+        "warm_3": "metal_4",
+        "warm_4": "metal_5",
+        "warm_5": "sky_4"
+      },
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3",
+        "warm_5": "metal_4"
       }
     }
   }

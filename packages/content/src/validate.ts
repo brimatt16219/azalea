@@ -754,7 +754,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (recipe.inputs.length === 0 && !recipe.fluidIn) {
         report("schema", `${path}.inputs`, "a recipe with no inputs must take a fluid");
       }
-      if (recipe.loot || recipe.inputs.some((input) => input.emptied)) {
+      // A machine rolls a loot table into its output slots (v0.5, an auto-sieve), but
+      // cannot hand back an emptied container.
+      if (recipe.inputs.some((input) => input.emptied)) {
         report("schema", `${path}.station`, `"${te.id}" works by itself and cannot run this`);
       }
     }

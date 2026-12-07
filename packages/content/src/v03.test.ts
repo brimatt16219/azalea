@@ -239,10 +239,12 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       expect(smelt?.inputs[1]).toEqual({ ref: { tag: "fuel" }, count: 1 });
       expect(smelt?.outputs).toEqual([{ item: `item.${metal}_ingot`, count: 1 }]);
     }
-    // Iron is too stubborn for a furnace: it waits for the Foundry.
+    // Iron is too stubborn for a furnace: it waits for the Foundry (or the crusher of v0.5).
     expect(
-      allRecipes.some((r) =>
-        r.inputs.some((i) => "item" in i.ref && i.ref.item === "item.iron_chunk"),
+      allRecipes.some(
+        (r) =>
+          r.station !== "station.crusher" &&
+          r.inputs.some((i) => "item" in i.ref && i.ref.item === "item.iron_chunk"),
       ),
     ).toBe(false);
     const furnace = tileEntities.find((te) => te.id === "te.furnace");

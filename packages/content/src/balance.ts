@@ -870,6 +870,12 @@ export const balance = {
         "item.tin_ingot": 30,
         "item.bronze_ingot": 45,
         "item.iron_ingot": 60,
+        // Torque (v0.5, 5.2): a sheet is an ingot pressed, a gear half an ingot cut.
+        "item.copper_sheet": 28,
+        "item.tin_sheet": 33,
+        "item.bronze_sheet": 50,
+        "item.iron_sheet": 66,
+        "item.copper_gear": 16,
         "item.silk": 8,
         "item.clay": 2,
         "item.brick": 4,
@@ -889,4 +895,42 @@ export const balance = {
       },
     },
   },
+  // v0.5 stage A, Torque (docs/26-milestone-v0.5-spec.md, 5.2 and 5.15).
+  torque: {
+    /** Torque units each source gives: a crank while turned, a bearing per sail, a waterwheel. */
+    source: { crank: 4, sail: 2, waterwheel: 12 },
+    /** Water blocks a waterwheel needs beside it. */
+    waterwheelWater: 2,
+    /** What each machine draws while it runs. */
+    sink: { autoSieve: 8, autoHammer: 8, press: 16, crusher: 16, saw: 8, fan: 4 },
+    /** A flywheel holds this many TU-seconds. */
+    flywheel: 2400,
+    /** A windmill's output by the day's wind. */
+    windMul: { calm: 0.5, breeze: 1, windy: 1.5, gale: 2 },
+    /** Above this layer, each layer adds `perLayer` to a windmill. */
+    heightFrom: 8,
+    perLayer: 0.05,
+    /** A Great Windmill (the signature structure) has this many sails or more. */
+    greatSails: 16,
+    /** How long one crank turn lasts, held or tapped. */
+    crankSec: 4,
+    /** Machine times, at full share. */
+    hammerSec: 4,
+    pressSec: 6,
+    crushSec: 6,
+    sawSec: 3,
+    washSec: 4,
+    /** Planks a log gives at the saw (by hand: 4). */
+    sawPlanks: 6,
+    /** A crushed chunk gives one grit, and one more at this chance. */
+    gritBonus: 0.5,
+  },
+  belts: {
+    /** Tiles a second at full share. */
+    speed: 1.5,
+    /** Items on one belt tile. */
+    slots: 4,
+  },
+  // The weather vane (5.2): the days of weather it tells ahead.
+  forecast: { days: 3 },
 } as const;

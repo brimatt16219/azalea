@@ -22,7 +22,8 @@ export const CHAR_GUIDE = {
     "hay",
     "wine",
     "lilac",
-    "ledger"
+    "ledger",
+    "soot"
   ],
   "hairStyles": [
     "tuft",

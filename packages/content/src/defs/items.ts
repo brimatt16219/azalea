@@ -14,6 +14,7 @@ import { foundryItems } from "./foundry";
 import { meadowItems } from "./meadowShelf";
 import { mosswoodItems } from "./mosswood";
 import { festivalItems } from "./festivals";
+import { torqueItems } from "./torque";
 
 /** A plain stackable item. Names and descriptions follow the id. */
 function basic<const Id extends string>(id: Id, tags: readonly string[] = []) {
@@ -304,4 +305,5 @@ export const items = priced([
   // v0.4 stage E, Home.
   ...homeItems,
   ...ranchItems,
+  ...torqueItems,
 ] as const);

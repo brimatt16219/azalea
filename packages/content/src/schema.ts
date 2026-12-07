@@ -554,6 +554,13 @@ export const StatIdSchema = z.enum([
   "regen",
   "light",
   "resist.singed",
+  // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
+  // sky-boat (Exploration), animals that warm up faster (Husbandry), and
+  // friendship that grows faster (Friendship).
+  "crankPower",
+  "voyageSpeed",
+  "affection",
+  "friendship",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -783,6 +790,8 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
       .optional(),
     /** Works only while a `heat` of at least this much is beside it. */
     needsHeat: count.optional(),
+    /** Works only with a water block on one of its four sides (a fan, D-154). */
+    needsWater: z.literal(true).optional(),
   }),
   /** Holds one fluid at a time, in millibuckets. */
   z.strictObject({
@@ -876,7 +885,22 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     role: z.enum(["producer", "consumer", "storage", "conduit"]),
     rate: z.number().min(0).optional(),
     capacity: z.number().min(0).optional(),
+    /**
+     * What drives a producer (v0.5, 6.1): a player turning it, the sails
+     * joined to it (rate per sail, times wind and height), or water beside it.
+     * Always on when absent.
+     */
+    drive: z.enum(["crank", "sails", "water"]).optional(),
   }),
+  /**
+   * A belt (6.2): items ride it the way it faces, up to `slots` on a tile.
+   * A funnel puts what reaches it into the container it faces, or takes from
+   * the one behind it. A splitter sends things left and right in turn.
+   */
+  z.strictObject({ kind: z.literal("belt"), slots: count }),
+  z.strictObject({ kind: z.enum(["funnel", "splitter"]) }),
+  /** Tells the weather ahead (5.2): standing anywhere, it rolls the forecast. */
+  z.strictObject({ kind: z.literal("weatherVane") }),
   z.strictObject({ kind: z.literal("growable"), species: SpeciesIdSchema }),
   /**
    * Takes items by value until a threshold is reached, then turns them into
@@ -972,6 +996,11 @@ export const TileEntityDefSchema = z.strictObject({
    * keeps and gives back on the item when broken (v0.4, 5.10, D-132).
    */
   keepsItem: z.literal(true).optional(),
+  /**
+   * Takes the way its player faces when placed (a belt, D-154), kept on the
+   * placed entity. Its looks `n`, `e`, `s` and `w` show each way.
+   */
+  faces: z.literal(true).optional(),
   /** How it is broken and what it gives back. Cannot be broken when absent. */
   breakable: z
     .strictObject({
@@ -1280,6 +1309,8 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 
 /** What the world counts as it is played. A quest reads them as `kind` or `kind:id`. */
 export const COUNTER_KINDS = [
+  /** A job a machine on Torque finished, by tile entity (v0.5, 6.1). */
+  "torque_runs",
   "crafted",
   "harvested",
   "grown",
