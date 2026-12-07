@@ -439,7 +439,15 @@ const KEEPER_FRAGMENT = 5;
 // Puzzles (5.12, row 7b, D-114)
 
 /** The pieces a puzzle is made of. */
-const PIECE_ROLES: readonly string[] = ["plate", "bell", "socket", "vent", "totem"];
+const PIECE_ROLES: readonly string[] = [
+  "plate",
+  "bell",
+  "socket",
+  "vent",
+  "totem",
+  "brazier",
+  "moss",
+];
 
 /** What each piece shows when it is done. */
 const DONE_LOOK: Readonly<Record<string, string>> = {
@@ -448,7 +456,51 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   socket: "grown",
   vent: "plugged",
   totem: "done",
+  brazier: "lit",
+  moss: "awake",
 };
+
+/** The leaf pad a vine root grows over a gap (5.12). */
+const VINE_PAD = "block.leaf_pad";
+
+/** Whether a piece shows its done look: a brazier lit, moss awake, a bell rung. */
+export function pieceDone(draft: Draft, entity: TileEntity): boolean {
+  const role = fixtureRole(draft.lookups, entity.def);
+  return role !== undefined && entity.state.fixture?.look === DONE_LOOK[role];
+}
+
+/** A dark room with a brazier lit in it is lit (5.12). */
+export function roomLit(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
+  if (!room.def.dark) return true;
+  return piecesOf(draft, zone, room).some(
+    (one) => one.role === "brazier" && one.entity.state.fixture?.look === "lit",
+  );
+}
+
+/**
+ * A leaf pad grows from a socket (or a vine from its root) one way, over
+ * every cell of the gap beyond it, and stays (5.12).
+ */
+export function growPad(
+  draft: Draft,
+  zone: ZoneDraft,
+  x: number,
+  y: number,
+  ground: number,
+  dx: number,
+  dy: number,
+  pad: string,
+): void {
+  // The way, to the nearest of the four sides.
+  const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  if (!draft.lookups.blockDef(pad)) return;
+  for (let step = 1; step <= 16; step++) {
+    const cx = x + sx * step;
+    const cy = y + sy * step;
+    if (zone.blockDef(cx, cy, ground) !== undefined) return;
+    zone.setBlock(cx, cy, ground, pad);
+  }
+}
 
 function inRoom(room: PlacedRoom, x: number, y: number): boolean {
   return x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h;
@@ -525,7 +577,11 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
     }
     return true;
   }
-  const pieces = piecesOf(draft, zone, room);
+  // Braziers and moss are pieces only of their own puzzle: elsewhere they are light and decor.
+  const pieces = piecesOf(draft, zone, room).filter(
+    (one) =>
+      (one.role !== "brazier" || kind === "braziers") && (one.role !== "moss" || kind === "moss"),
+  );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
   const plugged = vents.filter((one) => one.entity.state.fixture?.look === "plugged").length;
@@ -782,6 +838,37 @@ export function useFixture(
         ...entity,
         state: { ...entity.state, fixture: { ...fixture, block: held.item, look: "pressed" } },
       });
+      checkPuzzle(draft, zone, room);
+      return undefined;
+    }
+    case "socket": {
+      // A vine root takes the seed its room gave, and the vine climbs over the gap.
+      const seed = room.def.puzzle?.kind === "vine" ? room.def.puzzle.gives?.[0]?.item : undefined;
+      if (!seed || fixture.look === "grown") return "not_allowed";
+      const held = player.inventory[player.selected];
+      if (held?.item !== seed) return "wrong_target";
+      const taken = takeFromSlot(player.inventory, player.selected, 1);
+      if (!taken) return "missing_items";
+      draft.setPlayer({ ...player, inventory: taken.slots });
+      draft.out.push({ type: "inventory", profileId: player.profileId });
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: "grown" } },
+      });
+      const ground = cell.z - 1;
+      const sides: [number, number][] = [
+        [cell.x + 0.5 - player.body.x, cell.y + 0.5 - player.body.y],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      // The way from the player through the root, or else the first side with a gap.
+      const way = sides.find(([dx, dy]) => {
+        const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+        return zone.blockDef(cell.x + sx, cell.y + sy, ground) === undefined;
+      });
+      if (way) growPad(draft, zone, cell.x, cell.y, ground, way[0], way[1], VINE_PAD);
       checkPuzzle(draft, zone, room);
       return undefined;
     }

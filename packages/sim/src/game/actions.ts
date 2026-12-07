@@ -1,7 +1,7 @@
 import { adoptPet, namePet, openPetBag } from "./pets";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
-import { bodyOverlapsCell, stepMovement } from "../movement";
+import { bodyOverlapsCell, dodging, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import {
   createTileEntity,
@@ -58,6 +58,7 @@ import { plotLook, plotRaise } from "./plots";
 import {
   addXp,
   conditionHolds,
+  factorOf,
   itemMatcher,
   moveSpeedOf,
   reaches,
@@ -1204,8 +1205,16 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       // Moving gets a character out of bed.
       const mover = moving ? standUp(draft, getUp(draft, player)) : player;
       const speed = moveSpeedOf(draft, mover);
+      // The Root band: a shorter cooldown after a roll (5.11).
+      const cool = factorOf(draft, mover, "dodgeCooldown");
       const config =
-        speed === 1 ? draft.config : { ...draft.config, moveSpeed: draft.config.moveSpeed * speed };
+        speed === 1 && cool === 1
+          ? draft.config
+          : {
+              ...draft.config,
+              moveSpeed: draft.config.moveSpeed * speed,
+              dodge: { ...draft.config.dodge, cooldownSec: draft.config.dodge.cooldownSec * cool },
+            };
       // A fall ends beside the character's own bed, while it stands (6.10); in a
       // dungeon, at the door they came into the room by (call 47).
       const back = mover.body.fallMs > 0 ? fallBack(zone, mover.profileId) : undefined;
@@ -1214,11 +1223,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         : mover.body.fallMs > 0 && mover.bed
           ? { ...zone.view, spawn: respawnOf(zone, mover) }
           : zone.view;
-      draft.setPlayer({
-        ...mover,
-        aim,
-        body: stepMovement(mover.body, action.input, view, config),
-      });
+      const body = stepMovement(mover.body, action.input, view, config);
+      draft.setPlayer({ ...mover, aim, body });
+      // Each roll counts for the Almanac (the Adventure chapter).
+      if (!dodging(mover.body) && dodging(body)) draft.tally("dodged");
       return undefined;
     }
     case "equip":

@@ -413,6 +413,13 @@ export const balance = {
     /** After a hit, a player cannot be hit again for this long. */
     iframesSec: 0.4,
     dodge: { distance: 2.5, sec: 0.3, cooldownSec: 1.2, invulnSec: 0.3 },
+    /**
+     * In a dark room with no brazier lit, a character sees this far by
+     * themself, before their own light (D-142).
+     */
+    darkSight: 2,
+    /** Health back by the `regen` stat starts this long after the last hit (D-142). */
+    regenAfterSec: 5,
     downSec: 20,
     reviveSec: 3,
     /** A creature's attack is always shown this long before it lands. */

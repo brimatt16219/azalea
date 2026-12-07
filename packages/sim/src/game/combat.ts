@@ -10,7 +10,8 @@ import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
-import { bossSoothed, brambleCut, restOf, roomCleared } from "./dungeons";
+import { bossSoothed, brambleCut, fixtureRoleOf, pieceDone, restOf, roomCleared } from "./dungeons";
+import { canSee } from "./light";
 import { addXp, statOf } from "./skills";
 import { HOME_ZONE } from "@azalea/content";
 import type {
@@ -217,10 +218,10 @@ function sameFloor(a: { h: number }, b: { h: number }): boolean {
   return Math.abs(a.h - b.h) <= SAME_FLOOR_HALF;
 }
 
-/** Creatures a fighter can reach now, nearest first. */
-function creaturesNear(zone: ZoneDraft, from: Fighter, range: number): Creature[] {
+/** Creatures a fighter can reach now, nearest first. In the dark, only those someone sees. */
+function creaturesNear(draft: Draft, zone: ZoneDraft, from: Fighter, range: number): Creature[] {
   return zone.combat.creatures
-    .filter((one) => one.health > 0 && sameFloor(one, from))
+    .filter((one) => one.health > 0 && sameFloor(one, from) && canSee(draft, zone, from, one))
     .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
     .filter(({ d }) => d <= range)
     .sort((a, b) => a.d - b.d || a.one.id - b.one.id)
@@ -351,6 +352,8 @@ function hitCreature(
   if (def.frontArmor !== undefined && !options.fromAbove) {
     if (from.dx * found.aim.dx + from.dy * found.aim.dy > 0.5) raw *= def.frontArmor;
   }
+  // Armor that falls away on a piece (Old Mossback on glowing moss the Lantern woke).
+  if (def.armor && !standsOnDone(draft, zone, found, def, def.armor.unlessOn)) raw *= def.armor.mul;
   // Thorns are cut, not hurt: every hit takes one (a bramble wall, D-115).
   const amount = def.brittle ? 1 : Math.max(1, Math.round(raw));
   let next: Creature = {
@@ -361,6 +364,78 @@ function hitCreature(
   next = applyEffect(draft, zone, next, attack.effect, by);
   updateCreature(zone, next);
   emitHit(draft, zone, { kind: "creature", id: found.id }, amount, next, crit);
+}
+
+/** The cells under a creature's footprint, on the layer its feet stand on. */
+function cellsUnder(creature: Creature, def: CreatureDef): { x: number; y: number; z: number }[] {
+  const [w, h] = def.size;
+  const z = Math.ceil(creature.h / 2);
+  const out: { x: number; y: number; z: number }[] = [];
+  for (let y = Math.floor(creature.y - h / 2); y <= Math.floor(creature.y + h / 2 - 0.01); y++) {
+    for (let x = Math.floor(creature.x - w / 2); x <= Math.floor(creature.x + w / 2 - 0.01); x++) {
+      out.push({ x, y, z });
+    }
+  }
+  return out;
+}
+
+/** Whether a creature stands on a piece of this role that shows its done look. */
+function standsOnDone(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  role: string,
+): boolean {
+  return cellsUnder(creature, def).some(({ x, y, z }) => {
+    const entity = zone.entity(x, y, z);
+    return (
+      entity !== undefined && fixtureRoleOf(draft, entity.def) === role && pieceDone(draft, entity)
+    );
+  });
+}
+
+/**
+ * Awake glowing moss under a creature and where its slam landed goes back to
+ * sleep (Old Mossback, 5.12).
+ */
+function trample(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  at: { x: number; y: number },
+  radius: number,
+): void {
+  const z = Math.ceil(creature.h / 2);
+  const cells = cellsUnder(creature, def);
+  const r = Math.ceil(radius);
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const x = Math.floor(at.x) + dx;
+      const y = Math.floor(at.y) + dy;
+      if (Math.hypot(x + 0.5 - at.x, y + 0.5 - at.y) <= radius + 0.5) cells.push({ x, y, z });
+    }
+  }
+  for (const { x, y } of cells) {
+    const entity = zone.entity(x, y, z);
+    const fixture = entity?.state.fixture;
+    if (!entity || !fixture || fixtureRoleOf(draft, entity.def) !== "moss") continue;
+    if (fixture.look === null) continue;
+    zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look: null } } });
+  }
+}
+
+/**
+ * The Ember Lantern's flame on a bramble wall: cut at once, as if by its last
+ * hit (D-115, D-142). False for anything else, which a flame does not hurt.
+ */
+export function burnBramble(draft: Draft, zone: ZoneDraft, id: number, by: string): boolean {
+  const found = creatureById(zone, id);
+  const def = found ? draft.lookups.creature(found.def) : undefined;
+  if (!found || !def?.brittle || found.health <= 0) return false;
+  updateCreature(zone, { ...found, health: 0, lastHitBy: by });
+  return true;
 }
 
 /** A status or a shove a weapon leaves on a creature. */
@@ -410,7 +485,7 @@ function fire(
   if (!arms || !weapon || !attack) return false;
   const numbers = attackNumbers(draft, fighter.player, weapon, attack, arms.stack);
   const rules = draft.balance.combat;
-  const near = creaturesNear(zone, fighter, numbers.range);
+  const near = creaturesNear(draft, zone, fighter, numbers.range);
   const { x, y, aim } = fighter;
   const hit = (target: Creature, fromAbove = false) =>
     hitCreature(draft, zone, fighter, target, numbers, attack, { fromAbove });
@@ -1016,6 +1091,7 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
       strikeWithin(draft, zone, { x: windup.x, y: windup.y, h: next.h }, radius, struck);
   }
   updateCreature(zone, next);
+  if (attack.tramples) trample(draft, zone, next, def, windup, radius);
   for (const profileId of struck.players) hitPlayer(draft, zone, profileId, next, def, attack);
   for (const villager of struck.companions) hitCompanion(draft, zone, villager, next, def, attack);
   const after = creatureById(zone, next.id) ?? next;
@@ -1028,6 +1104,12 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
 /** The damage of a creature's attack before defense: softened for a boss in Assist mode. */
 function attackDamage(draft: Draft, def: CreatureDef, attack: CreatureAttackDef): number {
   return attack.damage * (assisted(draft, def) ? draft.balance.combat.assist.damageMul : 1);
+}
+
+/** Whether something worn keeps a status off (`resist.singed` for `status.singed`). */
+function resists(draft: Draft, player: Player, status: string): boolean {
+  const name = status.startsWith("status.") ? status.slice("status.".length) : status;
+  return statOf(draft, player, [`resist.${name}`]).add > 0;
 }
 
 /** A creature's hit on a player: missed while they roll or just after a hit, blocked by a shield. */
@@ -1066,7 +1148,8 @@ function hitPlayer(
     };
     const body = { ...player.body, x: to.x, y: to.y };
     if (standsAt(body, zone.view, draft.config)) next = { ...next, body };
-  } else if (effect) {
+  } else if (effect && !resists(draft, player, effect)) {
+    // A pin that keeps a status off (the Ember pin and `singed`).
     const status = draft.lookups.status(effect);
     if (status) {
       const held = { id: effect, sinceTick: draft.tick, untilTick: draft.tick + ticks(status.sec) };
@@ -1530,7 +1613,12 @@ function companionsTick(draft: Draft, zone: ZoneDraft): void {
       const y = one.y + way.dy * travel;
       if (standsAt(bodyAt(x, y, one.h), zone.view, draft.config)) one = { ...one, x, y, aim: way };
     }
-    const near = creaturesNear(zone, companionFighter(one), draft.balance.combat.aggroTiles)[0];
+    const near = creaturesNear(
+      draft,
+      zone,
+      companionFighter(one),
+      draft.balance.combat.aggroTiles,
+    )[0];
     if (near) one = { ...one, aim: toward(one.x, one.y, near.x, near.y) };
     if (one !== start) updateCompanion(zone, one);
     companionWeapons(draft, zone, one.villager);
@@ -1574,5 +1662,25 @@ export function combatTick(draft: Draft): void {
     for (const creature of [...zone.combat.creatures]) creatureTick(draft, zone, creature.id);
     soothe(draft, zone);
     downTick(draft, zone);
+    regenTick(draft, zone);
+  }
+}
+
+/**
+ * Health back each second from the `regen` stat (the Dew pendant), once
+ * `regenAfterSec` have passed since the last hit, and never while down.
+ */
+function regenTick(draft: Draft, zone: ZoneDraft): void {
+  const second = ticks(1);
+  if (draft.tick % second !== 0) return;
+  const rules = draft.balance.combat;
+  const calm = ticks(rules.regenAfterSec) - ticks(rules.iframesSec);
+  for (const player of draft.sortedPlayers(zone.id)) {
+    if (player.combat.down || draft.tick < player.combat.safeUntilTick + calm) continue;
+    const regen = statOf(draft, player, ["regen"]).add;
+    const max = maxHealthOf(draft, player);
+    if (regen <= 0 || player.health >= max) continue;
+    draft.setPlayer({ ...player, health: Math.min(max, player.health + regen) });
+    draft.out.push({ type: "vitals", profileId: player.profileId });
   }
 }

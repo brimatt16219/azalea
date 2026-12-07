@@ -1,7 +1,7 @@
 import { place } from "./actions";
 import { throwInto } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
-import { checkPuzzle, fixtureRoleOf, roomOfCell } from "./dungeons";
+import { checkPuzzle, fixtureRoleOf, growPad, roomOfCell } from "./dungeons";
 import { pick } from "./growing";
 import type { GameReject, Player, SlingHit } from "./state";
 
@@ -69,7 +69,11 @@ export function slingShot(
           state: { ...entity.state, fixture: { ...fixture, look: "rung" } },
         });
         hit = "bell";
-      } else if (role === "socket" && fixture.look !== "grown") {
+      } else if (
+        role === "socket" &&
+        fixture.look !== "grown" &&
+        roomOfCell(draft, zone, x, y)?.def.puzzle?.kind !== "vine"
+      ) {
         zone.putEntity({
           ...entity,
           state: { ...entity.state, fixture: { ...fixture, look: "grown" } },
@@ -113,6 +117,7 @@ export function slingShot(
     type: "slung",
     zoneId: zone.id,
     profileId: player.profileId,
+    tool: "sling",
     x: body.x,
     y: body.y,
     tx,
@@ -124,31 +129,6 @@ export function slingShot(
     if (room) checkPuzzle(draft, zone, room);
   }
   return undefined;
-}
-
-/**
- * A leaf pad grows from a socket along the seed's way, over every cell of the
- * gap beyond it, and stays (5.12).
- */
-function growPad(
-  draft: Draft,
-  zone: ZoneDraft,
-  x: number,
-  y: number,
-  ground: number,
-  dx: number,
-  dy: number,
-  pad: string,
-): void {
-  // The way the seed went, to the nearest of the four sides.
-  const [sx, sy] = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-  if (!draft.lookups.blockDef(pad)) return;
-  for (let step = 1; step <= 16; step++) {
-    const cx = x + sx * step;
-    const cy = y + sy * step;
-    if (zone.blockDef(cx, cy, ground) !== undefined) return;
-    zone.setBlock(cx, cy, ground, pad);
-  }
 }
 
 /** Ripe fruit in the column over a cell falls to the one who shot (picked as by hand). */
