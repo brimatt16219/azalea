@@ -15,9 +15,10 @@ import {
   type TileEntity,
   type TileEntityState,
 } from "../world/tileEntities";
+import { bodyAt } from "../movement";
 import { spawnCreature } from "./combat";
-import type { Draft, ZoneDraft } from "./draft";
-import { addStacks } from "./inventory";
+import { ticks, type Draft, type ZoneDraft } from "./draft";
+import { addStacks, takeFromSlot } from "./inventory";
 import type { GameLookups } from "./lookups";
 import type { Cell, DungeonState, GameReject, Player, Spot, ZoneState } from "./state";
 
@@ -63,6 +64,7 @@ export function freshDungeon(id: string): DungeonState {
     id,
     cleared: [],
     solved: [],
+    given: [],
     keys: {},
     keeperKey: false,
     shortcuts: [],
@@ -90,6 +92,11 @@ function locksOf(rooms: readonly PlacedRoom[], lookups: GameLookups): Map<string
     }
   }
   return locks;
+}
+
+/** What a dungeon piece is for: a door, a chest, a bell, a vent... */
+export function fixtureRoleOf(draft: Draft, te: string): string | undefined {
+  return fixtureRole(draft.lookups, te);
 }
 
 function fixtureRole(lookups: GameLookups, te: string): string | undefined {
@@ -244,6 +251,7 @@ export function dungeonTick(draft: Draft): void {
     if (!zone || !found) continue;
     let { state } = found;
     const occupied = new Set<PlacedRoom>();
+    const arrived: { player: Player; room: PlacedRoom }[] = [];
     for (const player of draft.sortedPlayers(zoneId)) {
       const { body } = player;
       if (body.fallMs > 0 || player.combat.down) continue;
@@ -253,9 +261,12 @@ export function dungeonTick(draft: Draft): void {
       if (state.entries[player.profileId]?.room !== room.def.id) {
         const entry = { room: room.def.id, x: body.x, y: body.y, h: body.h };
         state = { ...state, entries: { ...state.entries, [player.profileId]: entry } };
+        arrived.push({ player, room });
       }
     }
     if (state !== found.state) zone.setDungeon(state);
+    // What a puzzle needs, handed to whoever first comes in (rule 7: one player can solve it).
+    for (const { player, room } of arrived) handOut(draft, zone, player, room);
     for (const room of occupied) {
       const spawns = room.def.spawns ?? [];
       if (spawns.length === 0 || state.cleared.includes(room.def.id)) continue;
@@ -265,7 +276,201 @@ export function dungeonTick(draft: Draft): void {
         spawnCreature(draft, zone, spawn.creature, at, room.def.id);
       }
     }
+    for (const room of occupied) {
+      pressPlates(draft, zone, room);
+      checkPuzzle(draft, zone, room);
+    }
+    blowVents(draft, zone, found.rooms);
   }
+}
+
+// Puzzles (5.12, row 7b, D-114)
+
+/** The pieces a puzzle is made of. */
+const PIECE_ROLES: readonly string[] = ["plate", "bell", "socket", "vent"];
+
+/** What each piece shows when it is done. */
+const DONE_LOOK: Readonly<Record<string, string>> = {
+  plate: "pressed",
+  bell: "rung",
+  socket: "grown",
+  vent: "plugged",
+};
+
+function inRoom(room: PlacedRoom, x: number, y: number): boolean {
+  return x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h;
+}
+
+/** A room's puzzle pieces, each with its role. */
+function piecesOf(
+  draft: Draft,
+  zone: ZoneDraft,
+  room: PlacedRoom,
+): { role: string; entity: TileEntity }[] {
+  const out: { role: string; entity: TileEntity }[] = [];
+  for (const entity of zone.tileEntities.values()) {
+    if (!entity.state.fixture || !inRoom(room, entity.x, entity.y)) continue;
+    const role = fixtureRole(draft.lookups, entity.def);
+    if (role && PIECE_ROLES.includes(role)) out.push({ role, entity });
+  }
+  return out;
+}
+
+/** The room a piece stands in. */
+export function roomOfCell(draft: Draft, zone: ZoneDraft, x: number, y: number) {
+  const found = dungeonOf(draft, zone);
+  return found ? roomAt(found.rooms, x, y) : undefined;
+}
+
+function handOut(draft: Draft, zone: ZoneDraft, player: Player, room: PlacedRoom): void {
+  const gives = room.def.puzzle?.gives ?? [];
+  const state = zone.dungeon;
+  if (gives.length === 0 || !state || state.given.includes(room.def.id)) return;
+  zone.setDungeon({ ...state, given: [...state.given, room.def.id] });
+  const fresh = draft.player(player.profileId) ?? player;
+  hand(draft, zone, fresh, gives);
+}
+
+/**
+ * Plates under a foot (a player's or a companion's) are down; one a foot
+ * left stays down for the puzzle's `holdSec`, one with a block on it for good.
+ */
+function pressPlates(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const plates = piecesOf(draft, zone, room).filter((one) => one.role === "plate");
+  if (plates.length === 0) return;
+  const feet = new Set<string>();
+  for (const one of draft.sortedPlayers(zone.id)) {
+    if (one.body.fallMs <= 0) feet.add(`${Math.floor(one.body.x)},${Math.floor(one.body.y)}`);
+  }
+  for (const one of zone.combat.companions) feet.add(`${Math.floor(one.x)},${Math.floor(one.y)}`);
+  const holdSec = room.def.puzzle?.holdSec;
+  for (const { entity } of plates) {
+    const fixture = entity.state.fixture;
+    if (!fixture) continue;
+    const stood = feet.has(`${entity.x},${entity.y}`);
+    const until = stood && holdSec !== undefined ? draft.tick + ticks(holdSec) : fixture.until;
+    const down = fixture.block !== undefined || stood || (until ?? -1) >= draft.tick;
+    const look = down ? "pressed" : null;
+    if (look !== fixture.look || until !== fixture.until) {
+      const next = { ...fixture, look, ...(until !== undefined ? { until } : {}) };
+      zone.putEntity({ ...entity, state: { ...entity.state, fixture: next } });
+    }
+  }
+}
+
+/** Whether a room's puzzle is done now: every piece done, or its cracked wall broken. */
+function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
+  const kind = room.def.puzzle?.kind;
+  if (!kind || kind === "bridge") return false;
+  if (kind === "cracked") {
+    for (let y = room.y; y < room.y + room.h; y++) {
+      for (let x = room.x; x < room.x + room.w; x++) {
+        for (let z = GROUND_Z + 1; z <= GROUND_Z + 2; z++) {
+          if (zone.blockDef(x, y, z)?.tags.includes("cracked")) return false;
+        }
+      }
+    }
+    return true;
+  }
+  const pieces = piecesOf(draft, zone, room);
+  if (pieces.length === 0) return false;
+  const vents = pieces.filter((one) => one.role === "vent");
+  const plugged = vents.filter((one) => one.entity.state.fixture?.look === "plugged").length;
+  if (vents.length > 0 && plugged < vents.length - 1) return false;
+  return pieces
+    .filter((one) => one.role !== "vent")
+    .every((one) => one.entity.state.fixture?.look === DONE_LOOK[one.role]);
+}
+
+/**
+ * Solves a room's puzzle when it is done: for good (D-095). Its doors and
+ * gates locked `puzzle` open, and chests that waited for it can be opened.
+ */
+export function checkPuzzle(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const state = zone.dungeon;
+  if (!state || state.solved.includes(room.def.id) || !puzzleDone(draft, zone, room)) return;
+  zone.setDungeon({ ...state, solved: [...state.solved, room.def.id] });
+  const pieces = [
+    ...doorPiecesOf(zone, room),
+    ...[...zone.tileEntities.values()].filter(
+      (one) => one.state.door && one.state.fixture && inRoom(room, one.x, one.y),
+    ),
+  ];
+  for (const entity of new Set(pieces)) {
+    if (entity.state.fixture?.lock === "puzzle" && !entity.state.door?.open) {
+      openDoor(zone, entity);
+    }
+  }
+  draft.out.push({ type: "puzzleSolved", zoneId: zone.id, room: room.def.id });
+}
+
+/** A cell of plain ground on a dungeon floor, with room to stand. */
+function standable(zone: ZoneDraft, x: number, y: number): boolean {
+  if (!zone.blockDef(x, y, GROUND_Z)?.solid || zone.blockDef(x, y, GROUND_Z + 1)) return false;
+  const entity = zone.entity(x, y, GROUND_Z + 1);
+  return !entity || zone.entityDef(entity)?.blocksMovement !== true;
+}
+
+const chasmAt = (zone: ZoneDraft, x: number, y: number) =>
+  zone.blockDef(x, y, GROUND_Z) === undefined;
+
+const CARDINALS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/**
+ * A wind vent that is the only one left open in its room carries whoever
+ * stands on it over the gap beside it, to the ground on the far side (5.12).
+ */
+function blowVents(draft: Draft, zone: ZoneDraft, rooms: readonly PlacedRoom[]): void {
+  for (const player of draft.sortedPlayers(zone.id)) {
+    const { body } = player;
+    if (body.fallMs > 0 || player.combat.down) continue;
+    const x = Math.floor(body.x);
+    const y = Math.floor(body.y);
+    const vent = zone.entity(x, y, GROUND_Z + 1);
+    if (!vent?.state.fixture || vent.state.fixture.look === "plugged") continue;
+    if (fixtureRole(draft.lookups, vent.def) !== "vent") continue;
+    const room = roomAt(rooms, x, y);
+    if (!room) continue;
+    const open = piecesOf(draft, zone, room).filter(
+      (one) => one.role === "vent" && one.entity.state.fixture?.look !== "plugged",
+    );
+    if (open.length !== 1) continue;
+    const to = across(zone, x, y);
+    if (!to) continue;
+    draft.setPlayer({ ...player, body: bodyAt(to.x + 0.5, to.y + 0.5, FEET_H) });
+    draft.out.push({
+      type: "carried",
+      zoneId: zone.id,
+      profileId: player.profileId,
+      x: to.x + 0.5,
+      y: to.y + 0.5,
+    });
+  }
+}
+
+/** The ground on the far side of the gap nearest a cell, along a straight line. */
+function across(zone: ZoneDraft, x: number, y: number): { x: number; y: number } | undefined {
+  for (const [dx, dy] of CARDINALS) {
+    let cx = x + dx;
+    let cy = y + dy;
+    // A step or two of ground before the gap.
+    for (let step = 0; step < 2 && !chasmAt(zone, cx, cy); step++) {
+      cx += dx;
+      cy += dy;
+    }
+    if (!chasmAt(zone, cx, cy)) continue;
+    for (let step = 0; step < 32 && chasmAt(zone, cx, cy); step++) {
+      cx += dx;
+      cy += dy;
+    }
+    if (standable(zone, cx, cy)) return { x: cx, y: cy };
+  }
+  return undefined;
 }
 
 /** Opens a door piece for good. */
@@ -389,6 +594,24 @@ export function useFixture(
       const { x, y, h } = player.body;
       zone.setDungeon({ ...state, rests: { ...state.rests, [player.profileId]: { x, y, h } } });
       draft.out.push({ type: "rested", zoneId: zone.id, profileId: player.profileId, ...cell });
+      return undefined;
+    }
+    case "plate": {
+      // A block laid on a plate holds it down for good (rule 7).
+      if (fixture.block !== undefined) return "not_allowed";
+      const held = player.inventory[player.selected];
+      const places = held ? draft.lookups.item(held.item)?.places : undefined;
+      const block = places ? draft.lookups.blockDef(places) : undefined;
+      if (!held || !block?.solid || block.shape !== "cube") return "wrong_target";
+      const taken = takeFromSlot(player.inventory, player.selected, 1);
+      if (!taken) return "missing_items";
+      draft.setPlayer({ ...player, inventory: taken.slots });
+      draft.out.push({ type: "inventory", profileId: player.profileId });
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, block: held.item, look: "pressed" } },
+      });
+      checkPuzzle(draft, zone, room);
       return undefined;
     }
     case "mural": {

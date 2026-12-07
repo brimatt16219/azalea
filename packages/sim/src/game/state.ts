@@ -260,12 +260,18 @@ export interface Spot {
  * What a group has done in a dungeon (6.9). Doors, chests and mural stones
  * keep whether they are open in their own state; this holds the rest.
  */
+/** What a sling's seed did where it stopped. */
+export type SlingHit =
+  "bell" | "socket" | "pod" | "vent" | "unplug" | "gate" | "creature" | "planted" | "fruit" | null;
+
 export interface DungeonState {
   readonly id: string;
   /** Rooms whose creatures were all soothed: they never come back (D-095). */
   readonly cleared: readonly string[];
-  /** Rooms whose puzzle is solved (row 7b). */
+  /** Rooms whose puzzle is solved: for good (row 7b, D-095). */
   readonly solved: readonly string[];
+  /** Rooms that already handed out what their puzzle gives (blocks for plates, planks for a bridge). */
+  readonly given: readonly string[];
   /** Small keys the group holds, by floor: anyone may use them (call 46). */
   readonly keys: Readonly<Record<string, number>>;
   readonly keeperKey: boolean;
@@ -1076,6 +1082,30 @@ export type GameEvent =
       readonly fragment: number;
     }
   | { readonly type: "shortcutOpened"; readonly zoneId: string; readonly pair: string }
+  /** A room's puzzle was solved, for good: its puzzle doors and gates opened (row 7b). */
+  | { readonly type: "puzzleSolved"; readonly zoneId: string; readonly room: string }
+  /**
+   * A seed from a sling flew from a player to where it stopped, and what it
+   * did there: a piece of a dungeon, a creature, a planted seed, fruit (5.12).
+   */
+  | {
+      readonly type: "slung";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly tx: number;
+      readonly ty: number;
+      readonly hit: SlingHit;
+    }
+  /** A wind vent carried a player over a gap (row 7b). */
+  | {
+      readonly type: "carried";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+    }
   /** A player went through a link into another zone (v0.4, 3.2). */
   | {
       readonly type: "zoneChanged";

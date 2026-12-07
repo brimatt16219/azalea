@@ -108,7 +108,8 @@ test("nothing the host saves is dropped on the way back: a frozen dungeon, its l
   const dungeon = {
     id: "dungeon.hollow_burrow",
     cleared: ["room.warren_soft_tunnels"],
-    solved: [],
+    solved: ["room.warren_plate_hall"],
+    given: ["room.warren_plate_hall"],
     keys: { warren: 1 },
     keeperKey: false,
     shortcuts: ["root_chute"],
@@ -133,6 +134,13 @@ test("nothing the host saves is dropped on the way back: a frozen dungeon, its l
       y: 21,
       z: 9,
       state: { door: { open: true }, fixture: { look: null, lock: "key" } },
+    },
+    {
+      def: "te.pressure_plate",
+      x: 78,
+      y: 13,
+      z: 9,
+      state: { fixture: { look: "pressed", block: "item.dirt", until: 400 } },
     },
     {
       def: "te.root_lift",

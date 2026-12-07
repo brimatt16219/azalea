@@ -341,7 +341,7 @@ export const meadowItems = [
     maxStack: 1,
     sprite: "item.seed_sling",
     tags: ["tool", "dungeon_item"] as string[],
-    use: { kind: "sling", range: 7 },
+    use: { kind: "sling", range: 7, pad: "block.leaf_pad" },
   }),
   // Finders, the seed and the trophy.
   item("burrow_map", ["map"], 1),

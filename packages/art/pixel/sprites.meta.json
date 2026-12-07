@@ -2863,5 +2863,8 @@
   },
   "block.burrow_earth.top": {
     "edges": "rough"
+  },
+  "block.leaf_pad.top": {
+    "edges": "rough"
   }
 }

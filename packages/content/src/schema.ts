@@ -237,7 +237,12 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * in sockets, pops puff pods and plugs vents; at home it plants on farmland
    * in range and knocks ripe fruit from a tree. It does no damage.
    */
-  z.strictObject({ kind: z.literal("sling"), range: z.number().positive() }),
+  z.strictObject({
+    kind: z.literal("sling"),
+    range: z.number().positive(),
+    /** The block a seed grows in a socket's gap: a leaf pad that stays (row 7b). */
+    pad: BlockIdSchema,
+  }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 

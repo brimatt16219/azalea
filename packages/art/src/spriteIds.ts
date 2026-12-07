@@ -152,6 +152,8 @@ export const SPRITES = {
   "block.iron_block.edge.top": { atlas: "atlas", size: [112, 48], anchor: [56, 48], frames: 1, frameMs: 0 },
   "block.iron_block.front": { atlas: "atlas", size: [16, 12], anchor: [8, 12], frames: 1, frameMs: 0 },
   "block.iron_block.top": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "block.leaf_pad.edge.top": { atlas: "atlas", size: [112, 48], anchor: [56, 48], frames: 2, frameMs: 1 },
+  "block.leaf_pad.top": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.meadow_turf.edge.top": { atlas: "atlas", size: [112, 48], anchor: [56, 48], frames: 2, frameMs: 1 },
   "block.meadow_turf.top": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "block.pear_leaves_fruit.edge.front": { atlas: "atlas", size: [48, 24], anchor: [24, 24], frames: 1, frameMs: 0 },
