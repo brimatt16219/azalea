@@ -108,9 +108,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       "30 Pels > 1 item.buttercup_seeds (6 a day)",
       "10 Pels > 1 item.bone_meal (10 a day)",
       "80 Pels > 1 item.speed_feed (4 a day)",
-      "400 Pels > 1 item.clucker_basket (1 a day)",
-      "800 Pels > 1 item.woolie_basket (1 a day)",
-      "1200 Pels > 1 item.moo_ffin_basket (1 a day)",
+      // Sprout Day's stalls (5.14): offered only on the festival.
+      "60 Pels > 1 item.tomato_seeds (4 a day)",
+      "200 Pels > 1 item.flower_crown (1 a day)",
     ]);
     expect(tradesOf("bram").map(deal)).toEqual([
       "8 Pels > 1 item.brick (32 a day)",
@@ -124,6 +124,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       "400 Pels > 1 item.satchel_fine (1 a day)",
       "300 Pels > 1 item.seedshot (1 a day)",
       "10 Pels > 1 item.bait (20 a day)",
+      "300 Pels > 1 item.satchel_fine (1 a day)",
     ]);
     expect(tradesOf("wren").map(deal)).toEqual([
       "250 Pels > 1 item.sapling_claybark (1 a day)",
@@ -135,7 +136,11 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       "200 Pels > 1 item.bonsai_pot (2 a day)",
     ]);
     // A trade is made on the spot, and only a trade has a limit.
-    const trades = recipes.filter((recipe) => recipe.station.startsWith("station.villager."));
+    // The sky caravan's station trades too (5.4).
+    const trades = recipes.filter(
+      (recipe) =>
+        recipe.station.startsWith("station.villager.") || recipe.station === "station.caravan",
+    );
     expect(trades.every((recipe) => recipe.timeSec === 0)).toBe(true);
     expect(recipes.filter((recipe) => recipe.dailyLimit !== undefined)).toEqual(trades);
     // Every villager buys something, and every flower has a buyer.

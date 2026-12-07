@@ -56,6 +56,8 @@ export const ProjectIdSchema = idSchema("project");
 export const ServiceIdSchema = idSchema("service");
 export const AnimalIdSchema = idSchema("animal");
 export const PetIdSchema = idSchema("pet");
+export const FestivalIdSchema = idSchema("festival");
+export const CaravanIdSchema = idSchema("caravan");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -99,7 +101,9 @@ export type Condition =
   | { villager: string; hearts: number }
   | { islandRating: number }
   | { codex: string; percent: number }
-  | { defeated: string; count: number };
+  | { defeated: string; count: number }
+  /** While this festival is on: its day, its hours (5.14). */
+  | { festival: string };
 
 export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -118,6 +122,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ islandRating: z.number().min(0) }),
     z.strictObject({ codex: otherId, percent: z.number().min(0).max(100) }),
     z.strictObject({ defeated: otherId, count }),
+    z.strictObject({ festival: FestivalIdSchema }),
   ]),
 );
 
@@ -1355,6 +1360,27 @@ export const COUNTER_KINDS = [
   // v0.4 stage F (5.13): the Adventure chapter's roll.
   /** A dodge roll anyone took. */
   "dodged",
+  // v0.4 stage F (5.13, the Life tab): the ranch, the tavern, the wardrobe and the fair.
+  /** An animal set down in a barn. */
+  "animals",
+  /** A product picked up from an animal, by hand or by a job. */
+  "animal_products",
+  /** An animal petted. */
+  "petted",
+  /** A game of Petal Draughts played to its end. */
+  "draughts",
+  /** A game of Petal Draughts won against a villager. */
+  "draughts_won",
+  /** A new look at a mirror. */
+  "wardrobe",
+  /** A piece or an outfit dyed. */
+  "dyed",
+  /** A festival someone took part in, by festival. */
+  "festival",
+  /** Seed pods found in a seed hunt. */
+  "seed_pods",
+  /** A festival game won, by festival. */
+  "festival_won",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -2341,3 +2367,62 @@ export const PetDefSchema = z
     { message: "a pet has exactly the field its perk needs" },
   );
 export type PetDef = z.infer<typeof PetDefSchema>;
+
+const prize = z.strictObject({
+  pels: z.number().int().min(0),
+  items: z.array(z.strictObject({ item: ItemIdSchema, count })),
+});
+
+/** The games of a festival (5.14). The host runs each at its hour (6.12). */
+export const FESTIVAL_GAMES = ["seed_hunt", "grange", "cookoff"] as const;
+
+/**
+ * A festival (5.14): a day of the calendar, from its opening flag on. Its
+ * stalls are the trades with a `festival` condition, at the villagers named.
+ * Each game hands out prizes to the first three.
+ */
+export const FestivalDefSchema = z.strictObject({
+  id: FestivalIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  season: SeasonIdSchema,
+  day: z.number().int().min(1).max(28),
+  from: scheduleHour,
+  to: scheduleHour,
+  opensWith: otherId,
+  stalls: z.array(VillagerIdSchema).min(1),
+  games: z
+    .array(
+      z.strictObject({
+        kind: z.enum(FESTIVAL_GAMES),
+        /** The hour it starts (the seed hunt) or is judged (the grange, the cook-off). */
+        at: scheduleHour,
+        /** Who judges, for the games that are judged. */
+        judge: VillagerIdSchema.optional(),
+        /** What the seed hunt hides around the island, to be found as drops. */
+        pod: ItemIdSchema.optional(),
+        /** First, second and third place. */
+        prizes: z.tuple([prize, prize, prize]),
+      }),
+    )
+    .min(1),
+});
+export type FestivalDef = z.infer<typeof FestivalDefSchema>;
+
+/**
+ * The sky caravan (5.4): it docks at the caravan dock on its days and on a
+ * day of its weather, between its hours, with `stock` of the trades at its
+ * station. A trade's `islandRating` condition is its tier.
+ */
+export const CaravanDefSchema = z.strictObject({
+  id: CaravanIdSchema,
+  name: StringKeySchema,
+  station: StationIdSchema,
+  dock: TileEntityIdSchema,
+  days: z.array(z.number().int().min(1).max(28)).min(1),
+  weather: WeatherIdSchema.optional(),
+  from: scheduleHour,
+  to: scheduleHour,
+  stock: count,
+});
+export type CaravanDef = z.infer<typeof CaravanDefSchema>;

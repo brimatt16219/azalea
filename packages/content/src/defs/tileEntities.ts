@@ -10,6 +10,7 @@ import { FIELD_CROPS, FRUITS, MUSHROOMS, fieldsTileEntities } from "./fields";
 import { forgeTileEntities } from "./forge";
 import { dungeonTileEntities } from "./dungeons";
 import { mosswoodTileEntities } from "./mosswood";
+import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import type { LootTable } from "../schema";
 
@@ -529,6 +530,7 @@ export const tileEntities = [
   ...craftsTileEntities,
   ...dungeonTileEntities,
   ...mosswoodTileEntities,
+  ...festivalTileEntities,
   ...townTileEntities,
   // v0.4 stage E, Home.
   ...homeTileEntities,

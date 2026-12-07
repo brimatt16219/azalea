@@ -3,8 +3,9 @@ import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
 import { townRecipes } from "./town";
-import { homeRecipes } from "./home";
+import { DYES, homeRecipes } from "./home";
 import { ANIMALS, ranchRecipes } from "./ranch";
+import { festivalRecipes } from "./festivals";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import type { Condition } from "../schema";
@@ -622,16 +623,6 @@ export const recipes = [
       requires: { flag: "bloom.2" },
     }),
   ),
-  // Animals in baskets (5.9), with Fern until the rancher arrives at the second Blooming (D-131).
-  ...ANIMALS.map((animal) => {
-    const name = animal.id.slice("animal.".length);
-    return trade("fern", `${name}_basket`, {
-      out: [`item.${name}_basket`, 1],
-      pels: animal.price,
-      perDay: 1,
-      requires: { flag: "bloom.2" },
-    });
-  }),
   trade("coral", "bait", { out: ["item.bait", 1], pels: 8, perDay: 20 }),
   trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2, hearts: 1 }),
   trade("posy", "clay", { out: ["item.clay", 1], pels: 5, perDay: 32 }),
@@ -642,6 +633,30 @@ export const recipes = [
   trade("linden", "stool", { out: ["item.stool", 1], pels: 30, perDay: 4 }),
   // Tally keeps things safe (5.18): a locker for everyone's spare things.
   trade("tally", "locker", { out: ["item.locker", 1], pels: 150, perDay: 1 }),
+  // v0.4 stage F (5.1): the four who come with the second Blooming.
+  trade("basil", "cafe_table", { out: ["item.cafe_table", 1], pels: 90, perDay: 2 }),
+  trade("basil", "cafe_counter", { out: ["item.cafe_counter", 1], pels: 160, perDay: 1 }),
+  trade("basil", "sugar", { out: ["item.sugar", 1], pels: 12, perDay: 10, hearts: 1 }),
+  // Animals in baskets (5.9): Thatch took them over from Fern (D-131).
+  ...ANIMALS.map((animal) => {
+    const name = animal.id.slice("animal.".length);
+    return trade("thatch", `${name}_basket`, {
+      out: [`item.${name}_basket`, 1],
+      pels: animal.price,
+      perDay: 1,
+    });
+  }),
+  trade("thatch", "hay", { out: ["item.hay", 1], pels: 5, perDay: 32 }),
+  trade("thatch", "trough", { out: ["item.trough", 1], pels: 80, perDay: 1, hearts: 1 }),
+  trade("thatch", "feeder", { out: ["item.feeder", 1], pels: 80, perDay: 1, hearts: 1 }),
+  trade("mabel", "berry_juice", { out: ["item.berry_juice", 1], pels: 30, perDay: 6 }),
+  trade("mabel", "pear_cooler", { out: ["item.pear_cooler", 1], pels: 45, perDay: 4, hearts: 1 }),
+  trade("mabel", "game_table", { out: ["item.game_table", 1], pels: 220, perDay: 1 }),
+  ...DYES.map(([, look]) =>
+    trade("thimble", `dye_${look}`, { out: [`item.dye_${look}`, 1], pels: 40, perDay: 4 }),
+  ),
+  trade("thimble", "linen", { out: ["item.linen", 1], pels: 30, perDay: 8 }),
+  trade("thimble", "mirror", { out: ["item.mirror", 1], pels: 180, perDay: 1, hearts: 1 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
@@ -655,4 +670,5 @@ export const recipes = [
   ...townRecipes,
   ...homeRecipes,
   ...ranchRecipes,
+  ...festivalRecipes,
 ] as const;

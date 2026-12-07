@@ -40,6 +40,7 @@ const summary =
   `${counts.milestones} milestones, ${counts.licenses} licenses, ` +
   `${counts.projects} projects, ${counts.services} services, ` +
   `${counts.animals} animals, ${counts.pets} pets, ` +
+  `${counts.festivals} festivals, ${counts.caravans} caravans, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {

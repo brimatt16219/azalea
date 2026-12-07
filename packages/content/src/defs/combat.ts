@@ -189,6 +189,32 @@ const signatureWeapons = [
     villager: "villager.tally",
     attacks: [{ pattern: "orbit", power: 0.6, count: 3, sec: 4, cooldownSec: 6 }],
   }),
+  // The four of the second Blooming (5.1).
+  weapon("serving_tray", {
+    class: "dagger",
+    villager: "villager.basil",
+    attacks: [{ pattern: "boomerang", power: 0.9, effect: "status.dazzled" }],
+  }),
+  weapon("shepherds_crook", {
+    class: "staff",
+    villager: "villager.thatch",
+    attacks: [
+      { pattern: "thrust", power: 0.9, effect: "pull" },
+      { pattern: "heal", power: 0.8, cooldownSec: 8, radius: 3 },
+    ],
+  }),
+  weapon("keg_mallet", {
+    class: "sword",
+    villager: "villager.mabel",
+    attacks: [{ pattern: "slash", power: 1.3, cooldownSec: 1.3, effect: "knockback" }],
+  }),
+  weapon("pin_cushion", {
+    class: "dagger",
+    villager: "villager.thimble",
+    attacks: [
+      { pattern: "shot", power: 0.6, count: 4, target: "nearest", effect: "status.slowed" },
+    ],
+  }),
 ] as const;
 
 export const weapons = [

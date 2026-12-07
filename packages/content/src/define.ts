@@ -29,6 +29,8 @@ import type {
   LicenseDef,
   ProjectDef,
   ServiceDef,
+  FestivalDef,
+  CaravanDef,
   RoomDef,
   WeaponDef,
   WeatherDef,
@@ -141,5 +143,11 @@ export function defineProject<const T extends ProjectDef>(def: T): T {
   return def;
 }
 export function defineService<const T extends ServiceDef>(def: T): T {
+  return def;
+}
+export function defineFestival<const T extends FestivalDef>(def: T): T {
+  return def;
+}
+export function defineCaravan<const T extends CaravanDef>(def: T): T {
   return def;
 }

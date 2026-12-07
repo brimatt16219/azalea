@@ -212,6 +212,7 @@ export function dyePiece(
   if (!taken) return "missing_items";
   setInventory(taken.slots);
   zone.putEntity({ ...entity, state: { ...entity.state, dye: look } });
+  draft.tally("dyed");
   return undefined;
 }
 
@@ -225,7 +226,10 @@ export function changeWardrobe(
   cell: Cell,
   look: Wardrobe,
 ): Outcome {
-  const rules = draft.balance.wardrobe;
+  const base = draft.balance.wardrobe;
+  // Thimble the tailor brings more hairs and outfits to every mirror (5.1).
+  const tailor = draft.villagers["villager.thimble"]?.home ? base.tailor : undefined;
+  const rules = { ...base, ...tailor };
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const def = entity ? zone.entityDef(entity) : undefined;
   if (!def?.components.some((one) => one.kind === "mirror")) return "wrong_target";
@@ -237,5 +241,6 @@ export function changeWardrobe(
     return "not_allowed";
   }
   draft.out.push({ type: "wardrobe", profileId: player.profileId, look });
+  draft.tally("wardrobe");
   return undefined;
 }

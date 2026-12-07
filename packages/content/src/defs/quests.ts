@@ -24,6 +24,19 @@ function hearth<const Key extends string>(chapter: string, key: Key, node: Node)
   };
 }
 
+/** A quest of the Life tab (5.13): it opens with the second Blooming and has no capstone in v0.4. */
+function life<const Key extends string>(chapter: string, key: Key, node: Node) {
+  return {
+    ...sprout(chapter, key, { ...node, needs: [] }),
+    id: `quest.life.${key}` as const,
+    tab: "life",
+    name: `quest.life.${key}.name`,
+    text: `quest.life.${key}.text`,
+    needs: (node.needs ?? []).map((need) => `quest.life.${need}`),
+    opensWith: "bloom.2",
+  };
+}
+
 /** A quest of the Sprout tab. Its name and text follow its id. */
 function sprout<const Key extends string>(chapter: string, key: Key, node: Node) {
   return {
@@ -1187,9 +1200,113 @@ export const quests = [
     hearth("adventure", "old_mossback", {
       needs: ["ember_lantern"],
       objectives: [{ count: "soothed:creature.old_mossback", atLeast: 1 }],
-      items: { "item.satchel_rare": 1 },
+      items: { "item.satchel_rare": 1, "item.caravan_dock": 1 },
       pos: [5, 31],
       icon: "item.old_mossback_trophy",
+    }),
+  ),
+  // The Life tab (5.13): the cafe, the ranch, the tavern, the wardrobe and the Harvest Fair.
+  defineQuest(
+    life("cafe", "open_the_cafe", {
+      objectives: [{ count: "served", atLeast: 1 }],
+      items: { "item.sugar": 4 },
+      pos: [0, 0],
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    life("cafe", "busy_cafe", {
+      needs: ["open_the_cafe"],
+      objectives: [{ count: "served", atLeast: 20 }],
+      items: { "item.cafe_table": 1 },
+      pos: [1, 0],
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    life("cafe", "four_stars", {
+      needs: ["busy_cafe"],
+      objectives: [{ count: "cafe_rating", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 0],
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    life("ranch", "first_animal", {
+      objectives: [{ count: "animals", atLeast: 1 }],
+      items: { "item.hay": 10 },
+      pos: [0, 2],
+      icon: "item.hay",
+    }),
+  ),
+  defineQuest(
+    life("ranch", "a_full_barn", {
+      needs: ["first_animal"],
+      objectives: [{ count: "animals", atLeast: 4 }],
+      items: { "item.speed_feed": 2 },
+      pos: [1, 2],
+      icon: "item.hay",
+    }),
+  ),
+  defineQuest(
+    life("ranch", "fresh_from_the_barn", {
+      needs: ["first_animal"],
+      objectives: [{ count: "animal_products", atLeast: 20 }],
+      items: { "item.satchel_common": 1 },
+      pos: [2, 2],
+      icon: "item.wool",
+    }),
+  ),
+  defineQuest(
+    life("tavern", "a_game_table", {
+      objectives: [{ standing: "te.game_table", atLeast: 1 }],
+      items: { "item.berry_juice": 2 },
+      pos: [0, 4],
+      icon: "te.game_table.idle",
+    }),
+  ),
+  defineQuest(
+    life("tavern", "petal_draughts", {
+      needs: ["a_game_table"],
+      objectives: [{ count: "draughts_won", atLeast: 1 }],
+      items: { "item.festival_ribbon": 1 },
+      pos: [1, 4],
+      icon: "te.game_table.idle",
+    }),
+  ),
+  defineQuest(
+    life("wardrobe", "a_new_look", {
+      objectives: [{ count: "wardrobe", atLeast: 1 }],
+      items: { "item.linen": 2 },
+      pos: [0, 6],
+      icon: "te.mirror.idle",
+    }),
+  ),
+  defineQuest(
+    life("wardrobe", "a_splash_of_color", {
+      needs: ["a_new_look"],
+      objectives: [{ count: "dyed", atLeast: 3 }],
+      items: { "item.dye_yellow": 2 },
+      pos: [1, 6],
+      icon: "item.dye@yellow",
+    }),
+  ),
+  defineQuest(
+    life("fair", "harvest_fair", {
+      objectives: [{ count: "festival:festival.harvest_fair", atLeast: 1 }],
+      items: { "item.display_box": 1 },
+      pos: [0, 8],
+      icon: "item.festival_ribbon",
+    }),
+  ),
+  defineQuest(
+    life("fair", "blue_ribbon", {
+      needs: ["harvest_fair"],
+      objectives: [{ count: "festival_won:festival.harvest_fair", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 8],
+      icon: "item.harvest_trophy",
     }),
   ),
 ] as const;
