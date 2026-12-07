@@ -14,7 +14,9 @@ const Z = 9;
 const dish = (name: string) => ({
   item: `item.${name}`,
   count: 1,
-  inst: { dish: { stars: 1, heal: 20, buffs: [{ modifier: `modifier.dish.${name}`, sec: 600 }] } },
+  inst: {
+    dish: { stars: 1 as const, heal: 20, buffs: [{ modifier: `modifier.dish.${name}`, sec: 600 }] },
+  },
 });
 
 async function dining() {
