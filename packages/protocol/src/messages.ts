@@ -125,6 +125,8 @@ export const RejectReasonSchema = z.enum([
   "licensed",
   "no_home",
   "project_blocked",
+  // v0.4 stage D, Hospitality
+  "seat_taken",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -395,6 +397,8 @@ export const InteractVerbSchema = z.enum([
   // v0.4 stage C: the stack in hand given to a project site or an order (5.4, 5.6)
   "donate",
   "fill_order",
+  // v0.4 stage D: a seat, and a feast laid beside it (6.10)
+  "sit",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -437,8 +441,8 @@ export type SkillState = z.infer<typeof SkillStateSchema>;
 export const HeldModifierSchema = z.strictObject({
   id: ModifierIdSchema,
   untilTick: tick,
-  /** A buff from food: a new meal replaces the meal's, a drink the drink's. */
-  from: z.enum(["meal", "drink"]).optional(),
+  /** A buff from food: a new meal replaces the meal's, a drink the drink's, a feast the feast's. */
+  from: z.enum(["meal", "drink", "feast"]).optional(),
 });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
@@ -940,6 +944,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   }),
   /** A dish went into the player's food journal for the first time (6.1). */
   z.strictObject({ kind: z.literal("journal"), data: z.strictObject({ dish: ItemIdSchema }) }),
+  /** The player sat down at a feast and took its buff (v0.4, 5.7). */
+  z.strictObject({
+    kind: z.literal("feast"),
+    data: z.strictObject({ dishes: z.array(ItemIdSchema).max(8) }),
+  }),
   /** The player cooked a dish, and whether it was new to their cookbook (6.7). */
   z.strictObject({
     kind: z.literal("dish"),

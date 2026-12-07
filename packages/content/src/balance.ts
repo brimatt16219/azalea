@@ -387,6 +387,8 @@ export const balance = {
     request: 60,
     /** A step of their story is a full heart (call 37). */
     chainStep: 250,
+    /** A villager seated at a feast, for each player seated there, once a day. */
+    feastSeat: 40,
     /** Hearts from which a villager's shop is cheaper, and by how much. */
     discountHearts: 2,
     discount: 0.05,
@@ -522,6 +524,21 @@ export const balance = {
   orders: { max: 4, count: [5, 40], days: [3, 7], priceMul: 2, merit: 15 },
   /** Merit (5.5): three daily milestones a character, a bonus for all three. */
   merit: { dailyCount: 3, daily: 10, allThree: 10, lifetime: [25, 100] },
+  /**
+   * Feasts (5.7): 3 to 8 different dishes on one dining table, and a seat
+   * beside it. The buff is each dish's at half length, plus `maxHealth`, for
+   * `hours` game hours, once a day. Villagers come and sit from `fromHour` to `toHour`.
+   */
+  feast: {
+    minDishes: 3,
+    maxDishes: 8,
+    buffMul: 0.5,
+    maxHealth: 20,
+    hours: 2,
+    fromHour: 17,
+    toHour: 21,
+    modifier: "modifier.feast",
+  },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
   licenses: {
     /** More bag slots with the larger backpack, on top of the backpack's. */

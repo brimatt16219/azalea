@@ -9,7 +9,7 @@ export const FACINGS = ["down", "up", "left", "right"] as const;
 export type Facing = (typeof FACINGS)[number];
 
 /** What a character is doing, as far as other players can see. */
-export const PLAYER_ACTIONS = ["idle", "walk", "tool", "falling", "sleep"] as const;
+export const PLAYER_ACTIONS = ["idle", "walk", "tool", "falling", "sleep", "sit"] as const;
 export type PlayerAction = (typeof PLAYER_ACTIONS)[number];
 
 /** What a creature is doing: standing, moving, or winding up an attack (v0.4). */

@@ -15,6 +15,7 @@ import {
   weekOf,
 } from "./friendship";
 import { plotCap, plotsRaised } from "./plots";
+import { feastHours, feastStep, feastsIn } from "./hospitality";
 import { fillRoom, findRoom } from "./rooms";
 import { reaches } from "./skills";
 import { tradeHearts } from "./town";
@@ -256,6 +257,8 @@ interface Walking {
    */
   readonly into: (x: number, y: number, h: number) => number | null;
   spots?: PathStep[];
+  /** In the evening, the spot beside a feast's seat each villager walks to (5.7). */
+  feastSpots?: Map<string, PathStep>;
 }
 
 function walking(draft: Draft, zone: ZoneDraft): Walking {
@@ -400,10 +403,61 @@ function spotTarget(
   return plazaSpot(walk, def.id);
 }
 
-/** Where a villager is walking to: a scene's walk while one plays, else their schedule's spot. */
+/**
+ * The free seats of every feast laid, given out to the villagers who are up
+ * in the evening in a fixed order: each walks to a standable cell beside
+ * theirs. A seat a character sits on is not free.
+ */
+function feastSpots(walk: Walking): Map<string, PathStep> {
+  if (walk.feastSpots) return walk.feastSpots;
+  const spots = new Map<string, PathStep>();
+  walk.feastSpots = spots;
+  const { draft, zone } = walk;
+  if (!feastHours(draft)) return spots;
+  const sat = draft
+    .sortedPlayers(zone.id)
+    .flatMap((player) => (player.sitting ? [player.sitting] : []));
+  const seats = feastsIn(draft, zone).flatMap((feast) =>
+    feast.seats.filter((seat) => !sat.some((one) => one.x === seat.x && one.y === seat.y)),
+  );
+  const taken = new Set<string>();
+  for (const def of draft.lookups.villagers) {
+    const villager = draft.villagers[def.id];
+    if (!villager?.home || villager.goal === "bed" || awayAsCompanion(draft, villager)) continue;
+    for (const seat of seats) {
+      const beside = besideSeat(walk, seat, taken);
+      if (!beside) continue;
+      taken.add(`${beside.x},${beside.y}`);
+      seats.splice(seats.indexOf(seat), 1);
+      spots.set(def.id, beside);
+      break;
+    }
+  }
+  return spots;
+}
+
+/** A free standable cell beside a seat, not one another guest has. */
+function besideSeat(walk: Walking, seat: Cell, taken: ReadonlySet<string>): PathStep | null {
+  for (const [dx, dy] of SIDES) {
+    const x = seat.x + dx;
+    const y = seat.y + dy;
+    if (taken.has(`${x},${y}`)) continue;
+    const h = walk.zone.view.walkableTop(x, y, seat.z - 1);
+    if (h === null || !standable(walk, x, y, h)) continue;
+    return { x, y, h };
+  }
+  return null;
+}
+
+/**
+ * Where a villager is walking to: a scene's walk while one plays, a feast's
+ * seat in the evening, else their schedule's spot.
+ */
 function targetOf(walk: Walking, def: VillagerDef, villager: Villager): PathStep {
   const step = sceneStepOf(walk.draft, def, villager);
   if (step && "walk" in step) return spotTarget(walk, def, villager, step.walk);
+  const feast = villager.goal === "bed" ? undefined : feastSpots(walk).get(def.id);
+  if (feast) return feast;
   return spotTarget(walk, def, villager, villager.goal);
 }
 
@@ -560,6 +614,11 @@ export function villagerStep(draft: Draft): void {
     }
 
     const here = villagerCell(villager);
+    // In the evening a feast laid (or cleared) can change where they are going (5.7).
+    if (villager.path?.length === 0 && feastSpots(step).size > 0) {
+      const target = targetOf(step, def, villager);
+      if (here.x !== target.x || here.y !== target.y) villager = { ...villager, path: null };
+    }
     // The floor went from under them (or never was): straight to where they were going.
     if (!standable(step, here.x, here.y, villager.pos.h)) {
       villager = puff(draft, id, villager, targetOf(step, def, villager));
@@ -588,6 +647,7 @@ export function villagerStep(draft: Draft): void {
     }
     setVillager(draft, id, villager);
   }
+  if (feastSpots(step).size > 0) feastStep(draft, zone);
 }
 
 /**

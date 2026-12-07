@@ -9,6 +9,7 @@ import { createTileEntity, type ItemStack, type TileEntity } from "../world/tile
 import { inBounds } from "../world/zone";
 import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
+import { seatTick } from "./hospitality";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { foundryContents, holdsMetal } from "./foundry";
 import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./growing";
@@ -614,6 +615,7 @@ export function runTick(draft: Draft): void {
     rainStep(draft);
   }
   sleepTick(draft);
+  seatTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);
   keepInReach(draft);
   breaking(draft);

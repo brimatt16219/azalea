@@ -800,6 +800,7 @@ function useTarget(
           return interact("open", { key: "ui.prompt.open" });
         }
         if (component.kind === "bed") return interact("sleep", { key: "ui.prompt.sleep" });
+        if (component.kind === "seat") return interact("sit", { key: "ui.prompt.sit" });
         if (component.kind === "accumulator") {
           const state = entity.state.accumulator;
           if (state?.hasOutput) return interact("collect", { key: "ui.prompt.collect" });

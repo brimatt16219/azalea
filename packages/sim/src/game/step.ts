@@ -118,6 +118,7 @@ export const NEW_CHARACTER = {
   bed: null,
   hasSlept: false,
   lying: null,
+  sitting: null,
   // v0.3 (D-087): full hearts, an empty wallet and journal.
   health: balance.character.hearts * balance.character.hpPerHeart,
   maxHearts: balance.character.hearts,
@@ -252,6 +253,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       activity: null,
       breaking: null,
       lying: null,
+      sitting: null,
     };
     releaseCompanion(draft, player.profileId);
     draft.removePlayer(player.profileId);

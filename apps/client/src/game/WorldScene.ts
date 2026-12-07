@@ -251,6 +251,8 @@ const WHITE = "__WHITE";
 const GLOW_SIZE = 64;
 /** A character in bed is looked for in a bed this close to where the body stands. */
 const BED_REACH = 3;
+/** A character on a seat sits this many pixels above the floor. */
+const SIT_RISE = 5;
 /** A character sprite is this many pixels tall, feet to the top of the head. */
 const CHARACTER_HEIGHT = 24;
 
@@ -1052,7 +1054,9 @@ export class WorldScene extends Phaser.Scene {
       timeMs,
     );
     const bed = action === "sleep" ? this.bedNear(x, y, body.h) : null;
+    const seat = action === "sit" ? this.pieceNear(x, y, body.h, "seat") : null;
     if (bed) this.drawTucked(this.self.view, this.self.latest, bed, timeMs);
+    else if (seat) this.drawSeated(this.self.view, this.self.latest, seat, timeMs);
     else {
       this.self.view.tuck(null);
       this.self.view.draw(pose, this.self.latest.held, px, py, entityDepth(y, body.h));
@@ -1071,9 +1075,13 @@ export class WorldScene extends Phaser.Scene {
       const { px, py } = this.snap(worldToPixel(at.x, at.y, at.h));
       const { latest } = other;
       const bed = PLAYER_ACTIONS[latest.action] === "sleep" ? this.bedNear(at.x, at.y, at.h) : null;
+      const seat =
+        PLAYER_ACTIONS[latest.action] === "sit" ? this.pieceNear(at.x, at.y, at.h, "seat") : null;
       this.heads.set(latest.profileId, bed ? this.bedHead(bed) : { px, py });
       if (bed) {
         this.drawTucked(other.view, latest, bed, timeMs);
+      } else if (seat) {
+        this.drawSeated(other.view, latest, seat, timeMs);
       } else {
         const pose = characterPose(latest, latest.facing, latest.action, timeMs);
         other.view.tuck(null);
@@ -1227,12 +1235,17 @@ export class WorldScene extends Phaser.Scene {
 
   /** The bed a character lying down is in: the nearest one to where the body stands (6.10). */
   private bedNear(x: number, y: number, h: number): CellRef | null {
+    return this.pieceNear(x, y, h, "bed");
+  }
+
+  /** The nearest bed or seat to where a body stands: the one a character lies in or sits on. */
+  private pieceNear(x: number, y: number, h: number, kind: "bed" | "seat"): CellRef | null {
     let best: CellRef | null = null;
     let bestDistance = BED_REACH;
     for (const entity of this.link.mirror.tileEntities.values()) {
       if (Math.abs(2 * entity.z - h) > 2) continue;
       const def = lookups.tileEntityDef(entity.def);
-      if (!def?.components.some((component) => component.kind === "bed")) continue;
+      if (!def?.components.some((component) => component.kind === kind)) continue;
       const distance = Math.hypot(entity.x + 0.5 - x, entity.y + 0.5 - y);
       if (distance < bestDistance) {
         best = entity;
@@ -1254,6 +1267,24 @@ export class WorldScene extends Phaser.Scene {
     const py = floorPy(bed.y, bed.z) - TILE - TUCK_RISE + 24;
     view.draw(pose, "", px, py, entityDepth(bed.y + 0.5, 2 * bed.z) + 0.0002);
     view.tuck(frameAt("ui.mark.zzz", timeMs));
+  }
+
+  /** On a seat, facing out, a little raised, just in front of it (6.10). */
+  private drawSeated(
+    view: CharacterView,
+    look: { hair: number; outfit: number },
+    seat: CellRef,
+    timeMs: number,
+  ): void {
+    const pose = characterPose(
+      look,
+      codeOf(FACINGS, "down"),
+      codeOf(PLAYER_ACTIONS, "idle"),
+      timeMs,
+    );
+    const { px, py } = this.snap(worldToPixel(seat.x + 0.5, seat.y + 0.5, 2 * seat.z));
+    view.tuck(null);
+    view.draw(pose, "", px, py - SIT_RISE, entityDepth(seat.y + 0.5, 2 * seat.z) + 0.0002);
   }
 
   // Light and depth (11.2)

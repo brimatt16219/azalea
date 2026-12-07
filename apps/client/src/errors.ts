@@ -80,6 +80,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   licensed: "refuse.licensed",
   no_home: "refuse.noHome",
   project_blocked: "refuse.projectBlocked",
+  seat_taken: "refuse.seatTaken",
   left: "error.generic",
   lost: "error.offline",
 };

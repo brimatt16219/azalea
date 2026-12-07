@@ -75,6 +75,9 @@ export function eat(draft: Draft, player: Player, slot: number): GameReject | un
     next = { ...next, journal: [...next.journal, stack.item] };
     draft.out.push({ type: "journal", profileId: player.profileId, dish: stack.item });
     next = varietyHearts(draft, next);
+    // The Almanac counts the largest food journal on the island (5.13).
+    const best = draft.counters["journal"] ?? 0;
+    if (next.journal.length > best) draft.tally("journal", next.journal.length - best);
   }
   draft.setPlayer(next);
   changed(draft, next);
