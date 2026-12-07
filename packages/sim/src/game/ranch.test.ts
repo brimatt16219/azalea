@@ -1,0 +1,335 @@
+import { balance } from "@azalea/content";
+import { describe, expect, test } from "vitest";
+import { BIG_LAWN, house, World } from "../testing/game";
+import type { ItemStack, TileEntity } from "../world/tileEntities";
+import { Draft } from "./draft";
+import { barnChores } from "./ranch";
+import type { Animal, GameEvent } from "./state";
+
+/**
+ * Barn animals (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11), acceptance
+ * 179 and 180. The barn is the test house with no bed: inside x 7 to 10,
+ * y 1 to 3 on layer 9, a trough at (7, 3) and a feeder at (10, 1).
+ */
+
+const Z = 9;
+const DAY = balance.time.hoursPerDay * balance.time.ticksPerHour;
+const TROUGH = [7, 3, Z] as const;
+const FEEDER = [10, 1, Z] as const;
+const hay = (count: number): ItemStack => ({ item: "item.hay", count });
+const basket = (animal = "clucker", count = 1): ItemStack => ({
+  item: `item.${animal}_basket`,
+  count,
+});
+
+const of = <T extends GameEvent["type"]>(world: World, type: T) =>
+  world.events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
+
+interface BarnOptions {
+  bed?: boolean;
+  trough?: boolean;
+  feed?: ItemStack[];
+  waterMb?: number;
+  held?: ItemStack[];
+  seed?: number;
+  weather?: string;
+  /** A plank fence around the lawn below the barn door, making a pen. */
+  pen?: boolean;
+}
+
+function barn(options: BarnOptions = {}): World {
+  const built = house({ without: ["stool", "torch"] });
+  const entities = built.entities.filter((one) => options.bed || one.def !== "te.bed");
+  if (options.trough !== false) entities.push({ def: "te.trough", at: TROUGH });
+  entities.push({ def: "te.feeder", at: FEEDER });
+  const fence = "block.plank_fence";
+  // The barn door is at (8, 4): the pen is x 6 to 11, y 5 to 8, fenced on layer 9.
+  const pen: typeof built.boxes = options.pen
+    ? [
+        { block: fence, from: [5, 4, Z], to: [5, 9, Z] },
+        { block: fence, from: [12, 4, Z], to: [12, 9, Z] },
+        { block: fence, from: [5, 9, Z], to: [12, 9, Z] },
+      ]
+    : [];
+  const world = World.of([BIG_LAWN, ...built.boxes, ...pen], entities, {
+    hour: 12,
+    seed: options.seed ?? 1,
+    ...(options.weather ? { weather: options.weather } : {}),
+  });
+  const home = world.state.zones["home"];
+  if (!home) throw new Error("no home zone");
+  const tileEntities = new Map(home.tileEntities);
+  const set = (at: readonly [number, number, number], state: TileEntity["state"]) => {
+    const key = at.join(",");
+    const piece = tileEntities.get(key);
+    if (piece) tileEntities.set(key, { ...piece, state: { ...piece.state, ...state } });
+  };
+  const slots = Array<ItemStack | null>(balance.animals.feederSlots).fill(null);
+  (options.feed ?? []).forEach((stack, i) => (slots[i] = stack));
+  set(FEEDER, { container: { slots } });
+  set(TROUGH, { tank: { fluid: "fluid.water", mb: options.waterMb ?? 1000 } });
+  world.state = {
+    ...world.state,
+    blooms: 2,
+    flags: { "bloom.1": true, "bloom.2": true },
+    zones: { ...world.state.zones, home: { ...home, tileEntities } },
+  };
+  world.join("ada", 9.5, 2.5, options.held ?? [basket()]);
+  return world;
+}
+
+const animals = (world: World): Animal[] => Object.values(world.state.animals);
+const only = (world: World): Animal => {
+  const [animal] = animals(world);
+  if (!animal) throw new Error("no animal");
+  return animal;
+};
+
+/** Runs the clock to the first morning of the next day (the morning pass runs). */
+function nextMorning(world: World): void {
+  const day = world.state.clock.day;
+  world.step({ type: "setClock", day, tickOfDay: DAY - 1 });
+  world.tick(1);
+  expect(world.state.clock.day).toBe(day + 1);
+}
+
+const placeAt = (world: World, x: number, y: number, slot = 0) =>
+  world.act("ada", { type: "place", slot, x, y, z: Z });
+
+describe("barns (5.9, acceptance 180)", () => {
+  test("180: a basket set down in a closed room with a trough and a feeder moves in", () => {
+    const world = barn();
+    expect(placeAt(world, 8, 2)).toBeUndefined();
+    expect(world.has("ada", "item.clucker_basket")).toBe(0);
+    expect(only(world)).toMatchObject({
+      def: "animal.clucker",
+      barn: { x: FEEDER[0], y: FEEDER[1], z: Z },
+      affection: 0,
+    });
+    expect(of(world, "animals")).toHaveLength(1);
+  });
+
+  test("180: no trough, a bed or an open room is no barn, and the basket is kept", () => {
+    for (const world of [barn({ trough: false }), barn({ bed: true })]) {
+      expect(placeAt(world, 8, 2)).toBe("no_barn");
+      expect(world.has("ada", "item.clucker_basket")).toBe(1);
+    }
+    const world = barn();
+    // Outside the walls, on the open lawn.
+    world.patch("ada", { body: { ...world.player("ada").body, x: 9.5, y: 6.5 } });
+    expect(placeAt(world, 9, 6)).toBe("no_barn");
+  });
+
+  test("180: a barn holds 8 animals", () => {
+    const world = barn({ held: [basket("clucker", 1), basket("woolie", 1)] });
+    const filled: Record<string, Animal> = {};
+    for (let i = 0; i < balance.animals.barnMax; i++) {
+      filled[`a${i}`] = {
+        id: `a${i}`,
+        def: "animal.clucker",
+        zoneId: "home",
+        barn: { x: FEEDER[0], y: FEEDER[1], z: Z },
+        pos: { x: 8.5, y: 3.5, h: 2 * Z },
+        affection: 0,
+        fedDay: 0,
+        pettedDay: 0,
+        madeDay: 1,
+        ready: null,
+        moveAt: 1e9,
+        out: null,
+      };
+    }
+    world.state = { ...world.state, animals: filled };
+    expect(placeAt(world, 8, 2)).toBe("barn_full");
+  });
+});
+
+describe("feeding, petting and products (5.9, acceptance 179)", () => {
+  test("179: fed from the feeder at 6:00, a product the next morning", () => {
+    const world = barn({ feed: [hay(5)] });
+    placeAt(world, 8, 2);
+    const day = world.state.clock.day;
+    nextMorning(world);
+    // The first morning: breakfast from the feeder, with water from the trough.
+    expect(only(world)).toMatchObject({ fedDay: day + 1, ready: null });
+    expect(world.entity(...FEEDER)?.state.container?.slots[0]).toEqual(hay(4));
+    expect(world.entity(...TROUGH)?.state.tank?.mb).toBe(1000 - balance.animals.waterPerDay);
+    nextMorning(world);
+    // Fed yesterday: an egg today.
+    expect(only(world).ready).toMatchObject({ item: "item.egg", count: 1 });
+  });
+
+  test("179: an animal nobody fed makes nothing, and a dry trough feeds nobody", () => {
+    const world = barn({ feed: [hay(5)], waterMb: 0 });
+    placeAt(world, 8, 2);
+    nextMorning(world);
+    nextMorning(world);
+    expect(only(world)).toMatchObject({ fedDay: 0, ready: null });
+    expect(world.entity(...FEEDER)?.state.container?.slots[0]).toEqual(hay(5));
+  });
+
+  test("179: the feed in hand, once a day; a woolie makes wool every three days", () => {
+    const world = barn({ held: [basket("woolie"), hay(9)] });
+    placeAt(world, 8, 2);
+    const start = world.state.clock.day;
+    const feed = () => {
+      world.patch("ada", { selected: 1 });
+      return world.act("ada", { type: "interact", verb: "feed", x: 8, y: 2, z: Z });
+    };
+    world.patch("ada", { selected: 0 });
+    expect(world.act("ada", { type: "interact", verb: "feed", x: 8, y: 2, z: Z })).toBe(
+      "missing_items",
+    );
+    expect(feed()).toBeUndefined();
+    expect(feed()).toBe("not_hungry");
+    for (let day = 1; day <= 3; day++) {
+      const pos = only(world).pos;
+      nextMorning(world);
+      // Keep it where the hand can reach.
+      world.state = {
+        ...world.state,
+        animals: { [only(world).id]: { ...only(world), pos, moveAt: 1e9 } },
+      };
+      if (day < 3) expect(only(world).ready).toBeNull();
+      feed();
+    }
+    expect(world.state.clock.day).toBe(start + 3);
+    expect(only(world).ready).toMatchObject({ item: "item.wool" });
+  });
+
+  test("179: petting once a day raises affection the next morning, and picks up the product", () => {
+    const world = barn({ feed: [hay(9)] });
+    placeAt(world, 8, 2);
+    world.state = {
+      ...world.state,
+      animals: { [only(world).id]: { ...only(world), moveAt: 1e9 } },
+    };
+    const pet = () => world.act("ada", { type: "interact", verb: "pet", x: 8, y: 2, z: Z });
+    expect(pet()).toBeUndefined();
+    expect(pet()).toBe("already_claimed");
+    expect(of(world, "petted")).toHaveLength(1);
+    nextMorning(world);
+    expect(only(world).affection).toBe(balance.animals.affectionPerPet);
+    // Not petted that day: no more affection the morning after, but an egg.
+    nextMorning(world);
+    expect(only(world).affection).toBe(balance.animals.affectionPerPet);
+    expect(only(world).ready).not.toBeNull();
+    expect(pet()).toBeUndefined();
+    expect(world.has("ada", "item.egg")).toBe(1);
+    expect(only(world).ready).toBeNull();
+  });
+
+  test("179: stars follow affection", () => {
+    const stars = (affection: number) => {
+      const counts = [0, 0, 0, 0];
+      for (let seed = 1; seed <= 60; seed++) {
+        const world = barn({ feed: [hay(9)], seed });
+        placeAt(world, 8, 2);
+        const animal = only(world);
+        world.state = {
+          ...world.state,
+          animals: { [animal.id]: { ...animal, affection, fedDay: world.state.clock.day } },
+        };
+        nextMorning(world);
+        const ready = only(world).ready;
+        const got = ready?.inst && "stars" in ready.inst ? ready.inst.stars : 0;
+        counts[got] = (counts[got] ?? 0) + 1;
+      }
+      return counts;
+    };
+    const fond = stars(100);
+    const shy = stars(0);
+    expect((fond[2] ?? 0) + (fond[3] ?? 0)).toBeGreaterThan((shy[2] ?? 0) + (shy[3] ?? 0));
+    expect(shy[0] ?? 0).toBeGreaterThan(fond[0] ?? 0);
+  });
+
+  test("animals wander inside their barn and sleep at night", () => {
+    const world = barn();
+    placeAt(world, 8, 2);
+    const inside = (a: Animal) => a.pos.x > 7 && a.pos.x < 11 && a.pos.y > 1 && a.pos.y < 4;
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      world.tick(60);
+      expect(inside(only(world))).toBe(true);
+      seen.add(`${only(world).pos.x},${only(world).pos.y}`);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    world.step({ type: "setClock", tickOfDay: 15 * balance.time.ticksPerHour });
+    const before = only(world).pos;
+    world.tick(600);
+    expect(only(world).pos).toEqual(before);
+  });
+});
+
+describe("the animals job (6.7)", () => {
+  test("chores: products into the chest, the feeder topped up, one animal petted", () => {
+    const world = barn({ held: [basket("clucker", 2)] });
+    placeAt(world, 8, 2);
+    placeAt(world, 9, 3);
+    const [first, second] = animals(world);
+    if (!first || !second) throw new Error("two animals");
+    const egg: ItemStack = { item: "item.egg", count: 1, inst: { stars: 1 } };
+    world.state = {
+      ...world.state,
+      animals: { [first.id]: { ...first, ready: egg }, [second.id]: second },
+    };
+    const draft = new Draft(world.state, world.ctx, world.state.tick);
+    const zone = draft.zone("home");
+    if (!zone) throw new Error("no home zone");
+    const chest = {
+      def: "te.wood_chest",
+      x: 9,
+      y: 1,
+      z: Z,
+      state: { container: { slots: [hay(6), null, null] } },
+    } as TileEntity;
+    zone.putEntity(chest);
+    const kept: ItemStack[] = [];
+    const waiting = barnChores(draft, zone, { x: FEEDER[0], y: FEEDER[1], z: Z }, chest, (s) => {
+      kept.push(...s);
+      return true;
+    });
+    expect(waiting).toBeNull();
+    expect(kept).toEqual([egg]);
+    expect(draft.animals[first.id]?.ready).toBeNull();
+    expect(zone.entity(...FEEDER)?.state.container?.slots[0]).toEqual(hay(6));
+    expect(zone.entity(9, 1, Z)?.state.container?.slots[0]).toBeNull();
+    const petted = Object.values(draft.animals).filter((a) => a.pettedDay === draft.clock.day);
+    expect(petted).toHaveLength(1);
+  });
+});
+
+describe("the pen (5.9)", () => {
+  const outside = (a: Animal) => a.pos.y > 4;
+  const wander = (world: World) => {
+    placeAt(world, 8, 3);
+    let out = false;
+    for (let i = 0; i < 200 && !out; i++) {
+      world.tick(60);
+      // Stay in the pen hours.
+      world.step({ type: "setClock", tickOfDay: 6 * balance.time.ticksPerHour });
+      const animal = only(world);
+      out = outside(animal);
+      expect(animal.pos.y).toBeLessThan(9);
+      expect(animal.pos.x).toBeGreaterThan(5);
+      expect(animal.pos.x).toBeLessThan(12);
+    }
+    return out;
+  };
+
+  test("on a clear day an animal hops out into a fenced pen, and never past its fence", () => {
+    const world = barn({ pen: true, weather: "weather.clear" });
+    expect(wander(world)).toBe(true);
+    expect(only(world).out).not.toBeNull();
+    // When the outing ends it goes back in through the door, before the night.
+    world.step({ type: "setClock", tickOfDay: 12 * balance.time.ticksPerHour });
+    world.tick(200);
+    expect(only(world).out).toBeNull();
+    expect(only(world).pos.y).toBeLessThan(4);
+  });
+
+  test("with no fence, or on a rainy day, it stays in the barn", () => {
+    expect(wander(barn({ pen: false, weather: "weather.clear" }))).toBe(false);
+    expect(wander(barn({ pen: true, weather: "weather.rain" }))).toBe(false);
+  });
+});

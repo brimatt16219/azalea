@@ -57,6 +57,8 @@ export interface GameState {
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** Orders open on the notice board (5.4), and the number the next one takes. */
   readonly orders: readonly Order[];
+  /** Barn animals, by id (v0.4, 5.9 and 6.11). */
+  readonly animals: Readonly<Record<string, Animal>>;
   readonly nextOrder: number;
 }
 
@@ -230,6 +232,29 @@ export interface Villager {
   readonly job: Job | null;
   /** Tally's thanks kept for each character, in Pels with fractions (5.18). Empty for everyone else. */
   readonly purse: Readonly<Record<string, number>>;
+}
+
+/** A barn animal (5.9): where it lives and stands, how fond it is, and what it has made. */
+export interface Animal {
+  readonly id: string;
+  readonly def: string;
+  readonly zoneId: string;
+  /** Its barn, named by the feeder's cell. */
+  readonly barn: Cell;
+  readonly pos: { readonly x: number; readonly y: number; readonly h: number };
+  /** 0 to 100: petted days make its products better. */
+  readonly affection: number;
+  /** The last day it ate, and the last day it was petted. 0 for never. */
+  readonly fedDay: number;
+  readonly pettedDay: number;
+  /** The day it last made its product, or moved in. */
+  readonly madeDay: number;
+  /** A product waiting to be picked up. */
+  readonly ready: ItemStack | null;
+  /** The tick of its next step around the barn. */
+  readonly moveAt: number;
+  /** Out in its pen: the barn cell it hopped out from, to go back to. Null inside. */
+  readonly out: Cell | null;
 }
 
 /** A heart scene under way: whose, which, the step it is on and when that step ends. */
@@ -766,7 +791,9 @@ export type InteractVerb =
   /** Rings a cafe's bell: it opens for its hours (5.7). */
   | "ring"
   /** Gives the dish in hand to the guest at a cafe table (5.7). */
-  | "serve";
+  | "serve"
+  /** Pets an animal, and picks up its product (5.9). */
+  | "pet";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1131,7 +1158,11 @@ export type GameReject =
   /** A bell that is not in a cafe: a closed room, a counter, two tables with seats, a kitchen (5.7). */
   | "cafe_incomplete"
   /** Not the dish this guest ordered (5.7). */
-  | "wrong_dish";
+  | "wrong_dish"
+  /** A basket set down outside a barn: a closed room with a trough and a feeder and no bed (5.9). */
+  | "no_barn"
+  /** A barn holds 8 animals (5.9). */
+  | "barn_full";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1158,6 +1189,10 @@ export type GameEvent =
       readonly count: number;
     }
   | { readonly type: "activity"; readonly profileId: string }
+  /** A zone's barn animals changed (5.9). */
+  | { readonly type: "animals"; readonly zoneId: string }
+  /** A character petted an animal today. */
+  | { readonly type: "petted"; readonly profileId: string; readonly animal: string }
   /** A gift appeared. The cell is the one it appeared beside (the bud), for the sparkle. */
   | ({ readonly type: "gift"; readonly zoneId: string; readonly item: string } & Cell)
   /** The character as it left, for the host to save. */

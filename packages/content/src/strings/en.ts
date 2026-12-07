@@ -1526,6 +1526,8 @@ export const en = {
     "A cafe needs a closed room with a counter, two tables with chairs and a kitchen.",
   "refuse.wrongDish": "That is not what they ordered.",
   "refuse.notOwner": "Only the island's owner can do that.",
+  "refuse.noBarn": "Animals need a barn: a closed room with a trough and a feeder, and no bed.",
+  "refuse.barnFull": "This barn is full. Eight animals is plenty.",
   "refuse.notYours": "That stack is a friend's. Only they can move it.",
   "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.kitTier": "This kit fits a different chest.",

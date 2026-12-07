@@ -660,6 +660,7 @@ export class Draft {
   requests: Requests;
   projects: GameState["projects"];
   orders: GameState["orders"];
+  animals: GameState["animals"];
   nextOrder: number;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
@@ -714,6 +715,7 @@ export class Draft {
     this.requests = base.requests;
     this.projects = base.projects;
     this.orders = base.orders;
+    this.animals = base.animals;
     this.nextOrder = base.nextOrder;
   }
 
@@ -904,6 +906,7 @@ export class Draft {
       requests: this.requests,
       projects: this.projects,
       orders: this.orders,
+      animals: this.animals,
       nextOrder: this.nextOrder,
     };
   }

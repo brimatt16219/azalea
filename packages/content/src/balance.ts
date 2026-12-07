@@ -589,6 +589,17 @@ export const balance = {
     fireflyLight: 5,
     /** Chance that cutting tall grass gives hay. */
     hayFromGrass: 0.3,
+    /** Water an animal drinks from its trough with each day's feed, in millibuckets. */
+    waterPerDay: 250,
+    /** Animals sleep from this hour until the morning. */
+    sleepHour: 20,
+    /** Ticks between an animal's steps around its barn, least and most. */
+    stepTicks: [40, 120] as const,
+    /** On a day of this weather, from and until these hours, animals may go out to a fenced pen. */
+    penWeather: "weather.clear",
+    penHours: [9, 17] as const,
+    /** The most floor tiles a pen may have: anything bigger is open land. */
+    penMaxTiles: 64,
   },
   licenses: {
     /** More bag slots with the larger backpack, on top of the backpack's. */

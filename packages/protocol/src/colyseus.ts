@@ -80,6 +80,21 @@ export const VillagerState = schema(
 );
 export type VillagerState = SchemaType<typeof VillagerState>;
 
+/** A barn animal (v0.4, 5.9): what it is, where it stands, asleep or not, and a product to pick up. */
+export const AnimalState = schema(
+  {
+    def: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    h: t.int8(),
+    asleep: t.boolean(),
+    /** True while a product waits on it. */
+    ready: t.boolean(),
+  },
+  "AnimalState",
+);
+export type AnimalState = SchemaType<typeof AnimalState>;
+
 /** A creature in a dungeon (v0.4, 7.3): what it is, where, what it does and how hurt it is. */
 export const CreatureState = schema(
   {
@@ -127,6 +142,8 @@ export const ZoneSyncState = schema(
     villagers: t.map(VillagerState),
     /** Keyed by the creature's number in its zone. */
     creatures: t.map(CreatureState),
+    /** Keyed by animal id (v0.4, 5.9). */
+    animals: t.map(AnimalState),
   },
   "ZoneSyncState",
 );

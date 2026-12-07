@@ -63,6 +63,17 @@ export interface SyncCreature {
   readonly statuses: string;
 }
 
+/** A barn animal as every player in its zone sees it (v0.4, 5.9). */
+export interface SyncAnimal {
+  readonly zoneId: string;
+  readonly def: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly asleep: boolean;
+  readonly ready: boolean;
+}
+
 /** A villager as every player sees them. */
 export interface SyncVillager {
   readonly zoneId: string;
@@ -99,6 +110,8 @@ export interface SyncView {
   readonly villagers: ReadonlyMap<string, SyncVillager>;
   /** Keyed by `zoneId:id`. */
   readonly creatures: ReadonlyMap<string, SyncCreature>;
+  /** Keyed by animal id. */
+  readonly animals: ReadonlyMap<string, SyncAnimal>;
 }
 
 /**

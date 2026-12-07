@@ -6,6 +6,7 @@ import { dockIslands } from "./dungeons";
 import { payoutMorning } from "./economy";
 import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
+import { animalsMorning } from "./ranch";
 import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
 import type { CatchUpSummary, Cell, Player } from "./state";
@@ -125,6 +126,8 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   morningHelpers(draft);
+  // Barn animals: products, affection and breakfast (5.9).
+  animalsMorning(draft);
   // A full project opens, and the notice board's orders close and post (5.4, 5.6).
   openProjects(draft);
   ordersMorning(draft);
