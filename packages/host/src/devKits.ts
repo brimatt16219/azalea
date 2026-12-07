@@ -253,7 +253,7 @@ export const DEV_KITS: readonly DevKit[] = [
   },
   {
     id: "hearthBloom",
-    label: "Hearth capstone done (bloom at the Azalea, twice on a new island)",
+    label: "Hearth capstone done (bloom at the Azalea)",
     items: [],
     quests: hearthCapstone ? [hearthCapstone] : [],
   },

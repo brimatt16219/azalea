@@ -1,5 +1,10 @@
 import { HOME_ZONE, content } from "@azalea/content";
-import type { ClientMessageType, RejectReason, ServerMessage } from "@azalea/protocol";
+import {
+  parseServerMessage,
+  type ClientMessageType,
+  type RejectReason,
+  type ServerMessage,
+} from "@azalea/protocol";
 import {
   countWhere,
   forEachBlock,
@@ -62,8 +67,22 @@ export function character(profileId: string, start: Start): CharacterState {
   };
 }
 
+/**
+ * The memory transport, checking each message against the protocol as a
+ * client does. A client drops a message it cannot read, so one that breaks
+ * the schema (a dev label too long for the welcome) would leave a player
+ * waiting forever: here it fails the test instead.
+ */
+class CheckedTransport extends MemoryTransport {
+  override send(sessionId: string, message: ServerMessage): void {
+    const parsed = parseServerMessage(message.type, message.payload);
+    if (!parsed.ok) throw new Error(`${message.type} breaks the protocol: ${parsed.error}`);
+    super.send(sessionId, message);
+  }
+}
+
 export class Rig {
-  readonly transport = new MemoryTransport();
+  readonly transport: MemoryTransport = new CheckedTransport();
   now = 1_000_000;
   seq = 0;
   /** Dev tools (D-086) for the next wake: off, as on a real server. */
