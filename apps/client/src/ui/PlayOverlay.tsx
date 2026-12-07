@@ -10,6 +10,8 @@ import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
+import { IslandScreen } from "./IslandScreen";
+import { DraughtsScreen } from "./DraughtsScreen";
 import { PhotoBar } from "./PhotoBar";
 import { MirrorScreen, SignScreen } from "./HomeScreens";
 import { PetScreen, PupBagScreen } from "./PetScreens";
@@ -57,6 +59,10 @@ export function PlayOverlay() {
       return <SceneScreen />;
     case "map":
       return <MapScreen />;
+    case "island":
+      return <IslandScreen />;
+    case "draughts":
+      return <DraughtsScreen />;
     case "board":
       return <BoardScreen />;
     case "services":

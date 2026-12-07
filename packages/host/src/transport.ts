@@ -35,6 +35,8 @@ export interface SyncPlayer {
   readonly line: number;
   /** True while down in a fight, waiting for a friend (v0.4, 6.8). */
   readonly down: boolean;
+  /** The statuses on the character, as ids joined by commas, so its own client walks as slow. */
+  readonly statuses: string;
 }
 
 export interface SyncDrop {

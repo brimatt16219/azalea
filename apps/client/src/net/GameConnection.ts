@@ -37,6 +37,8 @@ export interface SyncedPlayer {
   line: number;
   /** Down in a fight, waiting for a friend (v0.4, 6.8). */
   down?: boolean;
+  /** The statuses on them, by id (v0.4, 6.8). Missing on an old snapshot. */
+  statuses?: readonly string[];
 }
 
 /** The calendar and the weather, as everyone sees them. */

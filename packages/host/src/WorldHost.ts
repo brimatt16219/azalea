@@ -2434,6 +2434,7 @@ export class WorldHost {
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,
         down: player.combat.down !== null,
+        statuses: player.statuses.map((one) => one.id).join(","),
       });
     }
 

@@ -82,6 +82,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       woozy: player.woozy,
       line: player.line,
       down: player.down,
+      statuses: player.statuses ? player.statuses.split(",") : [],
     });
   });
   zone.drops.forEach((drop, id) => {
