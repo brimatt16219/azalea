@@ -173,6 +173,8 @@ export function createDemoWorld(): DemoWorld {
       ],
       merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
       locker: [],
+      projects: {},
+      orders: [],
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },

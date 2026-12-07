@@ -79,6 +79,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   no_merit: "refuse.noMerit",
   licensed: "refuse.licensed",
   no_home: "refuse.noHome",
+  project_blocked: "refuse.projectBlocked",
   left: "error.generic",
   lost: "error.offline",
 };

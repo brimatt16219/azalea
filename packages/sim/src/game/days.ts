@@ -9,6 +9,7 @@ import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
 import type { CatchUpSummary, Cell, Player } from "./state";
 import { runEvent } from "./tick";
+import { openProjects, ordersMorning } from "./projects";
 import { villagersDay, villagersMorning } from "./villagers";
 
 /**
@@ -123,6 +124,9 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   morningHelpers(draft);
+  // A full project opens, and the notice board's orders close and post (5.4, 5.6).
+  openProjects(draft);
+  ordersMorning(draft);
   // A dungeon island whose quests are done drifts in at dawn (6.9).
   dockIslands(draft);
   villagersMorning(draft);

@@ -66,6 +66,7 @@ import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } fr
 import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
 import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
+import { donate, fillOrder, placeProject } from "./projects";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
 
 export { craftOutputs };
@@ -639,6 +640,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return talk(draft, player, zone, cell, false);
     case "gift":
       return talk(draft, player, zone, cell, true);
+    case "donate":
+      return donate(draft, player, cell);
+    case "fill_order":
+      return fillOrder(draft, player, zone, cell);
     case "bloom":
       return startBloom(draft, zone, cell);
     case "ship":
@@ -1150,6 +1155,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "projectPlace":
+      return placeProject(draft, player, zone, action);
     case "licenseBuy":
       return buyLicense(draft, player, action.license);
     case "kitPlace":

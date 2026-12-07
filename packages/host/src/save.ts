@@ -140,6 +140,11 @@ export interface WorldState extends WorldRest {
   readonly unpaid: Readonly<Record<string, Payout>>;
   /** Today's requests (v0.4, 5.4). */
   readonly requests: { readonly day: number; readonly list: readonly DailyRequest[] };
+  /** Community projects placed (v0.4, 5.6). Missing in older saves: none. */
+  readonly projects?: GameState["projects"];
+  /** Orders on the notice board, and the next order's id (5.4). Missing in older saves: none. */
+  readonly orders?: GameState["orders"];
+  readonly nextOrder?: number;
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -340,6 +345,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     sold,
     unpaid,
     requests,
+    projects,
+    orders,
+    nextOrder,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -389,6 +397,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     sold,
     unpaid,
     requests,
+    projects: projects ?? EMPTY_WORLD.projects,
+    orders: orders ?? EMPTY_WORLD.orders,
+    nextOrder: nextOrder ?? EMPTY_WORLD.nextOrder,
   };
 }
 
@@ -431,6 +442,9 @@ export function worldStateOf(
     sold: game.sold,
     unpaid: game.unpaid,
     requests: game.requests,
+    projects: game.projects,
+    orders: game.orders,
+    nextOrder: game.nextOrder,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

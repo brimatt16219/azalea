@@ -51,6 +51,38 @@ export interface GameState {
   readonly unpaid: Readonly<Record<string, Payout>>;
   /** Today's favors, drawn at 6:00 (docs/25-milestone-v0.4-spec.md, 5.4). */
   readonly requests: Requests;
+  /** Community projects placed, by project id (5.6). */
+  readonly projects: Readonly<Record<string, ProjectState>>;
+  /** Orders open on the notice board (5.4), and the number the next one takes. */
+  readonly orders: readonly Order[];
+  readonly nextOrder: number;
+}
+
+/**
+ * A community project placed as a site (5.6, 6.6). Amounts are its needs times
+ * `mul`, fixed when it was placed (acceptance 169). `given` counts items and
+ * fluids (in millibuckets) by id. Full, it opens at the next 6:00, and then
+ * it is done.
+ */
+export interface ProjectState {
+  readonly at: Cell;
+  readonly rotation: number;
+  readonly mul: number;
+  readonly given: Readonly<Record<string, number>>;
+  readonly full: boolean;
+  readonly done: boolean;
+}
+
+/**
+ * An order on the notice board (5.4): so many of an item by the end of
+ * `lastDay`. What each character gave is paid for when it closes, full or not.
+ */
+export interface Order {
+  readonly id: number;
+  readonly item: string;
+  readonly count: number;
+  readonly lastDay: number;
+  readonly given: Readonly<Record<string, number>>;
 }
 
 /** The day's requests. A new day replaces them, done or not, with no penalty (5.4). */
@@ -92,6 +124,8 @@ export interface PayoutLine {
 export interface Payout {
   readonly pels: number;
   readonly lines: readonly PayoutLine[];
+  /** Merit an order paid while they were away (5.4), given when they come in. */
+  readonly merit?: number;
 }
 
 /** Where a line lands: a pond (water) or the clouds past the island's edge (6.8). */
@@ -674,6 +708,10 @@ export type InteractVerb =
   | "gift"
   /** Goes through a gangplank or another link to where it leads (v0.4, 3.2). */
   | "travel"
+  /** Gives the held stack, or a bucket's fluid, to a project's site (5.6). */
+  | "donate"
+  /** Hands the held stack in to an order at the notice board (5.4). */
+  | "fill_order"
   /** Uses a dungeon piece: a locked door, a chest, a rest bench, a mural stone (6.9). */
   | "activate";
 
@@ -748,6 +786,13 @@ export type GameAction =
     }
   /** Turns Assist mode on or off for the world (6.8). */
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
+  /** Places a community project's site, its origin on the ground cell aimed at (5.6). */
+  | ({
+      readonly type: "projectPlace";
+      readonly profileId: string;
+      readonly project: string;
+      readonly rotation: number;
+    } & Cell)
   /** Buys a license with Merit (v0.4, 5.5). */
   | { readonly type: "licenseBuy"; readonly profileId: string; readonly license: string }
   /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
@@ -989,7 +1034,9 @@ export type GameReject =
   /** A license already held. */
   | "licensed"
   /** A locker opens only for a character with a home (3.1). */
-  | "no_home";
+  | "no_home"
+  /** A project's site cannot go where its function piece would stand (6.6). */
+  | "project_blocked";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1294,6 +1341,12 @@ export type GameEvent =
     }
   /** Today's requests changed: drawn in the morning, or one was done. */
   | { readonly type: "requests" }
+  /** A project was placed, given to, filled or opened (5.6): everyone gets the list. */
+  | { readonly type: "projects" }
+  /** A project opened at 6:00: the structure stands and its perk is the world's. */
+  | { readonly type: "projectOpened"; readonly project: string }
+  /** The orders on the notice board changed (5.4). */
+  | { readonly type: "orders" }
   /** A character's Merit, milestones or licenses changed (5.5): sent to them alone. */
   | { readonly type: "merit"; readonly profileId: string }
   /** A milestone reached, and the Merit it gave (all three of a day give a bonus too). */
@@ -1357,7 +1410,7 @@ export type GameEvent =
       readonly profileId: string;
       readonly pels: number;
       readonly gained: number;
-      readonly reason: "crate" | "trade" | "sale" | "dev" | "down";
+      readonly reason: "crate" | "trade" | "sale" | "dev" | "down" | "order";
     }
   /** The crates paid a character, at 6:00 or, for one who was away, when they came in. */
   | {

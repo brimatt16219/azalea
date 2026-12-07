@@ -147,3 +147,61 @@ describe("house kits and the locker over messages", () => {
     expect(again.got("welcome")[0]?.locker[0]).toMatchObject({ item: "item.dirt", count: 4 });
   });
 });
+
+describe("community projects and orders over messages", () => {
+  async function square(players: Record<string, Start>) {
+    const world = World.of([BIG_LAWN], [{ def: "te.notice_board", at: [0, 2, LAWN + 1] }], {
+      hour: 9,
+    });
+    return Rig.ofGame(
+      {
+        ...world.state,
+        blooms: 1,
+        flags: { "bloom.1": true },
+        counters: { "met:villager.linden": 1 },
+      },
+      players,
+    );
+  }
+
+  test("a project is placed and given to for everyone, and stays through a restart", async () => {
+    const rig = await square({
+      a: { at: [5.5, 6.5], items: stacks("item.cobblestone", 40) },
+      b: { at: [6.5, 6.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.got("welcome")[0]?.projects).toEqual({});
+    expect(a.got("welcome")[0]?.orders).toEqual([]);
+    const at = { x: 4, y: 4, z: LAWN };
+    expect(
+      a.send("projectPlace", { project: "project.town_hearth", rotation: 0, ...at }),
+    ).toBeUndefined();
+    const placed = b.got("projects").slice(-1)[0]?.projects["project.town_hearth"];
+    expect(placed).toMatchObject({ mul: 1 + balance.projects.perMember, full: false });
+    if (!placed) throw new Error("placed");
+    expect({ x: placed.x, y: placed.y, z: placed.z }).toEqual(at);
+    // The site stands where the oven will, one step in from the origin.
+    const site = { x: at.x + 3, y: at.y + 1, z: at.z + 1 };
+    expect(a.send("interact", { verb: "donate", ...site })).toBeUndefined();
+    expect(b.got("projects").slice(-1)[0]?.projects["project.town_hearth"]?.given).toEqual({
+      "item.cobblestone": 40,
+    });
+    expect(a.send("interact", { verb: "donate", ...site })).toBe("wrong_target");
+    await rig.runSaving(1);
+    await rig.restart();
+    const again = await rig.join("a");
+    expect(again.got("welcome")[0]?.projects["project.town_hearth"]?.given).toEqual({
+      "item.cobblestone": 40,
+    });
+  });
+
+  test("a project's cell must be free", async () => {
+    const rig = await square({ a: { at: [5.5, 6.5], items: stacks("item.cobblestone", 1) } });
+    const a = await rig.join("a");
+    expect(a.send("place", { slot: 0, x: 7, y: 5, z: LAWN + 1 })).toBeUndefined();
+    expect(
+      a.send("projectPlace", { project: "project.town_hearth", rotation: 0, x: 4, y: 4, z: LAWN }),
+    ).toBe("project_blocked");
+  });
+});
