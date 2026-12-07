@@ -8,7 +8,8 @@ const FARM = { block: "block.farmland", from: [0, 0, 8], to: [6, 4, 8] } as cons
 
 /** Every seed that grows a crop or a flower, with the species it grows. */
 const SEEDS = content.items.flatMap((item) => {
-  const places = "places" in item ? defs.tileEntityDef(item.places) : undefined;
+  const placed = "places" in item ? item.places : undefined;
+  const places = placed ? defs.tileEntityDef(placed) : undefined;
   const growable = places?.components.find((c) => c.kind === "growable");
   const species = growable?.kind === "growable" ? defs.species(growable.species) : undefined;
   return species && species.kind !== "tree" ? [{ item: item.id, species }] : [];

@@ -1,5 +1,6 @@
 import { defineBlock } from "../define";
 import { fieldsBlocks } from "./fields";
+import { homeBlocks } from "./home";
 import { dungeonBlocks } from "./dungeons";
 import { foundryBlocks } from "./foundry";
 
@@ -399,4 +400,6 @@ export const blocks = [
   ...dungeonBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
+  // v0.4 stage E, Home.
+  ...homeBlocks,
 ] as const;

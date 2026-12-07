@@ -85,5 +85,127 @@
         "grass"
       ]
     }
+  },
+  "dye": {
+    "red": {
+      "tones": [
+        "skin_1",
+        "warm_1",
+        "warm_2",
+        "petal_4",
+        "petal_5"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    },
+    "white": {
+      "tones": [
+        "stone_2",
+        "stone_3",
+        "stone_4",
+        "stone_5",
+        "sky_4"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    },
+    "yellow": {
+      "tones": [
+        "wood_2",
+        "wood_4",
+        "glow_1",
+        "glow_2",
+        "glow_3"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    },
+    "blue": {
+      "tones": [
+        "water_1",
+        "water_2",
+        "water_3",
+        "water_4",
+        "sky_3"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    },
+    "orange": {
+      "tones": [
+        "warm_1",
+        "warm_2",
+        "warm_3",
+        "warm_4",
+        "warm_5"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    },
+    "green": {
+      "tones": [
+        "leaf_1",
+        "grass_2",
+        "grass_3",
+        "grass_4",
+        "grass_5"
+      ],
+      "keep": [
+        "wood",
+        "stone",
+        "metal",
+        "ink",
+        "glow",
+        "leaf",
+        "grass",
+        "soil",
+        "skin"
+      ]
+    }
   }
 }

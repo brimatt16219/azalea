@@ -370,11 +370,11 @@ const dishItem = (id: string, sprite: string, drink: boolean) =>
  * table holds the dish served there. The rules are in packages/sim (row 13).
  */
 const HOSPITALITY = [
-  { id: "dining_table", slots: 2, tags: ["dining_table"], seat: false },
-  { id: "cafe_counter", slots: 0, tags: ["cafe_counter"], seat: false },
-  { id: "cafe_table", slots: 1, tags: ["cafe_table"], seat: false },
-  { id: "cafe_chair", slots: 0, tags: ["seat"], seat: true },
-  { id: "cafe_bell", slots: 0, tags: ["cafe_bell"], seat: false },
+  { id: "dining_table", slots: 2, tags: ["dining_table"], seat: false, cafe: 0 },
+  { id: "cafe_counter", slots: 0, tags: ["cafe_counter"], seat: false, cafe: 1 },
+  { id: "cafe_table", slots: 1, tags: ["cafe_table"], seat: false, cafe: 1 },
+  { id: "cafe_chair", slots: 0, tags: ["seat"], seat: true, cafe: 2 },
+  { id: "cafe_bell", slots: 0, tags: ["cafe_bell"], seat: false, cafe: 1 },
 ] as const;
 
 // The kitchen pieces (5.2) and what they make (5.3)
@@ -432,7 +432,8 @@ export const kitchenTileEntities = [
   // v0.4 stage D (docs/25-milestone-v0.4-spec.md, 5.7). The fridge holds dishes
   // and joins the kitchen, so cooking and the cafe take from it.
   piece("fridge", "te.fridge.idle", [{ kind: "container", slots: 18, filter: ["dish"] }]),
-  ...HOSPITALITY.map(({ id, slots, tags, seat }) =>
+  // The cafe's pieces are also four of the Cafe set's twelve (5.10): `cafe` is their comfort.
+  ...HOSPITALITY.map(({ id, slots, tags, seat, cafe }) =>
     defineTileEntity({
       id: `te.${id}`,
       name: `te.${id}.name`,
@@ -448,9 +449,10 @@ export const kitchenTileEntities = [
       components: [
         ...(slots ? [{ kind: "container" as const, slots, filter: ["dish"] }] : []),
         ...(seat ? [{ kind: "seat" as const }] : []),
+        ...(cafe ? [{ kind: "furniture" as const, comfort: cafe, set: "cafe" as const }] : []),
       ],
       sprite: `te.${id}.idle`,
-      tags: [...tags],
+      tags: [...tags, ...(cafe ? ["furniture", "set.cafe"] : [])],
     }),
   ),
 ];

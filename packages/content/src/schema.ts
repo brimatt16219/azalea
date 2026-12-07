@@ -609,6 +609,11 @@ export const ItemDefSchema = z.strictObject({
     .optional(),
   /** A cooked dish (6.7): its healing, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
   dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
+  /** A dye (5.10): the look of the "dye" look set it gives a dye-able piece. */
+  dye: z
+    .string()
+    .regex(/^[a-z0-9_]+$/)
+    .optional(),
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
   /**
@@ -860,6 +865,22 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * posted. A locker opens the character's own locker (3.1), wherever it stands.
    */
   z.strictObject({ kind: z.enum(["noticeBoard", "locker"]) }),
+  /**
+   * A piece of furniture (docs/25-milestone-v0.4-spec.md, 5.10): what it adds
+   * to a room's comfort, the set it belongs to, and whether a dye recolors it
+   * (a look for every dye, D-083). Sitting is its own `seat` component.
+   */
+  z.strictObject({
+    kind: z.literal("furniture"),
+    comfort: z.number().int().min(0).max(3),
+    set: z.enum(["rustic", "garden", "cafe", "cloud"]).optional(),
+    dye: z.literal(true).optional(),
+  }),
+  /**
+   * Home pieces whose screens come with their rules (row 15 and the tavern):
+   * a sign's words, the mirror's wardrobe, the game table's Petal Draughts.
+   */
+  z.strictObject({ kind: z.enum(["sign", "mirror", "gameTable"]) }),
   /** Gives each character `perDay` of an item once a day, from 6:00 (the Bakery's bread basket). */
   z.strictObject({ kind: z.literal("basket"), item: ItemIdSchema, perDay: count }),
   z.strictObject({ kind: z.literal("multiblockController"), pattern: otherId }),
