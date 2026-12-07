@@ -645,6 +645,9 @@ export class Draft {
   sold: Readonly<Record<string, number>>;
   unpaid: Readonly<Record<string, Payout>>;
   requests: Requests;
+  projects: GameState["projects"];
+  orders: GameState["orders"];
+  nextOrder: number;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -693,6 +696,9 @@ export class Draft {
     this.sold = base.sold;
     this.unpaid = base.unpaid;
     this.requests = base.requests;
+    this.projects = base.projects;
+    this.orders = base.orders;
+    this.nextOrder = base.nextOrder;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -879,6 +885,9 @@ export class Draft {
       sold: this.sold,
       unpaid: this.unpaid,
       requests: this.requests,
+      projects: this.projects,
+      orders: this.orders,
+      nextOrder: this.nextOrder,
     };
   }
 }

@@ -1294,6 +1294,7 @@ export const SPRITES = {
   "te.pottery_wheel.working": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.pressure_plate.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.pressure_plate.pressed": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.project_site.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.puff_pod.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.quern.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.rain_barrel.empty": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },

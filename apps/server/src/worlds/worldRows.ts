@@ -261,6 +261,33 @@ const StateRow = z.discriminatedUnion("saveVersion", [
     }),
     /** Assist mode (v0.4, 6.8). Missing in saves from before it: off. */
     assist: z.boolean().optional(),
+    /** Community projects (5.6). Missing in saves from before them: none. */
+    projects: z
+      .record(
+        z.string().min(1),
+        z.looseObject({
+          at: CellSchema,
+          rotation: int.min(0).max(3),
+          mul: z.number().min(1),
+          given: z.record(z.string().min(1), int.min(0)),
+          full: z.boolean(),
+          done: z.boolean(),
+        }),
+      )
+      .optional(),
+    /** Orders on the notice board (5.4). Missing in saves from before them: none. */
+    orders: z
+      .array(
+        z.looseObject({
+          id: int.min(1),
+          item: z.string().min(1),
+          count: int.min(1),
+          lastDay: int.min(1),
+          given: z.record(z.string().min(1), int.min(0)),
+        }),
+      )
+      .optional(),
+    nextOrder: int.min(1).optional(),
   }),
 ]);
 

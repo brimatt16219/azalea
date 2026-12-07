@@ -177,6 +177,8 @@ function functionPiece<const Name extends string>(name: Name, components: Compon
 }
 
 export const townTileEntities = [
+  // A project's site (6.6): scaffolding where its function piece will stand, given to until it opens.
+  functionPiece("project_site", []),
   defineTileEntity({
     id: "te.notice_board",
     name: "te.notice_board.name",

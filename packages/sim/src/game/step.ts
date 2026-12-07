@@ -62,6 +62,9 @@ export const EMPTY_WORLD = {
   sold: {},
   unpaid: {},
   requests: { day: 0, list: [] },
+  projects: {},
+  orders: [],
+  nextOrder: 1,
 } as const satisfies Partial<GameState>;
 
 /**

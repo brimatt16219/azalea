@@ -3,6 +3,7 @@ import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, canMerge, takeFromSlot, withSlot, type Slots } from "./inventory";
 import { itemMatcher, reaches } from "./skills";
 import type { Cell, GameReject, Payout, PayoutLine, Player } from "./state";
+import { addMerit } from "./town";
 import { buyKey, buysLeft, villagerCell } from "./villagers";
 
 /**
@@ -57,7 +58,7 @@ export function credit(
   draft: Draft,
   player: Player,
   gained: number,
-  reason: "crate" | "trade" | "sale" | "dev" | "down",
+  reason: "crate" | "trade" | "sale" | "dev" | "down" | "order",
 ) {
   const pels = player.pels + gained;
   draft.setPlayer({ ...player, pels });
@@ -156,6 +157,8 @@ export function payUnpaid(draft: Draft, profileId: string): void {
   );
   credit(draft, player, payout.pels, "crate");
   draft.out.push({ type: "payout", profileId, payout, away: true });
+  // An order closed while they were away also owes them its Merit (5.4).
+  if (payout.merit) addMerit(draft, profileId, payout.merit);
 }
 
 /**

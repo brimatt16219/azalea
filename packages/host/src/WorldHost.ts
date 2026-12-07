@@ -26,6 +26,8 @@ import {
   type Facing,
   type MachineView,
   type Merit,
+  type Order,
+  type ProjectState as ProjectStateView,
   type AwaySummary,
   type PlayerPresence,
   type PublicTileEntity,
@@ -237,6 +239,27 @@ function requestsView(list: GameState["requests"]["list"]): DailyRequest[] {
   return list.flatMap((one) =>
     isVillager(one.villager) ? [{ ...one, villager: one.villager }] : [],
   );
+}
+
+/** The community projects as the protocol sends them (5.6). */
+function projectsView(projects: GameState["projects"]): Record<string, ProjectStateView> {
+  const view: Record<string, ProjectStateView> = {};
+  for (const [id, one] of Object.entries(projects)) {
+    view[id] = {
+      ...one.at,
+      rotation: one.rotation,
+      mul: one.mul,
+      given: { ...one.given },
+      full: one.full,
+      done: one.done,
+    };
+  }
+  return view;
+}
+
+/** The orders on the notice board as the protocol sends them (5.4). */
+function ordersView(orders: GameState["orders"]): Order[] {
+  return orders.map((one) => ({ ...one, given: { ...one.given } }));
 }
 
 /**
@@ -631,6 +654,8 @@ export class WorldHost {
         requests: requestsView(this.game.requests.list),
         merit: meritView(this.game, player),
         locker: [...player.locker],
+        projects: projectsView(this.game.projects),
+        orders: ordersView(this.game.orders),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -949,6 +974,10 @@ export class WorldHost {
     const merits = new Map<string, { milestone: string; merit: number }[]>();
     /** Characters whose locker changed or who opened one (3.1). */
     const lockers = new Set<string>();
+    /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
+    let projectsChanged = false;
+    let projectOpened: string | null = null;
+    let ordersChanged = false;
     /** Dungeon zones whose progress changed, told once after the events. */
     const dungeons = new Set<string>();
     const cellId = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
@@ -1297,6 +1326,16 @@ export class WorldHost {
         case "locker":
           lockers.add(event.profileId);
           break;
+        case "projects":
+          projectsChanged = true;
+          break;
+        case "projectOpened":
+          projectsChanged = true;
+          projectOpened = event.project;
+          break;
+        case "orders":
+          ordersChanged = true;
+          break;
         case "arrived":
           if (!isVillager(event.villager)) break;
           this.broadcast({
@@ -1514,6 +1553,15 @@ export class WorldHost {
         type: "merit",
         payload: { ...meritView(this.game, player), reached },
       });
+    }
+    if (projectsChanged) {
+      this.broadcast({
+        type: "projects",
+        payload: { projects: projectsView(this.game.projects), opened: projectOpened },
+      });
+    }
+    if (ordersChanged) {
+      this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
     }
     for (const profileId of lockers) {
       const player = this.game.players.get(profileId);
@@ -1832,6 +1880,11 @@ export class WorldHost {
       case "kitPlace": {
         const { seq, ...rest } = message.payload;
         act({ type: "kitPlace", profileId, ...rest }, seq);
+        return;
+      }
+      case "projectPlace": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "projectPlace", profileId, ...rest }, seq);
         return;
       }
       case "dev":

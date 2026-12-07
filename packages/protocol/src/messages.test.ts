@@ -78,13 +78,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   setAssist: { seq: 9, on: true },
   licenseBuy: { seq: 10, license: "license.cozy_bench" },
   kitPlace: { seq: 11, slot: 0, x: 4, y: 5, z: 8, rotation: 1 },
+  projectPlace: { seq: 12, project: "project.town_hearth", x: 4, y: 4, z: 8, rotation: 0 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
   test("there is a schema, a good example and a rate class for exactly the same 43 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(43);
+    expect(types).toHaveLength(44);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -352,6 +353,19 @@ const welcome = {
     licenses: ["license.cozy_bench"],
   },
   locker: [null, null],
+  projects: {
+    "project.town_hearth": {
+      x: 7,
+      y: 5,
+      z: 9,
+      rotation: 0,
+      mul: 1.25,
+      given: { "item.cobblestone": 40, "fluid.water": 2000 },
+      full: false,
+      done: false,
+    },
+  },
+  orders: [{ id: 1, item: "item.turnip", count: 12, lastDay: 9, given: { a: 3 } }],
 };
 const summary = {
   awaySec: 10_800,
@@ -467,6 +481,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   scene: { villager: "villager.fern", scene: "scene.fern.4", state: "play" },
   merit: { ...welcome.merit, reached: [{ milestone: "milestone.daily.harvest", merit: 10 }] },
   locker: { slots: [{ item: "item.dirt", count: 3 }, null] },
+  projects: { projects: welcome.projects, opened: "project.town_hearth" },
+  orders: { list: welcome.orders },
   requests: {
     list: [
       {
@@ -777,8 +793,9 @@ describe("refusal reasons (7.4)", () => {
       "no_merit",
       "licensed",
       "no_home",
+      "project_blocked",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(60);
+    expect(RejectReasonSchema.options).toHaveLength(61);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -815,8 +832,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 34", () => {
-  expect(PROTOCOL_VERSION).toBe(34);
+test("the protocol is at version 35", () => {
+  expect(PROTOCOL_VERSION).toBe(35);
 });
 
 describe("bindings (12)", () => {

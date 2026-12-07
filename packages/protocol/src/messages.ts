@@ -26,6 +26,7 @@ import {
   CreatureIdSchema,
   DungeonIdSchema,
   LicenseIdSchema,
+  ProjectIdSchema,
   MilestoneIdSchema,
   RoomIdSchema,
   ZONE_LAYERS,
@@ -121,6 +122,7 @@ export const RejectReasonSchema = z.enum([
   "no_merit",
   "licensed",
   "no_home",
+  "project_blocked",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -271,6 +273,29 @@ export const MeritSchema = z.strictObject({
 });
 export type Merit = z.infer<typeof MeritSchema>;
 
+/** A community project placed on the island (5.6): its site, how much more it asks, and what was given. */
+export const ProjectStateSchema = z.strictObject({
+  ...CellSchema.shape,
+  rotation: z.number().int().min(0).max(3),
+  mul: z.number().min(1),
+  /** Given so far, by item or fluid id (fluids in millibuckets). */
+  given: z.record(z.string().min(1).max(96), z.number().int().min(0)),
+  full: z.boolean(),
+  done: z.boolean(),
+});
+export type ProjectState = z.infer<typeof ProjectStateSchema>;
+export const ProjectsSchema = z.record(ProjectIdSchema, ProjectStateSchema);
+
+/** An order on the notice board (5.4): what each character has given toward it. */
+export const OrderSchema = z.strictObject({
+  id: z.number().int().min(1),
+  item: ItemIdSchema,
+  count: z.number().int().min(1),
+  lastDay: z.number().int().min(1),
+  given: z.record(z.string().min(1).max(64), z.number().int().min(0)),
+});
+export type Order = z.infer<typeof OrderSchema>;
+
 export const ActivitySchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("craft"),
@@ -355,6 +380,9 @@ export const InteractVerbSchema = z.enum([
   "travel",
   // v0.4 stage B: a dungeon's door, chest, rest bench or mural stone (6.9)
   "activate",
+  // v0.4 stage C: the stack in hand given to a project site or an order (5.4, 5.6)
+  "donate",
+  "fill_order",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -675,6 +703,13 @@ export const clientMessages = {
   licenseBuy: z.strictObject({ seq, license: LicenseIdSchema }),
   /** Puts up the house kit in `slot` with its origin on the ground cell aimed at, turned (5.6). */
   kitPlace: z.strictObject({ seq, slot, ...cell, rotation: z.number().int().min(0).max(3) }),
+  /** Places a community project's site with its origin on the ground cell aimed at (5.6). */
+  projectPlace: z.strictObject({
+    seq,
+    project: ProjectIdSchema,
+    ...cell,
+    rotation: z.number().int().min(0).max(3),
+  }),
   /**
    * Dev tools (D-086), honored only on a world whose server allows them:
    * a stage preset, things for the bag, the hour, the weather, Pels.
@@ -749,6 +784,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   setAssist: "action",
   licenseBuy: "action",
   kitPlace: "action",
+  projectPlace: "action",
   dev: "action",
 };
 
@@ -1025,6 +1061,10 @@ export const serverMessages = {
     merit: MeritSchema,
     /** The character's own locker (3.1). */
     locker: slots.max(balance.home.lockerSlots),
+    /** The community projects placed so far (5.6). */
+    projects: ProjectsSchema,
+    /** The orders on the notice board (5.4). */
+    orders: z.array(OrderSchema).max(balance.orders.max),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -1269,6 +1309,10 @@ export const serverMessages = {
   }),
   /** The character's own locker, to them alone, when it changes or they open one (3.1). */
   locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
+  /** The community projects, to everyone, when one is placed, given to or opened (5.6). */
+  projects: z.strictObject({ projects: ProjectsSchema, opened: ProjectIdSchema.nullable() }),
+  /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
+  orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),
   /**
    * A shipping crate, to whoever has it open: which slots are theirs, and the
    * stacks of each item the crates sold this morning, for the day's dip (6.9).
@@ -1309,7 +1353,7 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale", "dev", "down"]),
+    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order"]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

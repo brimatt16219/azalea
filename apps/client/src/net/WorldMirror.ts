@@ -76,7 +76,11 @@ export type MirrorChange =
   /** What the kitchen of the open cooking station can make. */
   | { kind: "kitchen" }
   /** The wallet changed (D-080). */
-  | { kind: "wallet"; gained: number; reason: "crate" | "trade" | "sale" | "dev" | "down" }
+  | {
+      kind: "wallet";
+      gained: number;
+      reason: "crate" | "trade" | "sale" | "dev" | "down" | "order";
+    }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }
   /** Our own craft minigame began, moved on or ended (6.10). */
