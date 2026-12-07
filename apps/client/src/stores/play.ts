@@ -263,6 +263,12 @@ export interface PlayState {
   toast(key: StringKey, vars?: Record<string, string | number>): void;
   /** The scene says we came into a new place: its name shows for a while. */
   showPlace(key: StringKey): void;
+  /** In a zone of creatures (a dungeon): the touch roll shows (6.8). */
+  inDungeon: boolean;
+  /** The boss of the fight we are in, for its bar over the HUD (6.10). */
+  boss: { def: string; health: number } | null;
+  /** The scene says which boss is in the fight, or none. */
+  showBoss(boss: { def: string; health: number } | null): void;
   setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
@@ -318,6 +324,8 @@ const rest = {
   woozy: false,
   vitals: null,
   place: null,
+  inDungeon: false,
+  boss: null,
   modifiers: [],
   journal: [],
   cookbook: [],
@@ -582,6 +590,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             switch (change.kind) {
               case "welcome":
                 set({
+                  inDungeon: mirror.dungeon !== null,
                   friendship: mirror.friendship,
                   chains: mirror.chains,
                   requests: mirror.requests,
@@ -801,6 +810,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "requests":
                 set({ requests: mirror.requests });
+                return;
+              case "dungeon":
+              case "zone":
+                set({ inDungeon: mirror.dungeon !== null });
                 return;
               case "docked": {
                 const name = islandName(change.dungeon);
@@ -1207,6 +1220,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "dev", payload: { seq: link.nextSeq(), ...command } });
       },
 
+      showBoss(boss) {
+        const was = get().boss;
+        if (was?.def === boss?.def && was?.health === boss?.health) return;
+        set({ boss });
+      },
       showPlace(key) {
         const id = nextToast++;
         set({ place: { key, id } });

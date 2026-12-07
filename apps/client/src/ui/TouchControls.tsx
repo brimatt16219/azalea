@@ -89,6 +89,8 @@ export function TouchControls() {
   const stick = usePlay((state) => state.stick);
   const open = usePlay((state) => state.open);
   const hand = useTouchHand();
+  // Only where something can be dodged: a dungeon (6.8).
+  const inDungeon = usePlay((state) => state.inDungeon);
   return (
     <>
       {stick && (
@@ -133,7 +135,13 @@ export function TouchControls() {
           <Sprite id="ui.touch.icon.place" scale={2} />
         </RoundButton>
         <span />
-        <span />
+        {inDungeon ? (
+          <RoundButton label="ui.hud.dodge" onPress={press({ type: "dodge" })}>
+            {t("ui.hud.dodge")}
+          </RoundButton>
+        ) : (
+          <span />
+        )}
         <RoundButton label="ui.hud.use" onHold={(primary) => input.hold("touch", { primary })}>
           <Sprite id="ui.touch.icon.use" scale={2} />
         </RoundButton>

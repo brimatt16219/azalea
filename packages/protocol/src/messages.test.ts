@@ -797,8 +797,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 32", () => {
-  expect(PROTOCOL_VERSION).toBe(32);
+test("the protocol is at version 33", () => {
+  expect(PROTOCOL_VERSION).toBe(33);
 });
 
 describe("bindings (12)", () => {

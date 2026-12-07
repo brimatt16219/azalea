@@ -89,6 +89,22 @@ describe("world mirror", () => {
       { kind: "docked", dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
     ]);
 
+    // A fight's news is passed on as it came, for the scene to draw.
+    changes.length = 0;
+    const hit = {
+      type: "hit",
+      payload: {
+        target: { kind: "creature", id: 3 },
+        amount: 4,
+        crit: true,
+        heal: false,
+        x: 3,
+        y: 4,
+      },
+    } as const;
+    mirror.apply(hit);
+    expect(changes).toEqual([{ kind: "fight", message: hit }]);
+
     // Back home, the dungeon is behind us.
     mirror.apply({ type: "zone", payload: { zoneId: "home", bounds } });
     expect(mirror.dungeon).toBeNull();

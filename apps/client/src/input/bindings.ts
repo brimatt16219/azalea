@@ -45,6 +45,7 @@ const KEY_DEFAULTS: Record<KeyAction, readonly string[]> = {
   undo: ["Ctrl+KeyZ"],
   rotate: ["KeyR"],
   pickBlock: [],
+  dodge: ["Space"],
 };
 
 /** Standard mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Start, 10 LS, 11 RS, 12 to 15 the d-pad. */
@@ -63,11 +64,13 @@ const PAD_DEFAULTS: Record<PadAction, readonly string[]> = {
   undo: ["b4"],
   rotate: ["b5"],
   pickBlock: ["b11"],
+  dodge: ["b1"],
 };
 
 const CONTEXT: Partial<Record<BindAction, Context>> = {
   leap: "play",
   lookUp: "play",
+  dodge: "play",
   undo: "build",
   rotate: "build",
   pickBlock: "build",
@@ -211,6 +214,7 @@ const PRESSES: Partial<Record<BindAction, InputAction>> = {
   undo: { type: "undo" },
   rotate: { type: "rotate" },
   pickBlock: { type: "pickBlock" },
+  dodge: { type: "dodge" },
 };
 
 export function pressOf(action: BindAction | null): InputAction | null {

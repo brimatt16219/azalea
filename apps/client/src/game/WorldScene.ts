@@ -26,6 +26,8 @@ import {
   type SlingShot,
 } from "../net/WorldMirror";
 import { placeAt } from "../ui/dungeonNotes";
+import { CreatureLayer } from "./creatures";
+import { calmSpots } from "./fightLooks";
 import {
   footLayer,
   pickAt,
@@ -115,6 +117,13 @@ export interface WorldSceneData {
 
 /** How long the world fades out and in when we go through a link to another zone. */
 const ZONE_FADE_OUT_MS = 180;
+/** The way each facing points, for a roll from standing still. */
+const FACING_STEP: Record<(typeof FACINGS)[number], { dx: -1 | 0 | 1; dy: -1 | 0 | 1 }> = {
+  down: { dx: 0, dy: 1 },
+  up: { dx: 0, dy: -1 },
+  left: { dx: -1, dy: 0 },
+  right: { dx: 1, dy: 0 },
+};
 const ZONE_FADE_IN_MS = 260;
 /** How fast a sling's seed flies, in tiles a second: quick, but there to be seen. */
 const SEED_SPEED = 24;
@@ -303,6 +312,10 @@ export class WorldScene extends Phaser.Scene {
   /** The name of the place we stand in, as last told to the HUD. */
   private placeTold: string | null = null;
   /** True while the world fades out on the way to another zone. */
+  /** Creatures, their wind-ups and the numbers of a fight (11.1). */
+  private creatures: CreatureLayer | null = null;
+  /** A roll was pressed and waits for the next step of our body. */
+  private dodgeAsked = false;
   private leaving = false;
   private drawCalls = 0;
   private statsAtMs = 0;
@@ -354,6 +367,7 @@ export class WorldScene extends Phaser.Scene {
     this.startData = data;
     this.placeTold = null;
     this.leaving = false;
+    this.dodgeAsked = false;
     this.link = data.link;
     this.hub = data.input;
     this.target = null;
@@ -385,6 +399,14 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     const { mirror } = this.link;
     for (const { cx, cy } of mirror.chunkCoords()) this.rebuildChunk(cx, cy);
+    const creatures = new CreatureLayer(this, ATLAS, (x, y) => this.groundPoint(x, y));
+    this.creatures = creatures;
+    this.cleanups.push(() => {
+      creatures.destroy();
+      this.creatures = null;
+      gameBus.emit("world:boss", { boss: null });
+    });
+    creatures.showCalm(calmSpots(mirror.dungeon));
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
     const snapshot = this.link.snapshot();
@@ -474,6 +496,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawOthers(timeMs);
     this.tellHeads();
     this.drawVillagers(timeMs);
+    this.creatures?.draw(this.time.now, timeMs);
     this.drawLines(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
@@ -625,6 +648,22 @@ export class WorldScene extends Phaser.Scene {
       case "slung":
         this.slung(change.shot);
         return;
+      case "dungeon":
+        this.creatures?.showCalm(calmSpots(this.link.mirror.dungeon));
+        return;
+      case "fight": {
+        const puffAt = this.creatures?.fight(
+          change.message,
+          this.time.now,
+          this.link.snapshot()?.tick ?? 0,
+        );
+        if (puffAt) {
+          this.puff(puffAt.x, puffAt.y);
+          const { px, py } = this.groundPoint(puffAt.x, puffAt.y);
+          this.glint(px, py - TILE, Math.round(puffAt.x * 16 + puffAt.y * 256));
+        }
+        return;
+      }
       case "dungeonEvent":
         // A vent's gust: a puff where it set the player down.
         if (change.event.kind === "carried") this.puff(change.event.x, change.event.y);
@@ -812,6 +851,9 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.syncVillagers(snapshot.villagers, now);
+    this.creatures?.sync(snapshot.creatures, now);
+    const boss = this.creatures?.boss();
+    gameBus.emit("world:boss", { boss: boss ? { def: boss.def, health: boss.health } : null });
 
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
     for (const [id, view] of this.drops) {
@@ -924,8 +966,12 @@ export class WorldScene extends Phaser.Scene {
       if (held.dx !== 0 || held.dy !== 0) {
         this.facing = held.dx < 0 ? "left" : held.dx > 0 ? "right" : held.dy < 0 ? "up" : "down";
       }
+      // A roll goes the way we move, or the way we face when standing still.
+      const roll = this.dodgeAsked;
+      this.dodgeAsked = false;
+      const way = held.dx !== 0 || held.dy !== 0 ? held : FACING_STEP[this.facing];
       const message = this.prediction.step(
-        held,
+        roll ? { ...held, dx: way.dx, dy: way.dy, dodge: true } : held,
         this.link.mirror.view,
         moveSpeedOf(this.link.mirror.modifiers, lookups.modifier),
       );
@@ -1947,6 +1993,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private onAction(action: InputAction): void {
+    if (action.type === "dodge") {
+      // Taken by the next step of our own body, which the host runs the same way (6.8).
+      this.dodgeAsked = true;
+      return;
+    }
     if (action.type === "layerUp" || action.type === "layerDown") {
       const next = this.layerShift + (action.type === "layerUp" ? 1 : -1);
       this.layerShift = Math.max(-3, Math.min(3, next));

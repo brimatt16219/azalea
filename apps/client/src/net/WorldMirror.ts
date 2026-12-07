@@ -96,7 +96,15 @@ export type MirrorChange =
   /** A dungeon island docked at home (row 7c). */
   | { kind: "docked"; dungeon: string; zoneId: string }
   /** A seed flew from a sling in our zone (5.12). */
-  | { kind: "slung"; shot: SlingShot };
+  | { kind: "slung"; shot: SlingShot }
+  /** Something in the fight around us: a weapon fired, a hit, a wind-up, a creature calmed (7.2). */
+  | { kind: "fight"; message: FightMessage };
+
+/** The fight messages, drawn by the scene as they come (v0.4, 7.2). */
+export type FightMessage = Extract<
+  ServerMessage,
+  { type: "fired" | "hit" | "telegraph" | "soothed" | "down" | "revived" | "dizzy" }
+>;
 
 export type DungeonEvent = Extract<ServerMessage, { type: "dungeonEvent" }>["payload"];
 export type SlingShot = Extract<ServerMessage, { type: "slung" }>["payload"];
@@ -634,6 +642,15 @@ export function createWorldMirror(): WorldMirror {
         return;
       case "slung":
         emit({ kind: "slung", shot: message.payload });
+        return;
+      case "fired":
+      case "hit":
+      case "telegraph":
+      case "soothed":
+      case "down":
+      case "revived":
+      case "dizzy":
+        emit({ kind: "fight", message });
         return;
       case "pong":
         return;

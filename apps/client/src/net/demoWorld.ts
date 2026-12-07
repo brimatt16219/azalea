@@ -299,6 +299,7 @@ export function createDemoWorld(): DemoWorld {
       ],
       // A neighbor standing about, so villagers can be seen without a Blooming.
       villagers: [{ id: "villager.fern", x: 23.5, y: 25.5, h: standing, facing: 0, action: 0 }],
+      creatures: [],
     });
   };
   patch();

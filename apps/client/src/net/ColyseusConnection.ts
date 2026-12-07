@@ -41,6 +41,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
     players: [],
     drops: [],
     villagers: [],
+    creatures: [],
     sky: {
       day: state?.day || FIRST_SKY.day,
       minute: state?.minute ?? FIRST_SKY.minute,
@@ -72,6 +73,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       lastSeq: player.lastSeq,
       woozy: player.woozy,
       line: player.line,
+      down: player.down,
     });
   });
   zone.drops.forEach((drop, id) => {
@@ -86,8 +88,13 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
     });
   });
   zone.villagers.forEach((villager, id) => {
-    const { x, y, h, facing, action } = villager;
-    snapshot.villagers.push({ id, x, y, h, facing, action });
+    const { x, y, h, facing, action, health } = villager;
+    snapshot.villagers.push({ id, x, y, h, facing, action, health });
+  });
+  zone.creatures.forEach((creature, id) => {
+    const { def, x, y, h, facing, action, health } = creature;
+    const statuses = creature.statuses ? creature.statuses.split(",") : [];
+    snapshot.creatures.push({ id, def, x, y, h, facing, action, health, statuses });
   });
 }
 

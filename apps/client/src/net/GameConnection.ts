@@ -26,6 +26,8 @@ export interface SyncedPlayer {
   woozy: boolean;
   /** Their fishing line and the cell of its bobber, packed (`lineOf` reads it). 0 for none. */
   line: number;
+  /** Down in a fight, waiting for a friend (v0.4, 6.8). */
+  down?: boolean;
 }
 
 /** The calendar and the weather, as everyone sees them. */
@@ -64,6 +66,26 @@ export interface SyncedVillager {
   facing: number;
   /** Index into `PLAYER_ACTIONS` (idle, walk or sleep). */
   action: number;
+  /** Health out of 255: less only for a companion hurt in a dungeon (v0.4, call 40). */
+  health?: number;
+}
+
+/** A creature in the dungeon we are in (v0.4, 7.3). */
+export interface SyncedCreature {
+  /** Its number in the zone, as the host's messages name it. */
+  id: string;
+  def: string;
+  x: number;
+  y: number;
+  /** Height of the feet in half layers. */
+  h: number;
+  /** Index into `FACINGS`. */
+  facing: number;
+  /** Index into `CREATURE_ACTIONS`. */
+  action: number;
+  /** Health left out of 255. */
+  health: number;
+  statuses: readonly string[];
 }
 
 /** Everything every player sees, as of one patch from the host. */
@@ -72,6 +94,7 @@ export interface RoomSnapshot {
   players: SyncedPlayer[];
   drops: SyncedDrop[];
   villagers: SyncedVillager[];
+  creatures: SyncedCreature[];
   sky: Sky;
 }
 

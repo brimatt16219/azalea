@@ -71,4 +71,11 @@ describe("one-handed touch (12)", () => {
     expect(onStickSide(300, 360, "right")).toBe(true);
     expect(onStickSide(100, 360, "right")).toBe(false);
   });
+
+  test("the dodge roll is Space and B by default, in play only (v0.4, 6.8)", () => {
+    expect(actionAt("key", resolve("key", {}), "Space", false)).toBe("dodge");
+    expect(actionAt("pad", resolve("pad", {}), "b1", false)).toBe("dodge");
+    // Build mode has no roll: Space does nothing there.
+    expect(actionAt("key", resolve("key", {}), "Space", true)).toBeNull();
+  });
 });

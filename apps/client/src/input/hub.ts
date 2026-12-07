@@ -25,6 +25,8 @@ export type InputAction =
   | { type: "pickBlock" }
   /** On touch a drawn stroke waits for a tick or a cross (11.2). */
   | { type: "strokeConfirm" }
+  /** A dodge roll the way the player moves, or faces (v0.4, 6.8). */
+  | { type: "dodge" }
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
