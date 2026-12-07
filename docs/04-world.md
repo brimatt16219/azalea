@@ -40,7 +40,7 @@ A zone is an independent tile space with its own chunks and entities.
 | Zone type | Lifetime | Description |
 |---|---|---|
 | Home island | Permanent | Starts as a 5x5 grass patch (25 tiles) with the Heartwood Tree and the Azalea bud. Buildable area grows with Blooms from 48x48 to 256x256 columns |
-| Anchored biome islands | Permanent once discovered | Meadow Shelf, Dune Atoll, Frost Spire, Mushroom Hollow, Storm Reef, Ember Crag, Ancient Ruins. Generated from the world seed. Limited building (outposts) |
+| Anchored biome islands | Permanent once discovered | Meadow Shelf, Dune Atoll, Frost Spire, Mushroom Hollow, Storm Reef, Ember Crag, Ancient Ruins. Hand-made maps with details picked by the world seed (D-149). Limited building (outposts) |
 | Drifting islands | Temporary, 2 to 4 in-game days | Small procedurally generated resource islands that float past on the wind. Announced by the weather vane. Good for rare saplings, ores, relics |
 | Dungeons | Instanced, reset on leaving | One capstone dungeon per age, plus repeatable delves |
 | The Underside | Permanent | A dim realm on the underside of the islands. Its own material age |

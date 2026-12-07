@@ -15,12 +15,12 @@ Every milestone must pass a **solo check**: one player can complete everything t
 | v0.2 | Sprout | 1 | Rest of Bloom 1 and the first Blooming |
 | v0.3 | Forge and Kitchen | 2 | Metal, tools, farming, cooking pillar, platforms |
 | v0.4 | Town | 2 | Villagers, quests, community projects, cafe, second Blooming |
-| v0.5 | Gale | 3 | Torque, contraptions, combat, islands, sailing, third Blooming |
+| v0.5 | Gale | 3 | Torque, contraptions, carts and track, combat, islands, sailing, third Blooming |
 | v0.6 | Spark and Signals | 4 | Tech branch I, offline worlds |
 | v0.7 | First Magic | 4 | Florabinding, Brewing, Aspectry, callings |
 | v0.8 | Living Things | 4 | Genetics, bees, artisan, workshops, districts, codex |
 | v0.9 | Deep Magic | 4 | Heartcraft, Stargazing, Spellweaving, Golemcraft |
-| v0.10 | Grand Works | 4 | Archive, pockets, transmutation, void quarry, research tree, rails, airship |
+| v0.10 | Grand Works | 4 | Archive, pockets, transmutation, void quarry, research tree, airship |
 | v0.11 | Far Horizons | 4 | Underside, realms, realm weaving, raids, lore, fourth Blooming |
 | v0.12 | Together | 5 | Visiting, market, mail, leaderboards, events |
 | v1.0 | Full Bloom | 5 | Endgame, Tempests, Reseed, polish, store builds |
@@ -96,9 +96,9 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 ### v0.5 Gale
 
 - Network engine with Torque. Windmill, waterwheel, shafts, belts, kinetic machines.
-- Moving contraptions.
+- Moving contraptions: bearing, piston, pulley. Ready-made carts (engine, rider, cargo, hand) on track the players lay anywhere on one island (D-148).
 - Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), made from Gale materials or found in dungeons and on creatures, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
-- Zones: sky-boat, anchored biome islands (first 3), drifting islands, zone catch-up. Glider and grappling hook.
+- Zones: sky-boat, all five anchored biome islands with a boss each (D-149), drifting islands, zone catch-up. Glider and grappling hook. The four Gale villagers arrive during Gale (D-150).
 - Sailing the home island: sails, helm, sky chart, sky regions.
 - Gale Roost dungeon and the Squall Matron. Weather vane and forecast. Remaining skills.
 - Kite and Cloud Fair, Fishing Derby. Third Blooming and the Calling Stones (callings activate in v0.7).
@@ -111,7 +111,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - Spark network, generators, powered machines, ore processing ladders, upgrade cards.
 - Ducts, pipes, tanks, filters. Signals and logic. Network overlay.
 - Multiblocks: Steam Turbine, Storm Engine. Blueprints. (The greenhouse moved to v0.3, D-078.)
-- Remaining anchored biome islands and their bosses.
+- Cart stations, schedules and signals, villagers riding, lines between islands (D-148). (The anchored biome islands all came in v0.5, D-149.)
 - Offline local worlds (host in a Web Worker, IndexedDB storage, upload to online).
 - **Done when:** a logic-controlled ore line runs with no player input, and a local world works with no network.
 
@@ -138,7 +138,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 - The Archive, pocket rooms, transmutation, Kindred Shrines.
 - Void quarry. Research tree and Study Benches.
-- Sky rails, cargo carts, Airship and docks. The Orrery.
+- Airship and docks. The Orrery. (Carts and track moved to v0.5, D-148.)
 - **Done when:** one terminal reaches every item on the island and the research tree is fully completable.
 
 ### v0.11 Far Horizons

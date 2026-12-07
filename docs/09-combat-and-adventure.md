@@ -42,8 +42,8 @@
 | Frost Spire | Snow Puff, Icicle Bat, Rime Stag | |
 | Mushroom Hollow | Sporeling, Cap Crawler, Glowmoth | |
 | Storm Reef | Static Eel, Thunder Gull | |
-| Ember Crag | Cinder Pup, Slag Snail | |
-| Ancient Ruins | Clockwork Sentry, Dust Scholar | Relics |
+| Ember Crag | Cinder Pup, Slag Snail, Ash Moth | |
+| Ancient Ruins | Clockwork Sentry, Dust Scholar, Ivy Creeper | Relics |
 | Underside | Gloom Mote, Hollow Lantern, Root Lurker | Light matters |
 | Realms | Unique sets per realm | |
 
@@ -72,7 +72,7 @@ The other bosses:
 
 | Boss | Where | Mechanic |
 |---|---|---|
-| Dune Warden, Rime Stag King, Mycelial Mother | Biome islands | One each, need any three for the chapter |
+| Dune Warden, Rime Stag King, Mycelial Mother, Old Smolder, Ruin Sentinel | Biome islands | One each (the last two added in D-149), need any three for the chapter |
 | The Unraveled | Aspectry | Match aspects |
 | The Lamplighter | Underside | Keep braziers lit |
 | Realm wardens (3) | Realms | Use realm traversal gear |
