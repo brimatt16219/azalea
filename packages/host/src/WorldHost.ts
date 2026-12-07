@@ -741,6 +741,7 @@ export class WorldHost {
           backpack: player.backpack,
           catches: { ...player.catches },
           bindings: { ...player.bindings },
+          combatMode: player.combatMode,
           friendship: Object.fromEntries(
             Object.entries(byVillager(player.friendship)).map(([id, one]) => [
               id,
@@ -935,6 +936,7 @@ export class WorldHost {
       catches: saved.catches,
       casts: saved.casts,
       bindings: keepKnownBindings(saved.bindings),
+      combatMode: saved.combatMode ?? "auto",
       // A villager who is no longer in the game is forgotten.
       friendship: byVillager(saved.friendship),
       chains: byVillager(saved.chains),
@@ -975,6 +977,7 @@ export class WorldHost {
       catches: player.catches,
       casts: player.casts,
       bindings: player.bindings,
+      combatMode: player.combatMode,
       friendship: player.friendship,
       chains: player.chains,
       weapons: player.weapons,
@@ -2081,6 +2084,12 @@ export class WorldHost {
       case "setBindings":
         act({ type: "setBindings", profileId, bindings: message.payload.bindings });
         return;
+      case "setCombatMode":
+        act({ type: "setCombatMode", profileId, mode: message.payload.mode });
+        return;
+      case "draw":
+        act({ type: "draw", profileId, on: message.payload.on });
+        return;
       case "equip": {
         const { seq, from, to } = message.payload;
         act({ type: "equip", profileId, from, to }, seq);
@@ -2245,7 +2254,13 @@ export class WorldHost {
 
     const { dx, dy, leap, dtMs } = input;
     const dodge = input.dodge === true ? { dodge: true } : {};
-    this.apply({ type: "move", profileId, input: { dx, dy, leap, dtMs, ...dodge } });
+    const attack = input.attack === true ? { attack: true } : {};
+    const aim = input.aim ? { aim: input.aim } : {};
+    this.apply({
+      type: "move",
+      profileId,
+      input: { dx, dy, leap, dtMs, ...dodge, ...attack, ...aim },
+    });
     if (input.dx !== 0 || input.dy !== 0) {
       meta.movedAtTick = this.game.tick;
       meta.facing = input.dx < 0 ? "left" : input.dx > 0 ? "right" : input.dy < 0 ? "up" : "down";

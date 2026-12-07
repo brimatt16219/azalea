@@ -53,3 +53,18 @@ describe("setBindings (test 139)", () => {
     expect(back.got("welcome").at(-1)?.character.bindings).toEqual({ "pad.openChat": "b2" });
   });
 });
+
+describe("the combat mode (D-151, test 211)", () => {
+  test("is kept with the character, starts as auto, and draw needs manual", async () => {
+    const rig = await Rig.fresh();
+    const a = await rig.join("a");
+    expect(a.got("welcome")[0]?.character.combatMode).toBe("auto");
+    expect(a.send("draw", { on: true })).toBe("not_allowed");
+    expect(a.send("setCombatMode", { mode: "manual" })).toBeUndefined();
+    expect(a.send("draw", { on: true })).toBeUndefined();
+    expect(a.send("setCombatMode", { mode: "aimbot" })).toBe("bad_message");
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome").at(-1)?.character.combatMode).toBe("manual");
+  });
+});

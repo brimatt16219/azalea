@@ -535,6 +535,9 @@ export interface Cell {
   readonly z: number;
 }
 
+/** How a character fights (D-151). */
+export type CombatMode = "auto" | "manual";
+
 export interface Player {
   readonly profileId: string;
   readonly zoneId: string;
@@ -598,8 +601,17 @@ export interface Player {
   readonly friendship: Readonly<Record<string, Friendship>>;
   /** Steps of each villager's story this character has claimed (5.3). */
   readonly chains: Readonly<Record<string, number>>;
-  /** Where the character last walked, for what a weapon aims at in front (v0.4). Never saved. */
+  /**
+   * Where weapons aim: the way the character last walked, or in manual mode
+   * where the player points (v0.4, D-151). Never saved.
+   */
   readonly aim: Aim;
+  /** Auto-attack, or aim and attack by hand (D-151). Saved. */
+  readonly combatMode: CombatMode;
+  /** Manual mode: weapons are out, so the primary action attacks. Never saved. */
+  readonly drawn: boolean;
+  /** Manual mode: attack is held on the last input. Never saved. */
+  readonly attacking: boolean;
   /** Weapon slots (D-071): how many are open depends on the Blooms. Saved. */
   readonly weapons: readonly (ItemStack | null)[];
   /** Accessory slots (call 10). Saved. */
@@ -1153,6 +1165,10 @@ export type GameAction =
   | { readonly type: "minigameSkip"; readonly profileId: string; readonly session: number }
   /** The player's easy minigames setting, from their device. */
   | { readonly type: "setEasy"; readonly profileId: string; readonly easy: boolean }
+  /** Auto-attack or manual (D-151). */
+  | { readonly type: "setCombatMode"; readonly profileId: string; readonly mode: CombatMode }
+  /** Manual mode: weapons out (`on`) or put away. */
+  | { readonly type: "draw"; readonly profileId: string; readonly on: boolean }
   | {
       readonly type: "setBindings";
       readonly profileId: string;

@@ -53,6 +53,9 @@ export interface HeldInput {
   leap: boolean;
   /** A dodge roll asked for this step (v0.4, 6.8), the way of `dx` and `dy`. */
   dodge?: boolean;
+  /** Manual combat (D-151): attack held this step, toward `aim`. */
+  attack?: boolean;
+  aim?: { dx: number; dy: number };
 }
 
 /** Where the host says we are, from one patch of the shared state. */
@@ -116,6 +119,8 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // Carry on from what the host already has, so the count never runs backwards
   // when a character is picked up again after a reload.
   let nextSeq = start.lastSeq + 1;
+  // An attack let go is sent once more, so the host stops swinging too.
+  let wasAttacking = false;
 
   const at = ({ speed, cooldown }: Pace): MoveConfig =>
     speed === 1 && cooldown === 1
@@ -150,16 +155,25 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
         body.fallMs > 0 ||
         (body.dodge?.ms ?? 0) > 0 ||
         (body.dodgeCooldownMs ?? 0) > 0;
-      if (held.dx === 0 && held.dy === 0 && !busy) return null;
+      const attacking = held.attack === true;
+      const fighting = attacking || wasAttacking;
+      wasAttacking = attacking;
+      if (held.dx === 0 && held.dy === 0 && !busy && !fighting) return null;
 
-      const { dodge, ...walk } = held;
-      const input: MoveInput = { ...walk, ...(dodge ? { dodge: true } : {}), dtMs: INPUT_STEP_MS };
+      const { dodge, attack, aim, ...walk } = held;
+      const swing = attack === true ? { attack: true, ...(aim ? { aim } : {}) } : {};
+      const input: MoveInput = {
+        ...walk,
+        ...(dodge ? { dodge: true } : {}),
+        ...swing,
+        dtMs: INPUT_STEP_MS,
+      };
       body = stepMovement(body, input, view, at(pace));
       const seq = nextSeq++;
       pending.push({ seq, input, pace, after: body });
       return {
         type: "input",
-        payload: { seq, ...walk, ...(dodge ? { dodge: true } : {}), dtMs: INPUT_STEP_MS },
+        payload: { seq, ...walk, ...(dodge ? { dodge: true } : {}), ...swing, dtMs: INPUT_STEP_MS },
       };
     },
 

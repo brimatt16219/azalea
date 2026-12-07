@@ -61,6 +61,18 @@ playStore.subscribe(({ bindings }) => {
   if (bindings !== input.bindings()) input.setBindings(bindings);
 });
 input.onBuild((build) => play().setBuild(build));
+// Manual combat (D-151): the hub follows the character's mode, the HUD follows drawn weapons,
+// and changing what is held puts them away, as on the host.
+input.setCombat({ manual: play().combatMode === "manual" });
+playStore.subscribe(({ combatMode, selected }, before) => {
+  const manual = combatMode === "manual";
+  if (manual !== input.combat().manual) input.setCombat({ manual });
+  if (selected !== before.selected) input.setCombat({ drawn: false });
+});
+input.onCombat((state) => play().setDrawn(state.drawn));
+worldViewStore.subscribe(({ link }) => {
+  if (!link) input.setCombat({ drawn: false });
+});
 // Build mode ends with the world it was used in.
 worldViewStore.subscribe(({ link }) => {
   if (!link) input.setBuild({ on: false });

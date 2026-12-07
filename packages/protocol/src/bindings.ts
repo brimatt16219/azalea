@@ -33,6 +33,8 @@ export const KEY_ACTIONS = [
   "pickBlock",
   // v0.4: the dodge roll (6.8)
   "dodge",
+  // v0.5: weapons out or away, in manual combat (D-151)
+  "draw",
 ] as const;
 
 /**
@@ -56,6 +58,8 @@ export const PAD_ACTIONS = [
   "pickBlock",
   // v0.4: the dodge roll on B (D-091)
   "dodge",
+  // v0.5: weapons out or away, in manual combat (D-151)
+  "draw",
 ] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];

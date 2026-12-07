@@ -126,6 +126,28 @@ describe("asking a villager along (call 40)", () => {
 });
 
 describe("a companion in a dungeon (test 201)", () => {
+  test("211: a companion swings by itself while its player fights by hand (D-151)", () => {
+    const world = withDungeon();
+    world.act("ada", invite(BRAM));
+    world.act("ada", travel(HOME_PLANK));
+    world.tick(1);
+    expect(world.act("ada", { type: "setCombatMode", mode: "manual" })).toBeUndefined();
+    const [bram] = companions(world);
+    if (!bram) throw new Error("no companion");
+    world.patch("ada", { combat: { ...world.player("ada").combat, safeUntilTick: 1e9 } });
+    world.step({
+      type: "spawnCreature",
+      zoneId: DUNGEON,
+      creature: "creature.snapdragon",
+      x: bram.x,
+      y: bram.y + 1,
+      h: 18,
+    });
+    world.events = [];
+    world.ticksUntil(() => of(world, "fired").length > 0, 200);
+    expect(of(world, "fired")[0]).toMatchObject({ villager: BRAM });
+  });
+
   test("follows, fights with the signature weapon, is worn out at 0 health and is home by the next 6:00", () => {
     const world = withDungeon();
     expect(world.act("ada", invite(BRAM))).toBeUndefined();

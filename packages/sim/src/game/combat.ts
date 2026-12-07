@@ -478,6 +478,7 @@ function fire(
   fighter: Fighter,
   slot: number,
   index: number,
+  manual = false,
 ): boolean {
   const arms = armsOf(draft, fighter, slot);
   const weapon = arms?.weapon;
@@ -489,7 +490,16 @@ function fire(
   const { x, y, aim } = fighter;
   const hit = (target: Creature, fromAbove = false) =>
     hitCreature(draft, zone, fighter, target, numbers, attack, { fromAbove });
+  // Manual mode (D-151): an aimed attack takes the nearest creature inside a
+  // cone around where the player points, and swings at the air without one.
+  const aimed = manual && AIMED_PATTERNS.has(attack.pattern);
+  const coneCos = Math.cos((rules.manualConeDegrees * Math.PI) / 180);
+  const inCone = (one: Creature) => {
+    const to = toward(x, y, one.x, one.y);
+    return to.dx * aim.dx + to.dy * aim.dy >= coneCos;
+  };
   const pick = (): Creature | undefined => {
+    if (aimed) return near.find(inCone);
     switch (attack.target ?? "nearest") {
       case "nearest":
         return near[0];
@@ -521,175 +531,197 @@ function fire(
       ty,
     });
 
-  switch (attack.pattern) {
-    case "slash": {
-      const cos = Math.cos((rules.arcDegrees * Math.PI) / 180);
-      const inArc = near.filter((one) => {
-        const to = toward(x, y, one.x, one.y);
-        return to.dx * aim.dx + to.dy * aim.dy >= cos;
-      });
-      if (inArc.length === 0) return false;
-      for (const one of inArc) hit(one);
-      fired(x + aim.dx, y + aim.dy);
-      return true;
-    }
-    case "thrust": {
-      const line = inLine(near, aim);
-      if (line.length === 0) return false;
-      for (const one of attack.pierce ? line : line.slice(0, 1)) hit(one);
-      fired(x + aim.dx * numbers.range, y + aim.dy * numbers.range);
-      return true;
-    }
-    case "shot":
-    case "strike": {
-      const target = pick();
-      if (!target) return false;
-      const shots = attack.pattern === "shot" ? (attack.count ?? 1) : 1;
-      for (let shot = 0; shot < shots; shot++) hit(target, attack.pattern === "strike");
-      fired(target.x, target.y);
-      return true;
-    }
-    case "volley": {
-      const first = pick();
-      if (!first) return false;
-      const aim = toward(x, y, first.x, first.y);
-      const count = attack.count ?? 3;
-      for (let shot = 0; shot < count; shot++) {
-        const way = turn(aim, (shot - (count - 1) / 2) * rules.volleyDegrees);
-        const line = inLine(near, way);
+  const shoot = (): boolean => {
+    switch (attack.pattern) {
+      case "slash": {
+        const cos = Math.cos((rules.arcDegrees * Math.PI) / 180);
+        const inArc = near.filter((one) => {
+          const to = toward(x, y, one.x, one.y);
+          return to.dx * aim.dx + to.dy * aim.dy >= cos;
+        });
+        if (inArc.length === 0) return false;
+        for (const one of inArc) hit(one);
+        fired(x + aim.dx, y + aim.dy);
+        return true;
+      }
+      case "thrust": {
+        const line = inLine(near, aim);
+        if (line.length === 0) return false;
         for (const one of attack.pierce ? line : line.slice(0, 1)) hit(one);
+        fired(x + aim.dx * numbers.range, y + aim.dy * numbers.range);
+        return true;
       }
-      fired(first.x, first.y);
-      return true;
-    }
-    case "line":
-    case "boomerang": {
-      const first = pick();
-      if (!first) return false;
-      const line = inLine(near, toward(x, y, first.x, first.y));
-      // A beam goes through everything; a boomerang hits each going out and coming back.
-      const times = attack.pattern === "boomerang" ? 2 : 1;
-      for (let pass = 0; pass < times; pass++) for (const one of line) hit(one);
-      fired(first.x, first.y);
-      return true;
-    }
-    case "aura": {
-      const radius = attack.radius ?? numbers.range;
-      const around = near.filter((one) => dist(x, y, one.x, one.y) <= radius);
-      if (around.length === 0) return false;
-      for (const one of around) hit(one);
-      fired(x, y);
-      return true;
-    }
-    case "lob": {
-      const target = pick();
-      if (!target) return false;
-      const radius = attack.radius ?? 1;
-      const landed = zone.combat.creatures.filter(
-        (one) =>
-          one.health > 0 &&
-          sameFloor(one, fighter) &&
-          dist(target.x, target.y, one.x, one.y) <= radius,
-      );
-      for (const one of landed) hit(one);
-      fired(target.x, target.y);
-      return true;
-    }
-    case "bounce": {
-      const first = pick();
-      if (!first) return false;
-      const done = new Set<number>();
-      let at: Creature | undefined = first;
-      for (let hop = 0; hop < (attack.count ?? 3) && at; hop++) {
-        hit(at);
-        done.add(at.id);
-        const from: Creature = at;
-        at = zone.combat.creatures
-          .filter((one) => one.health > 0 && !done.has(one.id) && sameFloor(one, from))
-          .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
-          .filter(({ d }) => d <= numbers.range)
-          .sort((a, b) => a.d - b.d || a.one.id - b.one.id)[0]?.one;
+      case "shot":
+      case "strike": {
+        const target = pick();
+        if (!target) return false;
+        const shots = attack.pattern === "shot" ? (attack.count ?? 1) : 1;
+        for (let shot = 0; shot < shots; shot++) hit(target, attack.pattern === "strike");
+        fired(target.x, target.y);
+        return true;
       }
-      fired(first.x, first.y);
-      return true;
-    }
-    case "heal": {
-      const radius = attack.radius ?? numbers.range;
-      const hurt = draft
-        .sortedPlayers(zone.id)
-        .filter(
+      case "volley": {
+        const first = pick();
+        if (!first) return false;
+        const aim = aimed ? fighter.aim : toward(x, y, first.x, first.y);
+        const count = attack.count ?? 3;
+        for (let shot = 0; shot < count; shot++) {
+          const way = turn(aim, (shot - (count - 1) / 2) * rules.volleyDegrees);
+          const line = inLine(near, way);
+          for (const one of attack.pierce ? line : line.slice(0, 1)) hit(one);
+        }
+        fired(first.x, first.y);
+        return true;
+      }
+      case "line":
+      case "boomerang": {
+        const first = pick();
+        if (!first) return false;
+        const line = inLine(near, aimed ? aim : toward(x, y, first.x, first.y));
+        // A beam goes through everything; a boomerang hits each going out and coming back.
+        const times = attack.pattern === "boomerang" ? 2 : 1;
+        for (let pass = 0; pass < times; pass++) for (const one of line) hit(one);
+        fired(first.x, first.y);
+        return true;
+      }
+      case "aura": {
+        const radius = attack.radius ?? numbers.range;
+        const around = near.filter((one) => dist(x, y, one.x, one.y) <= radius);
+        if (around.length === 0) return false;
+        for (const one of around) hit(one);
+        fired(x, y);
+        return true;
+      }
+      case "lob": {
+        const target = pick();
+        if (!target) return false;
+        const radius = attack.radius ?? 1;
+        const landed = zone.combat.creatures.filter(
           (one) =>
-            !one.combat.down &&
-            one.health < maxHealthOf(draft, one) &&
-            dist(x, y, one.body.x, one.body.y) <= radius,
+            one.health > 0 &&
+            sameFloor(one, fighter) &&
+            dist(target.x, target.y, one.x, one.y) <= radius,
         );
-      const hurtCompanions = zone.combat.companions.filter(
-        (one) => one.health < one.maxHealth && dist(x, y, one.x, one.y) <= radius,
-      );
-      if (hurt.length === 0 && hurtCompanions.length === 0) return false;
-      for (const one of hurtCompanions) {
-        const amount = Math.min(Math.round(numbers.power), one.maxHealth - one.health);
-        updateCompanion(zone, { ...one, health: one.health + amount });
-        emitHit(
-          draft,
-          zone,
-          { kind: "companion", villager: one.villager },
-          amount,
-          one,
-          false,
-          true,
-        );
+        for (const one of landed) hit(one);
+        fired(target.x, target.y);
+        return true;
       }
-      for (const one of hurt) {
-        const amount = Math.min(Math.round(numbers.power), maxHealthOf(draft, one) - one.health);
-        draft.setPlayer({ ...one, health: one.health + amount });
-        draft.out.push({ type: "vitals", profileId: one.profileId });
-        emitHit(
-          draft,
-          zone,
-          { kind: "player", profileId: one.profileId },
-          amount,
-          one.body,
-          false,
-          true,
-        );
+      case "bounce": {
+        const first = pick();
+        if (!first) return false;
+        const done = new Set<number>();
+        let at: Creature | undefined = first;
+        for (let hop = 0; hop < (attack.count ?? 3) && at; hop++) {
+          hit(at);
+          done.add(at.id);
+          const from: Creature = at;
+          at = zone.combat.creatures
+            .filter((one) => one.health > 0 && !done.has(one.id) && sameFloor(one, from))
+            .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
+            .filter(({ d }) => d <= numbers.range)
+            .sort((a, b) => a.d - b.d || a.one.id - b.one.id)[0]?.one;
+        }
+        fired(first.x, first.y);
+        return true;
       }
-      fired(x, y);
-      return true;
+      case "heal": {
+        const radius = attack.radius ?? numbers.range;
+        const hurt = draft
+          .sortedPlayers(zone.id)
+          .filter(
+            (one) =>
+              !one.combat.down &&
+              one.health < maxHealthOf(draft, one) &&
+              dist(x, y, one.body.x, one.body.y) <= radius,
+          );
+        const hurtCompanions = zone.combat.companions.filter(
+          (one) => one.health < one.maxHealth && dist(x, y, one.x, one.y) <= radius,
+        );
+        if (hurt.length === 0 && hurtCompanions.length === 0) return false;
+        for (const one of hurtCompanions) {
+          const amount = Math.min(Math.round(numbers.power), one.maxHealth - one.health);
+          updateCompanion(zone, { ...one, health: one.health + amount });
+          emitHit(
+            draft,
+            zone,
+            { kind: "companion", villager: one.villager },
+            amount,
+            one,
+            false,
+            true,
+          );
+        }
+        for (const one of hurt) {
+          const amount = Math.min(Math.round(numbers.power), maxHealthOf(draft, one) - one.health);
+          draft.setPlayer({ ...one, health: one.health + amount });
+          draft.out.push({ type: "vitals", profileId: one.profileId });
+          emitHit(
+            draft,
+            zone,
+            { kind: "player", profileId: one.profileId },
+            amount,
+            one.body,
+            false,
+            true,
+          );
+        }
+        fired(x, y);
+        return true;
+      }
+      case "orbit":
+      case "zone":
+      case "summon":
+      case "shield": {
+        const target = pick();
+        if (!target) return false;
+        const at = attack.pattern === "zone" ? target : fighter;
+        const lasting: Lasting = {
+          id: zone.combat.nextId,
+          owner: fighter.key,
+          pattern: attack.pattern,
+          slot,
+          attack: index,
+          x: at.x,
+          y: at.y,
+          radius: attack.radius ?? (attack.pattern === "orbit" ? 1.5 : numbers.range),
+          untilTick: draft.tick + ticks(attack.sec ?? 3),
+          nextHitTick: draft.tick,
+        };
+        // One at a time of each: a new one takes the old one's place.
+        const kept = zone.combat.lasting.filter(
+          (one) => !(one.owner === fighter.key && one.slot === slot && one.attack === index),
+        );
+        zone.setCombat({
+          ...zone.combat,
+          lasting: [...kept, lasting],
+          nextId: zone.combat.nextId + 1,
+        });
+        fired(at.x, at.y);
+        return true;
+      }
     }
-    case "orbit":
-    case "zone":
-    case "summon":
-    case "shield": {
-      const target = pick();
-      if (!target) return false;
-      const at = attack.pattern === "zone" ? target : fighter;
-      const lasting: Lasting = {
-        id: zone.combat.nextId,
-        owner: fighter.key,
-        pattern: attack.pattern,
-        slot,
-        attack: index,
-        x: at.x,
-        y: at.y,
-        radius: attack.radius ?? (attack.pattern === "orbit" ? 1.5 : numbers.range),
-        untilTick: draft.tick + ticks(attack.sec ?? 3),
-        nextHitTick: draft.tick,
-      };
-      // One at a time of each: a new one takes the old one's place.
-      const kept = zone.combat.lasting.filter(
-        (one) => !(one.owner === fighter.key && one.slot === slot && one.attack === index),
-      );
-      zone.setCombat({
-        ...zone.combat,
-        lasting: [...kept, lasting],
-        nextId: zone.combat.nextId + 1,
-      });
-      fired(at.x, at.y);
-      return true;
-    }
-  }
+  };
+  if (shoot()) return true;
+  if (!aimed) return false;
+  fired(x + aim.dx * numbers.range, y + aim.dy * numbers.range);
+  return true;
 }
+
+/**
+ * The patterns that go where they are aimed, so in manual mode they wait for
+ * the player to attack (D-151). The rest keep their own timers in both modes.
+ */
+export const AIMED_PATTERNS: ReadonlySet<string> = new Set([
+  "slash",
+  "thrust",
+  "shot",
+  "volley",
+  "line",
+  "lob",
+  "boomerang",
+  "bounce",
+  "strike",
+]);
 
 /** Every open weapon slot of a player fires what is ready and has a target. */
 function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
@@ -706,7 +738,11 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
       if (!player) return;
       const key = `${slot}:${index}`;
       if ((player.combat.ready[key] ?? 0) > draft.tick) return;
-      if (!fire(draft, zone, playerFighter(player), slot, index)) return;
+      // Manual mode: an aimed attack waits for the player's swing (D-151).
+      const manual = player.combatMode === "manual";
+      if (manual && AIMED_PATTERNS.has(attack.pattern) && !(player.drawn && player.attacking))
+        return;
+      if (!fire(draft, zone, playerFighter(player), slot, index, manual)) return;
       const after = draft.player(profileId) ?? player;
       const numbers = attackNumbers(draft, after, weapon, attack, after.weapons[slot]);
       const ready = { ...after.combat.ready, [key]: draft.tick + numbers.cooldownTicks };
@@ -718,7 +754,7 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
         weapon.attacks.forEach((extra, extraIndex) => {
           if (extra.every === undefined || count % extra.every !== 0) return;
           const now = draft.player(profileId);
-          if (now) fire(draft, zone, playerFighter(now), slot, extraIndex);
+          if (now) fire(draft, zone, playerFighter(now), slot, extraIndex, manual);
         });
         return;
       }

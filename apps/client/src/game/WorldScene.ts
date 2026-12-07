@@ -1097,8 +1097,14 @@ export class WorldScene extends Phaser.Scene {
       const roll = this.dodgeAsked && !this.photo;
       this.dodgeAsked = false;
       const way = held.dx !== 0 || held.dy !== 0 ? held : FACING_STEP[this.facing];
+      // Manual combat (D-151): with weapons out, the break button attacks where we point.
+      const fight = this.hub.combat();
+      const swing =
+        fight.manual && fight.drawn && !this.photo && this.hub.primary()
+          ? { attack: true, aim: this.aimWay() }
+          : {};
       const message = this.prediction.step(
-        roll ? { ...held, dx: way.dx, dy: way.dy, dodge: true } : held,
+        roll ? { ...held, ...swing, dx: way.dx, dy: way.dy, dodge: true } : { ...held, ...swing },
         this.link.mirror.view,
         this.paceNow(),
       );
@@ -2189,7 +2195,9 @@ export class WorldScene extends Phaser.Scene {
 
     // Breaking: hold to start, let go or look away to stop. Build mode never breaks (11.2).
     const build = this.hub.build();
-    const primary = this.hub.primary() && !build.on;
+    // Drawn weapons take the button for attacks (D-151).
+    const fight = this.hub.combat();
+    const primary = this.hub.primary() && !build.on && !(fight.manual && fight.drawn);
     if (!primary) {
       this.refused = null;
       this.digging = null;
@@ -2271,8 +2279,41 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Where a manual attack goes (D-151): toward the pointer, along the right
+   * stick, or the way we face.
+   */
+  private aimWay(): { dx: number; dy: number } {
+    const aim = this.hub.aim();
+    const facing = FACING_STEP[this.facing];
+    let dx: number = facing.dx;
+    let dy: number = facing.dy;
+    if (aim.kind === "stick") {
+      dx = aim.dx;
+      dy = aim.dy;
+    } else if (aim.kind === "point" && this.prediction) {
+      const { body } = this.prediction;
+      const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
+      const feet = worldToPixel(body.x, body.y, body.h);
+      dx = at.x - feet.px;
+      dy = at.y - (feet.py - TILE / 2);
+    }
+    const length = Math.hypot(dx, dy);
+    return length < 0.01 ? facing : { dx: dx / length, dy: dy / length };
+  }
+
   private onAction(action: InputAction): void {
     if (this.photo) return;
+    if (action.type === "draw") {
+      const fight = this.hub.combat();
+      if (!fight.manual) {
+        gameBus.emit("world:toast", { key: "ui.combat.autoOn", vars: {} });
+        return;
+      }
+      this.hub.setCombat({ drawn: !fight.drawn });
+      this.link.send({ type: "draw", payload: { on: !fight.drawn } });
+      return;
+    }
     if (action.type === "dodge") {
       // Taken by the next step of our own body, which the host runs the same way (6.8).
       this.dodgeAsked = true;

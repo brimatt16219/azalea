@@ -591,3 +591,95 @@ describe("the fifteen patterns (202)", () => {
     expect(hitWith("item.t_bow")).toMatchObject({ amount: 8 });
   });
 });
+
+describe("the combat mode (D-151, 209 and 210)", () => {
+  const still = (attack: boolean, aim?: { dx: number; dy: number }): MoveInput => ({
+    dx: 0,
+    dy: 0,
+    leap: false,
+    dtMs: 50,
+    attack,
+    ...(aim ? { aim } : {}),
+  });
+  const manual = (item: string) => {
+    const world = armed(arena(), "a", item);
+    expect(world.act("a", { type: "setCombatMode", mode: "manual" })).toBeUndefined();
+    return world;
+  };
+
+  test("209: in manual an aimed weapon waits for a held attack with weapons drawn, then fires toward the aim", () => {
+    const world = manual("item.twig_blade");
+    const id = spawn(world, DUMMY, 0.5, 1.5);
+    world.events = [];
+    world.tick(40);
+    expect(hitsOn(world.events, id)).toHaveLength(0);
+    // Held without drawing: still nothing.
+    world.act("a", { type: "move", input: still(true, { dx: 0, dy: 1 }) });
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(0);
+    expect(world.act("a", { type: "draw", on: true })).toBeUndefined();
+    world.act("a", { type: "move", input: still(true, { dx: 0, dy: 1 }) });
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(1);
+    // Holding attack keeps swinging; let go while the cooldown runs.
+    world.act("a", { type: "move", input: still(false) });
+    world.tick(ticks(balance.weaponClass.sword.cooldownSec));
+    // Aimed away from it: the swing goes to the air and the cooldown is spent.
+    world.events = [];
+    world.act("a", { type: "move", input: still(true, { dx: 0, dy: -1 }) });
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(0);
+    expect(world.events).toContainEqual(expect.objectContaining({ type: "fired", profileId: "a" }));
+    // Picking a hotbar slot puts the weapons away.
+    world.act("a", { type: "selectSlot", slot: 1 });
+    expect(world.player("a").drawn).toBe(false);
+  });
+
+  test("209: a bow in manual shoots the creature inside the aim's cone, not the nearest", () => {
+    const world = manual(PATTERNS.bow.item.id);
+    const near = spawn(world, DUMMY, 2.5, 0.5);
+    const ahead = spawn(world, DUMMY, 0.5, 4.5);
+    world.act("a", { type: "draw", on: true });
+    world.events = [];
+    world.act("a", { type: "move", input: still(true, { dx: 0, dy: 1 }) });
+    world.tick(1);
+    expect(hitsOn(world.events, near)).toHaveLength(0);
+    expect(hitsOn(world.events, ahead)).toHaveLength(1);
+  });
+
+  test("209: self-centered patterns keep their own timers in manual, drawn or not", () => {
+    const world = manual(PATTERNS.aura.item.id);
+    const id = spawn(world, DUMMY, 0.5, 1.5);
+    world.events = [];
+    world.tick(1);
+    expect(hitsOn(world.events, id)).toHaveLength(1);
+  });
+
+  test("210: the same weapon hits as hard in both modes, and a switch mid-fight keeps the cooldown", () => {
+    const auto = armed(arena(), "a", "item.twig_blade");
+    const a = spawn(auto, DUMMY, 0.5, 1.5);
+    auto.events = [];
+    auto.tick(1);
+    const byHand = manual("item.twig_blade");
+    const b = spawn(byHand, DUMMY, 0.5, 1.5);
+    byHand.act("a", { type: "draw", on: true });
+    byHand.events = [];
+    byHand.act("a", { type: "move", input: still(true, { dx: 0, dy: 1 }) });
+    byHand.tick(1);
+    expect(hitsOn(byHand.events, b).map((hit) => hit.type === "hit" && hit.amount)).toEqual(
+      hitsOn(auto.events, a).map((hit) => hit.type === "hit" && hit.amount),
+    );
+    // Back to auto right after the swing: the sword still waits out its cooldown.
+    byHand.act("a", { type: "setCombatMode", mode: "auto" });
+    byHand.events = [];
+    byHand.tick(ticks(balance.weaponClass.sword.cooldownSec) - 2);
+    expect(hitsOn(byHand.events, b)).toHaveLength(0);
+    byHand.tick(2);
+    expect(hitsOn(byHand.events, b)).toHaveLength(1);
+  });
+
+  test("draw is refused in auto mode", () => {
+    const world = armed(arena(), "a", "item.twig_blade");
+    expect(world.act("a", { type: "draw", on: true })).toBe("not_allowed");
+  });
+});

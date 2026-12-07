@@ -35,6 +35,10 @@ export interface MoveInput {
   readonly leap: boolean;
   /** Pressed to roll (v0.4, 6.8): a quick dash that never goes off an edge. */
   readonly dodge?: boolean;
+  /** Manual mode (D-151): attack is held. Movement ignores it. */
+  readonly attack?: boolean;
+  /** Manual mode: where the player points, as a direction. Movement ignores it. */
+  readonly aim?: { readonly dx: number; readonly dy: number };
   readonly dtMs: number;
 }
 

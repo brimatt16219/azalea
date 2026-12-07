@@ -239,6 +239,10 @@ export interface PlayState {
   crate: CrateView | null;
   /** Easy minigames, from this device's settings (D-079). */
   easy: boolean;
+  /** Auto-attack or aim by hand (D-151), kept with the character. */
+  combatMode: "auto" | "manual";
+  /** Manual combat: our weapons are out (the scene keeps this in the input hub). */
+  drawn: boolean;
   /** The tick the open cooking station's dish is done, while it cooks, and when it began. */
   cooking: { readonly fromTick: number; readonly doneAtTick: number } | null;
   /** True while our own character lies in a bed. */
@@ -353,6 +357,10 @@ export interface PlayState {
   /** The next line of the scene in the dialogue box; past the last, the box closes. */
   sceneNext(): void;
   setEasy(easy: boolean): void;
+  /** Auto-attack or aim by hand (D-151). */
+  setCombatMode(mode: "auto" | "manual"): void;
+  /** What the HUD shows of drawn weapons; the scene sends it to the host. */
+  setDrawn(drawn: boolean): void;
   /** Remaps keys and buttons (12): kept with the character and on this device. */
   setBindings(bindings: Readonly<Record<string, string>>): void;
   /** A strike, a press or release of the wheel, or a loom tap, for the minigame under way (6.10). */
@@ -530,6 +538,8 @@ const rest = {
   kitchen: null,
   pels: 0,
   easy: easyMinigames(),
+  combatMode: "auto",
+  drawn: false,
   catches: {},
   bindings: {},
   line: null,
@@ -831,6 +841,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           pels: mirror.pels,
           catches: mirror.catches,
           bindings: adoptBindings(),
+          combatMode: mirror.combatMode,
+          drawn: false,
           easy: easyMinigames(),
           blooms: mirror.blooms,
           friendship: mirror.friendship,
@@ -901,6 +913,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   pels: mirror.pels,
                   catches: mirror.catches,
                   bindings: adoptBindings(),
+                  combatMode: mirror.combatMode,
+                  drawn: false,
                   line: null,
                   minigame: null,
                   crate: null,
@@ -1647,6 +1661,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         keepBindings(bindings);
         set({ bindings });
         link?.send({ type: "setBindings", payload: { bindings: { ...bindings } } });
+      },
+      setCombatMode(combatMode) {
+        set({ combatMode, drawn: false });
+        link?.send({ type: "setCombatMode", payload: { mode: combatMode } });
+      },
+      setDrawn(drawn) {
+        if (drawn !== get().drawn) set({ drawn });
       },
       setEasy(easy) {
         setEasyMinigames(easy);

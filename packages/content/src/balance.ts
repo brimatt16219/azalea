@@ -422,6 +422,11 @@ export const balance = {
     iframesSec: 0.4,
     dodge: { distance: 2.5, sec: 0.3, cooldownSec: 1.2, invulnSec: 0.3 },
     /**
+     * Manual mode (D-151): an aimed weapon picks its creature within this many
+     * degrees either side of the aim, and swings at the air when there is none.
+     */
+    manualConeDegrees: 30,
+    /**
      * In a dark room with no brazier lit, a character sees this far by
      * themself, before their own light (D-142).
      */

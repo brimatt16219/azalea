@@ -53,7 +53,7 @@ The owner chose (2026-12-07) one milestone built in stages, ready-made carts on 
 | 33 | The third Blooming | Opens the third petal, grows home to 96 by 96 (D-143's rule), raises the villager cap to 28 by Blooms, opens the Kite and Cloud Fair, and stands the Calling Stones (asleep until v0.7). No third weapon slot (D-071: after the fourth) | |
 | 34 | Festivals | **The Fishing Derby** (summer 10) opens with the second petal; **the Kite and Cloud Fair** (spring 21) with the third. Both use the festival engine of v0.4 | |
 | 35 | Auto-attack or aiming | **A combat mode per character, auto or manual, switched any time in the settings** (amends D-071). Auto works as in v0.4. In manual, weapons whose attack has a direction (slash, thrust, shot, volley, line, lob, boomerang, bounce, strike, chain, gust) fire toward the aim only while attack is held, each on its own cooldown; self-centered ones (orbit, aura, zone, trail, heal, shield, summon) keep their own timers in both modes. **The numbers are the same in both.** Companions always fight in auto | **owner**, D-151 |
-| 36 | How manual attack fits beside tools | In manual mode a player **draws their weapons** (a bindable `draw` action); while drawn, the primary action attacks toward the aim and the tool in hand rests, and picking a hotbar slot puts them away. Touch gets an aim stick that attacks while held, a pad aims with the right stick and attacks with the right trigger | D-151 |
+| 36 | How manual attack fits beside tools | In manual mode a player **draws their weapons** (a bindable `draw` action); while drawn, the primary action attacks toward the aim and the tool in hand rests, and picking a hotbar slot puts them away. A pad aims with the right stick and attacks with the right trigger. On touch a Draw button stands beside Roll where there is something to fight, and the use button attacks toward the finger on the world, or the way the player faces (PR 0: no second stick, since the use button and a finger on the world already aim) | D-151 |
 | 37 | Trapped villagers | **Some dungeons hide a trapped villager to free, new villagers outside the roster of 32** (amends D-033), about two a Bloom. In v0.5: Fennick in the Ruins' Sealed Vault and Tansy in Frost Spire's Glacier Halls. Freed for good, they come home and move in like any newcomer | **owner**, D-152 |
 | 38 | How big an island is | **Big: 2 to 3 hours to explore fully, alone.** About 25 surface areas with landmarks, champions' camps, puzzles, hidden treasure, a relic set and a material the Bloom needs, and a dungeon of two floors under it ending at the boss. A completion count on the chart shows what is left | **owner**, D-153 |
 
@@ -392,8 +392,8 @@ Island, drift, voyage and Eddy zones use the zone restart of D-116. Region backg
 | Grapple | Click with the hook | Tap the target | A at the aim |
 | Steer the sky-boat | A and D | Stick | Left stick |
 | Boon pick | 1, 2, 3 or click | Tap a card | D-pad and A |
-| Draw or put away weapons (manual) | F (proposed) | The sword button | Y (proposed) |
-| Attack (manual, drawn) | Hold left click, aims at the cursor | Hold and drag the aim stick | Hold the right trigger, aim with the right stick |
+| Draw or put away weapons (manual) | F | The Draw button, where there is something to fight | LT (Y is the bag) |
+| Attack (manual, drawn) | Hold left click, aims at the cursor | Hold the use button; a finger on the world aims | Hold the right trigger, aim with the right stick |
 
 ## 13. Acceptance tests
 
@@ -516,6 +516,5 @@ All acceptance tests pass in CI. The solo check (the scripted run to the third p
 
 - Names and lines of the four villagers and the bosses (drafts for the owner).
 - Names and lines of Fennick and Tansy, and which villagers hide in later Blooms' dungeons.
-- The default keys for `draw` (F and Y are proposed; the client PR checks them against D-092's bindings).
 - Whether the Eddy's depth should also be capped by the Combat skill.
 - Whether drifting islands should come in the empty world's banked time (proposed: no, D-007).
