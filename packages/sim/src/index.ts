@@ -34,6 +34,8 @@ export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
 export { projectNeed } from "./game/projects";
 export { turned } from "./game/town";
 export { filterText, roomComfort } from "./game/home";
+export { legalMoves, newBoard, playMove, villagerMove } from "./game/draughts";
+export type { DraughtsGame, DraughtsMove, DraughtsSeat } from "./game/draughts";
 export { markerAt } from "./game/fishing";
 export { beatAt, needleAt } from "./game/minigames";
 export { strokeCells } from "./game/building";

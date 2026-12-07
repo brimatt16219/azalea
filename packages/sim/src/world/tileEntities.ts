@@ -1,3 +1,4 @@
+import type { DraughtsGame } from "../game/draughts";
 import type { TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
@@ -136,6 +137,8 @@ export interface TileEntityState {
   readonly sign?: { readonly lines: readonly string[]; readonly by: string | null };
   /** The dye a dye-able piece wears, by its look (5.10). */
   readonly dye?: string;
+  /** A game of Petal Draughts at a game table (6.13). Never saved. */
+  readonly draughts?: DraughtsGame;
   /** Who set it down, for a piece that belongs to one character (a grange display box, 5.14). */
   readonly owner?: string;
   /** What the item it was placed from carried (a craft's stars), given back when broken (D-132). */

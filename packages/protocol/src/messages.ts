@@ -575,6 +575,34 @@ const pins = questIds.max(balance.almanac.pins);
  * What everyone may know about a tile entity. What a container holds is left
  * out: that goes only to the players who have it open.
  */
+const draughtsSeat = z
+  .union([
+    z.strictObject({ profileId: z.string().min(1).max(64) }),
+    z.strictObject({ villager: VillagerIdSchema }),
+  ])
+  .nullable();
+const draughtsCells = balance.draughts.size * balance.draughts.size;
+
+/** A game of Petal Draughts at a table (6.13): the board row by row, the seats, whose turn and the result. */
+export const DraughtsSchema = z.strictObject({
+  board: z.array(z.number().int().min(-2).max(2)).length(draughtsCells),
+  seats: z.tuple([draughtsSeat, draughtsSeat]),
+  turn: z.union([z.literal(0), z.literal(1)]),
+  quiet: z.number().int().min(0),
+  result: z.union([z.literal(0), z.literal(1), z.literal("draw")]).nullable(),
+  last: z
+    .array(
+      z
+        .number()
+        .int()
+        .min(0)
+        .max(draughtsCells - 1),
+    )
+    .max(draughtsCells)
+    .nullable(),
+});
+export type DraughtsView = z.infer<typeof DraughtsSchema>;
+
 export const PublicTileEntitySchema = z.strictObject({
   def: TileEntityIdSchema,
   ...cell,
@@ -637,6 +665,8 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** The dye a piece wears (5.10). */
     dye: dyeLook.optional(),
+    /** A game of Petal Draughts at a game table (6.13). */
+    draughts: DraughtsSchema.optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -859,6 +889,24 @@ export const clientMessages = {
   /** The world's owner turns the profanity filter on or off (call 26). */
   setFilter: z.strictObject({ seq, on: z.boolean() }),
   /** A new look, at a mirror in reach (call 27). */
+  /** Sits at a game table, plays a move (the cells a piece passes, from where it starts) or gets up (6.13). */
+  draughts: z.strictObject({
+    seq,
+    ...cell,
+    op: z.enum(["sit", "move", "leave"]),
+    path: z
+      .array(
+        z
+          .number()
+          .int()
+          .min(0)
+          .max(balance.draughts.size * balance.draughts.size - 1),
+      )
+      .min(2)
+      .max(balance.draughts.size * balance.draughts.size)
+      .optional(),
+    villager: VillagerIdSchema.optional(),
+  }),
   wardrobe: z.strictObject({
     seq,
     ...cell,
@@ -961,6 +1009,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   signWrite: "action",
   signClear: "action",
   setFilter: "action",
+  draughts: "action",
   wardrobe: "action",
   petAdopt: "action",
   petName: "action",

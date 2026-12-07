@@ -509,6 +509,14 @@ export function chunkBytes(
   return chunk ? new Uint8Array(encodeChunk(chunk.cells, gameLookups(content).blockTable)) : null;
 }
 
+/** A tile entity as it is saved: a game of draughts at a table is never kept (6.13). */
+export function savedEntity(entity: TileEntity): TileEntity {
+  if (!entity.state.draughts) return entity;
+  const { draughts, ...state } = entity.state;
+  void draughts;
+  return { ...entity, state };
+}
+
 /** Every tile entity whose cell is in a chunk, in a fixed order. */
 export function entitiesInChunk(zone: ZoneState, cx: number, cy: number): TileEntity[] {
   const found: TileEntity[] = [];
@@ -545,7 +553,7 @@ export function wholeSave(game: GameState, characters: readonly CharacterState[]
     for (const { cx, cy } of chunksOf(zone.bounds)) {
       const bytes = chunkBytes(zone.grid, cx, cy, content);
       if (bytes) chunks.push({ zoneId, cx, cy, bytes });
-      const entities = entitiesInChunk(zone, cx, cy);
+      const entities = entitiesInChunk(zone, cx, cy).map(savedEntity);
       if (entities.length > 0) tileEntityChunks.push({ zoneId, cx, cy, entities });
     }
   }
