@@ -55,6 +55,7 @@ import {
   viewZone,
   gameLookups,
   type Cell,
+  type DraughtsSeat,
   type FishingNews,
   type GameAction,
   type GameEvent,
@@ -72,6 +73,7 @@ import {
   chunkBytes,
   chunksOf,
   entitiesInChunk,
+  savedEntity,
   NEW_WORLD_REST,
   gameFromSave,
   newGame,
@@ -352,11 +354,17 @@ function savedPet(saved: Player["pet"] | undefined): Player["pet"] {
   return { species: def.id, name: saved.name, bag };
 }
 
+/** A seat at a game table as the protocol sends it. */
+function seatView(seat: DraughtsSeat | null): { profileId: string } | { villager: string } | null {
+  if (!seat) return null;
+  return seat.profileId ? { profileId: seat.profileId } : { villager: seat.villager ?? "" };
+}
+
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye } =
+  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
   return {
     def: entity.def,
@@ -419,6 +427,18 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Who wrote a sign stays on the host.
       ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
       ...(dye ? { dye } : {}),
+      ...(draughts
+        ? {
+            draughts: {
+              board: [...draughts.board],
+              seats: [seatView(draughts.seats[0]), seatView(draughts.seats[1])],
+              turn: draughts.turn,
+              quiet: draughts.quiet,
+              result: draughts.result,
+              last: draughts.last ? [...draughts.last] : null,
+            },
+          }
+        : {}),
     },
   };
 }
@@ -2122,6 +2142,23 @@ export class WorldHost {
       case "petOpen":
         act({ type: "petOpen", profileId }, message.payload.seq);
         return;
+      case "draughts": {
+        const { seq, x, y, z, op, path, villager } = message.payload;
+        act(
+          {
+            type: "draughts",
+            profileId,
+            x,
+            y,
+            z,
+            op,
+            ...(path ? { path } : {}),
+            ...(villager ? { villager } : {}),
+          },
+          seq,
+        );
+        return;
+      }
       case "wardrobe": {
         const { seq, x, y, z, dye, ...rest } = message.payload;
         const look = { ...rest, ...(dye === undefined ? {} : { dye }) };
@@ -2536,7 +2573,7 @@ export class WorldHost {
         zoneId,
         cx,
         cy,
-        entities: zone ? entitiesInChunk(zone, cx, cy) : [],
+        entities: zone ? entitiesInChunk(zone, cx, cy).map(savedEntity) : [],
       });
     }
     const characters: CharacterState[] = [...this.parked.values()];

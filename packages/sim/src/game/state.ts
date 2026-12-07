@@ -966,6 +966,14 @@ export type GameAction =
     } & Cell)
   /** Blanks any sign, from anywhere. The host lets only the world's owner (call 26). */
   | ({ readonly type: "signClear"; readonly profileId: string } & Cell)
+  /** Sits at a game table, plays a move of Petal Draughts or gets up (6.13). */
+  | ({
+      readonly type: "draughts";
+      readonly profileId: string;
+      readonly op: "sit" | "move" | "leave";
+      readonly path?: readonly number[];
+      readonly villager?: string;
+    } & Cell)
   /** Changes how the character looks, at a mirror in reach (call 27, acceptance 184). */
   | ({
       readonly type: "wardrobe";

@@ -23,6 +23,7 @@ import { linkNear, travel } from "./zones";
 import { fallBack, useFixture } from "./dungeons";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
+import { draughts } from "./draughts";
 import { caravanDock, caravanOpen, isCaravanStation } from "./festivals";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
 import {
@@ -1236,6 +1237,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "signClear":
       if (!isCell(action)) return "wrong_target";
       return clearSign(draft, zone, action);
+    case "draughts":
+      if (!isCell(action)) return "wrong_target";
+      return draughts(draft, player, zone, action);
     case "wardrobe":
       if (!isCell(action)) return "wrong_target";
       return changeWardrobe(draft, player, zone, action, action.look);
