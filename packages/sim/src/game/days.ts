@@ -17,6 +17,8 @@ import { animalsMorning } from "./ranch";
 import { petsMorning } from "./pets";
 import { rainFall } from "./machines";
 import { seasonOf } from "./skills";
+import { solveAllTorque, windFor } from "./torque";
+import { HOME_ZONE } from "@azalea/content";
 import type { CatchUpSummary, Cell, Player } from "./state";
 import { runEvent } from "./tick";
 import { openProjects, ordersMorning } from "./projects";
@@ -74,10 +76,57 @@ export function rainStep(draft: Draft): void {
   }
 }
 
+/** A day's weather from its season's table, with the world's dice. */
+function rollWeather(draft: Draft, day: number): string {
+  const season = seasonOf(draft, day);
+  let today = draft.weather.today;
+  if (!season) return today;
+  const total = season.weather.reduce((sum, entry) => sum + entry.weight, 0);
+  let roll = draft.rng.next() * total;
+  for (const entry of season.weather) {
+    today = entry.id;
+    roll -= entry.weight;
+    if (roll < 0) break;
+  }
+  return today;
+}
+
+/** True while a weather vane stands on the home island (5.2). */
+function vaneStands(draft: Draft): boolean {
+  const home = draft.zone(HOME_ZONE);
+  if (!home) return false;
+  for (const entity of home.tileEntities.values()) {
+    if (componentOf(home.entityDef(entity), "weatherVane")) return true;
+  }
+  return false;
+}
+
+/**
+ * Rolls the forecast up to its length (`balance.forecast.days`): when a
+ * weather vane is first set down, and each morning after.
+ */
+export function fillForecast(draft: Draft): void {
+  const forecast = [...(draft.weather.forecast ?? [])];
+  const days = draft.balance.forecast.days;
+  while (forecast.length < days) {
+    const day = draft.clock.day + forecast.length + 1;
+    const weather = rollWeather(draft, day);
+    forecast.push({ weather, wind: windFor(draft, day, weather) });
+  }
+  if (forecast.length === (draft.weather.forecast?.length ?? -1)) return;
+  draft.weather = { ...draft.weather, forecast };
+  draft.out.push({ type: "forecast" });
+}
+
 /** The weather turns. Rain wets the ground the moment it starts. */
 export function setWeather(draft: Draft, today: string, current = draft.weather.current): void {
   if (!draft.lookups.weather(today)) return;
-  draft.weather = { today, current };
+  draft.weather = {
+    ...draft.weather,
+    today,
+    current,
+    wind: windFor(draft, draft.clock.day, today),
+  };
   draft.almanacDirty = true;
   if (draft.raining) for (const zone of eachZone(draft)) rainWets(draft, zone);
 }
@@ -111,17 +160,26 @@ export function morning(draft: Draft, woozy: boolean): void {
   draft.daily = {};
 
   const season = seasonOf(draft, day);
-  let today = draft.weather.today;
-  if (season) {
-    const total = season.weather.reduce((sum, entry) => sum + entry.weight, 0);
-    let roll = draft.rng.next() * total;
-    for (const entry of season.weather) {
-      today = entry.id;
-      roll -= entry.weight;
-      if (roll < 0) break;
-    }
-  }
+  // With a weather vane the forecast's first day comes true, and one more day
+  // is rolled at its end: one roll a morning either way (5.2, acceptance 219).
+  const ahead = draft.weather.forecast ?? [];
+  const told = ahead[0];
+  const rolled = rollWeather(draft, told ? day + ahead.length : day);
+  const today = told ? told.weather : rolled;
   setWeather(draft, today, draft.rng.int(0, 3));
+  if (vaneStands(draft)) {
+    const kept = told
+      ? [...ahead.slice(1), { weather: rolled, wind: windFor(draft, day + ahead.length, rolled) }]
+      : [];
+    draft.weather = { ...draft.weather, forecast: kept };
+    fillForecast(draft);
+  } else if (draft.weather.forecast) {
+    const { forecast, ...rest } = draft.weather;
+    void forecast;
+    draft.weather = rest;
+  }
+  // Windmills turn with the new day's wind (6.1).
+  solveAllTorque(draft, (node) => node.drive === "sails");
   // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
   fieldsMorning(draft);
   // The crates sell, and the dip starts again (6.9).

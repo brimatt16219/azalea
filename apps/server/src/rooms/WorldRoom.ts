@@ -254,6 +254,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       if (this.state.minute !== view.minute) this.state.minute = view.minute;
       if (this.state.weather !== view.weather) this.state.weather = view.weather;
       if (this.state.current !== view.current) this.state.current = view.current;
+      if (this.state.wind !== view.wind) this.state.wind = view.wind;
+      if (this.state.forecast !== view.forecast) this.state.forecast = view.forecast;
       mirror(this.state.roster, view.players, () => new MemberState(), MEMBER_FIELDS);
 
       const byZone = new Map<string, Grouped>();

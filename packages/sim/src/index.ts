@@ -19,6 +19,7 @@ export { freezeIfEmpty, linkAt, moveToZone, thaw } from "./game/zones";
 export { buildDungeonZone, freshDungeon, roomAt, roomsOf } from "./game/dungeons";
 export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
+export { windFor, windOf } from "./game/torque";
 export {
   KITCHEN_TAG,
   bestRecipe,

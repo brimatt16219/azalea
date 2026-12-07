@@ -28,6 +28,8 @@ export class MemoryTransport implements Transport {
     minute: 0,
     weather: "weather.clear",
     current: 0,
+    wind: "breeze",
+    forecast: "",
     players: new Map(),
     drops: new Map(),
     blooms: 0,

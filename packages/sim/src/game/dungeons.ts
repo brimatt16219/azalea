@@ -20,6 +20,7 @@ import { bodyAt } from "../movement";
 import { spawnCreature } from "./combat";
 import { ruleEvents } from "./tick";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
+import { addXp } from "./skills";
 import { addStacks, takeFromSlot } from "./inventory";
 import type { GameLookups } from "./lookups";
 import type { Cell, DungeonState, GameReject, Player, Spot, ZoneState } from "./state";
@@ -281,6 +282,13 @@ export function dungeonTick(draft: Draft): void {
     }
     if (state !== found.state) zone.setDungeon(state);
     for (const { player, room } of arrived) {
+      // A room nobody had walked into is Exploration (v0.5, 6.10).
+      if ((draft.counters[`entered:${room.def.id}`] ?? 0) === 0) {
+        addXp(draft, player.profileId, {
+          skill: "skill.exploration",
+          amount: draft.balance.skillXp.newRoom,
+        });
+      }
       draft.count("entered", room.def.id);
       // What a puzzle needs, handed to whoever first comes in (rule 7: one player can solve it).
       handOut(draft, zone, player, room);

@@ -1,5 +1,6 @@
 import type { ComponentDef, RecipeDef, TileEntityDef, WeightedTable } from "@azalea/content";
 import { bodyOverlapsCell } from "../movement";
+import { SIM_TICK_RATE } from "../context";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
 import {
   completeTileEntity,
@@ -22,6 +23,7 @@ import {
 } from "./inventory";
 import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
+import { onTorque, solveAllTorque, solveTorqueAround } from "./torque";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
 /**
@@ -242,13 +244,18 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     machine = machineAt(zone, cell);
     if (!machine) return;
   }
-  const { needsHeat } = machine.processor;
+  const { needsHeat, needsWater } = machine.processor;
   if (needsHeat !== undefined && heatAt(draft, zone, cell) < needsHeat) return;
+  // A fan washes only with water on one of its sides (D-154).
+  if (needsWater && !waterBeside(zone, cell)) return;
   const found = fit(draft, machine);
   if (!found) return;
 
   const { x, y, z } = machine.entity;
-  const doneAtTick = zone.after(found.recipe.timeSec / helperSpeed(draft, machine.entity));
+  const sec = found.recipe.timeSec / helperSpeed(draft, machine.entity);
+  // A machine on Torque waits for its share: the network sets its finish (6.1).
+  const torque = onTorque(zone, machine.entity);
+  const doneAtTick = torque ? null : zone.after(sec);
   let tank = machine.entity.state.tank;
   if (found.recipe.fluidIn && tank) {
     const mb = tank.mb - found.recipe.fluidIn.mb;
@@ -265,10 +272,20 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
         recipe: found.recipe.id,
         doneAtTick,
         ...starsOf(carriedStars(draft, found.recipe, machine.state.in)),
+        ...(torque ? { left: Math.max(1, Math.round(sec * SIM_TICK_RATE)) } : {}),
       },
     },
   });
-  zone.schedule({ atTick: doneAtTick, key: eventOf("proc", cell), kind: "processDone", x, y, z });
+  if (doneAtTick === null) solveTorqueAround(draft, zone, [cell]);
+  else
+    zone.schedule({ atTick: doneAtTick, key: eventOf("proc", cell), kind: "processDone", x, y, z });
+}
+
+/** True when water stands on one of a cell's four sides. */
+function waterBeside(zone: ZoneDraft, cell: Cell): boolean {
+  return FLAT_SIDES.some(([dx, dy]) =>
+    zone.blockDef(cell.x + dx, cell.y + dy, cell.z)?.tags.includes("water"),
+  );
 }
 
 /** A machine finishes: what it made goes into its output, and it tries to go again. */
@@ -297,6 +314,8 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       draft.count("crafted", stack.item, stack.count);
       draft.note("made", stack.item, stack.count);
     }
+    // A machine on Torque has run: what Ember waits for, and the Wind chapter counts (5.1).
+    if (onTorque(zone, machine.entity)) draft.count("torque_runs", machine.def.id);
     const capacity = componentOf(machine.def, "tank")?.capacityMb ?? 0;
     if (recipe.fluidOut && tank) {
       tank = {
@@ -310,10 +329,20 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     state: {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
-      processor: { ...withoutStars(machine.state), out, recipe: null, doneAtTick: null },
+      processor: {
+        ...withoutStars(machine.state),
+        out,
+        recipe: null,
+        doneAtTick: null,
+        ...(machine.state.left !== undefined ? { left: 0 } : {}),
+      },
     },
   });
   startMachine(draft, zone, cell);
+  // A machine on Torque that did not go again draws nothing now.
+  if (onTorque(zone, machine.entity) && machineAt(zone, cell)?.state.recipe === null) {
+    solveTorqueAround(draft, zone, [cell]);
+  }
 }
 
 /** True when some recipe of the machine's station uses the item. */
@@ -774,7 +803,12 @@ export function refreshMachines(draft: Draft): void {
       if (entity !== listed) zone.putEntity(entity, "container");
       const { x, y, z } = entity;
       const { processor, generator } = entity.state;
-      if (processor?.recipe != null && !zone.hasEvent(eventOf("proc", entity))) {
+      // A machine on Torque waiting for its share has no finish yet: the networks set it below.
+      if (
+        processor?.recipe != null &&
+        !zone.hasEvent(eventOf("proc", entity)) &&
+        !(onTorque(zone, entity) && processor.doneAtTick === null)
+      ) {
         const atTick = Math.max(processor.doneAtTick ?? 0, draft.tick + 1);
         zone.schedule({ atTick, key: eventOf("proc", entity), kind: "processDone", x, y, z });
       }
@@ -791,4 +825,6 @@ export function refreshMachines(draft: Draft): void {
       startGenerator(draft, zone, entity);
     }
   }
+  // Torque networks are found again from the pieces, not saved (3.3).
+  solveAllTorque(draft);
 }

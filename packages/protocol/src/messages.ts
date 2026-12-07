@@ -1,6 +1,7 @@
 import {
   BlockIdSchema,
   CHUNK_SIZE,
+  FACINGS,
   ChainStepIdSchema,
   ItemRefSchema,
   REQUEST_KINDS,
@@ -544,10 +545,19 @@ export const ClockSchema = z.strictObject({
     .max(balance.time.hoursPerDay * balance.time.ticksPerHour),
 });
 
+const WindSchema = z.enum(["calm", "breeze", "windy", "gale"]);
+
 /** Today's weather, and the edge the drift comes from. */
 export const WeatherSchema = z.strictObject({
   today: WeatherIdSchema,
   current: z.number().int().min(0).max(3),
+  /** Today's wind (v0.5, 5.2). */
+  wind: WindSchema.optional(),
+  /** A weather vane's days ahead, tomorrow first. */
+  forecast: z
+    .array(z.strictObject({ weather: WeatherIdSchema, wind: WindSchema }))
+    .max(balance.forecast.days)
+    .optional(),
 });
 
 const tally = z.record(z.string().min(1), z.number().int().min(1));
@@ -667,6 +677,20 @@ export const PublicTileEntitySchema = z.strictObject({
     dye: dyeLook.optional(),
     /** A game of Petal Draughts at a game table (6.13). */
     draughts: DraughtsSchema.optional(),
+    /** The way a belt, a funnel or a splitter faces (v0.5, 6.2). */
+    facing: z.enum(FACINGS).optional(),
+    /** The share of Torque a piece has, 0 to 1: how fast a machine runs or a belt moves (6.1). */
+    torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
+    /** A flywheel: TU-seconds held, and how fast it fills (above 0) or runs out. */
+    store: z.strictObject({ stored: z.number().min(0), rate: z.number() }).optional(),
+    /** What rides a belt, front first (6.2). */
+    belt: z
+      .strictObject({
+        items: z
+          .array(z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }))
+          .max(balance.belts.slots),
+      })
+      .optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;

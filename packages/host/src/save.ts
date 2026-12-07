@@ -34,6 +34,7 @@ import {
   type ZoneBounds,
   type ZoneState,
   type PetState,
+  type Wind,
 } from "@azalea/sim";
 
 /**
@@ -122,7 +123,13 @@ export interface WorldState extends WorldRest {
    */
   readonly time: { readonly tick: number; readonly day: number; readonly tickOfDay: number };
   /** `today` is a weather id (v0.1 worlds were migrated with a plain "clear"). `current` is the edge the drift comes from. */
-  readonly weather: { readonly today: string; readonly current: number };
+  readonly weather: {
+    readonly today: string;
+    readonly current: number;
+    /** Today's wind and a weather vane's days ahead (v0.5, 5.2). Absent before v0.5. */
+    readonly wind?: Wind;
+    readonly forecast?: readonly { readonly weather: string; readonly wind: Wind }[];
+  };
   /** Counts that start again each morning (trade limits). */
   readonly daily: Readonly<Record<string, number>>;
   readonly zones: Readonly<Record<string, ZoneMeta>>;
@@ -411,7 +418,14 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       day: Math.max(1, time.day),
       tickOfDay: Math.min(dayTicks - 1, Math.max(0, time.tickOfDay)),
     },
-    weather: { today: today ?? EMPTY_WORLD.weather.today, current: weather.current },
+    weather: {
+      today: today ?? EMPTY_WORLD.weather.today,
+      current: weather.current,
+      ...(weather.wind ? { wind: weather.wind } : {}),
+      ...(weather.forecast
+        ? { forecast: weather.forecast.filter((day) => lookups.weather(day.weather)) }
+        : {}),
+    },
     daily,
     blooms,
     assist: assist ?? false,

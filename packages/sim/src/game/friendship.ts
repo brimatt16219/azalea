@@ -3,7 +3,7 @@ import { chainProgress } from "./almanac";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { unitPrice } from "./economy";
 import { findRoom } from "./rooms";
-import { itemMatcher, reaches, seasonOf } from "./skills";
+import { addXp, itemMatcher, reaches, seasonOf, statOf } from "./skills";
 import type {
   Cell,
   Friendship,
@@ -100,9 +100,16 @@ export function befriend(draft: Draft, profileId: string, villager: string, by: 
   const player = draft.player(profileId);
   if (!player) return;
   const was = friendshipOf(player, villager);
-  const points = was.points + Math.max(0, Math.floor(by));
+  // Friendship (the skill) makes every bit of it go further (v0.5, 6.10).
+  const { add, mul } = statOf(draft, player, ["friendship"]);
+  const earned = Math.max(0, Math.floor(by * (1 + add) * mul));
+  const points = was.points + earned;
   setFriendship(draft, profileId, villager, { ...was, points });
   const hearts = heartsFrom(draft, points);
+  addXp(draft, profileId, {
+    skill: "skill.friendship",
+    amount: Math.floor(earned / draft.balance.skillXp.friendshipPoints),
+  });
   draft.out.push({
     type: "friendship",
     profileId,

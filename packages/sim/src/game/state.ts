@@ -316,6 +316,8 @@ export interface Animal {
   readonly madeDay: number;
   /** A product waiting to be picked up. */
   readonly ready: ItemStack | null;
+  /** What the last petting does to its affection the next morning: the petter's Husbandry (6.10). */
+  readonly pettedMul?: number;
   /** The tick of its next step around the barn. */
   readonly moveAt: number;
   /** Out in its pen: the barn cell it hopped out from, to go back to. Null inside. */
@@ -345,9 +347,19 @@ export interface Clock {
   readonly tickOfDay: number;
 }
 
+/** How hard the wind blows today (v0.5, 5.2): it turns windmills. */
+export type Wind = "calm" | "breeze" | "windy" | "gale";
+
 export interface Weather {
   readonly today: string;
   readonly current: number;
+  /** Today's wind. Absent in a world from before v0.5, read as the weather's own. */
+  readonly wind?: Wind;
+  /**
+   * The days ahead, tomorrow first, while a weather vane stands (5.2). The
+   * morning takes the first as its weather and rolls one more at the end.
+   */
+  readonly forecast?: readonly { readonly weather: string; readonly wind: Wind }[];
 }
 
 export interface SleepState {
@@ -483,7 +495,13 @@ export type EventKind =
   | "cookDone"
   | "job"
   /** A cafe's next guest, or a guest who has waited long enough (v0.4, 5.7). */
-  | "cafe";
+  | "cafe"
+  /** A Torque network looks again: a crank stops, a flywheel fills or runs out (v0.5, 6.1). */
+  | "torque"
+  /** A belt moves the item at its front on (6.2). */
+  | "belt"
+  /** A funnel out of a container puts a stack on the belt in front of it (6.2). */
+  | "funnel";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1289,6 +1307,8 @@ export type CombatTarget =
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
+  /** The weather vane's forecast changed (v0.5, 5.2). */
+  | { readonly type: "forecast" }
   | ({ readonly type: "block"; readonly zoneId: string; readonly block: string | null } & Cell)
   | ({
       readonly type: "tileEntity";
