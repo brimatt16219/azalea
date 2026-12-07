@@ -1287,6 +1287,10 @@ export const COUNTER_KINDS = [
   "feasts",
   /** The most villagers seated at one feast. */
   "feast_guests",
+  /** Dishes served at the cafe. */
+  "served",
+  /** The best rating the cafe has had, 1 to 5. */
+  "cafe_rating",
   /** The most dishes in any character's food journal. */
   "journal",
   /** A dish of three stars given to a villager as their favorite. */

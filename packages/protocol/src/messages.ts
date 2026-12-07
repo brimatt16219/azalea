@@ -127,6 +127,8 @@ export const RejectReasonSchema = z.enum([
   "project_blocked",
   // v0.4 stage D, Hospitality
   "seat_taken",
+  "cafe_incomplete",
+  "wrong_dish",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -399,6 +401,9 @@ export const InteractVerbSchema = z.enum([
   "fill_order",
   // v0.4 stage D: a seat, and a feast laid beside it (6.10)
   "sit",
+  // v0.4 stage D: the cafe's bell, and a dish to a guest's table (5.7)
+  "ring",
+  "serve",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -531,6 +536,15 @@ export const PublicTileEntitySchema = z.strictObject({
     /** A drawer: its item and how many, or a null item while it is empty (6.11). */
     drawer: z
       .strictObject({ item: ItemIdSchema.nullable(), count: z.number().int().min(0) })
+      .optional(),
+    /** A cafe's bell: whether it is open, and each guest's table and order (v0.4, 5.7). */
+    cafe: z
+      .strictObject({
+        open: z.boolean(),
+        guests: z
+          .array(z.strictObject({ ...cell, villager: VillagerIdSchema, dish: ItemIdSchema }))
+          .max(16),
+      })
       .optional(),
   }),
 });
@@ -944,6 +958,23 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   }),
   /** A dish went into the player's food journal for the first time (6.1). */
   z.strictObject({ kind: z.literal("journal"), data: z.strictObject({ dish: ItemIdSchema }) }),
+  /** The player rang a cafe's bell: its rating and menu (v0.4, 5.7). */
+  z.strictObject({
+    kind: z.literal("cafeOpened"),
+    data: z.strictObject({
+      rating: z.number().int().min(1).max(5),
+      menu: z.array(ItemIdSchema).max(balance.cafe.menuMax),
+    }),
+  }),
+  /** The player served a guest at the cafe: what it paid, and the tip. */
+  z.strictObject({
+    kind: z.literal("served"),
+    data: z.strictObject({
+      villager: VillagerIdSchema,
+      pels: z.number().int().min(0),
+      tip: z.number().int().min(0),
+    }),
+  }),
   /** The player sat down at a feast and took its buff (v0.4, 5.7). */
   z.strictObject({
     kind: z.literal("feast"),
@@ -1412,7 +1443,7 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order", "service", "thanks"]),
+    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order", "service", "thanks", "cafe"]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

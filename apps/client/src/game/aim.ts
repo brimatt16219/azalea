@@ -788,6 +788,19 @@ function useTarget(
         return helperOut();
       }
 
+      // The cafe (5.7): its bell opens it, and a guest's table takes their order.
+      if (def.tags.includes("cafe_bell")) return interact("ring", { key: "ui.prompt.ring" });
+      if (def.tags.includes("cafe_table")) {
+        const guest = [...world.tileEntities.values()]
+          .flatMap((one) => one.state.cafe?.guests ?? [])
+          .find((one) => one.x === cell.x && one.y === cell.y && one.z === cell.z);
+        if (guest) {
+          const name = lookups.item(guest.dish)?.name as StringKey | undefined;
+          const dish = name ? en[name] : guest.dish;
+          return interact("serve", { key: "ui.prompt.serve", vars: { dish } });
+        }
+      }
+
       // A cooking station opens its own screen: its slots, the mix and the Cook button (11.4).
       if (componentOf(def, "cooking")) return interact("open", { key: "ui.prompt.open" });
 

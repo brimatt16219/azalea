@@ -78,7 +78,7 @@ export interface Job {
 
 /** Why a wallet changed (6.9, 5.4, 5.17, 5.18). */
 export type WalletReason =
-  "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks";
+  "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks" | "cafe";
 
 /**
  * What a service works on (5.17): a bag slot or a weapon slot, a cell (a
@@ -377,7 +377,9 @@ export type EventKind =
   | "nap"
   | "ritual"
   | "cookDone"
-  | "job";
+  | "job"
+  /** A cafe's next guest, or a guest who has waited long enough (v0.4, 5.7). */
+  | "cafe";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -756,7 +758,11 @@ export type InteractVerb =
   /** Uses a dungeon piece: a locked door, a chest, a rest bench, a mural stone (6.9). */
   | "activate"
   /** Sits on a seat piece until the character moves (6.10). */
-  | "sit";
+  | "sit"
+  /** Rings a cafe's bell: it opens for its hours (5.7). */
+  | "ring"
+  /** Gives the dish in hand to the guest at a cafe table (5.7). */
+  | "serve";
 
 /** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
 export interface EquipSlot {
@@ -1092,7 +1098,11 @@ export type GameReject =
   /** A project's site cannot go where its function piece would stand (6.6). */
   | "project_blocked"
   /** Someone already sits on that seat (6.10). */
-  | "seat_taken";
+  | "seat_taken"
+  /** A bell that is not in a cafe: a closed room, a counter, two tables with seats, a kitchen (5.7). */
+  | "cafe_incomplete"
+  /** Not the dish this guest ordered (5.7). */
+  | "wrong_dish";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1444,6 +1454,24 @@ export type GameEvent =
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
   /** A dish went into a character's food journal for the first time (6.1). */
   | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
+  /** A cafe opened on its bell, with its rating and menu (5.7). */
+  | {
+      readonly type: "cafeOpened";
+      readonly profileId: string;
+      readonly rating: number;
+      readonly menu: readonly string[];
+    }
+  /** A guest sat down at a cafe and ordered, or left after waiting too long (5.7). */
+  | { readonly type: "cafeGuest"; readonly villager: string; readonly dish: string }
+  | { readonly type: "cafeLeft"; readonly villager: string }
+  /** A guest was served: what it paid, and the tip (5.7). */
+  | {
+      readonly type: "served";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly pels: number;
+      readonly tip: number;
+    }
   /** A character sat down at a feast and took its buff (5.7). */
   | { readonly type: "feast"; readonly profileId: string; readonly dishes: readonly string[] }
   /** A character cooked a dish, and whether it was new to their cookbook (6.7). */

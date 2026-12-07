@@ -301,7 +301,7 @@ function findKitchen(zone: ZoneDraft, cell: Cell): readonly TileEntity[] {
 }
 
 /** The pantries and counters of a kitchen: pieces that are plain containers, in a fixed order. */
-function larders(zone: ZoneDraft, kitchen: readonly TileEntity[]): TileEntity[] {
+export function larders(zone: ZoneDraft, kitchen: readonly TileEntity[]): TileEntity[] {
   return kitchen
     .filter((piece) => {
       const def = zone.entityDef(piece);

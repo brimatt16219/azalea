@@ -294,6 +294,9 @@ export class WorldScene extends Phaser.Scene {
   private lightBlend!: Phaser.Filters.Blend;
   /** Lights that stand in the world. Worked out again when a tile entity changes. */
   private fixedLights: LightSpot[] | null = null;
+  /** What each cafe guest ordered, by table cell, and the tables each bell has guests at (5.7). */
+  private orders = new Map<string, string>();
+  private bellTables = new Map<string, string[]>();
   /** Where no light reaches inside the pools (walls stop light), and what it was worked out for. */
   private unlit: Rect[] = [];
   private unlitFor = "?";
@@ -735,6 +738,7 @@ export class WorldScene extends Phaser.Scene {
     const key = cellKey(x, y, z);
     const entity = this.link.mirror.tileEntities.get(key);
     const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    this.syncOrders(key, entity?.state.cafe?.guests ?? []);
     let view = this.entities.get(key);
     if (!entity || !def) {
       view?.image.destroy();
@@ -754,6 +758,9 @@ export class WorldScene extends Phaser.Scene {
     // A drawer shows what it keeps lying on its top (6.11).
     const kept = entity.state.drawer?.item;
     if (kept) look.mark = lookups.item(kept)?.sprite ?? look.mark;
+    // A cafe table shows what its guest ordered, floating over it (5.7).
+    const order = this.orders.get(key);
+    if (order) look.mark = lookups.item(order)?.sprite ?? look.mark;
     // It stands on the floor of its cell, in the middle of its row.
     const px = (x + 0.5) * TILE;
     const py = floorPy(y, z);
@@ -795,6 +802,38 @@ export class WorldScene extends Phaser.Scene {
     } else if (!look.mark && view.mark) {
       view.mark.destroy();
       view.mark = null;
+    }
+  }
+
+  /**
+   * A bell's guests changed: notes each table's order and draws again the
+   * tables that gained or lost one.
+   */
+  private syncOrders(
+    bell: string,
+    guests: readonly { x: number; y: number; z: number; dish: string }[],
+  ): void {
+    const before = this.bellTables.get(bell) ?? [];
+    if (before.length === 0 && guests.length === 0) return;
+    const now = guests.map((guest) => cellKey(guest.x, guest.y, guest.z));
+    const changed = new Set<string>();
+    for (const table of before) {
+      if (!now.includes(table)) {
+        this.orders.delete(table);
+        changed.add(table);
+      }
+    }
+    guests.forEach((guest, i) => {
+      const table = now[i];
+      if (table === undefined || this.orders.get(table) === guest.dish) return;
+      this.orders.set(table, guest.dish);
+      changed.add(table);
+    });
+    if (now.length > 0) this.bellTables.set(bell, now);
+    else this.bellTables.delete(bell);
+    for (const table of changed) {
+      const [tx = 0, ty = 0, tz = 0] = table.split(",").map(Number);
+      this.syncEntity({ x: tx, y: ty, z: tz });
     }
   }
 

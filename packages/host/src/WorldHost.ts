@@ -308,7 +308,7 @@ function meritView(game: GameState, player: Player): Merit {
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture } = entity.state;
+  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -352,6 +352,18 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(faucet ? { faucet } : {}),
       ...(cooking ? { cooking: { doneAtTick: cooking.doneAtTick } } : {}),
       ...(drawer ? { drawer: { item: drawer.item, count: drawer.count } } : {}),
+      ...(cafe
+        ? {
+            cafe: {
+              open: cafe.openUntil !== null,
+              guests: cafe.guests.map((guest) => ({
+                ...guest.table,
+                villager: guest.villager,
+                dish: guest.dish,
+              })),
+            },
+          }
+        : {}),
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
@@ -1163,6 +1175,21 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
             payload: { kind: "journal", data: { dish: event.dish } },
+          });
+          break;
+        case "cafeOpened":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "cafeOpened", data: { rating: event.rating, menu: [...event.menu] } },
+          });
+          break;
+        case "served":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: {
+              kind: "served",
+              data: { villager: event.villager, pels: event.pels, tip: event.tip },
+            },
           });
           break;
         case "feast":
