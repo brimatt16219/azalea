@@ -69,8 +69,12 @@ export function fishHere(draft: Draft, place: FishPlace): FishDef[] {
 
 /** One fish, weighted by rarity, with the angler's luck added to the rare and legendary. */
 function drawFish(draft: Draft, player: Player, place: FishPlace): FishDef | undefined {
+  return drawFishWith(draft, place, Math.max(0, luckOf(draft, player)));
+}
+
+/** One fish at a place, weighted by rarity, with some luck: an angler's, or none for a villager. */
+export function drawFishWith(draft: Draft, place: FishPlace, luck: number): FishDef | undefined {
   const here = fishHere(draft, place);
-  const luck = Math.max(0, luckOf(draft, player));
   const weights = here.map((fish) => {
     const index = RARITIES.indexOf(fish.rarity);
     const base = draft.balance.fishing.rarityWeights[index] ?? 0;

@@ -159,6 +159,7 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
   const end = draft.tick + count;
   const summary = { grown: {}, trees: 0, made: {}, caught: {}, rainMb: 0 };
   draft.catchUpEnd = end;
+  draft.catchUpFrom = draft.tick;
   draft.summary = summary;
 
   const zones = eachZone(draft);
@@ -203,6 +204,7 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
 
   draft.tick = end;
   draft.catchUpEnd = null;
+  draft.catchUpFrom = null;
   draft.summary = null;
   if (calendar) {
     // The hours a night skip passes fill Tally's purses; banked time never does (5.18).

@@ -1,3 +1,4 @@
+import { jobStand } from "./jobs";
 import { HOME_ZONE, balance, type RecipeDef, type VillagerDef } from "@azalea/content";
 import { walkInto } from "../movement";
 import type { ZoneView } from "../world/zone";
@@ -40,6 +41,7 @@ export const VILLAGER_MOOD = {
   companionOf: null,
   restsUntilDay: 0,
   purse: {},
+  job: null,
 } as const satisfies Partial<Villager>;
 
 /** Villagers take a step every this many ticks. */
@@ -204,6 +206,7 @@ export function happinessOf(draft: Draft, zone: ZoneDraft, def: VillagerDef): nu
     happiness += rules.fed;
   }
   if (villager.giftedWeek === weekOf(day)) happiness += rules.giftThisWeek;
+  if (villager.job && def.jobs?.includes(villager.job.kind)) happiness += rules.likedJob;
   return Math.max(0, Math.min(100, happiness));
 }
 
@@ -387,7 +390,9 @@ function spotTarget(
       ? [villager.home]
       : spot === "friend"
         ? def.friends.map((friend) => walk.draft.villagers[friend]?.home ?? null)
-        : [];
+        : spot === "work" && villager.job
+          ? [jobStand(villager.job)]
+          : [];
   for (const bed of beds) {
     const beside = bed ? besideBed(walk, bed) : null;
     if (beside) return beside;

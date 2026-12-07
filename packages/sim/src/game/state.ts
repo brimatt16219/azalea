@@ -1,4 +1,4 @@
-import type { CookNeed, ItemRef } from "@azalea/content";
+import type { CookNeed, ItemRef, JobKind } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
 import type { ItemStack, TileEntities, TileEntity } from "../world/tileEntities";
@@ -64,6 +64,18 @@ export interface GameState {
  * fluids (in millibuckets) by id. Full, it opens at the next 6:00, and then
  * it is done.
  */
+/**
+ * A villager's job (6.7): what kind, the cell it works on (a farmland, a
+ * machine, water or sky), the chest it works from and into, and whether it
+ * waits on that chest (full, or empty of what it needs).
+ */
+export interface Job {
+  readonly kind: JobKind;
+  readonly site: Cell;
+  readonly chest: Cell;
+  readonly waiting: "full" | "empty" | null;
+}
+
 /** Why a wallet changed (6.9, 5.4, 5.17, 5.18). */
 export type WalletReason =
   "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks";
@@ -212,6 +224,8 @@ export interface Villager {
   readonly companionOf: string | null;
   /** Worn out: they rest at home and can come along again from this day's 6:00. Never saved. */
   readonly restsUntilDay: number;
+  /** Their job from the job board (6.7), or null. */
+  readonly job: Job | null;
   /** Tally's thanks kept for each character, in Pels with fractions (5.18). Empty for everyone else. */
   readonly purse: Readonly<Record<string, number>>;
 }
@@ -362,7 +376,8 @@ export type EventKind =
   | "planterDone"
   | "nap"
   | "ritual"
-  | "cookDone";
+  | "cookDone"
+  | "job";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -373,6 +388,8 @@ export interface ScheduledEvent {
   readonly y?: number;
   readonly z?: number;
   readonly profileId?: string;
+  /** The villager a job event is for (6.7). */
+  readonly villager?: string;
 }
 
 export interface BreakProgress {
@@ -817,6 +834,15 @@ export type GameAction =
     } & Cell)
   /** Buys a license with Merit (v0.4, 5.5). */
   | { readonly type: "licenseBuy"; readonly profileId: string; readonly license: string }
+  /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
+  | {
+      readonly type: "jobAssign";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly kind: JobKind | null;
+      readonly site?: Cell | undefined;
+      readonly chest?: Cell | undefined;
+    }
   /** Uses a villager's service (5.17). */
   | ({ readonly type: "service"; readonly profileId: string } & ServiceUse)
   /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
@@ -1339,6 +1365,8 @@ export type GameEvent =
     }
   /** A villager moved in. */
   | { readonly type: "arrived"; readonly villager: string }
+  /** A villager's job was given, taken away, or began or stopped waiting on its chest (6.7). */
+  | { readonly type: "villagerJob"; readonly villager: string }
   /** A character's friendship with a villager changed: points, and whether a heart was reached. */
   | {
       readonly type: "friendship";

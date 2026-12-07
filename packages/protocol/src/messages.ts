@@ -28,6 +28,7 @@ import {
   LicenseIdSchema,
   ProjectIdSchema,
   ServiceIdSchema,
+  JobKindSchema,
   MilestoneIdSchema,
   RoomIdSchema,
   ZONE_LAYERS,
@@ -296,6 +297,16 @@ export const OrderSchema = z.strictObject({
   given: z.record(z.string().min(1).max(64), z.number().int().min(0)),
 });
 export type Order = z.infer<typeof OrderSchema>;
+
+/** A villager's job from the job board (6.7), and whether it waits on its chest. */
+export const VillagerJobSchema = z.strictObject({
+  villager: VillagerIdSchema,
+  kind: JobKindSchema,
+  site: CellSchema,
+  chest: CellSchema,
+  waiting: z.enum(["full", "empty"]).nullable(),
+});
+export type VillagerJob = z.infer<typeof VillagerJobSchema>;
 
 export const ActivitySchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -720,6 +731,14 @@ export const clientMessages = {
     project: ProjectIdSchema.optional(),
     rotation: z.number().int().min(0).max(3).optional(),
   }),
+  /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
+  jobAssign: z.strictObject({
+    seq,
+    villager: VillagerIdSchema,
+    kind: JobKindSchema.nullable(),
+    site: CellSchema.optional(),
+    chest: CellSchema.optional(),
+  }),
   /** Places a community project's site with its origin on the ground cell aimed at (5.6). */
   projectPlace: z.strictObject({
     seq,
@@ -803,6 +822,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   kitPlace: "action",
   projectPlace: "action",
   service: "action",
+  jobAssign: "action",
   dev: "action",
 };
 
@@ -1081,6 +1101,8 @@ export const serverMessages = {
     locker: slots.max(balance.home.lockerSlots),
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
+    /** The villagers' jobs (6.7). */
+    jobs: z.array(VillagerJobSchema).max(32),
     /** The orders on the notice board (5.4). */
     orders: z.array(OrderSchema).max(balance.orders.max),
     /** The most recent lines, oldest first. */
@@ -1329,6 +1351,8 @@ export const serverMessages = {
   locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
   /** The community projects, to everyone, when one is placed, given to or opened (5.6). */
   projects: z.strictObject({ projects: ProjectsSchema, opened: ProjectIdSchema.nullable() }),
+  /** The villagers' jobs, to everyone, when one is given, taken away or waits (6.7). */
+  jobs: z.strictObject({ list: z.array(VillagerJobSchema).max(32) }),
   /** A service done, to its character, with what it names: seeds, a dish or a fish (5.17). */
   service: z.strictObject({
     service: ServiceIdSchema,

@@ -80,13 +80,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   kitPlace: { seq: 11, slot: 0, x: 4, y: 5, z: 8, rotation: 1 },
   projectPlace: { seq: 12, project: "project.town_hearth", x: 4, y: 4, z: 8, rotation: 0 },
   service: { seq: 13, service: "service.odette.temper", weaponSlot: 0 },
+  jobAssign: { seq: 14, villager: "villager.fern", kind: null },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
   test("there is a schema, a good example and a rate class for exactly the same 43 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(45);
+    expect(types).toHaveLength(46);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -367,6 +368,15 @@ const welcome = {
     },
   },
   orders: [{ id: 1, item: "item.turnip", count: 12, lastDay: 9, given: { a: 3 } }],
+  jobs: [
+    {
+      villager: "villager.fern",
+      kind: "field",
+      site: { x: 5, y: 5, z: 8 },
+      chest: { x: 3, y: 5, z: 9 },
+      waiting: null,
+    },
+  ],
 };
 const summary = {
   awaySec: 10_800,
@@ -485,6 +495,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
+  jobs: { list: welcome.jobs },
   requests: {
     list: [
       {
@@ -834,8 +845,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 36", () => {
-  expect(PROTOCOL_VERSION).toBe(36);
+test("the protocol is at version 37", () => {
+  expect(PROTOCOL_VERSION).toBe(37);
 });
 
 describe("bindings (12)", () => {

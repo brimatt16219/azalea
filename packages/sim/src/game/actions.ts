@@ -69,6 +69,7 @@ import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { donate, fillOrder, placeProject } from "./projects";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, villagerAt } from "./villagers";
 import { payThanks, useService } from "./services";
+import { assignJob } from "./jobs";
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -1171,6 +1172,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return placeKit(draft, player, zone, action);
     case "service":
       return useService(draft, player, action);
+    case "jobAssign":
+      return assignJob(draft, zone, action);
     case "sleepVote":
       return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":
