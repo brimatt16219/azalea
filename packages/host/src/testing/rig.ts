@@ -19,7 +19,7 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 40;
+const PROTOCOL = 41;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -141,7 +141,10 @@ export class Rig {
     await this.wake();
   }
 
-  async join(profileId: string, options: { name?: string; guest?: boolean } = {}): Promise<Client> {
+  async join(
+    profileId: string,
+    options: { name?: string; guest?: boolean; owner?: boolean } = {},
+  ): Promise<Client> {
     this.sessions += 1;
     const sessionId = `${profileId}#${this.sessions}`;
     const result = await this.host.join(
@@ -150,6 +153,7 @@ export class Rig {
         profileId,
         name: options.name ?? profileId,
         isGuest: options.guest ?? false,
+        ...(options.owner ? { owner: true } : {}),
         protocolVersion: PROTOCOL,
       },
       this.now,

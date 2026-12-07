@@ -39,6 +39,8 @@ export interface GameState {
   readonly blooms: number;
   /** Assist mode, a world setting (6.8): bosses hit softer and wind up longer. */
   readonly assist: boolean;
+  /** The profanity filter for chat and signs, a world setting the owner turns (call 26). On by default. */
+  readonly filter: boolean;
   /** Land plots that were looked at or raised, by "px,py". */
   readonly plots: Readonly<Record<string, PlotState>>;
   /** The vote on sleeping through the night, while one is open (6.10). */
@@ -759,10 +761,21 @@ export type InteractVerb =
   | "activate"
   /** Sits on a seat piece until the character moves (6.10). */
   | "sit"
+  /** Puts the dye in hand on a dye-able piece (5.10). */
+  | "dye"
   /** Rings a cafe's bell: it opens for its hours (5.7). */
   | "ring"
   /** Gives the dish in hand to the guest at a cafe table (5.7). */
   | "serve";
+
+/** How a character looks (call 27): body tones and styles by index, and a dye's look. */
+export interface Wardrobe {
+  readonly skin: number;
+  readonly eyes: number;
+  readonly hair: number;
+  readonly outfit: number;
+  readonly dye?: string;
+}
 
 /** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
 export interface EquipSlot {
@@ -835,6 +848,22 @@ export type GameAction =
     }
   /** Turns Assist mode on or off for the world (6.8). */
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
+  /** Turns the profanity filter on or off. The host lets only the world's owner (call 26). */
+  | { readonly type: "setFilter"; readonly profileId: string; readonly on: boolean }
+  /** Writes a sign in reach (call 26). */
+  | ({
+      readonly type: "signWrite";
+      readonly profileId: string;
+      readonly lines: readonly string[];
+    } & Cell)
+  /** Blanks any sign, from anywhere. The host lets only the world's owner (call 26). */
+  | ({ readonly type: "signClear"; readonly profileId: string } & Cell)
+  /** Changes how the character looks, at a mirror in reach (call 27, acceptance 184). */
+  | ({
+      readonly type: "wardrobe";
+      readonly profileId: string;
+      readonly look: Wardrobe;
+    } & Cell)
   /** Places a community project's site, its origin on the ground cell aimed at (5.6). */
   | ({
       readonly type: "projectPlace";
@@ -1201,6 +1230,12 @@ export type GameEvent =
       readonly untilTick: number;
     }
   | { readonly type: "assist"; readonly on: boolean }
+  /** The profanity filter was turned on or off. */
+  | { readonly type: "filter"; readonly on: boolean }
+  /** A sign was written or blanked: its lines as they now stand. */
+  | ({ readonly type: "sign"; readonly zoneId: string; readonly lines: readonly string[] } & Cell)
+  /** A character changed how they look at a mirror. The host keeps the look. */
+  | { readonly type: "wardrobe"; readonly profileId: string; readonly look: Wardrobe }
   // Dungeons (6.9)
   /** Every creature of a dungeon room was soothed: it stays clear. */
   | { readonly type: "roomCleared"; readonly zoneId: string; readonly room: string }

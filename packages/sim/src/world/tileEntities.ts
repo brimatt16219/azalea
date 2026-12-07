@@ -132,6 +132,12 @@ export interface CafeState {
 export interface TileEntityState {
   /** A cafe's bell (v0.4, 5.7). */
   readonly cafe?: CafeState;
+  /** A sign's lines, as written (v0.4, call 26). */
+  readonly sign?: { readonly lines: readonly string[]; readonly by: string | null };
+  /** The dye a dye-able piece wears, by its look (5.10). */
+  readonly dye?: string;
+  /** What the item it was placed from carried (a craft's stars), given back when broken (D-132). */
+  readonly kept?: ItemInstance;
   readonly container?: {
     readonly slots: readonly (ItemStack | null)[];
     /** A shipping crate's: who put each stack in, paid at 6:00 (6.9). */

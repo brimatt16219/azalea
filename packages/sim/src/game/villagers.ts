@@ -17,7 +17,8 @@ import {
 import { plotCap, plotsRaised } from "./plots";
 import { cafeGuests } from "./cafe";
 import { feastHours, feastStep, feastsIn } from "./hospitality";
-import { fillRoom, findRoom } from "./rooms";
+import { findRoom } from "./rooms";
+import { roomComfort } from "./home";
 import { reaches } from "./skills";
 import { tradeHearts } from "./town";
 import type { Cell, GameReject, PathStep, Player, Villager, VillagerGoal } from "./state";
@@ -171,19 +172,6 @@ export function villagersDay(draft: Draft): void {
   drawRequests(draft);
 }
 
-/** Pieces to sit or rest on in the room of a home, its comfort until furniture has its own (6.2). */
-function homeComfort(draft: Draft, zone: ZoneDraft, bed: Cell): number {
-  const { open, tiles } = fillRoom(draft, zone, bed);
-  if (open) return 0;
-  let comfort = 0;
-  for (const tile of tiles) {
-    const entity = zone.entity(tile.x, tile.y, tile.z);
-    const def = entity ? zone.entityDef(entity) : undefined;
-    if (def?.components.some((one) => one.kind === "seat" || one.kind === "comfort")) comfort += 1;
-  }
-  return comfort;
-}
-
 /**
  * Happiness at 6:00 (6.2): a base, the comfort of their home, a friend
  * living near, a favorite meal in the last few days and a gift this week,
@@ -196,7 +184,7 @@ export function happinessOf(draft: Draft, zone: ZoneDraft, def: VillagerDef): nu
   const day = draft.clock.day;
   let happiness = rules.base;
   if (villager.home) {
-    happiness += rules.comfort * homeComfort(draft, zone, villager.home);
+    happiness += rules.comfort * roomComfort(draft, zone, villager.home);
     const own = villager.home;
     const near = def.friends.some((friend) => {
       const other = draft.villagers[friend]?.home;

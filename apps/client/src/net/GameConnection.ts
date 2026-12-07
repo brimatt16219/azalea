@@ -20,6 +20,10 @@ export interface SyncedPlayer {
   held: string;
   hair: number;
   outfit: number;
+  /** Skin tone, eyes and a dye's look (v0.4, call 27). Missing on an old snapshot. */
+  skin?: number;
+  eyes?: number;
+  dye?: string;
   /** The last movement input the host applied for this player. */
   lastSeq: number;
   /** Up past 2:00 with a bed at home (D-053). */

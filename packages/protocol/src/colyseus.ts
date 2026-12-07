@@ -26,6 +26,10 @@ export const PlayerState = schema(
     held: t.string(),
     hair: t.uint8(),
     outfit: t.uint8(),
+    /** Skin tone and eyes by index, and a dye's look or empty (v0.4, call 27). */
+    skin: t.uint8(),
+    eyes: t.uint8(),
+    dye: t.string(),
     /** The last movement input the host has applied, so the client can replay the rest. */
     lastSeq: t.uint32(),
     /** True while the character is woozy from a night without sleep. */

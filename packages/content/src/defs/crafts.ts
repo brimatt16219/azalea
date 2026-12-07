@@ -8,7 +8,8 @@ import type { ComponentDef } from "../schema";
  * pottery, the copper and iron chests and their upgrade kits, the drawer
  * and the backpack. The minigames, the upgrade, the drawer and the backpack
  * are rules in packages/sim (PR 16). Crafts are goods to keep, sell or cook
- * with, not furniture yet (D-088).
+ * with (D-088), and from v0.4 a rug or a fired piece can also be set down as
+ * decor that keeps its stars (D-132).
  */
 
 const AFTER_BLOOM = { flag: "bloom.1" } as const;
@@ -57,7 +58,24 @@ function placed<const Name extends string>(
   });
 }
 
+/** A rug or a fired piece set down as decor (v0.4, 5.10): it keeps its stars and gives them back. */
+function decor<const Name extends string>(name: Name, sprite: string, rug: boolean) {
+  return defineTileEntity({
+    id: `te.${name}`,
+    name: `item.${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: !rug,
+    keepsItem: true,
+    breakable: { hardness: 0.5, tool: "axe", minTier: 0, drops: one(`item.${name}`) },
+    components: [{ kind: "furniture", comfort: rug ? 2 : 1 }],
+    sprite,
+    tags: ["furniture"],
+  });
+}
+
 export const craftsTileEntities = [
+  ...RUG_FLOWERS.map((flower) => decor(`rug_${flower}`, `item.rug@${flower}`, true)),
+  ...POTTERY.map((piece) => decor(piece, `item.${piece}`, false)),
   // Stations a player works at, each with its minigame (6.10).
   placed(
     "pottery_wheel",
@@ -123,6 +141,7 @@ export const craftsItems = [
   ...RUG_FLOWERS.map((flower) =>
     defineItem({
       ...basic(`item.rug_${flower}`, `item.rug@${flower}`, ["rug"]),
+      places: `te.rug_${flower}`,
       hasQuality: true,
       instanceSchema: "quality",
       sellPrice: balance.economy.prices.rug,
@@ -137,6 +156,7 @@ export const craftsItems = [
     }),
     defineItem({
       ...basic(`item.${piece}`, `item.${piece}`, ["pottery"]),
+      places: `te.${piece}`,
       hasQuality: true,
       instanceSchema: "quality",
     }),

@@ -129,6 +129,8 @@ export const RejectReasonSchema = z.enum([
   "seat_taken",
   "cafe_incomplete",
   "wrong_dish",
+  // v0.4 stage E, Home
+  "not_owner",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -335,7 +337,25 @@ const look = z
   .int()
   .min(0)
   .max(PLAYER_LOOKS - 1);
-export const AppearanceSchema = z.strictObject({ hair: look, outfit: look });
+const wardrobeIndex = (count: number) =>
+  z
+    .number()
+    .int()
+    .min(0)
+    .max(count - 1);
+/** A dye's look name, as items name it (5.10). */
+const dyeLook = z.string().min(1).max(16);
+/**
+ * How a character looks. Skin, eyes and a dye arrived with the wardrobe
+ * (v0.4, call 27) and are missing on an older look.
+ */
+export const AppearanceSchema = z.strictObject({
+  hair: look,
+  outfit: look,
+  skin: wardrobeIndex(balance.wardrobe.skins).optional(),
+  eyes: wardrobeIndex(balance.wardrobe.eyes).optional(),
+  dye: dyeLook.optional(),
+});
 export type Appearance = z.infer<typeof AppearanceSchema>;
 
 /** One side of an item move. `container` is the one container the player has open. */
@@ -404,6 +424,8 @@ export const InteractVerbSchema = z.enum([
   // v0.4 stage D: the cafe's bell, and a dish to a guest's table (5.7)
   "ring",
   "serve",
+  // v0.4 stage E: the dye in hand onto a dye-able piece (5.10)
+  "dye",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -546,6 +568,14 @@ export const PublicTileEntitySchema = z.strictObject({
           .max(16),
       })
       .optional(),
+    /** A sign's lines, as written (v0.4, call 26). */
+    sign: z
+      .strictObject({
+        lines: z.array(z.string().max(balance.home.signChars)).max(balance.home.signLines),
+      })
+      .optional(),
+    /** The dye a piece wears (5.10). */
+    dye: dyeLook.optional(),
   }),
 });
 export type PublicTileEntity = z.infer<typeof PublicTileEntitySchema>;
@@ -757,6 +787,26 @@ export const clientMessages = {
     site: CellSchema.optional(),
     chest: CellSchema.optional(),
   }),
+  /** Writes a sign in reach, two short lines (v0.4, call 26). The host cleans and filters them. */
+  signWrite: z.strictObject({
+    seq,
+    ...cell,
+    lines: z.array(z.string().max(balance.home.signChars * 2)).max(balance.home.signLines),
+  }),
+  /** The world's owner blanks a sign, from anywhere (call 26). */
+  signClear: z.strictObject({ seq, ...cell }),
+  /** The world's owner turns the profanity filter on or off (call 26). */
+  setFilter: z.strictObject({ seq, on: z.boolean() }),
+  /** A new look, at a mirror in reach (call 27). */
+  wardrobe: z.strictObject({
+    seq,
+    ...cell,
+    skin: wardrobeIndex(balance.wardrobe.skins),
+    eyes: wardrobeIndex(balance.wardrobe.eyes),
+    hair: wardrobeIndex(balance.wardrobe.hairs),
+    outfit: wardrobeIndex(balance.wardrobe.outfits),
+    dye: dyeLook.optional(),
+  }),
   /** Places a community project's site with its origin on the ground cell aimed at (5.6). */
   projectPlace: z.strictObject({
     seq,
@@ -841,6 +891,10 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   projectPlace: "action",
   service: "action",
   jobAssign: "action",
+  signWrite: "action",
+  signClear: "action",
+  setFilter: "action",
+  wardrobe: "action",
   dev: "action",
 };
 
@@ -1165,6 +1219,9 @@ export const serverMessages = {
     blooms: z.number().int().min(0).max(5),
     /** Assist mode, a world setting (6.8). */
     assist: z.boolean(),
+    /** The profanity filter (v0.4, call 26), and whether this player may turn it. */
+    filter: z.boolean(),
+    owner: z.boolean(),
     /** The plots the players have raised, and what each came with. The starter island is not one. */
     plots: z.array(
       z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema.optional() }),
@@ -1230,6 +1287,10 @@ export const serverMessages = {
   }),
   /** Assist mode was turned on or off, to everyone (6.8). */
   assist: z.strictObject({ on: z.boolean() }),
+  /** The profanity filter was turned on or off (call 26). */
+  filter: z.strictObject({ on: z.boolean() }),
+  /** A player's look changed at a mirror (call 27). */
+  appearance: z.strictObject({ profileId: id, appearance: AppearanceSchema }),
   /**
    * What the group has done in the dungeon a player is in (6.9): sent when
    * they come into it and to everyone there when it changes. Keys are the

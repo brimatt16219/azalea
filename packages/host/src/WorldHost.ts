@@ -46,6 +46,7 @@ import {
   chunkKey,
   createPlayer,
   createRng,
+  filterText,
   moveConfig,
   standsAt,
   stepGame,
@@ -121,6 +122,8 @@ export interface JoinRequest {
   profileId: string;
   name: string;
   isGuest: boolean;
+  /** The world's owner, as the server's members list says (v0.4, call 26). Missing: not the owner. */
+  owner?: boolean;
   /** As claimed by the client. Checked, never trusted. */
   protocolVersion: unknown;
 }
@@ -154,6 +157,8 @@ interface CharacterMeta {
   name: string;
   isGuest: boolean;
   appearance: Appearance;
+  /** The world's owner, from the last join: may blank signs and turn the filter (call 26). */
+  owner: boolean;
   lastSeq: number;
   facing: Facing;
   movedAtTick: number;
@@ -308,7 +313,8 @@ function meritView(game: GameState, player: Player): Merit {
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe } = entity.state;
+  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye } =
+    entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -367,6 +373,9 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(planter !== undefined
         ? { planter: planter ? { species: planter.species, ready: planter.ready } : null }
         : {}),
+      // Who wrote a sign stays on the host.
+      ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
+      ...(dye ? { dye } : {}),
     },
   };
 }
@@ -582,6 +591,7 @@ export class WorldHost {
         isGuest: request.isGuest,
         // A new character gets a look of its own. It can be changed at any time.
         appearance: saved?.appearance ?? { hair: this.rng.int(0, 2), outfit: this.rng.int(0, 2) },
+        owner: request.owner === true,
         lastSeq: 0,
         facing: "down",
         movedAtTick: -WALK_TICKS - 1,
@@ -596,6 +606,7 @@ export class WorldHost {
     if (!meta || !player) return { ok: false, reason: "not_allowed" };
     meta.name = request.name;
     meta.isGuest = request.isGuest;
+    meta.owner = request.owner === true;
     this.away.delete(profileId);
 
     if (wasEmpty) {
@@ -695,6 +706,8 @@ export class WorldHost {
         weather: this.game.weather,
         blooms: this.game.blooms,
         assist: this.game.assist,
+        filter: this.game.filter,
+        owner: meta.owner,
         plots: Object.entries(this.game.plots).flatMap(([key, plot]) => {
           if (!plot.raised) return [];
           const [px = 0, py = 0] = key.split(",").map(Number);
@@ -1472,6 +1485,21 @@ export class WorldHost {
         case "assist":
           this.broadcast({ type: "assist", payload: { on: event.on } });
           break;
+        case "filter":
+          this.broadcast({ type: "filter", payload: { on: event.on } });
+          break;
+        case "wardrobe": {
+          // The host keeps the look (call 27): it is saved with the character and synced.
+          const meta = this.metas.get(event.profileId);
+          if (!meta) break;
+          const { skin, eyes, hair, outfit, dye } = event.look;
+          meta.appearance = { hair, outfit, skin, eyes, ...(dye === undefined ? {} : { dye }) };
+          this.broadcast({
+            type: "appearance",
+            payload: { profileId: event.profileId, appearance: meta.appearance },
+          });
+          break;
+        }
         // Dungeons (6.9): the moment, then the group's progress, to those in the zone.
         case "roomCleared":
           if (isRoom(event.room)) {
@@ -1956,6 +1984,30 @@ export class WorldHost {
         act({ type: "jobAssign", profileId, ...rest }, seq);
         return;
       }
+      case "signWrite": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "signWrite", profileId, ...rest }, seq);
+        return;
+      }
+      // Only the world's owner blanks a sign or turns the filter (call 26).
+      case "signClear": {
+        const { seq, ...cell } = message.payload;
+        if (!this.metas.get(profileId)?.owner) return this.refuse(sessionId, "not_owner", seq);
+        act({ type: "signClear", profileId, ...cell }, seq);
+        return;
+      }
+      case "setFilter": {
+        const { seq, on } = message.payload;
+        if (!this.metas.get(profileId)?.owner) return this.refuse(sessionId, "not_owner", seq);
+        act({ type: "setFilter", profileId, on }, seq);
+        return;
+      }
+      case "wardrobe": {
+        const { seq, x, y, z, dye, ...rest } = message.payload;
+        const look = { ...rest, ...(dye === undefined ? {} : { dye }) };
+        act({ type: "wardrobe", profileId, x, y, z, look }, seq);
+        return;
+      }
       case "dev":
         this.dev(sessionId, profileId, message.payload);
         return;
@@ -2074,7 +2126,9 @@ export class WorldHost {
     nowMs: number,
   ): void {
     const { sessionId, profileId } = session.presence;
-    const text = cleanChat(chat.text);
+    const cleaned = cleanChat(chat.text);
+    // The profanity filter, on by default, covers chat as it covers signs (call 26).
+    const text = this.game.filter ? filterText(cleaned) : cleaned;
     if (text.length === 0) {
       this.refuse(sessionId, "bad_message", chat.seq);
       return;
@@ -2197,6 +2251,9 @@ export class WorldHost {
         held: player.inventory[player.selected]?.item ?? "",
         hair: meta.appearance.hair,
         outfit: meta.appearance.outfit,
+        skin: meta.appearance.skin ?? 0,
+        eyes: meta.appearance.eyes ?? 0,
+        dye: meta.appearance.dye ?? "",
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),

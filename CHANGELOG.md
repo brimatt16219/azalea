@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- Home, the rules: furniture makes a home comfy now, more for different pieces and a whole set, and your neighbors are happier in a comfy home. Write on a sign; the word filter (on by default, the island's owner can turn it off) keeps signs and chat friendly. Change your look at a mirror. Dye a rug, a cushion or a shade with the dye in hand. Rugs, pots, plates and bowls can be set down as decor and keep their stars.
 - Ranch, animals and pets: after the second Blooming, Fern sells a Clucker, a Woolie and a Moo-ffin in baskets, and the workbench makes a churn, a drying rack, a trough and a feeder. Tall grass gives hay now. Finish the heart scene quest for a pet basket: a pup, a kitten or a firefly. They move in with the next update.
 - Home, furniture: four furniture sets to make at the workbench (Rustic, Garden, Cafe and Cloud, twelve pieces each), with paths, fences, a gate, lamp posts, a sign, a mirror and a game table. Press two flowers into a dye; rugs, cushions and shades will take them soon.
 - Hospitality, the cafe: with the cafe permit, ring the bell in a room with a counter, two tables with chairs and a kitchen. Your neighbors come in one at a time and order from what your kitchen holds; bring them the dish for its price, a tip for its stars, and a friend. Nobody minds if you are too slow. Protocol 40: please refresh.

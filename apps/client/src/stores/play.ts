@@ -356,6 +356,9 @@ export interface PlayState {
   companion: string | null;
   /** Assist mode, a world setting anyone may change (D-112). */
   assist: boolean;
+  /** The profanity filter, and whether we own the world and may turn it (call 26). */
+  filter: boolean;
+  owner: boolean;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
   down: { untilMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
@@ -435,6 +438,8 @@ const rest = {
   accessories: [],
   companion: null,
   assist: false,
+  filter: true,
+  owner: false,
   down: null,
   weaponReady: {},
   modifiers: [],
@@ -752,6 +757,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   accessories: mirror.accessories,
                   companion: mirror.companion,
                   assist: mirror.assist,
+                  filter: mirror.filter,
+                  owner: mirror.owner,
                   down: null,
                   weaponReady: {},
                   friendship: mirror.friendship,
@@ -798,6 +805,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "assist":
                 set({ assist: mirror.assist });
                 get().toast(mirror.assist ? "ui.toast.assistOn" : "ui.toast.assistOff");
+                return;
+              case "filter":
+                set({ filter: mirror.filter });
+                get().toast(mirror.filter ? "ui.toast.filterOn" : "ui.toast.filterOff");
+                return;
+              case "appearance":
+                set({ appearance: mirror.appearance });
                 return;
               case "fight": {
                 const { message } = change;

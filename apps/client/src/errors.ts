@@ -83,6 +83,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   seat_taken: "refuse.seatTaken",
   cafe_incomplete: "refuse.cafeIncomplete",
   wrong_dish: "refuse.wrongDish",
+  not_owner: "refuse.notOwner",
   left: "error.generic",
   lost: "error.offline",
 };
