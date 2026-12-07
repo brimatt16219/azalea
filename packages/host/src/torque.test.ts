@@ -1,3 +1,4 @@
+import type { GameState } from "@azalea/sim";
 import { LAWN, World } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
@@ -11,7 +12,7 @@ const HOME_CHUNK = { zoneId: "home", coords: [{ cx: 0, cy: 0 }] };
 const one = (item: string, count = 1) => ({ item, count });
 
 /** A crank beside a belt facing east, with dirt on the belt. */
-function works() {
+function works(): GameState {
   const world = World.of(
     [LAWN],
     [

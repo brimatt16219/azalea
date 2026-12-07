@@ -452,6 +452,19 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
   };
 }
 
+/** The weather as the welcome sends it: today, the drift, and the wind and forecast of v0.5. */
+function welcomeWeather(weather: GameState["weather"]) {
+  const { today, current, wind, forecast } = weather;
+  return {
+    today,
+    current,
+    ...(wind ? { wind } : {}),
+    ...(forecast
+      ? { forecast: forecast.map((day) => ({ weather: day.weather, wind: day.wind })) }
+      : {}),
+  };
+}
+
 /** Trims a chat line and drops control characters (7.6). */
 function cleanChat(text: string): string {
   let clean = "";
@@ -780,7 +793,7 @@ export class WorldHost {
         skills: { ...player.skills },
         modifiers: [...player.modifiers],
         clock: this.game.clock,
-        weather: this.game.weather,
+        weather: welcomeWeather(this.game.weather),
         blooms: this.game.blooms,
         assist: this.game.assist,
         filter: this.game.filter,
