@@ -2,8 +2,10 @@ import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { content } from "./index";
 import { checkReachability } from "./reachability";
+import type { QuestDef, TileEntityDef } from "./schema";
 
-const te = (id: string) => content.tileEntities.find((one) => one.id === id);
+const te = (id: string): TileEntityDef | undefined =>
+  (content.tileEntities as readonly TileEntityDef[]).find((one) => one.id === id);
 const node = (id: string) => te(id)?.components.find((c) => c.kind === "networkNode");
 
 describe("v0.5 stage A content, Torque (docs/26-milestone-v0.5-spec.md, 5.2, D-154)", () => {
@@ -58,7 +60,7 @@ describe("v0.5 stage A content, Torque (docs/26-milestone-v0.5-spec.md, 5.2, D-1
   });
 
   test("the Wind chapter opens with the second Blooming", () => {
-    const wind = content.quests.filter((quest) => quest.tab === "gale");
+    const wind = (content.quests as readonly QuestDef[]).filter((quest) => quest.tab === "gale");
     expect(wind.map((quest) => quest.chapter)).toEqual(Array(6).fill("wind"));
     for (const quest of wind) expect(quest.opensWith).toBe("bloom.2");
   });
