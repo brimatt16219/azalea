@@ -588,9 +588,20 @@ describe("the recipe lookup (11.1)", () => {
       { kind: "pours", entity: "te.rain_barrel" },
     ]);
     expect(tagName("fuel")).toBe("something to burn");
-    expect(sortedRecipes([], "station.workbench").map((entry) => entry.recipe.id)).not.toContain(
+    // A recipe that hands a bucket back empty is listed like any other, and made from full buckets.
+    expect(sortedRecipes([], "station.workbench").map((entry) => entry.recipe.id)).toContain(
       "recipe.stone_spring",
     );
+    const spring = sortedRecipes(
+      [
+        { item: "item.clay_bucket_magma", count: 1 },
+        { item: "item.wood_bucket_water", count: 1 },
+        { item: "item.cobblestone", count: 4 },
+        null,
+      ],
+      "station.workbench",
+    ).find((entry) => entry.recipe.id === "recipe.stone_spring");
+    expect(spring?.times).toBe(1);
     // A recipe that waits for the first Blooming shows once the world has bloomed.
     const anvil = (flags: string[]) =>
       sortedRecipes([], "station.anvil", { flags, skills: {} }).map((entry) => entry.recipe.id);
