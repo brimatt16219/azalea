@@ -2080,6 +2080,9 @@ export class WorldScene extends Phaser.Scene {
       case "station":
         gameBus.emit("world:station", { cell: use.action.cell, station: use.action.station });
         return;
+      case "board":
+        gameBus.emit("world:board", { cell: use.action.cell });
+        return;
       case "cast":
         this.link.send({ type: "cast", payload: { seq, ...use.action.cell } });
         return;

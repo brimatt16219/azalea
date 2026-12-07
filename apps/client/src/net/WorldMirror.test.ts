@@ -328,3 +328,50 @@ describe("land plots in the mirror (protocol 7)", () => {
     expect(mirror.line).toMatchObject({ state: "reeling", at, startTick: 40 });
   });
 });
+
+describe("the town in the mirror (v0.4, row 11)", () => {
+  test("an open locker shows our own slots, and follows them when they change (3.1)", () => {
+    const mirror = homeMirror();
+    const locker = { def: "te.locker", x: 1, y: 4, z: 9, state: {} };
+    mirror.apply({ type: "tileEntityDelta", payload: { zoneId: HOME_ZONE, changes: [locker] } });
+    const seeds = { item: "item.turnip_seeds", count: 4 };
+    mirror.apply({ type: "containerOpen", payload: { x: 1, y: 4, z: 9, slots: [] } });
+    mirror.apply({ type: "locker", payload: { slots: [seeds, null] } });
+    expect(mirror.container?.slots).toEqual([seeds, null]);
+    mirror.apply({ type: "containerClosed", payload: { x: 1, y: 4, z: 9 } });
+    // Opened again, it shows the slots it already knows before any news.
+    mirror.apply({ type: "containerOpen", payload: { x: 1, y: 4, z: 9, slots: [] } });
+    expect(mirror.container?.slots).toEqual([seeds, null]);
+  });
+
+  test("Merit, projects, orders and jobs follow their messages, and say what changed", () => {
+    const mirror = homeMirror();
+    const changes: MirrorChange[] = [];
+    mirror.onChange((change) => changes.push(change));
+    const merit = { merit: 20, earned: 30, today: [], lifetime: [], licenses: [] };
+    const reached = [{ milestone: "milestone.daily.cook", merit: 10 }];
+    mirror.apply({ type: "merit", payload: { ...merit, reached } });
+    expect(mirror.merit).toEqual(merit);
+    const hearth = {
+      x: 3,
+      y: 3,
+      z: 9,
+      rotation: 0,
+      mul: 1,
+      given: { "item.brick": 4 },
+      full: false,
+      done: false,
+    };
+    mirror.apply({
+      type: "projects",
+      payload: { projects: { "project.town_hearth": hearth }, opened: null },
+    });
+    expect(mirror.projects["project.town_hearth"]?.given).toEqual({ "item.brick": 4 });
+    const order = { id: 1, item: "item.brick", count: 10, lastDay: 5, given: {} };
+    mirror.apply({ type: "orders", payload: { list: [order] } });
+    expect(mirror.orders).toEqual([order]);
+    mirror.apply({ type: "jobs", payload: { list: [] } });
+    expect(changes.map((change) => change.kind)).toEqual(["merit", "projects", "orders", "jobs"]);
+    expect(changes[0]).toEqual({ kind: "merit", reached });
+  });
+});

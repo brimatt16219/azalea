@@ -15,6 +15,7 @@ import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./grow
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
+import { isLocker } from "./town";
 import { cookDone } from "./cooking";
 import { addXp, breakSpeedOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
@@ -470,9 +471,11 @@ function keepInReach(draft: Draft): void {
     }
     const open = player.open;
     if (!open) continue;
+    // A locker block holds nothing itself: it shows the player's own slots (3.1).
     const stillThere =
       zone.entity(open.x, open.y, open.z)?.state.container !== undefined ||
-      machineAt(zone, open) !== undefined;
+      machineAt(zone, open) !== undefined ||
+      isLocker(zone, open);
     if (!stillThere || !reaches(draft, player, open)) {
       closeContainer(draft, player);
     }

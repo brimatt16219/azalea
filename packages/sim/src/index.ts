@@ -31,6 +31,7 @@ export {
 } from "./game/cooking";
 export { inGreenhouse } from "./game/fields";
 export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
+export { projectNeed } from "./game/projects";
 export { markerAt } from "./game/fishing";
 export { beatAt, needleAt } from "./game/minigames";
 export { strokeCells } from "./game/building";

@@ -165,6 +165,9 @@ export interface Actor {
   line?: { state: "waiting" | "bite" | "reeling"; at: Cell } | null;
 }
 
+/** A community project's site, standing until its opening (6.6). */
+const PROJECT_SITE = "te.project_site";
+
 export interface Prompt {
   key: StringKey;
   vars?: Record<string, string | number>;
@@ -175,6 +178,8 @@ export type UseAction =
   | { kind: "interact"; verb: InteractVerb; cell: Cell }
   /** Opens a station's craft screen. The host is only asked when something is crafted. */
   | { kind: "station"; cell: Cell; station: string }
+  /** Opens a notice board's screen (11.1). Orders are filled from there. */
+  | { kind: "board"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
@@ -393,6 +398,20 @@ function useTarget(
         prompt,
       });
       const { state } = entity;
+      // The town (v0.4, 5.4 to 5.6): a board opens its screen, a site takes the stack in hand,
+      // and a locker opens our own slots.
+      if (componentOf(def, "noticeBoard")) {
+        return {
+          action: { kind: "board" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.board" },
+        };
+      }
+      if (def.id === PROJECT_SITE) {
+        return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
+      }
+      if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
       // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
       const piece = def.components.find((one) => one.kind === "fixture");
       if (piece?.kind === "fixture") {

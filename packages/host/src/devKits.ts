@@ -206,6 +206,20 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "town",
+    label: "Hearth: the town",
+    flags: BLOOMED,
+    // A board for orders and projects, and a locker that opens once its owner has slept in a bed.
+    items: [
+      { item: "item.notice_board", count: 1 },
+      { item: "item.locker", count: 1 },
+      { item: "item.bed", count: 1 },
+      { item: "item.brick", count: 60 },
+      { item: "item.cobblestone", count: 64 },
+      { item: "item.heartwood_planks", count: 40 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

@@ -120,6 +120,7 @@ gameBus.on("world:floor", ({ index }) => play().showFloor(index));
 gameBus.on("world:station", ({ cell, station }) =>
   play().open({ kind: "workbench", cell, station }),
 );
+gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 
 /**
  * Looks up the thing in focus on a screen: a slot, or anything else that

@@ -12,6 +12,7 @@ import { CookbookTab } from "./CookbookTab";
 import { FightTab } from "./FightTab";
 import { CraftList, itemDescription } from "./CraftList";
 import { ItemSlot } from "./ItemSlot";
+import { MeritTab } from "./MeritTab";
 import { stackLabel } from "./quality";
 import { Sheet } from "./Sheet";
 import { SkillsTab } from "./SkillsTab";
@@ -40,7 +41,7 @@ export function BagScreen() {
   const useItem = usePlay((state) => state.useItem);
   const lookUp = usePlay((state) => state.lookUp);
   const [tab, setTab] = useState<
-    "things" | "fight" | "cookbook" | "catches" | "skills" | "villagers"
+    "things" | "fight" | "cookbook" | "catches" | "skills" | "villagers" | "merit"
   >("things");
   const [picked, setPicked] = useState<number | null>(null);
   const pickedStack = picked === null ? null : (inventory[picked] ?? null);
@@ -148,14 +149,18 @@ export function BagScreen() {
   return (
     <Sheet title={t("ui.bag.title")} onClose={close}>
       <div className="mt-3 flex flex-wrap gap-2">
-        {(["things", "fight", "cookbook", "catches", "skills", "villagers"] as const).map((id) => (
-          <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
-            {t(`ui.bag.tab.${id}`)}
-          </Button>
-        ))}
+        {(["things", "fight", "cookbook", "catches", "skills", "villagers", "merit"] as const).map(
+          (id) => (
+            <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
+              {t(`ui.bag.tab.${id}`)}
+            </Button>
+          ),
+        )}
       </div>
       {tab === "fight" ? (
         <FightTab />
+      ) : tab === "merit" ? (
+        <MeritTab />
       ) : tab === "villagers" ? (
         <VillagersTab />
       ) : tab === "skills" ? (
