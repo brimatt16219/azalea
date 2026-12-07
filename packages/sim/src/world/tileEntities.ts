@@ -1,5 +1,5 @@
 import type { DraughtsGame } from "../game/draughts";
-import type { TileEntityDef } from "@azalea/content";
+import type { Facing, TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
 /**
@@ -131,6 +131,24 @@ export interface CafeState {
 
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
+  /** The way a piece that `faces` was set down (v0.5, a belt, a funnel, a splitter). */
+  readonly facing?: Facing;
+  /**
+   * The share of Torque its network gives it, 0 to 1 (v0.5, 6.1): a machine
+   * runs at that speed, a belt moves at it. Found again whenever the network changes.
+   */
+  readonly torque?: { readonly share: number };
+  /** A hand crank: what one turn gives, by who turned it. Turning while its event is due. */
+  readonly crank?: { readonly tu: number };
+  /**
+   * A flywheel (6.1): TU-seconds held, and how fast it fills (above 0) or runs
+   * out (below 0). While the rate is not 0 its `torque` event is due when it is full or empty.
+   */
+  readonly store?: { readonly stored: number; readonly rate: number };
+  /** What rides a belt, front first (6.2). */
+  readonly belt?: { readonly items: readonly ItemStack[] };
+  /** Which side a splitter sends the next thing to: 0 left, 1 right. */
+  readonly split?: 0 | 1;
   /** A cafe's bell (v0.4, 5.7). */
   readonly cafe?: CafeState;
   /** A sign's lines, as written (v0.4, call 26). */
@@ -162,6 +180,11 @@ export interface TileEntityState {
     readonly doneAtTick: number | null;
     /** The stars of what went in, kept for what comes out (a fired pot keeps the wheel's, 6.10). */
     readonly stars?: Stars;
+    /**
+     * A machine on Torque (v0.5, 6.1): ticks of work left at full share, as of
+     * the last change of share. While it runs, its done event says the rest.
+     */
+    readonly left?: number;
   };
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
   /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
@@ -288,6 +311,10 @@ function freshState(def: TileEntityDef): TileEntityState {
       };
     } else if (component.kind === "drawer") {
       state = { ...state, drawer: { item: null, count: 0 } };
+    } else if (component.kind === "belt") {
+      state = { ...state, belt: { items: [] } };
+    } else if (component.kind === "networkNode" && component.role === "storage") {
+      state = { ...state, store: { stored: 0, rate: 0 } };
     } else if (component.kind === "faucet") {
       state = { ...state, faucet: { open: false } };
     } else if (component.kind === "fixture" && component.role === "link") {

@@ -907,8 +907,12 @@ export const balance = {
     flywheel: 2400,
     /** A windmill's output by the day's wind. */
     windMul: { calm: 0.5, breeze: 1, windy: 1.5, gale: 2 },
-    /** Above this layer, each layer adds `perLayer` to a windmill. */
-    heightFrom: 8,
+    /**
+     * Above this layer, each layer adds `perLayer` to a windmill. 9 is where a
+     * piece set on the ground stands (the ground is layer 8), so a windmill
+     * on the ground gives the plain numbers.
+     */
+    heightFrom: 9,
     perLayer: 0.05,
     /** A Great Windmill (the signature structure) has this many sails or more. */
     greatSails: 16,
@@ -924,12 +928,39 @@ export const balance = {
     sawPlanks: 6,
     /** A crushed chunk gives one grit, and one more at this chance. */
     gritBonus: 0.5,
+    /**
+     * How likely each wind is on a day of each weather. Drawn from the day, not
+     * the world's dice, so a forecast can tell it ahead (6.1).
+     */
+    wind: {
+      "weather.clear": { calm: 3, breeze: 5, windy: 2, gale: 0 },
+      "weather.rain": { calm: 1, breeze: 4, windy: 4, gale: 1 },
+      "weather.windy": { calm: 0, breeze: 2, windy: 5, gale: 3 },
+    },
+    /** The wind on a weather the table does not name. */
+    defaultWind: "breeze",
   },
   belts: {
     /** Tiles a second at full share. */
     speed: 1.5,
     /** Items on one belt tile. */
     slots: 4,
+    /** A belt whose way is blocked (a full chest) tries again after this long. */
+    retrySec: 2,
+  },
+  /** Skill XP for the four skills of Gale (6.10). */
+  skillXp: {
+    /** Engineering: a Torque piece set down, a crank turned. */
+    placeTorque: 4,
+    crank: 1,
+    /** Exploration: a dungeon room nobody had walked into. */
+    newRoom: 3,
+    /** Husbandry: an animal petted, fed, or its product picked up. */
+    pet: 2,
+    feed: 1,
+    product: 3,
+    /** Friendship: one XP for this many friendship points earned (talks, gifts, stories, festivals). */
+    friendshipPoints: 10,
   },
   // The weather vane (5.2): the days of weather it tells ahead.
   forecast: { days: 3 },

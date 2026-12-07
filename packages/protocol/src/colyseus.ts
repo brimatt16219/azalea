@@ -169,6 +169,9 @@ export const WorldRoomState = schema(
     /** Today's weather id, and the edge the drift comes from (0 to 3). */
     weather: t.string(),
     current: t.uint8(),
+    /** Today's wind, and a weather vane's days ahead as `weather:wind` joined by commas (v0.5). */
+    wind: t.string(),
+    forecast: t.string(),
     /** Petals the Azalea has opened. */
     blooms: t.uint8(),
   },

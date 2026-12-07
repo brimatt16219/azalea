@@ -20,6 +20,7 @@ import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./grow
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
+import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
 import { addXp, breakSpeedOf, reaches } from "./skills";
@@ -320,6 +321,12 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return cookDone(draft, zone, cell);
     case "cafe":
       return cafeEvent(draft, zone, cell);
+    case "torque":
+      return torqueEvent(draft, zone, cell, event.key);
+    case "belt":
+      return beltStep(draft, zone, cell);
+    case "funnel":
+      return funnelStep(draft, zone, cell);
     case "nap":
       return nap(draft, zone, cell);
     case "ritual":
@@ -387,6 +394,8 @@ function completeBreak(
     const xp = zone.entityDef(entity)?.breakable?.xp;
     // Whatever a Foundry held goes to the lost and found, earned or not (6.2).
     const held = holdsMetal(entity) ? foundryContents(draft, entity) : [];
+    // What rode a belt comes off it, earned or not (6.2).
+    held.push(...beltContents(entity));
     zone.removeEntity(cell.x, cell.y, cell.z);
     for (const stack of held) {
       const left = keepSafe(draft, zone, stack);

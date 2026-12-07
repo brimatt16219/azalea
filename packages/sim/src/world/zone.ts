@@ -132,6 +132,11 @@ export interface ZoneView {
   blockedByEntity(x: number, y: number, z: number): boolean;
   /** True when the cell holds a ladder: air that can be stood in and climbed. */
   ladder(x: number, y: number, z: number): boolean;
+  /**
+   * A moving belt in the cell (v0.5, 6.2): which way it carries, in tiles a
+   * second at full share times its share. Undefined for no belt or a still one.
+   */
+  belt(x: number, y: number, z: number): { readonly dx: number; readonly dy: number } | undefined;
   readonly spawn: Zone["spawn"];
 }
 
@@ -146,11 +151,30 @@ export interface ZoneViewSource {
   ):
     | {
         readonly def: string;
-        readonly state: { readonly door?: { readonly open: boolean } | undefined };
+        readonly state: {
+          readonly door?: { readonly open: boolean } | undefined;
+          /** A belt's way and its network's share (v0.5). */
+          readonly facing?: string | undefined;
+          readonly torque?: { readonly share: number } | undefined;
+        };
       }
     | undefined;
   tileEntityDef(id: string): TileEntityDef | undefined;
   readonly spawn: Zone["spawn"];
+}
+
+/** The way a belt facing each side carries. */
+function beltWay(facing: string | undefined): readonly [number, number] {
+  switch (facing) {
+    case "n":
+      return [0, -1];
+    case "e":
+      return [1, 0];
+    case "w":
+      return [-1, 0];
+    default:
+      return [0, 1];
+  }
 }
 
 const half = (def: BlockDef) => def.shape === "slab" || def.shape === "stairs";
@@ -177,6 +201,16 @@ export function zoneViewOf(source: ZoneViewSource): ZoneView {
     },
     ladder(x, y, z) {
       return source.defAt(x, y, z)?.shape === "ladder";
+    },
+    belt(x, y, z) {
+      const entity = source.entityAt(x, y, z);
+      const share = entity?.state.torque?.share ?? 0;
+      if (!entity || share <= 0) return undefined;
+      if (!source.tileEntityDef(entity.def)?.components.some((one) => one.kind === "belt")) {
+        return undefined;
+      }
+      const way = beltWay(entity.state.facing);
+      return { dx: way[0] * share, dy: way[1] * share };
     },
     spawn: source.spawn,
   };

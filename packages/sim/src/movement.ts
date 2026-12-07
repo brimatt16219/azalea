@@ -45,14 +45,22 @@ export interface MoveInput {
 export type MoveConfig = Balance["player"] & {
   readonly maxInputDtMs: number;
   readonly dodge: Balance["combat"]["dodge"];
+  /** Tiles a second a belt at full share carries what stands on it (v0.5, 6.2). */
+  readonly beltSpeed: number;
 };
 
 export function moveConfig(values: {
   player: Balance["player"];
   net: { maxInputDtMs: number };
   combat: { dodge: Balance["combat"]["dodge"] };
+  belts: { speed: number };
 }): MoveConfig {
-  return { ...values.player, maxInputDtMs: values.net.maxInputDtMs, dodge: values.combat.dodge };
+  return {
+    ...values.player,
+    maxInputDtMs: values.net.maxInputDtMs,
+    dodge: values.combat.dodge,
+    beltSpeed: values.belts.speed,
+  };
 }
 
 /** True while a body is mid-roll: nothing hits it (6.8). */
@@ -306,7 +314,8 @@ export function stepMovement(
     return { ...body, fallMs };
   }
 
-  let next = body;
+  // A moving belt underfoot carries the body, never over an edge (v0.5, 6.2).
+  let next = carried(body, dtMs, view, config);
   if ((next.dodgeCooldownMs ?? 0) > 0) {
     const left = Math.max(0, (next.dodgeCooldownMs ?? 0) - dtMs);
     next = withCooldown(next, left);
@@ -348,6 +357,18 @@ export function stepMovement(
   if (input.dy !== 0) {
     next = tryMove(next, next.x, next.y + input.dy * distance, input.leap, view, config);
   }
+  return next;
+}
+
+/** A body standing on a moving belt, moved along it for `dtMs`. */
+function carried(body: Body, dtMs: number, view: ZoneView, config: MoveConfig): Body {
+  if (dtMs <= 0 || body.h % 2 !== 0) return body;
+  const belt = view.belt(Math.floor(body.x), Math.floor(body.y), body.h / 2);
+  if (!belt) return body;
+  const far = (config.beltSpeed * dtMs) / 1000;
+  let next = body;
+  if (belt.dx !== 0) next = tryMove(next, next.x + belt.dx * far, next.y, false, view, config);
+  if (belt.dy !== 0) next = tryMove(next, next.x, next.y + belt.dy * far, false, view, config);
   return next;
 }
 

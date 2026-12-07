@@ -5,7 +5,7 @@ import { componentOf } from "./draft";
 import { hourNow, rollStars } from "./fields";
 import { addStacks, takeFromSlot } from "./inventory";
 import { fillRoom } from "./rooms";
-import { reaches } from "./skills";
+import { addXp, reaches, statOf } from "./skills";
 import type { Animal, Cell, GameReject, Player } from "./state";
 
 /**
@@ -160,10 +160,14 @@ export function petAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: C
       count: animal.ready.count,
     });
     draft.tally("animal_products");
+    husbandry(draft, player, draft.balance.skillXp.product);
     next = { ...next, ready: null };
   }
   if (animal.pettedDay !== today) {
-    next = { ...next, pettedDay: today };
+    // Husbandry makes a pat count for more affection the next morning (6.10).
+    const { add, mul } = statOf(draft, player, ["affection"]);
+    next = { ...next, pettedDay: today, pettedMul: (1 + add) * mul };
+    husbandry(draft, player, draft.balance.skillXp.pet);
     draft.tally("petted");
     draft.out.push({ type: "petted", profileId: player.profileId, animal: animal.id });
   }
@@ -190,8 +194,12 @@ export function feedAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: 
   draft.setPlayer({ ...player, inventory: taken.slots });
   draft.out.push({ type: "inventory", profileId: player.profileId });
   setAnimal(draft, { ...animal, fedDay: draft.clock.day });
+  husbandry(draft, player, draft.balance.skillXp.feed);
   return undefined;
 }
+
+const husbandry = (draft: Draft, player: Player, amount: number) =>
+  addXp(draft, player.profileId, { skill: "skill.husbandry", amount });
 
 /** Stars for a product (5.9): the odds at 0 affection, turned toward the top as affection grows. */
 function productStars(draft: Draft, affection: number): Stars {
@@ -245,7 +253,8 @@ export function animalsMorning(draft: Draft): void {
       animal = { ...animal, ready: product, madeDay: day };
     }
     if (animal.pettedDay === day - 1) {
-      animal = { ...animal, affection: Math.min(100, animal.affection + rules.affectionPerPet) };
+      const gain = Math.round(rules.affectionPerPet * (animal.pettedMul ?? 1));
+      animal = { ...animal, affection: Math.min(100, animal.affection + gain) };
     }
     if (eatFromFeeder(draft, zone, animal, def)) animal = { ...animal, fedDay: day };
     if (animal !== listed) setAnimal(draft, animal);

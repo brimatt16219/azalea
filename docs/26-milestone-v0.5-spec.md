@@ -155,7 +155,7 @@ Each has a story chapter, likes, a schedule and a birthday like the others. With
 | Belt | Moves at 1.5 tiles a second at full share | | Linen, planks |
 | Funnel, splitter | | | Copper |
 
-Windmill output: `tu = 2 x sails x windMul[wind] x heightMul(layer)` with `windMul = { calm: 0.5, breeze: 1, windy: 1.5, gale: 2 }` and `heightMul = 1 + 0.05 x (layer - 8)` above layer 8. The Great Windmill (signature structure) is a bearing with 16 sail blocks or more.
+Windmill output: `tu = 2 x sails x windMul[wind] x heightMul(layer)` with `windMul = { calm: 0.5, breeze: 1, windy: 1.5, gale: 2 }` and `heightMul = 1 + 0.05 x (layer - 9)` above layer 9, where a piece on the ground stands (D-155). The wind of a day is drawn from the day and its weather (`balance.torque.wind`), not the world's dice. The Great Windmill (signature structure) is a bearing with 16 sail blocks or more.
 
 ### 5.3 Contraptions
 
@@ -306,7 +306,7 @@ The network is rebuilt for the components a change touched: placing or breaking 
 
 ### 6.2 Belts and funnels
 
-Each belt tile holds up to 4 items in order; at full share an item moves one tile every `1 / speed` seconds, scheduled as one event per moving belt line, not per item. A funnel into a container inserts what reaches it and stops the line when full; a funnel out of a container puts one stack on the belt each time there is room. A player or drop on a belt moves with it.
+Each belt tile holds up to 4 items in order; at full share an item moves one tile every `1 / speed` seconds, scheduled as one event per moving belt piece, not per item (D-155). A funnel into a container inserts what reaches it and stops the line when full; a funnel out of a container puts one stack on the belt each time there is room. A player or drop on a belt moves with it.
 
 ### 6.3 Contraptions
 

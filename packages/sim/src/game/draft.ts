@@ -66,6 +66,10 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "cookDone",
   // A villager's job works through banked time, to the end of their work block (6.7).
   "job",
+  // Torque: cranks stop, flywheels fill and empty, belts and funnels move (v0.5, 6.1, 6.2).
+  "torque",
+  "belt",
+  "funnel",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

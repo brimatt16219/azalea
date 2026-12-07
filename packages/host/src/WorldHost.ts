@@ -65,6 +65,7 @@ import {
   type Player,
   type Rng,
   type TileEntity,
+  windOf,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { DEV_KITS, devKit } from "./devKits";
@@ -366,6 +367,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
+  const { facing, torque, store, belt } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -427,6 +429,13 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Who wrote a sign stays on the host.
       ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
       ...(dye ? { dye } : {}),
+      // Torque (v0.5): the way a belt faces, its share, a flywheel's fill and what a belt carries.
+      ...(facing ? { facing } : {}),
+      ...(torque ? { torque: { share: Math.min(1, Math.max(0, torque.share)) } } : {}),
+      ...(store ? { store: { stored: Math.max(0, store.stored), rate: store.rate } } : {}),
+      ...(belt
+        ? { belt: { items: belt.items.map((stack) => ({ item: stack.item, count: stack.count })) } }
+        : {}),
       ...(draughts
         ? {
             draughts: {
@@ -440,6 +449,19 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
     },
+  };
+}
+
+/** The weather as the welcome sends it: today, the drift, and the wind and forecast of v0.5. */
+function welcomeWeather(weather: GameState["weather"]) {
+  const { today, current, wind, forecast } = weather;
+  return {
+    today,
+    current,
+    ...(wind ? { wind } : {}),
+    ...(forecast
+      ? { forecast: forecast.map((day) => ({ weather: day.weather, wind: day.wind })) }
+      : {}),
   };
 }
 
@@ -771,7 +793,7 @@ export class WorldHost {
         skills: { ...player.skills },
         modifiers: [...player.modifiers],
         clock: this.game.clock,
-        weather: this.game.weather,
+        weather: welcomeWeather(this.game.weather),
         blooms: this.game.blooms,
         assist: this.game.assist,
         filter: this.game.filter,
@@ -2552,6 +2574,9 @@ export class WorldHost {
       minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),
       weather: weather.today,
       current: weather.current,
+      // The day's wind and the vane's forecast, as "weather:wind" days (v0.5, 5.2).
+      wind: windOf(this.game, balance),
+      forecast: (weather.forecast ?? []).map((day) => `${day.weather}:${day.wind}`).join(","),
       players,
       drops,
       blooms: this.game.blooms,

@@ -1,3 +1,5 @@
+import { torqueNode, turnCrank } from "./torque";
+import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
@@ -311,7 +313,11 @@ export function place(
     return "helper_cap";
   }
   setInventory(draft, player, taken.slots);
-  const made = createTileEntity(def, a.x, a.y, a.z);
+  const created = createTileEntity(def, a.x, a.y, a.z);
+  // A belt, a funnel or a splitter takes the way its player faces (v0.5, 6.2).
+  const made = def.faces
+    ? { ...created, state: { ...created.state, facing: a.facing ?? DEFAULT_FACING } }
+    : created;
   // A craft set down keeps its stars, and gives them back when broken (D-132).
   const kept =
     def.keepsItem && stack.inst ? { ...made, state: { ...made.state, kept: stack.inst } } : made;
@@ -324,6 +330,15 @@ export function place(
   settleAround(draft, zone, a);
   remember(draft, player.profileId, zone, a, stack.item, null);
   draft.count("placed", stack.item);
+  // A weather vane tells the days ahead from the moment it stands (5.2).
+  if (componentOf(def, "weatherVane")) fillForecast(draft);
+  // Engineering grows with every Torque piece set down (6.10).
+  if (def.tags.includes("torque")) {
+    addXp(draft, player.profileId, {
+      skill: "skill.engineering",
+      amount: draft.balance.skillXp.placeTorque,
+    });
+  }
   return undefined;
 }
 
@@ -643,6 +658,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       if (drain) return drainPour(draft, player, zone, cell);
       return pour(draft, player, zone, cell);
     case "work":
+      // A hand crank is turned (v0.5, 5.2); a station is worked.
+      if (torqueNode(zone, here)?.drive === "crank") {
+        return turnCrank(draft, player, zone, cell);
+      }
       return work(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);

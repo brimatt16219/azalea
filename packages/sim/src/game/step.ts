@@ -22,6 +22,7 @@ import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
 import { settleMerit } from "./town";
 import { releaseCompanion, spawnCreature } from "./combat";
+import { settleTorque } from "./torque";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
 export function createZoneState(
@@ -302,6 +303,8 @@ export function catchUp(
 function settled(draft: Draft): GameResult {
   // A kitchen may have grown, and a pattern formed or broken, with what changed (6.2, 6.7).
   recordKitchens(draft);
+  // A Torque network beside anything that changed finds its shares again (6.1).
+  settleTorque(draft);
   checkForming(draft);
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.

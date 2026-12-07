@@ -108,6 +108,10 @@ export interface SyncView {
   readonly minute: number;
   readonly weather: string;
   readonly current: number;
+  /** Today's wind (v0.5, 5.2). */
+  readonly wind: string;
+  /** A weather vane's days ahead, tomorrow first, as `weather:wind` joined by commas. Empty without one. */
+  readonly forecast: string;
   /** Keyed by session id. A character waiting out a disconnect is keyed `away:<profileId>`. */
   readonly players: ReadonlyMap<string, SyncPlayer>;
   /** Keyed by drop id. */
