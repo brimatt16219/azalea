@@ -120,7 +120,9 @@ export function MirrorScreen() {
   const close = usePlay((state) => state.close);
   const appearance = usePlay((state) => state.appearance);
   const wardrobe = usePlay((state) => state.wardrobe);
-  const rules = balance.wardrobe;
+  // Thimble brings more hairs and outfits (5.1). Once met she lives here; the host checks her home.
+  const tailor = usePlay((state) => "villager.thimble" in state.friendship);
+  const rules = tailor ? { ...balance.wardrobe, ...balance.wardrobe.tailor } : balance.wardrobe;
   const [look, setLook] = useState<Wardrobe>(() => ({
     skin: appearance?.skin ?? 0,
     eyes: appearance?.eyes ?? 0,

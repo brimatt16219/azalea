@@ -640,7 +640,31 @@ export const balance = {
     signChars: 24,
   },
   /** What a mirror offers (call 27): body tones and eye styles, and the player hairs and outfits. */
-  wardrobe: { skins: 5, eyes: 3, hairs: 3, outfits: 3 },
+  wardrobe: {
+    skins: 5,
+    eyes: 3,
+    hairs: 3,
+    outfits: 3,
+    /** With Thimble the tailor on the island (5.1): four more of each. */
+    tailor: { hairs: 7, outfits: 7 },
+  },
+  /** Festivals (docs/25-milestone-v0.4-spec.md, 5.14 and 6.12). */
+  festival: {
+    seedPods: 30,
+    seedHuntSec: 180,
+    displaySlots: 9,
+    /** Friendship with each villager a character took part in a festival with. */
+    friendship: 30,
+  },
+  /** The sky caravan (5.4): its days of each season and its hours, and how many trades it brings. */
+  caravan: { days: [3, 10, 17, 24], from: 9, to: 18, stock: 6 },
+  /** Petal Draughts (6.13): a 6 by 6 board, 6 pieces each, a draw after 10 moves with no capture. */
+  draughts: { size: 6, pieces: 6, drawMoves: 10, depth: 2 },
+  /** The island rating (6.14): the weight of each part, out of 5 stars. */
+  rating: {
+    parts: { villagers: 1, happiness: 1, decor: 1, greenery: 0.5, tidiness: 0.5, projects: 1 },
+    stars: 5,
+  },
   /** Tally (5.18): Pels per housed villager per game hour for each player, up to the cap. */
   treasurer: { perVillagerHour: 2, cap: 600, happiness: [0.67, 1.33], arriveAt: 8 },
   bloom: {

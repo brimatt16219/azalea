@@ -188,6 +188,7 @@ function dyeForPels(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceU
   if (!look) return "wrong_target";
   if (!use.cell) {
     draft.out.push({ type: "outfitDye", profileId: player.profileId, dye: look });
+    draft.tally("dyed");
     return undefined;
   }
   const entity = zone.entity(use.cell.x, use.cell.y, use.cell.z);
@@ -195,6 +196,7 @@ function dyeForPels(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceU
   // A piece already in that dye costs nothing to leave as it is.
   if (!entity || !takes || entity.state.dye === look) return "wrong_target";
   zone.putEntity({ ...entity, state: { ...entity.state, dye: look } });
+  draft.tally("dyed");
   return undefined;
 }
 

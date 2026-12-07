@@ -68,6 +68,21 @@ export function seasonOf(draft: Draft, day = draft.clock.day): SeasonDef | undef
   return seasons[index];
 }
 
+/**
+ * Whether a festival is on now (5.14): its opening flag is set, it is its day
+ * of its season, and the clock is inside its hours.
+ */
+export function festivalOn(draft: Draft, id: string): boolean {
+  const def = draft.lookups.festivals.find((one) => one.id === id);
+  if (!def || draft.flags[def.opensWith] !== true) return false;
+  if (seasonOf(draft)?.id !== def.season) return false;
+  const day = ((draft.clock.day - 1) % draft.balance.time.daysPerSeason) + 1;
+  if (day !== def.day) return false;
+  const { dayStartHour, ticksPerHour } = draft.balance.time;
+  const hour = dayStartHour + draft.clock.tickOfDay / ticksPerHour;
+  return hour >= def.from && hour < def.to;
+}
+
 /** True from the evening until the morning. */
 export function isNight(draft: Draft): boolean {
   const { nightStartHour, dayStartHour, ticksPerHour } = draft.balance.time;
@@ -279,5 +294,6 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("villager" in condition) {
     return player !== undefined && heartsOf(draft, player, condition.villager) >= condition.hearts;
   }
+  if ("festival" in condition) return festivalOn(draft, condition.festival);
   return false;
 }

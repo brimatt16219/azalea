@@ -113,4 +113,29 @@ export const chainSteps = [
     { hearts: 2, objectives: [counted("requests", 5)], items: { "item.satchel_common": 2 } },
     { hearts: 4, objectives: [{ projects: 2 }], items: { "item.satchel_fine": 1 } },
   ]),
+  // The four of the second Blooming (5.3): the cafe, animals, the tavern and the wardrobe.
+  ...chain("basil", [
+    { hearts: 0, objectives: [counted("served", 5)], items: { "item.sugar": 6 } },
+    { hearts: 2, objectives: [counted("cafe_rating", 3)], items: { "item.cafe_table": 1 } },
+    { hearts: 4, objectives: [counted("served", 30)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("thatch", [
+    { hearts: 0, objectives: [counted("animals", 2)], items: { "item.hay": 20 } },
+    { hearts: 2, objectives: [counted("animal_products", 10)], items: { "item.speed_feed": 2 } },
+    { hearts: 4, objectives: [counted("petted", 30)], items: { "item.satchel_fine": 1 } },
+  ]),
+  ...chain("mabel", [
+    { hearts: 0, objectives: [counted("draughts", 1)], items: { "item.berry_juice": 2 } },
+    { hearts: 2, objectives: [counted("draughts_won", 3)], items: { "item.pear_cooler": 2 } },
+    {
+      hearts: 4,
+      objectives: [counted("festival:festival.harvest_fair")],
+      items: { "item.satchel_fine": 1 },
+    },
+  ]),
+  ...chain("thimble", [
+    { hearts: 0, objectives: [counted("wardrobe", 1)], items: { "item.linen": 4 } },
+    { hearts: 2, objectives: [counted("dyed", 3)], items: { "item.dye_white": 2 } },
+    { hearts: 4, objectives: [have("item.wool", 10)], items: { "item.satchel_fine": 1 } },
+  ]),
 ] as const;

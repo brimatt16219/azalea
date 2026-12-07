@@ -44,8 +44,12 @@ import {
   type ServiceDef,
   type AnimalDef,
   type PetDef,
+  type FestivalDef,
+  type CaravanDef,
   AnimalDefSchema,
   PetDefSchema,
+  FestivalDefSchema,
+  CaravanDefSchema,
   AREA_PATTERNS,
   COUNTED_PATTERNS,
   LASTING_PATTERNS,
@@ -143,6 +147,8 @@ export interface RawContent {
   services?: readonly unknown[];
   animals?: readonly unknown[];
   pets?: readonly unknown[];
+  festivals?: readonly unknown[];
+  caravans?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -196,6 +202,8 @@ export interface ValidationResult {
     services: number;
     animals: number;
     pets: number;
+    festivals: number;
+    caravans: number;
     strings: number;
   };
 }
@@ -313,6 +321,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const services = parseFamily<ServiceDef>("services", ServiceDefSchema, raw.services ?? []);
   const animals = parseFamily<AnimalDef>("animals", AnimalDefSchema, raw.animals ?? []);
   const pets = parseFamily<PetDef>("pets", PetDefSchema, raw.pets ?? []);
+  const festivals = parseFamily<FestivalDef>("festivals", FestivalDefSchema, raw.festivals ?? []);
+  const caravans = parseFamily<CaravanDef>("caravans", CaravanDefSchema, raw.caravans ?? []);
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -350,7 +360,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       te.components.flatMap((c) => (c.kind === "processor" ? [c.station] : [])),
     ),
   );
-  const villagerStations = new Set(villagers.map((v) => v.station));
+  // Shops: a villager's station, or the caravan's (5.4). Trades with Pels live only there.
+  const villagerStations = new Set([
+    ...villagers.map((v) => v.station),
+    ...caravans.map((one) => one.station),
+  ]);
   const stations = new Set([...machineStations, ...villagerStations]);
 
   /** Every helper item some tile entity has a slot for. */
@@ -408,6 +422,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     else if ("crafted" in condition) checkItem(`${path}.crafted`, condition.crafted);
     else if ("placed" in condition) checkPlaceable(`${path}.placed`, condition.placed);
     else if ("skill" in condition) checkSkill(`${path}.skill`, condition.skill);
+    else if ("festival" in condition && !festivals.some((one) => one.id === condition.festival)) {
+      report("dangling_ref", `${path}.festival`, `"${condition.festival}" is not a festival`);
+    }
     // Flags, seasons, weather, villagers, codex sets and creatures are
     // checked here once those definition families exist.
   };
@@ -438,7 +455,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         villagers.some((villager) => villager.id === of) ||
         patterns.some((pattern) => pattern.id === of) ||
         (kind === "soothed" && creatures.some((creature) => creature.id === of)) ||
-        (kind === "entered" && rooms.some((room) => room.id === of));
+        (kind === "entered" && rooms.some((room) => room.id === of)) ||
+        ((kind === "festival" || kind === "festival_won") &&
+          festivals.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {
@@ -1391,6 +1410,59 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkSprite(`${path}.sleep`, one.sleep);
     one.finds?.entries.forEach((entry, i) => checkItem(`${path}.finds[${i}]`, entry.item));
   }
+  for (const one of festivals) {
+    const path = `festivals[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    if (!seasonIds.has(one.season)) report("dangling_ref", `${path}.season`, "is not a season");
+    if (one.from >= one.to) report("schema", `${path}.to`, "must be after from");
+    one.stalls.forEach((id, i) => {
+      const at = villagers.find((v) => v.id === id);
+      if (!at) report("dangling_ref", `${path}.stalls[${i}]`, `"${id}" is not a villager`);
+      else if (
+        !recipes.some(
+          (r) =>
+            r.station === at.station &&
+            r.requires !== undefined &&
+            "festival" in r.requires &&
+            r.requires.festival === one.id,
+        )
+      ) {
+        report("dangling_ref", `${path}.stalls[${i}]`, "has no stall trades for this festival");
+      }
+    });
+    one.games.forEach((game, i) => {
+      const at = `${path}.games[${i}]`;
+      if (game.at < one.from || game.at >= one.to) {
+        report("schema", `${at}.at`, "must be inside the festival's hours");
+      }
+      if ((game.kind === "seed_hunt") !== (game.judge === undefined)) {
+        report("schema", `${at}.judge`, "a judged game needs a judge, the seed hunt has none");
+      }
+      if ((game.kind === "seed_hunt") !== (game.pod !== undefined)) {
+        report("schema", `${at}.pod`, "the seed hunt hides a pod, and only the seed hunt");
+      }
+      if (game.pod) checkItem(`${at}.pod`, game.pod);
+      if (game.judge && !villagers.some((v) => v.id === game.judge)) {
+        report("dangling_ref", `${at}.judge`, `"${game.judge}" is not a villager`);
+      }
+      game.prizes.forEach((prize, p) =>
+        prize.items.forEach((one, k) => checkItem(`${at}.prizes[${p}].items[${k}]`, one.item)),
+      );
+    });
+  }
+  for (const one of caravans) {
+    const path = `caravans[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    if (!tileEntities.some((te) => te.id === one.dock)) {
+      report("dangling_ref", `${path}.dock`, `"${one.dock}" is not a tile entity`);
+    }
+    if (one.weather && !weatherIds.has(one.weather)) {
+      report("dangling_ref", `${path}.weather`, "is not a weather");
+    }
+    const stock = recipes.filter((r) => r.station === one.station).length;
+    if (stock < one.stock) report("schema", `${path}.stock`, `has only ${stock} trades`);
+  }
   for (const room of rooms) {
     if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
   }
@@ -1733,6 +1805,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       licenses,
       animals,
       pets,
+      festivals,
+      caravans,
       starter,
     });
     for (const id of reach.unreachableItems) {
@@ -1800,6 +1874,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       services: services.length,
       animals: animals.length,
       pets: pets.length,
+      festivals: festivals.length,
+      caravans: caravans.length,
       strings: Object.keys(raw.strings).length,
     },
   };

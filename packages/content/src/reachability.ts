@@ -26,6 +26,8 @@ import type {
   ProjectDef,
   AnimalDef,
   PetDef,
+  FestivalDef,
+  CaravanDef,
 } from "./schema";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
@@ -57,6 +59,8 @@ export interface ReachabilityInput {
   licenses?: readonly LicenseDef[];
   animals?: readonly AnimalDef[];
   pets?: readonly PetDef[];
+  festivals?: readonly FestivalDef[];
+  caravans?: readonly CaravanDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -182,6 +186,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const stationAvailable = (station: string): boolean => {
     if (station === "hand") return true;
     if (arriving().some((villager) => villager.station === station)) return true;
+    // The caravan trades once its dock can stand (5.4).
+    const caravan = input.caravans?.find((one) => one.station === station);
+    if (caravan && worldTileEntities.has(caravan.dock)) return true;
     for (const id of worldTileEntities) {
       for (const c of tileEntitiesById.get(id)?.components ?? []) {
         if (c.kind !== "processor" || c.station !== station) continue;
@@ -310,6 +317,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (of === undefined) return true;
       // Meeting, talking to or befriending a villager needs them on the island.
       if (of.startsWith("villager.")) return arriving().some((one) => one.id === of);
+      // Taking part in a festival needs it to open.
+      if (of.startsWith("festival.")) {
+        const festival = input.festivals?.find((one) => one.id === of);
+        return festival !== undefined && possible({ flag: festival.opensWith });
+      }
       if (of.startsWith("item.")) return haveItems.has(of);
       if (of.startsWith("species.")) return growing().has(of);
       // A harvest in a season, of some stars or with a mutation needs a crop to grow.
@@ -510,6 +522,15 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
       for (const fluid of input.fluids ?? []) {
         if (fluid.alloy?.every((part) => fluids.has(part.fluid))) add(fluids, fluid.id);
+      }
+    }
+
+    // A festival's prizes and the seed hunt's pods, once the festival can open (5.14).
+    for (const festival of input.festivals ?? []) {
+      if (!possible({ flag: festival.opensWith })) continue;
+      for (const game of festival.games) {
+        if (game.pod) add(haveItems, game.pod);
+        for (const prize of game.prizes) for (const one of prize.items) add(haveItems, one.item);
       }
     }
 

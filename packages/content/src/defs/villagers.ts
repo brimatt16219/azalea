@@ -59,6 +59,10 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   posy: "shuttle",
   linden: "plumb_line",
   tally: "ledger",
+  basil: "serving_tray",
+  thatch: "shepherds_crook",
+  mabel: "keg_mallet",
+  thimble: "pin_cushion",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -114,15 +118,15 @@ function villager<const Name extends string>(name: Name, person: Person) {
 }
 
 const FIRST_PETAL: Objective = { flag: "bloom.1" };
+const SECOND_PETAL: Objective = { flag: "bloom.2" };
 const item = (id: string): ItemRef => ({ item: `item.${id}` });
 const tag = (name: string): ItemRef => ({ tag: name });
 
 /**
  * The neighbors. The first four come after the first Blooming (D-055). Five
  * more come during Hearth, each once the island uses what they know (D-094).
- * The four of the second Blooming arrive with it, in stage F. Each buys a few
- * kinds of thing (v0.3,
- * 5.10). Names, likes and lines are drafts for the owner to rewrite (open
+ * The four of the second Blooming arrive with it (stage F). Each buys a few
+ * kinds of thing (v0.3, 5.10). Names, likes and lines are drafts for the owner to rewrite (open
  * question 4 in the decisions log, D-093).
  */
 export const villagers = [
@@ -136,7 +140,7 @@ export const villagers = [
     liked: [tag("crop"), tag("flower"), tag("seed")],
     disliked: [tag("ore")],
     favoriteDishes: ["item.garden_salad"],
-    friends: ["villager.wren"],
+    friends: ["villager.wren", "villager.thatch"],
     requests: [
       { kind: "bring", refs: [tag("crop")], count: [3, 6] },
       { kind: "bring", refs: [tag("flower")], count: [1, 3] },
@@ -221,7 +225,7 @@ export const villagers = [
     liked: [tag("dish"), tag("crop"), tag("mushroom")],
     disliked: [item("dust")],
     favoriteDishes: ["item.garden_stew"],
-    friends: [],
+    friends: ["villager.basil"],
     requests: [
       { kind: "cook", refs: [tag("dish")], count: [1, 1] },
       { kind: "bring", refs: [item("flour")], count: [3, 6] },
@@ -269,7 +273,7 @@ export const villagers = [
     liked: [tag("pottery"), tag("rug"), tag("flower")],
     disliked: [item("charcoal")],
     favoriteDishes: ["item.flower_tea"],
-    friends: [],
+    friends: ["villager.thimble"],
     requests: [
       { kind: "bring", refs: [item("clay")], count: [10, 20] },
       { kind: "craft", refs: [item("linen")], count: [1, 3] },
@@ -287,7 +291,7 @@ export const villagers = [
     liked: [tag("wood"), item("glass"), item("rope")],
     disliked: [item("dust")],
     favoriteDishes: ["item.bread"],
-    friends: [],
+    friends: ["villager.mabel"],
     requests: [
       { kind: "bring", refs: [item("heartwood_planks")], count: [20, 40] },
       { kind: "bring", refs: [item("glass")], count: [5, 10] },
@@ -310,6 +314,93 @@ export const villagers = [
       { kind: "bring", refs: [item("copper_ingot")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "plaza" },
+  }),
+  // The four of the second Blooming (D-094): the cafe, the ranch, the tavern and the tailor.
+  villager("basil", {
+    jobs: ["cafe"],
+    look: { hair: "tail", outfit: "linen" },
+    arrival: [SECOND_PETAL],
+    buys: { refs: [{ tag: "dish" }], perDay: 20 },
+    birthday: ["summer", 15],
+    loved: [tag("dish"), item("flower_tea"), item("bluebell")],
+    liked: [tag("flower"), tag("pottery"), item("sugar")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.hazel"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 18, at: "cafe", rain: "cafe", festival: "plaza" },
+      { from: 18, to: 21, at: "friend" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "cook", refs: [tag("dish")], count: [1, 2] },
+      { kind: "bring", refs: [tag("flower")], count: [3, 6] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("thatch", {
+    jobs: ["animals", "field"],
+    look: { hair: "crop", outfit: "hay" },
+    arrival: [SECOND_PETAL],
+    buys: { refs: [{ tag: "ranch" }, { tag: "feed" }], perDay: 20 },
+    birthday: ["autumn", 10],
+    loved: [item("hay"), item("egg"), item("carrot")],
+    liked: [tag("feed"), tag("crop"), tag("ranch")],
+    disliked: [tag("ore")],
+    favoriteDishes: ["item.garden_stew"],
+    friends: ["villager.fern"],
+    schedule: [
+      { from: 6, to: 12, at: "work", rain: "work" },
+      { from: 12, to: 17, at: "plaza", rain: "home", festival: "plaza" },
+      { from: 17, to: 20, at: "work" },
+      { from: 20, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("hay")], count: [10, 20] },
+      { kind: "bring", refs: [item("carrot")], count: [3, 6] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  villager("mabel", {
+    jobs: ["cafe"],
+    look: { hair: "braid", outfit: "wine" },
+    arrival: [SECOND_PETAL],
+    buys: { refs: [{ tag: "dish" }, { tag: "fruit" }], perDay: 20 },
+    birthday: ["winter", 2],
+    loved: [item("berry_juice"), item("pear_cooler"), item("festival_ribbon")],
+    liked: [tag("fruit"), tag("dish"), item("game_table")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.berry_juice"],
+    friends: ["villager.linden"],
+    schedule: [
+      { from: 6, to: 10, at: "home" },
+      { from: 10, to: 14, at: "plaza", rain: "tavern", festival: "plaza" },
+      { from: 14, to: 24, at: "tavern" },
+      { from: 24, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("fruit")], count: [3, 6] },
+      { kind: "cook", refs: [tag("dish")], count: [1, 1] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  villager("thimble", {
+    jobs: ["machine"],
+    look: { hair: "tuft", outfit: "lilac" },
+    arrival: [SECOND_PETAL],
+    buys: { refs: [{ tag: "cloth" }, { tag: "ranch" }, { tag: "rug" }], perDay: 20 },
+    birthday: ["spring", 3],
+    loved: [item("wool"), item("linen"), tag("dye")],
+    liked: [tag("cloth"), tag("rug"), tag("flower")],
+    disliked: [item("charcoal")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.posy"],
+    requests: [
+      { kind: "bring", refs: [item("wool")], count: [3, 6] },
+      { kind: "craft", refs: [item("linen")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "home" },
   }),
 ] as const;
 

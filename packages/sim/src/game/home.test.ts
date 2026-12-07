@@ -4,7 +4,9 @@ import { BIG_LAWN, house, World } from "../testing/game";
 import type { ItemStack } from "../world/tileEntities";
 import { Draft } from "./draft";
 import { filterText, roomComfort } from "./home";
-import type { GameEvent } from "./state";
+import { festivalOn } from "./skills";
+import type { GameEvent, Villager } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
 
 /**
  * Home rules (docs/25-milestone-v0.4-spec.md, 5.10, calls 26 and 27),
@@ -137,9 +139,10 @@ describe("dyes and the wardrobe (5.10, call 27, acceptance 184)", () => {
     expect(world.act("ada", { type: "interact", verb: "dye", ...RUG })).toBeUndefined();
     expect(world.entity(RUG.x, RUG.y, Z)?.state.dye).toBe("red");
     expect(world.has("ada", "item.dye_red")).toBe(1);
-    // The same dye again costs nothing.
+    // The same dye again costs nothing, and is not counted twice.
     world.act("ada", { type: "interact", verb: "dye", ...RUG });
     expect(world.has("ada", "item.dye_red")).toBe(1);
+    expect(world.state.counters["dyed"]).toBe(1);
     // A stool takes no dye.
     expect(world.act("ada", { type: "interact", verb: "dye", x: 8, y: 1, z: Z })).toBe(
       "wrong_target",
@@ -162,6 +165,32 @@ describe("dyes and the wardrobe (5.10, call 27, acceptance 184)", () => {
     world.patch("ada", { body: { ...world.player("ada").body, x: 2.5, y: 9.5 } });
     expect(world.act("ada", { type: "wardrobe", ...MIRROR, look })).toBe("too_far");
   });
+
+  test("Thimble at home brings four more hairs and outfits, and each change is counted", () => {
+    const MIRROR = { x: 10, y: 1, z: Z } as const;
+    const look = { skin: 0, eyes: 0, hair: 5, outfit: 6 };
+    const world = homeWith([{ def: "te.mirror", at: at(MIRROR.x, MIRROR.y) }]);
+    expect(world.act("ada", { type: "wardrobe", ...MIRROR, look })).toBe("not_allowed");
+    const thimble: Villager = {
+      arrivedOnDay: 1,
+      home: { x: 1, y: 1, z: Z },
+      pos: { x: 1.5, y: 1.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    world.state = {
+      ...world.state,
+      villagers: { ...world.state.villagers, "villager.thimble": thimble },
+    };
+    expect(world.act("ada", { type: "wardrobe", ...MIRROR, look })).toBeUndefined();
+    expect(world.act("ada", { type: "wardrobe", ...MIRROR, look: { ...look, hair: 7 } })).toBe(
+      "not_allowed",
+    );
+    expect(world.state.counters["wardrobe"]).toBe(1);
+  });
 });
 
 describe("crafts as decor (D-132)", () => {
@@ -176,5 +205,26 @@ describe("crafts as decor (D-132)", () => {
     const zone = draft.zone("home");
     if (!zone || !placed) throw new Error("no rug");
     expect(zone.entityDrops(placed, zone.entityLoot(placed))).toEqual([rug]);
+  });
+});
+
+describe("festivals (5.14)", () => {
+  const ticksPerHour = balance.time.ticksPerHour;
+  const at = (world: World, day: number, hour: number, flags: Record<string, true>) => {
+    const tickOfDay = (hour - balance.time.dayStartHour) * ticksPerHour;
+    world.state = { ...world.state, clock: { day, tickOfDay }, flags };
+    return festivalOn(new Draft(world.state, world.ctx, world.state.tick), "festival.sprout_day");
+  };
+
+  test("a festival is on its day of its season, inside its hours, once it has opened", () => {
+    const world = homeWith([]);
+    const open = { "bloom.1": true } as const;
+    expect(at(world, 7, 12, open)).toBe(true);
+    expect(at(world, 7, 8, open)).toBe(false);
+    expect(at(world, 7, 18, open)).toBe(false);
+    expect(at(world, 8, 12, open)).toBe(false);
+    expect(at(world, 7, 12, {})).toBe(false);
+    // Day 7 of summer is not Sprout Day.
+    expect(at(world, 7 + balance.time.daysPerSeason, 12, open)).toBe(false);
   });
 });

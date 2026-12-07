@@ -1,0 +1,250 @@
+import { balance } from "../balance";
+import {
+  defineCaravan,
+  defineFestival,
+  defineItem,
+  defineRecipe,
+  defineTileEntity,
+} from "../define";
+import type { Condition, StatId } from "../schema";
+
+/**
+ * v0.4 stage F (docs/25-milestone-v0.4-spec.md, 5.4 and 5.14): the two
+ * festivals, the sky caravan, the prizes, the stalls and the caravan's
+ * stock. When a festival runs and who wins is rules in packages/sim (row 18).
+ */
+
+const SPROUT_DAY = "festival.sprout_day";
+const HARVEST_FAIR = "festival.harvest_fair";
+const CARAVAN = "station.caravan";
+
+const prize = (pels: number, items: Record<string, number> = {}) => ({
+  pels,
+  items: Object.entries(items).map(([item, count]) => ({ item, count })),
+});
+
+export const festivals = [
+  // Spring 7, from the first petal: a seed hunt at noon (5.14).
+  defineFestival({
+    id: SPROUT_DAY,
+    name: "festival.sprout_day.name",
+    text: "festival.sprout_day.text",
+    season: "season.spring",
+    day: 7,
+    from: 9,
+    to: 18,
+    opensWith: "bloom.1",
+    stalls: ["villager.fern", "villager.pip"],
+    games: [
+      {
+        kind: "seed_hunt",
+        at: 12,
+        pod: "item.hunt_pod",
+        prizes: [
+          prize(300, { "item.festival_ribbon": 1, "item.garden_bench": 1 }),
+          prize(150, { "item.festival_ribbon": 1 }),
+          prize(75),
+        ],
+      },
+    ],
+  }),
+  // Autumn 14, from the second petal: the grange display and the cook-off (5.14).
+  defineFestival({
+    id: HARVEST_FAIR,
+    name: "festival.harvest_fair.name",
+    text: "festival.harvest_fair.text",
+    season: "season.autumn",
+    day: 14,
+    from: 9,
+    to: 20,
+    opensWith: "bloom.2",
+    stalls: ["villager.thatch", "villager.hazel", "villager.thimble"],
+    games: [
+      {
+        kind: "grange",
+        at: 16,
+        judge: "villager.mabel",
+        prizes: [
+          prize(500, { "item.harvest_trophy": 1, "item.rustic_chair": 1 }),
+          prize(250, { "item.festival_ribbon": 1 }),
+          prize(100),
+        ],
+      },
+      {
+        kind: "cookoff",
+        at: 18,
+        judge: "villager.mabel",
+        prizes: [
+          prize(500, { "item.harvest_trophy": 1 }),
+          prize(250, { "item.festival_ribbon": 1 }),
+          prize(100),
+        ],
+      },
+    ],
+  }),
+] as const;
+
+// The caravan comes on days 3, 10, 17 and 24 of each season and on a windy day (5.4).
+export const caravans = [
+  defineCaravan({
+    id: "caravan.sky",
+    name: "caravan.sky.name",
+    station: CARAVAN,
+    dock: "te.caravan_dock",
+    days: [...balance.caravan.days],
+    weather: "weather.windy",
+    from: balance.caravan.from,
+    to: balance.caravan.to,
+    stock: balance.caravan.stock,
+  }),
+] as const;
+
+/** A thing of the festivals. Names and descriptions follow the id. */
+const item = <const Name extends string>(
+  name: Name,
+  sprite: string,
+  tags: string[],
+  maxStack = 99,
+) =>
+  defineItem({
+    id: `item.${name}`,
+    name: `item.${name}.name`,
+    description: `item.${name}.desc`,
+    maxStack,
+    sprite,
+    tags,
+  });
+
+const accessory = <const Name extends string>(
+  name: Name,
+  sprite: string,
+  effect: { stat: StatId; op: "add" | "mul"; value: number },
+) =>
+  defineItem({
+    id: `item.${name}`,
+    name: `item.${name}.name`,
+    description: `item.${name}.desc`,
+    maxStack: 1,
+    sprite,
+    tags: ["accessory"] as string[],
+    accessory: { effects: [effect] },
+  });
+
+export const festivalItems = [
+  item("festival_ribbon", "item.festival_ribbon", ["keepsake"], 9),
+  item("harvest_trophy", "item.harvest_trophy", ["keepsake", "trophy"], 1),
+  // The seed hunt's pods (6.12): found as drops during the hunt, counted and kept.
+  item("hunt_pod", "item.mystery_pod@hunt", ["keepsake"]),
+  accessory("flower_crown", "item.flower_crown", { stat: "luck", op: "add", value: 1 }),
+  accessory("glow_bead", "item.puff_charm@glow", { stat: "light", op: "add", value: 2 }),
+  defineItem({
+    id: "item.caravan_dock",
+    name: "item.caravan_dock.name",
+    description: "item.caravan_dock.desc",
+    maxStack: 1,
+    sprite: "te.caravan_dock.idle",
+    tags: [] as string[],
+    places: "te.caravan_dock",
+  }),
+  defineItem({
+    id: "item.display_box",
+    name: "item.display_box.name",
+    description: "item.display_box.desc",
+    maxStack: 9,
+    sprite: "te.display_box.idle",
+    tags: [] as string[],
+    places: "te.display_box",
+  }),
+] as const;
+
+const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
+
+export const festivalTileEntities = [
+  // Placed once from the Adventure chapter's reward (5.13): where the caravan docks.
+  defineTileEntity({
+    id: "te.caravan_dock",
+    name: "te.caravan_dock.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "axe", minTier: 0, drops: one("item.caravan_dock") },
+    components: [],
+    sprite: "te.caravan_dock.idle",
+    tags: ["caravan_dock"],
+  }),
+  // The grange display (5.14): what a player shows at the Harvest Fair.
+  defineTileEntity({
+    id: "te.display_box",
+    name: "te.display_box.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "axe", minTier: 0, drops: one("item.display_box") },
+    components: [{ kind: "container", slots: balance.festival.displaySlots }],
+    sprite: "te.display_box.idle",
+    tags: ["display_box"],
+  }),
+] as const;
+
+/** A stall's trade (5.14): a villager's trade that is offered only while the festival is on. */
+function stall<const Who extends string, const Gives extends string>(
+  who: Who,
+  gives: Gives,
+  festival: string,
+  out: string,
+  pels: number,
+  perDay: number,
+) {
+  return defineRecipe({
+    id: `recipe.trade.${who}.${gives}`,
+    station: `station.villager.${who}`,
+    inputs: [],
+    outputs: [{ item: out, count: 1 }],
+    timeSec: 0,
+    dailyLimit: perDay,
+    pels,
+    requires: { festival },
+  });
+}
+
+/** One of the caravan's trades, from the tier its rating gives (5.4). */
+function wares<const Gives extends string>(
+  gives: Gives,
+  out: string,
+  pels: number,
+  rating: number,
+  count = 1,
+) {
+  const requires: Condition | undefined = rating > 0 ? { islandRating: rating } : undefined;
+  return defineRecipe({
+    id: `recipe.trade.caravan.${gives}`,
+    station: CARAVAN,
+    inputs: [],
+    outputs: [{ item: out, count }],
+    timeSec: 0,
+    dailyLimit: 1,
+    pels,
+    ...(requires ? { requires } : {}),
+  });
+}
+
+export const festivalRecipes = [
+  // Sprout Day stalls: Fern's rare seeds, Pip's satchels, a flower crown.
+  stall("fern", "fair_tomato_seeds", SPROUT_DAY, "item.tomato_seeds", 60, 4),
+  stall("fern", "fair_flower_crown", SPROUT_DAY, "item.flower_crown", 200, 1),
+  stall("pip", "fair_satchel_fine", SPROUT_DAY, "item.satchel_fine", 300, 1),
+  // Harvest Fair stalls: Thatch, Hazel and Thimble.
+  stall("thatch", "fair_hay", HARVEST_FAIR, "item.hay", 4, 20),
+  stall("hazel", "fair_pumpkin_seeds", HARVEST_FAIR, "item.pumpkin_seeds", 30, 6),
+  stall("thimble", "fair_display_box", HARVEST_FAIR, "item.display_box", 60, 2),
+  // The caravan's stock: seeds of every season, rare saplings, dyes, furniture, a glow bead.
+  wares("strawberry_seeds", "item.strawberry_seeds", 40, 0, 2),
+  wares("tomato_seeds", "item.tomato_seeds", 40, 0, 2),
+  wares("pumpkin_seeds", "item.pumpkin_seeds", 40, 0, 2),
+  wares("sugar_beet_seeds", "item.sugar_beet_seeds", 40, 0, 2),
+  wares("dye_red", "item.dye_red", 30, 0),
+  wares("dye_blue", "item.dye_blue", 30, 0),
+  wares("sapling_cherry", "item.sapling_cherry", 450, 2),
+  wares("rustic_chair", "item.rustic_chair", 120, 2),
+  wares("garden_bench", "item.garden_bench", 160, 3),
+  wares("glow_bead", "item.glow_bead", 600, 3),
+  wares("satchel_fine", "item.satchel_fine", 450, 4),
+] as const;

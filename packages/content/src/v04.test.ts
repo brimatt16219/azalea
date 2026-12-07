@@ -53,6 +53,11 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.posy",
       "villager.linden",
       "villager.tally",
+      // The four of the second Blooming (D-094).
+      "villager.basil",
+      "villager.thatch",
+      "villager.mabel",
+      "villager.thimble",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -62,7 +67,12 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
     expect(byId("villager.hazel").arrival).toContainEqual({ count: "discovered", atLeast: 5 });
     expect(byId("villager.coral").arrival).toContainEqual({ count: "fish_found", atLeast: 3 });
     expect(byId("villager.linden").arrival).toContainEqual({ villagers: 6 });
-    for (const villager of villagers) expect(villager.arrival).toContainEqual({ flag: "bloom.1" });
+    for (const villager of villagers.slice(0, 10)) {
+      expect(villager.arrival).toContainEqual({ flag: "bloom.1" });
+    }
+    for (const villager of villagers.slice(10)) {
+      expect(villager.arrival).toEqual([{ flag: "bloom.2" }]);
+    }
     // Every outfit is its own; hairs are shared out.
     expect(new Set(villagers.map((v) => v.look.outfit)).size).toBe(villagers.length);
   });
@@ -515,7 +525,10 @@ describe("v0.4 stage E content, Home (docs/25-milestone-v0.4-spec.md, 5.10)", ()
       "yellow",
     ]);
     for (const dye of dyes) {
-      const made = recipes.find((one) => one.outputs.some((out) => out.item === dye.id));
+      // Made at the workbench from flowers; Thimble also sells them.
+      const made = recipes.find(
+        (one) => one.inputs.length > 0 && one.outputs.some((out) => out.item === dye.id),
+      );
       const input = made?.inputs[0]?.ref;
       expect(
         input && "item" in input ? items.find((i) => i.id === input.item)?.tags : [],
@@ -590,5 +603,80 @@ describe("v0.4 stage E content, the Ranch (docs/25-milestone-v0.4-spec.md, 5.9)"
     expect(
       quests.some((quest) => quest.rewards.items?.some((one) => one.item === "item.pet_basket")),
     ).toBe(true);
+  });
+});
+
+describe("v0.4 stage F content, festivals and the second Blooming's neighbors (5.1, 5.4, 5.13, 5.14)", () => {
+  const tradeList = recipes as readonly RecipeDef[];
+  const questList = quests as readonly QuestDef[];
+  test("two festivals, each with its stalls, games and three prizes", () => {
+    const festivals = content.festivals;
+    expect(festivals.map((one) => [one.id, one.season, one.day, one.opensWith])).toEqual([
+      ["festival.sprout_day", "season.spring", 7, "bloom.1"],
+      ["festival.harvest_fair", "season.autumn", 14, "bloom.2"],
+    ]);
+    expect(festivals[0]?.games.map((game) => [game.kind, game.at])).toEqual([["seed_hunt", 12]]);
+    expect(festivals[1]?.games.map((game) => [game.kind, game.at, game.judge])).toEqual([
+      ["grange", 16, "villager.mabel"],
+      ["cookoff", 18, "villager.mabel"],
+    ]);
+    // A stall is a trade that holds only while its festival is on.
+    for (const festival of festivals) {
+      for (const who of festival.stalls) {
+        const station = villagers.find((one) => one.id === who)?.station;
+        expect(
+          tradeList.some(
+            (r) =>
+              r.station === station &&
+              r.requires !== undefined &&
+              "festival" in r.requires &&
+              r.requires.festival === festival.id,
+          ),
+        ).toBe(true);
+      }
+    }
+  });
+
+  test("the caravan docks on its days with six trades in tiers by the island rating", () => {
+    const [caravan] = content.caravans;
+    expect(caravan?.days).toEqual([3, 10, 17, 24]);
+    expect(caravan?.weather).toBe("weather.windy");
+    expect(caravan?.stock).toBe(6);
+    const wares = tradeList.filter((r) => r.station === caravan?.station);
+    expect(wares.length).toBeGreaterThanOrEqual(6);
+    const tiers = new Set(
+      wares.map((r) => (r.requires && "islandRating" in r.requires ? r.requires.islandRating : 0)),
+    );
+    expect([...tiers].sort()).toEqual([0, 2, 3, 4]);
+    // The glow bead is in the stock, and the dock is the Adventure chapter's reward.
+    expect(wares.some((r) => r.outputs[0]?.item === "item.glow_bead")).toBe(true);
+    expect(
+      questList
+        .find((q) => q.id === "quest.hearth.old_mossback")
+        ?.rewards.items?.some((one) => one.item === "item.caravan_dock"),
+    ).toBe(true);
+  });
+
+  test("Thatch sells the baskets now, and each new neighbor has a story of three steps", () => {
+    const basket = (who: string) =>
+      tradeList.filter(
+        (r) => r.station === `station.villager.${who}` && r.outputs[0]?.item.endsWith("_basket"),
+      );
+    expect(basket("fern")).toEqual([]);
+    expect(basket("thatch")).toHaveLength(3);
+    for (const who of ["basil", "thatch", "mabel", "thimble"]) {
+      expect(chainSteps.filter((step) => step.villager === `villager.${who}`)).toHaveLength(3);
+    }
+    expect(balance.wardrobe.tailor).toEqual({ hairs: 7, outfits: 7 });
+  });
+
+  test("the Life tab opens with the second Blooming, twelve quests and no capstone", () => {
+    const life = questList.filter((quest) => quest.tab === "life");
+    expect(life).toHaveLength(12);
+    expect(life.every((quest) => quest.opensWith === "bloom.2")).toBe(true);
+    expect(new Set(life.map((quest) => quest.chapter))).toEqual(
+      new Set(["cafe", "ranch", "tavern", "wardrobe", "fair"]),
+    );
+    expect(content.blooms.some((bloom) => bloom.capstone.startsWith("quest.life."))).toBe(false);
   });
 });

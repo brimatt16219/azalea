@@ -4,6 +4,7 @@ import { defineItem, defineQuest, defineSkill } from "./define";
 import { combatItems } from "./defs/combat";
 import { meadowItems } from "./defs/meadowShelf";
 import { mosswoodItems } from "./defs/mosswood";
+import { festivalItems } from "./defs/festivals";
 import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
@@ -61,6 +62,7 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...meadowItems,
     // The Rootcellar docks late in Hearth, and its rare satchel comes with it.
     ...mosswoodItems,
+    ...festivalItems,
     // House kits are sold by Linden, who arrives during Hearth.
     ...(townItems as readonly ItemDef[]).filter((item) => item.use?.kind === "kit"),
     // Furniture and dyes are made after the Blooming, some from metal.

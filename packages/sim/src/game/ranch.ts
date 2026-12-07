@@ -164,6 +164,7 @@ export function petAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: C
   }
   if (animal.pettedDay !== today) {
     next = { ...next, pettedDay: today };
+    draft.tally("petted");
     draft.out.push({ type: "petted", profileId: player.profileId, animal: animal.id });
   }
   setAnimal(draft, next);

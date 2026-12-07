@@ -1,4 +1,6 @@
 import type {
+  CaravanDef,
+  FestivalDef,
   AnimalDef,
   PetDef,
   FishDef,
@@ -60,6 +62,8 @@ export interface GameContent {
   readonly services?: readonly ServiceDef[];
   readonly animals?: readonly AnimalDef[];
   readonly pets?: readonly PetDef[];
+  readonly festivals?: readonly FestivalDef[];
+  readonly caravans?: readonly CaravanDef[];
   readonly blooms?: readonly BloomDef[];
   readonly rooms?: readonly RoomDef[];
   readonly dungeons?: readonly DungeonDef[];
@@ -115,6 +119,9 @@ export interface GameLookups extends ZoneLookups {
   /** Barn animals and pets (5.9). */
   animal(id: string): AnimalDef | undefined;
   pet(id: string): PetDef | undefined;
+  /** Festivals and the sky caravan (5.4, 5.14). */
+  readonly festivals: readonly FestivalDef[];
+  readonly caravans: readonly CaravanDef[];
   /** Every named and plain cooking recipe (6.7). */
   readonly cookRecipes: readonly CookRecipeDef[];
   fishDef(id: string): FishDef | undefined;
@@ -243,6 +250,8 @@ export function gameLookups(content: GameContent): GameLookups {
     service: (id) => (content.services ?? []).find((def) => def.id === id),
     animal: (id) => (content.animals ?? []).find((def) => def.id === id),
     pet: (id) => (content.pets ?? []).find((def) => def.id === id),
+    festivals: content.festivals ?? [],
+    caravans: content.caravans ?? [],
     cookRecipes: content.cookRecipes ?? [],
     fishDef: (id) => (content.fish ?? []).find((def) => def.id === id),
     villager: (id) => villagers.get(id),
