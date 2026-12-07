@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { balance } from "@azalea/content";
 import { passOverBudget, runPassChecks } from "./checks";
-import { overBudget, runLoad } from "./run";
+import { fastestOf, overBudget, runLoad } from "./run";
+import { runV04Checks, v04OverBudget } from "./v04";
 
 describe("the load script (14)", () => {
   test("bots really play: they break, place, and the world saves", async () => {
@@ -21,6 +23,9 @@ describe("the load script (14)", () => {
     expect(report.jobs.casts).toBeGreaterThan(0);
     expect(report.jobs.caught).toBeGreaterThan(0);
     expect(report.island).toMatchObject({ kitchen: 6, sprinklers: 4 });
+    // The v0.4 dungeon (spec 14): four bots fight a full zone of creatures all run.
+    expect(report.creatures.peak).toBe(balance.combat.creaturesPerZone);
+    expect(report.creatures.mean).toBeGreaterThan(balance.combat.creaturesPerZone - 2);
     expect(overBudget(report)).toEqual([]);
     // 1800 real ticks of a busy island: a few seconds here, more on a shared CI runner.
   }, 60_000);
@@ -30,6 +35,37 @@ describe("the load script (14)", () => {
     const [a, b] = [await run(), await run()];
     expect(a).toEqual(b);
   }, 60_000);
+
+  test("runs of one seed are taken tick by tick at their fastest", async () => {
+    let now = 0;
+    const slow = await runLoad({ bots: 2, seconds: 5, seed: 3, clock: () => (now += 1) });
+    let then = 0;
+    const fast = await runLoad({ bots: 2, seconds: 5, seed: 3, clock: () => (then += 0.5) });
+    // A busy moment in one run only: tick 50 of the fast run took 30 ms.
+    fast.times[50] = 30;
+    const both = fastestOf([slow, fast]);
+    expect(both.tickMs.worst).toBeLessThanOrEqual(1);
+    expect(both.times[50]).toBe(slow.times[50]);
+  }, 60_000);
+
+  test("the v0.4 scenes run whole and each does its work", () => {
+    let now = 0;
+    const v04 = runV04Checks(() => (now += 0.01));
+    expect(v04.did.harvested).toBeGreaterThan(0);
+    expect(v04.did.served).toBeGreaterThan(0);
+    expect(v04.did.pods).toBeGreaterThan(0);
+    expect(v04.did.moves).toBeGreaterThan(10);
+    expect(v04.dungeonRooms).toBeGreaterThanOrEqual(10);
+    expect(v04OverBudget(v04)).toEqual([]);
+    expect(
+      v04OverBudget({
+        ...v04,
+        festival: { meanMs: 3, worstMs: 12 },
+        dungeonMs: 6,
+        draughtsMs: 6,
+      }),
+    ).toHaveLength(4);
+  }, 120_000);
 
   test("the timed passes run whole, and a kitchen and a greenhouse are kept once found", () => {
     // Every clock read moves on by a tenth of a millisecond, so this is about what ran, not speed.
@@ -47,7 +83,7 @@ describe("the load script (14)", () => {
     const report = {
       bots: 8,
       ticks: 100,
-      tickMs: { mean: 2.5, p99: 9, worst: 12 },
+      tickMs: { mean: 2.5, p99: 9, worst: 12, firstSecondWorst: 14 },
       kbPerClientSecond: 25,
       broken: 0,
       placed: 3,
@@ -55,7 +91,9 @@ describe("the load script (14)", () => {
       saves: 1,
       jobs: { shipped: 0, cooked: 0, eaten: 0, casts: 0, caught: 0 },
       island: null,
+      creatures: { peak: 0, mean: 0 },
       bankedHourMs: 250,
+      times: new Float64Array(100),
     };
     expect(overBudget(report)).toHaveLength(5);
   });

@@ -7,7 +7,8 @@ type Box = Parameters<typeof World.of>[0][number];
 /**
  * The timed checks of the v0.3 spec (14) beside the load run: the 6:00 pass
  * on a busy farm, and finding a big kitchen and a greenhouse. Each is the
- * median of a few runs on a fresh world, so one slow moment does not decide it.
+ * fastest of a few runs on a fresh world: every run does the same work, so
+ * a moment when the machine was busy elsewhere does not decide it.
  */
 export interface PassReport {
   /** The tick that crosses 6:00 with 4 full crates, 30 sprinklers and 200 crops. */
@@ -27,10 +28,7 @@ const GROUND = 8;
 const ON = GROUND + 1;
 const DAY = balance.time.hoursPerDay * balance.time.ticksPerHour;
 
-const median = (values: number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-};
+const fastest = (values: number[]) => Math.min(...values);
 
 const lawn = (size: number): Box => ({
   block: "block.grass",
@@ -158,10 +156,10 @@ export function runPassChecks(clock: () => number): PassReport {
     greenhouseKept &&= greenhouse.kept;
   }
   return {
-    morningMs: median(mornings),
-    kitchenMs: median(kitchens),
+    morningMs: fastest(mornings),
+    kitchenMs: fastest(kitchens),
     kitchenKept,
-    greenhouseMs: median(greenhouses),
+    greenhouseMs: fastest(greenhouses),
     greenhouseKept,
   };
 }

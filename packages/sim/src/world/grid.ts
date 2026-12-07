@@ -139,24 +139,39 @@ export interface BlockChange {
  */
 export function setBlocks(grid: Grid, changes: readonly BlockChange[]): Grid {
   const copies = new Map<string, Uint16Array>();
+  // Changes come in runs within one chunk (a room, a row), so the last chunk is kept at hand.
+  let lastCx = Number.NaN;
+  let lastCy = Number.NaN;
+  let last: Uint16Array | undefined;
+  let lastKey = "";
+  /** Chunks a change cleared a cell of: only these can have become empty. */
+  const cleared = new Set<string>();
   for (const change of changes) {
     if (!inLayers(change.z)) continue;
     const cx = chunkCoord(change.x);
     const cy = chunkCoord(change.y);
-    const key = chunkKey(cx, cy);
-    let cells = copies.get(key);
+    let cells = cx === lastCx && cy === lastCy ? last : undefined;
     if (!cells) {
-      const existing = grid.chunks.get(key);
-      cells = existing ? existing.cells.slice() : new Uint16Array(CHUNK_CELLS);
-      copies.set(key, cells);
+      const key = chunkKey(cx, cy);
+      cells = copies.get(key);
+      if (!cells) {
+        const existing = grid.chunks.get(key);
+        cells = existing ? existing.cells.slice() : new Uint16Array(CHUNK_CELLS);
+        copies.set(key, cells);
+      }
+      lastCx = cx;
+      lastCy = cy;
+      last = cells;
+      lastKey = key;
     }
     cells[cellIndex(localCoord(change.x), localCoord(change.y), change.z)] = change.block;
+    if (change.block === 0) cleared.add(lastKey);
   }
   if (copies.size === 0) return grid;
 
   const chunks = new Map(grid.chunks);
   for (const [key, cells] of copies) {
-    if (cells.every((cell) => cell === 0)) {
+    if (cleared.has(key) && cells.every((cell) => cell === 0)) {
       chunks.delete(key);
       continue;
     }

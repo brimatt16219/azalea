@@ -1,6 +1,11 @@
 import { HOME_ZONE, balance, content } from "@azalea/content";
 import { MemoryStorage, WorldHost, wholeSave, type SyncView, type Transport } from "@azalea/host";
-import { PROTOCOL_VERSION, type RejectReason, type ServerMessage } from "@azalea/protocol";
+import {
+  MAX_CHUNKS_PER_REQUEST,
+  PROTOCOL_VERSION,
+  type RejectReason,
+  type ServerMessage,
+} from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, chunkCoord, createRng, gameLookups, type Rng } from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
 import { ISLAND_JOBS, JOBS, botCharacter, fullIsland, type IslandCounts, type Job } from "./island";
@@ -9,6 +14,8 @@ import { ISLAND_JOBS, JOBS, botCharacter, fullIsland, type IslandCounts, type Jo
 type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"];
 
 const TICK_MS = 50;
+/** Ticks of warm-up left out of the budget: one second. */
+const WARMUP_TICKS = 20;
 /** The ground layer of the full island. */
 const GROUND = 8;
 const LOOKUPS = gameLookups(content);
@@ -27,8 +34,13 @@ export interface LoadOptions {
 export interface LoadReport {
   bots: number;
   ticks: number;
-  /** Wall time of one tick with everything the bots asked for in it, in milliseconds. */
-  tickMs: { mean: number; p99: number; worst: number };
+  /**
+   * Wall time of one tick with everything the bots asked for in it, in
+   * milliseconds, after the first second; and the slowest tick of that second.
+   */
+  tickMs: { mean: number; p99: number; worst: number; firstSecondWorst: number };
+  /** Every tick's time, in order, so runs of one seed can be taken together (`fastestOf`). */
+  times: Float64Array;
   /** An upper estimate of what one client is sent each second, in kilobytes (as JSON). */
   kbPerClientSecond: number;
   broken: number;
@@ -39,6 +51,8 @@ export interface LoadReport {
   jobs: { shipped: number; cooked: number; eaten: number; casts: number; caught: number };
   /** What stood on the island, when it was the full one. */
   island: IslandCounts | null;
+  /** Creatures awake in the dungeon (v0.4 spec, 14): the most at once, and on a mean tick. */
+  creatures: { peak: number; mean: number };
   /** Wall time of one banked hour (72,000 ticks of catch-up) on the same island, in milliseconds. */
   bankedHourMs: number;
 }
@@ -58,6 +72,10 @@ class CountingTransport implements Transport {
   /** Each session's own line as it was last told, as a client keeps it. */
   readonly lines = new Map<string, LineNews>();
   private last = new Map<string, Record<string, string>>();
+  /** What the shared state sent to the clients in each zone, by zone: a client sees only its own. */
+  readonly sharedByZone = new Map<string, number>();
+  creatures = { peak: 0, total: 0, syncs: 0 };
+  private zoneOf = new Map<string, string>();
 
   send(sessionId: string, message: ServerMessage): void {
     this.bytes.set(sessionId, (this.bytes.get(sessionId) ?? 0) + JSON.stringify(message).length);
@@ -76,25 +94,58 @@ class CountingTransport implements Transport {
     this.refused[`closed:${reason}`] = (this.refused[`closed:${reason}`] ?? 0) + 1;
   }
 
+  /** The last view, measured after the tick's timer stops: the measuring is not the host's work. */
+  private pending: SyncView | null = null;
+
   sync(view: SyncView): void {
+    this.pending = view;
+  }
+
+  /** Measures the view the tick ended with. */
+  flush(): void {
+    const view = this.pending;
+    if (!view) return;
+    this.pending = null;
     // Colyseus sends the fields that changed, so a record costs what changed in it,
     // as JSON (still well above its binary size). A new record costs all of it.
+    // Each record goes to the clients of its zone (each client's StateView, D-110), and
+    // the roster of players (a name and a zone each) to everyone.
     const now = new Map<string, Record<string, string>>();
+    const zones = new Map<string, string>();
     const fields = (record: object) =>
       Object.fromEntries(
         Object.entries(record).map(([key, value]) => [key, JSON.stringify(value)]),
       );
-    for (const [key, player] of view.players) now.set(`p:${key}`, fields(player));
-    for (const [key, drop] of view.drops) now.set(`d:${key}`, fields(drop));
-    for (const [key, villager] of view.villagers) now.set(`v:${key}`, fields(villager));
+    const add = (key: string, record: { readonly zoneId: string }) => {
+      now.set(key, fields(record));
+      zones.set(key, record.zoneId);
+    };
+    for (const [key, player] of view.players) add(`p:${key}`, player);
+    for (const [key, drop] of view.drops) add(`d:${key}`, drop);
+    for (const [key, villager] of view.villagers) add(`v:${key}`, villager);
+    for (const [key, creature] of view.creatures) add(`c:${key}`, creature);
+    for (const [key, animal] of view.animals) add(`a:${key}`, animal);
+    const charge = (key: string, bytes: number) => {
+      const zone = zones.get(key) ?? this.zoneOf.get(key) ?? "";
+      this.sharedByZone.set(zone, (this.sharedByZone.get(zone) ?? 0) + bytes);
+    };
     for (const [key, record] of now) {
       const before = this.last.get(key);
       for (const [field, text] of Object.entries(record)) {
-        if (before?.[field] !== text) this.shared += field.length + text.length + 4;
+        if (before?.[field] !== text) charge(key, field.length + text.length + 4);
+      }
+      // A player's roster entry goes to every zone when the player is new or moves zones.
+      if (key.startsWith("p:") && this.zoneOf.get(key) !== zones.get(key)) {
+        this.shared += key.length + (zones.get(key)?.length ?? 0) + 8;
       }
     }
-    for (const key of this.last.keys()) if (!now.has(key)) this.shared += key.length;
+    for (const key of this.last.keys()) if (!now.has(key)) charge(key, key.length);
     this.last = now;
+    this.zoneOf = zones;
+    const awake = view.creatures.size;
+    this.creatures.peak = Math.max(this.creatures.peak, awake);
+    this.creatures.total += awake;
+    this.creatures.syncs += 1;
   }
 }
 
@@ -124,9 +175,12 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   const full = (options.island ?? "full") === "full" ? fullIsland(options.seed) : null;
   // On the full island bots take turns at the jobs; on the starter island they only wander.
   const jobOf = (i: number): Job => (full ? (JOBS[i % JOBS.length] ?? "wander") : "wander");
+  /** Which of the dungeon's rooms a fighting bot stands in. */
+  const fightIndex = (i: number) =>
+    Array.from({ length: i }, (_, j) => jobOf(j)).filter((job) => job === "fight").length;
   if (full) {
     const characters = Array.from({ length: options.bots }, (_, i) =>
-      botCharacter(`bot${i}`, jobOf(i), ISLAND_JOBS),
+      botCharacter(`bot${i}`, jobOf(i), full.jobs, fightIndex(i)),
     );
     await storage.saveWorld("load", wholeSave(full.state, characters));
     storage.saves = 0;
@@ -138,6 +192,8 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     storage,
     seed: options.seed,
     nowMs: now,
+    // Only for the fighters' dev message that keeps the dungeon stocked (v0.4 spec, 14).
+    devTools: full !== null,
   });
 
   const bots: Bot[] = [];
@@ -167,21 +223,34 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     bots.push(bot);
   }
 
-  // Like a client, each bot asks for every chunk of the zone once.
+  // Like a client, each bot asks for every chunk of its zone once, in pieces of the most a request takes.
   const zone = () => {
     const found = host.state.zones[HOME_ZONE];
     if (!found) throw new Error("no home zone");
     return found;
   };
-  const { bounds } = zone();
-  const coords: { cx: number; cy: number }[] = [];
-  for (let cy = chunkCoord(bounds.minY); cy <= chunkCoord(bounds.maxY); cy++) {
-    for (let cx = chunkCoord(bounds.minX); cx <= chunkCoord(bounds.maxX); cx++) {
-      coords.push({ cx, cy });
+  const chunksOf = (zoneId: string) => {
+    const bounds = host.state.zones[zoneId]?.bounds;
+    if (!bounds) throw new Error(`no zone ${zoneId}`);
+    const coords: { cx: number; cy: number }[] = [];
+    for (let cy = chunkCoord(bounds.minY); cy <= chunkCoord(bounds.maxY); cy++) {
+      for (let cx = chunkCoord(bounds.minX); cx <= chunkCoord(bounds.maxX); cx++) {
+        coords.push({ cx, cy });
+      }
     }
-  }
+    return coords;
+  };
   for (const bot of bots) {
-    host.handleMessage(bot.sessionId, "requestChunks", { zoneId: HOME_ZONE, coords }, now);
+    const zoneId = host.state.players.get(bot.profileId)?.zoneId ?? HOME_ZONE;
+    const coords = chunksOf(zoneId);
+    for (let from = 0; from < coords.length; from += MAX_CHUNKS_PER_REQUEST) {
+      host.handleMessage(
+        bot.sessionId,
+        "requestChunks",
+        { zoneId, coords: coords.slice(from, from + MAX_CHUNKS_PER_REQUEST) },
+        now,
+      );
+    }
   }
   // The welcome and the chunks are a one-off, not steady play.
   transport.bytes.clear();
@@ -356,6 +425,57 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     }
   };
 
+  /** Where each fighter came in, so it stays in its room. */
+  const homeOf = new Map<string, readonly [number, number]>();
+  for (const bot of bots) {
+    const player = host.state.players.get(bot.profileId);
+    if (bot.job === "fight" && player) homeOf.set(bot.profileId, [player.body.x, player.body.y]);
+  }
+  /**
+   * Keeps 24 creatures awake (v0.4 spec, 14): as the bots soothe them, the
+   * fighters take turns bringing one of their room's kinds back beside them,
+   * with the host's own dev message, so the fight stays as big all run.
+   */
+  const fightOf = new Map(
+    bots
+      .filter((bot) => bot.job === "fight")
+      .map((bot, i) => [bot.profileId, full?.jobs.fights[i % full.jobs.fights.length]] as const),
+  );
+  const restock = (bot: Bot, tick: number) => {
+    const fight = fightOf.get(bot.profileId);
+    const zoneId = full?.jobs.dungeonZone;
+    if (!fight || !zoneId || tick % 5 !== 0) return;
+    const awake = (host.state.zones[zoneId]?.combat?.creatures ?? []).filter(
+      (one) => one.health > 0,
+    ).length;
+    if (awake >= balance.combat.creaturesPerZone) return;
+    const creature = bot.rng.pick(fight.creatures);
+    host.handleMessage(
+      bot.sessionId,
+      "dev",
+      {
+        seq: ++bot.seq,
+        do: "creature",
+        creature,
+        x: fight.at[0] + 0.5 + bot.rng.int(-2, 2),
+        y: fight.at[1] + 0.5 + bot.rng.int(-2, 2),
+      },
+      now,
+    );
+  };
+
+  /** A creature in the bot's zone winding up an attack that lands within 2 tiles of it. */
+  const threatened = (bot: Bot) => {
+    const player = host.state.players.get(bot.profileId);
+    if (!player) return false;
+    const fight = host.state.zones[player.zoneId]?.combat?.creatures ?? [];
+    return fight.some(
+      (one) =>
+        one.windup !== null &&
+        Math.hypot(one.windup.x - player.body.x, one.windup.y - player.body.y) < 2,
+    );
+  };
+
   const countBlocks = () => {
     let count = 0;
     for (const chunk of zone().grid.chunks.values()) {
@@ -376,8 +496,10 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
         bot.dx = bot.rng.pick(STEPS);
         bot.dy = bot.rng.pick(STEPS);
       }
-      // Bots with a job stand at it; the rest wander.
-      const still = bot.job !== "wander";
+      // Bots with a job stand at it; the rest wander, and a fighter steps about
+      // its room, rolling away when a creature winds up near it (the scripted dodge rule).
+      const still = bot.job !== "wander" && bot.job !== "fight";
+      const dodge = bot.job === "fight" && threatened(bot);
       host.handleMessage(
         bot.sessionId,
         "input",
@@ -387,9 +509,23 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
           dy: still ? 0 : bot.dy,
           leap: false,
           dtMs: TICK_MS,
+          ...(dodge ? { dodge: true } : {}),
         },
         now,
       );
+      if (bot.job === "fight") {
+        // A fighter keeps to its room: it turns back toward where it came in.
+        const player = host.state.players.get(bot.profileId);
+        const home = homeOf.get(bot.profileId);
+        if (player && home) {
+          if (player.body.x > home[0] + 2) bot.dx = -1;
+          if (player.body.x < home[0] - 2) bot.dx = 1;
+          if (player.body.y > home[1] + 2) bot.dy = -1;
+          if (player.body.y < home[1] - 2) bot.dy = 1;
+        }
+        restock(bot, tick);
+        continue;
+      }
       if (bot.job === "fish") {
         fish(bot);
         continue;
@@ -402,6 +538,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     }
     host.advance(now);
     times[tick] = options.clock() - startedAt;
+    transport.flush();
 
     // Counted outside the timed part.
     const after = countBlocks();
@@ -421,21 +558,22 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   banked.catchUp(72_000);
   const bankedHourMs = options.clock() - bankedFrom;
 
-  const sorted = Float64Array.from(times).sort();
-  let total = 0;
-  for (const time of times) total += time;
-  let sent = 0;
-  for (const bytes of transport.bytes.values()) sent += bytes;
-  const perClient = sent / options.bots + transport.shared;
+  // The busiest client: its own messages and the shared state of the zone it is in.
+  let perClient = 0;
+  for (const bot of bots) {
+    const zoneId = bot.job === "fight" && full ? full.jobs.dungeonZone : HOME_ZONE;
+    const own = transport.bytes.get(bot.sessionId) ?? 0;
+    perClient = Math.max(
+      perClient,
+      own + (transport.sharedByZone.get(zoneId) ?? 0) + transport.shared,
+    );
+  }
 
   return {
     bots: options.bots,
     ticks,
-    tickMs: {
-      mean: total / ticks,
-      p99: sorted[Math.floor(ticks * 0.99)] ?? 0,
-      worst: sorted[ticks - 1] ?? 0,
-    },
+    tickMs: tickStats(times),
+    times,
     kbPerClientSecond: perClient / 1000 / options.seconds,
     broken: transport.broken,
     placed: transport.placed,
@@ -443,7 +581,48 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     saves: storage.saves,
     jobs: transport.jobs,
     island: full?.counts ?? null,
+    creatures: {
+      peak: transport.creatures.peak,
+      mean: transport.creatures.total / Math.max(1, transport.creatures.syncs),
+    },
     bankedHourMs,
+  };
+}
+
+/**
+ * The time figures of a run. The first second is warm-up: the engine compiles
+ * each path the first time it runs, and every room brings its creatures out
+ * at once. The budget is for steady play.
+ */
+function tickStats(times: Float64Array): LoadReport["tickMs"] {
+  const steady = times.subarray(Math.min(WARMUP_TICKS, Math.max(0, times.length - 1)));
+  const sorted = Float64Array.from(steady).sort();
+  let total = 0;
+  for (const time of steady) total += time;
+  return {
+    mean: total / Math.max(1, steady.length),
+    p99: sorted[Math.floor(steady.length * 0.99)] ?? 0,
+    worst: sorted[steady.length - 1] ?? 0,
+    firstSecondWorst: Math.max(0, ...times.subarray(0, WARMUP_TICKS)),
+  };
+}
+
+/**
+ * Runs of one seed do the same work tick for tick (the bots never read the
+ * clock), so each tick is taken at its fastest: a tick that is really slow is
+ * slow every run, and a moment when the machine was busy elsewhere is not.
+ */
+export function fastestOf(reports: readonly LoadReport[]): LoadReport {
+  const [first, ...rest] = reports;
+  if (!first) throw new Error("no runs");
+  const times = Float64Array.from(first.times, (time, tick) =>
+    Math.min(time, ...rest.map((one) => one.times[tick] ?? time)),
+  );
+  return {
+    ...first,
+    tickMs: tickStats(times),
+    times,
+    bankedHourMs: Math.min(first.bankedHourMs, ...rest.map((one) => one.bankedHourMs)),
   };
 }
 

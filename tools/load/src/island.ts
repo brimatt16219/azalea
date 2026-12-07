@@ -1,9 +1,12 @@
-import { HOME_ZONE, balance, content } from "@azalea/content";
+import { GROUND_Z, HOME_ZONE, balance, content, type PlacedRoom } from "@azalea/content";
 import type { CharacterState } from "@azalea/host";
 import {
   VILLAGER_MOOD,
   NEW_CHARACTER,
+  blockAt,
   gameLookups,
+  openDungeon,
+  roomsOf,
   type GameState,
   type ItemStack,
   type TileEntity,
@@ -59,11 +62,35 @@ export interface Jobs {
   /** A bot casts from the east edge into the open sky beyond it. */
   fishFrom: Cell;
   fishAt: Cell;
+  /** The dungeon's zone, and a spot in each of its busiest fight rooms, one per fighting bot. */
+  dungeonZone: string;
+  fights: readonly Fight[];
 }
 
-export type Job = "wander" | "ship" | "cook" | "fish";
-/** Two bots of each job among eight. */
-export const JOBS: readonly Job[] = ["wander", "ship", "cook", "fish"];
+/** Where a fighting bot stands, and the creatures its room brings out. */
+export interface Fight {
+  at: Cell;
+  creatures: readonly string[];
+}
+
+export type Job = "wander" | "ship" | "cook" | "fish" | "fight";
+/**
+ * Among eight, four stay home at a job each and four fight in the dungeon
+ * (v0.4 spec, 14). Fewer bots take the home jobs first.
+ */
+export const JOBS: readonly Job[] = [
+  "wander",
+  "ship",
+  "cook",
+  "fish",
+  "fight",
+  "fight",
+  "fight",
+  "fight",
+];
+
+/** The docked dungeon of the load island. */
+export const LOAD_DUNGEON = "dungeon.hollow_burrow";
 
 /** The v0.3 corner of the island (v0.3 spec, 8): a Foundry, two furnaces, a kitchen, a crate. */
 const V3 = {
@@ -85,12 +112,48 @@ const V3 = {
   ],
 } as const;
 
-export const ISLAND_JOBS: Jobs = {
+export const ISLAND_JOBS: Omit<Jobs, "dungeonZone" | "fights"> = {
   crate: V3.crate,
   pot: V3.kitchenAt,
   fishFrom: [LAWN.to, 7],
   fishAt: [LAWN.to + 1, 7],
 };
+
+/**
+ * The fight rooms with the most creatures, not the trial or a boss's room, and
+ * in each the first spawn cell with open ground under it: where a fighting
+ * bot stands, so the room brings its creatures out around it.
+ */
+function fightSpots(state: GameState): { zoneId: string; spots: Fight[] } {
+  const dungeon = content.dungeons.find((one) => one.id === LOAD_DUNGEON);
+  if (!dungeon) throw new Error(`no ${LOAD_DUNGEON}`);
+  const zone = state.zones[dungeon.template];
+  if (!zone) throw new Error("the dungeon did not open");
+  const fighters = (room: PlacedRoom) =>
+    (room.def.spawns ?? []).filter((one) => {
+      const def = LOOKUPS.creature(one.creature);
+      return def && def.behavior !== "boss" && !def.brittle;
+    });
+  const rooms = roomsOf(dungeon, LOOKUPS)
+    .filter((room) =>
+      (room.def.spawns ?? []).every((one) => LOOKUPS.creature(one.creature)?.behavior !== "boss"),
+    )
+    .sort((a, b) => fighters(b).length - fighters(a).length || a.x - b.x);
+  const spots: Fight[] = [];
+  for (const room of rooms) {
+    for (const spawn of fighters(room)) {
+      const x = room.x + spawn.at[0];
+      const y = room.y + spawn.at[1] + 1;
+      const open =
+        blockAt(zone.grid, x, y, GROUND_Z) !== 0 && blockAt(zone.grid, x, y, GROUND_Z + 1) === 0;
+      if (open) {
+        spots.push({ at: [x, y], creatures: fighters(room).map((one) => one.creature) });
+        break;
+      }
+    }
+  }
+  return { zoneId: dungeon.template, spots };
+}
 
 /**
  * A full v0.2 island for the load check (docs/23-milestone-v0.2-spec.md, 14):
@@ -99,7 +162,11 @@ export const ISLAND_JOBS: Jobs = {
  * homes with their villagers, and the first Blooming done. The bots arrive in
  * the middle of it, at the zone's spawn.
  */
-export function fullIsland(seed: number): { state: GameState; counts: IslandCounts } {
+export function fullIsland(seed: number): {
+  state: GameState;
+  counts: IslandCounts;
+  jobs: Jobs;
+} {
   const boxes: Box[] = [
     {
       block: "block.dirt",
@@ -250,15 +317,26 @@ export function fullIsland(seed: number): { state: GameState; counts: IslandCoun
     };
   });
 
-  const state: GameState = {
+  const island: GameState = {
     ...world.state,
     zones: { ...world.state.zones, [zoneId]: { ...zone, tileEntities: stocked } },
     blooms: 1,
     flags: { ...world.state.flags, "bloom.1": true },
     villagers,
   };
+  // The Hollow Burrow docked at the island's edge (v0.4 spec, 14).
+  const dungeon = content.dungeons.find((one) => one.id === LOAD_DUNGEON);
+  if (!dungeon) throw new Error(`no ${LOAD_DUNGEON}`);
+  const state = openDungeon(
+    island,
+    dungeon,
+    { content, balance },
+    { zoneId, x: LAWN.from + 0.5, y: 0.5, h: 2 * ON },
+  );
+  const fights = fightSpots(state);
   return {
     state,
+    jobs: { ...ISLAND_JOBS, dungeonZone: fights.zoneId, fights: fights.spots },
     counts: {
       machines: MACHINES.length + 1 + V3.furnaces.length,
       crops,
@@ -301,15 +379,19 @@ function stock(entity: TileEntity): TileEntity {
  * A bot's saved character, so it comes in where its job is, with what the job
  * takes: turnips to ship, a rod to fish, soup already in its cookbook.
  */
-export function botCharacter(profileId: string, job: Job, jobs: Jobs): CharacterState {
+export function botCharacter(profileId: string, job: Job, jobs: Jobs, index = 0): CharacterState {
+  const fightAt = jobs.fights[index % Math.max(1, jobs.fights.length)];
+  if (job === "fight" && !fightAt) throw new Error("the dungeon has no fight room to stand in");
   const at: Cell =
-    job === "ship"
-      ? [jobs.crate[0], jobs.crate[1] - 1]
-      : job === "cook"
-        ? [jobs.pot[0], jobs.pot[1] - 1]
-        : job === "fish"
-          ? jobs.fishFrom
-          : [2, 0];
+    job === "fight" && fightAt
+      ? fightAt.at
+      : job === "ship"
+        ? [jobs.crate[0], jobs.crate[1] - 1]
+        : job === "cook"
+          ? [jobs.pot[0], jobs.pot[1] - 1]
+          : job === "fish"
+            ? jobs.fishFrom
+            : [2, 0];
   const size = balance.inventory.hotbarSlots + balance.inventory.bagSlots;
   const items: ItemStack[] = [
     { item: "item.wood_rod", count: 1 },
@@ -320,12 +402,17 @@ export function botCharacter(profileId: string, job: Job, jobs: Jobs): Character
   if (job === "ship") {
     while (items.length < size) items.push({ item: "item.turnip", count: 64 });
   }
+  // A fighter carries the twig blade and stands in a room of the dungeon.
+  const weapons = NEW_CHARACTER.weapons.map((slot, i) =>
+    job === "fight" && i === 0 ? { item: "item.twig_blade", count: 1 } : slot,
+  );
   return {
     ...NEW_CHARACTER,
     profileId,
     name: profileId,
     appearance: { hair: 0, outfit: 0 },
-    zoneId: HOME_ZONE,
+    zoneId: job === "fight" ? jobs.dungeonZone : HOME_ZONE,
+    weapons,
     pos: { x: at[0] + 0.5, y: at[1] + 0.5, h: 2 * ON },
     inventory: Array.from({ length: size }, (_, slot) => items[slot] ?? null),
     selected: 0,
