@@ -1,6 +1,7 @@
 import { craftsTileEntities } from "./crafts";
 import { townTileEntities } from "./town";
 import { kitchenTileEntities } from "./kitchen";
+import { homeTileEntities } from "./home";
 import { watersTileEntities } from "./waters";
 import { balance } from "../balance";
 import { defineTileEntity } from "../define";
@@ -415,9 +416,9 @@ export const tileEntities = [
     footprint: [1, 1],
     blocksMovement: true,
     breakable: furniture("item.bed"),
-    components: [{ kind: "bed" }],
+    components: [{ kind: "bed" }, { kind: "furniture", comfort: 2, set: "rustic" }],
     sprite: "te.bed.idle",
-    tags: [],
+    tags: ["furniture", "set.rustic"],
   }),
   // A seat makes a room comfortable: one of the things a villager's home needs (6.11).
   defineTileEntity({
@@ -426,9 +427,9 @@ export const tileEntities = [
     footprint: [1, 1],
     blocksMovement: true,
     breakable: furniture("item.stool"),
-    components: [{ kind: "seat" }],
+    components: [{ kind: "seat" }, { kind: "furniture", comfort: 1, set: "rustic" }],
     sprite: "te.stool.idle",
-    tags: [],
+    tags: ["furniture", "set.rustic"],
   }),
   // v0.2 stage D, the garden (5.2).
   crop("carrot", 4, true),
@@ -524,4 +525,6 @@ export const tileEntities = [
   ...craftsTileEntities,
   ...dungeonTileEntities,
   ...townTileEntities,
+  // v0.4 stage E, Home.
+  ...homeTileEntities,
 ] as const;

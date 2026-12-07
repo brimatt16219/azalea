@@ -3,6 +3,7 @@ import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
 import { townRecipes } from "./town";
+import { homeRecipes } from "./home";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import type { Condition } from "../schema";
@@ -641,4 +642,5 @@ export const recipes = [
   ...craftsRecipes,
   ...combatRecipes,
   ...townRecipes,
+  ...homeRecipes,
 ] as const;

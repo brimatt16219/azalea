@@ -7,6 +7,7 @@ import { craftsItems } from "./defs/crafts";
 import { FIELD_CROPS, fieldsItems } from "./defs/fields";
 import { forgeItems } from "./defs/forge";
 import { foundryItems } from "./defs/foundry";
+import { homeItems } from "./defs/home";
 import { kitchenItems } from "./defs/kitchen";
 import { townItems } from "./defs/town";
 import { checkReachability } from "./reachability";
@@ -58,6 +59,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...meadowItems,
     // House kits are sold by Linden, who arrives during Hearth.
     ...(townItems as readonly ItemDef[]).filter((item) => item.use?.kind === "kit"),
+    // Furniture and dyes are made after the Blooming, some from metal.
+    ...homeItems,
   ].map((item) => item.id),
 );
 

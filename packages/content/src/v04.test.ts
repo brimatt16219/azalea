@@ -452,3 +452,76 @@ describe("v0.4 stage D content, Hospitality (docs/25-milestone-v0.4-spec.md, 5.7
     expect(chapter).toHaveLength(6);
   });
 });
+
+describe("v0.4 stage E content, Home (docs/25-milestone-v0.4-spec.md, 5.10)", () => {
+  type Furniture = { kind: string; comfort?: number; set?: string; dye?: true };
+  const furnitureOf = (te: (typeof content.tileEntities)[number]) =>
+    (te.components as readonly Furniture[]).find((one) => one.kind === "furniture");
+  const items = content.items as readonly ItemDef[];
+
+  test("four furniture sets of twelve pieces, each placed from an item made at the workbench", () => {
+    for (const set of ["rustic", "garden", "cafe", "cloud"] as const) {
+      const pieces = content.tileEntities.filter((te) => furnitureOf(te)?.set === set);
+      expect(pieces, set).toHaveLength(12);
+      for (const te of pieces) {
+        expect(te.tags).toContain(`set.${set}`);
+        const item = items.find((one) => one.places === te.id);
+        expect(item, te.id).toBeDefined();
+        expect(recipes.some((one) => one.outputs.some((out) => out.item === item?.id))).toBe(true);
+      }
+    }
+    // Every piece gives 0 to 3 comfort; seats and beds keep their own components.
+    for (const te of content.tileEntities) {
+      const comfort = furnitureOf(te)?.comfort;
+      if (comfort !== undefined) expect(comfort).toBeLessThanOrEqual(3);
+    }
+    const bed = content.tileEntities.find((te) => te.id === "te.puff_bed");
+    expect(bed && furnitureOf(bed)).toBeDefined();
+  });
+
+  test("plus four paths, three fences and a gate, two lamps, a sign, a mirror and a game table", () => {
+    const blocks = content.blocks.map((one) => one.id);
+    for (const path of ["flagstone_path", "brick_path", "plank_path", "pebble_path"]) {
+      expect(blocks).toContain(`block.${path}`);
+    }
+    const kinds = (id: string) =>
+      content.tileEntities.find((te) => te.id === id)?.components.map((one) => one.kind) ?? [];
+    expect(kinds("te.wood_gate")).toContain("door");
+    expect(kinds("te.lamp_post")).toContain("light");
+    expect(kinds("te.stone_lamp")).toContain("light");
+    expect(kinds("te.sign")).toContain("sign");
+    expect(kinds("te.mirror")).toContain("mirror");
+    expect(kinds("te.game_table")).toContain("gameTable");
+    for (const fence of ["wood_fence", "picket_fence", "iron_fence"]) {
+      expect(kinds(`te.${fence}`)).toContain("furniture");
+    }
+  });
+
+  test("185: six dyes from the six flowers, and every dye-able piece has a look for each", () => {
+    const dyes = items.filter((one) => one.dye !== undefined);
+    expect(dyes.map((one) => one.dye).sort()).toEqual([
+      "blue",
+      "green",
+      "orange",
+      "red",
+      "white",
+      "yellow",
+    ]);
+    for (const dye of dyes) {
+      const made = recipes.find((one) => one.outputs.some((out) => out.item === dye.id));
+      const input = made?.inputs[0]?.ref;
+      expect(
+        input && "item" in input ? items.find((i) => i.id === input.item)?.tags : [],
+      ).toContain("flower");
+    }
+    const dyeable = content.tileEntities.filter((te) => furnitureOf(te)?.dye);
+    expect(dyeable.length).toBeGreaterThanOrEqual(9);
+    // Without the art, the validator asks for each dye-able piece in each dye's look.
+    const drawn = new Set(content.tileEntities.map((te) => te.sprite));
+    const missing = validateContent(content as RawContent, { spriteIds: drawn }).issues.filter(
+      (issue) => issue.path.endsWith(".dye"),
+    );
+    expect(missing).toHaveLength(dyeable.length * dyes.length);
+    expect(missing[0]?.code).toBe("missing_sprite");
+  });
+});

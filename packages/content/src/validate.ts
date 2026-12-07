@@ -1479,6 +1479,15 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
   }
 
+  // Dyes (5.10, acceptance 185): every dye-able piece is drawn in every dye's look.
+  for (const te of tileEntities) {
+    const furniture = te.components.find((one) => one.kind === "furniture");
+    if (!furniture || furniture.kind !== "furniture" || !furniture.dye) continue;
+    for (const item of items) {
+      if (item.dye) checkSprite(`tileEntities[${te.id}].dye`, mutationLook(te.sprite, item.dye));
+    }
+  }
+
   // Named recipes (5.6): a cooking station makes them, each need names food
   // that exists, the dish is a dish and every buff is a modifier.
   const cookingStations = new Set(

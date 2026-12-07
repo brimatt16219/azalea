@@ -3035,5 +3035,58 @@
         "warm_3": "leaf_3"
       }
     }
+  },
+  "item.dye": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.rag_rug.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.cafe_rug.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.soft_rug.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.puff_chair.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.puff_bed.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.cafe_stool.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.rustic_lamp.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.pendant_lamp.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "te.dream_lamp.idle": {
+    "looks": [
+      "dye"
+    ]
+  },
+  "block.pebble_path.top": {
+    "edges": "rough"
   }
 }
