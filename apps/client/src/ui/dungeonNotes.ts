@@ -1,4 +1,12 @@
-import { FLOOR_SCREENS, HOME_ZONE, SCREEN, type StringKey } from "@azalea/content";
+import {
+  FLOOR_SCREENS,
+  HOME_ZONE,
+  SCREEN,
+  floorOrigin,
+  layoutOf,
+  type StringKey,
+} from "@azalea/content";
+import type { DungeonView } from "@azalea/protocol";
 import type { DungeonEvent } from "../net/WorldMirror";
 import { lookups } from "../net/WorldMirror";
 import { t } from "../i18n";
@@ -28,9 +36,13 @@ export function placeAt(
   if (zoneId === HOME_ZONE) return "ui.place.home";
   const def = dungeon ? lookups.dungeon(dungeon) : undefined;
   if (!def) return null;
-  const index = Math.floor(x / (FLOOR_SCREENS * SCREEN.w));
-  const floor = def.floors[Math.max(0, Math.min(def.floors.length - 1, index))];
+  const floor = def.floors[Math.min(def.floors.length - 1, floorIndexAt(x))];
   return (floor?.name as StringKey | undefined) ?? null;
+}
+
+/** Which floor of a dungeon a spot is on: floors lie side by side, the surface first (D-109). */
+export function floorIndexAt(x: number): number {
+  return Math.max(0, Math.floor(x / (FLOOR_SCREENS * SCREEN.w)));
 }
 
 /** The name of a dungeon's island: its first floor, the surface (D-109). */
@@ -73,4 +85,67 @@ export function dungeonNote(event: DungeonEvent, me: string | null): Note | null
       return { key: "ui.toast.trialWave", vars: { wave: event.wave + 1, waves } };
     }
   }
+}
+
+/** One room of the map: where it lies on its floor, in tiles, and what is known of it. */
+export interface MapRoom {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly cleared: boolean;
+  readonly solved: boolean;
+  readonly here: boolean;
+}
+
+/**
+ * The rooms of the floor we stand on, for the map (D-106). With the
+ * dungeon's map in the bag every room shows; without it, the rooms the group
+ * has cleared or solved and the one we are in.
+ */
+export function floorMap(
+  view: DungeonView | null,
+  at: { x: number; y: number } | null,
+  hasMap: boolean,
+): { floor: number; w: number; h: number; rooms: MapRoom[] } | null {
+  const def = view ? lookups.dungeon(view.dungeon) : undefined;
+  if (!view || !def || !at) return null;
+  const floor = Math.min(def.floors.length - 1, floorIndexAt(at.x));
+  const [ox, oy] = floorOrigin(floor);
+  const rooms: MapRoom[] = [];
+  let w = 0;
+  let h = 0;
+  for (const placed of layoutOf(def, lookups.room)) {
+    if (placed.floorIndex !== floor) continue;
+    const x = placed.x - ox;
+    const y = placed.y - oy;
+    w = Math.max(w, x + placed.w);
+    h = Math.max(h, y + placed.h);
+    const here =
+      at.x >= placed.x &&
+      at.x < placed.x + placed.w &&
+      at.y >= placed.y &&
+      at.y < placed.y + placed.h;
+    const cleared = view.cleared.includes(placed.def.id);
+    const solved = view.solved.includes(placed.def.id);
+    if (!hasMap && !here && !cleared && !solved) continue;
+    rooms.push({ id: placed.def.id, x, y, w: placed.w, h: placed.h, cleared, solved, here });
+  }
+  return { floor, w, h, rooms };
+}
+
+/** The items that map a dungeon: those tagged `map` that its own chests hold. */
+export function dungeonMapItems(dungeon: string): string[] {
+  const def = lookups.dungeon(dungeon);
+  if (!def) return [];
+  const found = new Set<string>();
+  for (const placed of layoutOf(def, lookups.room)) {
+    for (const chest of placed.def.chests ?? []) {
+      for (const { item } of chest.items ?? []) {
+        if (lookups.item(item)?.tags?.includes("map")) found.add(item);
+      }
+    }
+  }
+  return [...found];
 }

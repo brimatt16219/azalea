@@ -56,6 +56,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** We came into a new place (home, or a floor of a dungeon): its name shows for a while (7.2). */
   "world:place": { key: StringKey };
   /** The boss of the fight we are in (its def and health out of 255), or none. */
+  /** The dungeon floor we stand on, by index, or null outside a dungeon (D-109). */
+  "world:floor": { index: number | null };
   "world:boss": { boss: { def: string; health: number } | null };
   /** 6:00 came: the sprinklers have watered their tiles (6.4). */
   "world:morning": Record<string, never>;

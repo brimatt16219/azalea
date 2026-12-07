@@ -25,7 +25,7 @@ import {
   type MirrorChange,
   type SlingShot,
 } from "../net/WorldMirror";
-import { placeAt } from "../ui/dungeonNotes";
+import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { CreatureLayer } from "./creatures";
 import { calmSpots } from "./fightLooks";
 import {
@@ -314,6 +314,8 @@ export class WorldScene extends Phaser.Scene {
   /** True while the world fades out on the way to another zone. */
   /** Creatures, their wind-ups and the numbers of a fight (11.1). */
   private creatures: CreatureLayer | null = null;
+  /** The dungeon floor we were last told to be on, for the HUD's keys and map. */
+  private floorTold: number | null = null;
   /** A roll was pressed and waits for the next step of our body. */
   private dodgeAsked = false;
   private leaving = false;
@@ -368,6 +370,7 @@ export class WorldScene extends Phaser.Scene {
     this.placeTold = null;
     this.leaving = false;
     this.dodgeAsked = false;
+    this.floorTold = null;
     this.link = data.link;
     this.hub = data.input;
     this.target = null;
@@ -497,6 +500,7 @@ export class WorldScene extends Phaser.Scene {
     this.tellHeads();
     this.drawVillagers(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
+    this.markDown(timeMs);
     this.drawLines(timeMs);
     this.drawDrops(timeMs);
     this.animateEntities(timeMs);
@@ -915,6 +919,11 @@ export class WorldScene extends Phaser.Scene {
   private tellPlace(): void {
     if (!this.prediction) return;
     const { mirror } = this.link;
+    const floor = mirror.dungeon ? floorIndexAt(this.prediction.body.x) : null;
+    if (floor !== this.floorTold) {
+      this.floorTold = floor;
+      gameBus.emit("world:floor", { index: floor });
+    }
     const place = placeAt(mirror.zoneId, mirror.dungeon?.dungeon ?? null, this.prediction.body.x);
     if (place === this.placeTold) return;
     // The first place of a session is where the world opened: nothing to announce.
@@ -980,6 +989,21 @@ export class WorldScene extends Phaser.Scene {
         gameBus.emit("world:moved", { x: this.prediction.body.x, y: this.prediction.body.y });
       }
     }
+  }
+
+  /** Everyone who is down gets a ring, so a friend can find them to help up (6.8). */
+  private markDown(timeMs: number): void {
+    const spots: { px: number; py: number }[] = [];
+    for (const other of this.others.values()) {
+      if (!other.latest.down) continue;
+      const at = other.track.at(this.time.now);
+      spots.push(worldToPixel(at.x, at.y, at.h));
+    }
+    if (this.self?.latest.down && this.prediction) {
+      const { body } = this.prediction;
+      spots.push(worldToPixel(body.x, body.y, body.h));
+    }
+    this.creatures?.markDown(spots, timeMs);
   }
 
   private drawSelf(timeMs: number): void {

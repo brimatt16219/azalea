@@ -6,6 +6,7 @@ import { ChestScreen } from "./ChestScreen";
 import { CookingScreen } from "./CookingScreen";
 import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
+import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
@@ -46,6 +47,8 @@ export function PlayOverlay() {
       return <SellScreen />;
     case "scene":
       return <SceneScreen />;
+    case "map":
+      return <MapScreen />;
     default:
       return <Hud />;
   }

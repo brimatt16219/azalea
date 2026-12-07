@@ -58,6 +58,8 @@ export class CreatureLayer {
   private rings: Ring[] = [];
   private numbers: FloatingNumber[] = [];
   private calm = new Map<string, Phaser.GameObjects.Image>();
+  /** Rings around everyone who is down, so a friend can find them (6.8). */
+  private downRings: Phaser.GameObjects.Graphics | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -274,6 +276,19 @@ export class CreatureLayer {
     });
   }
 
+  /** A pulsing ring at the feet of each player who is down, in world pixels. */
+  markDown(spots: readonly { px: number; py: number }[], timeMs: number): void {
+    if (spots.length === 0 && !this.downRings) return;
+    this.downRings ??= this.scene.add.graphics().setDepth(OVERLAY - 1);
+    const rings = this.downRings;
+    rings.clear();
+    const pulse = 0.5 + 0.5 * Math.sin((2 * Math.PI * timeMs) / 900);
+    for (const { px, py } of spots) {
+      rings.lineStyle(1, numColor("glow_1"), 0.5 + 0.5 * pulse);
+      rings.strokeCircle(Math.round(px), Math.round(py), Math.round(TILE * (0.7 + 0.15 * pulse)));
+    }
+  }
+
   /** The boss of the fight we are in, for the HUD's bar: the first creature that has phases or a gift. */
   boss(): SyncedCreature | null {
     for (const view of this.views.values()) {
@@ -292,5 +307,7 @@ export class CreatureLayer {
     this.numbers = [];
     for (const image of this.calm.values()) image.destroy();
     this.calm.clear();
+    this.downRings?.destroy();
+    this.downRings = null;
   }
 }
