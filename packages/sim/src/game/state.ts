@@ -37,6 +37,8 @@ export interface GameState {
   readonly daily: Readonly<Record<string, number>>;
   /** Petals open, 0 to 5. */
   readonly blooms: number;
+  /** Assist mode, a world setting (6.8): bosses hit softer and wind up longer. */
+  readonly assist: boolean;
   /** Land plots that were looked at or raised, by "px,py". */
   readonly plots: Readonly<Record<string, PlotState>>;
   /** The vote on sleeping through the night, while one is open (6.10). */
@@ -152,6 +154,10 @@ export interface Villager {
   readonly giftedWeek: number;
   /** A heart scene playing for one player (6.3). Never saved. */
   readonly scene: ScenePlay | null;
+  /** The player they are along with as a companion (call 40). Never saved. */
+  readonly companionOf: string | null;
+  /** Worn out: they rest at home and can come along again from this day's 6:00. Never saved. */
+  readonly restsUntilDay: number;
 }
 
 /** A heart scene under way: whose, which, the step it is on and when that step ends. */
@@ -435,6 +441,41 @@ export interface Creature {
   readonly roam: { readonly x: number; readonly y: number } | null;
   /** Who landed the last hit, for its XP. */
   readonly lastHitBy: string | null;
+  /** Players in the zone its health was last scaled for (a boss, 6.8). */
+  readonly scaledFor: number;
+  /** Sitting dizzy until this tick: no attacks, no steps, and hits count `dizzyMul` times. */
+  readonly dizzyUntilTick: number;
+  readonly dizzyMul: number;
+  /** A yawn left it open: the item thrown in leaves it dizzy (the Great Puffbun, 5.12). */
+  readonly opening: {
+    readonly weakTo: string;
+    readonly untilTick: number;
+    readonly dizzySec: number;
+    readonly mul: number;
+  } | null;
+}
+
+/**
+ * A villager along as a companion in a zone that fights (call 40): they
+ * follow their player and fight with their signature weapon by the same
+ * rules. Never saved; their place on the home island waits for them.
+ */
+export interface Companion {
+  readonly villager: string;
+  /** The player they came with. */
+  readonly owner: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly aim: Aim;
+  readonly health: number;
+  readonly maxHealth: number;
+  /** The tick each attack of their weapon can fire again, by attack index. */
+  readonly ready: Readonly<Record<string, number>>;
+  /** Times their weapon's first attack fired, for the ones that come every nth time. */
+  readonly fired: number;
+  /** Nothing hits them again until this tick. */
+  readonly safeUntilTick: number;
 }
 
 /** Something a weapon left that keeps hitting for a while (5.11): an orbit, a zone, a summon or a shield. */
@@ -458,6 +499,7 @@ export interface ZoneCombat {
   readonly creatures: readonly Creature[];
   readonly nextId: number;
   readonly lasting: readonly Lasting[];
+  readonly companions: readonly Companion[];
 }
 
 /** One placement a player can take back (6.12): what went where, and what it gives back. */
@@ -627,6 +669,14 @@ export type GameAction =
       readonly from: EquipSlot;
       readonly to: EquipSlot;
     }
+  /** Brings a villager along as a companion, or with `villager` null sends them home (call 40). */
+  | {
+      readonly type: "companionInvite";
+      readonly profileId: string;
+      readonly villager: string | null;
+    }
+  /** Turns Assist mode on or off for the world (6.8). */
+  | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
   /** Puts a creature in a zone: a room's spawn (row 7), a test or a dev tool. Not a player's. */
   | {
       readonly type: "spawnCreature";
@@ -856,7 +906,8 @@ export type GameReject =
 /** What a hit landed on. */
 export type CombatTarget =
   | { readonly kind: "creature"; readonly id: number }
-  | { readonly kind: "player"; readonly profileId: string };
+  | { readonly kind: "player"; readonly profileId: string }
+  | { readonly kind: "companion"; readonly villager: string };
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
@@ -886,6 +937,8 @@ export type GameEvent =
       readonly type: "fired";
       readonly zoneId: string;
       readonly profileId: string;
+      /** The villager who fired, for a companion (whose player is `profileId`). */
+      readonly villager: string | null;
       readonly weapon: string;
       readonly attack: number;
       readonly x: number;
@@ -932,6 +985,21 @@ export type GameEvent =
       readonly profileId: string;
       readonly by: string | null;
     }
+  /** A player's companion came along, went home, or was worn out and walks home (call 40). */
+  | {
+      readonly type: "companion";
+      readonly profileId: string;
+      readonly villager: string | null;
+      readonly worn: boolean;
+    }
+  /** A creature sits dizzy for a moment (a sneeze, the end of a roll). */
+  | {
+      readonly type: "dizzy";
+      readonly zoneId: string;
+      readonly creature: number;
+      readonly untilTick: number;
+    }
+  | { readonly type: "assist"; readonly on: boolean }
   /** A player went through a link into another zone (v0.4, 3.2). */
   | {
       readonly type: "zoneChanged";

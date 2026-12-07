@@ -1,8 +1,8 @@
 import { balance } from "@azalea/content";
-import type { GameState } from "@azalea/sim";
+import { VILLAGER_MOOD, type GameState } from "@azalea/sim";
 import { World, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
-import { Rig, type Start } from "./testing/rig";
+import { Rig, WORLD, type Start } from "./testing/rig";
 
 /**
  * Combat over real messages (docs/25-milestone-v0.4-spec.md, 6.8 and 7,
@@ -91,5 +91,63 @@ describe("weapons over messages", () => {
     const rig = await Rig.ofGame(arena(), { a: { at: [1.5, 1.5] } });
     const a = await rig.join("a");
     expect(a.send("dev", { do: "creature", creature: "creature.puffbun" })).toBe("not_allowed");
+  });
+});
+
+describe("companions and Assist over messages (call 40, 6.8)", () => {
+  const BRAM = "villager.bram";
+
+  /** Home with a gangplank by Ada and Bram on the lawn; Ada at 4 hearts with him. */
+  async function withBram(): Promise<Rig> {
+    const world = World.of(
+      [{ block: "block.grass", from: [-4, -4, 8], to: [8, 6, 8] }],
+      [{ def: "te.gangplank", at: [2, 1, 9] }],
+    );
+    const bram = {
+      arrivedOnDay: 1,
+      home: null,
+      pos: { x: 5.5, y: 4.5, h: 18 },
+      goal: "home" as const,
+      facing: "down" as const,
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const points = 4 * balance.villagers.pointsPerHeart;
+    const friendship = {
+      [BRAM]: { points, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+    };
+    return Rig.ofGame(
+      { ...world.state, blooms: 1, villagers: { [BRAM]: bram } },
+      {
+        a: { at: [1.5, 1.5], more: { friendship } },
+        b: { at: [0.5, 0.5] },
+      },
+    );
+  }
+
+  test("asked along by the gangplank, told to its player only; sent home with null", async () => {
+    const rig = await withBram();
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(b.send("companionInvite", { villager: BRAM })).toBe("few_hearts");
+    expect(a.send("companionInvite", { villager: BRAM })).toBeUndefined();
+    expect(a.got("companion")).toEqual([{ villager: BRAM, worn: false }]);
+    expect(b.got("companion")).toEqual([]);
+    expect(a.send("companionInvite", { villager: null })).toBeUndefined();
+    expect(a.got("companion").at(-1)).toEqual({ villager: null, worn: false });
+  });
+
+  test("Assist is told to everyone, is in the welcome, and is kept in the save", async () => {
+    const rig = await withBram();
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.got("welcome")[0]?.assist).toBe(false);
+    expect(b.send("setAssist", { on: true })).toBeUndefined();
+    expect(a.got("assist")).toEqual([{ on: true }]);
+    expect(b.got("assist")).toEqual([{ on: true }]);
+    await rig.host.save();
+    const saved = rig.storage.worlds.get(WORLD)?.state;
+    expect(saved && "assist" in saved ? saved.assist : undefined).toBe(true);
   });
 });

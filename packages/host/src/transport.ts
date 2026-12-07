@@ -69,6 +69,8 @@ export interface SyncVillager {
   readonly facing: number;
   /** Index into the protocol's `PLAYER_ACTIONS`. */
   readonly action: number;
+  /** Health out of 255: full at home, less for a companion hurt in a dungeon. */
+  readonly health: number;
 }
 
 /**

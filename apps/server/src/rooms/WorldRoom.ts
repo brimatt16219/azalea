@@ -85,6 +85,7 @@ const VILLAGER_FIELDS = [
   "h",
   "facing",
   "action",
+  "health",
 ] as const satisfies readonly (keyof SyncVillager)[];
 const CREATURE_FIELDS = [
   "def",

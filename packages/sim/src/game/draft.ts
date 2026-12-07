@@ -48,7 +48,7 @@ export const LEAVES_TAG = "leaves";
 
 const EMPTY_LOOT: LootTable = { rolls: [] };
 /** A zone with no creatures and nothing left behind. */
-export const NO_COMBAT: ZoneCombat = { creatures: [], nextId: 1, lasting: [] };
+export const NO_COMBAT: ZoneCombat = { creatures: [], nextId: 1, lasting: [], companions: [] };
 
 /**
  * The kinds of event that go on working through a catch-up (v0.2 spec, 6.3):
@@ -628,6 +628,7 @@ export class Draft {
   weather: Weather;
   daily: Readonly<Record<string, number>>;
   blooms: number;
+  assist: boolean;
   plots: Readonly<Record<string, PlotState>>;
   sleep: SleepState;
   villagers: Readonly<Record<string, Villager>>;
@@ -673,6 +674,7 @@ export class Draft {
     this.weather = base.weather;
     this.daily = base.daily;
     this.blooms = base.blooms;
+    this.assist = base.assist;
     this.plots = base.plots;
     this.sleep = base.sleep;
     this.villagers = base.villagers;
@@ -847,6 +849,7 @@ export class Draft {
       weather: this.weather,
       daily: this.daily,
       blooms: this.blooms,
+      assist: this.assist,
       plots: this.plots,
       sleep: this.sleep,
       villagers: this.villagers,

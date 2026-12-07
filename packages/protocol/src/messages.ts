@@ -629,6 +629,13 @@ export const clientMessages = {
   /** Moves a weapon or an accessory between the bag and its own slots (v0.4, 7.1). */
   equip: z.strictObject({ seq, from: EquipSlotSchema, to: EquipSlotSchema }),
   /**
+   * Asks a villager at 4 hearts along as a companion, standing by a gangplank,
+   * or with `villager` null sends them home (v0.4, 6.8, call 40).
+   */
+  companionInvite: z.strictObject({ seq, villager: VillagerIdSchema.nullable() }),
+  /** Turns Assist mode on or off for the world (6.8): bosses hit softer and wind up longer. */
+  setAssist: z.strictObject({ seq, on: z.boolean() }),
+  /**
    * Dev tools (D-086), honored only on a world whose server allows them:
    * a stage preset, things for the bag, the hour, the weather, Pels.
    */
@@ -698,6 +705,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   setEasy: "action",
   setBindings: "action",
   equip: "action",
+  companionInvite: "action",
+  setAssist: "action",
   dev: "action",
 };
 
@@ -970,6 +979,8 @@ export const serverMessages = {
     weather: WeatherSchema,
     /** Petals the Azalea has opened. The plot cap follows it. */
     blooms: z.number().int().min(0).max(5),
+    /** Assist mode, a world setting (6.8). */
+    assist: z.boolean(),
     /** The plots the players have raised, and what each came with. The starter island is not one. */
     plots: z.array(
       z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema.optional() }),
@@ -984,9 +995,11 @@ export const serverMessages = {
    */
   zone: z.strictObject({ zoneId: id, bounds: ZoneBoundsSchema }),
   // Combat (v0.4, 7.2), to everyone in the zone where it happens.
-  /** A player's weapon fired from where they stand toward a spot, for its look. */
+  /** A player's weapon (or their companion's) fired from where it stands toward a spot, for its look. */
   fired: z.strictObject({
     profileId: id,
+    /** The companion who fired, or null for the player. */
+    villager: VillagerIdSchema.nullable(),
     weapon: WeaponIdSchema,
     attack: z.number().int().min(0).max(7),
     x: coord,
@@ -999,6 +1012,7 @@ export const serverMessages = {
     target: z.discriminatedUnion("kind", [
       z.strictObject({ kind: z.literal("creature"), id: creatureKey }),
       z.strictObject({ kind: z.literal("player"), profileId: id }),
+      z.strictObject({ kind: z.literal("companion"), villager: VillagerIdSchema }),
     ]),
     amount: z.number().int().min(0),
     crit: z.boolean(),
@@ -1020,6 +1034,18 @@ export const serverMessages = {
   down: z.strictObject({ profileId: id }),
   /** Back up: by a friend, or `by` null when they woke at the entrance. */
   revived: z.strictObject({ profileId: id, by: id.nullable() }),
+  /** A creature sits dizzy until a tick (a yawn met, the end of a roll). */
+  dizzy: z.strictObject({ creature: creatureKey, untilTick: tick }),
+  /**
+   * Told to its player: a companion came along, or went home (`villager`
+   * null), worn out when `worn` (call 40). Everyone sees them as a villager.
+   */
+  companion: z.strictObject({
+    villager: VillagerIdSchema.nullable(),
+    worn: z.boolean(),
+  }),
+  /** Assist mode was turned on or off, to everyone (6.8). */
+  assist: z.strictObject({ on: z.boolean() }),
   chunk: z.strictObject({
     zoneId: id,
     cx: chunkX,

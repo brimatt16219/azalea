@@ -126,6 +126,8 @@ export interface WorldState extends WorldRest {
   readonly quests: Readonly<Record<string, QuestDone>>;
   /** Petals open, 0 to 5. */
   readonly blooms: number;
+  /** Assist mode (v0.4, 6.8). Missing in older saves: off. */
+  readonly assist?: boolean;
   /** Land plots that were looked at or raised, by "px,py". */
   readonly plots: Readonly<Record<string, PlotState>>;
   /** Stacks of each item the crates sold this morning, for the day's dip (v0.3, 6.9). */
@@ -322,6 +324,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     weather,
     daily,
     blooms,
+    assist,
     plots,
     sold,
     unpaid,
@@ -367,6 +370,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     weather: { today: today ?? EMPTY_WORLD.weather.today, current: weather.current },
     daily,
     blooms,
+    assist: assist ?? false,
     plots,
     // A vote does not outlive the world going to sleep.
     sleep: EMPTY_WORLD.sleep,
@@ -410,6 +414,7 @@ export function worldStateOf(
     seen: game.seen,
     quests: game.quests,
     blooms: game.blooms,
+    assist: game.assist,
     plots: game.plots,
     sold: game.sold,
     unpaid: game.unpaid,

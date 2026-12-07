@@ -1,4 +1,4 @@
-import { restCreatures } from "./combat";
+import { releaseCompanion, restCreatures } from "./combat";
 import { HOME_ZONE } from "@azalea/content";
 import { bodyAt } from "../movement";
 import type { LinkEnd } from "../world/tileEntities";
@@ -72,9 +72,23 @@ export function moveToZone(draft: Draft, player: Player, to: LinkEnd): void {
     breaking: null,
   });
   if (from !== to.zoneId) {
+    // A companion leaves the dungeon with their player (call 40).
+    if (from !== HOME_ZONE) releaseCompanion(draft, player.profileId);
     freezeIfEmpty(draft, from);
     draft.out.push({ type: "zoneChanged", profileId: player.profileId, from, to: to.zoneId });
   }
+}
+
+/** True when a link (a gangplank) is within the player's reach. */
+export function linkNear(draft: Draft, zone: ZoneDraft, player: Player): boolean {
+  const reach = draft.balance.player.reach;
+  for (const entity of zone.tileEntities.values()) {
+    if (!entity.state.link) continue;
+    const dx = entity.x + 0.5 - player.body.x;
+    const dy = entity.y + 0.5 - player.body.y;
+    if (Math.hypot(dx, dy) <= reach) return true;
+  }
+  return false;
 }
 
 function inside(zone: ZoneDraft, at: LinkEnd): boolean {

@@ -2,6 +2,7 @@ import { HOME_ZONE, balance, type RecipeDef, type VillagerDef } from "@azalea/co
 import { walkInto } from "../movement";
 import type { ZoneView } from "../world/zone";
 import { objectivesHold } from "./almanac";
+import { awayAsCompanion } from "./combat";
 import { bedAt } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import {
@@ -35,6 +36,8 @@ export const VILLAGER_MOOD = {
   fedDay: 0,
   giftedWeek: -1,
   scene: null,
+  companionOf: null,
+  restsUntilDay: 0,
 } as const satisfies Partial<Villager>;
 
 /** Villagers take a step every this many ticks. */
@@ -522,6 +525,8 @@ export function villagerStep(draft: Draft): void {
   for (const def of draft.lookups.villagers) {
     let villager = draft.villagers[def.id];
     if (!villager) continue;
+    // Off with a player in a dungeon: their place at home waits for them (call 40).
+    if (awayAsCompanion(draft, villager)) continue;
     const id = def.id;
     // A bed that is gone: they wait at the Azalea until the morning.
     if (villager.home && !bedAt(zone, villager.home)) {
@@ -652,7 +657,7 @@ function walk(step: Walking, start: Villager, stride: number): Villager {
 export function villagerAt(draft: Draft, cell: Cell): [VillagerDef, Villager] | undefined {
   for (const def of draft.lookups.villagers) {
     const villager = draft.villagers[def.id];
-    if (!villager) continue;
+    if (!villager || awayAsCompanion(draft, villager)) continue;
     const at = villagerCell(villager);
     if (at.x === cell.x && at.y === cell.y && Math.abs(at.z - cell.z) <= 1) return [def, villager];
   }

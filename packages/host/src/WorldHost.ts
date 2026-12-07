@@ -598,6 +598,7 @@ export class WorldHost {
         clock: this.game.clock,
         weather: this.game.weather,
         blooms: this.game.blooms,
+        assist: this.game.assist,
         plots: Object.entries(this.game.plots).flatMap(([key, plot]) => {
           if (!plot.raised) return [];
           const [px = 0, py = 0] = key.split(",").map(Number);
@@ -1262,6 +1263,21 @@ export class WorldHost {
             payload: { profileId: event.profileId, by: event.by },
           });
           break;
+        case "dizzy":
+          this.toZone(event.zoneId, {
+            type: "dizzy",
+            payload: { creature: event.creature, untilTick: event.untilTick },
+          });
+          break;
+        case "companion":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "companion",
+            payload: { villager: event.villager, worn: event.worn },
+          });
+          break;
+        case "assist":
+          this.broadcast({ type: "assist", payload: { on: event.on } });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -1567,6 +1583,16 @@ export class WorldHost {
         act({ type: "equip", profileId, from, to }, seq);
         return;
       }
+      case "companionInvite": {
+        const { seq, villager } = message.payload;
+        act({ type: "companionInvite", profileId, villager }, seq);
+        return;
+      }
+      case "setAssist": {
+        const { seq, on } = message.payload;
+        act({ type: "setAssist", profileId, on }, seq);
+        return;
+      }
       case "dev":
         this.dev(sessionId, profileId, message.payload);
         return;
@@ -1835,6 +1861,24 @@ export class WorldHost {
     for (const [id, villager] of Object.entries(this.game.villagers).sort(([a], [b]) =>
       a < b ? -1 : 1,
     )) {
+      // Along as a companion: seen in their player's zone (call 40).
+      const owner = villager.companionOf ? this.game.players.get(villager.companionOf) : undefined;
+      if (owner && owner.zoneId !== HOME_ZONE) {
+        const zone = this.game.zones[owner.zoneId];
+        const along = zone?.combat?.companions.find((one) => one.villager === id);
+        if (along) {
+          villagers.set(id, {
+            zoneId: owner.zoneId,
+            x: along.x,
+            y: along.y,
+            h: along.h,
+            facing: codeOf(FACINGS, facingOf(along.aim)),
+            action: codeOf(PLAYER_ACTIONS, "idle"),
+            health: Math.ceil((255 * along.health) / Math.max(1, along.maxHealth)),
+          });
+        }
+        continue;
+      }
       const walking = villager.path !== null && villager.path.length > 0;
       villagers.set(id, {
         // Villagers live on the home island.
@@ -1844,6 +1888,7 @@ export class WorldHost {
         h: villager.pos.h,
         facing: codeOf(FACINGS, villager.facing),
         action: codeOf(PLAYER_ACTIONS, villager.asleep ? "sleep" : walking ? "walk" : "idle"),
+        health: 255,
       });
     }
     const creatures = new Map<string, SyncCreature>();
@@ -1857,7 +1902,14 @@ export class WorldHost {
           y: creature.y,
           h: creature.h,
           facing: codeOf(FACINGS, facingOf(creature.aim)),
-          action: codeOf(CREATURE_ACTIONS, creature.windup ? "windup" : "idle"),
+          action: codeOf(
+            CREATURE_ACTIONS,
+            creature.dizzyUntilTick > this.game.tick
+              ? "dizzy"
+              : creature.windup
+                ? "windup"
+                : "idle",
+          ),
           health: Math.ceil((255 * creature.health) / Math.max(1, creature.maxHealth)),
           statuses: creature.statuses.map((one) => one.id).join(","),
         });
