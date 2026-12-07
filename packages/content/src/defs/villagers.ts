@@ -56,6 +56,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   coral: "harpoon",
   posy: "shuttle",
   linden: "plumb_line",
+  tally: "ledger",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -278,6 +279,23 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("heartwood_planks")], count: [20, 40] },
       { kind: "bring", refs: [item("glass")], count: [5, 10] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  // The tenth Hearth villager (5.18, D-100): comes once 8 villagers live here.
+  villager("tally", {
+    look: { hair: "bob", outfit: "ledger" },
+    arrival: [FIRST_PETAL, { villagers: 8 }],
+    buys: { refs: [{ tag: "dish" }], perDay: 10 },
+    birthday: ["autumn", 27],
+    loved: [item("glass"), item("pear_cooler"), tag("dish")],
+    liked: [item("brick"), item("copper_ingot"), tag("pottery")],
+    disliked: [item("dust")],
+    favoriteDishes: ["item.pear_cooler"],
+    friends: ["villager.pip"],
+    requests: [
+      { kind: "bring", refs: [item("glass")], count: [3, 6] },
+      { kind: "bring", refs: [item("copper_ingot")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "plaza" },
   }),

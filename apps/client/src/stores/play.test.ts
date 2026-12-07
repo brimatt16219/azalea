@@ -524,6 +524,7 @@ describe("the recipe lookup (11.1)", () => {
       { kind: "recipe", recipe: recipe("recipe.planks") },
       { kind: "reward", quest: TIMBER },
       { kind: "reward", quest: "quest.sprout.up_and_over" },
+      { kind: "reward", quest: "quest.hearth.notice_board" },
     ]);
     const kinds = (item: string) => waysToGet(item).map((way) => way.kind);
     expect(waysToGet("item.sapling")).toContainEqual({

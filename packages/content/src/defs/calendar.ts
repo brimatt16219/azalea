@@ -1,4 +1,5 @@
 import { kitchenModifiers } from "./kitchen";
+import { townModifiers } from "./town";
 import { defineModifier, defineSeason, defineWeather } from "../define";
 
 /**
@@ -28,6 +29,7 @@ export const modifiers = [
     effects: [{ stat: "cropGrowth", op: "mul", value: 0.75 }],
   }),
   ...kitchenModifiers,
+  ...townModifiers,
 ] as const;
 
 export const weathers = [

@@ -183,6 +183,11 @@ const signatureWeapons = [
     villager: "villager.linden",
     attacks: [{ pattern: "strike", power: 1.3, cooldownSec: 1.8 }],
   }),
+  weapon("ledger", {
+    class: "staff",
+    villager: "villager.tally",
+    attacks: [{ pattern: "orbit", power: 0.6, count: 3, sec: 4, cooldownSec: 6 }],
+  }),
 ] as const;
 
 export const weapons = [...playerWeapons, ...signatureWeapons, ...meadowWeapons] as const;

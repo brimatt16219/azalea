@@ -2,6 +2,7 @@ import { combatRecipes } from "./combat";
 import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
 import { watersRecipes } from "./waters";
+import { townRecipes } from "./town";
 import { balance } from "../balance";
 import { defineRecipe } from "../define";
 import type { Condition } from "../schema";
@@ -618,6 +619,8 @@ export const recipes = [
   trade("linden", "door", { out: ["item.door", 1], pels: 40, perDay: 4 }),
   trade("linden", "bed", { out: ["item.bed", 1], pels: 120, perDay: 2, hearts: 1 }),
   trade("linden", "stool", { out: ["item.stool", 1], pels: 30, perDay: 4 }),
+  // Tally keeps things safe (5.18): a locker for everyone's spare things.
+  trade("tally", "locker", { out: ["item.locker", 1], pels: 150, perDay: 1 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
@@ -628,4 +631,5 @@ export const recipes = [
   ...watersRecipes,
   ...craftsRecipes,
   ...combatRecipes,
+  ...townRecipes,
 ] as const;

@@ -34,6 +34,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       unreachableRecipes: [],
       unreachableCookRecipes: [],
       unreachableQuests: [],
+      unreachableProjects: [],
     });
   });
 
@@ -76,9 +77,10 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
   });
 
   test("only the bedrock root, still water and the bud cannot be broken", () => {
-    // A dungeon's walls and pieces are never broken (D-095); they are not home blocks.
+    // A dungeon's walls and pieces are never broken (D-095), and a project's piece
+    // stands for good once it opens (5.6); neither is a home block of v0.1.
     const home = <T extends { tags: readonly string[] }>(defs: readonly T[]) =>
-      defs.filter((d) => !d.tags.includes("dungeon"));
+      defs.filter((d) => !d.tags.includes("dungeon") && !d.tags.includes("project"));
     expect(
       home(blocks)
         .filter((b) => "unbreakable" in b)

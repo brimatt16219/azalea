@@ -12,6 +12,7 @@ test("an empty content set has nothing unreachable", () => {
     unreachableRecipes: [],
     unreachableCookRecipes: [],
     unreachableQuests: [],
+    unreachableProjects: [],
   });
 });
 
@@ -21,6 +22,7 @@ test("follows drops, placing and stations through a multi-step chain", () => {
     unreachableRecipes: [],
     unreachableCookRecipes: [],
     unreachableQuests: [],
+    unreachableProjects: [],
   });
 });
 

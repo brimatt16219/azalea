@@ -18,7 +18,8 @@
     "linen",
     "hay",
     "wine",
-    "lilac"
+    "lilac",
+    "ledger"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

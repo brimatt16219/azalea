@@ -956,4 +956,72 @@ export const quests = [
       icon: "te.bed.idle",
     }),
   ),
+  defineQuest(
+    hearth("neighbors", "first_merit", {
+      needs: ["daily_request"],
+      objectives: [{ merit: 50 }],
+      items: { "item.satchel_common": 1 },
+      pos: [2, 20],
+      icon: "ui.merit",
+    }),
+  ),
+  defineQuest(
+    hearth("neighbors", "license", {
+      needs: ["first_merit"],
+      objectives: [{ licensed: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [3, 20],
+      icon: "ui.license@shop_stock",
+    }),
+  ),
+  // The Town (5.13, v0.4 stage C). A job, a field a villager tends and a room
+  // of comfort 10 join with jobs (row 10) and furniture (stage E); the dining
+  // table set waits for the dining table (stage D).
+  defineQuest(
+    hearth("town", "notice_board", {
+      needs: ["six_neighbors"],
+      objectives: [standing("te.notice_board")],
+      items: { "item.heartwood_planks": 20 },
+      pos: [0, 24],
+      icon: "te.notice_board.idle",
+      guide: ["item.notice_board"],
+    }),
+  ),
+  defineQuest(
+    hearth("town", "town_hearth", {
+      needs: ["notice_board"],
+      objectives: [{ project: "project.town_hearth" }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 24],
+      icon: "te.communal_oven.idle",
+    }),
+  ),
+  defineQuest(
+    hearth("town", "house_kit", {
+      needs: ["notice_board"],
+      objectives: [{ count: "kits", atLeast: 1 }],
+      items: { "item.bed": 1, "item.lantern": 1 },
+      pos: [1, 25],
+      icon: "item.house_kit",
+      guide: ["item.kit_cottage", "item.kit_room", "item.kit_porch"],
+    }),
+  ),
+  defineQuest(
+    hearth("town", "three_projects", {
+      needs: ["town_hearth"],
+      objectives: [{ projects: 3 }],
+      items: { "item.satchel_fine": 2 },
+      pos: [2, 24],
+      icon: "te.town_clock.idle",
+    }),
+  ),
+  defineQuest(
+    hearth("town", "eight_housed", {
+      needs: ["house_kit"],
+      objectives: [{ villagers: 8 }],
+      items: { "item.locker": 1 },
+      pos: [2, 25],
+      icon: "te.locker.idle",
+    }),
+  ),
 ] as const;

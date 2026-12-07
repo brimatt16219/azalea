@@ -25,6 +25,10 @@ import type {
   CreatureDef,
   DungeonDef,
   MuralDef,
+  MilestoneDef,
+  LicenseDef,
+  ProjectDef,
+  ServiceDef,
   RoomDef,
   WeaponDef,
   WeatherDef,
@@ -125,5 +129,17 @@ export function defineDungeon<const T extends DungeonDef>(def: T): T {
   return def;
 }
 export function defineMural<const T extends MuralDef>(def: T): T {
+  return def;
+}
+export function defineMilestone<const T extends MilestoneDef>(def: T): T {
+  return def;
+}
+export function defineLicense<const T extends LicenseDef>(def: T): T {
+  return def;
+}
+export function defineProject<const T extends ProjectDef>(def: T): T {
+  return def;
+}
+export function defineService<const T extends ServiceDef>(def: T): T {
   return def;
 }

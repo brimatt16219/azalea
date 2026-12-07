@@ -1,5 +1,6 @@
 import type {
   FishDef,
+  ProjectDef,
   BlockDef,
   ChainStepDef,
   BloomDef,
@@ -48,6 +49,7 @@ export interface GameContent {
   readonly plotFeatures?: readonly PlotFeatureDef[];
   readonly podOutcomes?: readonly PodOutcomeDef[];
   readonly villagers?: readonly VillagerDef[];
+  readonly projects?: readonly ProjectDef[];
   readonly blooms?: readonly BloomDef[];
   readonly rooms?: readonly RoomDef[];
   readonly dungeons?: readonly DungeonDef[];
@@ -91,6 +93,8 @@ export interface GameLookups extends ZoneLookups {
   readonly quests: readonly QuestDef[];
   /** In the order they are defined, which is the order they move in. */
   readonly villagers: readonly VillagerDef[];
+  /** The community projects (5.6), in the order they are defined. */
+  readonly projects: readonly ProjectDef[];
   villager(id: string): VillagerDef | undefined;
   /** The Bloom that opens a petal, by its index (1 to 5). */
   bloom(index: number): BloomDef | undefined;
@@ -207,6 +211,7 @@ export function gameLookups(content: GameContent): GameLookups {
     skills: content.skills ?? [],
     quests: content.quests ?? [],
     villagers: content.villagers ?? [],
+    projects: content.projects ?? [],
     villager: (id) => villagers.get(id),
     chainStep: (villager, step) =>
       (content.chainSteps ?? []).find((one) => one.villager === villager && one.step === step),
