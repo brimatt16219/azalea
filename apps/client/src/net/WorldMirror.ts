@@ -98,7 +98,11 @@ export type MirrorChange =
   /** A seed flew from a sling in our zone (5.12). */
   | { kind: "slung"; shot: SlingShot }
   /** Something in the fight around us: a weapon fired, a hit, a wind-up, a creature calmed (7.2). */
-  | { kind: "fight"; message: FightMessage };
+  | { kind: "fight"; message: FightMessage }
+  /** Our companion came along or went home, worn out when `worn` (call 40). */
+  | { kind: "companion"; worn: boolean }
+  /** Assist mode was turned on or off for the world (6.8). */
+  | { kind: "assist" };
 
 /** The fight messages, drawn by the scene as they come (v0.4, 7.2). */
 export type FightMessage = Extract<
@@ -166,6 +170,10 @@ export interface WorldMirror {
   readonly zoneId: string | null;
   /** What the group has done in the dungeon we are in, or null outside a dungeon. */
   readonly dungeon: DungeonView | null;
+  /** The villager who came along with us, if one did (call 40). */
+  readonly companion: string | null;
+  /** Assist mode, a world setting (6.8). */
+  readonly assist: boolean;
   readonly bounds: ZoneBounds | null;
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
@@ -243,6 +251,8 @@ export function createWorldMirror(): WorldMirror {
   const { blockTable } = lookups;
   let zoneId: string | null = null;
   let dungeon: DungeonView | null = null;
+  let companion: string | null = null;
+  let assist = false;
   let bounds: ZoneBounds | null = null;
   let grid: Grid = { chunks: new Map() };
   const entities = new Map<string, PublicTileEntity>();
@@ -350,6 +360,8 @@ export function createWorldMirror(): WorldMirror {
         minigame = null;
         crate = null;
         blooms = payload.blooms;
+        assist = payload.assist;
+        companion = null;
         friendship = payload.character.friendship;
         chains = payload.character.chains;
         requests = payload.requests;
@@ -652,6 +664,14 @@ export function createWorldMirror(): WorldMirror {
       case "dizzy":
         emit({ kind: "fight", message });
         return;
+      case "companion":
+        companion = message.payload.villager;
+        emit({ kind: "companion", worn: message.payload.worn });
+        return;
+      case "assist":
+        assist = message.payload.on;
+        emit({ kind: "assist" });
+        return;
       case "pong":
         return;
     }
@@ -663,6 +683,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get dungeon() {
       return dungeon;
+    },
+    get companion() {
+      return companion;
+    },
+    get assist() {
+      return assist;
     },
     get bounds() {
       return bounds;

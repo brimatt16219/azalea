@@ -1208,6 +1208,63 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
     expect(state().boss).toBeNull();
   });
 
+  test("our weapon's bar starts when it fires, down and up are ours alone, Assist and a friend along are told", () => {
+    const { mirror, feed, sent, state } = setup();
+    feed.push({
+      tick: 1,
+      players: [self],
+      drops: [],
+      villagers: [],
+      creatures: [],
+      sky: FIRST_SKY,
+    });
+    const fired = (profileId: string) =>
+      mirror.apply({
+        type: "fired",
+        payload: {
+          profileId,
+          villager: null,
+          weapon: "weapon.twig_blade",
+          attack: 0,
+          x: 1,
+          y: 1,
+          tx: 2,
+          ty: 1,
+        },
+      });
+    fired("p2");
+    expect(state().weaponReady).toEqual({});
+    fired("p1");
+    const ready = state().weaponReady["weapon.twig_blade"];
+    expect(ready && ready.untilMs - ready.fromMs).toBe(900);
+
+    mirror.apply({ type: "down", payload: { profileId: "p2" } });
+    expect(state().down).toBeNull();
+    mirror.apply({ type: "down", payload: { profileId: "p1" } });
+    expect(state().down).not.toBeNull();
+    mirror.apply({ type: "revived", payload: { profileId: "p1", by: "p2" } });
+    expect(state().down).toBeNull();
+
+    mirror.apply({ type: "assist", payload: { on: true } });
+    expect(state().assist).toBe(true);
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.assistOn");
+    mirror.apply({ type: "companion", payload: { villager: "villager.fern", worn: false } });
+    expect(state().companion).toBe("villager.fern");
+    mirror.apply({ type: "companion", payload: { villager: null, worn: true } });
+    expect(state().companion).toBeNull();
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.companionWorn");
+
+    // And the buttons say so to the host.
+    state().equip({ c: "inv", slot: 0 }, { c: "weapon", slot: 0 });
+    state().invite("villager.fern");
+    state().setAssist(false);
+    expect(sent.slice(-3).map((message) => message.type)).toEqual([
+      "equip",
+      "companionInvite",
+      "setAssist",
+    ]);
+  });
+
   test("the name of a new place shows for a while", () => {
     const { state } = setup();
     state().showPlace("dungeon.hollow_burrow.floor.warren");

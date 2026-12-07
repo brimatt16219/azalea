@@ -1,7 +1,14 @@
 import { en } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import type { DungeonEvent } from "../net/WorldMirror";
-import { dungeonNote, islandName, placeAt } from "./dungeonNotes";
+import {
+  dungeonMapItems,
+  dungeonNote,
+  floorIndexAt,
+  floorMap,
+  islandName,
+  placeAt,
+} from "./dungeonNotes";
 
 /** What the HUD says about places and dungeon news (docs/25-milestone-v0.4-spec.md, 7.2). */
 
@@ -59,5 +66,28 @@ describe("dungeon news", () => {
       vars: { fragment: 5 },
     });
     expect(dungeonNote({ kind: "carried", profileId: "ada", x: 1, y: 2 }, "ada")).toBeNull();
+  });
+
+  test("the map shows the rooms the group has been through, or all of them with the map", () => {
+    const view = {
+      zoneId: "zone.meadow_shelf",
+      dungeon: "dungeon.hollow_burrow",
+      keys: {},
+      keeperKey: false,
+      cleared: [] as string[],
+      solved: [] as string[],
+      murals: [],
+      soothed: [],
+    };
+    expect(floorMap(null, { x: 1, y: 1 }, false)).toBeNull();
+    const dock = floorMap(view, { x: 41.5, y: 27.5 }, false);
+    // Only the room we stand in, on the surface.
+    expect(dock?.floor).toBe(0);
+    expect(dock?.rooms.map((room) => room.here)).toEqual([true]);
+    const whole = floorMap(view, { x: 41.5, y: 27.5 }, true);
+    expect(whole?.rooms.length).toBeGreaterThan(1);
+    expect(whole?.rooms.filter((room) => room.here)).toHaveLength(1);
+    expect(dungeonMapItems("dungeon.hollow_burrow")).toEqual(["item.burrow_map"]);
+    expect(floorIndexAt(70.5)).toBe(1);
   });
 });

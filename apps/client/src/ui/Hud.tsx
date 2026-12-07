@@ -16,6 +16,7 @@ import { ItemSlot, itemName } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
+import { downSecondsLeft, readyShare } from "./weapons";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -70,6 +71,80 @@ function PlaceBanner() {
     <p role="status" className={`${frame} px-3 py-1 text-lg font-bold`}>
       {t(place.key)}
     </p>
+  );
+}
+
+/** A clock that ticks while `on`, for bars and countdowns that move by themselves. */
+function useNow(on: boolean, everyMs = 100): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(timer);
+  }, [on, everyMs]);
+  return now;
+}
+
+/** Our weapons by the hotbar, each with a bar that fills as it gets ready again (11.1). */
+function WeaponBars() {
+  const inDungeon = usePlay((state) => state.inDungeon);
+  const weapons = usePlay((state) => state.weapons);
+  const ready = usePlay((state) => state.weaponReady);
+  const now = useNow(inDungeon);
+  const held = weapons.flatMap((stack) => (stack ? [stack] : []));
+  if (!inDungeon || held.length === 0) return null;
+  return (
+    <div className="flex gap-1" data-testid="weapon-bars">
+      {held.map((stack, index) => {
+        const id = lookups.item(stack.item)?.weapon ?? "";
+        const share = readyShare(ready[id], now);
+        return (
+          <div key={index} className={`${frame} flex flex-col items-center px-1 pt-1`}>
+            <Sprite id={stack.item} scale={1} />
+            <div className="mt-0.5 mb-1 h-1 w-6 bg-ink-1">
+              <div
+                className={`h-full ${share >= 1 ? "bg-glow-1" : "bg-wood-3"}`}
+                style={{ width: `${Math.round(share * 100)}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Down in a fight (6.8): a friend nearby helps us up, or we wake by ourselves. */
+function DownLine() {
+  const down = usePlay((state) => state.down);
+  const now = useNow(down !== null, 250);
+  if (!down) return null;
+  return (
+    <p role="status" className={`${frame} px-2 py-0.5 text-center`}>
+      {t("ui.fight.down", { seconds: downSecondsLeft(down, now) })}
+    </p>
+  );
+}
+
+/** In a dungeon: the small keys of this floor, the Keeper's key and the map (6.9). */
+function DungeonBar() {
+  const dungeon = usePlay((state) => state.dungeon);
+  const floor = usePlay((state) => state.floor);
+  const open = usePlay((state) => state.open);
+  if (!dungeon) return null;
+  const def = lookups.dungeon(dungeon.dungeon);
+  const floorId = floor !== null ? def?.floors[floor]?.id : undefined;
+  const keys = floorId ? (dungeon.keys[floorId] ?? 0) : 0;
+  return (
+    <div className="pointer-events-auto flex items-center gap-2">
+      <span className={`${frame} px-2 py-1 text-sm`}>{t("ui.dungeon.keys", { n: keys })}</span>
+      {dungeon.keeperKey && (
+        <span className={`${frame} px-2 py-1 text-sm`}>{t("ui.dungeon.keeperKey")}</span>
+      )}
+      <Button quiet onClick={() => open({ kind: "map" })}>
+        {t("ui.map.title")}
+      </Button>
+    </div>
   );
 }
 
@@ -299,6 +374,7 @@ export function Hud() {
             </Button>
           </div>
           <SkyClock />
+          <DungeonBar />
         </div>
       </div>
       <Dawn />
@@ -315,6 +391,7 @@ export function Hud() {
 
       <div className="absolute inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1">
         <SleepLine />
+        <DownLine />
         <NoteLine />
         <div className="flex items-center gap-1">
           <AimLine />
@@ -324,6 +401,7 @@ export function Hud() {
         <FishingBar />
         <CraftGame />
         <BuildBar side={false} />
+        <WeaponBars />
         <Hotbar />
       </div>
     </div>

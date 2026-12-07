@@ -5,6 +5,7 @@ import type {
   ClientMessage,
   AwaySummary,
   DailyRequest,
+  DungeonView,
   ChatLine,
   HeldModifier,
   ItemStack,
@@ -38,6 +39,7 @@ import {
 } from "../net/WorldMirror";
 import { haptic } from "../haptics";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
+import { attackCooldownMs } from "../ui/weapons";
 import { heartsFrom, sceneLines } from "../game/friends";
 import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
@@ -48,6 +50,9 @@ export type DevCommand = DevPayload extends infer P
     ? Omit<P, "seq">
     : never
   : never;
+
+/** A bag slot, a weapon slot or an accessory slot (7.1). */
+export type EquipSlot = Extract<ClientMessage, { type: "equip" }>["payload"]["from"];
 
 /** The screen over the world, if any. The chest opens and closes with the host's word. */
 export type PlayPanel =
@@ -77,7 +82,9 @@ export type PlayPanel =
   /** The plot picker (11.1), for the Land Seed in `slot`, and the plot being looked at. */
   | { kind: "plots"; slot: number; at: { px: number; py: number } | null }
   /** A heart scene in the dialogue box (11.1): its lines, one at a time with Next. */
-  | { kind: "scene"; villager: string; scene: string; line: number };
+  | { kind: "scene"; villager: string; scene: string; line: number }
+  /** The map of the dungeon floor we are on (D-106). */
+  | { kind: "map" };
 
 export interface Toast {
   id: number;
@@ -265,8 +272,29 @@ export interface PlayState {
   showPlace(key: StringKey): void;
   /** In a zone of creatures (a dungeon): the touch roll shows (6.8). */
   inDungeon: boolean;
+  /** What the group has done in the dungeon we are in: keys, cleared rooms, murals (6.9). */
+  dungeon: DungeonView | null;
+  /** Weapon slots (three, open or not) and accessory slots (D-071, 7.1). */
+  weapons: readonly (ItemStack | null)[];
+  accessories: readonly (ItemStack | null)[];
+  /** The villager who came along with us, if one did (call 40). */
+  companion: string | null;
+  /** Assist mode, a world setting anyone may change (D-112). */
+  assist: boolean;
+  /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
+  down: { untilMs: number } | null;
+  /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
+  weaponReady: Readonly<Record<string, { fromMs: number; untilMs: number }>>;
+  /** Moves a weapon or an accessory between the bag and its own slots. */
+  equip(from: EquipSlot, to: EquipSlot): void;
+  /** Asks a friend along, or with null sends our companion home. */
+  invite(villager: string | null): void;
+  setAssist(on: boolean): void;
   /** The boss of the fight we are in, for its bar over the HUD (6.10). */
   boss: { def: string; health: number } | null;
+  /** The dungeon floor we stand on, by index, or null outside a dungeon. */
+  floor: number | null;
+  showFloor(index: number | null): void;
   /** The scene says which boss is in the fight, or none. */
   showBoss(boss: { def: string; health: number } | null): void;
   setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
@@ -325,7 +353,15 @@ const rest = {
   vitals: null,
   place: null,
   inDungeon: false,
+  dungeon: null,
+  floor: null,
   boss: null,
+  weapons: [],
+  accessories: [],
+  companion: null,
+  assist: false,
+  down: null,
+  weaponReady: {},
   modifiers: [],
   journal: [],
   cookbook: [],
@@ -591,6 +627,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "welcome":
                 set({
                   inDungeon: mirror.dungeon !== null,
+                  dungeon: mirror.dungeon,
+                  weapons: mirror.weapons,
+                  accessories: mirror.accessories,
+                  companion: mirror.companion,
+                  assist: mirror.assist,
+                  down: null,
+                  weaponReady: {},
                   friendship: mirror.friendship,
                   chains: mirror.chains,
                   requests: mirror.requests,
@@ -616,7 +659,47 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "inventory":
                 bagChanged(get().inventory, mirror.inventory);
                 sync();
+                set({ weapons: mirror.weapons, accessories: mirror.accessories });
                 return;
+              case "companion": {
+                const was = get().companion;
+                set({ companion: mirror.companion });
+                if (change.worn && was) {
+                  const name = lookups.villager(was)?.name as StringKey | undefined;
+                  if (name)
+                    addToast({ ...PLAIN, key: "ui.toast.companionWorn", vars: { name: en[name] } });
+                }
+                return;
+              }
+              case "assist":
+                set({ assist: mirror.assist });
+                get().toast(mirror.assist ? "ui.toast.assistOn" : "ui.toast.assistOff");
+                return;
+              case "fight": {
+                const { message } = change;
+                const session = link?.sessionId;
+                const me = link?.snapshot()?.players.find((one) => one.sessionId === session);
+                if (!me) return;
+                const nowMs = Date.now();
+                if (message.type === "fired" && message.payload.profileId === me.profileId) {
+                  if (message.payload.villager !== null) return;
+                  const ms = attackCooldownMs(message.payload.weapon, message.payload.attack);
+                  if (ms <= 0) return;
+                  set({
+                    weaponReady: {
+                      ...get().weaponReady,
+                      [message.payload.weapon]: { fromMs: nowMs, untilMs: nowMs + ms },
+                    },
+                  });
+                }
+                if (message.type === "down" && message.payload.profileId === me.profileId) {
+                  set({ down: { untilMs: nowMs + balance.combat.downSec * 1000 } });
+                }
+                if (message.type === "revived" && message.payload.profileId === me.profileId) {
+                  set({ down: null });
+                }
+                return;
+              }
               case "almanac":
                 set({ quests: mirror.quests });
                 return;
@@ -813,7 +896,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "dungeon":
               case "zone":
-                set({ inDungeon: mirror.dungeon !== null });
+                set({ inDungeon: mirror.dungeon !== null, dungeon: mirror.dungeon });
                 return;
               case "docked": {
                 const name = islandName(change.dungeon);
@@ -1115,6 +1198,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           payload: { seq: link.nextSeq(), ...panel.cell, tool, item },
         });
       },
+      equip(from, to) {
+        if (!link) return;
+        link.send({ type: "equip", payload: { seq: link.nextSeq(), from, to } });
+      },
+      invite(villager) {
+        if (!link) return;
+        link.send({ type: "companionInvite", payload: { seq: link.nextSeq(), villager } });
+      },
+      setAssist(on) {
+        if (!link) return;
+        link.send({ type: "setAssist", payload: { seq: link.nextSeq(), on } });
+      },
       move(from, to) {
         if (!link) return;
         const slots = from.c === "inv" ? get().inventory : (get().container?.slots ?? []);
@@ -1220,6 +1315,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "dev", payload: { seq: link.nextSeq(), ...command } });
       },
 
+      showFloor(index) {
+        if (get().floor !== index) set({ floor: index });
+      },
       showBoss(boss) {
         const was = get().boss;
         if (was?.def === boss?.def && was?.health === boss?.health) return;
