@@ -1,4 +1,11 @@
 import { fillPurses } from "./services";
+import {
+  caravanMorning,
+  festivalHour,
+  festivalsMorning,
+  huntTick,
+  ratingMorning,
+} from "./festivals";
 import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -135,6 +142,10 @@ export function morning(draft: Draft, woozy: boolean): void {
   ordersMorning(draft);
   // A dungeon island whose quests are done drifts in at dawn (6.9).
   dockIslands(draft);
+  // The rating, then the caravan it sets the stock of, then today's festival (5.4, 5.14, 6.14).
+  ratingMorning(draft);
+  caravanMorning(draft);
+  festivalsMorning(draft);
   villagersMorning(draft);
   villagersDay(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
@@ -144,10 +155,17 @@ export function morning(draft: Draft, woozy: boolean): void {
 /** One tick of the calendar. At the end of the day the morning comes. */
 export function advanceClock(draft: Draft): void {
   const tickOfDay = draft.clock.tickOfDay + 1;
+  const hour = tickOfDay % draft.balance.time.ticksPerHour === 0;
   // An hour that passes fills Tally's purses (5.18).
-  if (tickOfDay % draft.balance.time.ticksPerHour === 0) fillPurses(draft, 1);
-  if (tickOfDay >= dayTicks(draft)) morning(draft, true);
-  else draft.clock = { ...draft.clock, tickOfDay };
+  if (hour) fillPurses(draft, 1);
+  huntTick(draft);
+  if (tickOfDay >= dayTicks(draft)) {
+    morning(draft, true);
+    return;
+  }
+  draft.clock = { ...draft.clock, tickOfDay };
+  // A festival moves on with the hours of play (6.12).
+  if (hour) festivalHour(draft);
 }
 
 // Catch-up (6.3)

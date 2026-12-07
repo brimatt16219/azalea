@@ -16,6 +16,7 @@ import {
 } from "./friendship";
 import { plotCap, plotsRaised } from "./plots";
 import { cafeGuests } from "./cafe";
+import { festivalNow } from "./festivals";
 import { feastHours, feastStep, feastsIn } from "./hospitality";
 import { findRoom } from "./rooms";
 import { roomComfort } from "./home";
@@ -73,7 +74,7 @@ function hourOf(draft: Draft): number {
 }
 
 /** Villagers the world has room for at this many Blooms. */
-function villagerCap(draft: Draft): number {
+export function villagerCap(draft: Draft): number {
   const { cap } = draft.balance.villagers;
   return cap[Math.min(draft.blooms, cap.length - 1)] ?? 0;
 }
@@ -214,13 +215,15 @@ function setVillager(draft: Draft, id: string, villager: Villager): void {
 
 /**
  * Where their schedule sends a villager at this hour (6.2): the block the
- * hour is in, its rain spot on a rainy day. Festivals choose theirs in stage F.
+ * hour is in, its rain spot on a rainy day, the plaza during a festival.
  */
 export function goalOf(draft: Draft, def: VillagerDef): VillagerGoal {
   const hour = hourOf(draft);
   const block =
     def.schedule.find((one) => one.from <= hour && hour < one.to) ?? def.schedule.at(-1);
   if (!block) return "home";
+  // On a festival day the Town Hearth's plaza is everyone's spot until bedtime (5.14).
+  if (block.at !== "bed" && festivalNow(draft)) return "plaza";
   return draft.raining && block.rain ? block.rain : block.at;
 }
 

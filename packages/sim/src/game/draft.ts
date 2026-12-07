@@ -662,6 +662,9 @@ export class Draft {
   orders: GameState["orders"];
   animals: GameState["animals"];
   nextOrder: number;
+  festival: GameState["festival"];
+  rating: GameState["rating"];
+  caravan: GameState["caravan"];
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -717,6 +720,9 @@ export class Draft {
     this.orders = base.orders;
     this.animals = base.animals;
     this.nextOrder = base.nextOrder;
+    this.festival = base.festival;
+    this.rating = base.rating;
+    this.caravan = base.caravan;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -908,6 +914,9 @@ export class Draft {
       orders: this.orders,
       animals: this.animals,
       nextOrder: this.nextOrder,
+      festival: this.festival,
+      rating: this.rating,
+      caravan: this.caravan,
     };
   }
 }

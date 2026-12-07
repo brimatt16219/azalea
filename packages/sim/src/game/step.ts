@@ -67,6 +67,12 @@ export const EMPTY_WORLD = {
   orders: [],
   animals: {},
   nextOrder: 1,
+  festival: null,
+  rating: {
+    stars: 0,
+    parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
+  },
+  caravan: null,
 } as const satisfies Partial<GameState>;
 
 /**

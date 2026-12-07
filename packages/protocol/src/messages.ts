@@ -32,6 +32,8 @@ import {
   JobKindSchema,
   MilestoneIdSchema,
   RoomIdSchema,
+  FestivalIdSchema,
+  CaravanIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -307,6 +309,51 @@ export const OrderSchema = z.strictObject({
   given: z.record(z.string().min(1).max(64), z.number().int().min(0)),
 });
 export type Order = z.infer<typeof OrderSchema>;
+
+/** Today's festival (5.14, 6.12): the games played and, while it runs, the seed hunt's pods found. */
+export const FestivalViewSchema = z.strictObject({
+  id: FestivalIdSchema,
+  done: z.array(z.number().int().min(0)).max(8),
+  hunt: z
+    .strictObject({
+      game: z.number().int().min(0),
+      endsAtTick: z.number().int().min(0),
+      found: z.record(z.string().min(1).max(64), z.number().int().min(0)),
+    })
+    .nullable(),
+});
+export type FestivalView = z.infer<typeof FestivalViewSchema>;
+export type FestivalPlace = z.infer<typeof FestivalPlaceSchema>;
+
+/** One place of a festival game: a character or a villager, the score and the prize (-1 for none). */
+export const FestivalPlaceSchema = z.strictObject({
+  profileId: z.string().min(1).max(64).optional(),
+  villager: VillagerIdSchema.optional(),
+  score: z.number().int().min(0),
+  prize: z.number().int().min(-1).max(2),
+});
+
+const ratingPart = z.number().min(0).max(1);
+/** The island rating (6.14): each part from 0 to 1 and the stars, in half stars. */
+export const IslandRatingSchema = z.strictObject({
+  stars: z.number().min(0).max(balance.rating.stars),
+  parts: z.strictObject({
+    villagers: ratingPart,
+    happiness: ratingPart,
+    decor: ratingPart,
+    greenery: ratingPart,
+    tidiness: ratingPart,
+    projects: ratingPart,
+  }),
+});
+export type IslandRating = z.infer<typeof IslandRatingSchema>;
+
+/** The sky caravan docked today (5.4): its trades. */
+export const CaravanViewSchema = z.strictObject({
+  id: CaravanIdSchema,
+  trades: z.array(RecipeIdSchema).max(16),
+});
+export type CaravanView = z.infer<typeof CaravanViewSchema>;
 
 /** A villager's job from the job board (6.7), and whether it waits on its chest. */
 export const VillagerJobSchema = z.strictObject({
@@ -1228,6 +1275,10 @@ export const serverMessages = {
     jobs: z.array(VillagerJobSchema).max(32),
     /** The orders on the notice board (5.4). */
     orders: z.array(OrderSchema).max(balance.orders.max),
+    /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
+    festival: FestivalViewSchema.nullable(),
+    rating: IslandRatingSchema,
+    caravan: CaravanViewSchema.nullable(),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -1495,6 +1546,18 @@ export const serverMessages = {
   }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
   orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),
+  /** Today's festival, to everyone, when it begins, moves on or ends (6.12). */
+  festival: z.strictObject({ festival: FestivalViewSchema.nullable() }),
+  /** A festival game judged (5.14): the places, best first. */
+  festivalResult: z.strictObject({
+    festival: FestivalIdSchema,
+    game: z.number().int().min(0),
+    places: z.array(FestivalPlaceSchema).max(16),
+  }),
+  /** The island rating, to everyone, each morning (6.14). */
+  rating: IslandRatingSchema,
+  /** The caravan docked or left, to everyone (5.4). */
+  caravan: z.strictObject({ caravan: CaravanViewSchema.nullable() }),
   /**
    * A shipping crate, to whoever has it open: which slots are theirs, and the
    * stacks of each item the crates sold this morning, for the day's dip (6.9).
@@ -1535,7 +1598,18 @@ export const serverMessages = {
   walletDelta: z.strictObject({
     pels: z.number().int().min(0),
     gained: z.number().int(),
-    reason: z.enum(["crate", "trade", "sale", "dev", "down", "order", "service", "thanks", "cafe"]),
+    reason: z.enum([
+      "crate",
+      "trade",
+      "sale",
+      "dev",
+      "down",
+      "order",
+      "service",
+      "thanks",
+      "cafe",
+      "festival",
+    ]),
   }),
   /**
    * The player's own line (6.8): a cast waiting at a cell, a bite to hook,

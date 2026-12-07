@@ -2,6 +2,7 @@ import { jobEvent } from "./jobs";
 import { combatTick } from "./combat";
 import { dungeonTick } from "./dungeons";
 import { fishingTick } from "./fishing";
+import { huntFound } from "./festivals";
 import { minigameTick } from "./minigames";
 import { bodyOverlapsCell } from "../movement";
 import { cellKey, forEachBlock } from "../world/grid";
@@ -565,6 +566,8 @@ function drops(draft: Draft, zone: ZoneDraft): void {
         item: drop.stack.item,
         count: drop.stack.count - added.left,
       });
+      // A pod of the seed hunt counts for whoever found it (6.12).
+      huntFound(draft, nearest.profileId, drop.stack.item, drop.stack.count - added.left);
       changed = true;
       // What did not fit stays where it is.
       if (added.left > 0) next.push({ ...drop, stack: { ...drop.stack, count: added.left } });

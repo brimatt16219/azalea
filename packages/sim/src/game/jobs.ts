@@ -7,6 +7,7 @@ import { drawFishWith, fishPlaceAt } from "./fishing";
 import { growCrop, harvestCropInto, startGrowth } from "./growing";
 import { addStack, addStacks, takeFromSlot } from "./inventory";
 import { machineAt, machineTakes, startMachine } from "./machines";
+import { festivalNow } from "./festivals";
 import { barnChores } from "./ranch";
 import { speciesOfItem } from "./services";
 import type { Cell, GameReject, Job, Villager } from "./state";
@@ -156,8 +157,11 @@ export function jobEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   const { ticksPerHour, dayStartHour } = draft.balance.time;
   const tickOfDay = jobTickOfDay(draft);
   const block = blockAt(draft, def, tickOfDay);
+  // Work blocks are off on a festival day (5.14).
   const working =
-    block !== undefined && (draft.raining && block.rain ? block.rain : block.at) === "work";
+    block !== undefined &&
+    (draft.raining && block.rain ? block.rain : block.at) === "work" &&
+    !festivalNow(draft);
   const again = (atTick: number) =>
     zone.schedule({ atTick, key: jobKey(id), kind: "job", villager: id });
   if (!working) {
