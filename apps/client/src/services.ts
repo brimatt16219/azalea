@@ -143,6 +143,7 @@ globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
   else play().openPhoto();
 });
 gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
+gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
 gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));
 
 /**

@@ -1,5 +1,5 @@
 import { haptic } from "../haptics";
-import { hexColor } from "@azalea/art";
+import { hexColor, numColor } from "@azalea/art";
 import { balance, content, en, type StringKey } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf, lineOf, type RejectReason } from "@azalea/protocol";
 import {
@@ -32,6 +32,8 @@ import {
   type SlingShot,
 } from "../net/WorldMirror";
 import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
+import { seasonOfDay } from "../ui/days";
+import { skyBands } from "./sky";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
 import { calmSpots } from "./fightLooks";
@@ -92,7 +94,7 @@ import {
 import {
   INPUT_STEP_MS,
   createPrediction,
-  moveSpeedOf,
+  paceOf,
   type HeldInput,
   type Prediction,
 } from "./prediction";
@@ -213,6 +215,8 @@ const GLINT = "fx.glint";
 const SPRAY_DROP = "fx.spray_drop";
 /** The drift floats behind the island, so it only shows over the open sky. */
 const DRIFT_DEPTH = -1e7;
+/** The sky's bands lie behind everything, the drift included (call 35). */
+const SKY_DEPTH = DRIFT_DEPTH - 1;
 /** Rain comes and goes over this long. */
 const RAIN_FADE_MS = 1500;
 /** A drop that goes this close to someone was picked up, not lost. */
@@ -329,6 +333,7 @@ export class WorldScene extends Phaser.Scene {
   private rainDrops: Phaser.GameObjects.Image[] = [];
   private rainSplashes: SplashView[] = [];
   private driftPieces: Phaser.GameObjects.Image[] = [];
+  private skyLayer: Phaser.GameObjects.Graphics | null = null;
   /** A plot that just rose: block changes inside it for a moment are its new ground. */
   private riseWindow: { x0: number; y0: number; x1: number; y1: number; untilMs: number } | null =
     null;
@@ -509,6 +514,7 @@ export class WorldScene extends Phaser.Scene {
       this.rainSplashes = [];
       this.rainShare = 0;
       this.driftPieces = [];
+      this.skyLayer = null;
       this.riseWindow = null;
       this.risingCells.clear();
     });
@@ -560,6 +566,7 @@ export class WorldScene extends Phaser.Scene {
   override update(timeMs: number, deltaMs: number): void {
     this.frameAtMs = timeMs;
     this.drawRain(timeMs, deltaMs);
+    this.drawSky();
     this.drawDrift(timeMs);
     this.stepSelf();
     this.tellPlace();
@@ -1093,7 +1100,7 @@ export class WorldScene extends Phaser.Scene {
       const message = this.prediction.step(
         roll ? { ...held, dx: way.dx, dy: way.dy, dodge: true } : held,
         this.link.mirror.view,
-        moveSpeedOf(this.link.mirror.modifiers, lookups.modifier),
+        this.paceNow(),
       );
       if (message) {
         this.link.send(message);
@@ -1797,6 +1804,50 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
+   * The sky's bands (call 35): one more for each Blooming from the second,
+   * laid over the view each frame, behind the drift and the islands.
+   */
+  private drawSky(): void {
+    const bands = skyBands(this.link.mirror.blooms);
+    if (bands.length === 0) {
+      this.skyLayer?.setVisible(false);
+      return;
+    }
+    const layer = (this.skyLayer ??= this.add.graphics().setDepth(SKY_DEPTH));
+    const view = this.viewRect();
+    layer.setVisible(true).clear();
+    for (const band of bands) {
+      const top = Math.floor(view.top + band.from * view.height);
+      const bottom = Math.ceil(view.top + band.to * view.height);
+      layer.fillStyle(numColor(band.color));
+      layer.fillRect(Math.floor(view.left), top, Math.ceil(view.width) + 1, bottom - top);
+    }
+  }
+
+  /**
+   * How we walk and roll right now, from everything the host counts: what we
+   * hold, the season and weather, what we wear and the statuses on us.
+   */
+  private paceNow() {
+    const { mirror } = this.link;
+    const snapshot = this.link.snapshot();
+    const sky = snapshot?.sky ?? FIRST_SKY;
+    const me = snapshot?.players.find((one) => one.sessionId === this.link.sessionId);
+    const ids = [
+      ...mirror.modifiers.map((one) => one.id),
+      ...(seasonOfDay(sky.day)?.modifiers ?? []),
+      ...(lookups.weather(sky.weather)?.modifiers ?? []),
+    ];
+    return paceOf([
+      ...ids.flatMap((id) => lookups.modifier(id)?.effects ?? []),
+      ...mirror.accessories.flatMap((stack) =>
+        stack ? (lookups.item(stack.item)?.accessory?.effects ?? []) : [],
+      ),
+      ...(me?.statuses ?? []).flatMap((id) => lookups.status(id)?.effects ?? []),
+    ]);
+  }
+
+  /**
    * The drift (11.4): a few small pieces floating in from the edge the
    * current comes from, behind the island. Engine particles, like the rain.
    */
@@ -2296,6 +2347,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "mirror":
         gameBus.emit("world:mirror", { cell: use.action.cell });
+        return;
+      case "draughts":
+        gameBus.emit("world:draughts", { cell: use.action.cell });
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;

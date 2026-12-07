@@ -45,6 +45,8 @@ export const PlayerState = schema(
     line: t.uint32(),
     /** True while the character is down in a fight, waiting for a friend (v0.4, 6.8). */
     down: t.boolean(),
+    /** The statuses on the character, as their ids joined by commas (v0.4, 6.8). */
+    statuses: t.string(),
   },
   "PlayerState",
 );

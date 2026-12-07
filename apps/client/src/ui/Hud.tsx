@@ -1,4 +1,5 @@
-import { balance, type StringKey } from "@azalea/content";
+import { balance, content, type StringKey } from "@azalea/content";
+import { SIM_TICK_RATE } from "@azalea/sim";
 import { lookups } from "../net/WorldMirror";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
@@ -144,6 +145,43 @@ function DungeonBar() {
       <Button quiet onClick={() => open({ kind: "map" })}>
         {t("ui.map.title")}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * Today's festival (5.14): its name and the next game with its hour, and
+ * while the seed hunt runs, the pods we found and the seconds left.
+ */
+function FestivalBar() {
+  const festival = usePlay((state) => state.festival);
+  const tick = usePlay((state) => state.tick);
+  const mine = usePlay((state) => state.huntMine);
+  const def = content.festivals.find((one) => one.id === festival?.id);
+  if (!festival || !def) return null;
+  const name = t(def.name as StringKey);
+  const hunt = festival.hunt;
+  const next = def.games.find((_, i) => !festival.done.includes(i) && hunt?.game !== i);
+  return (
+    <div role="status" className={`${frame} flex max-w-[16rem] flex-col items-end px-2 py-0.5`}>
+      <span className="font-bold">{name}</span>
+      {hunt ? (
+        <span className="text-sm tabular-nums" data-testid="hunt">
+          {t("ui.festival.hunt", {
+            found: mine,
+            sec: Math.max(0, Math.ceil((hunt.endsAtTick - tick) / SIM_TICK_RATE)),
+          })}
+        </span>
+      ) : (
+        next && (
+          <span className="text-sm">
+            {t("ui.festival.next", {
+              name: t(`ui.festival.game.${next.kind}` as StringKey),
+              hour: next.at,
+            })}
+          </span>
+        )
+      )}
     </div>
   );
 }
@@ -374,6 +412,7 @@ export function Hud() {
             </Button>
           </div>
           <SkyClock />
+          <FestivalBar />
           <DungeonBar />
         </div>
       </div>

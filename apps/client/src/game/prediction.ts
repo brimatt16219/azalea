@@ -10,25 +10,36 @@ import {
   type ZoneView,
 } from "@azalea/sim";
 
-/**
- * What the modifiers a character holds make of its walking speed (1 is
- * plain), worked out the way the host does it.
- */
-export function moveSpeedOf(
-  held: readonly { readonly id: string }[],
-  modifier: (id: string) => ModifierDef | undefined,
-): number {
+type Effect = ModifierDef["effects"][number];
+
+/** What changes how a character moves: walking speed and the roll's cooldown (1 is plain). */
+export interface Pace {
+  readonly speed: number;
+  readonly cooldown: number;
+}
+
+/** One stat as a factor of plain, the way the host's `factorOf` works it out. */
+function factor(effects: readonly Effect[], stat: string): number {
   let add = 0;
   let mul = 1;
-  for (const one of held) {
-    for (const effect of modifier(one.id)?.effects ?? []) {
-      if (effect.stat !== "moveSpeed") continue;
-      if (effect.op === "add") add += effect.value;
-      else mul *= effect.value;
-    }
+  for (const effect of effects) {
+    if (effect.stat !== stat) continue;
+    if (effect.op === "add") add += effect.value;
+    else mul *= effect.value;
   }
   return Math.max(0, (1 + add) * mul);
 }
+
+/**
+ * How fast a character walks and how soon it rolls again, from what it holds
+ * (modifiers), wears (accessories) and has on it (statuses), the way the host
+ * works it out, so a slow or a feather sash never makes the body snap back.
+ */
+export function paceOf(effects: readonly Effect[]): Pace {
+  return { speed: factor(effects, "moveSpeed"), cooldown: factor(effects, "dodgeCooldown") };
+}
+
+export const PLAIN_PACE: Pace = { speed: 1, cooldown: 1 };
 
 /** The client steps its own body at this pace and sends the same input (7.5). */
 export const INPUT_STEP_MS = 50;
@@ -56,8 +67,8 @@ export interface HostPosition {
 interface Pending {
   seq: number;
   input: MoveInput;
-  /** How fast the character walked for this input (1 is plain, less when woozy). */
-  speed: number;
+  /** How the character moved for this input (1 is plain, slower when woozy). */
+  pace: Pace;
   /** Where this input left our own body. */
   after: Body;
 }
@@ -75,13 +86,13 @@ export interface Prediction {
   readonly pendingCount: number;
   /**
    * One fixed step. Returns the input to send, or null when there is nothing
-   * to do. `speed` is what the character's modifiers make of its walking
-   * speed, the same number the host uses (v0.2 spec, 6.2).
+   * to do. `pace` is what the character's modifiers, accessories and
+   * statuses make of its walking and its roll, as the host has it (v0.2 spec, 6.2).
    */
   step(
     held: HeldInput,
     view: ZoneView,
-    speed?: number,
+    pace?: Pace,
   ): Extract<ClientMessage, { type: "input" }> | null;
   /** Takes in a patch from the host. Returns true when our body had to be corrected. */
   reconcile(host: HostPosition, view: ZoneView): boolean;
@@ -106,8 +117,14 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // when a character is picked up again after a reload.
   let nextSeq = start.lastSeq + 1;
 
-  const at = (speed: number): MoveConfig =>
-    speed === 1 ? config : { ...config, moveSpeed: config.moveSpeed * speed };
+  const at = ({ speed, cooldown }: Pace): MoveConfig =>
+    speed === 1 && cooldown === 1
+      ? config
+      : {
+          ...config,
+          moveSpeed: config.moveSpeed * speed,
+          dodge: { ...config.dodge, cooldownSec: config.dodge.cooldownSec * cooldown },
+        };
 
   const samePlace = (a: Pick<Body, "x" | "y" | "h">, b: HostPosition) =>
     Math.abs(a.x - b.x) < SAME_PLACE && Math.abs(a.y - b.y) < SAME_PLACE && a.h === b.h;
@@ -123,7 +140,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       return pending.length;
     },
 
-    step(held, view, speed = 1) {
+    step(held, view, pace = PLAIN_PACE) {
       previous = body;
       // Pauses and falls are counted down by our own inputs, so keep sending
       // (with no direction) until both are over.
@@ -137,9 +154,9 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
 
       const { dodge, ...walk } = held;
       const input: MoveInput = { ...walk, ...(dodge ? { dodge: true } : {}), dtMs: INPUT_STEP_MS };
-      body = stepMovement(body, input, view, at(speed));
+      body = stepMovement(body, input, view, at(pace));
       const seq = nextSeq++;
-      pending.push({ seq, input, speed, after: body });
+      pending.push({ seq, input, pace, after: body });
       return {
         type: "input",
         payload: { seq, ...walk, ...(dodge ? { dodge: true } : {}), dtMs: INPUT_STEP_MS },
@@ -174,7 +191,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
         ...rollOf(acked.after),
       };
       for (const entry of pending) {
-        body = stepMovement(body, entry.input, view, at(entry.speed));
+        body = stepMovement(body, entry.input, view, at(entry.pace));
         entry.after = body;
       }
       previous = body;

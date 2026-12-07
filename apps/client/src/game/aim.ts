@@ -1,4 +1,4 @@
-import { balance, en, recipes, type RecipeDef, type StringKey } from "@azalea/content";
+import { balance, content, en, recipes, type RecipeDef, type StringKey } from "@azalea/content";
 import type { InteractVerb, ItemStack, PublicTileEntity, RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
@@ -210,6 +210,8 @@ export type UseAction =
   | { kind: "jobPick"; cell: Cell }
   /** A sign to read and write, a mirror to change our look (v0.4, calls 26 and 27). */
   | { kind: "sign" | "mirror"; cell: Cell }
+  /** A game table, to sit at and play Petal Draughts (6.13). */
+  | { kind: "draughts"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
@@ -571,10 +573,29 @@ function useTarget(
         return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
       }
       if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
+      // The sky caravan (5.4) trades at its dock: its list says when it is away.
+      const caravan = content.caravans.find((one) => one.dock === def.id);
+      if (caravan) {
+        return {
+          action: { kind: "station" as const, cell, station: caravan.station },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.caravan" },
+        };
+      }
       // Home (5.10): a dye in hand recolors a piece that takes one, a sign opens to be
       // read and written, and a mirror to change how we look.
       if (componentOf(def, "furniture")?.dye && held && item?.dye) {
         return interact("dye", { key: "ui.prompt.dye", vars: { name: nameOf(held.item) } });
+      }
+      // A game table opens its board (6.13), to sit at, watch or play.
+      if (componentOf(def, "gameTable")) {
+        return {
+          action: { kind: "draughts" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.draughts" },
+        };
       }
       const home = def.components.find((one) => one.kind === "sign" || one.kind === "mirror");
       if (home?.kind === "sign" || home?.kind === "mirror") {

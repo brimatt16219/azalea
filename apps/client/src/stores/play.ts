@@ -12,6 +12,10 @@ import type {
   ItemStack,
   MachineView,
   Merit,
+  CaravanView,
+  DraughtsView,
+  FestivalView,
+  IslandRating,
   Order,
   ProjectState,
   RejectReason,
@@ -103,6 +107,10 @@ export type PlayPanel =
   | { kind: "scene"; villager: string; scene: string; line: number }
   /** The map of the dungeon floor we are on (D-106). */
   | { kind: "map" }
+  /** The island rating and its parts (6.14), from the world menu. */
+  | { kind: "island" }
+  /** A game table and its game of Petal Draughts (6.13). */
+  | { kind: "draughts"; cell: Cell }
   /** A notice board (11.1): requests, orders, projects and Merit, on one of its tabs. */
   | { kind: "board"; cell: Cell; tab: BoardTab }
   /** A sign to read and write (call 26). */
@@ -252,6 +260,22 @@ export interface PlayState {
   projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
   orders: readonly Order[];
+  /** Today's festival, the island rating and the caravan docked today (5.4, 5.14, 6.14). */
+  festival: FestivalView | null;
+  rating: IslandRating;
+  caravan: CaravanView | null;
+  /** Seed pods this character found in the hunt running now. */
+  huntMine: number;
+  /**
+   * The game at the open table, if one is set up, and which seat is ours
+   * (null while we only watch), followed as the table's view changes (6.13).
+   */
+  draughts: { game: DraughtsView | null; seat: 0 | 1 | null } | null;
+  /** Sits at the open table, alone or with a villager; plays a move; or gets up. */
+  playDraughts(
+    op: "sit" | "move" | "leave",
+    more?: { path?: readonly number[]; villager?: string },
+  ): void;
   /** The villagers' jobs (6.7). */
   jobs: readonly VillagerJob[];
   /** The community project whose site is being placed, chosen at the notice board (5.6). */
@@ -527,6 +551,14 @@ const rest = {
   merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
   projects: {},
   orders: [],
+  festival: null,
+  rating: {
+    stars: 0,
+    parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 0, projects: 0 },
+  },
+  caravan: null,
+  huntMine: 0,
+  draughts: null,
   jobs: [],
   devTools: null,
   plots: {},
@@ -570,6 +602,20 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setTimeout(() => {
         set({ toasts: get().toasts.filter((toast) => toast.id !== id) });
       }, TOAST_MS);
+    };
+    // The open table's game as the table's view has it, and our seat at it (6.13).
+    const readDraughts = (): PlayState["draughts"] => {
+      const { panel } = get();
+      if (panel?.kind !== "draughts" || !link) return null;
+      const { x, y, z } = panel.cell;
+      const game = link.mirror.tileEntities.get(cellKey(x, y, z))?.state.draughts ?? null;
+      const session = link.sessionId;
+      const self = link.snapshot()?.players.find((one) => one.sessionId === session);
+      const at =
+        game?.seats.findIndex(
+          (one) => one !== null && "profileId" in one && one.profileId === self?.profileId,
+        ) ?? -1;
+      return { game, seat: at === 0 || at === 1 ? at : null };
     };
     const addToast = (toast: Omit<Toast, "id">) => {
       const id = nextToast++;
@@ -793,6 +839,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           merit: mirror.merit,
           projects: mirror.projects,
           orders: mirror.orders,
+          festival: mirror.festival,
+          rating: mirror.rating,
+          caravan: mirror.caravan,
           jobs: mirror.jobs,
           devTools: mirror.devTools,
           // The welcome may come before we attach: what it set is read here too.
@@ -837,6 +886,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   merit: mirror.merit,
                   projects: mirror.projects,
                   orders: mirror.orders,
+                  festival: mirror.festival,
+                  rating: mirror.rating,
+                  caravan: mirror.caravan,
                   jobs: mirror.jobs,
                   devTools: mirror.devTools,
                   quests: mirror.quests,
@@ -1030,6 +1082,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "tileEntities": {
                 syncCooking();
+                if (get().panel?.kind === "draughts") set({ draughts: readDraughts() });
                 // A campfire lit or put out beside the open machine.
                 const { machine } = get();
                 if (machine) set({ machineWarm: warmEnough(mirror, lookups, machine) });
@@ -1144,6 +1197,51 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "orders":
                 set({ orders: mirror.orders });
                 return;
+              case "festival": {
+                const before = get().festival;
+                const now = mirror.festival;
+                const session = link?.sessionId;
+                const self = link?.snapshot()?.players.find((one) => one.sessionId === session);
+                const huntMine = (self && now?.hunt?.found[self.profileId]) ?? 0;
+                set({ festival: now, huntMine, tick: link?.snapshot()?.tick ?? get().tick });
+                const def = content.festivals.find((one) => one.id === now?.id);
+                if (def && before?.id !== now?.id)
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.festival",
+                    vars: { name: en[def.name as StringKey] },
+                  });
+                if (now?.hunt && !before?.hunt)
+                  addToast({ ...PLAIN, key: "ui.toast.huntStarts", vars: {} });
+                return;
+              }
+              case "festivalResult": {
+                const session = link?.sessionId;
+                const self = link?.snapshot()?.players.find((one) => one.sessionId === session);
+                const place = change.places.findIndex(
+                  (one) => one.profileId !== undefined && one.profileId === self?.profileId,
+                );
+                const def = content.festivals.find((one) => one.id === change.festival);
+                const game = def?.games[change.game];
+                if (!game) return;
+                const name = en[`ui.festival.game.${game.kind}` as StringKey];
+                addToast({
+                  ...PLAIN,
+                  ...(place >= 0
+                    ? { key: "ui.toast.festivalPlace", vars: { name, place: place + 1 } }
+                    : { key: "ui.toast.festivalJudged", vars: { name } }),
+                });
+                return;
+              }
+              case "rating":
+                set({ rating: mirror.rating });
+                return;
+              case "caravan": {
+                const docked = mirror.caravan !== null && get().caravan === null;
+                set({ caravan: mirror.caravan });
+                if (docked) addToast({ ...PLAIN, key: "ui.toast.caravan", vars: {} });
+                return;
+              }
               case "jobs":
                 set({ jobs: mirror.jobs });
                 return;
@@ -1337,7 +1435,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             const woozy = me?.woozy ?? false;
             if (lying !== get().lying || woozy !== get().woozy) set({ lying, woozy });
             if (lying && get().panel?.kind === "sleepVote") set({ panel: null });
-            if (get().activity || get().machine?.recipe || get().cooking) {
+            if (get().activity || get().machine?.recipe || get().cooking || get().festival?.hunt) {
               set({ tick: snapshot.tick });
             } else if (snapshot.tick - get().tick > balance.net.patchHz * 5)
               set({ tick: snapshot.tick });
@@ -1359,6 +1457,21 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       open(panel) {
         if (!get().active) return;
         set({ panel });
+        if (panel.kind === "draughts") set({ draughts: readDraughts() });
+      },
+      playDraughts(op, more = {}) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "draughts") return;
+        link.send({
+          type: "draughts",
+          payload: {
+            seq: link.nextSeq(),
+            ...panel.cell,
+            op,
+            ...(more.path ? { path: [...more.path] } : {}),
+            ...(more.villager ? { villager: more.villager } : {}),
+          },
+        });
       },
       close() {
         const { panel } = get();

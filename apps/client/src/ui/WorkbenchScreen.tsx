@@ -1,4 +1,4 @@
-import { balance, content, type StringKey } from "@azalea/content";
+import { balance, content, type RecipeDef, type StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
 import { toolOf, toolStats } from "@azalea/sim";
 import { t } from "../i18n";
@@ -6,7 +6,7 @@ import { lookups } from "../net/WorldMirror";
 import { useState } from "react";
 import { usePlay } from "../services";
 import { Button } from "./controls";
-import { CraftList } from "./CraftList";
+import { CraftList, type TradeOffer } from "./CraftList";
 import { itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
@@ -51,7 +51,11 @@ export function WorkbenchScreen() {
           ))}
         </div>
       )}
-      {(!anvil || tab === "forge") && <CraftList station={station} />}
+      {caravanAt(station) ? (
+        <CaravanList station={station} />
+      ) : (
+        (!anvil || tab === "forge") && <CraftList station={station} />
+      )}
       {MENDS.has(station) && (!anvil || tab === "mend") && <Repairs worn={worn} repair={repair} />}
     </Sheet>
   );
@@ -60,6 +64,8 @@ export function WorkbenchScreen() {
 /** The name of the thing that is the station, or the workbench's plain title. */
 function titleOf(station: string): string {
   if (station === "station.workbench") return t("ui.craft.title");
+  const caravan = caravanAt(station);
+  if (caravan) return t(caravan.name as StringKey);
   const def = content.tileEntities.find((one) =>
     one.components.some((c) => c.kind === "processor" && c.station === station),
   );
@@ -94,6 +100,46 @@ function Repairs({
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/** The caravan that trades at a station, if one does (5.4). */
+function caravanAt(station: string) {
+  return content.caravans.find((one) => one.station === station);
+}
+
+/**
+ * The sky caravan's stall (5.4): today's stock, each once a day, between its
+ * hours. On a day it is away the dock says so, and when it comes next.
+ */
+function CaravanList({ station }: { station: string }) {
+  const caravan = usePlay((state) => state.caravan);
+  const sky = usePlay((state) => state.sky);
+  const def = caravanAt(station);
+  if (!def) return null;
+  const hour = balance.time.dayStartHour + Math.floor(sky.minute / 60);
+  if (!caravan || caravan.id !== def.id) {
+    return <p className="mt-2 text-ink-2">{t("ui.caravan.away", { days: def.days.join(", ") })}</p>;
+  }
+  if (hour < def.from || hour >= def.to) {
+    return (
+      <p className="mt-2 text-ink-2">{t("ui.caravan.hours", { from: def.from, to: def.to })}</p>
+    );
+  }
+  const offers = new Map<string, TradeOffer>(
+    caravan.trades.flatMap((id) => {
+      const all: readonly RecipeDef[] = content.recipes;
+      const recipe = all.find((one) => one.id === id);
+      return recipe
+        ? [[id, { left: recipe.dailyLimit ?? 1, pels: recipe.pels ?? 0, hearts: 0 }] as const]
+        : [];
+    }),
+  );
+  return (
+    <>
+      <p className="mt-1 text-sm text-ink-2">{t("ui.caravan.text")}</p>
+      <CraftList station={station} offers={offers} />
     </>
   );
 }

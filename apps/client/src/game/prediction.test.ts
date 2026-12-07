@@ -3,7 +3,7 @@ import { moveConfig, stepMovement, bodyAt } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import { homeMirror } from "../testing/world";
 import { createTrack } from "./interpolation";
-import { INPUT_STEP_MS, createPrediction, type HeldInput } from "./prediction";
+import { INPUT_STEP_MS, createPrediction, paceOf, type HeldInput } from "./prediction";
 
 const config = moveConfig(balance);
 const SPAWN = { x: 2.5, y: 4.5, h: 18, lastSeq: 0, falling: false };
@@ -168,5 +168,30 @@ describe("other players (7.5)", () => {
     prediction.step({ ...LEFT, dodge: true }, view);
     prediction.reconcile(hostAt({ x: 2, y: 4.5, h: 18 }, 1), view);
     expect(prediction.body.dodgeCooldownMs ?? 0).toBeGreaterThan(0);
+  });
+
+  test("its pace counts statuses, accessories and the roll's cooldown, as the host does", () => {
+    // A slow (0.6) and a feather sash (1.08) on top of each other.
+    const pace = paceOf([
+      { stat: "moveSpeed", op: "mul", value: 0.6 },
+      { stat: "moveSpeed", op: "mul", value: 1.08 },
+      { stat: "dodgeCooldown", op: "mul", value: 0.8 },
+      { stat: "breakSpeed", op: "mul", value: 0.5 },
+    ]);
+    expect(pace.speed).toBeCloseTo(0.648);
+    expect(pace.cooldown).toBeCloseTo(0.8);
+    const view = homeMirror().view;
+    const slow = createPrediction(SPAWN, config);
+    const plain = createPrediction(SPAWN, config);
+    slow.step(LEFT, view, pace);
+    plain.step(LEFT, view);
+    expect(slow.body.x).toBeGreaterThan(plain.body.x);
+    // The root band makes the roll ready sooner.
+    const banded = createPrediction(SPAWN, config);
+    banded.step({ ...LEFT, dodge: true }, view, pace);
+    const after = banded.body.dodgeCooldownMs ?? 0;
+    const unbanded = createPrediction(SPAWN, config);
+    unbanded.step({ ...LEFT, dodge: true }, view);
+    expect(after).toBeLessThan(unbanded.body.dodgeCooldownMs ?? 0);
   });
 });
