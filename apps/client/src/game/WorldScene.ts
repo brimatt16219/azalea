@@ -80,6 +80,7 @@ import {
 } from "./particles";
 import {
   characterPose,
+  type CharacterLook,
   effectFrame,
   frameAt,
   lastFrame,
@@ -1295,12 +1296,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** In the bed, head on the pillow, facing up at the sky. */
-  private drawTucked(
-    view: CharacterView,
-    look: { hair: number; outfit: number },
-    bed: CellRef,
-    timeMs: number,
-  ): void {
+  private drawTucked(view: CharacterView, look: CharacterLook, bed: CellRef, timeMs: number): void {
     const pose = characterPose(look, codeOf(FACINGS, "down"), codeOf(PLAYER_ACTIONS, "idle"), 0);
     const px = (bed.x + 0.5) * TILE;
     const py = floorPy(bed.y, bed.z) - TILE - TUCK_RISE + 24;
@@ -1311,7 +1307,7 @@ export class WorldScene extends Phaser.Scene {
   /** On a seat, facing out, a little raised, just in front of it (6.10). */
   private drawSeated(
     view: CharacterView,
-    look: { hair: number; outfit: number },
+    look: CharacterLook,
     seat: CellRef,
     timeMs: number,
   ): void {
@@ -2185,6 +2181,12 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "jobPick":
         gameBus.emit("world:jobPick", { cell: use.action.cell });
+        return;
+      case "sign":
+        gameBus.emit("world:sign", { cell: use.action.cell });
+        return;
+      case "mirror":
+        gameBus.emit("world:mirror", { cell: use.action.cell });
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;

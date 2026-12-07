@@ -175,9 +175,27 @@ function runService(
     case "thanks":
       return payThanks(draft, player) > 0 ? undefined : "wrong_target";
     case "dye":
-      // Dyes arrive with the wardrobe (stage E).
-      return "locked";
+      return dyeForPels(draft, player, zone, use);
   }
+}
+
+/**
+ * Posy dyes with a dye of her own (5.17, D-135): the piece picked at `cell`,
+ * at any distance, or with no cell the character's outfit. No dye leaves the bag.
+ */
+function dyeForPels(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceUse): Outcome {
+  const look = use.item ? draft.lookups.item(use.item)?.dye : undefined;
+  if (!look) return "wrong_target";
+  if (!use.cell) {
+    draft.out.push({ type: "outfitDye", profileId: player.profileId, dye: look });
+    return undefined;
+  }
+  const entity = zone.entity(use.cell.x, use.cell.y, use.cell.z);
+  const takes = componentOf(entity ? zone.entityDef(entity) : undefined, "furniture")?.dye;
+  // A piece already in that dye costs nothing to leave as it is.
+  if (!entity || !takes || entity.state.dye === look) return "wrong_target";
+  zone.putEntity({ ...entity, state: { ...entity.state, dye: look } });
+  return undefined;
 }
 
 /** Fern takes three seeds of one crop for one of another that grows now. */

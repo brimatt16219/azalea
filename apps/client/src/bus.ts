@@ -73,6 +73,9 @@ export interface GameEvents extends Record<string, unknown> {
   };
   /** The player picked a job's site or chest in the world. */
   "world:jobPick": { cell: Cell };
+  /** The player used a sign or a mirror (v0.4, calls 26 and 27). The UI opens it. */
+  "world:sign": { cell: Cell };
+  "world:mirror": { cell: Cell };
   /** The new spot of a project's site being moved by Linden's service (5.17). */
   "world:moveSite": { cell: Cell; rotation: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */

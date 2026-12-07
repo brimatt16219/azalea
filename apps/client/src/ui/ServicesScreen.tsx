@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { Button } from "./controls";
+import { DYE_LOOKS } from "./HomeScreens";
 import { itemName } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import {
@@ -98,6 +99,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const projects = usePlay((state) => state.projects);
   const day = usePlay((state) => state.sky.day);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  const [dye, setDye] = useState<string | null>(null);
   const row = "mt-2 flex flex-wrap items-center gap-2";
   const ask = serviceAsk(def);
 
@@ -231,8 +233,45 @@ function ServiceControls({ def }: { def: ServiceDef }) {
         </div>
       );
     }
-    case "later":
-      return <p className="mt-1 text-sm text-ink-2">{t("ui.services.later")}</p>;
+    case "dye":
+      return (
+        <>
+          <div className={row}>
+            {DYE_LOOKS.map((look) => {
+              const item = `item.dye_${look}`;
+              return (
+                <Pick
+                  key={item}
+                  item={item}
+                  label={itemName(item)}
+                  active={dye === item}
+                  onPick={() => setDye(item)}
+                />
+              );
+            })}
+          </div>
+          {dye && (
+            <div className={row}>
+              <Button onClick={() => useService(def.id, { item: dye })}>
+                {t("ui.services.dyeOutfit")}
+              </Button>
+              <Button
+                quiet
+                onClick={() =>
+                  pickForService({
+                    service: def.id,
+                    villager: def.villager,
+                    kind: "dye",
+                    item: dye,
+                  })
+                }
+              >
+                {t("ui.services.dyePiece")}
+              </Button>
+            </div>
+          )}
+        </>
+      );
   }
 }
 

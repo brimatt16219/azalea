@@ -696,6 +696,23 @@ describe("the town in the aim (v0.4, row 11)", () => {
     });
   });
 
+  test("a sign and a mirror open their screens, a dye in hand dyes a piece (D-135)", () => {
+    expect(resolve(world(standing("te.sign")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "sign", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.sign" },
+    });
+    expect(resolve(world(standing("te.mirror")), actor(), GRASS).use?.action).toMatchObject({
+      kind: "mirror",
+    });
+    const chair = world(standing("te.puff_chair"));
+    expect(resolve(chair, actor(stack("item.dye_blue")), GRASS).use?.action).toMatchObject({
+      kind: "interact",
+      verb: "dye",
+    });
+    // With no dye in hand, a chair is still a seat.
+    expect(resolve(chair, actor(), GRASS).use?.action).toMatchObject({ verb: "sit" });
+  });
+
   test("a house kit in hand shows its footprint, turned, with the cells already taken", () => {
     const w = world(standing("te.wood_chest"));
     const kit = { ...actor(stack("item.kit_cottage")), slot: 4 };

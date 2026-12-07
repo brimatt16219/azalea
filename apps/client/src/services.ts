@@ -122,6 +122,8 @@ gameBus.on("world:station", ({ cell, station }) =>
 );
 gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 gameBus.on("world:jobPick", ({ cell }) => play().pickJobCell(cell));
+gameBus.on("world:sign", ({ cell }) => play().open({ kind: "sign", cell }));
+gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));
 
 /**

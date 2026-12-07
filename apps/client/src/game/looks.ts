@@ -1,5 +1,5 @@
 import { CHAR_GUIDE, SPRITES, type SpriteId } from "@azalea/art";
-import type { TileEntityDef } from "@azalea/content";
+import { mutationLook, type TileEntityDef } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, fromCode, type PublicTileEntity } from "@azalea/protocol";
 
 const isSprite = (id: string): id is SpriteId => Object.hasOwn(SPRITES, id);
@@ -84,6 +84,11 @@ export function tileEntityLook(
   if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
   // A dungeon piece names its look: a chest opened, a mural stone found (6.9).
   if (state.fixture?.look) sprite = looks[state.fixture.look] ?? sprite;
+  // A dyed piece wears its dye's look (5.10), when one is drawn.
+  if (state.dye) {
+    const dyed = mutationLook(sprite, state.dye);
+    if (isSprite(dyed)) sprite = dyed;
+  }
   const mark = state.growable?.thirsty
     ? (looks["thirsty"] ?? null)
     : state.upkeep?.napping
@@ -105,9 +110,38 @@ export interface CharacterPose {
   hold: (typeof CHAR_GUIDE.anims)[AnimName]["frames"][number];
 }
 
+/**
+ * A dye worn by a character shows as the outfit recolor of its color, in place
+ * of the outfit's own (D-135). Every outfit is a recolor of one drawing.
+ */
+export const DYE_OUTFITS: Readonly<Record<string, (typeof CHAR_GUIDE.outfits)[number]>> = {
+  red: "wine",
+  white: "linen",
+  yellow: "hay",
+  blue: "tide",
+  orange: "sunny",
+  green: "sprout",
+};
+
+/** What the host syncs of how a character looks. Skin, eyes and a dye are v0.4's wardrobe. */
+export interface CharacterLook {
+  hair: number;
+  outfit: number;
+  skin?: number | undefined;
+  eyes?: number | undefined;
+  dye?: string | undefined;
+}
+
+/** The body's recolor for a skin tone and eyes, or "" for the drawn one (D-135). */
+export function bodyVariant(look: CharacterLook): string {
+  const skin = look.skin ?? 0;
+  const eyes = look.eyes ?? 0;
+  return skin === 0 && eyes === 0 ? "" : `@s${skin}e${eyes}`;
+}
+
 /** The frames that draw a character, from the numbers the host syncs. */
 export function characterPose(
-  look: { hair: number; outfit: number },
+  look: CharacterLook,
   facingCode: number,
   actionCode: number,
   timeMs: number,
@@ -121,7 +155,8 @@ export function characterPose(
   const index = Math.floor(timeMs / guide.frameMs) % guide.frames.length;
   const hold = guide.frames[index] ?? guide.frames[0];
 
-  const outfit = CHAR_GUIDE.outfits[look.outfit] ?? CHAR_GUIDE.outfits[0];
+  const dyed = look.dye ? DYE_OUTFITS[look.dye] : undefined;
+  const outfit = dyed ?? CHAR_GUIDE.outfits[look.outfit] ?? CHAR_GUIDE.outfits[0];
   const hair = CHAR_GUIDE.hairStyles[look.hair] ?? CHAR_GUIDE.hairStyles[0];
   // The first outfit is the drawn one. The others are its recolors.
   const outfitSprite =
@@ -129,7 +164,7 @@ export function characterPose(
       ? `${CHAR_GUIDE.outfit}.${anim}`
       : `${CHAR_GUIDE.outfit}.${anim}@${outfit}`;
   return {
-    body: `${CHAR_GUIDE.body}.${anim}#${index}`,
+    body: `${CHAR_GUIDE.body}.${anim}${bodyVariant(look)}#${index}`,
     outfit: `${outfitSprite}#${index}`,
     hair: `${CHAR_GUIDE.hair}.${hair}.${anim}#${index}`,
     mirrored: facing === "right",

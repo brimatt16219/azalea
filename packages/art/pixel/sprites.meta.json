@@ -3088,5 +3088,617 @@
   },
   "block.pebble_path.top": {
     "edges": "rough"
+  },
+  "char.body.idle_down": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.idle_left": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.idle_up": {
+    "variants": {
+      "s0e1": {},
+      "s0e2": {},
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      }
+    }
+  },
+  "char.body.tool_down": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.tool_left": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.tool_up": {
+    "variants": {
+      "s0e1": {},
+      "s0e2": {},
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      }
+    }
+  },
+  "char.body.walk_down": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.walk_left": {
+    "variants": {
+      "s0e1": {
+        "ink_1": "wood_1"
+      },
+      "s0e2": {
+        "ink_1": "water_1"
+      },
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "wood_1"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5",
+        "ink_1": "water_1"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "wood_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1",
+        "petal_4": "petal_3",
+        "ink_1": "water_1"
+      }
+    }
+  },
+  "char.body.walk_up": {
+    "variants": {
+      "s0e1": {},
+      "s0e2": {},
+      "s1e0": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e1": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s1e2": {
+        "skin_5": "skin_6",
+        "skin_4": "skin_5"
+      },
+      "s2e0": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e1": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s2e2": {
+        "skin_5": "skin_4",
+        "skin_4": "skin_3"
+      },
+      "s3e0": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e1": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s3e2": {
+        "skin_5": "skin_3",
+        "skin_4": "skin_2"
+      },
+      "s4e0": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e1": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      },
+      "s4e2": {
+        "skin_5": "skin_2",
+        "skin_4": "skin_1"
+      }
+    }
   }
 }

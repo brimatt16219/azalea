@@ -103,7 +103,17 @@ export type PlayPanel =
   /** The map of the dungeon floor we are on (D-106). */
   | { kind: "map" }
   /** A notice board (11.1): requests, orders, projects and Merit, on one of its tabs. */
-  | { kind: "board"; cell: Cell; tab: BoardTab };
+  | { kind: "board"; cell: Cell; tab: BoardTab }
+  /** A sign to read and write (call 26). */
+  | { kind: "sign"; cell: Cell }
+  /** A mirror: skin, eyes, hair, outfit and a dye (call 27). */
+  | { kind: "mirror"; cell: Cell };
+
+/** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
+export type Wardrobe = Omit<
+  Extract<ClientMessage, { type: "wardrobe" }>["payload"],
+  "seq" | "x" | "y" | "z"
+>;
 
 /** The tabs of the notice board. */
 export type BoardTab = "requests" | "orders" | "projects" | "jobs" | "merit";
@@ -112,7 +122,9 @@ export type BoardTab = "requests" | "orders" | "projects" | "jobs" | "merit";
 export interface ServicePick {
   readonly service: string;
   readonly villager: string;
-  readonly kind: "soil" | "fetch";
+  readonly kind: "soil" | "fetch" | "dye";
+  /** Posy's dye (D-135): the dye item she uses on the piece picked. */
+  readonly item?: string;
 }
 
 /** A job being given at the board (6.7): the villager, the kind, and the site once picked. */
@@ -340,6 +352,16 @@ export interface PlayState {
   /** Opens the recipe lookup for an item, remembering the screen it came from. */
   lookUp(item: string): void;
   setLook(look: Appearance): void;
+  /** A sign's lines as everyone sees them (call 26). */
+  signLines(cell: Cell): readonly string[];
+  /** Writes a sign in reach. The host cleans and filters the lines. */
+  writeSign(cell: Cell, lines: readonly string[]): void;
+  /** Blanks a sign: the world's owner only. */
+  clearSign(cell: Cell): void;
+  /** Turns the profanity filter on or off: the world's owner only. */
+  setFilter(on: boolean): void;
+  /** A new look at the mirror in reach (call 27). The host answers with our appearance. */
+  wardrobe(cell: Cell, look: Wardrobe): void;
   say(text: string): void;
   /** A dev tool (D-086): the host refuses it unless the server allows them. */
   dev(command: DevCommand): void;
@@ -743,6 +765,16 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           orders: mirror.orders,
           jobs: mirror.jobs,
           devTools: mirror.devTools,
+          // The welcome may come before we attach: what it set is read here too.
+          inDungeon: mirror.dungeon !== null,
+          dungeon: mirror.dungeon,
+          weapons: mirror.weapons,
+          accessories: mirror.accessories,
+          companion: mirror.companion,
+          assist: mirror.assist,
+          filter: mirror.filter,
+          owner: mirror.owner,
+          pet: mirror.pet,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
           tick: next.snapshot()?.tick ?? 0,
@@ -1341,7 +1373,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (pick) {
           get().pickForService(null);
           if (pick.kind === "fetch") fetchFrom = { villager: pick.villager, cell };
-          get().useService(pick.service, { cell });
+          get().useService(pick.service, pick.item ? { cell, item: pick.item } : { cell });
           return;
         }
         const { assigning } = get();
@@ -1378,7 +1410,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           assigning: pick
             ? pick.kind === "soil"
               ? { kind: "field", step: "site", prompt: "ui.prompt.soil" }
-              : { kind: "fetch", step: "chest", prompt: "ui.prompt.fetch" }
+              : pick.kind === "dye"
+                ? { kind: "dye", step: "site", prompt: "ui.prompt.dyePiece" }
+                : { kind: "fetch", step: "chest", prompt: "ui.prompt.fetch" }
             : null,
         });
       },
@@ -1617,6 +1651,30 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         set({
           panel: { kind: "lookup", item, back: panel?.kind === "lookup" ? panel.back : panel },
         });
+      },
+      signLines(cell) {
+        return (
+          link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.sign?.lines ?? []
+        );
+      },
+      writeSign(cell, lines) {
+        if (!link) return;
+        link.send({
+          type: "signWrite",
+          payload: { seq: link.nextSeq(), ...cell, lines: [...lines] },
+        });
+      },
+      clearSign(cell) {
+        if (!link) return;
+        link.send({ type: "signClear", payload: { seq: link.nextSeq(), ...cell } });
+      },
+      setFilter(on) {
+        if (!link) return;
+        link.send({ type: "setFilter", payload: { seq: link.nextSeq(), on } });
+      },
+      wardrobe(cell, look) {
+        if (!link) return;
+        link.send({ type: "wardrobe", payload: { seq: link.nextSeq(), ...cell, ...look } });
       },
       setLook(look) {
         if (!link) return;

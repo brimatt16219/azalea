@@ -1,4 +1,6 @@
-import { LAWN, World } from "@azalea/sim/testing";
+import { balance } from "@azalea/content";
+import { VILLAGER_MOOD, type Villager } from "@azalea/sim";
+import { BIG_LAWN, house, LAWN, World } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig, WORLD } from "./testing/rig";
 
@@ -101,5 +103,46 @@ describe("the wardrobe over messages (call 27, acceptance 184)", () => {
       eyes: 2,
       dye: "blue",
     });
+  });
+});
+
+describe("Posy's dye over messages (D-135)", () => {
+  test("a dyed outfit goes on the look everyone sees, and is kept", async () => {
+    const built = house({ at: [6, 0] });
+    const world = World.of([BIG_LAWN, ...built.boxes], built.entities, { hour: 9 });
+    const posy: Villager = {
+      arrivedOnDay: 1,
+      home: { x: built.bed[0], y: built.bed[1], z: built.bed[2] },
+      pos: { x: 3.5, y: 2.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const points = 3 * balance.villagers.pointsPerHeart;
+    const friendship = {
+      "villager.posy": { points, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...world.state,
+        blooms: 1,
+        flags: { "bloom.1": true },
+        villagers: { "villager.posy": posy },
+      },
+      { a: { at: [2.5, 2.5], more: { pels: 100, friendship } }, b: { at: [4.5, 2.5] } },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    const use = { service: "service.posy.dye", item: "item.dye_green" };
+    expect(a.send("service", use)).toBeUndefined();
+    expect(b.got("appearance").at(-1)).toMatchObject({
+      profileId: "a",
+      appearance: { dye: "green" },
+    });
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome")[0]?.character.appearance).toMatchObject({ dye: "green" });
   });
 });

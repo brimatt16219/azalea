@@ -1303,6 +1303,8 @@ export type GameEvent =
   | ({ readonly type: "sign"; readonly zoneId: string; readonly lines: readonly string[] } & Cell)
   /** A character changed how they look at a mirror. The host keeps the look. */
   | { readonly type: "wardrobe"; readonly profileId: string; readonly look: Wardrobe }
+  /** Posy dyed a character's outfit (5.17): the host puts the dye on their look. */
+  | { readonly type: "outfitDye"; readonly profileId: string; readonly dye: string }
   // Dungeons (6.9)
   /** Every creature of a dungeon room was soothed: it stays clear. */
   | { readonly type: "roomCleared"; readonly zoneId: string; readonly room: string }

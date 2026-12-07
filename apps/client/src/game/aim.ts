@@ -208,6 +208,8 @@ export type UseAction =
     }
   /** Picks a job's site, then its chest, for the job being given (6.7). */
   | { kind: "jobPick"; cell: Cell }
+  /** A sign to read and write, a mirror to change our look (v0.4, calls 26 and 27). */
+  | { kind: "sign" | "mirror"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
@@ -350,6 +352,12 @@ function jobPickTarget(
   } else if (pick.kind === "top" && assigning.kind === "machine") {
     const thing = above(pick);
     if (thing && componentOf(thing.def, "processor")?.auto) {
+      cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
+    }
+  } else if (pick.kind === "top" && assigning.kind === "dye") {
+    // Posy's dye (D-135): a piece that takes one, anywhere on the island.
+    const thing = above(pick);
+    if (thing && componentOf(thing.def, "furniture")?.dye) {
       cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
     }
   } else if (pick.kind === "top" && assigning.kind === "field") {
@@ -563,6 +571,20 @@ function useTarget(
         return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
       }
       if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
+      // Home (5.10): a dye in hand recolors a piece that takes one, a sign opens to be
+      // read and written, and a mirror to change how we look.
+      if (componentOf(def, "furniture")?.dye && held && item?.dye) {
+        return interact("dye", { key: "ui.prompt.dye", vars: { name: nameOf(held.item) } });
+      }
+      const home = def.components.find((one) => one.kind === "sign" || one.kind === "mirror");
+      if (home?.kind === "sign" || home?.kind === "mirror") {
+        return {
+          action: { kind: home.kind, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: home.kind === "sign" ? "ui.prompt.sign" : "ui.prompt.mirror" },
+        };
+      }
       // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
       const piece = def.components.find((one) => one.kind === "fixture");
       if (piece?.kind === "fixture") {

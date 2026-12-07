@@ -1,9 +1,11 @@
 import { CHAR_GUIDE, SPRITES } from "@azalea/art";
-import { tileEntities, type TileEntityDef } from "@azalea/content";
+import { balance, tileEntities, type TileEntityDef } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS } from "@azalea/protocol";
 import { describe, expect, test } from "vitest";
 import {
+  bodyVariant,
   characterPose,
+  DYE_OUTFITS,
   effectFrame,
   frameAt,
   heldItemCenter,
@@ -39,6 +41,29 @@ describe("baked effects (D-049)", () => {
 });
 
 describe("looks", () => {
+  test("every skin, eyes and dye at the mirror has its frames in the atlas (D-135)", () => {
+    for (let skin = 0; skin < balance.wardrobe.skins; skin++) {
+      for (let eyes = 0; eyes < balance.wardrobe.eyes; eyes++) {
+        for (const dye of [undefined, ...Object.keys(DYE_OUTFITS)]) {
+          const pose = characterPose({ hair: 0, outfit: 0, skin, eyes, dye }, 0, 0, 0);
+          for (const frame of [pose.body, pose.outfit]) {
+            expect(Object.hasOwn(SPRITES, spriteOf(frame)), frame).toBe(true);
+          }
+        }
+      }
+    }
+    expect(bodyVariant({ hair: 0, outfit: 0 })).toBe("");
+    expect(bodyVariant({ hair: 0, outfit: 0, skin: 2, eyes: 1 })).toBe("@s2e1");
+    // A dye shows in place of the outfit's own colors.
+    expect(characterPose({ hair: 0, outfit: 2, dye: "blue" }, 0, 0, 0).outfit).toContain("@tide");
+  });
+
+  test("a dyed piece wears its dye's look", () => {
+    expect(tileEntityLook(def("te.puff_chair"), { dye: "red" }).sprite).toBe(
+      "te.puff_chair.idle@red",
+    );
+  });
+
   test("every pose a player can be in has its frames in the atlas", () => {
     for (let facing = 0; facing < FACINGS.length; facing++) {
       for (let action = 0; action < PLAYER_ACTIONS.length; action++) {
