@@ -7,6 +7,7 @@ import { drawFishWith, fishPlaceAt } from "./fishing";
 import { growCrop, harvestCropInto, startGrowth } from "./growing";
 import { addStack, addStacks, takeFromSlot } from "./inventory";
 import { machineAt, machineTakes, startMachine } from "./machines";
+import { barnChores } from "./ranch";
 import { speciesOfItem } from "./services";
 import type { Cell, GameReject, Job, Villager } from "./state";
 
@@ -19,8 +20,8 @@ import type { Cell, GameReject, Job, Villager } from "./state";
 
 type Outcome = GameReject | undefined;
 
-/** The kinds that work in v0.4 so far. Animals and the cafe arrive with their systems. */
-const OPEN_KINDS: ReadonlySet<JobKind> = new Set(["field", "machine", "fish"]);
+/** The kinds that work in v0.4 so far. The cafe arrives with its staff. */
+const OPEN_KINDS: ReadonlySet<JobKind> = new Set(["field", "machine", "fish", "animals"]);
 
 const jobKey = (villager: string) => `job:${villager}`;
 
@@ -47,6 +48,11 @@ function siteFits(draft: Draft, zone: ZoneDraft, kind: JobKind, site: Cell): boo
       return machineAt(zone, site) !== undefined;
     case "fish":
       return fishPlaceAt(zone, site) !== undefined;
+    case "animals": {
+      // A barn's feeder (5.9).
+      const entity = zone.entity(site.x, site.y, site.z);
+      return entity !== undefined && zone.entityDef(entity)?.tags.includes("feeder") === true;
+    }
     default:
       return false;
   }
@@ -191,6 +197,8 @@ function step(draft: Draft, zone: ZoneDraft, job: Job): Job["waiting"] {
       return machineStep(draft, zone, job, chest);
     case "fish":
       return fishStep(draft, zone, job, chest);
+    case "animals":
+      return animalsStep(draft, zone, job, chest);
     default:
       return null;
   }
@@ -338,7 +346,17 @@ function fishStep(draft: Draft, zone: ZoneDraft, job: Job, chest: TileEntity): J
   return null;
 }
 
+/**
+ * An animals step (6.7): the barn's products go into the chest, the feeder
+ * is topped up from it, and one animal not yet petted today is petted.
+ */
+function animalsStep(draft: Draft, zone: ZoneDraft, job: Job, chest: TileEntity): Job["waiting"] {
+  return barnChores(draft, zone, job.site, chest, (stacks) => storeAll(draft, zone, chest, stacks));
+}
+
 /** Where a villager stands for their job (6.2): beside the site. */
 export function jobStand(job: Job): Cell {
-  return job.kind === "machine" ? job.site : { ...job.site, z: job.site.z + 1 };
+  return job.kind === "machine" || job.kind === "animals"
+    ? job.site
+    : { ...job.site, z: job.site.z + 1 };
 }

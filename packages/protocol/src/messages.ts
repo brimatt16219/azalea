@@ -131,6 +131,9 @@ export const RejectReasonSchema = z.enum([
   "wrong_dish",
   // v0.4 stage E, Home
   "not_owner",
+  // v0.4 stage E, the Ranch
+  "no_barn",
+  "barn_full",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -426,6 +429,8 @@ export const InteractVerbSchema = z.enum([
   "serve",
   // v0.4 stage E: the dye in hand onto a dye-able piece (5.10)
   "dye",
+  // v0.4 stage E: an animal petted, its product picked up (5.9). `feed` also feeds an animal.
+  "pet",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */

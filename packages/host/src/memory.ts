@@ -33,6 +33,7 @@ export class MemoryTransport implements Transport {
     blooms: 0,
     villagers: new Map(),
     creatures: new Map(),
+    animals: new Map(),
   };
   syncs = 0;
 

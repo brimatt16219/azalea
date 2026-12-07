@@ -92,6 +92,19 @@ export interface SyncedCreature {
   statuses: readonly string[];
 }
 
+/** A barn animal on our island (v0.4, 5.9). */
+export interface SyncedAnimal {
+  id: string;
+  def: string;
+  x: number;
+  y: number;
+  /** Height of the feet in half layers. */
+  h: number;
+  asleep: boolean;
+  /** A product waits on it. */
+  ready: boolean;
+}
+
 /** Everything every player sees, as of one patch from the host. */
 export interface RoomSnapshot {
   tick: number;
@@ -99,6 +112,8 @@ export interface RoomSnapshot {
   drops: SyncedDrop[];
   villagers: SyncedVillager[];
   creatures: SyncedCreature[];
+  /** Barn animals in our zone. Missing where there are none to tell of. */
+  animals?: SyncedAnimal[];
   sky: Sky;
 }
 

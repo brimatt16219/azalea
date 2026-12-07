@@ -82,7 +82,14 @@ import {
   type WorldRest,
 } from "./save";
 import type { Storage } from "./storage";
-import type { SyncCreature, SyncDrop, SyncPlayer, SyncVillager, Transport } from "./transport";
+import type {
+  SyncAnimal,
+  SyncCreature,
+  SyncDrop,
+  SyncPlayer,
+  SyncVillager,
+  Transport,
+} from "./transport";
 
 /** The way an aim mostly points, as a facing. */
 function facingOf(aim: { dx: number; dy: number }): Facing {
@@ -2339,8 +2346,25 @@ export class WorldHost {
       }
     }
     const { clock, weather } = this.game;
+    // Barn animals sleep from 20:00 until the morning (5.9).
+    const { dayStartHour, ticksPerHour } = balance.time;
+    const hour = (dayStartHour + Math.floor(clock.tickOfDay / ticksPerHour)) % 24;
+    const asleep = hour >= balance.animals.sleepHour || hour < dayStartHour;
+    const animals = new Map<string, SyncAnimal>();
+    for (const animal of Object.values(this.game.animals).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      animals.set(animal.id, {
+        zoneId: animal.zoneId,
+        def: animal.def,
+        x: animal.pos.x,
+        y: animal.pos.y,
+        h: animal.pos.h,
+        asleep,
+        ready: animal.ready !== null,
+      });
+    }
     this.options.transport.sync({
       creatures,
+      animals,
       tick: this.game.tick,
       day: clock.day,
       minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),

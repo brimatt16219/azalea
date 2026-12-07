@@ -6,11 +6,13 @@ import {
   type SyncPlayer,
   type SyncView,
   type SyncVillager,
+  type SyncAnimal,
   type Transport,
 } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
 import {
   CreatureState,
+  AnimalState,
   DropState,
   MemberState,
   PlayerState,
@@ -90,6 +92,14 @@ const VILLAGER_FIELDS = [
   "action",
   "health",
 ] as const satisfies readonly (keyof SyncVillager)[];
+const ANIMAL_FIELDS = [
+  "def",
+  "x",
+  "y",
+  "h",
+  "asleep",
+  "ready",
+] as const satisfies readonly (keyof SyncAnimal)[];
 const CREATURE_FIELDS = [
   "def",
   "x",
@@ -250,6 +260,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
             drops: new Map(),
             villagers: new Map(),
             creatures: new Map(),
+            animals: new Map(),
           };
           byZone.set(zoneId, found);
         }
@@ -264,6 +275,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       for (const creature of view.creatures.values()) {
         group(creature.zoneId).creatures.set(String(creature.id), creature);
       }
+      for (const [key, animal] of view.animals) group(animal.zoneId).animals.set(key, animal);
       const { zones } = this.state;
       for (const zoneId of [...zones.keys()]) if (!byZone.has(zoneId)) zones.delete(zoneId);
       for (const [zoneId, grouped] of byZone) {
@@ -276,6 +288,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         mirror(zone.drops, grouped.drops, () => new DropState(), DROP_FIELDS);
         mirror(zone.villagers, grouped.villagers, () => new VillagerState(), VILLAGER_FIELDS);
         mirror(zone.creatures, grouped.creatures, () => new CreatureState(), CREATURE_FIELDS);
+        mirror(zone.animals, grouped.animals, () => new AnimalState(), ANIMAL_FIELDS);
       }
 
       for (const [sessionId, client] of this.sockets) {
@@ -308,6 +321,7 @@ interface Grouped {
   drops: Map<string, SyncDrop>;
   villagers: Map<string, SyncVillager>;
   creatures: Map<string, SyncCreature>;
+  animals: Map<string, SyncAnimal>;
 }
 
 /** A Schema map that can be read and written by key, as `MapSchema` is. */

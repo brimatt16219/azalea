@@ -42,6 +42,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
     drops: [],
     villagers: [],
     creatures: [],
+    animals: [],
     sky: {
       day: state?.day || FIRST_SKY.day,
       minute: state?.minute ?? FIRST_SKY.minute,
@@ -98,6 +99,10 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
     const { def, x, y, h, facing, action, health } = creature;
     const statuses = creature.statuses ? creature.statuses.split(",") : [];
     snapshot.creatures.push({ id, def, x, y, h, facing, action, health, statuses });
+  });
+  zone.animals.forEach((animal, id) => {
+    const { def, x, y, h, asleep, ready } = animal;
+    snapshot.animals?.push({ id, def, x, y, h, asleep, ready });
   });
 }
 

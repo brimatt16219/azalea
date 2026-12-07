@@ -1,3 +1,4 @@
+import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import type { RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, stepMovement } from "../movement";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
@@ -260,7 +261,13 @@ export function place(
 ): Outcome {
   if (!validSlot(player.inventory, a.slot)) return "not_allowed";
   const stack = player.inventory[a.slot];
-  const places = stack ? draft.lookups.item(stack.item)?.places : undefined;
+  const item = stack ? draft.lookups.item(stack.item) : undefined;
+  const places = item?.places;
+  // An animal's basket is set down in a barn (5.9).
+  const animal = item?.use?.kind === "animal" ? draft.lookups.animal(item.use.animal) : undefined;
+  if (animal && isCell(a) && inBounds(zone.bounds, a.x, a.y, a.z)) {
+    return placeAnimal(draft, player, zone, a.slot, animal, a);
+  }
   if (!stack || !places) return "wrong_target";
   if (!isCell(a) || !inBounds(zone.bounds, a.x, a.y, a.z)) return "out_of_bounds";
   if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
@@ -635,6 +642,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return sleep(draft, player, zone, cell);
     case "sit":
       return sit(draft, player, zone, cell);
+    case "pet":
+      return petAnimal(draft, player, zone, cell);
     case "dye":
       return dyePiece(draft, player, zone, cell, (slots) => setInventory(draft, player, slots));
     case "ring":
@@ -652,7 +661,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "helper":
       return putHelper(draft, player, zone, cell);
     case "feed":
-      return feed(draft, player, zone, cell);
+      // A piece there (a tiny helper, a moth), or else a barn animal standing there (5.9).
+      return zone.entity(cell.x, cell.y, cell.z)
+        ? feed(draft, player, zone, cell)
+        : feedAnimal(draft, player, zone, cell);
     case "talk": {
       const outcome = talk(draft, player, zone, cell, false);
       // Tally hands over the thanks kept for this character (5.18).

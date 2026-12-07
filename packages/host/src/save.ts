@@ -139,6 +139,8 @@ export interface WorldState extends WorldRest {
   readonly assist?: boolean;
   /** The profanity filter (v0.4, call 26). Missing in older saves: on. */
   readonly filter?: boolean;
+  /** Barn animals (v0.4, 5.9). Missing in older saves: none. */
+  readonly animals?: GameState["animals"];
   /** Land plots that were looked at or raised, by "px,py". */
   readonly plots: Readonly<Record<string, PlotState>>;
   /** Stacks of each item the crates sold this morning, for the day's dip (v0.3, 6.9). */
@@ -349,6 +351,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     blooms,
     assist,
     filter,
+    animals,
     plots,
     sold,
     unpaid,
@@ -401,6 +404,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     blooms,
     assist: assist ?? false,
     filter: filter ?? true,
+    animals: animals ?? EMPTY_WORLD.animals,
     plots,
     // A vote does not outlive the world going to sleep.
     sleep: EMPTY_WORLD.sleep,
@@ -450,6 +454,7 @@ export function worldStateOf(
     blooms: game.blooms,
     assist: game.assist,
     filter: game.filter,
+    animals: game.animals,
     plots: game.plots,
     sold: game.sold,
     unpaid: game.unpaid,
