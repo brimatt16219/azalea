@@ -510,7 +510,7 @@ export const services = [
   service("odette", "rework", 6, 150, 3),
   service("hazel", "recipe_of_day", 3, 100),
   service("coral", "fish_of_day", 3, 0),
-  // Dyes arrive with the wardrobe in stage E; the service waits for them.
+  // Posy dyes an outfit or a piece with a dye of her own (D-135).
   service("posy", "dye", 3, 40, 5),
   service("linden", "move_site", 3, 100, 2),
   service("tally", "thanks", 0, 0, 24),

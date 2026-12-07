@@ -25,7 +25,7 @@ describe("the services in the dialogue (5.17)", () => {
     expect(ask("villager.fern")).toEqual(["field", "seeds"]);
     expect(ask("villager.pip")).toEqual(["chest"]);
     expect(ask("villager.tally")).toEqual(["ask"]);
-    expect(ask("villager.posy")).toEqual(["later"]);
+    expect(ask("villager.posy")).toEqual(["dye"]);
   });
 
   test("Fern swaps only stacks of three plain seeds, for seeds of the season", () => {

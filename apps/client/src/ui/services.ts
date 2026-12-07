@@ -30,8 +30,8 @@ export type ServiceAsk =
   | "head"
   /** A project's site, then its new spot in the world. */
   | "site"
-  /** Not open yet in this version. */
-  | "later";
+  /** A dye, then the outfit or a piece picked in the world (D-135). */
+  | "dye";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -45,7 +45,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   fish_of_day: "ask",
   move_site: "site",
   thanks: "ask",
-  dye: "later",
+  dye: "dye",
 };
 
 export function serviceAsk(def: ServiceDef): ServiceAsk {

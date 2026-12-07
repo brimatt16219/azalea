@@ -1537,6 +1537,17 @@ export class WorldHost {
           });
           break;
         }
+        case "outfitDye": {
+          // Posy's dye goes on the look the host keeps, like the mirror's.
+          const meta = this.metas.get(event.profileId);
+          if (!meta) break;
+          meta.appearance = { ...meta.appearance, dye: event.dye };
+          this.broadcast({
+            type: "appearance",
+            payload: { profileId: event.profileId, appearance: meta.appearance },
+          });
+          break;
+        }
         // Dungeons (6.9): the moment, then the group's progress, to those in the zone.
         case "roomCleared":
           if (isRoom(event.room)) {

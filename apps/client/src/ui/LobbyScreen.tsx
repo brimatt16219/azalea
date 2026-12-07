@@ -14,6 +14,7 @@ import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { ControlsScreen } from "./ControlsScreen";
 import { DevTools } from "./DevTools";
+import { FilterSetting } from "./HomeScreens";
 import { PlayOverlay } from "./PlayOverlay";
 import { inShell } from "../platform/shell";
 
@@ -176,6 +177,8 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
           </Button>
         ))}
       </div>
+
+      <FilterSetting />
 
       <Button quiet className="mt-5 w-full" onClick={() => setControls(true)}>
         {t("ui.menu.controls")}

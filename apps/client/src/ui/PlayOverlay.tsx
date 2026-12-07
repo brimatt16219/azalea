@@ -10,6 +10,7 @@ import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
+import { MirrorScreen, SignScreen } from "./HomeScreens";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
 import { SceneScreen, SellScreen, TalkScreen, TradeScreen } from "./TalkScreen";
@@ -57,6 +58,10 @@ export function PlayOverlay() {
       return <ServicesScreen />;
     case "fetch":
       return <FetchScreen />;
+    case "sign":
+      return <SignScreen />;
+    case "mirror":
+      return <MirrorScreen />;
     default:
       return <Hud />;
   }

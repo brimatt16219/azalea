@@ -34,9 +34,14 @@ function settle(world: World, id: string, home: House, at = AT): void {
 }
 
 /** A lawn with a home, the villagers given settled in it, and Ada beside them with hearts. */
-function townWith(villagers: string[], hearts = 6, items: (ItemStack | null)[] = []): World {
+function townWith(
+  villagers: string[],
+  hearts = 6,
+  items: (ItemStack | null)[] = [],
+  extra: { def: string; at: readonly [number, number, number] }[] = [],
+): World {
   const home = house();
-  const world = World.of([BIG_LAWN, ...home.boxes], home.entities, { hour: 9 });
+  const world = World.of([BIG_LAWN, ...home.boxes], [...home.entities, ...extra], { hour: 9 });
   world.state = { ...world.state, blooms: 1, flags: { "bloom.1": true } };
   for (const id of villagers) settle(world, id, home);
   world.join("ada", 1.5, 0.5, items);
@@ -242,10 +247,23 @@ describe("other services (5.17)", () => {
     expect(world.has("ada", want)).toBe(1);
   });
 
-  test("dyes wait for the wardrobe", () => {
-    const world = townWith(["villager.posy"], 3);
-    expect(serve(world, "service.posy.dye", { slot: 0 })).toBe("locked");
-    expect(world.player("ada").pels).toBe(5000);
+  test("Posy dyes an outfit, or a piece picked anywhere, with a dye of her own (D-135)", () => {
+    const CHAIR = [14, 3, 9] as const;
+    const world = townWith(["villager.posy"], 3, [], [{ def: "te.puff_chair", at: CHAIR }]);
+    expect(serve(world, "service.posy.dye", { item: "item.dirt" })).toBe("wrong_target");
+    expect(serve(world, "service.posy.dye", { item: "item.dye_blue" })).toBeUndefined();
+    expect(of(world, "outfitDye")).toEqual([{ type: "outfitDye", profileId: "ada", dye: "blue" }]);
+    // 40 Pels a dye (the service's own price).
+    expect(world.player("ada").pels).toBe(5000 - 40);
+    const cell = { x: CHAIR[0], y: CHAIR[1], z: CHAIR[2] };
+    expect(serve(world, "service.posy.dye", { item: "item.dye_red", cell })).toBeUndefined();
+    const chair = world.state.zones["home"]?.tileEntities.get(CHAIR.join(","));
+    expect(chair?.state.dye).toBe("red");
+    // The same dye again leaves it as it is, and costs nothing.
+    const pels = world.player("ada").pels;
+    expect(serve(world, "service.posy.dye", { item: "item.dye_red", cell })).toBe("wrong_target");
+    expect(world.player("ada").pels).toBe(pels);
+    expect(world.has("ada", "item.dye_red")).toBe(0);
   });
 });
 
