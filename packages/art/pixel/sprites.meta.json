@@ -2985,10 +2985,30 @@
     }
   },
   "block.meadow_turf.top": {
-    "edges": "rough"
+    "edges": "rough",
+    "variants": {
+      "moss": {
+        "grass_2": "leaf_1",
+        "grass_3": "leaf_2",
+        "grass_4": "leaf_3",
+        "glow_1": "glow_2",
+        "glow_2": "glow_3",
+        "petal_5": "sky_3",
+        "warm_4": "glow_1"
+      }
+    }
   },
   "block.burrow_earth.top": {
-    "edges": "rough"
+    "edges": "rough",
+    "variants": {
+      "cellar": {
+        "soil_3": "stone_2",
+        "soil_4": "stone_3",
+        "wood_4": "stone_3",
+        "metal_5": "stone_4",
+        "stone_5": "stone_4"
+      }
+    }
   },
   "block.leaf_pad.top": {
     "edges": "rough"
@@ -3698,6 +3718,339 @@
       "s4e2": {
         "skin_5": "skin_2",
         "skin_4": "skin_1"
+      }
+    }
+  },
+  "block.grass.front": {
+    "variants": {
+      "moss": {
+        "grass_1": "leaf_1",
+        "grass_2": "leaf_1",
+        "grass_3": "leaf_2",
+        "grass_4": "leaf_3"
+      }
+    }
+  },
+  "block.standing_stone.top": {
+    "variants": {
+      "moss": {
+        "stone_5": "grass_4",
+        "stone_4": "stone_3",
+        "stone_3": "stone_2",
+        "grass_3": "leaf_3",
+        "leaf_3": "leaf_2"
+      }
+    }
+  },
+  "block.standing_stone.front": {
+    "variants": {
+      "moss": {
+        "stone_3": "leaf_2",
+        "stone_4": "leaf_3"
+      }
+    }
+  },
+  "block.burrow_wall.top": {
+    "variants": {
+      "pantry": {
+        "soil_2": "stone_2",
+        "soil_3": "stone_3",
+        "wood_1": "stone_1"
+      }
+    }
+  },
+  "block.burrow_wall.front": {
+    "variants": {
+      "pantry": {
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3",
+        "soil_4": "stone_4",
+        "wood_1": "stone_1",
+        "wood_2": "wood_3"
+      }
+    }
+  },
+  "block.dirt.front": {
+    "variants": {
+      "cellar": {
+        "soil_1": "ink_1",
+        "soil_2": "stone_1",
+        "soil_3": "stone_2",
+        "soil_4": "stone_3",
+        "stone_2": "ink_1",
+        "stone_3": "stone_1",
+        "stone_4": "stone_2"
+      }
+    }
+  },
+  "block.root_wall.top": {
+    "variants": {
+      "cellar": {
+        "wood_1": "ink_1",
+        "wood_2": "stone_1",
+        "wood_3": "stone_2"
+      }
+    }
+  },
+  "block.root_wall.front": {
+    "variants": {
+      "cellar": {
+        "wood_1": "ink_1",
+        "wood_2": "stone_1",
+        "wood_3": "stone_2",
+        "wood_4": "stone_3"
+      }
+    }
+  },
+  "block.vault_floor.top": {
+    "variants": {
+      "hearth": {
+        "sky_2": "warm_3",
+        "sky_3": "warm_4"
+      }
+    }
+  },
+  "block.vault_wall.top": {
+    "variants": {
+      "hearth": {
+        "soil_3": "warm_1",
+        "soil_4": "warm_2",
+        "wood_4": "warm_3"
+      }
+    }
+  },
+  "block.vault_wall.front": {
+    "variants": {
+      "hearth": {
+        "sky_2": "warm_3",
+        "sky_3": "warm_4",
+        "soil_3": "warm_1",
+        "soil_4": "warm_2",
+        "wood_4": "warm_3"
+      }
+    }
+  },
+  "block.cracked_burrow.top": {
+    "variants": {
+      "pantry": {
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3",
+        "wood_1": "stone_1"
+      }
+    }
+  },
+  "block.cracked_burrow.front": {
+    "variants": {
+      "pantry": {
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3",
+        "wood_1": "stone_1"
+      }
+    }
+  },
+  "item.satchel_fine": {
+    "variants": {
+      "rare": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4"
+      }
+    }
+  },
+  "te.sprout_socket.idle": {
+    "variants": {
+      "vine": {
+        "grass_3": "leaf_3"
+      }
+    }
+  },
+  "te.sprout_socket.grown": {
+    "variants": {
+      "vine": {
+        "grass_2": "leaf_2",
+        "grass_3": "leaf_3",
+        "grass_4": "leaf_4",
+        "grass_5": "leaf_4"
+      }
+    }
+  },
+  "creature.firefly": {
+    "variants": {
+      "moth": {
+        "sky_1": "petal_2",
+        "sky_3": "petal_4",
+        "sky_4": "petal_5"
+      }
+    }
+  },
+  "item.lantern": {
+    "variants": {
+      "ember": {
+        "glow_1": "warm_3",
+        "glow_2": "warm_4",
+        "glow_3": "warm_5",
+        "metal_1": "wood_1",
+        "metal_2": "wood_2",
+        "metal_3": "wood_3"
+      }
+    }
+  },
+  "item.puff_charm": {
+    "variants": {
+      "moss": {
+        "skin_1": "leaf_1",
+        "skin_4": "leaf_2",
+        "skin_5": "leaf_3",
+        "skin_6": "leaf_4",
+        "petal_4": "glow_2"
+      },
+      "dew": {
+        "skin_1": "water_1",
+        "skin_4": "water_2",
+        "skin_5": "water_3",
+        "skin_6": "water_4",
+        "petal_4": "sky_4"
+      }
+    }
+  },
+  "item.thistle_ring": {
+    "variants": {
+      "root": {
+        "metal_1": "wood_1",
+        "metal_2": "wood_2",
+        "metal_3": "wood_3",
+        "metal_4": "wood_4",
+        "petal_1": "leaf_1",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4"
+      },
+      "ember": {
+        "petal_1": "warm_1",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "grass_3": "warm_2"
+      }
+    }
+  },
+  "item.reed_bow": {
+    "variants": {
+      "dew": {
+        "leaf_2": "water_2",
+        "leaf_3": "water_3",
+        "stone_4": "sky_3"
+      }
+    }
+  },
+  "item.burrow_map": {
+    "variants": {
+      "cellar": {
+        "warm_2": "leaf_3",
+        "soil_2": "leaf_1"
+      }
+    }
+  },
+  "item.sprout_keystone": {
+    "variants": {
+      "hearth": {
+        "grass_1": "warm_1",
+        "grass_3": "warm_2",
+        "grass_4": "warm_3",
+        "grass_5": "warm_4",
+        "leaf_1": "wood_1",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4"
+      }
+    }
+  },
+  "creature.puffbun_kit": {
+    "variants": {
+      "moss": {
+        "skin_1": "leaf_1",
+        "skin_4": "leaf_2",
+        "skin_5": "leaf_3",
+        "skin_6": "leaf_4"
+      }
+    }
+  },
+  "creature.shellbug": {
+    "variants": {
+      "root": {
+        "metal_1": "wood_1",
+        "metal_2": "wood_2",
+        "metal_3": "wood_3",
+        "metal_4": "wood_4",
+        "soil_1": "leaf_1",
+        "soil_2": "leaf_2",
+        "soil_3": "leaf_3",
+        "soil_4": "leaf_4"
+      }
+    }
+  },
+  "creature.old_prickle": {
+    "variants": {
+      "thief": {
+        "petal_1": "ink_1",
+        "petal_2": "ink_2",
+        "petal_3": "stone_3",
+        "petal_4": "stone_4",
+        "petal_5": "stone_5",
+        "grass_1": "wood_1",
+        "grass_2": "wood_2",
+        "grass_3": "wood_3",
+        "grass_4": "wood_4"
+      }
+    }
+  },
+  "item.puff_fluff": {
+    "variants": {
+      "moss": {
+        "skin_1": "leaf_1",
+        "skin_4": "leaf_2",
+        "skin_5": "leaf_3",
+        "skin_6": "leaf_4"
+      }
+    }
+  },
+  "item.pollen_dust": {
+    "variants": {
+      "spore": {
+        "glow_1": "petal_3",
+        "glow_2": "petal_4",
+        "glow_3": "petal_5"
+      }
+    }
+  },
+  "item.snap_seed": {
+    "variants": {
+      "vine": {
+        "warm_1": "leaf_1",
+        "warm_2": "leaf_2",
+        "warm_3": "leaf_3",
+        "warm_4": "leaf_4"
+      }
+    }
+  },
+  "item.twig": {
+    "variants": {
+      "knot": {
+        "leaf_1": "soil_1",
+        "leaf_2": "soil_2",
+        "leaf_3": "soil_3",
+        "leaf_4": "soil_4"
+      }
+    }
+  },
+  "creature.pollen_puff": {
+    "variants": {
+      "spore": {
+        "glow_1": "petal_2",
+        "glow_2": "petal_4",
+        "glow_3": "petal_5",
+        "warm_4": "petal_3"
       }
     }
   }

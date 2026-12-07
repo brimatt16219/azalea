@@ -34,10 +34,16 @@ function town({ homes = [], entities = [], options = {}, game = {}, players = {}
   return Rig.ofGame({ ...world.state, ...game }, players);
 }
 
-/** Every quest done but the two of the first Blooming. */
+/** Every quest done but the two of the first Blooming, and the second Blooming's capstone. */
 const questsBeforeTheBloom = Object.fromEntries(
   content.quests
-    .filter((quest) => quest.id !== CAPSTONE && quest.id !== PETAL)
+    .filter(
+      (quest) =>
+        quest.id !== CAPSTONE &&
+        quest.id !== PETAL &&
+        quest.id !== "quest.hearth.ready_to_bloom" &&
+        quest.id !== "quest.hearth.second_petal",
+    )
     .map((quest) => [quest.id, { doneOnDay: 1 }]),
 );
 
@@ -141,7 +147,7 @@ describe("the capstone and the Blooming (6.12)", () => {
     rig.run(4);
     expect(rig.transport.view.blooms).toBe(1);
     rig.runUntil(() => done(a).includes(PETAL), 400);
-    // Nothing more to open in v0.2.
+    // The next petal waits for the Hearth capstone.
     expect(a.send("interact", { verb: "bloom", ...azalea })).toBe("not_ready");
 
     await rig.restart();

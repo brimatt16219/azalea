@@ -261,6 +261,13 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("animal"), animal: AnimalIdSchema }),
   /** Used up once: the character picks one of these pets to keep for good (call 24). */
   z.strictObject({ kind: z.literal("pet"), pets: z.array(PetIdSchema).min(1) }),
+  /**
+   * A lantern that carries a flame (the Ember Lantern, 5.12): used toward a
+   * piece up to `range` tiles away, it lights a brazier, burns a bramble wall
+   * and wakes glowing moss. At home it lights a campfire, a lamp or a furnace
+   * that far off. Held, it gives its item `light`. It does no damage.
+   */
+  z.strictObject({ kind: z.literal("lantern"), range: z.number().positive() }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -446,9 +453,15 @@ export function edgeSprites(
   block: Pick<BlockDef, "edges" | "shape" | "sprite" | "faces" | "rotates">,
 ): { top: string | null; front: string | null } {
   if (edgesOf(block) === "none") return { top: null, front: null };
-  const top = (block.faces?.top ?? `${block.sprite}.top`).replace(/\.top$/, ".edge.top");
+  // A face may be a look of another block's (`block.x.top@moss`): its edge set has the same look.
+  const edgeOf = (face: string, side: "top" | "front") => {
+    const [base = face, look] = face.split("@");
+    const edge = base.endsWith(`.${side}`) ? `${base.slice(0, -side.length)}edge.${side}` : base;
+    return look ? `${edge}@${look}` : edge;
+  };
+  const top = edgeOf(block.faces?.top ?? `${block.sprite}.top`, "top");
   const plainFront = block.shape !== "liquid" && !block.rotates;
-  const front = (block.faces?.front ?? `${block.sprite}.front`).replace(/\.front$/, ".edge.front");
+  const front = edgeOf(block.faces?.front ?? `${block.sprite}.front`, "front");
   return { top, front: plainFront ? front : null };
 }
 
@@ -529,6 +542,13 @@ export const StatIdSchema = z.enum([
   "attackRange.dagger",
   "attackRange.bow",
   "attackRange.staff",
+  // The accessories of the Rootcellar (5.11): the dodge's cooldown (a multiplier),
+  // health back each second away from a fight, how far a character's own light
+  // reaches in tiles, and immunity to a status while above 0.
+  "dodgeCooldown",
+  "regen",
+  "light",
+  "resist.singed",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -704,7 +724,8 @@ export type RecipeDef = z.infer<typeof RecipeDefSchema>;
  * afar, a socket a leaf pad grows in, a wind vent, a treasure chest, a rest
  * bench, the end of a link between two places (stairs, a drop, a chute, a
  * lift, the gangplank), the board at the entrance, a mural stone, a puff pod
- * that blocks a tunnel, a bramble wall, a challenge totem and a brazier.
+ * that blocks a tunnel, a bramble wall, a challenge totem, a brazier and a
+ * patch of glowing moss (the Rootcellar, which the Ember Lantern wakes).
  */
 export const FIXTURE_ROLES = [
   "door",
@@ -723,6 +744,7 @@ export const FIXTURE_ROLES = [
   "bramble",
   "totem",
   "brazier",
+  "moss",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -1330,6 +1352,9 @@ export const COUNTER_KINDS = [
   "journal",
   /** A dish of three stars given to a villager as their favorite. */
   "favorite_dish",
+  // v0.4 stage F (5.13): the Adventure chapter's roll.
+  /** A dodge roll anyone took. */
+  "dodged",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -1914,6 +1939,8 @@ export const CreatureAttackDefSchema = z.strictObject({
   dizzyDamageMul: z.number().gt(1).optional(),
   /** After it, the creature sits dizzy this long (a roll that ends in a wall). */
   thenDizzySec: z.number().positive().optional(),
+  /** Where it lands, awake glowing moss goes back to sleep (Old Mossback's slam, 5.12). */
+  tramples: z.literal(true).optional(),
 });
 export type CreatureAttackDef = z.infer<typeof CreatureAttackDefSchema>;
 
@@ -1937,6 +1964,15 @@ export const CreatureDefSchema = z.strictObject({
   attacks: z.array(CreatureAttackDefSchema),
   /** Damage from in front is times this (a shellbug: go around). */
   frontArmor: z.number().min(0).lt(1).optional(),
+  /**
+   * Damage is times `mul` unless it stands on a piece of this role that is
+   * awake (Old Mossback's moss armor: lead him onto moss the Lantern woke).
+   */
+  armor: z
+    .strictObject({ mul: z.number().gt(0).lt(1), unlessOn: z.enum(FIXTURE_ROLES) })
+    .optional(),
+  /** It glows this many tiles around it (a glowmoth lights a dark room). */
+  light: z.number().int().min(1).max(15).optional(),
   /**
    * Not a foe but a thing in the way (a bramble wall, D-115): every hit takes
    * exactly 1 health, and cutting it gives no XP, drops or count.
@@ -2023,10 +2059,12 @@ export const PUZZLE_KINDS = [
   "vents",
   "cracked",
   "trial",
+  // Glowing moss the Ember Lantern wakes, every patch at once (the Rootcellar, 5.12).
+  "moss",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
-export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents"];
+export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents", "moss"];
 
 const roomCell = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
 const given = z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) });
@@ -2116,6 +2154,11 @@ export const RoomDefSchema = z.strictObject({
     .optional(),
   /** Which fragment of the dungeon's mural its mural stone shows, 1 to 4. */
   mural: z.number().int().min(1).max(4).optional(),
+  /**
+   * A dark room (the Cellar Halls, 5.12): no light of the day reaches it, only
+   * what lights it from inside (a brazier lit, a glowmoth, a lantern held).
+   */
+  dark: z.literal(true).optional(),
 });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
 

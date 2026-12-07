@@ -235,6 +235,8 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       bells: "bell",
       sockets: "socket",
       vents: "vent",
+      vine: "socket",
+      moss: "moss",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {

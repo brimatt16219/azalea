@@ -12,6 +12,7 @@ import { FOOD } from "./food";
 import { forgeItems } from "./forge";
 import { foundryItems } from "./foundry";
 import { meadowItems } from "./meadowShelf";
+import { mosswoodItems } from "./mosswood";
 
 /** A plain stackable item. Names and descriptions follow the id. */
 function basic<const Id extends string>(id: Id, tags: readonly string[] = []) {
@@ -264,6 +265,25 @@ export const items = priced([
       unseenSeeds: { weight: 2, count: 4 },
     },
   }),
+  // A rare satchel (the Rootcellar and the Hearth capstone, 5.12): copper, fuel and something to grow.
+  defineItem({
+    ...basic("item.satchel_rare", ["satchel"]),
+    sprite: "item.satchel_fine@rare",
+    use: {
+      kind: "open",
+      picks: 2,
+      table: {
+        entries: [
+          { item: "item.copper_ingot", min: 4, max: 4, weight: 2 },
+          { item: "item.charcoal", min: 6, max: 6, weight: 2 },
+          { item: "item.speed_feed", min: 4, max: 4, weight: 1 },
+          { item: "item.rich_loam", min: 4, max: 4, weight: 2 },
+          { item: "item.mystery_pod", min: 2, max: 2, weight: 1 },
+        ],
+      },
+      unseenSeeds: { weight: 2, count: 4 },
+    },
+  }),
   // v0.3 stage A, the Forge.
   ...forgeItems,
   ...foundryItems,
@@ -276,6 +296,7 @@ export const items = priced([
   // v0.4 stage B, Adventure.
   ...combatItems,
   ...meadowItems,
+  ...mosswoodItems,
   // v0.4 stage C, the Town.
   ...townItems,
   // v0.4 stage E, Home.

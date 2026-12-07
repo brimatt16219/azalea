@@ -324,4 +324,12 @@ export const blooms = [
     capstone: "quest.sprout.ready_to_bloom",
     flags: ["bloom.1"],
   }),
+  // The second Blooming (5.13, call 35): what it opens is the host's (row 19).
+  defineBloom({
+    id: "bloom.hearth",
+    index: 2,
+    name: "bloom.hearth.name",
+    capstone: "quest.hearth.ready_to_bloom",
+    flags: ["bloom.2"],
+  }),
 ] as const;

@@ -1,5 +1,6 @@
 import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
 import { meadowWeapons } from "./meadowShelf";
+import { mosswoodWeapons } from "./mosswood";
 
 /**
  * v0.4 stage B, Adventure (docs/25-milestone-v0.4-spec.md, 5.11, D-098):
@@ -190,7 +191,12 @@ const signatureWeapons = [
   }),
 ] as const;
 
-export const weapons = [...playerWeapons, ...signatureWeapons, ...meadowWeapons] as const;
+export const weapons = [
+  ...playerWeapons,
+  ...signatureWeapons,
+  ...meadowWeapons,
+  ...mosswoodWeapons,
+] as const;
 
 export const combatItems = [
   weaponItem("twig_blade"),
