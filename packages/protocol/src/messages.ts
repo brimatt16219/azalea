@@ -1353,10 +1353,13 @@ export const serverMessages = {
   projects: z.strictObject({ projects: ProjectsSchema, opened: ProjectIdSchema.nullable() }),
   /** The villagers' jobs, to everyone, when one is given, taken away or waits (6.7). */
   jobs: z.strictObject({ list: z.array(VillagerJobSchema).max(32) }),
-  /** A service done, to its character, with what it names: seeds, a dish or a fish (5.17). */
+  /**
+   * A service done, to its character, with what it names: seeds, a dish or a
+   * fish (5.17), or what is in the chest Pip looked into (D-126).
+   */
   service: z.strictObject({
     service: ServiceIdSchema,
-    items: z.array(ItemIdSchema).max(8),
+    items: z.array(ItemIdSchema).max(32),
   }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
   orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),

@@ -160,6 +160,58 @@ describe("other services (5.17)", () => {
     );
   });
 
+  test("Pip looks into a chest for free, then brings the first stack of what was asked (D-126)", () => {
+    const home = house();
+    const world = World.of(
+      [BIG_LAWN, ...home.boxes],
+      [...home.entities, { def: "te.wood_chest", at: [20, 14, 9] }],
+      { hour: 9 },
+    );
+    world.state = { ...world.state, blooms: 1, flags: { "bloom.1": true } };
+    settle(world, "villager.pip", home);
+    world.join("ada", 1.5, 0.5);
+    world.patch("ada", {
+      pels: 100,
+      friendship: {
+        "villager.pip": { points: 3 * HEART, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+      },
+    });
+    const chest = world.entity(20, 14, 9);
+    const zone = world.state.zones["home"];
+    if (!chest || !zone) throw new Error("no chest");
+    const tileEntities = new Map(zone.tileEntities);
+    tileEntities.set("20,14,9", {
+      ...chest,
+      state: {
+        container: {
+          slots: [
+            { item: "item.dirt", count: 3 },
+            null,
+            { item: "item.cobblestone", count: 9 },
+            { item: "item.dirt", count: 5 },
+          ],
+        },
+      },
+    });
+    world.state = {
+      ...world.state,
+      zones: { ...world.state.zones, home: { ...zone, tileEntities } },
+    };
+    const cell = { x: 20, y: 14, z: 9 };
+    expect(serve(world, "service.pip.fetch", { cell })).toBeUndefined();
+    expect(of(world, "service")[0]?.items).toEqual(["item.dirt", "item.cobblestone"]);
+    expect(world.player("ada").pels).toBe(100);
+    expect(world.state.daily["service:service.pip.fetch:ada"]).toBeUndefined();
+    expect(serve(world, "service.pip.fetch", { cell, item: "item.cobblestone" })).toBeUndefined();
+    expect(world.has("ada", "item.cobblestone")).toBe(9);
+    expect(serve(world, "service.pip.fetch", { cell, item: "item.dirt" })).toBeUndefined();
+    expect(world.has("ada", "item.dirt")).toBe(3);
+    expect(serve(world, "service.pip.fetch", { cell, item: "item.cobblestone" })).toBe(
+      "wrong_target",
+    );
+    expect(world.player("ada").pels).toBe(60);
+  });
+
   test("Hazel teaches a dish not yet known, and Coral names the fish of the day", () => {
     const world = townWith(["villager.hazel", "villager.coral"], 3);
     expect(serve(world, "service.hazel.recipe_of_day")).toBeUndefined();

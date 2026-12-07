@@ -98,6 +98,10 @@ export function useService(draft: Draft, player: Player, use: ServiceUse): Outco
   if (player.pels < def.pels) return "no_pels";
   const zone = draft.zone(HOME_ZONE);
   if (!zone) return "not_allowed";
+  // Pip looks into a chest first, so the player can say what to bring (D-126).
+  if (def.kind === "fetch" && use.slot === undefined && use.item === undefined) {
+    return peekChest(draft, player, zone, def, use);
+  }
   const outcome = runService(draft, player, zone, def, use);
   if (outcome) return outcome;
   draft.daily = { ...draft.daily, [key]: (draft.daily[key] ?? 0) + 1 };
@@ -192,17 +196,43 @@ function seedSwap(draft: Draft, player: Player, use: ServiceUse): Outcome {
   return undefined;
 }
 
-/** Pip brings one stack from any chest on the island to the bag. */
-function fetch(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceUse): Outcome {
-  const { cell, slot } = use;
-  if (!cell || slot === undefined) return "wrong_target";
-  const entity = zone.entity(cell.x, cell.y, cell.z);
+/** A chest Pip may fetch from: any on the island but a crate or the lost and found. */
+function fetchable(zone: ZoneDraft, use: ServiceUse) {
+  const cell = use.cell;
+  const entity = cell ? zone.entity(cell.x, cell.y, cell.z) : undefined;
   const container = componentOf(entity ? zone.entityDef(entity) : undefined, "container");
-  if (!entity || !container || container.lostAndFound || sells(zone, entity)) {
-    return "wrong_target";
+  if (!entity || !container || container.lostAndFound || sells(zone, entity)) return undefined;
+  return entity;
+}
+
+/**
+ * Pip looks into a chest (D-126): what is in it, each kind once, in slot
+ * order. Looking is free and uses nothing of the day.
+ */
+function peekChest(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  def: ServiceDef,
+  use: ServiceUse,
+): Outcome {
+  const entity = fetchable(zone, use);
+  if (!entity) return "wrong_target";
+  const items: string[] = [];
+  for (const stack of entity.state.container?.slots ?? []) {
+    if (stack && !items.includes(stack.item)) items.push(stack.item);
   }
+  draft.out.push({ type: "service", profileId: player.profileId, service: def.id, items });
+  return undefined;
+}
+
+/** Pip brings one stack from any chest on the island to the bag: a slot, or the first of an item. */
+function fetch(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceUse): Outcome {
+  const entity = fetchable(zone, use);
+  if (!entity) return "wrong_target";
   const slots = entity.state.container?.slots ?? [];
-  const stack = slots[slot];
+  const slot = use.slot ?? slots.findIndex((one) => one?.item === use.item);
+  const stack = slot >= 0 ? slots[slot] : undefined;
   if (!stack) return "wrong_target";
   zone.putEntity({
     ...entity,

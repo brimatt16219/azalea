@@ -36,8 +36,10 @@ export function PlotScreen() {
   const offer = at ? offers[at] : undefined;
   const feature = picked && picked.at === at ? picked.feature : null;
   const seed = inventory[panel.slot];
+  // Bram's service raises a plot for Pels, with no Land Seed (5.17).
   const hasSeed =
-    seed !== null && seed !== undefined && lookups.item(seed.item)?.use?.kind === "plot";
+    panel.service !== undefined ||
+    (seed !== null && seed !== undefined && lookups.item(seed.item)?.use?.kind === "plot");
   const full = count >= cap;
 
   return (

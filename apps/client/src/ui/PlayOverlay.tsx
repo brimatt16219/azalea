@@ -2,6 +2,7 @@ import { usePlay } from "../services";
 import { AlmanacScreen } from "./AlmanacScreen";
 import { BagScreen } from "./BagScreen";
 import { BoardScreen } from "./BoardScreen";
+import { FetchScreen, ServicesScreen } from "./ServicesScreen";
 import { ChatBox } from "./ChatBox";
 import { ChestScreen } from "./ChestScreen";
 import { CookingScreen } from "./CookingScreen";
@@ -52,6 +53,10 @@ export function PlayOverlay() {
       return <MapScreen />;
     case "board":
       return <BoardScreen />;
+    case "services":
+      return <ServicesScreen />;
+    case "fetch":
+      return <FetchScreen />;
     default:
       return <Hud />;
   }

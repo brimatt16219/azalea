@@ -393,6 +393,7 @@ export function Hud() {
         <SleepLine />
         <PlacingLine />
         <AssigningLine />
+        <ServicePickLine />
         <DownLine />
         <NoteLine />
         <div className="flex items-center gap-1">
@@ -414,11 +415,14 @@ export function Hud() {
 function PlacingLine() {
   const placing = usePlay((state) => state.placing);
   const placeProject = usePlay((state) => state.placeProject);
+  const moving = usePlay((state) => state.moving);
   const def = placing ? lookups.project(placing) : undefined;
   if (!def) return null;
   return (
     <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
-      <span>{t("ui.hud.placing", { name: t(def.name as StringKey) })}</span>
+      <span>
+        {t(moving ? "ui.hud.moving" : "ui.hud.placing", { name: t(def.name as StringKey) })}
+      </span>
       <Button quiet className="pointer-events-auto" onClick={() => placeProject(null)}>
         {t("ui.hud.stopPlacing")}
       </Button>
@@ -441,6 +445,23 @@ function AssigningLine() {
           : t(`ui.hud.jobSite.${assigning.kind}`, { name })}
       </span>
       <Button quiet className="pointer-events-auto" onClick={() => assignJob(null)}>
+        {t("ui.hud.stopPlacing")}
+      </Button>
+    </div>
+  );
+}
+
+/** A cell being picked for a villager's service (5.17): what to aim at, and a way out. */
+function ServicePickLine() {
+  const pick = usePlay((state) => state.servicePick);
+  const pickForService = usePlay((state) => state.pickForService);
+  const def = pick ? lookups.villager(pick.villager) : undefined;
+  if (!pick || !def) return null;
+  const name = t(def.name as StringKey);
+  return (
+    <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
+      <span>{t(pick.kind === "soil" ? "ui.hud.pickField" : "ui.hud.pickChest", { name })}</span>
+      <Button quiet className="pointer-events-auto" onClick={() => pickForService(null)}>
         {t("ui.hud.stopPlacing")}
       </Button>
     </div>

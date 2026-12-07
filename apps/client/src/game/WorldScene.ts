@@ -340,7 +340,7 @@ export class WorldScene extends Phaser.Scene {
   /** The community project whose site is being placed, chosen at the notice board. */
   private placing: string | null = null;
   /** A job being given at the board, and which of its cells is picked next (6.7). */
-  private assigning: { kind: string; step: "site" | "chest" } | null = null;
+  private assigning: { kind: string; step: "site" | "chest"; prompt?: string } | null = null;
   /** Build mode (11.2): the held block, faint, where it would go. */
   private heldGhost!: Phaser.GameObjects.Image;
   /** The grid over the layer being built on, a few cells around the aim. */
@@ -2118,7 +2118,10 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;
-        if (project) {
+        if (project && this.link.mirror.projects[project]) {
+          // A site already set out is being moved by Linden's service (5.17).
+          gameBus.emit("world:moveSite", { cell, rotation });
+        } else if (project) {
           this.link.send({ type: "projectPlace", payload: { seq, project, rotation, ...cell } });
         } else if (slot !== null) {
           this.link.send({ type: "kitPlace", payload: { seq, slot, rotation, ...cell } });

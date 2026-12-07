@@ -11,6 +11,7 @@ import { objectiveTarget, objectiveText } from "./almanac";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
 import { salePrice } from "./crate";
+import { servicesOf } from "./services";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { CraftList, type TradeOffer } from "./CraftList";
 import { tagName } from "./recipes";
@@ -81,6 +82,7 @@ export function TalkScreen() {
   const close = usePlay((state) => state.close);
   const trade = usePlay((state) => state.trade);
   const sellMenu = usePlay((state) => state.sellMenu);
+  const openServices = usePlay((state) => state.openServices);
   const give = usePlay((state) => state.give);
   const claimChain = usePlay((state) => state.claimChain);
   const playScene = usePlay((state) => state.playScene);
@@ -182,8 +184,13 @@ export function TalkScreen() {
           </Button>
         )}
       </div>
-      {(trades.length > 0 || buyer(villager)) && (
-        <div className="mt-2 flex justify-end gap-2">
+      {(trades.length > 0 || buyer(villager) || servicesOf(villager).length > 0) && (
+        <div className="mt-2 flex flex-wrap justify-end gap-2">
+          {servicesOf(villager).length > 0 && (
+            <Button quiet onClick={openServices}>
+              {t("ui.talk.services")}
+            </Button>
+          )}
           {buyer(villager) && (
             <Button quiet onClick={sellMenu}>
               {t("ui.talk.sell")}

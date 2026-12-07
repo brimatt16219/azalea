@@ -68,9 +68,13 @@ export interface GameEvents extends Record<string, unknown> {
   /** The UI chose a community project to place, or stopped placing one (5.6). */
   "ui:placing": { project: string | null };
   /** A job is being given at the board (6.7): which kind, and which cell is picked next. */
-  "ui:assigning": { assigning: { kind: string; step: "site" | "chest" } | null };
+  "ui:assigning": {
+    assigning: { kind: string; step: "site" | "chest"; prompt?: string } | null;
+  };
   /** The player picked a job's site or chest in the world. */
   "world:jobPick": { cell: Cell };
+  /** The new spot of a project's site being moved by Linden's service (5.17). */
+  "world:moveSite": { cell: Cell; rotation: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */
   "dev:effect": { sprite: string; x: number; y: number; z: number; hold?: number };
 }
