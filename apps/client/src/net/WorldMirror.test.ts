@@ -34,6 +34,24 @@ describe("world mirror", () => {
     expect(mirror.ready).toBe(true);
   });
 
+  test("a zone message drops the old zone and waits for the new one's chunks", () => {
+    const mirror = homeMirror();
+    const changes: MirrorChange[] = [];
+    mirror.onChange((change) => changes.push(change));
+    const bounds = { minX: 0, minY: 0, maxX: 239, maxY: 47 };
+    mirror.apply({ type: "zone", payload: { zoneId: "zone.meadow_shelf", bounds } });
+    expect(changes).toEqual([{ kind: "zone" }]);
+    expect(mirror.zoneId).toBe("zone.meadow_shelf");
+    expect(mirror.ready).toBe(false);
+    expect(mirror.grid.chunks.size).toBe(0);
+    expect(mirror.tileEntities.size).toBe(0);
+    expect(mirror.chunkCoords()).toHaveLength(15 * 3);
+    // A chunk of home that was on its way is not the new zone's.
+    const [late] = homeMessages().chunks;
+    if (late) mirror.apply(late);
+    expect(mirror.grid.chunks.size).toBe(0);
+  });
+
   test("holds the island the host sent", () => {
     const mirror = homeMirror();
     expect(idAt(mirror, 2, 4, 8)).toBe("block.grass");

@@ -15,6 +15,7 @@ import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
 import { cast, fishInput, reelCancel } from "./fishing";
 import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
+import { travel } from "./zones";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -628,6 +629,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return drawerStore(draft, player, zone, cell);
     case "take":
       return drawerTake(draft, player, zone, cell);
+    case "travel":
+      return travel(draft, player, zone, cell);
     default:
       return "not_allowed";
   }

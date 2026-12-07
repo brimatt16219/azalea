@@ -298,6 +298,8 @@ export const InteractVerbSchema = z.enum([
   "take",
   // v0.4 stage A: the held thing handed to a villager (D-104)
   "gift",
+  // v0.4 stage B: through a gangplank or another link (3.2)
+  "travel",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -938,6 +940,12 @@ export const serverMessages = {
     /** Set when the island was left alone for a while before this join. */
     away: AwaySummarySchema.optional(),
   }),
+  /**
+   * The player went through a gangplank or another link into another zone
+   * (v0.4, 3.2): the chunks of the old one are dropped, and the client asks
+   * for the new one's as it did after the welcome.
+   */
+  zone: z.strictObject({ zoneId: id, bounds: ZoneBoundsSchema }),
   chunk: z.strictObject({
     zoneId: id,
     cx: chunkX,

@@ -231,6 +231,12 @@ export interface ZoneState {
   readonly nextDropId: number;
   /** Things that are part-way broken, by cell key. */
   readonly breaking: ReadonlyMap<string, BreakProgress>;
+  /**
+   * The tick a zone froze at when its last player left it (D-110). Nothing in
+   * it runs until someone comes back, and then its timers wait out the gap.
+   * The home zone never freezes.
+   */
+  readonly pausedAt?: number;
 }
 
 export type EventKind =
@@ -459,7 +465,9 @@ export type InteractVerb =
   /** Takes a stack out of a drawer (6.11). */
   | "take"
   /** Hands the held thing to a villager: a request it fills, or a gift (D-104). */
-  | "gift";
+  | "gift"
+  /** Goes through a gangplank or another link to where it leads (v0.4, 3.2). */
+  | "travel";
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
@@ -747,6 +755,13 @@ export type GameEvent =
   | ({ readonly type: "gift"; readonly zoneId: string; readonly item: string } & Cell)
   /** The character as it left, for the host to save. */
   | { readonly type: "left"; readonly player: Player }
+  /** A player went through a link into another zone (v0.4, 3.2). */
+  | {
+      readonly type: "zoneChanged";
+      readonly profileId: string;
+      readonly from: string;
+      readonly to: string;
+    }
   /** Quests that completed, and open quests whose progress changed. */
   | {
       readonly type: "quests";

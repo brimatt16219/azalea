@@ -1182,6 +1182,9 @@ export class WorldHost {
             payload: { kind: "bloom", data: { index: event.index } },
           });
           break;
+        case "zoneChanged":
+          this.changedZone(event.profileId, event.from, event.to);
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -1659,6 +1662,24 @@ export class WorldHost {
     }
   }
 
+  /**
+   * A player went into another zone (v0.4, 3.2): what they had of the old one
+   * is dropped, and they are told the new one's bounds so they ask for its
+   * chunks. The next sync shows them its players, drops and villagers only.
+   */
+  private changedZone(profileId: string, from: string, to: string): void {
+    const sessionId = this.sessionOf.get(profileId);
+    const session = sessionId === undefined ? undefined : this.sessions.get(sessionId);
+    const zone = this.game.zones[to];
+    if (!session || sessionId === undefined || !zone) return;
+    for (const key of [...session.chunks]) {
+      if (key.startsWith(`${from}|`)) session.chunks.delete(key);
+    }
+    session.machine = false;
+    this.send(sessionId, { type: "zone", payload: { zoneId: to, bounds: zone.bounds } });
+    this.sync();
+  }
+
   /** Hands the transport the state everyone shares (7.3). */
   private sync(): void {
     const players = new Map<string, SyncPlayer>();
@@ -1680,6 +1701,7 @@ export class WorldHost {
                 ? "walk"
                 : "idle";
       players.set(this.sessionOf.get(player.profileId) ?? `away:${player.profileId}`, {
+        zoneId: player.zoneId,
         profileId: player.profileId,
         name: meta.name,
         isGuest: meta.isGuest,
@@ -1705,6 +1727,7 @@ export class WorldHost {
     for (const zoneId of Object.keys(this.game.zones).sort()) {
       for (const drop of this.game.zones[zoneId]?.drops ?? []) {
         drops.set(zoneId === HOME_ZONE ? String(drop.id) : `${zoneId}:${drop.id}`, {
+          zoneId,
           item: drop.stack.item,
           count: drop.stack.count,
           x: drop.x,
@@ -1720,6 +1743,8 @@ export class WorldHost {
     )) {
       const walking = villager.path !== null && villager.path.length > 0;
       villagers.set(id, {
+        // Villagers live on the home island.
+        zoneId: HOME_ZONE,
         x: villager.pos.x,
         y: villager.pos.y,
         h: villager.pos.h,

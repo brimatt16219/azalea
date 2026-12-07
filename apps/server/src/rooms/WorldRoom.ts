@@ -8,9 +8,17 @@ import {
   type Transport,
 } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
-import { DropState, PlayerState, VillagerState, WorldRoomState } from "@azalea/protocol/colyseus";
+import {
+  DropState,
+  MemberState,
+  PlayerState,
+  VillagerState,
+  WorldRoomState,
+  ZoneSyncState,
+} from "@azalea/protocol/colyseus";
 import { SIM_TICK_MS } from "@azalea/sim";
 import { type Client, Room, ServerError } from "@colyseus/core";
+import { StateView } from "@colyseus/schema";
 import { z } from "zod";
 import type { JoinClaims, JoinTokens } from "../auth/joinToken";
 import type { Logger } from "../log";
@@ -61,6 +69,12 @@ const DROP_FIELDS = [
   "h",
   "blink",
 ] as const satisfies readonly (keyof SyncDrop)[];
+const MEMBER_FIELDS = [
+  "profileId",
+  "name",
+  "isGuest",
+  "zoneId",
+] as const satisfies readonly (keyof SyncPlayer)[];
 const VILLAGER_FIELDS = [
   "x",
   "y",
@@ -88,6 +102,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
 
     host: WorldHost | undefined;
     readonly sockets = new Map<string, Client>();
+    /** The zone state each client's view holds (v0.4, 3.2). */
+    readonly watching = new Map<string, ZoneSyncState>();
     linger: { clear(): void } | undefined;
 
     /** Runs before a seat is given: is this a real, fresh ticket for this world? */
@@ -150,6 +166,8 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       if (!host) throw new ServerError(JOIN_REFUSED, "not_allowed");
       const parsed = RoomOptionsSchema.safeParse(options);
       this.sockets.set(client.sessionId, client);
+      // Each client sees only the zone its player is in (chapter 02).
+      client.view = new StateView();
       const result = await host.join(
         {
           sessionId: client.sessionId,
@@ -162,6 +180,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       );
       if (!result.ok) {
         this.sockets.delete(client.sessionId);
+        this.watching.delete(client.sessionId);
         throw new ServerError(JOIN_REFUSED, result.reason);
       }
       this.linger?.clear();
@@ -170,6 +189,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
 
     override onLeave(client: Client): void {
       this.sockets.delete(client.sessionId);
+      this.watching.delete(client.sessionId);
       this.host?.leave(client.sessionId, deps.nowMs());
       if (this.host?.playerCount === 0) this.startLinger();
     }
@@ -187,53 +207,58 @@ export function createWorldRoom(deps: WorldRoomDeps) {
 
     /**
      * Copies the host's shared state into the synced Schema, touching only
-     * what changed so Colyseus sends small patches.
+     * what changed so Colyseus sends small patches. Players, drops and
+     * villagers go into their zone's state, and each client's view holds the
+     * zone its player is in, so nobody is sent another zone's comings and
+     * goings (v0.4, 3.2).
      */
     applyView(view: SyncView): void {
-      const { players, drops, villagers } = this.state;
       if (this.state.blooms !== view.blooms) this.state.blooms = view.blooms;
       this.state.tick = view.tick;
       if (this.state.day !== view.day) this.state.day = view.day;
       if (this.state.minute !== view.minute) this.state.minute = view.minute;
       if (this.state.weather !== view.weather) this.state.weather = view.weather;
       if (this.state.current !== view.current) this.state.current = view.current;
-      for (const key of [...players.keys()]) if (!view.players.has(key)) players.delete(key);
-      for (const [key, from] of view.players) {
-        let to = players.get(key);
-        if (!to) {
-          to = new PlayerState();
-          Object.assign(to, from);
-          players.set(key, to);
-          continue;
+      mirror(this.state.roster, view.players, () => new MemberState(), MEMBER_FIELDS);
+
+      const byZone = new Map<string, Grouped>();
+      const group = (zoneId: string): Grouped => {
+        let found = byZone.get(zoneId);
+        if (!found) {
+          found = { players: new Map(), drops: new Map(), villagers: new Map() };
+          byZone.set(zoneId, found);
         }
-        for (const field of PLAYER_FIELDS) {
-          if (to[field] !== from[field]) (to[field] as SyncPlayer[typeof field]) = from[field];
-        }
+        return found;
+      };
+      for (const [key, player] of view.players) group(player.zoneId).players.set(key, player);
+      for (const [key, drop] of view.drops) group(drop.zoneId).drops.set(key, drop);
+      for (const [key, villager] of view.villagers) {
+        group(villager.zoneId).villagers.set(key, villager);
       }
-      for (const key of [...drops.keys()]) if (!view.drops.has(key)) drops.delete(key);
-      for (const [key, from] of view.drops) {
-        let to = drops.get(key);
-        if (!to) {
-          to = new DropState();
-          Object.assign(to, from);
-          drops.set(key, to);
-          continue;
+      const { zones } = this.state;
+      for (const zoneId of [...zones.keys()]) if (!byZone.has(zoneId)) zones.delete(zoneId);
+      for (const [zoneId, grouped] of byZone) {
+        let zone = zones.get(zoneId);
+        if (!zone) {
+          zone = new ZoneSyncState();
+          zones.set(zoneId, zone);
         }
-        for (const field of DROP_FIELDS) {
-          if (to[field] !== from[field]) (to[field] as SyncDrop[typeof field]) = from[field];
-        }
+        mirror(zone.players, grouped.players, () => new PlayerState(), PLAYER_FIELDS);
+        mirror(zone.drops, grouped.drops, () => new DropState(), DROP_FIELDS);
+        mirror(zone.villagers, grouped.villagers, () => new VillagerState(), VILLAGER_FIELDS);
       }
-      for (const key of [...villagers.keys()]) if (!view.villagers.has(key)) villagers.delete(key);
-      for (const [key, from] of view.villagers) {
-        let to = villagers.get(key);
-        if (!to) {
-          to = new VillagerState();
-          Object.assign(to, from);
-          villagers.set(key, to);
-          continue;
-        }
-        for (const field of VILLAGER_FIELDS) {
-          if (to[field] !== from[field]) to[field] = from[field];
+
+      for (const [sessionId, client] of this.sockets) {
+        const zoneId = view.players.get(sessionId)?.zoneId;
+        const next = zoneId === undefined ? undefined : zones.get(zoneId);
+        const was = this.watching.get(sessionId);
+        if (next === was || !client.view) continue;
+        if (was && client.view.has(was)) client.view.remove(was);
+        if (next) {
+          client.view.add(next);
+          this.watching.set(sessionId, next);
+        } else {
+          this.watching.delete(sessionId);
         }
       }
     }
@@ -246,4 +271,45 @@ export function createWorldRoom(deps: WorldRoomDeps) {
       }, balance.world.emptyLingerSec * 1000);
     }
   };
+}
+
+interface Grouped {
+  players: Map<string, SyncPlayer>;
+  drops: Map<string, SyncDrop>;
+  villagers: Map<string, SyncVillager>;
+}
+
+/** A Schema map that can be read and written by key, as `MapSchema` is. */
+interface SchemaMap<T> {
+  keys(): IterableIterator<string>;
+  get(key: string): T | undefined;
+  set(key: string, value: T): unknown;
+  delete(key: string): unknown;
+}
+
+/**
+ * Makes a Schema map hold what `from` holds, writing only the fields that
+ * changed so Colyseus sends small patches.
+ */
+function mirror<From extends object, To extends object>(
+  to: SchemaMap<To>,
+  from: ReadonlyMap<string, From>,
+  make: () => To,
+  fields: readonly (keyof From & keyof To)[],
+): void {
+  for (const key of [...to.keys()]) if (!from.has(key)) to.delete(key);
+  for (const [key, source] of from) {
+    let target = to.get(key);
+    if (!target) {
+      target = make();
+      for (const field of fields) Object.assign(target, { [field]: source[field] });
+      to.set(key, target);
+      continue;
+    }
+    for (const field of fields) {
+      if (target[field] !== (source[field] as unknown)) {
+        Object.assign(target, { [field]: source[field] });
+      }
+    }
+  }
 }

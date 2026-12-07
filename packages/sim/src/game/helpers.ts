@@ -100,7 +100,7 @@ export function nap(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 
 /** Each morning a helper that carries water tops up the tank it lives on (a dew bug). */
 export function morningHelpers(draft: Draft): void {
-  for (const zone of eachZone(draft)) {
+  for (const zone of draft.liveZoneIds().flatMap((id) => draft.zone(id) ?? [])) {
     for (const entity of [...zone.tileEntities.values()]) {
       const helper = entity.state.helper
         ? draft.lookups.item(entity.state.helper.id)?.helper

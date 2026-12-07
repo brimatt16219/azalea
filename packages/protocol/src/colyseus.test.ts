@@ -1,9 +1,9 @@
-import { Decoder, Encoder } from "@colyseus/schema";
+import { Decoder, Encoder, type Schema } from "@colyseus/schema";
 import { expect, test } from "vitest";
-import { DropState, PlayerState, WorldRoomState } from "./colyseus";
+import { DropState, MemberState, PlayerState, WorldRoomState, ZoneSyncState } from "./colyseus";
 import { FACINGS, PLAYER_ACTIONS, codeOf, fromCode } from "./state";
 
-function addPlayer(state: WorldRoomState, sessionId: string, name: string, isGuest: boolean) {
+function addPlayer(state: ZoneSyncState, sessionId: string, name: string, isGuest: boolean) {
   const player = new PlayerState();
   player.profileId = `profile-${sessionId}`;
   player.name = name;
@@ -20,10 +20,15 @@ function addPlayer(state: WorldRoomState, sessionId: string, name: string, isGue
   state.players.set(sessionId, player);
 }
 
-function link() {
-  const server = new WorldRoomState();
+/**
+ * An encoder and a decoder over one root. A zone's state is tested as a root
+ * of its own: which zone a client is sent is the room's view, tested over a
+ * real connection in the server's tests.
+ */
+function link<T extends Schema>(make: () => T) {
+  const server = make();
   const encoder = new Encoder(server);
-  const client = new WorldRoomState();
+  const client = make();
   const decoder = new Decoder(client);
   return {
     server,
@@ -40,8 +45,11 @@ function link() {
   };
 }
 
+const zone = () => new ZoneSyncState();
+const room = () => new WorldRoomState();
+
 test("players round-trip through encode and decode, including later changes", () => {
-  const { server, client, full, patch } = link();
+  const { server, client, full, patch } = link(zone);
   addPlayer(server, "s1", "Fern", true);
   full();
   expect(client.players.size).toBe(1);
@@ -59,7 +67,7 @@ test("players round-trip through encode and decode, including later changes", ()
 });
 
 test("a player's place, look and last input arrive as sent", () => {
-  const { server, client, full, patch } = link();
+  const { server, client, full, patch } = link(zone);
   addPlayer(server, "s1", "Fern", false);
   full();
   const seen = client.players.get("s1");
@@ -85,8 +93,8 @@ test("a player's place, look and last input arrive as sent", () => {
   expect(client.players.get("s1")?.lastSeq).toBe(70_001);
 });
 
-test("drops and the tick are synced, and a merged pile can pass 255", () => {
-  const { server, client, full, patch } = link();
+test("drops are synced, and a merged pile can pass 255", () => {
+  const { server, client, full, patch } = link(zone);
   full();
   const drop = new DropState();
   drop.item = "item.leaves";
@@ -96,19 +104,7 @@ test("drops and the tick are synced, and a merged pile can pass 255", () => {
   drop.h = 18;
   drop.blink = false;
   server.drops.set("7", drop);
-  server.tick = 4_000_000;
-  server.day = 300;
-  server.minute = 1199;
-  server.weather = "weather.rain";
-  server.current = 3;
   patch();
-  expect(client.tick).toBe(4_000_000);
-  expect([client.day, client.minute, client.weather, client.current]).toEqual([
-    300,
-    1199,
-    "weather.rain",
-    3,
-  ]);
   expect(client.drops.get("7")?.item).toBe("item.leaves");
   expect(client.drops.get("7")?.count).toBe(300);
 
@@ -118,6 +114,31 @@ test("drops and the tick are synced, and a merged pile can pass 255", () => {
   server.drops.delete("7");
   patch();
   expect(client.drops.size).toBe(0);
+});
+
+test("the roster and the calendar reach everyone", () => {
+  const { server, client, full, patch } = link(room);
+  full();
+  const member = new MemberState();
+  member.profileId = "profile-s1";
+  member.name = "Fern";
+  member.isGuest = false;
+  member.zoneId = "zone.meadow_shelf";
+  server.roster.set("s1", member);
+  server.tick = 4_000_000;
+  server.day = 300;
+  server.minute = 1199;
+  server.weather = "weather.rain";
+  server.current = 3;
+  patch();
+  expect(client.roster.get("s1")).toMatchObject({ name: "Fern", zoneId: "zone.meadow_shelf" });
+  expect(client.tick).toBe(4_000_000);
+  expect([client.day, client.minute, client.weather, client.current]).toEqual([
+    300,
+    1199,
+    "weather.rain",
+    3,
+  ]);
 });
 
 test("facings and actions keep their numbers, and unknown numbers read as the first", () => {

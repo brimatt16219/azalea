@@ -328,7 +328,7 @@ export function ripen(draft: Draft, zone: ZoneDraft, cell: Cell): void {
  */
 export function fieldsMorning(draft: Draft): void {
   const season = seasonOf(draft)?.id;
-  for (const zoneId of draft.zoneIds()) {
+  for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
     const wet: { x: number; y: number; z: number; block: string }[] = [];

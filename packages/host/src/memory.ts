@@ -60,6 +60,21 @@ export class MemoryTransport implements Transport {
     return players;
   }
 
+  /**
+   * What one session is sent of the shared state: the players, drops and
+   * villagers of the zone its player is in, as the server's per-zone views do.
+   */
+  seenBy(sessionId: string): Pick<SyncView, "players" | "drops" | "villagers"> {
+    const zoneId = this.view.players.get(sessionId)?.zoneId;
+    const of = <T extends { zoneId: string }>(map: ReadonlyMap<string, T>) =>
+      new Map([...map].filter(([, value]) => value.zoneId === zoneId));
+    return {
+      players: of(this.view.players),
+      drops: of(this.view.drops),
+      villagers: of(this.view.villagers),
+    };
+  }
+
   /** Payloads of one message type sent to one session. */
   messages<T extends ServerMessage["type"]>(sessionId: string, type: T): PayloadOf<T>[] {
     const payloads: PayloadOf<T>[] = [];

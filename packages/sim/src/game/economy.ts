@@ -99,7 +99,7 @@ function addPayout(a: Payout | undefined, b: Payout): Payout {
 export function payoutMorning(draft: Draft): void {
   draft.sold = {};
   const paid = new Map<string, Payout>();
-  for (const zoneId of draft.zoneIds()) {
+  for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
     const crates = [...zone.tileEntities.entries()]

@@ -15,6 +15,7 @@ export * from "./game/tools";
 export { CATCH_UP_FLAG, countTiles } from "./game/almanac";
 export { ruleEvents } from "./game/tick";
 export { dayTicks } from "./game/days";
+export { freezeIfEmpty, linkAt, moveToZone, thaw } from "./game/zones";
 export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
 export {

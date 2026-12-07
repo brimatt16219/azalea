@@ -92,6 +92,8 @@ export class ZoneDraft {
   drops: readonly Drop[];
   nextDropId: number;
   breaking: ReadonlyMap<string, BreakProgress>;
+  /** The tick it froze at, while nobody is in it (D-110). Home never freezes. */
+  pausedAt: number | undefined;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -117,6 +119,7 @@ export class ZoneDraft {
     this.drops = base.drops;
     this.nextDropId = base.nextDropId;
     this.breaking = base.breaking;
+    this.pausedAt = base.pausedAt;
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -132,6 +135,7 @@ export class ZoneDraft {
       drops: this.drops,
       nextDropId: this.nextDropId,
       breaking: this.breaking,
+      ...(this.pausedAt !== undefined ? { pausedAt: this.pausedAt } : {}),
     };
   }
 
@@ -535,10 +539,11 @@ export class ZoneDraft {
   /**
    * Moves every timer that waits out a catch-up later by `by` ticks: events
    * that are not growth or a machine, drops, and things part-way broken.
+   * `everything` moves growth and machines too, for a zone that was frozen.
    */
-  pushLater(by: number): void {
+  pushLater(by: number, everything = false): void {
     const moved = this.events.map((event) =>
-      LIVE_EVENTS.has(event.kind) ? event : { ...event, atTick: event.atTick + by },
+      LIVE_EVENTS.has(event.kind) && !everything ? event : { ...event, atTick: event.atTick + by },
     );
     // A stable sort keeps events of one tick in the order they were scheduled.
     this.events = moved
@@ -720,6 +725,11 @@ export class Draft {
   /** Zone ids in the one fixed order every rule uses. */
   zoneIds(): string[] {
     return Object.keys(this.base.zones).sort();
+  }
+
+  /** The zones that are not frozen, in the same order: only these tick (D-110). */
+  liveZoneIds(): string[] {
+    return this.zoneIds().filter((id) => this.zone(id)?.pausedAt === undefined);
   }
 
   player(profileId: string): Player | undefined {

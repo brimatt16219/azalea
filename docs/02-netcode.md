@@ -36,9 +36,9 @@
 ## Interest management
 
 - Each player has a current `zoneId` and subscribes to chunks within a radius of 3 chunks of their position (7x7 chunks).
-- Per-client filtering uses Colyseus `StateView`. It starts with the first milestone that has a second zone or a zone larger than the view radius. In v0.1 the single 48x48 zone is sent whole (D-047). A Schema class holds at most 63 fields, so wide state is split into nested Schemas.
+- Per-client filtering uses Colyseus `StateView`. From v0.4 each client's view holds the state of the zone its player is in (players, drops, villagers), and a roster of everyone is shared for the players list (D-110). Within one zone everything is still sent; filtering by view radius waits for a zone larger than it. In v0.1 the single 48x48 zone was sent whole (D-047). A Schema class holds at most 63 fields, so wide state is split into nested Schemas.
 - Entities are visible within 2.5 chunks. Players in the same zone are always visible on the minimap.
-- Zones with no players do not tick. They are caught up when entered (see Banked time).
+- Zones with no players do not tick, except home, which runs while anyone is in the world. A frozen zone's timers wait out the gap when someone enters it; a zone with growth or machines can be caught up with banked time instead when one exists (D-110).
 
 ## Movement
 
