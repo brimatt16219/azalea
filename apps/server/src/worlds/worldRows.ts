@@ -242,6 +242,7 @@ const StateRow = z.discriminatedUnion("saveVersion", [
         happiness: z.number().min(0).max(100).optional(),
         fedDay: int.min(0).optional(),
         giftedWeek: int.min(-1).optional(),
+        purse: z.record(z.string().min(1), z.number().min(0)).optional(),
       }),
     ),
     requests: z.looseObject({

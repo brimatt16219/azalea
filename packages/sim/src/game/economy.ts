@@ -2,7 +2,7 @@ import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, canMerge, takeFromSlot, withSlot, type Slots } from "./inventory";
 import { itemMatcher, reaches } from "./skills";
-import type { Cell, GameReject, Payout, PayoutLine, Player } from "./state";
+import type { Cell, GameReject, Payout, PayoutLine, Player, WalletReason } from "./state";
 import { addMerit } from "./town";
 import { buyKey, buysLeft, villagerCell } from "./villagers";
 
@@ -54,12 +54,7 @@ export function dipOf(draft: Draft, item: string): number {
 }
 
 /** Adds to a character in the world's wallet and tells them. Counts what the world earned. */
-export function credit(
-  draft: Draft,
-  player: Player,
-  gained: number,
-  reason: "crate" | "trade" | "sale" | "dev" | "down" | "order",
-) {
+export function credit(draft: Draft, player: Player, gained: number, reason: WalletReason) {
   const pels = player.pels + gained;
   draft.setPlayer({ ...player, pels });
   draft.out.push({ type: "wallet", profileId: player.profileId, pels, gained, reason });

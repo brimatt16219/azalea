@@ -1,0 +1,283 @@
+import { balance } from "@azalea/content";
+import { describe, expect, test } from "vitest";
+import { BIG_LAWN, house, stacks, World, type House } from "../testing/game";
+import { fishOfDay, seedsInSeason } from "./services";
+import { Draft } from "./draft";
+import type { ItemStack } from "../world/tileEntities";
+import type { GameEvent, Villager } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
+
+/** Villagers' services and Tally (docs/25-milestone-v0.4-spec.md, 5.17, 5.18, 6.4a; acceptance 200 and 203). */
+
+const HEART = balance.villagers.pointsPerHeart;
+const PER_HOUR = balance.time.ticksPerHour;
+const ODETTE = "villager.odette";
+const TALLY = "villager.tally";
+/** Villagers stand at (2, 0), and players join beside them. */
+const AT = { x: 2.5, y: 0.5, h: 18 };
+
+const of = <T extends GameEvent["type"]>(world: World, type: T) =>
+  world.events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);
+
+function settle(world: World, id: string, home: House, at = AT): void {
+  const villager: Villager = {
+    arrivedOnDay: 1,
+    home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+    pos: at,
+    goal: "home",
+    facing: "down",
+    path: null,
+    asleep: false,
+    ...VILLAGER_MOOD,
+  };
+  world.state = { ...world.state, villagers: { ...world.state.villagers, [id]: villager } };
+}
+
+/** A lawn with a home, the villagers given settled in it, and Ada beside them with hearts. */
+function townWith(villagers: string[], hearts = 6, items: (ItemStack | null)[] = []): World {
+  const home = house();
+  const world = World.of([BIG_LAWN, ...home.boxes], home.entities, { hour: 9 });
+  world.state = { ...world.state, blooms: 1, flags: { "bloom.1": true } };
+  for (const id of villagers) settle(world, id, home);
+  world.join("ada", 1.5, 0.5, items);
+  const friendship = Object.fromEntries(
+    villagers.map((id) => [
+      id,
+      { points: hearts * HEART, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+    ]),
+  );
+  world.patch("ada", { friendship, pels: 5000 });
+  return world;
+}
+
+const blade = (temper = 0, stars: 0 | 1 | 2 | 3 = 0): ItemStack => ({
+  item: "item.twig_blade",
+  count: 1,
+  inst: { weapon: { stars, temper } },
+});
+
+const serve = (world: World, service: string, use: Record<string, unknown> = {}) =>
+  world.act("ada", { type: "service", service, ...use });
+
+describe("tempering (5.17, acceptance 203)", () => {
+  test("203: a weapon goes up one level for its ingots and Pels, up to 5", () => {
+    const [ingot, count] = balance.temper.ingots[0] ?? [];
+    if (!ingot || !count) throw new Error("no first level");
+    const world = townWith([ODETTE], 3, [blade(), ...stacks(ingot, count + 1)]);
+    expect(serve(world, "service.odette.temper", { slot: 0 })).toBeUndefined();
+    const held = world.player("ada").inventory[0]?.inst;
+    expect(held && "weapon" in held ? held.weapon.temper : -1).toBe(1);
+    expect(world.has("ada", ingot)).toBe(1);
+    expect(world.player("ada").pels).toBe(5000 - 250);
+    // Not enough ingots for the second level: nothing is taken.
+    expect(serve(world, "service.odette.temper", { slot: 0 })).toBe("missing_items");
+    expect(world.has("ada", ingot)).toBe(1);
+    expect(world.player("ada").pels).toBe(5000 - 250);
+    world.patch("ada", { inventory: [blade(balance.temper.maxLevel)] });
+    expect(serve(world, "service.odette.temper", { slot: 0 })).toBe("not_allowed");
+  });
+
+  test("a weapon in its slot can be tempered, and the plain numbers count as level 0", () => {
+    const [ingot, count] = balance.temper.ingots[0] ?? [];
+    if (!ingot || !count) throw new Error("no first level");
+    const world = townWith([ODETTE], 3, stacks(ingot, count));
+    world.patch("ada", { weapons: [{ item: "item.twig_blade", count: 1 }, null, null] });
+    expect(serve(world, "service.odette.temper", { weaponSlot: 0 })).toBeUndefined();
+    const inst = world.player("ada").weapons[0]?.inst;
+    expect(inst && "weapon" in inst ? inst.weapon.temper : -1).toBe(1);
+  });
+
+  test("hearts, reach, the day's uses and the purse are checked first", () => {
+    const [ingot] = balance.temper.ingots[0] ?? [];
+    if (!ingot) throw new Error("no first level");
+    expect(serve(townWith([ODETTE], 2, [blade()]), "service.odette.temper", { slot: 0 })).toBe(
+      "few_hearts",
+    );
+    const poor = townWith([ODETTE], 3, [blade(), ...stacks(ingot, 40)]);
+    poor.patch("ada", { pels: 10 });
+    expect(serve(poor, "service.odette.temper", { slot: 0 })).toBe("no_pels");
+    const far = townWith([ODETTE], 3, [blade()]);
+    far.patch("ada", { body: { ...far.player("ada").body, x: 20.5, y: 14.5 } });
+    expect(serve(far, "service.odette.temper", { slot: 0 })).toBe("too_far");
+    const busy = townWith([ODETTE], 6, [blade(), blade(), blade(), blade(), ...stacks(ingot, 40)]);
+    for (const slot of [0, 1, 2]) {
+      expect(serve(busy, "service.odette.temper", { slot })).toBeUndefined();
+    }
+    expect(serve(busy, "service.odette.temper", { slot: 3 })).toBe("sold_out");
+  });
+
+  test("rework adds a star, up to three", () => {
+    const world = townWith([ODETTE], 6, [blade(0, 2)]);
+    expect(serve(world, "service.odette.rework", { slot: 0 })).toBeUndefined();
+    const inst = world.player("ada").inventory[0]?.inst;
+    expect(inst && "weapon" in inst ? inst.weapon.stars : -1).toBe(3);
+    expect(serve(world, "service.odette.rework", { slot: 0 })).toBe("not_allowed");
+  });
+});
+
+describe("other services (5.17)", () => {
+  test("Pip fetches a stack from a chest anywhere on the island", () => {
+    const home = house();
+    const world = World.of(
+      [BIG_LAWN, ...home.boxes],
+      [...home.entities, { def: "te.wood_chest", at: [20, 14, 9] }],
+      { hour: 9 },
+    );
+    world.state = { ...world.state, blooms: 1, flags: { "bloom.1": true } };
+    settle(world, "villager.pip", home);
+    world.join("ada", 1.5, 0.5);
+    world.patch("ada", {
+      pels: 100,
+      friendship: {
+        "villager.pip": { points: 3 * HEART, talkedDay: 0, giftWeek: -1, gifts: 0, scenes: [] },
+      },
+    });
+    const chest = world.entity(20, 14, 9);
+    if (!chest) throw new Error("no chest");
+    world.state = {
+      ...world.state,
+      zones: {
+        ...world.state.zones,
+        home: (() => {
+          const zone = world.state.zones["home"];
+          if (!zone) throw new Error("no home");
+          const tileEntities = new Map(zone.tileEntities);
+          tileEntities.set("20,14,9", {
+            ...chest,
+            state: { container: { slots: [{ item: "item.dirt", count: 7 }, null] } },
+          });
+          return { ...zone, tileEntities };
+        })(),
+      },
+    };
+    expect(
+      serve(world, "service.pip.fetch", { cell: { x: 20, y: 14, z: 9 }, slot: 0 }),
+    ).toBeUndefined();
+    expect(world.has("ada", "item.dirt")).toBe(7);
+    expect(world.player("ada").pels).toBe(80);
+    expect(serve(world, "service.pip.fetch", { cell: { x: 20, y: 14, z: 9 }, slot: 0 })).toBe(
+      "wrong_target",
+    );
+  });
+
+  test("Hazel teaches a dish not yet known, and Coral names the fish of the day", () => {
+    const world = townWith(["villager.hazel", "villager.coral"], 3);
+    expect(serve(world, "service.hazel.recipe_of_day")).toBeUndefined();
+    const [taught] = of(world, "service");
+    expect(taught?.items).toHaveLength(1);
+    expect(world.player("ada").cookbook).toContain(taught?.items[0]);
+    expect(serve(world, "service.hazel.recipe_of_day")).toBe("sold_out");
+    expect(serve(world, "service.coral.fish_of_day")).toBeUndefined();
+    const fish = fishOfDay(new Draft(world.state, world.ctx, world.state.tick));
+    expect(fish).toBeDefined();
+    expect(world.state.daily["fish_of_day:ada"]).toBe(1);
+  });
+
+  test("Fern reads a farmland and swaps three seeds for one in season", () => {
+    const world = townWith(["villager.fern"], 6, stacks("item.turnip_seeds", 5));
+    // The lawn is grass, not farmland.
+    expect(serve(world, "service.fern.soil_reading", { cell: { x: 0, y: 3, z: 8 } })).toBe(
+      "wrong_target",
+    );
+    const inSeason = seedsInSeason(new Draft(world.state, world.ctx, world.state.tick));
+    const want = inSeason.find((item) => item !== "item.turnip_seeds");
+    if (!want) throw new Error("no other seed this season");
+    expect(serve(world, "service.fern.seed_swap", { slot: 0, item: "item.turnip_seeds" })).toBe(
+      "wrong_target",
+    );
+    expect(serve(world, "service.fern.seed_swap", { slot: 0, item: want })).toBeUndefined();
+    expect(world.has("ada", "item.turnip_seeds")).toBe(5 - balance.services.seedSwap);
+    expect(world.has("ada", want)).toBe(1);
+  });
+
+  test("dyes wait for the wardrobe", () => {
+    const world = townWith(["villager.posy"], 3);
+    expect(serve(world, "service.posy.dye", { slot: 0 })).toBe("locked");
+    expect(world.player("ada").pels).toBe(5000);
+  });
+});
+
+describe("Tally's thanks (5.18, acceptance 200)", () => {
+  const EIGHT = [
+    TALLY,
+    "villager.fern",
+    "villager.bram",
+    "villager.pip",
+    "villager.wren",
+    "villager.odette",
+    "villager.hazel",
+    "villager.coral",
+  ];
+
+  /** Ticks over the next hour's start. */
+  function hourPasses(world: World): void {
+    const at = world.state.clock.tickOfDay;
+    const next = (Math.floor(at / PER_HOUR) + 1) * PER_HOUR - 1;
+    world.state = { ...world.state, clock: { ...world.state.clock, tickOfDay: next } };
+    world.tick();
+  }
+
+  const purse = (world: World, who = "ada") => world.state.villagers[TALLY]?.purse[who] ?? 0;
+
+  test("200: each player's purse fills by housed villagers an hour, scaled by happiness", () => {
+    const world = townWith(EIGHT, 0);
+    world.join("bea", 2.5, 1.5);
+    hourPasses(world);
+    const [low, high] = balance.treasurer.happiness;
+    const mul = low + ((high - low) * balance.happiness.base) / 100;
+    const hour = balance.treasurer.perVillagerHour * 8 * mul;
+    expect(purse(world)).toBeCloseTo(hour);
+    expect(purse(world, "bea")).toBeCloseTo(hour);
+    // A happier Tally fills it faster.
+    const tally = world.state.villagers[TALLY];
+    if (!tally) throw new Error("no Tally");
+    world.state = {
+      ...world.state,
+      villagers: { ...world.state.villagers, [TALLY]: { ...tally, happiness: 100 } },
+    };
+    hourPasses(world);
+    expect(purse(world)).toBeCloseTo(hour + balance.treasurer.perVillagerHour * 8 * high);
+  });
+
+  test("200: the purse stops at the cap, pays all on a talk, and banked time adds nothing", () => {
+    const world = townWith(EIGHT, 0);
+    for (let i = 0; i < 60; i++) hourPasses(world);
+    const [low, high] = balance.treasurer.happiness;
+    const happiness = world.state.villagers[TALLY]?.happiness ?? 0;
+    const cap = balance.treasurer.cap * (low + ((high - low) * happiness) / 100);
+    expect(purse(world)).toBeCloseTo(cap);
+    const before = purse(world);
+    world.catchUp(5 * PER_HOUR);
+    expect(purse(world)).toBe(before);
+    // Only Tally stands by Ada now.
+    world.state = {
+      ...world.state,
+      villagers: Object.fromEntries(
+        Object.entries(world.state.villagers).map(([id, one]) => [
+          id,
+          { ...one, pos: id === TALLY ? AT : { x: 16.5, y: 14.5, h: 18 }, path: null },
+        ]),
+      ),
+    };
+    world.patch("ada", { body: { ...world.player("ada").body, x: 1.5, y: 0.5 } });
+    const pels = world.player("ada").pels;
+    expect(world.act("ada", { type: "interact", verb: "talk", x: 2, y: 0, z: 9 })).toBe(undefined);
+    expect(world.player("ada").pels).toBe(pels + Math.floor(before));
+    expect(purse(world)).toBeLessThan(1);
+    expect(of(world, "wallet").slice(-1)[0]).toMatchObject({ reason: "thanks" });
+  });
+
+  test("a night skip fills it for the hours it passes", () => {
+    const world = townWith(EIGHT, 0);
+    world.catchUp(3 * PER_HOUR, { calendar: true });
+    const [low, high] = balance.treasurer.happiness;
+    const mul = low + ((high - low) * balance.happiness.base) / 100;
+    expect(purse(world)).toBeCloseTo(3 * balance.treasurer.perVillagerHour * 8 * mul);
+  });
+
+  test("nothing fills before Tally has a home", () => {
+    const world = townWith(EIGHT.slice(1), 0);
+    hourPasses(world);
+    expect(world.state.villagers[TALLY]).toBeUndefined();
+  });
+});

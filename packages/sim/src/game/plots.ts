@@ -110,9 +110,27 @@ export function plotRaise(
   slot: number,
   plot: { px: number; py: number; feature: string },
 ): Outcome {
-  const { px, py } = plot;
   const held = Number.isInteger(slot) ? player.inventory[slot] : undefined;
   if (!held || draft.lookups.item(held.item)?.use?.kind !== "plot") return "wrong_target";
+  return raiseOne(draft, player, plot, slot);
+}
+
+/** Bram raises a plot for Pels instead of a Land Seed (5.17): the same rules, no seed. */
+export function plotRaiseWith(
+  draft: Draft,
+  player: Player,
+  plot: { px: number; py: number; feature: string },
+): Outcome {
+  return raiseOne(draft, player, plot, undefined);
+}
+
+function raiseOne(
+  draft: Draft,
+  player: Player,
+  plot: { px: number; py: number; feature: string },
+  slot: number | undefined,
+): Outcome {
+  const { px, py } = plot;
   if (!inGrid(draft, px, py)) return "not_allowed";
   if (isRaised(draft, px, py)) return "wrong_target";
   if (!SIDES.some(([dx, dy]) => isRaised(draft, px + dx, py + dy))) return "not_adjacent";
@@ -123,10 +141,12 @@ export function plotRaise(
   if (!feature || !zone || !draft.plots[plotKey(px, py)]?.offer?.includes(feature.id)) {
     return "not_allowed";
   }
-  const taken = takeFromSlot(player.inventory, slot, 1);
-  if (!taken) return "missing_items";
-  draft.setPlayer({ ...player, inventory: taken.slots });
-  draft.out.push({ type: "inventory", profileId: player.profileId });
+  if (slot !== undefined) {
+    const taken = takeFromSlot(player.inventory, slot, 1);
+    if (!taken) return "missing_items";
+    draft.setPlayer({ ...player, inventory: taken.slots });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+  }
 
   rise(draft, zone, px, py, feature);
   draft.plots = { ...draft.plots, [plotKey(px, py)]: { raised: true, feature: feature.id } };

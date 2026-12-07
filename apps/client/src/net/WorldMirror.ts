@@ -79,7 +79,7 @@ export type MirrorChange =
   | {
       kind: "wallet";
       gained: number;
-      reason: "crate" | "trade" | "sale" | "dev" | "down" | "order";
+      reason: "crate" | "trade" | "sale" | "dev" | "down" | "order" | "service" | "thanks";
     }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }

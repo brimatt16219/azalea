@@ -1329,6 +1329,12 @@ export class WorldHost {
         case "projects":
           projectsChanged = true;
           break;
+        case "service":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "service",
+            payload: { service: event.service, items: [...event.items] },
+          });
+          break;
         case "projectOpened":
           projectsChanged = true;
           projectOpened = event.project;
@@ -1885,6 +1891,11 @@ export class WorldHost {
       case "projectPlace": {
         const { seq, ...rest } = message.payload;
         act({ type: "projectPlace", profileId, ...rest }, seq);
+        return;
+      }
+      case "service": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "service", profileId, ...rest }, seq);
         return;
       }
       case "dev":

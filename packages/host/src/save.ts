@@ -82,6 +82,8 @@ export interface VillagerState {
   readonly happiness?: number;
   readonly fedDay?: number;
   readonly giftedWeek?: number;
+  /** Tally's thanks kept for each character (v0.4, 5.18). Missing for everyone else. */
+  readonly purse?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -365,6 +367,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       happiness: saved.happiness ?? VILLAGER_MOOD.happiness,
       fedDay: saved.fedDay ?? VILLAGER_MOOD.fedDay,
       giftedWeek: saved.giftedWeek ?? VILLAGER_MOOD.giftedWeek,
+      purse: saved.purse ?? VILLAGER_MOOD.purse,
     };
   }
   const lookups = gameLookups(values.content);
@@ -457,6 +460,7 @@ export function worldStateOf(
           happiness: villager.happiness,
           fedDay: villager.fedDay,
           giftedWeek: villager.giftedWeek,
+          ...(Object.keys(villager.purse).length > 0 ? { purse: villager.purse } : {}),
         },
       ]),
     ),

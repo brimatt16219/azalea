@@ -110,6 +110,40 @@ export function placeProject(
 }
 
 /**
+ * Linden moves a project's site that has not opened yet (5.17): to a new
+ * origin and turn, with all it was given. Nothing is lost, and the old site
+ * stays when the new one cannot go up.
+ */
+export function moveProject(
+  draft: Draft,
+  _player: Player,
+  zone: ZoneDraft,
+  project: string,
+  origin: Cell,
+  rotation: number,
+): Outcome {
+  const def = draft.lookups.project(project);
+  const state = def ? draft.projects[def.id] : undefined;
+  if (!def || !state || state.done) return "wrong_target";
+  if (!Number.isInteger(rotation) || rotation < 0 || rotation > 3) return "not_allowed";
+  if (!inBounds(zone.bounds, origin.x, origin.y, origin.z)) return "out_of_bounds";
+  const moved: ProjectState = { ...state, at: { ...origin }, rotation };
+  const from = siteCell(def, draft, state);
+  const to = siteCell(def, draft, moved);
+  const scaffold = draft.lookups.tileEntityDef(PROJECT_SITE);
+  if (!from || !to || !scaffold) return "not_allowed";
+  const same = from.x === to.x && from.y === to.y && from.z === to.z;
+  if (!same && (!inBounds(zone.bounds, to.x, to.y, to.z) || !zone.isEmpty(to.x, to.y, to.z))) {
+    return "project_blocked";
+  }
+  zone.removeEntity(from.x, from.y, from.z);
+  zone.putEntity(createTileEntity(scaffold, to.x, to.y, to.z));
+  draft.projects = { ...draft.projects, [def.id]: moved };
+  draft.out.push({ type: "projects" });
+  return undefined;
+}
+
+/**
  * `interact donate` (6.6): the stack in hand goes to the site, as much of it
  * as the project still needs. A bucket gives its fluid, a charge at a time,
  * and comes back empty when it has none left.

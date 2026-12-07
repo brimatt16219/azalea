@@ -67,7 +67,8 @@ import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
 import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { donate, fillOrder, placeProject } from "./projects";
-import { VILLAGER_STATION, checkTrade, countTrade, startBloom } from "./villagers";
+import { VILLAGER_STATION, checkTrade, countTrade, startBloom, villagerAt } from "./villagers";
+import { payThanks, useService } from "./services";
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -636,8 +637,15 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return putHelper(draft, player, zone, cell);
     case "feed":
       return feed(draft, player, zone, cell);
-    case "talk":
-      return talk(draft, player, zone, cell, false);
+    case "talk": {
+      const outcome = talk(draft, player, zone, cell, false);
+      // Tally hands over the thanks kept for this character (5.18).
+      const after = draft.player(player.profileId);
+      if (!outcome && after && villagerAt(draft, cell)?.[0].id === "villager.tally") {
+        payThanks(draft, after);
+      }
+      return outcome;
+    }
     case "gift":
       return talk(draft, player, zone, cell, true);
     case "donate":
@@ -1161,6 +1169,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return buyLicense(draft, player, action.license);
     case "kitPlace":
       return placeKit(draft, player, zone, action);
+    case "service":
+      return useService(draft, player, action);
     case "sleepVote":
       return stayUp(draft, player) ? undefined : "not_allowed";
     case "selectSlot":

@@ -1,3 +1,4 @@
+import { fishOfDayBonus } from "./services";
 import { ZONE_LAYERS, type FishDef } from "@azalea/content";
 import type { ItemStack } from "../world/tileEntities";
 import { useTool } from "./actions";
@@ -236,6 +237,9 @@ function land(draft: Draft, player: Player, line: FishingState): void {
     amount: draft.balance.fishing.xpPerDifficulty * def.difficulty,
   });
   tell(draft, current.profileId, { state: "caught", item: itemId, fish: def.id, size });
+  // Coral's fish of the day pays a bonus to whoever asked her about it (5.17).
+  const after = draft.player(current.profileId);
+  if (after) fishOfDayBonus(draft, after, def.id);
 }
 
 /** The slack a hook or a tap gets: what the host says, never more than the allowance. */
