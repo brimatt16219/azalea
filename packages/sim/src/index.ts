@@ -30,7 +30,7 @@ export {
   type Ingredient,
 } from "./game/cooking";
 export { inGreenhouse } from "./game/fields";
-export { plotCapFor, plotKey, plotOrigin } from "./game/plots";
+export { plotCapFor, plotGridSize, plotKey, plotOrigin } from "./game/plots";
 export { projectNeed } from "./game/projects";
 export { turned } from "./game/town";
 export { filterText, roomComfort } from "./game/home";

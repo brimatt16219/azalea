@@ -14,7 +14,7 @@ import {
   sceneStepOf,
   weekOf,
 } from "./friendship";
-import { plotCap, plotsRaised } from "./plots";
+import { growHome, plotCap, plotsRaised } from "./plots";
 import { cafeGuests } from "./cafe";
 import { festivalNow } from "./festivals";
 import { feastHours, feastStep, feastsIn } from "./hospitality";
@@ -820,6 +820,8 @@ export function finishBloom(draft: Draft): void {
   const next = draft.lookups.bloom(draft.blooms + 1);
   if (!next || !draft.quests[next.capstone]) return;
   draft.blooms = next.index;
+  // The second Blooming grows the home zone (call 35).
+  if (next.home) growHome(draft, next.home);
   const fresh = next.flags.filter((flag) => !draft.flags[flag]);
   if (fresh.length > 0) {
     const flags: Record<string, true> = { ...draft.flags };

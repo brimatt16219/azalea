@@ -4,7 +4,7 @@ import { createTileEntity } from "../world/tileEntities";
 import type { Draft, ZoneDraft } from "./draft";
 import { startGrowth } from "./growing";
 import { takeFromSlot } from "./inventory";
-import type { GameReject, Player } from "./state";
+import type { GameReject, Player, PlotState } from "./state";
 
 type Outcome = GameReject | undefined;
 
@@ -18,8 +18,33 @@ const SIDES = [
 
 export const plotKey = (px: number, py: number) => `${px},${py}`;
 
+type Bounds = {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+};
+
+/**
+ * Plots on a side of the grid: as many as fit inside the zone's margin (3 in
+ * a 48 wide home, 5 once the second Blooming makes it 72).
+ */
+export function plotGridSize(
+  plots: { readonly size: number; readonly margin: number },
+  bounds: Bounds,
+): number {
+  const across = Math.min(bounds.maxX - bounds.minX + 1, bounds.maxY - bounds.minY + 1);
+  return Math.max(1, Math.floor((across - 2 * plots.margin) / plots.size));
+}
+
+/** The home zone's grid of plots, on a side. */
+function gridOf(draft: Draft): number {
+  const home = draft.zone(HOME_ZONE);
+  return home ? plotGridSize(draft.balance.plots, home.bounds) : 1;
+}
+
 function inGrid(draft: Draft, px: number, py: number): boolean {
-  const { grid } = draft.balance.plots;
+  const grid = gridOf(draft);
   return (
     Number.isInteger(px) && Number.isInteger(py) && px >= 0 && py >= 0 && px < grid && py < grid
   );
@@ -27,7 +52,7 @@ function inGrid(draft: Draft, px: number, py: number): boolean {
 
 /** The plot in the middle holds the starter island and counts as raised from the start (3.3). */
 export function isRaised(draft: Draft, px: number, py: number): boolean {
-  const middle = Math.floor(draft.balance.plots.grid / 2);
+  const middle = Math.floor(gridOf(draft) / 2);
   return (px === middle && py === middle) || draft.plots[plotKey(px, py)]?.raised === true;
 }
 
@@ -51,17 +76,13 @@ export function plotCap(draft: Draft): number {
  * (D-059). The client draws the plot picker and a rising plot with it too.
  */
 export function plotOrigin(
-  plots: { readonly size: number; readonly grid: number },
-  bounds: {
-    readonly minX: number;
-    readonly maxX: number;
-    readonly minY: number;
-    readonly maxY: number;
-  },
+  plots: { readonly size: number; readonly margin: number },
+  bounds: Bounds,
   px: number,
   py: number,
 ): { x: number; y: number } {
-  const { size, grid } = plots;
+  const { size } = plots;
+  const grid = plotGridSize(plots, bounds);
   const { minX, maxX, minY, maxY } = bounds;
   return {
     x: minX + Math.floor((maxX - minX + 1 - grid * size) / 2) + px * size,
@@ -71,6 +92,32 @@ export function plotOrigin(
 
 function origin(draft: Draft, zone: ZoneDraft, px: number, py: number): { x: number; y: number } {
   return plotOrigin(draft.balance.plots, zone.bounds, px, py);
+}
+
+/**
+ * The home zone grows to new bounds (the second Blooming, call 35). The grid
+ * of plots grows round the one it had, so every plot raised or offered keeps
+ * its place on the ground and moves in the grid by the plots added before it.
+ * Nothing in the zone moves: the new columns are empty sky.
+ */
+export function growHome(draft: Draft, bounds: Bounds): void {
+  const home = draft.zone(HOME_ZONE);
+  if (!home) return;
+  const was = plotOrigin(draft.balance.plots, home.bounds, 0, 0);
+  home.setBounds({ ...bounds });
+  const now = plotOrigin(draft.balance.plots, home.bounds, 0, 0);
+  const { size } = draft.balance.plots;
+  const dx = Math.round((was.x - now.x) / size);
+  const dy = Math.round((was.y - now.y) / size);
+  if (dx !== 0 || dy !== 0) {
+    const plots: Record<string, PlotState> = {};
+    for (const [key, plot] of Object.entries(draft.plots)) {
+      const [px = 0, py = 0] = key.split(",").map(Number);
+      plots[plotKey(px + dx, py + dy)] = plot;
+    }
+    draft.plots = plots;
+  }
+  draft.out.push({ type: "zoneGrew", zoneId: HOME_ZONE, bounds: home.bounds, shift: [dx, dy] });
 }
 
 /** Different features for a plot, by weight, among those the world's petals allow. */

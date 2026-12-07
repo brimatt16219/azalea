@@ -234,12 +234,16 @@ export const balance = {
   plots: {
     /** A land plot is this many tiles on a side (D-059). */
     size: 12,
-    /** Plots on a side of the grid. The middle one holds the starter island. */
-    grid: 3,
+    /**
+     * Columns between the grid of plots and the zone's edge, on each side. The
+     * grid is as many plots as fit inside (3 in a 48 wide zone, 5 in 72), and
+     * its middle one holds the starter island.
+     */
+    margin: 6,
     /** What a plot's ground is made of, and the layer its grass is on. */
     ground: { layer: 8, top: "block.grass", under: "block.dirt" },
     /** How many plots a world can have raised, by Blooms done. */
-    cap: [6, 14, 24, 36, 999],
+    cap: [6, 9, 14, 24, 36, 999],
     /** How many features are offered for a plot. */
     offers: 3,
     /** About how many grass tiles a plot rises with. */

@@ -164,6 +164,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
         name: "bloom.hearth.name",
         capstone: "quest.hearth.ready_to_bloom",
         flags: ["bloom.2"],
+        // Home grows from 48 by 48 to 72 by 72 (call 35, D-143).
+        home: { minX: -34, minY: -34, maxX: 37, maxY: 37 },
       },
     ]);
     const azalea = tileEntities.find((te) => te.id === "te.azalea");

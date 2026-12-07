@@ -422,5 +422,7 @@ export const blooms = [
     name: "bloom.hearth.name",
     capstone: "quest.hearth.ready_to_bloom",
     flags: ["bloom.2"],
+    // The home zone grows from 48 by 48 to 72 by 72: a 5 by 5 grid of plots.
+    home: { minX: -34, minY: -34, maxX: 37, maxY: 37 },
   }),
 ] as const;

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased (v0.4 Town)
 
+- The second Blooming opens the second petal: home grows to 72 by 72 with a 5 by 5 grid of plots (up to 14 raised), the second weapon slot opens, and Basil, Thatch, Mabel and Thimble can move in. The Rootcellar drifts in east of the island once the town holds.
 - The Ember Lantern works: it lights braziers, wakes glowing moss and burns bramble walls from a few tiles away. Dark rooms in the Cellar Halls hide creatures from your weapons until a brazier is lit or you carry light, and Old Mossback's moss armor only drops while he stands on moss you woke. The Root band, Ember pin and Dew pendant do what they say, and the vine puzzle of the Hearth Below can be finished.
 - Petal Draughts can be played at a game table, with a friend or against a villager. Captures must be taken and chain on, and a piece that reaches the far row blooms and moves both ways.
 - Festivals now happen. On Sprout Day everyone gathers at the plaza and the seed hunt hides 30 pods around the island at noon; at the Harvest Fair Mabel judges your display box at 16:00 and your best dish at 18:00. Villagers play too, and the first three places win Pels, a ribbon, a trophy or furniture. Missing a festival costs nothing. The island now has a star rating each morning, and the sky caravan docks on its days once its dock is placed, bringing better wares as the rating grows.

@@ -23,6 +23,7 @@ export interface DevKit {
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
+const hearthCapstone = content.blooms.find((bloom) => bloom.index === 2)?.capstone;
 /** After the first Blooming: the Hearth recipes are open. */
 const BLOOMED = ["bloom.1"];
 
@@ -235,6 +236,26 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.hay", count: 20 },
       { item: "item.clay_bucket_water", count: 1 },
     ],
+  },
+  {
+    id: "rootcellar",
+    label: "Hearth: the Rootcellar docks",
+    flags: BLOOMED,
+    // The town holds, then dawn: Mosswood drifts in east of the island (D-142).
+    quests: ["quest.hearth.island_drifts"],
+    dawn: true,
+    items: [
+      { item: "item.twig_blade", count: 1 },
+      { item: "item.reed_bow", count: 1 },
+      { item: "item.turnip", count: 10 },
+      { item: "item.torch", count: 4 },
+    ],
+  },
+  {
+    id: "hearthBloom",
+    label: "Hearth capstone done (bloom at the Azalea, twice on a new island)",
+    items: [],
+    quests: hearthCapstone ? [hearthCapstone] : [],
   },
   {
     id: "night",

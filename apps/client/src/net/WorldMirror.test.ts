@@ -325,6 +325,21 @@ describe("land plots in the mirror (protocol 7)", () => {
     expect(mirror.plots.size).toBe(0);
   });
 
+  test("when home grows, the plots and offers move in the grid and the bounds widen (call 35)", () => {
+    const mirror = createWorldMirror();
+    const { welcome } = homeMessages();
+    mirror.apply({
+      ...welcome,
+      payload: { ...welcome.payload, blooms: 2, plots: [{ px: 2, py: 1, feature: "plot.grove" }] },
+    });
+    mirror.apply({ type: "plotOffer", payload: { px: 1, py: 0, features: ["plot.pond"] } });
+    const bounds = { minX: -34, minY: -34, maxX: 37, maxY: 37 };
+    mirror.apply({ type: "zoneGrew", payload: { zoneId: "home", bounds, shift: [1, 1] } });
+    expect([...mirror.plots]).toEqual([["3,2", { feature: "plot.grove" }]]);
+    expect([...mirror.offers]).toEqual([["2,1", ["plot.pond"]]]);
+    expect(mirror.bounds).toEqual(bounds);
+  });
+
   test("a line keeps the cell it was cast at through the bite and the reel (6.8)", () => {
     const mirror = homeMirror();
     const at = { x: 3, y: 9, z: 8 };

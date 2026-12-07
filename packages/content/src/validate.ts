@@ -1505,6 +1505,19 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (!tileEntities.some((te) => te.looks?.[`petal${bloom.index}`] !== undefined)) {
       report("dangling_ref", `${path}.index`, `nothing has the look "petal${bloom.index}"`);
     }
+    // A home that grows grows by whole plots, the same on every side (call 35).
+    const start = zoneTemplates.find((one) => one.kind !== "dungeon")?.bounds;
+    if (bloom.home && start) {
+      const sides = [
+        start.minX - bloom.home.minX,
+        bloom.home.maxX - start.maxX,
+        start.minY - bloom.home.minY,
+        bloom.home.maxY - start.maxY,
+      ];
+      if (sides.some((side) => side !== sides[0] || side < 0 || side % balance.plots.size !== 0)) {
+        report("schema", `${path}.home`, "grows by whole plots, the same on every side");
+      }
+    }
   }
 
   // Materials and tool parts (D-076): every part is of a known material, and

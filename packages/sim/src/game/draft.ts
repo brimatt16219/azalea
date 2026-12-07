@@ -92,7 +92,7 @@ export function componentOf<K extends ComponentDef["kind"]>(
 export class ZoneDraft {
   grid: Grid;
   tileEntities: TileEntities;
-  readonly bounds: ZoneBounds;
+  bounds: ZoneBounds;
   readonly spawn: ZoneState["spawn"];
   events: readonly ScheduledEvent[];
   drops: readonly Drop[];
@@ -155,6 +155,12 @@ export class ZoneDraft {
 
   setCombat(combat: ZoneCombat): void {
     this.combat = combat;
+    this.dirty = true;
+  }
+
+  /** Grows the zone's columns (the second Blooming). Nothing in it moves. */
+  setBounds(bounds: ZoneBounds): void {
+    this.bounds = bounds;
     this.dirty = true;
   }
 
