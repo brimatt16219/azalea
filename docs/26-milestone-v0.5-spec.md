@@ -8,11 +8,11 @@ All numbers are starting values and live in `packages/content/src/balance.ts` (r
 
 ## Goal
 
-Gale is the open sky. The island learns to work by itself: windmills and waterwheels turn shafts, shafts turn sieves, hammers and saws, and belts carry what they make. Blocks glued together move as one: drawbridges, lifts, a great windmill's sails. Carts roll on track the players lay wherever they like, pulled by a little Torque engine. Then the sky opens: a sky-boat to five biome islands, each with its own woods, crops, creatures and boss; drifting islands that pass for a few days; a glider and a grappling hook; and finally the whole home island raises sails and travels the sky chart. Combat grows up with two dozen new weapons and the roguelike island, and the Bloom ends at Storm Reef, in the Tender's weather tower, with the Squall Matron.
+Gale is the open sky. The island learns to work by itself: windmills and waterwheels turn shafts, shafts turn sieves, hammers and saws, and belts carry what they make. Blocks glued together move as one: drawbridges, lifts, a great windmill's sails. Carts roll on track the players lay wherever they like, pulled by a little Torque engine. Then the sky opens: a sky-boat to five biome islands, each with its own woods, crops, creatures and boss; drifting islands that pass for a few days; a glider and a grappling hook; and finally the whole home island raises sails and travels the sky chart. Combat grows up with two dozen new weapons, a manual mode for players who like to aim, and the roguelike island, and the Bloom ends at Storm Reef, in the Tender's weather tower, with the Squall Matron.
 
-**Done when (roadmap):** a mechanical sieve line runs unattended, the island has been sailed to three regions, and the Squall Matron is beaten solo with Assist off. Target length of what v0.5 adds: 14 to 18 hours alone, less with friends.
+**Done when (roadmap):** a mechanical sieve line runs unattended, the island has been sailed to three regions, and the Squall Matron is beaten solo with Assist off. Target length of what v0.5 adds: 25 to 30 hours alone, less with friends, about half of it exploring the five islands.
 
-The owner chose (2026-12-07) one milestone built in stages, ready-made carts on player-built track in Gale with schedules, stations and signals in v0.6, five biome islands, the roguelike island kept in, and villagers drafted by Claude for the owner to rewrite (D-147 to D-150).
+The owner chose (2026-12-07) one milestone built in stages, ready-made carts on player-built track in Gale with schedules, stations and signals in v0.6, five biome islands, the roguelike island kept in, and villagers drafted by Claude for the owner to rewrite (D-147 to D-150). After the first draft the owner added a manual combat mode, trapped villagers to rescue and islands big enough to explore for hours (D-151 to D-153).
 
 ## 1. Calls made in this pass
 
@@ -27,8 +27,8 @@ The owner chose (2026-12-07) one milestone built in stages, ready-made carts on 
 | 7 | Which biome islands | **Five: Dune Atoll, Frost Spire, Mushroom Hollow, Ember Crag and the Ancient Ruins**, each with a boss. Storm Reef holds the Gale Roost. Meadow Shelf and Mosswood are the dungeon islands already docked | **owner**, D-149 |
 | 8 | How islands are made (chapter 04 says generated from the seed) | **Hand-made maps with seeded details** (D-108's map format): shape, landmarks, outpost and boss arena are drawn; ore spots, forage, creature spawns and the drift catch vary by world seed among marked cells | **owner**, D-149 |
 | 9 | How many sky regions | **Home Skies plus three**: the Trade Winds, the Shallows of Cloud and the Storm Belt. Aurora Reach, the Quiet Deep and Sunward Shelf come with later Blooms | **owner**, D-149 |
-| 10 | Islands in regions | Home Skies: Mushroom Hollow. Trade Winds: Dune Atoll and the Ancient Ruins. Shallows of Cloud: Frost Spire. Storm Belt: Ember Crag and Storm Reef. So the Roost waits for the first voyage of the home island, and every region holds a reason to go | |
-| 11 | The sky-boat | **A short voyage**: board at a dock, pick a known island in the region, and a 20 to 60 second voyage plays in a sky zone of its own (steer around clouds, catch drift) before landing. Up to 4 riders | **owner**, D-149 |
+| 10 | Islands in regions | Home Skies: Mushroom Hollow. Trade Winds: Dune Atoll and the Ancient Ruins. Shallows of Cloud: Frost Spire. Storm Belt: Ember Crag and Storm Reef. So four islands are open by sky-boat from the start of stage C, while Ember Crag and the Roost wait for the home island to sail | |
+| 11 | The sky-boat | **A short voyage**: board at a dock, pick an island in the current region or a neighboring one (all three outer regions neighbor Home Skies), but **never the Storm Belt, whose storms only a sailing island breaks through**. A 20 to 60 second voyage plays in a sky zone of its own (steer around clouds, catch drift) before landing. Up to 4 riders | **owner**, D-149 |
 | 12 | When the Gale villagers arrive (chapter 05: at the third Blooming) | **During Gale, each when the island uses what they teach** (as D-094): Ember after a Torque machine runs, Atlas after the first biome island is discovered, Greta after the first biome boss is soothed, Marlow after the Helm is placed. The third Blooming brings nobody; the Bloom 4 newcomers wait for their systems | **owner**, D-150 |
 | 13 | Ember Crag and the Ruins have no boss in chapter 09 | **A boss each**: Old Smolder, a cinder salamander, and the Ruin Sentinel, a mossy golem. Five biome bosses; chapter 09's "any three" stays the choice for later quests | **owner**, D-149 |
 | 14 | Roguelike island | **Kept in v0.5**: the Eddy, a run of about 10 minutes, ten waves, a level-up choice on six of them and a small boss on the tenth. Depth tier by Blooms done | **owner**, D-150 |
@@ -52,10 +52,14 @@ The owner chose (2026-12-07) one milestone built in stages, ready-made carts on 
 | 32 | Gale materials | **Skysilver** (tier 5, from Frost Spire ore spots and from sieving dust with an iron mesh in the Storm Belt) and **stormglass** (sand fused by lightning on Storm Reef's rods during a thunderstorm). Skysilver tools, mesh and chest | |
 | 33 | The third Blooming | Opens the third petal, grows home to 96 by 96 (D-143's rule), raises the villager cap to 28 by Blooms, opens the Kite and Cloud Fair, and stands the Calling Stones (asleep until v0.7). No third weapon slot (D-071: after the fourth) | |
 | 34 | Festivals | **The Fishing Derby** (summer 10) opens with the second petal; **the Kite and Cloud Fair** (spring 21) with the third. Both use the festival engine of v0.4 | |
+| 35 | Auto-attack or aiming | **A combat mode per character, auto or manual, switched any time in the settings** (amends D-071). Auto works as in v0.4. In manual, weapons whose attack has a direction (slash, thrust, shot, volley, line, lob, boomerang, bounce, strike, chain, gust) fire toward the aim only while attack is held, each on its own cooldown; self-centered ones (orbit, aura, zone, trail, heal, shield, summon) keep their own timers in both modes. **The numbers are the same in both.** Companions always fight in auto | **owner**, D-151 |
+| 36 | How manual attack fits beside tools | In manual mode a player **draws their weapons** (a bindable `draw` action); while drawn, the primary action attacks toward the aim and the tool in hand rests, and picking a hotbar slot puts them away. Touch gets an aim stick that attacks while held, a pad aims with the right stick and attacks with the right trigger | D-151 |
+| 37 | Trapped villagers | **Some dungeons hide a trapped villager to free, new villagers outside the roster of 32** (amends D-033), about two a Bloom. In v0.5: Fennick in the Ruins' Sealed Vault and Tansy in Frost Spire's Glacier Halls. Freed for good, they come home and move in like any newcomer | **owner**, D-152 |
+| 38 | How big an island is | **Big: 2 to 3 hours to explore fully, alone.** About 25 surface areas with landmarks, champions' camps, puzzles, hidden treasure, a relic set and a material the Bloom needs, and a dungeon of two floors under it ending at the boss. A completion count on the chart shows what is left | **owner**, D-153 |
 
 ## 2. Scope
 
-In: the Torque network and its machines, belts, Engineering; contraptions and the Great Windmill; carts and track; the sky-boat, its voyage and its dock; five anchored biome islands and drifting islands; zone catch-up; the glider, the grappling hook, the rope bridge kit and the zipline; Exploration, Husbandry and Friendship; the weather vane, forecasts and wind; combat v1 (24 weapons, 3 patterns, accessories, creatures, five biome bosses, the Eddy); sailing the home island (sails, the Helm, the chart, four regions); Storm Reef, the Gale Roost and the Squall Matron; the four Gale villagers; the Fishing Derby, the Kite and Cloud Fair; the Gale tab of the Almanac, the capstone and the third Blooming.
+In: the combat mode toggle (auto or manual); the Torque network and its machines, belts, Engineering; contraptions and the Great Windmill; carts and track; the sky-boat, its voyage and its dock; five big anchored biome islands with their dungeons, champions, landmarks and completion counts, two trapped villagers, and drifting islands; zone catch-up; the glider, the grappling hook, the rope bridge kit and the zipline; Exploration, Husbandry and Friendship; the weather vane, forecasts and wind; combat v1 (24 weapons, 3 patterns, accessories, creatures, five biome bosses, the Eddy); sailing the home island (sails, the Helm, the chart, four regions); Storm Reef, the Gale Roost and the Squall Matron; the four Gale villagers; the Fishing Derby, the Kite and Cloud Fair; the Gale tab of the Almanac, the capstone and the third Blooming.
 
 Out (and where it goes): stations, schedules and signals for carts, villagers riding, lines between islands (v0.6); filters, ducts, pipes, the deployer, the mixer, the harvester arm and the mechanical crafter (v0.6); fast travel by waystone (v0.7); perks (v0.7, with callings); the other three sky regions (later Blooms); the airship (v0.10).
 
@@ -79,7 +83,7 @@ interface WorldStateV7 extends WorldStateV6 {
 }
 ```
 
-A zone save gains `carts` (each cart: id, kind, track cell, offset along it, direction, speed, wind, coupling, cargo slots) and `contraptions` (each at rest: base cell, the glued cells with their blocks and entities, the base's turn or extension). A contraption is saved where its current move ends, never half-way. A character gains `skills` entries for the four new skills, `gear.glider`, and the Eddy's best wave per depth.
+A zone save gains `carts` (each cart: id, kind, track cell, offset along it, direction, speed, wind, coupling, cargo slots) and `contraptions` (each at rest: base cell, the glued cells with their blocks and entities, the base's turn or extension). A contraption is saved where its current move ends, never half-way. A character gains `skills` entries for the four new skills, `gear.glider`, the Eddy's best wave per depth, `combatMode` (`auto` or `manual`, default `auto`) and the champions they have beaten. The world gains the villagers it has freed, and each island's entry gains what has been found there (landmarks, chests, secrets, camps, relics) for its completion count.
 
 ### 3.2 Zones
 
@@ -103,8 +107,9 @@ Torque networks (rebuilt from the blocks on load and on change), belt item posit
 - **Contraptions (engine 1 and 2).** A `contraption` component on a base (`bearing`, `piston`, `pulley`), glue cells marked by the glue tool, a block limit, and a move that lifts the glued cells into one entity, moves it over a set time and lays it down again. Movement checks every destination cell first.
 - **Tracks and carts.** Track pieces are blocks with a `track` shape (`straight`, `curve`, `slope`, `junction`, `booster`, `brake`, `buffer`, `trestle`) and a facing. Carts are zone entities that move along a track graph made from those shapes. A sim function `advanceCart(state, cart, dt)` is shared by the host and the client's prediction for the driver.
 - **Islands.** `IslandDef` reuses the dungeon map format (D-108) with surface rooms only, plus `seeded` cells (ore, forage, spawn and drift spots each with a weight), an `outpost` rectangle, a `waystone` cell, a boss arena room and a region. `DriftKindDef` is a small generator: a blob size range, ground and stone, and loot tables.
+- **Rescues and champions.** A dungeon fixture `captive` names a villager and the puzzle that frees them; a creature may be a `champion` with a rare drop given once per character.
 - **Sky.** `SkyRegionDef`: name, neighbors on the chart, weather table, drift table, fish table, caravan table, a background look, and its islands.
-- **Weapons.** Three new patterns: `chain` (hits a creature and jumps to the next nearest up to `count` times), `trail` (leaves a lasting strip behind the player that hurts what walks in it), `gust` (pushes creatures away from the player, or pulls with `pull: true`). The validator learns their needs (`chain` a count, `trail` a time, `gust` a radius).
+- **Weapons and the combat mode.** A weapon fires on its cooldown in auto, or in manual only while its player holds attack with weapons drawn, toward the player's aim (a `strike` lands on the nearest creature within 30 degrees of the aim, or at its range along it). Three new patterns: `chain` (hits a creature and jumps to the next nearest up to `count` times), `trail` (leaves a lasting strip behind the player that hurts what walks in it), `gust` (pushes creatures away from the player, or pulls with `pull: true`). The validator learns their needs (`chain` a count, `trail` a time, `gust` a radius).
 
 ## 5. Content
 
@@ -113,11 +118,20 @@ Torque networks (rebuilt from the blocks on load and on change), belt item posit
 | Villager | Role | Arrives when | Signature weapon | Sells | Services (3 and 6 hearts) |
 |---|---|---|---|---|---|
 | Ember | Tinkerer | A Torque machine has run (`count: torque_runs`) | Spanner (sword, `boomerang`) | Shafts, gearboxes, belts, glue, track, carts | Tune a windmill (+10 percent for a day); cart repaint |
-| Atlas | Cartographer | The first biome island is discovered | Map tube (bow, `volley`) | Charts, the rope bridge kit, the grappling hook (3 hearts) | Mark the nearest unfound seeded spot; name an island on the chart |
+| Atlas | Cartographer | The first biome island is discovered | Map tube (bow, `volley`) | Charts, the sky-boat dock and boat, the rope bridge kit, the grappling hook (3 hearts) | Mark the nearest unfound seeded spot; name an island on the chart |
 | Greta | Guard captain | The first biome boss is soothed | Banner pike (sword, `thrust`) | Gale weapons, accessories, Eddy tokens exchange | Spar (a practice dummy fight that pays Combat XP once a day); temper skysilver weapons |
-| Marlow | Sky sailor | The Helm is placed | Signal flare (staff, `lob`) | Sails, the sky-boat dock and boat, cloud bait | Read the wind (tomorrow's wind and a drifting island's region); a sailing song (+15 percent voyage speed for one voyage) |
+| Marlow | Sky sailor | The Helm is placed | Signal flare (staff, `lob`) | Sails, mast bearings, cloud bait | Read the wind (tomorrow's wind and a drifting island's region); a sailing song (+15 percent voyage speed for one voyage) |
 
 Each has a story chapter for Gale (four steps, the last with a scene and a keepsake that tells of the Tender's travels, D-101), likes and dislikes, a schedule and a birthday. The villager cap during Gale is 20 (two petals open, D-094's reading).
+
+**Rescued villagers** (new, outside the roster of 32, D-152). Two island dungeons each hide a villager, found behind a secret and held by something of the place. Freed, a rescued villager is the world's for good (D-095): they thank whoever freed them, sail home on their own and are at the plaza at the next 6:00, then take a home like any newcomer (a welcome token works, D-102), or wait at the plaza while the cap is full. The other three islands, the Burrow, the Rootcellar and the Roost hide nobody.
+
+| Villager | Found | Held by | Freed by | Signature weapon | Sells | Services (3 and 6 hearts) |
+|---|---|---|---|---|---|---|
+| Fennick | The Sealed Vault, Ancient Ruins | A vault door that shut on them long ago (they slept, as the Keepers did) | The vault's turning statues, aimed together | Prospector's pick (dagger, `strike`) | Shovels, treasure maps, relic stands; buys relics | Appraise a relic (its story and a better price); dig here (marks a buried chest on the island the player stands on, once a day) |
+| Tansy | The Glacier Halls, Frost Spire | A pillar of ice | The Ember Lantern's flame, or a torch held beside it for 10 s | Glass wand (staff, `chain`) | Colored glass, lanterns, stormglass windows (after the Roost) | Frame a window; blow a glass keepsake from a flower |
+
+Each has a story chapter, likes, a schedule and a birthday like the others. With the four of 5.1 and these two, Gale's cap of 20 is met exactly.
 
 ### 5.2 Torque and kinetic machines
 
@@ -169,21 +183,46 @@ Windmill output: `tu = 2 x sails x windMul[wind] x heightMul(layer)` with `windM
 
 ### 5.5 The sky-boat and travel
 
-- The **sky-boat dock** (Marlow) is placed at an island's edge facing open sky; the **sky-boat** is an item set at the dock. `board` on the boat (up to 4), then the helmsman picks a destination from the chart: any discovered island in the current region, or home.
+- The **sky-boat dock** (Atlas) is placed at an island's edge facing open sky; the **sky-boat** is an item set at the dock. `board` on the boat (up to 4), then the helmsman picks a destination from the chart: any island in the current region or a neighboring one other than the Storm Belt (call 11), or home. An island not yet discovered shows as a shape in the clouds once Atlas has charted its region.
 - A voyage is a `voyage` zone 24 tiles wide and `voyageLen` long (by distance on the chart: 20 to 60 s at the boat's speed). The boat moves forward by itself; the helmsman steers left and right. Clouds slow it a little, drift pockets give their drift table's catch to everyone aboard. A voyage cannot fail: it lands when the strip ends.
 - The first voyage to an unknown island discovers it (`islands[id].discovered`, Exploration XP), and every island has a dock spot where the boat lands.
 
 ### 5.6 Biome islands
 
-| Island | Region | Woods and stone | Crops and flowers | Ore | Creatures | Boss |
-|---|---|---|---|---|---|---|
-| Mushroom Hollow | Home Skies | Capwood, spore stone | Glowcap, puffball, moon lily | Copper, iron | Sporeling, Cap Crawler, Glowmoth (chapter 09; the Rootcellar's sporeling and glowmoth are looks of these) | The Mycelial Mother |
-| Dune Atoll | Trade Winds | Palmwood, sandstone | Date palm, cactus pear, sun daisy | Copper, gold-flecked sand (tin) | Sand Skitter, Mirage Wisp, Cactus Knight | The Dune Warden |
-| Ancient Ruins | Trade Winds | Old oak, ruin brick | Ivy melon, temple rose | Iron, relics | Clockwork Sentry, Dust Scholar, Ivy Creeper | The Ruin Sentinel |
-| Frost Spire | Shallows of Cloud | Frost pine, rime stone | Snow pea, frost berry, star edelweiss | Iron, skysilver | Snow Puff, Icicle Bat, Rime Stag | The Rime Stag King |
-| Ember Crag | Storm Belt | Ashwood, basalt | Fire pepper, ember bloom | Iron, skysilver, coal | Cinder Pup, Slag Snail, Ash Moth | Old Smolder |
+Each island is big: a place to spend an afternoon, not a stop on the way (D-153). **A first full exploration takes 2 to 3 hours alone** (about 45 minutes straight to the boss), so the five together are 12 to 15 hours of v0.5.
 
-Each island's map has about 8 to 12 surface rooms (a 120 by 48 to 180 by 64 zone), a dock spot, a waystone, an outpost of 16 by 16 columns that players may build on, about 30 seeded cells per kind, a boss arena, a mural stone with a piece of the Tender's journeys, and three chests of treasure. Islands' crops grow at home in the right season and grow anywhere in their own region's greenhouses.
+Every island has:
+
+- **A surface of about 25 areas** (rooms with open sides in the map format, D-108), around 300 by 100 columns, with a dock spot, a waystone and an outpost. Day and night matter: some creatures, forage and fish come out only at night or in some weather.
+- **Three or four landmarks**: structures drawn for that island alone, each with something to do or find (table below).
+- **Two or three creature camps**, each led by a **champion**: a named, stronger creature with one attack of its own, whose rare drop (a weapon, an accessory or a recipe) comes the first time each character beats it. Camps fill again each morning, without the rare drop.
+- **Resources for progression**: the island's two woods and two stones, seeded ore veins, forage, two or three crops and flowers to bring home, a fishing spot with three island fish, and **one material the Bloom needs** (table below).
+- **Four to six puzzles** on the surface, with the pieces of v0.4 and one new piece per island.
+- **Treasure**: three to five chests in sight and as many hidden (cracked walls, ledges only the grappling hook reaches, under sand, behind falls), a **relic set** of four (bought by Fennick now, shown in the museum in v0.8), a treasure map that leads to a buried chest, and the island's own weapons and accessory among those of 5.9.
+- **A dungeon under the island**: two floors of about 10 rooms each in the grammar of D-106 (small keys, a rest room, shortcuts, a secret, a mini-boss), with the island's boss at the bottom. Two of the five also hide a trapped villager (5.1).
+- **Atlas's survey**: five quests per island in the Almanac (its landmarks, its champions, its dungeon, its boss, its relic set) that lead a player around it without a guide.
+- **A completion count** on the chart: landmarks, chests, secrets, camps, relics and the boss, so a player can see what is left. It is the world's, as the Almanac's counts are.
+- A mural stone with a piece of the Tender's journeys.
+
+| Island | Region | Landmarks | Dungeon below | Bloom material | New puzzle piece | Boss | Trapped |
+|---|---|---|---|---|---|---|---|
+| Mushroom Hollow | Home Skies | The Great Cap (a giant mushroom climbed by its gills), the Glow Grotto, the old Spore Mill (a broken Torque mill Ember can restore), the Fairy Ring | The Rootweb | Spore silk (sail cloth, belts, the glider's canopy) | Bounce caps (a spore pad that throws a player 3 tiles) | The Mycelial Mother | |
+| Dune Atoll | Trade Winds | The Sunken Lighthouse, the wreck of a sand ship, the Oasis (a fishing spot), the Singing Dunes | The Buried Observatory | Sunstone (the Helm's compass) | Shifting sand (plates that sink and rise on a timer) | The Dune Warden | |
+| Ancient Ruins | Trade Winds | The Clock Tower, the overgrown Library, the Statue Garden, the Aqueduct | The Sealed Vault | Old gears (the Helm's works, second-tier gearboxes) | Turning statues (aim a beam of light at a crystal) | The Ruin Sentinel | Fennick |
+| Frost Spire | Shallows of Cloud | The Frozen Falls, the Hot Springs (a warm bath that heals), the Ice Bridge, the Summit | The Glacier Halls | Skysilver (tier 5 tools, mesh and chests) | Ice floors (a player slides until something stops them) | The Rime Stag King | Tansy |
+| Ember Crag | Storm Belt | The Basalt Columns, the Tender's Forge, the Lava Falls, the Ash Garden | The Cinder Deep | Ember coal (tempers skysilver weapons to levels 4 and 5) | Cooling vents (a water bucket turns a vent to stone for a while) | Old Smolder | |
+
+Life on the islands:
+
+| Island | Woods and stone | Crops and flowers | Ore | Creatures |
+|---|---|---|---|---|
+| Mushroom Hollow | Capwood, spore stone | Glowcap, puffball, moon lily | Copper, iron | Sporeling, Cap Crawler, Glowmoth (chapter 09; the Rootcellar's sporeling and glowmoth are looks of these) |
+| Dune Atoll | Palmwood, sandstone | Date palm, cactus pear, sun daisy | Copper, iron | Sand Skitter, Mirage Wisp, Cactus Knight |
+| Ancient Ruins | Old oak, ruin brick | Ivy melon, temple rose | Iron, relics | Clockwork Sentry, Dust Scholar, Ivy Creeper |
+| Frost Spire | Frost pine, rime stone | Snow pea, frost berry, star edelweiss | Iron, skysilver | Snow Puff, Icicle Bat, Rime Stag |
+| Ember Crag | Ashwood, basalt | Fire pepper, ember bloom | Iron, skysilver, coal | Cinder Pup, Slag Snail, Ash Moth |
+
+Islands' crops grow at home in their season, and 25 percent faster in their own region (5.11).
 
 **Bosses** (solo health in brackets; all scale and have Assist, as D-112):
 
@@ -207,6 +246,7 @@ Four kinds in v0.5: **grove** (rare saplings and grafting samples), **outcrop** 
 
 ### 5.9 Combat v1
 
+- **The combat mode** (call 35 and 36): auto or manual, with the same weapons and numbers.
 - **24 new weapons**, six per class, drafted below. Each has a source: crafted from Gale materials, a biome island chest, a boss, a rare creature drop, the Eddy's shop or a villager.
 
 | Class | Weapons (pattern) |
@@ -228,7 +268,7 @@ Four kinds in v0.5: **grove** (rare saplings and grafting samples), **outcrop** 
 
 ### 5.11 Sailing the home island
 
-- **Sails** are sail blocks glued to a mast bearing (a contraption). **The Helm** is a tile entity placed anywhere on home; it shows the chart. Sail area is counted from every mast on home.
+- **Sails** are sail blocks glued to a mast bearing (a contraption). **The Helm** is a tile entity placed anywhere on home, made with old gears from the Ancient Ruins and a sunstone compass from Dune Atoll; it shows the chart. Sail area is counted from every mast on home.
 - Setting a heading picks a neighboring region. Voyage time: `days = distance / (0.6 x (sailArea / 32) ^ 0.5 x windMul[wind])`, clamped to 1 to 3 game days. Life goes on during the voyage; arrival is at the next 6:00 after the time is done.
 - A region swaps the weather table, the drift and fish tables, the caravan table and the sky's background. Region-only crops and flowers grow better in their region (+25 percent speed).
 - The chart: Home Skies in the middle; Trade Winds, the Shallows of Cloud and the Storm Belt around it, each a neighbor of the other two.
@@ -304,7 +344,7 @@ Engineering: machines built, contraptions moved, carts driven (per tile, capped 
 
 ### 7.1 Client to server (new)
 
-`crank` (start or stop), `glue` (cell), `pull` (a handle), `trackPlace` (shape and facing, through `place`), `board`, `leave`, `couple`, `uncouple`, `drive` (throttle -1 to 1), `push`, `switch` (through `activate`), `boatBoard`, `boatSet` (destination), `steer` (-1 to 1, in a voyage), `setHeading` (the Helm), `grapple` (cell), `glide` (held), `ride` (zipline), `eddyStart` (depth), `boon` (pick).
+`combatMode` (auto or manual), `draw` (weapons out or away), the movement input's `attack` flag beside its aim, `crank` (start or stop), `glue` (cell), `pull` (a handle), `trackPlace` (shape and facing, through `place`), `board`, `leave`, `couple`, `uncouple`, `drive` (throttle -1 to 1), `push`, `switch` (through `activate`), `boatBoard`, `boatSet` (destination), `steer` (-1 to 1, in a voyage), `setHeading` (the Helm), `grapple` (cell), `glide` (held), `ride` (zipline), `eddyStart` (depth), `boon` (pick).
 
 ### 7.2 Server to client (new)
 
@@ -316,7 +356,7 @@ Per zone: carts (position, speed, riders, coupling), moving contraptions, belt i
 
 ### 7.4 Refusal reasons (new)
 
-`no_torque`, `blocked`, `no_track`, `cart_full`, `not_coupled`, `too_many_cells`, `no_dock`, `not_discovered`, `no_line` (grapple), `run_started`.
+`no_torque`, `blocked`, `no_track`, `cart_full`, `not_coupled`, `too_many_cells`, `no_dock`, `not_discovered`, `no_line` (grapple), `run_started`, `not_drawn`.
 
 ## 8. Host (`packages/host`)
 
@@ -352,111 +392,130 @@ Island, drift, voyage and Eddy zones use the zone restart of D-116. Region backg
 | Grapple | Click with the hook | Tap the target | A at the aim |
 | Steer the sky-boat | A and D | Stick | Left stick |
 | Boon pick | 1, 2, 3 or click | Tap a card | D-pad and A |
+| Draw or put away weapons (manual) | F (proposed) | The sword button | Y (proposed) |
+| Attack (manual, drawn) | Hold left click, aims at the cursor | Hold and drag the aim stick | Hold the right trigger, aim with the right stick |
 
 ## 13. Acceptance tests
 
 Numbered after v0.4's 208. S: sim unit test. H: host integration test. C: content validation. P: Playwright.
 
+**Track, combat mode**
+
+209. S: in manual mode an aimed weapon fires only while attack is held, toward the aim, on its own cooldown; in auto it fires by itself at the nearest creature; self-centered patterns run on their timers in both modes.
+210. S: the same weapon does the same damage a hit in both modes, and switching mode mid-fight keeps every cooldown.
+211. H: the mode is saved with the character, and a companion fights in auto whatever its player's mode.
+
 **Stage A, Torque**
 
-209. S: a crank of 4 TU runs one auto-sieve of 8 TU at half speed, and two cranks at full speed; the finish time is rescheduled when the share changes.
-210. S: a windmill's output follows sails, wind and height, and changes only at a weather change or a sail change.
-211. S: a flywheel fills from surplus and keeps a machine at full share for its stored time after the source stops.
-212. S: the solver runs only on a change: a tick with no change solves nothing.
-213. S: a belt carries items into a funnel and a chest, stops when the chest is full, and carries a player standing on it.
-214. S: an auto-sieve fed by belt runs through banked time and gives the same as a hand sieve's table.
-215. S: Engineering, Exploration, Husbandry and Friendship gain XP from their actions.
-216. S: the weather vane gives a 3 day forecast that the next 6:00 follows.
+212. S: a crank of 4 TU runs one auto-sieve of 8 TU at half speed, and two cranks at full speed; the finish time is rescheduled when the share changes.
+213. S: a windmill's output follows sails, wind and height, and changes only at a weather change or a sail change.
+214. S: a flywheel fills from surplus and keeps a machine at full share for its stored time after the source stops.
+215. S: the solver runs only on a change: a tick with no change solves nothing.
+216. S: a belt carries items into a funnel and a chest, stops when the chest is full, and carries a player standing on it.
+217. S: an auto-sieve fed by belt runs through banked time and gives the same as a hand sieve's table.
+218. S: Engineering, Exploration, Husbandry and Friendship gain XP from their actions.
+219. S: the weather vane gives a 3 day forecast that the next 6:00 follows.
 
 **Stage B, Works and Rails**
 
-217. S: a piston moves its glued cells and back; a move into anything is refused and nothing moves; a player on top rides.
-218. S: a contraption over the cell limit is refused with `too_many_cells`; nothing is ever broken by a move.
-219. S: a pulley lift carries a player up 6 layers and down.
-220. S: a hand cart moves when pushed and stops at a buffer.
-221. S: an engine cart wound at a winder pulls three coupled carts, uses wind by distance and stops when it runs out.
-222. S: a junction sends a cart down the branch its switch shows; a booster speeds it to at most 9 and a brake stops it.
-223. S: trestle track can be placed 12 cells over open sky from standing track, not 13.
-224. S: a cargo cart's slots are kept when it moves, saved and loaded; a funnel fills a stopped cargo cart.
-225. H: two players ride one train; the driver's prediction and the host agree within a tile over 200 tiles.
+220. S: a piston moves its glued cells and back; a move into anything is refused and nothing moves; a player on top rides.
+221. S: a contraption over the cell limit is refused with `too_many_cells`; nothing is ever broken by a move.
+222. S: a pulley lift carries a player up 6 layers and down.
+223. S: a hand cart moves when pushed and stops at a buffer.
+224. S: an engine cart wound at a winder pulls three coupled carts, uses wind by distance and stops when it runs out.
+225. S: a junction sends a cart down the branch its switch shows; a booster speeds it to at most 9 and a brake stops it.
+226. S: trestle track can be placed 12 cells over open sky from standing track, not 13.
+227. S: a cargo cart's slots are kept when it moves, saved and loaded; a funnel fills a stopped cargo cart.
+228. H: two players ride one train; the driver's prediction and the host agree within a tile over 200 tiles.
 
 **Stage C, Skyward**
 
-226. S: a sky-boat voyage carries 4 riders to a discovered island in the region and discovers an unknown one; drift caught on the way goes to everyone aboard.
-227. S: an island zone is built from its map and the world seed; two seeds give different ore spots, the same seed the same.
-228. S: an island frozen for 5 hours catches up its crops and machines on entry, capped as banked time.
-229. S: building is refused on an island outside its outpost and allowed inside it.
-230. S: a drifting island appears by its chance at 6:00, leaves after its days, sets players down at home and puts its drops in the lost and found.
-231. S: the grappling hook pulls a player across a gap to a block 8 tiles away, not 9; the glider ends over the void at the last ground.
-232. C: every island's map walks from its dock to every room, and every seeded kind has at least its minimum of cells.
+229. S: a sky-boat voyage carries 4 riders to an island of its region or a neighboring one and discovers an unknown one; drift caught on the way goes to everyone aboard.
+230. S: the sky-boat never reaches the Storm Belt; the home island under sail does.
+231. S: an island zone is built from its map and the world seed; two seeds give different ore spots, the same seed the same.
+232. S: an island frozen for 5 hours catches up its crops and machines on entry, capped as banked time.
+233. S: building is refused on an island outside its outpost and allowed inside it.
+234. S: a drifting island appears by its chance at 6:00, leaves after its days, sets players down at home and puts its drops in the lost and found.
+235. S: the grappling hook pulls a player across a gap to a block 8 tiles away, not 9; the glider ends over the void at the last ground.
+236. S: a trapped villager is freed by their room's puzzle, is the world's for good, is at the plaza at the next 6:00 and takes a free home, or waits while the cap is full.
+237. S: an island's completion counts its landmarks, chests, secrets, camps, relics and boss for the world.
 
 **Stage D, Far Islands**
 
-233. S: each of `chain`, `trail` and `gust` hits what it should.
-234. S: each biome boss's mechanic works (one test each), and each is soothed for good and thanks every character once.
-235. S: an Eddy run spawns ten waves scaled by players and depth, offers boons on its six waves, and pays tokens for the waves done when it ends early.
-236. C: every new weapon has a source, every boss a trophy, every creature its drops.
+238. S: each of `chain`, `trail` and `gust` hits what it should.
+239. S: each biome boss's mechanic works (one test each), and each is soothed for good and thanks every character once.
+240. S: a champion's rare item drops once per character; its camp fills again each morning without it.
+241. S: an Eddy run spawns ten waves scaled by players and depth, offers boons on its six waves, and pays tokens for the waves done when it ends early.
+242. C: every island walks from its dock to every area and dungeon room, a rescue room included, with only what the island and the Blooms before give; every seeded kind has its minimum of cells.
+243. C: every island has at least 20 surface areas, 3 landmarks, 2 camps with a champion, 4 puzzles, 3 chests, a relic set of 4 and a dungeon of 2 floors with its boss.
+244. C: every new weapon has a source, every boss a trophy, every creature its drops.
 
 **Stage E, Sailing**
 
-237. S: setting a heading starts a voyage of home whose time follows sails and wind; it arrives at the first 6:00 after its time, and banked time does not move it.
-238. S: a region swaps weather, drift, fish and caravan tables; docked islands sail along; anchored ones stay.
-239. S: region crops grow 25 percent faster in their region.
+245. S: setting a heading starts a voyage of home whose time follows sails and wind; it arrives at the first 6:00 after its time, and banked time does not move it.
+246. S: a region swaps weather, drift, fish and caravan tables; docked islands sail along; anchored ones stay.
+247. S: region crops grow 25 percent faster in their region.
 
 **Stage F, the Roost and the Blooming**
 
-240. S: gust doors open only while a fan blows on them; the Gust Cloak glides 4 tiles.
-241. S: the Squall Matron's push moves a player toward the edge and never off it; a glide back above the nest lets her be hit; soothed, she gives the Gale Keystone.
-242. S: the capstone counts an unattended sieve line by things made with nobody within 16 tiles.
-243. S: the third Blooming opens the third petal, grows home to 96 by 96 with every plot kept, and opens the Kite and Cloud Fair.
-244. S: the Fishing Derby and the Kite and Cloud Fair judge solo and with four players.
-245. S: the four Gale villagers arrive when their conditions hold.
-246. S: the scripted solo run goes on from the second petal to the third, the Squall Matron fought with Assist off.
+248. S: gust doors open only while a fan blows on them; the Gust Cloak glides 4 tiles.
+249. S: the Squall Matron's push moves a player toward the edge and never off it; a glide back above the nest lets her be hit; soothed, she gives the Gale Keystone.
+250. S: the capstone counts an unattended sieve line by things made with nobody within 16 tiles.
+251. S: the third Blooming opens the third petal, grows home to 96 by 96 with every plot kept, and opens the Kite and Cloud Fair.
+252. S: the Fishing Derby and the Kite and Cloud Fair judge solo and with four players.
+253. S: the four Gale villagers arrive when their conditions hold.
+254. S: the scripted solo run goes on from the second petal to the third, the Squall Matron fought with Assist off, one island explored fully and both trapped villagers freed.
 
 ## 14. Performance checks
 
 - A Torque network of 200 pieces solves in under 1 ms after a change.
 - 8 trains of 4 carts with riders keep the tick under budget; carts add under 2 KB/s per client.
 - A 64-cell contraption moving keeps the tick under budget.
-- Building an island zone takes under 5 ms; a voyage zone under 2 ms.
+- Building an island zone (about 45 areas and rooms) takes under 10 ms; a voyage zone under 2 ms.
 - An Eddy run with 4 players at depth 3 keeps the tick under 10 ms at its busiest wave.
 - The load island gains a Torque line of 40 machines and 2 trains.
 
 ## 15. Build order
 
-One PR each, in this order. Each stage ends with a deploy that is fun on its own. Art is drawn in the PR that adds its content.
+One PR each, in this order. Each stage ends with a deploy that is fun on its own. Art is drawn in the PR that adds its content. An island's creatures, champions, boss, weapons, accessory, relics and trapped villager come in that island's PR.
 
 | # | Stage | PR | Contains | Passes |
 |---|---|---|---|---|
+| 0 | Track | Combat mode | The auto and manual toggle: sim, protocol, the attack and draw inputs on three platforms, the setting. Can go in any time; proposed first, so it is in the next playtest | 209 to 211 |
 | 1 | A Torque | Content | Torque pieces, machines, belts, the weather vane, the four new skills, Ember, the Wind chapter, sprites | |
-| 2 | | Sim and host | Network engine and solver, machines with a share, belts and funnels, wind and forecast, skills, save 7 | 209 to 216 |
+| 2 | | Sim and host | Network engine and solver, machines with a share, belts and funnels, wind and forecast, skills, save 7 | 212 to 219 |
 | 3 | | Client | Machine shares, network overlay, belts drawn, the forecast | |
 | 4 | B Works and Rails | Content | Glue, bearing, piston, pulley, handle, sails, track, carts, winder, rope bridge, zipline, the Works chapter, sprites | |
-| 5 | | Sim and host: contraptions | Glue, moves, riders, the Great Windmill | 217 to 219 |
-| 6 | | Sim and host: carts | Track graph, `advanceCart`, coupling, winders, boosters, junctions, trestles, cargo, ziplines | 220 to 225 |
+| 5 | | Sim and host: contraptions | Glue, moves, riders, the Great Windmill | 220 to 222 |
+| 6 | | Sim and host: carts | Track graph, `advanceCart`, coupling, winders, boosters, junctions, trestles, cargo, ziplines | 223 to 228 |
 | 7 | | Client | Glue mode, moving contraptions, carts, driving on three platforms | |
-| 8 | C Skyward | Content | Atlas, the dock and boat, Mushroom Hollow first (map, blocks, crops, creatures), drift kinds, traversal gear, the Skyward chapter, sprites | 232 |
-| 9 | | Sim and host | Island zones and seeds, catch-up, outposts, voyages, drifting islands, grappling and gliding | 226 to 231 |
-| 10 | | Content | Dune Atoll, the Ancient Ruins, Frost Spire, Ember Crag | 232 |
-| 11 | | Client | Chart, voyage scene, island travel, glider and hook | |
-| 12 | D Far Islands | Content | 24 weapons, 3 patterns, 12 accessories, creatures, five bosses, Greta, the Eddy, the Far Islands chapter, sprites | 236 |
-| 13 | | Sim and host | New patterns, biome bosses, the Eddy | 233 to 235 |
-| 14 | | Client | Boon cards, Eddy HUD, boss looks | |
-| 15 | E Sailing | Content and sim | Sails, the Helm, Marlow, regions and their tables, the Sailing chapter | 237 to 239 |
-| 16 | | Client | The Helm, region skies, the voyage of home | |
-| 17 | F the Roost and the Blooming | Content | Storm Reef, the Gale Roost map, the Gale Hen, the Squall Matron, the Gust Cloak, the festivals, the Roost chapter, the third Blooming | |
-| 18 | | Sim and host | Gust doors, the Matron, the capstone, the third Blooming, festivals | 240 to 245 |
-| 19 | | Client | Festival screens, the Blooming 3 look | |
-| 20 | Wrap-up | | Load checks, the solo run to the third petal, balance pass, changelog | 246, section 14 |
+| 8 | C Skyward | Content | Atlas, the dock and boat, drift kinds, traversal gear, the Skyward chapter, sprites | |
+| 9 | | Sim and host | Island zones and seeds, catch-up, outposts, voyages, drifting islands, grappling and gliding, champions, rescues, completion | 229 to 237 |
+| 10 | | Client | Chart and completion, voyage scene, island travel, glider and hook | |
+| 11 | D Far Islands | Content and sim: combat v1 | The 3 patterns, crafted and Eddy weapons, accessories, Greta, the Eddy, the Far Islands chapter | 238, 241 |
+| 12 | | Client | Boon cards, Eddy HUD | |
+| 13 | | Island | Mushroom Hollow and the Rootweb, the Mycelial Mother | 239 to 240, 242 to 244 for it |
+| 14 | | Island | Dune Atoll and the Buried Observatory, the Dune Warden | the same |
+| 15 | | Island | The Ancient Ruins and the Sealed Vault, the Ruin Sentinel, Fennick | the same |
+| 16 | | Island | Frost Spire and the Glacier Halls, the Rime Stag King, Tansy | the same |
+| 17 | E Sailing | Content and sim | Sails, the Helm, Marlow, regions and their tables, the Sailing chapter | 245 to 247 |
+| 18 | | Client | The Helm, region skies, the voyage of home | |
+| 19 | | Island | Ember Crag and the Cinder Deep, Old Smolder | the same as 13 |
+| 20 | F the Roost and the Blooming | Content | Storm Reef, the Gale Roost map, the Gale Hen, the Squall Matron, the Gust Cloak, the festivals, the Roost chapter, the third Blooming | |
+| 21 | | Sim and host | Gust doors, the Matron, the capstone, the third Blooming, festivals | 248 to 253 |
+| 22 | | Client | Festival screens, the Blooming 3 look | |
+| 23 | Wrap-up | | Load checks, the solo run to the third petal, balance pass, changelog | 254, section 14 |
 
-Rows will split when they are built, as in v0.4.
+Rows will split when they are built, as in v0.4; an island is likely two PRs (its surface, then its dungeon). About 30 PRs in all.
 
 ## 16. Definition of done
 
-All acceptance tests pass in CI. The solo check (the scripted run to the third petal) and a playtest succeed on the live site and on the Android test build, solo and with four players, one of them on a sailing voyage. `CHANGELOG.md` and the decisions log are updated. The v0.6 hardening pass is opened.
+All acceptance tests pass in CI. The solo check (the scripted run to the third petal) and a playtest succeed on the live site and on the Android test build, solo and with four players, one of them on a sailing voyage, and one playing in manual mode. `CHANGELOG.md` and the decisions log are updated. The v0.6 hardening pass is opened.
 
 ## 17. Open after this spec
 
 - Names and lines of the four villagers and the bosses (drafts for the owner).
+- Names and lines of Fennick and Tansy, and which villagers hide in later Blooms' dungeons.
+- The default keys for `draw` (F and Y are proposed; the client PR checks them against D-092's bindings).
 - Whether the Eddy's depth should also be capped by the Combat skill.
 - Whether drifting islands should come in the empty world's banked time (proposed: no, D-007).

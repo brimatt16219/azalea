@@ -97,8 +97,8 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 - Network engine with Torque. Windmill, waterwheel, shafts, belts, kinetic machines.
 - Moving contraptions: bearing, piston, pulley. Ready-made carts (engine, rider, cargo, hand) on track the players lay anywhere on one island (D-148).
-- Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), made from Gale materials or found in dungeons and on creatures, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
-- Zones: sky-boat, all five anchored biome islands with a boss each (D-149), drifting islands, zone catch-up. Glider and grappling hook. The four Gale villagers arrive during Gale (D-150).
+- Combat mode: auto-attack or aim and attack by hand, per character (D-151). Combat v1: many more unique weapons across the four classes (healing, summoning, books, flasks, swords that throw), made from Gale materials or found in dungeons and on creatures, accessories, more creatures. The roguelike island (D-072), its depth capped by Blooms done.
+- Zones: sky-boat, all five anchored biome islands, big enough to explore for hours, each with a dungeon and a boss (D-149, D-153), trapped villagers to rescue (D-152), drifting islands, zone catch-up. Glider and grappling hook. The four Gale villagers arrive during Gale (D-150).
 - Sailing the home island: sails, helm, sky chart, sky regions.
 - Gale Roost dungeon and the Squall Matron. Weather vane and forecast. Remaining skills.
 - Kite and Cloud Fair, Fishing Derby. Third Blooming and the Calling Stones (callings activate in v0.7).
