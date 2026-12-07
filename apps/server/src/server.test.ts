@@ -6,7 +6,10 @@ import {
   parseServerMessage,
   type HttpErrorCode,
 } from "@azalea/protocol";
+import { wholeSave } from "@azalea/host";
 import type { WorldRoomState } from "@azalea/protocol/colyseus";
+import type { GameState, LinkEnd, ZoneState } from "@azalea/sim";
+import { LAWN, World } from "@azalea/sim/testing";
 import type { Room as ClientRoom } from "@colyseus/sdk";
 import { type ColyseusTestServer, boot } from "@colyseus/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
@@ -92,12 +95,39 @@ async function enter(worldId: string, who: Player): Promise<WorldClientRoom> {
 
 function names(room: WorldClientRoom): string[] {
   // The first state sync can arrive a moment after the join resolves.
-  const players = (room.state as Partial<WorldRoomState> | undefined)?.players;
+  const players = (room.state as Partial<WorldRoomState> | undefined)?.roster;
   // A character waiting out a disconnect is not in the room any more.
   return [...(players?.entries() ?? [])]
     .filter(([key]) => !key.startsWith("away:"))
     .map(([, p]) => p.name)
     .sort();
+}
+
+/** The players of the zone this client is in: its view holds that zone alone (v0.4, 3.2). */
+function zonePlayers(room: WorldClientRoom) {
+  const zones = [...((room.state as Partial<WorldRoomState> | undefined)?.zones?.values() ?? [])];
+  return zones[0]?.players;
+}
+
+/** A lawn for home with a gangplank to a small island, and the plank back. */
+function islandGame(): GameState {
+  const plank = (at: [number, number, number]) => [{ def: "te.gangplank", at }];
+  const linked = (zone: ZoneState | undefined, key: string, to: LinkEnd): ZoneState => {
+    const entity = zone?.tileEntities.get(key);
+    if (!zone || !entity) throw new Error(`no link at ${key}`);
+    const tileEntities = new Map(zone.tileEntities);
+    tileEntities.set(key, { ...entity, state: { ...entity.state, link: { to } } });
+    return { ...zone, tileEntities };
+  };
+  const home = World.of([LAWN], plank([3, 1, 9])).state;
+  const island = World.of([LAWN], plank([1, 1, 9])).state.zones["home"];
+  return {
+    ...home,
+    zones: {
+      home: linked(home.zones["home"], "3,1,9", { zoneId: "zone.t_island", x: 2.5, y: 1.5, h: 18 }),
+      "zone.t_island": linked(island, "1,1,9", { zoneId: "home", x: 4.5, y: 1.5, h: 18 }),
+    },
+  };
 }
 
 async function until(check: () => boolean, what: string): Promise<void> {
@@ -296,10 +326,15 @@ describe("world room", () => {
     await until(() => names(adaRoom).length === 2 && names(benRoom).length === 2, "both names");
     expect(names(adaRoom)).toEqual(["Ada", "Ben"]);
     expect(names(benRoom)).toEqual(["Ada", "Ben"]);
-    const me = adaRoom.state.players.get(adaRoom.sessionId);
+    const me = adaRoom.state.roster.get(adaRoom.sessionId);
     expect(me?.profileId).toBe(ada.profileId);
     expect(me?.isGuest).toBe(false);
-    expect(benRoom.state.players.get(benRoom.sessionId)?.isGuest).toBe(true);
+    expect(me?.zoneId).toBe("home");
+    expect(benRoom.state.roster.get(benRoom.sessionId)?.isGuest).toBe(true);
+    // Both stand at home, so each is sent the home zone, with both in it.
+    await until(() => zonePlayers(adaRoom)?.size === 2, "both in the home zone");
+    expect([...adaRoom.state.zones.keys()]).toEqual(["home"]);
+    expect(zonePlayers(benRoom)?.get(adaRoom.sessionId)?.name).toBe("Ada");
 
     await until(() => welcomes.length === 1, "welcome");
     const welcome = parseServerMessage("welcome", welcomes[0]);
@@ -404,7 +439,32 @@ describe("world room", () => {
     await until(() => closedWith !== undefined, "first window to close");
     expect(closedWith).toBe(closeCodeForReject("signed_in_elsewhere"));
     await until(() => names(second).length === 1, "one Ada");
-    expect([...second.state.players.keys()]).toEqual([second.sessionId]);
+    expect([...second.state.roster.keys()]).toEqual([second.sessionId]);
+  });
+
+  test("a player who crosses the gangplank is sent only the island's state, and home stops seeing them", async () => {
+    const ada = await player("Ada");
+    const ben = await player("Ben");
+    const worldId = await createWorld(ada);
+    await call("POST", `/invites/${await invite(worldId, ada)}/redeem`, ben);
+    await repo.storage.saveWorld(worldId, wholeSave(islandGame()));
+    const adaRoom = await enter(worldId, ada);
+    const benRoom = await enter(worldId, ben);
+    const zones: unknown[] = [];
+    adaRoom.onMessage("zone", (payload: unknown) => zones.push(payload));
+    await until(() => zonePlayers(benRoom)?.size === 2, "both at home");
+
+    adaRoom.send("interact", { seq: 1, verb: "travel", x: 3, y: 1, z: 9 });
+    await until(() => zones.length === 1, "the zone message");
+    expect(zones[0]).toMatchObject({ zoneId: "zone.t_island" });
+    await until(() => zonePlayers(benRoom)?.size === 1, "Ada to leave Ben's zone");
+    expect([...benRoom.state.zones.keys()]).toEqual(["home"]);
+    await until(() => adaRoom.state.zones.has("zone.t_island"), "the island in Ada's view");
+    await until(() => !adaRoom.state.zones.has("home"), "home out of Ada's view");
+    expect([...(zonePlayers(adaRoom)?.keys() ?? [])]).toEqual([adaRoom.sessionId]);
+    // Both are still on everyone's players list, with where they are.
+    expect(benRoom.state.roster.get(adaRoom.sessionId)?.zoneId).toBe("zone.t_island");
+    expect(names(benRoom)).toEqual(["Ada", "Ben"]);
   });
 
   test("a world saves at once when the last player leaves, and its room waits a moment", async () => {
@@ -444,7 +504,7 @@ describe("world room", () => {
     });
     expect(got["reject"]).toEqual([]);
     // The leaf drifts over and lands in the inventory, and the shared state says so.
-    await until(() => room.state.players.get(room.sessionId)?.held === "item.leaves", "the pickup");
+    await until(() => zonePlayers(room)?.get(room.sessionId)?.held === "item.leaves", "the pickup");
     expect(room.state.tick).toBeGreaterThan(0);
   });
 

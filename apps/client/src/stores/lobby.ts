@@ -91,13 +91,14 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
         const mirror = createWorldMirror();
         const feed = createSnapshotFeed();
         let joinedSession: WorldSession | null = null;
-        let asked = false;
+        // The zone whose chunks we asked for: after a gangplank, the new one's are asked for too.
+        let asked: string | null = null;
         // The welcome can arrive before the join call returns, so both paths end here.
         const progress = () => {
           const live = joinedSession;
           if (mine !== attempt || !live) return;
-          if (!asked && mirror.zoneId !== null) {
-            asked = true;
+          if (mirror.zoneId !== null && asked !== mirror.zoneId) {
+            asked = mirror.zoneId;
             const coords = mirror.chunkCoords();
             for (let i = 0; i < coords.length; i += MAX_CHUNKS_PER_REQUEST) {
               live.send({

@@ -354,6 +354,7 @@ const barrel = {
 /** One good payload per server message that survives JSON (all but `chunk`). */
 const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   welcome,
+  zone: { zoneId: "zone.meadow_shelf", bounds: { minX: 0, minY: 0, maxX: 239, maxY: 47 } },
   blockDelta: {
     zoneId: "home",
     changes: [
@@ -737,8 +738,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 26", () => {
-  expect(PROTOCOL_VERSION).toBe(26);
+test("the protocol is at version 27", () => {
+  expect(PROTOCOL_VERSION).toBe(27);
 });
 
 describe("bindings (12)", () => {

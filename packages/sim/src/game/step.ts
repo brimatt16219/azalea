@@ -17,6 +17,7 @@ import { refreshGrowing } from "./growing";
 import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
 import { finishActivity, ruleEvents, runTick } from "./tick";
+import { freezeIfEmpty, thaw } from "./zones";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
 export function createZoneState(
@@ -57,6 +58,22 @@ export const EMPTY_WORLD = {
   unpaid: {},
   requests: { day: 0, list: [] },
 } as const satisfies Partial<GameState>;
+
+/**
+ * Adds a zone made fresh from its template, frozen until someone walks in
+ * (v0.4, 3.2). A zone that already exists is kept as it is: an island is
+ * made once and kept in the save.
+ */
+export function openZone(
+  state: GameState,
+  template: ZoneTemplateDef,
+  values: { content: GameContent; balance: Balance },
+  zoneId: string = template.id,
+): GameState {
+  if (state.zones[zoneId]) return state;
+  const zone = { ...createZoneState(template, values, state.tick), pausedAt: state.tick };
+  return { ...state, zones: { ...state.zones, [zoneId]: zone } };
+}
 
 export function createGameState(zones: Readonly<Record<string, ZoneState>>): GameState {
   return { tick: 0, zones, players: new Map(), ...EMPTY_WORLD };
@@ -151,6 +168,8 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     if (draft.player(player.profileId) || !draft.zone(player.zoneId)) {
       return { state, events: [], reject: "not_allowed" };
     }
+    // A frozen zone wakes for whoever comes back into it (D-110).
+    thaw(draft, player.zoneId);
     draft.setPlayer(player);
     // A character saved part-way through something picks it up where it was.
     if (player.activity) {
@@ -186,6 +205,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       lying: null,
     };
     draft.removePlayer(player.profileId);
+    freezeIfEmpty(draft, player.zoneId);
     draft.out.push({ type: "left", player });
     return settled(draft);
   }

@@ -46,6 +46,8 @@ export interface CellRef {
 /** What a message changed in the mirror, so the scene redraws only that. */
 export type MirrorChange =
   | { kind: "welcome" }
+  /** We went through a link into another zone: its chunks are on their way (v0.4, 3.2). */
+  | { kind: "zone" }
   | { kind: "chunk"; cx: number; cy: number }
   | { kind: "blocks"; cells: CellRef[] }
   | { kind: "tileEntities"; cells: CellRef[] }
@@ -328,6 +330,19 @@ export function createWorldMirror(): WorldMirror {
           plots.set(plotKey(plot.px, plot.py), plot.feature ? { feature: plot.feature } : {});
         }
         emit({ kind: "welcome" });
+        return;
+      }
+      case "zone": {
+        // Another zone: what we had of the old one is gone, and its chunks are asked for again.
+        zoneId = message.payload.zoneId;
+        bounds = message.payload.bounds;
+        grid = { chunks: new Map() };
+        entities.clear();
+        arrived.clear();
+        container = null;
+        machine = null;
+        crate = null;
+        emit({ kind: "zone" });
         return;
       }
       case "chunk": {

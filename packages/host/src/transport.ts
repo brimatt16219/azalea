@@ -2,6 +2,8 @@ import type { RejectReason, ServerMessage } from "@azalea/protocol";
 
 /** One character as every player sees it (docs/20-milestone-v0.1-spec.md, 7.3). */
 export interface SyncPlayer {
+  /** The zone it stands in. Only players in the same zone see it move (v0.4, 3.2). */
+  readonly zoneId: string;
   readonly profileId: string;
   readonly name: string;
   readonly isGuest: boolean;
@@ -25,6 +27,7 @@ export interface SyncPlayer {
 }
 
 export interface SyncDrop {
+  readonly zoneId: string;
   readonly item: string;
   readonly count: number;
   readonly x: number;
@@ -35,6 +38,7 @@ export interface SyncDrop {
 
 /** A villager as every player sees them. */
 export interface SyncVillager {
+  readonly zoneId: string;
   readonly x: number;
   readonly y: number;
   readonly h: number;
@@ -44,7 +48,12 @@ export interface SyncVillager {
   readonly action: number;
 }
 
-/** The state shared with everyone, as a whole. The transport works out what changed. */
+/**
+ * The state shared with everyone, as a whole. The transport works out what
+ * changed. Players, drops and villagers each name their zone: a session sees
+ * those of the zone its own player is in, and every player's name for the
+ * players list (v0.4, 3.2, chapter 02's interest management).
+ */
 export interface SyncView {
   readonly tick: number;
   readonly day: number;

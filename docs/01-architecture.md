@@ -107,7 +107,7 @@ Every system in the design is content on top of one or more of these. Build each
 - Server: 20 Hz sim tick, under 10 ms per tick for a world with 8 players and 2,000 active tile entities. Machines use event scheduling (next completion time), never per-tick polling.
 - Client: 60 fps on a mid-range phone. Under 60 draw calls a frame at 1920x1080 (everything shares one atlas page so it batches together: measured at 2 draw calls for 9 full chunks in v0.1). Atlas pages at most 2048x2048.
 - Network: under 20 KB/s per client in steady state.
-- Simulation distance: zones with no players are paused and advanced by scheduled catch-up when re-entered (same mechanism as banked time).
+- Simulation distance: zones with no players are paused (home excepted, while the world runs), and their timers wait out the pause when re-entered. Scheduled catch-up (the banked time mechanism) is for a paused zone that grows things, when one exists (D-110).
 
 ## Testing strategy
 

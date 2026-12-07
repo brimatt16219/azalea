@@ -55,6 +55,8 @@ export interface ZoneMeta {
   readonly events: readonly ScheduledEvent[];
   readonly drops: readonly Drop[];
   readonly nextDropId: number;
+  /** The tick a zone with nobody in it froze at (D-110). Never set on home. */
+  readonly pausedAt?: number;
 }
 
 /** What v0.1 saved: the island's zones and the pity counts. */
@@ -388,6 +390,7 @@ export function worldStateOf(
       events: zone.events,
       drops: zone.drops,
       nextDropId: zone.nextDropId,
+      ...(zone.pausedAt !== undefined ? { pausedAt: zone.pausedAt } : {}),
     };
   }
   return {

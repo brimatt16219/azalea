@@ -44,9 +44,10 @@ export function rainWets(draft: Draft, zone: ZoneDraft): void {
   }
 }
 
+/** The zones that are not frozen (D-110): rain and banked time pass a frozen zone by. */
 function eachZone(draft: Draft): ZoneDraft[] {
   const zones: ZoneDraft[] = [];
-  for (const id of draft.zoneIds()) {
+  for (const id of draft.liveZoneIds()) {
     const zone = draft.zone(id);
     if (zone) zones.push(zone);
   }

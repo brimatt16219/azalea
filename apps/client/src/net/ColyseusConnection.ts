@@ -8,7 +8,7 @@ import {
   type JoinOptions,
   type PlayerPresence,
 } from "@azalea/protocol";
-import type { WorldRoomState } from "@azalea/protocol/colyseus";
+import type { WorldRoomState, ZoneSyncState } from "@azalea/protocol/colyseus";
 import { ColyseusSDK } from "@colyseus/sdk";
 import {
   FIRST_SKY,
@@ -20,9 +20,10 @@ import {
 /** A character waiting out a disconnect is still in the world, but nobody is behind it. */
 const isAway = (sessionId: string) => sessionId.startsWith("away:");
 
+/** Everyone in the world, wherever they are. */
 function playersOf(state: Partial<WorldRoomState> | undefined): PlayerPresence[] {
   const players: PlayerPresence[] = [];
-  state?.players?.forEach((player, sessionId) => {
+  state?.roster?.forEach((player, sessionId) => {
     if (isAway(sessionId)) return;
     players.push({
       sessionId,
@@ -47,7 +48,15 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       current: state?.current ?? FIRST_SKY.current,
     },
   };
-  state?.players?.forEach((player, sessionId) => {
+  // The view holds only the zone our player is in (v0.4, 3.2).
+  state?.zones?.forEach((zone) => {
+    addZone(snapshot, zone);
+  });
+  return snapshot;
+}
+
+function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
+  zone.players.forEach((player, sessionId) => {
     snapshot.players.push({
       sessionId,
       profileId: player.profileId,
@@ -65,7 +74,7 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       line: player.line,
     });
   });
-  state?.drops?.forEach((drop, id) => {
+  zone.drops.forEach((drop, id) => {
     snapshot.drops.push({
       id,
       item: drop.item,
@@ -76,11 +85,10 @@ function snapshotOf(state: Partial<WorldRoomState> | undefined): RoomSnapshot {
       blink: drop.blink,
     });
   });
-  state?.villagers?.forEach((villager, id) => {
+  zone.villagers.forEach((villager, id) => {
     const { x, y, h, facing, action } = villager;
     snapshot.villagers.push({ id, x, y, h, facing, action });
   });
-  return snapshot;
 }
 
 /** GameConnection over a Colyseus room on the live server. */

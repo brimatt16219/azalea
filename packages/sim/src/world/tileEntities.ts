@@ -94,6 +94,14 @@ export interface GrowableState {
   readonly parched?: boolean;
 }
 
+/** The far end of a link: a zone and the spot a player arrives at, feet in half layers. */
+export interface LinkEnd {
+  readonly zoneId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+}
+
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
 export interface TileEntityState {
   readonly container?: {
@@ -138,6 +146,12 @@ export interface TileEntityState {
     readonly count: number;
     readonly inst?: ItemInstance;
   };
+  /**
+   * Where a link leads (v0.4, 3.2): a gangplank, stairs or a chute. `travel`
+   * puts whoever uses it at this spot in this zone. A link with no `to` goes
+   * nowhere yet.
+   */
+  readonly link?: { readonly to: LinkEnd | null };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;
   /** Something that eats: fed until a tick, and napping when that has passed. */
@@ -220,6 +234,9 @@ function freshState(def: TileEntityDef): TileEntityState {
       state = { ...state, drawer: { item: null, count: 0 } };
     } else if (component.kind === "faucet") {
       state = { ...state, faucet: { open: false } };
+    } else if (component.kind === "fixture" && component.role === "link") {
+      // Where it leads is set when it is laid down: docking, or a dungeon's map.
+      state = { ...state, link: { to: null } };
     }
   }
   return state;

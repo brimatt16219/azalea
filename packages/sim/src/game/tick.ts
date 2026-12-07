@@ -440,7 +440,7 @@ function breaking(draft: Draft): void {
 
   // Anything nobody has touched for a while heals.
   const forgetTicks = ticks(rules.forgetSec);
-  for (const zoneId of draft.zoneIds()) {
+  for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
     for (const [key, entry] of zone.breaking) {
@@ -589,7 +589,7 @@ function modifiers(draft: Draft): void {
 export function runTick(draft: Draft): void {
   advanceClock(draft);
   modifiers(draft);
-  for (const zoneId of draft.zoneIds()) {
+  for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
     for (let event = zone.takeDueEvent(); event; event = zone.takeDueEvent()) {
@@ -606,7 +606,7 @@ export function runTick(draft: Draft): void {
   breaking(draft);
   fishingTick(draft);
   minigameTick(draft);
-  for (const zoneId of draft.zoneIds()) {
+  for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);
   }

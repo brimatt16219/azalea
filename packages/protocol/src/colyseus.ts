@@ -70,12 +70,42 @@ export const VillagerState = schema(
 );
 export type VillagerState = SchemaType<typeof VillagerState>;
 
-export const WorldRoomState = schema(
+/** Someone in the world, wherever they are: the players list (v0.4, 3.2). */
+export const MemberState = schema(
+  {
+    profileId: t.string(),
+    name: t.string(),
+    isGuest: t.boolean(),
+    /** The zone they are in. */
+    zoneId: t.string(),
+  },
+  "MemberState",
+);
+export type MemberState = SchemaType<typeof MemberState>;
+
+/**
+ * What moves in one zone: its players, drops and villagers. A client is sent
+ * only the zone its player is in (chapter 02's interest management, v0.4 3.2).
+ */
+export const ZoneSyncState = schema(
   {
     /** Keyed by session id. */
     players: t.map(PlayerState),
     /** Keyed by drop id. */
     drops: t.map(DropState),
+    /** Keyed by villager id. */
+    villagers: t.map(VillagerState),
+  },
+  "ZoneSyncState",
+);
+export type ZoneSyncState = SchemaType<typeof ZoneSyncState>;
+
+export const WorldRoomState = schema(
+  {
+    /** Everyone in the world, keyed by session id. */
+    roster: t.map(MemberState),
+    /** Keyed by zone id. Each client's view holds only its own zone. */
+    zones: t.map(ZoneSyncState).view(),
     tick: t.uint32(),
     /** The calendar: the day, counted from 1, and game minutes since 6:00. */
     day: t.uint16(),
@@ -85,8 +115,6 @@ export const WorldRoomState = schema(
     current: t.uint8(),
     /** Petals the Azalea has opened. */
     blooms: t.uint8(),
-    /** Keyed by villager id. */
-    villagers: t.map(VillagerState),
   },
   "WorldRoomState",
 );
