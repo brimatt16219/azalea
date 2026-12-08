@@ -3009,11 +3009,20 @@ export class WorldScene extends Phaser.Scene {
   private cellFaces(
     cell: { x: number; y: number; z: number },
     empty = false,
-  ): { top: number; half: boolean; frontHeight: number; topSeen: boolean; frontSeen: boolean } | null {
+  ): {
+    top: number;
+    half: boolean;
+    frontHeight: number;
+    topSeen: boolean;
+    frontSeen: boolean;
+  } | null {
     const { grid } = this.link.mirror;
     const table = lookups.blockTable;
     const def = table.defOf(blockAt(grid, cell.x, cell.y, cell.z));
-    if (!empty && (!def || (def.shape !== "cube" && def.shape !== "slab" && def.shape !== "stairs")))
+    if (
+      !empty &&
+      (!def || (def.shape !== "cube" && def.shape !== "slab" && def.shape !== "stairs"))
+    )
       return null;
     const half = def?.shape === "slab" || def?.shape === "stairs";
     return {
