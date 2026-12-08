@@ -26,7 +26,7 @@ function burrowGame() {
 const activate = (at: { x: number; y: number; z: number }) => ({ verb: "activate", ...at });
 
 describe("activate in a dungeon", () => {
-  test("a chest: its things to the opener, the moment and the group's key to everyone in the dungeon, its look to all", async () => {
+  test("a chest: its things to the opener, the moment and the group's key to everyone in the dungeon, who opened it to all", async () => {
     const rig = await Rig.ofGame(burrowGame(), {
       ada: { at: [101.5, 20.5], more: { zoneId: ZONE } },
       bo: { at: [102.5, 20.5], more: { zoneId: ZONE } },
@@ -61,15 +61,17 @@ describe("activate in a dungeon", () => {
     expect(bo.got("dungeon").at(-1)?.keys).toEqual({ warren: 1 });
     expect(cy.got("dungeonEvent")).toEqual([]);
     expect(bo.got("tileEntityDelta").flatMap((one) => one.changes)).toContainEqual(
-      expect.objectContaining({ ...CHEST, state: { fixture: { look: "open" } } }),
+      expect.objectContaining({ ...CHEST, state: { fixture: { look: "open", opened: ["ada"] } } }),
     );
-    // Only the look goes out: its lock and pair stay on the host.
+    // Only the look goes out (and a chest's openers): its lock and pair stay on the host.
     const chunk = ada.got("chunk").find((one) => one.zoneId === ZONE);
     for (const piece of chunk?.tileEntities ?? []) {
-      expect(Object.keys(piece.state.fixture ?? {})).toEqual(piece.state.fixture ? ["look"] : []);
+      for (const key of Object.keys(piece.state.fixture ?? {})) {
+        expect(["look", "opened"]).toContain(key);
+      }
     }
 
-    // A chest opens once.
+    // A chest opens once for each character.
     expect(ada.send("interact", activate(CHEST))).toBe("not_allowed");
     expect(rig.host.state.zones[ZONE]?.dungeon?.keys).toEqual({ warren: 1 });
   });

@@ -289,6 +289,8 @@ export interface TileEntityState {
     readonly until?: number;
     /** A trial totem: the wave that is out now, from 0 (row 7c). */
     readonly wave?: number;
+    /** A chest: the characters who have opened it, each once (v0.6, call 43). */
+    readonly opened?: readonly string[];
   };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;

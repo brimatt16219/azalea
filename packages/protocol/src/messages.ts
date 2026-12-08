@@ -764,7 +764,13 @@ export const PublicTileEntitySchema = z.strictObject({
     generator: z.strictObject({ count: z.number().int().min(0) }).optional(),
     door: z.strictObject({ open: z.boolean() }).optional(),
     /** A dungeon piece: which of its looks it shows (a chest opened, a stone found), or null (6.9). */
-    fixture: z.strictObject({ look: z.string().min(1).max(32).nullable() }).optional(),
+    fixture: z
+      .strictObject({
+        look: z.string().min(1).max(32).nullable(),
+        /** A chest: who has opened it, each for a roll of their own (v0.6, call 43). */
+        opened: z.array(z.string().min(1).max(64)).max(64).optional(),
+      })
+      .optional(),
     /** What grows in a pot, and whether it can be picked. Null for an empty pot. */
     planter: z.strictObject({ species: SpeciesIdSchema, ready: z.boolean() }).nullable().optional(),
     /** The tiny helper living in this thing's slot. Null for an empty slot. */

@@ -23,6 +23,7 @@ import {
   type TileEntityState,
 } from "../world/tileEntities";
 import { bodyAt } from "../movement";
+import { createRng, hashText } from "../rng";
 import { spawnCreature } from "./combat";
 import { bounce } from "./traversal";
 import { ruleEvents } from "./tick";
@@ -1113,21 +1114,31 @@ export function useFixture(
 
   switch (role) {
     case "chest": {
-      if (fixture.look === "open") return "not_allowed";
+      // Each character opens a chest once, for a roll of their own (call 43, D-203).
+      const opened = fixture.opened ?? (fixture.look === "open" ? null : []);
+      if (opened === null || opened.includes(player.profileId)) return "not_allowed";
       const chest = chestOf(room, cell);
       if (!chest) return "wrong_target";
       if (chest.afterPuzzle && !state.solved.includes(room.def.id)) return "shut";
+      const first = opened.length === 0;
       const items = [...(chest.items ?? [])];
-      if (chest.loot) items.push(...zone.roll(chest.loot, `${room.def.id}:chest`));
+      if (chest.loot) {
+        const source = `${room.def.id}:chest:${cell.x},${cell.y},${cell.z}:${player.profileId}`;
+        items.push(...zone.roll(chest.loot, source, createRng(hashText(`${zone.id}:${source}`))));
+      }
+      // Keys belong to the group, so only the first to open the chest finds them.
       let next = state;
-      if (chest.key === "small") {
+      if (first && chest.key === "small") {
         next = { ...next, keys: { ...next.keys, [room.floor]: (next.keys[room.floor] ?? 0) + 1 } };
       }
-      if (chest.key === "keeper") next = { ...next, keeperKey: true };
+      if (first && chest.key === "keeper") next = { ...next, keeperKey: true };
       if (next !== state) zone.setDungeon(next);
       zone.putEntity({
         ...entity,
-        state: { ...entity.state, fixture: { ...fixture, look: "open" } },
+        state: {
+          ...entity.state,
+          fixture: { ...fixture, look: "open", opened: [...opened, player.profileId] },
+        },
       });
       if (items.length > 0) hand(draft, zone, player, items);
       draft.out.push({
@@ -1136,9 +1147,9 @@ export function useFixture(
         ...cell,
         by: player.profileId,
         items,
-        key: chest.key ?? null,
+        key: first ? (chest.key ?? null) : null,
       });
-      draft.count("looted", draft.lookups.dungeon(state.id)?.id ?? state.id);
+      if (first) draft.count("looted", draft.lookups.dungeon(state.id)?.id ?? state.id);
       // The dungeon's map, once found, is the group's: everyone sees its layout (issue #180).
       if (items.some(({ item }) => draft.lookups.item(item)?.tags?.includes("map"))) {
         draft.count("mapFound", state.id);

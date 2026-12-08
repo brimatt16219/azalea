@@ -2,7 +2,7 @@ import { HOME_ZONE } from "@azalea/content";
 import { blockAt, cellKey } from "@azalea/sim";
 import { describe, expect, test, vi } from "vitest";
 import { homeMessages, homeMirror } from "../testing/world";
-import { createWorldMirror, lookups, type MirrorChange } from "./WorldMirror";
+import { asSeen, createWorldMirror, lookups, type MirrorChange } from "./WorldMirror";
 
 const idAt = (mirror: ReturnType<typeof homeMirror>, x: number, y: number, z: number) =>
   lookups.blockTable.defOf(blockAt(mirror.grid, x, y, z))?.id ?? null;
@@ -398,5 +398,25 @@ describe("the town in the mirror (v0.4, row 11)", () => {
     mirror.apply({ type: "jobs", payload: { list: [] } });
     expect(changes.map((change) => change.kind)).toEqual(["merit", "projects", "orders", "jobs"]);
     expect(changes[0]).toEqual({ kind: "merit", reached });
+  });
+});
+
+describe("a chest some friends have opened (v0.6, call 43)", () => {
+  const chest = (opened?: string[]) => ({
+    def: "te.dungeon_chest",
+    x: 1,
+    y: 2,
+    z: 9,
+    state: { fixture: { look: "open", ...(opened ? { opened } : {}) } },
+  });
+
+  test("looks open only to a character who opened it", () => {
+    expect(asSeen(chest(["ada"]), "ada").state.fixture?.look).toBe("open");
+    expect(asSeen(chest(["ada"]), "bea").state.fixture?.look).toBeNull();
+    expect(asSeen(chest(["ada"]), null).state.fixture?.look).toBeNull();
+  });
+
+  test("a piece with no list keeps the look the host sent", () => {
+    expect(asSeen(chest(), "bea").state.fixture?.look).toBe("open");
   });
 });

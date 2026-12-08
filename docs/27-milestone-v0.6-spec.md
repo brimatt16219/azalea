@@ -270,7 +270,7 @@ Two at the Tool Bench once a charger stands: the **Arc caster** (bow, `line`, sh
 
 ### 5.10 Loot for each player, minimap and atlas, upgrades
 
-- **Loot for each player** (call 43): applies to every chest of the Hollow Burrow, the Rootcellar, the five biome islands and their dungeons, the Gale Roost, the Silent Foundry and buried treasure. Satchels and chests a player made are untouched.
+- **Loot for each player** (call 43): applies to every chest of the Hollow Burrow, the Rootcellar, the five biome islands and their dungeons, the Gale Roost and the Silent Foundry. Satchels and chests a player made are untouched. **Buried treasure stays one chest a world** (D-186): its spot is marked by the sky view, which every client shares, so a per-character spot would need a view of its own for a chest dug once.
 - **Minimap and atlas** (call 44): the minimap shows a circle of 24 tiles around the player at one pixel a cell, the top block's color, the player's facing as an arrow, friends as their hair color, villagers, open chests faded, and pins; in a dungeon it follows D-171 (nothing before the map is found). The atlas is a screen of the bag and the world menu: home and every discovered island, panned and zoomed by two steps, with pins to add, rename and remove.
 - **Upgrade cards for backpacks and chests** (call 45): sold by Nell and made at the workbench from conductive alloy and a part of their kind (a magnet: iron and spark dust; restock: a hopper-like funnel; feeding: a bowl; compacting: a piston; sorting: a comparator gate; filter: a filter). A card is put in through the container's screen.
 

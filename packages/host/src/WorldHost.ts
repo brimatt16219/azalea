@@ -552,7 +552,14 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         : {}),
       ...(door ? { door } : {}),
       // A dungeon piece shows only its look: its lock and pair stay on the host.
-      ...(fixture ? { fixture: { look: fixture.look } } : {}),
+      ...(fixture
+        ? {
+            fixture: {
+              look: fixture.look,
+              ...(fixture.opened ? { opened: [...fixture.opened] } : {}),
+            },
+          }
+        : {}),
       ...(helper !== undefined ? { helper: helper ? { id: helper.id } : null } : {}),
       ...(upkeep ? { upkeep: { napping: upkeep.napping } } : {}),
       ...(foundry
