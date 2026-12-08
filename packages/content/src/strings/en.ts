@@ -5542,6 +5542,13 @@ export const en = {
   "quest.gale.the_squall_matron.name": "The Squall Matron",
   "quest.gale.the_squall_matron.text":
     "Glide to her nest at the top of the tower and soothe the Squall Matron.",
+  "quest.gale.ready_to_bloom.name": "Ready to Bloom",
+  "quest.gale.ready_to_bloom.text":
+    "The Squall Matron trusts the island with the Gale Keystone Seed. Keep the works turning and the sky charted, then bring the seed to the Azalea.",
+  "quest.gale.third_petal.name": "The third petal",
+  "quest.gale.third_petal.text": "The Azalea opens its third petal.",
+  "bloom.gale.name": "Gale",
+  "te.calling_stone.name": "Calling Stone",
   "item.stormglass.name": "Stormglass",
   "item.stormglass.desc": "Sand the lightning caught on Storm Reef. It hums a little in your hand.",
   "item.stormglass_window.name": "Stormglass window",
@@ -5564,6 +5571,16 @@ export const en = {
   "item.storm_crossbow.desc": "Its bolts carry the storm along with them.",
   "weapon.storm_crossbow.desc": "A bolt that jumps on to three more creatures near the first.",
   "te.lightning_rod.name": "Lightning rod",
+  "festival.fishing_derby.name": "The Fishing Derby",
+  "festival.fishing_derby.text":
+    "Summer 10. At 13:00 everyone has five minutes to land the biggest, finest fish. Coral judges.",
+  "festival.kite_fair.name": "The Kite and Cloud Fair",
+  "festival.kite_fair.text":
+    "Spring 21. At 14:00, fly a loaned glider through the cloud rings around the plaza. Atlas judges.",
+  "modifier.kite_glider.name": "Loaned glider",
+  "item.cloud_ring.name": "Cloud ring",
+  "item.cloud_ring.desc":
+    "A ring of cloud from the kite course, still a little cold. Keep it for luck.",
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -3,6 +3,7 @@ import { forEachBlock } from "../world/grid";
 import type { ItemStack } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { credit } from "./economy";
+import { hold } from "./days";
 import { befriend, hourOf } from "./friendship";
 import { roomComfort } from "./home";
 import { conditionHolds, seasonOf } from "./skills";
@@ -96,6 +97,8 @@ export function festivalHour(draft: Draft): void {
     if (!now) return;
     draft.festival = { ...now, done: [...now.done, index] };
     if (game.kind === "seed_hunt") startHunt(draft, def, index);
+    else if (game.kind === "kite") startKites(draft, def, index);
+    else if (game.kind === "derby") startDerby(draft, index);
     else if (game.kind === "grange") judge(draft, def, index, grangeScores(draft));
     else judge(draft, def, index, cookoffScores(draft));
   });
@@ -144,14 +147,26 @@ export function huntCells(draft: Draft, zone: ZoneDraft): { x: number; y: number
   return cells.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
-/** At its hour the hunt hides its pods (6.12): drops anyone at the festival can pick up. */
-function startHunt(draft: Draft, def: FestivalDef, index: number): void {
+/**
+ * Hides a game's pods as drops anyone at the festival can pick up (6.12), on
+ * ground picked by a hash of the day, near a spot when one is given (the kite
+ * course's rings around the plaza, D-198), and starts its time.
+ */
+function hidePods(
+  draft: Draft,
+  def: FestivalDef,
+  index: number,
+  count: number,
+  sec: number,
+  near?: { x: number; y: number; radius: number },
+): void {
   const game = def.games[index];
   const zone = draft.zone(HOME_ZONE);
   const state = draft.festival;
   if (!game?.pod || !zone || !state) return;
   const rules = draft.balance.festival;
   const cells = huntCells(draft, zone)
+    .filter((cell) => !near || Math.hypot(cell.x - near.x, cell.y - near.y) <= near.radius)
     .map((cell) => ({ cell, at: hashOf(`${def.id}:${draft.clock.day}:${cell.x},${cell.y}`) }))
     .sort((a, b) => a.at - b.at)
     .map(({ cell }) => cell);
@@ -159,7 +174,7 @@ function startHunt(draft: Draft, def: FestivalDef, index: number): void {
   // Spread out first, then closer together if the island is small.
   for (const spacing of [rules.hunt.spacing, 0]) {
     for (const cell of cells) {
-      if (chosen.length >= rules.seedPods) break;
+      if (chosen.length >= count) break;
       if (chosen.includes(cell)) continue;
       if (chosen.some((one) => Math.hypot(one.x - cell.x, one.y - cell.y) < spacing)) continue;
       chosen.push(cell);
@@ -168,8 +183,51 @@ function startHunt(draft: Draft, def: FestivalDef, index: number): void {
   for (const cell of chosen) {
     zone.spawnDrop({ item: game.pod, count: 1 }, cell.x + 0.5, cell.y + 0.5, 2 * cell.z);
   }
-  const endsAtTick = draft.tick + ticks(rules.seedHuntSec);
+  const endsAtTick = draft.tick + ticks(sec);
   draft.festival = { ...state, hunt: { game: index, endsAtTick, found: {} } };
+}
+
+/** At its hour the hunt hides its pods (6.12). */
+function startHunt(draft: Draft, def: FestivalDef, index: number): void {
+  const rules = draft.balance.festival;
+  hidePods(draft, def, index, rules.seedPods, rules.seedHuntSec);
+}
+
+/**
+ * The kite course (D-198): its rings lie around the plaza, and everyone on the
+ * island is loaned a glider for as long as the course runs.
+ */
+function startKites(draft: Draft, def: FestivalDef, index: number): void {
+  const rules = draft.balance.festival.kite;
+  const zone = draft.zone(HOME_ZONE);
+  if (!zone) return;
+  const spawn = zone.view.spawn;
+  const near = { x: Math.floor(spawn.x), y: Math.floor(spawn.y), radius: rules.radius };
+  hidePods(draft, def, index, rules.rings, rules.sec, near);
+  const until = draft.tick + ticks(rules.sec);
+  for (const player of draft.sortedPlayers()) {
+    if (player.zoneId === HOME_ZONE) hold(draft, player, "modifier.kite_glider", until);
+  }
+}
+
+/** The Fishing Derby (D-198): its time starts, and fish caught in it count. */
+function startDerby(draft: Draft, index: number): void {
+  const state = draft.festival;
+  if (!state) return;
+  const endsAtTick = draft.tick + ticks(draft.balance.festival.derby.sec);
+  draft.festival = { ...state, hunt: { game: index, endsAtTick, found: {} } };
+}
+
+/** A fish caught while the derby runs scores its size and its stars (D-198). */
+export function derbyCaught(draft: Draft, profileId: string, size: number, stars: number): void {
+  const state = draft.festival;
+  const def = state ? festivalDef(draft, state.id) : undefined;
+  const hunt = state?.hunt;
+  if (!state || !def || !hunt || def.games[hunt.game]?.kind !== "derby") return;
+  const points = size + draft.balance.festival.derby.perStar * stars;
+  const found = { ...hunt.found, [profileId]: (hunt.found[profileId] ?? 0) + points };
+  draft.festival = { ...state, hunt: { ...hunt, found } };
+  draft.out.push({ type: "festival" });
 }
 
 /** A pod picked up during the hunt counts for whoever found it. */
@@ -180,7 +238,7 @@ export function huntFound(draft: Draft, profileId: string, item: string, count: 
   if (!state || !def || !hunt || def.games[hunt.game]?.pod !== item || count <= 0) return;
   const found = { ...hunt.found, [profileId]: (hunt.found[profileId] ?? 0) + count };
   draft.festival = { ...state, hunt: { ...hunt, found } };
-  draft.tally("seed_pods", count);
+  draft.tally(def.games[hunt.game]?.kind === "kite" ? "kite_rings" : "seed_pods", count);
   draft.out.push({ type: "festival" });
 }
 
@@ -192,11 +250,17 @@ export function huntTick(draft: Draft): void {
   if (!state || !hunt || !def || draft.tick < hunt.endsAtTick) return;
   clearPods(draft);
   draft.festival = { ...state, hunt: null };
-  const rules = draft.balance.festival.hunt;
+  const rules = draft.balance.festival;
   const online = Math.max(1, draft.sortedPlayers().length);
-  const rivals = rules.rivals.map((share) =>
-    Math.round((draft.balance.festival.seedPods * share) / online),
-  );
+  const kind = def.games[hunt.game]?.kind;
+  // The villagers find their shares of what was hidden, split by the players online;
+  // in the derby they catch their own fish, a little better with friends to beat.
+  const rivals =
+    kind === "derby"
+      ? rules.derby.rivals.map((one) => Math.round(one * rivalMul(draft)))
+      : kind === "kite"
+        ? rules.kite.rivals.map((share) => Math.round((rules.kite.rings * share) / online))
+        : rules.hunt.rivals.map((share) => Math.round((rules.seedPods * share) / online));
   const players = draft
     .sortedPlayers()
     .map((one) => ({ profileId: one.profileId, score: hunt.found[one.profileId] ?? 0 }))

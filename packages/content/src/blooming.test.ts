@@ -170,6 +170,20 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
         // Home grows from 48 by 48 to 72 by 72 (call 35, D-143).
         home: { minX: -34, minY: -34, maxX: 37, maxY: 37 },
       },
+      // The third, at the end of Gale (v0.5, call 33): 96 by 96 and the Calling Stones.
+      {
+        id: "bloom.gale",
+        index: 3,
+        name: "bloom.gale.name",
+        capstone: "quest.gale.ready_to_bloom",
+        flags: ["bloom.3"],
+        home: { minX: -46, minY: -46, maxX: 49, maxY: 49 },
+        stands: [
+          { te: "te.calling_stone", at: [-1, 6] },
+          { te: "te.calling_stone", at: [2, 7] },
+          { te: "te.calling_stone", at: [5, 6] },
+        ],
+      },
     ]);
     const azalea = tileEntities.find((te) => te.id === "te.azalea");
     expect(azalea?.sprite).toBe("te.azalea.bud");

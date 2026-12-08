@@ -254,6 +254,17 @@ export const skyTileEntities = [
     looks: { awake: "te.waystone.awake" },
     tags: ["sky"],
   }),
+  // The Calling Stones (call 33): stood by the third Blooming, asleep until
+  // the callings wake them in v0.7. Nothing breaks them.
+  defineTileEntity({
+    id: "te.calling_stone",
+    name: "te.calling_stone.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    components: [],
+    sprite: "te.waystone.idle@calling",
+    tags: ["sky"],
+  }),
 ] as const;
 
 /** A plain item. Names and descriptions follow the id. */

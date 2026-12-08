@@ -5446,6 +5446,13 @@
         "metal_3": "ink_3",
         "metal_4": "stone_3",
         "grass_3": "warm_2"
+      },
+      "cloud": {
+        "metal_1": "sky_1",
+        "metal_2": "sky_2",
+        "metal_3": "sky_3",
+        "metal_4": "sky_4",
+        "grass_3": "glow_2"
       }
     }
   },
@@ -7101,6 +7108,15 @@
         "sky_1": "stone_1",
         "sky_2": "stone_2",
         "sky_3": "stone_3"
+      }
+    }
+  },
+  "te.waystone.idle": {
+    "variants": {
+      "calling": {
+        "stone_3": "grass_3",
+        "stone_4": "grass_4",
+        "stone_5": "grass_5"
       }
     }
   }
