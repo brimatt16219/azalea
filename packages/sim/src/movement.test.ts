@@ -324,3 +324,48 @@ describe("gliding with the Gust Cloak (D-195)", () => {
     expect(next.x).toBeGreaterThan(9);
   });
 });
+
+describe("the glider and cloud boots (D-197)", () => {
+  const glider = { ...config, glideDrop: 3 };
+  const glideWalk = (view: ZoneView, ticks: number, cfg: typeof config) => {
+    let next = start(3.5);
+    for (let i = 0; i < ticks; i++) {
+      next = stepMovement(next, { dx: 1, dy: 0, leap: false, dtMs: TICK_MS }, view, cfg);
+    }
+    return next;
+  };
+
+  test("held, it reaches 3 tiles for each layer it drops", () => {
+    // Ground at layer 8 to x 4, then the void, then ground two layers lower from x 11.
+    const view = makeView([strip(0, 4), strip(11, 16, 6)]);
+    const end = glideWalk(view, 80, glider);
+    expect(end.glide).toBeUndefined();
+    expect(end.fallMs).toBe(0);
+    expect(end.h).toBe(14);
+    expect(end.x).toBeGreaterThan(11);
+  });
+
+  test("too far for the drop: the edge guard holds the body back", () => {
+    // Two layers down is 6 tiles; this ground lies 7 tiles past the edge.
+    const view = makeView([strip(0, 4), strip(12, 16, 6)]);
+    const end = glideWalk(view, 80, glider);
+    expect(end.fallMs).toBe(0);
+    expect(end.x).toBeLessThan(5);
+  });
+
+  test("on the level it reaches 3 tiles, as one layer would", () => {
+    expect(glideWalk(makeView([strip(0, 4), strip(8, 14)]), 60, glider).x).toBeGreaterThan(8);
+    expect(glideWalk(makeView([strip(0, 4), strip(9, 14)]), 60, glider).x).toBeLessThan(5);
+  });
+
+  test("cloud boots hop up a whole block without stairs", () => {
+    const wall = makeView([strip(0, 9), { block: "block.heartwood_planks", from: [3, 1, 9] }]);
+    const boots = { ...config, maxStepUpHalf: config.maxStepUpHalf + 1 };
+    let next = start();
+    for (let i = 0; i < 10; i++) {
+      next = stepMovement(next, { dx: 1, dy: 0, leap: false, dtMs: TICK_MS }, wall, boots);
+    }
+    expect(next.h).toBe(20);
+    expect(next.x).toBeGreaterThan(3);
+  });
+});

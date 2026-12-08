@@ -2629,7 +2629,8 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * How we walk and roll right now, from everything the host counts: what we
-   * hold, the season and weather, what we wear and the statuses on us.
+   * hold, the season and weather, what we wear, the statuses on us and the
+   * item in hand.
    */
   private paceNow() {
     const { mirror } = this.link;
@@ -2647,6 +2648,8 @@ export class WorldScene extends Phaser.Scene {
         stack ? (lookups.item(stack.item)?.accessory?.effects ?? []) : [],
       ),
       ...(me?.statuses ?? []).flatMap((id) => lookups.status(id)?.effects ?? []),
+      // What the held item gives while held (the glider, D-197).
+      ...(lookups.item(mirror.inventory[mirror.selected]?.item ?? "")?.held?.effects ?? []),
     ]);
   }
 

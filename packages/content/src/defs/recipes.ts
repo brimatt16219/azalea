@@ -1,3 +1,4 @@
+import { roostRecipes } from "./galeRoost";
 import { combatRecipes } from "./combat";
 import { craftsRecipes } from "./crafts";
 import { kitchenRecipes } from "./kitchen";
@@ -834,4 +835,5 @@ export const recipes = [
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,
+  ...roostRecipes,
 ] as const;

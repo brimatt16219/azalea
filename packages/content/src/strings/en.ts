@@ -5542,6 +5542,28 @@ export const en = {
   "quest.gale.the_squall_matron.name": "The Squall Matron",
   "quest.gale.the_squall_matron.text":
     "Glide to her nest at the top of the tower and soothe the Squall Matron.",
+  "item.stormglass.name": "Stormglass",
+  "item.stormglass.desc": "Sand the lightning caught on Storm Reef. It hums a little in your hand.",
+  "item.stormglass_window.name": "Stormglass window",
+  "item.stormglass_window.desc":
+    "A window of stormglass in a frame. The sky behind it always looks like weather.",
+  "block.stormglass_window.name": "Stormglass window",
+  "item.glider.name": "Glider",
+  "item.glider.desc":
+    "Hold it and step off a high edge: it carries you 3 tiles for every layer you drop.",
+  "item.cloud_boots.name": "Cloud boots",
+  "item.cloud_boots.desc":
+    "Soft as a cloud and twice as springy. Hop up a whole block without stairs.",
+  "item.stormglass_edge.name": "Stormglass edge",
+  "item.stormglass_edge.desc": "A blade of stormglass. Its sparks jump to whoever stands near.",
+  "weapon.stormglass_edge.name": "Stormglass edge",
+  "weapon.stormglass_edge.desc":
+    "Slashes, and now and then sends a spark jumping between two creatures.",
+  "item.storm_crossbow.name": "Storm crossbow",
+  "weapon.storm_crossbow.name": "Storm crossbow",
+  "item.storm_crossbow.desc": "Its bolts carry the storm along with them.",
+  "weapon.storm_crossbow.desc": "A bolt that jumps on to three more creatures near the first.",
+  "te.lightning_rod.name": "Lightning rod",
 } as const;
 
 export type StringKey = keyof typeof en;

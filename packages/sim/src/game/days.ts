@@ -18,7 +18,7 @@ import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
 import { animalsMorning } from "./ranch";
 import { petsMorning } from "./pets";
-import { rainFall } from "./machines";
+import { rainFall, weatherMachines } from "./machines";
 import { seasonOf } from "./skills";
 import { solveAllTorque, windFor } from "./torque";
 import { HOME_ZONE } from "@azalea/content";
@@ -136,6 +136,7 @@ export function setWeather(draft: Draft, today: string, current = draft.weather.
   };
   draft.almanacDirty = true;
   if (draft.raining) for (const zone of eachZone(draft)) rainWets(draft, zone);
+  for (const zone of eachZone(draft)) weatherMachines(draft, zone);
 }
 
 // Modifiers a character holds for a while

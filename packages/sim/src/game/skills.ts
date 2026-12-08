@@ -191,6 +191,9 @@ export function statOf(
   for (const status of player.statuses) {
     effects.push(...(draft.lookups.status(status.id)?.effects ?? []));
   }
+  // What the held item gives while it is held (the glider, D-197).
+  const inHand = player.inventory[player.selected];
+  if (inHand) effects.push(...(draft.lookups.item(inHand.item)?.held?.effects ?? []));
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;

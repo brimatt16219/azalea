@@ -647,8 +647,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           for (const one of chest.items ?? []) add(haveItems, one.item);
           if (chest.loot) addLoot(chest.loot);
         }
-        // The breakable blocks its map lays (an island's own wood and stone, 5.6).
+        // The breakable blocks its map lays (an island's own wood and stone, 5.6),
+        // and the machines it stands, which work like any (Storm Reef's lightning rods, D-197).
         for (const column of Object.values(room.legend)) {
+          const piece = column.te ? tileEntitiesById.get(column.te) : undefined;
+          if (piece?.components.some((c) => c.kind === "processor"))
+            add(worldTileEntities, piece.id);
           for (const id of column.blocks ?? []) {
             const block = blocksById.get(id);
             if (block && !block.unbreakable) addLoot(block.drops);
