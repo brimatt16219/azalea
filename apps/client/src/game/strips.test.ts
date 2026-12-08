@@ -465,4 +465,45 @@ describe("leaves with holes, and see-through water (D-068)", () => {
     expect(foam).toHaveLength(4);
     for (const face of foam) expect(face.anim).toBe("block.water.edge.top");
   });
+
+  test("a slab has edges: it joins slabs, not the full block beside it, and its front is the lower half (issue 167)", () => {
+    const slab = "block.cobble_slab";
+    const world = grid([
+      [0, 0, 0, slab],
+      [1, 0, 0, slab],
+      [2, 0, 0, "block.dirt"],
+    ]);
+    const faces = buildStrip(world, shipped, 0, 0).filter((face) => face.x < 2);
+    // Over nothing, each half of each front is a 6 pixel piece of the slab's own edge set.
+    const fronts = faces.filter((face) => face.kind === "front");
+    expect(fronts).toHaveLength(4);
+    for (const face of fronts) {
+      expect(face.frame.startsWith("block.cobble_slab.edge.front@")).toBe(true);
+      expect(face.frame.endsWith(`,8,${LAYER / 2}`)).toBe(true);
+      expect(face.height).toBe(LAYER / 2);
+    }
+    // The tops are cut in quarters. In a field of slabs the tops go on where
+    // two slabs meet, and end at the dirt, which stands half a layer higher.
+    const field = grid(
+      [0, 1, 2].flatMap((y) => [
+        [0, y, 0, slab] as const,
+        [1, y, 0, slab] as const,
+        [2, y, 0, "block.dirt"] as const,
+      ]),
+    );
+    const tops = buildStrip(field, shipped, 0, 1).filter(
+      (face) => face.kind === "top" && face.x < 2,
+    );
+    for (const face of tops) expect(face.py).toBeGreaterThanOrEqual(topPy(1, 0) + LAYER / 2);
+    const quarter = (px: number) => tops.filter((face) => face.px === px).map((face) => face.frame);
+    expect(quarter(8).every((frame) => frame.startsWith("block.cobblestone.top"))).toBe(true);
+    expect(quarter(16).every((frame) => frame.startsWith("block.cobblestone.top"))).toBe(true);
+    expect(quarter(24).some((frame) => frame.startsWith("block.cobblestone.edge.top"))).toBe(true);
+    // A rope bridge stays as drawn.
+    const bridge = buildStrip(grid([[0, 0, 0, "block.rope_bridge"]]), shipped, 0, 0);
+    expect(bridge.map((face) => face.frame)).toEqual([
+      "block.rope_bridge.front",
+      "block.rope_bridge.top",
+    ]);
+  });
 });

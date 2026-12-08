@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import { EMPTY_GRID, setBlocks, type Grid } from "@azalea/sim";
 import {
+  FRONT_SHADE,
+  faceTint,
   ambientAt,
   darkness,
   depthTint,
@@ -182,5 +184,16 @@ describe("shadows under things (11.2)", () => {
     expect(at(23).alpha).toBeLessThan(at(12).alpha);
     expect(at(23).alpha).toBeGreaterThan(0.1);
     expect(at(23).stretch).toBe(1);
+  });
+});
+
+describe("tops and fronts (issue 167)", () => {
+  test("a front is a step darker than a top, with lighting full or not", () => {
+    for (const shaded of [true, false]) {
+      const top = faceTint({ kind: "top", z: 9 }, 8, shaded) >> 16;
+      const front = faceTint({ kind: "front", z: 9 }, 8, shaded) >> 16;
+      expect(front).toBe(Math.round((top / 255) * FRONT_SHADE * 255));
+    }
+    expect(faceTint({ kind: "top", z: 9 }, 8, false)).toBe(0xffffff);
   });
 });
