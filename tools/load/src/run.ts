@@ -55,6 +55,8 @@ export interface LoadReport {
   creatures: { peak: number; mean: number };
   /** Wall time of one banked hour (72,000 ticks of catch-up) on the same island, in milliseconds. */
   bankedHourMs: number;
+  /** How far the island's trains ran, in tiles, summed over every cart (v0.5 spec, 14). */
+  trainTiles: number;
 }
 
 /**
@@ -488,6 +490,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   const ticks = Math.round((options.seconds * 1000) / TICK_MS);
   const times = new Float64Array(ticks);
   let blocks = countBlocks();
+  let trainTiles = 0;
   for (let tick = 0; tick < ticks; tick++) {
     now += TICK_MS;
     const startedAt = options.clock();
@@ -546,6 +549,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     if (after < blocks) transport.broken += blocks - after;
     if (after > blocks) transport.placed += after - blocks;
     blocks = after;
+    for (const cart of zone().carts ?? []) trainTiles += (cart.speed * TICK_MS) / 1000;
     // Lets a save that has started finish, as the event loop would between real ticks.
     if (tick % 20 === 0) await host.settled();
   }
@@ -587,6 +591,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
       mean: transport.creatures.total / Math.max(1, transport.creatures.syncs),
     },
     bankedHourMs,
+    trainTiles,
   };
 }
 

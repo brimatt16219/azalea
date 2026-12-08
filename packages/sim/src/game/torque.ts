@@ -237,22 +237,44 @@ export function hasTorque(draft: Draft, zone: ZoneDraft, entity: TileEntity): bo
   return false;
 }
 
+/**
+ * The networks a zone draft has found, by the cell key of each member, kept
+ * while no tile entity in the zone comes, goes or changes kind. A catch-up
+ * finishes thousands of jobs on one network and needs to walk it only once.
+ */
+const found = new WeakMap<ZoneDraft, { shapes: number; members: Map<string, readonly string[]> }>();
+
 /** Every Torque piece joined to a first one, on their four sides. */
 function networkOf(zone: ZoneDraft, first: TileEntity, done: Set<string>): TileEntity[] {
-  const members: TileEntity[] = [];
-  const queue: TileEntity[] = [first];
-  done.add(cellKey(first.x, first.y, first.z));
-  while (queue.length > 0) {
-    const entity = queue.shift() as TileEntity;
-    members.push(entity);
-    for (const [dx, dy] of SIDES) {
-      const next = zone.entity(entity.x + dx, entity.y + dy, entity.z);
-      if (!next || !torqueNode(zone, next)) continue;
-      const key = cellKey(next.x, next.y, next.z);
-      if (done.has(key)) continue;
-      done.add(key);
-      queue.push(next);
+  let known = found.get(zone);
+  if (!known || known.shapes !== zone.entityShapes) {
+    known = { shapes: zone.entityShapes, members: new Map() };
+    found.set(zone, known);
+  }
+  const firstKey = cellKey(first.x, first.y, first.z);
+  let keys = known.members.get(firstKey);
+  if (!keys) {
+    const walked: string[] = [firstKey];
+    const seen = new Set(walked);
+    for (let at = 0; at < walked.length; at++) {
+      const entity = zone.entityAt(walked[at] as string) as TileEntity;
+      for (const [dx, dy] of SIDES) {
+        const next = zone.entity(entity.x + dx, entity.y + dy, entity.z);
+        if (!next || !torqueNode(zone, next)) continue;
+        const key = cellKey(next.x, next.y, next.z);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        walked.push(key);
+      }
     }
+    keys = walked;
+    for (const key of walked) known.members.set(key, walked);
+  }
+  const members: TileEntity[] = [];
+  for (const key of keys) {
+    done.add(key);
+    const entity = zone.entityAt(key);
+    if (entity) members.push(entity);
   }
   return members;
 }

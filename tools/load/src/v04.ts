@@ -97,7 +97,7 @@ function setEntity(world: World, cell: Cell, change: (entity: TileEntity) => Til
 }
 
 /** Times each of `ticks` ticks, with what the players do before each. */
-function timeTicks(
+export function timeTicks(
   world: World,
   ticks: number,
   clock: () => number,
@@ -118,7 +118,7 @@ function timeTicks(
  * is taken at its fastest over the runs: a tick that is really slow is slow
  * every time, and a moment when the machine was busy elsewhere is not.
  */
-function scene(runs: readonly Float64Array[]): SceneTimes {
+export function scene(runs: readonly Float64Array[]): SceneTimes {
   const first = runs[0];
   if (!first) return { meanMs: 0, worstMs: 0 };
   let total = 0;

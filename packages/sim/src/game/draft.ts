@@ -3,13 +3,7 @@ import { SIM_TICK_RATE, type Balance } from "../context";
 import { moveConfig, settleBody, type MoveConfig } from "../movement";
 import type { Rng } from "../rng";
 import { ZONE_LAYERS, blockAt, cellKey, setBlocks, type Grid } from "../world/grid";
-import {
-  withTileEntity,
-  withoutTileEntity,
-  type ItemStack,
-  type TileEntities,
-  type TileEntity,
-} from "../world/tileEntities";
+import { type ItemStack, type TileEntities, type TileEntity } from "../world/tileEntities";
 import { viewZone, type ZoneBounds, type ZoneView } from "../world/zone";
 import { addStacks, canMerge, makeStacks } from "./inventory";
 import { freshTool } from "./tools";
@@ -98,7 +92,16 @@ export function componentOf<K extends ComponentDef["kind"]>(
  */
 export class ZoneDraft {
   grid: Grid;
-  tileEntities: TileEntities;
+  /**
+   * The tile entities as the step began, and what the step changed since
+   * (null for one taken away). A step that changes many pieces (a Torque
+   * network of 200, v0.5 spec 14) writes each change in place here, and the
+   * whole map is made once, when something reads all of it. A map handed out
+   * is never changed afterwards, so a loop over it sees the step as it was.
+   */
+  private entitiesBase: TileEntities;
+  private readonly entityChanges = new Map<string, TileEntity | null>();
+  private entitiesMerged: TileEntities | null = null;
   bounds: ZoneBounds;
   readonly spawn: ZoneState["spawn"];
   events: readonly ScheduledEvent[];
@@ -129,6 +132,12 @@ export class ZoneDraft {
    * near one of them looks at its pattern again when the step settles (6.2).
    */
   readonly reshaped: { x: number; y: number; z: number }[] = [];
+  /**
+   * Counts the times a tile entity came, went or changed kind in this draft,
+   * so what is worked out from which pieces stand where (a Torque network's
+   * members) can be kept until it changes.
+   */
+  entityShapes = 0;
   /** Every cell whose block or tile entity changed in this step, for the undo lists (6.12). */
   readonly edited = new Set<string>();
 
@@ -138,7 +147,7 @@ export class ZoneDraft {
     private readonly draft: Draft,
   ) {
     this.grid = base.grid;
-    this.tileEntities = base.tileEntities;
+    this.entitiesBase = base.tileEntities;
     this.bounds = base.bounds;
     this.spawn = base.spawn;
     this.events = base.events;
@@ -243,8 +252,34 @@ export class ZoneDraft {
     return this.draft.lookups.blockTable.idOf(blockAt(this.grid, x, y, z));
   }
 
+  /** Every tile entity of the zone as it is now. */
+  get tileEntities(): TileEntities {
+    if (this.entityChanges.size === 0) return this.entitiesBase;
+    if (this.entitiesMerged) return this.entitiesMerged;
+    const merged = new Map(this.entitiesBase);
+    for (const [key, entity] of this.entityChanges) {
+      if (entity) merged.set(key, entity);
+      else merged.delete(key);
+    }
+    this.entitiesMerged = merged;
+    return merged;
+  }
+
   entity(x: number, y: number, z: number): TileEntity | undefined {
-    return this.tileEntities.get(cellKey(x, y, z));
+    return this.entityAt(cellKey(x, y, z));
+  }
+
+  /** The tile entity at a cell key (`cellKey`). */
+  entityAt(key: string): TileEntity | undefined {
+    const changed = this.entityChanges.get(key);
+    if (changed !== undefined) return changed ?? undefined;
+    return this.entitiesBase.get(key);
+  }
+
+  /** Sets or takes away one tile entity, without copying the map (see `tileEntities`). */
+  private writeEntity(key: string, entity: TileEntity | null): void {
+    this.entityChanges.set(key, entity);
+    this.entitiesMerged = null;
   }
 
   entityDef(entity: TileEntity): TileEntityDef | undefined {
@@ -477,9 +512,12 @@ export class ZoneDraft {
    */
   putEntity(entity: TileEntity, report: "tileEntity" | "container" = "tileEntity"): void {
     const { x, y, z } = entity;
-    if (this.entity(x, y, z)?.def !== entity.def) this.reshaped.push({ x, y, z });
+    if (this.entity(x, y, z)?.def !== entity.def) {
+      this.reshaped.push({ x, y, z });
+      this.entityShapes++;
+    }
     this.edited.add(cellKey(x, y, z));
-    this.tileEntities = withTileEntity(this.tileEntities, entity);
+    this.writeEntity(cellKey(x, y, z), entity);
     this.dirty = true;
     if (report === "container") {
       this.draft.out.push({ type: "container", zoneId: this.id, x, y, z });
@@ -496,9 +534,10 @@ export class ZoneDraft {
     if (gone.state.helper) {
       this.spawnDrops(this.draft.stacksOf(gone.state.helper.id, 1), x + 0.5, y + 0.5, 2 * z);
     }
-    this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
+    this.writeEntity(cellKey(x, y, z), null);
     this.dirty = true;
     this.reshaped.push({ x, y, z });
+    this.entityShapes++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     const key = cellKey(x, y, z);
@@ -519,9 +558,10 @@ export class ZoneDraft {
    */
   liftEntity(x: number, y: number, z: number): void {
     if (!this.entity(x, y, z)) return;
-    this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
+    this.writeEntity(cellKey(x, y, z), null);
     this.dirty = true;
     this.reshaped.push({ x, y, z });
+    this.entityShapes++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     this.clearBreaking(cellKey(x, y, z));

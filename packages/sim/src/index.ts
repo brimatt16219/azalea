@@ -21,7 +21,7 @@ export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
 export { windFor, windOf } from "./game/torque";
 export { arriveDayOf, sailArea, sailDays } from "./game/sailing";
-export { completionOf, type Completion } from "./game/sky";
+export { buildIslandZone, completionOf, type Completion } from "./game/sky";
 export { EDDY_RUN, depthCap, maxDepth } from "./game/eddy";
 export {
   advanceTrain,

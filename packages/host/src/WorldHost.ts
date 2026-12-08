@@ -46,7 +46,6 @@ import {
   SIM_TICK_MS,
   SIM_TICK_RATE,
   bodyAt,
-  cartSpot,
   catchUp,
   chunkCoord,
   chunkKey,
@@ -55,7 +54,6 @@ import {
   filterText,
   moveConfig,
   standsAt,
-  stateTrackView,
   stepGame,
   ticks,
   viewZone,
@@ -78,6 +76,7 @@ import {
   markedSpot,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
+import { cartRecords } from "./cartSync";
 import { DEV_KITS, devKit } from "./devKits";
 import { TokenBucket } from "./rateLimiter";
 import {
@@ -98,7 +97,6 @@ import {
 import type { Storage } from "./storage";
 import type {
   SyncAnimal,
-  SyncCart,
   SyncCreature,
   SyncDrop,
   SyncPlayer,
@@ -2947,30 +2945,8 @@ export class WorldHost {
         ready: animal.ready !== null,
       });
     }
-    // Carts on track, with what a driver's prediction runs from (v0.5, 5.4).
-    const carts = new Map<string, SyncCart>();
-    for (const [zoneId, zone] of Object.entries(this.game.zones)) {
-      if (!zone.carts?.length) continue;
-      const view = stateTrackView(zone, (id) => LOOKUPS.tileEntityDef(id));
-      for (const cart of zone.carts) {
-        const spot = cartSpot(view, cart);
-        carts.set(`${zoneId}:${cart.id}`, {
-          zoneId,
-          item: cart.item,
-          ...spot,
-          cx: cart.x,
-          cy: cart.y,
-          cz: cart.z,
-          from: cart.from,
-          t: cart.t,
-          speed: cart.speed,
-          wind: cart.wind,
-          behind: cart.behind ?? -1,
-          riders: cart.riders.join(","),
-          throttle: cart.throttle,
-        });
-      }
-    }
+    // Carts on track, with what a driver's prediction runs from (v0.5, 5.4, D-199).
+    const carts = cartRecords(this.game.zones, LOOKUPS);
     this.options.transport.sync({
       creatures,
       animals,
