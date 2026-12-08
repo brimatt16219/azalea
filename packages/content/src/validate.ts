@@ -608,6 +608,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       checkBlock(`${path}.use.block`, item.use.block);
       checkTileEntity(`${path}.use.into`, item.use.into);
     }
+    if (item.use?.kind === "cart") {
+      checkSprite(`${path}.use.sprites.ew`, item.use.sprites.ew);
+      checkSprite(`${path}.use.sprites.ns`, item.use.sprites.ns);
+    }
+    if (item.use?.kind === "bridge") checkBlock(`${path}.use.block`, item.use.block);
     if (item.use?.kind === "animal") {
       const wanted = item.use.animal;
       if (!animals.some((one) => one.id === wanted)) {

@@ -948,6 +948,62 @@ export const balance = {
     /** A belt whose way is blocked (a full chest) tries again after this long. */
     retrySec: 2,
   },
+  /** Contraptions (5.3, 6.3). */
+  contraptions: {
+    /** Glued cells one base can move. */
+    maxCells: 64,
+    /** The glue reaches the nearest base this many tiles away. */
+    glueRange: 8,
+    /** Torque a base draws while it moves. */
+    tu: 16,
+    /** Seconds for a bearing's quarter turn, a piston's cell and a pulley's layer. */
+    turnSec: 2,
+    cellSec: 1,
+    layerSec: 1,
+    /** How far a piston (in poles) or a pulley (in layers) can move its cells. */
+    maxReach: 8,
+    /** A player standing in a cell the move needs makes it wait this long, then it is refused. */
+    waitSec: 3,
+  },
+  /** Carts (5.4, 6.4). Speeds in tiles a second. */
+  carts: {
+    hand: { seats: 1, slots: 9, speed: 3 },
+    engine: { seats: 1, slots: 0, speed: 6 },
+    rider: { seats: 2, slots: 0, speed: 0 },
+    cargo: { seats: 0, slots: 18, speed: 0 },
+    /** An engine's spring: one wind is one tile at full speed. */
+    spring: 600,
+    /** Wind a second at a winder at full share, and by hand crank. */
+    windWinder: 20,
+    windCrank: 2,
+    /** A winder draws this much Torque while it winds. */
+    winderTu: 8,
+    /** On a slope up, an engine slows this much per pulled cart. */
+    slopeSlow: 1,
+    /** Carts coupled behind one engine. */
+    couple: 5,
+  },
+  /** Track (5.4). */
+  track: {
+    /** A trestle may stand this many cells from the nearest track on a block. */
+    trestleSpan: 12,
+    /** A booster adds this much speed, up to `maxSpeed`. */
+    boost: 3,
+    maxSpeed: 9,
+  },
+  /** Getting about the sky (5.8). */
+  traversal: {
+    /** A rope bridge kit lays up to this many cells. */
+    bridge: 12,
+    /** Two zipline posts may stand this many tiles apart. */
+    zipline: 24,
+    /** A zipline carries a player this fast, in tiles a second. */
+    ziplineSpeed: 8,
+    grapple: 8,
+    cloakGlide: 4,
+    /** A glider loses one layer for this many tiles forward. */
+    gliderTiles: 3,
+  },
   /** Skill XP for the four skills of Gale (6.10). */
   skillXp: {
     /** Engineering: a Torque piece set down, a crank turned. */

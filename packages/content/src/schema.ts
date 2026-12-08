@@ -186,6 +186,24 @@ export const CHUNK_SIZE = 16;
 
 /** The four ways a block that `rotates` can face. North is up the screen. */
 export const FACINGS = ["n", "e", "s", "w"] as const;
+/** What moves a contraption (v0.5, 5.3). */
+export const CONTRAPTION_BASES = ["bearing", "piston", "pulley"] as const;
+export type ContraptionBase = (typeof CONTRAPTION_BASES)[number];
+/** The shapes of track (5.4). */
+export const TRACK_SHAPES = [
+  "straight",
+  "curve",
+  "slope",
+  "junction",
+  "booster",
+  "brake",
+  "buffer",
+  "trestle",
+] as const;
+export type TrackShape = (typeof TRACK_SHAPES)[number];
+/** The four carts (5.4). */
+export const CART_KINDS = ["hand", "engine", "rider", "cargo"] as const;
+export type CartKind = (typeof CART_KINDS)[number];
 export type Facing = (typeof FACINGS)[number];
 
 /** What a tool-like item does when used with the secondary action. */
@@ -273,6 +291,26 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * that far off. Held, it gives its item `light`. It does no damage.
    */
   z.strictObject({ kind: z.literal("lantern"), range: z.number().positive() }),
+  /**
+   * The glue tool (v0.5, 5.3): reusable. Aimed at a cell it marks or unmarks
+   * it for the nearest contraption base within `range` tiles.
+   */
+  z.strictObject({ kind: z.literal("glue"), range: z.number().positive() }),
+  /**
+   * A cart (5.4): set down on a track piece, it becomes a cart there. Its
+   * numbers are `balance.carts[cart]`; it is drawn going east and west, and
+   * going north and south.
+   */
+  z.strictObject({
+    kind: z.literal("cart"),
+    cart: z.enum(CART_KINDS),
+    sprites: z.strictObject({ ew: SpriteRefSchema, ns: SpriteRefSchema }),
+  }),
+  /**
+   * A rope bridge kit (5.8): used up at an edge aimed across a gap, it lays
+   * `block` over empty sky, up to `span` cells, to the first solid block.
+   */
+  z.strictObject({ kind: z.literal("bridge"), block: BlockIdSchema, span: count }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -899,6 +937,25 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    */
   z.strictObject({ kind: z.literal("belt"), slots: count }),
   z.strictObject({ kind: z.enum(["funnel", "splitter"]) }),
+  /**
+   * A contraption base (v0.5, 5.3): the glued cells beside it move as one. A
+   * bearing turns them a quarter, a piston slides them the way it faces (one
+   * cell per pole behind it), a pulley lifts and lowers them.
+   */
+  z.strictObject({ kind: z.literal("contraption"), base: z.enum(CONTRAPTION_BASES) }),
+  /** A piston's pole (5.3): each one in a line behind a piston lets it reach one cell further. */
+  z.strictObject({ kind: z.literal("pistonPole") }),
+  /** Pulled, runs the move of the contraption base beside it, then its reverse on the next pull. */
+  z.strictObject({ kind: z.literal("handle") }),
+  /**
+   * A piece of track (5.4), facing the way it was placed: carts run along it.
+   * A trestle may stand over open sky; a junction has a switch.
+   */
+  z.strictObject({ kind: z.literal("track"), shape: z.enum(TRACK_SHAPES) }),
+  /** Winds the spring of an engine cart stopped beside it, at its Torque share (5.4). */
+  z.strictObject({ kind: z.literal("winder") }),
+  /** A zipline post (5.8): `ride` at the higher of two joined posts carries a player to the lower. */
+  z.strictObject({ kind: z.literal("zipline") }),
   /** Tells the weather ahead (5.2): standing anywhere, it rolls the forecast. */
   z.strictObject({ kind: z.literal("weatherVane") }),
   z.strictObject({ kind: z.literal("growable"), species: SpeciesIdSchema }),
@@ -1414,6 +1471,15 @@ export const COUNTER_KINDS = [
   "seed_pods",
   /** A festival game won, by festival. */
   "festival_won",
+  // v0.5 stage B (5.13, the Works chapter): contraptions and carts.
+  /** A contraption move finished, by the base's tile entity. */
+  "contraption_moves",
+  /** A tile a cart travelled with a player aboard, by the cart's item. */
+  "cart_tiles",
+  /** A tile an engine travelled with three carts or more coupled behind it. */
+  "train_tiles",
+  /** A cart that ran over a booster. */
+  "boosts",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 

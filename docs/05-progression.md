@@ -56,7 +56,7 @@ The game must be 100 percent completable by a single player.
 | Almanac, reward satchels, first skills | Guidance and growth | this chapter |
 
 - Signature structure: the Kiln Yard (kiln, stone spring and orchard terrace).
-- Capstone: island of 150 or more tiles across at least 3 land plots, a working stone spring, a kiln, 3 resource trees, 10 different crops or flowers grown, one bed per online player, then the Sprout dungeon island cleared (boss: the Great Puffbun, name to confirm). The dungeon joins the capstone in v0.4, when combat arrives (D-070).
+- Capstone: island of 150 or more tiles across at least 3 land plots, a working stone spring, a kiln, 3 resource trees, 8 different crops or flowers grown (was 10, D-156), one bed per online player, then the Sprout dungeon island cleared (boss: the Great Puffbun, name to confirm). The dungeon joins the capstone in v0.4, when combat arrives (D-070).
 - The Blooming brings: Fern (gardener), Bram (mason), Pip (courier), Wren (orchardist), the Sprout Day festival, the notice board.
 
 ## Bloom 2: Hearth

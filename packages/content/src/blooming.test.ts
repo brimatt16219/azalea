@@ -204,7 +204,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       { standing: "te.stone_spring", atLeast: 1 },
       { standing: "te.kiln", atLeast: 1 },
       { count: "grown:resource_tree", atLeast: 3 },
-      { distinct: "harvested", atLeast: 10 },
+      { distinct: "harvested", atLeast: 8 },
       { standing: "te.bed", atLeast: 1, perPlayer: true },
     ]);
     expect(questOf("first_petal").objectives).toEqual([{ flag: "bloom.1" }]);
