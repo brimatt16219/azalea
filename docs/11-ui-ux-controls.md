@@ -38,7 +38,7 @@ A dedicated mode for comfortable construction, important on touch: grid overlay,
 - Top left: hearts, active buffs.
 - Top right: clock, day, season, weather icon, Pels, minimap.
 - Bottom center: hotbar (9 slots, 6 visible on narrow phones with swipe).
-- Left edge: pinned quests (up to 3), collapsible.
+- Left edge: pinned quests (up to 10, the list scrolls), collapsible.
 - Bottom left: chat (fades when idle).
 - Context prompt near the target ("Sieve", "Talk to Fern").
 - Toast pills for item gains and losses, stacked and merged (Chrysanthemum style).

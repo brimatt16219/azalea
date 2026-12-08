@@ -832,6 +832,8 @@ export const clientMessages = {
     z.strictObject({ seq, verb: z.literal("use"), slot }),
   ]),
   containerClose: z.strictObject({}),
+  /** Quick stack: put every bag stack the open container already holds into it (issue 179). */
+  stash: z.strictObject({ seq }),
   craft: z
     .strictObject({
       seq,
@@ -872,6 +874,10 @@ export const clientMessages = {
   /** Take the rewards of a quest the world has completed. */
   claimQuest: z.strictObject({ seq, questId: QuestIdSchema }),
   pinQuest: z.strictObject({ questId: QuestIdSchema, pinned: z.boolean() }),
+  /** Take every completed quest's rewards that fit in the bag (issue 174). */
+  claimAll: z.strictObject({ seq }),
+  /** Pin several quests at once, as many as the cap allows (issue 175). */
+  pinQuests: z.strictObject({ questIds: z.array(QuestIdSchema).min(1).max(64) }),
   /** Look at a land plot that has not risen: the answer is its `plotOffer`. */
   plotLook: z.strictObject({ seq, px: plotIndex, py: plotIndex }),
   /** Raise a plot with one of its offered features, for the Land Seed in `slot`. */
@@ -1061,6 +1067,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   undoPlace: "action",
   interact: "action",
   containerClose: "action",
+  stash: "action",
   craft: "action",
   repair: "action",
   toolBuild: "action",
@@ -1072,6 +1079,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   chat: "chat",
   claimQuest: "action",
   pinQuest: "action",
+  claimAll: "action",
+  pinQuests: "action",
   plotLook: "action",
   plotRaise: "action",
   sleepVote: "action",
@@ -1204,6 +1213,14 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("bloom"),
     data: z.strictObject({ index: z.number().int().min(1).max(5) }),
+  }),
+  /** A claim of every reward took `quests`; `waiting` did not fit in the bag (issue 174). */
+  z.strictObject({
+    kind: z.literal("claimed"),
+    data: z.strictObject({
+      quests: z.number().int().min(1),
+      waiting: z.number().int().min(0),
+    }),
   }),
   /** The food journal gave the player more hearts (v0.3, 6.1). */
   z.strictObject({

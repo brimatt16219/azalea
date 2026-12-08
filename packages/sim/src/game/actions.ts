@@ -25,7 +25,7 @@ import {
   type TileEntity,
 } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
-import { claimQuest, pinQuest, useItem } from "./almanac";
+import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -1182,6 +1182,44 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   return undefined;
 }
 
+/** The slots of what a character has open: a chest's, their locker's or the pup's bag. */
+function openSlots(zone: ZoneDraft, player: Player): Slots | undefined {
+  if (!player.open) return player.petOpen ? player.pet?.bag : undefined;
+  if (isLocker(zone, player.open)) return player.locker;
+  return zone.entity(player.open.x, player.open.y, player.open.z)?.state.container?.slots;
+}
+
+/**
+ * Quick stack (issue 179): every stack in the bag, past the hotbar, of an
+ * item the open container already holds goes into it, by the same rules as
+ * moving it by hand. What does not fit stays in the bag. A shipping crate is
+ * left alone, since putting things in it sells them.
+ */
+function stashMatching(draft: Draft, player: Player, zone: ZoneDraft): Outcome {
+  const chest = player.open ? zone.entity(player.open.x, player.open.y, player.open.z) : undefined;
+  if (!openSlots(zone, player)) return "not_allowed";
+  if (chest && sells(zone, chest)) return "not_allowed";
+  let moved = 0;
+  let full = false;
+  for (let slot = draft.balance.inventory.hotbarSlots; slot < player.inventory.length; slot++) {
+    const me = draft.player(player.profileId) ?? player;
+    const stack = me.inventory[slot];
+    const held = openSlots(zone, me);
+    if (!stack || !held?.some((one) => one?.item === stack.item)) continue;
+    const reject = moveItem(draft, me, zone, {
+      type: "moveItem",
+      profileId: me.profileId,
+      from: { c: "inv", slot },
+      to: { c: "container", slot: -1 },
+      count: stack.count,
+    });
+    if (reject === undefined) moved++;
+    else if (reject === "inventory_full") full = true;
+  }
+  if (moved > 0) return undefined;
+  return full ? "inventory_full" : "missing_items";
+}
+
 function dropItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"dropItem">): Outcome {
   if (!validSlot(player.inventory, a.slot) || !Number.isInteger(a.count)) return "not_allowed";
   const taken = takeFromSlot(player.inventory, a.slot, a.count);
@@ -1389,12 +1427,18 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return toolModify(draft, player, zone, action);
     case "moveItem":
       return moveItem(draft, player, zone, action);
+    case "stash":
+      return stashMatching(draft, player, zone);
     case "dropItem":
       return dropItem(draft, player, zone, action);
     case "useItem":
       return useItem(draft, player, action.slot);
     case "claimQuest":
       return claimQuest(draft, player, action.questId);
+    case "claimAll":
+      return claimAllQuests(draft, player);
+    case "pinQuests":
+      return pinQuests(draft, player, action.questIds);
     case "plotLook":
       return plotLook(draft, player, action.px, action.py);
     case "plotRaise":

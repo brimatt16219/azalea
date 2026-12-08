@@ -1322,6 +1322,12 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), { type: "vitalsDelta", payload: delta });
           break;
         }
+        case "claimed":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "claimed", data: { quests: event.quests, waiting: event.waiting } },
+          });
+          break;
         case "varietyHeart":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
@@ -2028,6 +2034,9 @@ export class WorldHost {
       case "containerClose":
         act({ type: "containerClose", profileId });
         return;
+      case "stash":
+        act({ type: "stash", profileId }, message.payload.seq);
+        return;
       case "craft": {
         const { seq, recipeId, count, x, y, z, villager } = message.payload;
         const station =
@@ -2104,6 +2113,12 @@ export class WorldHost {
         act({ type: "pinQuest", profileId, questId, pinned });
         return;
       }
+      case "claimAll":
+        act({ type: "claimAll", profileId }, message.payload.seq);
+        return;
+      case "pinQuests":
+        act({ type: "pinQuests", profileId, questIds: message.payload.questIds });
+        return;
       case "sleepVote":
         act({ type: "sleepVote", profileId });
         return;

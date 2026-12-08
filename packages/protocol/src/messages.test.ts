@@ -49,6 +49,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   chat: { seq: 1, text: "hello!" },
   claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
   pinQuest: { questId: "quest.sprout.timber", pinned: true },
+  claimAll: { seq: 1 },
+  stash: { seq: 1 },
+  pinQuests: { questIds: ["quest.sprout.timber"] },
   sleepVote: { stayUp: true },
   cook: { seq: 4, ...cell },
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
@@ -96,9 +99,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 57 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 60 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(57);
+    expect(types).toHaveLength(60);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -745,8 +748,9 @@ describe("server messages (7.2)", () => {
     expect(parses("questDelta", { ...delta, done: ["first_leaves"] })).toBe(false);
     expect(parses("questDelta", { ...delta, progress: { "quest.sprout.timber": [] } })).toBe(false);
     expect(parses("questDelta", { ...delta, progress: { timber: [1] } })).toBe(false);
-    const four = ["quest.a.a", "quest.a.b", "quest.a.c", "quest.a.d"];
-    expect(parses("questDelta", { ...delta, pins: four })).toBe(false);
+    const eleven = Array.from({ length: 11 }, (_, i) => `quest.a.q${i}`);
+    expect(parses("questDelta", { ...delta, pins: eleven })).toBe(false);
+    expect(parses("questDelta", { ...delta, pins: eleven.slice(1) })).toBe(true);
     expect(parses("flagDelta", { set: [] })).toBe(false);
     const skill = GOOD_SERVER.skillDelta as object;
     expect(parses("skillDelta", { ...skill, level: 51 })).toBe(false);
@@ -911,8 +915,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 50", () => {
-  expect(PROTOCOL_VERSION).toBe(52);
+test("the protocol is at version 53", () => {
+  expect(PROTOCOL_VERSION).toBe(53);
 });
 
 describe("bindings (12)", () => {

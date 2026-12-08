@@ -316,7 +316,7 @@ export const balance = {
   },
   almanac: {
     /** Quests a character can pin to the HUD. */
-    pins: 3,
+    pins: 10,
     /** How often the slow objectives (tiles, plots, beds per player) are counted. */
     censusEverySec: 5,
   },

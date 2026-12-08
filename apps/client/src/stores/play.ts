@@ -399,6 +399,8 @@ export interface PlayState {
   modifyTool(tool: number, item: number): void;
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
+  /** Quick stack: every bag stack the open container already holds goes in (issue 179). */
+  stash(): void;
   /** Moves a whole stack between the bag and the open machine. */
   machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
@@ -415,7 +417,11 @@ export interface PlayState {
   /** "Stay up": ends the vote on sleeping through the night. */
   stayUp(): void;
   claim(questId: string): void;
+  /** Takes every reward waiting, as many as fit in the bag (issue 174). */
+  claimAll(): void;
   pin(questId: string, pinned: boolean): void;
+  /** Pins these quests, as many as the cap allows (issue 175). */
+  pinAll(questIds: readonly string[]): void;
   foldPins(folded: boolean): void;
   /** Opens the recipe lookup for an item, remembering the screen it came from. */
   lookUp(item: string): void;
@@ -1409,6 +1415,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
                 }
                 if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
+                if (event.kind === "claimed") {
+                  const { quests, waiting } = event.data;
+                  if (waiting > 0)
+                    get().toast("ui.toast.claimedWaiting", { count: quests, waiting });
+                  else get().toast("ui.toast.claimed", { count: quests });
+                }
                 if (event.kind === "cafeOpened") {
                   const n = event.data.menu.length;
                   if (n === 0) addToast({ ...PLAIN, key: "ui.toast.cafeEmpty", vars: {} });
@@ -1789,6 +1801,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           payload: { seq: link.nextSeq(), from, to, count: Math.min(stack.count, 99) },
         });
       },
+      stash() {
+        if (!link) return;
+        link.send({ type: "stash", payload: { seq: link.nextSeq() } });
+      },
       machineMove(from, to) {
         const { machine } = get();
         if (!link || !machine) return;
@@ -1865,9 +1881,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link) return;
         link.send({ type: "claimQuest", payload: { seq: link.nextSeq(), questId } });
       },
+      claimAll() {
+        if (!link) return;
+        link.send({ type: "claimAll", payload: { seq: link.nextSeq() } });
+      },
       pin(questId, pinned) {
         if (!link) return;
         link.send({ type: "pinQuest", payload: { questId, pinned } });
+      },
+      pinAll(questIds) {
+        if (!link || questIds.length === 0) return;
+        link.send({ type: "pinQuests", payload: { questIds: questIds.slice(0, 64) } });
       },
       foldPins: (pinsFolded) => set({ pinsFolded }),
       lookUp(item) {
