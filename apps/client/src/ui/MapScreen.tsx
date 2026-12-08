@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay, useWorldView } from "../services";
 import { floorMap, hasDungeonMap } from "./dungeonNotes";
+import { IslandMapView } from "./IslandMapView";
 import { Sheet } from "./Sheet";
 
 /** How many screen pixels a tile of the floor takes on the map. */
@@ -24,6 +25,14 @@ export function MapScreen() {
   const def = dungeon ? lookups.dungeon(dungeon.dungeon) : undefined;
   const floorName = map ? (def?.floors[map.floor]?.name as StringKey | undefined) : undefined;
 
+  // Away from a dungeon, the map is of the island we are on (issue #171).
+  if (!dungeon && link) {
+    return (
+      <Sheet title={t("ui.map.title")} onClose={close}>
+        <IslandMapView link={link} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet title={floorName ? t(floorName) : t("ui.map.title")} onClose={close}>
       {!map ? (
