@@ -36,8 +36,12 @@ describe("the sky caravan over messages (acceptance 193)", () => {
     expect(docked?.caravan?.trades).toHaveLength(balance.caravan.stock);
     // A new island is only tidy, well under two stars: every trade is from the first tier.
     expect(a.got("rating").slice(-1)[0]?.stars).toBeLessThan(2);
+    // Home lies in Home Skies, whose own wares come too (D-190).
     const firstTier = content.recipes.filter(
-      (one) => one.station === "station.caravan" && !one.requires,
+      (one) =>
+        one.station === "station.caravan" &&
+        (!one.requires ||
+          ("region" in one.requires && one.requires.region === "region.home_skies")),
     );
     for (const id of docked?.caravan?.trades ?? []) {
       expect(firstTier.some((one) => one.id === id)).toBe(true);

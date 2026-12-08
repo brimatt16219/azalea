@@ -307,8 +307,8 @@ describe("the sky caravan (5.4)", () => {
     );
     for (const id of visit?.trades ?? []) {
       const recipe = stock.find((one) => one.id === id);
-      // A new island has no stars, so only the trades with no tier come.
-      expect(recipe?.requires).toBeUndefined();
+      // A new island has no stars, so only the trades with no tier come, and Home Skies' own (D-190).
+      expect([undefined, { region: "region.home_skies" }]).toContainEqual(recipe?.requires);
     }
     const trade = visit?.trades[0];
     if (!trade) throw new Error("no trade");

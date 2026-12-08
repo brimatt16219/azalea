@@ -1068,6 +1068,8 @@ export const balance = {
     helmGears: 4,
     /** Marlow's sailing song: the next voyage of home is this much quicker. */
     songMul: 1.15,
+    /** An island's crops and flowers grow this much faster in their own region (5.11, D-191). */
+    regionGrowth: 0.25,
     /** A dock's boat carries this many. */
     boatRiders: 4,
     /** A voyage lasts this many seconds for each unit of distance on the chart (0 to 1 across)... */

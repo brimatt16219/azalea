@@ -153,3 +153,32 @@ describe("246: a new region brings its weather, drift, fish and caravan", () => 
     expect(windy(STORMS)).toBeGreaterThan(windy("region.home_skies"));
   });
 });
+
+describe("247: an island's crops and flowers grow a quarter faster in their own region", () => {
+  /** Ticks until the first growth step of what was planted from `seeds` at home in `region`. */
+  const firstStep = (seeds: string, region: string, ground = "block.farmland_wet") => {
+    const world = World.of([BIG_LAWN, { block: ground, from: [2, 1, 8] }], [], {
+      day: 1 + balance.time.daysPerSeason,
+      hour: 8,
+    });
+    world.state = { ...world.state, sky: { ...world.state.sky, region } };
+    world.join("a", 2.5, 2.5, [{ item: seeds, count: 1 }]);
+    expect(world.act("a", { type: "place", slot: 0, x: 2, y: 1, z: 9 })).toBeUndefined();
+    const event = world.zone.events.find((one) => one.key === "grow:2,1,9");
+    if (!event) throw new Error("no growth");
+    return event.atTick - world.state.tick;
+  };
+
+  test("a crop and a flower in their region, and not elsewhere", () => {
+    const home = firstStep("item.cactus_pear_seeds", "region.home_skies");
+    const own = firstStep("item.cactus_pear_seeds", TRADE);
+    expect(home / own).toBeCloseTo(1 + balance.sky.regionGrowth, 2);
+    // Another island's crop, and a crop of no island, grow at the plain pace there.
+    expect(firstStep("item.cactus_pear_seeds", SHALLOWS)).toBe(home);
+    expect(firstStep("item.wheat_seeds", TRADE)).toBe(
+      firstStep("item.wheat_seeds", "region.home_skies"),
+    );
+    const flower = (region: string) => firstStep("item.sun_daisy_seeds", region, "block.grass");
+    expect(flower("region.home_skies") / flower(TRADE)).toBeCloseTo(1.25, 2);
+  });
+});

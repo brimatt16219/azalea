@@ -94,8 +94,12 @@ function trade<const Who extends string, const Gives extends string>(
   });
 }
 
-/** Every crop Fern has seeds for, sold only in a season the crop grows in (5.10). */
+/**
+ * Every crop Fern has seeds for, sold only in a season the crop grows in
+ * (5.10). An island's crop is found on its island, not in Fern's shop (D-191).
+ */
 const FERN_SEEDS = species.flatMap((one) => {
+  if (one.kind === "crop" && "region" in one) return [];
   const seed = one.kind === "crop" ? one.unripeDrops?.rolls[0]?.item : undefined;
   const harvest = one.kind === "crop" ? one.harvest.rolls[0]?.item : undefined;
   if (!seed || !harvest || one.kind !== "crop") return [];

@@ -2859,6 +2859,18 @@
       },
       "sugar_beet": {
         "petal_3": "skin_6"
+      },
+      "cactuspear": {
+        "petal_3": "petal_5"
+      },
+      "ivymelon": {
+        "petal_3": "grass_3"
+      },
+      "snowpea": {
+        "petal_3": "sky_3"
+      },
+      "frostberry": {
+        "petal_3": "water_3"
       }
     }
   },
@@ -3015,12 +3027,35 @@
   "item.bean": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "snowpea": {
+        "leaf_1": "water_1",
+        "leaf_2": "water_3",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4"
+      }
+    }
   },
   "item.daisy": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "sundaisy": {
+        "metal_2": "warm_2",
+        "metal_4": "warm_3",
+        "metal_5": "warm_4",
+        "glow_1": "warm_5"
+      },
+      "edelweiss": {
+        "metal_2": "sky_2",
+        "metal_4": "sky_3",
+        "metal_5": "sky_4",
+        "glow_1": "metal_5",
+        "glow_2": "metal_5"
+      }
+    }
   },
   "item.clover": {
     "looks": [
@@ -3030,12 +3065,26 @@
   "item.bluebell": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "moonlily": {
+        "water_1": "sky_1",
+        "water_2": "sky_3",
+        "water_3": "sky_4"
+      }
+    }
   },
   "item.poppy": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "templerose": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_3",
+        "warm_3": "petal_4"
+      }
+    }
   },
   "item.marigold": {
     "looks": [
@@ -3065,17 +3114,41 @@
   "item.pepper": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "cactuspear": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3",
+        "warm_4": "petal_4",
+        "warm_5": "petal_5"
+      }
+    }
   },
   "item.pumpkin": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "ivymelon": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3",
+        "warm_4": "grass_4"
+      }
+    }
   },
   "item.strawberry": {
     "looks": [
       "mutation"
-    ]
+    ],
+    "variants": {
+      "frostberry": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_5": "sky_4"
+      }
+    }
   },
   "item.sugar_beet": {
     "looks": [
@@ -6330,6 +6403,108 @@
         "skin_3": "sky_3",
         "skin_4": "sky_4",
         "skin_5": "sky_4"
+      }
+    }
+  },
+  "crop.pepper.stage4": {
+    "variants": {
+      "cactuspear": {
+        "warm_3": "petal_4"
+      }
+    }
+  },
+  "crop.pumpkin.stage4": {
+    "variants": {
+      "ivymelon": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3",
+        "warm_4": "grass_4"
+      }
+    }
+  },
+  "crop.bean.stage4": {
+    "variants": {
+      "snowpea": {
+        "grass_3": "sky_3",
+        "grass_5": "sky_4"
+      }
+    }
+  },
+  "crop.strawberry.stage3": {
+    "variants": {
+      "frostberry": {
+        "warm_5": "water_4"
+      }
+    }
+  },
+  "crop.strawberry.stage4": {
+    "variants": {
+      "frostberry": {
+        "warm_1": "water_1",
+        "warm_2": "water_2"
+      }
+    }
+  },
+  "crop.bluebell.bloom": {
+    "variants": {
+      "moonlily": {
+        "water_1": "sky_1",
+        "water_2": "sky_3",
+        "water_3": "sky_4"
+      }
+    }
+  },
+  "item.bluebell_seeds": {
+    "variants": {
+      "moonlily": {
+        "water_2": "sky_3",
+        "water_3": "sky_4"
+      }
+    }
+  },
+  "crop.daisy.bloom": {
+    "variants": {
+      "sundaisy": {
+        "metal_2": "warm_2",
+        "metal_4": "warm_3",
+        "metal_5": "warm_4",
+        "glow_1": "warm_5"
+      },
+      "edelweiss": {
+        "metal_2": "sky_2",
+        "metal_4": "sky_3",
+        "metal_5": "sky_4",
+        "glow_1": "metal_5",
+        "glow_2": "metal_5"
+      }
+    }
+  },
+  "item.daisy_seeds": {
+    "variants": {
+      "sundaisy": {
+        "glow_1": "warm_4",
+        "metal_5": "warm_5"
+      },
+      "edelweiss": {
+        "glow_1": "sky_3",
+        "metal_5": "sky_4"
+      }
+    }
+  },
+  "crop.poppy.bloom": {
+    "variants": {
+      "templerose": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_3",
+        "warm_3": "petal_4"
+      }
+    }
+  },
+  "item.poppy_seeds": {
+    "variants": {
+      "templerose": {
+        "warm_2": "petal_3"
       }
     }
   }

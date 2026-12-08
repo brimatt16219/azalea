@@ -717,7 +717,17 @@ export const duneRooms = [
     doors: [],
     open: ["n", "s", "w"],
     spawns: [{ creature: "creature.sand_skitter", at: [7, 6] }],
-    chests: [{ at: [12, 3], items: [{ item: "item.sunstone", count: 3 }] }],
+    chests: [
+      {
+        at: [12, 3],
+        items: [
+          { item: "item.sunstone", count: 3 },
+          // The Atoll's own plants, to take home (D-191).
+          { item: "item.cactus_pear_seeds", count: 4 },
+          { item: "item.sun_daisy_seeds", count: 3 },
+        ],
+      },
+    ],
   }),
   defineRoom({
     id: "room.dune_palm_grove",

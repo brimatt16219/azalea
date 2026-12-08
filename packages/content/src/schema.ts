@@ -1267,6 +1267,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     unripeDrops: LootTableSchema,
     /** Given for a ripe harvest. */
     xp: XpSchema.optional(),
+    /** An island's crop grows `sky.regionGrowth` faster in this region (v0.5, 5.11). */
+    region: SkyRegionIdSchema.optional(),
   }),
   /**
    * A flower grows in one step and never needs water. Picking it in bloom
@@ -1282,6 +1284,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     /** Given when picked in bloom. */
     harvest: LootTableSchema,
     xp: XpSchema.optional(),
+    /** An island's flower blooms `sky.regionGrowth` faster in this region (v0.5, 5.11). */
+    region: SkyRegionIdSchema.optional(),
   }),
 ]);
 export type SpeciesDef = z.infer<typeof SpeciesDefSchema>;

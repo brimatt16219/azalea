@@ -1,3 +1,4 @@
+import { ISLAND_SEEDS } from "./islandCrops";
 import { balance } from "../balance";
 import {
   defineCaravan,
@@ -257,4 +258,8 @@ export const festivalRecipes = [
   inRegion(wares("region_sunstone", "item.sunstone", 300, 0), "region.trade_winds"),
   inRegion(wares("region_frost_crystal", "item.frost_crystal", 120, 0, 2), "region.shallows"),
   inRegion(wares("region_old_gear", "item.old_gear", 150, 0, 2), "region.storm_belt"),
+  // And the seeds of its islands' crops and flowers (D-191).
+  ...Object.entries(ISLAND_SEEDS).flatMap(([region, seeds]) =>
+    seeds.map((seed) => inRegion(wares(`region_${seed.slice(5)}`, seed, 40, 0, 4), region)),
+  ),
 ] as const;

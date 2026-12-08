@@ -5197,6 +5197,54 @@ export const en = {
   "wind.windy": "windy",
   "wind.gale": "a gale",
   "refuse.noSails": "Home needs sails on a mast bearing before it can set a heading.",
+  "item.cactus_pear.name": "Cactus pear",
+  "item.cactus_pear.desc":
+    "A sweet pink fruit from Dune Atoll's prickly bushes. Grows faster in the Trade Winds.",
+  "item.cactus_pear_seeds.name": "Cactus pear seeds",
+  "item.cactus_pear_seeds.desc":
+    "Plant in summer or autumn. The bush fruits again after each picking.",
+  "te.crop_cactus_pear.name": "Cactus pear",
+  "item.ivy_melon.name": "Ivy melon",
+  "item.ivy_melon.desc":
+    "A big green melon from the Ruins' creeping vines. Grows faster in the Trade Winds.",
+  "item.ivy_melon_seeds.name": "Ivy melon seeds",
+  "item.ivy_melon_seeds.desc": "Plant in summer. One melon to a vine.",
+  "te.crop_ivy_melon.name": "Ivy melon",
+  "item.snow_pea.name": "Snow pea",
+  "item.snow_pea.desc":
+    "Crisp pale pods that like the cold. Grows faster in the Shallows of Cloud.",
+  "item.snow_pea_seeds.name": "Snow pea seeds",
+  "item.snow_pea_seeds.desc": "Plant in winter or spring. It keeps on podding.",
+  "te.crop_snow_pea.name": "Snow pea",
+  "item.frost_berry.name": "Frost berry",
+  "item.frost_berry.desc":
+    "Blue berries with a rime of white, from Frost Spire. Grows faster in the Shallows of Cloud.",
+  "item.frost_berry_seeds.name": "Frost berry seeds",
+  "item.frost_berry_seeds.desc": "Plant in winter. It fruits again after each picking.",
+  "te.crop_frost_berry.name": "Frost berry",
+  "item.moon_lily.name": "Moon lily",
+  "item.moon_lily.desc":
+    "A pale lily of Mushroom Hollow that glows faintly at night. Blooms faster in Home Skies.",
+  "item.moon_lily_seeds.name": "Moon lily seeds",
+  "item.moon_lily_seeds.desc": "Plant on grass or soil. It blooms again after picking.",
+  "te.flower_moon_lily.name": "Moon lily",
+  "item.sun_daisy.name": "Sun daisy",
+  "item.sun_daisy.desc": "A bright orange daisy of Dune Atoll. Blooms faster in the Trade Winds.",
+  "item.sun_daisy_seeds.name": "Sun daisy seeds",
+  "item.sun_daisy_seeds.desc": "Plant on grass or soil. It blooms again after picking.",
+  "te.flower_sun_daisy.name": "Sun daisy",
+  "item.temple_rose.name": "Temple rose",
+  "item.temple_rose.desc":
+    "A deep pink rose from the Ancient Ruins' gardens. Blooms faster in the Trade Winds.",
+  "item.temple_rose_seeds.name": "Temple rose seeds",
+  "item.temple_rose_seeds.desc": "Plant on grass or soil. It blooms again after picking.",
+  "te.flower_temple_rose.name": "Temple rose",
+  "item.star_edelweiss.name": "Star edelweiss",
+  "item.star_edelweiss.desc":
+    "A silver star of a flower from the heights of Frost Spire. Blooms faster in the Shallows of Cloud.",
+  "item.star_edelweiss_seeds.name": "Star edelweiss seeds",
+  "item.star_edelweiss_seeds.desc": "Plant on grass or soil. It blooms again after picking.",
+  "te.flower_star_edelweiss.name": "Star edelweiss",
 } as const;
 
 export type StringKey = keyof typeof en;
