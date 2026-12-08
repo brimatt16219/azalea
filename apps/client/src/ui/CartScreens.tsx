@@ -1,6 +1,7 @@
 import { balance, type StringKey } from "@azalea/content";
 import type { SyncedCart } from "../net/GameConnection";
 import { t } from "../i18n";
+import { leadOf } from "../game/carts";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { Button } from "./controls";
@@ -29,23 +30,6 @@ function cartName(item: string): string {
 /** Two carts touch side by side on the same layer, or one layer apart on a slope. */
 function touching(a: SyncedCart, b: SyncedCart): boolean {
   return Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy) === 1 && Math.abs(a.cz - b.cz) <= 1;
-}
-
-/**
- * Which of two touching carts would lead once they are hooked up: an engine
- * always leads, and a cart already in a train is joined at its tail.
- */
-export function leadOf(
-  carts: readonly SyncedCart[],
-  cart: SyncedCart,
-  other: SyncedCart,
-): { cart: number; other: number } {
-  const pulled = (one: SyncedCart) =>
-    one.behind !== null || carts.some((each) => each.behind === one.id);
-  const otherLeads =
-    kindOf(other.item) === "engine" ||
-    (kindOf(cart.item) !== "engine" && pulled(other) && !pulled(cart));
-  return otherLeads ? { cart: other.id, other: cart.id } : { cart: cart.id, other: other.id };
 }
 
 /** A cart and what can be done with it: ride, push, wind, fill, hook up, unhook or pick up. */

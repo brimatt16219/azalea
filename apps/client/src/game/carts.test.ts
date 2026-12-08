@@ -3,8 +3,7 @@ import type { PublicTileEntity } from "@azalea/protocol";
 import { cellKey } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import type { SyncedCart } from "../net/GameConnection";
-import { leadOf } from "../ui/CartScreens";
-import { TrainPrediction, cartHeading, cartOf, mirrorTrack, nextSwitch } from "./carts";
+import { TrainPrediction, cartHeading, cartOf, leadOf, mirrorTrack, nextSwitch } from "./carts";
 
 const BOUNDS = { minX: -10, maxX: 30, minY: -10, maxY: 30 };
 const Z = 9;

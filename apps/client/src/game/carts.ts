@@ -250,3 +250,26 @@ export class CartLayer {
     this.ahead.clear();
   }
 }
+
+/** The kind of cart an item sets down, if it is one. */
+export function cartKindOf(item: string): string | undefined {
+  const use = lookups.item(item)?.use;
+  return use?.kind === "cart" ? use.cart : undefined;
+}
+
+/**
+ * Which of two touching carts would lead once they are hooked up: an engine
+ * always leads, and a cart already in a train is joined at its tail.
+ */
+export function leadOf(
+  carts: readonly SyncedCart[],
+  cart: SyncedCart,
+  other: SyncedCart,
+): { cart: number; other: number } {
+  const pulled = (one: SyncedCart) =>
+    one.behind !== null || carts.some((each) => each.behind === one.id);
+  const otherLeads =
+    cartKindOf(other.item) === "engine" ||
+    (cartKindOf(cart.item) !== "engine" && pulled(other) && !pulled(cart));
+  return otherLeads ? { cart: other.id, other: cart.id } : { cart: cart.id, other: other.id };
+}
