@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { LAWN, World, stacks } from "../testing/game";
 import { durabilityOf } from "./inventory";
+import type { ItemStack } from "../world/tileEntities";
 
 const LOG = { block: "block.heartwood_log", from: [2, 1, 9] } as const;
 const axe = () => stacks("item.wood_axe");
@@ -93,6 +94,60 @@ describe("breaking (6.4)", () => {
     expect(world.onGround("item.wood_chest")).toBe(1);
     world.tick();
     expect(world.player("a").open).toBeNull();
+  });
+
+  test("quick stack puts what the chest already holds into it, past the hotbar, and keeps what does not fit (issue 179)", () => {
+    const world = World.of([LAWN], [{ def: "te.wood_chest", at: [2, 1, 9] }]);
+    // Twigs on the hotbar and in the bag, dirt in the bag, fiber the chest never had.
+    const bag = Array.from({ length: 36 }, () => null) as (ItemStack | null)[];
+    bag[0] = { item: "item.twig", count: 5 };
+    bag[10] = { item: "item.twig", count: 7 };
+    bag[11] = { item: "item.fiber", count: 3 };
+    bag[12] = { item: "item.dirt", count: 40 };
+    world.join("a", 1.5, 1.5, bag);
+    expect(world.act("a", { type: "stash" })).toBe("not_allowed");
+    world.act("a", { type: "interact", verb: "open", x: 2, y: 1, z: 9 });
+    expect(world.act("a", { type: "stash" })).toBe("missing_items");
+    const put = { type: "moveItem", count: 1 } as const;
+    world.act("a", { ...put, from: { c: "inv", slot: 10 }, to: { c: "container", slot: 0 } });
+    world.act("a", { ...put, from: { c: "inv", slot: 12 }, to: { c: "container", slot: 1 } });
+
+    expect(world.act("a", { type: "stash" })).toBeUndefined();
+    const inv = world.player("a").inventory;
+    // The hotbar's twigs stay; the bag's twigs and dirt went in; the fiber stayed.
+    expect(inv[0]).toEqual({ item: "item.twig", count: 5 });
+    expect(inv[10]).toBeNull();
+    expect(inv[12]).toBeNull();
+    expect(inv[11]).toEqual({ item: "item.fiber", count: 3 });
+    const chest = world.entity(2, 1, 9)?.state.container?.slots ?? [];
+    expect(chest[0]).toEqual({ item: "item.twig", count: 7 });
+    expect(chest[1]).toEqual({ item: "item.dirt", count: 40 });
+
+    // A full chest takes what fits and nothing is lost.
+    const fullChest = chest.map((one, slot) => one ?? { item: "item.leaves", count: slot + 1 });
+    const entity = world.entity(2, 1, 9);
+    if (!entity) throw new Error("no chest");
+    world.state = {
+      ...world.state,
+      zones: {
+        home: {
+          ...world.zone,
+          tileEntities: new Map([
+            ["2,1,9", { ...entity, state: { container: { slots: fullChest } } }],
+          ]),
+        },
+      },
+    };
+    world.patch("a", {
+      inventory: inv.map((one, slot) => (slot === 13 ? { item: "item.dirt", count: 99 } : one)),
+    });
+    expect(world.act("a", { type: "stash" })).toBeUndefined();
+    const left = world.player("a").inventory[13]?.count ?? 0;
+    const inChest = (world.entity(2, 1, 9)?.state.container?.slots ?? [])
+      .filter((one) => one?.item === "item.dirt")
+      .reduce((sum, one) => sum + (one?.count ?? 0), 0);
+    expect(left + inChest).toBe(40 + 99);
+    expect(inChest).toBe(99);
   });
 
   test("breaking the ground under a small plant pops the plant too", () => {

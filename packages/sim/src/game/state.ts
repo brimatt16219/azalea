@@ -1182,6 +1182,8 @@ export type GameAction =
       readonly to: SlotRef;
       readonly count: number;
     }
+  /** Puts every bag stack the open container already holds into it (issue 179). */
+  | { readonly type: "stash"; readonly profileId: string }
   | {
       readonly type: "dropItem";
       readonly profileId: string;
@@ -1191,6 +1193,10 @@ export type GameAction =
   /** Uses up the thing in a slot (opens a satchel). */
   | { readonly type: "useItem"; readonly profileId: string; readonly slot: number }
   | { readonly type: "claimQuest"; readonly profileId: string; readonly questId: string }
+  /** Takes every completed quest's rewards that fit (issue 174). */
+  | { readonly type: "claimAll"; readonly profileId: string }
+  /** Pins several quests at once, up to the cap (issue 175). */
+  | { readonly type: "pinQuests"; readonly profileId: string; readonly questIds: readonly string[] }
   | {
       readonly type: "plotLook";
       readonly profileId: string;
@@ -1751,6 +1757,13 @@ export type GameEvent =
   | { readonly type: "vitals"; readonly profileId: string }
   /** The food journal gave a character more hearts. */
   | { readonly type: "varietyHeart"; readonly profileId: string; readonly hearts: number }
+  /** A claim of every reward took `quests`; `waiting` did not fit in the bag (issue 174). */
+  | {
+      readonly type: "claimed";
+      readonly profileId: string;
+      readonly quests: number;
+      readonly waiting: number;
+    }
   /** A tool in a character's slot reached a new level (6.3). */
   | {
       readonly type: "toolLevel";

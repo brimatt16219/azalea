@@ -378,6 +378,49 @@ export function claimQuest(draft: Draft, player: Player, questId: string): GameR
   return undefined;
 }
 
+/**
+ * A member takes every completed quest's rewards at once (issue 174), in
+ * the Almanac's order. A quest whose rewards do not fit in the bag waits,
+ * unclaimed, and the rest are still taken, so nothing is ever lost. Refused
+ * only when nothing could be taken.
+ */
+export function claimAllQuests(draft: Draft, player: Player): GameReject | undefined {
+  let claimed = 0;
+  let waiting = 0;
+  for (const quest of draft.lookups.quests) {
+    const now = draft.player(player.profileId) ?? player;
+    if (!draft.quests[quest.id] || now.claimed.includes(quest.id)) continue;
+    const reject = claimQuest(draft, now, quest.id);
+    if (reject === undefined) claimed++;
+    else if (reject === "inventory_full") waiting++;
+  }
+  if (claimed === 0) return waiting > 0 ? "inventory_full" : "not_done";
+  draft.out.push({ type: "claimed", profileId: player.profileId, quests: claimed, waiting });
+  return undefined;
+}
+
+/**
+ * Pins several quests at once (issue 175): each one not pinned yet, in the
+ * order given, while there is room under the pin cap. The rest are left.
+ */
+export function pinQuests(
+  draft: Draft,
+  player: Player,
+  questIds: readonly string[],
+): GameReject | undefined {
+  const pins = [...player.pins];
+  for (const id of questIds) {
+    if (pins.length >= draft.balance.almanac.pins) break;
+    if (!draft.lookups.quest(id) || pins.includes(id)) continue;
+    pins.push(id);
+  }
+  if (pins.length === player.pins.length)
+    return player.pins.length > 0 ? "not_allowed" : "wrong_target";
+  draft.setPlayer({ ...player, pins });
+  draft.out.push({ type: "almanac", profileId: player.profileId });
+  return undefined;
+}
+
 /** Pins a quest to a character's HUD, or takes the pin off. */
 export function pinQuest(
   draft: Draft,

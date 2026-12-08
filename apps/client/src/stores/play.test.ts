@@ -442,6 +442,24 @@ describe("the Almanac in the play store (docs/23-milestone-v0.2-spec.md, 11.1)",
     expect(state().quests).toEqual({ done: [], claimed: [], pins: [], progress: {} });
   });
 
+  test("claim all, pin these and quick stack are one message each, and a claim all says what waited", () => {
+    const { sent, state, mirror } = setup();
+    state().claimAll();
+    state().pinAll([LEAVES, TREE]);
+    state().pinAll([]);
+    state().stash();
+    expect(sent).toEqual([
+      { type: "claimAll", payload: { seq: 1 } },
+      { type: "pinQuests", payload: { questIds: [LEAVES, TREE] } },
+      { type: "stash", payload: { seq: 2 } },
+    ]);
+    mirror.apply({ type: "event", payload: { kind: "claimed", data: { quests: 3, waiting: 1 } } });
+    expect(state().toasts.at(-1)).toMatchObject({
+      key: "ui.toast.claimedWaiting",
+      vars: { count: 3, waiting: 1 },
+    });
+  });
+
   test("closing goes back a step: a quest's page to the graph, a lookup to where it was asked", () => {
     const { state } = setup();
     state().open({ kind: "almanac", questId: TIMBER });

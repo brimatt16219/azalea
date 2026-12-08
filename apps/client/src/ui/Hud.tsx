@@ -255,7 +255,8 @@ function ChatLog() {
 }
 
 /**
- * Up to three pinned quests on the left edge, each with how far along it is
+ * Up to ten pinned quests on the left edge (issue 175), in a list that
+ * scrolls when it is taller than a third of the screen, each with how far along it is
  * (11.1). The heading folds them away, and a quest opens its page.
  */
 function Pins() {
@@ -275,24 +276,27 @@ function Pins() {
       >
         {t("ui.hud.pins", { count: pinned.length })}
       </button>
-      {!folded &&
-        pinned.map((quest) => (
-          <button
-            key={quest.id}
-            type="button"
-            className={`${frame} px-focus min-h-11 px-2 py-0.5 text-left text-sm`}
-            onClick={() => open({ kind: "almanac", questId: quest.id })}
-          >
-            <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
-            {objectiveLines(book, quest).map((line, index) => (
-              <span key={index} className="block break-words">
-                {line.text}
-                {line.counted &&
-                  ` ${t("ui.almanac.progress", { value: line.value, target: line.target })}`}
-              </span>
-            ))}
-          </button>
-        ))}
+      {!folded && (
+        <div className="flex max-h-[34vh] flex-col items-start gap-1 overflow-y-auto">
+          {pinned.map((quest) => (
+            <button
+              key={quest.id}
+              type="button"
+              className={`${frame} px-focus min-h-11 px-2 py-0.5 text-left text-sm`}
+              onClick={() => open({ kind: "almanac", questId: quest.id })}
+            >
+              <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
+              {objectiveLines(book, quest).map((line, index) => (
+                <span key={index} className="block break-words">
+                  {line.text}
+                  {line.counted &&
+                    ` ${t("ui.almanac.progress", { value: line.value, target: line.target })}`}
+                </span>
+              ))}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

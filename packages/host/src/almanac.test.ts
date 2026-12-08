@@ -1,3 +1,4 @@
+import { content } from "@azalea/content";
 import { LAWN, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import type { WorldState, WorldStateV2 } from "./save";
@@ -124,18 +125,34 @@ describe("quests are the world's, rewards are each member's", () => {
     expect(a.send("pinQuest", { questId: "quest.sprout.timber", pinned: true })).toBeUndefined();
     expect(a.got("questDelta").at(-1)).toMatchObject({ pins: ["quest.sprout.timber"] });
     expect(b.got("questDelta")).toHaveLength(before);
-    for (const quest of ["chest", "compost"]) {
-      a.send("pinQuest", { questId: `quest.sprout.${quest}`, pinned: true });
-    }
+    // Several at once fill the free pins in order (issue 175).
+    const many = content.quests.map((quest) => quest.id).filter((id) => id !== LEAVES);
+    expect(a.send("pinQuests", { questIds: many.slice(0, 20) })).toBeUndefined();
+    const pins = a.got("questDelta").at(-1)?.pins ?? [];
+    expect(pins).toHaveLength(10);
     expect(a.send("pinQuest", { questId: LEAVES, pinned: true })).toBe("not_allowed");
 
     await rig.restart();
     const again = await rig.join("a");
-    expect(welcome(again).quests.pins).toEqual([
-      "quest.sprout.timber",
-      "quest.sprout.chest",
-      "quest.sprout.compost",
+    expect(welcome(again).quests.pins).toEqual(pins);
+  });
+
+  test("claim all takes every reward that fits and tells only its owner (issue 174)", async () => {
+    const rig = await Rig.of([LAWN], [], {
+      a: { at: [1.5, 1.5], items: stacks("item.leaves", 4) },
+      b: { at: [5.5, 3.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(welcome(a).quests.done).toEqual([LEAVES]);
+    expect(a.send("claimAll", {})).toBeUndefined();
+    expect(a.has("item.twig")).toBe(2);
+    expect(a.player.claimed).toEqual([LEAVES]);
+    expect(a.got("event").filter((event) => event.kind === "claimed")).toEqual([
+      { kind: "claimed", data: { quests: 1, waiting: 0 } },
     ]);
+    expect(b.got("event").filter((event) => event.kind === "claimed")).toEqual([]);
+    expect(a.send("claimAll", {})).toBe("not_done");
   });
 });
 

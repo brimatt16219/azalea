@@ -28,6 +28,7 @@ export function ChestScreen({
   // The pup's bag opens here too, in place of a chest (5.9).
   const container = bag ? { slots: bag.slots } : open;
   const move = usePlay((state) => state.move);
+  const stash = usePlay((state) => state.stash);
   const close = usePlay((state) => state.close);
   const crate = usePlay((state) => state.crate);
   const [byHand, setByHand] = useState(false);
@@ -99,6 +100,8 @@ export function ChestScreen({
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
+        {/* Quick stack (issue 179): never into a crate, where it would sell. */}
+        {!takeOnly && !sells && <Button onClick={stash}>{t("ui.chest.stash")}</Button>}
         {!takeOnly && (
           <Button
             quiet

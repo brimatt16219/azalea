@@ -10,6 +10,7 @@ import {
   questState,
   questsOfTab,
   thingName,
+  waitingClaims,
   whatNow,
   type QuestState,
 } from "./almanac";
@@ -299,6 +300,11 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
   const quest = questId ? lookups.quest(questId) : undefined;
   const suggestions = whatNow(book);
   const pick = (next: QuestDef) => open({ kind: "almanac", questId: next.id });
+  const claimAll = usePlay((state) => state.claimAll);
+  const pinAll = usePlay((state) => state.pinAll);
+  const claims = waitingClaims(book);
+  const unpinned = suggestions.filter((next) => !book.pins.includes(next.id));
+  const pinRoom = balance.almanac.pins - book.pins.length;
 
   // Coming back from a quest's page, the graph has that quest in focus.
   const last = useRef<string | undefined>(undefined);
@@ -325,6 +331,9 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
           ))}
         </div>
         <span className="flex-1" />
+        {claims > 0 && (
+          <Button onClick={claimAll}>{t("ui.almanac.claimAll", { count: claims })}</Button>
+        )}
         <Button aria-expanded={asking} onClick={() => setAsking(!asking)}>
           {t("ui.almanac.whatNow")}
         </Button>
@@ -332,6 +341,21 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
       {asking && (
         <ul className="mt-2 flex flex-col gap-2">
           {suggestions.length === 0 && <li className="text-ink-2">{t("ui.almanac.nothingNow")}</li>}
+          {unpinned.length > 0 && (
+            <li className="flex flex-wrap items-center gap-2">
+              {/* The first ones listed are pinned while there is room (issue 175). */}
+              <Button
+                quiet
+                disabled={pinRoom <= 0}
+                onClick={() => pinAll(unpinned.map((next) => next.id))}
+              >
+                {t("ui.almanac.pinAll")}
+              </Button>
+              {pinRoom <= 0 && (
+                <span className="text-sm text-ink-2">{t("ui.almanac.pinsFull")}</span>
+              )}
+            </li>
+          )}
           {suggestions.map((next) => (
             <li key={next.id}>
               <Button
