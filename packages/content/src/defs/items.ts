@@ -14,6 +14,7 @@ import { foundryItems } from "./foundry";
 import { meadowItems } from "./meadowShelf";
 import { mosswoodItems } from "./mosswood";
 import { ruinsItems } from "./ancientRuins";
+import { treasureItems } from "./treasure";
 import { duneItems } from "./duneAtoll";
 import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
@@ -308,6 +309,7 @@ export const items = priced([
   ...hollowItems,
   ...duneItems,
   ...ruinsItems,
+  ...treasureItems,
   ...festivalItems,
   // v0.4 stage C, the Town.
   ...townItems,

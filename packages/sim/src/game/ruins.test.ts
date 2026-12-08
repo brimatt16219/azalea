@@ -331,3 +331,66 @@ describe("the ruin seal (D-184)", () => {
     expect(ward(true)).toBeCloseTo(plain * 1.5, -1);
   });
 });
+
+describe("buried treasure (D-186)", () => {
+  const ISLAND = "island.ancient_ruins";
+  const MAP = "item.treasure_map_ancient_ruins";
+  const def = content.islands.find((one) => one.id === ISLAND);
+  if (!def?.treasure) throw new Error("the Ruins bury nothing");
+  const SEED = 5;
+  const [tx, ty] = def.treasure.cells[SEED % def.treasure.cells.length] ?? [0, 0];
+
+  /** Ada on the Ruins beside the buried spot, with the map and a shovel. */
+  function digging(): World {
+    const world = ruins(tx + 1, ty);
+    const zone = zoneOf(world);
+    world.state = {
+      ...world.state,
+      islands: {
+        [ISLAND]: { seed: SEED, waystone: false, bossSoothed: false, found: [] },
+      },
+      zones: { ...world.state.zones, [ZONE]: { ...zone, island: ISLAND } },
+    };
+    world.patch("ada", {
+      inventory: [
+        { item: "item.stone_shovel", count: 1 },
+        { item: MAP, count: 1 },
+      ],
+      selected: 0,
+    });
+    return world;
+  }
+  const dig = (world: World, x: number, y: number) =>
+    world.act("ada", { type: "interact", verb: "dig", x, y, z: GROUND_Z });
+  const found = (world: World) => world.state.islands[ISLAND]?.found ?? [];
+
+  test("nothing is dug up before the map is read", () => {
+    const world = digging();
+    expect(dig(world, tx, ty)).toBe("wrong_target");
+  });
+
+  test("the map, read on its island, marks the spot; a shovel there digs up the chest once", () => {
+    const world = digging();
+    expect(world.act("ada", { type: "useItem", slot: 1 })).toBeUndefined();
+    expect(world.has("ada", MAP)).toBe(0);
+    expect(found(world)).toContain("treasure:map");
+    expect(dig(world, tx + 1, ty)).toBe("wrong_target");
+    expect(dig(world, tx, ty)).toBeUndefined();
+    expect(world.has("ada", "item.satchel_rare")).toBe(1);
+    expect(found(world)).toContain("treasure:dug");
+    expect(world.state.counters["buried"]).toBe(1);
+    expect(dig(world, tx, ty)).toBe("wrong_target");
+  });
+
+  test("a map read on another island, or with no shovel, does nothing", () => {
+    const world = digging();
+    world.patch("ada", {
+      inventory: [
+        { item: "item.twig", count: 1 },
+        { item: "item.treasure_map_dune_atoll", count: 1 },
+      ],
+    });
+    expect(world.act("ada", { type: "useItem", slot: 1 })).toBe("wrong_target");
+    expect(dig(world, tx, ty)).toBe("missing");
+  });
+});

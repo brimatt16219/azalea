@@ -128,6 +128,7 @@ import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
 import { captiveSpots } from "./captives";
+import { buriedSpots, digCell } from "./treasure";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
 import { azaleaLook, isAzalea } from "./azalea";
 import {
@@ -424,6 +425,9 @@ export class WorldScene extends Phaser.Scene {
     { images: Phaser.GameObjects.Image[]; lastDriftMs: number }
   >();
   private villagers = new Map<string, VillagerView>();
+  /** Fennick's mark at home for us today (D-186), from his dig service. */
+  private homeDig: [number, number] | null = null;
+  private marks: Phaser.GameObjects.Graphics | null = null;
   private captives = new Map<
     string,
     { view: CharacterView; look: ReturnType<typeof villagerLook>; x: number; y: number }
@@ -636,6 +640,13 @@ export class WorldScene extends Phaser.Scene {
     });
     this.syncBeams();
     this.syncCaptives();
+    const marks = this.add.graphics().setDepth(1e6 - 4);
+    this.marks = marks;
+    this.cleanups.push(() => {
+      marks.destroy();
+      this.marks = null;
+    });
+    this.syncBuried();
     this.cleanups.push(() => {
       for (const captive of this.captives.values()) captive.view.destroy();
       this.captives.clear();
@@ -951,6 +962,17 @@ export class WorldScene extends Phaser.Scene {
         // A trapped villager freed goes home.
         this.syncCaptives();
         return;
+      case "skyChart":
+        // A treasure map read, or its chest dug up (D-186).
+        this.syncBuried();
+        return;
+      case "service":
+        if (lookups.service(change.service)?.kind === "dig") {
+          this.homeDig = digCell(change.items[0]);
+          this.syncBuried();
+        }
+        return;
+
       case "almanac":
         // A capstone done: the Azalea is ready.
         this.syncAzaleas();
@@ -982,6 +1004,15 @@ export class WorldScene extends Phaser.Scene {
       case "dungeonEvent":
         // A vent's gust: a puff where it set the player down.
         if (change.event.kind === "carried") this.puff(change.event.x, change.event.y);
+        // Our own buried chest at home dug up: its mark goes (D-186).
+        if (
+          change.event.kind === "treasure" &&
+          change.event.what === "dug" &&
+          change.event.profileId === this.self?.latest.profileId
+        ) {
+          this.homeDig = null;
+          this.syncBuried();
+        }
         return;
       case "event":
         if (change.event.kind === "ritual") this.ritual(change.event.data);
@@ -1457,6 +1488,35 @@ export class WorldScene extends Phaser.Scene {
         points.forEach((point, i) =>
           i === 0 ? graphics.moveTo(point.x, point.y) : graphics.lineTo(point.x, point.y),
         );
+        graphics.strokePath();
+      }
+    }
+  }
+
+  /** Where something buried is marked for us in this zone (D-186). */
+  private buriedHere(): [number, number][] {
+    const { mirror } = this.link;
+    return buriedSpots(mirror.skyChart, mirror.zoneId, this.homeDig);
+  }
+
+  /** An X over every buried chest marked for us, drawn with the beams. */
+  private syncBuried(): void {
+    const graphics = this.marks;
+    if (!graphics) return;
+    graphics.clear();
+    const { mirror } = this.link;
+    for (const [x, y] of this.buriedHere()) {
+      let z = 15;
+      while (z > 0 && blockAt(mirror.grid, x, y, z) === 0) z--;
+      const top = this.groundPoint(x + 0.5, y + 0.5);
+      const r = 4;
+      for (const [width, color] of [
+        [3, numColor("wood_1")],
+        [1, numColor("warm_3")],
+      ] as const) {
+        graphics.lineStyle(width, color, 1).beginPath();
+        graphics.moveTo(top.px - r, top.py - r).lineTo(top.px + r, top.py + r);
+        graphics.moveTo(top.px + r, top.py - r).lineTo(top.px - r, top.py + r);
         graphics.strokePath();
       }
     }
@@ -2866,6 +2926,7 @@ export class WorldScene extends Phaser.Scene {
       season: this.seasonNow(),
       day: (this.link.snapshot()?.sky ?? FIRST_SKY).day,
       line: this.lineOut(),
+      buried: this.buriedHere(),
     };
     const resolveAt = (at: Pick) =>
       resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);

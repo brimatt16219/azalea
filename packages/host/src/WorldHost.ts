@@ -75,6 +75,7 @@ import {
   type TileEntity,
   windOf,
   EDDY_RUN,
+  markedSpot,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { DEV_KITS, devKit } from "./devKits";
@@ -325,6 +326,13 @@ function completionView(game: GameState, id: string): SkyView["islands"][number]
   };
 }
 
+/** Where an island's map marked its chest, while it is still buried (D-186). */
+function treasureView(game: GameState, id: string): [number, number] | null {
+  const def = content.islands.find((one) => one.id === id);
+  const state = game.islands[id];
+  return (def && state ? markedSpot(def, state) : undefined) ?? null;
+}
+
 /** The sky as the protocol sends it (v0.5, 5.5 to 5.7). */
 function skyView(game: GameState): SkyView {
   return {
@@ -337,6 +345,7 @@ function skyView(game: GameState): SkyView {
         bossSoothed: island.bossSoothed,
         found: [...island.found],
         completion: completionView(game, id),
+        treasure: treasureView(game, id),
       })),
     drifting: game.drifting.map((drift) => ({
       id: drift.id,
@@ -1922,6 +1931,12 @@ export class WorldHost {
               payload: { kind: "champion", profileId: event.profileId, creature: event.creature },
             });
           }
+          break;
+        case "treasure":
+          this.toZone(event.zoneId, {
+            type: "dungeonEvent",
+            payload: { kind: "treasure", profileId: event.profileId, what: event.kind },
+          });
           break;
         case "freed":
           if (isVillager(event.villager)) {

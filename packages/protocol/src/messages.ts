@@ -401,6 +401,8 @@ export const SkyViewSchema = z.strictObject({
           relics: completionPart,
           boss: completionPart,
         }),
+        /** Where its treasure map marked its chest, while it is still buried (D-186). */
+        treasure: z.tuple([z.number().int(), z.number().int()]).nullable(),
       }),
     )
     .max(16),
@@ -600,6 +602,8 @@ export const InteractVerbSchema = z.enum([
   "ride",
   // v0.5 stage C: the grappling hook thrown at a block (5.8)
   "grapple",
+  // v0.5 stage D: a buried chest dug up with a shovel (D-186)
+  "dig",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -1711,6 +1715,12 @@ export const serverMessages = {
     z.strictObject({ kind: z.literal("champion"), profileId: id, creature: CreatureIdSchema }),
     /** A trapped villager was freed (D-152); they come home at the next 6:00. */
     z.strictObject({ kind: z.literal("freed"), villager: VillagerIdSchema }),
+    /** A treasure map marked its island's chest, or a buried chest was dug up (D-186). */
+    z.strictObject({
+      kind: z.literal("treasure"),
+      profileId: id,
+      what: z.enum(["marked", "dug"]),
+    }),
   ]),
   /** A dungeon island drifted in and docked at the home island's edge, to everyone (6.9). */
   docked: z.strictObject({ dungeon: DungeonIdSchema, zoneId: id }),

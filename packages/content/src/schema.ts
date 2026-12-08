@@ -332,6 +332,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * shapes in the clouds.
    */
   z.strictObject({ kind: z.literal("chart"), region: SkyRegionIdSchema }),
+  /** Read on its island, marks where that island's chest is buried (5.6, D-186). */
+  z.strictObject({ kind: z.literal("treasure_map"), island: IslandIdSchema }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -1481,6 +1483,8 @@ export const COUNTER_KINDS = [
   "biome_bosses",
   /** Relics Fennick appraised (5.1), by relic. */
   "appraised",
+  /** A buried chest dug up (D-186), by island, or "home" for Fennick's. */
+  "buried",
   // The Eddy (v0.5, 5.10): runs set off, waves done and runs that beat wave 10.
   "eddy_runs",
   "eddy_waves",
@@ -2577,6 +2581,7 @@ export const SERVICE_KINDS = [
   "move_site",
   "thanks",
   "appraise",
+  "dig",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
@@ -2596,6 +2601,8 @@ export const ServiceDefSchema = z.strictObject({
   pels: z.number().int().min(0),
   /** How many times each character may use it a day. */
   perDay: count,
+  /** What a chest it buries gives when dug up (Fennick's dig, D-186). */
+  loot: LootTableSchema.optional(),
 });
 export type ServiceDef = z.infer<typeof ServiceDefSchema>;
 
@@ -2799,6 +2806,13 @@ export const IslandDefSchema = z.strictObject({
   ),
   /** Its relic set (5.6): found once anyone holds one on the island. */
   relics: z.array(ItemIdSchema),
+  /**
+   * Its buried chest (5.6, D-186): at one of `cells`, picked by the island's
+   * seed, marked by its treasure map and dug up with a shovel, once a world.
+   */
+  treasure: z
+    .strictObject({ cells: z.array(z.tuple([cell, cell])).min(1), loot: LootTableSchema })
+    .optional(),
 });
 export type IslandDef = z.infer<typeof IslandDefSchema>;
 

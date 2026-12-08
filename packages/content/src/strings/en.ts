@@ -4748,6 +4748,26 @@ export const en = {
     "A little statue of a statue. The gardeners kept it for luck.",
   "item.relic_aqueduct_tile.story":
     "Water ran over this for a thousand years. You can feel the groove.",
+  "item.treasure_map_mushroom_hollow.name": "Mushroom Hollow Treasure Map",
+  "item.treasure_map_mushroom_hollow.desc":
+    "Read it on Mushroom Hollow to mark where its chest is buried. Bring a shovel.",
+  "item.treasure_map_dune_atoll.name": "Dune Atoll Treasure Map",
+  "item.treasure_map_dune_atoll.desc":
+    "Read it on Dune Atoll to mark where its chest is buried. Bring a shovel.",
+  "item.treasure_map_ancient_ruins.name": "Ancient Ruins Treasure Map",
+  "item.treasure_map_ancient_ruins.desc":
+    "Read it in the Ancient Ruins to mark where its chest is buried. Bring a shovel.",
+  "item.relic_stand.name": "Relic Stand",
+  "item.relic_stand.desc": "A little stand that shows off one relic. Cozy, and very old-fashioned.",
+  "te.relic_stand.name": "Relic stand",
+  "service.dig.name": "Dig here",
+  "service.dig.text":
+    "Fennick marks a spot on the island where something is buried today. Bring a shovel.",
+  "ui.bag.readMap": "Read",
+  "ui.prompt.dig": "Dig",
+  "ui.toast.mapRead": "An X on the ground! Something is buried there.",
+  "ui.toast.digMarked": "{name} marks a spot. Something is buried there today.",
+  "ui.toast.dugUp": "You dug up a buried chest!",
 } as const;
 
 export type StringKey = keyof typeof en;

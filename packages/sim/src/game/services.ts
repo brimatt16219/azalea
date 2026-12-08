@@ -10,6 +10,7 @@ import { moveProject } from "./projects";
 import { reaches, seasonOf } from "./skills";
 import type { GameReject, Player, ServiceUse } from "./state";
 import { villagerCell } from "./villagers";
+import { buryAtHome } from "./treasure";
 
 /**
  * The villagers' services (docs/25-milestone-v0.4-spec.md, 5.17 and 6.4a):
@@ -178,6 +179,12 @@ function runService(
       return dyeForPels(draft, player, zone, use);
     case "appraise":
       return appraise(draft, player, use, tell);
+    case "dig": {
+      const spot = buryAtHome(draft, player);
+      if (!spot) return "wrong_target";
+      tell([`${spot[0]},${spot[1]}`]);
+      return undefined;
+    }
   }
 }
 

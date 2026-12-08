@@ -124,7 +124,7 @@ function closeFestival(draft: Draft, ran: boolean): void {
 const GROUND = ["soil", "sand"];
 
 /** The cells the seed hunt may hide a pod in: on top of open ground, under the open sky, with nothing standing there. */
-function huntCells(draft: Draft, zone: ZoneDraft): { x: number; y: number; z: number }[] {
+export function huntCells(draft: Draft, zone: ZoneDraft): { x: number; y: number; z: number }[] {
   const table = draft.lookups.blockTable;
   const { minX, minY, maxX, maxY } = zone.bounds;
   const tops = new Map<string, { x: number; y: number; z: number; block: number }>();

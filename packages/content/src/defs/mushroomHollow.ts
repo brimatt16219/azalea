@@ -2051,4 +2051,20 @@ export const mushroomHollow = defineIsland({
     "item.relic_mill_cog",
     "item.relic_glow_lamp",
   ],
+  // Its buried chest (D-186), found with its treasure map.
+  treasure: {
+    cells: [
+      [9, 27],
+      [9, 71],
+      [54, 60],
+      [24, 60],
+    ],
+    loot: {
+      rolls: [
+        { item: "item.satchel_rare", min: 1, max: 1, chance: 1 },
+        { item: "item.spore_silk", min: 3, max: 6, chance: 1 },
+        { item: "item.satchel_fine", min: 1, max: 2, chance: 1 },
+      ],
+    },
+  },
 });

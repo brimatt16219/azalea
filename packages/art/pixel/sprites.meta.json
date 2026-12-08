@@ -5513,5 +5513,22 @@
         "water_4": "glow_3"
       }
     }
+  },
+  "item.chart": {
+    "variants": {
+      "treasure": {
+        "grass_3": "warm_1",
+        "grass_4": "warm_2"
+      }
+    }
+  },
+  "te.display_box.idle": {
+    "variants": {
+      "relic": {
+        "water_1": "glow_1",
+        "water_2": "glow_2",
+        "water_3": "glow_3"
+      }
+    }
   }
 }

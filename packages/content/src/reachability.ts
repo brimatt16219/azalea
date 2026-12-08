@@ -637,6 +637,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         }
         // What a room gives for its puzzle (a vine seed, blocks for a bridge or the plates).
         for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);
+        // An island's buried chest, once its treasure map is held (D-186).
+        const buried = input.islands?.find((one) => one.dungeon === dungeon.id)?.treasure;
+        const mapped = [...haveItems].some((id) => itemsById.get(id)?.use?.kind === "treasure_map");
+        if (buried && mapped && room === input.rooms?.find((r) => placed.has(r.id))) {
+          addLoot(buried.loot);
+        }
         // A trapped villager its puzzle frees comes home on their flag (D-152).
         if (room.captive) add(flags, `freed.${room.captive.villager}`);
         if (!armed) continue;

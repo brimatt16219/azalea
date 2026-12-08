@@ -1657,6 +1657,18 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         );
       }
     }
+    // A buried chest lies under open ground, away from every seeded spot (D-186).
+    const seededCells = new Set(one.seeded.flatMap((g) => g.cells.map(([x, y]) => `${x},${y}`)));
+    for (const [x, y] of one.treasure?.cells ?? []) {
+      const room = surface.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+      const [lx, ly] = room ? [x - room.x, y - room.y] : [0, 0];
+      const open =
+        room && cellKind(room.def, lx, ly) === "ground" && teAt(room.def, lx, ly) === undefined;
+      if (!open || seededCells.has(`${x},${y}`)) {
+        report("schema", `${path}.treasure`, `[${x}, ${y}] is not open ground of the surface`);
+      }
+    }
+    if (one.treasure) checkLoot(`${path}.treasure.loot`, one.treasure.loot);
   }
 
   // The Eddy (5.10): its zones are of their kinds, every id it names exists.

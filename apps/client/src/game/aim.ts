@@ -204,6 +204,8 @@ export interface Actor {
   assigning?: { kind: string; step: "site" | "chest"; prompt?: string } | null;
   /** Quarter turns for a structure that turns (a kit, a project), from build mode's facing. */
   turn?: number;
+  /** Where something is buried in this zone and marked for us (D-186). */
+  buried?: readonly (readonly [number, number])[];
 }
 
 /** One ground cell under a structure's ghost: free to build on or not. */
@@ -1068,6 +1070,22 @@ function useTarget(
         prompt: { key: "ui.prompt.cast" },
       };
     }
+  }
+
+  // A shovel over a marked spot digs up what is buried there (D-186).
+  if (
+    pick.kind === "top" &&
+    toolOf(lookups, balance.tools, actor.held)?.kind === "shovel" &&
+    actor.buried?.some(([x, y]) => x === pick.x && y === pick.y)
+  ) {
+    const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
+    return {
+      action: { kind: "interact", verb: "dig", cell },
+      px: cell.x * TILE,
+      py: topPy(cell.y, cell.z),
+      reject: reach(cell),
+      prompt: { key: "ui.prompt.dig" },
+    };
   }
 
   // Then what the thing in hand does to the block we point at.

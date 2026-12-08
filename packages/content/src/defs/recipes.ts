@@ -685,8 +685,18 @@ export const recipes = [
     perDay: 1,
     hearts: 3,
   }),
-  // v0.5 stage D (5.1): Fennick the treasure hunter sells shovels (maps and stands come with digging).
+  // v0.5 stage D (5.1): Fennick the treasure hunter sells shovels, relic stands and treasure maps.
   trade("fennick", "stone_shovel", { out: ["item.stone_shovel", 1], pels: 60, perDay: 1 }),
+  trade("fennick", "relic_stand", { out: ["item.relic_stand", 1], pels: 120, perDay: 2 }),
+  // An island's treasure map, from 2 hearts (D-186).
+  ...(["mushroom_hollow", "dune_atoll", "ancient_ruins"] as const).map((island) =>
+    trade("fennick", `treasure_map_${island}`, {
+      out: [`item.treasure_map_${island}`, 1],
+      pels: 200,
+      perDay: 1,
+      hearts: 2,
+    }),
+  ),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),

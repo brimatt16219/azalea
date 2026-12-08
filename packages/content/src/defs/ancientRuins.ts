@@ -2059,4 +2059,20 @@ export const ancientRuins = defineIsland({
     "item.relic_garden_statuette",
     "item.relic_aqueduct_tile",
   ],
+  // Its buried chest (D-186), found with its treasure map.
+  treasure: {
+    cells: [
+      [9, 27],
+      [54, 16],
+      [54, 60],
+      [9, 71],
+    ],
+    loot: {
+      rolls: [
+        { item: "item.satchel_rare", min: 1, max: 1, chance: 1 },
+        { item: "item.old_gear", min: 3, max: 6, chance: 1 },
+        { item: "item.satchel_fine", min: 1, max: 2, chance: 1 },
+      ],
+    },
+  },
 });

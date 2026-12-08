@@ -424,6 +424,7 @@ const welcome = {
           relics: [0, 4],
           boss: [0, 1],
         },
+        treasure: [9, 27],
       },
     ],
     drifting: [{ id: "d3", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 }],
@@ -974,7 +975,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 61", () => {
-  expect(PROTOCOL_VERSION).toBe(64);
+  expect(PROTOCOL_VERSION).toBe(65);
 });
 
 describe("bindings (12)", () => {

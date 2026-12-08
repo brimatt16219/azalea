@@ -10,6 +10,7 @@ import {
   trackOf,
   trestleHolds,
 } from "./carts";
+import { dig } from "./treasure";
 import { grapple } from "./traversal";
 import { glue, pull } from "./contraptions";
 import { torqueNode, turnCrank } from "./torque";
@@ -694,6 +695,9 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return tank ? fillFromTank(draft, player, zone, cell) : fill(draft, player, zone, cell);
     case "cut":
       return cut(draft, player, zone, cell);
+    case "dig":
+      if (!workingTool(draft, player, "shovel")) return "missing";
+      return dig(draft, player, zone, cell);
     case "pour":
       if (drain) return drainPour(draft, player, zone, cell);
       return pour(draft, player, zone, cell);
