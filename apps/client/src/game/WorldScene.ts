@@ -136,6 +136,9 @@ import {
   entityDepth,
   faceAt,
   stripDepth,
+  overDepth,
+  overhead,
+  effectDepth,
   stripKey,
   stripsTouchedBy,
   topPy,
@@ -204,6 +207,8 @@ const SEED_SPRITE = "fx.drift_seed";
 
 interface Strip {
   blitter: Phaser.GameObjects.Blitter;
+  /** The faces of blocks with room under them, drawn after the row's entities (issue #188). */
+  over: Phaser.GameObjects.Blitter;
   faces: Face[];
   bobs: Phaser.GameObjects.Bob[];
   /**
@@ -294,6 +299,8 @@ interface EffectView {
     flightMs: number;
     /** What shows where it lands: a puff for a seed, a spark for a weapon's shot. */
     lands?: string;
+    /** The landing's place in the drawing order, when it has one. */
+    depth?: number;
   };
 }
 
@@ -749,12 +756,14 @@ export class WorldScene extends Phaser.Scene {
     let strip = this.strips.get(key);
     if (faces.length === 0) {
       strip?.blitter.destroy();
+      strip?.over.destroy();
       this.strips.delete(key);
       return;
     }
     if (!strip) {
       strip = {
         blitter: this.add.blitter(0, 0, ATLAS).setDepth(stripDepth(y)),
+        over: this.add.blitter(0, 0, ATLAS).setDepth(overDepth(y)),
         faces: [],
         bobs: [],
         moving: [],
@@ -765,10 +774,15 @@ export class WorldScene extends Phaser.Scene {
       this.strips.set(key, strip);
     }
     strip.blitter.clear();
+    strip.over.clear();
     strip.faces = faces;
     const shaded = lightingLevel() === "full";
     strip.bobs = faces.map((face) => {
-      const bob = strip.blitter.create(face.px, face.py, this.piece(face.frame));
+      const bob = (face.over ? strip.over : strip.blitter).create(
+        face.px,
+        face.py,
+        this.piece(face.frame),
+      );
       bob.setAlpha(faceAlpha(face, shaded));
       if (shaded) bob.setTint(depthTint(face.z, this.ground));
       return bob;
@@ -1291,15 +1305,22 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Where the top of the highest solid block under a spot is, in world pixels. */
-  private groundPoint(x: number, y: number): { px: number; py: number } {
+  /**
+   * The ground under a point, where an effect there is drawn: the highest
+   * solid block that is not a roof or a canopy (issue #186), with the depth of
+   * something standing on it, so walls and roofs in front cover it.
+   */
+  private groundPoint(x: number, y: number): { px: number; py: number; depth: number } {
     const { grid } = this.link.mirror;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
     let z = ZONE_LAYERS - 1;
     while (
       z > 0 &&
-      !lookups.blockTable.defOf(blockAt(grid, Math.floor(x), Math.floor(y), z))?.solid
+      (!lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid || overhead(grid, cx, cy, z))
     )
       z--;
-    return { px: x * TILE, py: topPy(y, z) + TILE / 2 };
+    return { px: x * TILE, py: topPy(y, z) + TILE / 2, depth: effectDepth(y, 2 * (z + 1)) };
   }
 
   private stepSelf(): void {
@@ -1943,8 +1964,8 @@ export class WorldScene extends Phaser.Scene {
 
   private puff(x: number, y: number): void {
     if (!this.link) return;
-    const { px, py } = this.groundPoint(x, y);
-    this.playEffect("fx.puff", px, py);
+    const { px, py, depth } = this.groundPoint(x, y);
+    this.playEffect("fx.puff", px, py, undefined, undefined, depth);
   }
 
   private playEffect(
@@ -1953,6 +1974,8 @@ export class WorldScene extends Phaser.Scene {
     py: number,
     hold?: number,
     lastsMs?: number,
+    /** Its place in the drawing order: over everything when left out. */
+    depth = 1e6 - 2,
   ): Phaser.GameObjects.Image | null {
     const first = effectFrame(sprite, 0);
     if (!first || !this.textures.get(ATLAS).has(first)) return null;
@@ -1960,7 +1983,7 @@ export class WorldScene extends Phaser.Scene {
     const image = this.add
       .image(Math.round(px), Math.round(py), ATLAS, first)
       .setOrigin(origin.x, origin.y)
-      .setDepth(1e6 - 2);
+      .setDepth(depth);
     this.effects.push({
       image,
       sprite,
@@ -1989,6 +2012,9 @@ export class WorldScene extends Phaser.Scene {
           sprite,
           from.px + ((tx - x) / dist) * SWING_REACH_PX,
           from.py - TILE / 2 + ((ty - y) / dist) * SWING_REACH_PX,
+          undefined,
+          undefined,
+          from.depth,
         )?.setRotation((turns * Math.PI) / 2);
       } else if (kind === "shot") {
         if (!this.textures.get(ATLAS).has(BOLT)) return;
@@ -1996,7 +2022,7 @@ export class WorldScene extends Phaser.Scene {
         const flightMs = shotFlightMs(Math.hypot(tx - x, ty - y));
         const image = this.add
           .image(from.px, from.py - TILE / 2, ATLAS, BOLT)
-          .setDepth(1e6 - 2)
+          .setDepth(Math.max(from.depth, to.depth))
           .setRotation(Math.atan2(to.py - from.py, to.px - from.px));
         this.effects.push({
           image,
@@ -2010,19 +2036,20 @@ export class WorldScene extends Phaser.Scene {
             ty: to.py - TILE / 2,
             flightMs,
             lands: "fx.hit_spark",
+            depth: to.depth,
           },
         });
       } else if (kind === "burst") {
         const to = this.groundPoint(tx, ty);
-        this.playEffect("fx.shock", to.px, to.py);
+        this.playEffect("fx.shock", to.px, to.py, undefined, undefined, to.depth);
       }
       return;
     }
     if (message.type === "hit") {
       const { x, y, amount, heal } = message.payload;
       if (heal || amount <= 0) return;
-      const { px, py } = this.groundPoint(x, y);
-      this.playEffect("fx.hit_spark", px, py - TILE / 2);
+      const { px, py, depth } = this.groundPoint(x, y);
+      this.playEffect("fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
     }
   }
 
@@ -2040,7 +2067,9 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.frameAtMs - this.lastRollPuffMs < ROLL_PUFF_MS) return;
     this.lastRollPuffMs = this.frameAtMs;
-    this.puff(body.x, body.y);
+    // At our own feet, never on a roof over us (issue #186).
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    this.playEffect("fx.puff", px, py, undefined, undefined, effectDepth(body.y, body.h));
   }
 
   /** A few glints fly out from where something was picked up (D-064). */
@@ -2255,7 +2284,7 @@ export class WorldScene extends Phaser.Scene {
 
   private animateEffects(timeMs: number): void {
     if (this.effects.length === 0) return;
-    const landed: { px: number; py: number; sprite: string }[] = [];
+    const landed: { px: number; py: number; sprite: string; depth?: number }[] = [];
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
       if (effect.shot) {
@@ -2263,7 +2292,12 @@ export class WorldScene extends Phaser.Scene {
         const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
         if (share >= 1) {
           effect.image.destroy();
-          landed.push({ px: tx, py: ty + TILE / 2, sprite: effect.shot.lands ?? "fx.puff" });
+          landed.push({
+            px: tx,
+            py: ty + TILE / 2,
+            sprite: effect.shot.lands ?? "fx.puff",
+            ...(effect.shot.depth === undefined ? {} : { depth: effect.shot.depth }),
+          });
           return false;
         }
         effect.image.setPosition(
@@ -2317,8 +2351,15 @@ export class WorldScene extends Phaser.Scene {
       }
       return true;
     });
-    for (const { px, py, sprite } of landed) {
-      this.playEffect(sprite, px, sprite === "fx.puff" ? py : py - TILE / 2);
+    for (const { px, py, sprite, depth } of landed) {
+      this.playEffect(
+        sprite,
+        px,
+        sprite === "fx.puff" ? py : py - TILE / 2,
+        undefined,
+        undefined,
+        depth,
+      );
     }
   }
 
