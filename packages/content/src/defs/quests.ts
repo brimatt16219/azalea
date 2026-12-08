@@ -85,6 +85,19 @@ const SPROUT_ISLAND: Objective[] = [
 ];
 
 /** What the Hearth capstone asks of the island (5.13), before and after the Rootcellar. */
+/**
+ * The Gale capstone (5.13, chapter 05): an unattended sieve line, home sailed
+ * to the three regions, three islands found and a contraption moved.
+ */
+const GALE_ISLAND: Objective[] = [
+  { count: "unattended_sieved:te.auto_sieve", atLeast: 200 },
+  { count: "sailed:region.trade_winds", atLeast: 1 },
+  { count: "sailed:region.shallows", atLeast: 1 },
+  { count: "sailed:region.storm_belt", atLeast: 1 },
+  { count: "islands_found", atLeast: 3 },
+  { count: "contraption_moves", atLeast: 1 },
+];
+
 const HEARTH_ISLAND: Objective[] = [
   { count: "formed:pattern.foundry", atLeast: 1 },
   { villagers: 8 },
@@ -1847,5 +1860,53 @@ export const quests = [
         icon: "item.chart",
       }),
     ),
+  ),
+  // The Roost (5.12, 5.13, D-196): the island works by itself and has sailed,
+  // then Storm Reef drifts in north of home at the next 6:00 (D-070).
+  defineQuest(
+    gale("roost", "an_unattended_line", {
+      needs: ["a_funnel_line"],
+      objectives: [{ count: "unattended_sieved:te.auto_sieve", atLeast: 200 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 21],
+      icon: "te.auto_sieve.idle",
+      guide: ["item.auto_sieve", "item.belt", "item.funnel"],
+    }),
+  ),
+  defineQuest(
+    gale("roost", "the_roost_drifts", {
+      needs: ["an_unattended_line", "sailed_storm_belt", "three_new_shores"],
+      objectives: GALE_ISLAND,
+      items: { "item.satchel_fine": 1, "item.torch": 4 },
+      pos: [1, 21],
+      icon: "item.burrow_map@reef",
+    }),
+  ),
+  defineQuest(
+    gale("roost", "into_the_roost", {
+      needs: ["the_roost_drifts"],
+      objectives: [{ count: "entered:room.lower_rest", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 21],
+      icon: "creature.clucker@gull",
+    }),
+  ),
+  defineQuest(
+    gale("roost", "the_gust_cloak", {
+      needs: ["into_the_roost"],
+      objectives: [{ count: "soothed:creature.gale_hen", atLeast: 1 }],
+      items: { "item.skysilver_ingot": 2 },
+      pos: [3, 21],
+      icon: "item.gust_cloak",
+    }),
+  ),
+  defineQuest(
+    gale("roost", "the_squall_matron", {
+      needs: ["the_gust_cloak"],
+      objectives: [{ count: "soothed:creature.squall_matron", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      pos: [4, 21],
+      icon: "item.great_puffbun_trophy@matron",
+    }),
   ),
 ] as const;

@@ -33,6 +33,12 @@ export interface MapLookups {
   isDock?: (te: string) => boolean;
   /** Whether a block is ice a body slides on (D-187). Absent: no ice anywhere. */
   slippery?: (block: string) => boolean;
+  /**
+   * Tiles the dungeon's item glides over a gap (the Gust Cloak, D-195). With
+   * it, a room whose ways out meet only across chasms that short is crossed
+   * once the item is held.
+   */
+  glide?: number;
 }
 
 export interface MapProblem {
@@ -454,6 +460,69 @@ export function beamSolvable(room: RoomDef, look: MapLookups): boolean {
 }
 
 /**
+ * Whether a room's ways out (doors, open sides, links) all meet on foot, or
+ * meet only once a glide of `glide` tiles crosses its chasms (D-195): a glide
+ * goes straight, from ground over at most `glide` chasm cells to ground.
+ * Anything else (a gap too wide, a room with no glide) counts as on foot, as
+ * the walker always has: other puzzles (a vine, a bridge) cross those.
+ */
+export function needsGlide(room: RoomDef, glide: number): boolean {
+  if (glide <= 0) return false;
+  const { w, h } = sizeOf(room);
+  const ground = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < w && y < h && cellKind(room, x, y) === "ground";
+  const exits: [number, number][] = [
+    ...room.doors.map((door) => doorCell(room, door.side, door.at)),
+    ...(room.links ?? []).map((link) => link.at),
+  ];
+  for (const side of room.open ?? []) {
+    const span = side === "n" || side === "s" ? w : h;
+    for (let at = 0; at < span; at++) {
+      const cell = doorCell(room, side, at);
+      if (ground(...cell)) exits.push(cell);
+    }
+  }
+  if (exits.length < 2) return false;
+  const STEPS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const;
+  const fill = (withGlide: boolean): Set<string> => {
+    const [sx, sy] = exits[0] ?? [0, 0];
+    const seen = new Set<string>([`${sx},${sy}`]);
+    const queue: [number, number][] = [[sx, sy]];
+    for (let next = queue.pop(); next; next = queue.pop()) {
+      const [x, y] = next;
+      for (const [dx, dy] of STEPS) {
+        const ahead: [number, number][] = [[x + dx, y + dy]];
+        if (withGlide && !ground(x + dx, y + dy)) {
+          for (let k = 1; k <= glide + 1; k++) {
+            const cx = x + dx * k;
+            const cy = y + dy * k;
+            if (ground(cx, cy)) {
+              if (k > 1) ahead.push([cx, cy]);
+              break;
+            }
+            if (cellKind(room, cx, cy) !== "chasm") break;
+          }
+        }
+        for (const [cx, cy] of ahead) {
+          const key = `${cx},${cy}`;
+          if (!ground(cx, cy) || seen.has(key)) continue;
+          seen.add(key);
+          queue.push([cx, cy]);
+        }
+      }
+    }
+    return seen;
+  };
+  const meets = (seen: Set<string>) => exits.every(([x, y]) => seen.has(`${x},${y}`));
+  return !meets(fill(false)) && meets(fill(true));
+}
+
+/**
  * Whether one way of a gust room's wind blows every gust door open at once
  * (D-195): the room needs a vane and a fan, and the four ways are tried.
  */
@@ -711,6 +780,10 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
   const opened = new Set<string>();
   let hasItem = false;
   let hasKeeperKey = false;
+  // Rooms crossed only by the dungeon item's glide (D-195).
+  const gliding = new Set(
+    [...placed].filter(([, { def }]) => needsGlide(def, look.glide ?? 0)).map(([id]) => id),
+  );
 
   const solvable = (id: string): boolean => {
     const puzzle = placed.get(id)?.def.puzzle;
@@ -741,6 +814,7 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
     return (def?.spawns?.length ?? 0) > 0 || (def?.waves?.length ?? 0) > 0;
   };
   const passable = (edge: Edge): boolean => {
+    if (gliding.has(edge.from) && !hasItem) return false;
     switch (edge.lock) {
       case undefined:
         return true;

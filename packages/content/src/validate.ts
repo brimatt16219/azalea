@@ -1418,6 +1418,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       role: roleOf,
       blocksMovement: (te) => fixturesById.get(te)?.blocksMovement === true,
       slippery: (block) => blocks.some((one) => one.id === block && one.slippery === true),
+      glide: glideOf(items.find((one) => one.id === dungeon.item)),
       ...(ofIsland
         ? {
             isDock: (te: string) =>
@@ -2178,6 +2179,15 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       strings: Object.keys(raw.strings).length,
     },
   };
+}
+
+/** The tiles an item worn glides over a gap (the Gust Cloak, D-195), 0 for none. */
+function glideOf(item: ItemDef | undefined): number {
+  let glide = 0;
+  for (const effect of item?.accessory?.effects ?? []) {
+    if (effect.stat === "glide" && effect.op === "add") glide += effect.value;
+  }
+  return glide;
 }
 
 function labelOf(def: unknown): string | undefined {

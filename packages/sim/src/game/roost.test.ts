@@ -63,19 +63,8 @@ const windy: CreatureDef = {
     },
   ],
 };
-const CLOAK = {
-  id: "item.gust_cloak",
-  name: "item.gust_cloak.name",
-  description: "item.gust_cloak.desc",
-  maxStack: 1,
-  sprite: "item.gust_cloak",
-  tags: ["accessory"],
-  accessory: { effects: [{ stat: "glide" as const, op: "add" as const, value: 4 }] },
-};
-// The cloak joins the item list with the Storm Reef's map (20b).
 const TEST_CONTENT: GameContent = {
   ...content,
-  items: [...content.items, CLOAK],
   creatures: [...content.creatures, base, windy],
 };
 

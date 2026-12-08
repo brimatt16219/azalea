@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
 import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
+import { roostItems } from "./defs/galeRoost";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
@@ -80,6 +81,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     { id: "item.satchel_rare" },
     // The ranch comes with the second Blooming.
     ...ranchItems,
+    // The Gale Roost docks after a voyage to every region (v0.5, 20b).
+    ...roostItems,
   ].map((item) => item.id),
 );
 

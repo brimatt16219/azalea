@@ -1615,6 +1615,8 @@ export const COUNTER_KINDS = [
   "relic",
   /** A camp soothed clear, by room. */
   "camp",
+  // v0.5 stage F (5.13, D-195): what an auto-sieve made with nobody within 16 tiles, by machine.
+  "unattended_sieved",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
