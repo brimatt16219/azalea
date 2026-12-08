@@ -994,6 +994,21 @@ export const balance = {
     boost: 3,
     maxSpeed: 9,
   },
+  /** The sky-boat, voyages and drifting islands (5.5 and 5.7). */
+  sky: {
+    /** A dock's boat carries this many. */
+    boatRiders: 4,
+    /** A voyage lasts this many seconds for each unit of distance on the chart (0 to 1 across)... */
+    voyageSecPerChart: 80,
+    /** ...and never less or more than these. */
+    voyageSec: [20, 60] as const,
+    /** A voyage's strip of sky is this many tiles wide. */
+    voyageWidth: 24,
+    /** How likely a drifting island is at 6:00 by the day's wind, when none is in the region. */
+    driftChance: { calm: 0, breeze: 0.1, windy: 0.3, gale: 0.4 },
+    /** A drifting island stays from the first to the second number of days. */
+    driftDays: [2, 4] as const,
+  },
   /** Getting about the sky (5.8). */
   traversal: {
     /** A rope bridge kit lays up to this many cells. */
@@ -1002,6 +1017,7 @@ export const balance = {
     zipline: 24,
     /** A zipline carries a player this fast, in tiles a second. */
     ziplineSpeed: 8,
+    /** The grappling hook reaches a block this many tiles away. */
     grapple: 8,
     cloakGlide: 4,
     /** A glider loses one layer for this many tiles forward. */

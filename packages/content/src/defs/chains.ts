@@ -145,4 +145,11 @@ export const chainSteps = [
     { hearts: 3, objectives: [standing("te.sail", 8)], items: { "item.iron_sheet": 4 } },
     { hearts: 4, objectives: [counted("torque_runs", 200)], items: { "item.satchel_fine": 1 } },
   ]),
+  // Atlas's chapter is Skyward (5.1): the voyages that fill in a chart.
+  ...chain("atlas", [
+    { hearts: 0, objectives: [counted("voyages", 3)], items: { "item.rope": 8 } },
+    { hearts: 2, objectives: [counted("islands_found", 2)], items: { "item.rope_bridge_kit": 2 } },
+    { hearts: 3, objectives: [counted("waystones", 2)], items: { "item.chart_shallows": 1 } },
+    { hearts: 4, objectives: [counted("islands_found", 4)], items: { "item.satchel_fine": 1 } },
+  ]),
 ] as const;

@@ -186,6 +186,7 @@ Windmill output: `tu = 2 x sails x windMul[wind] x heightMul(layer)` with `windM
 - The **sky-boat dock** (Atlas) is placed at an island's edge facing open sky; the **sky-boat** is an item set at the dock. `board` on the boat (up to 4), then the helmsman picks a destination from the chart: any island in the current region or a neighboring one other than the Storm Belt (call 11), or home. An island not yet discovered shows as a shape in the clouds once Atlas has charted its region.
 - A voyage is a `voyage` zone 24 tiles wide and `voyageLen` long (by distance on the chart: 20 to 60 s at the boat's speed). The boat moves forward by itself; the helmsman steers left and right. Clouds slow it a little, drift pockets give their drift table's catch to everyone aboard. A voyage cannot fail: it lands when the strip ends.
 - The first voyage to an unknown island discovers it (`islands[id].discovered`, Exploration XP), and every island has a dock spot where the boat lands.
+- As built (D-162): the first dock and boat are made at the workbench after the second Blooming, since Atlas comes only once an island is found; Atlas sells spares. Regions (`region.*`) and drift kinds (`drift.*`) are content lists of their own.
 
 ### 5.6 Biome islands
 

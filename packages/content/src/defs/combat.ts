@@ -221,6 +221,11 @@ const signatureWeapons = [
     villager: "villager.ember",
     attacks: [{ pattern: "boomerang", power: 1.1, effect: "knockback" }],
   }),
+  weapon("map_tube", {
+    class: "bow",
+    villager: "villager.atlas",
+    attacks: [{ pattern: "volley", power: 0.7, count: 3, target: "nearest" }],
+  }),
 ] as const;
 
 export const weapons = [

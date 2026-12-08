@@ -2,7 +2,13 @@ import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { content } from "./index";
 import { checkReachability } from "./reachability";
-import { CART_KINDS, TRACK_SHAPES, type QuestDef, type TileEntityDef } from "./schema";
+import {
+  CART_KINDS,
+  TRACK_SHAPES,
+  type QuestDef,
+  type SkyRegionDef,
+  type TileEntityDef,
+} from "./schema";
 
 const te = (id: string): TileEntityDef | undefined =>
   (content.tileEntities as readonly TileEntityDef[]).find((one) => one.id === id);
@@ -104,5 +110,72 @@ describe("v0.5 stage B content, Works and Rails (5.3, 5.4, 5.8, D-157)", () => {
     );
     expect(works).toHaveLength(7);
     for (const quest of works) expect(quest.opensWith).toBe("bloom.2");
+  });
+});
+
+describe("v0.5 stage C content, Skyward (5.5, 5.7, 5.8, D-162)", () => {
+  const regions: readonly SkyRegionDef[] = content.regions;
+  const items = content.items as readonly { id: string; use?: { kind: string } }[];
+  const region = (id: string) => regions.find((one) => one.id === id);
+
+  test("home skies and three regions around it, each next to the other two", () => {
+    expect(regions.map((one) => one.id)).toEqual([
+      "region.home_skies",
+      "region.trade_winds",
+      "region.shallows",
+      "region.storm_belt",
+    ]);
+    for (const one of regions) {
+      expect(one.neighbors).toHaveLength(3);
+      expect(one.neighbors).not.toContain(one.id);
+    }
+    // Only a sailing island breaks through the Storm Belt (call 11).
+    expect(regions.filter((one) => one.storms).map((one) => one.id)).toEqual(["region.storm_belt"]);
+  });
+
+  test("a voyage from home to any region is 20 to 60 seconds long", () => {
+    const home = region("region.home_skies");
+    const [least, most] = balance.sky.voyageSec;
+    for (const one of regions) {
+      if (!home || one === home) continue;
+      const distance = Math.hypot(one.chart[0] - home.chart[0], one.chart[1] - home.chart[1]);
+      const sec = distance * balance.sky.voyageSecPerChart;
+      expect(sec).toBeGreaterThanOrEqual(least);
+      expect(sec).toBeLessThanOrEqual(most);
+    }
+  });
+
+  test("four kinds of drifting island, and a chance by wind that is nothing when calm", () => {
+    expect(content.driftKinds.map((one) => one.id)).toEqual([
+      "drift.grove",
+      "drift.outcrop",
+      "drift.greenhouse",
+      "drift.caravan",
+    ]);
+    expect(balance.sky.driftChance).toEqual({ calm: 0, breeze: 0.1, windy: 0.3, gale: 0.4 });
+    expect(balance.sky.driftDays).toEqual([2, 4]);
+  });
+
+  test("the dock carries four, and the dock, boat and hook are reachable", () => {
+    expect(te("te.sky_dock")?.components).toContainEqual({ kind: "dock", riders: 4 });
+    expect(items.find((item) => item.id === "item.sky_boat")?.use).toEqual({ kind: "boat" });
+    expect(items.find((item) => item.id === "item.grappling_hook")?.use).toEqual({
+      kind: "grapple",
+      range: 8,
+    });
+    const reach = checkReachability(content);
+    for (const id of ["item.sky_dock", "item.sky_boat", "item.grappling_hook"]) {
+      expect(reach.unreachableItems).not.toContain(id);
+    }
+  });
+
+  test("Atlas comes once an island is found, and the Skyward chapter opens with the second Blooming", () => {
+    const atlas = content.villagers.find((one) => one.id === "villager.atlas");
+    expect(atlas?.arrival).toContainEqual({ count: "islands_found", atLeast: 1 });
+    const skyward = (content.quests as readonly QuestDef[]).filter(
+      (quest) => quest.chapter === "skyward",
+    );
+    expect(skyward).toHaveLength(6);
+    for (const quest of skyward) expect(quest.opensWith).toBe("bloom.2");
   });
 });

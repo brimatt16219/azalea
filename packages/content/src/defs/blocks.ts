@@ -5,6 +5,7 @@ import { dungeonBlocks } from "./dungeons";
 import { mosswoodBlocks } from "./mosswood";
 import { foundryBlocks } from "./foundry";
 import { worksBlocks } from "./works";
+import { skyBlocks } from "./sky";
 
 /** The usual shape of a block: a full cube you can stand on. */
 const cube = { solid: true, walkableTop: true, shape: "cube", minTier: 0 } as const;
@@ -407,4 +408,5 @@ export const blocks = [
   ...homeBlocks,
   // v0.5 stage B, Works and Rails.
   ...worksBlocks,
+  ...skyBlocks,
 ] as const;
