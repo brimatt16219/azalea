@@ -1053,7 +1053,9 @@ export type InteractVerb =
   | "glue"
   | "pull"
   /** Takes a zipline from its high post to the low one (5.8). */
-  | "ride";
+  | "ride"
+  /** Throws the grappling hook at a block and is pulled to it (5.8). */
+  | "grapple";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1607,6 +1609,20 @@ export type GameEvent =
   | { readonly type: "roomCleared"; readonly zoneId: string; readonly room: string }
   /** Someone walked into a room nobody had entered: the map shows it as explored (issue #180). */
   | { readonly type: "roomFound"; readonly zoneId: string; readonly room: string }
+  /** A trapped villager was freed; `by` are the players who were there (D-152). */
+  | {
+      readonly type: "freed";
+      readonly zoneId: string;
+      readonly villager: string;
+      readonly by: readonly string[];
+    }
+  /** A character soothed a champion for the first time and got its rare drop (5.6). */
+  | {
+      readonly type: "champion";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly creature: string;
+    }
   /** A locked door opened with the group's key or the Keeper's key. */
   | {
       readonly type: "unlocked";

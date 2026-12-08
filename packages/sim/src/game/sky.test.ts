@@ -8,12 +8,13 @@ import {
   type ZoneTemplateDef,
 } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { HOME, LAWN, World } from "../testing/game";
+import { BIG_LAWN, HOME, house, LAWN, World } from "../testing/game";
 import { gameLookups } from "./lookups";
 import { blockAt } from "../world/grid";
 import { buildIslandZone, islandCompletion } from "./sky";
 import { Draft } from "./draft";
 import type { GameState, ZoneState } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
 
 /**
  * The sky (docs/26-milestone-v0.5-spec.md, 5.5 to 5.7, 6.5 and 6.7):
@@ -28,7 +29,12 @@ const legend: RoomDef["legend"] = {
   D: { te: "te.sky_dock" },
   W: { te: "te.waystone" },
   C: { te: "te.burrow_chest" },
+  P: { te: "te.pressure_plate" },
 };
+/** A trapped villager for the test, freed by a plate (D-152). */
+const TANSY = "villager.test_tansy";
+/** A champion leading a camp of its own (5.6). */
+const CHAMPION = "creature.test_champion";
 const row = (text = "") => text.padEnd(15, ".");
 
 /** A small island of three rooms side by side: the dock, a secret room and a camp with its boss. */
@@ -63,11 +69,21 @@ function isle(name: string, region: string, chart: [number, number]) {
       camp: true,
       spawns: [{ creature: "creature.great_puffbun", at: [7, 5] }],
     }),
+    room("cell", {
+      rows: [
+        ...Array.from({ length: 5 }, () => row()),
+        row(".......P"),
+        ...Array.from({ length: 5 }, () => row()),
+      ],
+      captive: { villager: TANSY as never },
+      puzzle: { kind: "plates" },
+    }),
+    room("champ", { camp: true, spawns: [{ creature: CHAMPION as never, at: [7, 5] }] }),
   ];
   const template: ZoneTemplateDef = {
     id: `zone.${name}`,
     kind: "island",
-    bounds: { minX: 0, minY: 0, maxX: 59, maxY: 10 },
+    bounds: { minX: 0, minY: 0, maxX: 74, maxY: 10 },
     spawn: { x: 3.5, y: 3.5, h: FEET },
     fills: [],
     structures: [],
@@ -125,8 +141,24 @@ const SHALLOW = isle("test_shallow", "region.shallows", [0.2, 0.3]);
 const STORMY = isle("test_stormy", "region.storm_belt", [0.55, 0.9]);
 const ISLES = [HOLLOW, DUNES, SHALLOW, STORMY];
 
+const mite = content.creatures.find((one) => one.id === "creature.shellbug");
+if (!mite) throw new Error("no shellbug");
+const fern = content.villagers.find((one) => one.id === "villager.fern");
+if (!fern) throw new Error("no fern");
 const CONTENT = {
   ...content,
+  creatures: [
+    ...content.creatures,
+    {
+      ...mite,
+      id: CHAMPION as never,
+      champion: { gives: [{ item: "item.feather_sash" as const, count: 1 }] },
+    },
+  ],
+  villagers: [
+    ...content.villagers,
+    { ...fern, id: TANSY as never, arrival: [{ flag: `freed.${TANSY}` }] },
+  ],
   rooms: [...content.rooms, ...ISLES.flatMap((one) => one.rooms)],
   dungeons: [...content.dungeons, ...ISLES.map((one) => one.dungeon)],
   zoneTemplates: [...content.zoneTemplates, ...ISLES.map((one) => one.template)],
@@ -497,7 +529,7 @@ describe("an island's completion (test 237)", () => {
       landmarks: { done: 0, of: 1 },
       chests: { done: 0, of: 1 },
       secrets: { done: 0, of: 1 },
-      camps: { done: 0, of: 1 },
+      camps: { done: 0, of: 2 },
       relics: { done: 0, of: 1 },
       boss: { done: 0, of: 1 },
     });
@@ -541,9 +573,186 @@ describe("an island's completion (test 237)", () => {
       landmarks: { done: 1, of: 1 },
       chests: { done: 1, of: 1 },
       secrets: { done: 1, of: 1 },
-      camps: { done: 1, of: 1 },
+      camps: { done: 1, of: 2 },
       relics: { done: 1, of: 1 },
       boss: { done: 1, of: 1 },
     });
+  });
+});
+
+/** Six in the morning of the next day. */
+function dawn(world: World): void {
+  const dayTicks = 20 * 60 * 20;
+  world.state = { ...world.state, clock: { ...world.state.clock, tickOfDay: dayTicks - 1 } };
+  world.tick(1);
+}
+
+/** Soothes every creature up in a zone at once. */
+function sootheAll(world: World, zoneId: string): void {
+  const here = zone(world, zoneId);
+  const fight = here.combat;
+  if (!fight) throw new Error("no fight");
+  world.state = {
+    ...world.state,
+    zones: {
+      ...world.state.zones,
+      [zoneId]: {
+        ...here,
+        combat: { ...fight, creatures: fight.creatures.map((one) => ({ ...one, health: 0 })) },
+      },
+    },
+  };
+  world.tick(1);
+}
+
+describe("the grappling hook (test 235)", () => {
+  const HOOK = { item: "item.grappling_hook", count: 1 };
+  /** A lawn, a gap, and a far ledge from x 10 to 14. */
+  const gap = (
+    extra: { block: string; from: [number, number, number]; to: [number, number, number] }[] = [],
+  ) => {
+    const world = World.of(
+      [LAWN, { block: "block.grass", from: [10, 0, 8], to: [14, 4, 8] }, ...extra],
+      [],
+      { content: CONTENT },
+    );
+    world.join("ada", 2.5, 2.5, [HOOK]);
+    return world;
+  };
+  const hook = (x: number, y: number, z = 8) =>
+    ({ type: "interact", verb: "grapple", seq: 1, x, y, z }) as const;
+
+  test("it pulls across a gap to a block 8 tiles away, not 9", () => {
+    const world = gap();
+    expect(world.act("ada", hook(11, 2))).toBe("too_far");
+    expect(world.act("ada", hook(10, 2))).toBeUndefined();
+    world.ticksUntil(() => !world.player("ada").riding, 200);
+    expect(world.player("ada").body).toMatchObject({ x: 10.5, y: 2.5, h: FEET });
+    expect(world.player("ada").body.fallMs).toBe(0);
+    expect(world.state.counters["grapples"]).toBe(1);
+  });
+
+  test("only with the hook in hand, at something solid, along a clear line", () => {
+    const world = gap([{ block: "block.cobblestone", from: [5, 2, 9], to: [5, 2, 9] }]);
+    expect(world.act("ada", hook(10, 2, 9))).toBe("wrong_target");
+    expect(world.act("ada", hook(10, 2))).toBe("no_line");
+    // Around the wall, the way is clear.
+    expect(world.act("ada", hook(10, 0))).toBeUndefined();
+    const empty = World.of([LAWN, { block: "block.grass", from: [10, 0, 8], to: [14, 4, 8] }], [], {
+      content: CONTENT,
+    });
+    empty.join("ada", 2.5, 2.5);
+    expect(empty.act("ada", hook(10, 2))).toBe("not_allowed");
+  });
+});
+
+describe("champions (test 240)", () => {
+  const champRoom = { x: 4 * 15 + 7.5, y: 5.5 };
+  // Lying where it was soothed, or already picked up.
+  const sashes = (world: World) =>
+    zone(world, ISLAND_ZONE).drops.filter((one) => one.stack.item === "item.feather_sash").length +
+    world.has("ada", "item.feather_sash");
+
+  test("a champion's rare item drops once per character; its camp fills again each morning", () => {
+    const world = docked();
+    visit(world);
+    world.patch("ada", { body: { ...world.player("ada").body, ...champRoom, h: FEET } });
+    world.tick(2);
+    expect(zone(world, ISLAND_ZONE).combat?.creatures.map((one) => one.def)).toEqual([CHAMPION]);
+    sootheAll(world, ISLAND_ZONE);
+    expect(sashes(world)).toBe(1);
+    expect(world.state.counters[`champion:${CHAMPION}:ada`]).toBe(1);
+    expect(world.state.counters[`camp:${HOLLOW.rooms[4]?.id}`]).toBe(1);
+    expect(zone(world, ISLAND_ZONE).combat?.creatures).toEqual([]);
+
+    // The next morning it is back, and soothed again it gives no second sash.
+    dawn(world);
+    world.tick(2);
+    expect(zone(world, ISLAND_ZONE).combat?.creatures.map((one) => one.def)).toEqual([CHAMPION]);
+    sootheAll(world, ISLAND_ZONE);
+    expect(sashes(world)).toBe(1);
+    expect(world.state.counters[`champion:${CHAMPION}:ada`]).toBe(1);
+  });
+});
+
+describe("a trapped villager (test 236)", () => {
+  const plate = { x: 3 * 15 + 7.5, y: 5.5 };
+  const rescued = (fill: number) => {
+    const home = house();
+    const filled = (
+      [
+        [12, 0],
+        [0, 6],
+        [6, 6],
+        [12, 6],
+      ] as const
+    )
+      .slice(0, fill)
+      .map((at) => house({ at }));
+    const world = World.of(
+      [BIG_LAWN, ...[home, ...filled].flatMap((one) => one.boxes)],
+      [{ def: "te.sky_dock", at: DOCK }, ...[home, ...filled].flatMap((one) => one.entities)],
+      {
+        content: CONTENT,
+      },
+    );
+    world.join("ada", 2.5, 1.5, [BOAT]);
+    world.act("ada", place(DOCK));
+    // Villagers already living here, in homes of their own.
+    const others = content.villagers.slice(0, fill);
+    world.state = {
+      ...world.state,
+      villagers: Object.fromEntries(
+        others.map((one, i) => [
+          one.id,
+          {
+            arrivedOnDay: 1,
+            home: {
+              x: filled[i]?.bed[0] ?? 0,
+              y: filled[i]?.bed[1] ?? 0,
+              z: filled[i]?.bed[2] ?? 0,
+            },
+            pos: { x: 0.5, y: 0.5, h: FEET },
+            goal: "home",
+            facing: "down",
+            path: null,
+            asleep: false,
+            ...VILLAGER_MOOD,
+          },
+        ]),
+      ) as GameState["villagers"],
+    };
+    visit(world);
+    world.patch("ada", { body: { ...world.player("ada").body, ...plate, h: FEET } });
+    world.tick(2);
+    return { world, home };
+  };
+
+  test("the room's puzzle frees them, for good, and they take a free home at 6:00", () => {
+    const { world, home } = rescued(0);
+    expect(world.state.flags[`freed.${TANSY}`]).toBe(true);
+    expect(world.state.counters[`freed:${TANSY}`]).toBe(1);
+    expect(world.state.villagers[TANSY as never]).toBeUndefined();
+    goHome(world);
+    dawn(world);
+    const tansy = world.state.villagers[TANSY as never];
+    expect(tansy?.home).toEqual({ x: home.bed[0], y: home.bed[1], z: home.bed[2] });
+  });
+
+  test("while the cap is full they wait, and come once there is room", () => {
+    const cap = balance.villagers.cap[0] ?? 4;
+    const { world } = rescued(cap);
+    goHome(world);
+    dawn(world);
+    expect(world.state.villagers[TANSY as never]).toBeUndefined();
+    // One moves away, and there is room.
+    const [leaving] = Object.keys(world.state.villagers);
+    const rest = Object.fromEntries(
+      Object.entries(world.state.villagers).filter(([id]) => id !== leaving),
+    ) as GameState["villagers"];
+    world.state = { ...world.state, villagers: rest };
+    dawn(world);
+    expect(world.state.villagers[TANSY as never]).toBeDefined();
+    expect(world.state.flags[`freed.${TANSY}`]).toBe(true);
   });
 });

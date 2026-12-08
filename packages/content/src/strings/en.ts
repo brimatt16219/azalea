@@ -342,6 +342,8 @@ export const en = {
   "ui.toast.puzzleSolved": "Something clicks open nearby.",
   "ui.toast.gave": "{name} gives you a thank-you.",
   "ui.toast.trialWave": "Wave {wave} of {waves}!",
+  "ui.toast.champion": "{name} drops something rare, just for you!",
+  "ui.toast.freed": "{name} is free! They'll sail home by morning.",
   "ui.bag.chooseLand": "Choose land",
   "ui.bag.wear": "Wear it",
   "ui.plots.title": "New land",

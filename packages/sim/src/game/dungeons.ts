@@ -273,10 +273,13 @@ export function dungeonTick(draft: Draft): void {
         arrived.push({ player, room });
       }
     }
-    // Once the Keeper is soothed the island is a calm place, and its creatures come back each morning (D-095).
-    if (state.soothed.includes(found.def.keeper) && draft.clock.day > state.restockDay) {
+    // Once the Keeper is soothed the island is a calm place, and its creatures come back each
+    // morning (D-095). A camp fills again each morning whatever the Keeper did (5.6).
+    if (draft.clock.day > state.restockDay) {
+      const calm = state.soothed.includes(found.def.keeper);
       const cleared = state.cleared.filter((id) => {
         const room = found.rooms.find((one) => one.def.id === id);
+        if (!calm && !room?.def.camp) return true;
         return (room?.def.spawns ?? []).every((spawn) => state.soothed.includes(spawn.creature));
       });
       state = { ...state, cleared, restockDay: draft.clock.day };
@@ -625,6 +628,22 @@ export function checkPuzzle(draft: Draft, zone: ZoneDraft, room: PlacedRoom): vo
     }
   }
   draft.out.push({ type: "puzzleSolved", zoneId: zone.id, room: room.def.id });
+  if (room.def.captive) freeCaptive(draft, zone, room.def.captive.villager);
+}
+
+/**
+ * A trapped villager freed (D-152, test 236): the world's for good. They thank
+ * whoever is in the zone, sail home on their own and come at the next 6:00
+ * like any newcomer, through their arrival's `freed.<villager>` flag.
+ */
+function freeCaptive(draft: Draft, zone: ZoneDraft, villager: string): void {
+  const flag = `freed.${villager}`;
+  if (draft.flags[flag]) return;
+  draft.flags = { ...draft.flags, [flag]: true };
+  draft.almanacDirty = true;
+  draft.count("freed", villager);
+  const by = draft.sortedPlayers(zone.id).map((one) => one.profileId);
+  draft.out.push({ type: "freed", zoneId: zone.id, villager, by });
 }
 
 /** A cell of plain ground on a dungeon floor, with room to stand. */
@@ -748,6 +767,8 @@ export function roomCleared(draft: Draft, zone: ZoneDraft, roomId: string): void
   }
   const now = zone.dungeon ?? found.state;
   zone.setDungeon({ ...now, cleared: [...now.cleared, roomId] });
+  // A camp fills again each morning, so the island's count keeps that it was once cleared (5.6).
+  if (room.def.camp) draft.count("camp", roomId);
   for (const entity of doorPiecesOf(zone, room)) {
     if (entity.state.fixture?.lock === "clear" && !entity.state.door?.open) openDoor(zone, entity);
   }
