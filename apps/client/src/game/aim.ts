@@ -220,6 +220,8 @@ export type UseAction =
    * where the mark is drawn.
    */
   | { kind: "fire"; slot: number; cell: Cell }
+  /** A cart (5.4): its screen of what can be done with it, or off it again while we ride. */
+  | { kind: "cart"; op: "menu" | "leave"; cart: number; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
 
@@ -452,6 +454,47 @@ function structureTarget(
   };
 }
 
+/** The contraption base whose glue covers a cell, if any (5.3). */
+export function gluedBy(
+  world: { readonly tileEntities: ReadonlyMap<string, PublicTileEntity> },
+  cell: Cell,
+): PublicTileEntity | undefined {
+  for (const entity of world.tileEntities.values()) {
+    const glued = entity.state.contraption?.glued;
+    if (glued?.some((one) => one.x === cell.x && one.y === cell.y && one.z === cell.z)) {
+      return entity;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Glue in hand (5.3): the piece standing on a top, or else the block pointed
+ * at, is glued to the nearest base, or loses its glue. The host decides
+ * whether it touches the base and which base it joins.
+ */
+function glueTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const above: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  const piece =
+    pick.kind === "top" ? world.tileEntities.get(cellKey(above.x, above.y, above.z)) : undefined;
+  const base = piece ? componentOf(lookups.tileEntityDef(piece.def), "contraption") : undefined;
+  const cell: Cell = piece && !base ? above : { x: pick.x, y: pick.y, z: pick.z };
+  if (!piece && blockAt(world.grid, cell.x, cell.y, cell.z) === 0) return null;
+  const glued = gluedBy(world, cell) !== undefined;
+  return {
+    action: { kind: "interact", verb: "glue", cell },
+    ...drawnAt(cell, cell === above),
+    reject: reach(cell),
+    prompt: { key: glued ? "ui.prompt.unglue" : "ui.prompt.glue" },
+  };
+}
+
 function drawnAt(cell: Cell, standing: boolean): { px: number; py: number } {
   return {
     px: cell.x * TILE,
@@ -547,6 +590,9 @@ function useTarget(
     };
   }
 
+  // Glue in hand marks cells to move with a contraption, or takes the glue off again (5.3).
+  if (item?.use?.kind === "glue") return glueTarget(world, lookups, pick, reach);
+
   // First, the thing standing on the face we point at.
   if (pick.kind === "top") {
     const cell: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
@@ -612,6 +658,18 @@ function useTarget(
           prompt: { key: home.kind === "sign" ? "ui.prompt.sign" : "ui.prompt.mirror" },
         };
       }
+      // The Works (v0.5, 5.2 to 5.8): a hand crank is turned, a handle pulled, a
+      // junction's switch flipped, a zipline taken from its post.
+      if (componentOf(def, "networkNode")?.drive === "crank") {
+        return interact("work", { key: "ui.prompt.crank" }, actor.busy ? "busy" : null);
+      }
+      if (componentOf(def, "handle")) return interact("pull", { key: "ui.prompt.pull" });
+      if (componentOf(def, "track")?.shape === "junction") {
+        return interact("activate", {
+          key: state.branch ? "ui.prompt.switchStraight" : "ui.prompt.switchBranch",
+        });
+      }
+      if (componentOf(def, "zipline")) return interact("ride", { key: "ui.prompt.zipline" });
       // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
       const piece = def.components.find((one) => one.kind === "fixture");
       if (piece?.kind === "fixture") {

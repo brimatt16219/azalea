@@ -31,6 +31,20 @@ export function createBus<Events extends Record<string, unknown>>(): Bus<Events>
 }
 
 /** Events the game layer sends to the UI. Extended per milestone. */
+/** The cart we ride, for its HUD (v0.5, 11.1). */
+export interface RideView {
+  cart: number;
+  item: string;
+  /** True while we drive: the lever is ours. */
+  driver: boolean;
+  /** Tiles a second. */
+  speed: number;
+  /** An engine's wind left, out of 100. Null for any other cart. */
+  wind: number | null;
+  /** The way the next junction ahead sends us, or null with none in reach. */
+  next: "straight" | "branch" | null;
+}
+
 export interface GameEvents extends Record<string, unknown> {
   "game:ready": { renderer: "webgl" | "canvas" };
   /** Sent twice a second while the world is shown in debug mode (the renderer check). */
@@ -79,6 +93,10 @@ export interface GameEvents extends Record<string, unknown> {
   "world:mirror": { cell: Cell };
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
+  /** The player used a cart (5.4). The UI opens what can be done with it. */
+  "world:cart": { cart: number };
+  /** The cart we ride, or null once off (11.1). */
+  "world:ride": { ride: RideView | null };
   /** Photo mode began or ended (call 28): the camera pans and the player stands still. */
   "ui:photo": { on: boolean };
   /** Take the photo as it is now, with a filter and a frame. */

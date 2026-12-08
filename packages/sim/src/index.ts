@@ -23,10 +23,13 @@ export { windFor, windOf } from "./game/torque";
 export {
   advanceTrain,
   cartSpot,
+  exitOf,
   headOf,
+  nextCell,
   stateTrackView,
   trainFrom,
   trainRules,
+  type Track,
   type TrackView,
   type TrainRules,
   type TrainStep,

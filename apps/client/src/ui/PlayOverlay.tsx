@@ -1,3 +1,4 @@
+import { CartScreen } from "./CartScreens";
 import { usePlay } from "../services";
 import { AlmanacScreen } from "./AlmanacScreen";
 import { BagScreen } from "./BagScreen";
@@ -77,6 +78,8 @@ export function PlayOverlay() {
       return <PetScreen />;
     case "pupBag":
       return <PupBagScreen />;
+    case "cart":
+      return <CartScreen />;
     default:
       return <Hud />;
   }
