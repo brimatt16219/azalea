@@ -8,7 +8,10 @@ import {
   SHADE_ALPHA,
   WATER_DROP,
   buildStrip,
+  effectDepth,
   entityDepth,
+  overDepth,
+  overhead,
   faceAt,
   stripDepth,
   stripsTouchedBy,
@@ -28,6 +31,41 @@ const grid = (cells: readonly (readonly [number, number, number, string])[]): Gr
   );
 
 describe("terrain strips (D-043)", () => {
+  test("a roof or a canopy with room under it is overhead, a wall or a trunk on the ground is not (issue #188)", () => {
+    const world = grid([
+      [1, 1, 0, "block.dirt"],
+      [1, 1, 1, "block.dirt"],
+      [1, 1, 2, "block.dirt"],
+      [1, 1, 3, "block.dirt"],
+      [2, 1, 0, "block.dirt"],
+      [2, 1, 3, "block.dirt"],
+      [2, 1, 4, "block.dirt"],
+      [3, 1, 0, "block.dirt"],
+      [3, 1, 2, "block.dirt"],
+    ]);
+    // A wall standing on the ground, all the way up.
+    expect(overhead(world, 1, 1, 3)).toBe(false);
+    // A roof with two empty layers under it, and the block stacked on it.
+    expect(overhead(world, 2, 1, 3)).toBe(true);
+    expect(overhead(world, 2, 1, 4)).toBe(true);
+    // One empty layer is no room to stand.
+    expect(overhead(world, 3, 1, 2)).toBe(false);
+    const faces = buildStrip(world, table, 0, 1);
+    expect(faces.filter((face) => face.over).every((face) => face.x === 2 && face.z >= 3)).toBe(
+      true,
+    );
+    expect(faces.some((face) => face.over)).toBe(true);
+  });
+
+  test("overhead faces come after everything standing in their row, effects just over what stands there", () => {
+    for (const y of [-3, 0, 5]) {
+      expect(overDepth(y)).toBeGreaterThan(entityDepth(y + 0.999, 31));
+      expect(overDepth(y)).toBeLessThan(stripDepth(y + 1));
+      expect(effectDepth(y + 0.999, 31)).toBeLessThan(overDepth(y));
+      expect(effectDepth(y + 0.5, 4)).toBeGreaterThan(entityDepth(y + 0.5, 4));
+    }
+  });
+
   test("a block alone shows its front, 12 pixels high, then its top, 16 pixels deep, above it (D-066)", () => {
     const faces = buildStrip(grid([[1, 2, 0, "block.dirt"]]), table, 0, 2);
     expect(faces.map((face) => [face.kind, face.px, face.py, face.height])).toEqual([
