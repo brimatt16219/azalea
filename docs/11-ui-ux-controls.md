@@ -47,6 +47,8 @@ A dedicated mode for comfortable construction, important on touch: grid overlay,
 
 Inventory and equipment, crafting (with recipe book, search, "craftable now" filter, pin to HUD), station UIs, container transfer, Almanac, skills and perks, Codex, map and sky map, villagers and friendship, job board, island rating, calendar and forecast, social (friends, mail, market), settings, world management (members, invites, plots, backups).
 
+A recipe list of 10 or more has a search box (every word must be in the name of what a recipe makes or of something that goes in) and folds into groups read from the tags of what each recipe makes: by hand, tools and gear, stations and storage, machines and works, furniture, blocks, farming, food, materials. The workbench lists the hand recipes as its first group. The lookup groups an item's recipes under the station that makes each (D-166).
+
 - **Recipe lookup everywhere** (JEI style): pressing the lookup action on any item shows how to make it and what it is used in. Generated from content data.
 - Machine UIs share one frame: inputs, outputs, progress, energy, side configuration, upgrade slots.
 - Network overlay: a toggle that tints tiles by network (Torque, Spark, items, Nectar) and shows supply versus demand.

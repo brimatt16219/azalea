@@ -19,6 +19,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - The Seed Sling and the Ember Lantern shoot straight up, down, left or right, the way your character faces, never at an odd angle after walking diagonally. A home that lacks comfort now says it needs somewhere to sit, like a stool (a bed alone never counted).
 - The first Bloom asks for 8 kinds of crops or flowers grown, down from 10, both for the island to drift in and to bloom.
 - The Almanac claims every finished quest at once ("Claim all"), and a reward that does not fit waits for room in your bag. "What now?" can pin its whole list, and up to 10 quests can be pinned, in a list that scrolls. A chest's "Stack matching" puts everything in your bag (not your hotbar) that the chest already holds into it.
+- Long recipe lists (the workbench, stations and the bigger shops) have a search box and fold into groups: by hand, tools and gear, stations and storage, machines, furniture, blocks, farming, food and materials. The workbench lists what you can make by hand too. Looking up a thing groups its recipes under where each is made.
 
 ## v0.4 Town
 
