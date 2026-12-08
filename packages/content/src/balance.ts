@@ -557,6 +557,8 @@ export const balance = {
     reworkStars: 3,
     /** Fennick buys an appraised relic for this many times its price (5.1). */
     appraiseMul: 1.5,
+    /** Panes of glass Tansy frames into windows at a visit (D-189). */
+    framePanes: 4,
   },
   /**
    * A companion stays this close to its player, one each (call 40), with
@@ -882,6 +884,8 @@ export const balance = {
       mushroom: 30,
       /** A relic of an island's set, whatever the island (5.6). */
       relic: 250,
+      /** A glass keepsake Tansy blew from a flower (D-189). */
+      keepsake: 90,
       flower: { common: 20, uncommon: 40 },
       fish: { common: 20, uncommon: 60, rare: 120, legendary: 300 },
       /** A woven rug, of any flower's color (six linen and two flowers). */

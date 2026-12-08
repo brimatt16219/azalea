@@ -2098,6 +2098,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       festivals,
       eddies,
       islands,
+      services,
       zoneTemplates,
       caravans,
       starter,

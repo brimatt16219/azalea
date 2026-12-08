@@ -13,6 +13,7 @@ const HEART = balance.villagers.pointsPerHeart;
 const PER_HOUR = balance.time.ticksPerHour;
 const ODETTE = "villager.odette";
 const TALLY = "villager.tally";
+const FLOWER = "item.daisy";
 /** Villagers stand at (2, 0), and players join beside them. */
 const AT = { x: 2.5, y: 0.5, h: 18 };
 
@@ -396,5 +397,29 @@ describe("Fennick's dig (D-186)", () => {
     // Once a day.
     world.patch("ada", { body: { ...world.player("ada").body, x: 1.5, y: 0.5 } });
     expect(serve(world, "service.fennick.dig")).toBe("sold_out");
+  });
+});
+
+describe("Tansy's glass (D-189)", () => {
+  const TANSY = "villager.tansy";
+
+  test("she frames up to 4 panes at a visit, colored ones too", () => {
+    const world = townWith([TANSY], 3, [{ item: "item.glass_rose", count: 6 }]);
+    expect(serve(world, "service.tansy.frame_window", { slot: 0 })).toBeUndefined();
+    expect(world.has("ada", "item.glass_rose")).toBe(6 - balance.services.framePanes);
+    expect(world.has("ada", "item.glass_window")).toBe(balance.services.framePanes);
+    expect(world.player("ada").pels).toBe(5000 - 30);
+    expect(world.state.counters["framed"]).toBe(balance.services.framePanes);
+  });
+
+  test("a keepsake takes one flower, at 6 hearts, and only a flower", () => {
+    const world = townWith([TANSY], 6, [{ item: FLOWER, count: 2 }, ...stacks("item.twig", 1)]);
+    expect(serve(world, "service.tansy.keepsake", { slot: 1 })).toBe("wrong_target");
+    expect(serve(world, "service.tansy.keepsake", { slot: 0 })).toBeUndefined();
+    expect(world.has("ada", FLOWER)).toBe(1);
+    expect(world.has("ada", "item.glass_keepsake")).toBe(1);
+    expect(world.state.counters["keepsakes"]).toBe(1);
+    const shy = townWith([TANSY], 5, [{ item: FLOWER, count: 1 }]);
+    expect(serve(shy, "service.tansy.keepsake", { slot: 0 })).toBe("few_hearts");
   });
 });

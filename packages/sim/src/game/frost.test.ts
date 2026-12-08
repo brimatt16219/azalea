@@ -200,7 +200,7 @@ describe("thaw pillars (D-187)", () => {
     expect(look(world, px, py)).toBe("melted");
   });
 
-  test("with every pillar melted the cell's puzzle is solved", () => {
+  test("with every pillar melted the cell's puzzle is solved, and Tansy is free (D-189)", () => {
     const world = spire(cell.x + 2, cell.y + 5);
     holding(world, "item.ember_lantern");
     world.events = [];
@@ -214,5 +214,6 @@ describe("thaw pillars (D-187)", () => {
     expect(of(world, "puzzleSolved")).toEqual([
       { type: "puzzleSolved", zoneId: ZONE, room: "room.heart_thaw_cell" },
     ]);
+    expect(world.state.flags["freed.villager.tansy"]).toBe(true);
   });
 });

@@ -33,7 +33,11 @@ export type ServiceAsk =
   /** A dye, then the outfit or a piece picked in the world (D-135). */
   | "dye"
   /** A relic from the bag (Fennick's appraisal). */
-  | "relic";
+  | "relic"
+  /** A stack of glass from the bag (Tansy frames it, D-189). */
+  | "glass"
+  /** A flower from the bag (Tansy keeps it in glass, D-189). */
+  | "flower";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -50,12 +54,14 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   dye: "dye",
   appraise: "relic",
   dig: "ask",
+  frame_window: "glass",
+  keepsake: "flower",
 };
 
-/** Bag slots holding a relic, for Fennick to appraise. */
-export function relicSlots(inventory: readonly (ItemStack | null)[]): number[] {
+/** Bag slots holding something with a tag: a relic for Fennick, glass or a flower for Tansy. */
+export function taggedSlots(inventory: readonly (ItemStack | null)[], tag: string): number[] {
   return inventory.flatMap((stack, slot) =>
-    stack && lookups.item(stack.item)?.tags.includes("relic") ? [slot] : [],
+    stack && lookups.item(stack.item)?.tags.includes(tag) ? [slot] : [],
   );
 }
 

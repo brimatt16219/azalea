@@ -1870,6 +1870,7 @@ export const frostRooms = [
       },
     ],
     puzzle: { kind: "thaw" },
+    captive: { villager: "villager.tansy", at: [7, 2] },
   }),
   defineRoom({
     id: "room.heart_treasury",

@@ -26,7 +26,8 @@ export const CHAR_GUIDE = {
     "soot",
     "chart",
     "guard",
-    "dig"
+    "dig",
+    "glass"
   ],
   "hairStyles": [
     "tuft",

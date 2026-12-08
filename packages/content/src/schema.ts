@@ -1494,6 +1494,10 @@ export const COUNTER_KINDS = [
   "biome_bosses",
   /** Relics Fennick appraised (5.1), by relic. */
   "appraised",
+  /** Windows Tansy framed (D-189), by the glass framed. */
+  "framed",
+  /** Glass keepsakes Tansy blew (D-189), by flower. */
+  "keepsakes",
   /** A buried chest dug up (D-186), by island, or "home" for Fennick's. */
   "buried",
   // The Eddy (v0.5, 5.10): runs set off, waves done and runs that beat wave 10.
@@ -2605,6 +2609,8 @@ export const SERVICE_KINDS = [
   "thanks",
   "appraise",
   "dig",
+  "frame_window",
+  "keepsake",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
@@ -2626,6 +2632,18 @@ export const ServiceDefSchema = z.strictObject({
   perDay: count,
   /** What a chest it buries gives when dug up (Fennick's dig, D-186). */
   loot: LootTableSchema.optional(),
+  /**
+   * What it takes from a stack in the bag and makes of it (Tansy's glass, D-189):
+   * up to `most` of the stack, each making `each` of the item (one by default).
+   */
+  makes: z
+    .strictObject({
+      takes: ItemRefSchema,
+      item: ItemIdSchema,
+      most: count.optional(),
+      each: count.optional(),
+    })
+    .optional(),
 });
 export type ServiceDef = z.infer<typeof ServiceDefSchema>;
 

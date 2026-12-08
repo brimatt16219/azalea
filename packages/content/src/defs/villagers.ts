@@ -67,6 +67,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   atlas: "map_tube",
   greta: "banner_pike",
   fennick: "prospectors_pick",
+  tansy: "glass_wand",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -499,6 +500,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("old_gear")], count: [3, 6] },
       { kind: "bring", refs: [tag("ore")], count: [4, 8] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  // A rescued villager (5.1, D-152): Tansy waited in a pillar of ice in the
+  // Glacier Halls until it thawed, and comes home on that flag.
+  villager("tansy", {
+    look: { hair: "bun", outfit: "glass" },
+    arrival: [{ flag: "freed.villager.tansy" }],
+    buys: { refs: [{ tag: "glass" }, { tag: "keepsake" }], perDay: 30 },
+    birthday: ["winter", 14],
+    loved: [item("frost_crystal"), item("glass_keepsake"), item("cherry_tart")],
+    liked: [tag("glass"), tag("flower"), item("sand")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.cherry_tart"],
+    friends: ["villager.ember", "villager.posy"],
+    schedule: [
+      { from: 6, to: 10, at: "home" },
+      { from: 10, to: 14, at: "work", rain: "home" },
+      { from: 14, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 18, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("sand")], count: [8, 16] },
+      { kind: "bring", refs: [tag("flower")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "plaza" },
   }),
