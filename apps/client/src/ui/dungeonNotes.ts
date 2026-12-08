@@ -84,6 +84,15 @@ export function dungeonNote(event: DungeonEvent, me: string | null): Note | null
       const waves = lookups.room(event.room)?.waves?.length ?? 0;
       return { key: "ui.toast.trialWave", vars: { wave: event.wave + 1, waves } };
     }
+    case "champion": {
+      if (event.profileId !== me) return null;
+      const name = lookups.creature(event.creature)?.name as StringKey | undefined;
+      return name ? { key: "ui.toast.champion", vars: { name: t(name) } } : null;
+    }
+    case "freed": {
+      const name = lookups.villager(event.villager)?.name as StringKey | undefined;
+      return name ? { key: "ui.toast.freed", vars: { name: t(name) } } : null;
+    }
   }
 }
 

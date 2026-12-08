@@ -2177,6 +2177,16 @@ export const CreatureDefSchema = z.strictObject({
       stays: z.boolean(),
     })
     .optional(),
+  /**
+   * A champion (v0.5, 5.6): the named leader of a camp, whose rare drop comes
+   * the first time each character soothes it. Its camp fills again each
+   * morning, without the rare drop.
+   */
+  champion: z
+    .strictObject({
+      gives: z.array(z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) })).min(1),
+    })
+    .optional(),
   xp: XpSchema,
   sprite: SpriteRefSchema,
   tags: z.array(TagSchema),
@@ -2344,6 +2354,11 @@ export const RoomDefSchema = z.strictObject({
   secret: z.literal(true).optional(),
   /** A creature camp an island counts once its creatures are soothed (5.6). */
   camp: z.literal(true).optional(),
+  /**
+   * A trapped villager (D-152): the room's puzzle frees them, which sets the
+   * world's flag `freed.<villager>`. Their arrival asks for that flag.
+   */
+  captive: z.strictObject({ villager: VillagerIdSchema }).optional(),
 });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
 

@@ -10,6 +10,7 @@ import {
   trackOf,
   trestleHolds,
 } from "./carts";
+import { grapple } from "./traversal";
 import { glue, pull } from "./contraptions";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
@@ -670,6 +671,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     return undefined;
   }
   const cell: Cell = { x: a.x, y: a.y, z: a.z };
+  // The grappling hook reaches past the hand (5.8).
+  if (a.verb === "grapple") return grapple(draft, player, zone, cell);
   // A bucket is filled from a tank, from still water, or from a column of open
   // sky, where only the distance on the ground counts.
   const here = zone.entity(cell.x, cell.y, cell.z);

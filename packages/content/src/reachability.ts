@@ -619,6 +619,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           if (!creature) continue;
           addLoot(creature.drops);
           for (const one of creature.soothed?.gives ?? []) add(haveItems, one.item);
+          for (const one of creature.champion?.gives ?? []) add(haveItems, one.item);
           for (const attack of [
             creature.attacks,
             ...(creature.phases ?? []).map((p) => p.attacks),

@@ -565,6 +565,8 @@ export const InteractVerbSchema = z.enum([
   "pull",
   // v0.5 stage B: a zipline taken from its high post (5.8)
   "ride",
+  // v0.5 stage C: the grappling hook thrown at a block (5.8)
+  "grapple",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -1661,6 +1663,10 @@ export const serverMessages = {
       room: RoomIdSchema,
       wave: z.number().int().min(0).max(16),
     }),
+    /** A champion gave a player its rare drop, the first time they soothed it (v0.5, 5.6). */
+    z.strictObject({ kind: z.literal("champion"), profileId: id, creature: CreatureIdSchema }),
+    /** A trapped villager was freed (D-152); they come home at the next 6:00. */
+    z.strictObject({ kind: z.literal("freed"), villager: VillagerIdSchema }),
   ]),
   /** A dungeon island drifted in and docked at the home island's edge, to everyone (6.9). */
   docked: z.strictObject({ dungeon: DungeonIdSchema, zoneId: id }),

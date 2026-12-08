@@ -1059,6 +1059,8 @@ export const balance = {
     ziplineSpeed: 8,
     /** The grappling hook reaches a block this many tiles away. */
     grapple: 8,
+    /** The hook pulls a player this fast, in tiles a second. */
+    grappleSpeed: 16,
     cloakGlide: 4,
     /** A glider loses one layer for this many tiles forward. */
     gliderTiles: 3,

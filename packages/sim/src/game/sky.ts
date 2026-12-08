@@ -699,7 +699,6 @@ export function islandCompletion(draft: Draft, id: string): Completion | undefin
   if (!zone) chests = rooms.reduce((sum, room) => sum + (room.def.chests?.length ?? 0), 0);
   const secrets = rooms.filter((room) => room.def.secret);
   const camps = rooms.filter((room) => room.def.camp);
-  const cleared = zone?.dungeon?.cleared ?? [];
   return {
     landmarks: {
       done: island.landmarks.filter((mark) => found.has(`landmark:${mark.id}`)).length,
@@ -710,7 +709,10 @@ export function islandCompletion(draft: Draft, id: string): Completion | undefin
       done: secrets.filter((room) => (draft.counters[`entered:${room.def.id}`] ?? 0) > 0).length,
       of: secrets.length,
     },
-    camps: { done: camps.filter((room) => cleared.includes(room.def.id)).length, of: camps.length },
+    camps: {
+      done: camps.filter((room) => (draft.counters[`camp:${room.def.id}`] ?? 0) > 0).length,
+      of: camps.length,
+    },
     relics: {
       done: island.relics.filter((relic) => found.has(`relic:${relic}`)).length,
       of: island.relics.length,

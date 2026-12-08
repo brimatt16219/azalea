@@ -1366,6 +1366,19 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
       for (const stack of zone.roll(def.drops, creature.def)) {
         zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
       }
+      // A champion's rare drop comes once to each character (5.6, D-176).
+      if (def.champion && !draft.counters[`champion:${creature.def}:${player.profileId}`]) {
+        draft.count("champion", `${creature.def}:${player.profileId}`);
+        for (const stack of def.champion.gives) {
+          zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
+        }
+        draft.out.push({
+          type: "champion",
+          zoneId: zone.id,
+          profileId: player.profileId,
+          creature: creature.def,
+        });
+      }
     }
   }
 }

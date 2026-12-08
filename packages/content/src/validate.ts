@@ -1227,6 +1227,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkXp(`${path}.xp`, creature.xp);
     for (const ref of creature.calmedBy ?? []) checkItemRef(`${path}.calmedBy`, ref);
     for (const one of creature.soothed?.gives ?? []) checkItem(`${path}.soothed`, one.item);
+    for (const one of creature.champion?.gives ?? []) checkItem(`${path}.champion`, one.item);
     const all = [creature.attacks, ...(creature.phases ?? []).map((p) => p.attacks)].flat();
     all.forEach((attack, i) => {
       const at = `${path}.attacks[${i}]`;
@@ -1306,6 +1307,22 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (chest.loot) checkLoot(`${path}.chests`, chest.loot);
     }
     for (const one of room.puzzle?.gives ?? []) checkItem(`${path}.puzzle.gives`, one.item);
+    // A trapped villager is freed by the room's puzzle and comes on its flag (D-152).
+    if (room.captive) {
+      const who = villagers.find((one) => one.id === room.captive?.villager);
+      const flag = `freed.${room.captive.villager}`;
+      if (!who) {
+        report(
+          "dangling_ref",
+          `${path}.captive`,
+          `villager "${room.captive.villager}" is not defined`,
+        );
+      } else if (!who.arrival.some((one) => "flag" in one && one.flag === flag)) {
+        report("schema", `${path}.captive`, `${who.id} arrives on the flag "${flag}"`);
+      }
+      if (!room.puzzle)
+        report("schema", `${path}.captive`, "a trapped villager waits for a puzzle");
+    }
   }
   const placedRooms = new Set<string>();
   for (const dungeon of dungeons) {

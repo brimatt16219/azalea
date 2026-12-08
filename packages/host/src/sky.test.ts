@@ -115,3 +115,24 @@ describe("the sky-boat on the wire (5.5, 7.1)", () => {
     expect(back.player.zoneId).toBe(HOME_ZONE);
   });
 });
+
+describe("the grappling hook on the wire (5.8)", () => {
+  test("235: a hook thrown at a ledge across a gap pulls the player there; one too far is refused", async () => {
+    const world = World.of(
+      [
+        { block: "block.grass", from: [0, 0, 8], to: [6, 4, 8] },
+        { block: "block.grass", from: [10, 0, 8], to: [14, 4, 8] },
+      ],
+      [],
+      { hour: 8 },
+    );
+    const rig = await Rig.ofGame(world.state, {
+      ada: { at: [2.5, 2.5], items: [{ item: "item.grappling_hook", count: 1 }] },
+    });
+    const ada = await rig.join("ada");
+    expect(ada.send("interact", { verb: "grapple", x: 11, y: 2, z: 8 })).toBe("too_far");
+    expect(ada.send("interact", { verb: "grapple", x: 10, y: 2, z: 8 })).toBeUndefined();
+    rig.runUntil(() => (rig.host.state.players.get("ada")?.body.x ?? 0) > 10, 200);
+    expect(rig.host.state.players.get("ada")?.body).toMatchObject({ x: 10.5, y: 2.5, h: 18 });
+  });
+});

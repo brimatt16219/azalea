@@ -1852,6 +1852,23 @@ export class WorldHost {
           }
           dungeons.add(event.zoneId);
           break;
+        case "champion":
+          if (isCreature(event.creature)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: { kind: "champion", profileId: event.profileId, creature: event.creature },
+            });
+          }
+          break;
+        case "freed":
+          if (isVillager(event.villager)) {
+            this.toZone(event.zoneId, {
+              type: "dungeonEvent",
+              payload: { kind: "freed", villager: event.villager },
+            });
+          }
+          dungeons.add(event.zoneId);
+          break;
         case "trialWave":
           if (isRoom(event.room)) {
             this.toZone(event.zoneId, {
