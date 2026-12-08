@@ -501,9 +501,12 @@ export function blockSprites(block: BlockDef): string[] {
   return sprites;
 }
 
-/** Whether a block shows edges: what it says, else yes for a cube or a liquid. */
+/** Whether a block shows edges: what it says, else yes for a cube, a slab or a liquid (issue 167). */
 export function edgesOf(block: Pick<BlockDef, "edges" | "shape">): "auto" | "none" {
-  return block.edges ?? (block.shape === "cube" || block.shape === "liquid" ? "auto" : "none");
+  return (
+    block.edges ??
+    (block.shape === "cube" || block.shape === "slab" || block.shape === "liquid" ? "auto" : "none")
+  );
 }
 
 /**
