@@ -23,6 +23,8 @@ All notable changes to Azalea are recorded here, one section per release.
 - The Almanac claims every finished quest at once ("Claim all"), and a reward that does not fit waits for room in your bag. "What now?" can pin its whole list, and up to 10 quests can be pinned, in a list that scrolls. A chest's "Stack matching" puts everything in your bag (not your hotbar) that the chest already holds into it.
 - Long recipe lists (the workbench, stations and the bigger shops) have a search box and fold into groups: by hand, tools and gear, stations and storage, machines, furniture, blocks, farming, food and materials. The workbench lists what you can make by hand too. Looking up a thing groups its recipes under where each is made.
 - Every friend's name floats over them, and anyone's hearts show for a moment when they are hurt or healed. Quick chat lines stack over the speaker, three at most, so an earlier one stays readable, and each fades on its own.
+- Creatures give Pels when soothed, straight to the wallet of everyone who fought nearby: about a quarter of their health, 40 for a mini-boss and 120 for a Keeper. Ordinary creatures pay up to 150 Pels a day each, so the crate stays the main way to earn.
+- Going down shows a "Worn out!" screen with a countdown. Everything you carry is safe. With a friend standing to help you up, the wait is 20 seconds, 30 near a mini-boss and 40 near a Keeper (20 with Assist on). Alone, or with every friend down, it is only 5 seconds.
 
 ## v0.4 Town
 

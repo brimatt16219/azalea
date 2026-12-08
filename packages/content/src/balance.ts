@@ -444,7 +444,24 @@ export const balance = {
     darkSight: 2,
     /** Health back by the `regen` stat starts this long after the last hit (D-142). */
     regenAfterSec: 5,
+    /**
+     * The wait while down before waking at the rest room (#184): longer near a
+     * mini-boss or a boss still standing within `bossFightTiles`, so a fight
+     * keeps its weight. Assist always waits the plain `downSec`. With nobody
+     * standing to help (solo, or every friend down) it is `downSecAlone`.
+     */
+    downSecAlone: 5,
     downSec: 20,
+    downSecMiniBoss: 30,
+    downSecBoss: 40,
+    bossFightTiles: 16,
+    /**
+     * Pels for a soothed creature (#169), to each player who would get its XP:
+     * `perHealth` of its health (at least `min`), a mini-boss and a boss a set
+     * sum. What ordinary creatures give a character stops at `dailyCap` a day,
+     * so rooms that refill each morning never become a mint beside the crate.
+     */
+    pels: { perHealth: 0.25, min: 1, miniBoss: 40, boss: 120, dailyCap: 150 },
     reviveSec: 3,
     /** A creature's attack is always shown this long before it lands. */
     telegraphMinSec: 0.5,

@@ -460,7 +460,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   telegraph: { creature: 4, attack: "bounce", x: 3.5, y: 4.5, radius: 1, landsAtTick: 1200 },
   soothed: { creature: 4, def: "creature.puffbun", x: 3.5, y: 5.5 },
-  down: { profileId: "p1" },
+  down: { profileId: "p1", seconds: 20 },
   revived: { profileId: "p1", by: null },
   dizzy: { creature: 4, untilTick: 1300 },
   companion: { villager: "villager.bram", worn: false },
@@ -915,8 +915,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 54", () => {
-  expect(PROTOCOL_VERSION).toBe(54);
+test("the protocol is at version 55", () => {
+  expect(PROTOCOL_VERSION).toBe(55);
 });
 
 describe("bindings (12)", () => {

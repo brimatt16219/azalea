@@ -1643,7 +1643,10 @@ export class WorldHost {
           break;
         }
         case "down":
-          this.toZone(event.zoneId, { type: "down", payload: { profileId: event.profileId } });
+          this.toZone(event.zoneId, {
+            type: "down",
+            payload: { profileId: event.profileId, seconds: event.seconds },
+          });
           break;
         case "revived":
           this.toZone(event.zoneId, {
