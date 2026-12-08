@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
+import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
 import { combatItems } from "./defs/combat";
@@ -61,6 +62,7 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...combatItems,
     // Torque waits for the second Blooming (v0.5).
     ...torqueItems,
+    ...worksItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
     // The Rootcellar docks late in Hearth, and its rare satchel comes with it.

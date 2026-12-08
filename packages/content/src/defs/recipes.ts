@@ -15,6 +15,7 @@ import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
+import { worksRecipes } from "./works";
 
 const WORKBENCH = "station.workbench";
 
@@ -665,6 +666,10 @@ export const recipes = [
   trade("ember", "gearbox", { out: ["item.gearbox", 1], pels: 120, perDay: 2, hearts: 1 }),
   trade("ember", "funnel", { out: ["item.funnel", 1], pels: 70, perDay: 2, hearts: 1 }),
   trade("ember", "hand_crank", { out: ["item.hand_crank", 1], pels: 90, perDay: 1 }),
+  // v0.5 stage B (5.1): glue, track and a hand cart from her shelf too.
+  trade("ember", "glue", { out: ["item.glue", 1], pels: 150, perDay: 1, hearts: 1 }),
+  trade("ember", "track", { out: ["item.track_straight", 8], pels: 80, perDay: 4 }),
+  trade("ember", "hand_cart", { out: ["item.hand_cart", 1], pels: 200, perDay: 1, hearts: 2 }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
@@ -680,4 +685,5 @@ export const recipes = [
   ...ranchRecipes,
   ...festivalRecipes,
   ...torqueRecipes,
+  ...worksRecipes,
 ] as const;

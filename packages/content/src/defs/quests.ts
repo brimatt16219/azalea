@@ -80,7 +80,7 @@ const SPROUT_ISLAND: Objective[] = [
   standing("te.stone_spring"),
   standing("te.kiln"),
   { count: "grown:resource_tree", atLeast: 3 },
-  { distinct: "harvested", atLeast: 10 },
+  { distinct: "harvested", atLeast: 8 },
   { standing: "te.bed", atLeast: 1, perPlayer: true },
 ];
 
@@ -1380,6 +1380,77 @@ export const quests = [
       pos: [4, 1],
       icon: "te.weather_vane.idle",
       guide: ["item.weather_vane"],
+    }),
+  ),
+  // The Works (5.13): belts, glue and pistons, lifts, track and trains.
+  defineQuest(
+    gale("works", "on_the_belt", {
+      needs: ["the_first_machine"],
+      objectives: [standing("te.belt", 8)],
+      items: { "item.funnel": 2 },
+      pos: [0, 2],
+      icon: "te.belt.e",
+      guide: ["item.belt"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "a_funnel_line", {
+      needs: ["on_the_belt"],
+      objectives: [standing("te.funnel", 2)],
+      items: { "item.copper_gear": 3 },
+      pos: [1, 2],
+      icon: "te.funnel.s",
+      guide: ["item.funnel", "item.splitter"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "stuck_together", {
+      needs: ["on_the_belt"],
+      objectives: [{ count: "contraption_moves:te.piston", atLeast: 1 }],
+      items: { "item.piston_pole": 4 },
+      pos: [1, 3],
+      icon: "te.piston.e",
+      guide: ["item.glue", "item.piston", "item.handle"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "going_up", {
+      needs: ["stuck_together"],
+      objectives: [{ count: "contraption_moves:te.pulley", atLeast: 1 }],
+      items: { "item.iron_sheet": 2 },
+      pos: [2, 3],
+      icon: "te.pulley.idle",
+      guide: ["item.pulley"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "all_aboard", {
+      needs: ["on_the_belt"],
+      objectives: [standing("track", 16), { count: "cart_tiles:item.hand_cart", atLeast: 20 }],
+      items: { "item.track_straight": 16 },
+      pos: [2, 2],
+      icon: "te.cart_hand.ew",
+      guide: ["item.track_straight", "item.track_curve", "item.hand_cart"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "a_train_of_three", {
+      needs: ["all_aboard"],
+      objectives: [{ count: "train_tiles", atLeast: 20 }],
+      items: { "item.track_booster": 2 },
+      pos: [3, 2],
+      icon: "te.cart_engine.ew",
+      guide: ["item.engine_cart", "item.winder", "item.rider_cart", "item.cargo_cart"],
+    }),
+  ),
+  defineQuest(
+    gale("works", "round_and_round", {
+      needs: ["a_train_of_three"],
+      objectives: [{ count: "boosts", atLeast: 10 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [4, 2],
+      icon: "te.track_booster.ew",
+      guide: ["item.track_booster", "item.track_brake", "item.track_junction"],
     }),
   ),
 ] as const;

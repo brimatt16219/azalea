@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { content } from "./index";
 import { checkReachability } from "./reachability";
-import type { QuestDef, TileEntityDef } from "./schema";
+import { CART_KINDS, TRACK_SHAPES, type QuestDef, type TileEntityDef } from "./schema";
 
 const te = (id: string): TileEntityDef | undefined =>
   (content.tileEntities as readonly TileEntityDef[]).find((one) => one.id === id);
@@ -60,8 +60,49 @@ describe("v0.5 stage A content, Torque (docs/26-milestone-v0.5-spec.md, 5.2, D-1
   });
 
   test("the Wind chapter opens with the second Blooming", () => {
-    const wind = (content.quests as readonly QuestDef[]).filter((quest) => quest.tab === "gale");
+    const wind = (content.quests as readonly QuestDef[]).filter(
+      (quest) => quest.tab === "gale" && quest.chapter === "wind",
+    );
     expect(wind.map((quest) => quest.chapter)).toEqual(Array(6).fill("wind"));
     for (const quest of wind) expect(quest.opensWith).toBe("bloom.2");
+  });
+});
+
+describe("v0.5 stage B content, Works and Rails (5.3, 5.4, 5.8, D-157)", () => {
+  const items = content.items as readonly { id: string; use?: { kind: string } }[];
+
+  test("every shape of track is a piece laid with a facing, walked over", () => {
+    for (const shape of TRACK_SHAPES) {
+      const piece = te(`te.track_${shape}`);
+      expect(piece?.components).toContainEqual({ kind: "track", shape });
+      expect(piece?.faces).toBe(true);
+      expect(piece?.blocksMovement).toBe(false);
+      expect(items.some((item) => item.id === `item.track_${shape}`)).toBe(true);
+    }
+  });
+
+  test("the three bases draw Torque while they move, and a winder winds from it", () => {
+    for (const base of ["bearing", "piston", "pulley"] as const) {
+      expect(te(`te.${base}`)?.components).toContainEqual({ kind: "contraption", base });
+      expect(node(`te.${base}`)).toMatchObject({ role: "consumer", rate: balance.contraptions.tu });
+    }
+    expect(node("te.winder")).toMatchObject({ role: "consumer", rate: balance.carts.winderTu });
+  });
+
+  test("each cart is an item that sets one on track, and all of it is reachable", () => {
+    for (const cart of CART_KINDS) {
+      expect(items.find((item) => item.id === `item.${cart}_cart`)?.use?.kind).toBe("cart");
+    }
+    const reach = checkReachability(content);
+    const works = items.filter((item) => item.id.match(/track_|_cart$|glue|piston|pulley|winder/));
+    for (const item of works) expect(reach.unreachableItems).not.toContain(item.id);
+  });
+
+  test("the Works chapter opens with the second Blooming", () => {
+    const works = (content.quests as readonly QuestDef[]).filter(
+      (quest) => quest.chapter === "works",
+    );
+    expect(works).toHaveLength(7);
+    for (const quest of works) expect(quest.opensWith).toBe("bloom.2");
   });
 });

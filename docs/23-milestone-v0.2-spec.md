@@ -343,7 +343,7 @@ Other sources: breaking Heartwood leaves gives a silk moth cocoon at 2 percent (
 | 46 | A home for a friend | 45 | 1 valid home that nobody lives in, or 1 villager moved in | door, 2 torch |
 | 47 | Full house | 46 | 4 villagers moved in | 2 fine satchel |
 
-**Capstone (quest 44):** island of 150 tiles, 3 plots raised, a stone spring standing, a kiln standing, 3 resource trees grown, 10 different crops or flowers grown, one bed standing for each player online.
+**Capstone (quest 44):** island of 150 tiles, 3 plots raised, a stone spring standing, a kiln standing, 3 resource trees grown, 8 different crops or flowers grown (10 until D-156), one bed standing for each player online.
 
 ### 5.10 Villagers and trades
 
