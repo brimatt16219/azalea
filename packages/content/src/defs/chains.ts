@@ -159,4 +159,11 @@ export const chainSteps = [
     { hearts: 3, objectives: [counted("biome_bosses", 2)], items: { "item.satchel_fine": 1 } },
     { hearts: 4, objectives: [counted("biome_bosses", 3)], items: { "item.captains_sash": 1 } },
   ]),
+  // Fennick's chapter is the Far Islands (5.1): the old things the islands keep.
+  ...chain("fennick", [
+    { hearts: 0, objectives: [counted("relic", 3)], items: { "item.stone_shovel": 1 } },
+    { hearts: 2, objectives: [counted("appraised", 2)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("relic", 8)], items: { "item.satchel_fine": 1 } },
+    { hearts: 4, objectives: [counted("appraised", 8)], items: { "item.satchel_fine": 1 } },
+  ]),
 ] as const;

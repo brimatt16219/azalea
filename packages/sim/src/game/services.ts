@@ -176,7 +176,36 @@ function runService(
       return payThanks(draft, player) > 0 ? undefined : "wrong_target";
     case "dye":
       return dyeForPels(draft, player, zone, use);
+    case "appraise":
+      return appraise(draft, player, use, tell);
   }
+}
+
+/**
+ * Fennick appraises a relic (5.1): one from the slot named, bought for its
+ * price times `appraiseMul`, and the client is told which so it can show
+ * the relic's story. Counted for the world as `appraised`.
+ */
+function appraise(
+  draft: Draft,
+  player: Player,
+  use: ServiceUse,
+  tell: (items: readonly string[]) => void,
+): Outcome {
+  const stack = use.slot === undefined ? undefined : player.inventory[use.slot];
+  if (!stack || use.slot === undefined) return "wrong_target";
+  if (!draft.lookups.item(stack.item)?.tags.includes("relic")) return "wrong_target";
+  const price = unitPrice(draft, { item: stack.item, count: 1 }) ?? 0;
+  const pay = Math.round(price * draft.balance.services.appraiseMul);
+  const taken = takeFromSlot(player.inventory, use.slot, 1);
+  if (!taken) return "wrong_target";
+  draft.setPlayer({ ...player, inventory: taken.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  const after = draft.player(player.profileId);
+  if (after && pay > 0) credit(draft, after, pay, "service");
+  draft.count("appraised", stack.item);
+  tell([stack.item]);
+  return undefined;
 }
 
 /**

@@ -4654,6 +4654,100 @@ export const en = {
     "Find the city's heart at the bottom of the Vault, and soothe the one who keeps it. Ring its bells when its beam comes.",
   "quest.gale.ruins_relics.name": "City Keepsakes",
   "quest.gale.ruins_relics.text": "Find the Ruins' four relics. Fennick will want to see them.",
+  "villager.fennick.name": "Fennick",
+  "villager.fennick.role": "Treasure hunter",
+  "villager.fennick.morning.1":
+    "Morning! I dreamed of a door again. This time I was on the right side of it.",
+  "villager.fennick.morning.2":
+    "Dew on the grass means soft ground. Soft ground means easy digging.",
+  "villager.fennick.morning.3": "I slept in a bed. A real one. I may never get up.",
+  "villager.fennick.day.1": "Everything old was new once. That's the part I like best.",
+  "villager.fennick.day.2": "Find me a relic and I'll tell you where it's been.",
+  "villager.fennick.day.3":
+    "A good shovel is worth ten maps. A good map is worth ten shovels. Take both.",
+  "villager.fennick.evening.1": "Dusk is when the ruins hum. You can almost hear the clocks.",
+  "villager.fennick.evening.2": "I counted the stars. Some are new since I fell asleep.",
+  "villager.fennick.evening.3": "Sit a while. I've got stories older than this island.",
+  "villager.fennick.rain.1":
+    "Rain washes the dirt off old things. Lovely for finding, awful for hair.",
+  "villager.fennick.rain.2": "Mud! The best treasure is under it.",
+  "villager.fennick.rain.3": "I'll stay dry today and polish what I've found.",
+  "villager.fennick.home_broken.1":
+    "I've slept behind a stuck door before. I'd rather not again. Could you look at my home?",
+  "villager.fennick.home_broken.2":
+    "A home with a gap in it feels like a vault with a crack. Drafty.",
+  "villager.fennick.hearts_0.1":
+    "Fennick. I was looking for something in that vault, and the door had other ideas.",
+  "villager.fennick.hearts_0.2":
+    "You turned those statues just right. I'd been waiting a very long time.",
+  "villager.fennick.hearts_3.1":
+    "You have a good eye. Bring me what you dig up, I'll tell you its story.",
+  "villager.fennick.hearts_3.2": "Old things like you. I can tell. They turn up wherever you walk.",
+  "villager.fennick.hearts_6.1":
+    "I've hunted treasure all my life. I think the best of it was finding friends.",
+  "villager.fennick.hearts_6.2":
+    "If I ever get stuck behind a door again, I hope it's you who comes.",
+  "villager.fennick.hearts_9.1":
+    "This island is the best find of my whole life. Don't tell the relics.",
+  "villager.fennick.hearts_9.2": "Whatever's buried out there, we'll dig it up together.",
+  "villager.fennick.birthday.1": "A present? For me? I'll keep it with my very best finds.",
+  "villager.fennick.gift_loved.1": "Oh! Oh, look at it. I could study this for a week.",
+  "villager.fennick.gift_liked.1": "Now that has a story in it. Thank you.",
+  "villager.fennick.gift_neutral.1":
+    "Thank you. It'll be old one day, and then it'll be wonderful.",
+  "villager.fennick.gift_disliked.1": "Fish? It's looking at me. Thank you, I think.",
+  "villager.fennick.react_blooming.1":
+    "Did you hear that? The whole sky creaked, like an old door opening.",
+  "villager.fennick.react_project.1":
+    "Something new to stand for a thousand years. Well built, everyone.",
+  "villager.fennick.react_feast.1": "A table full of food. The ruins never had anything this good.",
+  "villager.fennick.scene.1": "Come with me. I want to show you what I went into the vault for.",
+  "villager.fennick.scene.2": "A clock hand, no bigger than my finger. It belonged to the tower.",
+  "villager.fennick.scene.3":
+    "The city kept time for every island once. Then the sky broke and the clocks stopped.",
+  "villager.fennick.scene.4":
+    "The Tender came through, so the books say, and wound the tower one last time.",
+  "villager.fennick.scene.5": "I think they wanted someone to start it again. Maybe that's us.",
+  "chain.fennick.1.name": "Fennick: old things",
+  "chain.fennick.1.text": "Find 3 relics on the islands.",
+  "chain.fennick.2.name": "Fennick: a second opinion",
+  "chain.fennick.2.text": "Have Fennick appraise 2 relics.",
+  "chain.fennick.3.name": "Fennick: a fine collection",
+  "chain.fennick.3.text": "Find 8 relics on the islands.",
+  "chain.fennick.4.name": "Fennick: every story told",
+  "chain.fennick.4.text": "Have Fennick appraise 8 relics.",
+  "weapon.prospectors_pick.name": "Prospector's pick",
+  "weapon.prospectors_pick.desc":
+    "Fennick's pick brings the ground down on a creature with a thump.",
+  "service.appraise.name": "Appraise a relic",
+  "service.appraise.text": "Fennick tells a relic's story and buys it for half again its price.",
+  "ui.services.relic": "Which relic?",
+  "ui.services.noRelics": "You have no relics with you. They hide on the far islands.",
+  "ui.toast.appraised": '{name}: "{story}"',
+  "item.relic_ring_stone.story":
+    "A wedding ring for a mushroom. The Hollow's folk danced around it each spring.",
+  "item.relic_cap_carving.story":
+    "Carved by someone very patient with a very small knife. It's a self-portrait, I think.",
+  "item.relic_mill_cog.story":
+    "From a spore mill that ground glowcaps into lamp oil. It still smells of it.",
+  "item.relic_glow_lamp.story":
+    "The Hollow's lamplighter carried this one. It never needed lighting.",
+  "item.relic_sand_bell.story":
+    "Rung at dusk so the dunes would sing back. Sometimes they still do.",
+  "item.relic_lighthouse_lens.story":
+    "The lighthouse turned for ships of sand. This lens saw them all home.",
+  "item.relic_ship_wheel.story":
+    "From the sand ship's helm. Its captain steered by the stars and by her nose.",
+  "item.relic_oasis_jar.story":
+    "Filled at the Oasis and carried across the dunes. Whoever drank was welcome.",
+  "item.relic_clock_hand.story":
+    "The tower's minute hand. When the sky broke, it stopped at a quarter past.",
+  "item.relic_library_tome.story":
+    "A book of island names, most of them crossed out and written again.",
+  "item.relic_garden_statuette.story":
+    "A little statue of a statue. The gardeners kept it for luck.",
+  "item.relic_aqueduct_tile.story":
+    "Water ran over this for a thousand years. You can feel the groove.",
 } as const;
 
 export type StringKey = keyof typeof en;

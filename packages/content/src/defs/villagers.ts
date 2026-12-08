@@ -66,6 +66,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   ember: "spanner",
   atlas: "map_tube",
   greta: "banner_pike",
+  fennick: "prospectors_pick",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -473,6 +474,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("iron_ingot")], count: [3, 6] },
       { kind: "cook", refs: [tag("dish")], count: [1, 2] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  // A rescued villager (5.1, D-152): Fennick slept in the Sealed Vault until
+  // its turning statues were aimed together, and comes home on that flag.
+  villager("fennick", {
+    look: { hair: "cap", outfit: "dig" },
+    arrival: [{ flag: "freed.villager.fennick" }],
+    buys: { refs: [{ tag: "relic" }, { tag: "ore" }], perDay: 20 },
+    birthday: ["summer", 9],
+    loved: [item("relic_clock_hand"), item("old_gear"), item("pear_cooler")],
+    liked: [tag("relic"), tag("ore"), item("rope")],
+    disliked: [tag("fish")],
+    favoriteDishes: ["item.pear_cooler"],
+    friends: ["villager.atlas", "villager.wren"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 18, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("old_gear")], count: [3, 6] },
+      { kind: "bring", refs: [tag("ore")], count: [4, 8] },
     ],
     scene: { lines: 5, walk: "plaza" },
   }),

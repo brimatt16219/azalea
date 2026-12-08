@@ -190,6 +190,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -356,6 +365,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -522,6 +540,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -688,6 +715,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -854,6 +890,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -1020,6 +1065,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -1186,6 +1240,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -1352,6 +1415,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },
@@ -1518,6 +1590,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "dig": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4",
+        "soil_1": "stone_1",
+        "soil_2": "stone_2",
+        "soil_3": "stone_3"
       }
     }
   },

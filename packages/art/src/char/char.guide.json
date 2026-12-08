@@ -22,7 +22,8 @@
     "ledger",
     "soot",
     "chart",
-    "guard"
+    "guard",
+    "dig"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

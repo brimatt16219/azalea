@@ -351,3 +351,27 @@ describe("Tally's thanks (5.18, acceptance 200)", () => {
     expect(world.state.villagers[TALLY]).toBeUndefined();
   });
 });
+
+describe("Fennick appraises relics (5.1)", () => {
+  const FENNICK = "villager.fennick";
+  const RELIC = "item.relic_clock_hand";
+  const price = Math.round(balance.economy.prices.relic * balance.services.appraiseMul);
+
+  test("a relic is bought for half again its price, and its story is told", () => {
+    const world = townWith([FENNICK], 3, [{ item: RELIC, count: 2 }]);
+    world.events = [];
+    expect(serve(world, "service.fennick.appraise", { slot: 0 })).toBeUndefined();
+    expect(world.has("ada", RELIC)).toBe(1);
+    expect(world.player("ada").pels).toBe(5000 + price);
+    expect(of(world, "service")).toMatchObject([{ items: [RELIC] }]);
+    expect(world.state.counters["appraised"]).toBe(1);
+  });
+
+  test("only a relic, and only with 3 hearts", () => {
+    const world = townWith([FENNICK], 3, stacks("item.twig", 3));
+    expect(serve(world, "service.fennick.appraise", { slot: 0 })).toBe("wrong_target");
+    expect(world.player("ada").pels).toBe(5000);
+    const shy = townWith([FENNICK], 2, [{ item: RELIC, count: 1 }]);
+    expect(serve(shy, "service.fennick.appraise", { slot: 0 })).toBe("few_hearts");
+  });
+});

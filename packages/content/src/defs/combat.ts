@@ -235,6 +235,12 @@ const signatureWeapons = [
     villager: "villager.greta",
     attacks: [{ pattern: "thrust", power: 1.2, range: 2.5, pierce: true }],
   }),
+  // Fennick, rescued from the Sealed Vault (5.1, D-152).
+  weapon("prospectors_pick", {
+    class: "dagger",
+    villager: "villager.fennick",
+    attacks: [{ pattern: "strike", power: 1.1, radius: 1.2 }],
+  }),
 ] as const;
 
 /**

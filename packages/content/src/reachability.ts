@@ -637,6 +637,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         }
         // What a room gives for its puzzle (a vine seed, blocks for a bridge or the plates).
         for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);
+        // A trapped villager its puzzle frees comes home on their flag (D-152).
+        if (room.captive) add(flags, `freed.${room.captive.villager}`);
         if (!armed) continue;
         for (const spawn of [...(room.spawns ?? []), ...(room.waves ?? []).flat()]) {
           add(soothable, spawn.creature);

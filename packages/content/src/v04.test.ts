@@ -62,6 +62,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.ember",
       "villager.atlas",
       "villager.greta",
+      // Rescued from the Sealed Vault (D-152).
+      "villager.fennick",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -98,12 +100,13 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // Three steps of their chain, the first at 0 hearts, then 2 and 4. A Gale villager's
       // chapter has four (v0.5, 5.1).
       const steps = allSteps.filter((step) => step.villager === villager.id);
-      const gale = villager.arrival.some(
-        (o) =>
-          "count" in o &&
-          typeof o.count === "string" &&
-          ["torque_runs", "islands_found", "biome_bosses"].includes(o.count),
-      );
+      const gale =
+        villager.arrival.some(
+          (o) =>
+            "count" in o &&
+            typeof o.count === "string" &&
+            ["torque_runs", "islands_found", "biome_bosses"].includes(o.count),
+        ) || villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed."));
       expect(
         steps.map((step) => step.hearts),
         villager.id,
@@ -399,7 +402,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       content.services.filter((one) => one.hearts === hearts).map((one) => one.villager);
     expect(at(6)).toEqual(["villager.fern", "villager.odette"]);
     expect(at(0)).toEqual(["villager.tally"]);
-    expect(new Set(at(3)).size).toBe(9);
+    // Fennick's appraisal joins them in Gale (5.1).
+    expect(new Set(at(3)).size).toBe(10);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {
