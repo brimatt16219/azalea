@@ -1909,4 +1909,23 @@ export const quests = [
       icon: "item.great_puffbun_trophy@matron",
     }),
   ),
+  defineQuest(
+    gale("roost", "ready_to_bloom", {
+      needs: ["the_squall_matron"],
+      // The capstone of the third Bloom: the works still run and the sky is known.
+      objectives: GALE_ISLAND,
+      items: { "item.satchel_rare": 1 },
+      pos: [5, 21],
+      icon: "item.sprout_keystone@gale",
+    }),
+  ),
+  defineQuest(
+    gale("roost", "third_petal", {
+      needs: ["ready_to_bloom"],
+      objectives: [{ flag: "bloom.3" }],
+      items: { "item.satchel_rare": 1, "item.mystery_pod": 2 },
+      pos: [6, 21],
+      icon: "item.poppy",
+    }),
+  ),
 ] as const;

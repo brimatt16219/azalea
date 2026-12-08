@@ -638,7 +638,8 @@ describe("v0.4 stage F content, festivals and the second Blooming's neighbors (5
   const tradeList = recipes as readonly RecipeDef[];
   const questList = quests as readonly QuestDef[];
   test("two festivals, each with its stalls, games and three prizes", () => {
-    const festivals = content.festivals;
+    // v0.5 adds the Fishing Derby and the Kite and Cloud Fair (D-198).
+    const festivals = [content.festivals[0], content.festivals[1]] as const;
     expect(festivals.map((one) => [one.id, one.season, one.day, one.opensWith])).toEqual([
       ["festival.sprout_day", "season.spring", 7, "bloom.1"],
       ["festival.harvest_fair", "season.autumn", 14, "bloom.2"],

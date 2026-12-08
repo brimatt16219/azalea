@@ -1538,8 +1538,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if ((game.kind === "seed_hunt") !== (game.judge === undefined)) {
         report("schema", `${at}.judge`, "a judged game needs a judge, the seed hunt has none");
       }
-      if ((game.kind === "seed_hunt") !== (game.pod !== undefined)) {
-        report("schema", `${at}.pod`, "the seed hunt hides a pod, and only the seed hunt");
+      const hides = game.kind === "seed_hunt" || game.kind === "kite";
+      if (hides !== (game.pod !== undefined)) {
+        report(
+          "schema",
+          `${at}.pod`,
+          "the seed hunt and the kite course hide a pod, and only they",
+        );
       }
       if (game.pod) checkItem(`${at}.pod`, game.pod);
       if (game.judge && !villagers.some((v) => v.id === game.judge)) {

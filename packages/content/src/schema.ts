@@ -1598,6 +1598,8 @@ export const COUNTER_KINDS = [
   "festival",
   /** Seed pods found in a seed hunt. */
   "seed_pods",
+  /** Cloud rings flown through on the kite course (D-198). */
+  "kite_rings",
   /** A festival game won, by festival. */
   "festival_won",
   // v0.5 stage B (5.13, the Works chapter): contraptions and carts.
@@ -1894,6 +1896,18 @@ export const BloomDefSchema = z.strictObject({
    * the grid of plots grows round the one it had.
    */
   home: zoneBounds.optional(),
+  /**
+   * Pieces the Blooming stands at home (the Calling Stones of the third), each
+   * on the free ground nearest its cell. Nothing is ever replaced.
+   */
+  stands: z
+    .array(
+      z.strictObject({
+        te: TileEntityIdSchema,
+        at: z.tuple([z.number().int(), z.number().int()]),
+      }),
+    )
+    .optional(),
 });
 export type BloomDef = z.infer<typeof BloomDefSchema>;
 
@@ -2785,8 +2799,12 @@ const prize = z.strictObject({
   items: z.array(z.strictObject({ item: ItemIdSchema, count })),
 });
 
-/** The games of a festival (5.14). The host runs each at its hour (6.12). */
-export const FESTIVAL_GAMES = ["seed_hunt", "grange", "cookoff"] as const;
+/**
+ * The games of a festival (5.14). The host runs each at its hour (6.12). The
+ * seed hunt and the kite course hide things to be found as drops (`pod`), the
+ * derby counts fish caught in its time (v0.5, D-198).
+ */
+export const FESTIVAL_GAMES = ["seed_hunt", "grange", "cookoff", "derby", "kite"] as const;
 
 /**
  * A festival (5.14): a day of the calendar, from its opening flag on. Its
@@ -2811,7 +2829,7 @@ export const FestivalDefSchema = z.strictObject({
         at: scheduleHour,
         /** Who judges, for the games that are judged. */
         judge: VillagerIdSchema.optional(),
-        /** What the seed hunt hides around the island, to be found as drops. */
+        /** What the seed hunt hides around the island, or the kite course's rings, found as drops. */
         pod: ItemIdSchema.optional(),
         /** First, second and third place. */
         prizes: z.tuple([prize, prize, prize]),

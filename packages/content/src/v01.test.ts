@@ -94,7 +94,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       home(tileEntities)
         .filter((te) => !("breakable" in te))
         .map((te) => te.id),
-    ).toEqual(["te.azalea", "te.waystone"]);
+    ).toEqual(["te.azalea", "te.waystone", "te.calling_stone"]);
   });
 
   test("8 compost units make 1 dirt, and every accepted item fits", () => {

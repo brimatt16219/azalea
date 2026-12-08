@@ -575,4 +575,19 @@ export const blooms = [
     // The home zone grows from 48 by 48 to 72 by 72: a 5 by 5 grid of plots.
     home: { minX: -34, minY: -34, maxX: 37, maxY: 37 },
   }),
+  // The third Blooming (call 33): home grows to 96 by 96 (a 7 by 7 grid), the
+  // Kite and Cloud Fair opens, and the Calling Stones stand asleep until v0.7.
+  defineBloom({
+    id: "bloom.gale",
+    index: 3,
+    name: "bloom.gale.name",
+    capstone: "quest.gale.ready_to_bloom",
+    flags: ["bloom.3"],
+    home: { minX: -46, minY: -46, maxX: 49, maxY: 49 },
+    stands: [
+      { te: "te.calling_stone", at: [-1, 6] },
+      { te: "te.calling_stone", at: [2, 7] },
+      { te: "te.calling_stone", at: [5, 6] },
+    ],
+  }),
 ] as const;

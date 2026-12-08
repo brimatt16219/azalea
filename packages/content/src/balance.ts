@@ -793,6 +793,17 @@ export const balance = {
     },
     /** The cook-off: points per star, per ingredient, per named recipe the island has cooked (capped). */
     cookoff: { perStar: 40, perIngredient: 10, perKnown: 2, knownCap: 25, rivals: [140, 110, 80] },
+    /**
+     * The Fishing Derby (v0.5, D-198): fish caught in its time score their size
+     * in cm and `perStar` for each star, and the villagers' catches.
+     */
+    derby: { sec: 300, perStar: 20, rivals: [150, 110, 70] },
+    /**
+     * The kite course (v0.5, D-198): rings laid within `radius` tiles of home's
+     * spawn, found in `sec`, with a glider loaned for its length; the villagers
+     * find these shares of the rings, split by the players online.
+     */
+    kite: { rings: 12, sec: 150, radius: 14, rivals: [0.3, 0.18] },
     /** A villager's festival score grows by this much per player online past the first, at most `rivalMax` times. */
     rivalPerPlayer: 0.25,
     rivalMax: 2,

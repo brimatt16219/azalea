@@ -1,3 +1,4 @@
+import { derbyCaught } from "./festivals";
 import { fishOfDayBonus } from "./services";
 import { ZONE_LAYERS, type FishDef } from "@azalea/content";
 import type { ItemStack } from "../world/tileEntities";
@@ -258,6 +259,13 @@ function land(draft: Draft, player: Player, line: FishingState): void {
     amount: draft.balance.fishing.xpPerDifficulty * def.difficulty,
   });
   tell(draft, current.profileId, { state: "caught", item: itemId, fish: def.id, size });
+  // The Fishing Derby counts it while it runs (D-198).
+  derbyCaught(
+    draft,
+    current.profileId,
+    size,
+    stack.inst && "stars" in stack.inst ? stack.inst.stars : 0,
+  );
   // Coral's fish of the day pays a bonus to whoever asked her about it (5.17).
   const after = draft.player(current.profileId);
   if (after) fishOfDayBonus(draft, after, def.id);

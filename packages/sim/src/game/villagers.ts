@@ -1,5 +1,13 @@
 import { jobStand } from "./jobs";
-import { HOME_ZONE, balance, type RecipeDef, type VillagerDef } from "@azalea/content";
+import {
+  GROUND_Z,
+  HOME_ZONE,
+  balance,
+  type BloomDef,
+  type RecipeDef,
+  type VillagerDef,
+} from "@azalea/content";
+import { createTileEntity } from "../world/tileEntities";
 import { walkInto } from "../movement";
 import type { ZoneView } from "../world/zone";
 import { objectivesHold } from "./almanac";
@@ -799,6 +807,47 @@ function isAzalea(zone: ZoneDraft, cell: Cell): boolean {
   );
 }
 
+/**
+ * Stands each piece on the free ground nearest its cell at home: solid ground
+ * under it, nothing in its cell or the one above, and nobody standing there.
+ * Nothing built is ever replaced, and a piece with no room within 12 tiles is
+ * left for the next Blooming to try.
+ */
+function standPieces(draft: Draft, pieces: NonNullable<BloomDef["stands"]>): void {
+  const home = draft.zone(HOME_ZONE);
+  if (!home) return;
+  const z = GROUND_Z + 1;
+  const people = draft
+    .sortedPlayers()
+    .filter((player) => player.zoneId === HOME_ZONE)
+    .map((player) => `${Math.floor(player.body.x)},${Math.floor(player.body.y)}`);
+  const free = (x: number, y: number): boolean =>
+    x >= home.bounds.minX &&
+    x <= home.bounds.maxX &&
+    y >= home.bounds.minY &&
+    y <= home.bounds.maxY &&
+    home.blockDef(x, y, GROUND_Z)?.walkableTop === true &&
+    home.isEmpty(x, y, z) &&
+    home.isEmpty(x, y, z + 1) &&
+    !people.includes(`${x},${y}`);
+  for (const piece of pieces) {
+    const def = draft.lookups.tileEntityDef(piece.te);
+    if (!def) continue;
+    const [ax, ay] = piece.at;
+    if (home.entity(ax, ay, z)?.def === piece.te) continue;
+    let spot: [number, number] | undefined;
+    for (let ring = 0; ring <= 12 && !spot; ring++) {
+      for (let dy = -ring; dy <= ring && !spot; dy++) {
+        for (let dx = -ring; dx <= ring && !spot; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          if (free(ax + dx, ay + dy)) spot = [ax + dx, ay + dy];
+        }
+      }
+    }
+    if (spot) home.putEntity(createTileEntity(def, spot[0], spot[1], z));
+  }
+}
+
 /** `interact bloom`: the ritual starts once the next Bloom's capstone is done. Nothing stops it. */
 export function startBloom(draft: Draft, zone: ZoneDraft, cell: Cell): Outcome {
   if (!isAzalea(zone, cell)) return "wrong_target";
@@ -822,6 +871,8 @@ export function finishBloom(draft: Draft): void {
   draft.blooms = next.index;
   // The second Blooming grows the home zone (call 35).
   if (next.home) growHome(draft, next.home);
+  // The third stands the Calling Stones, asleep (call 33).
+  if (next.stands) standPieces(draft, next.stands);
   const fresh = next.flags.filter((flag) => !draft.flags[flag]);
   if (fresh.length > 0) {
     const flags: Record<string, true> = { ...draft.flags };

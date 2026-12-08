@@ -4,6 +4,7 @@ import {
   defineCaravan,
   defineFestival,
   defineItem,
+  defineModifier,
   defineRecipe,
   defineTileEntity,
 } from "../define";
@@ -17,6 +18,8 @@ import type { Condition, StatId } from "../schema";
 
 const SPROUT_DAY = "festival.sprout_day";
 const HARVEST_FAIR = "festival.harvest_fair";
+const FISHING_DERBY = "festival.fishing_derby";
+const KITE_FAIR = "festival.kite_fair";
 const CARAVAN = "station.caravan";
 
 const prize = (pels: number, items: Record<string, number> = {}) => ({
@@ -83,6 +86,67 @@ export const festivals = [
       },
     ],
   }),
+  // Summer 10, from the second petal: five minutes to catch the best fish (v0.5, 5.14, D-198).
+  defineFestival({
+    id: FISHING_DERBY,
+    name: "festival.fishing_derby.name",
+    text: "festival.fishing_derby.text",
+    season: "season.summer",
+    day: 10,
+    from: 9,
+    to: 17,
+    opensWith: "bloom.2",
+    stalls: ["villager.coral", "villager.marlow"],
+    games: [
+      {
+        kind: "derby",
+        at: 13,
+        judge: "villager.coral",
+        prizes: [
+          prize(500, { "item.festival_ribbon": 1, "item.cloud_bait": 10 }),
+          prize(250, { "item.festival_ribbon": 1 }),
+          prize(100),
+        ],
+      },
+    ],
+  }),
+  // Spring 21, from the third petal: a kite course of rings, with a glider loaned (D-198).
+  defineFestival({
+    id: KITE_FAIR,
+    name: "festival.kite_fair.name",
+    text: "festival.kite_fair.text",
+    season: "season.spring",
+    day: 21,
+    from: 9,
+    to: 18,
+    opensWith: "bloom.3",
+    stalls: ["villager.ember", "villager.thimble"],
+    games: [
+      {
+        kind: "kite",
+        at: 14,
+        judge: "villager.atlas",
+        pod: "item.cloud_ring",
+        prizes: [
+          prize(500, { "item.festival_ribbon": 1, "item.glider": 1 }),
+          prize(250, { "item.festival_ribbon": 1 }),
+          prize(100),
+        ],
+      },
+    ],
+  }),
+] as const;
+
+/** The glider loaned for the kite course (D-198): it glides as if held, for the course's length. */
+export const festivalModifiers = [
+  defineModifier({
+    id: "modifier.kite_glider",
+    name: "modifier.kite_glider.name",
+    effects: [
+      { stat: "glide", op: "add", value: 2 },
+      { stat: "glideDrop", op: "add", value: 3 },
+    ],
+  }),
 ] as const;
 
 // The caravan comes on days 3, 10, 17 and 24 of each season and on a windy day (5.4).
@@ -136,6 +200,8 @@ export const festivalItems = [
   item("harvest_trophy", "item.harvest_trophy", ["keepsake", "trophy"], 1),
   // The seed hunt's pods (6.12): found as drops during the hunt, counted and kept.
   item("hunt_pod", "item.mystery_pod@hunt", ["keepsake"]),
+  // The kite course's rings (D-198): flown through, counted and kept.
+  item("cloud_ring", "item.thistle_ring@cloud", ["keepsake"]),
   accessory("flower_crown", "item.flower_crown", { stat: "luck", op: "add", value: 1 }),
   accessory("glow_bead", "item.puff_charm@glow", { stat: "light", op: "add", value: 2 }),
   defineItem({
@@ -242,6 +308,13 @@ export const festivalRecipes = [
   stall("thatch", "fair_hay", HARVEST_FAIR, "item.hay", 4, 20),
   stall("hazel", "fair_pumpkin_seeds", HARVEST_FAIR, "item.pumpkin_seeds", 30, 6),
   stall("thimble", "fair_display_box", HARVEST_FAIR, "item.display_box", 60, 2),
+  // Fishing Derby stalls: Coral's bait and Marlow's charts (D-198).
+  stall("coral", "derby_bait", FISHING_DERBY, "item.bait", 15, 10),
+  stall("coral", "derby_cloud_bait", FISHING_DERBY, "item.cloud_bait", 30, 6),
+  stall("marlow", "derby_chart", FISHING_DERBY, "item.chart_shallows", 400, 1),
+  // Kite and Cloud Fair stalls: Ember's gliders and Thimble's sky blue (D-198).
+  stall("ember", "fair_glider", KITE_FAIR, "item.glider", 900, 1),
+  stall("thimble", "fair_dye_blue", KITE_FAIR, "item.dye_blue", 25, 4),
   // The caravan's stock: seeds of every season, rare saplings, dyes, furniture, a glow bead.
   wares("strawberry_seeds", "item.strawberry_seeds", 40, 0, 2),
   wares("tomato_seeds", "item.tomato_seeds", 40, 0, 2),
