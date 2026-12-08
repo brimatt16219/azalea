@@ -13,6 +13,7 @@ import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
 import { cartsTick } from "./carts";
 import { dockContents, islandsTick, voyagesTick } from "./sky";
+import { eddyTick } from "./eddy";
 import { contraptionEvent, ridersTick } from "./contraptions";
 import { seatTick } from "./hospitality";
 import { animalsTick } from "./ranch";
@@ -654,6 +655,8 @@ export function runTick(draft: Draft): void {
   minigameTick(draft);
   dungeonTick(draft);
   combatTick(draft);
+  // An Eddy run's wave clock, after the fight so a wave cleared this tick ends now (5.10).
+  eddyTick(draft);
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);

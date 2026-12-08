@@ -37,6 +37,7 @@ import { cast, fishInput, reelCancel } from "./fishing";
 import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
 import { linkNear, travel } from "./zones";
 import { fallBack, useFixture } from "./dungeons";
+import { eddyAction } from "./eddy";
 import { boatAction, buildRefused, setBoat, sitsAboard, steer } from "./sky";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
@@ -1375,6 +1376,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     }
     case "boat":
       return boatAction(draft, player, zone, action.op);
+    case "eddy":
+      return eddyAction(draft, player, zone, action.op);
     case "setFilter":
       setFilter(draft, action.on);
       return undefined;

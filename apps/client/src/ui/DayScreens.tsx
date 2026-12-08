@@ -1,4 +1,4 @@
-import { balance, type StringKey } from "@azalea/content";
+import { balance, eddies, type StringKey } from "@azalea/content";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -116,7 +116,10 @@ function VitalsLine() {
 }
 
 /** The sprite for a food buff: the dish it came from, or a plain dish for a flavor's buff. */
-function buffSprite(id: string, from: "meal" | "drink" | "feast" | undefined): string {
+function buffSprite(id: string, from: "meal" | "drink" | "feast" | "eddy" | undefined): string {
+  // An Eddy boon shows its own icon (5.10).
+  const boon = eddies.flatMap((one) => one.boons).find((one) => one.modifier === id);
+  if (boon) return boon.icon;
   const dish = /^modifier\.dish\.(.+)$/.exec(id)?.[1];
   if (dish) return `item.${dish}`;
   if (id === balance.feast.modifier) return "te.dining_table.idle";

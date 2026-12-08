@@ -4252,6 +4252,17 @@
         "grass_2": "wood_2",
         "grass_3": "wood_3",
         "grass_4": "wood_4"
+      },
+      "gust": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "sky_2",
+        "petal_5": "sky_4",
+        "grass_1": "water_1",
+        "grass_2": "water_2",
+        "grass_3": "sky_1",
+        "grass_4": "sky_3"
       }
     }
   },

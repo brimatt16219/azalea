@@ -1,6 +1,7 @@
 import { defineZoneTemplate } from "../define";
 import { meadowShelfZone } from "./meadowShelf";
 import { mosswoodZone } from "./mosswood";
+import { eddyZoneTemplates } from "./eddy";
 
 /** v0.1 zone templates (docs/20-milestone-v0.1-spec.md, 3.1 and 3.5). */
 export const zoneTemplates = [
@@ -59,4 +60,5 @@ export const zoneTemplates = [
     tileEntities: [],
     gifts: [],
   }),
+  ...eddyZoneTemplates,
 ] as const;

@@ -33,6 +33,7 @@ import type {
   ZoneCombat,
   DungeonState,
   VoyageState,
+  EddyRun,
   ZoneState,
 } from "./state";
 import { conditionHolds, seasonOf } from "./skills";
@@ -117,6 +118,8 @@ export class ZoneDraft {
   winding: ReadonlySet<string>;
   /** A voyage's boat, for a voyage zone (v0.5, 6.5). Set with `setVoyage`. */
   voyage: VoyageState | undefined;
+  /** An Eddy run, for its arena zone (5.10). Set with `setEddy`. */
+  eddy: EddyRun | undefined;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -149,6 +152,7 @@ export class ZoneDraft {
     this.nextCartId = base.nextCartId ?? 1;
     this.winding = new Set(base.winding ?? []);
     this.voyage = base.voyage;
+    this.eddy = base.eddy;
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -173,7 +177,13 @@ export class ZoneDraft {
       ...(this.base.island ? { island: this.base.island } : {}),
       ...(this.base.drift ? { drift: this.base.drift } : {}),
       ...(this.voyage ? { voyage: this.voyage } : {}),
+      ...(this.eddy ? { eddy: this.eddy } : {}),
     };
+  }
+
+  setEddy(eddy: EddyRun): void {
+    this.eddy = eddy;
+    this.dirty = true;
   }
 
   setVoyage(voyage: VoyageState): void {
@@ -215,7 +225,7 @@ export class ZoneDraft {
   /** True for a zone where weapons fire and creatures fight: a dungeon (6.8). */
   get fights(): boolean {
     const kind = this.draft.lookups.zoneTemplate(this.base.template)?.kind;
-    return kind === "dungeon" || kind === "island";
+    return kind === "dungeon" || kind === "island" || kind === "eddy";
   }
 
   get template(): string {

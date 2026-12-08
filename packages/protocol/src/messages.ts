@@ -439,6 +439,26 @@ export const VoyageViewSchema = z.strictObject({
 });
 export type VoyageView = z.infer<typeof VoyageViewSchema>;
 
+const boonId = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*$/)
+  .max(32);
+
+/**
+ * An Eddy run (5.10), to each player in it: the wave (0 while friends gather),
+ * the seconds it has left, the tokens paid so far and the boon offers still
+ * to pick, the first one first.
+ */
+export const EddyViewSchema = z.strictObject({
+  depth: z.number().int().min(1).max(5),
+  wave: z.number().int().min(0).max(balance.eddy.waves),
+  waves: z.number().int().min(1),
+  sec: z.number().int().min(0),
+  tokens: z.number().int().min(0),
+  offers: z.array(z.array(boonId).max(8)).max(balance.eddy.waves),
+});
+export type EddyView = z.infer<typeof EddyViewSchema>;
+
 /** A villager's job from the job board (6.7), and whether it waits on its chest. */
 export const VillagerJobSchema = z.strictObject({
   villager: VillagerIdSchema,
@@ -622,7 +642,7 @@ export const HeldModifierSchema = z.strictObject({
   id: ModifierIdSchema,
   untilTick: tick,
   /** A buff from food: a new meal replaces the meal's, a drink the drink's, a feast the feast's. */
-  from: z.enum(["meal", "drink", "feast"]).optional(),
+  from: z.enum(["meal", "drink", "feast", "eddy"]).optional(),
 });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
@@ -1099,6 +1119,14 @@ export const clientMessages = {
     z.strictObject({ seq, op: z.literal("leave") }),
     z.strictObject({ seq, op: z.literal("set"), to: DestinationSchema }),
   ]),
+  /**
+   * The Eddy (v0.5, 5.10): start a run at a depth, standing in the whirl
+   * stone's circle (or join one gathering), or pick an offered boon.
+   */
+  eddy: z.discriminatedUnion("op", [
+    z.strictObject({ seq, op: z.literal("start"), depth: z.number().int().min(1).max(5) }),
+    z.strictObject({ seq, op: z.literal("boon"), boon: boonId }),
+  ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
   /** A name for the pet. The host cleans, cuts and filters it. */
@@ -1201,6 +1229,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   wardrobe: "action",
   cart: "action",
   boat: "action",
+  eddy: "action",
   petAdopt: "action",
   petName: "action",
   petOpen: "action",
@@ -1536,6 +1565,8 @@ export const serverMessages = {
     sky: SkyViewSchema,
     /** The voyage this character is on, if they joined in the sky. */
     voyage: VoyageViewSchema.nullable(),
+    /** The Eddy run this character is in, if they joined in one (5.10). */
+    eddy: EddyViewSchema.nullable(),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -1855,6 +1886,15 @@ export const serverMessages = {
   }),
   /** A voyage set off, to those aboard (6.5). */
   voyage: VoyageViewSchema,
+  /**
+   * An Eddy run changed, to each player in it (5.10): a wave began or ended,
+   * a boon was offered or picked. `run` is null once it is over for us, with
+   * the wave it reached and whether all ten were won.
+   */
+  eddy: z.strictObject({
+    run: EddyViewSchema.nullable(),
+    ended: z.strictObject({ wave: z.number().int().min(0), cleared: z.boolean() }).optional(),
+  }),
   /** The boat sailed through a drift pocket, to those aboard. */
   pocket: z.strictObject({ zoneId: z.string().min(1).max(64), index: z.number().int().min(0) }),
   /** A voyage landed, to those who were aboard: an island found for the first time when `found`. */

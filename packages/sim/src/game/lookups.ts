@@ -2,6 +2,7 @@ import type {
   CaravanDef,
   DriftKindDef,
   IslandDef,
+  EddyDef,
   SkyRegionDef,
   FestivalDef,
   AnimalDef,
@@ -70,6 +71,7 @@ export interface GameContent {
   readonly regions?: readonly SkyRegionDef[];
   readonly driftKinds?: readonly DriftKindDef[];
   readonly islands?: readonly IslandDef[];
+  readonly eddies?: readonly EddyDef[];
   readonly blooms?: readonly BloomDef[];
   readonly rooms?: readonly RoomDef[];
   readonly dungeons?: readonly DungeonDef[];
@@ -134,6 +136,8 @@ export interface GameLookups extends ZoneLookups {
   driftKind(id: string): DriftKindDef | undefined;
   readonly islands: readonly IslandDef[];
   island(id: string): IslandDef | undefined;
+  /** The Eddy (5.10). */
+  readonly eddies: readonly EddyDef[];
   /** Every named and plain cooking recipe (6.7). */
   readonly cookRecipes: readonly CookRecipeDef[];
   fishDef(id: string): FishDef | undefined;
@@ -269,6 +273,7 @@ export function gameLookups(content: GameContent): GameLookups {
     driftKind: (id) => (content.driftKinds ?? []).find((def) => def.id === id),
     islands: content.islands ?? [],
     island: (id) => (content.islands ?? []).find((def) => def.id === id),
+    eddies: content.eddies ?? [],
     cookRecipes: content.cookRecipes ?? [],
     fishDef: (id) => (content.fish ?? []).find((def) => def.id === id),
     villager: (id) => villagers.get(id),

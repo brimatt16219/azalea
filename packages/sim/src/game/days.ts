@@ -1,3 +1,4 @@
+import { dockEddy } from "./eddy";
 import { fillPurses } from "./services";
 import {
   caravanMorning,
@@ -201,6 +202,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   ordersMorning(draft);
   // A dungeon island whose quests are done drifts in at dawn (6.9).
   dockIslands(draft);
+  // So does the Eddy, once a biome Keeper is soothed (v0.5, 5.10).
+  dockEddy(draft);
   // A drifting island leaves after its days, and one may come by the wind (v0.5, 6.7).
   driftMorning(draft);
   // The rating, then the caravan it sets the stock of, then today's festival (5.4, 5.14, 6.14).

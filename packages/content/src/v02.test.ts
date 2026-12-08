@@ -597,8 +597,16 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
     // The trades wait for the first Blooming, whose capstone asks for a stone spring.
     // Everything of the Forge and the Foundry waits for the Blooming, so it is out of reach too.
-    const later = (id: string) =>
-      allRecipes.find((r) => r.id === id)?.requires !== undefined || AFTER_BLOOM_ITEMS.has(id);
+    // The Eddy's shrine trades wait for a Keeper of Gale.
+    const later = (id: string) => {
+      const r = allRecipes.find((x) => x.id === id);
+      return (
+        r?.requires !== undefined ||
+        r?.station === "station.eddy_shrine" ||
+        id === "item.eddy_token" ||
+        AFTER_BLOOM_ITEMS.has(id)
+      );
+    };
     const notTrades = noFire.unreachableRecipes.filter(
       (id) => !id.startsWith("recipe.trade.") && !later(id),
     );

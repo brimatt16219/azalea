@@ -1097,4 +1097,31 @@ export const balance = {
   },
   // The weather vane (5.2): the days of weather it tells ahead.
   forecast: { days: 3 },
+  /** The Eddy (5.10, 6.8): a run of waves in an arena of its own. */
+  eddy: {
+    waves: 10,
+    /** A wave lasts this long, or until its creatures are soothed. The boss wave waits for the boss. */
+    waveSec: 55,
+    /** Shortest a wave can be, so the next one never lands on top of it. */
+    minWaveSec: 8,
+    /** From the start until wave 1: friends may still join at the whirl stone. */
+    gatherSec: 10,
+    /** After these waves each player picks one of the offered boons. */
+    boonWaves: [1, 2, 3, 5, 7, 9],
+    /** Boons offered at each depth, from depth 1. */
+    offer: [3, 3, 4, 4, 5],
+    /** Tokens each player is paid per wave done, by depth from 1. */
+    tokens: [2, 3, 4, 5, 6],
+    /** Creatures in a wave: `base` plus `perWave` for each wave after the first. */
+    base: 3,
+    perWave: 1,
+    /** Each player past the first brings this share more creatures, as bosses grow (6.8). */
+    perExtraPlayer: 0.5,
+    /** Creature health times this, by depth from 1. */
+    health: [1, 1.5, 2.2, 3, 4],
+    /** Standing this close to the whirl stone counts as in its circle. */
+    circle: 3,
+    /** Creatures come in this far from the arena's middle. */
+    ring: 7,
+  },
 } as const;

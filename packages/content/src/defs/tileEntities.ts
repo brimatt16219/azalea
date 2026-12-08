@@ -16,6 +16,7 @@ import { torqueTileEntities } from "./torque";
 import type { LootTable } from "../schema";
 import { worksTileEntities } from "./works";
 import { skyTileEntities } from "./sky";
+import { eddyTileEntities } from "./eddy";
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
 
@@ -543,4 +544,5 @@ export const tileEntities = [
   ...torqueTileEntities,
   ...worksTileEntities,
   ...skyTileEntities,
+  ...eddyTileEntities,
 ] as const;

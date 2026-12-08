@@ -61,6 +61,7 @@ export const CaravanIdSchema = idSchema("caravan");
 export const SkyRegionIdSchema = idSchema("region");
 export const DriftKindIdSchema = idSchema("drift");
 export const IslandIdSchema = idSchema("island");
+export const EddyIdSchema = idSchema("eddy");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -1324,7 +1325,7 @@ export const ZoneTemplateDefSchema = z.strictObject({
    * A voyage is a strip of sky for one sky-boat trip, a drift a drifting
    * island (v0.5, 3.2). Home when absent.
    */
-  kind: z.enum(["home", "dungeon", "island", "voyage", "drift"]).optional(),
+  kind: z.enum(["home", "dungeon", "island", "voyage", "drift", "islet", "eddy"]).optional(),
   bounds: zoneBounds,
   /** Where new players stand. `h` is in half layers (docs/20-milestone-v0.1-spec.md, 3.1). */
   spawn: z.strictObject({ x: z.number(), y: z.number(), h: z.number().int().min(0) }),
@@ -1458,6 +1459,10 @@ export const COUNTER_KINDS = [
   "soothed",
   /** The boss of a biome island soothed for the first time (v0.5, 5.6). */
   "biome_bosses",
+  // The Eddy (v0.5, 5.10): runs set off, waves done and runs that beat wave 10.
+  "eddy_runs",
+  "eddy_waves",
+  "eddy_cleared",
   /** A dungeon room someone walked into, by room. */
   "entered",
   // v0.4 stage C (docs/25-milestone-v0.4-spec.md, 5.5): what the milestones count.
@@ -2718,3 +2723,51 @@ export const IslandDefSchema = z.strictObject({
   relics: z.array(ItemIdSchema),
 });
 export type IslandDef = z.infer<typeof IslandDefSchema>;
+
+/**
+ * The Eddy (v0.5, 5.10, D-072): a small islet that docks like a capstone
+ * dungeon once `docksAfter` are done, with its whirl stone and shrine, and
+ * the arena a run is fought in. A run's waves bring `waves` creatures (the
+ * last entry at or under the depth), times the depth's health; wave ten is
+ * the `boss`. Boons are run-only: a modifier, a heal or a borrowed weapon.
+ * Tokens buy at the shrine's station (recipes, engine 3).
+ */
+export const EddyDefSchema = z.strictObject({
+  id: EddyIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  docksAfter: z.array(QuestIdSchema),
+  dock: z.strictObject({
+    at: z.tuple([z.number().int(), z.number().int()]),
+    pier: BlockIdSchema,
+  }),
+  islet: ZoneTemplateIdSchema,
+  arena: ZoneTemplateIdSchema,
+  stone: TileEntityIdSchema,
+  token: ItemIdSchema,
+  waves: z
+    .array(
+      z.strictObject({
+        depth: z.number().int().min(1).max(5),
+        creatures: z.array(CreatureIdSchema).min(1),
+      }),
+    )
+    .min(1),
+  boss: CreatureIdSchema,
+  boons: z
+    .array(
+      z.strictObject({
+        id: slug,
+        name: StringKeySchema,
+        text: StringKeySchema,
+        icon: SpriteRefSchema,
+        modifier: ModifierIdSchema.optional(),
+        heal: z.literal(true).optional(),
+        weapon: ItemIdSchema.optional(),
+      }),
+    )
+    .min(3),
+  /** The chest at wave ten, rolled for each player in the run. */
+  chest: LootTableSchema,
+});
+export type EddyDef = z.infer<typeof EddyDefSchema>;

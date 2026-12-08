@@ -78,9 +78,13 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
 
   test("only the bedrock root, still water, the bud and a waystone cannot be broken", () => {
     // A dungeon's walls and pieces are never broken (D-095), and a project's piece
-    // stands for good once it opens (5.6); neither is a home block of v0.1.
+    // stands for good once it opens (5.6), and the Eddy's islet is its own place;
+    // none is a home block of v0.1.
     const home = <T extends { tags: readonly string[] }>(defs: readonly T[]) =>
-      defs.filter((d) => !d.tags.includes("dungeon") && !d.tags.includes("project"));
+      defs.filter(
+        (d) =>
+          !d.tags.includes("dungeon") && !d.tags.includes("project") && !d.tags.includes("eddy"),
+      );
     expect(
       home(blocks)
         .filter((b) => "unbreakable" in b)

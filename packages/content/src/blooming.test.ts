@@ -227,6 +227,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
         .filter(
           (r) =>
             r.dailyLimit !== undefined ||
+            r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
             r.id === "recipe.ivy_stiletto",
         )
