@@ -3,6 +3,8 @@ import { SIM_TICK_RATE } from "@azalea/sim";
 import { lookups } from "../net/WorldMirror";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
+import { resolve } from "../input/bindings";
+import { keyLabel } from "./controlLabels";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { BuildBar, BuildToggle } from "./BuildBar";
@@ -303,15 +305,29 @@ const PROMPT_GLYPH = {
 
 function PromptLine() {
   const prompt = usePlay((state) => state.prompt);
+  const front = usePlay((state) => state.frontPrompt);
   const device = usePlay((state) => state.device);
+  const bindings = usePlay((state) => state.bindings);
   // In bed there is nothing to use: moving gets up.
   const lying = usePlay((state) => state.lying);
-  if (!prompt || lying) return null;
+  if (lying || (!prompt && !front)) return null;
+  // The use key works the cell we face, the right button where the mouse is (issue 164).
+  const key = resolve("key", bindings).get("secondary")?.[0];
   return (
-    <p className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
-      <Sprite id={PROMPT_GLYPH[device]} scale={1} />
-      {t(prompt.key as StringKey, prompt.vars)}
-    </p>
+    <>
+      {prompt && (
+        <p className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
+          <Sprite id={PROMPT_GLYPH[device]} scale={1} />
+          {t(prompt.key as StringKey, prompt.vars)}
+        </p>
+      )}
+      {front && device === "keyboard" && key && (
+        <p className={`${frame} flex items-center gap-2 px-2 py-0.5`} data-testid="front-prompt">
+          <span className="border border-current px-1 leading-none">{keyLabel(key)}</span>
+          {t(front.key as StringKey, front.vars)}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -436,7 +452,7 @@ export function Hud() {
         <ServicePickLine />
         <DownLine />
         <NoteLine />
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-center gap-1">
           <AimLine />
           <PromptLine />
         </div>

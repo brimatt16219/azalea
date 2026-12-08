@@ -17,7 +17,8 @@ import {
   type ToolRules,
   type ZoneBounds,
 } from "@azalea/sim";
-import { LAYER, TILE, faceAt, topPy } from "./strips";
+import { cutOf, type Cutaway } from "./cutaway";
+import { LAYER, TILE, facesAt, topPy } from "./strips";
 import { bloomReady, type BloomProgress } from "./azalea";
 
 /**
@@ -265,10 +266,26 @@ export function footLayer(h: number): number {
   return Math.floor(h / 2) - 1;
 }
 
-/** What is under a point of the flat picture, in world pixels. */
-export function pickAt(world: AimWorld, lookups: GameLookups, px: number, py: number): Pick {
-  const face = faceAt(world.grid, lookups.blockTable, px, py);
-  if (face) return { kind: face.kind, x: face.x, y: face.y, z: face.z };
+/**
+ * What is under a point of the flat picture, in world pixels. Under a
+ * cutaway (issue 164) a hidden roof is never picked, and the use button
+ * looks through a thinned block at what it hid (a door, a chest, the floor),
+ * while the break button still takes the thinned block, so a wall in front
+ * of the player can be broken.
+ */
+export function pickAt(
+  world: AimWorld,
+  lookups: GameLookups,
+  px: number,
+  py: number,
+  cut?: Cutaway | null,
+  through: "use" | "break" = "use",
+): Pick {
+  for (const face of facesAt(world.grid, lookups.blockTable, px, py)) {
+    const how = cut ? cutOf(cut, face.x, face.y, face.z) : null;
+    if (how === "hide" || (how === "thin" && through === "use")) continue;
+    return { kind: face.kind, x: face.x, y: face.y, z: face.z };
+  }
   return { kind: "sky", x: Math.floor(px / TILE), py };
 }
 

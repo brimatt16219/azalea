@@ -14,7 +14,7 @@
 | Move | WASD or arrows | Left virtual stick (appears where the thumb lands) | Left stick |
 | Aim or target | Mouse cursor | Tap or drag on the world. Auto-target nearest valid tile in facing direction when using buttons | Right stick reticle |
 | Primary (use tool, attack, break) | Left click (hold) | A button (hold) or tap and hold on the tile | RT |
-| Secondary (place, interact, talk) | Right click or E | B button or tap on the tile | A |
+| Secondary (place, interact, talk) | Right click where the mouse is, or E on the tile faced (D-164) | B button or tap on the tile | A |
 | Layer up and down | Q and Z, or scroll with Alt | Two small arrows by the action buttons | D-pad up and down |
 | Leap off edges | Hold Shift | Hold the Leap button | LB |
 | Dodge | Space | Swipe on the right side | B |
@@ -26,6 +26,8 @@
 | Build mode | B | Hammer button | Select hold (a tap opens the Almanac, D-091) |
 
 Bindings are remappable. The current input mode switches automatically on last-used device and the HUD glyphs follow.
+
+**What hides the player is cut away (D-164).** Blocks in the two rows just south of the player and of the cells beside them, above the ground underfoot, are drawn see-through, and the use aim looks through them (a door, a chest, the floor behind a wall); the break aim still takes them, so a wall in front can be broken. A roof over the player's head is hidden, with every block joined to it at its layer and above, within 12 tiles, so the room under it can be seen and used. When the mouse rests on something else, the HUD shows what E would do on the tile faced beside what the right button would do.
 
 ## Build mode
 

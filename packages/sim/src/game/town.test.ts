@@ -230,6 +230,21 @@ describe("house kits (5.6)", () => {
     expect(world.entity(at.x + door.dx, at.y + door.dy, at.z + door.dz)?.def).toBe("te.door");
   });
 
+  test("a cottage's door has nothing over it, so a player walks in through it (issue 164)", () => {
+    const world = town(stacks(COTTAGE), [7.5, 7.5]);
+    const at = { x: 6, y: 8, z: LAWN_Z };
+    expect(world.act("ada", { type: "kitPlace", slot: 0, rotation: 0, ...at })).toBeUndefined();
+    // The door is in the middle of the front, at (9, 14), with open air over it.
+    expect(world.entity(9, 14, LAWN_Z + 1)?.def).toBe("te.door");
+    expect(world.block(9, 14, LAWN_Z + 2)).toBeUndefined();
+    world.patch("ada", { body: { ...world.player("ada").body, x: 9.5, y: 15.5 } });
+    expect(world.act("ada", { type: "interact", verb: "toggle", x: 9, y: 14, z: LAWN_Z + 1 })).toBe(
+      undefined,
+    );
+    world.walk("ada", 0, -1, 20);
+    expect(world.player("ada").body.y).toBeLessThan(14);
+  });
+
   test("a kit is never built into anyone: a cell someone stands in stays empty", () => {
     // Ada stands on the cottage's corner, where a wall would go.
     const world = town(stacks(COTTAGE), [6.5, 8.5]);
