@@ -1754,7 +1754,7 @@ export const quests = [
       objectives: [{ have: { tag: "tool_skysilver" }, count: 1 }],
       items: { "item.skysilver_ingot": 2 },
       pos: [3, 6],
-      icon: "item.skysilver_pickaxe",
+      icon: "item.stone_pickaxe@skysilver",
       guide: ["item.skysilver_chunk", "recipe.forge_skysilver_pickaxe_head"],
     }),
   ),
