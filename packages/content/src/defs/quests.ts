@@ -1747,4 +1747,15 @@ export const quests = [
       icon: "item.eddy_token",
     }),
   ),
+  // Skysilver (5.6, D-188): mined on Frost Spire with an iron pickaxe, melted in the Foundry.
+  defineQuest(
+    gale("far_islands", "sky_bright", {
+      needs: ["a_wind_in_hand"],
+      objectives: [{ have: { tag: "tool_skysilver" }, count: 1 }],
+      items: { "item.skysilver_ingot": 2 },
+      pos: [3, 6],
+      icon: "item.stone_pickaxe@skysilver",
+      guide: ["item.skysilver_chunk", "recipe.forge_skysilver_pickaxe_head"],
+    }),
+  ),
 ] as const;

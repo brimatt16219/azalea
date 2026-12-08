@@ -824,6 +824,7 @@ export const balance = {
     chestWood: 18,
     chestCopper: 27,
     chestIron: 36,
+    chestSkysilver: 45,
     /** Full stacks of its one item a drawer holds. */
     drawerStacks: 32,
     /** Bag slots the backpack adds, once. */

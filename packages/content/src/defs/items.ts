@@ -166,6 +166,7 @@ export const items = priced([
       "fluid.molten_tin": "item.clay_bucket_molten_tin",
       "fluid.molten_bronze": "item.clay_bucket_molten_bronze",
       "fluid.molten_iron": "item.clay_bucket_molten_iron",
+      "fluid.molten_skysilver": "item.clay_bucket_molten_skysilver",
     },
   }),
   defineItem({

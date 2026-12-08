@@ -262,7 +262,11 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
     expect(forge.length).toBeGreaterThan(20);
     // The Gale weapons of v0.5 (5.9) wait for the second.
     const gale = (r: (typeof forge)[number]) =>
-      r.outputs.some((out) => out.item.startsWith("item.") && galeWeapon(out.item));
+      r.outputs.some(
+        (out) =>
+          out.item.startsWith("item.") &&
+          (galeWeapon(out.item) || out.item === "item.skysilver_ring"),
+      );
     for (const r of forge) {
       expect(r.requires, r.id).toEqual({ flag: gale(r) ? "bloom.2" : "bloom.1" });
     }
@@ -270,8 +274,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
 
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
-    // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of four.
-    expect(parts).toHaveLength(7 * 6 + 1 + 4 * 2);
+    // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of five.
+    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2);
     for (const material of materials) {
       for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
         const name = material.id.slice("material.".length);
@@ -423,10 +427,20 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     expect(sieved("item.strawberry_seeds")).toEqual([
       "recipe.sieve_dirt_flint",
       "recipe.sieve_dirt_copper",
+      "recipe.sieve_dirt_skysilver",
     ]);
-    expect(sieved("item.sugar_beet_seeds")).toEqual(["recipe.sieve_dirt_copper"]);
-    expect(sieved("item.tomato_seeds")).toEqual(["recipe.sieve_sand_copper"]);
-    expect(sieved("item.glowcap_spore")).toEqual(["recipe.sieve_dust_copper"]);
+    expect(sieved("item.sugar_beet_seeds")).toEqual([
+      "recipe.sieve_dirt_copper",
+      "recipe.sieve_dirt_skysilver",
+    ]);
+    expect(sieved("item.tomato_seeds")).toEqual([
+      "recipe.sieve_sand_copper",
+      "recipe.sieve_sand_skysilver",
+    ]);
+    expect(sieved("item.glowcap_spore")).toEqual([
+      "recipe.sieve_dust_copper",
+      "recipe.sieve_dust_skysilver",
+    ]);
   });
 
   test("fruit leaves ripen only in their season and give fruit back to the leaves", () => {
