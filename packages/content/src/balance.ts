@@ -110,6 +110,8 @@ export const balance = {
   sieve: {
     /** One shake of a sieve. */
     workSec: 1.5,
+    /** Skysilver in dust through an iron mesh in the Storm Belt (v0.5, D-194); half again through skysilver. */
+    stormSkysilver: 0.06,
   },
   // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
   furnace: {
@@ -548,6 +550,23 @@ export const balance = {
       ["item.iron_ingot", 4],
       ["item.iron_ingot", 8],
     ],
+    /**
+     * Greta's tempering of skysilver weapons (v0.5, 5.1, D-194): what each level
+     * asks, ember coal from the fourth (5.6). Odette leaves skysilver to her.
+     */
+    skysilver: [
+      [["item.skysilver_ingot", 2]],
+      [["item.skysilver_ingot", 4]],
+      [["item.skysilver_ingot", 6]],
+      [
+        ["item.skysilver_ingot", 6],
+        ["item.ember_coal", 4],
+      ],
+      [
+        ["item.skysilver_ingot", 8],
+        ["item.ember_coal", 8],
+      ],
+    ],
   },
   /** Villagers' services (5.17). */
   services: {
@@ -557,6 +576,8 @@ export const balance = {
     fishOfDayMul: 1,
     /** A reworked head gains one star each time, up to this many. */
     reworkStars: 3,
+    /** Greta's spar pays this much Combat XP, once a day (v0.5, 5.1, D-194). */
+    sparXp: 60,
     /** Fennick buys an appraised relic for this many times its price (5.1). */
     appraiseMul: 1.5,
     /** Panes of glass Tansy frames into windows at a visit (D-189). */

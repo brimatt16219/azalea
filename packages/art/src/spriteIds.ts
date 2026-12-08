@@ -1665,6 +1665,7 @@ export const SPRITES = {
   "item.flint": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.flint_mesh": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.flint_mesh@copper": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "item.flint_mesh@iron": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.flint_mesh@skysilver": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.flour": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.flour@sugar": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

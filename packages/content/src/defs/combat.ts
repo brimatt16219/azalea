@@ -379,7 +379,7 @@ export const combatItems = [
       description: `item.${name}.desc`,
       maxStack: 1,
       sprite,
-      tags: ["weapon", "gale_weapon"] as string[],
+      tags: ["weapon", "gale_weapon", "skysilver"] as string[],
       weapon: `weapon.${name}`,
       instanceSchema: "weapon",
     }),

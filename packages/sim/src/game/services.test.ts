@@ -423,3 +423,53 @@ describe("Tansy's glass (D-189)", () => {
     expect(serve(shy, "service.tansy.keepsake", { slot: 0 })).toBe("few_hearts");
   });
 });
+
+describe("Greta (v0.5, 5.1, D-194)", () => {
+  const GRETA = "villager.greta";
+  const sabre = (temper = 0): ItemStack => ({
+    item: "item.skysilver_sabre",
+    count: 1,
+    inst: { weapon: { stars: 0, temper } },
+  });
+
+  test("a spar pays Combat XP once a day", () => {
+    const world = townWith([GRETA], 2);
+    expect(serve(world, "service.greta.spar")).toBeUndefined();
+    const combat = world.player("ada").skills["skill.combat"];
+    const gained = of(world, "skill").find((one) => one.skill === "skill.combat")?.gained;
+    expect(gained).toBe(balance.services.sparXp);
+    expect(combat).toBeDefined();
+    expect(serve(world, "service.greta.spar")).toBe("sold_out");
+  });
+
+  test("Greta tempers skysilver only, and Odette leaves it to her", () => {
+    const world = townWith([GRETA, ODETTE], 6, [
+      sabre(),
+      blade(),
+      ...stacks("item.skysilver_ingot", 2),
+    ]);
+    expect(serve(world, "service.greta.temper", { slot: 1 })).toBe("wrong_target");
+    expect(serve(world, "service.odette.temper", { slot: 0 })).toBe("wrong_target");
+    expect(serve(world, "service.greta.temper", { slot: 0 })).toBeUndefined();
+    const inst = world.player("ada").inventory[0]?.inst;
+    expect(inst && "weapon" in inst ? inst.weapon.temper : -1).toBe(1);
+    expect(world.has("ada", "item.skysilver_ingot")).toBe(0);
+  });
+
+  test("the fourth and fifth levels ask ember coal, and nothing is taken when short", () => {
+    const [[, ingots] = [], [, coal] = []] = balance.temper.skysilver[3] ?? [];
+    if (!ingots || !coal) throw new Error("no fourth level");
+    const short = townWith([GRETA], 6, [sabre(3), ...stacks("item.skysilver_ingot", ingots)]);
+    expect(serve(short, "service.greta.temper", { slot: 0 })).toBe("missing_items");
+    expect(short.has("ada", "item.skysilver_ingot")).toBe(ingots);
+    const world = townWith([GRETA], 6, [
+      sabre(3),
+      ...stacks("item.skysilver_ingot", ingots),
+      ...stacks("item.ember_coal", coal),
+    ]);
+    expect(serve(world, "service.greta.temper", { slot: 0 })).toBeUndefined();
+    expect(world.has("ada", "item.ember_coal")).toBe(0);
+    world.patch("ada", { inventory: [sabre(5)] });
+    expect(serve(world, "service.greta.temper", { slot: 0 })).toBe("not_allowed");
+  });
+});

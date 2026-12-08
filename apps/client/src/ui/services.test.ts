@@ -1,4 +1,4 @@
-import { balance } from "@azalea/content";
+import { balance, content } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import {
@@ -60,7 +60,21 @@ describe("the services in the dialogue (5.17)", () => {
     );
     expect(found).toHaveLength(1);
     expect(found[0]?.at).toEqual({ weaponSlot: 0 });
-    expect(found[0]?.ingots).toEqual(balance.temper.ingots[0]);
+    expect(found[0]?.ingots).toEqual([balance.temper.ingots[0]]);
+  });
+
+  test("Greta tempers only skysilver, and her top levels ask ember coal (D-194)", () => {
+    const greta = content.services.find((one) => one.id === "service.greta.temper");
+    const odette = content.services.find((one) => one.id === "service.odette.temper");
+    const sabre = { item: "item.skysilver_sabre", count: 1 };
+    const high = { ...sabre, inst: { weapon: { stars: 0 as const, temper: 3 } } };
+    expect(workables("temper", [], [sabre], odette)).toEqual([]);
+    expect(workables("temper", [], [{ item: "item.twig_blade", count: 1 }], greta)).toEqual([]);
+    const found = workables("temper", [], [high], greta);
+    expect(found[0]?.ingots).toEqual([
+      ["item.skysilver_ingot", 6],
+      ["item.ember_coal", 4],
+    ]);
   });
 
   test("Odette reworks weapons below three stars", () => {

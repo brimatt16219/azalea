@@ -2623,6 +2623,7 @@ export const SERVICE_KINDS = [
   "fetch",
   "graft",
   "temper",
+  "spar",
   "rework",
   "recipe_of_day",
   "fish_of_day",
@@ -2656,6 +2657,21 @@ export const ServiceDefSchema = z.strictObject({
   perDay: count,
   /** What a chest it buries gives when dug up (Fennick's dig, D-186). */
   loot: LootTableSchema.optional(),
+  /**
+   * A tempering's own levels (Greta's skysilver, D-194): what each level asks,
+   * for a weapon with the tag `only`, never one with the tag `skip`. Without
+   * it a temper asks `balance.temper.ingots`.
+   */
+  temper: z
+    .strictObject({
+      only: z.string().optional(),
+      skip: z.string().optional(),
+      levels: z
+        .array(z.array(z.strictObject({ item: ItemIdSchema, count })).min(1))
+        .min(1)
+        .max(5),
+    })
+    .optional(),
   /**
    * What it takes from a stack in the bag and makes of it (Tansy's glass, D-189):
    * up to `most` of the stack, each making `each` of the item (one by default).

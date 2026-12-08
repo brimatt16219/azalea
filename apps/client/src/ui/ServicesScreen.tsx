@@ -247,7 +247,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
     }
     case "weapon":
     case "head": {
-      const found = workables(ask === "weapon" ? "temper" : "rework", weapons, inventory);
+      const found = workables(ask === "weapon" ? "temper" : "rework", weapons, inventory, def);
       if (found.length === 0) {
         return (
           <p className="mt-1 text-sm text-ink-2">
@@ -311,10 +311,16 @@ function ServiceControls({ def }: { def: ServiceDef }) {
 }
 
 /** A thing for Odette, with what the next temper asks: "Twig blade (3 Copper ingot)". */
-function workLabel(stack: ItemStack, ingots?: readonly [string, number]): string {
+function workLabel(stack: ItemStack, ingots?: readonly (readonly [string, number])[]): string {
   const name = stackLabel(stack);
-  if (!ingots) return name;
-  return t("ui.services.ingots", { name, count: ingots[1], ingot: itemName(ingots[0]) });
+  const [first, ...more] = ingots ?? [];
+  if (!first) return name;
+  const label = t("ui.services.ingots", { name, count: first[1], ingot: itemName(first[0]) });
+  // A level that asks more than ingots (Greta's ember coal, D-194) names the rest after.
+  return more.reduce(
+    (text, [item, count]) => t("ui.services.andMore", { text, count, item: itemName(item) }),
+    label,
+  );
 }
 
 /** What is in the chest Pip looked into (D-126): pick one and Pip brings its first stack. */

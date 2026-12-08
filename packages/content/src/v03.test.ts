@@ -210,7 +210,10 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       (r.loot?.rolls ?? []).filter((roll) => roll.item.endsWith("_piece")),
     );
     expect(ore.length).toBeGreaterThan(0);
-    for (const roll of ore) expect(roll.requires).toEqual({ flag: "bloom.1" });
+    // Skysilver in the Storm Belt's dust waits for sailing there, after the first Blooming (D-194).
+    for (const roll of ore) {
+      expect([{ flag: "bloom.1" }, { region: "region.storm_belt" }]).toContainEqual(roll.requires);
+    }
     // Flint finds copper and tin. Copper finds iron too.
     const gravel = (mesh: string) =>
       recipe(`recipe.sieve_gravel_${mesh}`)?.loot?.rolls.filter((roll) =>
@@ -440,18 +443,22 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     expect(sieved("item.strawberry_seeds")).toEqual([
       "recipe.sieve_dirt_flint",
       "recipe.sieve_dirt_copper",
+      "recipe.sieve_dirt_iron",
       "recipe.sieve_dirt_skysilver",
     ]);
     expect(sieved("item.sugar_beet_seeds")).toEqual([
       "recipe.sieve_dirt_copper",
+      "recipe.sieve_dirt_iron",
       "recipe.sieve_dirt_skysilver",
     ]);
     expect(sieved("item.tomato_seeds")).toEqual([
       "recipe.sieve_sand_copper",
+      "recipe.sieve_sand_iron",
       "recipe.sieve_sand_skysilver",
     ]);
     expect(sieved("item.glowcap_spore")).toEqual([
       "recipe.sieve_dust_copper",
+      "recipe.sieve_dust_iron",
       "recipe.sieve_dust_skysilver",
     ]);
   });
