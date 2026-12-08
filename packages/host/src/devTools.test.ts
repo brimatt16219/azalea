@@ -88,6 +88,18 @@ describe("dev tools", () => {
     expect(plank?.state.link?.to?.zoneId).toBe(eddy?.islet);
   });
 
+  test("the roost kit docks the Gale Roost north of the island (D-196)", async () => {
+    const rig = await Rig.starter({ ada: SPAWN });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.send("dev", { do: "kit", kit: "roost" })).toBeUndefined();
+    rig.run(2);
+    expect(ada.got("docked")).toEqual([
+      { dungeon: "dungeon.gale_roost", zoneId: "zone.storm_reef" },
+    ]);
+    expect(rig.host.state.zones["zone.storm_reef"]).toBeDefined();
+  });
+
   test("a full bag takes nothing, all or nothing", async () => {
     const full = Array.from({ length: 36 }, () => ({ item: "item.leaves", count: 64 }));
     const rig = await Rig.starter({ ada: { ...SPAWN, items: full } });

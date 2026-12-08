@@ -1,4 +1,5 @@
 import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
+import { roostStatuses } from "./galeRoost";
 import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
@@ -84,6 +85,7 @@ export const statuses = [
     effects: [{ stat: "attackRange", op: "mul", value: 0.6 }],
     perSec: 0,
   }),
+  ...roostStatuses,
 ] as const;
 
 /** A weapon a player holds: one at a time in a slot, never stacked. */

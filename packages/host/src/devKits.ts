@@ -378,6 +378,21 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "roost",
+    label: "Gale: the Gale Roost docks",
+    flags: ["bloom.1", "bloom.2"],
+    // A voyage to every region done, then dawn: the Storm Reef drifts in north of the island (D-196).
+    quests: ["quest.gale.the_roost_drifts"],
+    dawn: true,
+    items: [
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.gale_longbow", count: 1 },
+      { item: "item.seed_sling", count: 1 },
+      { item: "item.turnip", count: 10 },
+      { item: "item.torch", count: 4 },
+    ],
+  },
+  {
     id: "sail",
     label: "Gale: sails and the Helm",
     flags: ["bloom.1", "bloom.2"],

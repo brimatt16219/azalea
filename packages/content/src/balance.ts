@@ -33,6 +33,13 @@ export const balance = {
     moveSpeed: 4,
     /** Tiles per second a body slides on ice, cell to cell, until something stops it (v0.5, D-187). */
     slideSpeed: 7,
+    /** Tiles per second a body glides over a gap (the Gust Cloak, v0.5, D-195). */
+    glideSpeed: 6,
+    /**
+     * Tiles past the edge a body may glide without a cloak or a glider: none.
+     * The Gust Cloak's `glide` stat adds to it.
+     */
+    glideTiles: 0,
     /** How far away a player can break, place and use things, in tiles. */
     reach: 4,
     /** The body reaches this far from its center to the east and the west. */
@@ -981,6 +988,8 @@ export const balance = {
   },
   // v0.5 stage A, Torque (docs/26-milestone-v0.5-spec.md, 5.2 and 5.15).
   torque: {
+    /** A sieve on Torque that finishes with nobody this many tiles near counts as unattended (5.13). */
+    unattendedTiles: 16,
     /** Torque units each source gives: a crank while turned, a bearing per sail, a waterwheel. */
     source: { crank: 4, sail: 2, waterwheel: 12 },
     /** Water blocks a waterwheel needs beside it. */

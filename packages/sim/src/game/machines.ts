@@ -315,7 +315,18 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       draft.note("made", stack.item, stack.count);
     }
     // A machine on Torque has run: what Ember waits for, and the Wind chapter counts (5.1).
-    if (onTorque(zone, machine.entity)) draft.count("torque_runs", machine.def.id);
+    if (onTorque(zone, machine.entity)) {
+      draft.count("torque_runs", machine.def.id);
+      // A sieve line that runs with nobody near: what the Gale capstone counts (5.13, D-195).
+      const near = draft.balance.torque.unattendedTiles;
+      const alone = draft
+        .sortedPlayers(zone.id)
+        .every((one) => Math.hypot(one.body.x - (x + 0.5), one.body.y - (y + 0.5)) > near);
+      if (alone && recipe.station === "station.sieve") {
+        const things = made.reduce((sum, one) => sum + one.count, 0);
+        draft.count("unattended_sieved", machine.def.id, things);
+      }
+    }
     const capacity = componentOf(machine.def, "tank")?.capacityMb ?? 0;
     if (recipe.fluidOut && tank) {
       tank = {

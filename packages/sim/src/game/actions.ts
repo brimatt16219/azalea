@@ -79,6 +79,7 @@ import {
   addXp,
   conditionHolds,
   factorOf,
+  statOf,
   itemMatcher,
   moveSpeedOf,
   reaches,
@@ -90,7 +91,7 @@ import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
-import { inviteCompanion, setAssist, weaponSlotsOpen } from "./combat";
+import { inviteCompanion, landGlide, setAssist, weaponSlotsOpen } from "./combat";
 import { changeWardrobe, clearSign, dyePiece, setFilter, writeSign } from "./home";
 import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
@@ -1347,13 +1348,16 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const speed = moveSpeedOf(draft, mover);
       // The Root band: a shorter cooldown after a roll (5.11).
       const cool = factorOf(draft, mover, "dodgeCooldown");
+      // The Gust Cloak: tiles a body glides over a gap past the edge (D-195).
+      const glide = statOf(draft, mover, ["glide"]).add;
       const config =
-        speed === 1 && cool === 1
+        speed === 1 && cool === 1 && glide === 0
           ? draft.config
           : {
               ...draft.config,
               moveSpeed: draft.config.moveSpeed * speed,
               dodge: { ...draft.config.dodge, cooldownSec: draft.config.dodge.cooldownSec * cool },
+              glideTiles: draft.config.glideTiles + glide,
             };
       // A fall ends beside the character's own bed, while it stands (6.10); in a
       // dungeon, at the door they came into the room by (call 47).
@@ -1365,6 +1369,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           : zone.view;
       const body = stepMovement(mover.body, action.input, view, config);
       draft.setPlayer({ ...mover, aim, attacking, body });
+      // A glide that lands lifts the player on the wind a moment (the Squall Matron, D-195).
+      if (mover.body.glide && !body.glide) landGlide(draft, mover.profileId);
       // Each roll counts for the Almanac (the Adventure chapter).
       if (!dodging(mover.body) && dodging(body)) draft.tally("dodged");
       return undefined;

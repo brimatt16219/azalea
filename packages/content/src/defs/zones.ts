@@ -3,6 +3,7 @@ import { meadowShelfZone } from "./meadowShelf";
 import { mosswoodZone } from "./mosswood";
 import { ruinsZone } from "./ancientRuins";
 import { emberZone } from "./emberCrag";
+import { stormReefZone } from "./galeRoost";
 import { frostZone } from "./frostSpire";
 import { duneZone } from "./duneAtoll";
 import { hollowZone } from "./mushroomHollow";
@@ -48,6 +49,7 @@ export const zoneTemplates = [
   ruinsZone,
   frostZone,
   emberZone,
+  stormReefZone,
   // v0.5 (3.2): a voyage's strip of sky and a drifting island are made by the
   // rules with bounds of their own; these only name their kind.
   defineZoneTemplate({

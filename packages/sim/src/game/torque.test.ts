@@ -359,3 +359,28 @@ describe("the four skills of Gale and the weather vane (6.10, 5.2)", () => {
     expect(world.state.weather.forecast).toHaveLength(balance.forecast.days);
   });
 });
+
+describe("the unattended sieve line (5.13, test 250, D-195)", () => {
+  const run = (awayTo: number) => {
+    const world = works([
+      ["te.hand_crank", 1, 1],
+      ["te.auto_sieve", 2, 1],
+      ["te.hand_crank", 3, 1],
+    ]).join("a", 2.5, 2.5);
+    loadSieve(world, 2, 1);
+    refresh(world);
+    expect(world.act("a", work(1, 1))).toBeUndefined();
+    expect(world.act("a", work(3, 1))).toBeUndefined();
+    world.patch("a", { body: { ...world.player("a").body, x: awayTo } });
+    world.ticksUntil(() => (world.state.counters["torque_runs"] ?? 0) >= 1, 100);
+    return world.state.counters["unattended_sieved"] ?? 0;
+  };
+
+  test("a sieve on Torque that finishes with nobody within 16 tiles counts what it made", () => {
+    expect(run(2.5 + 17)).toBeGreaterThan(0);
+  });
+
+  test("with someone near, it does not", () => {
+    expect(run(2.5 + 15)).toBe(0);
+  });
+});

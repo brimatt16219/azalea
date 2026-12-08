@@ -1,12 +1,14 @@
 import {
   GROUND_Z,
   HOME_ZONE,
+  blownDoors,
   columnOf,
   doorCell,
   statueWay,
   traceBeam,
   turnedLook,
   type BeamCell,
+  type GustCell,
   layoutOf,
   type DungeonDef,
   type PlacedRoom,
@@ -45,7 +47,7 @@ type Lock = NonNullable<NonNullable<TileEntityState["fixture"]>["lock"]>;
 /** Feet on a floor's ground, in half layers. */
 const FEET_H = 2 * GROUND_Z + 2;
 
-const DOOR_ROLES: readonly string[] = ["door", "keeperDoor", "gate"];
+const DOOR_ROLES: readonly string[] = ["door", "keeperDoor", "gate", "gust_door"];
 
 const layouts = new WeakMap<DungeonDef, PlacedRoom[]>();
 
@@ -324,6 +326,7 @@ export function dungeonTick(draft: Draft): void {
       growBrambles(draft, zone, room);
       shiftSand(draft, zone, found.def, room);
       if (room.def.puzzle?.kind === "beam") shine(draft, zone, room);
+      if (room.def.puzzle?.kind === "gust") blowGusts(draft, zone, room);
       thawPillars(draft, zone, room);
       warmVents(draft, zone, room);
     }
@@ -465,6 +468,64 @@ function shiftSand(draft: Draft, zone: ZoneDraft, dungeon: DungeonDef, room: Pla
     if (low && there) zone.setBlock(entity.x, entity.y, z, null);
     if (!low && !there) zone.setBlock(entity.x, entity.y, z, ground);
   }
+}
+
+// Gust doors (the Gale Roost, 5.12, D-195)
+
+/** What a gust finds in a cell of the zone, inside its room. */
+function gustCellAt(
+  draft: Draft,
+  zone: ZoneDraft,
+  room: PlacedRoom,
+  x: number,
+  y: number,
+): GustCell {
+  if (!inRoom(room, x, y)) return "stop";
+  const z = GROUND_Z + 1;
+  const entity = zone.entity(x, y, z);
+  if (entity && fixtureRole(draft.lookups, entity.def) === "gust_door") return "door";
+  if (entity && zone.entityDef(entity)?.blocksMovement && !entity.state.door?.open) return "stop";
+  return zone.blockDef(x, y, z)?.solid ? "stop" : "open";
+}
+
+/** The way a room's wind blows: where its first weather vane points (north with no look). */
+export function roomWind(draft: Draft, zone: ZoneDraft, room: PlacedRoom) {
+  return statueWay(piecesOfRole(draft, zone, room, "vane")[0]?.state.fixture?.look);
+}
+
+/**
+ * Opens the gust doors a room's wind blows on and shuts the rest, until the
+ * puzzle is solved: then they stand open for good (D-095). A door shuts only
+ * once nobody stands in it, so nobody is ever caught in one.
+ */
+function blowGusts(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  if (zone.dungeon?.solved.includes(room.def.id)) return;
+  const fans = piecesOfRole(draft, zone, room, "gust_fan").map((one) => [one.x, one.y] as const);
+  const blown = blownDoors(fans, roomWind(draft, zone, room), (x, y) =>
+    gustCellAt(draft, zone, room, x, y),
+  );
+  for (const entity of piecesOfRole(draft, zone, room, "gust_door")) {
+    const fixture = entity.state.fixture;
+    if (!fixture) continue;
+    const open = blown.has(`${entity.x},${entity.y}`);
+    if (!open && entity.state.door?.open && standsIn(draft, zone, entity.x, entity.y)) continue;
+    if ((entity.state.door?.open ?? false) === open) continue;
+    zone.putEntity({
+      ...entity,
+      state: {
+        ...entity.state,
+        door: { open },
+        fixture: { ...fixture, look: open ? "open" : null },
+      },
+    });
+  }
+}
+
+/** Whether a player stands in a cell of a zone. */
+function standsIn(draft: Draft, zone: ZoneDraft, x: number, y: number): boolean {
+  return draft
+    .sortedPlayers(zone.id)
+    .some((one) => Math.floor(one.body.x) === x && Math.floor(one.body.y) === y);
 }
 
 // Turning statues (the Ancient Ruins, 5.6, D-184)
@@ -666,6 +727,7 @@ const PIECE_ROLES: readonly string[] = [
   "moss",
   "ice_pillar",
   "cool_vent",
+  "gust_door",
 ];
 
 /** What each piece shows when it is done. */
@@ -680,6 +742,7 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   crystal: "lit",
   ice_pillar: "melted",
   cool_vent: "cooled",
+  gust_door: "open",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -822,7 +885,8 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
       (one.role !== "brazier" || kind === "braziers") &&
       (one.role !== "moss" || kind === "moss") &&
       (one.role !== "ice_pillar" || kind === "thaw") &&
-      (one.role !== "cool_vent" || kind === "cool"),
+      (one.role !== "cool_vent" || kind === "cool") &&
+      (one.role !== "gust_door" || kind === "gust"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1153,6 +1217,17 @@ export function useFixture(
         state: { ...entity.state, fixture: { ...fixture, look: turnedLook(fixture.look) } },
       });
       shine(draft, zone, room);
+      checkPuzzle(draft, zone, room);
+      return undefined;
+    }
+    case "vane": {
+      // The wind turns a quarter clockwise, and every vane of the room with it (D-195).
+      const look = turnedLook(fixture.look);
+      for (const vane of piecesOfRole(draft, zone, room, "vane")) {
+        const own = vane.state.fixture;
+        if (own) zone.putEntity({ ...vane, state: { ...vane.state, fixture: { ...own, look } } });
+      }
+      blowGusts(draft, zone, room);
       checkPuzzle(draft, zone, room);
       return undefined;
     }

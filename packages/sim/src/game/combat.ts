@@ -5,7 +5,7 @@ import type {
   WeaponClass,
   WeaponDef,
 } from "@azalea/content";
-import { bodyAt, dodging, standsAt } from "../movement";
+import { bodyAt, dodging, shoveBody, standsAt } from "../movement";
 import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
@@ -388,7 +388,8 @@ function hitCreature(
     if (from.dx * found.aim.dx + from.dy * found.aim.dy > 0.5) raw *= def.frontArmor;
   }
   // Armor that falls away on a piece (Old Mossback on glowing moss the Lantern woke).
-  if (def.armor && !standsOnDone(draft, zone, found, def, def.armor.unlessOn)) raw *= def.armor.mul;
+  // Or for a foe the wind lifted (the Squall Matron and `updraft`, D-195).
+  if (def.armor && !armorFalls(draft, zone, found, def, def.armor, by)) raw *= def.armor.mul;
   // Thorns are cut, not hurt: every hit takes one (a bramble wall, D-115).
   const amount = def.brittle ? 1 : Math.max(1, Math.round(raw));
   let next: Creature = {
@@ -415,6 +416,30 @@ function cellsUnder(creature: Creature, def: CreatureDef): { x: number; y: numbe
 }
 
 /** Whether a creature stands on a piece of this role that shows its done look. */
+function armorFalls(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  armor: NonNullable<CreatureDef["armor"]>,
+  by: Fighter,
+): boolean {
+  if (armor.unlessOn) return standsOnDone(draft, zone, creature, def, armor.unlessOn);
+  const held = by.player ? draft.player(by.player.profileId)?.statuses : undefined;
+  return (held ?? []).some((one) => one.id === armor.unlessFoe && one.untilTick > draft.tick);
+}
+
+/** A glide that lands gives `status.updraft` for a moment (D-195). */
+export function landGlide(draft: Draft, profileId: string): void {
+  const player = draft.player(profileId);
+  const status = draft.lookups.status(UPDRAFT);
+  if (!player || !status) return;
+  const held = { id: UPDRAFT, sinceTick: draft.tick, untilTick: draft.tick + ticks(status.sec) };
+  draft.setPlayer({ ...player, statuses: withStatus(player.statuses, held) });
+}
+
+const UPDRAFT = "status.updraft";
+
 function standsOnDone(
   draft: Draft,
   zone: ZoneDraft,
@@ -1006,7 +1031,7 @@ function targetOf(draft: Draft, zone: ZoneDraft, creature: Creature): Foe | unde
 }
 
 /** Attacks centered on the creature itself, with no reach: started at any distance once it has a foe. */
-const SELF_KINDS: readonly string[] = ["ring", "burst", "bump", "summon", "yawn"];
+const SELF_KINDS: readonly string[] = ["ring", "burst", "bump", "summon", "yawn", "wingbeat"];
 
 /** Picks the attack it can start now: one whose turn it is (every nth), then any that is ready and in reach. */
 function readyAttack(
@@ -1329,6 +1354,18 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
     case "yawn":
       // An opening, not a hit: it began with the wind-up (startAttack).
       break;
+    case "wingbeat":
+      // Every foe around it, unless cover breaks the wind (the Squall Matron, D-195).
+      strikeWithin(draft, zone, next, radius, struck);
+      for (const profileId of [...struck.players]) {
+        const one = draft.player(profileId);
+        if (one && covered(zone, next, one.body)) struck.players.delete(profileId);
+      }
+      for (const villager of [...struck.companions]) {
+        const one = zone.combat.companions.find((c) => c.villager === villager);
+        if (one && covered(zone, next, one)) struck.companions.delete(villager);
+      }
+      break;
     case "sweep":
       for (const at of sweepSpots(next, windup, attack)) {
         strikeWithin(draft, zone, { x: at.x, y: at.y, h: next.h }, radius, struck);
@@ -1346,6 +1383,31 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
     return makeDizzy(draft, zone, after, attack.thenDizzySec, 1);
   }
   return after;
+}
+
+/**
+ * Whether something solid stands between a creature and a foe at the foe's
+ * height: a block of cover breaks a wingbeat's wind (D-195).
+ */
+function covered(
+  zone: ZoneDraft,
+  from: { x: number; y: number },
+  to: { x: number; y: number; h: number },
+): boolean {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const steps = Math.max(1, Math.ceil(length * 4));
+  const z = Math.floor(to.h / 2);
+  const start = `${Math.floor(from.x)},${Math.floor(from.y)}`;
+  const end = `${Math.floor(to.x)},${Math.floor(to.y)}`;
+  for (let step = 1; step < steps; step++) {
+    const t = step / steps;
+    const cx = Math.floor(from.x + (to.x - from.x) * t);
+    const cy = Math.floor(from.y + (to.y - from.y) * t);
+    const key = `${cx},${cy}`;
+    if (key === start || key === end) continue;
+    if (zone.blockDef(cx, cy, z)?.solid || zone.view.blockedByEntity(cx, cy, z)) return true;
+  }
+  return false;
 }
 
 /** The damage of a creature's attack before defense: softened for a boss in Assist mode. */
@@ -1387,14 +1449,19 @@ function hitPlayer(
   };
   const effect = attack.effect;
   if (effect === "knockback" || effect === "push" || effect === "pull") {
+    // It walks the body as far as fits, and never over an edge (D-195).
     const away = toward(creature.x, creature.y, player.body.x, player.body.y);
     const sign = effect === "pull" ? -1 : 1;
-    const to = {
-      x: player.body.x + away.dx * rules.shoveTiles * sign,
-      y: player.body.y + away.dy * rules.shoveTiles * sign,
-    };
-    const body = { ...player.body, x: to.x, y: to.y };
-    if (standsAt(body, zone.view, draft.config)) next = { ...next, body };
+    const tiles = attack.pushTiles ?? rules.shoveTiles;
+    const body = shoveBody(
+      player.body,
+      away.dx * sign,
+      away.dy * sign,
+      tiles,
+      zone.view,
+      draft.config,
+    );
+    next = { ...next, body };
   } else if (effect && !resists(draft, player, effect)) {
     // A pin that keeps a status off (the Ember pin and `singed`).
     const status = draft.lookups.status(effect);
