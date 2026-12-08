@@ -149,6 +149,8 @@ Two festivals per season plus smaller rotating events, so most real-life weeks i
 
 ## Decor, furniture and building variety
 
+- **Small decor** (v0.8, D-202, inspired by Supplementaries and Quark): jars that hold an item or a bug, globes, hanging signs, ropes, cages, and item frames that show a held item on a wall.
+
 - Content target for v1.0: 600 or more building blocks and decor pieces. 12 furniture sets (rustic, cloud, mushroom, clockwork, starry, seaside, cafe, garden, and realm sets) of 12 to 20 pieces each, many dye-able.
 - Paths, fences, lamps, bridges, fountains, wall and floor patterns, windows, roofs, signs, banners.
 - Furniture contributes to room comfort, districts and island rating by variety and set bonuses.

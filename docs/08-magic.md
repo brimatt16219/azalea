@@ -82,6 +82,10 @@ Seven schools. Each is a branch chapter (some paired) with its own resource, str
 - All world-changing effects go through the same action validation as tools (reach, permissions, tier).
 - Utility first: most glyphs are for farming, building and movement. Combat glyphs are a subset.
 
+## Rituals (v0.7, D-202)
+
+Inspired by the ritual circles of Mana and Artifice and Blood Magic. A **ritual circle** is a center altar and up to 8 pedestals around it, each holding one item. A ritual is a recipe (engine 3) whose inputs sit on the pedestals and whose catalyst goes on the altar; it plays out over a few seconds with light and sound, and needs the school's resource (Nectar, Vitality or Starlight). Every school has its own rituals, so the circle is shared furniture for all of them. A ritual never fails and never loses its items: missing pieces are shown before it starts (rule 5).
+
 ## Cross-school synergy (design intent)
 
 - Nectar can be converted to Spark and back at a loss (Nectar Dynamo). Vitality can fuel Infusion stability. Starlight speeds Nectar flower growth at night. Aspect phials flavor potions.

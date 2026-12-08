@@ -108,17 +108,21 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 ### v0.6 Spark and Signals
 
-- Spark network, generators, powered machines, ore processing ladders, upgrade cards.
+- Spark network, generators (dynamo from Torque, stirling, solar), cables and wires on poles with transformers, powered machines, ore processing ladders to 4x, steel, upgrade cards and side configuration (D-205).
 - Ducts, pipes, tanks, filters. Signals and logic. Network overlay.
-- Multiblocks: Steam Turbine, Storm Engine. Blueprints. (The greenhouse moved to v0.3, D-078.)
-- Cart stations, schedules and signals, villagers riding, lines between islands (D-148). (The anchored biome islands all came in v0.5, D-149.)
-- Offline local worlds (host in a Web Worker, IndexedDB storage, upload to online).
+- Multiblocks: Steam Turbine, Storm Engine. Blueprints saved, placed and shared by code. (The greenhouse moved to v0.3, D-078.)
+- Cart stations, schedules, the Spark engine cart, rail signals and villagers riding, on home. Lines between islands wait for the airship (D-204).
+- The Silent Foundry, a tech island with a dungeon of three floors, the Overseer and Nell to rescue. Volt and Cog (D-206).
+- Loot for each player in every dungeon chest, the minimap and atlas with pins, backpack and chest upgrade cards (D-202, D-203, D-208).
+- Offline local worlds (host in a Web Worker, IndexedDB storage, upload to online, D-209).
+- Spec: `27-milestone-v0.6-spec.md`.
 - **Done when:** a logic-controlled ore line runs with no player input, and a local world works with no network.
 
 ### v0.7 First Magic
 
 - Florabinding, Brewing, Aspectry (with the Unraveled), Enchanting Lectern, Arcana skill.
 - Callings (all eight) with ranks, tools and capstones.
+- Rituals with a circle of pedestals, for the magic schools. Gem sockets and loot rarity on found weapons and accessories (D-202).
 - **Done when:** a flower-powered farm runs without Torque or Spark, a player has completed an infusion, and a solo player has switched between three callings.
 
 ### v0.8 Living Things
@@ -127,6 +131,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - Bees, animal and bee genetics. Artisan goods chain. Cooking v2 (all stations, cafe ratings to five stars).
 - Villager workshops chain. Town districts.
 - Codex and Museum with set rewards. Void fishing.
+- Bug catching (a net, bugs by season and weather, terrariums), the cutting board and rich soil, small decor (jars, globes, hanging signs, ropes, cages, item frames) (D-202).
 - **Done when:** a new species has been bred, a workshop runs end to end, and a district has formed.
 
 ### v0.9 Deep Magic
@@ -136,7 +141,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 ### v0.10 Grand Works
 
-- The Archive, pocket rooms, transmutation, Kindred Shrines.
+- The Archive (D-201): drives and cells, terminals, import and export, storage buses, autocrafting with patterns and crafting cores, echo quartz and the inscriber, wireless terminals and level emitters, a device cap per core tier. Pocket rooms, transmutation, Kindred Shrines.
 - Void quarry. Research tree and Study Benches.
 - Airship and docks. The Orrery. (Carts and track moved to v0.5, D-148.)
 - **Done when:** one terminal reaches every item on the island and the research tree is fully completable.

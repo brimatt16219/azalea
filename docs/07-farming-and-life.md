@@ -69,6 +69,10 @@ Inspired by Spice of Life.
 - Milestones at 10, 25, 50, 80, 120, 170 and 230 dishes grant permanent bonus hearts.
 - Makes the whole cookbook worth cooking, alone or together, and rewards trading dishes with friends.
 
+### Prep and soil (v0.8, D-202)
+
+Inspired by Farmer's Delight. A **cutting board** and a knife add a prep step (sliced, minced) that some dishes ask for and that adds a star to a dish's ingredients. **Rich soil** comes from a compost heap left to ripen, and crops on it grow faster and never thirst for a day. Straw is cut from wheat and rice.
+
 ### Connected kitchen
 
 Inspired by Cooking for Blockheads.
@@ -111,6 +115,10 @@ Stardew and Farmer's Delight depth.
 - Keg (wine, juice, mead), preserves jar, cheese press, loom, oil press, mill (flour, sugar), drying rack, aging cask (raises quality over days), smoker.
 - All are processors in the recipe engine with long durations, so they benefit from banked time.
 - Artisan goods are the main Pel income for farmers and inputs to high-tier cooking and brewing.
+
+## Bug catching (v0.8, D-202)
+
+Inspired by Animal Crossing and Stardew Valley. A bug net catches about 40 bugs that come out by season, hour and weather, on flowers, trees, water and rocks. Bugs go to the codex and the museum, sell at the crate, and live in a terrarium a player places at home. Rare bugs come out only in a region's sky or on a biome island.
 
 ## Fishing
 
