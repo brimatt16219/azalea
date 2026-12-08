@@ -246,6 +246,8 @@ export type UseAction =
   | { kind: "sign" | "mirror"; cell: Cell }
   /** A game table, to sit at and play Petal Draughts (6.13). */
   | { kind: "draughts"; cell: Cell }
+  /** Opens the Helm, to sail home to another region (5.11). */
+  | { kind: "helm"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /**
@@ -736,6 +738,15 @@ function useTarget(
         });
       }
       if (componentOf(def, "zipline")) return interact("ride", { key: "ui.prompt.zipline" });
+      // The Helm (5.11): its screen sets home's heading.
+      if (componentOf(def, "helm")) {
+        return {
+          action: { kind: "helm" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.helm" },
+        };
+      }
       // A sky-boat dock (5.5): the boat in hand is set at it, and one waiting there is sat in.
       if (componentOf(def, "dock")) {
         if (item?.use?.kind === "boat") {

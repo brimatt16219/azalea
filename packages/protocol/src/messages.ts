@@ -1133,6 +1133,8 @@ export const clientMessages = {
   ]),
   /** The Helm (v0.5, 6.6): sail the home island to a neighboring region. */
   setHeading: z.strictObject({ seq, ...cell, region: SkyRegionIdSchema }),
+  /** Look at the Helm (D-192): the host answers with home's sail area. */
+  helm: z.strictObject({ seq, ...cell }),
   /**
    * The Eddy (v0.5, 5.10): start a run at a depth, standing in the whirl
    * stone's circle (or join one gathering), or pick an offered boon.
@@ -1244,6 +1246,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   cart: "action",
   boat: "action",
   setHeading: "action",
+  helm: "action",
   eddy: "action",
   petAdopt: "action",
   petName: "action",
@@ -1907,6 +1910,8 @@ export const serverMessages = {
   aboard: z.strictObject({
     at: z.strictObject({ ...cell, helm: z.boolean() }).nullable(),
   }),
+  /** The Helm looked at (D-192): every sail joined to a mast on home, to whoever looked. */
+  helm: z.strictObject({ ...cell, sails: z.number().int().nonnegative() }),
   /** A voyage set off, to those aboard (6.5). */
   voyage: VoyageViewSchema,
   /**

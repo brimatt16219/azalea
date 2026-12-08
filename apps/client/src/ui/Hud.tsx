@@ -182,6 +182,25 @@ function DungeonBar() {
  * Today's festival (5.14): its name and the next game with its hour, and
  * while the seed hunt runs, the pods we found and the seconds left.
  */
+/** Home under sail (5.11): where it heads and the morning it arrives. */
+function HomeVoyageBar() {
+  const voyage = usePlay((state) => state.skyChart.voyage);
+  if (!voyage) return null;
+  const region = content.regions.find((one) => one.id === voyage.to);
+  return (
+    <div
+      role="status"
+      className={`${frame} max-w-[16rem] px-2 py-0.5 text-sm`}
+      data-testid="home-voyage"
+    >
+      {t("ui.helm.sailing", {
+        region: region ? t(region.name as StringKey) : voyage.to,
+        day: voyage.arriveDay,
+      })}
+    </div>
+  );
+}
+
 function FestivalBar() {
   const festival = usePlay((state) => state.festival);
   const tick = usePlay((state) => state.tick);
@@ -460,6 +479,7 @@ export function Hud() {
           </div>
           <SkyClock />
           <FestivalBar />
+          <HomeVoyageBar />
           <DungeonBar />
           <EddyBar />
         </div>

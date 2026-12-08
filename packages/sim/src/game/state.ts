@@ -1207,6 +1207,8 @@ export type GameAction =
   | { readonly type: "boat"; readonly profileId: string; readonly op: BoatOp }
   /** Sets a heading at the Helm for a neighboring region (v0.5, 6.6). */
   | ({ readonly type: "heading"; readonly profileId: string; readonly region: string } & Cell)
+  /** Look at the Helm (D-192): home's sail area, to whoever looked. */
+  | ({ readonly type: "helmLook"; readonly profileId: string } & Cell)
   /** Starts an Eddy run at the whirl stone, or picks a boon in one (v0.5, 5.10). */
   | { readonly type: "eddy"; readonly profileId: string; readonly op: EddyOp }
   /** Takes the pet chosen from the pet basket in a slot (call 24). */
@@ -1560,6 +1562,7 @@ export type GameEvent =
   | { readonly type: "forecast" }
   /** The Helm set a heading for home (v0.5, 6.6). */
   | { readonly type: "heading"; readonly region: string; readonly arriveDay: number }
+  | ({ readonly type: "helm"; readonly profileId: string; readonly sails: number } & Cell)
   /** Home arrived in a new region at 6:00 (6.6). */
   | { readonly type: "sailed"; readonly region: string }
   | ({ readonly type: "block"; readonly zoneId: string; readonly block: string | null } & Cell)

@@ -1,9 +1,10 @@
 import { HOME_ZONE } from "@azalea/content";
+import type { Balance } from "../context";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { reaches } from "./skills";
 import { driftLeaves } from "./sky";
 import { sailsOf, windOf } from "./torque";
-import type { Cell, GameReject, Player } from "./state";
+import type { Cell, GameReject, Player, Wind } from "./state";
 
 /**
  * Sailing the home island (v0.5, 5.11, 6.6, D-190): the Helm sets a heading
@@ -27,34 +28,74 @@ export function sailArea(draft: Draft): number {
   return area;
 }
 
-/** How far apart two regions sit on the chart (0 to 1 across). */
-function chartDistance(draft: Draft, from: string, to: string): number {
-  const a = draft.lookups.region(from)?.chart;
-  const b = draft.lookups.region(to)?.chart;
-  if (!a || !b) return 0;
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
-}
-
 /**
  * The game days a voyage of home takes (5.11):
  * `distance / (base x (sails / sailsPer) ^ 0.5 x windMul)`, quicker by
- * Marlow's song, held to `sailDays`.
+ * Marlow's song, held to `sailDays`. Pure, so the Helm screen shows the same
+ * days the host sets.
  */
-export function voyageDays(draft: Draft, to: string, area = sailArea(draft)): number {
-  const rules = draft.balance.sky;
-  const wind = draft.balance.torque.windMul[windOf(draft, draft.balance)];
+export function sailDays(
+  balance: Pick<Balance, "sky" | "torque">,
+  chartOf: (region: string) => readonly [number, number] | undefined,
+  from: string,
+  to: string,
+  area: number,
+  wind: Wind,
+  song: boolean,
+): number {
+  const rules = balance.sky;
   const speed =
-    rules.sailBase * Math.sqrt(area / rules.sailsPer) * wind * (draft.sky.song ? rules.songMul : 1);
+    rules.sailBase *
+    Math.sqrt(area / rules.sailsPer) *
+    balance.torque.windMul[wind] *
+    (song ? rules.songMul : 1);
   const [fewest, most] = rules.sailDays;
-  const days = speed > 0 ? chartDistance(draft, draft.sky.region, to) / speed : most;
+  const a = chartOf(from);
+  const b = chartOf(to);
+  const distance = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
+  const days = speed > 0 ? distance / speed : most;
   return Math.min(most, Math.max(fewest, days));
 }
 
 /** The calendar day a voyage set off now arrives on: the first 6:00 after its time. */
-function arrivalDay(draft: Draft, days: number): number {
-  const { ticksPerHour, hoursPerDay } = draft.balance.time;
-  const now = draft.clock.day + draft.clock.tickOfDay / (ticksPerHour * hoursPerDay);
+export function arriveDayOf(
+  balance: Pick<Balance, "time">,
+  clock: { day: number; tickOfDay: number },
+  days: number,
+): number {
+  const { ticksPerHour, hoursPerDay } = balance.time;
+  const now = clock.day + clock.tickOfDay / (ticksPerHour * hoursPerDay);
   return Math.ceil(now + days - 1e-9);
+}
+
+/** The game days a voyage of home to `to` would take now. */
+export function voyageDays(draft: Draft, to: string, area = sailArea(draft)): number {
+  return sailDays(
+    draft.balance,
+    (id) => draft.lookups.region(id)?.chart,
+    draft.sky.region,
+    to,
+    area,
+    windOf(draft, draft.balance),
+    draft.sky.song === true,
+  );
+}
+
+/** The Helm looked at (D-192): it tells whoever looked how much sail home has. */
+export function helmLook(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (zone.id !== HOME_ZONE) return "wrong_target";
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (!entity || !componentOf(zone.entityDef(entity), "helm")) return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  draft.out.push({
+    type: "helm",
+    profileId: player.profileId,
+    x: cell.x,
+    y: cell.y,
+    z: cell.z,
+    sails: sailArea(draft),
+  });
+  return undefined;
 }
 
 /**
@@ -77,7 +118,7 @@ export function setHeading(
   if (!here?.neighbors.includes(to)) return "too_far";
   const area = sailArea(draft);
   if (area <= 0) return "no_sails";
-  const arriveDay = arrivalDay(draft, voyageDays(draft, to, area));
+  const arriveDay = arriveDayOf(draft.balance, draft.clock, voyageDays(draft, to, area));
   const { song, ...rest } = draft.sky;
   void song;
   draft.sky = { ...rest, voyage: { to, arriveDay } };

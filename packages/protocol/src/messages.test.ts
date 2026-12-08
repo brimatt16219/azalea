@@ -100,13 +100,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
   eddy: { seq: 24, op: "start", depth: 3 },
   setHeading: { seq: 25, x: 2, y: 3, z: 9, region: "region.trade_winds" },
+  helm: { seq: 26, x: 2, y: 3, z: 9 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 63 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 64 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(63);
+    expect(types).toHaveLength(64);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -596,6 +597,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     caught: [],
   },
   aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
+  helm: { x: 2, y: 3, z: 9, sails: 16 },
   pocket: { zoneId: "voyage:1", index: 0 },
   landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
   eddy: {
@@ -979,7 +981,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 61", () => {
-  expect(PROTOCOL_VERSION).toBe(67);
+  expect(PROTOCOL_VERSION).toBe(68);
 });
 
 describe("bindings (12)", () => {
