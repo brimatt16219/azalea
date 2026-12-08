@@ -60,6 +60,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.thimble",
       // v0.5 Gale (D-150).
       "villager.ember",
+      "villager.atlas",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -96,7 +97,9 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // Three steps of their chain, the first at 0 hearts, then 2 and 4. A Gale villager's
       // chapter has four (v0.5, 5.1).
       const steps = allSteps.filter((step) => step.villager === villager.id);
-      const gale = villager.arrival.some((o) => "count" in o && o.count === "torque_runs");
+      const gale = villager.arrival.some(
+        (o) => "count" in o && (o.count === "torque_runs" || o.count === "islands_found"),
+      );
       expect(
         steps.map((step) => step.hearts),
         villager.id,

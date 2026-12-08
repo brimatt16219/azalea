@@ -16,6 +16,7 @@ import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { worksRecipes } from "./works";
+import { skyRecipes } from "./sky";
 
 const WORKBENCH = "station.workbench";
 
@@ -670,6 +671,19 @@ export const recipes = [
   trade("ember", "glue", { out: ["item.glue", 1], pels: 150, perDay: 1, hearts: 1 }),
   trade("ember", "track", { out: ["item.track_straight", 8], pels: 80, perDay: 4 }),
   trade("ember", "hand_cart", { out: ["item.hand_cart", 1], pels: 200, perDay: 1, hearts: 2 }),
+  // v0.5 stage C (5.1): Atlas the cartographer sells charts, a spare boat and the hook.
+  ...(["trade_winds", "shallows", "storm_belt"] as const).map((region) =>
+    trade("atlas", `chart_${region}`, { out: [`item.chart_${region}`, 1], pels: 120, perDay: 1 }),
+  ),
+  trade("atlas", "rope_bridge_kit", { out: ["item.rope_bridge_kit", 2], pels: 60, perDay: 4 }),
+  trade("atlas", "sky_dock", { out: ["item.sky_dock", 1], pels: 240, perDay: 1, hearts: 1 }),
+  trade("atlas", "sky_boat", { out: ["item.sky_boat", 1], pels: 320, perDay: 1, hearts: 1 }),
+  trade("atlas", "grappling_hook", {
+    out: ["item.grappling_hook", 1],
+    pels: 400,
+    perDay: 1,
+    hearts: 3,
+  }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
@@ -686,4 +700,5 @@ export const recipes = [
   ...festivalRecipes,
   ...torqueRecipes,
   ...worksRecipes,
+  ...skyRecipes,
 ] as const;

@@ -20,7 +20,8 @@
     "wine",
     "lilac",
     "ledger",
-    "soot"
+    "soot",
+    "chart"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

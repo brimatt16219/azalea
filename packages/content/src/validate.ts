@@ -46,6 +46,10 @@ import {
   type PetDef,
   type FestivalDef,
   type CaravanDef,
+  type SkyRegionDef,
+  type DriftKindDef,
+  SkyRegionDefSchema,
+  DriftKindDefSchema,
   AnimalDefSchema,
   PetDefSchema,
   FestivalDefSchema,
@@ -149,6 +153,8 @@ export interface RawContent {
   pets?: readonly unknown[];
   festivals?: readonly unknown[];
   caravans?: readonly unknown[];
+  regions?: readonly unknown[];
+  driftKinds?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -204,6 +210,8 @@ export interface ValidationResult {
     pets: number;
     festivals: number;
     caravans: number;
+    regions: number;
+    driftKinds: number;
     strings: number;
   };
 }
@@ -323,6 +331,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const pets = parseFamily<PetDef>("pets", PetDefSchema, raw.pets ?? []);
   const festivals = parseFamily<FestivalDef>("festivals", FestivalDefSchema, raw.festivals ?? []);
   const caravans = parseFamily<CaravanDef>("caravans", CaravanDefSchema, raw.caravans ?? []);
+  const regions = parseFamily<SkyRegionDef>("regions", SkyRegionDefSchema, raw.regions ?? []);
+  const driftKinds = parseFamily<DriftKindDef>(
+    "driftKinds",
+    DriftKindDefSchema,
+    raw.driftKinds ?? [],
+  );
 
   const blockIds = new Set(blocks.map((b) => b.id));
   const weatherIds = new Set(weathers.map((w) => w.id));
@@ -613,6 +627,12 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       checkSprite(`${path}.use.sprites.ns`, item.use.sprites.ns);
     }
     if (item.use?.kind === "bridge") checkBlock(`${path}.use.block`, item.use.block);
+    if (item.use?.kind === "chart") {
+      const region = item.use.region;
+      if (!regions.some((one) => one.id === region)) {
+        report("dangling_ref", `${path}.use.region`, "is not a sky region");
+      }
+    }
     if (item.use?.kind === "animal") {
       const wanted = item.use.animal;
       if (!animals.some((one) => one.id === wanted)) {
@@ -1470,6 +1490,45 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const stock = recipes.filter((r) => r.station === one.station).length;
     if (stock < one.stock) report("schema", `${path}.stock`, `has only ${stock} trades`);
   }
+  // The sky chart (v0.5, 5.5 and 5.7): neighbors go both ways, and the boat has somewhere to go.
+  const driftIds = new Set(driftKinds.map((one) => one.id));
+  for (const one of regions) {
+    const path = `regions[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    one.neighbors.forEach((next, i) => {
+      const other = regions.find((r) => r.id === next);
+      if (!other) report("dangling_ref", `${path}.neighbors[${i}]`, `"${next}" is not a region`);
+      else if (next === one.id) report("schema", `${path}.neighbors[${i}]`, "is the region itself");
+      else if (!other.neighbors.includes(one.id)) {
+        report("schema", `${path}.neighbors[${i}]`, `"${next}" does not name it back`);
+      }
+    });
+    for (const weather of Object.keys(one.weather ?? {})) {
+      if (!weatherIds.has(weather)) report("dangling_ref", `${path}.weather`, `"${weather}"`);
+    }
+    one.drift.forEach((pick, i) => {
+      if (!driftIds.has(pick.of)) {
+        report("dangling_ref", `${path}.drift[${i}]`, `"${pick.of}" is not a drift kind`);
+      }
+    });
+    checkLoot(`${path}.catch`, one.catch);
+  }
+  if (regions.length > 0 && !regions.some((one) => !one.storms)) {
+    report("schema", "regions", "a sky-boat must be able to go somewhere");
+  }
+  for (const one of driftKinds) {
+    const path = `driftKinds[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    checkBlock(`${path}.ground`, one.ground);
+    checkBlock(`${path}.under`, one.under);
+    one.spot.forEach((pick, i) => checkBlock(`${path}.spot[${i}]`, pick.of));
+    checkLoot(`${path}.finds`, one.finds);
+    for (const key of ["radius", "spots", "chests"] as const) {
+      if (one[key][0] > one[key][1]) report("schema", `${path}.${key}`, "runs backwards");
+    }
+  }
   for (const room of rooms) {
     if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
   }
@@ -1896,6 +1955,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       pets: pets.length,
       festivals: festivals.length,
       caravans: caravans.length,
+      regions: regions.length,
+      driftKinds: driftKinds.length,
       strings: Object.keys(raw.strings).length,
     },
   };

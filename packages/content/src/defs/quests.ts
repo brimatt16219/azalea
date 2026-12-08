@@ -1453,4 +1453,63 @@ export const quests = [
       guide: ["item.track_booster", "item.track_brake", "item.track_junction"],
     }),
   ),
+  // Skyward (5.13): a boat of our own, the first voyages and the islands they find.
+  defineQuest(
+    gale("skyward", "a_boat_of_our_own", {
+      needs: ["the_first_machine"],
+      objectives: [standing("te.sky_dock")],
+      items: { "item.rope": 8 },
+      pos: [0, 4],
+      icon: "te.sky_dock.boat",
+      guide: ["item.sky_dock", "item.sky_boat"],
+    }),
+  ),
+  defineQuest(
+    gale("skyward", "cast_off", {
+      needs: ["a_boat_of_our_own"],
+      objectives: [{ count: "voyages", atLeast: 1 }],
+      items: { "item.bait": 4 },
+      pos: [1, 4],
+      icon: "item.sky_boat",
+      guide: ["item.sky_boat"],
+    }),
+  ),
+  defineQuest(
+    gale("skyward", "three_new_shores", {
+      needs: ["cast_off"],
+      objectives: [{ count: "islands_found", atLeast: 3 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 4],
+      icon: "item.chart",
+      guide: ["item.chart_trade_winds", "item.chart_shallows"],
+    }),
+  ),
+  defineQuest(
+    gale("skyward", "a_stone_that_hums", {
+      needs: ["cast_off"],
+      objectives: [{ count: "waystones", atLeast: 1 }],
+      items: { "item.copper_gear": 2 },
+      pos: [2, 5],
+      icon: "item.sky_boat",
+    }),
+  ),
+  defineQuest(
+    gale("skyward", "something_drifting_by", {
+      needs: ["cast_off"],
+      objectives: [{ count: "drift_visits", atLeast: 1 }],
+      items: { "item.rope_bridge_kit": 2 },
+      pos: [1, 5],
+      icon: "block.copper_ore.top",
+      guide: ["item.weather_vane"],
+    }),
+  ),
+  defineQuest(
+    gale("skyward", "a_camp_far_away", {
+      needs: ["a_stone_that_hums"],
+      objectives: [{ count: "outpost_placed", atLeast: 10 }],
+      items: { "item.grappling_hook": 1 },
+      pos: [3, 5],
+      icon: "item.grappling_hook",
+    }),
+  ),
 ] as const;

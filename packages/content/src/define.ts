@@ -31,6 +31,8 @@ import type {
   ServiceDef,
   FestivalDef,
   CaravanDef,
+  SkyRegionDef,
+  DriftKindDef,
   RoomDef,
   WeaponDef,
   WeatherDef,
@@ -149,5 +151,11 @@ export function defineFestival<const T extends FestivalDef>(def: T): T {
   return def;
 }
 export function defineCaravan<const T extends CaravanDef>(def: T): T {
+  return def;
+}
+export function defineSkyRegion<const T extends SkyRegionDef>(def: T): T {
+  return def;
+}
+export function defineDriftKind<const T extends DriftKindDef>(def: T): T {
   return def;
 }
