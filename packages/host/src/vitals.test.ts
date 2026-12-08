@@ -40,7 +40,7 @@ describe("hearts (7.2 and 7.3, D-087)", () => {
       cookbook: [],
       backpack: false,
     });
-    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hearts: 3 });
+    expect(rig.transport.view.players.get(a.sessionId)).toMatchObject({ hearts: 3, maxHearts: 5 });
 
     // A tool use costs nothing.
     expect(a.send("breakStart", AT)).toBeUndefined();

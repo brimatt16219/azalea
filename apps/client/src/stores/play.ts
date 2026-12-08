@@ -26,7 +26,7 @@ import type {
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { gameBus, type RideView } from "../bus";
+import { gameBus, type Head, type RideView } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { PhotoFilter, PhotoFrame } from "../game/photo";
@@ -215,9 +215,11 @@ export interface PlayState {
   /** When the last chat line arrived, so the log can fade when idle. */
   chatAtMs: number;
   /** The newest chat line of each player, while it floats over their head. */
-  bubbles: Readonly<Record<string, { text: string; id: number }>>;
+  bubbles: Readonly<Record<string, readonly { text: string; id: number }[]>>;
   /** Where each player's head is on the screen, while any bubble shows. */
-  heads: Readonly<Record<string, { x: number; y: number }>>;
+  heads: Readonly<Record<string, Head>>;
+  /** The players whose hearts float over them now, after a change (issue #183). */
+  heartsShown: Readonly<Record<string, true>>;
   toasts: readonly Toast[];
   quests: QuestBook;
   skills: Readonly<Record<string, SkillState>>;
@@ -497,7 +499,7 @@ export interface PlayState {
   setBuild(build: BuildState): void;
   setStroke(cells: number | null): void;
   setStick(stick: StickView | null): void;
-  setHeads(heads: Record<string, { x: number; y: number }>): void;
+  setHeads(heads: Record<string, Head>): void;
 }
 
 export interface SlotRef {
@@ -539,6 +541,7 @@ const rest = {
   chatAtMs: 0,
   bubbles: {},
   heads: {},
+  heartsShown: {},
   toasts: [],
   quests: { done: [], claimed: [], pins: [], progress: {} },
   skills: {},
@@ -618,6 +621,26 @@ const rest = {
  * (11.1, 11.4). It follows the world mirror and sends intents through the
  * link. Screens read this and nothing else.
  */
+/** True when two frames of heads would draw the same, to the pixel. */
+function sameHeads(a: Readonly<Record<string, Head>>, b: Readonly<Record<string, Head>>): boolean {
+  const keys = Object.keys(b);
+  if (Object.keys(a).length !== keys.length) return false;
+  return keys.every((key) => {
+    const one = a[key];
+    const two = b[key];
+    return (
+      !!one &&
+      !!two &&
+      Math.round(one.x) === Math.round(two.x) &&
+      Math.round(one.y) === Math.round(two.y) &&
+      one.name === two.name &&
+      one.self === two.self &&
+      one.hearts === two.hearts &&
+      one.maxHearts === two.maxHearts
+    );
+  });
+}
+
 export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<PlayState> {
   return createStore<PlayState>((set, get) => {
     let link: WorldLink | null = null;
@@ -750,18 +773,38 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       for (const [item, count] of counts) changed(item, count);
     };
 
-    /** A chat line floats over its speaker for a while; a newer line from them replaces it. */
+    /**
+     * A chat line floats over its speaker for a while. Quick lines stack, the
+     * oldest on top, up to `bubbleStack`, and each fades on its own timer (issue #173).
+     */
     let nextBubble = 1;
     const bubble = (profileId: string, text: string) => {
       const id = nextBubble++;
-      set({ bubbles: { ...get().bubbles, [profileId]: { text, id } } });
-      const { bubbleSec, bubblePerCharSec } = balance.chat;
+      const { bubbleSec, bubblePerCharSec, bubbleStack } = balance.chat;
+      const stack = [...(get().bubbles[profileId] ?? []), { text, id }].slice(-bubbleStack);
+      set({ bubbles: { ...get().bubbles, [profileId]: stack } });
       const ms = (bubbleSec + bubblePerCharSec * text.length) * 1000;
       setTimeout(() => {
-        const { [profileId]: shown, ...rest } = get().bubbles;
-        if (shown?.id !== id) return;
-        set(Object.keys(rest).length === 0 ? { bubbles: rest, heads: {} } : { bubbles: rest });
+        const { [profileId]: shown = [], ...rest } = get().bubbles;
+        const left = shown.filter((one) => one.id !== id);
+        set({ bubbles: left.length > 0 ? { ...rest, [profileId]: left } : rest });
       }, ms);
+    };
+
+    /** The hearts last seen over each player, and the timer of each shown, so a change restarts it. */
+    const heartsSeen = new Map<string, number>();
+    const heartsTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    const showHearts = (profileId: string) => {
+      clearTimeout(heartsTimers.get(profileId));
+      set({ heartsShown: { ...get().heartsShown, [profileId]: true } });
+      heartsTimers.set(
+        profileId,
+        setTimeout(() => {
+          heartsTimers.delete(profileId);
+          const rest = Object.entries(get().heartsShown).filter(([id]) => id !== profileId);
+          set({ heartsShown: Object.fromEntries(rest) });
+        }, balance.chat.heartsOverHeadSec * 1000),
+      );
     };
 
     /** When the night was last slept through, to tell that morning from a plain one. */
@@ -2009,8 +2052,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb, ...cell } });
       },
       setHeads(heads) {
-        // Every frame the scene says where heads are; only worth a render while a bubble shows.
-        if (Object.keys(get().bubbles).length > 0) set({ heads });
+        // Every frame the scene says where heads are; a render only when something moved or changed.
+        for (const [profileId, head] of Object.entries(heads)) {
+          if (head.hearts === undefined) continue;
+          const seen = heartsSeen.get(profileId);
+          heartsSeen.set(profileId, head.hearts);
+          if (seen !== undefined && seen !== head.hearts) showHearts(profileId);
+        }
+        if (!sameHeads(get().heads, heads)) set({ heads });
       },
     };
   });

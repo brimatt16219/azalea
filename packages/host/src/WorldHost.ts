@@ -2540,6 +2540,7 @@ export class WorldHost {
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),
+        maxHearts: player.maxHearts,
         line: player.fishing
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,

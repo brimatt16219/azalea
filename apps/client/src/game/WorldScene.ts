@@ -23,7 +23,7 @@ import {
   setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
-import { gameBus } from "../bus";
+import { gameBus, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
 import {
@@ -1537,18 +1537,25 @@ export class WorldScene extends Phaser.Scene {
   private tellHeads(): void {
     const camera = this.cameras.main;
     const { zoom, width, height, scrollX, scrollY } = camera;
-    const here = new Set((this.link.snapshot()?.players ?? []).map((p) => p.profileId));
-    if (this.self) here.add(this.self.latest.profileId);
-    const heads: Record<string, { x: number; y: number }> = {};
+    const players = new Map((this.link.snapshot()?.players ?? []).map((p) => [p.profileId, p]));
+    const me = this.self?.latest;
+    if (me) players.set(me.profileId, { ...players.get(me.profileId), ...me });
+    const here = new Set(players.keys());
+    const heads: Record<string, Head> = {};
     for (const [profileId, { px, py }] of this.heads) {
       if (!here.has(profileId)) {
         this.heads.delete(profileId);
         continue;
       }
       // The camera zooms around its middle: screen = (world - scroll - half) * zoom + half.
+      const player = players.get(profileId);
       heads[profileId] = {
         x: (px - scrollX - width / 2) * zoom + width / 2,
         y: (py - CHARACTER_HEIGHT - scrollY - height / 2) * zoom + height / 2,
+        name: player?.name ?? "",
+        self: profileId === me?.profileId,
+        ...(player?.hearts !== undefined ? { hearts: player.hearts } : {}),
+        ...(player?.maxHearts !== undefined ? { maxHearts: player.maxHearts } : {}),
       };
     }
     gameBus.emit("world:heads", { heads });
