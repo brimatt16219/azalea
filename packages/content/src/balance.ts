@@ -431,6 +431,8 @@ export const balance = {
     /** A warm light held this near an ice pillar this long thaws it (Frost Spire, D-187). */
     thawTiles: 1.5,
     thawSec: 2.5,
+    /** How long a vent a water bucket cooled stays stone (Ember Crag, 5.6). */
+    coolSec: 15,
     shiftUpSec: 4,
     shiftDownSec: 2,
     shiftWarnSec: 1,

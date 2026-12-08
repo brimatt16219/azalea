@@ -1,4 +1,5 @@
 import { cartAction } from "./carts";
+import { sailMorning } from "./sailing";
 import { endCraftGame } from "./minigames";
 import { balance, type DungeonDef, type ZoneTemplateDef } from "@azalea/content";
 import type { LinkEnd } from "../world/tileEntities";
@@ -213,6 +214,14 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
       tickOfDay: Math.min(last, Math.max(0, Math.floor(action.tickOfDay))),
     };
     draft.almanacDirty = true;
+    return settled(draft);
+  }
+  if (action.type === "setRegion") {
+    if (!draft.lookups.region(action.region) || draft.sky.region === action.region) {
+      return { state, events: [], reject: "not_allowed" };
+    }
+    draft.sky = { ...draft.sky, voyage: { to: action.region, arriveDay: draft.clock.day } };
+    sailMorning(draft);
     return settled(draft);
   }
   if (action.type === "finishQuests") {

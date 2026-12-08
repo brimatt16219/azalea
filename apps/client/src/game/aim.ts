@@ -786,6 +786,11 @@ function useTarget(
             return interact("activate", { key: "ui.prompt.rest" });
           case "bounce":
             return interact("activate", { key: "ui.prompt.bounce" });
+          case "cool_vent":
+            // A water bucket in hand cools a lava vent to stone (5.6).
+            return held && lookups.item(held.item)?.tags.includes("bucket_water")
+              ? interact("activate", { key: "ui.prompt.coolVent" })
+              : null;
           case "statue":
             // A turn clockwise sends the sun window's beam on another way (D-184).
             return interact("activate", { key: "ui.prompt.turnStatue" });

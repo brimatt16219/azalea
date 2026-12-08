@@ -1292,6 +1292,8 @@ export type GameAction =
   | { readonly type: "setWeather"; readonly weather: string; readonly current?: number }
   /** The clock is set (a test, the dev clock). The calendar's rules do not run. */
   | { readonly type: "setClock"; readonly tickOfDay: number; readonly day?: number }
+  /** Home arrives in a region at once, as a voyage would at 6:00. A dev tool, never a player. */
+  | { readonly type: "setRegion"; readonly region: string }
   /**
    * Quests are done, with every quest they need, as if their objectives had held.
    * For local tools and the smoke test (a prepared island), never from a player.

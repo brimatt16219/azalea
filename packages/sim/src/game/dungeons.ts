@@ -325,6 +325,7 @@ export function dungeonTick(draft: Draft): void {
       shiftSand(draft, zone, found.def, room);
       if (room.def.puzzle?.kind === "beam") shine(draft, zone, room);
       thawPillars(draft, zone, room);
+      warmVents(draft, zone, room);
     }
     // A trial nobody is in any more ends where it was, with nothing lost (D-115).
     for (const room of found.rooms) {
@@ -387,6 +388,52 @@ function thawPillars(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
     } else if (draft.tick >= fixture.until) {
       meltPillar(draft, zone, pillar);
     }
+  }
+}
+
+// Cooling vents (Ember Crag, 5.6)
+
+/**
+ * A water bucket cools a lava vent to stone for `coolSec`, and nothing is
+ * spent: the bucket stays full (rule 5). Cooling one again starts its time
+ * over. A room's `cool` puzzle is checked at once.
+ */
+function coolVent(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const held = player.inventory[player.selected];
+  if (!held || !draft.lookups.item(held.item)?.tags.includes("bucket_water")) {
+    return "wrong_target";
+  }
+  const fixture = entity.state.fixture;
+  if (!fixture) return "not_allowed";
+  const until = draft.tick + ticks(draft.balance.dungeon.coolSec);
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, look: "cooled", until } },
+  });
+  checkPuzzle(draft, zone, room);
+  return undefined;
+}
+
+/**
+ * A cooled vent warms again when its time is up, unless its room's puzzle is
+ * solved: then it stays stone for good (D-095).
+ */
+function warmVents(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const solved = (zone.dungeon?.solved ?? []).includes(room.def.id);
+  for (const vent of roomPieces(draft, zone, room.def.id, "cool_vent")) {
+    const fixture = vent.state.fixture;
+    if (fixture?.look !== "cooled" || fixture.until === undefined) continue;
+    if (!solved && draft.tick < fixture.until) continue;
+    const { until, ...rest } = fixture;
+    void until;
+    const look = solved ? "cooled" : null;
+    zone.putEntity({ ...vent, state: { ...vent.state, fixture: { ...rest, look } } });
   }
 }
 
@@ -618,6 +665,7 @@ const PIECE_ROLES: readonly string[] = [
   "brazier",
   "moss",
   "ice_pillar",
+  "cool_vent",
 ];
 
 /** What each piece shows when it is done. */
@@ -631,6 +679,7 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   moss: "awake",
   crystal: "lit",
   ice_pillar: "melted",
+  cool_vent: "cooled",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -772,7 +821,8 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
     (one) =>
       (one.role !== "brazier" || kind === "braziers") &&
       (one.role !== "moss" || kind === "moss") &&
-      (one.role !== "ice_pillar" || kind === "thaw"),
+      (one.role !== "ice_pillar" || kind === "thaw") &&
+      (one.role !== "cool_vent" || kind === "cool"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1110,6 +1160,8 @@ export function useFixture(
       return wakeWaystone(draft, zone, player, entity);
     case "bounce":
       return bounce(draft, player, zone, cell);
+    case "cool_vent":
+      return coolVent(draft, zone, player, room, entity);
     case "mural": {
       const fragment = room.def.mural;
       if (fragment === undefined || fixture.look === "found") return "not_allowed";

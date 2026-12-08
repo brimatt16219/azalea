@@ -764,6 +764,7 @@ export class WorldHost {
           this.apply({ type: "setClock", tickOfDay: hoursPerDay * ticksPerHour - 1 });
         }
         if (kit.weather !== undefined) this.setWeather(kit.weather);
+        if (kit.region !== undefined) this.apply({ type: "setRegion", region: kit.region });
         if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
         return;
       }

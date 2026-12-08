@@ -181,6 +181,8 @@ describe("reachability sources added for v0.1", () => {
           recipe.id !== "recipe.forge_copper_can_body",
       ),
       quests: [],
+      // Ember Crag's vent rooms hand out a full bucket (D-193).
+      dungeons: content.dungeons.filter((one) => one.id !== "dungeon.cinder_deep"),
     });
     for (const id of ["item.turnip", "item.wood_bucket", "item.wood_bucket_water"]) {
       expect(result.unreachableItems).toContain(id);

@@ -1737,6 +1737,55 @@ export const quests = [
       icon: "item.button_cap@bell",
     }),
   ),
+  // Atlas's survey of Ember Crag (5.6): only once home has sailed into the Storm Belt.
+  defineQuest(
+    gale("ember_survey", "ember_landmarks", {
+      needs: ["cast_off"],
+      objectives: [{ count: "landmark:island.ember_crag", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 18],
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    gale("ember_survey", "ember_champions", {
+      needs: ["ember_landmarks"],
+      objectives: [
+        { count: "camp:room.crag_pup_camp", atLeast: 1 },
+        { count: "camp:room.crag_snail_camp", atLeast: 1 },
+      ],
+      items: { "item.ember_coal": 4 },
+      pos: [1, 18],
+      icon: "item.twig_blade@cinder",
+    }),
+  ),
+  defineQuest(
+    gale("ember_survey", "ember_deep", {
+      needs: ["ember_landmarks"],
+      objectives: [{ count: "soothed:creature.ashback", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 19],
+      icon: "item.lantern@cinder",
+    }),
+  ),
+  defineQuest(
+    gale("ember_survey", "ember_smolder", {
+      needs: ["ember_deep"],
+      objectives: [{ count: "soothed:creature.old_smolder", atLeast: 1 }],
+      items: { "item.satchel_fine": 1, "item.ember_coal": 6 },
+      pos: [2, 19],
+      icon: "item.great_puffbun_trophy@smolder",
+    }),
+  ),
+  defineQuest(
+    gale("ember_survey", "ember_relics", {
+      needs: ["ember_landmarks"],
+      objectives: [{ count: "relic:island.ember_crag", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 18],
+      icon: "item.button_cap@rivet",
+    }),
+  ),
   // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
   defineQuest(
     gale("far_islands", "eddy_ten", {

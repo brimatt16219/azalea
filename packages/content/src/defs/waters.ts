@@ -264,6 +264,35 @@ const FISH = {
     sprite: "item.fish_long@aurora",
     flavors: { sweet: 1, fresh: 2 },
   },
+  // Ember Crag's (5.6): a koi of the pool under the Lava Falls, and two of its hot sky.
+  ember_koi: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.ember_crag",
+    sprite: "item.fish@emberkoi",
+    flavors: { savory: 2 },
+  },
+  cinderfin: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.ember_crag",
+    sprite: "item.fish_long@cinderfin",
+    flavors: { spicy: 2, savory: 1 },
+  },
+  magma_ray: {
+    where: "cloud",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.ember_crag",
+    sprite: "item.fish_ray@magma",
+    flavors: { spicy: 2, savory: 2 },
+  },
   // Each outer region's own sky fish (5.11): home must sail there, or a boat must land there.
   breezefin: {
     where: "cloud",

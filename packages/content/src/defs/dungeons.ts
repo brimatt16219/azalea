@@ -3,6 +3,7 @@ import type { FixtureRole } from "../schema";
 import { hollowBurrow, hollowBurrowMural, hollowBurrowRooms, meadowCreatures } from "./meadowShelf";
 import { eddyCreatures } from "./eddy";
 import { ruinsCreatures, ruinsMural, ruinsRooms, sealedVault } from "./ancientRuins";
+import { cinderDeep, emberCreatures, emberMural, emberRooms } from "./emberCrag";
 import { frostCreatures, frostMural, frostRooms, glacierHalls } from "./frostSpire";
 import { buriedObservatory, duneCreatures, duneMural, duneRooms } from "./duneAtoll";
 import { hollowCreatures, hollowMural, hollowRooms, rootweb } from "./mushroomHollow";
@@ -146,6 +147,7 @@ export const creatures = [
   ...duneCreatures,
   ...ruinsCreatures,
   ...frostCreatures,
+  ...emberCreatures,
 ] as const;
 /** Rooms of the dungeon maps (5.12). */
 export const rooms = [
@@ -155,6 +157,7 @@ export const rooms = [
   ...duneRooms,
   ...ruinsRooms,
   ...frostRooms,
+  ...emberRooms,
 ] as const;
 /** The capstone dungeons (D-106). */
 export const dungeons = [
@@ -164,6 +167,7 @@ export const dungeons = [
   buriedObservatory,
   sealedVault,
   glacierHalls,
+  cinderDeep,
 ] as const;
 /** The murals of the dungeons (D-106, D-107). */
 export const murals = [
@@ -173,4 +177,5 @@ export const murals = [
   duneMural,
   ruinsMural,
   frostMural,
+  emberMural,
 ] as const;
