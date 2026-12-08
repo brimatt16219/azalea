@@ -193,3 +193,81 @@ export function lungeReach(ageMs: number): number {
 }
 const LUNGE_MS = 180;
 const LUNGE_PX = 5;
+
+/** How long a weapon shows in its holder's hand when it attacks (issue #170). */
+export const WEAPON_SHOW_MS = 240;
+
+/**
+ * Where a weapon is drawn while it attacks (issue #170), from its holder's
+ * middle in world pixels, toward (dx, dy) (screen y down, any length). It is
+ * moved, never turned, so its pixels stay clean: a sword sweeps an arc, a
+ * dagger jabs, a bow is raised and drawn back, a staff lifts as it casts.
+ * `still` (less motion asked for) holds it in front. Null once it is put away.
+ */
+export function weaponPose(
+  cls: "sword" | "dagger" | "bow" | "staff",
+  dx: number,
+  dy: number,
+  ageMs: number,
+  still = false,
+): { x: number; y: number; flip: boolean } | null {
+  if (ageMs < 0 || ageMs >= WEAPON_SHOW_MS) return null;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  const flip = ux < 0;
+  const at = (reach: number, lift = 0) => ({
+    x: Math.round(ux * reach),
+    y: Math.round(uy * reach - lift),
+    flip,
+  });
+  if (still) return at(8);
+  const t = ageMs / WEAPON_SHOW_MS;
+  switch (cls) {
+    case "sword": {
+      const angle = Math.atan2(uy, ux) + (t - 0.5) * 2;
+      return { x: Math.round(Math.cos(angle) * 10), y: Math.round(Math.sin(angle) * 10), flip };
+    }
+    case "dagger":
+      return at(5 + 7 * Math.sin(Math.PI * t));
+    case "bow":
+      return at(t < 0.6 ? 8 : 6);
+    case "staff":
+      return at(6, Math.round(5 * Math.sin(Math.PI * t)));
+  }
+}
+
+/** The patterns that stay a while after they are cast, and so are drawn for as long (issue #181). */
+export type LastingLook = "summon" | "orbit" | "shield";
+
+export function lastingLook(pattern: AttackPattern): LastingLook | null {
+  return pattern === "summon" || pattern === "orbit" || pattern === "shield" ? pattern : null;
+}
+
+/**
+ * Where the leaves of an orbit are, from their holder's middle in world
+ * pixels: `count` of them evenly round a ring of `radiusPx`, turning once a
+ * second and a bit (standing still for less motion).
+ */
+export function orbitSpots(
+  count: number,
+  radiusPx: number,
+  ageMs: number,
+  still = false,
+): { x: number; y: number }[] {
+  const turn = still ? 0 : (ageMs / 1000) * Math.PI * 1.6;
+  return Array.from({ length: Math.max(1, count) }, (_, i) => {
+    const angle = turn + (i / Math.max(1, count)) * Math.PI * 2;
+    // `|| 0` keeps a -0 out, which reads the same but compares apart.
+    return {
+      x: Math.round(Math.cos(angle) * radiusPx) || 0,
+      y: Math.round(Math.sin(angle) * radiusPx) || 0,
+    };
+  });
+}
+
+/** A summoned flower squashes a little each time it fires (every `everyMs`). */
+export function summonPulse(ageMs: number, everyMs: number, still = false): number {
+  if (still || everyMs <= 0) return 1;
+  return ageMs % everyMs < 120 ? 0.85 : 1;
+}

@@ -4307,6 +4307,30 @@
       8
     ]
   },
+  "fx.turret_flower": {
+    "anchor": [
+      8,
+      15
+    ]
+  },
+  "fx.orbit_leaf": {
+    "anchor": [
+      4,
+      4
+    ]
+  },
+  "fx.shield_ring": {
+    "anchor": [
+      12,
+      12
+    ]
+  },
+  "fx.heal_sparkle": {
+    "anchor": [
+      8,
+      12
+    ]
+  },
   "block.copper_ore.top": {
     "edges": "rough",
     "variants": {

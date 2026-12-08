@@ -1,7 +1,13 @@
+import { ATTACK_PATTERNS, content } from "@azalea/content";
 import { CREATURE_ACTIONS, codeOf } from "@azalea/protocol";
 import { describe, expect, test } from "vitest";
 import {
+  WEAPON_SHOW_MS,
   barFill,
+  lastingLook,
+  orbitSpots,
+  summonPulse,
+  weaponPose,
   burstScale,
   calmSpots,
   creaturePose,
@@ -121,5 +127,56 @@ describe("fight looks", () => {
     expect(lungeReach(-1)).toBe(0);
     expect(lungeReach(90)).toBe(5);
     expect(lungeReach(180)).toBe(0);
+  });
+});
+
+describe("weapons in hand and what stays (issues #170 and #181)", () => {
+  test("every attack pattern, and so every weapon, has something to draw", () => {
+    for (const pattern of ATTACK_PATTERNS) {
+      const drawn =
+        swingKind(pattern) !== null || lastingLook(pattern) !== null || pattern === "heal";
+      expect(drawn, pattern).toBe(true);
+    }
+    // And every weapon shows itself in hand when it fires.
+    for (const weapon of content.weapons) {
+      expect(["sword", "dagger", "bow", "staff"]).toContain(weapon.class);
+    }
+  });
+
+  test("a weapon is moved, not turned, for its class, and put away after its moment", () => {
+    const mid = WEAPON_SHOW_MS / 2;
+    // A sword sweeps across the way it faces: start and end are on either side.
+    const start = weaponPose("sword", 1, 0, 0);
+    const end = weaponPose("sword", 1, 0, WEAPON_SHOW_MS - 1);
+    expect(start && end && Math.sign(start.y) !== Math.sign(end.y)).toBe(true);
+    // A dagger jabs out and back.
+    expect(weaponPose("dagger", 0, 1, mid)?.y).toBeGreaterThan(
+      weaponPose("dagger", 0, 1, 0)?.y ?? 0,
+    );
+    // A staff lifts as it casts.
+    expect(weaponPose("staff", 1, 0, mid)?.y).toBeLessThan(0);
+    // A bow faces where it aims, flipped to the left.
+    expect(weaponPose("bow", -1, 0, 0)).toMatchObject({ x: -8, flip: true });
+    expect(weaponPose("sword", 1, 0, WEAPON_SHOW_MS)).toBeNull();
+    // Less motion: held still in front.
+    expect(weaponPose("sword", 1, 0, 0, true)).toEqual(weaponPose("sword", 1, 0, mid, true));
+  });
+
+  test("leaves of an orbit spread evenly and turn, unless motion is cut", () => {
+    const spots = orbitSpots(4, 16, 0);
+    expect(spots).toEqual([
+      { x: 16, y: 0 },
+      { x: 0, y: 16 },
+      { x: -16, y: 0 },
+      { x: 0, y: -16 },
+    ]);
+    expect(orbitSpots(4, 16, 300)).not.toEqual(spots);
+    expect(orbitSpots(4, 16, 300, true)).toEqual(spots);
+  });
+
+  test("a summoned flower squashes when it fires", () => {
+    expect(summonPulse(10, 500)).toBeLessThan(1);
+    expect(summonPulse(300, 500)).toBe(1);
+    expect(summonPulse(10, 500, true)).toBe(1);
   });
 });
