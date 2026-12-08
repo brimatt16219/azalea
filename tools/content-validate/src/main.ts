@@ -41,6 +41,7 @@ const summary =
   `${counts.projects} projects, ${counts.services} services, ` +
   `${counts.animals} animals, ${counts.pets} pets, ` +
   `${counts.festivals} festivals, ${counts.caravans} caravans, ` +
+  `${counts.regions} sky regions, ${counts.driftKinds} drift kinds, ` +
   `${counts.strings} strings`;
 
 if (problems.length === 0) {

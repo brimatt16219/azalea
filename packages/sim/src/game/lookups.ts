@@ -1,5 +1,7 @@
 import type {
   CaravanDef,
+  DriftKindDef,
+  SkyRegionDef,
   FestivalDef,
   AnimalDef,
   PetDef,
@@ -64,6 +66,8 @@ export interface GameContent {
   readonly pets?: readonly PetDef[];
   readonly festivals?: readonly FestivalDef[];
   readonly caravans?: readonly CaravanDef[];
+  readonly regions?: readonly SkyRegionDef[];
+  readonly driftKinds?: readonly DriftKindDef[];
   readonly blooms?: readonly BloomDef[];
   readonly rooms?: readonly RoomDef[];
   readonly dungeons?: readonly DungeonDef[];
@@ -122,6 +126,10 @@ export interface GameLookups extends ZoneLookups {
   /** Festivals and the sky caravan (5.4, 5.14). */
   readonly festivals: readonly FestivalDef[];
   readonly caravans: readonly CaravanDef[];
+  /** The sky chart and its drifting islands (v0.5, 5.5 and 5.7). */
+  readonly regions: readonly SkyRegionDef[];
+  region(id: string): SkyRegionDef | undefined;
+  driftKind(id: string): DriftKindDef | undefined;
   /** Every named and plain cooking recipe (6.7). */
   readonly cookRecipes: readonly CookRecipeDef[];
   fishDef(id: string): FishDef | undefined;
@@ -252,6 +260,9 @@ export function gameLookups(content: GameContent): GameLookups {
     pet: (id) => (content.pets ?? []).find((def) => def.id === id),
     festivals: content.festivals ?? [],
     caravans: content.caravans ?? [],
+    regions: content.regions ?? [],
+    region: (id) => (content.regions ?? []).find((def) => def.id === id),
+    driftKind: (id) => (content.driftKinds ?? []).find((def) => def.id === id),
     cookRecipes: content.cookRecipes ?? [],
     fishDef: (id) => (content.fish ?? []).find((def) => def.id === id),
     villager: (id) => villagers.get(id),

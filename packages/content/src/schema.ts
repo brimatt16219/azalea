@@ -58,6 +58,8 @@ export const AnimalIdSchema = idSchema("animal");
 export const PetIdSchema = idSchema("pet");
 export const FestivalIdSchema = idSchema("festival");
 export const CaravanIdSchema = idSchema("caravan");
+export const SkyRegionIdSchema = idSchema("region");
+export const DriftKindIdSchema = idSchema("drift");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -311,6 +313,23 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * `block` over empty sky, up to `span` cells, to the first solid block.
    */
   z.strictObject({ kind: z.literal("bridge"), block: BlockIdSchema, span: count }),
+  /**
+   * A sky-boat (v0.5, 5.5): used on a sky-boat dock, it is set there, and
+   * the dock carries up to its `riders`.
+   */
+  z.strictObject({ kind: z.literal("boat") }),
+  /**
+   * The grappling hook (5.8): used toward a solid block up to `range` tiles
+   * away with a clear line, it pulls the player onto the standable cell
+   * nearest it. Never used up.
+   */
+  z.strictObject({ kind: z.literal("grapple"), range: z.number().positive() }),
+  /**
+   * A chart of a sky region (5.5): read, it sets the world's flag
+   * `charted.<region>`, so the islands of that region not yet found show as
+   * shapes in the clouds.
+   */
+  z.strictObject({ kind: z.literal("chart"), region: SkyRegionIdSchema }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 
@@ -958,6 +977,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("zipline") }),
   /** Tells the weather ahead (5.2): standing anywhere, it rolls the forecast. */
   z.strictObject({ kind: z.literal("weatherVane") }),
+  /**
+   * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
+   * used on it waits there, and up to `riders` board it for a voyage.
+   */
+  z.strictObject({ kind: z.literal("dock"), riders: count }),
   z.strictObject({ kind: z.literal("growable"), species: SpeciesIdSchema }),
   /**
    * Takes items by value until a threshold is reached, then turns them into
@@ -1480,6 +1504,17 @@ export const COUNTER_KINDS = [
   "train_tiles",
   /** A cart that ran over a booster. */
   "boosts",
+  // v0.5 stage C (5.13, the Skyward chapter): the sky-boat, islands and outposts.
+  /** A sky-boat voyage that landed, by where it landed: `voyages:island.dune_atoll`, `voyages:home`. */
+  "voyages",
+  /** A biome island found for the first time, by island. */
+  "islands_found",
+  /** A waystone woken, by island. */
+  "waystones",
+  /** A drifting island someone set foot on, by its kind. */
+  "drift_visits",
+  /** A block placed on an island's outpost, by island. */
+  "outpost_placed",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -2531,3 +2566,54 @@ export const CaravanDefSchema = z.strictObject({
   stock: count,
 });
 export type CaravanDef = z.infer<typeof CaravanDefSchema>;
+
+/** The palette ramps a region's sky may be drawn in (D-040). */
+export const SKY_RAMPS = ["sky", "water", "warm", "petal", "glow", "stone"] as const;
+
+/** One choice of a weighted pick. */
+const weighted = <T extends z.ZodTypeAny>(of: T) =>
+  z.array(z.strictObject({ of, weight: z.number().positive() })).min(1);
+
+/**
+ * A region of the sky chart (v0.5, 5.5 and 4): home sits in one, and the
+ * sky-boat reaches its neighbors. A region leans the season's weather by
+ * `weather` (each weather's chance times its number, 1 when left out), brings
+ * its kinds of drifting island, fills a voyage's drift pockets from `catch`,
+ * and draws its band of sky in one ramp. Islands name their region, so a
+ * region does not list them.
+ */
+export const SkyRegionDefSchema = z.strictObject({
+  id: SkyRegionIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  /** Where it sits on the chart, from 0 to 1 across and down. Voyages are as long as the distance. */
+  chart: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+  neighbors: z.array(SkyRegionIdSchema).min(1),
+  /** Only a sailing island breaks through its storms: a sky-boat never goes there (call 11). */
+  storms: z.boolean().optional(),
+  weather: z.record(WeatherIdSchema, z.number().min(0)).optional(),
+  drift: weighted(DriftKindIdSchema),
+  catch: LootTableSchema,
+  sky: z.enum(SKY_RAMPS),
+});
+export type SkyRegionDef = z.infer<typeof SkyRegionDefSchema>;
+
+/**
+ * A kind of drifting island (5.7): a small blob made from a seed, `radius`
+ * tiles across from its middle, of `ground` over `under`, with `spots` of its
+ * weighted blocks set into the ground and `chests` filled from `finds`. It
+ * has no boss and is never built on.
+ */
+export const DriftKindDefSchema = z.strictObject({
+  id: DriftKindIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  radius: z.tuple([count, count]),
+  ground: BlockIdSchema,
+  under: BlockIdSchema,
+  spot: weighted(BlockIdSchema),
+  spots: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+  finds: LootTableSchema,
+  chests: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
+});
+export type DriftKindDef = z.infer<typeof DriftKindDefSchema>;

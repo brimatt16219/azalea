@@ -64,6 +64,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   mabel: "keg_mallet",
   thimble: "pin_cushion",
   ember: "spanner",
+  atlas: "map_tube",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -427,6 +428,29 @@ export const villagers = [
       { kind: "craft", refs: [item("copper_gear")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
+  }),
+  villager("atlas", {
+    look: { hair: "braid", outfit: "chart" },
+    arrival: [SECOND_PETAL, { count: "islands_found", atLeast: 1 }],
+    buys: { refs: [{ tag: "fish" }, { tag: "ore" }, { tag: "ingot" }], perDay: 20 },
+    birthday: ["autumn", 12],
+    loved: [item("chart_storm_belt"), item("moon_ray"), item("flower_tea")],
+    liked: [tag("fish"), tag("ore"), item("rope")],
+    disliked: [item("hay")],
+    favoriteDishes: ["item.fish_chowder"],
+    friends: ["villager.coral", "villager.pip"],
+    schedule: [
+      { from: 6, to: 8, at: "home" },
+      { from: 8, to: 12, at: "work", rain: "home" },
+      { from: 12, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 18, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("rope")], count: [4, 8] },
+      { kind: "bring", refs: [tag("fish")], count: [1, 3] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
   }),
 ] as const;
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
+import { skyItems } from "./defs/sky";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
@@ -63,6 +64,7 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     // Torque waits for the second Blooming (v0.5).
     ...torqueItems,
     ...worksItems,
+    ...skyItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
     // The Rootcellar docks late in Hearth, and its rare satchel comes with it.
@@ -790,8 +792,10 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       unbreakable: true,
       tags: ["water"],
     });
-    // A better tool is faster, never required (5.1).
-    for (const def of allBlocks) expect(def.minTier).toBe(0);
+    // A better tool is faster, never required (5.1). Ore of v0.5 is the exception (D-162).
+    for (const def of allBlocks) {
+      if (!def.tags.includes("ore")) expect(def.minTier).toBe(0);
+    }
   });
 
   test("each shape is drawn with the sprites its kind needs", () => {
