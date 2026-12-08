@@ -16,6 +16,7 @@ import {
   type JoinOutcome,
   type RoomSnapshot,
 } from "./GameConnection";
+import { statusFields } from "./statusFields";
 
 /** A character waiting out a disconnect is still in the world, but nobody is behind it. */
 const isAway = (sessionId: string) => sessionId.startsWith("away:");
@@ -87,7 +88,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       down: player.down,
       hearts: player.hearts,
       maxHearts: player.maxHearts,
-      statuses: player.statuses ? player.statuses.split(",") : [],
+      ...statusFields(player.statuses),
     });
   });
   zone.drops.forEach((drop, id) => {
@@ -107,8 +108,17 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
   });
   zone.creatures.forEach((creature, id) => {
     const { def, x, y, h, facing, action, health } = creature;
-    const statuses = creature.statuses ? creature.statuses.split(",") : [];
-    snapshot.creatures.push({ id, def, x, y, h, facing, action, health, statuses });
+    snapshot.creatures.push({
+      id,
+      def,
+      x,
+      y,
+      h,
+      facing,
+      action,
+      health,
+      ...statusFields(creature.statuses),
+    });
   });
   zone.animals.forEach((animal, id) => {
     const { def, x, y, h, asleep, ready } = animal;

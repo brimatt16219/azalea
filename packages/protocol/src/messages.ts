@@ -1896,3 +1896,25 @@ export function parseClientMessage(type: unknown, payload: unknown): ParseResult
 export function parseServerMessage(type: unknown, payload: unknown): ParseResult<ServerMessage> {
   return parseWith<ServerMessage>(serverMessages, type, payload);
 }
+
+/** A status on a player or a creature, as the synced `statuses` field carries it (issue #182). */
+export interface SyncedStatus {
+  readonly id: string;
+  /** The tick it wears off at. */
+  readonly untilTick: number;
+}
+
+/** Packs statuses into the synced `statuses` field: `id@untilTick`, joined by commas. */
+export function packStatuses(statuses: readonly SyncedStatus[]): string {
+  return statuses.map((one) => `${one.id}@${one.untilTick}`).join(",");
+}
+
+/** Reads the synced `statuses` field back. An id with no tick (an older host) ends at 0. */
+export function unpackStatuses(packed: string): SyncedStatus[] {
+  if (!packed) return [];
+  return packed.split(",").map((part) => {
+    const at = part.lastIndexOf("@");
+    if (at < 0) return { id: part, untilTick: 0 };
+    return { id: part.slice(0, at), untilTick: Number(part.slice(at + 1)) || 0 };
+  });
+}

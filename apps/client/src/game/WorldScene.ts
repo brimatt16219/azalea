@@ -325,6 +325,13 @@ const HOLD_MS = 4000;
 const SWING_REACH_PX = 10;
 const BOLT = "fx.bolt";
 const HEAL = "fx.heal_sparkle";
+/** Status icons sit beside a character's chest, a step apart (issue #182). */
+const STATUS_SIDE_PX = 9;
+const STATUS_STEP_PX = 9;
+const STATUS_UP_PX = 18;
+/** How often a status icon drifts up from whoever has it, and for how long. */
+const STATUS_DRIFT_MS = 900;
+const STATUS_DRIFT_LIFE_MS = 700;
 const SUMMON = "fx.turret_flower";
 const ORBIT = "fx.orbit_leaf";
 const SHIELD = "fx.shield_ring";
@@ -408,6 +415,11 @@ export class WorldScene extends Phaser.Scene {
   private entities = new Map<string, EntityView>();
   private drops = new Map<string, DropView>();
   private others = new Map<string, OtherPlayer>();
+  /** The status icons beside each character, by session (issue #182). */
+  private statusMarks = new Map<
+    string,
+    { images: Phaser.GameObjects.Image[]; lastDriftMs: number }
+  >();
   private villagers = new Map<string, VillagerView>();
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
@@ -564,6 +576,7 @@ export class WorldScene extends Phaser.Scene {
     this.entities = new Map();
     this.drops = new Map();
     this.others = new Map();
+    this.statusMarks = new Map();
     this.movers = new Map();
     this.bases = new Set();
     this.glueMarks = [];
@@ -737,6 +750,7 @@ export class WorldScene extends Phaser.Scene {
       this.sprayCheckedMs = timeMs;
       this.sprinklers((seed) => sprayDue(seed, sprayFrom, timeMs));
     }
+    this.drawStatusMarks(timeMs);
     this.animateEffects(timeMs);
     this.animateRising(timeMs);
     this.drawLight(timeMs);
@@ -2091,6 +2105,70 @@ export class WorldScene extends Phaser.Scene {
       const { px, py, depth } = this.groundPoint(x, y);
       // A heal rises green from whoever it reached (issue #181), a hit sparks.
       this.playEffect(heal ? HEAL : "fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
+    }
+  }
+
+  /**
+   * What is on each player (issue #182): its statuses' icons bob beside them,
+   * and now and then one drifts up from them. Friends' show as ours do. Still
+   * for anyone who asked for less motion.
+   */
+  private drawStatusMarks(timeMs: number): void {
+    const still = !swayAllowed();
+    const seen = new Set<string>();
+    const mark = (key: string, view: CharacterView, statuses: readonly string[]) => {
+      const icons = statuses
+        .map((id) => lookups.status(id)?.icon)
+        .filter((icon): icon is string => !!icon && this.textures.get(ATLAS).has(icon));
+      if (icons.length === 0) return;
+      seen.add(key);
+      let marks = this.statusMarks.get(key);
+      if (!marks) {
+        marks = { images: [], lastDriftMs: timeMs };
+        this.statusMarks.set(key, marks);
+      }
+      while (marks.images.length > icons.length) marks.images.pop()?.destroy();
+      const feet = view.feet();
+      icons.forEach((icon, index) => {
+        const image = marks.images[index] ?? this.add.image(0, 0, ATLAS, icon);
+        marks.images[index] = image;
+        const bob = still ? 0 : Math.round(Math.sin(timeMs / 280 + index * 1.7));
+        image
+          .setFrame(icon)
+          .setPosition(
+            feet.px + STATUS_SIDE_PX + index * STATUS_STEP_PX,
+            feet.py - STATUS_UP_PX + bob,
+          )
+          .setDepth(feet.depth + 0.0006);
+      });
+      if (still || timeMs - marks.lastDriftMs < STATUS_DRIFT_MS) return;
+      marks.lastDriftMs = timeMs;
+      const icon = icons[Math.floor(timeMs / STATUS_DRIFT_MS) % icons.length];
+      if (!icon) return;
+      const image = this.add.image(feet.px, feet.py - TILE, ATLAS, icon).setAlpha(0.8);
+      this.effects.push({
+        image,
+        sprite: icon,
+        startMs: timeMs,
+        untilMs: timeMs + STATUS_DRIFT_LIFE_MS,
+        move: (age) => {
+          const now = view.feet();
+          image.setAlpha(0.8 * (1 - age / STATUS_DRIFT_LIFE_MS));
+          return {
+            px: now.px - 4,
+            py: now.py - TILE - (age / STATUS_DRIFT_LIFE_MS) * 10,
+            depth: now.depth + 0.0006,
+          };
+        },
+      });
+    };
+    if (this.self) mark(this.link.sessionId, this.self.view, this.self.latest.statuses ?? []);
+    for (const [sessionId, other] of this.others)
+      mark(sessionId, other.view, other.latest.statuses ?? []);
+    for (const [key, marks] of this.statusMarks) {
+      if (seen.has(key)) continue;
+      for (const image of marks.images) image.destroy();
+      this.statusMarks.delete(key);
     }
   }
 
