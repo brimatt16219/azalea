@@ -76,6 +76,8 @@ describe("fight looks", () => {
       solved: [],
       murals: [],
       soothed: [] as string[],
+      visited: [],
+      mapFound: false,
     };
     expect(calmSpots(null)).toEqual([]);
     expect(calmSpots(view)).toEqual([]);

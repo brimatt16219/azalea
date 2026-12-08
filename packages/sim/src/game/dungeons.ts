@@ -289,6 +289,9 @@ export function dungeonTick(draft: Draft): void {
           amount: draft.balance.skillXp.newRoom,
         });
       }
+      if ((draft.counters[`entered:${room.def.id}`] ?? 0) === 0) {
+        draft.out.push({ type: "roomFound", zoneId: zone.id, room: room.def.id });
+      }
       draft.count("entered", room.def.id);
       // What a puzzle needs, handed to whoever first comes in (rule 7: one player can solve it).
       handOut(draft, zone, player, room);
@@ -823,6 +826,10 @@ export function useFixture(
         key: chest.key ?? null,
       });
       draft.count("looted", draft.lookups.dungeon(state.id)?.id ?? state.id);
+      // The dungeon's map, once found, is the group's: everyone sees its layout (issue #180).
+      if (items.some(({ item }) => draft.lookups.item(item)?.tags?.includes("map"))) {
+        draft.count("mapFound", state.id);
+      }
       return undefined;
     }
     case "rest": {

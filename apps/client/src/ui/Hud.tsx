@@ -21,6 +21,7 @@ import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
+import { hasDungeonMap } from "./dungeonNotes";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -155,6 +156,7 @@ function DungeonBar() {
   const dungeon = usePlay((state) => state.dungeon);
   const floor = usePlay((state) => state.floor);
   const open = usePlay((state) => state.open);
+  const inventory = usePlay((state) => state.inventory);
   if (!dungeon) return null;
   const def = lookups.dungeon(dungeon.dungeon);
   const floorId = floor !== null ? def?.floors[floor]?.id : undefined;
@@ -165,9 +167,11 @@ function DungeonBar() {
       {dungeon.keeperKey && (
         <span className={`${frame} px-2 py-1 text-sm`}>{t("ui.dungeon.keeperKey")}</span>
       )}
-      <Button quiet onClick={() => open({ kind: "map" })}>
-        {t("ui.map.title")}
-      </Button>
+      {hasDungeonMap(dungeon, inventory) && (
+        <Button quiet onClick={() => open({ kind: "map" })}>
+          {t("ui.map.title")}
+        </Button>
+      )}
     </div>
   );
 }

@@ -1244,6 +1244,8 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
         solved: [],
         murals: [],
         soothed: [],
+        visited: [],
+        mapFound: false,
       },
     });
     expect(state().inDungeon).toBe(true);
