@@ -60,6 +60,11 @@ const edgeSets: Source[] = faces.flatMap((top) => {
     ...(front && style !== "foam" ? [{ ...front, id: `${base}.edge.front` }] : []),
   ];
 });
+// A front whose block borrows another block's top (a slab) gets an edge of its own.
+for (const front of faces) {
+  const base = /^(block\.[a-z0-9_]+)\.front$/.exec(front.id)?.[1];
+  if (base && !byId.has(`${base}.top`)) edgeSets.push({ ...front, id: `${base}.edge.front` });
+}
 const sources = [...faces.filter((source) => !source.id.startsWith("mask.")), ...edgeSets];
 
 test("the generated sprite list matches the sprite sources (run pnpm art:build if this fails)", () => {
