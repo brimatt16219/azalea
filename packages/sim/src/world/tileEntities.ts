@@ -1,4 +1,5 @@
 import type { DraughtsGame } from "../game/draughts";
+import type { ScheduledEvent } from "../game/state";
 import type { Facing, TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
@@ -130,6 +131,44 @@ export interface CafeState {
 }
 
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
+/** A glued cell lifted while its contraption moves (v0.5, 6.3): what it held, and its timers. */
+export interface ContraptionCell {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly block: string | null;
+  readonly entity: TileEntity | null;
+  readonly events: readonly ScheduledEvent[];
+}
+
+/**
+ * A contraption base (v0.5, 5.3, D-158): the cells glued to it where they
+ * stand now, and how far its last move took them (a piston's cells out, a
+ * pulley's layers up or down, a bearing's quarter turn), 0 at rest.
+ */
+export interface ContraptionState {
+  readonly glued: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+  readonly out: number;
+  /** A move under way: the lifted cells, where they go and when they are laid down. */
+  readonly moving?: {
+    readonly cells: readonly ContraptionCell[];
+    readonly dx: number;
+    readonly dy: number;
+    readonly dz: number;
+    readonly turn: -1 | 0 | 1;
+    /** `out` once the move ends. */
+    readonly out: number;
+    readonly startTick: number;
+    readonly endTick: number;
+    readonly riders: readonly string[];
+    readonly drops: readonly number[];
+    /** Who pulled the handle: their Engineering XP. */
+    readonly by: string;
+  };
+  /** A move held up by a player in the way (6.3): who pulled, and since when. */
+  readonly waiting?: { readonly by: string; readonly since: number };
+}
+
 export interface TileEntityState {
   /** The way a piece that `faces` was set down (v0.5, a belt, a funnel, a splitter). */
   readonly facing?: Facing;
@@ -145,6 +184,8 @@ export interface TileEntityState {
    * out (below 0). While the rate is not 0 its `torque` event is due when it is full or empty.
    */
   readonly store?: { readonly stored: number; readonly rate: number };
+  /** A contraption base: its glue and its move (v0.5, 6.3). */
+  readonly contraption?: ContraptionState;
   /** What rides a belt, front first (6.2). */
   readonly belt?: { readonly items: readonly ItemStack[] };
   /** Which side a splitter sends the next thing to: 0 left, 1 right. */

@@ -138,6 +138,9 @@ export const RejectReasonSchema = z.enum([
   // v0.4 stage E, the Ranch
   "no_barn",
   "barn_full",
+  // v0.5 stage B, Works
+  "no_torque",
+  "too_many_cells",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -488,6 +491,9 @@ export const InteractVerbSchema = z.enum([
   "dye",
   // v0.4 stage E: an animal petted, its product picked up (5.9). `feed` also feeds an animal.
   "pet",
+  // v0.5 stage B: glue on a cell, and a contraption's handle pulled (5.3)
+  "glue",
+  "pull",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -683,6 +689,37 @@ export const PublicTileEntitySchema = z.strictObject({
     torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /** A flywheel: TU-seconds held, and how fast it fills (above 0) or runs out. */
     store: z.strictObject({ stored: z.number().min(0), rate: z.number() }).optional(),
+    /**
+     * A contraption base (v0.5, 6.3): its glued cells, how far it is out, and a
+     * move under way with what it lifted, for the client to draw sliding.
+     */
+    contraption: z
+      .strictObject({
+        glued: z.array(z.strictObject(cell)).max(balance.contraptions.maxCells),
+        out: z.number().int(),
+        moving: z
+          .strictObject({
+            cells: z
+              .array(
+                z.strictObject({
+                  ...cell,
+                  block: BlockRefSchema.nullable(),
+                  entity: z
+                    .strictObject({ def: TileEntityIdSchema, facing: z.enum(FACINGS).optional() })
+                    .nullable(),
+                }),
+              )
+              .max(balance.contraptions.maxCells),
+            dx: z.number().int(),
+            dy: z.number().int(),
+            dz: z.number().int(),
+            turn: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
+            startTick: tick,
+            endTick: tick,
+          })
+          .optional(),
+      })
+      .optional(),
     /** What rides a belt, front first (6.2). */
     belt: z
       .strictObject({

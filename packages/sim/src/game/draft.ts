@@ -237,6 +237,30 @@ export class ZoneDraft {
     this.dirty = true;
   }
 
+  /** Takes out every timer of one cell, to be put back elsewhere with `putEvents`. */
+  takeEventsAt(cell: { x: number; y: number; z: number }): ScheduledEvent[] {
+    const here = (event: ScheduledEvent) =>
+      event.x === cell.x && event.y === cell.y && event.z === cell.z;
+    const taken = this.events.filter(here);
+    if (taken.length === 0) return [];
+    this.events = this.events.filter((event) => !here(event));
+    this.dirty = true;
+    return taken;
+  }
+
+  /** Puts timers back as they were, each at its own tick. */
+  putEvents(events: readonly ScheduledEvent[]): void {
+    if (events.length === 0) return;
+    const next = this.events.filter((other) => !events.some((one) => one.key === other.key));
+    for (const event of events) {
+      let index = next.length;
+      while (index > 0 && (next[index - 1]?.atTick ?? 0) > event.atTick) index--;
+      next.splice(index, 0, event);
+    }
+    this.events = next;
+    this.dirty = true;
+  }
+
   cancel(key: string): void {
     if (!this.hasEvent(key)) return;
     this.events = this.events.filter((event) => event.key !== key);
@@ -436,6 +460,21 @@ export class ZoneDraft {
     this.cancel(`nap:${key}`);
     this.cancel(`cook:${key}`);
     this.clearBreaking(key);
+    this.refreshIdle(x, y, z - 1);
+  }
+
+  /**
+   * Takes a tile entity out of the world whole, for a contraption that moves
+   * it (v0.5, 6.3): its helper, timers and breaking stay with whoever lifts it.
+   */
+  liftEntity(x: number, y: number, z: number): void {
+    if (!this.entity(x, y, z)) return;
+    this.tileEntities = withoutTileEntity(this.tileEntities, x, y, z);
+    this.dirty = true;
+    this.reshaped.push({ x, y, z });
+    this.edited.add(cellKey(x, y, z));
+    this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
+    this.clearBreaking(cellKey(x, y, z));
     this.refreshIdle(x, y, z - 1);
   }
 

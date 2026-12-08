@@ -1009,6 +1009,8 @@ export const balance = {
     /** Engineering: a Torque piece set down, a crank turned. */
     placeTorque: 4,
     crank: 1,
+    /** Engineering: a contraption moved by a pull (6.3). */
+    contraption: 3,
     /** Exploration: a dungeon room nobody had walked into. */
     newRoom: 3,
     /** Husbandry: an animal petted, fed, or its product picked up. */

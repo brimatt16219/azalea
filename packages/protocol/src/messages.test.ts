@@ -866,8 +866,10 @@ describe("refusal reasons (7.4)", () => {
       "not_owner",
       "no_barn",
       "barn_full",
+      "no_torque",
+      "too_many_cells",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(67);
+    expect(RejectReasonSchema.options).toHaveLength(69);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }

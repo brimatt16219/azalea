@@ -11,6 +11,7 @@ import { inBounds } from "../world/zone";
 import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
+import { contraptionEvent, ridersTick } from "./contraptions";
 import { seatTick } from "./hospitality";
 import { animalsTick } from "./ranch";
 import { petsTick } from "./pets";
@@ -327,6 +328,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return beltStep(draft, zone, cell);
     case "funnel":
       return funnelStep(draft, zone, cell);
+    case "contraption":
+      return contraptionEvent(draft, zone, cell);
     case "nap":
       return nap(draft, zone, cell);
     case "ritual":
@@ -633,6 +636,7 @@ export function runTick(draft: Draft): void {
   }
   sleepTick(draft);
   seatTick(draft);
+  ridersTick(draft);
   animalsTick(draft);
   petsTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);

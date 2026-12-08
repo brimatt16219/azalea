@@ -501,7 +501,9 @@ export type EventKind =
   /** A belt moves the item at its front on (6.2). */
   | "belt"
   /** A funnel out of a container puts a stack on the belt in front of it (6.2). */
-  | "funnel";
+  | "funnel"
+  /** A contraption's move ends, or a move held up by a player looks again (v0.5, 6.3). */
+  | "contraption";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -583,6 +585,17 @@ export interface Player {
   readonly lying: (Cell & { readonly sinceTick: number }) | null;
   /** The seat this character sits on right now, and since when. Never saved (6.10). */
   readonly sitting: (Cell & { readonly sinceTick: number }) | null;
+  /**
+   * A contraption this character rides (v0.5, 6.3): its base, and the move
+   * from where they stood to where they get off. Never saved.
+   */
+  readonly riding?: {
+    readonly base: Cell;
+    readonly from: Spot;
+    readonly to: Spot;
+    readonly startTick: number;
+    readonly endTick: number;
+  };
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
@@ -906,7 +919,10 @@ export type InteractVerb =
   /** Gives the dish in hand to the guest at a cafe table (5.7). */
   | "serve"
   /** Pets an animal, and picks up its product (5.9). */
-  | "pet";
+  | "pet"
+  // v0.5 stage B: glue on a cell, and a handle pulled (5.3)
+  | "glue"
+  | "pull";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1297,7 +1313,11 @@ export type GameReject =
   /** A basket set down outside a barn: a closed room with a trough and a feeder and no bed (5.9). */
   | "no_barn"
   /** A barn holds 8 animals (5.9). */
-  | "barn_full";
+  | "barn_full"
+  /** A contraption base with no Torque on its network (v0.5, 6.3). */
+  | "no_torque"
+  /** More glued cells than a contraption holds (5.3). */
+  | "too_many_cells";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1307,6 +1327,8 @@ export type CombatTarget =
 
 /** What the host needs to tell clients about. Drops and bodies are read from the state itself. */
 export type GameEvent =
+  /** Something a player asked for was refused later, not at once: a move held up too long (v0.5, 6.3). */
+  | { readonly type: "refused"; readonly profileId: string; readonly reason: GameReject }
   /** The weather vane's forecast changed (v0.5, 5.2). */
   | { readonly type: "forecast" }
   | ({ readonly type: "block"; readonly zoneId: string; readonly block: string | null } & Cell)
