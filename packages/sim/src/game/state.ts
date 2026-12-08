@@ -931,6 +931,13 @@ export interface Creature {
   } | null;
   /** When it next hides; unset until it first has a foe. */
   readonly hideAtTick?: number;
+  /**
+   * Under the ground (the Dune Warden, D-183): it comes up at `at` when its
+   * surfacing wind-up lands. It cannot be hit meanwhile.
+   */
+  readonly diving?: { readonly at: { readonly x: number; readonly y: number } } | null;
+  /** When it next dives; unset until it first has a foe. */
+  readonly diveAtTick?: number;
 }
 
 /**

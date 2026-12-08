@@ -1590,6 +1590,55 @@ export const quests = [
       icon: "item.pebble@ring",
     }),
   ),
+  // Atlas's survey of Dune Atoll (5.6), in the same five steps.
+  defineQuest(
+    gale("dune_survey", "dune_landmarks", {
+      needs: ["cast_off"],
+      objectives: [{ count: "landmark:island.dune_atoll", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 10],
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    gale("dune_survey", "dune_champions", {
+      needs: ["dune_landmarks"],
+      objectives: [
+        { count: "camp:room.dune_skitter_camp", atLeast: 1 },
+        { count: "camp:room.dune_knight_camp", atLeast: 1 },
+      ],
+      items: { "item.sunstone": 3 },
+      pos: [1, 10],
+      icon: "item.thistle_knives@fang",
+    }),
+  ),
+  defineQuest(
+    gale("dune_survey", "dune_observatory", {
+      needs: ["dune_landmarks"],
+      objectives: [{ count: "soothed:creature.sun_scarab", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 11],
+      icon: "item.glass_lens@sunlens",
+    }),
+  ),
+  defineQuest(
+    gale("dune_survey", "dune_warden", {
+      needs: ["dune_observatory"],
+      objectives: [{ count: "soothed:creature.dune_warden", atLeast: 1 }],
+      items: { "item.satchel_fine": 1, "item.sunstone": 4 },
+      pos: [2, 11],
+      icon: "item.great_puffbun_trophy@warden",
+    }),
+  ),
+  defineQuest(
+    gale("dune_survey", "dune_relics", {
+      needs: ["dune_landmarks"],
+      objectives: [{ count: "relic:island.dune_atoll", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 10],
+      icon: "item.pebble@sandbell",
+    }),
+  ),
   // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
   defineQuest(
     gale("far_islands", "eddy_ten", {

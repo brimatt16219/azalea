@@ -2,6 +2,7 @@ import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define"
 import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
+import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
 
 /**
@@ -294,6 +295,7 @@ export const weapons = [
   ...meadowWeapons,
   ...mosswoodWeapons,
   ...hollowWeapons,
+  ...duneWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

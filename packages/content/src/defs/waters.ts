@@ -202,6 +202,36 @@ const FISH = {
     sprite: "item.fish_ray@spore",
     flavors: { earthy: 2, fresh: 1 },
   },
+  // Dune Atoll's (5.6): the Oasis is its fishing spot, and its sky has a ray of its own.
+  oasis_minnow: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 1,
+    island: "island.dune_atoll",
+    sprite: "item.fish@minnow",
+    flavors: { fresh: 2 },
+  },
+  mirage_koi: {
+    where: "pond",
+    seasons: ALL,
+    hours: DAY,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.dune_atoll",
+    sprite: "item.fish@mirage",
+    flavors: { sweet: 1, fresh: 1 },
+  },
+  sun_ray: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.windy",
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.dune_atoll",
+    sprite: "item.fish_ray@sun",
+    flavors: { savory: 1, spicy: 1 },
+  },
 } as const satisfies Record<string, FishSpec>;
 
 type FishName = keyof typeof FISH;
