@@ -21,6 +21,7 @@ import { duneItems } from "./duneAtoll";
 import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
+import { sailingItems } from "./sailing";
 import { worksItems } from "./works";
 import { skyItems } from "./sky";
 import { eddyItems } from "./eddy";
@@ -334,6 +335,7 @@ export const items = priced([
   ...homeItems,
   ...ranchItems,
   ...torqueItems,
+  ...sailingItems,
   ...worksItems,
   ...skyItems,
   ...eddyItems,

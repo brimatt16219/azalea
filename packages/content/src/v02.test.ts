@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
+import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
@@ -65,6 +66,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...torqueItems,
     ...worksItems,
     ...skyItems,
+    // Sailing waits for the second Blooming too (v0.5, 5.11).
+    ...sailingItems,
     // The Hollow Burrow docks after the capstone's last quest before the Blooming.
     ...meadowItems,
     // The Rootcellar docks late in Hearth, and its rare satchel comes with it.

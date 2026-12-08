@@ -52,7 +52,7 @@ describe("v0.5 stage A content, Torque (docs/26-milestone-v0.5-spec.md, 5.2, D-1
     expect(te("te.auto_sieve")?.components[0]).toMatchObject({ station: "station.sieve" });
     const found = checkReachability(content);
     const torque = content.items.filter((item) => item.tags.includes("torque"));
-    expect(torque.length).toBe(17);
+    expect(torque.length).toBe(18);
     for (const item of torque) expect(found.unreachableItems, item.id).not.toContain(item.id);
   });
 

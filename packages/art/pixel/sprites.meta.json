@@ -208,6 +208,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -392,6 +401,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -576,6 +594,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -760,6 +787,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -944,6 +980,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -1128,6 +1173,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -1312,6 +1366,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -1496,6 +1559,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -1680,6 +1752,15 @@
         "soil_1": "petal_1",
         "soil_2": "petal_2",
         "soil_3": "petal_3"
+      },
+      "sail": {
+        "leaf_1": "stone_2",
+        "leaf_2": "stone_3",
+        "leaf_3": "stone_4",
+        "leaf_4": "stone_5",
+        "soil_1": "water_1",
+        "soil_2": "water_2",
+        "soil_3": "water_3"
       }
     }
   },
@@ -3465,6 +3546,18 @@
         "water_2": "stone_3",
         "water_3": "sky_3",
         "water_4": "sky_4"
+      },
+      "breezefin": {
+        "water_1": "warm_1",
+        "water_2": "warm_3",
+        "water_3": "warm_4",
+        "water_4": "warm_5"
+      },
+      "misttrout": {
+        "water_1": "stone_1",
+        "water_2": "stone_3",
+        "water_3": "stone_4",
+        "water_4": "stone_5"
       }
     },
     "looks": [
@@ -3508,6 +3601,13 @@
         "water_1": "leaf_1",
         "water_2": "leaf_2",
         "water_3": "grass_4"
+      },
+      "thunder": {
+        "water_1": "ink_1",
+        "water_2": "petal_2",
+        "water_3": "glow_1",
+        "metal_4": "glow_2",
+        "metal_5": "glow_3"
       }
     },
     "looks": [
@@ -6208,6 +6308,28 @@
         "sky_1": "water_1",
         "sky_2": "water_2",
         "sky_3": "water_3"
+      }
+    }
+  },
+  "te.windmill_bearing.idle": {
+    "variants": {
+      "mast": {
+        "stone_1": "metal_1",
+        "stone_2": "metal_2",
+        "stone_3": "metal_3",
+        "stone_4": "metal_4",
+        "skin_3": "petal_3"
+      }
+    }
+  },
+  "item.bait": {
+    "variants": {
+      "cloud": {
+        "skin_1": "sky_1",
+        "skin_2": "sky_2",
+        "skin_3": "sky_3",
+        "skin_4": "sky_4",
+        "skin_5": "sky_4"
       }
     }
   }

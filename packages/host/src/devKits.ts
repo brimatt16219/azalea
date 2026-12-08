@@ -358,6 +358,19 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "sail",
+    label: "Gale: sails and the Helm",
+    flags: ["bloom.1", "bloom.2"],
+    // A mast with sails to join to it and the Helm, to sail home to a neighboring region (5.11).
+    quests: [],
+    items: [
+      { item: "item.helm", count: 1 },
+      { item: "item.mast_bearing", count: 1 },
+      { item: "item.sail", count: 16 },
+      { item: "item.stone_rod", count: 1 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

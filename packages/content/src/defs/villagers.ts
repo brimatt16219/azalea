@@ -66,6 +66,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   ember: "spanner",
   atlas: "map_tube",
   greta: "banner_pike",
+  marlow: "signal_flare",
   fennick: "prospectors_pick",
   tansy: "glass_wand",
 };
@@ -475,6 +476,29 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("iron_ingot")], count: [3, 6] },
       { kind: "cook", refs: [tag("dish")], count: [1, 2] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  villager("marlow", {
+    look: { hair: "tail", outfit: "sail" },
+    arrival: [SECOND_PETAL, { standing: "te.helm", atLeast: 1 }],
+    buys: { refs: [{ tag: "fish" }, item("linen")], perDay: 20 },
+    birthday: ["spring", 21],
+    loved: [item("chart_shallows"), item("sunstone"), item("fish_chowder")],
+    liked: [tag("fish"), item("rope"), item("linen")],
+    disliked: [item("clay")],
+    favoriteDishes: ["item.fish_chowder"],
+    friends: ["villager.atlas", "villager.coral"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "work" },
+      { from: 13, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 18, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("linen")], count: [3, 6] },
+      { kind: "bring", refs: [tag("fish")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "plaza" },
   }),

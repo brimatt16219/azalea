@@ -56,6 +56,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   dig: "ask",
   frame_window: "glass",
   keepsake: "flower",
+  read_wind: "ask",
+  sailing_song: "ask",
 };
 
 /** Bag slots holding something with a tag: a relic for Fennick, glass or a flower for Tansy. */

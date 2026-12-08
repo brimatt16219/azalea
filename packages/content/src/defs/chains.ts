@@ -166,6 +166,17 @@ export const chainSteps = [
     { hearts: 3, objectives: [counted("relic", 8)], items: { "item.satchel_fine": 1 } },
     { hearts: 4, objectives: [counted("appraised", 8)], items: { "item.satchel_fine": 1 } },
   ]),
+  // Marlow's chapter is Sailing (5.1): the home island under sail.
+  ...chain("marlow", [
+    { hearts: 0, objectives: [standing("te.sail", 8)], items: { "item.cloud_bait": 8 } },
+    { hearts: 2, objectives: [counted("sailed", 1)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("sailed", 3)], items: { "item.satchel_fine": 1 } },
+    {
+      hearts: 4,
+      objectives: [counted("sailed:region.storm_belt", 1)],
+      items: { "item.satchel_fine": 1 },
+    },
+  ]),
   // Tansy's chapter is the Far Islands too (5.1): light caught and kept.
   ...chain("tansy", [
     { hearts: 0, objectives: [counted("framed", 4)], items: { "item.glass_rose": 8 } },

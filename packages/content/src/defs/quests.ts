@@ -1758,4 +1758,45 @@ export const quests = [
       guide: ["item.skysilver_chunk", "recipe.forge_skysilver_pickaxe_head"],
     }),
   ),
+  // Sailing (5.11, 5.13): sails on a mast, the Helm, and home sailed to each of the three regions.
+  defineQuest(
+    gale("sailing", "set_sail", {
+      needs: ["cast_off"],
+      objectives: [standing("te.mast_bearing"), standing("te.sail", 8)],
+      items: { "item.sail": 4 },
+      pos: [0, 17],
+      icon: "te.windmill_bearing.idle@mast",
+      guide: ["item.mast_bearing", "item.sail"],
+    }),
+  ),
+  defineQuest(
+    gale("sailing", "the_helm", {
+      needs: ["set_sail"],
+      objectives: [standing("te.helm")],
+      items: { "item.cloud_bait": 8 },
+      pos: [1, 17],
+      icon: "te.helm.idle",
+      guide: ["item.helm", "item.old_gear", "item.sunstone"],
+    }),
+  ),
+  defineQuest(
+    gale("sailing", "home_under_sail", {
+      needs: ["the_helm"],
+      objectives: [{ count: "sailed", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 17],
+      icon: "te.sail.idle",
+    }),
+  ),
+  ...(["trade_winds", "shallows", "storm_belt"] as const).map((region, i) =>
+    defineQuest(
+      gale("sailing", `sailed_${region}`, {
+        needs: ["home_under_sail"],
+        objectives: [{ count: `sailed:region.${region}`, atLeast: 1 }],
+        items: { [`item.chart_${region}`]: 1 },
+        pos: [3 + i, 17],
+        icon: "item.chart",
+      }),
+    ),
+  ),
 ] as const;

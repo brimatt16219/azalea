@@ -107,7 +107,9 @@ export type Condition =
   | { codex: string; percent: number }
   | { defeated: string; count: number }
   /** While this festival is on: its day, its hours (5.14). */
-  | { festival: string };
+  | { festival: string }
+  /** While the home island lies in this sky region (5.11, D-190). */
+  | { region: string };
 
 export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -127,6 +129,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ codex: otherId, percent: z.number().min(0).max(100) }),
     z.strictObject({ defeated: otherId, count }),
     z.strictObject({ festival: FestivalIdSchema }),
+    z.strictObject({ region: SkyRegionIdSchema }),
   ]),
 );
 
@@ -1019,6 +1022,10 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("zipline") }),
   /** Tells the weather ahead (5.2): standing anywhere, it rolls the forecast. */
   z.strictObject({ kind: z.literal("weatherVane") }),
+  /** Sets the home island's heading on the chart (5.11). */
+  z.strictObject({ kind: z.literal("helm") }),
+  /** A mast: the sails joined to it count toward the home island's sail area (5.11). */
+  z.strictObject({ kind: z.literal("mast") }),
   /**
    * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
    * used on it waits there, and up to `riders` board it for a voyage.
@@ -1572,6 +1579,8 @@ export const COUNTER_KINDS = [
   // v0.5 stage C (5.13, the Skyward chapter): the sky-boat, islands and outposts.
   /** A sky-boat voyage that landed, by where it landed: `voyages:island.dune_atoll`, `voyages:home`. */
   "voyages",
+  /** The home island sailed into a region, by region (5.11). */
+  "sailed",
   /** A biome island found for the first time, by island. */
   "islands_found",
   /** A waystone woken, by island. */
@@ -2023,6 +2032,8 @@ export const FishDefSchema = z.strictObject({
   difficulty: z.number().int().min(1).max(5),
   /** It bites only off this island (v0.5, 5.6); a fish with none bites anywhere. */
   island: IslandIdSchema.optional(),
+  /** It bites only where the place fished lies in this sky region (5.11, D-190). */
+  region: SkyRegionIdSchema.optional(),
 });
 export type FishDef = z.infer<typeof FishDefSchema>;
 
@@ -2611,6 +2622,8 @@ export const SERVICE_KINDS = [
   "dig",
   "frame_window",
   "keepsake",
+  "read_wind",
+  "sailing_song",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

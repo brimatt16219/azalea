@@ -153,6 +153,8 @@ export const RejectReasonSchema = z.enum([
   "no_dock",
   "not_discovered",
   "outpost",
+  // v0.5 stage E, Sailing
+  "no_sails",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -416,6 +418,10 @@ export const SkyViewSchema = z.strictObject({
       }),
     )
     .max(8),
+  /** A voyage of home under way (6.6, D-190): it arrives at 6:00 on `arriveDay`. */
+  voyage: z.strictObject({ to: SkyRegionIdSchema, arriveDay: z.number().int().min(0) }).nullable(),
+  /** Marlow's sailing song waits for the next heading (5.1). */
+  song: z.boolean(),
 });
 export type SkyView = z.infer<typeof SkyViewSchema>;
 
@@ -1125,6 +1131,8 @@ export const clientMessages = {
     z.strictObject({ seq, op: z.literal("leave") }),
     z.strictObject({ seq, op: z.literal("set"), to: DestinationSchema }),
   ]),
+  /** The Helm (v0.5, 6.6): sail the home island to a neighboring region. */
+  setHeading: z.strictObject({ seq, ...cell, region: SkyRegionIdSchema }),
   /**
    * The Eddy (v0.5, 5.10): start a run at a depth, standing in the whirl
    * stone's circle (or join one gathering), or pick an offered boon.
@@ -1235,6 +1243,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   wardrobe: "action",
   cart: "action",
   boat: "action",
+  setHeading: "action",
   eddy: "action",
   petAdopt: "action",
   petName: "action",

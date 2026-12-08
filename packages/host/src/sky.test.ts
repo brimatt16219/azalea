@@ -168,3 +168,34 @@ describe("aboard and the chart's counts on the wire (5.5, 11.1)", () => {
     expect(ada.got("aboard").at(-1)?.at).toBeNull();
   });
 });
+
+describe("sailing home on the wire (v0.5, 5.11, 6.6)", () => {
+  test("245: a heading at the Helm is sent to everyone in the sky view", async () => {
+    const pieces = [
+      { def: "te.mast_bearing", at: [1, 1, 9] as const },
+      ...[2, 3, 4, 5, 6, 7, 8, 9].map((x) => ({ def: "te.sail", at: [x, 1, 9] as const })),
+      { def: "te.helm", at: [4, 4, 9] as const },
+    ];
+    const world = World.of([{ block: "block.grass", from: [0, 0, 8], to: [10, 6, 8] }], pieces, {
+      hour: 8,
+    });
+    const game: GameState = {
+      ...world.state,
+      flags: { "bloom.1": true, "bloom.2": true },
+      weather: { ...world.state.weather, wind: "breeze" },
+    };
+    const rig = await Rig.ofGame(game, { ada: { at: [4.5, 5.5] }, bo: { at: [6.5, 5.5] } });
+    const ada = await rig.join("ada");
+    const bo = await rig.join("bo");
+    expect(ada.got("welcome")[0]?.sky.voyage).toBeNull();
+    expect(ada.send("setHeading", { x: 4, y: 1, z: 9, region: "region.trade_winds" })).toBe(
+      "wrong_target",
+    );
+    expect(
+      ada.send("setHeading", { x: 4, y: 4, z: 9, region: "region.trade_winds" }),
+    ).toBeUndefined();
+    rig.run(1);
+    const day = game.clock.day;
+    expect(bo.got("sky").at(-1)?.voyage).toEqual({ to: "region.trade_winds", arriveDay: day + 2 });
+  });
+});

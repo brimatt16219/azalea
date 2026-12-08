@@ -1,3 +1,4 @@
+import { fillForecast } from "./days";
 import { HOME_ZONE, type ServiceDef } from "@azalea/content";
 import type { ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -183,6 +184,14 @@ function runService(
       return makeFromStack(draft, player, use, def, "framed");
     case "keepsake":
       return makeFromStack(draft, player, use, def, "keepsakes");
+    case "read_wind":
+      return readWind(draft, tell);
+    case "sailing_song":
+      // One song carries one voyage, and two do not stack (5.1).
+      if (draft.sky.song) return "already_claimed";
+      draft.sky = { ...draft.sky, song: true };
+      tell([]);
+      return undefined;
     case "dig": {
       const spot = buryAtHome(draft, player);
       if (!spot) return "wrong_target";
@@ -190,6 +199,20 @@ function runService(
       return undefined;
     }
   }
+}
+
+/**
+ * Marlow reads the wind (5.1): tomorrow's, and the region of every drifting
+ * island in the sky. With no forecast kept, tomorrow is rolled now and kept
+ * as the forecast's first day, so the morning makes it true (one roll a
+ * morning still, 5.2). The client is told the wind first, then the regions.
+ */
+function readWind(draft: Draft, tell: (items: readonly string[]) => void): Outcome {
+  if (!draft.weather.forecast?.length) fillForecast(draft);
+  const wind = draft.weather.forecast?.[0]?.wind;
+  if (!wind) return "wrong_target";
+  tell([wind, ...new Set(draft.drifting.map((drift) => drift.region))]);
+  return undefined;
 }
 
 /**

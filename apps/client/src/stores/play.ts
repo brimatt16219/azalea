@@ -640,7 +640,7 @@ const rest = {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 0, projects: 0 },
   },
   caravan: null,
-  skyChart: { region: "region.home_skies", islands: [], drifting: [] },
+  skyChart: { region: "region.home_skies", islands: [], drifting: [], voyage: null, song: false },
   voyage: null,
   eddy: null,
   eddyAt: 0,
@@ -748,6 +748,25 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (from) set({ panel: { kind: "fetch", service, ...from, items } });
         return;
       }
+      if (def.kind === "read_wind") {
+        // The wind first, then the region of every drifting island (5.1).
+        const [wind, ...regions] = items;
+        addToast({
+          key: "ui.toast.readWind",
+          vars: { name: villager, items: en[`wind.${wind ?? ""}` as StringKey] ?? wind ?? "" },
+          item: null,
+          count: 0,
+        });
+        for (const region of regions) {
+          addToast({
+            key: "ui.toast.readDrift",
+            vars: { name: villager, items: en[`${region}.name` as StringKey] ?? region },
+            item: null,
+            count: 0,
+          });
+        }
+        return;
+      }
       const key =
         def.kind === "soil_reading"
           ? names.length > 0
@@ -761,7 +780,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 ? "ui.toast.appraised"
                 : def.kind === "dig"
                   ? "ui.toast.digMarked"
-                  : undefined;
+                  : def.kind === "sailing_song"
+                    ? "ui.toast.sailingSong"
+                    : undefined;
       if (!key) return;
       const story = def.kind === "appraise" && items[0] ? `${items[0]}.story` : undefined;
       addToast({
@@ -772,7 +793,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           story: story ? (en[story as StringKey] ?? "") : "",
         },
         // A dish or a fish shows with its sprite and name after the line.
-        item: def.kind === "soil_reading" || def.kind === "dig" ? null : (items[0] ?? null),
+        item:
+          def.kind === "soil_reading" || def.kind === "dig" || def.kind === "sailing_song"
+            ? null
+            : (items[0] ?? null),
         count: 0,
       });
     };
