@@ -422,6 +422,13 @@ export const balance = {
   dungeon: {
     /** A cut bramble wall grows back after this long. */
     brambleRegrowSec: 8,
+    /**
+     * Shifting sand (5.6, D-183): up this long, then sunk this long, every
+     * piece of a room together; it shows it is sinking for the last part.
+     */
+    shiftUpSec: 4,
+    shiftDownSec: 2,
+    shiftWarnSec: 1,
   },
   /** Combat (docs/25-milestone-v0.4-spec.md, 5.11 and 5.15). Health counts 20 a heart (D-087). */
   combat: {
@@ -465,6 +472,8 @@ export const balance = {
     reviveSec: 3,
     /** A creature's attack is always shown this long before it lands. */
     telegraphMinSec: 0.5,
+    /** How near a cracked mound a diving boss must come up to bump its head (D-183). */
+    diveBumpTiles: 1.5,
     creaturesPerZone: 24,
     /** A boss's health grows by this much of its solo health for each extra player. */
     bossPerExtraPlayer: 0.6,

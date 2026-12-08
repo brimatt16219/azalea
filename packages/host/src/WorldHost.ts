@@ -2881,7 +2881,7 @@ export class WorldHost {
           facing: codeOf(FACINGS, facingOf(creature.aim)),
           action: codeOf(
             CREATURE_ACTIONS,
-            creature.hiding
+            creature.hiding || creature.diving
               ? "hidden"
               : creature.dizzyUntilTick > this.game.tick
                 ? "dizzy"

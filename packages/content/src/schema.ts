@@ -829,6 +829,10 @@ export const FIXTURE_ROLES = [
   "bounce",
   /** A cap a boss hides in (the Mycelial Mother, 5.6): the Ember Lantern burns its spores. */
   "spore_cap",
+  /** Shifting sand (5.6): the ground under it sinks and rises on its room's timer. */
+  "shifting",
+  /** A cracked mound a diving boss comes up under (the Dune Warden, 5.6): she bumps her head. */
+  "mound",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2223,6 +2227,24 @@ export const CreatureDefSchema = z.strictObject({
       everySec: z.number().positive(),
       forSec: z.number().positive(),
       puff: CreatureAttackDefSchema,
+      dizzySec: z.number().positive(),
+      dizzyMul: z.number().gt(1),
+    })
+    .optional(),
+  /**
+   * A boss that dives under the ground (the Dune Warden, 5.6, D-183). Every
+   * `everySec` once it has a foe it goes under for `underSec` and comes up
+   * where that foe stood when it dived, with `surface` telegraphed there from
+   * the dive. Coming up within a tile and a half of a piece of role `under`
+   * (a cracked mound), it bumps its head: dizzy for `dizzySec`, hits counting
+   * `dizzyMul` times.
+   */
+  dives: z
+    .strictObject({
+      everySec: z.number().positive(),
+      underSec: z.number().positive(),
+      surface: CreatureAttackDefSchema,
+      under: z.enum(FIXTURE_ROLES),
       dizzySec: z.number().positive(),
       dizzyMul: z.number().gt(1),
     })

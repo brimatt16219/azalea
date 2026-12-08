@@ -318,12 +318,43 @@ export function dungeonTick(draft: Draft): void {
       pressPlates(draft, zone, room);
       checkPuzzle(draft, zone, room);
       growBrambles(draft, zone, room);
+      shiftSand(draft, zone, found.def, room);
     }
     // A trial nobody is in any more ends where it was, with nothing lost (D-115).
     for (const room of found.rooms) {
       if (!occupied.has(room) && room.def.waves) endTrial(draft, zone, room);
     }
     blowVents(draft, zone, found.rooms);
+  }
+}
+
+// Shifting sand (Dune Atoll, 5.6, D-183)
+
+/**
+ * Shifting sand in a room someone is in: the ground under every piece is
+ * there for `shiftUpSec`, then gone for `shiftDownSec`, all together on the
+ * world's tick, and the piece looks to be sinking for the last `shiftWarnSec`
+ * before it goes. Whoever stands on it as it goes falls, and is set back where
+ * they came into the room with no harm done (D-106).
+ */
+function shiftSand(draft: Draft, zone: ZoneDraft, dungeon: DungeonDef, room: PlacedRoom): void {
+  const rules = draft.balance.dungeon;
+  const up = ticks(rules.shiftUpSec);
+  const period = up + ticks(rules.shiftDownSec);
+  const phase = draft.tick % period;
+  const low = phase >= up;
+  const look = low ? "low" : phase >= up - ticks(rules.shiftWarnSec) ? "sinking" : null;
+  const ground = dungeon.floors[room.floorIndex]?.ground;
+  if (!ground) return;
+  for (const entity of roomPieces(draft, zone, room.def.id, "shifting")) {
+    const fixture = entity.state.fixture;
+    if (fixture && fixture.look !== look) {
+      zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
+    }
+    const z = entity.z - 1;
+    const there = zone.blockDef(entity.x, entity.y, z) !== undefined;
+    if (low && there) zone.setBlock(entity.x, entity.y, z, null);
+    if (!low && !there) zone.setBlock(entity.x, entity.y, z, ground);
   }
 }
 

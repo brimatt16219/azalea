@@ -124,6 +124,8 @@ export function attackNumbers(
 function attacksOf(def: CreatureDef, creature: Creature): readonly CreatureAttackDef[] {
   // Hidden, its caps puff for it (D-182).
   if (creature.hiding && def.hides) return [def.hides.puff];
+  // Under the sand, its only move is to come up (D-183).
+  if (creature.diving && def.dives) return [def.dives.surface];
   const fraction = creature.health / creature.maxHealth;
   let attacks = def.attacks;
   for (const phase of def.phases ?? []) if (fraction <= phase.below) attacks = phase.attacks;
@@ -243,7 +245,7 @@ function creaturesNear(draft: Draft, zone: ZoneDraft, from: Fighter, range: numb
   return zone.combat.creatures
     .filter(
       (one) =>
-        one.health > 0 && !one.hiding && sameFloor(one, from) && canSee(draft, zone, from, one),
+        one.health > 0 && !hidden(one) && sameFloor(one, from) && canSee(draft, zone, from, one),
     )
     .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
     .filter(({ d }) => d <= range)
@@ -337,6 +339,7 @@ export function restCreatures(zone: ZoneDraft): void {
         dizzyUntilTick: 0,
         opening: null,
         hiding: null,
+        diving: null,
       };
     }),
   });
@@ -372,7 +375,7 @@ function hitCreature(
 ): void {
   const found = creatureById(zone, target.id);
   const def = found ? draft.lookups.creature(found.def) : undefined;
-  if (!found || !def || found.health <= 0 || found.hiding) return;
+  if (!found || !def || found.health <= 0 || hidden(found)) return;
   const rules = draft.balance.combat;
   const crit = draft.rng.chance(Math.min(1, numbers.crit));
   const defense = def.defense + statusEffects(draft, found.statuses, "defense").add;
@@ -1328,6 +1331,7 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   // Sitting dizzy: it does nothing at all.
   if (creature.dizzyUntilTick > draft.tick) return;
   if (def.hides && hideTick(draft, zone, creature, def, def.hides)) return;
+  if (def.dives && diveTick(draft, zone, creature, def, def.dives)) return;
   if (creature.windup) {
     if (draft.tick >= creature.windup.landsAtTick) landAttack(draft, zone, creature, def);
     return;
@@ -1379,6 +1383,78 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
     }
   }
   if (creature !== start) updateCreature(zone, creature);
+}
+
+/** Out of reach of every hit: hiding in a cap or under the sand. */
+export function hidden(creature: Creature): boolean {
+  return Boolean(creature.hiding) || Boolean(creature.diving);
+}
+
+// Diving (the Dune Warden, 5.6, D-183)
+
+type Dives = NonNullable<CreatureDef["dives"]>;
+
+/**
+ * A boss that dives, each tick: under the ground it waits for its surfacing
+ * wind-up, then comes up where it aimed, and sits dizzy when a piece of role
+ * `under` (a cracked mound) is within a tile and a half; above, it dives once
+ * its time comes and nothing is winding up. True when that was its whole tick.
+ */
+function diveTick(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  dives: Dives,
+): boolean {
+  if (creature.diving) {
+    if (!creature.windup || draft.tick < creature.windup.landsAtTick) return true;
+    const at = creature.diving.at;
+    const up: Creature = { ...creature, x: at.x, y: at.y };
+    updateCreature(zone, up);
+    const landed = landAttack(draft, zone, up, def);
+    const next: Creature = {
+      ...landed,
+      diving: null,
+      diveAtTick: draft.tick + ticks(dives.everySec),
+    };
+    updateCreature(zone, next);
+    const bumped =
+      next.room !== null &&
+      next.room !== undefined &&
+      roomPieces(draft, zone, next.room, dives.under).some(
+        (one) => dist(one.x + 0.5, one.y + 0.5, at.x, at.y) <= draft.balance.combat.diveBumpTiles,
+      );
+    if (bumped && next.health > 0) makeDizzy(draft, zone, next, dives.dizzySec, dives.dizzyMul);
+    return true;
+  }
+  if (creature.windup) return false;
+  const target = targetOf(draft, zone, creature);
+  if (!target) return false;
+  if (creature.diveAtTick === undefined) {
+    updateCreature(zone, { ...creature, diveAtTick: draft.tick + ticks(dives.everySec) });
+    return true;
+  }
+  if (draft.tick < creature.diveAtTick) return false;
+  const rules = draft.balance.combat;
+  const stretch = assisted(draft, def) ? rules.assist.windupMul : 1;
+  const landsAtTick = draft.tick + ticks(Math.max(dives.underSec * stretch, rules.telegraphMinSec));
+  const spot = { x: target.x, y: target.y };
+  draft.out.push({
+    type: "telegraph",
+    zoneId: zone.id,
+    creature: creature.id,
+    attack: dives.surface.kind,
+    ...spot,
+    radius: dives.surface.radius ?? MELEE_RADIUS,
+    landsAtTick,
+  });
+  updateCreature(zone, {
+    ...creature,
+    windup: { attack: 0, landsAtTick, ...spot },
+    diving: { at: spot },
+  });
+  return true;
 }
 
 // Hiding (the Mycelial Mother, 5.6, D-182)

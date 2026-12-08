@@ -159,7 +159,7 @@ export const hollowCreatures = [
     sprite: "creature.old_prickle@weaver",
     tags: ["hollow", "mini_boss"],
   }),
-  // The Keeper of the Hollow (5.6): she hides in her caps from the next PR on.
+  // The Keeper of the Hollow (5.6, D-182): she hides in one of her five caps while the others puff.
   defineCreature({
     id: "creature.mycelial_mother",
     name: "creature.mycelial_mother.name",

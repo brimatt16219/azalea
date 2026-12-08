@@ -3,6 +3,7 @@ import { fieldsBlocks } from "./fields";
 import { homeBlocks } from "./home";
 import { dungeonBlocks } from "./dungeons";
 import { mosswoodBlocks } from "./mosswood";
+import { duneBlocks } from "./duneAtoll";
 import { hollowBlocks } from "./mushroomHollow";
 import { foundryBlocks } from "./foundry";
 import { worksBlocks } from "./works";
@@ -404,6 +405,7 @@ export const blocks = [
   ...dungeonBlocks,
   ...mosswoodBlocks,
   ...hollowBlocks,
+  ...duneBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
   // v0.4 stage E, Home.

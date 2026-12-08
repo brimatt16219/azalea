@@ -1380,25 +1380,25 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     } else if (!keeper.soothed.gives.some((one) => one.item === dungeon.keystone)) {
       report("schema", `${path}.keeper`, "gives the Keystone Seed when soothed");
     }
-    // A boss that hides needs places to hide, in every room it is put (D-182).
+    // A boss that hides needs places to hide (D-182), and one that dives a
+    // mound to bump into (D-183), in every room it is put.
     for (const one of dungeon.floors.flatMap((floor) => floor.rooms)) {
       const room = rooms.find((r) => r.id === one.room);
       for (const spawn of room?.spawns ?? []) {
-        const hides = creatures.find((c) => c.id === spawn.creature)?.hides;
-        if (!hides || !room) continue;
+        const def = creatures.find((c) => c.id === spawn.creature);
+        const role = def?.hides?.in ?? def?.dives?.under;
+        if (!role || !room) continue;
         const pieces = room.rows
           .flatMap((row) => [...row])
           .filter((char) => {
             const te = room.legend[char];
-            return (
-              te !== undefined && "te" in te && te.te !== undefined && roleOf(te.te) === hides.in
-            );
+            return te !== undefined && "te" in te && te.te !== undefined && roleOf(te.te) === role;
           }).length;
         if (pieces < 2) {
           report(
             "schema",
             `rooms[${room.id}]`,
-            `${spawn.creature} hides in ${hides.in}, and needs two or more`,
+            `${spawn.creature} needs two or more pieces of role ${role}`,
           );
         }
       }
