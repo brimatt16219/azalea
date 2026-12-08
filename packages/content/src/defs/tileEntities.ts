@@ -10,6 +10,7 @@ import { FIELD_CROPS, FRUITS, MUSHROOMS, fieldsTileEntities } from "./fields";
 import { forgeTileEntities } from "./forge";
 import { dungeonTileEntities } from "./dungeons";
 import { mosswoodTileEntities } from "./mosswood";
+import { ruinsTileEntities } from "./ancientRuins";
 import { duneTileEntities } from "./duneAtoll";
 import { hollowTileEntities } from "./mushroomHollow";
 import { festivalTileEntities } from "./festivals";
@@ -540,6 +541,7 @@ export const tileEntities = [
   ...mosswoodTileEntities,
   ...hollowTileEntities,
   ...duneTileEntities,
+  ...ruinsTileEntities,
   ...festivalTileEntities,
   ...townTileEntities,
   // v0.4 stage E, Home.

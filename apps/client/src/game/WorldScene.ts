@@ -60,6 +60,7 @@ import {
   swingKind,
   weaponPose,
 } from "./fightLooks";
+import { beamLines } from "./beams";
 import {
   footLayer,
   pickAt,
@@ -477,6 +478,8 @@ export class WorldScene extends Phaser.Scene {
   /** True while the world fades out on the way to another zone. */
   /** Creatures, their wind-ups and the numbers of a fight (11.1). */
   private creatures: CreatureLayer | null = null;
+  /** The sun windows' light in a beam room (D-184). */
+  private beams: Phaser.GameObjects.Graphics | null = null;
   private critters: CritterLayer | null = null;
   /** Carts on track (v0.5, 5.4), the one we sit in, and our own train run ahead while we drive. */
   private carts: CartLayer | null = null;
@@ -620,6 +623,13 @@ export class WorldScene extends Phaser.Scene {
       gameBus.emit("world:boss", { boss: null });
     });
     creatures.showCalm(calmSpots(mirror.dungeon));
+    const beams = this.add.graphics().setDepth(1e6 - 3);
+    this.beams = beams;
+    this.cleanups.push(() => {
+      beams.destroy();
+      this.beams = null;
+    });
+    this.syncBeams();
     const critters = new CritterLayer(this, ATLAS);
     this.critters = critters;
     this.cleanups.push(() => {
@@ -924,6 +934,7 @@ export class WorldScene extends Phaser.Scene {
           this.syncEntity(cell);
           this.syncMover(cell);
         }
+        this.syncBeams();
         return;
       case "almanac":
         // A capstone done: the Azalea is ready.
@@ -937,6 +948,7 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "dungeon":
         this.creatures?.showCalm(calmSpots(this.link.mirror.dungeon));
+        this.syncBeams();
         return;
       case "fight": {
         this.fightEffect(change.message);
@@ -1406,6 +1418,36 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
+  /** Draws the light of every sun window in the dungeon we are in, as the statues aim it. */
+  private syncBeams(): void {
+    const graphics = this.beams;
+    if (!graphics) return;
+    graphics.clear();
+    const { mirror } = this.link;
+    const lines = beamLines(
+      mirror.dungeon,
+      (x, y, z) => mirror.tileEntities.get(cellKey(x, y, z)),
+      (x, y, z) => lookups.blockTable.defOf(blockAt(mirror.grid, x, y, z))?.solid === true,
+    );
+    for (const line of lines) {
+      if (line.length < 2) continue;
+      const points = line.map(([x, y]) => {
+        const at = this.groundPoint(x + 0.5, y + 0.5);
+        return { x: at.px, y: at.py - TILE * 0.75 };
+      });
+      for (const [width, color, alpha] of [
+        [4, numColor("glow_1"), 0.35],
+        [2, numColor("glow_3"), 0.85],
+      ] as const) {
+        graphics.lineStyle(width, color, alpha).beginPath();
+        points.forEach((point, i) =>
+          i === 0 ? graphics.moveTo(point.x, point.y) : graphics.lineTo(point.x, point.y),
+        );
+        graphics.strokePath();
+      }
+    }
+  }
+
   private slung(shot: SlingShot): void {
     const sprite = shot.tool === "lantern" ? GLINT : SEED_SPRITE;
     if (!this.textures.get(ATLAS).has(sprite)) return;

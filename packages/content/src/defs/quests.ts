@@ -1639,6 +1639,55 @@ export const quests = [
       icon: "item.pebble@sandbell",
     }),
   ),
+  // Atlas's survey of the Ancient Ruins (5.6), in the same five steps.
+  defineQuest(
+    gale("ruins_survey", "ruins_landmarks", {
+      needs: ["cast_off"],
+      objectives: [{ count: "landmark:island.ancient_ruins", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 12],
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    gale("ruins_survey", "ruins_champions", {
+      needs: ["ruins_landmarks"],
+      objectives: [
+        { count: "camp:room.ruins_sentry_camp", atLeast: 1 },
+        { count: "camp:room.ruins_ivy_camp", atLeast: 1 },
+      ],
+      items: { "item.old_gear": 3 },
+      pos: [1, 12],
+      icon: "item.twig_blade@ruin",
+    }),
+  ),
+  defineQuest(
+    gale("ruins_survey", "ruins_vault", {
+      needs: ["ruins_landmarks"],
+      objectives: [{ count: "soothed:creature.archivist", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 13],
+      icon: "item.seed_sling@clockwork",
+    }),
+  ),
+  defineQuest(
+    gale("ruins_survey", "ruins_sentinel", {
+      needs: ["ruins_vault"],
+      objectives: [{ count: "soothed:creature.ruin_sentinel", atLeast: 1 }],
+      items: { "item.satchel_fine": 1, "item.old_gear": 4 },
+      pos: [2, 13],
+      icon: "item.great_puffbun_trophy@sentinel",
+    }),
+  ),
+  defineQuest(
+    gale("ruins_survey", "ruins_relics", {
+      needs: ["ruins_landmarks"],
+      objectives: [{ count: "relic:island.ancient_ruins", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 12],
+      icon: "item.copper_gear@clock",
+    }),
+  ),
   // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
   defineQuest(
     gale("far_islands", "eddy_ten", {

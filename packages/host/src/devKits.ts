@@ -326,6 +326,21 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "ruins",
+    label: "Gale: a boat for the Ancient Ruins",
+    flags: ["bloom.1", "bloom.2"],
+    // A dock and a boat for the Trade Winds, and what the Ruins' bells and fights want (5.6).
+    quests: [],
+    items: [
+      { item: "item.sky_dock", count: 1 },
+      { item: "item.sky_boat", count: 1 },
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.seed_sling", count: 1 },
+      { item: "item.stone_pickaxe", count: 1 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

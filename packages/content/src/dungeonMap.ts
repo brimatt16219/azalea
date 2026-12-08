@@ -1,3 +1,4 @@
+import { BEAM_WAYS, traceBeam, type BeamCell, type BeamWay } from "./beam";
 import {
   ITEM_PUZZLES,
   SCREEN,
@@ -243,6 +244,7 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       vents: "vent",
       vine: "socket",
       moss: "moss",
+      beam: "crystal",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -256,6 +258,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
         report(`${path}.puzzle`, `${plates} plates need ${plates - 1} blocks for one player`);
       }
     }
+    if (kind === "beam" && !beamSolvable(room, look)) {
+      report(`${path}.puzzle`, "no way of turning the statues lights every crystal");
+    }
     if (kind === "vine" && given === 0) report(`${path}.puzzle`, "a vine puzzle gives the seed");
     if (kind === "bridge") {
       const need = bridgeCost(room, look);
@@ -264,6 +269,55 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       }
     }
   }
+}
+
+/** The cells of a room's pieces of one role. */
+function piecesOf(room: RoomDef, look: MapLookups, role: FixtureRole): [number, number][] {
+  const out: [number, number][] = [];
+  room.rows.forEach((row, y) =>
+    [...row].forEach((_, x) => {
+      const te = teAt(room, x, y);
+      if (te !== undefined && look.role(te) === role) out.push([x, y]);
+    }),
+  );
+  return out;
+}
+
+/**
+ * Whether some way of turning a beam room's statues lights every crystal at
+ * once (D-184). A room has a few statues, so every turn of each is tried.
+ */
+export function beamSolvable(room: RoomDef, look: MapLookups): boolean {
+  const windows = piecesOf(room, look, "beam");
+  const statues = piecesOf(room, look, "statue");
+  const crystals = piecesOf(room, look, "crystal");
+  if (windows.length === 0 || statues.length === 0 || crystals.length === 0) return false;
+  if (statues.length > 6) return false;
+  const { w, h } = sizeOf(room);
+  const facing = new Map<string, BeamWay>();
+  const cellAt = (x: number, y: number): BeamCell => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return { kind: "stop" };
+    const faces = facing.get(`${x},${y}`);
+    if (faces) return { kind: "statue", faces };
+    const te = teAt(room, x, y);
+    const role = te === undefined ? undefined : look.role(te);
+    if (role === "crystal") return { kind: "crystal" };
+    if (te !== undefined && look.blocksMovement(te)) return { kind: "stop" };
+    return cellKind(room, x, y) === "wall" ? { kind: "stop" } : { kind: "open" };
+  };
+  for (let combo = 0; combo < 4 ** statues.length; combo++) {
+    statues.forEach(([x, y], i) => {
+      facing.set(`${x},${y}`, BEAM_WAYS[Math.floor(combo / 4 ** i) % 4] ?? "n");
+    });
+    const lit = new Set(
+      windows.flatMap((one) => {
+        const at = traceBeam(one, cellAt).lit;
+        return at ? [`${at[0]},${at[1]}`] : [];
+      }),
+    );
+    if (crystals.every(([x, y]) => lit.has(`${x},${y}`))) return true;
+  }
+  return false;
 }
 
 /**

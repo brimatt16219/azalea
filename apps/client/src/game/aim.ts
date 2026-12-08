@@ -773,6 +773,9 @@ function useTarget(
             return interact("activate", { key: "ui.prompt.rest" });
           case "bounce":
             return interact("activate", { key: "ui.prompt.bounce" });
+          case "statue":
+            // A turn clockwise sends the sun window's beam on another way (D-184).
+            return interact("activate", { key: "ui.prompt.turnStatue" });
           case "mural":
             return look === "found" ? null : interact("activate", { key: "ui.prompt.mural" });
           case "totem":

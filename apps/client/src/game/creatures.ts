@@ -173,6 +173,16 @@ export class CreatureLayer {
         });
         return null;
       }
+      case "dizzy": {
+        // Stopped mid wind-up (a bell rung, D-184): what had not landed never will.
+        const creature = String(message.payload.creature);
+        this.rings = this.rings.filter((ring) => {
+          if (ring.creature !== creature || ring.landed || ring.landsAtMs <= nowMs) return true;
+          ring.graphics.destroy();
+          return false;
+        });
+        return null;
+      }
       case "soothed": {
         const { payload } = message;
         // Its ring goes with it: nothing lands from a calm creature.

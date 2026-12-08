@@ -2,6 +2,7 @@ import { defineBlock, defineTileEntity } from "../define";
 import type { FixtureRole } from "../schema";
 import { hollowBurrow, hollowBurrowMural, hollowBurrowRooms, meadowCreatures } from "./meadowShelf";
 import { eddyCreatures } from "./eddy";
+import { ruinsCreatures, ruinsMural, ruinsRooms, sealedVault } from "./ancientRuins";
 import { buriedObservatory, duneCreatures, duneMural, duneRooms } from "./duneAtoll";
 import { hollowCreatures, hollowMural, hollowRooms, rootweb } from "./mushroomHollow";
 import { mosswoodCreatures, rootcellar, rootcellarMural, rootcellarRooms } from "./mosswood";
@@ -142,6 +143,7 @@ export const creatures = [
   ...eddyCreatures,
   ...hollowCreatures,
   ...duneCreatures,
+  ...ruinsCreatures,
 ] as const;
 /** Rooms of the dungeon maps (5.12). */
 export const rooms = [
@@ -149,8 +151,21 @@ export const rooms = [
   ...rootcellarRooms,
   ...hollowRooms,
   ...duneRooms,
+  ...ruinsRooms,
 ] as const;
 /** The capstone dungeons (D-106). */
-export const dungeons = [hollowBurrow, rootcellar, rootweb, buriedObservatory] as const;
+export const dungeons = [
+  hollowBurrow,
+  rootcellar,
+  rootweb,
+  buriedObservatory,
+  sealedVault,
+] as const;
 /** The murals of the dungeons (D-106, D-107). */
-export const murals = [hollowBurrowMural, rootcellarMural, hollowMural, duneMural] as const;
+export const murals = [
+  hollowBurrowMural,
+  rootcellarMural,
+  hollowMural,
+  duneMural,
+  ruinsMural,
+] as const;
