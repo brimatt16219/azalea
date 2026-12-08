@@ -76,7 +76,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
     expect(sapling?.pity).toBeLessThan(leafCount);
   });
 
-  test("only the bedrock root, still water and the bud cannot be broken", () => {
+  test("only the bedrock root, still water, the bud and a waystone cannot be broken", () => {
     // A dungeon's walls and pieces are never broken (D-095), and a project's piece
     // stands for good once it opens (5.6); neither is a home block of v0.1.
     const home = <T extends { tags: readonly string[] }>(defs: readonly T[]) =>
@@ -90,7 +90,7 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
       home(tileEntities)
         .filter((te) => !("breakable" in te))
         .map((te) => te.id),
-    ).toEqual(["te.azalea"]);
+    ).toEqual(["te.azalea", "te.waystone"]);
   });
 
   test("8 compost units make 1 dirt, and every accepted item fits", () => {

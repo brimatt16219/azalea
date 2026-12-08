@@ -66,6 +66,75 @@ export interface GameState {
   readonly rating: IslandRating;
   /** The sky caravan docked today, with its stock (5.4). */
   readonly caravan: CaravanVisit | null;
+  /** Where home is on the sky chart, and how many voyages have set off (v0.5, 3.1). */
+  readonly sky: SkyState;
+  /** Biome islands found, by island id (5.6). */
+  readonly islands: Readonly<Record<string, IslandState>>;
+  /** Drifting islands in the sky now (5.7). */
+  readonly drifting: readonly Drifting[];
+}
+
+/** The world on the sky chart (v0.5, 3.1). Home sails in stage E. */
+export interface SkyState {
+  readonly region: string;
+  /** Voyages ever set off, so each voyage zone has a name of its own. */
+  readonly voyages: number;
+}
+
+/** A biome island the world has found (5.6). */
+export interface IslandState {
+  /** Picks its seeded spots (D-149), drawn once when it is found. */
+  readonly seed: number;
+  readonly waystone: boolean;
+  readonly bossSoothed: boolean;
+  /** What it counts that is not kept elsewhere: landmarks reached, relics held ("landmark:id"). */
+  readonly found: readonly string[];
+}
+
+/** A drifting island (5.7): made from its kind and seed, gone at 6:00 on `leavesDay`. */
+export interface Drifting {
+  readonly id: string;
+  readonly kind: string;
+  readonly seed: number;
+  readonly region: string;
+  readonly leavesDay: number;
+}
+
+/** Where a sky-boat goes (5.5). */
+export type Destination =
+  | { readonly kind: "home" }
+  | { readonly kind: "island"; readonly id: string }
+  | { readonly kind: "drift"; readonly id: string };
+
+/** A dock a boat belongs to, so it sails back there. */
+export interface DockSpot extends Cell {
+  readonly zoneId: string;
+}
+
+/** A sky-boat voyage under way (5.5, 6.5): the boat sails forward, the helmsman steers. */
+export interface VoyageState {
+  readonly to: Destination;
+  /** The region whose drift pockets it sails through. */
+  readonly region: string;
+  /** Aboard, the helmsman first. */
+  readonly riders: readonly string[];
+  /** The boat: across the strip and how far along it, in tiles. */
+  readonly x: number;
+  readonly at: number;
+  readonly length: number;
+  /** -1 to 1, from the helmsman's stick. */
+  readonly steer: number;
+  readonly clouds: readonly {
+    readonly x: number;
+    readonly at: number;
+    readonly w: number;
+    readonly len: number;
+  }[];
+  readonly pockets: readonly { readonly x: number; readonly at: number }[];
+  /** Pockets already caught, by index. */
+  readonly caught: readonly number[];
+  /** The dock the boat belongs to. */
+  readonly home: DockSpot | null;
 }
 
 /** A festival under way (6.12): who came, which games were played, the hunt while it runs. */
@@ -427,7 +496,19 @@ export interface ZoneState {
   readonly nextCartId?: number;
   /** Winders turning an engine right now, by cell key: they draw Torque while they wind. */
   readonly winding?: readonly string[];
+  /** The biome island this zone is (v0.5, 3.2). */
+  readonly island?: string;
+  /** The drifting island this zone is, by its id in `drifting`. */
+  readonly drift?: string;
+  /** The voyage this zone is a strip of sky for. */
+  readonly voyage?: VoyageState;
 }
+
+/** What a player does with a sky-boat (v0.5, 5.5, 7.1). */
+export type BoatOp =
+  | { readonly op: "board"; readonly x: number; readonly y: number; readonly z: number }
+  | { readonly op: "leave" }
+  | { readonly op: "set"; readonly to: Destination };
 
 /** What a player does with a cart (5.4, 7.1). */
 export type CartOp =
@@ -638,6 +719,12 @@ export interface Player {
     readonly startTick: number;
     readonly endTick: number;
   };
+  /**
+   * The sky-boat this character sat down in, at its dock (v0.5, 5.5): the
+   * first aboard is the helmsman. On a voyage the voyage keeps its riders.
+   * Never saved.
+   */
+  readonly aboard?: Cell & { readonly since: number };
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
@@ -1050,6 +1137,8 @@ export type GameAction =
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
   /** Boards, leaves, drives, pushes or couples a cart (5.4). */
   | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
+  /** Sits in a sky-boat at its dock, gets out, or sets off as its helmsman (v0.5, 5.5). */
+  | { readonly type: "boat"; readonly profileId: string; readonly op: BoatOp }
   /** Takes the pet chosen from the pet basket in a slot (call 24). */
   | {
       readonly type: "petAdopt";
@@ -1377,7 +1466,13 @@ export type GameReject =
   /** Carts that are not coupled the way asked (5.4). */
   | "not_coupled"
   /** No zipline post lower down within reach of the line, or nothing for a grapple to catch (5.8). */
-  | "no_line";
+  | "no_line"
+  /** A sky-boat needs a dock with a boat in it (v0.5, 7.4). */
+  | "no_dock"
+  /** An island not found, in a region nobody has charted (5.5). */
+  | "not_discovered"
+  /** Building on an island outside its outpost, or on a drifting island (call 27). */
+  | "outpost";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1582,6 +1677,42 @@ export type GameEvent =
     }
   /** A dungeon island drifted in and docked at the home island's edge (6.9). */
   | { readonly type: "docked"; readonly dungeon: string; readonly zoneId: string }
+  /** A sky-boat set off into its strip of sky (v0.5, 6.5). */
+  | {
+      readonly type: "voyage";
+      readonly zoneId: string;
+      readonly to: Destination;
+      readonly length: number;
+    }
+  /** A boat sailed through a drift pocket, and everyone aboard caught something. */
+  | { readonly type: "pocket"; readonly zoneId: string; readonly index: number }
+  /** A voyage ended: its riders stand at `zoneId`, an island found for the first time when `found`. */
+  | {
+      readonly type: "landed";
+      readonly from: string;
+      readonly to: Destination;
+      readonly zoneId: string;
+      readonly found: boolean;
+      /** Who was aboard. */
+      readonly riders: readonly string[];
+    }
+  /** A waystone woke (5.6). */
+  | { readonly type: "waystone"; readonly zoneId: string; readonly island: string | null }
+  /** Someone reached an island's landmark for the first time (5.6). */
+  | {
+      readonly type: "landmark";
+      readonly zoneId: string;
+      readonly island: string;
+      readonly landmark: string;
+    }
+  /** A drifting island came into home's region, or left (5.7). */
+  | {
+      readonly type: "drifting";
+      readonly id: string;
+      readonly kind: string;
+      readonly region: string;
+    }
+  | { readonly type: "driftLeft"; readonly id: string }
   /** A zone's columns grew (the second Blooming), and the grid of plots moved by `shift`. */
   | {
       readonly type: "zoneGrew";

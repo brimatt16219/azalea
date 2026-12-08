@@ -10,6 +10,7 @@ import { forEachBlock } from "../world/grid";
 import { growCrop } from "./actions";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { dockIslands } from "./dungeons";
+import { driftMorning } from "./sky";
 import { payoutMorning } from "./economy";
 import { fieldsMorning } from "./growing";
 import { morningHelpers } from "./helpers";
@@ -200,6 +201,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   ordersMorning(draft);
   // A dungeon island whose quests are done drifts in at dawn (6.9).
   dockIslands(draft);
+  // A drifting island leaves after its days, and one may come by the wind (v0.5, 6.7).
+  driftMorning(draft);
   // The rating, then the caravan it sets the stock of, then today's festival (5.4, 5.14, 6.14).
   ratingMorning(draft);
   caravanMorning(draft);
@@ -295,6 +298,35 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
     draft.clock = { ...draft.clock, tickOfDay: from + count };
   }
   return summary;
+}
+
+/**
+ * A frozen island catches up when someone walks in (v0.5, 6.5): its growth
+ * and machines run for the time it was frozen, at most the banked time cap,
+ * each event at its own time, ending now. Every other timer of the zone
+ * waits out the whole gap, as a frozen zone's always did (D-110).
+ */
+export function catchUpZone(draft: Draft, zone: ZoneDraft, gap: number): void {
+  if (gap <= 0) return;
+  const cap = ticks(draft.balance.bankedTime.baseCapSec);
+  const count = Math.min(gap, cap);
+  const now = draft.tick;
+  const from = now - count;
+  // As if frozen until `count` ticks ago: then the live timers run up to now.
+  zone.pushLater(gap - count, true);
+  zone.pushLater(count);
+  draft.catchUpEnd = now;
+  draft.catchUpFrom = from;
+  for (;;) {
+    const at = zone.nextLiveTick();
+    if (at === undefined || at > now) break;
+    draft.tick = Math.max(from, at);
+    const event = zone.takeLiveEvent(now);
+    if (event) runEvent(draft, zone, event);
+  }
+  draft.tick = now;
+  draft.catchUpEnd = null;
+  draft.catchUpFrom = null;
 }
 
 // Beds and sleeping (6.10)

@@ -32,6 +32,7 @@ import type {
   Weather,
   ZoneCombat,
   DungeonState,
+  VoyageState,
   ZoneState,
 } from "./state";
 import { conditionHolds, seasonOf } from "./skills";
@@ -114,6 +115,8 @@ export class ZoneDraft {
   nextCartId: number;
   /** Winders turning an engine right now, by cell key. */
   winding: ReadonlySet<string>;
+  /** A voyage's boat, for a voyage zone (v0.5, 6.5). Set with `setVoyage`. */
+  voyage: VoyageState | undefined;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -145,6 +148,7 @@ export class ZoneDraft {
     this.carts = base.carts ?? [];
     this.nextCartId = base.nextCartId ?? 1;
     this.winding = new Set(base.winding ?? []);
+    this.voyage = base.voyage;
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -166,7 +170,25 @@ export class ZoneDraft {
       ...(this.carts.length > 0 ? { carts: this.carts } : {}),
       ...(this.nextCartId > 1 ? { nextCartId: this.nextCartId } : {}),
       ...(this.winding.size > 0 ? { winding: [...this.winding] } : {}),
+      ...(this.base.island ? { island: this.base.island } : {}),
+      ...(this.base.drift ? { drift: this.base.drift } : {}),
+      ...(this.voyage ? { voyage: this.voyage } : {}),
     };
+  }
+
+  setVoyage(voyage: VoyageState): void {
+    this.voyage = voyage;
+    this.dirty = true;
+  }
+
+  /** The biome island this zone is, if it is one (v0.5, 3.2). */
+  get island(): string | undefined {
+    return this.base.island;
+  }
+
+  /** The drifting island this zone is, if it is one. */
+  get drift(): string | undefined {
+    return this.base.drift;
   }
 
   setCarts(carts: readonly Cart[]): void {
@@ -192,7 +214,8 @@ export class ZoneDraft {
 
   /** True for a zone where weapons fire and creatures fight: a dungeon (6.8). */
   get fights(): boolean {
-    return this.draft.lookups.zoneTemplate(this.base.template)?.kind === "dungeon";
+    const kind = this.draft.lookups.zoneTemplate(this.base.template)?.kind;
+    return kind === "dungeon" || kind === "island";
   }
 
   get template(): string {
@@ -731,6 +754,9 @@ export class Draft {
   festival: GameState["festival"];
   rating: GameState["rating"];
   caravan: GameState["caravan"];
+  sky: GameState["sky"];
+  islands: GameState["islands"];
+  drifting: GameState["drifting"];
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -754,6 +780,8 @@ export class Draft {
   private readonly zones = new Map<string, ZoneDraft>();
   /** Zones made during this step. */
   private readonly added = new Map<string, ZoneState>();
+  /** Zones taken away during this step (a voyage that landed, a drift that left). */
+  private readonly removed = new Set<string>();
 
   constructor(
     private readonly base: GameState,
@@ -789,6 +817,9 @@ export class Draft {
     this.festival = base.festival;
     this.rating = base.rating;
     this.caravan = base.caravan;
+    this.sky = base.sky;
+    this.islands = base.islands;
+    this.drifting = base.drifting;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -848,14 +879,24 @@ export class Draft {
 
   /** Adds a zone made during this step (a dungeon island docking). One already there is kept. */
   addZone(id: string, zone: ZoneState): void {
-    if (this.base.zones[id] || this.added.has(id)) return;
+    if ((this.base.zones[id] && !this.removed.has(id)) || this.added.has(id)) return;
+    this.removed.delete(id);
+    this.zones.delete(id);
     this.added.set(id, zone);
   }
 
+  /** Takes a zone away for good (v0.5, 3.2). Whoever is in it must be moved first. */
+  removeZone(id: string): void {
+    this.removed.add(id);
+    this.added.delete(id);
+    this.zones.delete(id);
+  }
+
   zone(id: string): ZoneDraft | undefined {
+    if (this.removed.has(id)) return undefined;
     let zone = this.zones.get(id);
     if (!zone) {
-      const base = this.base.zones[id] ?? this.added.get(id);
+      const base = this.added.get(id) ?? this.base.zones[id];
       if (!base) return undefined;
       zone = new ZoneDraft(id, base, this);
       this.zones.set(id, zone);
@@ -870,7 +911,9 @@ export class Draft {
 
   /** Zone ids in the one fixed order every rule uses. */
   zoneIds(): string[] {
-    return [...new Set([...Object.keys(this.base.zones), ...this.added.keys()])].sort();
+    return [...new Set([...Object.keys(this.base.zones), ...this.added.keys()])]
+      .filter((id) => !this.removed.has(id))
+      .sort();
   }
 
   /** The zones that are not frozen, in the same order: only these tick (D-110). */
@@ -943,6 +986,9 @@ export class Draft {
   /** The state after this step. Players whose ground changed are re-seated (6.2). */
   finish(): GameState {
     let zones = this.base.zones;
+    if (this.removed.size > 0) {
+      zones = Object.fromEntries(Object.entries(zones).filter(([id]) => !this.removed.has(id)));
+    }
     for (const [id, zone] of this.added) zones = { ...zones, [id]: zone };
     this.forgetEdited();
     for (const [id, zone] of this.zones) {
@@ -983,6 +1029,9 @@ export class Draft {
       festival: this.festival,
       rating: this.rating,
       caravan: this.caravan,
+      sky: this.sky,
+      islands: this.islands,
+      drifting: this.drifting,
     };
   }
 }

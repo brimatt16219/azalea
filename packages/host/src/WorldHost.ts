@@ -23,6 +23,8 @@ import {
   type ClientMessage,
   type DailyRequest,
   type DungeonView,
+  type SkyView,
+  type VoyageView,
   type Facing,
   type MachineView,
   type Merit,
@@ -300,6 +302,49 @@ function festivalView(festival: GameState["festival"]): FestivalView | null {
   };
 }
 
+/** The island an `islandNews` message names. */
+type IslandNewsIsland = Extract<ServerMessage, { type: "islandNews" }>["payload"]["island"];
+
+/** The sky as the protocol sends it (v0.5, 5.5 to 5.7). */
+function skyView(game: GameState): SkyView {
+  return {
+    region: game.sky.region as SkyView["region"],
+    islands: Object.entries(game.islands)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([id, island]) => ({
+        id: id as SkyView["islands"][number]["id"],
+        waystone: island.waystone,
+        bossSoothed: island.bossSoothed,
+        found: [...island.found],
+      })),
+    drifting: game.drifting.map((drift) => ({
+      id: drift.id,
+      kind: drift.kind as SkyView["drifting"][number]["kind"],
+      region: drift.region as SkyView["region"],
+      leavesDay: drift.leavesDay,
+    })),
+  };
+}
+
+/** A voyage zone as those aboard see it (6.5), or null for any other zone. */
+function voyageView(
+  zoneId: string,
+  zone: GameState["zones"][string] | undefined,
+): VoyageView | null {
+  const voyage = zone?.voyage;
+  if (!zone || !voyage) return null;
+  return {
+    zoneId,
+    to: voyage.to as VoyageView["to"],
+    length: voyage.length,
+    width: zone.bounds.maxX + 1,
+    riders: [...voyage.riders],
+    clouds: voyage.clouds.map((cloud) => ({ ...cloud })),
+    pockets: voyage.pockets.map((pocket) => ({ ...pocket })),
+    caught: [...voyage.caught],
+  };
+}
+
 /** The caravan docked today as the protocol sends it (5.4). */
 function caravanView(caravan: GameState["caravan"]): { id: string; trades: string[] } | null {
   return caravan ? { id: caravan.id, trades: [...caravan.trades] } : null;
@@ -548,6 +593,12 @@ export class WorldHost {
   private troubleTold = false;
   /** What the island did while it was empty, and until when to tell whoever joins. */
   private awayNote: { summary: AwaySummary; untilMs: number } | null = null;
+  /** The sky as clients last heard it, so a change is sent once (v0.5, 7.2). */
+  private sentSky: Pick<GameState, "islands" | "drifting"> & { region: string } = {
+    region: "",
+    islands: {},
+    drifting: [],
+  };
 
   private constructor(
     private readonly options: WorldHostOptions,
@@ -561,6 +612,7 @@ export class WorldHost {
     this.rng = createRng(rngState);
     this.lastAdvanceMs = options.nowMs;
     this.nextSaveAtMs = options.nowMs + balance.world.saveIntervalSec * 1000;
+    this.sentSky = { region: game.sky.region, islands: game.islands, drifting: game.drifting };
   }
 
   /** Loads the world from storage, or starts a new one if it has never been saved. */
@@ -824,6 +876,8 @@ export class WorldHost {
         festival: festivalView(this.game.festival),
         rating: ratingView(this.game.rating),
         caravan: caravanView(this.game.caravan),
+        sky: skyView(this.game),
+        voyage: voyageView(player.zoneId, zone),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -1824,6 +1878,46 @@ export class WorldHost {
             });
           }
           break;
+        // The sky (v0.5, 5.5 to 5.7).
+        case "voyage": {
+          const view = voyageView(event.zoneId, this.game.zones[event.zoneId]);
+          if (view) this.toZone(event.zoneId, { type: "voyage", payload: view });
+          break;
+        }
+        case "pocket":
+          this.toZone(event.zoneId, {
+            type: "pocket",
+            payload: { zoneId: event.zoneId, index: event.index },
+          });
+          break;
+        case "landed": {
+          // An island or a drift built for this landing is saved whole with the next save.
+          if (event.found || event.to.kind === "drift") this.markZoneDirty(event.zoneId);
+          const to = event.to as VoyageView["to"];
+          for (const rider of event.riders) {
+            this.send(this.sessionOf.get(rider), {
+              type: "landed",
+              payload: { to, found: event.found },
+            });
+          }
+          break;
+        }
+        case "waystone":
+          this.toZone(event.zoneId, {
+            type: "islandNews",
+            payload: { kind: "waystone", island: (event.island ?? null) as IslandNewsIsland },
+          });
+          break;
+        case "landmark":
+          this.toZone(event.zoneId, {
+            type: "islandNews",
+            payload: {
+              kind: "landmark",
+              island: event.island as IslandNewsIsland,
+              landmark: event.landmark,
+            },
+          });
+          break;
         case "left": {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
@@ -1868,6 +1962,16 @@ export class WorldHost {
     if (ratingChanged) this.broadcast({ type: "rating", payload: ratingView(this.game.rating) });
     if (caravanChanged) {
       this.broadcast({ type: "caravan", payload: { caravan: caravanView(this.game.caravan) } });
+    }
+    // The sky changed: an island found, a waystone woken, a drift come or gone.
+    const { sky, islands, drifting } = this.game;
+    if (
+      sky.region !== this.sentSky.region ||
+      islands !== this.sentSky.islands ||
+      drifting !== this.sentSky.drifting
+    ) {
+      this.sentSky = { region: sky.region, islands, drifting };
+      this.broadcast({ type: "sky", payload: skyView(this.game) });
     }
     for (const profileId of pets) {
       const player = this.game.players.get(profileId);
@@ -2252,6 +2356,11 @@ export class WorldHost {
       case "cart": {
         const { seq, ...op } = message.payload;
         act({ type: "cart", profileId, op }, seq);
+        return;
+      }
+      case "boat": {
+        const { seq, ...op } = message.payload;
+        act({ type: "boat", profileId, op }, seq);
         return;
       }
       case "petName":

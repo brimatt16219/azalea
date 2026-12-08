@@ -68,6 +68,14 @@ export interface ZoneMeta {
   /** Carts on track (v0.5, 5.4). Riders are never saved: they stand beside their cart on load. */
   readonly carts?: readonly Cart[];
   readonly nextCartId?: number;
+  /** The biome island or the drifting island the zone is (v0.5, 3.2). */
+  readonly island?: string;
+  readonly drift?: string;
+  /**
+   * A voyage under way (6.5). Kept only so its boat is never lost: it lands
+   * on load, before anyone is back.
+   */
+  readonly voyage?: NonNullable<ZoneState["voyage"]>;
 }
 
 /** What v0.1 saved: the island's zones and the pity counts. */
@@ -170,6 +178,10 @@ export interface WorldState extends WorldRest {
   readonly festival?: GameState["festival"];
   readonly rating?: GameState["rating"];
   readonly caravan?: GameState["caravan"];
+  /** The sky, the biome islands found and the drifting islands about (v0.5, 3.1). Missing in older saves: none. */
+  readonly sky?: GameState["sky"];
+  readonly islands?: GameState["islands"];
+  readonly drifting?: GameState["drifting"];
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -382,6 +394,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     festival,
     rating,
     caravan,
+    sky,
+    islands,
+    drifting,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -448,6 +463,9 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     festival: festival ?? EMPTY_WORLD.festival,
     rating: rating ?? EMPTY_WORLD.rating,
     caravan: caravan ?? EMPTY_WORLD.caravan,
+    sky: sky ?? EMPTY_WORLD.sky,
+    islands: islands ?? EMPTY_WORLD.islands,
+    drifting: drifting ?? EMPTY_WORLD.drifting,
   };
 }
 
@@ -473,6 +491,9 @@ export function worldStateOf(
         ? { carts: zone.carts.map((cart) => ({ ...cart, riders: [], throttle: 0 })) }
         : {}),
       ...(zone.nextCartId !== undefined ? { nextCartId: zone.nextCartId } : {}),
+      ...(zone.island !== undefined ? { island: zone.island } : {}),
+      ...(zone.drift !== undefined ? { drift: zone.drift } : {}),
+      ...(zone.voyage ? { voyage: zone.voyage } : {}),
     };
   }
   return {
@@ -502,6 +523,9 @@ export function worldStateOf(
     festival: game.festival,
     rating: game.rating,
     caravan: game.caravan,
+    sky: game.sky,
+    islands: game.islands,
+    drifting: game.drifting,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

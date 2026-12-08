@@ -56,6 +56,8 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
         parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
       },
       caravan: null,
+      sky: { region: "region.home_skies", islands: [], drifting: [] },
+      voyage: null,
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },

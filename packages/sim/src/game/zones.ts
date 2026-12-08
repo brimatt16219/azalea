@@ -4,6 +4,8 @@ import { HOME_ZONE } from "@azalea/content";
 import { bodyAt } from "../movement";
 import type { LinkEnd } from "../world/tileEntities";
 import { closeContainer } from "./actions";
+import { catchUpZone } from "./days";
+import { landEmpty } from "./sky";
 import type { Draft, ZoneDraft } from "./draft";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -21,6 +23,11 @@ export function freezeIfEmpty(draft: Draft, zoneId: string): void {
   const zone = draft.zone(zoneId);
   if (!zone || zone.pausedAt !== undefined) return;
   if (draft.sortedPlayers(zoneId).length > 0) return;
+  // A boat in the sky with nobody aboard lands (v0.5, 3.3).
+  if (zone.voyage) {
+    landEmpty(draft, zone);
+    return;
+  }
   zone.pausedAt = draft.tick;
   zone.dirty = true;
   // Creatures of rooms not cleared heal and go home (D-095).
@@ -32,7 +39,9 @@ export function thaw(draft: Draft, zoneId: string): void {
   const zone = draft.zone(zoneId);
   if (!zone || zone.pausedAt === undefined) return;
   const gap = draft.tick - zone.pausedAt;
-  if (gap > 0) zone.pushLater(gap, true);
+  // A biome island's crops and machines catch up, as banked time (v0.5, 6.5).
+  if (zone.island) catchUpZone(draft, zone, gap);
+  else if (gap > 0) zone.pushLater(gap, true);
   zone.pausedAt = undefined;
   zone.dirty = true;
 }

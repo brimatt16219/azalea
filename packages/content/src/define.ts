@@ -33,6 +33,7 @@ import type {
   CaravanDef,
   SkyRegionDef,
   DriftKindDef,
+  IslandDef,
   RoomDef,
   WeaponDef,
   WeatherDef,
@@ -154,6 +155,9 @@ export function defineCaravan<const T extends CaravanDef>(def: T): T {
   return def;
 }
 export function defineSkyRegion<const T extends SkyRegionDef>(def: T): T {
+  return def;
+}
+export function defineIsland<const T extends IslandDef>(def: T): T {
   return def;
 }
 export function defineDriftKind<const T extends DriftKindDef>(def: T): T {

@@ -60,6 +60,7 @@ export const FestivalIdSchema = idSchema("festival");
 export const CaravanIdSchema = idSchema("caravan");
 export const SkyRegionIdSchema = idSchema("region");
 export const DriftKindIdSchema = idSchema("drift");
+export const IslandIdSchema = idSchema("island");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -817,6 +818,8 @@ export const FIXTURE_ROLES = [
   "totem",
   "brazier",
   "moss",
+  /** An island's waystone (5.6): touched once, it wakes for the world. */
+  "waystone",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -1314,8 +1317,12 @@ const zoneBounds = z
 /** The fixed starting layout of a zone, and its limits. */
 export const ZoneTemplateDefSchema = z.strictObject({
   id: ZoneTemplateIdSchema,
-  /** A dungeon zone is where combat is on (6.8). Home when absent. */
-  kind: z.enum(["home", "dungeon"]).optional(),
+  /**
+   * A dungeon zone is where combat is on (6.8), and on a biome island too.
+   * A voyage is a strip of sky for one sky-boat trip, a drift a drifting
+   * island (v0.5, 3.2). Home when absent.
+   */
+  kind: z.enum(["home", "dungeon", "island", "voyage", "drift"]).optional(),
   bounds: zoneBounds,
   /** Where new players stand. `h` is in half layers (docs/20-milestone-v0.1-spec.md, 3.1). */
   spawn: z.strictObject({ x: z.number(), y: z.number(), h: z.number().int().min(0) }),
@@ -2333,6 +2340,10 @@ export const RoomDefSchema = z.strictObject({
    * what lights it from inside (a brazier lit, a glowmoth, a lantern held).
    */
   dark: z.literal(true).optional(),
+  /** A hidden room an island counts as a secret when someone first walks in (v0.5, 5.6). */
+  secret: z.literal(true).optional(),
+  /** A creature camp an island counts once its creatures are soothed (5.6). */
+  camp: z.literal(true).optional(),
 });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
 
@@ -2351,12 +2362,15 @@ export const DungeonDefSchema = z.strictObject({
   /**
    * The home cell where its gangplank stands once it docks, out in the void
    * past the plots; a pier of `pier` blocks runs from it toward home's spawn
-   * until it meets ground (6.9, D-115).
+   * until it meets ground (6.9, D-115). A biome island's map has none: a
+   * sky-boat goes there (v0.5, 5.6).
    */
-  dock: z.strictObject({
-    at: z.tuple([z.number().int(), z.number().int()]),
-    pier: BlockIdSchema,
-  }),
+  dock: z
+    .strictObject({
+      at: z.tuple([z.number().int(), z.number().int()]),
+      pier: BlockIdSchema,
+    })
+    .optional(),
   floors: z
     .array(
       z.strictObject({
@@ -2625,3 +2639,47 @@ export const DriftKindDefSchema = z.strictObject({
   chests: z.tuple([z.number().int().min(0), z.number().int().min(0)]),
 });
 export type DriftKindDef = z.infer<typeof DriftKindDefSchema>;
+
+const slug = z.string().regex(/^[a-z][a-z0-9_]*$/);
+
+/**
+ * A biome island (v0.5, 5.6, D-149): a hand-made map (its `dungeon`, whose
+ * first floor is the surface) with cells the world seed picks among. Its
+ * map holds a sky-boat dock, where boats land, and a waystone. Players build
+ * only inside its outpost. What it counts for its completion (landmarks,
+ * chests, secrets, camps, relics, its boss) is the world's.
+ */
+export const IslandDefSchema = z.strictObject({
+  id: IslandIdSchema,
+  name: StringKeySchema,
+  text: StringKeySchema,
+  region: SkyRegionIdSchema,
+  /** Where it sits on the chart, 0 to 1 across and down. */
+  chart: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+  dungeon: DungeonIdSchema,
+  /** The columns anyone may build on, corner to corner inclusive (call 27). */
+  outpost: z.strictObject({ from: z.tuple([cell, cell]), to: z.tuple([cell, cell]) }),
+  /**
+   * Seeded spots (D-149): `count` of `cells` get one of `set`, standing on the
+   * ground, picked by the world's seed for this island.
+   */
+  seeded: z.array(
+    z.strictObject({
+      id: slug,
+      cells: z.array(z.tuple([cell, cell])).min(1),
+      count: z.number().int().min(1),
+      set: weighted(BlockIdSchema),
+    }),
+  ),
+  landmarks: z.array(
+    z.strictObject({
+      id: slug,
+      name: StringKeySchema,
+      at: z.tuple([cell, cell]),
+      radius: z.number().positive(),
+    }),
+  ),
+  /** Its relic set (5.6): found once anyone holds one on the island. */
+  relics: z.array(ItemIdSchema),
+});
+export type IslandDef = z.infer<typeof IslandDefSchema>;

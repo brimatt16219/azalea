@@ -21,6 +21,7 @@ import { spawnCreature } from "./combat";
 import { ruleEvents } from "./tick";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { addXp } from "./skills";
+import { islandBossSoothed, wakeWaystone } from "./sky";
 import { addStacks, takeFromSlot } from "./inventory";
 import type { GameLookups } from "./lookups";
 import type { Cell, DungeonState, GameReject, Player, Spot, ZoneState } from "./state";
@@ -430,6 +431,8 @@ export function bossSoothed(draft: Draft, zone: ZoneDraft, creature: string): vo
   let state: DungeonState = { ...found.state, soothed: [...found.state.soothed, creature] };
   if (creature === found.def.keeper) {
     state = { ...state, restockDay: draft.clock.day };
+    // An island's boss counts for its completion (v0.5, 5.6).
+    islandBossSoothed(draft, zone);
     if (!state.murals.includes(KEEPER_FRAGMENT)) {
       state = { ...state, murals: [...state.murals, KEEPER_FRAGMENT].sort((a, b) => a - b) };
       draft.out.push({
@@ -897,6 +900,8 @@ export function useFixture(
       startWave(draft, zone, room, 0);
       return undefined;
     }
+    case "waystone":
+      return wakeWaystone(draft, zone, player, entity);
     case "mural": {
       const fragment = room.def.mural;
       if (fragment === undefined || fixture.look === "found") return "not_allowed";
@@ -975,7 +980,8 @@ export function dockIslands(draft: Draft): void {
   if (!home) return;
   for (const dungeon of draft.content.dungeons ?? []) {
     const template = draft.lookups.zoneTemplate(dungeon.template);
-    if (!template || draft.zone(template.id)) continue;
+    // A biome island's map has no dock: a sky-boat goes there (v0.5, 5.6).
+    if (!dungeon.dock || !template || draft.zone(template.id)) continue;
     if (!dungeon.docksAfter.every((quest) => draft.quests[quest])) continue;
     const plank = draft.lookups.tileEntityDef(GANGPLANK);
     if (!plank) continue;

@@ -289,7 +289,7 @@ describe("docking (test 164)", () => {
 
     // A pier of planks from the west edge to the island, the gangplank at its end.
     const home = world.state.zones[HOME];
-    if (!home) throw new Error("no home");
+    if (!home || !BURROW.dock) throw new Error("no home");
     const [x, y] = BURROW.dock.at;
     for (let cx = x; cx < 0; cx++) {
       expect(blockIdAt(home, cx, y, GROUND_Z), `${cx}`).toBe("block.heartwood_planks");

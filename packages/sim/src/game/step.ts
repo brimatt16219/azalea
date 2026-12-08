@@ -19,6 +19,7 @@ import { catchUpDraft, dayTicks, setWeather } from "./days";
 import { refreshGrowing } from "./growing";
 import { refreshHelpers } from "./helpers";
 import { refreshMachines } from "./machines";
+import { landStranded } from "./sky";
 import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
 import { settleMerit } from "./town";
@@ -75,6 +76,9 @@ export const EMPTY_WORLD = {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
   },
   caravan: null,
+  sky: { region: "region.home_skies", voyages: 0 },
+  islands: {},
+  drifting: [],
 } as const satisfies Partial<GameState>;
 
 /**
@@ -219,6 +223,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     refreshMachines(draft);
     refreshGrowing(draft);
     refreshHelpers(draft);
+    landStranded(draft);
     return settled(draft);
   }
   if (action.type === "spawnCreature") {

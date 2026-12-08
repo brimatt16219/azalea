@@ -48,8 +48,10 @@ import {
   type CaravanDef,
   type SkyRegionDef,
   type DriftKindDef,
+  type IslandDef,
   SkyRegionDefSchema,
   DriftKindDefSchema,
+  IslandDefSchema,
   AnimalDefSchema,
   PetDefSchema,
   FestivalDefSchema,
@@ -155,6 +157,7 @@ export interface RawContent {
   caravans?: readonly unknown[];
   regions?: readonly unknown[];
   driftKinds?: readonly unknown[];
+  islands?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -212,6 +215,7 @@ export interface ValidationResult {
     caravans: number;
     regions: number;
     driftKinds: number;
+    islands: number;
     strings: number;
   };
 }
@@ -332,6 +336,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const festivals = parseFamily<FestivalDef>("festivals", FestivalDefSchema, raw.festivals ?? []);
   const caravans = parseFamily<CaravanDef>("caravans", CaravanDefSchema, raw.caravans ?? []);
   const regions = parseFamily<SkyRegionDef>("regions", SkyRegionDefSchema, raw.regions ?? []);
+  const islands = parseFamily<IslandDef>("islands", IslandDefSchema, raw.islands ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
     "driftKinds",
     DriftKindDefSchema,
@@ -1310,19 +1315,25 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const template = zoneTemplates.find((one) => one.id === dungeon.template);
     if (!template)
       report("dangling_ref", `${path}.template`, `"${dungeon.template}" is not defined`);
-    else if (template.kind !== "dungeon")
-      report("schema", `${path}.template`, "is not a dungeon zone");
+    else if (template.kind !== "dungeon" && template.kind !== "island")
+      report("schema", `${path}.template`, "is not a dungeon or island zone");
     for (const quest of dungeon.docksAfter) {
       if (!questIds.has(quest))
         report("dangling_ref", `${path}.docksAfter`, `quest "${quest}" is not defined`);
     }
-    if (!blockIds.has(dungeon.dock.pier)) {
+    // A biome island's map is reached by sky-boat; every other dungeon docks (v0.5, 5.6).
+    const ofIsland = islands.some((one) => one.dungeon === dungeon.id);
+    if (ofIsland && dungeon.dock) report("schema", `${path}.dock`, "an island's map never docks");
+    if (!ofIsland && !dungeon.dock) report("schema", `${path}.dock`, "is needed to dock");
+    if (dungeon.dock && !blockIds.has(dungeon.dock.pier)) {
       report("dangling_ref", `${path}.dock.pier`, `block "${dungeon.dock.pier}" is not defined`);
     }
-    const home = zoneTemplates.find((one) => one.kind !== "dungeon");
-    const [dx, dy] = dungeon.dock.at;
-    if (home && (dx > home.bounds.maxX || dy > home.bounds.maxY)) {
-      report("schema", `${path}.dock.at`, "is outside the home zone");
+    const home = zoneTemplates.find((one) => one.kind === undefined || one.kind === "home");
+    if (dungeon.dock && home) {
+      const [dx, dy] = dungeon.dock.at;
+      if (dx > home.bounds.maxX || dy > home.bounds.maxY) {
+        report("schema", `${path}.dock.at`, "is outside the home zone");
+      }
     }
     for (const floor of dungeon.floors) {
       checkString(`${path}.floors[${floor.id}].name`, floor.name);
@@ -1532,6 +1543,31 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   for (const room of rooms) {
     if (!placedRooms.has(room.id)) report("schema", `rooms[${room.id}]`, "is in no dungeon");
   }
+  // Biome islands (5.6, D-149).
+  for (const one of islands) {
+    const path = `islands[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    const region = regions.find((r) => r.id === one.region);
+    if (!region) report("dangling_ref", `${path}.region`, `"${one.region}" is not a region`);
+    const dungeon = dungeons.find((d) => d.id === one.dungeon);
+    if (!dungeon) report("dangling_ref", `${path}.dungeon`, `"${one.dungeon}" is not defined`);
+    const template = dungeon && zoneTemplates.find((z) => z.id === dungeon.template);
+    if (template && template.kind !== "island") {
+      report("schema", `${path}.dungeon`, "its zone is not an island zone");
+    }
+    if (one.outpost.from[0] > one.outpost.to[0] || one.outpost.from[1] > one.outpost.to[1]) {
+      report("schema", `${path}.outpost`, "is inside out");
+    }
+    for (const group of one.seeded) {
+      group.set.forEach((pick, i) => checkBlock(`${path}.seeded[${group.id}].set[${i}]`, pick.of));
+      if (group.count > group.cells.length) {
+        report("schema", `${path}.seeded[${group.id}].count`, "is more than its cells");
+      }
+    }
+    for (const mark of one.landmarks) checkString(`${path}.landmarks[${mark.id}].name`, mark.name);
+    for (const relic of one.relics) checkItem(`${path}.relics`, relic);
+  }
 
   for (const recipe of recipes) {
     if (recipe.quality) {
@@ -1572,7 +1608,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       report("dangling_ref", `${path}.index`, `nothing has the look "petal${bloom.index}"`);
     }
     // A home that grows grows by whole plots, the same on every side (call 35).
-    const start = zoneTemplates.find((one) => one.kind !== "dungeon")?.bounds;
+    const start = zoneTemplates.find(
+      (one) => one.kind === undefined || one.kind === "home",
+    )?.bounds;
     if (bloom.home && start) {
       const sides = [
         start.minX - bloom.home.minX,
@@ -1957,6 +1995,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       caravans: caravans.length,
       regions: regions.length,
       driftKinds: driftKinds.length,
+      islands: islands.length,
       strings: Object.keys(raw.strings).length,
     },
   };

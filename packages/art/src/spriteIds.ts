@@ -1830,6 +1830,8 @@ export const SPRITES = {
   "te.warm_bath.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.waterwheel.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.waterwheel.working": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 2, frameMs: 200 },
+  "te.waystone.awake": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.waystone.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.weather_vane.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.wind_vent.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.wind_vent.plugged": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },

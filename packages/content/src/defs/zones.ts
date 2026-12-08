@@ -37,4 +37,26 @@ export const zoneTemplates = [
   }),
   meadowShelfZone,
   mosswoodZone,
+  // v0.5 (3.2): a voyage's strip of sky and a drifting island are made by the
+  // rules with bounds of their own; these only name their kind.
+  defineZoneTemplate({
+    id: "zone.voyage",
+    kind: "voyage",
+    bounds: { minX: 0, minY: 0, maxX: 23, maxY: 23 },
+    spawn: { x: 12, y: 0.5, h: 18 },
+    fills: [],
+    structures: [],
+    tileEntities: [],
+    gifts: [],
+  }),
+  defineZoneTemplate({
+    id: "zone.drift",
+    kind: "drift",
+    bounds: { minX: 0, minY: 0, maxX: 15, maxY: 15 },
+    spawn: { x: 2.5, y: 8.5, h: 18 },
+    fills: [],
+    structures: [],
+    tileEntities: [],
+    gifts: [],
+  }),
 ] as const;
