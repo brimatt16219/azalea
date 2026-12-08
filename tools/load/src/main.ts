@@ -1,6 +1,7 @@
 import { PASS_BUDGET, passOverBudget, runPassChecks } from "./checks";
 import { BUDGET, fastestOf, overBudget, runLoad, type LoadReport } from "./run";
 import { V04_BUDGET, runV04Checks, v04OverBudget } from "./v04";
+import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
 
 /**
  * The load script of the v0.1 spec (14): 8 bots walking, breaking and placing
@@ -17,6 +18,11 @@ import { V04_BUDGET, runV04Checks, v04OverBudget } from "./v04";
  * are timed after it: a field job, a cafe, a festival, building a dungeon
  * and the draughts villager. The run is made three times with the same seed
  * and each tick is taken at its fastest, so a busy machine does not decide it.
+ *
+ * The full island also has a Torque line of 40 machines and two trains on a
+ * loop (v0.5 spec, 14), and the v0.5 scenes follow: a Torque network solved,
+ * 8 trains with what they cost a client, a contraption, the largest island
+ * built, a voyage set off and the Eddy's busiest wave.
  *
  *   pnpm load                 the full run
  *   pnpm load --seconds 60    a shorter one
@@ -57,15 +63,18 @@ console.log(
 console.log(`blocks broken ${report.broken}, placed ${report.placed}, saves ${report.saves}`);
 console.log(`refused: ${JSON.stringify(report.refused)}`);
 if (report.island) {
-  const { machines, crops, nets, villagers, kitchen, sprinklers } = report.island;
+  const { machines, crops, nets, villagers, kitchen, sprinklers, torque, trains } = report.island;
   console.log(
     `island: ${machines} machines, ${crops} crops, ${nets} nets, ${villagers} villagers,` +
-      ` a kitchen of ${kitchen}, ${sprinklers} sprinklers`,
+      ` a kitchen of ${kitchen}, ${sprinklers} sprinklers, ${torque} on Torque, ${trains} trains`,
   );
   const { shipped, cooked, eaten, casts, caught } = report.jobs;
   console.log(
     `jobs: ${shipped} shipped, ${cooked} cooked, ${eaten} eaten, ${casts} casts, ${caught} caught`,
   );
+}
+if (report.trainTiles > 0) {
+  console.log(`trains: ${report.trainTiles.toFixed(0)} cart tiles run`);
 }
 if (report.creatures.peak > 0) {
   console.log(
@@ -103,7 +112,37 @@ console.log(
     ` (budget ${V04_BUDGET.draughtsMs} ms)`,
 );
 
-const problems = [...overBudget(report), ...passOverBudget(pass), ...v04OverBudget(v04)];
+const v05 = runV05Checks(() => performance.now());
+const scene5 = (name: string, times: { meanMs: number; worstMs: number }) =>
+  console.log(
+    `${name}: tick mean ${times.meanMs.toFixed(3)} ms, worst ${times.worstMs.toFixed(3)} ms` +
+      ` (budget ${V05_BUDGET.meanTickMs} ms and ${V05_BUDGET.worstTickMs} ms)`,
+  );
+console.log(
+  `a Torque network of 200 pieces solved in ${v05.torqueMs.toFixed(2)} ms (budget ${V05_BUDGET.torqueMs} ms)`,
+);
+scene5(`8 trains of 4 carts (${v05.did.tiles} tiles run)`, v05.trains);
+console.log(
+  `carts cost a client ${v05.cartKBs.toFixed(2)} KB/s (budget ${V05_BUDGET.cartKBs} KB/s)`,
+);
+const moves = v05.did.moved === 1 ? "1 move" : `${v05.did.moved} moves`;
+scene5(`a 64-cell contraption (${moves})`, v05.contraption);
+console.log(`its pull: ${v05.pullMs.toFixed(2)} ms (budget ${V05_BUDGET.worstTickMs} ms)`);
+console.log(
+  `the largest island (${v05.islandRooms} areas and rooms) built in ${v05.islandMs.toFixed(2)} ms` +
+    ` (budget ${V05_BUDGET.islandMs} ms)`,
+);
+console.log(
+  `setting off on a voyage: ${v05.voyageMs.toFixed(2)} ms (budget ${V05_BUDGET.voyageMs} ms)`,
+);
+scene5(`the Eddy, 4 players at depth 3 (${v05.did.creatures} creatures at once)`, v05.eddy);
+
+const problems = [
+  ...overBudget(report),
+  ...passOverBudget(pass),
+  ...v04OverBudget(v04),
+  ...v05OverBudget(v05),
+];
 for (const problem of problems) console.error(`over budget: ${problem}`);
 if (problems.length > 0) process.exit(1);
 console.log("load check passed");

@@ -3,6 +3,7 @@ import { balance } from "@azalea/content";
 import { passOverBudget, runPassChecks } from "./checks";
 import { fastestOf, overBudget, runLoad } from "./run";
 import { runV04Checks, v04OverBudget } from "./v04";
+import { runV05Checks, v05OverBudget } from "./v05";
 
 describe("the load script (14)", () => {
   test("bots really play: they break, place, and the world saves", async () => {
@@ -22,7 +23,9 @@ describe("the load script (14)", () => {
     expect(report.jobs.eaten).toBeGreaterThan(0);
     expect(report.jobs.casts).toBeGreaterThan(0);
     expect(report.jobs.caught).toBeGreaterThan(0);
-    expect(report.island).toMatchObject({ kitchen: 6, sprinklers: 4 });
+    expect(report.island).toMatchObject({ kitchen: 6, sprinklers: 4, torque: 40, trains: 2 });
+    // The two trains go round their loop the whole run, kept going by its boosters.
+    expect(report.trainTiles).toBeGreaterThan(8 * 4 * 60);
     // The v0.4 dungeon (spec 14): four bots fight a full zone of creatures all run.
     expect(report.creatures.peak).toBe(balance.combat.creaturesPerZone);
     expect(report.creatures.mean).toBeGreaterThan(balance.combat.creaturesPerZone - 2);
@@ -67,6 +70,19 @@ describe("the load script (14)", () => {
     ).toHaveLength(4);
   }, 120_000);
 
+  test("the v0.5 scenes run whole and each does its work", () => {
+    let now = 0;
+    const v05 = runV05Checks(() => (now += 0.01));
+    expect(v05.did.tiles).toBeGreaterThan(0);
+    expect(v05.did.moved).toBeGreaterThan(0);
+    expect(v05.did.creatures).toBeGreaterThan(10);
+    expect(v05.islandRooms).toBeGreaterThanOrEqual(20);
+    expect(v05OverBudget(v05)).toEqual([]);
+    expect(
+      v05OverBudget({ ...v05, torqueMs: 2, cartKBs: 3, eddy: { meanMs: 3, worstMs: 12 } }),
+    ).toHaveLength(4);
+  }, 120_000);
+
   test("the timed passes run whole, and a kitchen and a greenhouse are kept once found", () => {
     // Every clock read moves on by a tenth of a millisecond, so this is about what ran, not speed.
     let now = 0;
@@ -93,6 +109,7 @@ describe("the load script (14)", () => {
       island: null,
       creatures: { peak: 0, mean: 0 },
       bankedHourMs: 250,
+      trainTiles: 0,
       times: new Float64Array(100),
     };
     expect(overBudget(report)).toHaveLength(5);

@@ -9,6 +9,7 @@ import {
   roomsOf,
   type GameState,
   type ItemStack,
+  type Cart,
   type TileEntity,
   type Villager,
 } from "@azalea/sim";
@@ -44,6 +45,9 @@ const MACHINES = [
 
 export interface IslandCounts {
   machines: number;
+  /** The v0.5 Torque line: its machines, and the trains on their loop. */
+  torque: number;
+  trains: number;
   crops: number;
   nets: number;
   villagers: number;
@@ -111,6 +115,84 @@ const V3 = {
     [-1, 12],
   ],
 } as const;
+
+/**
+ * The v0.5 works (v0.5 spec, 14): a Torque line of 40 machines along the
+ * south edge, turned by two waterwheels, and a loop of track north of the
+ * plaza with two trains of four rolling round it, kept going by boosters.
+ */
+const V5 = {
+  line: { from: -18, to: 21, machines: 21, shafts: 22 },
+  machines: ["te.auto_sieve", "te.crusher", "te.press"],
+  wheels: [
+    [-19, 22],
+    [-19, 20],
+  ],
+  wheelShaft: [-19, 21],
+  water: [
+    [-20, 22],
+    [-19, 23],
+    [-20, 20],
+    [-19, 19],
+  ],
+  loop: { x0: -18, x1: -4, y0: -11, y1: -7 },
+  boosters: [
+    [-15, -11],
+    [-7, -7],
+    [-18, -9],
+    [-4, -9],
+  ],
+} as const;
+
+type Way = "n" | "e" | "s" | "w";
+
+/** The loop's track, piece by piece with the way each faces (D-157). */
+function loopTrack(): { def: string; at: Cell; facing: Way }[] {
+  const { x0, x1, y0, y1 } = V5.loop;
+  const out: { def: string; at: Cell; facing: Way }[] = [];
+  const boosted = (x: number, y: number) => V5.boosters.some(([bx, by]) => bx === x && by === y);
+  const piece = (x: number, y: number, facing: Way, curve = false) =>
+    out.push({
+      def: curve ? "te.track_curve" : boosted(x, y) ? "te.track_booster" : "te.track_straight",
+      at: [x, y],
+      facing,
+    });
+  piece(x0, y0, "e", true);
+  piece(x1, y0, "s", true);
+  piece(x1, y1, "w", true);
+  piece(x0, y1, "n", true);
+  for (let x = x0 + 1; x < x1; x++) {
+    piece(x, y0, "e");
+    piece(x, y1, "e");
+  }
+  for (let y = y0 + 1; y < y1; y++) {
+    piece(x0, y, "n");
+    piece(x1, y, "n");
+  }
+  return out;
+}
+
+/** Two trains of four rider carts, one on each long side, already rolling. */
+function loopTrains(): Cart[] {
+  const { y0, y1 } = V5.loop;
+  const train = (first: number, xs: number[], y: number, from: Way): Cart[] =>
+    xs.map((x, i) => ({
+      id: first + i,
+      item: "item.rider_cart",
+      x,
+      y,
+      z: ON,
+      from,
+      t: 0.5,
+      speed: 4,
+      wind: 0,
+      behind: i < xs.length - 1 ? first + i + 1 : null,
+      slots: [],
+      riders: [],
+      throttle: 0,
+    }));
+  return [...train(1, [-9, -10, -11, -12], y0, "w"), ...train(5, [-13, -12, -11, -10], y1, "e")];
+}
 
 export const ISLAND_JOBS: Omit<Jobs, "dungeonZone" | "fights"> = {
   crate: V3.crate,
@@ -238,6 +320,21 @@ export function fullIsland(seed: number): {
   entities.push({ def: "te.shipping_crate", at: [V3.crate[0], V3.crate[1], ON] });
   for (const [x, y] of V3.sprinklers) entities.push({ def: "te.sprinkler_copper", at: [x, y, ON] });
 
+  // The v0.5 works: the Torque line and the loop of track.
+  const { line } = V5;
+  for (let x = line.from; x <= line.to; x++) {
+    const def = V5.machines[(x - line.from) % V5.machines.length] ?? "te.auto_sieve";
+    entities.push(
+      { def, at: [x, line.machines, ON] },
+      { def: "te.shaft", at: [x, line.shafts, ON] },
+    );
+  }
+  for (const [x, y] of V5.wheels) entities.push({ def: "te.waterwheel", at: [x, y, ON] });
+  entities.push({ def: "te.shaft", at: [V5.wheelShaft[0], V5.wheelShaft[1], ON] });
+  for (const [x, y] of V5.water) boxes.push({ block: "block.water", from: [x, y, ON] });
+  const track = loopTrack();
+  for (const piece of track) entities.push({ def: piece.def, at: [piece.at[0], piece.at[1], ON] });
+
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
   const zone = world.state.zones[zoneId];
@@ -280,6 +377,12 @@ export function fullIsland(seed: number): {
     ...entity,
     state: { ...entity.state, faucet: { open: true } },
   }));
+  for (const piece of track) {
+    patch(piece.at[0], piece.at[1], (entity) => ({
+      ...entity,
+      state: { ...entity.state, facing: piece.facing },
+    }));
+  }
   patch(V3.table[0], V3.table[1], (entity) =>
     entity.state.processor
       ? {
@@ -319,7 +422,10 @@ export function fullIsland(seed: number): {
 
   const island: GameState = {
     ...world.state,
-    zones: { ...world.state.zones, [zoneId]: { ...zone, tileEntities: stocked } },
+    zones: {
+      ...world.state.zones,
+      [zoneId]: { ...zone, tileEntities: stocked, carts: loopTrains(), nextCartId: 9 },
+    },
     blooms: 1,
     flags: { ...world.state.flags, "bloom.1": true },
     villagers,
@@ -339,6 +445,8 @@ export function fullIsland(seed: number): {
     jobs: { ...ISLAND_JOBS, dungeonZone: fights.zoneId, fights: fights.spots },
     counts: {
       machines: MACHINES.length + 1 + V3.furnaces.length,
+      torque: line.to - line.from + 1,
+      trains: 2,
       crops,
       nets,
       villagers: Object.keys(villagers).length,
