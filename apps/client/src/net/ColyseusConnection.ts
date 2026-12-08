@@ -5,6 +5,7 @@ import {
   parseServerMessage,
   rejectForCloseCode,
   serverMessages,
+  unpackStatuses,
   type JoinOptions,
   type PlayerPresence,
 } from "@azalea/protocol";
@@ -87,7 +88,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       down: player.down,
       hearts: player.hearts,
       maxHearts: player.maxHearts,
-      statuses: player.statuses ? player.statuses.split(",") : [],
+      ...statusFields(player.statuses),
     });
   });
   zone.drops.forEach((drop, id) => {
@@ -107,8 +108,17 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
   });
   zone.creatures.forEach((creature, id) => {
     const { def, x, y, h, facing, action, health } = creature;
-    const statuses = creature.statuses ? creature.statuses.split(",") : [];
-    snapshot.creatures.push({ id, def, x, y, h, facing, action, health, statuses });
+    snapshot.creatures.push({
+      id,
+      def,
+      x,
+      y,
+      h,
+      facing,
+      action,
+      health,
+      ...statusFields(creature.statuses),
+    });
   });
   zone.animals.forEach((animal, id) => {
     const { def, x, y, h, asleep, ready } = animal;
@@ -138,6 +148,12 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
 }
 
 /** GameConnection over a Colyseus room on the live server. */
+/** The ids and end ticks of a synced `statuses` field (issue #182). */
+export function statusFields(packed: string): { statuses: string[]; statusEnds: number[] } {
+  const all = unpackStatuses(packed);
+  return { statuses: all.map((one) => one.id), statusEnds: all.map((one) => one.untilTick) };
+}
+
 export function createColyseusConnection(serverUrl: string): GameConnection {
   const sdk = new ColyseusSDK(serverUrl);
 

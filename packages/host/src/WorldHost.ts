@@ -37,6 +37,7 @@ import {
   type RejectReason,
   type ServerMessage,
   type Vitals,
+  packStatuses,
 } from "@azalea/protocol";
 import {
   SIM_TICK_MS,
@@ -2556,7 +2557,7 @@ export class WorldHost {
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,
         down: player.combat.down !== null,
-        statuses: player.statuses.map((one) => one.id).join(","),
+        statuses: packStatuses(player.statuses),
       });
     }
 
@@ -2630,7 +2631,7 @@ export class WorldHost {
                 : "idle",
           ),
           health: Math.ceil((255 * creature.health) / Math.max(1, creature.maxHealth)),
-          statuses: creature.statuses.map((one) => one.id).join(","),
+          statuses: packStatuses(creature.statuses),
         });
       }
     }

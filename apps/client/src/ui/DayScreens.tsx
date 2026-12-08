@@ -2,7 +2,8 @@ import { balance, type StringKey } from "@azalea/content";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
-import { usePlay } from "../services";
+import { SIM_TICK_RATE } from "@azalea/sim";
+import { usePlay, useWorldView } from "../services";
 import { MORNING_MS, type SleepVote } from "../stores/play";
 import { Button } from "./controls";
 import {
@@ -50,6 +51,7 @@ export function SkyClock() {
       <ForecastLine forecast={sky.forecast} />
       <VitalsLine />
       <BuffsLine />
+      <StatusesLine />
       {woozy && (
         <p role="status" className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
           <Sprite id="ui.mark.woozy" scale={1} />
@@ -148,6 +150,46 @@ function BuffsLine() {
           <li key={held.id} className={`${frame} flex items-center gap-2 px-2 py-0.5 text-sm`}>
             <Sprite id={buffSprite(held.id, held.from)} scale={1} />
             <span>{t("ui.hud.buff", { name, time })}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Whole seconds until a status wears off, never below 1 while it is on. */
+export function statusSecondsLeft(untilTick: number, tick: number): number {
+  return Math.max(1, Math.ceil((untilTick - tick) / SIM_TICK_RATE));
+}
+
+/**
+ * What a fight left on us (issue #182): each status's icon and the seconds it
+ * has left, under the buffs, so it reads without a hover.
+ */
+function StatusesLine() {
+  const link = useWorldView((state) => state.link);
+  const tick = usePlay((state) => state.tick);
+  const me = link?.snapshot()?.players.find((one) => one.sessionId === link.sessionId);
+  const ids = me?.statuses ?? [];
+  if (ids.length === 0) return null;
+  return (
+    <ul aria-label={t("ui.hud.statuses")} className="flex flex-wrap justify-end gap-1">
+      {ids.map((id, index) => {
+        const def = lookups.status(id);
+        if (!def) return null;
+        const end = me?.statusEnds?.[index] ?? 0;
+        const seconds = end > 0 ? statusSecondsLeft(end, tick) : null;
+        const name = t(def.name as StringKey);
+        return (
+          <li
+            key={id}
+            aria-label={seconds === null ? name : t("ui.hud.status", { name, seconds })}
+            className={`${frame} flex items-center gap-1 px-1.5 py-0.5 text-sm tabular-nums`}
+          >
+            <Sprite id={def.icon} scale={1} />
+            {seconds !== null && (
+              <span aria-hidden="true">{t("ui.hud.seconds", { n: seconds })}</span>
+            )}
           </li>
         );
       })}
