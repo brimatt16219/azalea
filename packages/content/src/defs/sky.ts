@@ -8,6 +8,7 @@ import {
   defineTileEntity,
 } from "../define";
 import { ancientRuins } from "./ancientRuins";
+import { frostSpire } from "./frostSpire";
 import { duneAtoll } from "./duneAtoll";
 import { mushroomHollow } from "./mushroomHollow";
 
@@ -113,7 +114,7 @@ export const regions = [
  * Biome islands (5.6, D-149) come one a PR from row 13 on, each with its
  * map, its creatures and its boss.
  */
-export const islands = [mushroomHollow, duneAtoll, ancientRuins] as const;
+export const islands = [mushroomHollow, duneAtoll, ancientRuins, frostSpire] as const;
 
 // Drifting islands (5.7): small, seeded, and never built on.
 export const driftKinds = [

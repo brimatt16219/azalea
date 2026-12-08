@@ -1,5 +1,6 @@
 import { kitchenModifiers } from "./kitchen";
 import { townModifiers } from "./town";
+import { frostModifiers } from "./frostSpire";
 import { eddyModifiers } from "./eddy";
 import { defineModifier, defineSeason, defineWeather } from "../define";
 
@@ -31,6 +32,7 @@ export const modifiers = [
   }),
   ...kitchenModifiers,
   ...townModifiers,
+  ...frostModifiers,
   ...eddyModifiers,
 ] as const;
 

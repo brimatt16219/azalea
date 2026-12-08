@@ -1688,6 +1688,55 @@ export const quests = [
       icon: "item.copper_gear@clock",
     }),
   ),
+  // Atlas's survey of Frost Spire (5.6), in the same five steps.
+  defineQuest(
+    gale("frost_survey", "frost_landmarks", {
+      needs: ["cast_off"],
+      objectives: [{ count: "landmark:island.frost_spire", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 14],
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    gale("frost_survey", "frost_champions", {
+      needs: ["frost_landmarks"],
+      objectives: [
+        { count: "camp:room.frost_stag_camp", atLeast: 1 },
+        { count: "camp:room.frost_puff_camp", atLeast: 1 },
+      ],
+      items: { "item.frost_crystal": 3 },
+      pos: [1, 14],
+      icon: "item.twig_blade@frost",
+    }),
+  ),
+  defineQuest(
+    gale("frost_survey", "frost_halls", {
+      needs: ["frost_landmarks"],
+      objectives: [{ count: "soothed:creature.icewright", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 15],
+      icon: "item.seed_sling@snow",
+    }),
+  ),
+  defineQuest(
+    gale("frost_survey", "frost_king", {
+      needs: ["frost_halls"],
+      objectives: [{ count: "soothed:creature.rime_stag_king", atLeast: 1 }],
+      items: { "item.satchel_fine": 1, "item.frost_crystal": 4 },
+      pos: [2, 15],
+      icon: "item.great_puffbun_trophy@stag",
+    }),
+  ),
+  defineQuest(
+    gale("frost_survey", "frost_relics", {
+      needs: ["frost_landmarks"],
+      objectives: [{ count: "relic:island.frost_spire", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 14],
+      icon: "item.button_cap@bell",
+    }),
+  ),
   // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
   defineQuest(
     gale("far_islands", "eddy_ten", {

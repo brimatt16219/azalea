@@ -1380,13 +1380,17 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     } else if (!keeper.soothed.gives.some((one) => one.item === dungeon.keystone)) {
       report("schema", `${path}.keeper`, "gives the Keystone Seed when soothed");
     }
-    // A boss that hides needs places to hide (D-182), and one that dives a
-    // mound to bump into (D-183), in every room it is put.
+    // A boss that hides needs places to hide (D-182), one that dives a mound
+    // to bump into (D-183) and one that charges a pillar to run into (D-187),
+    // in every room it is put.
     for (const one of dungeon.floors.flatMap((floor) => floor.rooms)) {
       const room = rooms.find((r) => r.id === one.room);
       for (const spawn of room?.spawns ?? []) {
         const def = creatures.find((c) => c.id === spawn.creature);
-        const role = def?.hides?.in ?? def?.dives?.under;
+        const charge = [...(def?.attacks ?? []), ...(def?.phases ?? []).flatMap((p) => p.attacks)]
+          .map((attack) => attack.stuckOn)
+          .find((one) => one !== undefined);
+        const role = def?.hides?.in ?? def?.dives?.under ?? charge;
         if (!role || !room) continue;
         const pieces = room.rows
           .flatMap((row) => [...row])
@@ -1412,6 +1416,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       room: (id) => rooms.find((one) => one.id === id),
       role: roleOf,
       blocksMovement: (te) => fixturesById.get(te)?.blocksMovement === true,
+      slippery: (block) => blocks.some((one) => one.id === block && one.slippery === true),
       ...(ofIsland
         ? {
             isDock: (te: string) =>

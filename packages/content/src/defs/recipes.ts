@@ -18,6 +18,7 @@ import { torqueRecipes } from "./torque";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
 import { eddyRecipes } from "./eddy";
+import { TREASURE_ISLANDS } from "./treasure";
 
 const WORKBENCH = "station.workbench";
 
@@ -689,7 +690,7 @@ export const recipes = [
   trade("fennick", "stone_shovel", { out: ["item.stone_shovel", 1], pels: 60, perDay: 1 }),
   trade("fennick", "relic_stand", { out: ["item.relic_stand", 1], pels: 120, perDay: 2 }),
   // An island's treasure map, from 2 hearts (D-186).
-  ...(["mushroom_hollow", "dune_atoll", "ancient_ruins"] as const).map((island) =>
+  ...TREASURE_ISLANDS.map((island) =>
     trade("fennick", `treasure_map_${island}`, {
       out: [`item.treasure_map_${island}`, 1],
       pels: 200,

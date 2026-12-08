@@ -1751,6 +1751,7 @@ export const serverMessages = {
         "moss",
         "bramble",
         "cap",
+        "pillar",
       ])
       .nullable(),
   }),

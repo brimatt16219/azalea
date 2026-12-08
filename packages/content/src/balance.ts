@@ -31,6 +31,8 @@ export const balance = {
   player: {
     /** Tiles per second. */
     moveSpeed: 4,
+    /** Tiles per second a body slides on ice, cell to cell, until something stops it (v0.5, D-187). */
+    slideSpeed: 7,
     /** How far away a player can break, place and use things, in tiles. */
     reach: 4,
     /** The body reaches this far from its center to the east and the west. */
@@ -426,6 +428,9 @@ export const balance = {
      * Shifting sand (5.6, D-183): up this long, then sunk this long, every
      * piece of a room together; it shows it is sinking for the last part.
      */
+    /** A warm light held this near an ice pillar this long thaws it (Frost Spire, D-187). */
+    thawTiles: 1.5,
+    thawSec: 2.5,
     shiftUpSec: 4,
     shiftDownSec: 2,
     shiftWarnSec: 1,

@@ -232,6 +232,36 @@ const FISH = {
     sprite: "item.fish_ray@sun",
     flavors: { savory: 1, spicy: 1 },
   },
+  // Frost Spire's (5.6): a char of the Hot Springs, and two of its cold sky.
+  spring_char: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.frost_spire",
+    sprite: "item.fish@springchar",
+    flavors: { fresh: 1, savory: 1 },
+  },
+  ice_cod: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.frost_spire",
+    sprite: "item.fish@icecod",
+    flavors: { fresh: 2, savory: 1 },
+  },
+  aurora_eel: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.clear",
+    hours: NIGHT,
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.frost_spire",
+    sprite: "item.fish_long@aurora",
+    flavors: { sweet: 1, fresh: 2 },
+  },
 } as const satisfies Record<string, FishSpec>;
 
 type FishName = keyof typeof FISH;

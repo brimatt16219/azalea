@@ -601,6 +601,7 @@ export type SlingHit =
   | "moss"
   | "bramble"
   | "cap"
+  | "pillar"
   | null;
 
 export interface DungeonState {

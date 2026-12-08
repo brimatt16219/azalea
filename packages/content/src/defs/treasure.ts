@@ -8,7 +8,12 @@ import { defineItem, defineTileEntity } from "../define";
  */
 
 /** The islands that bury a chest, with the map that finds it. */
-export const TREASURE_ISLANDS = ["mushroom_hollow", "dune_atoll", "ancient_ruins"] as const;
+export const TREASURE_ISLANDS = [
+  "mushroom_hollow",
+  "dune_atoll",
+  "ancient_ruins",
+  "frost_spire",
+] as const;
 
 export const treasureItems = [
   ...TREASURE_ISLANDS.map((island) =>

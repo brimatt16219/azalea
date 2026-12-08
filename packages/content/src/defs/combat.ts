@@ -3,6 +3,7 @@ import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
 import { ruinsWeapons } from "./ancientRuins";
+import { frostWeapons } from "./frostSpire";
 import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
 
@@ -304,6 +305,7 @@ export const weapons = [
   ...hollowWeapons,
   ...duneWeapons,
   ...ruinsWeapons,
+  ...frostWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

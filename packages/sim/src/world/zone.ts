@@ -137,6 +137,8 @@ export interface ZoneView {
    * second at full share times its share. Undefined for no belt or a still one.
    */
   belt(x: number, y: number, z: number): { readonly dx: number; readonly dy: number } | undefined;
+  /** True when the block in the cell is slippery ice (v0.5, D-187): a step on it starts a slide. */
+  slippery?(x: number, y: number, z: number): boolean;
   readonly spawn: Zone["spawn"];
 }
 
@@ -212,6 +214,9 @@ export function zoneViewOf(source: ZoneViewSource): ZoneView {
       }
       const way = beltWay(entity.state.facing);
       return { dx: way[0] * share, dy: way[1] * share };
+    },
+    slippery(x, y, z) {
+      return source.defAt(x, y, z)?.slippery === true;
     },
     spawn: source.spawn,
   };

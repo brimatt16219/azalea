@@ -618,8 +618,8 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
   const seasonsOf = content.seasons;
 
   test("every fish can be caught in some place, season and hour (acceptance test 131)", () => {
-    // Fifteen of v0.3, three off Mushroom Hollow (v0.5, D-182) and three of Dune Atoll (D-183).
-    expect(allFish).toHaveLength(21);
+    // Fifteen of v0.3, three off Mushroom Hollow (v0.5, D-182), three of Dune Atoll (D-183), and three of Frost Spire (D-187).
+    expect(allFish).toHaveLength(24);
     for (const one of allFish) {
       const fishItem = item(one.item);
       expect(fishItem?.food?.group, one.id).toBe("fish");
