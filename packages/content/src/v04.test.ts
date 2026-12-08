@@ -400,7 +400,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
   test("a service for each villager of 5.17 at 3 hearts, Fern's and Odette's second at 6, Tally's thanks for anyone", () => {
     const at = (hearts: number) =>
       content.services.filter((one) => one.hearts === hearts).map((one) => one.villager);
-    expect(at(6)).toEqual(["villager.fern", "villager.odette"]);
+    // Fennick's dig joins them in Gale (D-186).
+    expect(at(6)).toEqual(["villager.fern", "villager.odette", "villager.fennick"]);
     expect(at(0)).toEqual(["villager.tally"]);
     // Fennick's appraisal joins them in Gale (5.1).
     expect(new Set(at(3)).size).toBe(10);

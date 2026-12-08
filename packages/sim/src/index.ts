@@ -69,3 +69,4 @@ export {
   tradePrice,
   weekOf,
 } from "./game/friendship";
+export * from "./game/treasure";

@@ -49,6 +49,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   thanks: "ask",
   dye: "dye",
   appraise: "relic",
+  dig: "ask",
 };
 
 /** Bag slots holding a relic, for Fennick to appraise. */

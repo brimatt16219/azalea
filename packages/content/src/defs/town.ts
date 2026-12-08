@@ -10,7 +10,7 @@ import {
   defineStructure,
   defineTileEntity,
 } from "../define";
-import type { ComponentDef, Objective, ServiceKind, StructureDef } from "../schema";
+import type { ComponentDef, LootTable, Objective, ServiceKind, StructureDef } from "../schema";
 
 /**
  * v0.4 stage C, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to 5.6, 5.17
@@ -488,6 +488,7 @@ function service<const Who extends string, const Kind extends ServiceKind>(
   hearts: number,
   pels: number,
   perDay = 1,
+  loot?: LootTable,
 ) {
   return defineService({
     id: `service.${who}.${kind}`,
@@ -498,6 +499,7 @@ function service<const Who extends string, const Kind extends ServiceKind>(
     hearts,
     pels,
     perDay,
+    ...(loot ? { loot } : {}),
   });
 }
 
@@ -517,4 +519,12 @@ export const services = [
   service("tally", "thanks", 0, 0, 24),
   // v0.5 (5.1): Fennick tells a relic's story and buys it for more.
   service("fennick", "appraise", 3, 0, 3),
+  // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
+  service("fennick", "dig", 6, 50, 1, {
+    rolls: [
+      { item: "item.satchel_common", min: 1, max: 1, chance: 1 },
+      { item: "item.old_gear", min: 1, max: 3, chance: 0.5 },
+      { item: "item.satchel_fine", min: 1, max: 1, chance: 0.2 },
+    ],
+  }),
 ] as const;

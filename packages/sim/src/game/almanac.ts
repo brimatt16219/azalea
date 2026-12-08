@@ -1,6 +1,7 @@
 import { wearBackpack } from "./storage";
 import { lanternShot } from "./lantern";
 import { slingShot } from "./sling";
+import { readMap } from "./treasure";
 import { HOME_ZONE, type ChainStepDef, type Objective, type QuestDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
@@ -454,6 +455,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);
   // The Ember Lantern's flame (5.12).
   if (use?.kind === "lantern" && zone) return lanternShot(draft, player, zone, use);
+  // A treasure map is read on its island (D-186).
+  if (use?.kind === "treasure_map") return readMap(draft, player, slot, use.island);
   // A chart of a sky region is read: its islands show in the clouds (v0.5, 5.5).
   if (use?.kind === "chart") {
     const flag = `charted.${use.region}`;

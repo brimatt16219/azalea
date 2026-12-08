@@ -759,7 +759,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               ? "ui.toast.fishOfDay"
               : def.kind === "appraise"
                 ? "ui.toast.appraised"
-                : undefined;
+                : def.kind === "dig"
+                  ? "ui.toast.digMarked"
+                  : undefined;
       if (!key) return;
       const story = def.kind === "appraise" && items[0] ? `${items[0]}.story` : undefined;
       addToast({
@@ -770,7 +772,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           story: story ? (en[story as StringKey] ?? "") : "",
         },
         // A dish or a fish shows with its sprite and name after the line.
-        item: def.kind === "soil_reading" ? null : (items[0] ?? null),
+        item: def.kind === "soil_reading" || def.kind === "dig" ? null : (items[0] ?? null),
         count: 0,
       });
     };

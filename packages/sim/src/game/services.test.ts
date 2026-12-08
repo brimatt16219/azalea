@@ -375,3 +375,26 @@ describe("Fennick appraises relics (5.1)", () => {
     expect(serve(shy, "service.fennick.appraise", { slot: 0 })).toBe("few_hearts");
   });
 });
+
+describe("Fennick's dig (D-186)", () => {
+  test("he buries something at home for today, and a shovel there digs it up once", () => {
+    const world = townWith(["villager.fennick"], 6, [{ item: "item.stone_shovel", count: 1 }]);
+    world.events = [];
+    expect(serve(world, "service.fennick.dig")).toBeUndefined();
+    const told = of(world, "service")[0]?.items[0] ?? "";
+    const [x, y] = told.split(",").map(Number);
+    if (x === undefined || y === undefined) throw new Error("no spot");
+    expect(world.player("ada").pels).toBe(5000 - 50);
+    world.patch("ada", {
+      selected: 0,
+      body: { ...world.player("ada").body, x: x + 1.5, y: y + 0.5 },
+    });
+    const at = { type: "interact", verb: "dig", x, y, z: 8 } as const;
+    expect(world.act("ada", at)).toBeUndefined();
+    expect(world.has("ada", "item.satchel_common")).toBe(1);
+    expect(world.act("ada", at)).toBe("wrong_target");
+    // Once a day.
+    world.patch("ada", { body: { ...world.player("ada").body, x: 1.5, y: 0.5 } });
+    expect(serve(world, "service.fennick.dig")).toBe("sold_out");
+  });
+});

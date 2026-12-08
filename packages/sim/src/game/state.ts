@@ -1112,7 +1112,9 @@ export type InteractVerb =
   /** Takes a zipline from its high post to the low one (5.8). */
   | "ride"
   /** Throws the grappling hook at a block and is pulled to it (5.8). */
-  | "grapple";
+  | "grapple"
+  /** Digs up a buried chest with a shovel in hand (D-186). */
+  | "dig";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1669,6 +1671,13 @@ export type GameEvent =
   /** Someone walked into a room nobody had entered: the map shows it as explored (issue #180). */
   | { readonly type: "roomFound"; readonly zoneId: string; readonly room: string }
   /** A trapped villager was freed; `by` are the players who were there (D-152). */
+  /** A treasure map marked its chest, or a buried chest was dug up (D-186). */
+  | {
+      readonly type: "treasure";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly kind: "marked" | "dug";
+    }
   | {
       readonly type: "freed";
       readonly zoneId: string;

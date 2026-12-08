@@ -93,6 +93,9 @@ export function dungeonNote(event: DungeonEvent, me: string | null): Note | null
       const name = lookups.villager(event.villager)?.name as StringKey | undefined;
       return name ? { key: "ui.toast.freed", vars: { name: t(name) } } : null;
     }
+    case "treasure":
+      if (event.profileId !== me) return null;
+      return { key: event.what === "marked" ? "ui.toast.mapRead" : "ui.toast.dugUp", vars: {} };
   }
 }
 
