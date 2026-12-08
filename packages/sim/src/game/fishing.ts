@@ -53,13 +53,17 @@ export function fishPlaceAt(zone: ZoneDraft, cell: Cell): FishPlace | undefined 
   return overVoid(zone, cell) ? "cloud" : undefined;
 }
 
-/** The fish that bite at a place right now: its season, weather and hour all fit (5.7). */
-export function fishHere(draft: Draft, place: FishPlace): FishDef[] {
+/**
+ * The fish that bite at a place right now: its season, weather and hour all
+ * fit (5.7), and an island's own fish only off that island (v0.5, 5.6).
+ */
+export function fishHere(draft: Draft, place: FishPlace, island?: string): FishDef[] {
   const season = seasonOf(draft)?.id;
   const hour = hourNow(draft);
   return draft.lookups.fish.filter(
     (fish) =>
       fish.where.includes(place) &&
+      (fish.island === undefined || fish.island === island) &&
       season !== undefined &&
       fish.seasons.includes(season) &&
       (fish.weather === undefined || fish.weather === draft.weather.today) &&
@@ -68,13 +72,23 @@ export function fishHere(draft: Draft, place: FishPlace): FishDef[] {
 }
 
 /** One fish, weighted by rarity, with the angler's luck added to the rare and legendary. */
-function drawFish(draft: Draft, player: Player, place: FishPlace): FishDef | undefined {
-  return drawFishWith(draft, place, Math.max(0, luckOf(draft, player)));
+function drawFish(
+  draft: Draft,
+  player: Player,
+  place: FishPlace,
+  island?: string,
+): FishDef | undefined {
+  return drawFishWith(draft, place, Math.max(0, luckOf(draft, player)), island);
 }
 
 /** One fish at a place, weighted by rarity, with some luck: an angler's, or none for a villager. */
-export function drawFishWith(draft: Draft, place: FishPlace, luck: number): FishDef | undefined {
-  const here = fishHere(draft, place);
+export function drawFishWith(
+  draft: Draft,
+  place: FishPlace,
+  luck: number,
+  island?: string,
+): FishDef | undefined {
+  const here = fishHere(draft, place, island);
   const weights = here.map((fish) => {
     const index = RARITIES.indexOf(fish.rarity);
     const base = draft.balance.fishing.rarityWeights[index] ?? 0;
@@ -160,7 +174,7 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
   player = { ...player, casts: { day, count } };
 
   const junky = count > rules.junkFreeCasts && draft.rng.chance(rules.junkChance);
-  const fish = junky ? undefined : drawFish(draft, player, place);
+  const fish = junky ? undefined : drawFish(draft, player, place, zone.island);
   const junk = fish ? null : (rules.junk[draft.rng.int(0, rules.junk.length - 1)] ?? null);
   const bait = player.inventory.some(
     (stack) => stack !== null && draft.lookups.item(stack.item)?.tags.includes("bait"),

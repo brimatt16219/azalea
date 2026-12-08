@@ -12,8 +12,11 @@ export type Facing = (typeof FACINGS)[number];
 export const PLAYER_ACTIONS = ["idle", "walk", "tool", "falling", "sleep", "sit"] as const;
 export type PlayerAction = (typeof PLAYER_ACTIONS)[number];
 
-/** What a creature is doing: standing, moving, or winding up an attack (v0.4). */
-export const CREATURE_ACTIONS = ["idle", "walk", "windup", "dizzy"] as const;
+/**
+ * What a creature is doing: standing, moving, or winding up an attack (v0.4),
+ * or hidden in a cap where nothing can see or hit it (v0.5, D-182).
+ */
+export const CREATURE_ACTIONS = ["idle", "walk", "windup", "dizzy", "hidden"] as const;
 export type CreatureAction = (typeof CREATURE_ACTIONS)[number];
 
 /** Where a character's fishing line is, as friends see it: none, waiting, bite or reeling (v0.3). */

@@ -2,6 +2,7 @@ import { hexColor, numColor } from "@azalea/art";
 import { balance } from "@azalea/content";
 import { SIM_TICK_RATE } from "@azalea/sim";
 import type Phaser from "phaser";
+import { CREATURE_ACTIONS } from "@azalea/protocol";
 import type { SyncedCreature } from "../net/GameConnection";
 import { lookups, type FightMessage } from "../net/WorldMirror";
 import {
@@ -243,19 +244,22 @@ export class CreatureLayer {
       // A short blink when struck: on and off twice.
       const struck =
         nowMs - view.hitAtMs < 240 && Math.floor((nowMs - view.hitAtMs) / 60) % 2 === 0;
+      // Hidden in a cap (the Mycelial Mother, D-182): nothing of it shows.
+      const hidden = CREATURE_ACTIONS[view.latest.action] === "hidden";
       view.image
         .setPosition(Math.round(px + lx), Math.round(py - pose.lift + ly))
         .setScale(pose.scaleX, pose.scaleY)
         .setRotation(pose.angle)
-        .setAlpha(struck ? 0.4 : 1)
+        .setAlpha(hidden ? 0 : struck ? 0.4 : 1)
         .setDepth(entityDepth(at.y, at.h));
       view.shadow
-        ?.setPosition(Math.round(px), Math.round(py))
+        ?.setVisible(!hidden)
+        .setPosition(Math.round(px), Math.round(py))
         .setDepth(entityDepth(at.y, at.h) - 0.5);
 
       // A bar only once it has been hurt, over its head.
       view.bar.clear();
-      if (view.latest.health < 255) {
+      if (view.latest.health < 255 && !hidden) {
         const height = view.image.visible ? view.image.displayHeight : TILE;
         const left = Math.round(px - BAR_W / 2);
         const top = Math.round(py - height - 4);

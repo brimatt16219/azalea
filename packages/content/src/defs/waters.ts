@@ -30,6 +30,8 @@ interface FishSpec {
   hours?: readonly [number, number];
   rarity: Rarity;
   difficulty: 1 | 2 | 3 | 4 | 5;
+  /** Only off this island's shores (v0.5, 5.6). */
+  island?: string;
   /** Its drawing: one of the fish shapes, or a ramp swap of one. */
   sprite: string;
   flavors: Food["flavors"];
@@ -170,6 +172,36 @@ const FISH = {
     sprite: "item.fish_ray@star",
     flavors: { fresh: 2, sweet: 1 },
   },
+  // Mushroom Hollow's three, off its edges (v0.5, 5.6).
+  cap_carp: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.mushroom_hollow",
+    sprite: "item.fish@capcarp",
+    flavors: { earthy: 1, savory: 1 },
+  },
+  glow_eel: {
+    where: "cloud",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.mushroom_hollow",
+    sprite: "item.fish_long@glow",
+    flavors: { savory: 2 },
+  },
+  spore_ray: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.rain",
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.mushroom_hollow",
+    sprite: "item.fish_ray@spore",
+    flavors: { earthy: 2, fresh: 1 },
+  },
 } as const satisfies Record<string, FishSpec>;
 
 type FishName = keyof typeof FISH;
@@ -184,6 +216,7 @@ export const fish = FISH_NAMES.map((name) => {
     seasons: [...spec.seasons],
     ...(spec.weather ? { weather: spec.weather } : {}),
     ...(spec.hours ? { hours: [spec.hours[0], spec.hours[1]] as [number, number] } : {}),
+    ...(spec.island ? { island: spec.island } : {}),
     rarity: spec.rarity,
     difficulty: spec.difficulty,
   });

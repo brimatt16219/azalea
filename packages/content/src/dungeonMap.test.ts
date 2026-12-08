@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { dungeonTileEntities } from "./defs/dungeons";
 import { mosswoodTileEntities } from "./defs/mosswood";
+import { hollowTileEntities } from "./defs/mushroomHollow";
 import { meadowShelfZone } from "./defs/meadowShelf";
 import { bridgeCost, walkDungeon, type MapLookups } from "./dungeonMap";
 import { checkReachability } from "./reachability";
@@ -75,7 +76,7 @@ function room(sketch: Sketch): RoomDef {
   };
 }
 
-const fixtures = [...dungeonTileEntities, ...mosswoodTileEntities];
+const fixtures = [...dungeonTileEntities, ...mosswoodTileEntities, ...hollowTileEntities];
 const look = (rooms: readonly RoomDef[]): MapLookups => ({
   room: (id) => rooms.find((one) => one.id === id),
   role: (te) =>

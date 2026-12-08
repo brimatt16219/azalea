@@ -1071,6 +1071,10 @@ export const balance = {
     grapple: 8,
     /** The hook pulls a player this fast, in tiles a second. */
     grappleSpeed: 16,
+    /** A bounce cap throws a player this many tiles (5.6). */
+    bounceTiles: 3,
+    /** And this fast, in tiles a second. */
+    bounceSpeed: 8,
     cloakGlide: 4,
     /** A glider loses one layer for this many tiles forward. */
     gliderTiles: 3,

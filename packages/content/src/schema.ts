@@ -825,6 +825,10 @@ export const FIXTURE_ROLES = [
   "moss",
   /** An island's waystone (5.6): touched once, it wakes for the world. */
   "waystone",
+  /** A bounce cap (5.6): used, it throws the player a few tiles the way they face. */
+  "bounce",
+  /** A cap a boss hides in (the Mycelial Mother, 5.6): the Ember Lantern burns its spores. */
+  "spore_cap",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -1982,6 +1986,8 @@ export const FishDefSchema = z.strictObject({
   hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(0).max(24)]).optional(),
   rarity: z.enum(["common", "uncommon", "rare", "legendary"]),
   difficulty: z.number().int().min(1).max(5),
+  /** It bites only off this island (v0.5, 5.6); a fish with none bites anywhere. */
+  island: IslandIdSchema.optional(),
 });
 export type FishDef = z.infer<typeof FishDefSchema>;
 
@@ -2202,6 +2208,24 @@ export const CreatureDefSchema = z.strictObject({
         attacks: z.array(CreatureAttackDefSchema).min(1),
       }),
     )
+    .optional(),
+  /**
+   * A boss that hides (the Mycelial Mother, 5.6, D-182): every `everySec` it
+   * goes into one of its room's pieces of role `in`, picked by the world's
+   * dice, and cannot be hit there. The others `puff` meanwhile, one after
+   * another. The Ember Lantern's flame on its piece brings it out dizzy for
+   * `dizzySec` (hits times `dizzyMul`), and on another burns that one's spores
+   * so it stops puffing. After `forSec` it comes out on its own.
+   */
+  hides: z
+    .strictObject({
+      in: z.enum(FIXTURE_ROLES),
+      everySec: z.number().positive(),
+      forSec: z.number().positive(),
+      puff: CreatureAttackDefSchema,
+      dizzySec: z.number().positive(),
+      dizzyMul: z.number().gt(1),
+    })
     .optional(),
   drops: LootTableSchema,
   soothed: z

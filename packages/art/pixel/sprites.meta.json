@@ -3091,6 +3091,16 @@
         "metal_3": "glow_1",
         "metal_4": "glow_2",
         "metal_5": "glow_3"
+      },
+      "capcarp": {
+        "water_1": "warm_1",
+        "water_2": "warm_2",
+        "water_3": "warm_3",
+        "water_4": "warm_4",
+        "metal_2": "skin_3",
+        "metal_3": "skin_4",
+        "metal_4": "skin_5",
+        "metal_5": "skin_6"
       }
     },
     "looks": [
@@ -3116,6 +3126,15 @@
         "metal_3": "grass_3",
         "metal_4": "grass_4",
         "metal_5": "grass_5"
+      },
+      "glow": {
+        "water_1": "leaf_1",
+        "water_2": "glow_1",
+        "water_3": "glow_2",
+        "metal_2": "leaf_3",
+        "metal_3": "glow_2",
+        "metal_4": "glow_3",
+        "metal_5": "glow_3"
       }
     },
     "looks": [
@@ -3131,6 +3150,14 @@
         "water_4": "glow_2",
         "metal_2": "glow_1",
         "metal_4": "glow_2"
+      },
+      "spore": {
+        "water_1": "petal_1",
+        "water_2": "petal_2",
+        "water_3": "petal_3",
+        "water_4": "petal_4",
+        "metal_2": "skin_4",
+        "metal_4": "skin_6"
       }
     },
     "looks": [
@@ -4774,6 +4801,17 @@
         "warm_2": "petal_2",
         "warm_3": "warm_2",
         "warm_4": "warm_3"
+      }
+    }
+  },
+  "te.spore_cap.idle": {
+    "variants": {
+      "burnt": {
+        "warm_1": "soil_1",
+        "warm_2": "soil_2",
+        "warm_3": "soil_3",
+        "metal_5": "stone_3",
+        "sky_3": "stone_4"
       }
     }
   }
