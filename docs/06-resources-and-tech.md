@@ -85,15 +85,19 @@ One generic solver. A network is a connected set of nodes of one kind. Each tick
 - Generators: stirling (burns fuel), solar panel (day, weather aware), lightning rod (storms), steam turbine (multiblock), Storm Engine (capstone).
 - Machines (faster, compact, upgradeable versions): pulverizer (2x ore), electric furnace, alloy smelter, centrifuge, compressor, enricher, fluid processor, charger.
 - Multi-step ore processing ladders: 2x (pulverize), 3x (wash then smelt), 4x (chemical bath, needs fluids).
-- Upgrade cards: speed, efficiency, capacity. Side configuration UI for input and output faces.
+- Upgrade cards: speed, efficiency, capacity. Side configuration UI for input and output faces. Backpacks and chests take cards too: magnet, restock, feeding, compacting, sorting, filter (v0.6, D-208).
+- **Cables and wires on poles** (inspired by Immersive Engineering): cables run on the ground inside a build; wires are strung between connectors on poles across the island and over sky, in three tiers joined by transformers (v0.6, D-205).
 - Ducts and pipes with filters, plus wireless item and fluid links late.
 
 ## The Archive (storage network)
 
-Inspired by Applied Energistics and Refined Storage.
+Inspired by Applied Energistics 2 and Refined Storage. Built in v0.10 Grand Works, on the Spark and signals of v0.6 (D-201).
 
-- Archive Core (uses Spark), Drives holding Storage Cells (1k, 4k, 16k, 64k item types and counts), Terminals (search, sort, craft from network), Importers and Exporters, Storage Bus (expose a chest), Pattern Encoder and Assemblers for autocrafting, Wireless Terminal item.
-- Channel limit per core tier keeps networks legible.
+- **Storage.** An Archive Core (uses Spark) and Drives holding Storage Cells (1k, 4k, 16k, 64k, each a number of item kinds and a total count). Terminals search, sort and take from the whole network. Importers and Exporters move items between the network and a machine's side. A Storage Bus exposes a chest or a drawer wall as part of the network.
+- **Devices, not channels.** Every device (drive, terminal, bus, importer, exporter, assembler, emitter, access point) counts against its core's cap. Core tiers I, II and III allow 16, 48 and 128 devices, and a core is upgraded in place. Cable needs no routing; a casual player never plans channels (owner, D-201).
+- **Autocrafting.** A Pattern Encoder writes a recipe (any station's, by engine 3) onto a blank pattern. Assemblers next to the network run crafting patterns; processing patterns send inputs to a machine and wait for its output. **Crafting cores** (a multiblock of storage and co-processor blocks around a core unit) plan and run jobs; more storage holds bigger jobs, more co-processors run steps at once. Ask the terminal for 64 of anything with a pattern and the network crafts every step, showing what is missing before it starts.
+- **Its own resource chain.** **Echo quartz** grows on budding echo quartz blocks, found inside **fallen stars**: rare drifting islands that crash into a region's sky (a drift kind, D-162) and hold the four **inscriber presses**. A growth accelerator on Spark speeds the buds; echo dust in water grows seeds into crystals. The **inscriber** presses echo quartz, Tender's brass and spark dust into the three **circuits** (logic, reckoning and making) that every Archive part needs. Budding blocks never wear out, so the chain is endless and gentle (rule 5).
+- **Wireless and emitters.** A wireless access point gives a wireless terminal a range (16 tiles, more with boosters); the terminal is an item that works anywhere in range. A **level emitter** sends a signal (chapter 06's signals) while a stock is above or below a count, and can ask for crafting on demand when it falls.
 - Shared by the whole world. An access log shows who withdrew what, to keep co-op friendly.
 
 ## Multiblocks (engine 1 patterns)

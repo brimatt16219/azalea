@@ -28,6 +28,10 @@
 - Friendly fire is off. Healing food can be used any time.
 - Defeated creatures "poof" into petals and drift off. No gore.
 
+## Gems and rarity (v0.7, D-202)
+
+Inspired by Apotheosis. A weapon or an accessory found in a chest, a camp or on a boss rolls a **rarity** (common, fine, rare, wondrous) that adds one to three small bonuses from its class's list, and may have **gem sockets** (up to 2). **Gems** are found by mining and sieving deep stone and in dungeons; set in a socket, a gem gives a stat (a ruby more power, a sapphire a slower cooldown, an amethyst a little healing). Gems can be taken out again at Odette's anvil for a few Pels, never broken. A weapon stays itself: nothing evolves into another weapon (D-098), and crafted weapons keep their stars instead of a rarity.
+
 ## Death and falling (forgiving)
 
 - At 0 health or on falling into the void: the character wakes at their bed (or the Azalea), keeps every item, loses 5 percent of carried Pels (cap 500), and has the **woozy** debuff (minus 20 percent move and work speed) for 2 in-game hours.

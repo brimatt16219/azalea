@@ -31,6 +31,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 | The third milestone (Forge and Kitchen) | `docs/24-milestone-v0.3-spec.md` |
 | The fourth milestone (Town) | `docs/25-milestone-v0.4-spec.md` |
 | The fifth milestone (Gale) | `docs/26-milestone-v0.5-spec.md` |
+| The sixth milestone (Spark and Signals) | `docs/27-milestone-v0.6-spec.md` |
 | M0 Foundation plan, pinned versions | `docs/21-milestone-m0-plan.md` |
 | Deploying, environments, rolling back | `docs/22-deploy-runbook.md` |
 
