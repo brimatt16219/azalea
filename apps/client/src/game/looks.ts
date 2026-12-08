@@ -91,6 +91,8 @@ export function tileEntityLook(
   }
   if (state.foundry?.working) sprite = looks["working"] ?? sprite;
   if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
+  // A sky-boat dock shows the boat waiting at it (5.5).
+  if (state.boats) sprite = looks["boat"] ?? sprite;
   // A dungeon piece names its look: a chest opened, a mural stone found (6.9).
   if (state.fixture?.look) sprite = looks[state.fixture.look] ?? sprite;
   // A dyed piece wears its dye's look (5.10), when one is drawn.

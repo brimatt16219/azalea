@@ -22,6 +22,8 @@ import type {
   SkillState,
   VillagerJob,
   Vitals,
+  SkyView,
+  VoyageView,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
@@ -48,6 +50,7 @@ import {
   type TalkAnswer,
 } from "../net/WorldMirror";
 import { haptic } from "../haptics";
+import { landmarkName, placeName } from "../ui/chart";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { attackCooldownMs } from "../ui/weapons";
 import { heartsFrom, sceneLines } from "../game/friends";
@@ -70,6 +73,14 @@ export type DevCommand = DevPayload extends infer P
 type CartMessage = Extract<ClientMessage, { type: "cart" }>["payload"];
 export type CartPayload = CartMessage extends infer P
   ? P extends CartMessage
+    ? Omit<P, "seq">
+    : never
+  : never;
+
+/** The `boat` message, and what it asks without the seq the store adds. */
+type BoatMessage = Extract<ClientMessage, { type: "boat" }>["payload"];
+export type BoatPayload = BoatMessage extends infer P
+  ? P extends BoatMessage
     ? Omit<P, "seq">
     : never
   : never;
@@ -130,7 +141,12 @@ export type PlayPanel =
   /** The pup's bag, open like a chest (5.9). */
   | { kind: "pupBag" }
   /** A cart and what can be done with it (v0.5, 5.4). */
-  | { kind: "cart"; cart: number };
+  | { kind: "cart"; cart: number }
+  /**
+   * The sky chart (11.1): regions, islands and their counts. From a boat at a
+   * dock the helmsman picks where it goes; from the world menu it only shows.
+   */
+  | { kind: "chart"; boat: boolean };
 
 /** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
 export type Wardrobe = Omit<
@@ -354,6 +370,14 @@ export interface PlayState {
   setRide(ride: RideView | null): void;
   /** Does something with a cart: board, leave, couple, uncouple or push (5.4). */
   cartOp(op: CartPayload): void;
+  /** The sky chart, the voyage we are on and the boat we sit in (5.5 to 5.7). */
+  skyChart: SkyView;
+  voyage: VoyageView | null;
+  aboard: { x: number; y: number; z: number; helm: boolean } | null;
+  /** The zone we stand in. */
+  zoneId: string | null;
+  /** Gets in or out of a sky-boat, or as its helmsman sets off (5.5). */
+  boatOp(op: BoatPayload): void;
   /** A verb at a cart's cell: wind it by hand, put the stack in hand into it, pick it up. */
   cartVerb(verb: "work" | "deposit" | "collect", cell: Cell): void;
   /** Build mode as the action layer has it (11.2), for the toolbar. */
@@ -600,6 +624,10 @@ const rest = {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 0, projects: 0 },
   },
   caravan: null,
+  skyChart: { region: "region.home_skies", islands: [], drifting: [] },
+  voyage: null,
+  aboard: null,
+  zoneId: null,
   huntMine: 0,
   draughts: null,
   jobs: [],
@@ -935,6 +963,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           festival: mirror.festival,
           rating: mirror.rating,
           caravan: mirror.caravan,
+          skyChart: mirror.skyChart,
+          voyage: mirror.voyage,
+          aboard: mirror.aboard,
+          zoneId: mirror.zoneId,
           jobs: mirror.jobs,
           devTools: mirror.devTools,
           // The welcome may come before we attach: what it set is read here too.
@@ -982,6 +1014,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   festival: mirror.festival,
                   rating: mirror.rating,
                   caravan: mirror.caravan,
+                  skyChart: mirror.skyChart,
+                  voyage: mirror.voyage,
+                  aboard: mirror.aboard,
+                  zoneId: mirror.zoneId,
                   jobs: mirror.jobs,
                   devTools: mirror.devTools,
                   quests: mirror.quests,
@@ -1359,12 +1395,60 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "dungeon":
               case "zone":
-                set({ inDungeon: mirror.dungeon !== null, dungeon: mirror.dungeon });
+                set({
+                  inDungeon: mirror.dungeon !== null,
+                  dungeon: mirror.dungeon,
+                  zoneId: mirror.zoneId,
+                });
                 // A site is placed at home: going elsewhere stops placing one.
                 if (change.kind === "zone" && get().placing) get().placeProject(null);
                 if (change.kind === "zone" && get().assigning) get().assignJob(null);
                 if (change.kind === "zone" && get().servicePick) get().pickForService(null);
                 return;
+              case "skyChart":
+                set({ skyChart: mirror.skyChart });
+                return;
+              case "aboard": {
+                const { aboard } = mirror;
+                set({ aboard });
+                // In a boat at a dock the chart opens to pick where it goes; out again it closes.
+                const panel = get().panel;
+                if (aboard && panel?.kind !== "chart")
+                  set({ panel: { kind: "chart", boat: true } });
+                if (!aboard && panel?.kind === "chart" && panel.boat) set({ panel: null });
+                return;
+              }
+              case "voyage": {
+                const panel = get().panel;
+                set({
+                  voyage: mirror.voyage,
+                  aboard: null,
+                  ...(panel?.kind === "chart" ? { panel: null } : {}),
+                });
+                return;
+              }
+              case "pocket":
+                set({ voyage: mirror.voyage });
+                addToast({ ...PLAIN, key: "ui.toast.pocket", vars: {} });
+                return;
+              case "landed": {
+                set({ voyage: null });
+                const name = placeName(change.to, mirror.skyChart);
+                if (change.found)
+                  addToast({ ...PLAIN, key: "ui.toast.islandFound", vars: { name } });
+                else addToast({ ...PLAIN, key: "ui.toast.landed", vars: { name } });
+                return;
+              }
+              case "islandNews": {
+                const { news } = change;
+                if (news.kind === "waystone") {
+                  addToast({ ...PLAIN, key: "ui.toast.waystone", vars: {} });
+                } else {
+                  const landmark = landmarkName(news.island, news.landmark);
+                  addToast({ ...PLAIN, key: "ui.toast.landmark", vars: { name: landmark } });
+                }
+                return;
+              }
               case "docked": {
                 const name = islandName(change.dungeon);
                 if (name) addToast({ ...PLAIN, key: "ui.toast.docked", vars: { name: en[name] } });
@@ -2051,6 +2135,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setStroke: (stroke) => set({ stroke }),
       setStick: (stick) => set({ stick }),
       setRide: (ride) => set({ ride }),
+      boatOp(op) {
+        if (!link) return;
+        link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });
+      },
       cartOp(op) {
         if (!link) return;
         link.send({ type: "cart", payload: { seq: link.nextSeq(), ...op } as CartMessage });

@@ -106,7 +106,7 @@ export function fixtureRoleOf(draft: Draft, te: string): string | undefined {
   return fixtureRole(draft.lookups, te);
 }
 
-function fixtureRole(lookups: GameLookups, te: string): string | undefined {
+export function fixtureRole(lookups: GameLookups, te: string): string | undefined {
   const def = lookups.tileEntityDef(te);
   const fixture = def?.components.find((one) => one.kind === "fixture");
   return fixture?.kind === "fixture" ? fixture.role : undefined;

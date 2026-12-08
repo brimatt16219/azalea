@@ -231,6 +231,17 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
         {t("ui.menu.island")}
       </Button>
 
+      <Button
+        quiet
+        className="mt-2 w-full"
+        onClick={() => {
+          setMenuOpen(false);
+          openPanel({ kind: "chart", boat: false });
+        }}
+      >
+        {t("ui.menu.chart")}
+      </Button>
+
       <FilterSetting />
 
       <Button quiet className="mt-5 w-full" onClick={() => setControls(true)}>

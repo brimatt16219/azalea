@@ -136,3 +136,35 @@ describe("the grappling hook on the wire (5.8)", () => {
     expect(rig.host.state.players.get("ada")?.body).toMatchObject({ x: 10.5, y: 2.5, h: 18 });
   });
 });
+
+describe("aboard and the chart's counts on the wire (5.5, 11.1)", () => {
+  test("sitting in the boat tells us the helm, getting out tells us nothing is held", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    const bo = await rig.join("bo");
+    ada.send("place", { slot: 0, x: DX, y: DY, z: DZ });
+    expect(ada.send("boat", { op: "board", x: DX, y: DY, z: DZ })).toBeUndefined();
+    expect(ada.got("aboard").at(-1)?.at).toEqual({ x: DX, y: DY, z: DZ, helm: true });
+    rig.runUntil(() => true, 2);
+    expect(bo.send("boat", { op: "board", x: DX, y: DY, z: DZ })).toBeUndefined();
+    expect(bo.got("aboard").at(-1)?.at).toEqual({ x: DX, y: DY, z: DZ, helm: false });
+    // Ada gets out, and Bo has the helm.
+    expect(ada.send("boat", { op: "leave" })).toBeUndefined();
+    expect(ada.got("aboard").at(-1)?.at).toBeNull();
+    expect(bo.got("aboard").at(-1)?.at).toEqual({ x: DX, y: DY, z: DZ, helm: true });
+  });
+
+  test("a found island's completion comes with the sky", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    ada.send("place", { slot: 0, x: DX, y: DY, z: DZ });
+    ada.send("boat", { op: "board", x: DX, y: DY, z: DZ });
+    ada.send("boat", { op: "set", to: { kind: "drift", id: "d1" } });
+    rig.runUntil(() => ada.got("landed").length > 0, 2000);
+    // A drift is not an island: nothing to count yet, and every island listed has its counts.
+    for (const island of ada.got("sky").at(-1)?.islands ?? []) {
+      expect(island.completion.boss[1]).toBe(1);
+    }
+    expect(ada.got("aboard").at(-1)?.at).toBeNull();
+  });
+});
