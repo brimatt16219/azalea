@@ -289,6 +289,8 @@ export const en = {
   "ui.prompt.plantSeasons": "Plant (grows in {seasons})",
   "ui.note.resting": "Resting until {season}",
   "ui.note.willRest": "Out of season: it will rest until {season}",
+  "ui.note.restingDays": "Resting until {season}, {days} days away",
+  "ui.note.willRestDays": "Out of season: it will rest until {season}, {days} days away",
   "ui.prompt.helperIn": "Let the {name} move in",
   "ui.prompt.helperOut": "Take the {name} out",
   "ui.prompt.feed": "Feed it {name}",
