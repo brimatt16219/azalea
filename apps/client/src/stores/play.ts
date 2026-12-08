@@ -468,7 +468,7 @@ export interface PlayState {
   pet: Pet | null;
   petOpen: boolean;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
-  down: { untilMs: number } | null;
+  down: { untilMs: number; totalMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
   weaponReady: Readonly<Record<string, { fromMs: number; untilMs: number }>>;
   /** Moves a weapon or an accessory between the bag and its own slots. */
@@ -1055,7 +1055,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   });
                 }
                 if (message.type === "down" && message.payload.profileId === me.profileId) {
-                  set({ down: { untilMs: nowMs + balance.combat.downSec * 1000 } });
+                  const ms = message.payload.seconds * 1000;
+                  set({ down: { untilMs: nowMs + ms, totalMs: ms } });
                 }
                 if (message.type === "revived" && message.payload.profileId === me.profileId) {
                   set({ down: null });
@@ -1098,6 +1099,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 if (change.reason === "thanks" && change.gained > 0) {
                   addToast({ ...PLAIN, key: "ui.toast.thanks", vars: { pels: change.gained } });
+                }
+                if (change.reason === "creature" && change.gained > 0) {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.creaturePels",
+                    vars: { pels: change.gained },
+                  });
                 }
                 if (change.reason === "order" && change.gained > 0) {
                   addToast({ ...PLAIN, key: "ui.toast.orderPaid", vars: { pels: change.gained } });

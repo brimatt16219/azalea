@@ -118,15 +118,35 @@ function WeaponBars() {
   );
 }
 
-/** Down in a fight (6.8): a friend nearby helps us up, or we wake by ourselves. */
-function DownLine() {
+/**
+ * Down in a fight (6.8, #184): the screen dims under a warm card with the
+ * wait. It takes no input, so a friend's help, the chat and the menu all
+ * still work, and it goes when we wake or are helped up.
+ */
+function DownScreen() {
   const down = usePlay((state) => state.down);
   const now = useNow(down !== null, 250);
   if (!down) return null;
+  const left = downSecondsLeft(down, now);
+  const share =
+    down.totalMs > 0 ? Math.min(1, Math.max(0, 1 - (down.untilMs - now) / down.totalMs)) : 1;
   return (
-    <p role="status" className={`${frame} px-2 py-0.5 text-center`}>
-      {t("ui.fight.down", { seconds: downSecondsLeft(down, now) })}
-    </p>
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink-1/45 p-4">
+      <div
+        role="status"
+        className={`${frame} flex w-72 max-w-full flex-col items-center gap-1 px-4 py-3 text-center`}
+      >
+        <p className="text-lg">{t("ui.fight.downTitle")}</p>
+        <p>{t("ui.fight.downSafe")}</p>
+        <p className="text-2xl" aria-live="off">
+          {t("ui.fight.downWake", { seconds: left })}
+        </p>
+        <div className="h-2 w-full bg-ink-1">
+          <div className="h-full bg-glow-1" style={{ width: `${Math.round(share * 100)}%` }} />
+        </div>
+        <p className="text-sm">{t("ui.fight.downFriend")}</p>
+      </div>
+    </div>
   );
 }
 
@@ -445,6 +465,8 @@ export function Hud() {
         <Toasts />
       </div>
 
+      <DownScreen />
+
       {/* A craft minigame has its own button, and the world rests meanwhile. */}
       {device === "touch" && !playing && <TouchControls />}
       <BuildBar side />
@@ -454,7 +476,6 @@ export function Hud() {
         <PlacingLine />
         <AssigningLine />
         <ServicePickLine />
-        <DownLine />
         <NoteLine />
         <div className="flex flex-wrap items-center justify-center gap-1">
           <AimLine />

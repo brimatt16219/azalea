@@ -1521,7 +1521,8 @@ export const serverMessages = {
   }),
   /** A creature at 0 health calms and goes (D-107). */
   soothed: z.strictObject({ creature: creatureKey, def: CreatureIdSchema, x: coord, y: coord }),
-  down: z.strictObject({ profileId: id }),
+  /** Gone down, waking in `seconds` unless a friend comes (#184). */
+  down: z.strictObject({ profileId: id, seconds: z.number().int().min(1).max(600) }),
   /** Back up: by a friend, or `by` null when they woke at the entrance. */
   revived: z.strictObject({ profileId: id, by: id.nullable() }),
   /** A creature sits dizzy until a tick (a yawn met, the end of a roll). */
@@ -1793,6 +1794,7 @@ export const serverMessages = {
       "thanks",
       "cafe",
       "festival",
+      "creature",
     ]),
   }),
   /**

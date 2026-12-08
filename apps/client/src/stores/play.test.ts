@@ -1286,10 +1286,10 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
     const ready = state().weaponReady["weapon.twig_blade"];
     expect(ready && ready.untilMs - ready.fromMs).toBe(900);
 
-    mirror.apply({ type: "down", payload: { profileId: "p2" } });
+    mirror.apply({ type: "down", payload: { profileId: "p2", seconds: 20 } });
     expect(state().down).toBeNull();
-    mirror.apply({ type: "down", payload: { profileId: "p1" } });
-    expect(state().down).not.toBeNull();
+    mirror.apply({ type: "down", payload: { profileId: "p1", seconds: 40 } });
+    expect(state().down?.totalMs).toBe(40_000);
     mirror.apply({ type: "revived", payload: { profileId: "p1", by: "p2" } });
     expect(state().down).toBeNull();
 

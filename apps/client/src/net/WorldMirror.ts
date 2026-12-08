@@ -98,7 +98,8 @@ export type MirrorChange =
         | "service"
         | "thanks"
         | "cafe"
-        | "festival";
+        | "festival"
+        | "creature";
     }
   /** Our own fishing line changed (6.8). */
   | { kind: "fishing" }

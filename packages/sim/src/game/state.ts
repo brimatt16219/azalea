@@ -140,7 +140,8 @@ export type WalletReason =
   | "service"
   | "thanks"
   | "cafe"
-  | "festival";
+  | "festival"
+  | "creature";
 
 /**
  * What a service works on (5.17): a bag slot or a weapon slot, a cell (a
@@ -1469,7 +1470,13 @@ export type GameEvent =
       readonly x: number;
       readonly y: number;
     }
-  | { readonly type: "down"; readonly zoneId: string; readonly profileId: string }
+  | {
+      readonly type: "down";
+      readonly zoneId: string;
+      readonly profileId: string;
+      /** How long until they wake, by the fight they went down in (#184). */
+      readonly seconds: number;
+    }
   /** Back up: revived by a friend, or woke alone when the time was up (`by` null). */
   | {
       readonly type: "revived";
