@@ -214,6 +214,17 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
         className="mt-2 w-full"
         onClick={() => {
           setMenuOpen(false);
+          openPanel({ kind: "map" });
+        }}
+      >
+        {t("ui.map.title")}
+      </Button>
+
+      <Button
+        quiet
+        className="mt-2 w-full"
+        onClick={() => {
+          setMenuOpen(false);
           openPanel({ kind: "island" });
         }}
       >

@@ -27,6 +27,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - Going down shows a "Worn out!" screen with a countdown. Everything you carry is safe. With a friend standing to help you up, the wait is 20 seconds, 30 near a mini-boss and 40 near a Keeper (20 with Assist on). Alone, or with every friend down, it is only 5 seconds.
 - A crop resting out of season says how many days are left until its season, and so does a seed that would rest if planted now.
 - A dungeon has no map until its map is found. Once anyone finds it, the whole group sees every room of the floor: rooms nobody has walked into yet are a dim outline, explored ones are filled in, and calm ones are green.
+- A map of the island, under Map in the menu: the island from above in each block's own colors, lighter the higher it stands, redrawn as soon as anyone builds or breaks something, with you and every friend on it as dots that move as you walk.
 
 ## v0.4 Town
 

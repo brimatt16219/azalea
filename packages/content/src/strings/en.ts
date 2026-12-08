@@ -2763,6 +2763,8 @@ export const en = {
   "ui.map.here": "You are here",
   "ui.map.cleared": "Calm",
   "ui.map.explored": "Explored",
+  "ui.map.island": "The island from above, as it is right now.",
+  "ui.map.you": "You",
   "ui.map.unknown": "Not yet explored",
   "ui.toast.assistOn": "Assist is on: bosses go easier.",
   "ui.toast.assistOff": "Assist is off.",
