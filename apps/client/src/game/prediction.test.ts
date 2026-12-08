@@ -204,4 +204,8 @@ describe("other players (7.5)", () => {
     unbanded.step({ ...LEFT, dodge: true }, view);
     expect(after).toBeLessThan(unbanded.body.dodgeCooldownMs ?? 0);
   });
+  test("a Gust Cloak's glide is part of the pace, as the host counts it (D-195)", () => {
+    expect(paceOf([{ stat: "glide", op: "add", value: 4 }]).glide).toBe(4);
+    expect(paceOf([{ stat: "moveSpeed", op: "mul", value: 1.1 }]).glide).toBeUndefined();
+  });
 });

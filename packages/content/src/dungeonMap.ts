@@ -1,4 +1,5 @@
 import { BEAM_WAYS, traceBeam, type BeamCell, type BeamWay } from "./beam";
+import { blownDoors, type GustCell } from "./gust";
 import {
   ITEM_PUZZLES,
   SCREEN,
@@ -250,6 +251,7 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       beam: "crystal",
       thaw: "ice_pillar",
       cool: "cool_vent",
+      gust: "gust_door",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -262,6 +264,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       if (given < plates - 1) {
         report(`${path}.puzzle`, `${plates} plates need ${plates - 1} blocks for one player`);
       }
+    }
+    if (kind === "gust" && !gustSolvable(room, look)) {
+      report(`${path}.puzzle`, "no way the weather vane points blows every gust door open");
     }
     if (kind === "beam" && !beamSolvable(room, look)) {
       report(`${path}.puzzle`, "no way of turning the statues lights every crystal");
@@ -446,6 +451,31 @@ export function beamSolvable(room: RoomDef, look: MapLookups): boolean {
     if (crystals.every(([x, y]) => lit.has(`${x},${y}`))) return true;
   }
   return false;
+}
+
+/**
+ * Whether one way of a gust room's wind blows every gust door open at once
+ * (D-195): the room needs a vane and a fan, and the four ways are tried.
+ */
+export function gustSolvable(room: RoomDef, look: MapLookups): boolean {
+  const fans = piecesOf(room, look, "gust_fan");
+  const doors = piecesOf(room, look, "gust_door");
+  if (fans.length === 0 || doors.length === 0 || piecesOf(room, look, "vane").length === 0) {
+    return false;
+  }
+  const { w, h } = sizeOf(room);
+  const cellAt = (x: number, y: number): GustCell => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return "stop";
+    const te = teAt(room, x, y);
+    const role = te === undefined ? undefined : look.role(te);
+    if (role === "gust_door") return "door";
+    if (te !== undefined && look.blocksMovement(te)) return "stop";
+    return cellKind(room, x, y) === "wall" ? "stop" : "open";
+  };
+  return BEAM_WAYS.some((way) => {
+    const blown = blownDoors(fans, way, cellAt);
+    return doors.every(([x, y]) => blown.has(`${x},${y}`));
+  });
 }
 
 /**

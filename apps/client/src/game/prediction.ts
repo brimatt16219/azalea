@@ -16,6 +16,8 @@ type Effect = ModifierDef["effects"][number];
 export interface Pace {
   readonly speed: number;
   readonly cooldown: number;
+  /** Tiles a glide reaches over a gap (the Gust Cloak, D-195), 0 for none. */
+  readonly glide?: number;
 }
 
 /** One stat as a factor of plain, the way the host's `factorOf` works it out. */
@@ -36,7 +38,14 @@ function factor(effects: readonly Effect[], stat: string): number {
  * works it out, so a slow or a feather sash never makes the body snap back.
  */
 export function paceOf(effects: readonly Effect[]): Pace {
-  return { speed: factor(effects, "moveSpeed"), cooldown: factor(effects, "dodgeCooldown") };
+  let glide = 0;
+  for (const effect of effects)
+    if (effect.stat === "glide" && effect.op === "add") glide += effect.value;
+  return {
+    speed: factor(effects, "moveSpeed"),
+    cooldown: factor(effects, "dodgeCooldown"),
+    ...(glide > 0 ? { glide } : {}),
+  };
 }
 
 export const PLAIN_PACE: Pace = { speed: 1, cooldown: 1 };
@@ -112,9 +121,10 @@ function onBelt(body: Body, view: ZoneView): boolean {
   return view.belt(Math.floor(body.x), Math.floor(body.y), body.h / 2) !== undefined;
 }
 
-function rollOf(body: Body): Pick<Body, "dodge" | "dodgeCooldownMs" | "slide"> {
+function rollOf(body: Body): Pick<Body, "dodge" | "dodgeCooldownMs" | "slide" | "glide"> {
   return {
     ...(body.slide ? { slide: body.slide } : {}),
+    ...(body.glide ? { glide: body.glide } : {}),
     ...(body.dodge ? { dodge: body.dodge } : {}),
     ...(body.dodgeCooldownMs !== undefined ? { dodgeCooldownMs: body.dodgeCooldownMs } : {}),
   };
@@ -131,13 +141,14 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // An attack let go is sent once more, so the host stops swinging too.
   let wasAttacking = false;
 
-  const at = ({ speed, cooldown }: Pace): MoveConfig =>
-    speed === 1 && cooldown === 1
+  const at = ({ speed, cooldown, glide = 0 }: Pace): MoveConfig =>
+    speed === 1 && cooldown === 1 && glide === 0
       ? config
       : {
           ...config,
           moveSpeed: config.moveSpeed * speed,
           dodge: { ...config.dodge, cooldownSec: config.dodge.cooldownSec * cooldown },
+          glideTiles: glide,
         };
 
   const samePlace = (a: Pick<Body, "x" | "y" | "h">, b: HostPosition) =>
@@ -163,6 +174,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       // and a slide on ice goes on through inputs with no direction (D-187).
       const busy =
         body.slide !== undefined ||
+        body.glide !== undefined ||
         body.pauseMs > 0 ||
         body.fallMs > 0 ||
         (body.dodge?.ms ?? 0) > 0 ||

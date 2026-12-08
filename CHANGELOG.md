@@ -51,6 +51,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - The block you aim at is marked on its top and on its front separately, a square on the top and a mark the size of the front below it, instead of one tall box. Breaking cracks both faces. Slabs get edges like full blocks, and every front is a shade darker than its top, so leaves, logs and planks show where the top ends.
 - Ember Crag, the fifth island, out in the Storm Belt: 25 areas of ash, basalt columns and lava falls, camps led by the cinder hound and the slag matriarch, ember coal seams, fire pepper and ember bloom, three fish that love the heat, and the Cinder Deep under it. Cool the vents with a water bucket (it stays full) to open the way, take the Cinder Torch from Ashback, and soothe Old Smolder by drawing him onto a cooled vent, where his scales give way.
 - The iron mesh: finer than copper, and while home sails the Storm Belt the dust through it turns up skysilver. Greta spars with you once a day for Combat XP and tempers skysilver weapons (Odette leaves those to her), with ember coal for the last two levels.
+- The Roost's rules, ready for the Storm Reef: a cloak that glides you over a gap of up to 4 tiles to the ground across (and never leaves you over the sky), an updraft where you land, gust fans whose wind blows the way a weather vane points and opens the doors it reaches, a wingbeat that pushes everyone near unless they stand behind cover (never off an edge), and the first sieve that counts when it works with nobody beside it.
 
 ## v0.4 Town
 

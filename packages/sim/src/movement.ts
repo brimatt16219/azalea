@@ -32,6 +32,17 @@ export interface Body {
    * the ice ends. Absent: none.
    */
   readonly slide?: { readonly dx: -1 | 0 | 1; readonly dy: -1 | 0 | 1 };
+  /**
+   * A glide over a gap (the Gust Cloak, D-195): the way it goes, the tiles
+   * left to the middle of the cell it lands in, and the height it lands at.
+   * It starts only when that cell is in reach, so it never ends over the void.
+   */
+  readonly glide?: {
+    readonly dx: -1 | 0 | 1;
+    readonly dy: -1 | 0 | 1;
+    readonly left: number;
+    readonly land: number;
+  };
 }
 
 export interface MoveInput {
@@ -399,6 +410,7 @@ export function stepMovement(
     next = withDodge(next, ms - spent, dx, dy);
     dtMs -= spent;
   }
+  if (next.glide && dtMs > 0) return glideOn(next, next.glide, dtMs, config);
   if (next.slide && dtMs > 0) return slideOn(next, next.slide, dtMs, view, config);
   if (dtMs <= 0 || (input.dx === 0 && input.dy === 0)) return next;
   // A step on ice starts a slide the way the larger part of the input points, x first.
@@ -424,8 +436,94 @@ export function stepMovement(
   if (input.dy !== 0) {
     next = tryMove(next, next.x, next.y + input.dy * distance, input.leap, view, config);
   }
+  // Stopped at an edge by the guard: with a cloak, glide over the gap instead (D-195).
+  if (!input.leap && !dodging(next) && config.glideTiles > 0 && next.fallMs <= 0) {
+    const glide = glideFrom(next, input, view, config);
+    if (glide) return glideOn({ ...glide.body, glide: glide.way }, glide.way, dtMs, config);
+  }
   return next;
 }
+
+/**
+ * A glide off the edge the input points over (x first, as a slide): the cell
+ * ahead must be the void, and within `glideTiles` past the edge a cell with
+ * ground no higher than the body, and no deeper than a hop and a layer.
+ * Nothing solid may stand in the way.
+ */
+function glideFrom(
+  body: Body,
+  input: MoveInput,
+  view: ZoneView,
+  config: MoveConfig,
+): { body: Body; way: NonNullable<Body["glide"]> } | undefined {
+  const dx: -1 | 0 | 1 = input.dx !== 0 ? input.dx : 0;
+  const dy: -1 | 0 | 1 = input.dx !== 0 ? 0 : input.dy;
+  if (dx === 0 && dy === 0) return undefined;
+  const cx = Math.floor(body.x);
+  const cy = Math.floor(body.y);
+  // Only from close to the edge, so a glide starts where the body meets it.
+  const along = dx !== 0 ? body.x - cx : body.y - cy;
+  const toEdge = (dx || dy) > 0 ? 1 - along : along;
+  if (toEdge > 0.45) return undefined;
+  if (readColumn(view, cx + dx, cy + dy, body.h, config).kind !== "void") return undefined;
+  const deepest = config.maxHopDownHalf + 2;
+  for (let k = 2; k <= config.glideTiles + 1; k++) {
+    const column = readColumn(view, cx + dx * k, cy + dy * k, body.h, config, 0);
+    if (column.kind === "wall") return undefined;
+    if (column.kind === "void") continue;
+    if (body.h - column.h > deepest) return undefined;
+    const start =
+      dx !== 0
+        ? { ...body, y: Math.floor(body.y) + 0.5 }
+        : { ...body, x: Math.floor(body.x) + 0.5 };
+    const left =
+      dx !== 0 ? Math.abs(cx + dx * k + 0.5 - start.x) : Math.abs(cy + dy * k + 0.5 - start.y);
+    return { body: start, way: { dx, dy, left, land: column.h } };
+  }
+  return undefined;
+}
+
+/** Glides a body for `dtMs`, landing at the cell it aimed for (D-195). */
+function glideOn(
+  body: Body,
+  way: NonNullable<Body["glide"]>,
+  dtMs: number,
+  config: MoveConfig,
+): Body {
+  const far = Math.min(way.left, (config.glideSpeed * dtMs) / 1000);
+  const moved = { ...body, x: body.x + way.dx * far, y: body.y + way.dy * far };
+  const left = way.left - far;
+  if (left > 1e-9) return { ...moved, glide: { ...way, left } };
+  const { glide, ...landed } = moved;
+  void glide;
+  return { ...landed, h: way.land };
+}
+
+/**
+ * A body shoved `tiles` along a way (a creature's push, D-195): it walks as
+ * far as fits, a little at a time, and the edge guard stops it at an edge.
+ */
+export function shoveBody(
+  body: Body,
+  dx: number,
+  dy: number,
+  tiles: number,
+  view: ZoneView,
+  config: MoveConfig,
+): Body {
+  const steps = Math.max(1, Math.ceil(tiles / SHOVE_STEP));
+  const each = tiles / steps;
+  let next = body;
+  for (let i = 0; i < steps; i++) {
+    const moved = tryMove(next, next.x + dx * each, next.y + dy * each, false, view, config);
+    if (moved === next) break;
+    next = moved;
+  }
+  return next;
+}
+
+/** A shove goes this far a step, so it never jumps a gap or a wall. */
+const SHOVE_STEP = 0.1;
 
 /** True when the body stands on the top of a slippery block. */
 export function onIce(body: Body, view: ZoneView): boolean {

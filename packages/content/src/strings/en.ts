@@ -5445,6 +5445,13 @@ export const en = {
   "service.temper_skysilver.name": "Temper skysilver",
   "service.temper_skysilver.text":
     "Greta tempers a skysilver weapon one level, up to 5. The last two want ember coal.",
+  "status.updraft.name": "Updraft",
+  "item.gust_cloak.name": "Gust Cloak",
+  "item.gust_cloak.desc":
+    "Feathers that catch the wind. Walk off an edge and you glide up to 4 tiles to the ground across.",
+  "te.gust_fan.name": "Gust fan",
+  "te.roost_vane.name": "Weather vane",
+  "te.gust_door.name": "Gust door",
 } as const;
 
 export type StringKey = keyof typeof en;

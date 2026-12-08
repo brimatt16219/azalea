@@ -634,6 +634,8 @@ export const StatIdSchema = z.enum([
   "chainCount",
   /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
   "shieldTime",
+  /** Tiles a character glides over a gap past an edge (the Gust Cloak, D-195). */
+  "glide",
   // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
   // sky-boat (Exploration), animals that warm up faster (Husbandry), and
   // friendship that grows faster (Friendship).
@@ -864,6 +866,14 @@ export const FIXTURE_ROLES = [
    * while, and Old Smolder is only hurt while he stands on a cooled one.
    */
   "cool_vent",
+  /**
+   * The Gale Roost (5.12, D-195): a fan blows the room's wind in a line, a
+   * weather vane turns that wind a quarter, and a gust door the wind reaches
+   * stands open.
+   */
+  "gust_fan",
+  "vane",
+  "gust_door",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2192,6 +2202,11 @@ export const CREATURE_ATTACKS = [
    * something stops it (the Rime Stag King, D-187).
    */
   "charge",
+  /**
+   * Wings beaten around the creature (the Squall Matron, D-195): every foe in
+   * its radius with nothing solid between them is hit and pushed away.
+   */
+  "wingbeat",
 ] as const;
 
 /**
@@ -2229,6 +2244,8 @@ export const CreatureAttackDefSchema = z.strictObject({
    * `dizzySec`, taking `dizzyDamageMul` times damage (a snow pillar, D-187).
    */
   stuckOn: z.enum(FIXTURE_ROLES).optional(),
+  /** Tiles a `push` or a `knockback` moves a player, `combat.shoveTiles` by default. */
+  pushTiles: z.number().positive().optional(),
 });
 export type CreatureAttackDef = z.infer<typeof CreatureAttackDefSchema>;
 
@@ -2254,10 +2271,19 @@ export const CreatureDefSchema = z.strictObject({
   frontArmor: z.number().min(0).lt(1).optional(),
   /**
    * Damage is times `mul` unless it stands on a piece of this role that is
-   * awake (Old Mossback's moss armor: lead him onto moss the Lantern woke).
+   * awake (Old Mossback's moss armor: lead him onto moss the Lantern woke),
+   * or unless whoever hits holds the status `unlessFoe` (the Squall Matron,
+   * hit fully by a player the wind just lifted, D-195).
    */
   armor: z
-    .strictObject({ mul: z.number().gt(0).lt(1), unlessOn: z.enum(FIXTURE_ROLES) })
+    .strictObject({
+      mul: z.number().gt(0).lt(1),
+      unlessOn: z.enum(FIXTURE_ROLES).optional(),
+      unlessFoe: StatusIdSchema.optional(),
+    })
+    .refine((armor) => (armor.unlessOn === undefined) !== (armor.unlessFoe === undefined), {
+      message: "armor falls away on a piece or for a foe's status, one of them",
+    })
     .optional(),
   /** It glows this many tiles around it (a glowmoth lights a dark room). */
   light: z.number().int().min(1).max(15).optional(),
@@ -2401,6 +2427,8 @@ export const PUZZLE_KINDS = [
   "thaw",
   // Every lava vent cooled at once, with a water bucket (Ember Crag, 5.6).
   "cool",
+  // Every gust door blown open at once, by turning the room's weather vane (the Roost, D-195).
+  "gust",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */

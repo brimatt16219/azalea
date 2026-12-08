@@ -279,3 +279,48 @@ describe("bodyOverlapsCell", () => {
     expect(bodyOverlapsCell(bodyAt(2.8, 2.5, 18), 3, 2, 9, config)).toBe(true);
   });
 });
+
+describe("gliding with the Gust Cloak (D-195)", () => {
+  const cloak = { ...config, glideTiles: 4 };
+  const glideWalk = (view: ZoneView, ticks: number, cfg = cloak) => {
+    let next = start(3.5);
+    for (let i = 0; i < ticks; i++) {
+      next = stepMovement(next, { dx: 1, dy: 0, leap: false, dtMs: TICK_MS }, view, cfg);
+    }
+    return next;
+  };
+
+  test("crosses a gap of 4 tiles to the ground beyond and lands there", () => {
+    // Ground 0..4, the void 5..8, ground again from 9.
+    const view = makeView([strip(0, 4), strip(9, 14)]);
+    const end = glideWalk(view, 40);
+    expect(end.glide).toBeUndefined();
+    expect(end.fallMs).toBe(0);
+    expect(end.h).toBe(18);
+    expect(end.x).toBeGreaterThan(9);
+  });
+
+  test("a gap of 5 tiles is too far: the edge guard holds the body back", () => {
+    const view = makeView([strip(0, 4), strip(10, 14)]);
+    const end = glideWalk(view, 40);
+    expect(end.glide).toBeUndefined();
+    expect(end.fallMs).toBe(0);
+    expect(end.x).toBeLessThan(5);
+  });
+
+  test("without the cloak the edge guard holds at the first gap", () => {
+    const view = makeView([strip(0, 4), strip(9, 14)]);
+    const end = glideWalk(view, 40, config);
+    expect(end.x).toBeLessThan(5);
+  });
+
+  test("a glide never ends over the void, whatever the steps", () => {
+    const view = makeView([strip(0, 4), strip(9, 14)]);
+    let next = start(3.5);
+    for (let i = 0; i < 60; i++) {
+      next = stepMovement(next, { dx: 1, dy: 0, leap: false, dtMs: 37 }, view, cloak);
+      if (!next.glide) expect(next.x < 5 || next.x >= 9).toBe(true);
+    }
+    expect(next.x).toBeGreaterThan(9);
+  });
+});
