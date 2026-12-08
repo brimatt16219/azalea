@@ -1731,6 +1731,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 if (event.kind === "bloom") {
                   set({ blooms: mirror.blooms });
                   get().toast("ui.toast.bloom");
+                  // What this petal brought, when it brought something to see (D-198).
+                  const news = `ui.toast.bloomNews.${mirror.blooms}`;
+                  if (news in en) get().toast(news as StringKey);
                 }
                 if (event.kind === "levelUp") {
                   const name = lookups.skill(event.data.skill)?.name as StringKey | undefined;

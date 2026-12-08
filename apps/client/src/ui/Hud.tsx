@@ -178,10 +178,6 @@ function DungeonBar() {
   );
 }
 
-/**
- * Today's festival (5.14): its name and the next game with its hour, and
- * while the seed hunt runs, the pods we found and the seconds left.
- */
 /** Home under sail (5.11): where it heads and the morning it arrives. */
 function HomeVoyageBar() {
   const voyage = usePlay((state) => state.skyChart.voyage);
@@ -201,6 +197,18 @@ function HomeVoyageBar() {
   );
 }
 
+/** What the bar counts while a timed game runs: pods, a derby's score, or rings (D-198). */
+const HUNT_LINE: Partial<Record<string, StringKey>> = {
+  seed_hunt: "ui.festival.hunt",
+  derby: "ui.festival.derby",
+  kite: "ui.festival.kite",
+};
+
+/**
+ * Today's festival (5.14): its name and the next game with its hour, and
+ * while a timed game runs (the seed hunt, the derby, the kite course), what
+ * we have so far and the seconds left.
+ */
 function FestivalBar() {
   const festival = usePlay((state) => state.festival);
   const tick = usePlay((state) => state.tick);
@@ -215,7 +223,7 @@ function FestivalBar() {
       <span className="font-bold">{name}</span>
       {hunt ? (
         <span className="text-sm tabular-nums" data-testid="hunt">
-          {t("ui.festival.hunt", {
+          {t(HUNT_LINE[def.games[hunt.game]?.kind ?? "seed_hunt"] ?? "ui.festival.hunt", {
             found: mine,
             sec: Math.max(0, Math.ceil((hunt.endsAtTick - tick) / SIM_TICK_RATE)),
           })}

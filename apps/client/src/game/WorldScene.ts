@@ -283,6 +283,9 @@ function beltStep(facing: string | undefined): readonly [number, number] {
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
+/** The glider drawn over a body that glides (D-195, D-197), a little above the head. */
+const GLIDER = "item.glider";
+const GLIDER_LIFT_PX = 30;
 const SPRAY_DROP = "fx.spray_drop";
 /** The drift floats behind the island, so it only shows over the open sky. */
 const DRIFT_DEPTH = -1e7;
@@ -420,6 +423,8 @@ export class WorldScene extends Phaser.Scene {
   private entities = new Map<string, EntityView>();
   private drops = new Map<string, DropView>();
   private others = new Map<string, OtherPlayer>();
+  /** The glider over each body that glides, by profile. */
+  private gliders = new Map<string, Phaser.GameObjects.Image>();
   /** The status icons beside each character, by session (issue #182). */
   private statusMarks = new Map<
     string,
@@ -598,6 +603,7 @@ export class WorldScene extends Phaser.Scene {
     this.entities = new Map();
     this.drops = new Map();
     this.others = new Map();
+    this.gliders = new Map();
     this.statusMarks = new Map();
     this.movers = new Map();
     this.bases = new Set();
@@ -1269,6 +1275,9 @@ export class WorldScene extends Phaser.Scene {
       if (seen.has(sessionId)) continue;
       other.view.destroy();
       this.others.delete(sessionId);
+      const glider = this.gliders.get(other.latest.profileId);
+      glider?.destroy();
+      this.gliders.delete(other.latest.profileId);
     }
 
     this.syncVillagers(snapshot.villagers, now);
@@ -1690,6 +1699,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.self.view.shade(this.dropTo(x, y, body.h), this.shadowLook.stretch, this.shadowLook.alpha);
     this.self.view.setAlpha(body.fallMs > 0 ? 0.5 : 1);
+    this.showGlider(this.self.latest.profileId, body.glide !== undefined, px, py, y, body.h);
     this.heads.set(this.self.latest.profileId, bed ? this.bedHead(bed) : { px, py });
     if (this.photo) this.panPhoto(px, py - TILE);
     else this.follow(px, py - TILE);
@@ -1721,7 +1731,39 @@ export class WorldScene extends Phaser.Scene {
         this.shadowLook.alpha,
       );
       other.view.setAlpha(PLAYER_ACTIONS[latest.action] === "falling" ? 0.5 : 1);
+      // Over the void and not falling, a friend glides (the host keeps them up, D-195).
+      const gliding =
+        !this.voyage &&
+        PLAYER_ACTIONS[latest.action] !== "falling" &&
+        this.dropTo(at.x, at.y, at.h) === null;
+      this.showGlider(latest.profileId, gliding, px, py, at.y, at.h);
     }
+  }
+
+  /** The glider held up over a body while it glides, and put away when it lands. */
+  private showGlider(
+    profileId: string,
+    gliding: boolean,
+    px: number,
+    py: number,
+    y: number,
+    h: number,
+  ): void {
+    let image = this.gliders.get(profileId);
+    if (!gliding) {
+      image?.setVisible(false);
+      return;
+    }
+    const frame = `${GLIDER}#0`;
+    if (!this.textures.get(ATLAS).has(frame)) return;
+    if (!image) {
+      image = this.add.image(px, py, ATLAS, frame).setOrigin(0.5, 1);
+      this.gliders.set(profileId, image);
+    }
+    image
+      .setVisible(true)
+      .setPosition(px, py - GLIDER_LIFT_PX)
+      .setDepth(entityDepth(y, h) + 0.001);
   }
 
   /** Villagers come and go with the shared state, and glide between patches like players. */
