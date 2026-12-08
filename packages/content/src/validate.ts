@@ -482,7 +482,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         ((kind === "entered" || kind === "camp") && rooms.some((room) => room.id === of)) ||
         ((kind === "landmark" || kind === "relic") && islands.some((one) => one.id === of)) ||
         ((kind === "festival" || kind === "festival_won") &&
-          festivals.some((one) => one.id === of));
+          festivals.some((one) => one.id === of)) ||
+        (kind === "sailed" && regions.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {

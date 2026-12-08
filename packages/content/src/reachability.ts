@@ -332,6 +332,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           tileEntitiesById.get(id)?.tags.includes("kitchen"),
         );
       }
+      // Sailing home anywhere needs a Helm standing, and a mast with sails (5.11).
+      if (kind === "sailed") {
+        const stands = (component: string) =>
+          [...worldTileEntities].some((id) =>
+            tileEntitiesById.get(id)?.components.some((one) => one.kind === component),
+          );
+        return stands("helm") && stands("mast");
+      }
       if (of === undefined) return true;
       // Meeting, talking to or befriending a villager needs them on the island.
       if (of.startsWith("villager.")) return arriving().some((one) => one.id === of);

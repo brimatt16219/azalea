@@ -353,6 +353,10 @@ function skyView(game: GameState): SkyView {
       region: drift.region as SkyView["region"],
       leavesDay: drift.leavesDay,
     })),
+    voyage: game.sky.voyage
+      ? { to: game.sky.voyage.to as SkyView["region"], arriveDay: game.sky.voyage.arriveDay }
+      : null,
+    song: game.sky.song === true,
   };
 }
 
@@ -657,8 +661,8 @@ export class WorldHost {
   /** What the island did while it was empty, and until when to tell whoever joins. */
   private awayNote: { summary: AwaySummary; untilMs: number } | null = null;
   /** The sky as clients last heard it, so a change is sent once (v0.5, 7.2). */
-  private sentSky: Pick<GameState, "islands" | "drifting"> & { region: string } = {
-    region: "",
+  private sentSky: Pick<GameState, "islands" | "drifting"> & { sky: GameState["sky"] | null } = {
+    sky: null,
     islands: {},
     drifting: [],
   };
@@ -679,7 +683,7 @@ export class WorldHost {
     this.rng = createRng(rngState);
     this.lastAdvanceMs = options.nowMs;
     this.nextSaveAtMs = options.nowMs + balance.world.saveIntervalSec * 1000;
-    this.sentSky = { region: game.sky.region, islands: game.islands, drifting: game.drifting };
+    this.sentSky = { sky: game.sky, islands: game.islands, drifting: game.drifting };
     this.sentSkyJson = JSON.stringify(skyView(game));
   }
 
@@ -2087,12 +2091,12 @@ export class WorldHost {
     // or something counted for an island's completion (a chest, a room, a camp).
     const { sky, islands, drifting } = this.game;
     if (
-      sky.region !== this.sentSky.region ||
+      sky !== this.sentSky.sky ||
       islands !== this.sentSky.islands ||
       drifting !== this.sentSky.drifting ||
       dungeons.size > 0
     ) {
-      this.sentSky = { region: sky.region, islands, drifting };
+      this.sentSky = { sky, islands, drifting };
       const view = skyView(this.game);
       const json = JSON.stringify(view);
       if (json !== this.sentSkyJson) {
@@ -2488,6 +2492,11 @@ export class WorldHost {
       case "boat": {
         const { seq, ...op } = message.payload;
         act({ type: "boat", profileId, op }, seq);
+        return;
+      }
+      case "setHeading": {
+        const { seq, region, ...at } = message.payload;
+        act({ type: "heading", profileId, ...at, region }, seq);
         return;
       }
       case "eddy": {

@@ -15,6 +15,7 @@ import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
+import { sailingRecipes } from "./sailing";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
 import { eddyRecipes } from "./eddy";
@@ -732,6 +733,15 @@ export const recipes = [
       hearts: 2,
     }),
   ),
+  // v0.5 stage E (5.1): Marlow the sky sailor sells sails, mast bearings and cloud bait.
+  trade("marlow", "sail", { out: ["item.sail", 2], pels: 90, perDay: 4 }),
+  trade("marlow", "mast_bearing", {
+    out: ["item.mast_bearing", 1],
+    pels: 240,
+    perDay: 1,
+    hearts: 1,
+  }),
+  trade("marlow", "cloud_bait", { out: ["item.cloud_bait", 4], pels: 30, perDay: 4 }),
   // v0.5 stage D (5.1): Tansy the glassblower sells colored glass and lanterns.
   // Stormglass windows join her shelf with the Roost (D-189).
   ...(["rose", "leaf", "amber", "sea"] as const).map((color) =>
@@ -770,6 +780,7 @@ export const recipes = [
   ...ranchRecipes,
   ...festivalRecipes,
   ...torqueRecipes,
+  ...sailingRecipes,
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,

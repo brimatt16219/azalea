@@ -32,6 +32,8 @@ interface FishSpec {
   difficulty: 1 | 2 | 3 | 4 | 5;
   /** Only off this island's shores (v0.5, 5.6). */
   island?: string;
+  /** Only where the place fished lies in this region (5.11, D-190). */
+  region?: string;
   /** Its drawing: one of the fish shapes, or a ramp swap of one. */
   sprite: string;
   flavors: Food["flavors"];
@@ -262,6 +264,35 @@ const FISH = {
     sprite: "item.fish_long@aurora",
     flavors: { sweet: 1, fresh: 2 },
   },
+  // Each outer region's own sky fish (5.11): home must sail there, or a boat must land there.
+  breezefin: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "uncommon",
+    difficulty: 3,
+    region: "region.trade_winds",
+    sprite: "item.fish@breezefin",
+    flavors: { sweet: 1, fresh: 1 },
+  },
+  mist_trout: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.rain",
+    rarity: "uncommon",
+    difficulty: 3,
+    region: "region.shallows",
+    sprite: "item.fish@misttrout",
+    flavors: { fresh: 2 },
+  },
+  thunder_eel: {
+    where: "cloud",
+    seasons: ALL,
+    rarity: "rare",
+    difficulty: 4,
+    region: "region.storm_belt",
+    sprite: "item.fish_long@thunder",
+    flavors: { spicy: 1, savory: 1 },
+  },
 } as const satisfies Record<string, FishSpec>;
 
 type FishName = keyof typeof FISH;
@@ -277,6 +308,7 @@ export const fish = FISH_NAMES.map((name) => {
     ...(spec.weather ? { weather: spec.weather } : {}),
     ...(spec.hours ? { hours: [spec.hours[0], spec.hours[1]] as [number, number] } : {}),
     ...(spec.island ? { island: spec.island } : {}),
+    ...(spec.region ? { region: spec.region } : {}),
     rarity: spec.rarity,
     difficulty: spec.difficulty,
   });

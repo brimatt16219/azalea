@@ -99,13 +99,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
   boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
   eddy: { seq: 24, op: "start", depth: 3 },
+  setHeading: { seq: 25, x: 2, y: 3, z: 9, region: "region.trade_winds" },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 62 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 63 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(62);
+    expect(types).toHaveLength(63);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -428,6 +429,8 @@ const welcome = {
       },
     ],
     drifting: [{ id: "d3", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 }],
+    voyage: { to: "region.shallows", arriveDay: 12 },
+    song: false,
   },
   voyage: null,
   eddy: null,
@@ -936,8 +939,9 @@ describe("refusal reasons (7.4)", () => {
       "no_dock",
       "not_discovered",
       "outpost",
+      "no_sails",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(76);
+    expect(RejectReasonSchema.options).toHaveLength(77);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -975,7 +979,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 61", () => {
-  expect(PROTOCOL_VERSION).toBe(66);
+  expect(PROTOCOL_VERSION).toBe(67);
 });
 
 describe("bindings (12)", () => {

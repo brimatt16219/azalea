@@ -62,6 +62,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.ember",
       "villager.atlas",
       "villager.greta",
+      "villager.marlow",
       // Rescued from the Sealed Vault and the Glacier Halls (D-152).
       "villager.fennick",
       "villager.tansy",
@@ -107,7 +108,9 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
             "count" in o &&
             typeof o.count === "string" &&
             ["torque_runs", "islands_found", "biome_bosses"].includes(o.count),
-        ) || villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed."));
+        ) ||
+        villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed.")) ||
+        villager.arrival.some((o) => "standing" in o && o.standing === "te.helm");
       expect(
         steps.map((step) => step.hearts),
         villager.id,
@@ -401,16 +404,17 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
   test("a service for each villager of 5.17 at 3 hearts, Fern's and Odette's second at 6, Tally's thanks for anyone", () => {
     const at = (hearts: number) =>
       content.services.filter((one) => one.hearts === hearts).map((one) => one.villager);
-    // Fennick's dig and Tansy's keepsake join them in Gale (D-186, D-189).
+    // Marlow's song, Fennick's dig and Tansy's keepsake join them in Gale (D-186, D-189, D-190).
     expect(at(6)).toEqual([
       "villager.fern",
       "villager.odette",
       "villager.tansy",
+      "villager.marlow",
       "villager.fennick",
     ]);
     expect(at(0)).toEqual(["villager.tally"]);
-    // Fennick's appraisal and Tansy's windows join them in Gale (5.1).
-    expect(new Set(at(3)).size).toBe(11);
+    // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
+    expect(new Set(at(3)).size).toBe(12);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

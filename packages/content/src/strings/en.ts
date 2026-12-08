@@ -5090,6 +5090,113 @@ export const en = {
     "Four panes in a wooden frame with a cross bar. A greenhouse likes it too.",
   "item.glass_keepsake.name": "Glass keepsake",
   "item.glass_keepsake.desc": "A flower kept in a little globe of glass, so it blooms all year.",
+  "villager.marlow.name": "Marlow",
+  "villager.marlow.role": "Sky sailor",
+  "villager.marlow.morning.1": "Morning! Wind's from the east. I can smell salt that isn't there.",
+  "villager.marlow.morning.2": "I woke up and the island was still here. Good island.",
+  "villager.marlow.morning.3":
+    "Red sky this morning. Sailors take warning, or so the old song goes.",
+  "villager.marlow.day.1": "An island is just a ship that forgot how to sail. We're reminding it.",
+  "villager.marlow.day.2": "More sail, more speed. Mind the wind, though. She has opinions.",
+  "villager.marlow.day.3": "I've sailed every sky on the chart but one. The Storm Belt is next.",
+  "villager.marlow.evening.1":
+    "Evening's the best time to read the clouds. They tell you tomorrow.",
+  "villager.marlow.evening.2": "Hear the sails creak? That's the island humming to itself.",
+  "villager.marlow.evening.3":
+    "Sit by the Helm with me. The stars are a chart too, if you know them.",
+  "villager.marlow.rain.1": "Rain! Good for the sails. They like a wash now and then.",
+  "villager.marlow.rain.2": "A wet day ashore. I'll mend rope and tell lies about storms.",
+  "villager.marlow.rain.3": "Rain on the canvas sounds like a drum. I could listen all day.",
+  "villager.marlow.home_broken.1": "My home's sprung a leak. Worse than a leak. A wall.",
+  "villager.marlow.home_broken.2": "A sailor needs a bunk and a door that shuts. Help me find one?",
+  "villager.marlow.hearts_0.1":
+    "You put a Helm on an island! I had to come and see who'd do a thing like that.",
+  "villager.marlow.hearts_0.2": "Marlow, sky sailor. I'll show you how to read the wind.",
+  "villager.marlow.hearts_3.1": "You've got sea legs. Sky legs. Whatever they're called up here.",
+  "villager.marlow.hearts_3.2":
+    "I've seen islands drift, but never one that steered. You did that.",
+  "villager.marlow.hearts_6.1":
+    "I used to sail alone. It's a lonely chart with nobody to point things out to.",
+  "villager.marlow.hearts_6.2":
+    "Now there's a whole island to point things out to. It's much better.",
+  "villager.marlow.hearts_9.1": "Wherever you set the heading, I'll be at the rail.",
+  "villager.marlow.hearts_9.2": "You're the best captain I've sailed with. Don't tell the others.",
+  "villager.marlow.birthday.1":
+    "For me? I'll stow it somewhere safe, below decks. Well, below the plaza.",
+  "villager.marlow.gift_loved.1": "Now that's a sailor's treasure. Thank you, truly.",
+  "villager.marlow.gift_liked.1": "Handy! A sailor can always use one of these.",
+  "villager.marlow.gift_neutral.1": "Thank you. I'll find room for it in my sea chest.",
+  "villager.marlow.gift_disliked.1": "Clay? It doesn't float. Thank you anyway.",
+  "villager.marlow.react_blooming.1":
+    "The whole sky lit up at the Azalea. Even the clouds turned to look.",
+  "villager.marlow.react_project.1": "Something new on deck! I mean, on the island.",
+  "villager.marlow.react_feast.1": "A feast! Sailors never say no to a feast.",
+  "villager.marlow.scene.1": "Come up to the Helm with me. I want to show you something.",
+  "villager.marlow.scene.2":
+    "Feel that? The island leans a little into the wind. Like it wants to go.",
+  "villager.marlow.scene.3": "My grandmother said the islands sailed once, before the sky broke.",
+  "villager.marlow.scene.4":
+    "The Tender sent the winds out to carry seeds. Maybe we're one of the seeds.",
+  "villager.marlow.scene.5": "Wherever we're going, I'm glad we're going together.",
+  "chain.marlow.1.name": "Marlow: canvas up",
+  "chain.marlow.1.text": "Have 8 sails standing on the island.",
+  "chain.marlow.2.name": "Marlow: a first heading",
+  "chain.marlow.2.text": "Sail the home island into a new region.",
+  "chain.marlow.3.name": "Marlow: around the chart",
+  "chain.marlow.3.text": "Sail the home island into new regions 3 times.",
+  "chain.marlow.4.name": "Marlow: through the storms",
+  "chain.marlow.4.text": "Sail the home island into the Storm Belt.",
+  "weapon.signal_flare.name": "Signal flare",
+  "weapon.signal_flare.desc":
+    "Marlow's flare arcs high and bursts in a shower of sparks where it lands.",
+  "service.read_wind.name": "Read the wind",
+  "service.read_wind.text": "Marlow tells tomorrow's wind, and where any drifting island floats.",
+  "service.sailing_song.name": "A sailing song",
+  "service.sailing_song.text":
+    "Marlow sings the island along: its next voyage is 15 percent quicker.",
+  "ui.toast.readWind": '{name}: "Tomorrow blows {items}."',
+  "ui.toast.readDrift": '{name}: "There\'s a drifting island in {items}."',
+  "ui.toast.sailingSong": "{name} sings a sailing song. The island's next voyage will be quicker.",
+  "te.helm.name": "Helm",
+  "te.mast_bearing.name": "Mast bearing",
+  "item.helm.name": "Helm",
+  "item.helm.desc":
+    "A ship's wheel for the whole island. Set a heading and the home island sails to a neighboring region.",
+  "item.mast_bearing.name": "Mast bearing",
+  "item.mast_bearing.desc":
+    "Sails joined to it count toward the island's sail area. More sail, quicker voyages.",
+  "item.cloud_bait.name": "Cloud bait",
+  "item.cloud_bait.desc": "Marlow's bait, light enough to float. Fish bite twice as soon.",
+  "item.breezefin.name": "Breezefin",
+  "item.breezefin.desc": "A quick little fish that rides the Trade Winds.",
+  "item.mist_trout.name": "Mist trout",
+  "item.mist_trout.desc": "A silver trout of the Shallows of Cloud, out on rainy days.",
+  "item.thunder_eel.name": "Thunder eel",
+  "item.thunder_eel.desc": "A crackling eel of the Storm Belt. It tingles to hold.",
+  "almanac.chapter.gale.sailing": "Sailing",
+  "quest.gale.set_sail.name": "Set Sail",
+  "quest.gale.set_sail.text":
+    "Place a mast bearing and join 8 sails to it. Sails on every mast count toward the island's sail area.",
+  "quest.gale.the_helm.name": "The Helm",
+  "quest.gale.the_helm.text":
+    "Build the Helm from old gears of the Ruins and a sunstone of Dune Atoll, and place it on the home island.",
+  "quest.gale.home_under_sail.name": "Home Under Sail",
+  "quest.gale.home_under_sail.text":
+    "Set a heading at the Helm and sail the home island into a new region. It arrives at 6:00.",
+  "quest.gale.sailed_trade_winds.name": "The Trade Winds",
+  "quest.gale.sailed_trade_winds.text": "Sail the home island into the Trade Winds.",
+  "quest.gale.sailed_shallows.name": "The Shallows of Cloud",
+  "quest.gale.sailed_shallows.text": "Sail the home island into the Shallows of Cloud.",
+  "quest.gale.sailed_storm_belt.name": "The Storm Belt",
+  "quest.gale.sailed_storm_belt.text":
+    "Sail the home island through the storms into the Storm Belt. Only a sailing island gets through.",
+  "ui.heading.set": "The island sets a heading for {region}. It arrives at 6:00 on day {day}.",
+  "ui.heading.arrived": "The home island sails into {region}.",
+  "wind.calm": "calm",
+  "wind.breeze": "a breeze",
+  "wind.windy": "windy",
+  "wind.gale": "a gale",
+  "refuse.noSails": "Home needs sails on a mast bearing before it can set a heading.",
 } as const;
 
 export type StringKey = keyof typeof en;

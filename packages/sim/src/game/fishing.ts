@@ -60,10 +60,13 @@ export function fishPlaceAt(zone: ZoneDraft, cell: Cell): FishPlace | undefined 
 export function fishHere(draft: Draft, place: FishPlace, island?: string): FishDef[] {
   const season = seasonOf(draft)?.id;
   const hour = hourNow(draft);
+  // A region's fish bite in the sky of that region (v0.5, 5.11): home's, or the island's.
+  const region = island ? draft.lookups.island(island)?.region : draft.sky.region;
   return draft.lookups.fish.filter(
     (fish) =>
       fish.where.includes(place) &&
       (fish.island === undefined || fish.island === island) &&
+      (fish.region === undefined || fish.region === region) &&
       season !== undefined &&
       fish.seasons.includes(season) &&
       (fish.weather === undefined || fish.weather === draft.weather.today) &&

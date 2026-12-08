@@ -398,7 +398,13 @@ export function createWorldMirror(): WorldMirror {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
   };
   let caravan: CaravanView | null = null;
-  let skyChart: SkyView = { region: "region.home_skies", islands: [], drifting: [] };
+  let skyChart: SkyView = {
+    region: "region.home_skies",
+    islands: [],
+    drifting: [],
+    voyage: null,
+    song: false,
+  };
   let voyage: VoyageView | null = null;
   let eddy: EddyView | null = null;
   let aboard: { x: number; y: number; z: number; helm: boolean } | null = null;

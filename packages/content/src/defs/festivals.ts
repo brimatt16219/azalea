@@ -205,6 +205,12 @@ function stall<const Who extends string, const Gives extends string>(
   });
 }
 
+/** A caravan trade that comes only while home lies in a region (D-190). */
+function inRegion<const R extends { requires?: Condition }>(recipe: R, region: string) {
+  const requires: Condition = recipe.requires ? { all: [recipe.requires, { region }] } : { region };
+  return { ...recipe, requires };
+}
+
 /** One of the caravan's trades, from the tier its rating gives (5.4). */
 function wares<const Gives extends string>(
   gives: Gives,
@@ -247,4 +253,8 @@ export const festivalRecipes = [
   wares("garden_bench", "item.garden_bench", 160, 3),
   wares("glow_bead", "item.glow_bead", 600, 3),
   wares("satchel_fine", "item.satchel_fine", 450, 4),
+  // What a region's caravan brings (5.11, D-190): while home lies there.
+  inRegion(wares("region_sunstone", "item.sunstone", 300, 0), "region.trade_winds"),
+  inRegion(wares("region_frost_crystal", "item.frost_crystal", 120, 0, 2), "region.shallows"),
+  inRegion(wares("region_old_gear", "item.old_gear", 150, 0, 2), "region.storm_belt"),
 ] as const;

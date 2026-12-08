@@ -242,6 +242,12 @@ const signatureWeapons = [
     villager: "villager.fennick",
     attacks: [{ pattern: "strike", power: 1.1, radius: 1.2 }],
   }),
+  // Marlow, the sky sailor (5.1): a flare lobbed high that bursts where it lands.
+  weapon("signal_flare", {
+    class: "staff",
+    villager: "villager.marlow",
+    attacks: [{ pattern: "lob", power: 1, radius: 1.5 }],
+  }),
   // Tansy, thawed out of the Glacier Halls (5.1, D-152): light that leaps from one to the next.
   weapon("glass_wand", {
     class: "staff",

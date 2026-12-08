@@ -18,6 +18,7 @@ import { hollowTileEntities } from "./mushroomHollow";
 import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
+import { sailingTileEntities } from "./sailing";
 import type { LootTable } from "../schema";
 import { worksTileEntities } from "./works";
 import { skyTileEntities } from "./sky";
@@ -552,6 +553,7 @@ export const tileEntities = [
   ...homeTileEntities,
   ...ranchTileEntities,
   ...torqueTileEntities,
+  ...sailingTileEntities,
   ...worksTileEntities,
   ...skyTileEntities,
   ...eddyTileEntities,

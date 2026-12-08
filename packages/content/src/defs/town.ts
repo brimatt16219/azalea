@@ -532,6 +532,9 @@ export const services = [
     ...service("tansy", "keepsake", 6, 60, 1),
     makes: { takes: { tag: "flower" }, item: "item.glass_keepsake" },
   },
+  // Marlow reads the wind and sings for a quicker voyage of home (5.1, D-190).
+  service("marlow", "read_wind", 3, 0, 3),
+  service("marlow", "sailing_song", 6, 120, 1),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

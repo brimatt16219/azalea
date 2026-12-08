@@ -79,6 +79,10 @@ export interface SkyState {
   readonly region: string;
   /** Voyages ever set off, so each voyage zone has a name of its own. */
   readonly voyages: number;
+  /** A voyage of home under way (v0.5, 6.6, D-190): it arrives at 6:00 on that calendar day. */
+  readonly voyage?: { readonly to: string; readonly arriveDay: number };
+  /** Marlow's sailing song, held for the next heading (5.1). */
+  readonly song?: boolean;
 }
 
 /** A biome island the world has found (5.6). */
@@ -1201,6 +1205,8 @@ export type GameAction =
   | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
   /** Sits in a sky-boat at its dock, gets out, or sets off as its helmsman (v0.5, 5.5). */
   | { readonly type: "boat"; readonly profileId: string; readonly op: BoatOp }
+  /** Sets a heading at the Helm for a neighboring region (v0.5, 6.6). */
+  | ({ readonly type: "heading"; readonly profileId: string; readonly region: string } & Cell)
   /** Starts an Eddy run at the whirl stone, or picks a boon in one (v0.5, 5.10). */
   | { readonly type: "eddy"; readonly profileId: string; readonly op: EddyOp }
   /** Takes the pet chosen from the pet basket in a slot (call 24). */
@@ -1536,7 +1542,9 @@ export type GameReject =
   /** An island not found, in a region nobody has charted (5.5). */
   | "not_discovered"
   /** Building on an island outside its outpost, or on a drifting island (call 27). */
-  | "outpost";
+  | "outpost"
+  /** A heading set with no sails on any mast of home (v0.5, 5.11). */
+  | "no_sails";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -1550,6 +1558,10 @@ export type GameEvent =
   | { readonly type: "refused"; readonly profileId: string; readonly reason: GameReject }
   /** The weather vane's forecast changed (v0.5, 5.2). */
   | { readonly type: "forecast" }
+  /** The Helm set a heading for home (v0.5, 6.6). */
+  | { readonly type: "heading"; readonly region: string; readonly arriveDay: number }
+  /** Home arrived in a new region at 6:00 (6.6). */
+  | { readonly type: "sailed"; readonly region: string }
   | ({ readonly type: "block"; readonly zoneId: string; readonly block: string | null } & Cell)
   | ({
       readonly type: "tileEntity";

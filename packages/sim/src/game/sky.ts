@@ -128,7 +128,8 @@ export function cannotSail(draft: Draft, from: Destination, to: Destination): Ou
   const here = regionOf(draft, from);
   const def = there ? draft.lookups.region(there) : undefined;
   if (!there || !here || !def) return "wrong_target";
-  if (def.storms) return "too_far";
+  // Only a sailing island breaks through the storms (call 11): from inside, a boat goes about.
+  if (def.storms && here !== there) return "too_far";
   if (there !== here && !(draft.lookups.region(here)?.neighbors ?? []).includes(there)) {
     return "too_far";
   }
@@ -901,7 +902,7 @@ export function driftMorning(draft: Draft): void {
   draft.out.push({ type: "drifting", id: drift.id, kind, region: region.id });
 }
 
-function driftLeaves(draft: Draft, drift: Drifting): void {
+export function driftLeaves(draft: Draft, drift: Drifting): void {
   draft.drifting = draft.drifting.filter((one) => one.id !== drift.id);
   const zone = draft.zone(driftZoneId(drift.id));
   const home = draft.zone(HOME_ZONE);

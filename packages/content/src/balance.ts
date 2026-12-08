@@ -1057,6 +1057,17 @@ export const balance = {
   },
   /** The sky-boat, voyages and drifting islands (5.5 and 5.7). */
   sky: {
+    /**
+     * Sailing home (5.11): `days = distance / (base x (sails / sailsPer) ^ 0.5 x windMul)`,
+     * held to the first to the second number of game days, and arriving at the next 6:00.
+     */
+    sailBase: 0.6,
+    sailsPer: 32,
+    sailDays: [1, 3] as const,
+    /** Old gears in the Helm's works. */
+    helmGears: 4,
+    /** Marlow's sailing song: the next voyage of home is this much quicker. */
+    songMul: 1.15,
     /** A dock's boat carries this many. */
     boatRiders: 4,
     /** A voyage lasts this many seconds for each unit of distance on the chart (0 to 1 across)... */

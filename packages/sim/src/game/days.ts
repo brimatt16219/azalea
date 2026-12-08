@@ -1,3 +1,4 @@
+import { sailMorning } from "./sailing";
 import { dockEddy } from "./eddy";
 import { fillPurses } from "./services";
 import {
@@ -83,11 +84,15 @@ function rollWeather(draft: Draft, day: number): string {
   const season = seasonOf(draft, day);
   let today = draft.weather.today;
   if (!season) return today;
-  const total = season.weather.reduce((sum, entry) => sum + entry.weight, 0);
+  // Home's region leans the season's table (v0.5, 5.11): the Storm Belt is wild.
+  const lean = draft.lookups.region(draft.sky.region)?.weather ?? {};
+  const weightOf = (entry: { id: string; weight: number }): number =>
+    entry.weight * ((lean as Record<string, number | undefined>)[entry.id] ?? 1);
+  const total = season.weather.reduce((sum, entry) => sum + weightOf(entry), 0);
   let roll = draft.rng.next() * total;
   for (const entry of season.weather) {
     today = entry.id;
-    roll -= entry.weight;
+    roll -= weightOf(entry);
     if (roll < 0) break;
   }
   return today;
@@ -160,6 +165,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   const day = draft.clock.day + 1;
   draft.clock = { day, tickOfDay: 0 };
   draft.daily = {};
+  // A voyage of home whose day has come arrives before the day's weather (6.6).
+  sailMorning(draft);
 
   const season = seasonOf(draft, day);
   // With a weather vane the forecast's first day comes true, and one more day

@@ -9,6 +9,8 @@ const sky: SkyView = {
     { id: "d1", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 },
     { id: "d2", kind: "drift.outcrop", region: "region.storm_belt", leavesDay: 12 },
   ],
+  voyage: null,
+  song: false,
 };
 
 describe("the sky chart (5.5)", () => {
