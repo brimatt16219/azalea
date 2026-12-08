@@ -5245,6 +5245,19 @@ export const en = {
   "item.star_edelweiss_seeds.name": "Star edelweiss seeds",
   "item.star_edelweiss_seeds.desc": "Plant on grass or soil. It blooms again after picking.",
   "te.flower_star_edelweiss.name": "Star edelweiss",
+  "ui.prompt.helm": "Take the Helm",
+  "ui.helm.title": "The Helm",
+  "ui.helm.here": "Home floats in {region}.",
+  "ui.helm.sailing": "Sailing for {region}, arriving on day {day}",
+  "ui.helm.song": "Marlow's song fills the sails for this voyage.",
+  "ui.helm.counting": "Counting the sails...",
+  "ui.helm.sails": "{count} sails on the masts · wind: {wind}",
+  "ui.helm.days": "About {days} days, arriving on day {day}",
+  "ui.helm.set": "Set heading",
+  "ui.helm.noSails": "Glue sails to a mast bearing first",
+  "ui.helm.underWay": "Already heading here",
+  "ui.toast.heading": "Home sets sail for {region}, arriving on day {day}",
+  "ui.toast.sailed": "Home has sailed into {region}",
 } as const;
 
 export type StringKey = keyof typeof en;

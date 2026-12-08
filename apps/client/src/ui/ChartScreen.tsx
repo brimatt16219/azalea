@@ -3,6 +3,8 @@ import { t } from "../i18n";
 import { usePlay } from "../services";
 import { chartEntries, placeName, placeOfZone, type ChartBlock, type ChartEntry } from "./chart";
 import { Button } from "./controls";
+import { windName } from "./days";
+import { helmHeadings, windOfSky, type HeadingBlock } from "./helm";
 import { Sheet } from "./Sheet";
 
 const frame = "px-frame bg-sky-4 [--frame:var(--color-wood-4)]";
@@ -45,6 +47,17 @@ export function ChartScreen() {
   return (
     <Sheet title={t("ui.chart.title")} onClose={leave}>
       <ChartMap entries={entries} />
+      {sky.voyage && (
+        <p className="mt-2 text-sm font-bold">
+          {t("ui.helm.sailing", {
+            region: t(
+              (content.regions.find((one) => one.id === sky.voyage?.to)?.name ??
+                "ui.chart.unknown") as StringKey,
+            ),
+            day: sky.voyage.arriveDay,
+          })}
+        </p>
+      )}
       {inBoat && (
         <p className="mt-2 text-sm text-ink-2" data-testid="chart-helm">
           {t(helm ? "ui.chart.pick" : "ui.chart.waiting")}
@@ -137,5 +150,76 @@ export function VoyageBar() {
       <p>{t("ui.voyage.caught", { count: voyage.caught.length })}</p>
       <p className="text-ink-2">{t("ui.voyage.steer")}</p>
     </div>
+  );
+}
+
+/** What the line under a heading says when it cannot be set. */
+const HEADING_BLOCKED: Record<HeadingBlock, StringKey> = {
+  no_sails: "ui.helm.noSails",
+  under_way: "ui.helm.underWay",
+};
+
+/**
+ * The Helm (5.11, D-192): where home is, the voyage under way, how much sail
+ * it has and today's wind, and a heading for each region next to it with the
+ * days it would take. A list of buttons, so a finger, a mouse and a pad all
+ * work it.
+ */
+export function HelmScreen() {
+  const close = usePlay((state) => state.close);
+  const skyChart = usePlay((state) => state.skyChart);
+  const sky = usePlay((state) => state.sky);
+  const sails = usePlay((state) => state.helmSails);
+  const setHeading = usePlay((state) => state.setHeading);
+  const regionName = (id: string) => {
+    const def = content.regions.find((one) => one.id === id);
+    return def ? t(def.name as StringKey) : id;
+  };
+  const here = content.regions.find((one) => one.id === skyChart.region);
+  const headings = sails === null ? [] : helmHeadings(skyChart, sky, windOfSky(sky.wind), sails);
+  return (
+    <Sheet title={t("ui.helm.title")} onClose={close}>
+      <p data-testid="helm-here">{t("ui.helm.here", { region: regionName(skyChart.region) })}</p>
+      {here && <p className="text-sm text-ink-2">{t(here.text as StringKey)}</p>}
+      {skyChart.voyage && (
+        <p className="mt-1 font-bold">
+          {t("ui.helm.sailing", {
+            region: regionName(skyChart.voyage.to),
+            day: skyChart.voyage.arriveDay,
+          })}
+        </p>
+      )}
+      {skyChart.song && <p className="text-sm text-ink-2">{t("ui.helm.song")}</p>}
+      <p className="mt-1 text-sm" data-testid="helm-sails">
+        {sails === null
+          ? t("ui.helm.counting")
+          : t("ui.helm.sails", { count: sails, wind: windName(sky.wind) || windName("calm") })}
+      </p>
+      <ul className="mt-2 flex flex-col gap-2" data-testid="helm-headings">
+        {headings.map((heading) => (
+          <li key={heading.region} className={`${frame} flex items-center gap-2 px-3 py-2`}>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="font-bold">{regionName(heading.region)}</span>
+              <span className="text-sm text-ink-2">
+                {t("ui.helm.days", {
+                  days: Math.round(heading.days * 10) / 10,
+                  day: heading.arriveDay,
+                })}
+              </span>
+              {heading.block && (
+                <span className="text-sm text-ink-2">{t(HEADING_BLOCKED[heading.block])}</span>
+              )}
+            </div>
+            <Button
+              disabled={heading.block !== null}
+              onClick={() => setHeading(heading.region)}
+              data-testid="helm-set"
+            >
+              {t("ui.helm.set")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }

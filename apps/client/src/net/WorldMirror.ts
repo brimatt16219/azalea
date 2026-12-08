@@ -154,6 +154,8 @@ export type MirrorChange =
   | { kind: "skyChart" }
   /** We sat in a boat at a dock, took or lost its helm, or got out (5.5). */
   | { kind: "aboard" }
+  /** The Helm we looked at, with home's sail area (D-192). */
+  | { kind: "helm"; x: number; y: number; z: number; sails: number }
   /** A voyage set off with us, or its view changed (6.5). */
   | { kind: "voyage" }
   /** Our Eddy run changed (5.10), or ended for us with the wave it reached. */
@@ -857,6 +859,9 @@ export function createWorldMirror(): WorldMirror {
         return;
       case "service":
         emit({ kind: "service", ...message.payload });
+        return;
+      case "helm":
+        emit({ kind: "helm", ...message.payload });
         return;
       case "dungeon":
         // Only the dungeon we stand in: news of one we just left is stale.

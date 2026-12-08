@@ -11,7 +11,7 @@ import { AwayScreen, SleepVoteScreen } from "./DayScreens";
 import { MachineScreen } from "./MachineScreen";
 import { MapScreen } from "./MapScreen";
 import { Hud } from "./Hud";
-import { ChartScreen } from "./ChartScreen";
+import { ChartScreen, HelmScreen } from "./ChartScreen";
 import { IslandScreen } from "./IslandScreen";
 import { DraughtsScreen } from "./DraughtsScreen";
 import { BoonScreen, EddyScreen } from "./EddyScreens";
@@ -66,6 +66,8 @@ export function PlayOverlay() {
       return <IslandScreen />;
     case "chart":
       return <ChartScreen />;
+    case "helm":
+      return <HelmScreen />;
     case "draughts":
       return <DraughtsScreen />;
     case "eddy":

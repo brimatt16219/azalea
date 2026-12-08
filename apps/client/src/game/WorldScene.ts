@@ -45,6 +45,7 @@ import {
 import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { seasonOfDay } from "../ui/days";
 import { skyBands } from "./sky";
+import { regionOfZone } from "../ui/chart";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
 import { CartLayer, TrainPrediction, cartLook, cartOf, mirrorTrack, nextSwitch } from "./carts";
@@ -2607,7 +2608,10 @@ export class WorldScene extends Phaser.Scene {
    * laid over the view each frame, behind the drift and the islands.
    */
   private drawSky(): void {
-    const bands = skyBands(this.link.mirror.blooms);
+    const { mirror } = this.link;
+    const region = regionOfZone(mirror.zoneId, mirror.skyChart);
+    const ramp = content.regions.find((one) => one.id === region)?.sky ?? "sky";
+    const bands = skyBands(mirror.blooms, ramp);
     if (bands.length === 0) {
       this.skyLayer?.setVisible(false);
       return;
@@ -3484,6 +3488,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "draughts":
         gameBus.emit("world:draughts", { cell: use.action.cell });
+        return;
+      case "helm":
+        gameBus.emit("world:helm", { cell: use.action.cell });
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;

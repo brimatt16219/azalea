@@ -188,6 +188,10 @@ describe("sailing home on the wire (v0.5, 5.11, 6.6)", () => {
     const ada = await rig.join("ada");
     const bo = await rig.join("bo");
     expect(ada.got("welcome")[0]?.sky.voyage).toBeNull();
+    // A look at the Helm tells only whoever looked how much sail home has (D-192).
+    expect(ada.send("helm", { x: 4, y: 4, z: 9 })).toBeUndefined();
+    expect(ada.got("helm").at(-1)).toEqual({ x: 4, y: 4, z: 9, sails: 8 });
+    expect(bo.got("helm")).toHaveLength(0);
     expect(ada.send("setHeading", { x: 4, y: 1, z: 9, region: "region.trade_winds" })).toBe(
       "wrong_target",
     );

@@ -1687,6 +1687,12 @@ export class WorldHost {
         case "projects":
           projectsChanged = true;
           break;
+        case "helm":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "helm",
+            payload: { x: event.x, y: event.y, z: event.z, sails: event.sails },
+          });
+          break;
         case "service":
           this.send(this.sessionOf.get(event.profileId), {
             type: "service",
@@ -2497,6 +2503,11 @@ export class WorldHost {
       case "setHeading": {
         const { seq, region, ...at } = message.payload;
         act({ type: "heading", profileId, ...at, region }, seq);
+        return;
+      }
+      case "helm": {
+        const { seq, ...at } = message.payload;
+        act({ type: "helmLook", profileId, ...at }, seq);
         return;
       }
       case "eddy": {

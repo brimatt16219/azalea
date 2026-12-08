@@ -57,6 +57,12 @@ function regionOf(place: Destination, sky: SkyView): string | undefined {
   }
 }
 
+/** The region of the zone we stand in, home's own for a zone that is no place on the chart. */
+export function regionOfZone(zoneId: string | null, sky: SkyView): string {
+  const place = placeOfZone(zoneId);
+  return (place ? regionOf(place, sky) : undefined) ?? sky.region;
+}
+
 /** A place's name for a line or the chart. */
 export function placeName(to: Destination, sky: SkyView): string {
   switch (to.kind) {

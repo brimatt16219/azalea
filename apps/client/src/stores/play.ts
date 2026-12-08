@@ -157,7 +157,9 @@ export type PlayPanel =
    * The sky chart (11.1): regions, islands and their counts. From a boat at a
    * dock the helmsman picks where it goes; from the world menu it only shows.
    */
-  | { kind: "chart"; boat: boolean };
+  | { kind: "chart"; boat: boolean }
+  /** The Helm (D-192): where home is, its voyage, and a heading to set. */
+  | { kind: "helm"; cell: Cell };
 
 /** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
 export type Wardrobe = Omit<
@@ -385,6 +387,10 @@ export interface PlayState {
   skyChart: SkyView;
   voyage: VoyageView | null;
   aboard: { x: number; y: number; z: number; helm: boolean } | null;
+  /** Home's sail area as the Helm we have open last told it, or null until it answers (D-192). */
+  helmSails: number | null;
+  /** Sets a heading for home at the Helm we have open (5.11). */
+  setHeading(region: string): void;
   /** The Eddy run we are in (5.10), and when its view came, for the seconds left. */
   eddy: EddyView | null;
   eddyAt: number;
@@ -645,6 +651,7 @@ const rest = {
   eddy: null,
   eddyAt: 0,
   aboard: null,
+  helmSails: null,
   zoneId: null,
   huntMine: 0,
   draughts: null,
@@ -1448,6 +1455,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "service":
                 serviceDone(change.service, change.items);
                 return;
+              case "helm": {
+                const panel = get().panel;
+                if (
+                  panel?.kind === "helm" &&
+                  panel.cell.x === change.x &&
+                  panel.cell.y === change.y &&
+                  panel.cell.z === change.z
+                ) {
+                  set({ helmSails: change.sails });
+                }
+                return;
+              }
               case "dungeon":
               case "zone":
                 set({
@@ -1460,9 +1479,31 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 if (change.kind === "zone" && get().assigning) get().assignJob(null);
                 if (change.kind === "zone" && get().servicePick) get().pickForService(null);
                 return;
-              case "skyChart":
-                set({ skyChart: mirror.skyChart });
+              case "skyChart": {
+                const before = get().skyChart;
+                const after = mirror.skyChart;
+                set({ skyChart: after });
+                // Home's own voyage (5.11): set off, and arrived in a new region.
+                const regionName = (id: string) => {
+                  const def = content.regions.find((one) => one.id === id);
+                  return def ? en[def.name as StringKey] : id;
+                };
+                if (after.voyage && after.voyage.to !== before.voyage?.to) {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.heading",
+                    vars: { region: regionName(after.voyage.to), day: after.voyage.arriveDay },
+                  });
+                }
+                if (after.region !== before.region) {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.sailed",
+                    vars: { region: regionName(after.region) },
+                  });
+                }
                 return;
+              }
               case "aboard": {
                 const { aboard } = mirror;
                 set({ aboard });
@@ -1748,6 +1789,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!get().active) return;
         set({ panel });
         if (panel.kind === "draughts") set({ draughts: readDraughts() });
+        if (panel.kind === "helm" && link) {
+          // The Helm asks the host how much sail home has (D-192).
+          set({ helmSails: null });
+          link.send({ type: "helm", payload: { seq: link.nextSeq(), ...panel.cell } });
+        }
       },
       playDraughts(op, more = {}) {
         const { panel } = get();
@@ -2217,6 +2263,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setStroke: (stroke) => set({ stroke }),
       setStick: (stick) => set({ stick }),
       setRide: (ride) => set({ ride }),
+      setHeading(region) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "helm") return;
+        link.send({
+          type: "setHeading",
+          payload: { seq: link.nextSeq(), ...panel.cell, region: region as never },
+        });
+      },
       boatOp(op) {
         if (!link) return;
         link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });

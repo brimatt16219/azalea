@@ -1,4 +1,4 @@
-import { setHeading } from "./sailing";
+import { helmLook, setHeading } from "./sailing";
 import {
   cartAction,
   crankCart,
@@ -1383,6 +1383,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return boatAction(draft, player, zone, action.op);
     case "heading":
       return setHeading(draft, player, zone, action, action.region);
+    case "helmLook":
+      return helmLook(draft, player, zone, action);
     case "eddy":
       return eddyAction(draft, player, zone, action.op);
     case "setFilter":
