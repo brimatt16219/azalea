@@ -1,3 +1,4 @@
+import { cartAction } from "./carts";
 import { endCraftGame } from "./minigames";
 import { balance, type DungeonDef, type ZoneTemplateDef } from "@azalea/content";
 import type { LinkEnd } from "../world/tileEntities";
@@ -262,6 +263,11 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     const playing = draft.player(leaving.profileId);
     if (playing?.craftGame) endCraftGame(draft, playing, true);
     draft.zone(leaving.zoneId)?.cancel(`activity:${leaving.profileId}`);
+    // A cart rider gets off where the cart stands (5.4).
+    const seat = draft.zone(leaving.zoneId);
+    if (seat?.carts.some((cart) => cart.riders.includes(leaving.profileId))) {
+      cartAction(draft, draft.player(leaving.profileId) ?? leaving, seat, { op: "leave" });
+    }
     const current = draft.player(leaving.profileId) ?? leaving;
     // A rider gets off where the contraption was taking them (6.3).
     const { riding, ...afoot } = closeContainer(draft, current);

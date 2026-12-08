@@ -36,6 +36,7 @@ export class MemoryTransport implements Transport {
     villagers: new Map(),
     creatures: new Map(),
     animals: new Map(),
+    carts: new Map(),
   };
   syncs = 0;
 

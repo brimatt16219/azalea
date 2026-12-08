@@ -172,6 +172,10 @@ export interface ContraptionState {
 export interface TileEntityState {
   /** The way a piece that `faces` was set down (v0.5, a belt, a funnel, a splitter). */
   readonly facing?: Facing;
+  /** A junction's switch: true sends carts down its branch (5.4). */
+  readonly branch?: boolean;
+  /** A winder turning an engine beside it: it draws Torque only then (5.4). */
+  readonly winding?: boolean;
   /**
    * The share of Torque its network gives it, 0 to 1 (v0.5, 6.1): a machine
    * runs at that speed, a belt moves at it. Found again whenever the network changes.

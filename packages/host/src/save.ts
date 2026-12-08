@@ -19,6 +19,7 @@ import {
   type GameState,
   type Job,
   type Grid,
+  type Cart,
   type DungeonState,
   type HeldModifier,
   type ItemStack,
@@ -64,6 +65,9 @@ export interface ZoneMeta {
   readonly pausedAt?: number;
   /** What the group has done in a dungeon zone (v0.4, 6.9). Only on a dungeon. */
   readonly dungeon?: DungeonState;
+  /** Carts on track (v0.5, 5.4). Riders are never saved: they stand beside their cart on load. */
+  readonly carts?: readonly Cart[];
+  readonly nextCartId?: number;
 }
 
 /** What v0.1 saved: the island's zones and the pity counts. */
@@ -465,6 +469,10 @@ export function worldStateOf(
       nextDropId: zone.nextDropId,
       ...(zone.pausedAt !== undefined ? { pausedAt: zone.pausedAt } : {}),
       ...(zone.dungeon ? { dungeon: zone.dungeon } : {}),
+      ...(zone.carts?.length
+        ? { carts: zone.carts.map((cart) => ({ ...cart, riders: [], throttle: 0 })) }
+        : {}),
+      ...(zone.nextCartId !== undefined ? { nextCartId: zone.nextCartId } : {}),
     };
   }
   return {

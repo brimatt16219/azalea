@@ -21,6 +21,17 @@ export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
 export { windFor, windOf } from "./game/torque";
 export {
+  advanceTrain,
+  cartSpot,
+  headOf,
+  stateTrackView,
+  trainFrom,
+  trainRules,
+  type TrackView,
+  type TrainRules,
+  type TrainStep,
+} from "./game/carts";
+export {
   KITCHEN_TAG,
   bestRecipe,
   fillsNeed,

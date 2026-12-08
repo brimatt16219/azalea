@@ -1,3 +1,15 @@
+import {
+  cartAction,
+  crankCart,
+  depositInCart,
+  flipSwitch,
+  pickUpCart,
+  placeCart,
+  rideZipline,
+  stoppedCargo,
+  trackOf,
+  trestleHolds,
+} from "./carts";
 import { glue, pull } from "./contraptions";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
@@ -278,6 +290,10 @@ export function place(
   if (animal && isCell(a) && inBounds(zone.bounds, a.x, a.y, a.z)) {
     return placeAnimal(draft, player, zone, a.slot, animal, a);
   }
+  // A cart is set down on a track piece (5.4).
+  if (item?.use?.kind === "cart" && isCell(a) && inBounds(zone.bounds, a.x, a.y, a.z)) {
+    return placeCart(draft, player, zone, a.slot, a);
+  }
   if (!stack || !places) return "wrong_target";
   if (!isCell(a) || !inBounds(zone.bounds, a.x, a.y, a.z)) return "out_of_bounds";
   if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
@@ -306,8 +322,16 @@ export function place(
   const def = draft.lookups.tileEntityDef(places);
   if (!def) return "not_allowed";
   const below = zone.blockDef(a.x, a.y, a.z - 1);
-  if (!below?.solid || below.shape !== "cube" || !below.walkableTop) return "no_support";
-  if (def.placeOn && !def.placeOn.some((tag) => below.tags.includes(tag))) return "wrong_target";
+  // Trestle track stands over open sky when it carries on track near enough (5.4).
+  const trestle =
+    componentOf(def, "track")?.shape === "trestle" &&
+    !below &&
+    trestleHolds(zone, a, draft.balance.track.trestleSpan);
+  if (!trestle && (!below?.solid || below.shape !== "cube" || !below.walkableTop)) {
+    return "no_support";
+  }
+  if (below && def.placeOn && !def.placeOn.some((tag) => below.tags.includes(tag)))
+    return "wrong_target";
   if (def.blocksMovement && anyoneIn(draft, zone, a)) return "blocked";
   if (def.needsOpenSide && !openSides(zone, a).some(Boolean)) return "needs_open_side";
   if (def.tags.includes(HELPER_TAG) && helpersAtWork(draft) >= helperCap(draft)) {
@@ -658,12 +682,16 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "pour":
       if (drain) return drainPour(draft, player, zone, cell);
       return pour(draft, player, zone, cell);
-    case "work":
+    case "work": {
+      // An engine cart is wound by hand (5.4).
+      const cranked = crankCart(draft, zone, cell);
+      if (cranked !== "none") return cranked;
       // A hand crank is turned (v0.5, 5.2); a station is worked.
       if (torqueNode(zone, here)?.drive === "crank") {
         return turnCrank(draft, player, zone, cell);
       }
       return work(draft, player, zone, cell);
+    }
     case "glue":
       return glue(draft, player, zone, cell);
     case "pull":
@@ -675,9 +703,17 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return water(draft, player, zone, cell);
     case "harvest":
       return harvest(draft, player, zone, cell);
-    case "deposit":
+    case "deposit": {
+      // The stack in hand goes into a cargo cart standing still (5.4).
+      const cargo = stoppedCargo(zone, cell);
+      if (cargo) return depositInCart(draft, player, zone, cargo);
       return deposit(draft, player, zone, cell);
+    }
     case "collect":
+      // A cart standing empty of riders goes back to the bag (5.4).
+      if (zone.carts.some((cart) => cart.x === cell.x && cart.y === cell.y && cart.z === cell.z)) {
+        return pickUpCart(draft, player, zone, cell);
+      }
       return collect(draft, player, zone, cell);
     case "sleep":
       return sleep(draft, player, zone, cell);
@@ -734,7 +770,11 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "travel":
       return travel(draft, player, zone, cell);
     case "activate":
+      // A junction's switch is flipped (5.4).
+      if (trackOf(zone, here)?.shape === "junction") return flipSwitch(zone, cell);
       return useFixture(draft, player, zone, cell);
+    case "ride":
+      return rideZipline(draft, player, zone, cell);
     default:
       return "not_allowed";
   }
@@ -1233,8 +1273,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           : undefined;
       const aim = manualAim ?? (moving ? aimOf(action.input.dx, action.input.dy) : player.aim);
       const attacking = player.combatMode === "manual" && action.input.attack === true;
-      // A rider is carried by the contraption, not their feet (6.3).
-      if (player.riding) {
+      // A rider is carried by the contraption or the cart, not their feet (6.3, 5.4).
+      const seated = draft
+        .zone(player.zoneId)
+        ?.carts.some((cart) => cart.riders.includes(player.profileId));
+      if (player.riding || seated) {
         draft.setPlayer({ ...player, aim, attacking });
         return undefined;
       }
@@ -1272,6 +1315,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "cart": {
+      const zone = draft.zone(player.zoneId);
+      return zone ? cartAction(draft, player, zone, action.op) : "wrong_target";
+    }
     case "setFilter":
       setFilter(draft, action.on);
       return undefined;

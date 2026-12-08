@@ -421,6 +421,46 @@ export interface ZoneState {
   readonly combat?: ZoneCombat;
   /** A dungeon island's progress (6.9): saved, and never reset (D-095). */
   readonly dungeon?: DungeonState;
+  /** Carts on the zone's track (5.4, D-160). Saved, riders excepted. */
+  readonly carts?: readonly Cart[];
+  readonly nextCartId?: number;
+  /** Winders turning an engine right now, by cell key: they draw Torque while they wind. */
+  readonly winding?: readonly string[];
+}
+
+/** What a player does with a cart (5.4, 7.1). */
+export type CartOp =
+  | { readonly op: "board"; readonly cart: number }
+  | { readonly op: "leave" }
+  | { readonly op: "couple"; readonly cart: number; readonly other: number }
+  | { readonly op: "uncouple"; readonly cart: number }
+  | { readonly op: "drive"; readonly throttle: number }
+  | { readonly op: "push"; readonly cart: number };
+
+/**
+ * A cart on track (5.4): the cell it is in, the side it came in by and how
+ * far along its path through the cell it is (0 at that side, 1 at the side it
+ * leaves by). An engine keeps its spring's wind and its driver's throttle.
+ */
+export interface Cart {
+  readonly id: number;
+  /** The cart item it was set down from, which names its kind. */
+  readonly item: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly from: "n" | "e" | "s" | "w";
+  readonly t: number;
+  /** Tiles a second. */
+  readonly speed: number;
+  readonly wind: number;
+  /** The cart coupled behind this one, or null. */
+  readonly behind: number | null;
+  readonly slots: readonly (ItemStack | null)[];
+  /** Who rides, the driver first. Never saved: riders stand beside their cart on load. */
+  readonly riders: readonly string[];
+  /** The driver's lever: 1 forward, -1 back, 0 neither. */
+  readonly throttle: number;
 }
 
 /** A spot in a zone, feet in half layers. */
@@ -590,7 +630,8 @@ export interface Player {
    * from where they stood to where they get off. Never saved.
    */
   readonly riding?: {
-    readonly base: Cell;
+    /** The contraption's base, or null for a zipline, which ends at `endTick`. */
+    readonly base: Cell | null;
     readonly from: Spot;
     readonly to: Spot;
     readonly startTick: number;
@@ -922,7 +963,9 @@ export type InteractVerb =
   | "pet"
   // v0.5 stage B: glue on a cell, and a handle pulled (5.3)
   | "glue"
-  | "pull";
+  | "pull"
+  /** Takes a zipline from its high post to the low one (5.8). */
+  | "ride";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1004,6 +1047,8 @@ export type GameAction =
     }
   /** Turns Assist mode on or off for the world (6.8). */
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
+  /** Boards, leaves, drives, pushes or couples a cart (5.4). */
+  | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
   /** Takes the pet chosen from the pet basket in a slot (call 24). */
   | {
       readonly type: "petAdopt";
@@ -1317,7 +1362,15 @@ export type GameReject =
   /** A contraption base with no Torque on its network (v0.5, 6.3). */
   | "no_torque"
   /** More glued cells than a contraption holds (5.3). */
-  | "too_many_cells";
+  | "too_many_cells"
+  /** A cart set down where there is no track (5.4). */
+  | "no_track"
+  /** Every seat of a cart is taken, or a train is as long as it may be (5.4). */
+  | "cart_full"
+  /** Carts that are not coupled the way asked (5.4). */
+  | "not_coupled"
+  /** No zipline post lower down within reach of the line, or nothing for a grapple to catch (5.8). */
+  | "no_line";
 
 /** What a hit landed on. */
 export type CombatTarget =

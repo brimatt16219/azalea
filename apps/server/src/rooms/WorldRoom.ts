@@ -7,12 +7,14 @@ import {
   type SyncView,
   type SyncVillager,
   type SyncAnimal,
+  type SyncCart,
   type Transport,
 } from "@azalea/host";
 import { closeCodeForReject } from "@azalea/protocol";
 import {
   CreatureState,
   AnimalState,
+  CartState,
   DropState,
   MemberState,
   PlayerState,
@@ -105,6 +107,22 @@ const ANIMAL_FIELDS = [
   "asleep",
   "ready",
 ] as const satisfies readonly (keyof SyncAnimal)[];
+const CART_FIELDS = [
+  "item",
+  "x",
+  "y",
+  "h",
+  "cx",
+  "cy",
+  "cz",
+  "from",
+  "t",
+  "speed",
+  "wind",
+  "behind",
+  "riders",
+  "throttle",
+] as const satisfies readonly (keyof SyncCart)[];
 const CREATURE_FIELDS = [
   "def",
   "x",
@@ -268,6 +286,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
             villagers: new Map(),
             creatures: new Map(),
             animals: new Map(),
+            carts: new Map(),
           };
           byZone.set(zoneId, found);
         }
@@ -283,6 +302,10 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         group(creature.zoneId).creatures.set(String(creature.id), creature);
       }
       for (const [key, animal] of view.animals) group(animal.zoneId).animals.set(key, animal);
+      // A cart is known by its id in its zone, as the cart message names it.
+      for (const [key, cart] of view.carts) {
+        group(cart.zoneId).carts.set(key.slice(cart.zoneId.length + 1), cart);
+      }
       const { zones } = this.state;
       for (const zoneId of [...zones.keys()]) if (!byZone.has(zoneId)) zones.delete(zoneId);
       for (const [zoneId, grouped] of byZone) {
@@ -296,6 +319,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         mirror(zone.villagers, grouped.villagers, () => new VillagerState(), VILLAGER_FIELDS);
         mirror(zone.creatures, grouped.creatures, () => new CreatureState(), CREATURE_FIELDS);
         mirror(zone.animals, grouped.animals, () => new AnimalState(), ANIMAL_FIELDS);
+        mirror(zone.carts, grouped.carts, () => new CartState(), CART_FIELDS);
       }
 
       for (const [sessionId, client] of this.sockets) {
@@ -329,6 +353,7 @@ interface Grouped {
   villagers: Map<string, SyncVillager>;
   creatures: Map<string, SyncCreature>;
   animals: Map<string, SyncAnimal>;
+  carts: Map<string, SyncCart>;
 }
 
 /** A Schema map that can be read and written by key, as `MapSchema` is. */

@@ -11,6 +11,7 @@ import { inBounds } from "../world/zone";
 import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "./actions";
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
+import { cartsTick } from "./carts";
 import { contraptionEvent, ridersTick } from "./contraptions";
 import { seatTick } from "./hospitality";
 import { animalsTick } from "./ranch";
@@ -637,6 +638,7 @@ export function runTick(draft: Draft): void {
   sleepTick(draft);
   seatTick(draft);
   ridersTick(draft);
+  cartsTick(draft);
   animalsTick(draft);
   petsTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);

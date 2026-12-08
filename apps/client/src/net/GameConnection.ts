@@ -116,6 +116,27 @@ export interface SyncedAnimal {
   ready: boolean;
 }
 
+/** A cart on track in our zone (v0.5, 5.4). */
+export interface SyncedCart {
+  id: number;
+  item: string;
+  x: number;
+  y: number;
+  /** Height in half layers. */
+  h: number;
+  /** Its track cell, the side it came in by and how far along: a driver's prediction runs from here. */
+  cx: number;
+  cy: number;
+  cz: number;
+  from: "n" | "e" | "s" | "w";
+  t: number;
+  speed: number;
+  wind: number;
+  behind: number | null;
+  riders: string[];
+  throttle: number;
+}
+
 /** Everything every player sees, as of one patch from the host. */
 export interface RoomSnapshot {
   tick: number;
@@ -125,6 +146,8 @@ export interface RoomSnapshot {
   creatures: SyncedCreature[];
   /** Barn animals in our zone. Missing where there are none to tell of. */
   animals?: SyncedAnimal[];
+  /** Carts in our zone. Missing where there are none to tell of. */
+  carts?: SyncedCart[];
   sky: Sky;
 }
 

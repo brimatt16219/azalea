@@ -42,6 +42,7 @@ import {
   SIM_TICK_MS,
   SIM_TICK_RATE,
   bodyAt,
+  cartSpot,
   catchUp,
   chunkCoord,
   chunkKey,
@@ -50,6 +51,7 @@ import {
   filterText,
   moveConfig,
   standsAt,
+  stateTrackView,
   stepGame,
   ticks,
   viewZone,
@@ -89,6 +91,7 @@ import {
 import type { Storage } from "./storage";
 import type {
   SyncAnimal,
+  SyncCart,
   SyncCreature,
   SyncDrop,
   SyncPlayer,
@@ -2218,6 +2221,11 @@ export class WorldHost {
         act({ type: "petAdopt", profileId, slot, pet }, seq);
         return;
       }
+      case "cart": {
+        const { seq, ...op } = message.payload;
+        act({ type: "cart", profileId, op }, seq);
+        return;
+      }
       case "petName":
         act({ type: "petName", profileId, name: message.payload.name }, message.payload.seq);
         return;
@@ -2615,9 +2623,34 @@ export class WorldHost {
         ready: animal.ready !== null,
       });
     }
+    // Carts on track, with what a driver's prediction runs from (v0.5, 5.4).
+    const carts = new Map<string, SyncCart>();
+    for (const [zoneId, zone] of Object.entries(this.game.zones)) {
+      if (!zone.carts?.length) continue;
+      const view = stateTrackView(zone, (id) => LOOKUPS.tileEntityDef(id));
+      for (const cart of zone.carts) {
+        const spot = cartSpot(view, cart);
+        carts.set(`${zoneId}:${cart.id}`, {
+          zoneId,
+          item: cart.item,
+          ...spot,
+          cx: cart.x,
+          cy: cart.y,
+          cz: cart.z,
+          from: cart.from,
+          t: cart.t,
+          speed: cart.speed,
+          wind: cart.wind,
+          behind: cart.behind ?? -1,
+          riders: cart.riders.join(","),
+          throttle: cart.throttle,
+        });
+      }
+    }
     this.options.transport.sync({
       creatures,
       animals,
+      carts,
       tick: this.game.tick,
       day: clock.day,
       minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),
