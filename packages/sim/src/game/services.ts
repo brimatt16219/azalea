@@ -7,7 +7,7 @@ import { heartsOf } from "./friendship";
 import { takeFromSlot, withSlot } from "./inventory";
 import { plotRaiseWith } from "./plots";
 import { moveProject } from "./projects";
-import { reaches, seasonOf } from "./skills";
+import { itemMatcher, reaches, seasonOf } from "./skills";
 import type { GameReject, Player, ServiceUse } from "./state";
 import { villagerCell } from "./villagers";
 import { buryAtHome } from "./treasure";
@@ -179,6 +179,10 @@ function runService(
       return dyeForPels(draft, player, zone, use);
     case "appraise":
       return appraise(draft, player, use, tell);
+    case "frame_window":
+      return makeFromStack(draft, player, use, def, "framed");
+    case "keepsake":
+      return makeFromStack(draft, player, use, def, "keepsakes");
     case "dig": {
       const spot = buryAtHome(draft, player);
       if (!spot) return "wrong_target";
@@ -186,6 +190,33 @@ function runService(
       return undefined;
     }
   }
+}
+
+/**
+ * A service that makes something of a stack from the bag (Tansy's glass,
+ * D-189): up to `most` of the stack in the slot named, which must match
+ * `takes`, each making `each` of the item. Counted for the world by what went
+ * in, under the service's kind.
+ */
+function makeFromStack(
+  draft: Draft,
+  player: Player,
+  use: ServiceUse,
+  def: ServiceDef,
+  counter: "framed" | "keepsakes",
+): Outcome {
+  const makes = def.makes;
+  const stack = use.slot === undefined ? undefined : player.inventory[use.slot];
+  if (!makes || !stack || use.slot === undefined) return "wrong_target";
+  if (!itemMatcher(draft, makes.takes)(stack.item)) return "wrong_target";
+  const count = Math.min(makes.most ?? 1, stack.count);
+  const taken = takeFromSlot(player.inventory, use.slot, count);
+  if (!taken) return "wrong_target";
+  draft.setPlayer({ ...player, inventory: taken.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.give(player.profileId, draft.stacksOf(makes.item, count * (makes.each ?? 1)));
+  draft.count(counter, stack.item, count);
+  return undefined;
 }
 
 /**

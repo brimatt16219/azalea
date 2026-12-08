@@ -12,7 +12,7 @@ import { stackLabel } from "./quality";
 import {
   graftable,
   movableSites,
-  relicSlots,
+  taggedSlots,
   seedsInSeason,
   serviceAsk,
   servicesOf,
@@ -89,6 +89,13 @@ function costText(def: ServiceDef): string {
   return t("ui.services.cost", { price, uses: def.perDay });
 }
 
+/** The question and the "none with you" line of a service that takes a stack from the bag. */
+const BAG_ASKS: Record<"relic" | "glass" | "flower", readonly [StringKey, StringKey]> = {
+  relic: ["ui.services.relic", "ui.services.noRelics"],
+  glass: ["ui.services.glass", "ui.services.noGlass"],
+  flower: ["ui.services.flower", "ui.services.noFlowers"],
+};
+
 /** What a service needs picked, then the button that asks for it. */
 function ServiceControls({ def }: { def: ServiceDef }) {
   const useService = usePlay((state) => state.useService);
@@ -151,14 +158,17 @@ function ServiceControls({ def }: { def: ServiceDef }) {
         </div>
       );
     }
-    case "relic": {
-      const slots = relicSlots(inventory);
+    case "relic":
+    case "glass":
+    case "flower": {
+      const slots = taggedSlots(inventory, ask);
+      const [question, none] = BAG_ASKS[ask];
       if (slots.length === 0) {
-        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noRelics")}</p>;
+        return <p className="mt-1 text-sm text-ink-2">{t(none)}</p>;
       }
       return (
         <>
-          <p className="mt-2 text-sm">{t("ui.services.relic")}</p>
+          <p className="mt-2 text-sm">{t(question)}</p>
           <div className={row}>
             {slots.map((slot) => {
               const stack = inventory[slot];

@@ -5000,6 +5000,96 @@ export const en = {
   "quest.gale.sky_bright.name": "Sky Bright",
   "quest.gale.sky_bright.text":
     "Mine skysilver on Frost Spire with an iron pickaxe, melt it in the Foundry and make a skysilver tool.",
+  "villager.tansy.name": "Tansy",
+  "villager.tansy.role": "Glassblower",
+  "villager.tansy.morning.1":
+    "Morning! I keep checking my fingers. They all move. Isn't that lovely?",
+  "villager.tansy.morning.2":
+    "The sun came through my window and made a little rainbow on the floor.",
+  "villager.tansy.morning.3": "I slept without a single icicle. A first in a long while.",
+  "villager.tansy.day.1": "Glass is only sand that met a very warm afternoon.",
+  "villager.tansy.day.2": "Bring me a pane and I'll give it a frame worth looking through.",
+  "villager.tansy.day.3": "Every color of glass is a little bit of a flower, if you squint.",
+  "villager.tansy.evening.1": "The lanterns are coming on. Each one is a tiny sunset in a jar.",
+  "villager.tansy.evening.2": "I like the cold now, from the right side of a window.",
+  "villager.tansy.evening.3":
+    "Hold this up to the light. See how it bends? That's my favorite part.",
+  "villager.tansy.rain.1": "Rain on glass is the nicest sound there is. I'll stay in and listen.",
+  "villager.tansy.rain.2": "Every drop is a lens. The whole sky is showing off today.",
+  "villager.tansy.rain.3": "A good day to polish. Everything I own is a little bit shinier.",
+  "villager.tansy.home_broken.1": "My home lost a wall, and the draft came straight for my toes.",
+  "villager.tansy.home_broken.2":
+    "I need a proper home with a bed and a door. I've had enough of cold for one lifetime.",
+  "villager.tansy.hearts_0.1":
+    "Thank you for the warmth. I was in that ice so long I forgot what my own voice sounded like.",
+  "villager.tansy.hearts_0.2": "I'm Tansy. I make glass. Or I did, before the halls froze over.",
+  "villager.tansy.hearts_3.1":
+    "You've got a glassblower's patience. You wait for things to be ready.",
+  "villager.tansy.hearts_3.2":
+    "I saved you the clearest pane from this morning's batch. No bubbles at all.",
+  "villager.tansy.hearts_6.1":
+    "I was making a window for the Spire when the cold came. I never finished it.",
+  "villager.tansy.hearts_6.2":
+    "Maybe I'll finish it here instead. Your island has better light anyway.",
+  "villager.tansy.hearts_9.1":
+    "You're the one who thawed me out. I'll be making you windows for the rest of my days.",
+  "villager.tansy.hearts_9.2": "Whatever you build, I want the light to get in.",
+  "villager.tansy.birthday.1": "For me? I'll set it on the sill, where the morning can find it.",
+  "villager.tansy.gift_loved.1": "Oh, it catches the light just so! Thank you, thank you.",
+  "villager.tansy.gift_liked.1": "How pretty. I'll find a window for it.",
+  "villager.tansy.gift_neutral.1": "Thank you! I'll find it a place on a shelf.",
+  "villager.tansy.gift_disliked.1":
+    "Gravel? It's a little too bumpy to see through. Thank you, though.",
+  "villager.tansy.react_blooming.1":
+    "Did you see the light at the Azalea? I've never seen a color like it.",
+  "villager.tansy.react_project.1":
+    "Something new on the island! It wants a window. I'm sure of it.",
+  "villager.tansy.react_feast.1":
+    "Food, friends and a warm room. Glass can't hold anything better.",
+  "villager.tansy.scene.1":
+    "Walk with me? There's something I want to show you, now the sun's out.",
+  "villager.tansy.scene.2": "This is the first pane I made after you thawed me. Hold it up.",
+  "villager.tansy.scene.3":
+    "Up in the halls, light came through the ice green and blue, never warm.",
+  "villager.tansy.scene.4": "Here it comes through gold. I didn't know I'd missed that so much.",
+  "villager.tansy.scene.5": "I think I'll make every window on this island. One for each friend.",
+  "chain.tansy.1.name": "Tansy: a pane in a frame",
+  "chain.tansy.1.text": "Have Tansy frame 4 windows.",
+  "chain.tansy.2.name": "Tansy: a flower kept",
+  "chain.tansy.2.text": "Have Tansy blow a glass keepsake from a flower.",
+  "chain.tansy.3.name": "Tansy: let the light in",
+  "chain.tansy.3.text": "Have Tansy frame 16 windows.",
+  "chain.tansy.4.name": "Tansy: a shelf of summers",
+  "chain.tansy.4.text": "Have Tansy blow 4 glass keepsakes.",
+  "weapon.glass_wand.name": "Glass wand",
+  "weapon.glass_wand.desc":
+    "Tansy's wand throws a bead of light that leaps from one creature to the next.",
+  "service.frame_window.name": "Frame a window",
+  "service.frame_window.text": "Tansy sets up to 4 panes of glass from your bag in wooden frames.",
+  "service.keepsake.name": "Blow a keepsake",
+  "service.keepsake.text": "Tansy keeps a flower from your bag in a little globe of glass.",
+  "ui.services.glass": "Which glass?",
+  "ui.services.noGlass": "You have no glass with you. A furnace makes it from sand.",
+  "ui.services.flower": "Which flower?",
+  "ui.services.noFlowers": "You have no flowers with you. They grow from seeds in the fields.",
+  "block.glass_rose.name": "Rose glass",
+  "block.glass_leaf.name": "Leaf glass",
+  "block.glass_amber.name": "Amber glass",
+  "block.glass_sea.name": "Sea glass",
+  "block.glass_window.name": "Framed window",
+  "item.glass_rose.name": "Rose glass",
+  "item.glass_rose.desc": "A pane the pink of a petal. Light through it looks like spring.",
+  "item.glass_leaf.name": "Leaf glass",
+  "item.glass_leaf.desc": "A green pane, like looking up through a canopy.",
+  "item.glass_amber.name": "Amber glass",
+  "item.glass_amber.desc": "A warm gold pane. Every hour through it is the golden hour.",
+  "item.glass_sea.name": "Sea glass",
+  "item.glass_sea.desc": "A deep blue pane, cool as the Shallows of Cloud.",
+  "item.glass_window.name": "Framed window",
+  "item.glass_window.desc":
+    "Four panes in a wooden frame with a cross bar. A greenhouse likes it too.",
+  "item.glass_keepsake.name": "Glass keepsake",
+  "item.glass_keepsake.desc": "A flower kept in a little globe of glass, so it blooms all year.",
 } as const;
 
 export type StringKey = keyof typeof en;

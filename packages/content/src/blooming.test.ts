@@ -226,8 +226,10 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
       recipes
         .filter(
           (r) =>
-            // Fennick is freed on an island, not by a Blooming (D-152).
-            (r.dailyLimit !== undefined && r.station !== "station.villager.fennick") ||
+            // Fennick and Tansy are freed on an island, not by a Blooming (D-152).
+            (r.dailyLimit !== undefined &&
+              r.station !== "station.villager.fennick" &&
+              r.station !== "station.villager.tansy") ||
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
             r.id === "recipe.ivy_stiletto",

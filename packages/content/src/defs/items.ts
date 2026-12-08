@@ -7,6 +7,7 @@ import { kitchenItems } from "./kitchen";
 import { priced } from "./prices";
 import { watersItems } from "./waters";
 import { defineItem } from "../define";
+import { balance } from "../balance";
 import { fieldsItems } from "./fields";
 import { FOOD } from "./food";
 import { forgeItems } from "./forge";
@@ -150,7 +151,20 @@ export const items = priced([
   // v0.2 stage B, water and fire (5.1 to 5.3).
   defineItem({ ...basic("item.clay_block"), places: "block.clay" }),
   defineItem({ ...basic("item.bricks", ["stone"]), places: "block.bricks" }),
-  defineItem({ ...basic("item.glass"), places: "block.glass" }),
+  defineItem({ ...basic("item.glass", ["glass"]), places: "block.glass" }),
+  // Tansy's glass (5.1, D-189): four colors, a framed window and a keepsake blown from a flower.
+  ...(["rose", "leaf", "amber", "sea"] as const).map((color) =>
+    defineItem({
+      ...basic(`item.glass_${color}`, ["glass"]),
+      sprite: `item.glass@${color}`,
+      places: `block.glass_${color}`,
+    }),
+  ),
+  defineItem({ ...basic("item.glass_window"), places: "block.glass_window" }),
+  defineItem({
+    ...basic("item.glass_keepsake", ["keepsake"]),
+    sellPrice: balance.economy.prices.keepsake,
+  }),
   defineItem(basic("item.brick")),
   defineItem(basic("item.charcoal", ["fuel"])),
   defineItem({ ...basic("item.clay_bucket_raw"), maxStack: 1 }),

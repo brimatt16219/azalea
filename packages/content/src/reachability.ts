@@ -29,6 +29,7 @@ import type {
   FestivalDef,
   CaravanDef,
   EddyDef,
+  ServiceDef,
   IslandDef,
   ZoneTemplateDef,
 } from "./schema";
@@ -65,6 +66,8 @@ export interface ReachabilityInput {
   festivals?: readonly FestivalDef[];
   caravans?: readonly CaravanDef[];
   eddies?: readonly EddyDef[];
+  /** Villagers' services: what one makes of a stack from the bag counts (D-189). */
+  services?: readonly ServiceDef[];
   /** Biome islands (v0.5, 5.6): their maps are reached by sky-boat. */
   islands?: readonly IslandDef[];
   zoneTemplates?: readonly ZoneTemplateDef[];
@@ -547,6 +550,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         if (game.pod) add(haveItems, game.pod);
         for (const prize of game.prizes) for (const one of prize.items) add(haveItems, one.item);
       }
+    }
+
+    // What a villager's service makes from a stack of the bag (D-189), once they can arrive.
+    for (const service of input.services ?? []) {
+      const makes = service.makes;
+      if (!makes || haveItems.has(makes.item) || !hasRef(makes.takes)) continue;
+      if (arriving().some((villager) => villager.id === service.villager))
+        add(haveItems, makes.item);
     }
 
     for (const recipe of input.recipes) {

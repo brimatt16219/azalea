@@ -242,6 +242,12 @@ const signatureWeapons = [
     villager: "villager.fennick",
     attacks: [{ pattern: "strike", power: 1.1, radius: 1.2 }],
   }),
+  // Tansy, thawed out of the Glacier Halls (5.1, D-152): light that leaps from one to the next.
+  weapon("glass_wand", {
+    class: "staff",
+    villager: "villager.tansy",
+    attacks: [{ pattern: "chain", power: 0.9, count: 3, radius: 3, cooldownSec: 1.6 }],
+  }),
 ] as const;
 
 /**

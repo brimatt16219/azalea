@@ -23,7 +23,8 @@
     "soot",
     "chart",
     "guard",
-    "dig"
+    "dig",
+    "glass"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

@@ -285,6 +285,32 @@ export const blocks = [
     // A room roofed with it is a greenhouse (6.4).
     tags: ["glass"],
   }),
+  // v0.5 (5.1, D-189): Tansy's colored glass, ramp swaps of the plain pane, and her framed window.
+  ...(["rose", "leaf", "amber", "sea"] as const).map((color) =>
+    defineBlock({
+      ...cube,
+      id: `block.glass_${color}`,
+      name: `block.glass_${color}.name`,
+      hardness: 0.5,
+      tool: "any",
+      drops: one(`item.glass_${color}`),
+      sprite: "block.glass",
+      faces: { top: `block.glass.top@${color}`, front: `block.glass.front@${color}` },
+      clear: true,
+      tags: ["glass"],
+    }),
+  ),
+  defineBlock({
+    ...cube,
+    id: "block.glass_window",
+    name: "block.glass_window.name",
+    hardness: 0.8,
+    tool: "any",
+    drops: one("item.glass_window"),
+    sprite: "block.glass_window",
+    clear: true,
+    tags: ["glass"],
+  }),
   // v0.2 stage B, shapes (5.1). Their movement rules are in 6.2.
   defineBlock({
     ...cube,

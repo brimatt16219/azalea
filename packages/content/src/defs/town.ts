@@ -519,6 +519,19 @@ export const services = [
   service("tally", "thanks", 0, 0, 24),
   // v0.5 (5.1): Fennick tells a relic's story and buys it for more.
   service("fennick", "appraise", 3, 0, 3),
+  // v0.5 (5.1, D-189): Tansy frames glass into windows and blows a keepsake from a flower.
+  {
+    ...service("tansy", "frame_window", 3, 30, 3),
+    makes: {
+      takes: { tag: "glass" },
+      item: "item.glass_window",
+      most: balance.services.framePanes,
+    },
+  },
+  {
+    ...service("tansy", "keepsake", 6, 60, 1),
+    makes: { takes: { tag: "flower" }, item: "item.glass_keepsake" },
+  },
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

@@ -732,6 +732,12 @@ export const recipes = [
       hearts: 2,
     }),
   ),
+  // v0.5 stage D (5.1): Tansy the glassblower sells colored glass and lanterns.
+  // Stormglass windows join her shelf with the Roost (D-189).
+  ...(["rose", "leaf", "amber", "sea"] as const).map((color) =>
+    trade("tansy", `glass_${color}`, { out: [`item.glass_${color}`, 4], pels: 40, perDay: 8 }),
+  ),
+  trade("tansy", "lantern", { out: ["item.lantern", 1], pels: 80, perDay: 2, hearts: 1 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
