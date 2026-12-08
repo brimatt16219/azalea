@@ -796,6 +796,11 @@ function fire(
         const target = pick();
         if (!target) return false;
         const at = attack.pattern === "zone" ? target : fighter;
+        // The ruin seal holds a shield up longer (D-184).
+        const held =
+          attack.pattern === "shield" && fighter.player
+            ? statOf(draft, fighter.player, ["shieldTime"]).mul
+            : 1;
         const lasting: Lasting = {
           id: zone.combat.nextId,
           owner: fighter.key,
@@ -805,7 +810,7 @@ function fire(
           x: at.x,
           y: at.y,
           radius: attack.radius ?? (attack.pattern === "orbit" ? 1.5 : numbers.range),
-          untilTick: draft.tick + ticks(attack.sec ?? 3),
+          untilTick: draft.tick + ticks((attack.sec ?? 3) * held),
           nextHitTick: draft.tick,
         };
         // One at a time of each: a new one takes the old one's place.
@@ -1052,22 +1057,27 @@ function startAttack(
   const ready = attacks.map((_, at) =>
     at === index ? landsAtTick + ticks(attack.cooldownSec) : (creature.ready[at] ?? draft.tick),
   );
-  draft.out.push({
-    type: "telegraph",
-    zoneId: zone.id,
-    creature: creature.id,
-    attack: attack.kind,
-    x: spot.x,
-    y: spot.y,
-    radius: attack.radius ?? MELEE_RADIUS,
-    landsAtTick,
-  });
-  // A yawn is an opening from its first breath until a moment after it ends (5.12).
+  // A sweep shows every spot it will cross, the plates lighting in a row (D-184).
+  const shown = attack.kind === "sweep" ? sweepSpots(creature, spot, attack) : [spot];
+  for (const at of shown) {
+    draft.out.push({
+      type: "telegraph",
+      zoneId: zone.id,
+      creature: creature.id,
+      attack: attack.kind,
+      x: at.x,
+      y: at.y,
+      radius: attack.radius ?? MELEE_RADIUS,
+      landsAtTick,
+    });
+  }
+  // An attack weak to something is an opening from its first breath: a yawn
+  // until a moment after it ends (5.12), any other until it lands (D-184).
   const opening =
-    attack.kind === "yawn" && attack.weakTo !== undefined
+    attack.weakTo !== undefined
       ? {
           weakTo: attack.weakTo,
-          untilTick: landsAtTick + ticks(rules.yawnSec),
+          untilTick: landsAtTick + (attack.kind === "yawn" ? ticks(rules.yawnSec) : 0),
           dizzySec: attack.dizzySec ?? 1,
           mul: attack.dizzyDamageMul ?? 1,
         }
@@ -1080,6 +1090,25 @@ function startAttack(
     windup: { attack: index, landsAtTick, ...spot },
     opening,
   };
+}
+
+/**
+ * The spots a sweep crosses: `count` of them, evenly along the line from the
+ * creature toward where it aimed, out to its range (the Ruin Sentinel, D-184).
+ */
+export function sweepSpots(
+  from: { readonly x: number; readonly y: number },
+  aim: { readonly x: number; readonly y: number },
+  attack: CreatureAttackDef,
+): { x: number; y: number }[] {
+  const way = toward(from.x, from.y, aim.x, aim.y);
+  const count = attack.count ?? 4;
+  const out: { x: number; y: number }[] = [];
+  for (let one = 1; one <= count; one++) {
+    const far = (attack.range * one) / count;
+    out.push({ x: from.x + way.dx * far, y: from.y + way.dy * far });
+  }
+  return out;
 }
 
 /** Leaves a creature sitting dizzy: what it was winding up is gone, and hits count `mul` times. */
@@ -1116,7 +1145,12 @@ export function throwInto(
   const creature = creatureById(zone, creatureId);
   const opening = creature?.opening;
   if (!creature || !opening || creature.health <= 0) return false;
-  if (opening.untilTick < draft.tick || opening.weakTo !== item) return false;
+  if (opening.untilTick < draft.tick) return false;
+  // Any sling does what the Seed Sling does: a seed is a seed (D-184).
+  const kind = (id: string) => draft.lookups.item(id)?.use?.kind;
+  if (opening.weakTo !== item && (kind(item) !== "sling" || kind(opening.weakTo) !== "sling")) {
+    return false;
+  }
   makeDizzy(draft, zone, creature, opening.dizzySec, opening.mul);
   return true;
 }
@@ -1246,6 +1280,11 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
     }
     case "yawn":
       // An opening, not a hit: it began with the wind-up (startAttack).
+      break;
+    case "sweep":
+      for (const at of sweepSpots(next, windup, attack)) {
+        strikeWithin(draft, zone, { x: at.x, y: at.y, h: next.h }, radius, struck);
+      }
       break;
     default:
       strikeWithin(draft, zone, { x: windup.x, y: windup.y, h: next.h }, radius, struck);

@@ -620,6 +620,8 @@ export const StatIdSchema = z.enum([
   "resist.poisoned",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
+  /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
+  "shieldTime",
   // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
   // sky-boat (Exploration), animals that warm up faster (Husbandry), and
   // friendship that grows faster (Friendship).
@@ -833,6 +835,14 @@ export const FIXTURE_ROLES = [
   "shifting",
   /** A cracked mound a diving boss comes up under (the Dune Warden, 5.6): she bumps her head. */
   "mound",
+  /**
+   * The Ancient Ruins' beam puzzle (5.6, D-184): a sun window throws a beam
+   * south, a turning statue sends it on the way it faces, and a crystal the
+   * beam reaches is lit.
+   */
+  "beam",
+  "statue",
+  "crystal",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2134,6 +2144,8 @@ export const CREATURE_ATTACKS = [
   "burst",
   "summon",
   "yawn",
+  /** A beam swept along a line of spots toward its foe (the Ruin Sentinel, D-184). */
+  "sweep",
 ] as const;
 
 /**
@@ -2332,6 +2344,8 @@ export const PUZZLE_KINDS = [
   "trial",
   // Glowing moss the Ember Lantern wakes, every patch at once (the Rootcellar, 5.12).
   "moss",
+  // Every crystal lit by a beam the turning statues aim (the Ancient Ruins, D-184).
+  "beam",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */

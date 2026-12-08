@@ -3,6 +3,10 @@ import {
   HOME_ZONE,
   columnOf,
   doorCell,
+  statueWay,
+  traceBeam,
+  turnedLook,
+  type BeamCell,
   layoutOf,
   type DungeonDef,
   type PlacedRoom,
@@ -319,6 +323,7 @@ export function dungeonTick(draft: Draft): void {
       checkPuzzle(draft, zone, room);
       growBrambles(draft, zone, room);
       shiftSand(draft, zone, found.def, room);
+      if (room.def.puzzle?.kind === "beam") shine(draft, zone, room);
     }
     // A trial nobody is in any more ends where it was, with nothing lost (D-115).
     for (const room of found.rooms) {
@@ -356,6 +361,64 @@ function shiftSand(draft: Draft, zone: ZoneDraft, dungeon: DungeonDef, room: Pla
     if (low && there) zone.setBlock(entity.x, entity.y, z, null);
     if (!low && !there) zone.setBlock(entity.x, entity.y, z, ground);
   }
+}
+
+// Turning statues (the Ancient Ruins, 5.6, D-184)
+
+/** What a beam finds in a cell of the zone, inside its room. */
+function beamCellAt(
+  draft: Draft,
+  zone: ZoneDraft,
+  room: PlacedRoom,
+  x: number,
+  y: number,
+): BeamCell {
+  if (!inRoom(room, x, y)) return { kind: "stop" };
+  const z = GROUND_Z + 1;
+  const entity = zone.entity(x, y, z);
+  const role = entity ? fixtureRole(draft.lookups, entity.def) : undefined;
+  if (entity && role === "statue")
+    return { kind: "statue", faces: statueWay(entity.state.fixture?.look) };
+  if (role === "crystal") return { kind: "crystal" };
+  if (entity && zone.entityDef(entity)?.blocksMovement && !entity.state.door?.open) {
+    return { kind: "stop" };
+  }
+  return zone.blockDef(x, y, z)?.solid ? { kind: "stop" } : { kind: "open" };
+}
+
+/** The beams of a room's sun windows, each followed to where it stops. */
+export function roomBeams(draft: Draft, zone: ZoneDraft, room: PlacedRoom) {
+  return piecesOfRole(draft, zone, room, "beam").map((one) =>
+    traceBeam([one.x, one.y], (x, y) => beamCellAt(draft, zone, room, x, y)),
+  );
+}
+
+/**
+ * Lights the crystals a room's beams reach and puts out the others, until
+ * the puzzle is solved: then they stay lit for good (D-095).
+ */
+function shine(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  if (zone.dungeon?.solved.includes(room.def.id)) return;
+  const lit = new Set(
+    roomBeams(draft, zone, room).flatMap((one) => (one.lit ? [`${one.lit[0]},${one.lit[1]}`] : [])),
+  );
+  for (const entity of piecesOfRole(draft, zone, room, "crystal")) {
+    const fixture = entity.state.fixture;
+    const look = lit.has(`${entity.x},${entity.y}`) ? "lit" : null;
+    if (fixture && fixture.look !== look) {
+      zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
+    }
+  }
+}
+
+/** The tile entities of one role in a room. */
+function piecesOfRole(draft: Draft, zone: ZoneDraft, room: PlacedRoom, role: string): TileEntity[] {
+  return [...zone.tileEntities.values()].filter(
+    (one) =>
+      one.state.fixture !== undefined &&
+      inRoom(room, one.x, one.y) &&
+      fixtureRole(draft.lookups, one.def) === role,
+  );
 }
 
 // Brambles and the trial (5.12, row 7c, D-115)
@@ -489,6 +552,7 @@ const KEEPER_FRAGMENT = 5;
 
 /** The pieces a puzzle is made of. */
 const PIECE_ROLES: readonly string[] = [
+  "crystal",
   "plate",
   "bell",
   "socket",
@@ -507,6 +571,7 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   totem: "done",
   brazier: "lit",
   moss: "awake",
+  crystal: "lit",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -968,6 +1033,16 @@ export function useFixture(
         state: { ...entity.state, fixture: { ...fixture, look: "lit", wave: 0 } },
       });
       startWave(draft, zone, room, 0);
+      return undefined;
+    }
+    case "statue": {
+      // A turn clockwise: the beam follows at once.
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: turnedLook(fixture.look) } },
+      });
+      shine(draft, zone, room);
+      checkPuzzle(draft, zone, room);
       return undefined;
     }
     case "waystone":
