@@ -577,6 +577,8 @@ describe("an island's completion (test 237)", () => {
       relics: { done: 1, of: 1 },
       boss: { done: 1, of: 1 },
     });
+    // The first time an island's Keeper is soothed counts for Greta and the Far Islands (5.1).
+    expect(world.state.counters["biome_bosses"]).toBe(1);
   });
 });
 

@@ -906,11 +906,11 @@ export interface Companion {
   readonly safeUntilTick: number;
 }
 
-/** Something a weapon left that keeps hitting for a while (5.11): an orbit, a zone, a summon or a shield. */
+/** Something a weapon left that keeps hitting for a while (5.11): an orbit, a zone, a summon, a shield or a patch of trail. */
 export interface Lasting {
   readonly id: number;
   readonly owner: string;
-  readonly pattern: "orbit" | "zone" | "summon" | "shield";
+  readonly pattern: "orbit" | "zone" | "summon" | "shield" | "trail";
   /** The weapon slot and attack it came from. */
   readonly slot: number;
   readonly attack: number;

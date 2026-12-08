@@ -220,10 +220,16 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
 
   test("trades and the neighbors' quests can only be reached through the Blooming", () => {
     const noBloom = checkReachability({ ...content, blooms: [] });
-    // Butter is churned from milk, which only a shop sells until there are animals.
+    // Butter is churned from milk, which only a shop sells until there are animals,
+    // and the Ivy stiletto's vine and moss come from the Rootcellar (v0.5, 5.9).
     expect(noBloom.unreachableRecipes).toEqual(
       recipes
-        .filter((r) => r.dailyLimit !== undefined || r.id === "recipe.butter")
+        .filter(
+          (r) =>
+            r.dailyLimit !== undefined ||
+            r.id === "recipe.butter" ||
+            r.id === "recipe.ivy_stiletto",
+        )
         .map((r) => r.id),
     );
     expect(sprout(noBloom.unreachableQuests)).toEqual([

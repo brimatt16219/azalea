@@ -61,6 +61,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // v0.5 Gale (D-150).
       "villager.ember",
       "villager.atlas",
+      "villager.greta",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -98,7 +99,10 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // chapter has four (v0.5, 5.1).
       const steps = allSteps.filter((step) => step.villager === villager.id);
       const gale = villager.arrival.some(
-        (o) => "count" in o && (o.count === "torque_runs" || o.count === "islands_found"),
+        (o) =>
+          "count" in o &&
+          typeof o.count === "string" &&
+          ["torque_runs", "islands_found", "biome_bosses"].includes(o.count),
       );
       expect(
         steps.map((step) => step.hearts),
@@ -235,7 +239,9 @@ describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)",
     const made = recipes
       .filter((recipe) => recipe.station === "station.tool_bench")
       .flatMap((recipe) => recipe.outputs.map((output) => output.item))
-      .filter((item) => item.startsWith("item.") && items.find((one) => one.id === item)?.weapon);
+      .filter((item) => item.startsWith("item.") && items.find((one) => one.id === item)?.weapon)
+      // The Gale weapons of v0.5 (5.9) are made there too, from the second Blooming.
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("gale_weapon"));
     expect(made.sort()).toEqual([
       "item.bloom_staff",
       "item.reed_bow",

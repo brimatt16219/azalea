@@ -684,6 +684,23 @@ export const recipes = [
     perDay: 1,
     hearts: 3,
   }),
+  // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
+  trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
+  trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
+  trade("greta", "storm_feather", { out: ["item.storm_feather", 1], pels: 300, perDay: 1 }),
+  trade("greta", "rangers_quiver", {
+    out: ["item.rangers_quiver", 1],
+    pels: 320,
+    perDay: 1,
+    hearts: 1,
+  }),
+  trade("greta", "wind_charm", { out: ["item.wind_charm", 1], pels: 400, perDay: 1, hearts: 3 }),
+  trade("greta", "captains_sash", {
+    out: ["item.captains_sash", 1],
+    pels: 600,
+    perDay: 1,
+    hearts: 6,
+  }),
   // v0.3 stage A, the Forge.
   ...forgeRecipes,
   ...foundryRecipes,
