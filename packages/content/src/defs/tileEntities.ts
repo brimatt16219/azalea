@@ -19,6 +19,7 @@ import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
 import { sailingTileEntities } from "./sailing";
+import { islandCropEntities, islandCropItems } from "./islandCrops";
 import type { LootTable } from "../schema";
 import { worksTileEntities } from "./works";
 import { skyTileEntities } from "./sky";
@@ -208,6 +209,10 @@ export const tileEntities = [
               [`item.${name}_seeds`, 1],
               [`item.${name}`, 2],
             ]),
+          ),
+          // The islands' crops and flowers (v0.5, D-191).
+          ...Object.fromEntries(
+            islandCropItems.map((item) => [item.id, item.tags.includes("seed") ? 1 : 2]),
           ),
         },
         threshold: 8,
@@ -554,6 +559,7 @@ export const tileEntities = [
   ...ranchTileEntities,
   ...torqueTileEntities,
   ...sailingTileEntities,
+  ...islandCropEntities,
   ...worksTileEntities,
   ...skyTileEntities,
   ...eddyTileEntities,

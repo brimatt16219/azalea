@@ -745,7 +745,16 @@ export const hollowRooms = [
     doors: [],
     open: ["n", "s", "w"],
     // A ledge over the falls, reached by a bounce cap, and one back.
-    chests: [{ at: [12, 2], items: [{ item: "item.spore_silk", count: 6 }] }],
+    // Moon lilies grow wild by the falls (D-191).
+    chests: [
+      {
+        at: [12, 2],
+        items: [
+          { item: "item.spore_silk", count: 6 },
+          { item: "item.moon_lily_seeds", count: 3 },
+        ],
+      },
+    ],
     spawns: [{ creature: "creature.sporeling", at: [7, 6] }],
   }),
   defineRoom({

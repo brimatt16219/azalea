@@ -936,7 +936,10 @@ describe("validateContent, shapes", () => {
 
 describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.9)", () => {
   const FLOWERS = ["daisy", "clover", "bluebell", "poppy", "marigold", "buttercup"];
-  const kinds: readonly { id: string; kind: string }[] = species;
+  // The islands' crops and flowers come with v0.5 (D-191) and have tests of their own.
+  const kinds: readonly { id: string; kind: string }[] = species.filter(
+    (one) => !("region" in one),
+  );
 
   test("four more crops and six flowers grow", () => {
     const crops = kinds.filter((s) => s.kind === "crop").map((s) => s.id);

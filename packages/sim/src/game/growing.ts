@@ -40,15 +40,33 @@ function speciesOf(draft: Draft, zone: ZoneDraft, entity: TileEntity): SpeciesDe
 
 type CropSpecies = Extract<SpeciesDef, { kind: "crop" }>;
 
-/** Seconds of one crop stage now: the season's pace, and speed feed on the tile (6.4). */
+/**
+ * How much faster a plant grows where it stands (v0.5, 5.11, D-191): an
+ * island's crop or flower in its own region, by `sky.regionGrowth`. A zone
+ * lies in its island's or drift's region; home and what docks at it, in home's.
+ */
+export function regionRate(draft: Draft, zone: ZoneDraft, species: SpeciesDef): number {
+  const own = species.kind === "tree" ? undefined : species.region;
+  if (!own) return 1;
+  const here = zone.island
+    ? draft.lookups.island(zone.island)?.region
+    : zone.drift
+      ? draft.drifting.find((drift) => drift.id === zone.drift)?.region
+      : draft.sky.region;
+  return here === own ? 1 + draft.balance.sky.regionGrowth : 1;
+}
+
+/** Seconds of one crop stage now: the season's pace, the region, and speed feed on the tile (6.4). */
 function stageSecOf(
   draft: Draft,
+  zone: ZoneDraft,
   species: CropSpecies,
   fed: boolean | undefined,
   sec = species.stageSec,
 ): number {
   const feed = fed ? draft.balance.farming.speedFeed : 1;
-  return sec / Math.max(0.01, worldStat(draft, "cropGrowth")) / feed;
+  const pace = Math.max(0.01, worldStat(draft, "cropGrowth")) * regionRate(draft, zone, species);
+  return sec / pace / feed;
 }
 
 /** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */
@@ -104,7 +122,7 @@ export function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
       zone,
       entity,
       species,
-      stageSecOf(draft, species, entity.state.growable?.fed),
+      stageSecOf(draft, zone, species, entity.state.growable?.fed),
     );
     return;
   }
@@ -112,7 +130,9 @@ export function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
   const sec =
     species.kind === "tree"
       ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
-      : species.growSec / Math.max(0.01, worldStat(draft, "cropGrowth"));
+      : species.growSec /
+        Math.max(0.01, worldStat(draft, "cropGrowth")) /
+        regionRate(draft, zone, species);
   zone.schedule({ atTick: zone.after(sec), key: growKey(entity), kind: "grow", x, y, z });
 }
 
@@ -132,7 +152,7 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   // Only somewhere roofed can be a greenhouse: open sky saves the room fill.
   const glass = !sky && inGreenhouse(draft, zone, entity);
   if (!glass && !inSeason(draft, species)) {
-    rest(zone, entity, ticks(stageSecOf(draft, species, state.fed)));
+    rest(zone, entity, ticks(stageSecOf(draft, zone, species, state.fed)));
     return;
   }
   const watered = (draft.raining && sky) || sprinkled(zone, entity);
@@ -150,7 +170,7 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   if (species.needsWater && dry && !watered) zone.setBlock(x, y, z - 1, dry);
   if (stage < species.stages) {
     zone.schedule({
-      atTick: zone.after(stageSecOf(draft, species, state.fed)),
+      atTick: zone.after(stageSecOf(draft, zone, species, state.fed)),
       key: growKey(entity),
       kind: "grow",
       x,
@@ -283,7 +303,13 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
       entity,
       grownState({ ...state, fed: false, parched: false }, species.stages - 1, false),
     );
-    scheduleCrop(draft, zone, again, species, stageSecOf(draft, species, false, species.regrowSec));
+    scheduleCrop(
+      draft,
+      zone,
+      again,
+      species,
+      stageSecOf(draft, zone, species, false, species.regrowSec),
+    );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
   }
@@ -318,7 +344,13 @@ export function harvestCropInto(
       entity,
       grownState({ ...state, fed: false, parched: false }, species.stages - 1, false),
     );
-    scheduleCrop(draft, zone, again, species, stageSecOf(draft, species, false, species.regrowSec));
+    scheduleCrop(
+      draft,
+      zone,
+      again,
+      species,
+      stageSecOf(draft, zone, species, false, species.regrowSec),
+    );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
   }
@@ -507,7 +539,7 @@ export function fertilizeAt(draft: Draft, zone: ZoneDraft, cell: Cell): boolean 
   draft.note("grown", species.id);
   zone.cancel(key);
   if (stage < species.stages) {
-    scheduleCrop(draft, zone, grown, species, stageSecOf(draft, species, state.fed));
+    scheduleCrop(draft, zone, grown, species, stageSecOf(draft, zone, species, state.fed));
   }
   return true;
 }

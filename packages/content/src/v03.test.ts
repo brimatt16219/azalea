@@ -401,9 +401,13 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
       const planted = crops.filter((crop) => crop.seasons?.includes(season.id));
       expect(planted.length, season.id).toBeGreaterThan(0);
     }
-    // Winter has the sugar beet, and anything in a greenhouse.
+    // Winter has the sugar beet, and anything in a greenhouse; Frost Spire's two come in v0.5 (D-191).
     const winter = crops.filter((crop) => crop.seasons?.includes("season.winter"));
-    expect(winter.map((crop) => crop.id)).toEqual(["species.sugar_beet"]);
+    expect(winter.map((crop) => crop.id)).toEqual([
+      "species.sugar_beet",
+      "species.snow_pea",
+      "species.frost_berry",
+    ]);
   });
 
   test("a crop grows for its table days, and three of them regrow", () => {
@@ -415,7 +419,15 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     const regrows = grown.flatMap((one) =>
       one.kind === "crop" && one.regrowSec !== undefined ? [one.id] : [],
     );
-    expect(regrows).toEqual(["species.tomato", "species.pepper", "species.strawberry"]);
+    // And three of the islands' crops (v0.5, D-191).
+    expect(regrows).toEqual([
+      "species.tomato",
+      "species.pepper",
+      "species.strawberry",
+      "species.cactus_pear",
+      "species.snow_pea",
+      "species.frost_berry",
+    ]);
   });
 
   test("every new seed can be sieved, the sugar beet only through copper", () => {

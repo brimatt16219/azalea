@@ -1,0 +1,281 @@
+import { balance } from "../balance";
+import type { FLOWER_TYPES, RARITIES } from "../schema";
+import { defineItem, defineSpecies, defineTileEntity } from "../define";
+
+/**
+ * The islands' crops and flowers (v0.5, 5.6 and 5.11, D-191): found on the
+ * biome islands, grown at home in their season, and a quarter faster while
+ * home (or the island they grow on) lies in their own region. Mushroom
+ * Hollow's glowcap and puffball are the mushroom logs of v0.3; the date palm
+ * is a tree and comes with the islands' woods; Ember Crag's two come with it.
+ *
+ * Every look is a ramp swap of a crop or flower already drawn, named after
+ * the plant (`crop.pepper.stage4@cactuspear`), as the Rootcellar's are (D-138).
+ */
+
+const { farming } = balance;
+const SPRING = "season.spring";
+const SUMMER = "season.summer";
+const AUTUMN = "season.autumn";
+const WINTER = "season.winter";
+const STAGES = 4;
+const FARMING = { skill: "skill.farming", amount: 6 } as const;
+const tagged = (...tags: string[]): string[] => tags;
+const roll = (item: string, min: number, max: number, chance = 1) => ({ item, min, max, chance });
+
+interface IslandCrop {
+  region: string;
+  seasons: readonly string[];
+  days: number;
+  regrowDays?: number;
+  produce: readonly [number, number];
+  seeds: readonly [number, number, number];
+  /** The crop drawn under it, and the look its ripe stage and its produce take. */
+  base: "pepper" | "pumpkin" | "bean" | "strawberry";
+  look: string;
+  food: { group: "veg" | "fruit"; flavors: Record<string, number>; heal: number };
+}
+
+const CROPS = {
+  // Dune Atoll's cactus pear: a prickly bush with pink fruit, picked again and again.
+  cactus_pear: {
+    region: "region.trade_winds",
+    seasons: [SUMMER, AUTUMN],
+    days: 6,
+    regrowDays: 3,
+    produce: [2, 3],
+    seeds: [1, 1, 0.5],
+    base: "pepper",
+    look: "cactuspear",
+    food: { group: "fruit", flavors: { sweet: 2, fresh: 1 }, heal: 14 },
+  },
+  // The Ruins' ivy melon: a big green melon on a creeping vine.
+  ivy_melon: {
+    region: "region.trade_winds",
+    seasons: [SUMMER],
+    days: 8,
+    produce: [1, 1],
+    seeds: [1, 2, 1],
+    base: "pumpkin",
+    look: "ivymelon",
+    food: { group: "fruit", flavors: { sweet: 2, fresh: 2 }, heal: 30 },
+  },
+  // Frost Spire's snow pea: pale pods that like the cold.
+  snow_pea: {
+    region: "region.shallows",
+    seasons: [WINTER, SPRING],
+    days: 4,
+    regrowDays: 2,
+    produce: [2, 4],
+    seeds: [1, 1, 0.5],
+    base: "bean",
+    look: "snowpea",
+    food: { group: "veg", flavors: { fresh: 2, sweet: 1 }, heal: 10 },
+  },
+  // Frost Spire's frost berry: blue berries with a rime of white.
+  frost_berry: {
+    region: "region.shallows",
+    seasons: [WINTER],
+    days: 6,
+    regrowDays: 4,
+    produce: [2, 4],
+    seeds: [1, 1, 0.5],
+    base: "strawberry",
+    look: "frostberry",
+    food: { group: "fruit", flavors: { sweet: 1, fresh: 2 }, heal: 12 },
+  },
+} as const satisfies Record<string, IslandCrop>;
+
+type CropName = keyof typeof CROPS;
+const CROP_NAMES = Object.keys(CROPS) as CropName[];
+
+interface IslandFlower {
+  region: string;
+  type: (typeof FLOWER_TYPES)[number];
+  rarity: (typeof RARITIES)[number];
+  base: "daisy" | "bluebell" | "poppy";
+  look: string;
+}
+
+const FLOWERS = {
+  moon_lily: {
+    region: "region.home_skies",
+    type: "lunar",
+    rarity: "uncommon",
+    base: "bluebell",
+    look: "moonlily",
+  },
+  sun_daisy: {
+    region: "region.trade_winds",
+    type: "solar",
+    rarity: "uncommon",
+    base: "daisy",
+    look: "sundaisy",
+  },
+  temple_rose: {
+    region: "region.trade_winds",
+    type: "arcane",
+    rarity: "uncommon",
+    base: "poppy",
+    look: "templerose",
+  },
+  star_edelweiss: {
+    region: "region.shallows",
+    type: "stellar",
+    rarity: "rare",
+    base: "daisy",
+    look: "edelweiss",
+  },
+} as const satisfies Record<string, IslandFlower>;
+
+type FlowerName = keyof typeof FLOWERS;
+const FLOWER_NAMES = Object.keys(FLOWERS) as FlowerName[];
+
+/** Every island crop's and flower's seeds, for the islands' chests and the caravan. */
+export const ISLAND_SEEDS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  ["region.home_skies", "region.trade_winds", "region.shallows", "region.storm_belt"].map(
+    (region) => [
+      region,
+      [
+        ...CROP_NAMES.filter((name) => CROPS[name].region === region),
+        ...FLOWER_NAMES.filter((name) => FLOWERS[name].region === region),
+      ].map((name) => `item.${name}_seeds`),
+    ],
+  ),
+);
+
+const cropSpecies = CROP_NAMES.map((name) => {
+  const crop: IslandCrop = CROPS[name];
+  const [min, max] = crop.produce;
+  const [seedMin, seedMax, seedChance] = crop.seeds;
+  return defineSpecies({
+    id: `species.${name}`,
+    kind: "crop",
+    stages: STAGES,
+    stageSec: (crop.days * farming.growthDaySec) / STAGES,
+    needsWater: true,
+    seasons: [...crop.seasons],
+    ...(crop.regrowDays !== undefined ? { regrowSec: crop.regrowDays * farming.growthDaySec } : {}),
+    harvest: {
+      rolls: [
+        roll(`item.${name}`, min, max),
+        roll(`item.${name}_seeds`, seedMin, seedMax, seedChance),
+      ],
+    },
+    unripeDrops: { rolls: [roll(`item.${name}_seeds`, 1, 1)] },
+    xp: FARMING,
+    region: crop.region,
+  });
+});
+
+const flowerSpecies = FLOWER_NAMES.map((name) => {
+  const flower: IslandFlower = FLOWERS[name];
+  return defineSpecies({
+    id: `species.${name}`,
+    kind: "flower",
+    type: flower.type,
+    rarity: flower.rarity,
+    growSec: 300,
+    harvest: {
+      rolls: [roll(`item.${name}`, 1, 1), roll(`item.${name}_seeds`, 1, 1, 0.6)],
+    },
+    xp: { skill: "skill.farming", amount: 5 },
+    region: flower.region,
+  });
+});
+
+const items = [
+  ...CROP_NAMES.flatMap((name) => {
+    const crop: IslandCrop = CROPS[name];
+    return [
+      defineItem({
+        id: `item.${name}`,
+        name: `item.${name}.name`,
+        description: `item.${name}.desc`,
+        sprite: `item.${crop.base}@${crop.look}`,
+        maxStack: 64,
+        tags:
+          crop.food.group === "fruit" ? tagged("plant", "crop", "fruit") : tagged("plant", "crop"),
+        hasQuality: true,
+        food: crop.food,
+      }),
+      defineItem({
+        id: `item.${name}_seeds`,
+        name: `item.${name}_seeds.name`,
+        description: `item.${name}_seeds.desc`,
+        sprite: `item.turnip_seeds@${crop.look}`,
+        maxStack: 64,
+        tags: tagged("plant", "seed"),
+        places: `te.crop_${name}`,
+      }),
+    ];
+  }),
+  ...FLOWER_NAMES.flatMap((name) => {
+    const flower: IslandFlower = FLOWERS[name];
+    return [
+      defineItem({
+        id: `item.${name}`,
+        name: `item.${name}.name`,
+        description: `item.${name}.desc`,
+        sprite: `item.${flower.base}@${flower.look}`,
+        maxStack: 64,
+        tags: tagged("plant", "flower"),
+        hasQuality: true,
+        food: { group: "flower", flavors: { fresh: 1, sweet: 1 }, heal: 6 },
+      }),
+      defineItem({
+        id: `item.${name}_seeds`,
+        name: `item.${name}_seeds.name`,
+        description: `item.${name}_seeds.desc`,
+        sprite: `item.${flower.base}_seeds@${flower.look}`,
+        maxStack: 64,
+        tags: tagged("plant", "seed"),
+        places: `te.flower_${name}`,
+      }),
+    ];
+  }),
+];
+
+const plant = { hardness: 0.2, tool: "any", minTier: 0 } as const;
+
+const entities = [
+  ...CROP_NAMES.map((name) => {
+    const crop: IslandCrop = CROPS[name];
+    return defineTileEntity({
+      id: `te.crop_${name}`,
+      name: `te.crop_${name}.name`,
+      footprint: [1, 1],
+      blocksMovement: false,
+      placeOn: ["farmland"],
+      breakable: { ...plant, drops: { rolls: [] } },
+      components: [{ kind: "growable", species: `species.${name}` }],
+      sprite: "crop.turnip.stage1",
+      looks: {
+        stage2: `crop.${crop.base}.stage2`,
+        stage3: `crop.${crop.base}.stage3`,
+        stage4: `crop.${crop.base}.stage4@${crop.look}`,
+        thirsty: "te.thirsty_mark",
+      },
+      tags: tagged("plant", "crop"),
+    });
+  }),
+  ...FLOWER_NAMES.map((name) => {
+    const flower: IslandFlower = FLOWERS[name];
+    return defineTileEntity({
+      id: `te.flower_${name}`,
+      name: `te.flower_${name}.name`,
+      footprint: [1, 1],
+      blocksMovement: false,
+      placeOn: ["grass", "soil"],
+      breakable: { ...plant, drops: { rolls: [roll(`item.${name}_seeds`, 1, 1)] } },
+      components: [{ kind: "growable", species: `species.${name}` }],
+      sprite: `crop.${flower.base}.sprout`,
+      looks: { bloom: `crop.${flower.base}.bloom@${flower.look}` },
+      tags: tagged("plant", "decor"),
+    });
+  }),
+];
+
+export const islandSpecies = [...cropSpecies, ...flowerSpecies];
+export const islandCropItems = items;
+export const islandCropEntities = entities;

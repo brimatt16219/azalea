@@ -849,6 +849,10 @@ export const frostRooms = [
         items: [
           { item: "item.frost_crystal", count: 3 },
           { item: "item.satchel_fine", count: 1 },
+          // Frost Spire's own plants, to take home (D-191).
+          { item: "item.snow_pea_seeds", count: 4 },
+          { item: "item.frost_berry_seeds", count: 4 },
+          { item: "item.star_edelweiss_seeds", count: 2 },
         ],
         afterPuzzle: true,
       },

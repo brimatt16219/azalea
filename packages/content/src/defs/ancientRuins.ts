@@ -780,7 +780,17 @@ export const ruinsRooms = [
       { creature: "creature.gear_mite", at: [7, 6] },
       { creature: "creature.gear_mite", at: [9, 4] },
     ],
-    chests: [{ at: [12, 3], items: [{ item: "item.old_gear", count: 3 }] }],
+    chests: [
+      {
+        at: [12, 3],
+        items: [
+          { item: "item.old_gear", count: 3 },
+          // The Ruins' own plants, to take home (D-191).
+          { item: "item.ivy_melon_seeds", count: 3 },
+          { item: "item.temple_rose_seeds", count: 3 },
+        ],
+      },
+    ],
   }),
   defineRoom({
     id: "room.ruins_old_oaks",
