@@ -2,6 +2,7 @@ import { burnBramble } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
 import { checkPuzzle, fixtureRoleOf, roomOfCell } from "./dungeons";
 import type { GameReject, Player, SlingHit } from "./state";
+import { facedWay } from "./sling";
 
 /**
  * The Ember Lantern (docs/25-milestone-v0.4-spec.md, 5.12, D-142): its flame
@@ -25,8 +26,7 @@ export function lanternShot(
   use: { range: number },
 ): GameReject | undefined {
   const { body } = player;
-  const length = Math.hypot(player.aim.dx, player.aim.dy);
-  const [dx, dy] = length > 0 ? [player.aim.dx / length, player.aim.dy / length] : [0, 1];
+  const [dx, dy] = facedWay(player.aim);
   const ground = Math.ceil(body.h / 2) - 1;
   const seen = new Set<string>([`${Math.floor(body.x)},${Math.floor(body.y)}`]);
   let tx = body.x;

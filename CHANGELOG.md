@@ -14,6 +14,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - Fight your way: pick Aim under Fighting in the menu to draw your weapons (F, the left trigger, or the Draw button on a phone) and swing where you point with the mouse, the right stick or the use button. Auto still swings by itself, and both hit just as hard. Friends who come along always fight on their own.
 - The Seed Sling and the Ember Lantern can be used now: with one in hand, the use button (right click, the use button on a phone, A on a pad) fires it the way you last walked, and the bag has a button for it too. Before, nothing on screen ever fired them.
 - Fights show what happens: a sword or dagger sweeps an arc where it strikes, shots fly to their target, ground attacks burst, every hit sparks, a creature lunges and its attack lands with a shockwave, and a roll leaves a trail of dust.
+- The Seed Sling and the Ember Lantern shoot straight up, down, left or right, the way your character faces, never at an odd angle after walking diagonally. A home that lacks comfort now says it needs somewhere to sit, like a stool (a bed alone never counted).
 - The first Bloom asks for 8 kinds of crops or flowers grown, down from 10, both for the island to drift in and to bloom.
 
 ## v0.4 Town
