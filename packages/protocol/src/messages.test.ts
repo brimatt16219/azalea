@@ -414,6 +414,14 @@ const welcome = {
         waystone: true,
         bossSoothed: false,
         found: ["landmark:old_cap"],
+        completion: {
+          landmarks: [1, 3],
+          chests: [0, 4],
+          secrets: [0, 2],
+          camps: [1, 2],
+          relics: [0, 4],
+          boss: [0, 1],
+        },
       },
     ],
     drifting: [{ id: "d3", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 }],
@@ -580,6 +588,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     pockets: [{ x: 12, at: 60 }],
     caught: [],
   },
+  aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
   pocket: { zoneId: "voyage:1", index: 0 },
   landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
   islandNews: { kind: "landmark", island: "island.mushroom_hollow", landmark: "old_cap" },
@@ -950,8 +959,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 59", () => {
-  expect(PROTOCOL_VERSION).toBe(59);
+test("the protocol is at version 60", () => {
+  expect(PROTOCOL_VERSION).toBe(60);
 });
 
 describe("bindings (12)", () => {

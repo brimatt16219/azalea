@@ -22,6 +22,8 @@ import type {
   RejectReason,
   ServerMessage,
   SkillState,
+  SkyView,
+  VoyageView,
   VillagerJob,
   Vitals,
 } from "@azalea/protocol";
@@ -146,6 +148,18 @@ export type MirrorChange =
   /** The island rating or the caravan changed (5.4, 6.14). */
   | { kind: "rating" }
   | { kind: "caravan" }
+  /** The sky changed: an island found, a drift come or gone, a count on the chart (5.5 to 5.7). */
+  | { kind: "skyChart" }
+  /** We sat in a boat at a dock, took or lost its helm, or got out (5.5). */
+  | { kind: "aboard" }
+  /** A voyage set off with us, or its view changed (6.5). */
+  | { kind: "voyage" }
+  /** The boat caught a drift pocket on the way. */
+  | { kind: "pocket"; index: number }
+  /** The voyage landed, at an island found for the first time when `found`. */
+  | { kind: "landed"; to: VoyageView["to"]; found: boolean }
+  /** A waystone woke or a landmark was first reached on the island we are on (5.6). */
+  | { kind: "islandNews"; news: Extract<ServerMessage, { type: "islandNews" }>["payload"] }
   /** A villager's service was done for us, with what it names (5.17). */
   | { kind: "service"; service: string; items: readonly string[] };
 
@@ -295,6 +309,12 @@ export interface WorldMirror {
   readonly festival: FestivalView | null;
   readonly rating: IslandRating;
   readonly caravan: CaravanView | null;
+  /** The sky chart: home's region, the islands found and the drifting islands (5.5 to 5.7). */
+  readonly skyChart: SkyView;
+  /** The voyage we are on, if any (6.5). */
+  readonly voyage: VoyageView | null;
+  /** The boat we sit in at a dock, and whether we hold its helm (5.5). */
+  readonly aboard: { x: number; y: number; z: number; helm: boolean } | null;
   /** The villagers' jobs (6.7). */
   readonly jobs: readonly VillagerJob[];
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -372,6 +392,9 @@ export function createWorldMirror(): WorldMirror {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
   };
   let caravan: CaravanView | null = null;
+  let skyChart: SkyView = { region: "region.home_skies", islands: [], drifting: [] };
+  let voyage: VoyageView | null = null;
+  let aboard: { x: number; y: number; z: number; helm: boolean } | null = null;
   let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
@@ -472,6 +495,9 @@ export function createWorldMirror(): WorldMirror {
         festival = payload.festival;
         rating = payload.rating;
         caravan = payload.caravan;
+        skyChart = payload.sky;
+        voyage = payload.voyage;
+        aboard = null;
         jobs = payload.jobs;
         plots.clear();
         offers.clear();
@@ -825,6 +851,32 @@ export function createWorldMirror(): WorldMirror {
       case "docked":
         emit({ kind: "docked", ...message.payload });
         return;
+      case "sky":
+        skyChart = message.payload;
+        emit({ kind: "skyChart" });
+        return;
+      case "aboard":
+        aboard = message.payload.at;
+        emit({ kind: "aboard" });
+        return;
+      case "voyage":
+        voyage = message.payload;
+        aboard = null;
+        emit({ kind: "voyage" });
+        return;
+      case "pocket":
+        if (voyage && voyage.zoneId === message.payload.zoneId) {
+          voyage = { ...voyage, caught: [...voyage.caught, message.payload.index] };
+        }
+        emit({ kind: "pocket", index: message.payload.index });
+        return;
+      case "landed":
+        voyage = null;
+        emit({ kind: "landed", ...message.payload });
+        return;
+      case "islandNews":
+        emit({ kind: "islandNews", news: message.payload });
+        return;
       case "slung":
         emit({ kind: "slung", shot: message.payload });
         return;
@@ -1005,6 +1057,15 @@ export function createWorldMirror(): WorldMirror {
     },
     get caravan() {
       return caravan;
+    },
+    get skyChart() {
+      return skyChart;
+    },
+    get voyage() {
+      return voyage;
+    },
+    get aboard() {
+      return aboard;
     },
     get jobs() {
       return jobs;

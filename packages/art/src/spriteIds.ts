@@ -741,6 +741,8 @@ export const SPRITES = {
   "fx.slash_diag": { atlas: "atlas", size: [48, 48], anchor: [24, 24], frames: 3, frameMs: 50 },
   "fx.spray_drop": { atlas: "atlas", size: [3, 4], anchor: [1, 4], frames: 1, frameMs: 0 },
   "fx.turret_flower": { atlas: "atlas", size: [16, 16], anchor: [8, 15], frames: 1, frameMs: 0 },
+  "fx.voyage_boat": { atlas: "atlas", size: [24, 30], anchor: [12, 30], frames: 1, frameMs: 0 },
+  "fx.voyage_cloud": { atlas: "atlas", size: [32, 16], anchor: [16, 16], frames: 1, frameMs: 0 },
   "item.anvil": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.apple": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.apple@frozen": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

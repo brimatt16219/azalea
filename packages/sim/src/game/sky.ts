@@ -12,7 +12,7 @@ import { EMPTY_GRID, blockAt, cellKey, setBlocks, type BlockChange } from "../wo
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import type { LinkEnd } from "../world/tileEntities";
 import { addStacks, takeFromSlot } from "./inventory";
-import { buildDungeonZone, fixtureRoleOf, roomsOf } from "./dungeons";
+import { buildDungeonZone, fixtureRole, roomsOf } from "./dungeons";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
 import { addXp, reaches } from "./skills";
@@ -26,6 +26,7 @@ import type {
   DockSpot,
   Drifting,
   GameReject,
+  GameState,
   IslandState,
   Player,
   VoyageState,
@@ -682,23 +683,49 @@ export interface Completion {
 }
 
 export function islandCompletion(draft: Draft, id: string): Completion | undefined {
-  const parts = islandParts(draft.lookups, id);
+  const zones: Record<string, Pick<ZoneState, "tileEntities">> = {};
+  const template = islandParts(draft.lookups, id)?.template.id;
+  const zone = template ? draft.zone(template) : undefined;
+  if (template && zone) zones[template] = zone;
+  return completionOf(
+    { islands: draft.islands, counters: draft.counters, zones },
+    draft.lookups,
+    id,
+  );
+}
+
+/**
+ * The same counts from the world's state, for the host's chart (11.1): the
+ * landmarks and relics found, chests opened, secret rooms entered, camps once
+ * cleared and the boss soothed.
+ */
+export function completionOf(
+  world: {
+    readonly islands: GameState["islands"];
+    readonly counters: GameState["counters"];
+    readonly zones: Readonly<Record<string, Pick<ZoneState, "tileEntities">>>;
+  },
+  lookups: GameLookups,
+  id: string,
+): Completion | undefined {
+  const parts = islandParts(lookups, id);
   if (!parts) return undefined;
   const { island, dungeon, template } = parts;
-  const entry = draft.islands[id];
+  const entry = world.islands[id];
   const found = new Set(entry?.found ?? []);
-  const zone = entry ? draft.zone(template.id) : undefined;
-  const rooms = roomsOf(dungeon, draft.lookups);
+  const zone = entry ? world.zones[template.id] : undefined;
+  const rooms = roomsOf(dungeon, lookups);
   let chests = 0;
   let opened = 0;
   for (const entity of zone?.tileEntities.values() ?? []) {
-    if (fixtureRoleOf(draft, entity.def) !== "chest") continue;
+    if (fixtureRole(lookups, entity.def) !== "chest") continue;
     chests++;
     if (entity.state.fixture?.look === "open") opened++;
   }
   if (!zone) chests = rooms.reduce((sum, room) => sum + (room.def.chests?.length ?? 0), 0);
   const secrets = rooms.filter((room) => room.def.secret);
   const camps = rooms.filter((room) => room.def.camp);
+  const counted = (key: string) => (world.counters[key] ?? 0) > 0;
   return {
     landmarks: {
       done: island.landmarks.filter((mark) => found.has(`landmark:${mark.id}`)).length,
@@ -706,11 +733,11 @@ export function islandCompletion(draft: Draft, id: string): Completion | undefin
     },
     chests: { done: opened, of: chests },
     secrets: {
-      done: secrets.filter((room) => (draft.counters[`entered:${room.def.id}`] ?? 0) > 0).length,
+      done: secrets.filter((room) => counted(`entered:${room.def.id}`)).length,
       of: secrets.length,
     },
     camps: {
-      done: camps.filter((room) => (draft.counters[`camp:${room.def.id}`] ?? 0) > 0).length,
+      done: camps.filter((room) => counted(`camp:${room.def.id}`)).length,
       of: camps.length,
     },
     relics: {

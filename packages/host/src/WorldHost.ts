@@ -58,6 +58,7 @@ import {
   stepGame,
   ticks,
   viewZone,
+  completionOf,
   gameLookups,
   type Cell,
   type DraughtsSeat,
@@ -305,6 +306,23 @@ function festivalView(festival: GameState["festival"]): FestivalView | null {
 /** The island an `islandNews` message names. */
 type IslandNewsIsland = Extract<ServerMessage, { type: "islandNews" }>["payload"]["island"];
 
+/** An island's completion as [done, of] pairs, for the chart (5.6). */
+function completionView(game: GameState, id: string): SkyView["islands"][number]["completion"] {
+  const counts = completionOf(game, LOOKUPS, id);
+  const pair = (part: { done: number; of: number } | undefined): [number, number] => [
+    part?.done ?? 0,
+    part?.of ?? 0,
+  ];
+  return {
+    landmarks: pair(counts?.landmarks),
+    chests: pair(counts?.chests),
+    secrets: pair(counts?.secrets),
+    camps: pair(counts?.camps),
+    relics: pair(counts?.relics),
+    boss: pair(counts?.boss),
+  };
+}
+
 /** The sky as the protocol sends it (v0.5, 5.5 to 5.7). */
 function skyView(game: GameState): SkyView {
   return {
@@ -316,6 +334,7 @@ function skyView(game: GameState): SkyView {
         waystone: island.waystone,
         bossSoothed: island.bossSoothed,
         found: [...island.found],
+        completion: completionView(game, id),
       })),
     drifting: game.drifting.map((drift) => ({
       id: drift.id,
@@ -599,6 +618,10 @@ export class WorldHost {
     islands: {},
     drifting: [],
   };
+  /** The sky view last sent, to send its completion counts only when they change. */
+  private sentSkyJson = "";
+  /** Where each character was last told they sit in a boat, "" for nowhere (5.5). */
+  private sentAboard = new Map<string, string>();
 
   private constructor(
     private readonly options: WorldHostOptions,
@@ -613,6 +636,7 @@ export class WorldHost {
     this.lastAdvanceMs = options.nowMs;
     this.nextSaveAtMs = options.nowMs + balance.world.saveIntervalSec * 1000;
     this.sentSky = { region: game.sky.region, islands: game.islands, drifting: game.drifting };
+    this.sentSkyJson = JSON.stringify(skyView(game));
   }
 
   /** Loads the world from storage, or starts a new one if it has never been saved. */
@@ -933,6 +957,7 @@ export class WorldHost {
     const result = catchUp(this.game, count, { rng: this.rng, content, balance });
     this.game = result.state;
     this.route(result.events);
+    this.tellAboard();
     const note = balance.away;
     if (awayMs < note.summaryAfterSec * 1000) return;
     const { grown, trees, made, caught, rainMb } = result.summary;
@@ -1119,6 +1144,7 @@ export class WorldHost {
     const result = stepGame(this.game, action, { rng: this.rng, content, balance });
     this.game = result.state;
     this.route(result.events);
+    this.tellAboard();
     this.missing = result.missing;
     return result.reject;
   }
@@ -1939,6 +1965,7 @@ export class WorldHost {
           const meta = this.metas.get(event.player.profileId);
           if (meta) this.parked.set(event.player.profileId, this.characterOf(event.player, meta));
           this.metas.delete(event.player.profileId);
+          this.sentAboard.delete(event.player.profileId);
           break;
         }
       }
@@ -1980,15 +2007,22 @@ export class WorldHost {
     if (caravanChanged) {
       this.broadcast({ type: "caravan", payload: { caravan: caravanView(this.game.caravan) } });
     }
-    // The sky changed: an island found, a waystone woken, a drift come or gone.
+    // The sky changed: an island found, a waystone woken, a drift come or gone,
+    // or something counted for an island's completion (a chest, a room, a camp).
     const { sky, islands, drifting } = this.game;
     if (
       sky.region !== this.sentSky.region ||
       islands !== this.sentSky.islands ||
-      drifting !== this.sentSky.drifting
+      drifting !== this.sentSky.drifting ||
+      dungeons.size > 0
     ) {
       this.sentSky = { region: sky.region, islands, drifting };
-      this.broadcast({ type: "sky", payload: skyView(this.game) });
+      const view = skyView(this.game);
+      const json = JSON.stringify(view);
+      if (json !== this.sentSkyJson) {
+        this.sentSkyJson = json;
+        this.broadcast({ type: "sky", payload: view });
+      }
     }
     for (const profileId of pets) {
       const player = this.game.players.get(profileId);
@@ -2607,6 +2641,33 @@ export class WorldHost {
       if (!body) continue;
       meta.trail.push({ x: body.x, y: body.y, h: body.h });
       if (meta.trail.length > keep) meta.trail.splice(0, meta.trail.length - keep);
+    }
+  }
+
+  /** Tells each character in a boat at a dock where, and whether they hold its helm (5.5). */
+  private tellAboard(): void {
+    const seats = new Map<string, Player[]>();
+    for (const player of [...this.game.players.values()].sort((a, b) =>
+      a.profileId < b.profileId ? -1 : 1,
+    )) {
+      const at = player.aboard;
+      if (!at) continue;
+      const key = `${player.zoneId}|${at.x},${at.y},${at.z}`;
+      seats.set(key, [...(seats.get(key) ?? []), player]);
+    }
+    for (const list of seats.values())
+      list.sort((a, b) => (a.aboard?.since ?? 0) - (b.aboard?.since ?? 0));
+    for (const player of this.game.players.values()) {
+      const at = player.aboard;
+      const first = at ? seats.get(`${player.zoneId}|${at.x},${at.y},${at.z}`)?.[0] : undefined;
+      const helm = first?.profileId === player.profileId;
+      const told = at ? `${at.x},${at.y},${at.z},${helm ? 1 : 0}` : "";
+      if ((this.sentAboard.get(player.profileId) ?? "") === told) continue;
+      this.sentAboard.set(player.profileId, told);
+      this.send(this.sessionOf.get(player.profileId), {
+        type: "aboard",
+        payload: { at: at ? { x: at.x, y: at.y, z: at.z, helm } : null },
+      });
     }
   }
 

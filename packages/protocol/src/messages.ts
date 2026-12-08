@@ -379,6 +379,8 @@ export const DestinationSchema = z.discriminatedUnion("kind", [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+const completionPart = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
+
 /** The sky (5.5 to 5.7): home's region, the islands found and the drifting islands about. */
 export const SkyViewSchema = z.strictObject({
   region: SkyRegionIdSchema,
@@ -390,6 +392,15 @@ export const SkyViewSchema = z.strictObject({
         bossSoothed: z.boolean(),
         /** Landmarks reached and relics held ("landmark:id", "relic:item"). */
         found: z.array(z.string().min(1).max(80)).max(64),
+        /** What is done of what there is (5.6), for the chart: each part as [done, of]. */
+        completion: z.strictObject({
+          landmarks: completionPart,
+          chests: completionPart,
+          secrets: completionPart,
+          camps: completionPart,
+          relics: completionPart,
+          boss: completionPart,
+        }),
       }),
     )
     .max(16),
@@ -1835,6 +1846,13 @@ export const serverMessages = {
   caravan: z.strictObject({ caravan: CaravanViewSchema.nullable() }),
   /** The sky changed: an island found, a waystone woken, a drift come or gone (v0.5, 7.2). */
   sky: SkyViewSchema,
+  /**
+   * Whether we sit in a sky-boat at a dock, to us (5.5): where, and whether at
+   * its helm, choosing where it goes. Null once we get out or it sets off.
+   */
+  aboard: z.strictObject({
+    at: z.strictObject({ ...cell, helm: z.boolean() }).nullable(),
+  }),
   /** A voyage set off, to those aboard (6.5). */
   voyage: VoyageViewSchema,
   /** The boat sailed through a drift pocket, to those aboard. */

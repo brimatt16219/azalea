@@ -137,6 +137,7 @@ import {
   type PhotoFrame,
 } from "./photo";
 import { RISE, riseAt } from "./rising";
+import { VoyageLayer } from "./voyage";
 import {
   LAYER,
   TILE,
@@ -480,6 +481,10 @@ export class WorldScene extends Phaser.Scene {
   /** Carts on track (v0.5, 5.4), the one we sit in, and our own train run ahead while we drive. */
   private carts: CartLayer | null = null;
   private seat: SyncedCart | null = null;
+  /** A sky-boat voyage we are on (v0.5, 5.5): the host moves our body, we only steer. */
+  private voyage: VoyageLayer | null = null;
+  private voyageTrack: Track | null = null;
+  private steerTold = 0;
   private train: TrainPrediction | null = null;
   private throttle = 0;
   private rideTold = "";
@@ -585,6 +590,9 @@ export class WorldScene extends Phaser.Scene {
     this.bases = new Set();
     this.glueMarks = [];
     this.seat = null;
+    this.voyage = null;
+    this.voyageTrack = null;
+    this.steerTold = 0;
     this.train = null;
     this.throttle = 0;
     this.rideTold = "";
@@ -627,6 +635,17 @@ export class WorldScene extends Phaser.Scene {
       this.train = null;
       gameBus.emit("world:ride", { ride: null });
     });
+    const voyage = mirror.voyage;
+    if (voyage && voyage.zoneId === mirror.zoneId) {
+      const layer = new VoyageLayer(this, ATLAS, voyage);
+      this.voyage = layer;
+      this.voyageTrack = createTrack(balance.net.interpolationMs);
+      this.cleanups.push(() => {
+        layer.destroy();
+        this.voyage = null;
+        this.voyageTrack = null;
+      });
+    }
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
     const snapshot = this.link.snapshot();
@@ -746,6 +765,7 @@ export class WorldScene extends Phaser.Scene {
     this.creatures?.draw(this.time.now, timeMs);
     this.critters?.draw(this.time.now, timeMs);
     this.carts?.draw(this.trackNow(), this.time.now);
+    this.drawVoyage(timeMs);
     this.drawMovers();
     this.drawGlue();
     if (!this.seat && this.rideTold !== "") {
@@ -1238,6 +1258,11 @@ export class WorldScene extends Phaser.Scene {
     this.self.latest = player;
     // In a cart the cart carries us: the host moves our body and we follow the cart.
     if (this.seat) return;
+    // Aboard a sky-boat the boat carries us, the same way.
+    if (this.voyageTrack) {
+      this.voyageTrack.push(this.time.now, player.x, player.y, player.h);
+      return;
+    }
     this.prediction.reconcile(host, this.link.mirror.view);
   }
 
@@ -1279,6 +1304,39 @@ export class WorldScene extends Phaser.Scene {
    * host when it changes and moves our train ahead; whoever rides is drawn
    * where their cart is.
    */
+  /**
+   * Aboard a sky-boat (5.5): the helmsman's stick steers it left and right,
+   * which the host keeps until it is told otherwise, so only a change is sent.
+   * Whoever does not hold the helm sends it too, and the host leaves it be.
+   */
+  private stepAboard(held: HeldInput, track: Track): void {
+    if (!this.prediction) return;
+    const dx = held.dx < 0 ? -1 : held.dx > 0 ? 1 : 0;
+    if (dx !== this.steerTold) {
+      this.steerTold = dx;
+      this.link.send({
+        type: "input",
+        payload: { seq: this.link.nextSeq(), dx, dy: 0, leap: false, dtMs: INPUT_STEP_MS },
+      });
+    }
+    const at = track.at(this.time.now);
+    if (at.x !== 0 || at.y !== 0) this.prediction.place(at.x, at.y, at.h);
+  }
+
+  /** The boat under its helmsman, and the drift pockets left to catch. */
+  private drawVoyage(timeMs: number): void {
+    const layer = this.voyage;
+    const voyage = this.link.mirror.voyage;
+    if (!layer || !voyage) return;
+    // The helmsman sits at the back of the boat, behind every other rider (the host's seats).
+    let helm: { x: number; y: number } | null = this.prediction?.body ?? null;
+    for (const other of this.others.values()) {
+      const at = other.track.at(this.time.now);
+      if (!helm || at.y < helm.y) helm = at;
+    }
+    layer.draw(helm, voyage.caught, timeMs);
+  }
+
   private stepSeated(held: HeldInput, seat: SyncedCart): void {
     if (!this.prediction) return;
     const view = this.trackNow();
@@ -1399,6 +1457,10 @@ export class WorldScene extends Phaser.Scene {
         : this.hub.held();
       if (this.seat) {
         this.stepSeated(held, this.seat);
+        continue;
+      }
+      if (this.voyageTrack) {
+        this.stepAboard(held, this.voyageTrack);
         continue;
       }
       // The same rule the host uses, so everyone sees us face the same way.
@@ -3286,6 +3348,9 @@ export class WorldScene extends Phaser.Scene {
         if (use.action.op === "leave") {
           this.link.send({ type: "cart", payload: { seq, op: "leave" } });
         } else gameBus.emit("world:cart", { cart: use.action.cart });
+        return;
+      case "boat":
+        this.link.send({ type: "boat", payload: { seq, op: "board", ...use.action.cell } });
         return;
       case "fire":
         this.link.send({

@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { resolve } from "../input/bindings";
 import { keyLabel } from "./controlLabels";
 import { debugMode, usePlay, useWorldView } from "../services";
+import { VoyageBar } from "./ChartScreen";
 import { ActivityBar } from "./ActivityBar";
 import { BuildBar, BuildToggle } from "./BuildBar";
 import { ChatBubbles } from "./ChatBubbles";
@@ -488,6 +489,7 @@ export function Hud() {
         <ActivityBar />
         <FishingBar />
         <CartBar />
+        <VoyageBar />
         <CraftGame />
         <BuildBar side={false} />
         <WeaponBars />

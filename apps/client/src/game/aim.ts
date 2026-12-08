@@ -254,6 +254,8 @@ export type UseAction =
   | { kind: "fire"; slot: number; cell: Cell }
   /** A cart (5.4): its screen of what can be done with it, or off it again while we ride. */
   | { kind: "cart"; op: "menu" | "leave"; cart: number; cell: Cell }
+  /** Sits in the sky-boat waiting at a dock (5.5). */
+  | { kind: "boat"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
 
@@ -640,6 +642,9 @@ function useTarget(
 
   // Glue in hand marks cells to move with a contraption, or takes the glue off again (5.3).
   if (item?.use?.kind === "glue") return glueTarget(world, lookups, pick, reach);
+  // The grappling hook is thrown at the block we point at, past the hand (5.8).
+  if (item?.use?.kind === "grapple")
+    return grappleTarget(world, lookups, actor, pick, item.use.range);
 
   // First, the thing standing on the face we point at.
   if (pick.kind === "top") {
@@ -718,6 +723,24 @@ function useTarget(
         });
       }
       if (componentOf(def, "zipline")) return interact("ride", { key: "ui.prompt.zipline" });
+      // A sky-boat dock (5.5): the boat in hand is set at it, and one waiting there is sat in.
+      if (componentOf(def, "dock")) {
+        if (item?.use?.kind === "boat") {
+          return {
+            action: { kind: "place" as const, cell },
+            ...at,
+            reject: reach(cell),
+            prompt: { key: "ui.prompt.setBoat" },
+          };
+        }
+        if (!state.boats) return null;
+        return {
+          action: { kind: "boat" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.boardBoat" },
+        };
+      }
       // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
       const piece = def.components.find((one) => one.kind === "fixture");
       if (piece?.kind === "fixture") {
@@ -1216,6 +1239,33 @@ function showsContents(state: PublicTileEntity["state"]): boolean {
     (state.tank?.mb ?? 0) > 0 ||
     (state.generator?.count ?? 0) > 0
   );
+}
+
+/**
+ * The grappling hook in hand (5.8): the solid block pointed at, if it is in
+ * the hook's range from the body, as the host measures it (D-176). The host
+ * checks the line and where we land.
+ */
+function grappleTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  range: number,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
+  if (!lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z))?.solid) return null;
+  const { body } = actor;
+  const flat = Math.hypot(cell.x + 0.5 - body.x, cell.y + 0.5 - body.y);
+  const far = flat > range + 0.5 || Math.abs(cell.z - footLayer(body.h)) > range;
+  return {
+    action: { kind: "interact", verb: "grapple", cell },
+    px: cell.x * TILE,
+    py: faceTop(cell, pick.kind),
+    reject: far ? "too_far" : actor.busy ? "busy" : null,
+    prompt: { key: "ui.prompt.grapple" },
+  };
 }
 
 /** Everything the two action buttons would do right now (11.3). */
