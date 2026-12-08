@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { useRouter } from "../router";
 import { config, useSession } from "../services";
 import { Button, Notice, Screen } from "./controls";
 
@@ -8,6 +9,7 @@ export function TitleScreen() {
   const error = useSession((state) => state.error);
   const playAsGuest = useSession((state) => state.playAsGuest);
   const signInWithGoogle = useSession((state) => state.signInWithGoogle);
+  const navigate = useRouter((state) => state.navigate);
 
   return (
     <Screen>
@@ -23,6 +25,9 @@ export function TitleScreen() {
               {t("ui.welcome.signInGoogle")}
             </Button>
           )}
+          <Button quiet onClick={() => navigate({ screen: "local" })}>
+            {t("ui.local.play")}
+          </Button>
         </div>
         <p className="mt-4 text-ink-2">{t("ui.welcome.guestNote")}</p>
         <Notice message={error} />

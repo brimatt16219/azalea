@@ -38,6 +38,7 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
     createInvite: () => ok({ code: "ABCD2345" }),
     redeemInvite: () => ok({ worldId: WORLD.id }),
     joinToken: () => ok({ token: "ticket" }),
+    uploadWorld: (request) => ok({ ...WORLD, name: request.name }),
     ...overrides,
   };
 }
@@ -308,6 +309,17 @@ describe("lobby", () => {
     await store.getState().enter(WORLD.id);
     expect(store.getState()).toMatchObject({ status: "ended", error: "error.world.notMember" });
     expect(fake.joins).toHaveLength(0);
+  });
+
+  test("a local world opens through the worker with no ticket from the server (call 47)", async () => {
+    const online = fakeConnection();
+    const local = fakeConnection();
+    const api = fakeApi({ joinToken: () => fail("offline") });
+    const store = createLobbyStore({ api, connection: online.connection, local: local.connection });
+    await store.getState().enter(WORLD.id, true);
+    expect(online.joins).toHaveLength(0);
+    expect(local.joins).toHaveLength(1);
+    expect(store.getState().status).toBe("connected");
   });
 
   test("an out-of-date client is asked to refresh", async () => {

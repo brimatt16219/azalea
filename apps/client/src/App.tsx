@@ -7,6 +7,7 @@ import { goBack, input, lookUpFocused, useSession } from "./services";
 import { Button, Notice, Screen, Waiting } from "./ui/controls";
 import { JoinScreen } from "./ui/JoinScreen";
 import { LobbyScreen } from "./ui/LobbyScreen";
+import { LocalWorldsScreen } from "./ui/LocalWorldsScreen";
 import { NameScreen } from "./ui/NameScreen";
 import { SpriteGallery } from "./ui/SpriteGallery";
 import { TerrainCheck } from "./ui/TerrainCheck";
@@ -52,6 +53,12 @@ export function App() {
   // So is the renderer check: a filled island with nobody behind it.
   if (route.screen === "terrain") return <TerrainCheck />;
 
+  // Offline worlds need no account and no network (call 47).
+  if (route.screen === "local") return <LocalWorldsScreen />;
+  if (route.screen === "localWorld") {
+    return <LobbyScreen key={route.worldId} worldId={route.worldId} local />;
+  }
+
   // Who you are comes first. The address stays put, so an invite link survives signing in.
   switch (status) {
     case "loading":
@@ -66,6 +73,9 @@ export function App() {
           <Notice message={error} />
           <Button autoFocus className="mt-5 w-full" onClick={() => void start()}>
             {t("ui.common.retry")}
+          </Button>
+          <Button quiet className="mt-3 w-full" onClick={() => navigate({ screen: "local" })}>
+            {t("ui.local.play")}
           </Button>
         </Screen>
       );

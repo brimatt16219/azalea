@@ -1,5 +1,14 @@
 import { balance } from "@azalea/content";
-import type { ChatLine, SaveDelta, SavedCharacter, WorldSave } from "@azalea/host";
+import {
+  SAVE_VERSION,
+  type CharacterState,
+  type ChatLine,
+  type SaveDelta,
+  type SavedCharacter,
+  type WorldSave,
+  type WorldState,
+} from "@azalea/host";
+import type { TileEntity } from "@azalea/sim";
 import {
   ActivitySchema,
   AppearanceSchema,
@@ -471,4 +480,40 @@ export function chatLinesFromRows(data: unknown): ChatLine[] {
       ts: Math.max(0, Date.parse(row.ts)),
     }))
     .reverse();
+}
+
+/**
+ * An uploaded offline world as one save of a new world (v0.6, call 46):
+ * checked by the schemas a load uses, refused when it is newer than this
+ * server, and flagged `uploaded`. Null when it cannot be read.
+ */
+export function uploadDelta(
+  world: unknown,
+  character: unknown,
+  at: string,
+): { delta: SaveDelta; seed: number; blooms: number; day: number } | null {
+  const row = WorldRow.safeParse(world);
+  const char = CharacterRow.safeParse(character);
+  if (!row.success || !char.success || row.data.state === null) return null;
+  const state = row.data.state as unknown as WorldState;
+  if (!(state.saveVersion <= SAVE_VERSION) || row.data.save_version !== state.saveVersion)
+    return null;
+  const delta: SaveDelta = {
+    state: { ...state, uploaded: { at } },
+    chunks: row.data.chunks.map((chunk) => ({
+      zoneId: chunk.zone_id,
+      cx: chunk.cx,
+      cy: chunk.cy,
+      bytes: new Uint8Array(Buffer.from(chunk.data, "base64")),
+    })),
+    removedChunks: [],
+    tileEntityChunks: row.data.tile_entities.map((chunk) => ({
+      zoneId: chunk.zone_id,
+      cx: chunk.cx,
+      cy: chunk.cy,
+      entities: chunk.entities as unknown as TileEntity[],
+    })),
+    characters: [char.data as unknown as CharacterState],
+  };
+  return { delta, seed: state.seed, blooms: state.blooms, day: state.time.day };
 }

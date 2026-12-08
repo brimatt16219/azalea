@@ -23,7 +23,8 @@ export interface LobbyState {
   needsRefresh: boolean;
   inviteCode: string | null;
   inviteBusy: boolean;
-  enter(worldId: string): Promise<void>;
+  /** `local` opens an offline world on this device instead (call 47). */
+  enter(worldId: string, local?: boolean): Promise<void>;
   leave(): void;
   createInvite(): Promise<string | null>;
 }
@@ -31,6 +32,8 @@ export interface LobbyState {
 export interface LobbyDeps {
   api: Api;
   connection: GameConnection;
+  /** Offline worlds, run by a worker on this device (call 47). */
+  local?: GameConnection;
 }
 
 const idle = {
@@ -45,7 +48,7 @@ const idle = {
   inviteBusy: false,
 } as const satisfies Partial<LobbyState>;
 
-export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<LobbyState> {
+export function createLobbyStore({ api, connection, local }: LobbyDeps): StoreApi<LobbyState> {
   return createStore<LobbyState>((set, get) => {
     let session: WorldSession | null = null;
     let pinger: Pinger | null = null;
@@ -74,19 +77,21 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
     return {
       ...idle,
 
-      async enter(worldId) {
+      async enter(worldId, offline = false) {
         session?.leave();
         session = null;
         stopPinging();
         const mine = ++attempt;
         set({ ...idle, status: "connecting", worldId });
 
-        const ticket = await api.joinToken(worldId);
+        // A local world needs no ticket: nobody else can open it.
+        const ticket = offline ? null : await api.joinToken(worldId);
         if (mine !== attempt) return;
-        if (!ticket.ok) {
+        if (ticket && !ticket.ok) {
           end("request", apiErrorKey(ticket.error));
           return;
         }
+        const via = offline && local ? local : connection;
 
         const mirror = createWorldMirror();
         const feed = createSnapshotFeed();
@@ -125,7 +130,7 @@ export function createLobbyStore({ api, connection }: LobbyDeps): StoreApi<Lobby
           }
         };
 
-        const joined = await connection.join(worldId, ticket.data.token, {
+        const joined = await via.join(worldId, ticket?.ok ? ticket.data.token : "", {
           onPlayers: (players) => {
             if (mine === attempt) set({ players });
           },

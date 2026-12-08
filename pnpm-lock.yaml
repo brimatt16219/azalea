@@ -224,6 +224,9 @@ importers:
       '@azalea/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@azalea/host':
+        specifier: workspace:*
+        version: link:../../packages/host
       '@azalea/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol

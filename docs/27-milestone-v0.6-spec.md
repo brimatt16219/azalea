@@ -117,7 +117,7 @@ Spark and fluid networks (rebuilt from their pieces on load and on change, as To
 - **Stations and schedules.** A `station` is a track shape (D-157) that a train with a schedule stops on. A `rail_signal` is a tile entity beside a track piece that splits the track graph into blocks. `advanceTrain` (D-160) gains a driverless mode that follows the schedule's next stop by the shortest path over the track graph, taking junctions by the path (and throwing their switch as it passes), stopping at red signals and at its stop.
 - **Per-character chests.** A dungeon fixture `chest` keeps `opened` (call 43). Opening rolls the chest's table with a seed of the room, the chest and the character, so a character always gets the same roll, and two characters different ones.
 - **Minimap and atlas (client only).** The atlas draws each zone from the client's chunks, kept per zone in IndexedDB once seen, at one pixel a cell in each top's color. Nothing new is synced but the pins.
-- **The local host.** A `WorkerTransport` and an `IndexedDbStorage` implement chapter 01's `Transport` and `Storage`; `LocalWorkerConnection` implements the client's `GameConnection` over `postMessage`. The worker runs the same `WorldHost`, with dev tools off.
+- **The local host.** The worker's transport (`postMessage`) and a `KvStorage` over IndexedDB (one record per chunk, chunk of tile entities and character, written in one transaction) implement chapter 01's `Transport` and `Storage`; `LocalWorkerConnection` implements the client's `GameConnection` over `postMessage`. The worker runs the same `WorldHost`, with dev tools off.
 
 ## 5. Content
 
@@ -370,7 +370,7 @@ Per zone: tile entities' new state (wires, cards, sides, signal outputs for wire
 
 The Spark, fluid and signal networks on change; the signal pass once a second for networks that need it; ducts' transit events; driverless trains; villagers riding; ghosts' missing counts on change; blueprint save and load through `Storage` (the server's adds `saveBlueprint(data) -> code` and `loadBlueprint(code)`); the Silent Foundry's zone. Dev presets: `spark` (a windmill, a dynamo, cables, a wire on poles, the ladder's machines, chunks), `logistics` (ducts, an extractor, filters, pipes, a pump, tanks), `signals` (a lever, sensors, gates, a door, a lamp), `rails` (a loop with two stations, a charging station, a Spark engine with a schedule, rider carts, a villager's home and work at either end), `turbine` (the turbine's blocks in a chest and a boiler half built), `foundry` (the Silent Foundry charted), `overseer` (its dungeon at the Gallery with the Charge Glove).
 
-The host is also built for the **Web Worker** (the track): `apps/client/src/local/worker.ts` runs `WorldHost` with `WorkerTransport` and `IndexedDbStorage`. Blueprint codes in an offline world are local (kept in IndexedDB) until the world is uploaded.
+The host is also built for the **Web Worker** (the track): `apps/client/src/local/worker.ts` runs `WorldHost` with a `postMessage` transport and `KvStorage` over IndexedDB. Blueprint codes in an offline world are local (kept in IndexedDB) until the world is uploaded.
 
 ## 9. Server and database
 

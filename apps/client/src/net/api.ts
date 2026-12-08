@@ -8,6 +8,7 @@ import {
   WorldListResponseSchema,
   type HttpErrorCode,
   type MeResponse,
+  type UploadWorldRequest,
   type WorldSummary,
 } from "@azalea/protocol";
 import type { z } from "zod";
@@ -25,6 +26,15 @@ export interface Api {
   createInvite(worldId: string): Promise<ApiResult<{ code: string }>>;
   redeemInvite(code: string): Promise<ApiResult<{ worldId: string }>>;
   joinToken(worldId: string): Promise<ApiResult<{ token: string }>>;
+  /** Sends an offline world up to become an online one (call 46). */
+  uploadWorld(request: UploadWorldRequest): Promise<ApiResult<WorldSummary>>;
+}
+
+/** A body gzipped when the browser can, since an uploaded world is large. */
+async function encode(text: string): Promise<{ body: BodyInit; gzip: boolean }> {
+  if (typeof CompressionStream === "undefined") return { body: text, gzip: false };
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  return { body: await new Response(stream).arrayBuffer(), gzip: true };
 }
 
 export interface ApiOptions {
@@ -42,9 +52,16 @@ export function createApi(options: ApiOptions): Api {
     path: string,
     schema: S,
     body?: unknown,
+    zip = false,
   ): Promise<ApiResult<z.infer<S>>> {
     const token = await options.getAccessToken();
     if (!token) return { ok: false, error: "unauthorized" };
+    const sent =
+      body === undefined
+        ? null
+        : zip
+          ? await encode(JSON.stringify(body))
+          : { body: JSON.stringify(body), gzip: false };
 
     let response: Response;
     let json: unknown;
@@ -53,9 +70,10 @@ export function createApi(options: ApiOptions): Api {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(sent ? { "Content-Type": "application/json" } : {}),
+          ...(sent?.gzip ? { "Content-Encoding": "gzip" } : {}),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(sent ? { body: sent.body } : {}),
       });
       json = await response.json();
     } catch {
@@ -93,6 +111,11 @@ export function createApi(options: ApiOptions): Api {
       map(
         await call("POST", `/worlds/${seg(worldId)}/join-token`, JoinTokenResponseSchema),
         (data) => ({ token: data.token }),
+      ),
+    uploadWorld: async (request) =>
+      map(
+        await call("POST", "/worlds/upload", CreateWorldResponseSchema, request, true),
+        (d) => d.world,
       ),
   };
 }

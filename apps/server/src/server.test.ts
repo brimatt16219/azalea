@@ -6,7 +6,14 @@ import {
   parseServerMessage,
   type HttpErrorCode,
 } from "@azalea/protocol";
-import { wholeSave } from "@azalea/host";
+import {
+  KvStorage,
+  MemoryKv,
+  MemoryTransport,
+  WorldHost,
+  wholeSave,
+  type WorldState,
+} from "@azalea/host";
 import type { WorldRoomState } from "@azalea/protocol/colyseus";
 import type { GameState, LinkEnd, ZoneState } from "@azalea/sim";
 import { LAWN, World } from "@azalea/sim/testing";
@@ -223,6 +230,79 @@ describe("http", () => {
     expect((await call("GET", "/worlds", ben)).body).toEqual({ worlds: [] });
     expectError(await call("POST", "/worlds", ada, { name: "" }), 400, "bad_request");
     expectError(await call("POST", "/worlds", ada, { name: "x", seed: 1 }), 400, "bad_request");
+  });
+
+  test("an uploaded offline world becomes the uploader's, flagged uploaded (test 261)", async () => {
+    const ada = await player("Ada");
+    const local = "00000000-0000-4000-8000-00000000abcd";
+    const kv = new MemoryKv();
+    const storage = new KvStorage(kv);
+    const host = await WorldHost.create({
+      worldId: "local-1",
+      transport: new MemoryTransport(),
+      storage,
+      seed: 5,
+      nowMs: 0,
+    });
+    await host.join(
+      {
+        sessionId: "s",
+        profileId: local,
+        name: "Me",
+        isGuest: true,
+        protocolVersion: PROTOCOL_VERSION,
+      },
+      0,
+    );
+    host.handleMessage(
+      "s",
+      "pin",
+      {
+        seq: 1,
+        op: { kind: "add", shared: true, zone: "home", x: 0, y: 0, icon: 0, label: "Here" },
+      },
+      0,
+    );
+    host.leave("s", 0);
+    await host.stop();
+    const rows = await storage.exportRows("local-1", local);
+    if (!rows) throw new Error("nothing to upload");
+
+    const reply = await call("POST", "/worlds/upload", ada, {
+      name: "Sky Garden",
+      localProfileId: local,
+      ...rows,
+    });
+    expect(reply.status).toBe(200);
+    const { id } = reply.body["world"] as { id: string };
+    expect((await call("GET", "/worlds", ada)).body["worlds"]).toContainEqual(
+      expect.objectContaining({ id, name: "Sky Garden", role: "owner" }),
+    );
+    const saved = await repo.loadWorld(id);
+    expect((saved?.state as WorldState | undefined)?.uploaded?.at).toBeTypeOf("string");
+    expect(saved?.state.seed).toBe(5);
+    expect((saved?.state as WorldState | undefined)?.pins?.[0]?.by).toBe(ada.profileId);
+    const character = await repo.loadCharacter(id, ada.profileId);
+    expect(character?.name).toBe("Ada");
+    expect(await repo.loadCharacter(id, local)).toBeNull();
+
+    // A save from a newer server is refused, and so is one that cannot be read.
+    const newer = {
+      ...rows.world,
+      state: { ...rows.world.state, saveVersion: 99 },
+      save_version: 99,
+    };
+    const body = { name: "Later", localProfileId: local, character: rows.character };
+    expectError(
+      await call("POST", "/worlds/upload", ada, { ...body, world: newer }),
+      400,
+      "bad_request",
+    );
+    expectError(
+      await call("POST", "/worlds/upload", ada, { ...body, world: { state: 1 } }),
+      400,
+      "bad_request",
+    );
   });
 
   test("an invite code lets a friend in, and using it twice is harmless", async () => {

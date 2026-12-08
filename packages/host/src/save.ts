@@ -116,6 +116,8 @@ export interface WorldRest {
   readonly villagers: Readonly<Record<string, VillagerState>>;
   /** Helpers at work in the world, for the cap. */
   readonly helpers: number;
+  /** Set when an offline world was uploaded (v0.6, call 46): it never lists on the market. */
+  readonly uploaded?: { readonly at: string };
 }
 
 /** Nothing begun. */
@@ -207,8 +209,8 @@ export type SavedWorldState =
 
 /** The later-stage parts of a saved world, to carry until the next save. */
 export function restOf(state: WorldState): WorldRest {
-  const { lastActiveAt, villagers, helpers } = state;
-  return { lastActiveAt, villagers, helpers };
+  const { lastActiveAt, villagers, helpers, uploaded } = state;
+  return { lastActiveAt, villagers, helpers, ...(uploaded ? { uploaded } : {}) };
 }
 
 /** A character as v0.1 saved it. */

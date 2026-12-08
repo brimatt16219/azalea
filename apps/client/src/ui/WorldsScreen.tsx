@@ -99,6 +99,10 @@ export function WorldsScreen() {
           {t("ui.worlds.join")}
         </Button>
       </form>
+
+      <Button quiet className="mt-5 w-full" onClick={() => navigate({ screen: "local" })}>
+        {t("ui.local.play")}
+      </Button>
     </Screen>
   );
 }

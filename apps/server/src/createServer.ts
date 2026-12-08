@@ -28,6 +28,8 @@ export function createGameServer(deps: ServerDeps): Server {
     const allowed = origin !== null && deps.clientOrigins.includes(origin);
     return {
       "Access-Control-Allow-Origin": allowed ? origin : (deps.clientOrigins[0] ?? "null"),
+      // An uploaded world is sent gzipped (call 46).
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Content-Encoding",
       Vary: "Origin",
     };
   };

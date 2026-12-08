@@ -25,10 +25,10 @@ const engineLibs = [
 ];
 const nodeBuiltins = ["node:*", "fs", "path", "os", "crypto", "http", "https", "child_process"];
 
-function forbidImports(files, patterns, message) {
+function forbidImports(files, patterns, message, ignores = []) {
   return {
     files,
-    ignores: ["**/*.test.ts"],
+    ignores: ["**/*.test.ts", ...ignores],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{ group: patterns, message }] }],
     },
@@ -148,6 +148,8 @@ export default defineConfig(
     ["apps/client/**/*.{ts,tsx}"],
     ["@azalea/server", "@azalea/host", "@azalea/host/*"],
     "The client reaches host only through the local worker entry (added in v0.6).",
+    // The offline world (call 47): its worker runs the host, and its storage is the host's.
+    ["apps/client/src/local/**"],
   ),
   forbidImports(
     ["apps/server/**/*.ts"],

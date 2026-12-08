@@ -6,6 +6,9 @@ export type Route =
   | { screen: "worlds" }
   | { screen: "name" }
   | { screen: "world"; worldId: string }
+  /** Offline worlds on this device (call 47), and one of them. */
+  | { screen: "local" }
+  | { screen: "localWorld"; worldId: string }
   | { screen: "join"; code: string }
   | { screen: "sprites" }
   | { screen: "terrain" };
@@ -17,6 +20,9 @@ export function parseRoute(pathname: string): Route {
   if (path === "/dev/terrain") return { screen: "terrain" };
   if (path === "/worlds") return { screen: "worlds" };
   if (path === "/name") return { screen: "name" };
+  if (path === "/local") return { screen: "local" };
+  const local = /^\/local\/([0-9a-fA-F-]{36})$/.exec(path);
+  if (local?.[1]) return { screen: "localWorld", worldId: local[1].toLowerCase() };
   const world = /^\/world\/([0-9a-fA-F-]{36})$/.exec(path);
   if (world?.[1]) return { screen: "world", worldId: world[1].toLowerCase() };
   // Invite links. The server decides whether the code is any good.
@@ -35,6 +41,10 @@ export function pathOf(route: Route): string {
       return "/name";
     case "world":
       return `/world/${route.worldId}`;
+    case "local":
+      return "/local";
+    case "localWorld":
+      return `/local/${route.worldId}`;
     case "join":
       return `/join/${route.code}`;
     case "sprites":

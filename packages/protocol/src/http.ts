@@ -68,6 +68,19 @@ export const WorldListResponseSchema = z.strictObject({ worlds: z.array(WorldSum
 export const CreateWorldRequestSchema = z.strictObject({ name: WorldNameSchema });
 export const CreateWorldResponseSchema = z.strictObject({ world: WorldSummarySchema });
 
+/**
+ * An offline world sent up to become an online one (v0.6, call 46). `world`
+ * and `character` are in the shape a load reads, and the server checks them
+ * with the same schemas. Every `localProfileId` in them becomes the uploader's.
+ */
+export const UploadWorldRequestSchema = z.strictObject({
+  name: WorldNameSchema,
+  localProfileId: uuid,
+  world: z.unknown(),
+  character: z.unknown(),
+});
+export type UploadWorldRequest = z.infer<typeof UploadWorldRequestSchema>;
+
 export const CreateInviteResponseSchema = z.strictObject({
   code: z.string(),
   /** ISO timestamp. */
