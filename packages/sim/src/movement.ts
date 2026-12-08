@@ -178,13 +178,15 @@ export function walkInto(
   return h - column.h > config.maxHopDownHalf ? null : column.h;
 }
 
-/** The columns the body's square touches at a position, other than its center column. */
+/** The columns the body's box touches at a position, other than its center column. */
 function sideColumns(x: number, y: number, config: MoveConfig): [number, number][] {
   const half = config.bodyHalfWidth;
   const centerX = Math.floor(x);
   const centerY = Math.floor(y);
   const columns: [number, number][] = [];
-  for (let cy = Math.floor(y - half + EDGE); cy <= Math.floor(y + half - EDGE); cy++) {
+  const north = Math.floor(y - config.bodyBack + EDGE);
+  const south = Math.floor(y + config.bodyFront - EDGE);
+  for (let cy = north; cy <= south; cy++) {
     for (let cx = Math.floor(x - half + EDGE); cx <= Math.floor(x + half - EDGE); cx++) {
       if (cx !== centerX || cy !== centerY) columns.push([cx, cy]);
     }
@@ -209,16 +211,62 @@ function tryMove(
   if (moved !== body) return moved;
   const cx = Math.floor(body.x);
   const cy = Math.floor(body.y);
-  if (!ladderRun(view, cx, cy, Math.floor(body.h / 2))) return body;
+  if (!ladderRun(view, cx, cy, Math.floor(body.h / 2)))
+    return closeIn(body, x, y, leap, view, config);
   const dx = Math.sign(x - body.x);
   const dy = Math.sign(y - body.y);
   // Straight on only: a ladder is climbed facing where it leads.
   if ((dx !== 0) === (dy !== 0)) return body;
-  const past = config.bodyHalfWidth + 0.01;
-  const over = (from: number, cell: number, way: number) =>
-    way === 0 ? from : way > 0 ? cell + 1 + past : cell - past;
-  return tryStep(body, over(body.x, cx, dx), over(body.y, cy, dy), leap, view, config);
+  // Just past the edge on the far side, by the body's reach that way.
+  const over = (from: number, cell: number, way: number, ahead: number, behind: number) =>
+    way === 0 ? from : way > 0 ? cell + 1 + behind + 0.01 : cell - ahead - 0.01;
+  const half = config.bodyHalfWidth;
+  return tryStep(
+    body,
+    over(body.x, cx, dx, half, half),
+    over(body.y, cy, dy, config.bodyFront, config.bodyBack),
+    leap,
+    view,
+    config,
+  );
 }
+
+/**
+ * A blocked step goes as far as it can instead (issue #187): the share of it
+ * that fits, found by halving, so feet stop where they meet what is in the
+ * way, the same small gap on every side, not up to a whole step short.
+ */
+function closeIn(
+  body: Body,
+  x: number,
+  y: number,
+  leap: boolean,
+  view: ZoneView,
+  config: MoveConfig,
+): Body {
+  let best = body;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < CLOSE_IN_HALVINGS; i++) {
+    const share = (low + high) / 2;
+    const tried = tryStep(
+      body,
+      body.x + (x - body.x) * share,
+      body.y + (y - body.y) * share,
+      leap,
+      view,
+      config,
+    );
+    if (tried !== body) {
+      best = tried;
+      low = share;
+    } else high = share;
+  }
+  return best;
+}
+
+/** Halvings a blocked step is cut by: a whole step of 0.2 tiles comes within a tenth of a pixel. */
+const CLOSE_IN_HALVINGS = 5;
 
 function tryStep(
   body: Body,
@@ -432,19 +480,19 @@ export function inReach(
   return flat <= config.reach + 0.5 && Math.abs(z - feetLayer) <= config.reach;
 }
 
-/** True when a body's square overlaps a cell's column and its height span overlaps the cell. */
+/** True when a body's box overlaps a cell's column and its height span overlaps the cell. */
 export function bodyOverlapsCell(
   body: Pick<Body, "x" | "y" | "h">,
   x: number,
   y: number,
   z: number,
-  config: Pick<MoveConfig, "bodyHalfWidth" | "headroomCells">,
+  config: Pick<MoveConfig, "bodyHalfWidth" | "bodyBack" | "bodyFront" | "headroomCells">,
 ): boolean {
   const half = config.bodyHalfWidth;
   const overlapsColumn =
     body.x + half > x + EDGE &&
     body.x - half < x + 1 - EDGE &&
-    body.y + half > y + EDGE &&
-    body.y - half < y + 1 - EDGE;
+    body.y + config.bodyFront > y + EDGE &&
+    body.y - config.bodyBack < y + 1 - EDGE;
   return overlapsColumn && 2 * z < body.h + config.headroomCells * 2 && 2 * z + 2 > body.h;
 }

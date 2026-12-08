@@ -171,6 +171,23 @@ describe("things in the way", () => {
     expect(walk(start(), sapling, 20).x).toBeCloseTo(5.5, 6);
   });
 
+  test("feet meet a chest closely from the north and the south, and slip a little behind it (issue #187)", () => {
+    const south = makeView([strip(0, 9)], [{ def: "te.wood_chest", at: [2, 2, 9] }]);
+    const down = walk(bodyAt(2.5, 0.5, 18), south, 40, { dx: 0, dy: 1 });
+    expect(down.y).toBeCloseTo(2 - config.bodyFront, 1);
+    const north = makeView([strip(0, 9)], [{ def: "te.wood_chest", at: [2, 0, 9] }]);
+    const up = walk(bodyAt(2.5, 2.5, 18), north, 40, { dx: 0, dy: -1 });
+    expect(up.y).toBeCloseTo(1 + config.bodyBack, 1);
+    // From the side, the body keeps its half width.
+    const side = makeView([strip(0, 9)], [{ def: "te.wood_chest", at: [4, 1, 9] }]);
+    expect(walk(start(), side, 40).x).toBeCloseTo(4 - config.bodyHalfWidth, 1);
+  });
+
+  test("the Azalea is walked through (issue #187)", () => {
+    const bud = makeView([strip(0, 9)], [{ def: "te.azalea", at: [3, 1, 9] }]);
+    expect(walk(start(), bud, 20).x).toBeCloseTo(5.5, 6);
+  });
+
   test("a body needs two clear cells above the ground", () => {
     const low = makeView([strip(0, 9), { block: "block.heartwood_leaves", from: [3, 1, 10] }]);
     expect(walk(start(), low, 40).x).toBeLessThan(3);
