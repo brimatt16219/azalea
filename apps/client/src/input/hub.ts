@@ -6,7 +6,11 @@ export type Device = "keyboard" | "touch" | "gamepad";
 
 /** Things that happen once per press (12). Held things are read as state instead. */
 export type InputAction =
-  | { type: "secondary" }
+  /**
+   * The use button. `front` is a key press (E): it uses the cell we face,
+   * whatever the mouse rests on (issue 164).
+   */
+  | { type: "secondary"; front?: true }
   | { type: "layerUp" }
   | { type: "layerDown" }
   | { type: "hotbar"; slot: number }

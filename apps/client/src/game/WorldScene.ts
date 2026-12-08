@@ -59,8 +59,10 @@ import {
   type Actor,
   type FootCell,
   type Pick,
+  type Prompt,
   type Target,
 } from "./aim";
+import { CUT_COLUMNS, CUT_ROWS, cutOf, cutawayAt, type Cutaway } from "./cutaway";
 import { CharacterView, TUCK_RISE } from "./CharacterView";
 import { FIRST_SKY } from "../net/GameConnection";
 import { lightingLevel, onLightingLevel } from "../settings";
@@ -410,6 +412,8 @@ export class WorldScene extends Phaser.Scene {
   private aimTold = "";
   private lightTold = "";
   private fadedAt = "";
+  /** What is cut away around us: walls in front thinned, a roof overhead hidden (issue 164). */
+  private cut: Cutaway | null = null;
   private cleanups: (() => void)[] = [];
   /** What the scene was started with, to start it again in another zone. */
   private startData!: WorldSceneData;
@@ -1390,7 +1394,7 @@ export class WorldScene extends Phaser.Scene {
     this.heads.set(this.self.latest.profileId, bed ? this.bedHead(bed) : { px, py });
     if (this.photo) this.panPhoto(px, py - TILE);
     else this.follow(px, py - TILE);
-    this.thinFacesOver(x, y, px, py);
+    this.thinFacesOver(x, y, px, py, body.h);
     this.standOn(x, y, body.h);
   }
 
@@ -2311,13 +2315,44 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Thins the faces drawn after the player and over the player's sprite (11.2). */
-  private thinFacesOver(x: number, y: number, px: number, py: number): void {
-    const at = `${Math.round(px)},${Math.round(py)}`;
+  /**
+   * Thins the faces drawn after the player and over the player's sprite
+   * (11.2), and the cutaway (issue 164): the blocks just south of us and of
+   * the cells beside us are thinned, and a roof over our head is hidden.
+   */
+  private thinFacesOver(x: number, y: number, px: number, py: number, h: number): void {
+    const at = `${Math.round(px)},${Math.round(py)},${h}`;
     if (at === this.fadedAt) return;
     this.fadedAt = at;
     for (const { bob, alpha } of this.faded) bob.setAlpha(alpha);
     this.faded = [];
+    const cut = cutawayAt(this.link.mirror.grid, Math.floor(x), Math.floor(y), footLayer(h));
+    this.cut = cut;
+    const thin = (bob: Phaser.GameObjects.Bob, by: number) => {
+      this.faded.push({ bob, alpha: bob.alpha });
+      bob.setAlpha(bob.alpha * by);
+    };
+    const thinned = new Set<Phaser.GameObjects.Bob>();
+    const rows = new Set<string>();
+    for (let row = cut.y + 1; row <= cut.y + CUT_ROWS; row++) {
+      for (let dx = -CUT_COLUMNS; dx <= CUT_COLUMNS; dx++)
+        rows.add(stripKey(chunkCoord(cut.x + dx), row));
+    }
+    for (const key of cut.roof) {
+      const [rx, ry] = key.split(",").map(Number);
+      if (rx !== undefined && ry !== undefined) rows.add(stripKey(chunkCoord(rx), ry));
+    }
+    for (const key of rows) {
+      const strip = this.strips.get(key);
+      if (!strip) continue;
+      strip.faces.forEach((face, i) => {
+        const bob = strip.bobs[i];
+        const how = bob ? cutOf(cut, face.x, face.y, face.z) : null;
+        if (!bob || !how) return;
+        thin(bob, how === "hide" ? 0 : HIDE_ALPHA);
+        thinned.add(bob);
+      });
+    }
 
     const left = px - TILE / 2;
     const right = px + TILE / 2;
@@ -2334,9 +2369,8 @@ export class WorldScene extends Phaser.Scene {
             face.py < py &&
             face.py + face.height > top;
           const bob = strip.bobs[i];
-          if (!overlaps || !bob) return;
-          this.faded.push({ bob, alpha: bob.alpha });
-          bob.setAlpha(bob.alpha * HIDE_ALPHA);
+          if (!overlaps || !bob || thinned.has(bob)) return;
+          thin(bob, HIDE_ALPHA);
         });
       }
     }
@@ -2345,19 +2379,19 @@ export class WorldScene extends Phaser.Scene {
   // Aiming, breaking, placing and using (11.3)
 
   /** What the aim rests on right now, or null before we have a body. */
-  private pick(aim = this.hub.aim()): Pick | null {
+  private pick(aim = this.hub.aim(), through: "use" | "break" = "use"): Pick | null {
     if (!this.prediction) return null;
     const { body } = this.prediction;
     const { mirror } = this.link;
     if (aim.kind === "front") return pickInFront(mirror, body, this.facing);
     if (aim.kind === "point") {
       const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
-      return pickAt(mirror, lookups, at.x, at.y);
+      return pickAt(mirror, lookups, at.x, at.y, this.cut, through);
     }
     // The right stick: a point up to our reach away, on the ground we stand on.
     const reach = config.reach;
     const feet = worldToPixel(body.x + aim.dx * reach, body.y + aim.dy * reach, body.h);
-    return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2);
+    return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2, this.cut, through);
   }
 
   private resolve(aim = this.hub.aim()): Target | null {
@@ -2368,27 +2402,26 @@ export class WorldScene extends Phaser.Scene {
     const { mirror } = this.link;
     const { body } = this.prediction;
     const others = [...this.others.values()].map((other) => other.latest);
-    const target = resolveTarget(
-      mirror,
-      lookups,
-      config,
-      balance.tools,
-      {
-        body,
-        held: mirror.inventory[mirror.selected] ?? null,
-        slot: mirror.selected,
-        busy: mirror.activity !== null,
-        placing: this.placing,
-        assigning: this.assigning,
-        turn: Math.max(0, BUILD_TURNS.indexOf(this.hub.build().facing)),
-        facing: this.facing,
-        bodies: [body, ...others],
-        season: this.seasonNow(),
-        line: this.lineOut(),
-      },
-      pick,
-      this.layerShift,
-    );
+    const actor: Actor = {
+      body,
+      held: mirror.inventory[mirror.selected] ?? null,
+      slot: mirror.selected,
+      busy: mirror.activity !== null,
+      placing: this.placing,
+      assigning: this.assigning,
+      turn: Math.max(0, BUILD_TURNS.indexOf(this.hub.build().facing)),
+      facing: this.facing,
+      bodies: [body, ...others],
+      season: this.seasonNow(),
+      line: this.lineOut(),
+    };
+    const resolveAt = (at: Pick) =>
+      resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);
+    // The use button looks through thinned walls, the break button takes the nearest (issue 164).
+    const target = resolveAt(pick);
+    const breakPick = this.pick(aim, "break");
+    if (breakPick && JSON.stringify(breakPick) !== JSON.stringify(pick))
+      target.break = resolveAt(breakPick).break;
     // In a cart the button gets us off, wherever the aim is (11.1).
     if (this.seat) {
       const { px, py } = worldToPixel(body.x, body.y, body.h);
@@ -2659,6 +2692,19 @@ export class WorldScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * What the use key would do on the cell we face, when the mouse aims at
+   * something else: the key and the button then do different things, and
+   * the HUD shows both (issue 164).
+   */
+  private frontPrompt(use: Target["use"]): Prompt | null {
+    if (this.hub.device() !== "keyboard" || this.hub.aim().kind !== "point") return null;
+    const front = this.resolve({ kind: "front" })?.use;
+    if (!front || front.reject) return null;
+    if (use && JSON.stringify(use.action) === JSON.stringify(front.action)) return null;
+    return front.prompt;
+  }
+
   private aim(timeMs: number): void {
     const target = this.resolve();
     this.target = target;
@@ -2744,10 +2790,11 @@ export class WorldScene extends Phaser.Scene {
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
     const note = target?.note ?? null;
-    const promptKey = prompt || note ? JSON.stringify([prompt, note]) : "";
+    const front = this.frontPrompt(use);
+    const promptKey = prompt || note || front ? JSON.stringify([prompt, note, front]) : "";
     if (promptKey !== this.promptKey) {
       this.promptKey = promptKey;
-      gameBus.emit("world:prompt", { prompt, note });
+      gameBus.emit("world:prompt", { prompt, note, front });
     }
   }
 
@@ -2817,7 +2864,8 @@ export class WorldScene extends Phaser.Scene {
     }
     if (action.type !== "secondary") return;
     // A tap aims and presses in one go, so look again instead of trusting the last frame.
-    const use = this.resolve()?.use;
+    // A key uses the cell we face, and only falls back to the mouse when that has no use (issue 164).
+    const use = (action.front ? this.resolve({ kind: "front" })?.use : null) ?? this.resolve()?.use;
     if (!use) return;
     if (use.reject) {
       this.say(use.reject);

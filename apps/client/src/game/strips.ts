@@ -314,6 +314,17 @@ export function faceAt(
   px: number,
   py: number,
 ): (Face & { kind: "top" | "front" }) | null {
+  for (const face of facesAt(grid, table, px, py)) return face;
+  return null;
+}
+
+/** Every face at a point of the flat picture, the one drawn on top first. */
+export function* facesAt(
+  grid: Grid,
+  table: BlockTable,
+  px: number,
+  py: number,
+): Generator<Face & { kind: "top" | "front" }> {
   const x = Math.floor(px / TILE);
   const lowest = Math.floor(py / TILE) - 1;
   const highest = Math.floor((py + ZONE_LAYERS * LAYER) / TILE) + 1;
@@ -328,11 +339,10 @@ export function faceAt(
         if (!face || face.kind === "shade") continue;
         const inside = px >= face.px && px < face.px + face.width;
         if (inside && py >= face.py && py < face.py + face.height)
-          return { ...face, kind: face.kind };
+          yield { ...face, kind: face.kind };
       }
     }
   }
-  return null;
 }
 
 /**

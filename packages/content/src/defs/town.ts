@@ -75,7 +75,8 @@ function room(inside: [number, number], wall: string, windows = false) {
     cells: [
       ...layer(w, h, 0, PLANKS),
       ...ring(w, h, 1, wall, [door]),
-      ...ring(w, h, 2, wall, glass),
+      // The door is two cells high, so a body (two layers tall) walks through it.
+      ...ring(w, h, 2, wall, [...glass, door]),
       ...glass.map(([dx, dy]) => ({ dx, dy, dz: 2, block: GLASS })),
       ...layer(w, h, 3, PLANKS),
     ],

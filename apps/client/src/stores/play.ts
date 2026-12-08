@@ -339,6 +339,8 @@ export interface PlayState {
   prompt: Prompt | null;
   /** A line about what is aimed at: "Resting until Spring" (6.4). */
   note: Prompt | null;
+  /** What the use key (E) would do on the cell we face, when the mouse aims elsewhere (issue 164). */
+  frontPrompt: Prompt | null;
   /** The layer of the cell aimed at, and how far above the ground underfoot it is. */
   aim: { layer: number; rise: number } | null;
   device: Device;
@@ -483,7 +485,7 @@ export interface PlayState {
   showFloor(index: number | null): void;
   /** The scene says which boss is in the fight, or none. */
   showBoss(boss: { def: string; health: number } | null): void;
-  setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
+  setPrompt(prompt: Prompt | null, note?: Prompt | null, front?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
   setBuild(build: BuildState): void;
@@ -598,6 +600,7 @@ const rest = {
   panel: null,
   prompt: null,
   note: null,
+  frontPrompt: null,
   aim: null,
   stick: null,
   ride: null,
@@ -1966,7 +1969,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (get().toasts.at(-1)?.key === key && key !== "ui.toast.layer") return;
         addToast({ key, vars, item: null, count: 0 });
       },
-      setPrompt: (prompt, note = null) => set({ prompt, note }),
+      setPrompt: (prompt, note = null, front = null) => set({ prompt, note, frontPrompt: front }),
       setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
       setBuild: (build) => set({ build }),
