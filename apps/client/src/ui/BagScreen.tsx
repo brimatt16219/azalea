@@ -24,6 +24,8 @@ function useLabel(kind: string | undefined) {
   if (kind === "plot") return "ui.bag.chooseLand";
   if (kind === "backpack") return "ui.bag.wear";
   if (kind === "pet") return "ui.bag.choosePet";
+  if (kind === "sling") return "ui.prompt.sling";
+  if (kind === "lantern") return "ui.prompt.lantern";
   return "ui.bag.open";
 }
 
@@ -79,7 +81,7 @@ export function BagScreen() {
               <span className="font-bold">{stackLabel(pickedStack)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
             </p>
-            {["open", "pod", "plot", "backpack", "pet"].includes(
+            {["open", "pod", "plot", "backpack", "pet", "sling", "lantern"].includes(
               lookups.item(pickedStack.item)?.use?.kind ?? "",
             ) && (
               <Button

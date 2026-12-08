@@ -35,6 +35,7 @@ import {
   chunkRows,
   lookups,
   type CellRef,
+  type FightMessage,
   type MirrorChange,
   type SlingShot,
 } from "../net/WorldMirror";
@@ -43,7 +44,7 @@ import { seasonOfDay } from "../ui/days";
 import { skyBands } from "./sky";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
-import { calmSpots } from "./fightLooks";
+import { burstScale, calmSpots, shotFlightMs, slashLook, swingKind } from "./fightLooks";
 import {
   footLayer,
   pickAt,
@@ -253,10 +254,23 @@ interface EffectView {
   /** A drop of a sprinkler's spray: from the head to the middle of a tile it waters. */
   arc?: { px: number; py: number; tx: number; ty: number };
   /** A sling's seed in flight: straight from the player to where it stopped, then a puff. */
-  shot?: { px: number; py: number; tx: number; ty: number; flightMs: number };
+  shot?: {
+    px: number;
+    py: number;
+    tx: number;
+    ty: number;
+    flightMs: number;
+    /** What shows where it lands: a puff for a seed, a spark for a weapon's shot. */
+    lands?: string;
+  };
 }
 
 const HOLD_MS = 4000;
+/** How far in front of a fighter a swing is drawn, in world pixels. */
+const SWING_REACH_PX = 10;
+const BOLT = "fx.bolt";
+/** How often our roll leaves a puff of dust. */
+const ROLL_PUFF_MS = 70;
 /** How often the sprinklers in view are asked whether it is their moment to spray. */
 const SPRAY_CHECK_MS = 250;
 /** How far above the floor a sprinkler's head is, where its drops leave from. */
@@ -345,6 +359,8 @@ export class WorldScene extends Phaser.Scene {
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
   private effects: EffectView[] = [];
+  /** When the last puff of our roll's dust was made. */
+  private lastRollPuffMs = -1e9;
   /** When the sprinklers were last asked whether it is their moment to spray. */
   private sprayCheckedMs = 0;
   private rainDrops: Phaser.GameObjects.Image[] = [];
@@ -470,7 +486,12 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     const { mirror } = this.link;
     for (const { cx, cy } of mirror.chunkCoords()) this.rebuildChunk(cx, cy);
-    const creatures = new CreatureLayer(this, ATLAS, (x, y) => this.groundPoint(x, y));
+    const creatures = new CreatureLayer(
+      this,
+      ATLAS,
+      (x, y) => this.groundPoint(x, y),
+      (px, py, radiusPx) => this.landed(px, py, radiusPx),
+    );
     this.creatures = creatures;
     this.cleanups.push(() => {
       creatures.destroy();
@@ -586,6 +607,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawSky();
     this.drawDrift(timeMs);
     this.stepSelf();
+    this.rollDust();
     this.tellPlace();
     this.drawSelf(timeMs);
     this.aim(timeMs);
@@ -750,6 +772,7 @@ export class WorldScene extends Phaser.Scene {
         this.creatures?.showCalm(calmSpots(this.link.mirror.dungeon));
         return;
       case "fight": {
+        this.fightEffect(change.message);
         const puffAt = this.creatures?.fight(
           change.message,
           this.time.now,
@@ -1765,9 +1788,9 @@ export class WorldScene extends Phaser.Scene {
     py: number,
     hold?: number,
     lastsMs?: number,
-  ): void {
+  ): Phaser.GameObjects.Image | null {
     const first = effectFrame(sprite, 0);
-    if (!first || !this.textures.get(ATLAS).has(first)) return;
+    if (!first || !this.textures.get(ATLAS).has(first)) return null;
     const origin = spriteOrigin(sprite);
     const image = this.add
       .image(Math.round(px), Math.round(py), ATLAS, first)
@@ -1780,6 +1803,79 @@ export class WorldScene extends Phaser.Scene {
       ...(hold === undefined ? {} : { hold }),
       ...(lastsMs === undefined ? {} : { untilMs: this.frameAtMs + lastsMs }),
     });
+    return image;
+  }
+
+  /**
+   * How an attack looks (D-159): a swing in front of whoever fired, a shot
+   * flying to where it aimed, a burst on the ground, and a spark on every hit.
+   * Drawing only, from what the host sent.
+   */
+  private fightEffect(message: FightMessage): void {
+    if (message.type === "fired") {
+      const { x, y, tx, ty, weapon, attack } = message.payload;
+      const pattern = lookups.weapon(weapon)?.attacks[attack]?.pattern;
+      const kind = pattern ? swingKind(pattern) : null;
+      const from = this.groundPoint(x, y);
+      if (kind === "slash") {
+        const dist = Math.hypot(tx - x, ty - y) || 1;
+        const { sprite, turns } = slashLook(tx - x, ty - y);
+        this.playEffect(
+          sprite,
+          from.px + ((tx - x) / dist) * SWING_REACH_PX,
+          from.py - TILE / 2 + ((ty - y) / dist) * SWING_REACH_PX,
+        )?.setRotation((turns * Math.PI) / 2);
+      } else if (kind === "shot") {
+        if (!this.textures.get(ATLAS).has(BOLT)) return;
+        const to = this.groundPoint(tx, ty);
+        const flightMs = shotFlightMs(Math.hypot(tx - x, ty - y));
+        const image = this.add
+          .image(from.px, from.py - TILE / 2, ATLAS, BOLT)
+          .setDepth(1e6 - 2)
+          .setRotation(Math.atan2(to.py - from.py, to.px - from.px));
+        this.effects.push({
+          image,
+          sprite: BOLT,
+          startMs: this.frameAtMs,
+          untilMs: this.frameAtMs + flightMs,
+          shot: {
+            px: from.px,
+            py: from.py - TILE / 2,
+            tx: to.px,
+            ty: to.py - TILE / 2,
+            flightMs,
+            lands: "fx.hit_spark",
+          },
+        });
+      } else if (kind === "burst") {
+        const to = this.groundPoint(tx, ty);
+        this.playEffect("fx.shock", to.px, to.py);
+      }
+      return;
+    }
+    if (message.type === "hit") {
+      const { x, y, amount, heal } = message.payload;
+      if (heal || amount <= 0) return;
+      const { px, py } = this.groundPoint(x, y);
+      this.playEffect("fx.hit_spark", px, py - TILE / 2);
+    }
+  }
+
+  /** A creature's attack lands: a shockwave the size of its ring. */
+  private landed(px: number, py: number, radiusPx: number): void {
+    this.playEffect("fx.shock", px, py)?.setScale(burstScale(radiusPx / TILE));
+  }
+
+  /** Dust puffs behind our own roll while it lasts (6.8). */
+  private rollDust(): void {
+    const body = this.prediction?.body;
+    if (!body || (body.dodge?.ms ?? 0) <= 0) {
+      this.lastRollPuffMs = -1e9;
+      return;
+    }
+    if (this.frameAtMs - this.lastRollPuffMs < ROLL_PUFF_MS) return;
+    this.lastRollPuffMs = this.frameAtMs;
+    this.puff(body.x, body.y);
   }
 
   /** A few glints fly out from where something was picked up (D-064). */
@@ -1994,7 +2090,7 @@ export class WorldScene extends Phaser.Scene {
 
   private animateEffects(timeMs: number): void {
     if (this.effects.length === 0) return;
-    const landed: { px: number; py: number }[] = [];
+    const landed: { px: number; py: number; sprite: string }[] = [];
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
       if (effect.shot) {
@@ -2002,7 +2098,7 @@ export class WorldScene extends Phaser.Scene {
         const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
         if (share >= 1) {
           effect.image.destroy();
-          landed.push({ px: tx, py: ty + TILE / 2 });
+          landed.push({ px: tx, py: ty + TILE / 2, sprite: effect.shot.lands ?? "fx.puff" });
           return false;
         }
         effect.image.setPosition(
@@ -2056,7 +2152,9 @@ export class WorldScene extends Phaser.Scene {
       }
       return true;
     });
-    for (const { px, py } of landed) this.playEffect("fx.puff", px, py);
+    for (const { px, py, sprite } of landed) {
+      this.playEffect(sprite, px, sprite === "fx.puff" ? py : py - TILE / 2);
+    }
   }
 
   /** Thins the faces drawn after the player and over the player's sprite (11.2). */
@@ -2456,6 +2554,12 @@ export class WorldScene extends Phaser.Scene {
       }
       case "cast":
         this.link.send({ type: "cast", payload: { seq, ...use.action.cell } });
+        return;
+      case "fire":
+        this.link.send({
+          type: "interact",
+          payload: { seq, verb: "use", slot: use.action.slot },
+        });
         return;
       case "reel": {
         if (use.action.input === "cancel") {

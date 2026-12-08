@@ -2,11 +2,17 @@ import { CREATURE_ACTIONS, codeOf } from "@azalea/protocol";
 import { describe, expect, test } from "vitest";
 import {
   barFill,
+  burstScale,
   calmSpots,
   creaturePose,
   hitColor,
   hitText,
+  lungeReach,
   numberRise,
+  rollPuffs,
+  shotFlightMs,
+  slashLook,
+  swingKind,
   telegraphShare,
 } from "./fightLooks";
 
@@ -78,5 +84,40 @@ describe("fight looks", () => {
     expect(spots[0]?.def).toBe("creature.great_puffbun");
     // She lives on the last floor, the vault (floors are 60 tiles wide, D-109).
     expect(spots[0]?.x).toBeGreaterThanOrEqual(180);
+  });
+
+  test("a swing turns toward its target in eight ways with quarter turns only", () => {
+    expect(slashLook(1, 0)).toEqual({ sprite: "fx.slash", turns: 0 });
+    expect(slashLook(1, 1)).toEqual({ sprite: "fx.slash_diag", turns: 0 });
+    expect(slashLook(0, 1)).toEqual({ sprite: "fx.slash", turns: 1 });
+    expect(slashLook(-1, 1)).toEqual({ sprite: "fx.slash_diag", turns: 1 });
+    expect(slashLook(-1, 0)).toEqual({ sprite: "fx.slash", turns: 2 });
+    expect(slashLook(0, -1)).toEqual({ sprite: "fx.slash", turns: 3 });
+    expect(slashLook(1, -1)).toEqual({ sprite: "fx.slash_diag", turns: 3 });
+    expect(slashLook(0, 0)).toEqual({ sprite: "fx.slash", turns: 0 });
+  });
+
+  test("each attack pattern has the look that fits it", () => {
+    expect(swingKind("slash")).toBe("slash");
+    expect(swingKind("thrust")).toBe("slash");
+    expect(swingKind("shot")).toBe("shot");
+    expect(swingKind("boomerang")).toBe("shot");
+    expect(swingKind("zone")).toBe("burst");
+    expect(swingKind("orbit")).toBeNull();
+    expect(swingKind("heal")).toBeNull();
+  });
+
+  test("shots fly quickly, a roll leaves a trail of puffs, a burst grows by whole steps", () => {
+    expect(shotFlightMs(0)).toBe(60);
+    expect(shotFlightMs(8)).toBe(500);
+    expect(rollPuffs(250)).toEqual([0, 70, 140, 210]);
+    expect(burstScale(0.4)).toBe(1);
+    expect(burstScale(2.6)).toBe(3);
+  });
+
+  test("a creature lunges out toward its attack and comes back", () => {
+    expect(lungeReach(-1)).toBe(0);
+    expect(lungeReach(90)).toBe(5);
+    expect(lungeReach(180)).toBe(0);
   });
 });

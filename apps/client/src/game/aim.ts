@@ -214,6 +214,12 @@ export type UseAction =
   | { kind: "draughts"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
+  /**
+   * Uses the tool in hand on its own: the Seed Sling or the Ember Lantern,
+   * which fly the way we last walked (5.12, D-114, D-142). `cell` is only
+   * where the mark is drawn.
+   */
+  | { kind: "fire"; slot: number; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
 
@@ -1107,6 +1113,27 @@ function showsContents(state: PublicTileEntity["state"]): boolean {
 }
 
 /** Everything the two action buttons would do right now (11.3). */
+/**
+ * With the Seed Sling or the Ember Lantern in hand and nothing else to do
+ * where we aim, the use button fires it. Anything aimed at that has its own
+ * use (a chest, a door) still comes first.
+ */
+function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
+  const kind = actor.held ? lookups.item(actor.held.item)?.use?.kind : undefined;
+  if ((kind !== "sling" && kind !== "lantern") || actor.slot === undefined) return null;
+  const cell = {
+    x: Math.floor(actor.body.x),
+    y: Math.floor(actor.body.y),
+    z: Math.max(0, footLayer(actor.body.h)),
+  };
+  return {
+    action: { kind: "fire", slot: actor.slot, cell },
+    ...drawnAt(cell, true),
+    reject: actor.busy ? "busy" : null,
+    prompt: { key: kind === "sling" ? "ui.prompt.sling" : "ui.prompt.lantern" },
+  };
+}
+
 export function resolveTarget(
   world: AimWorld,
   lookups: GameLookups,
@@ -1116,7 +1143,8 @@ export function resolveTarget(
   pick: Pick,
   layerShift: number,
 ): Target {
-  const use = useTarget(world, lookups, config, actor, pick, layerShift);
+  const use =
+    useTarget(world, lookups, config, actor, pick, layerShift) ?? fireTarget(lookups, actor);
   return {
     break: breakTarget(world, lookups, config, tools, actor, pick),
     use,
