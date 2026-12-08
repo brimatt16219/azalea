@@ -51,6 +51,11 @@ export class CharacterView {
     ]);
   }
 
+  /** Where the feet were last drawn, in world pixels, and the drawing order there. */
+  feet(): { px: number; py: number; depth: number } {
+    return { px: this.container.x, py: this.container.y, depth: this.container.depth };
+  }
+
   /** Feet at (px, py) in world pixels. `held` is an item sprite id, or empty. */
   draw(pose: CharacterPose, held: string, px: number, py: number, depth: number): void {
     this.container.setPosition(px, py).setDepth(depth);

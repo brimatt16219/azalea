@@ -29,6 +29,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - A crop resting out of season says how many days are left until its season, and so does a seed that would rest if planted now.
 - A dungeon has no map until its map is found. Once anyone finds it, the whole group sees every room of the floor: rooms nobody has walked into yet are a dim outline, explored ones are filled in, and calm ones are green.
 - A map of the island, under Map in the menu: the island from above in each block's own colors, lighter the higher it stands, redrawn as soon as anyone builds or breaks something, with you and every friend on it as dots that move as you walk.
+- Weapons show themselves when they attack: a sword sweeps, a dagger jabs, a bow is raised and drawn, a staff lifts as it casts, for you, friends and companions alike. The Sprout Staff's flower stands where it was planted and bobs each time it fires, orbiting leaves circle their holder, a shield shows as a bubble around them, and a heal rises in green from whoever it reached.
 
 ## v0.4 Town
 
