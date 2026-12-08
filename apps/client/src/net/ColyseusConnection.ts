@@ -5,7 +5,6 @@ import {
   parseServerMessage,
   rejectForCloseCode,
   serverMessages,
-  unpackStatuses,
   type JoinOptions,
   type PlayerPresence,
 } from "@azalea/protocol";
@@ -17,6 +16,7 @@ import {
   type JoinOutcome,
   type RoomSnapshot,
 } from "./GameConnection";
+import { statusFields } from "./statusFields";
 
 /** A character waiting out a disconnect is still in the world, but nobody is behind it. */
 const isAway = (sessionId: string) => sessionId.startsWith("away:");
@@ -148,12 +148,6 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
 }
 
 /** GameConnection over a Colyseus room on the live server. */
-/** The ids and end ticks of a synced `statuses` field (issue #182). */
-export function statusFields(packed: string): { statuses: string[]; statusEnds: number[] } {
-  const all = unpackStatuses(packed);
-  return { statuses: all.map((one) => one.id), statusEnds: all.map((one) => one.untilTick) };
-}
-
 export function createColyseusConnection(serverUrl: string): GameConnection {
   const sdk = new ColyseusSDK(serverUrl);
 

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { statusFields } from "../net/ColyseusConnection";
-import { statusSecondsLeft } from "./DayScreens";
+import { statusFields, statusSecondsLeft } from "../net/statusFields";
 
 /** What is on a character, read from the sync (issue #182). */
 describe("statuses on screen", () => {

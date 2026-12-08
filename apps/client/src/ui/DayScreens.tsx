@@ -2,7 +2,7 @@ import { balance, type StringKey } from "@azalea/content";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
-import { SIM_TICK_RATE } from "@azalea/sim";
+import { statusSecondsLeft } from "../net/statusFields";
 import { usePlay, useWorldView } from "../services";
 import { MORNING_MS, type SleepVote } from "../stores/play";
 import { Button } from "./controls";
@@ -155,11 +155,6 @@ function BuffsLine() {
       })}
     </ul>
   );
-}
-
-/** Whole seconds until a status wears off, never below 1 while it is on. */
-export function statusSecondsLeft(untilTick: number, tick: number): number {
-  return Math.max(1, Math.ceil((untilTick - tick) / SIM_TICK_RATE));
 }
 
 /**
