@@ -32,6 +32,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - A map of the island, under Map in the menu: the island from above in each block's own colors, lighter the higher it stands, redrawn as soon as anyone builds or breaks something, with you and every friend on it as dots that move as you walk.
 - Weapons show themselves when they attack: a sword sweeps, a dagger jabs, a bow is raised and drawn, a staff lifts as it casts, for you, friends and companions alike. The Sprout Staff's flower stands where it was planted and bobs each time it fires, orbiting leaves circle their holder, a shield shows as a bubble around them, and a heal rises in green from whoever it reached.
 - You can see what a fight left on you: each status (slowed, poisoned, rooted, soaked, chilled, singed, dazzled) shows its icon and the seconds it has left under your buffs, and its icon bobs beside your character, with one drifting up now and then. Friends' statuses show on them the same way.
+- The block you aim at is marked on its top and on its front separately, a square on the top and a mark the size of the front below it, instead of one tall box. Breaking cracks both faces. Slabs get edges like full blocks, and every front is a shade darker than its top, so leaves, logs and planks show where the top ends.
 
 ## v0.4 Town
 

@@ -144,6 +144,8 @@ export const worksBlocks = [
     minTier: 0,
     drops: one("item.rope"),
     sprite: "block.rope_bridge",
+    // Planks and rope over the sky: drawn as it is, with no edge (issue 167).
+    edges: "none",
     tags: ["wood"],
   }),
 ] as const;

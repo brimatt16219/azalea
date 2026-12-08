@@ -128,6 +128,7 @@ export function edgeSets(
   }
   const sources: SpriteSource[] = [];
   const errors: string[] = [];
+  const made = new Set<string>();
   for (const top of sprites) {
     const match = /^(block\.[a-z0-9_]+)\.top$/.exec(top.id);
     const base = match?.[1];
@@ -149,6 +150,15 @@ export function edgeSets(
 
     const front = byId.get(`${base}.front`);
     if (!front || style === "foam") continue;
+    made.add(front.id);
+    const frontFrame = compose(front.frames[0] ?? [], maskFront.frames[0] ?? [], paletteFile);
+    sources.push(toSource(`${base}.edge.front`, [frontFrame], 0, front.source));
+  }
+  // A front whose block borrows another block's top (a slab) still gets its own edge (issue 167).
+  for (const front of sprites) {
+    const match = /^(block\.[a-z0-9_]+)\.front$/.exec(front.id);
+    const base = match?.[1];
+    if (!base || made.has(front.id) || byId.has(`${base}.top`)) continue;
     const frontFrame = compose(front.frames[0] ?? [], maskFront.frames[0] ?? [], paletteFile);
     sources.push(toSource(`${base}.edge.front`, [frontFrame], 0, front.source));
   }
