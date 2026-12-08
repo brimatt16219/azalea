@@ -28,6 +28,8 @@ import type {
   PetDef,
   FestivalDef,
   CaravanDef,
+  EddyDef,
+  ZoneTemplateDef,
 } from "./schema";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
@@ -61,6 +63,8 @@ export interface ReachabilityInput {
   pets?: readonly PetDef[];
   festivals?: readonly FestivalDef[];
   caravans?: readonly CaravanDef[];
+  eddies?: readonly EddyDef[];
+  zoneTemplates?: readonly ZoneTemplateDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
     blocks: readonly string[];
@@ -628,6 +632,24 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
             if (called) addLoot(called.drops);
           }
         }
+      }
+    }
+
+    // The Eddy (5.10), once it has docked: its islet's pieces, and for a player
+    // who holds a weapon what its waves and boss give, the chest and its tokens.
+    for (const eddy of input.eddies ?? []) {
+      if (!eddy.docksAfter.every((quest) => doneQuests.has(quest))) continue;
+      const islet = input.zoneTemplates?.find((one) => one.id === eddy.islet);
+      for (const placed of islet?.tileEntities ?? []) add(worldTileEntities, placed.def);
+      if (!armed) continue;
+      add(haveItems, eddy.token);
+      addLoot(eddy.chest);
+      for (const id of [...eddy.waves.flatMap((wave) => wave.creatures), eddy.boss]) {
+        add(soothable, id);
+        const creature = (input.creatures ?? []).find((one) => one.id === id);
+        if (!creature) continue;
+        addLoot(creature.drops);
+        for (const one of creature.soothed?.gives ?? []) add(haveItems, one.item);
       }
     }
 

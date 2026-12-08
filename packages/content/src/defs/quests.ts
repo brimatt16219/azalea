@@ -1541,4 +1541,14 @@ export const quests = [
       icon: "item.storm_feather",
     }),
   ),
+  // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
+  defineQuest(
+    gale("far_islands", "eddy_ten", {
+      needs: ["a_keeper_far_away"],
+      objectives: [{ count: "eddy_cleared", atLeast: 1 }],
+      items: { "item.eddy_token": 20 },
+      pos: [2, 7],
+      icon: "item.eddy_token",
+    }),
+  ),
 ] as const;

@@ -17,6 +17,7 @@ import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
+import { eddyRecipes } from "./eddy";
 
 const WORKBENCH = "station.workbench";
 
@@ -718,4 +719,5 @@ export const recipes = [
   ...torqueRecipes,
   ...worksRecipes,
   ...skyRecipes,
+  ...eddyRecipes,
 ] as const;

@@ -466,7 +466,30 @@ export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
   /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
-  readonly from?: "meal" | "drink" | "feast";
+  readonly from?: "meal" | "drink" | "feast" | "eddy";
+}
+
+/**
+ * An Eddy run under way (v0.5, 5.10, 6.8), on its arena zone. Never saved:
+ * each wave is paid as it ends, so a restart takes nothing (3.3).
+ */
+export interface EddyRun {
+  readonly eddy: string;
+  readonly depth: number;
+  /** 0 while friends gather at the stone, then the wave being fought. */
+  readonly wave: number;
+  /** When wave 1 begins (while gathering), or when the wave in play runs out. */
+  readonly untilTick: number;
+  /** When the wave in play began. */
+  readonly sinceTick: number;
+  /** Everyone who came in, in order. */
+  readonly players: readonly string[];
+  /** Boons on offer, by player: picked one at a time, any time in the run. */
+  readonly offers: Readonly<Record<string, readonly (readonly string[])[]>>;
+  /** Tokens paid so far this run, by player. */
+  readonly tokens: Readonly<Record<string, number>>;
+  /** The islet zone the run started from, where its players go back to. */
+  readonly islet: string;
 }
 
 export interface ZoneState {
@@ -502,9 +525,16 @@ export interface ZoneState {
   readonly drift?: string;
   /** The voyage this zone is a strip of sky for. */
   readonly voyage?: VoyageState;
+  /** The Eddy run this zone is the arena of. */
+  readonly eddy?: EddyRun;
 }
 
 /** What a player does with a sky-boat (v0.5, 5.5, 7.1). */
+/** What a player does with the Eddy (5.10): start a run at a depth, or pick an offered boon. */
+export type EddyOp =
+  | { readonly kind: "start"; readonly depth: number }
+  | { readonly kind: "boon"; readonly boon: string };
+
 export type BoatOp =
   | { readonly op: "board"; readonly x: number; readonly y: number; readonly z: number }
   | { readonly op: "leave" }
@@ -725,6 +755,8 @@ export interface Player {
    * Never saved.
    */
   readonly aboard?: Cell & { readonly since: number };
+  /** A weapon lent by an Eddy boon (5.10): it fights beside the others until the run ends. Never saved. */
+  readonly borrowed?: string;
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
@@ -849,6 +881,8 @@ export interface Creature {
   readonly health: number;
   /** Health for this many players in the zone (a boss scales, 6.8). */
   readonly maxHealth: number;
+  /** Health times this, for an Eddy wave at depth (6.8). */
+  readonly mul?: number;
   /** Where it was put: a guard stays near, and it goes back when the zone empties. */
   readonly home: { readonly x: number; readonly y: number; readonly h: number };
   readonly statuses: readonly HeldStatus[];
@@ -1141,6 +1175,8 @@ export type GameAction =
   | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
   /** Sits in a sky-boat at its dock, gets out, or sets off as its helmsman (v0.5, 5.5). */
   | { readonly type: "boat"; readonly profileId: string; readonly op: BoatOp }
+  /** Starts an Eddy run at the whirl stone, or picks a boon in one (v0.5, 5.10). */
+  | { readonly type: "eddy"; readonly profileId: string; readonly op: EddyOp }
   /** Takes the pet chosen from the pet basket in a slot (call 24). */
   | {
       readonly type: "petAdopt";
@@ -1683,6 +1719,42 @@ export type GameEvent =
       readonly profileId: string;
       readonly creature: string;
       readonly items: readonly { readonly item: string; readonly count: number }[];
+    }
+  /** An Eddy run began a wave (5.10): 0 while friends gather. It runs out at `untilTick`. */
+  | {
+      readonly type: "eddyWave";
+      readonly zoneId: string;
+      readonly wave: number;
+      readonly depth: number;
+      readonly untilTick: number;
+    }
+  /** A wave done: its tokens for one player, and the boons they may pick from. */
+  | {
+      readonly type: "eddyPaid";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly wave: number;
+      readonly tokens: number;
+    }
+  | {
+      readonly type: "eddyOffer";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly boons: readonly string[];
+    }
+  | {
+      readonly type: "eddyPicked";
+      readonly zoneId: string;
+      readonly profileId: string;
+      readonly boon: string;
+    }
+  /** A run ended at `wave` (all ten done when `cleared`); `players` were in it. */
+  | {
+      readonly type: "eddyEnded";
+      readonly zoneId: string;
+      readonly wave: number;
+      readonly cleared: boolean;
+      readonly players: readonly string[];
     }
   /** A trial totem brought out a wave (row 7c), from 0. */
   | {

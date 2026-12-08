@@ -23,11 +23,13 @@ import { licenses, milestones, projects, services } from "./defs/town";
 import { ANIMALS as animals, PETS as pets } from "./defs/ranch";
 import { caravans, festivals } from "./defs/festivals";
 import { driftKinds, islands, regions } from "./defs/sky";
+import { eddies } from "./defs/eddy";
 import type {
   BlockDef,
   BloomDef,
   CaravanDef,
   DriftKindDef,
+  EddyDef,
   IslandDef,
   SkyRegionDef,
   ChainStepDef,
@@ -114,6 +116,7 @@ export {
   regions,
   driftKinds,
   islands,
+  eddies,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -158,6 +161,7 @@ caravans satisfies readonly CaravanDef[];
 regions satisfies readonly SkyRegionDef[];
 driftKinds satisfies readonly DriftKindDef[];
 islands satisfies readonly IslandDef[];
+eddies satisfies readonly EddyDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -197,6 +201,7 @@ export type FestivalId = (typeof festivals)[number]["id"];
 export type CaravanId = (typeof caravans)[number]["id"];
 export type SkyRegionId = (typeof regions)[number]["id"];
 export type DriftKindId = (typeof driftKinds)[number]["id"];
+export type EddyId = (typeof eddies)[number]["id"];
 /** Biome islands arrive one a PR from v0.5's row 13 on: until then, any island id. */
 export type IslandId = `island.${string}`;
 
@@ -278,6 +283,7 @@ export const content = {
   regions,
   driftKinds,
   islands,
+  eddies,
   strings: en,
   starter,
 };

@@ -6,6 +6,7 @@ import type { LinkEnd } from "../world/tileEntities";
 import { closeContainer } from "./actions";
 import { catchUpZone } from "./days";
 import { landEmpty } from "./sky";
+import { endRun, withoutBoons } from "./eddy";
 import type { Draft, ZoneDraft } from "./draft";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -26,6 +27,11 @@ export function freezeIfEmpty(draft: Draft, zoneId: string): void {
   // A boat in the sky with nobody aboard lands (v0.5, 3.3).
   if (zone.voyage) {
     landEmpty(draft, zone);
+    return;
+  }
+  // An Eddy run with nobody left in it ends (5.10).
+  if (zone.eddy) {
+    endRun(draft, zone);
     return;
   }
   zone.pausedAt = draft.tick;
@@ -80,8 +86,11 @@ export function travel(
 export function moveToZone(draft: Draft, player: Player, to: LinkEnd): void {
   const from = player.zoneId;
   thaw(draft, to.zoneId);
+  // Out of an Eddy run, its boons stay behind (5.10).
+  const leaving =
+    from !== to.zoneId && draft.zone(from)?.eddy ? withoutBoons(draft, player) : player;
   draft.setPlayer({
-    ...player,
+    ...leaving,
     zoneId: to.zoneId,
     body: bodyAt(to.x, to.y, to.h),
     breaking: null,

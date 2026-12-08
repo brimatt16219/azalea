@@ -49,6 +49,15 @@ export function weaponSlotsOpen(draft: Draft): number {
   return slots[Math.min(draft.blooms, slots.length - 1)] ?? 1;
 }
 
+/** The slot a weapon lent by an Eddy boon fights from, past the three of the bag (5.10). */
+export const BORROWED_SLOT = 3;
+
+/** What a player fights with in a slot: the bag's, or the borrowed weapon. */
+function stackIn(player: Player, slot: number): ItemStack | null {
+  if (slot === BORROWED_SLOT) return player.borrowed ? { item: player.borrowed, count: 1 } : null;
+  return player.weapons[slot] ?? null;
+}
+
 /** The weapon a stack is, if it is one. */
 export function weaponOf(draft: Draft, stack: ItemStack | null | undefined): WeaponDef | undefined {
   const id = stack ? draft.lookups.item(stack.item)?.weapon : undefined;
@@ -205,7 +214,7 @@ function armsOf(
   slot: number,
 ): { weapon: WeaponDef; stack: ItemStack | null } | undefined {
   if (fighter.player) {
-    const stack = fighter.player.weapons[slot] ?? null;
+    const stack = stackIn(fighter.player, slot);
     const weapon = weaponOf(draft, stack);
     return weapon ? { weapon, stack } : undefined;
   }
@@ -247,6 +256,8 @@ export function spawnCreature(
   id: string,
   at: { x: number; y: number; h: number },
   room: string | null = null,
+  /** Health times this (an Eddy wave at depth, 6.8). */
+  mul = 1,
 ): Creature | undefined {
   const def = draft.lookups.creature(id);
   if (!def) return undefined;
@@ -256,6 +267,7 @@ export function spawnCreature(
   const boss = def.behavior === "boss";
   const maxHealth = Math.round(
     def.health *
+      mul *
       (boss ? 1 + draft.balance.combat.bossPerExtraPlayer * Math.max(0, players - 1) : 1),
   );
   const creature: Creature = {
@@ -279,6 +291,7 @@ export function spawnCreature(
     dizzyUntilTick: 0,
     dizzyMul: 1,
     opening: null,
+    ...(mul !== 1 ? { mul } : {}),
   };
   zone.setCombat({
     ...zone.combat,
@@ -815,10 +828,11 @@ export const AIMED_PATTERNS: ReadonlySet<string> = new Set([
 /** Every open weapon slot of a player fires what is ready and has a target. */
 function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
   const open = weaponSlotsOpen(draft);
-  for (let slot = 0; slot < open; slot++) {
+  const slots = [...Array.from({ length: open }, (_, i) => i), BORROWED_SLOT];
+  for (const slot of slots) {
     const start = draft.player(profileId);
     if (!start || start.combat.down) return;
-    const weapon = weaponOf(draft, start.weapons[slot]);
+    const weapon = weaponOf(draft, stackIn(start, slot));
     if (!weapon) continue;
     weapon.attacks.forEach((attack, index) => {
       // An attack that comes every nth time rides on the first attack's firing.
@@ -833,7 +847,7 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
         return;
       if (!fire(draft, zone, playerFighter(player), slot, index, manual)) return;
       const after = draft.player(profileId) ?? player;
-      const numbers = attackNumbers(draft, after, weapon, attack, after.weapons[slot]);
+      const numbers = attackNumbers(draft, after, weapon, attack, stackIn(after, slot));
       const ready = { ...after.combat.ready, [key]: draft.tick + numbers.cooldownTicks };
       let fired = after.combat.fired;
       if (index === 0) {
@@ -1834,7 +1848,9 @@ function scaleBosses(draft: Draft, zone: ZoneDraft): void {
     const def = draft.lookups.creature(creature.def);
     if (!def || def.behavior !== "boss") continue;
     const maxHealth = Math.round(
-      def.health * (1 + draft.balance.combat.bossPerExtraPlayer * (players - 1)),
+      def.health *
+        (creature.mul ?? 1) *
+        (1 + draft.balance.combat.bossPerExtraPlayer * (players - 1)),
     );
     const health = Math.max(1, Math.round((creature.health / creature.maxHealth) * maxHealth));
     updateCreature(zone, { ...creature, maxHealth, health, scaledFor: players });

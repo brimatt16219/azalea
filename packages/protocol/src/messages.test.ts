@@ -98,13 +98,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petOpen: { seq: 21 },
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
   boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
+  eddy: { seq: 24, op: "start", depth: 3 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 61 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 62 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(61);
+    expect(types).toHaveLength(62);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -427,6 +428,7 @@ const welcome = {
     drifting: [{ id: "d3", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 }],
   },
   voyage: null,
+  eddy: null,
   jobs: [
     {
       villager: "villager.fern",
@@ -591,6 +593,9 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
   pocket: { zoneId: "voyage:1", index: 0 },
   landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
+  eddy: {
+    run: { depth: 2, wave: 3, waves: 10, sec: 41, tokens: 9, offers: [["might", "swift", "mend"]] },
+  },
   islandNews: { kind: "landmark", island: "island.mushroom_hollow", landmark: "old_cap" },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
   jobs: { list: welcome.jobs },
@@ -959,8 +964,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 60", () => {
-  expect(PROTOCOL_VERSION).toBe(60);
+test("the protocol is at version 61", () => {
+  expect(PROTOCOL_VERSION).toBe(61);
 });
 
 describe("bindings (12)", () => {

@@ -25,6 +25,7 @@ import {
   type DungeonView,
   type SkyView,
   type VoyageView,
+  type EddyView,
   type Facing,
   type MachineView,
   type Merit,
@@ -73,6 +74,7 @@ import {
   type Rng,
   type TileEntity,
   windOf,
+  EDDY_RUN,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { DEV_KITS, devKit } from "./devKits";
@@ -361,6 +363,24 @@ function voyageView(
     clouds: voyage.clouds.map((cloud) => ({ ...cloud })),
     pockets: voyage.pockets.map((pocket) => ({ ...pocket })),
     caught: [...voyage.caught],
+  };
+}
+
+/** An Eddy run as one of its players sees it (5.10), or null for any other zone. */
+function eddyView(
+  game: GameState,
+  zone: GameState["zones"][string] | undefined,
+  profileId: string,
+): EddyView | null {
+  const run = zone?.eddy;
+  if (!run) return null;
+  return {
+    depth: run.depth,
+    wave: run.wave,
+    waves: balance.eddy.waves,
+    sec: Math.max(0, Math.ceil((run.untilTick - game.tick) / SIM_TICK_RATE)),
+    tokens: run.tokens[profileId] ?? 0,
+    offers: (run.offers[profileId] ?? []).map((offer) => [...offer]),
   };
 }
 
@@ -902,6 +922,7 @@ export class WorldHost {
         caravan: caravanView(this.game.caravan),
         sky: skyView(this.game),
         voyage: voyageView(player.zoneId, zone),
+        eddy: eddyView(this.game, zone, player.profileId),
         chat: this.chat.slice(-balance.chat.historyOnJoin),
         flags: Object.keys(this.game.flags).sort(),
         quests: {
@@ -1109,7 +1130,8 @@ export class WorldHost {
       selected: player.selected,
       activity: player.activity,
       skills: player.skills,
-      modifiers: player.modifiers,
+      // An Eddy boon is for its run only (5.10).
+      modifiers: player.modifiers.filter((held) => held.from !== "eddy"),
       claimed: player.claimed,
       pins: player.pins,
       bed: player.bed,
@@ -1921,6 +1943,30 @@ export class WorldHost {
             });
           }
           break;
+        // The Eddy (5.10): each player in a run hears how it stands.
+        case "eddyWave":
+        case "eddyPaid":
+        case "eddyPicked":
+        case "eddyOffer": {
+          const zone = this.game.zones[event.zoneId];
+          const players =
+            event.type === "eddyWave"
+              ? [...this.game.players.values()].filter((one) => one.zoneId === event.zoneId)
+              : [this.game.players.get(event.profileId)].filter((one) => one !== undefined);
+          for (const one of players) {
+            const run = eddyView(this.game, zone, one.profileId);
+            this.send(this.sessionOf.get(one.profileId), { type: "eddy", payload: { run } });
+          }
+          break;
+        }
+        case "eddyEnded":
+          for (const profileId of event.players) {
+            this.send(this.sessionOf.get(profileId), {
+              type: "eddy",
+              payload: { run: null, ended: { wave: event.wave, cleared: event.cleared } },
+            });
+          }
+          break;
         // The sky (v0.5, 5.5 to 5.7).
         case "voyage": {
           const view = voyageView(event.zoneId, this.game.zones[event.zoneId]);
@@ -2412,6 +2458,15 @@ export class WorldHost {
       case "boat": {
         const { seq, ...op } = message.payload;
         act({ type: "boat", profileId, op }, seq);
+        return;
+      }
+      case "eddy": {
+        const payload = message.payload;
+        const op =
+          payload.op === "start"
+            ? { kind: "start" as const, depth: payload.depth }
+            : { kind: "boon" as const, boon: payload.boon };
+        act({ type: "eddy", profileId, op }, payload.seq);
         return;
       }
       case "petName":
@@ -2907,14 +2962,16 @@ export class WorldHost {
     };
     const chunks: SaveDelta["chunks"][number][] = [];
     const removedChunks: SaveDelta["removedChunks"][number][] = [];
-    for (const key of this.dirtyChunks) {
+    // An Eddy run is never saved (3.3): its waves were paid as they ended.
+    const kept = (key: string) => !split(key).zoneId.startsWith(EDDY_RUN);
+    for (const key of [...this.dirtyChunks].filter(kept)) {
       const { zoneId, cx, cy, zone } = split(key);
       const bytes = zone ? chunkBytes(zone.grid, cx, cy, content) : null;
       if (bytes) chunks.push({ zoneId, cx, cy, bytes });
       else removedChunks.push({ zoneId, cx, cy });
     }
     const tileEntityChunks: SaveDelta["tileEntityChunks"][number][] = [];
-    for (const key of this.dirtyEntityChunks) {
+    for (const key of [...this.dirtyEntityChunks].filter(kept)) {
       const { zoneId, cx, cy, zone } = split(key);
       tileEntityChunks.push({
         zoneId,

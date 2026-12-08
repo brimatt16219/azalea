@@ -186,6 +186,7 @@ export function createDemoWorld(): DemoWorld {
       caravan: null,
       sky: { region: "region.home_skies", islands: [], drifting: [] },
       voyage: null,
+      eddy: null,
       chat: [],
       flags: [],
       quests: { done: [], claimed: [], pins: [], progress: {} },

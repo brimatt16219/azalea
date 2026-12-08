@@ -1,6 +1,7 @@
 import { defineBlock, defineTileEntity } from "../define";
 import type { FixtureRole } from "../schema";
 import { hollowBurrow, hollowBurrowMural, hollowBurrowRooms, meadowCreatures } from "./meadowShelf";
+import { eddyCreatures } from "./eddy";
 import { mosswoodCreatures, rootcellar, rootcellarMural, rootcellarRooms } from "./mosswood";
 
 /**
@@ -133,7 +134,7 @@ export const dungeonTileEntities = [
 ] as const;
 
 /** The creatures of the dungeon islands (5.11). */
-export const creatures = [...meadowCreatures, ...mosswoodCreatures] as const;
+export const creatures = [...meadowCreatures, ...mosswoodCreatures, ...eddyCreatures] as const;
 /** Rooms of the dungeon maps (5.12). */
 export const rooms = [...hollowBurrowRooms, ...rootcellarRooms] as const;
 /** The capstone dungeons (D-106). */

@@ -50,6 +50,8 @@ import {
   type DriftKindDef,
   type IslandDef,
   SkyRegionDefSchema,
+  EddyDefSchema,
+  type EddyDef,
   DriftKindDefSchema,
   IslandDefSchema,
   AnimalDefSchema,
@@ -158,6 +160,7 @@ export interface RawContent {
   regions?: readonly unknown[];
   driftKinds?: readonly unknown[];
   islands?: readonly unknown[];
+  eddies?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -216,6 +219,7 @@ export interface ValidationResult {
     regions: number;
     driftKinds: number;
     islands: number;
+    eddies: number;
     strings: number;
   };
 }
@@ -337,6 +341,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const caravans = parseFamily<CaravanDef>("caravans", CaravanDefSchema, raw.caravans ?? []);
   const regions = parseFamily<SkyRegionDef>("regions", SkyRegionDefSchema, raw.regions ?? []);
   const islands = parseFamily<IslandDef>("islands", IslandDefSchema, raw.islands ?? []);
+  const eddies = parseFamily<EddyDef>("eddies", EddyDefSchema, raw.eddies ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
     "driftKinds",
     DriftKindDefSchema,
@@ -1586,6 +1591,72 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     for (const relic of one.relics) checkItem(`${path}.relics`, relic);
   }
 
+  // The Eddy (5.10): its zones are of their kinds, every id it names exists.
+  for (const one of eddies) {
+    const path = `eddies[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.text`, one.text);
+    one.docksAfter.forEach((quest, i) => {
+      if (!questIds.has(quest))
+        report("dangling_ref", `${path}.docksAfter[${i}]`, `"${quest}" is not a quest`);
+    });
+    checkBlock(`${path}.dock.pier`, one.dock.pier);
+    for (const [key, kind] of [
+      ["islet", "islet"],
+      ["arena", "eddy"],
+    ] as const) {
+      const template = zoneTemplates.find((z) => z.id === one[key]);
+      if (!template)
+        report("dangling_ref", `${path}.${key}`, `"${one[key]}" is not a zone template`);
+      else if (template.kind !== kind)
+        report("schema", `${path}.${key}`, `its zone is not of kind ${kind}`);
+    }
+    const islet = zoneTemplates.find((z) => z.id === one.islet);
+    if (islet && !islet.tileEntities.some((te) => te.def === one.stone)) {
+      report("schema", `${path}.stone`, "is not on its islet");
+    }
+    if (!tileEntityIds.has(one.stone))
+      report("dangling_ref", `${path}.stone`, `"${one.stone}" is not defined`);
+    checkItem(`${path}.token`, one.token);
+    const known = new Set(creatures.map((c) => c.id));
+    if (!one.waves.some((wave) => wave.depth === 1))
+      report("schema", `${path}.waves`, "needs depth 1");
+    one.waves.forEach((wave, i) =>
+      wave.creatures.forEach((id, j) => {
+        if (!known.has(id))
+          report(
+            "dangling_ref",
+            `${path}.waves[${i}].creatures[${j}]`,
+            `"${id}" is not a creature`,
+          );
+      }),
+    );
+    if (!known.has(one.boss))
+      report("dangling_ref", `${path}.boss`, `"${one.boss}" is not a creature`);
+    const ids = new Set<string>();
+    for (const boon of one.boons) {
+      const at = `${path}.boons[${boon.id}]`;
+      if (ids.has(boon.id)) report("schema", at, "is there twice");
+      ids.add(boon.id);
+      checkString(`${at}.name`, boon.name);
+      checkString(`${at}.text`, boon.text);
+      checkSprite(`${at}.icon`, boon.icon);
+      const does = [boon.modifier, boon.heal, boon.weapon].filter((x) => x !== undefined).length;
+      if (does !== 1)
+        report("schema", at, "does exactly one thing: a modifier, a heal or a weapon");
+      if (boon.modifier) checkModifiers(`${at}.modifier`, [boon.modifier]);
+      if (boon.weapon) {
+        checkItem(`${at}.weapon`, boon.weapon);
+        if (!itemsById.get(boon.weapon)?.weapon)
+          report("schema", `${at}.weapon`, "is not a weapon");
+      }
+    }
+    if (one.boons.length < Math.max(...balance.eddy.offer)) {
+      report("schema", `${path}.boons`, "fewer than the largest offer");
+    }
+    checkLoot(`${path}.chest`, one.chest);
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -1940,6 +2011,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       animals,
       pets,
       festivals,
+      eddies,
+      zoneTemplates,
       caravans,
       starter,
     });
@@ -2013,6 +2086,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       regions: regions.length,
       driftKinds: driftKinds.length,
       islands: islands.length,
+      eddies: eddies.length,
       strings: Object.keys(raw.strings).length,
     },
   };

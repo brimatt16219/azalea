@@ -1004,34 +1004,51 @@ export function dockIslands(draft: Draft): void {
     // A biome island's map has no dock: a sky-boat goes there (v0.5, 5.6).
     if (!dungeon.dock || !template || draft.zone(template.id)) continue;
     if (!dungeon.docksAfter.every((quest) => draft.quests[quest])) continue;
-    const plank = draft.lookups.tileEntityDef(GANGPLANK);
-    if (!plank) continue;
-
-    const [x, y] = dungeon.dock.at;
-    const toX = home.spawn.x - (x + 0.5);
-    const toY = home.spawn.y - (y + 0.5);
-    const [sx, sy] = Math.abs(toX) >= Math.abs(toY) ? [Math.sign(toX), 0] : [0, Math.sign(toY)];
-    for (let step = 0; step < 64; step++) {
-      const cx = x + sx * step;
-      const cy = y + sy * step;
-      if (home.blockDef(cx, cy, GROUND_Z)?.solid) break;
-      if (!home.isEmpty(cx, cy, GROUND_Z) || !home.isEmpty(cx, cy, GROUND_Z + 1)) break;
-      home.setBlock(cx, cy, GROUND_Z, dungeon.dock.pier);
-    }
-
+    if (!draft.lookups.tileEntityDef(GANGPLANK)) continue;
     // The gangplank leads to the island's dock, and the island's back to the pier beside it.
-    const landing = { zoneId: HOME_ZONE, x: x + sx + 0.5, y: y + sy + 0.5, h: FEET_H };
+    const landing = layPier(home, dungeon.dock.at, dungeon.dock.pier);
     const zone: ZoneState = {
       ...buildDungeonZone(dungeon, template, draft.lookups, landing, draft.tick),
       events: ruleEvents(draft.tick, draft.balance.rules),
     };
     draft.addZone(template.id, zone);
-    const entity = createTileEntity(plank, x, y, GROUND_Z + 1);
-    const to = { zoneId: template.id, ...template.spawn };
-    home.putEntity({
-      ...entity,
-      state: { ...entity.state, link: { to }, fixture: { look: null } },
-    });
+    putGangplank(draft, home, dungeon.dock.at, { zoneId: template.id, ...template.spawn });
     draft.out.push({ type: "docked", dungeon: dungeon.id, zoneId: template.id });
   }
+}
+
+/**
+ * Lays a pier at home from a dock cell toward home's spawn until it meets
+ * ground, on empty cells only (rule 5), and says where someone coming back
+ * over the gangplank stands.
+ */
+export function layPier(home: ZoneDraft, at: readonly [number, number], pier: string): LinkEnd {
+  const [x, y] = at;
+  const toX = home.spawn.x - (x + 0.5);
+  const toY = home.spawn.y - (y + 0.5);
+  const [sx, sy] = Math.abs(toX) >= Math.abs(toY) ? [Math.sign(toX), 0] : [0, Math.sign(toY)];
+  for (let step = 0; step < 64; step++) {
+    const cx = x + sx * step;
+    const cy = y + sy * step;
+    if (home.blockDef(cx, cy, GROUND_Z)?.solid) break;
+    if (!home.isEmpty(cx, cy, GROUND_Z) || !home.isEmpty(cx, cy, GROUND_Z + 1)) break;
+    home.setBlock(cx, cy, GROUND_Z, pier);
+  }
+  return { zoneId: HOME_ZONE, x: x + sx + 0.5, y: y + sy + 0.5, h: FEET_H };
+}
+
+/** Sets a gangplank on a zone's ground at a cell, leading to `to`. */
+export function putGangplank(
+  draft: Draft,
+  zone: ZoneDraft,
+  at: readonly [number, number],
+  to: LinkEnd,
+): void {
+  const plank = draft.lookups.tileEntityDef(GANGPLANK);
+  if (!plank) return;
+  const entity = createTileEntity(plank, at[0], at[1], GROUND_Z + 1);
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, link: { to }, fixture: { look: null } },
+  });
 }

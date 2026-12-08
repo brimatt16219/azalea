@@ -478,6 +478,8 @@ export function worldStateOf(
 ): WorldState {
   const zones: Record<string, ZoneMeta> = {};
   for (const [zoneId, zone] of Object.entries(game.zones)) {
+    // An Eddy run is never kept: a restart ends it, its waves already paid (3.3).
+    if (zone.eddy) continue;
     zones[zoneId] = {
       template: zone.template,
       bounds: zone.bounds,
