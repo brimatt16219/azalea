@@ -35,6 +35,9 @@ import {
   RoomIdSchema,
   FestivalIdSchema,
   CaravanIdSchema,
+  DriftKindIdSchema,
+  IslandIdSchema,
+  SkyRegionIdSchema,
   ZONE_LAYERS,
   balance,
   zoneTemplates,
@@ -146,6 +149,10 @@ export const RejectReasonSchema = z.enum([
   "cart_full",
   "not_coupled",
   "no_line",
+  // v0.5 stage C, Skyward
+  "no_dock",
+  "not_discovered",
+  "outpost",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -363,6 +370,63 @@ export const CaravanViewSchema = z.strictObject({
   trades: z.array(RecipeIdSchema).max(16),
 });
 export type CaravanView = z.infer<typeof CaravanViewSchema>;
+
+/** Where a sky-boat goes (v0.5, 5.5): home, a biome island, or a drifting island by its id. */
+export const DestinationSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("home") }),
+  z.strictObject({ kind: z.literal("island"), id: IslandIdSchema }),
+  z.strictObject({ kind: z.literal("drift"), id: z.string().regex(/^d[0-9]{1,6}$/) }),
+]);
+export type Destination = z.infer<typeof DestinationSchema>;
+
+/** The sky (5.5 to 5.7): home's region, the islands found and the drifting islands about. */
+export const SkyViewSchema = z.strictObject({
+  region: SkyRegionIdSchema,
+  islands: z
+    .array(
+      z.strictObject({
+        id: IslandIdSchema,
+        waystone: z.boolean(),
+        bossSoothed: z.boolean(),
+        /** Landmarks reached and relics held ("landmark:id", "relic:item"). */
+        found: z.array(z.string().min(1).max(80)).max(64),
+      }),
+    )
+    .max(16),
+  drifting: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^d[0-9]{1,6}$/),
+        kind: DriftKindIdSchema,
+        region: SkyRegionIdSchema,
+        leavesDay: z.number().int().min(0),
+      }),
+    )
+    .max(8),
+});
+export type SkyView = z.infer<typeof SkyViewSchema>;
+
+/** A sky-boat voyage (6.5): its strip of sky, for those aboard. The boat is where its riders are. */
+export const VoyageViewSchema = z.strictObject({
+  zoneId: z.string().min(1).max(64),
+  to: DestinationSchema,
+  length: z.number().int().min(1).max(1000),
+  width: z.number().int().min(1).max(64),
+  riders: z.array(z.string().min(1).max(64)).max(balance.sky.boatRiders),
+  clouds: z
+    .array(
+      z.strictObject({
+        x: z.number(),
+        at: z.number(),
+        w: z.number().int().min(1),
+        len: z.number().int().min(1),
+      }),
+    )
+    .max(64),
+  pockets: z.array(z.strictObject({ x: z.number(), at: z.number() })).max(64),
+  caught: z.array(z.number().int().min(0)).max(64),
+});
+export type VoyageView = z.infer<typeof VoyageViewSchema>;
 
 /** A villager's job from the job board (6.7), and whether it waits on its chest. */
 export const VillagerJobSchema = z.strictObject({
@@ -695,6 +759,8 @@ export const PublicTileEntitySchema = z.strictObject({
     facing: z.enum(FACINGS).optional(),
     /** A junction's switch: true sends carts down its branch (v0.5, 5.4). */
     branch: z.boolean().optional(),
+    /** The sky-boats waiting at a dock (5.5). */
+    boats: z.number().int().min(1).max(64).optional(),
     /** The share of Torque a piece has, 0 to 1: how fast a machine runs or a belt moves (6.1). */
     torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /** A flywheel: TU-seconds held, and how fast it fills (above 0) or runs out. */
@@ -1005,6 +1071,15 @@ export const clientMessages = {
     z.strictObject({ seq, op: z.literal("drive"), throttle: z.number().int().min(-1).max(1) }),
     z.strictObject({ seq, op: z.literal("push"), cart: cartId }),
   ]),
+  /**
+   * A sky-boat (v0.5, 5.5): sit in the one at a dock, get out, or, as its
+   * helmsman (the first aboard), set off for somewhere.
+   */
+  boat: z.discriminatedUnion("op", [
+    z.strictObject({ seq, op: z.literal("board"), ...cell }),
+    z.strictObject({ seq, op: z.literal("leave") }),
+    z.strictObject({ seq, op: z.literal("set"), to: DestinationSchema }),
+  ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
   /** A name for the pet. The host cleans, cuts and filters it. */
@@ -1103,6 +1178,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   draughts: "action",
   wardrobe: "action",
   cart: "action",
+  boat: "action",
   petAdopt: "action",
   petName: "action",
   petOpen: "action",
@@ -1422,6 +1498,10 @@ export const serverMessages = {
     festival: FestivalViewSchema.nullable(),
     rating: IslandRatingSchema,
     caravan: CaravanViewSchema.nullable(),
+    /** The sky: home's region, islands found, drifting islands (v0.5, 7.3). */
+    sky: SkyViewSchema,
+    /** The voyage this character is on, if they joined in the sky. */
+    voyage: VoyageViewSchema.nullable(),
     /** The most recent lines, oldest first. */
     chat: z.array(ChatLineSchema).max(balance.chat.historyOnJoin),
     /** Unlock flags the world has set. */
@@ -1725,6 +1805,20 @@ export const serverMessages = {
   rating: IslandRatingSchema,
   /** The caravan docked or left, to everyone (5.4). */
   caravan: z.strictObject({ caravan: CaravanViewSchema.nullable() }),
+  /** The sky changed: an island found, a waystone woken, a drift come or gone (v0.5, 7.2). */
+  sky: SkyViewSchema,
+  /** A voyage set off, to those aboard (6.5). */
+  voyage: VoyageViewSchema,
+  /** The boat sailed through a drift pocket, to those aboard. */
+  pocket: z.strictObject({ zoneId: z.string().min(1).max(64), index: z.number().int().min(0) }),
+  /** A voyage landed, to those who were aboard: an island found for the first time when `found`. */
+  landed: z.strictObject({ to: DestinationSchema, found: z.boolean() }),
+  /** A waystone woke or a landmark was first reached, to everyone on the island (5.6). */
+  islandNews: z.strictObject({
+    kind: z.enum(["waystone", "landmark"]),
+    island: IslandIdSchema.nullable(),
+    landmark: z.string().min(1).max(64).optional(),
+  }),
   /**
    * A shipping crate, to whoever has it open: which slots are theirs, and the
    * stacks of each item the crates sold this morning, for the day's dip (6.9).

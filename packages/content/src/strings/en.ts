@@ -3883,6 +3883,7 @@ export const en = {
   "block.copper_ore.name": "Copper ore",
   "block.iron_ore.name": "Iron ore",
   "te.sky_dock.name": "Sky-boat dock",
+  "te.waystone.name": "Waystone",
   "item.sky_dock.name": "Sky-boat dock",
   "item.sky_dock.desc": "Set it at the island's edge, facing open sky. A sky-boat waits here.",
   "item.sky_boat.name": "Sky-boat",

@@ -36,6 +36,7 @@ import { cast, fishInput, reelCancel } from "./fishing";
 import { minigameInput, minigameSkip, startCraftGame } from "./minigames";
 import { linkNear, travel } from "./zones";
 import { fallBack, useFixture } from "./dungeons";
+import { boatAction, buildRefused, setBoat, sitsAboard, steer } from "./sky";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
 import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
 import { draughts } from "./draughts";
@@ -294,8 +295,15 @@ export function place(
   if (item?.use?.kind === "cart" && isCell(a) && inBounds(zone.bounds, a.x, a.y, a.z)) {
     return placeCart(draft, player, zone, a.slot, a);
   }
+  // A sky-boat is set at its dock (v0.5, 5.5).
+  if (item?.use?.kind === "boat" && isCell(a) && inBounds(zone.bounds, a.x, a.y, a.z)) {
+    return setBoat(draft, player, zone, a.slot, a);
+  }
   if (!stack || !places) return "wrong_target";
   if (!isCell(a) || !inBounds(zone.bounds, a.x, a.y, a.z)) return "out_of_bounds";
+  // On an island only inside its outpost; never on a drift (call 27).
+  const refused = buildRefused(draft, zone, a);
+  if (refused) return refused;
   if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
   if (!zone.isEmpty(a.x, a.y, a.z)) return "blocked";
 
@@ -316,6 +324,8 @@ export function place(
     remember(draft, player.profileId, zone, a, stack.item, id);
     // What Merit's milestones count (5.5).
     draft.count("placed", stack.item);
+    // What an outpost holds (the Skyward chapter).
+    if (zone.island) draft.count("outpost_placed", zone.island);
     return undefined;
   }
 
@@ -355,6 +365,7 @@ export function place(
   settleAround(draft, zone, a);
   remember(draft, player.profileId, zone, a, stack.item, null);
   draft.count("placed", stack.item);
+  if (zone.island) draft.count("outpost_placed", zone.island);
   // A weather vane tells the days ahead from the moment it stands (5.2).
   if (componentOf(def, "weatherVane")) fillForecast(draft);
   // Engineering grows with every Torque piece set down (6.10).
@@ -1273,10 +1284,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           : undefined;
       const aim = manualAim ?? (moving ? aimOf(action.input.dx, action.input.dy) : player.aim);
       const attacking = player.combatMode === "manual" && action.input.attack === true;
-      // A rider is carried by the contraption or the cart, not their feet (6.3, 5.4).
-      const seated = draft
-        .zone(player.zoneId)
-        ?.carts.some((cart) => cart.riders.includes(player.profileId));
+      // A rider is carried by the contraption or the cart, not their feet (6.3, 5.4),
+      // and a sky-boat's by the boat: the helmsman's stick steers it (v0.5, 5.5).
+      const seated =
+        zone.carts.some((cart) => cart.riders.includes(player.profileId)) ||
+        steer(zone, player, action.input.dx) ||
+        (player.aboard !== undefined && sitsAboard(zone, player));
       if (player.riding || seated) {
         draft.setPlayer({ ...player, aim, attacking });
         return undefined;
@@ -1319,6 +1332,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const zone = draft.zone(player.zoneId);
       return zone ? cartAction(draft, player, zone, action.op) : "wrong_target";
     }
+    case "boat":
+      return boatAction(draft, player, zone, action.op);
     case "setFilter":
       setFilter(draft, action.on);
       return undefined;

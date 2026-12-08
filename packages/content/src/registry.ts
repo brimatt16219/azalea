@@ -22,12 +22,13 @@ import { zoneTemplates } from "./defs/zones";
 import { licenses, milestones, projects, services } from "./defs/town";
 import { ANIMALS as animals, PETS as pets } from "./defs/ranch";
 import { caravans, festivals } from "./defs/festivals";
-import { driftKinds, regions } from "./defs/sky";
+import { driftKinds, islands, regions } from "./defs/sky";
 import type {
   BlockDef,
   BloomDef,
   CaravanDef,
   DriftKindDef,
+  IslandDef,
   SkyRegionDef,
   ChainStepDef,
   CookRecipeDef,
@@ -112,6 +113,7 @@ export {
   caravans,
   regions,
   driftKinds,
+  islands,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -155,6 +157,7 @@ festivals satisfies readonly FestivalDef[];
 caravans satisfies readonly CaravanDef[];
 regions satisfies readonly SkyRegionDef[];
 driftKinds satisfies readonly DriftKindDef[];
+islands satisfies readonly IslandDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -194,6 +197,8 @@ export type FestivalId = (typeof festivals)[number]["id"];
 export type CaravanId = (typeof caravans)[number]["id"];
 export type SkyRegionId = (typeof regions)[number]["id"];
 export type DriftKindId = (typeof driftKinds)[number]["id"];
+/** Biome islands arrive one a PR from v0.5's row 13 on: until then, any island id. */
+export type IslandId = `island.${string}`;
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";
@@ -272,6 +277,7 @@ export const content = {
   caravans,
   regions,
   driftKinds,
+  islands,
   strings: en,
   starter,
 };

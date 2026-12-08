@@ -75,6 +75,9 @@ export const EMPTY_WORLD = {
     parts: { villagers: 0, happiness: 0, decor: 0, greenery: 0, tidiness: 1, projects: 0 },
   },
   caravan: null,
+  sky: { region: "region.home_skies", voyages: 0 },
+  islands: {},
+  drifting: [],
 } as const satisfies Partial<GameState>;
 
 /**

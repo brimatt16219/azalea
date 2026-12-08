@@ -411,6 +411,18 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);
   // The Ember Lantern's flame (5.12).
   if (use?.kind === "lantern" && zone) return lanternShot(draft, player, zone, use);
+  // A chart of a sky region is read: its islands show in the clouds (v0.5, 5.5).
+  if (use?.kind === "chart") {
+    const flag = `charted.${use.region}`;
+    if (draft.flags[flag]) return "already_claimed";
+    const taken = takeFromSlot(player.inventory, slot, 1);
+    if (!taken) return "missing_items";
+    draft.setPlayer({ ...player, inventory: taken.slots });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+    draft.flags = { ...draft.flags, [flag]: true };
+    draft.almanacDirty = true;
+    return undefined;
+  }
   if ((use?.kind !== "open" && use?.kind !== "pod") || !zone) return "wrong_target";
   const taken = takeFromSlot(player.inventory, slot, 1);
   if (!taken) return "missing_items";

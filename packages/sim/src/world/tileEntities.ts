@@ -170,6 +170,20 @@ export interface ContraptionState {
 }
 
 export interface TileEntityState {
+  /**
+   * The sky-boats at a dock (v0.5, 5.5): at home its own, at an island's dock
+   * every boat that landed there. Each sails back to the dock it belongs to.
+   */
+  readonly dock?: {
+    readonly boats: readonly {
+      readonly home: {
+        readonly zoneId: string;
+        readonly x: number;
+        readonly y: number;
+        readonly z: number;
+      } | null;
+    }[];
+  };
   /** The way a piece that `faces` was set down (v0.5, a belt, a funnel, a splitter). */
   readonly facing?: Facing;
   /** A junction's switch: true sends carts down its branch (5.4). */

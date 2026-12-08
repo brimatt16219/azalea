@@ -12,6 +12,7 @@ import { breakTargetAt, closeContainer, deliverCraft, heldTool, useTool } from "
 import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
 import { cartsTick } from "./carts";
+import { dockContents, islandsTick, voyagesTick } from "./sky";
 import { contraptionEvent, ridersTick } from "./contraptions";
 import { seatTick } from "./hospitality";
 import { animalsTick } from "./ranch";
@@ -400,6 +401,8 @@ function completeBreak(
     const held = holdsMetal(entity) ? foundryContents(draft, entity) : [];
     // What rode a belt comes off it, earned or not (6.2).
     held.push(...beltContents(entity));
+    // A dock gives back the boats in it (5.5).
+    held.push(...dockContents(draft, entity));
     zone.removeEntity(cell.x, cell.y, cell.z);
     for (const stack of held) {
       const left = keepSafe(draft, zone, stack);
@@ -639,6 +642,9 @@ export function runTick(draft: Draft): void {
   seatTick(draft);
   ridersTick(draft);
   cartsTick(draft);
+  // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).
+  voyagesTick(draft);
+  islandsTick(draft);
   animalsTick(draft);
   petsTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);

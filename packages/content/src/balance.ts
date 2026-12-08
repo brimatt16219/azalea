@@ -1008,6 +1008,18 @@ export const balance = {
     driftChance: { calm: 0, breeze: 0.1, windy: 0.3, gale: 0.4 },
     /** A drifting island stays from the first to the second number of days. */
     driftDays: [2, 4] as const,
+    /** A sky-boat sails this many tiles a second on a voyage, and slows to this share in a cloud. */
+    boatSpeed: 5,
+    cloudSlow: 0.6,
+    /** The helmsman steers it sideways this many tiles a second. */
+    steerSpeed: 6,
+    /** One cloud and one drift pocket on a voyage for this many tiles of its length. */
+    cloudEvery: 14,
+    pocketEvery: 22,
+    /** A pocket is caught when the boat passes within this many tiles of it. */
+    pocketReach: 2,
+    /** An undiscovered island is this far off its region's middle when a drift is drawn on the chart. */
+    driftOffset: 0.06,
   },
   /** Getting about the sky (5.8). */
   traversal: {
@@ -1032,6 +1044,10 @@ export const balance = {
     contraption: 3,
     /** Exploration: a dungeon room nobody had walked into. */
     newRoom: 3,
+    /** Exploration: an island found, a landmark first reached, a waystone woken (v0.5, 6.5). */
+    newIsland: 25,
+    landmark: 8,
+    waystone: 5,
     /** Husbandry: an animal petted, fed, or its product picked up. */
     pet: 2,
     feed: 1,

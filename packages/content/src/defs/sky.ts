@@ -7,6 +7,7 @@ import {
   defineSkyRegion,
   defineTileEntity,
 } from "../define";
+import type { IslandDef } from "../schema";
 
 /**
  * v0.5 stage C, Skyward (docs/26-milestone-v0.5-spec.md, 5.5, 5.7 and 5.8,
@@ -105,6 +106,12 @@ export const regions = [
     sky: "stone",
   }),
 ] as const;
+
+/**
+ * Biome islands (5.6, D-149) come one a PR from row 13 on, each with its
+ * map, its creatures and its boss.
+ */
+export const islands: readonly IslandDef[] = [];
 
 // Drifting islands (5.7): small, seeded, and never built on.
 export const driftKinds = [
@@ -225,6 +232,17 @@ export const skyTileEntities = [
     components: [{ kind: "dock", riders: balance.sky.boatRiders }],
     sprite: "te.sky_dock.idle",
     looks: { boat: "te.sky_dock.boat" },
+    tags: ["sky"],
+  }),
+  // An island's waystone (5.6): placed by its map, woken by a touch.
+  defineTileEntity({
+    id: "te.waystone",
+    name: "te.waystone.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    components: [{ kind: "fixture", role: "waystone" }],
+    sprite: "te.waystone.idle",
+    looks: { awake: "te.waystone.awake" },
     tags: ["sky"],
   }),
 ] as const;
