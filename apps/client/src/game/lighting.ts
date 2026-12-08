@@ -96,14 +96,36 @@ const RISE = [0.92, 0.96, 1] as const;
  * the layer of the block stood on.
  */
 export function depthTint(z: number, ground: number): number {
+  return hexOf(depthRgb(z, ground));
+}
+
+/**
+ * Light comes from above, so a front is a step darker than a top: the two
+ * faces of a block read apart even where they are drawn alike, as leaves
+ * and logs are (issue 167).
+ */
+export const FRONT_SHADE = 0.84;
+
+/** The tint of one drawn face: its height light when lighting is full, and a front's shade always. */
+export function faceTint(
+  face: { kind: string; z: number },
+  ground: number,
+  shaded: boolean,
+): number {
+  const light = shaded ? depthRgb(face.z, ground) : { r: 1, g: 1, b: 1 };
+  const shade = face.kind === "front" ? FRONT_SHADE : 1;
+  return hexOf({ r: light.r * shade, g: light.g * shade, b: light.b * shade });
+}
+
+function depthRgb(z: number, ground: number): Rgb {
   const steps = Math.min(DEPTH_STEPS, Math.max(0, ground - z));
   const fog = Math.max(0, steps - FOG_FROM);
   const rise = RISE[Math.min(RISE.length - 1, Math.max(0, z - ground))] ?? 1;
-  return hexOf({
+  return {
     r: rise * DEPTH.r ** steps * FOG.r ** fog,
     g: rise * DEPTH.g ** steps * FOG.g ** fog,
     b: rise * DEPTH.b ** steps * FOG.b ** fog,
-  });
+  };
 }
 
 /** How dark the shadow under a thing is at noon. */

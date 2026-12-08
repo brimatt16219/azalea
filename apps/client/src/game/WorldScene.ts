@@ -81,7 +81,7 @@ import {
   LIGHT_COLORS,
   ambientAt,
   darkness,
-  depthTint,
+  faceTint,
   hexOf,
   SHADOW_ALPHA,
   lightOf,
@@ -521,6 +521,10 @@ export class WorldScene extends Phaser.Scene {
   private pendingStroke: { from: Cell; to: Cell; tool: "line" | "rect" } | null = null;
   private wasBuildPrimary = false;
   private cracks!: Phaser.GameObjects.Image;
+  /** The cracks on the front of what is being broken, beside those on its top (issue 167). */
+  private cracksFront!: Phaser.GameObjects.Image;
+  /** The mark on the front of the aimed cell, beside the one on its top (issue 167). */
+  private ghostFront!: Phaser.GameObjects.Image;
   /** Where each player's head was drawn this frame, in world pixels, for chat bubbles. */
   private heads = new Map<string, { px: number; py: number }>();
   /** Each line out in the zone: its bobber, and the "!" over it on a bite (6.8). */
@@ -629,15 +633,22 @@ export class WorldScene extends Phaser.Scene {
     if (snapshot) this.onSnapshot(snapshot);
 
     // Over everything, like marks on the glass.
-    this.ghost = this.add.image(0, 0, ATLAS, "ui.cell_ok#0").setOrigin(0, 0).setDepth(1e6);
+    this.ghost = this.add.image(0, 0, ATLAS, "ui.cell_top#0").setOrigin(0, 0).setDepth(1e6);
+    this.ghostFront = this.add.image(0, 0, ATLAS, "ui.cell_front#0").setOrigin(0, 0).setDepth(1e6);
     this.cracks = this.add
       .image(0, 0, ATLAS, "ui.crack.1")
       .setOrigin(0, 0)
       .setDepth(1e6 + 1);
+    this.cracksFront = this.add
+      .image(0, 0, ATLAS, "ui.crack.1")
+      .setOrigin(0, 0)
+      .setDepth(1e6 + 1);
     this.ghost.setVisible(false);
+    this.ghostFront.setVisible(false);
     this.cracks.setVisible(false);
+    this.cracksFront.setVisible(false);
     this.heldGhost = this.add
-      .image(0, 0, ATLAS, "ui.cell_ok#1")
+      .image(0, 0, ATLAS, "ui.cell_top#0")
       .setOrigin(0, 0)
       .setDepth(1e6 - 1)
       .setAlpha(HELD_GHOST_ALPHA)
@@ -833,7 +844,7 @@ export class WorldScene extends Phaser.Scene {
         this.piece(face.frame),
       );
       bob.setAlpha(faceAlpha(face, shaded));
-      if (shaded) bob.setTint(depthTint(face.z, this.ground));
+      bob.setTint(faceTint(face, this.ground, shaded));
       return bob;
     });
     strip.moving = faces.flatMap((face, i) => {
@@ -1718,7 +1729,7 @@ export class WorldScene extends Phaser.Scene {
       strip.faces.forEach((face, i) => {
         const bob = strip.bobs[i];
         if (!bob) return;
-        bob.setTint(shaded ? depthTint(face.z, this.ground) : 0xffffff);
+        bob.setTint(faceTint(face, this.ground, shaded));
         bob.setAlpha(faceAlpha(face, shaded));
       });
     }
@@ -2989,6 +3000,40 @@ export class WorldScene extends Phaser.Scene {
     return front.prompt;
   }
 
+  /**
+   * Where a cell's top and front are drawn and which of them can be seen:
+   * a slab or stairs stands half as high, a block above hides the top and a
+   * block in front hides the front. Null for a cell with no block in it,
+   * unless `empty` asks for the faces a full block there would have.
+   */
+  private cellFaces(
+    cell: { x: number; y: number; z: number },
+    empty = false,
+  ): {
+    top: number;
+    half: boolean;
+    frontHeight: number;
+    topSeen: boolean;
+    frontSeen: boolean;
+  } | null {
+    const { grid } = this.link.mirror;
+    const table = lookups.blockTable;
+    const def = table.defOf(blockAt(grid, cell.x, cell.y, cell.z));
+    if (
+      !empty &&
+      (!def || (def.shape !== "cube" && def.shape !== "slab" && def.shape !== "stairs"))
+    )
+      return null;
+    const half = def?.shape === "slab" || def?.shape === "stairs";
+    return {
+      top: topPy(cell.y, cell.z) + (half ? LAYER / 2 : 0),
+      half,
+      frontHeight: half ? LAYER / 2 : LAYER,
+      topSeen: !stopsLight(grid, table, cell.x, cell.y, cell.z + 1),
+      frontSeen: !stopsLight(grid, table, cell.x, cell.y + 1, cell.z),
+    };
+  }
+
   private aim(timeMs: number): void {
     const target = this.resolve();
     this.target = target;
@@ -3031,10 +3076,29 @@ export class WorldScene extends Phaser.Scene {
     this.wasPrimary = primary;
 
     // The marks: cracks on what is being broken, a ghost on what would be placed or used.
+    // A block shows them on its top and on its front, each where it can be seen (issue 167).
+    this.cracksFront.setVisible(false);
     if (this.breaking && breaks) {
       const done = (timeMs - this.breaking.startMs) / (this.breaking.seconds * 1000);
       const step = Math.min(4, 1 + Math.floor(Math.max(0, done) * 4));
-      this.cracks.setFrame(`ui.crack.${step}`).setPosition(breaks.px, breaks.py).setVisible(true);
+      const crack = `ui.crack.${step}`;
+      const faces = this.cellFaces(breaks.cell);
+      if (!faces) {
+        this.cracks.setFrame(crack).setPosition(breaks.px, breaks.py).setVisible(true);
+      } else {
+        const px = breaks.cell.x * TILE;
+        this.cracks
+          .setFrame(crack)
+          .setPosition(px, faces.top)
+          .setVisible(faces.topSeen || !faces.frontSeen);
+        if (faces.frontSeen) {
+          const cut = this.piece(pieceFrame(crack, 0, faces.half ? 5 : 2, TILE, faces.frontHeight));
+          this.cracksFront
+            .setFrame(cut)
+            .setPosition(px, faces.top + TILE)
+            .setVisible(true);
+        }
+      }
     } else {
       this.cracks.setVisible(false);
     }
@@ -3043,20 +3107,27 @@ export class WorldScene extends Phaser.Scene {
     const pointing = this.hub.aim().kind === "point";
     const breakMark = breaks && (primary || (pointing && !breaks.reject)) ? breaks : null;
     const mark = use ?? breakMark;
-    // The mark wraps the whole cell, top and front, as one box, so its height reads at a glance (11.2).
+    // One mark on the cell's top and one on its front, each where it can be
+    // seen, so the height reads at a glance without looking like a tall box (issue 167).
     const working = this.breaking && breaks ? breaks : null;
     const cell = working ? working.cell : use ? use.action.cell : (breakMark?.cell ?? null);
     if (cell) {
-      const { grid } = this.link.mirror;
-      // A block standing in front hides the front of the cell: the second frame marks the top alone.
-      const hidden = stopsLight(grid, lookups.blockTable, cell.x, cell.y + 1, cell.z);
-      const sprite = !working && mark?.reject ? "ui.cell_blocked" : "ui.cell_ok";
-      this.ghost
-        .setFrame(`${sprite}#${hidden ? 1 : 0}`)
-        .setPosition(cell.x * TILE, topPy(cell.y, cell.z))
-        .setVisible(true);
+      const faces = this.cellFaces(cell) ?? this.cellFaces(cell, true);
+      const frame = !working && mark?.reject ? 1 : 0;
+      const px = cell.x * TILE;
+      if (faces) {
+        this.ghost
+          .setFrame(`ui.cell_top#${frame}`)
+          .setPosition(px, faces.top)
+          .setVisible(faces.topSeen || !faces.frontSeen);
+        this.ghostFront
+          .setFrame(`${faces.half ? "ui.cell_front_half" : "ui.cell_front"}#${frame}`)
+          .setPosition(px, faces.top + TILE)
+          .setVisible(faces.frontSeen);
+      }
     } else {
       this.ghost.setVisible(false);
+      this.ghostFront.setVisible(false);
     }
     this.drawFootprint(use && use.action.kind === "structure" ? use.action.footprint : []);
     // And the layer is written beside the prompt, with how far up or down it is from our feet.

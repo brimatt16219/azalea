@@ -138,9 +138,10 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
   // other water, and has foam where it meets anything else (D-068).
   const edges = edgesOf(def);
   const edgeSheets = edgeSprites(def);
-  const joins = liquid ? joinsWater : joinsGround;
+  // A slab's top meets other half-high tops, and stands on what a cube stands on (issue 167).
+  const joins = liquid ? joinsWater : half ? joinsHalf : joinsGround;
   const ground = (dx: number, dy: number, dz = 0) =>
-    joins(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
+    (dz < 0 && half ? joinsGround : joins)(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
 
   if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)), def)) {
     const front =
@@ -169,10 +170,11 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
         ["right", east],
       ] as const) {
         const [sx, sy] = frontSource(side, !joined, overNothing);
+        // A half-high front takes the lower half of its piece, with the underside.
         faces.push({
           ...plain,
           kind: "front",
-          frame: pieceFrame(sheet, sx, sy, TILE / 2, LAYER),
+          frame: pieceFrame(sheet, sx, sy + LAYER - height, TILE / 2, height),
           px: plain.px + (side === "left" ? 0 : TILE / 2),
           width: TILE / 2,
         });
@@ -261,6 +263,11 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
  */
 function joinsGround(neighbor: BlockDef | undefined): boolean {
   return neighbor?.shape === "cube" || neighbor?.shape === "liquid";
+}
+
+/** A slab or stairs joins what stands as high: other slabs and stairs. */
+function joinsHalf(neighbor: BlockDef | undefined): boolean {
+  return neighbor?.shape === "slab" || neighbor?.shape === "stairs";
 }
 
 /** Water joins only water: where it meets anything else it has foam (D-068). */

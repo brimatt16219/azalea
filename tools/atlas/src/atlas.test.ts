@@ -643,7 +643,7 @@ describe("edge sets made at build (D-068)", () => {
     expect(compose([["soil_5"]], [["glow_2"]], ramps)).toEqual([["soil_5"]]);
   });
 
-  test("every block top gets an edge set in its style, and every block front one too", () => {
+  test("every block top gets an edge set in its style, and every block front one too, a slab's included", () => {
     const masks = [
       sprite(
         MASK_TOP,
@@ -657,6 +657,9 @@ describe("edge sets made at build (D-068)", () => {
       sprite("block.wood.top", [solid(2, 2, "soil_4")]),
       sprite("block.pond.top", [solid(2, 2, "soil_2"), solid(2, 2, "soil_3")]),
       sprite("block.moss.top", [solid(2, 2, "soil_4")]),
+      sprite("block.moss.front", [solid(2, 2, "soil_3")]),
+      // A slab that borrows another block's top still has a front edge (issue 167).
+      sprite("block.slab.front", [solid(2, 2, "soil_3")]),
     ];
     const { sources, errors } = edgeSets([...masks, ...blocks], ramps, {
       "block.dirt.top": "rough",
@@ -669,6 +672,7 @@ describe("edge sets made at build (D-068)", () => {
       ["block.dirt.edge.front", 1, [4, 2]],
       ["block.wood.edge.top", 1, [4, 2]],
       ["block.pond.edge.top", 2, [4, 2]],
+      ["block.slab.edge.front", 1, [4, 2]],
     ]);
     expect(sources.find((source) => source.id === "block.pond.edge.top")?.frameMs).toBe(300);
   });
