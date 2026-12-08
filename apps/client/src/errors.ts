@@ -88,6 +88,10 @@ const END: Record<ConnectionEnd, StringKey> = {
   barn_full: "refuse.barnFull",
   no_torque: "refuse.noTorque",
   too_many_cells: "refuse.tooManyCells",
+  no_track: "refuse.noTrack",
+  cart_full: "refuse.cartFull",
+  not_coupled: "refuse.notCoupled",
+  no_line: "refuse.noLine",
   left: "error.generic",
   lost: "error.offline",
 };

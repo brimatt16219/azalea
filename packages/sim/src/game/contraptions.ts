@@ -522,9 +522,10 @@ function finishMove(draft: Draft, zone: ZoneDraft, base: TileEntity): void {
   const done = putState(zone, base, { glued, out });
   for (const id of moving.riders) {
     const rider = draft.player(id);
-    if (!rider?.riding || keyOfCell(rider.riding.base) !== keyOfCell(base)) continue;
+    const on = rider?.riding?.base;
+    if (!rider || !on || keyOfCell(on) !== keyOfCell(base)) continue;
     const { riding, ...free } = rider;
-    draft.setPlayer({ ...free, body: { ...rider.body, ...riding.to } });
+    if (riding) draft.setPlayer({ ...free, body: { ...rider.body, ...riding.to } });
   }
   draft.count("contraption_moves", base.def);
   addXp(draft, moving.by, {
@@ -560,8 +561,19 @@ export function ridersTick(draft: Draft): void {
     const riding = player.riding;
     if (!riding) continue;
     const zone = draft.zone(player.zoneId);
-    const base = zone?.entity(riding.base.x, riding.base.y, riding.base.z);
-    if (!base?.state.contraption?.moving) {
+    const base = riding.base
+      ? zone?.entity(riding.base.x, riding.base.y, riding.base.z)
+      : undefined;
+    // A zipline's ride ends at its time; a contraption's when its move does.
+    const over = riding.base ? !base?.state.contraption?.moving : draft.tick >= riding.endTick;
+    if (over) {
+      if (!riding.base) {
+        const { to } = riding;
+        const { riding: gone, ...free } = player;
+        void gone;
+        draft.setPlayer({ ...free, body: { ...free.body, ...to, fallMs: 0 } });
+        continue;
+      }
       const { riding: gone, ...free } = player;
       void gone;
       draft.setPlayer(free);

@@ -141,6 +141,11 @@ export const RejectReasonSchema = z.enum([
   // v0.5 stage B, Works
   "no_torque",
   "too_many_cells",
+  // v0.5 stage B, carts
+  "no_track",
+  "cart_full",
+  "not_coupled",
+  "no_line",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -494,6 +499,8 @@ export const InteractVerbSchema = z.enum([
   // v0.5 stage B: glue on a cell, and a contraption's handle pulled (5.3)
   "glue",
   "pull",
+  // v0.5 stage B: a zipline taken from its high post (5.8)
+  "ride",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -509,6 +516,7 @@ export const MachineTargetSchema = z.strictObject({
 });
 
 const mb = z.number().int().min(0);
+const cartId = z.number().int().min(0);
 const tankState = z.strictObject({ fluid: FluidIdSchema.nullable(), mb });
 
 /**
@@ -986,6 +994,15 @@ export const clientMessages = {
     outfit: wardrobeIndex(balance.wardrobe.outfits),
     dye: dyeLook.optional(),
   }),
+  /** What a player does with a cart (v0.5, 5.4, D-160): board, leave, couple, uncouple, drive or push. */
+  cart: z.discriminatedUnion("op", [
+    z.strictObject({ seq, op: z.literal("board"), cart: cartId }),
+    z.strictObject({ seq, op: z.literal("leave") }),
+    z.strictObject({ seq, op: z.literal("couple"), cart: cartId, other: cartId }),
+    z.strictObject({ seq, op: z.literal("uncouple"), cart: cartId }),
+    z.strictObject({ seq, op: z.literal("drive"), throttle: z.number().int().min(-1).max(1) }),
+    z.strictObject({ seq, op: z.literal("push"), cart: cartId }),
+  ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
   /** A name for the pet. The host cleans, cuts and filters it. */
@@ -1083,6 +1100,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   setFilter: "action",
   draughts: "action",
   wardrobe: "action",
+  cart: "action",
   petAdopt: "action",
   petName: "action",
   petOpen: "action",

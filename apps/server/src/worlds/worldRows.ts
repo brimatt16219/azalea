@@ -128,6 +128,25 @@ const ZoneMetaRow = z.looseObject({
       entries: z.record(z.string(), z.looseObject({ room: z.string().min(1), ...spot.shape })),
     })
     .optional(),
+  /** Carts on track (v0.5, 5.4). */
+  carts: z
+    .array(
+      z.looseObject({
+        id: int.min(0),
+        item: z.string().min(1),
+        x: int,
+        y: int,
+        z: int,
+        from: z.enum(["n", "e", "s", "w"]),
+        t: z.number(),
+        speed: z.number(),
+        wind: z.number(),
+        behind: int.nullable(),
+        slots: z.array(ItemStackSchema.nullable()),
+      }),
+    )
+    .optional(),
+  nextCartId: int.min(0).optional(),
 });
 
 const base = {

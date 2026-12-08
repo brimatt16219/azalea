@@ -15,6 +15,7 @@ import { addStacks, canMerge, makeStacks } from "./inventory";
 import { freshTool } from "./tools";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
 import type {
+  Cart,
   BreakProgress,
   Clock,
   Drop,
@@ -108,6 +109,11 @@ export class ZoneDraft {
   combat: ZoneCombat;
   /** A dungeon's progress (6.9). Set with `setDungeon`. */
   dungeon: DungeonState | undefined;
+  /** Carts on its track (5.4). Set with `setCarts`. */
+  carts: readonly Cart[];
+  nextCartId: number;
+  /** Winders turning an engine right now, by cell key. */
+  winding: ReadonlySet<string>;
   /** Reads this draft as it is right now, not as it was when the step began. */
   readonly view: ZoneView;
   dirty = false;
@@ -136,6 +142,9 @@ export class ZoneDraft {
     this.pausedAt = base.pausedAt;
     this.combat = base.combat ?? NO_COMBAT;
     this.dungeon = base.dungeon;
+    this.carts = base.carts ?? [];
+    this.nextCartId = base.nextCartId ?? 1;
+    this.winding = new Set(base.winding ?? []);
     this.view = viewZone(this, draft.lookups);
   }
 
@@ -154,7 +163,15 @@ export class ZoneDraft {
       ...(this.pausedAt !== undefined ? { pausedAt: this.pausedAt } : {}),
       ...(this.combat !== NO_COMBAT ? { combat: this.combat } : {}),
       ...(this.dungeon ? { dungeon: this.dungeon } : {}),
+      ...(this.carts.length > 0 ? { carts: this.carts } : {}),
+      ...(this.nextCartId > 1 ? { nextCartId: this.nextCartId } : {}),
+      ...(this.winding.size > 0 ? { winding: [...this.winding] } : {}),
     };
+  }
+
+  setCarts(carts: readonly Cart[]): void {
+    this.carts = carts;
+    this.dirty = true;
   }
 
   setCombat(combat: ZoneCombat): void {

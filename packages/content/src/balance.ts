@@ -982,6 +982,9 @@ export const balance = {
     slopeSlow: 1,
     /** Carts coupled behind one engine. */
     couple: 5,
+    /** How fast an engine speeds up, and how fast a cart left to itself slows, in tiles a second each second. */
+    accel: 4,
+    friction: 1,
   },
   /** Track (5.4). */
   track: {

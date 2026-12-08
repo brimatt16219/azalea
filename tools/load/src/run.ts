@@ -125,6 +125,7 @@ class CountingTransport implements Transport {
     for (const [key, villager] of view.villagers) add(`v:${key}`, villager);
     for (const [key, creature] of view.creatures) add(`c:${key}`, creature);
     for (const [key, animal] of view.animals) add(`a:${key}`, animal);
+    for (const [key, cart] of view.carts) add(`k:${key}`, cart);
     const charge = (key: string, bytes: number) => {
       const zone = zones.get(key) ?? this.zoneOf.get(key) ?? "";
       this.sharedByZone.set(zone, (this.sharedByZone.get(zone) ?? 0) + bytes);

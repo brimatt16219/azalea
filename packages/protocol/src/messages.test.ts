@@ -91,13 +91,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
   petName: { seq: 20, name: "Biscuit" },
   petOpen: { seq: 21 },
+  cart: { seq: 22, op: "couple", cart: 1, other: 2 },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 56 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 57 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(56);
+    expect(types).toHaveLength(57);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -868,8 +869,12 @@ describe("refusal reasons (7.4)", () => {
       "barn_full",
       "no_torque",
       "too_many_cells",
+      "no_track",
+      "cart_full",
+      "not_coupled",
+      "no_line",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(69);
+    expect(RejectReasonSchema.options).toHaveLength(73);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -907,7 +912,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 50", () => {
-  expect(PROTOCOL_VERSION).toBe(50);
+  expect(PROTOCOL_VERSION).toBe(51);
 });
 
 describe("bindings (12)", () => {

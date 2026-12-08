@@ -314,7 +314,7 @@ A pull of a handle checks the base has Torque for the move and that every destin
 
 ### 6.4 Carts
 
-`advanceCart` moves a cart along the track graph by its speed: an engine with wind and a driver holding forward speeds up to its top speed, back slows and reverses, nothing coasts down by `friction`. Wind falls by the tiles moved. A coupled train moves as one at the engine's speed, slowed on slopes. Junctions follow their switch. A cart stops at a buffer, a brake, another cart or the end of track. Riders' bodies follow their seat. `board`, `leave`, `couple`, `uncouple`, `drive` and `push` are player actions; a cart's position syncs as a zone entity.
+As built (D-160): carts are a list on their zone and `advanceTrain` moves a whole train in one step, for the host and the driver's prediction alike; an engine with no wind or no lever brakes. `advanceCart` moves a cart along the track graph by its speed: an engine with wind and a driver holding forward speeds up to its top speed, back slows and reverses, nothing coasts down by `friction`. Wind falls by the tiles moved. A coupled train moves as one at the engine's speed, slowed on slopes. Junctions follow their switch. A cart stops at a buffer, a brake, another cart or the end of track. Riders' bodies follow their seat. `board`, `leave`, `couple`, `uncouple`, `drive` and `push` are player actions; a cart's position syncs as a zone entity.
 
 ### 6.5 Sky, voyages and islands
 

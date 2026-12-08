@@ -81,6 +81,29 @@ export interface SyncAnimal {
   readonly ready: boolean;
 }
 
+/** A cart as every player in its zone sees it (v0.5, 5.4, D-160). */
+export interface SyncCart {
+  readonly zoneId: string;
+  readonly item: string;
+  /** Where it is drawn, feet in half layers. */
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  /** Its track cell, the side it came in by and how far along: what a driver's prediction runs from. */
+  readonly cx: number;
+  readonly cy: number;
+  readonly cz: number;
+  readonly from: string;
+  readonly t: number;
+  readonly speed: number;
+  readonly wind: number;
+  /** The cart coupled behind it, or -1. */
+  readonly behind: number;
+  /** Profile ids joined by commas, the driver first. */
+  readonly riders: string;
+  readonly throttle: number;
+}
+
 /** A villager as every player sees them. */
 export interface SyncVillager {
   readonly zoneId: string;
@@ -123,6 +146,8 @@ export interface SyncView {
   readonly creatures: ReadonlyMap<string, SyncCreature>;
   /** Keyed by animal id. */
   readonly animals: ReadonlyMap<string, SyncAnimal>;
+  /** Keyed by `zoneId:id` (v0.5, 5.4). */
+  readonly carts: ReadonlyMap<string, SyncCart>;
 }
 
 /**

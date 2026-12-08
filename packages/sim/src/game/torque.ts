@@ -1,3 +1,4 @@
+import { intoCart, stoppedCargo } from "./carts";
 import type { ComponentDef, Facing } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
 import { cellKey } from "../world/grid";
@@ -323,7 +324,9 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
     } else if (node.role === "consumer") {
       // A machine draws while it works, a contraption base while it moves (6.3).
       const working =
-        entity.state.processor?.recipe != null || entity.state.contraption?.moving !== undefined;
+        entity.state.processor?.recipe != null ||
+        entity.state.contraption?.moving !== undefined ||
+        entity.state.winding === true;
       if (working) demand += node.rate ?? 0;
     } else if (node.role === "storage") {
       stores.push({ entity, capacity: node.capacity ?? 0 });
@@ -399,7 +402,11 @@ function withShare(zone: ZoneDraft, entity: TileEntity, share: number): TileEnti
  */
 function applyShare(draft: Draft, zone: ZoneDraft, entity: TileEntity, share: number): void {
   const proc = entity.state.processor;
-  if (!proc) return;
+  if (!proc) {
+    // A consumer with no recipe (a winder) only keeps its share (5.4).
+    if (entity.state.torque?.share !== share) withShare(zone, entity, share);
+    return;
+  }
   const was = entity.state.torque?.share ?? 0;
   const key = procKey(entity);
   const due = zone.eventTick(key);
@@ -572,6 +579,9 @@ function insertInto(draft: Draft, zone: ZoneDraft, cell: Cell, stack: ItemStack)
     startMachine(draft, zone, cell);
     return added.left > 0 ? { ...stack, count: added.left } : null;
   }
+  // A cargo cart standing still in front takes it (5.4).
+  const cargo = stoppedCargo(zone, cell);
+  if (cargo) return intoCart(draft, zone, cargo, stack);
   const chest = chestAt(zone, cell);
   const slots = chest?.state.container?.slots;
   if (!chest || !slots) return stack;

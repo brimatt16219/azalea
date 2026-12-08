@@ -102,6 +102,31 @@ export const AnimalState = schema(
 );
 export type AnimalState = SchemaType<typeof AnimalState>;
 
+/** A cart on track (v0.5, 5.4, D-160): what it is, where it is drawn, how fast it runs and who rides. */
+export const CartState = schema(
+  {
+    item: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    h: t.float32(),
+    /** The track cell it is in, the side it came in by and how far along it is. */
+    cx: t.int16(),
+    cy: t.int16(),
+    cz: t.int8(),
+    from: t.string(),
+    t: t.float32(),
+    speed: t.float32(),
+    wind: t.float32(),
+    /** The id of the cart coupled behind it, or -1. */
+    behind: t.int32(),
+    /** Who rides, the driver first, as profile ids joined by commas. */
+    riders: t.string(),
+    throttle: t.int8(),
+  },
+  "CartState",
+);
+export type CartState = SchemaType<typeof CartState>;
+
 /** A creature in a dungeon (v0.4, 7.3): what it is, where, what it does and how hurt it is. */
 export const CreatureState = schema(
   {
@@ -151,6 +176,8 @@ export const ZoneSyncState = schema(
     creatures: t.map(CreatureState),
     /** Keyed by animal id (v0.4, 5.9). */
     animals: t.map(AnimalState),
+    /** Keyed by cart id (v0.5, 5.4). */
+    carts: t.map(CartState),
   },
   "ZoneSyncState",
 );
