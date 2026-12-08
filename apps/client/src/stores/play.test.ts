@@ -979,6 +979,15 @@ describe("the Blooming in the play store (6.12)", () => {
     expect(mirror.blooms).toBe(1);
     expect(state().blooms).toBe(1);
   });
+
+  test("the third petal says what it brought: a wider home and the sleeping Calling Stones", () => {
+    const { mirror, state } = setup();
+    mirror.apply({ type: "event", payload: { kind: "bloom", data: { index: 3 } } });
+    const keys = state().toasts.map((toast) => toast.key);
+    expect(keys).toContain("ui.toast.bloom");
+    expect(keys.at(-1)).toBe("ui.toast.bloomNews.3");
+    expect(state().blooms).toBe(3);
+  });
 });
 
 describe("Waters and Pels in the play store (docs/24-milestone-v0.3-spec.md, 11.1)", () => {

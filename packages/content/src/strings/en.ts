@@ -381,6 +381,9 @@ export const en = {
   "ui.toast.bloomReady": "The Azalea is ready to bloom. Go and see!",
   "ui.toast.ritual": "The Azalea is opening...",
   "ui.toast.bloom": "A petal opened! The sky feels a little more whole.",
+  "ui.toast.bloomNews.2": "Home grew wider, and new neighbors are on their way.",
+  "ui.toast.bloomNews.3":
+    "Home grew wider again, and three old stones stand by the Azalea, fast asleep.",
 
   "ui.hud.bag": "Bag",
   "ui.hud.chat": "Chat",
@@ -2757,6 +2760,10 @@ export const en = {
   "ui.festival.game.seed_hunt": "seed hunt",
   "ui.festival.game.grange": "grange display",
   "ui.festival.game.cookoff": "cook-off",
+  "ui.festival.game.derby": "fishing derby",
+  "ui.festival.game.kite": "kite course",
+  "ui.festival.derby": "Derby score: {found}, {sec}s left",
+  "ui.festival.kite": "Rings flown: {found}, {sec}s left",
   "ui.caravan.text": "Each thing once a day. A higher island rating brings finer wares.",
   "ui.caravan.away":
     "The caravan is away. It docks on days {days} of each season, and on windy days.",
