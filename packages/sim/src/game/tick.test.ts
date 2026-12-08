@@ -454,9 +454,12 @@ describe("determinism (acceptance test 37)", () => {
     world.act("a", { type: "craft", recipeId: "recipe.planks", count: 1 });
     world.act("a", { type: "craft", recipeId: "recipe.workbench", count: 1 });
     const bench = world.player("a").inventory.findIndex((s) => s?.item === "item.workbench");
-    world.act("a", { type: "place", slot: bench, x: 4, y: 2, z: 9 });
-    const sapling = world.player("a").inventory.findIndex((s) => s?.item === "item.sapling");
-    world.act("a", { type: "place", slot: sapling, x: 0, y: 4, z: 9 });
+    // Clear of b, who walks through the bud now (issue #187).
+    world.act("a", { type: "place", slot: bench, x: 4, y: 4, z: 9 });
+    // Whoever walked over the sapling plants it.
+    const planter = world.has("a", "item.sapling") > 0 ? "a" : "b";
+    const sapling = world.player(planter).inventory.findIndex((s) => s?.item === "item.sapling");
+    world.act(planter, { type: "place", slot: sapling, x: 0, y: 4, z: 9 });
     world.act("b", { type: "dropItem", slot: 0, count: 1 });
     world.tick(6000);
     return world;
@@ -470,7 +473,7 @@ describe("determinism (acceptance test 37)", () => {
     expect(second.ctx.rng.state).toBe(first.ctx.rng.state);
     // And it did something worth comparing.
     expect(first.state.tick).toBe(6975);
-    expect(first.entity(4, 2, 9)?.def).toBe("te.workbench");
+    expect(first.entity(4, 4, 9)?.def).toBe("te.workbench");
     expect(first.has("a", "item.heartwood_planks")).toBe(0);
     expect(first.has("a", "item.heartwood_log")).toBe(2);
     // The old tree is gone, and the sapling it left has grown into a new one.

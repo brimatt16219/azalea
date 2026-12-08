@@ -305,8 +305,8 @@ describe("zone view", () => {
     expect(view.solidity(9, 9, 8)).toBe("empty");
   });
 
-  test("the bud blocks movement, empty cells do not", () => {
-    expect(view.blockedByEntity(2, 3, 9)).toBe(true);
+  test("the bud is walked through, as empty cells are (issue #187)", () => {
+    expect(view.blockedByEntity(2, 3, 9)).toBe(false);
     expect(view.blockedByEntity(2, 4, 9)).toBe(false);
   });
 });

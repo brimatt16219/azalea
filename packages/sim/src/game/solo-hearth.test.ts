@@ -1161,7 +1161,8 @@ function dawn(me: Hearth): void {
   me.claimAll();
 }
 
-const DAY_TICKS = balance.time.hoursPerDay * balance.time.ticksPerHour;
+const HOUR_TICKS = balance.time.ticksPerHour;
+const DAY_TICKS = balance.time.hoursPerDay * HOUR_TICKS;
 
 /** Eight cottages in two rows south of the farm, each a home: a bed, a torch and a stool. */
 const COTTAGES: readonly Cell2[] = [
@@ -1210,7 +1211,10 @@ function town(me: Hearth): void {
     me.place("item.stool", ox + 2, oy + 4, ON);
   }
   // Coral comes once three kinds of fish have been found.
-  for (let i = 0; i < 40 && (me.world.state.counters["fish_found"] ?? 0) < 3; i++) me.fish();
+  // Fish bite by the hour, so a cast that brings no new kind waits an hour for the next.
+  for (let i = 0; i < 40 && (me.world.state.counters["fish_found"] ?? 0) < 3; i++) {
+    if (me.fish() === "again") me.world.tick(HOUR_TICKS);
+  }
   // Posy comes to an island with a loom.
   given(me, "item.loom", 1);
   me.place("item.loom", ...me.freeCell(), ON);
@@ -1230,6 +1234,7 @@ function town(me: Hearth): void {
   for (const id of here) talkTo(me, id);
   given(me, "item.notice_board", 1);
   me.place("item.notice_board", ...me.freeCell(), ON);
+  me.tidy();
   me.claimAll();
   me.expectDone("quest.hearth.six_neighbors");
   me.expectDone("quest.hearth.eight_housed");

@@ -464,6 +464,8 @@ export const tileEntities = [
     name: "te.azalea.name",
     footprint: [1, 1],
     blocksMovement: true,
+    // Walked through, never around (issue #187): it is the island's heart, not a wall.
+    walkThrough: true,
     // The lost and found basket (D-058): what would fade from the ground waits here.
     components: [{ kind: "container", slots: 27, lostAndFound: true }],
     // A closed bud. `ready` when a Bloom's capstone is done, then one more petal open per Bloom.

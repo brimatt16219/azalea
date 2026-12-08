@@ -33,8 +33,15 @@ export const balance = {
     moveSpeed: 4,
     /** How far away a player can break, place and use things, in tiles. */
     reach: 4,
-    /** The body is a square this far from its center to each side. */
+    /** The body reaches this far from its center to the east and the west. */
     bodyHalfWidth: 0.3,
+    /**
+     * And this far to the north and the south (issue #187, D-169): a shallow
+     * box, so feet meet what is in front of them, and slip a little behind a
+     * chest or a block to the south, as the picture shows them.
+     */
+    bodyBack: 0.15,
+    bodyFront: 0.05,
     /** Clear cells needed above the ground to stand there. */
     headroomCells: 2,
     /** Highest step up without stairs: one half layer (a slab). */

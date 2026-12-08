@@ -1068,6 +1068,11 @@ export const TileEntityDefSchema = z.strictObject({
   footprint: z.tuple([count, count]),
   /** True for things you walk around (chest), false for things you walk through (crops). */
   blocksMovement: z.boolean(),
+  /**
+   * Solid for everything but walking: nothing is placed in it or under it,
+   * yet a body walks through (the Azalea, issue #187, D-169).
+   */
+  walkThrough: z.literal(true).optional(),
   /** Tags the block below must carry (any one of them). Any cube when absent. */
   placeOn: z.array(TagSchema).min(1).optional(),
   /** One of the four columns beside it must be empty from top to bottom (a sky net). */
