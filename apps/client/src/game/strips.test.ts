@@ -50,6 +50,13 @@ describe("terrain strips (D-043)", () => {
     expect(overhead(world, 2, 1, 4)).toBe(true);
     // One empty layer is no room to stand.
     expect(overhead(world, 3, 1, 2)).toBe(false);
+    // Ground over open sky with no floor under it (an islet, a pier) is not a roof.
+    const islet = grid([
+      [4, 1, 6, "block.dirt"],
+      [4, 1, 7, "block.dirt"],
+      [4, 1, 8, "block.dirt"],
+    ]);
+    expect(overhead(islet, 4, 1, 8)).toBe(false);
     const faces = buildStrip(world, table, 0, 1);
     expect(faces.filter((face) => face.over).every((face) => face.x === 2 && face.z >= 3)).toBe(
       true,

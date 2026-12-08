@@ -217,6 +217,17 @@ describe("what the use button would do (6.5, 6.7)", () => {
     });
   });
 
+  test("the Eddy's whirl stone opens its depths, and its shrine trades tokens (5.10)", () => {
+    expect(resolve(world(standing("te.whirl_stone")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "eddy", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.eddy" },
+    });
+    expect(resolve(world(standing("te.eddy_shrine")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "station", station: "station.eddy_shrine" },
+      prompt: { key: "ui.prompt.shrine" },
+    });
+  });
+
   test("a barrel takes what composts, and gives its dirt when ready", () => {
     const filling = standing("te.compost_barrel", {
       accumulator: { units: 2, working: false, hasOutput: false },

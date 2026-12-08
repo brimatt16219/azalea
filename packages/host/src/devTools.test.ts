@@ -72,6 +72,22 @@ describe("dev tools", () => {
     expect(rig.host.state.zones["zone.meadow_shelf"]).toBeDefined();
   });
 
+  test("the eddy kit docks the Eddy's islet, with a gangplank at the pier's end", async () => {
+    const rig = await Rig.starter({ ada: SPAWN });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.send("dev", { do: "kit", kit: "eddy" })).toBeUndefined();
+    rig.run(2);
+    const eddy = content.eddies[0];
+    expect(rig.host.state.zones[eddy?.islet ?? ""]).toBeDefined();
+    const [x, y] = eddy?.dock.at ?? [0, 0];
+    const home = rig.host.state.zones["home"];
+    const plank = [...(home?.tileEntities.values() ?? [])].find(
+      (one) => one.def === "te.gangplank" && one.x === x && one.y === y,
+    );
+    expect(plank?.state.link?.to?.zoneId).toBe(eddy?.islet);
+  });
+
   test("a full bag takes nothing, all or nothing", async () => {
     const full = Array.from({ length: 36 }, () => ({ item: "item.leaves", count: 64 }));
     const rig = await Rig.starter({ ada: { ...SPAWN, items: full } });

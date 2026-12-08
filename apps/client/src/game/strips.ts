@@ -317,16 +317,22 @@ export function buildStrip(grid: Grid, table: BlockTable, cx: number, y: number)
 
 /**
  * True for a block with room to stand under it: the stack it sits in has two
- * empty layers below it, as a roof, a canopy or a ceiling has (issue #188).
- * Its faces are drawn after whatever stands in its row, so a roof covers the
- * head of someone under it. A wall or a trunk standing on the ground is not.
+ * empty layers below it and a floor somewhere under those, as a roof, a
+ * canopy or a ceiling has (issue #188). Its faces are drawn after whatever
+ * stands in its row, so a roof covers the head of someone under it. A wall or
+ * a trunk standing on the ground is not, and nor is ground that floats over
+ * open sky (a small island, a pier): nobody stands under it, and drawn late
+ * it would cover what stands on it.
  */
 export function overhead(grid: Grid, x: number, y: number, z: number): boolean {
   let bottom = z;
   while (bottom > 0 && blockAt(grid, x, y, bottom - 1) !== 0) bottom--;
-  return (
-    bottom >= 2 && blockAt(grid, x, y, bottom - 1) === 0 && blockAt(grid, x, y, bottom - 2) === 0
-  );
+  if (bottom < 2 || blockAt(grid, x, y, bottom - 1) !== 0 || blockAt(grid, x, y, bottom - 2) !== 0)
+    return false;
+  for (let below = bottom - 3; below >= 0; below--) {
+    if (blockAt(grid, x, y, below) !== 0) return true;
+  }
+  return false;
 }
 
 /**

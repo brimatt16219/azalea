@@ -159,6 +159,7 @@ globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
 });
 gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
+gameBus.on("world:eddy", () => play().open({ kind: "eddy" }));
 gameBus.on("world:cart", ({ cart }) => play().open({ kind: "cart", cart }));
 gameBus.on("world:ride", ({ ride }) => play().setRide(ride));
 gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));

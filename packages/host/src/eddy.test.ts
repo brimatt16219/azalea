@@ -27,7 +27,7 @@ async function islet(): Promise<Rig> {
 }
 
 describe("the Eddy on the wire (5.10, 7.1)", () => {
-  test("a run is told to its player, wave by wave, and a boon offered is picked", async () => {
+  test("a run is told to its player, wave by wave, and a boon offered is picked and shown held", async () => {
     const rig = await islet();
     const ada = await rig.join("ada");
     expect(ada.got("welcome")[0]?.eddy).toBeNull();
@@ -61,6 +61,9 @@ describe("the Eddy on the wire (5.10, 7.1)", () => {
     const boon = run?.offers[0]?.[0] ?? "";
     expect(ada.send("eddy", { op: "boon", boon })).toBeUndefined();
     expect(ada.got("eddy").at(-1)?.run?.offers).toEqual([]);
+    // What she holds comes back in the view, for the HUD; a heal is spent at once.
+    const held = ada.got("eddy").at(-1)?.run?.picked ?? [];
+    expect(held).toEqual(boon === "mend" ? [] : [boon]);
   });
 
   test("a run is never saved: after a restart the arena is gone and its player comes back home", async () => {

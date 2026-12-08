@@ -256,6 +256,8 @@ export type UseAction =
   | { kind: "cart"; op: "menu" | "leave"; cart: number; cell: Cell }
   /** Sits in the sky-boat waiting at a dock (5.5). */
   | { kind: "boat"; cell: Cell }
+  /** The Eddy's whirl stone (5.10): its screen picks a depth to start or join a run. */
+  | { kind: "eddy"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
 
@@ -678,6 +680,15 @@ function useTarget(
         return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
       }
       if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
+      // The Eddy's whirl stone (5.10) opens its depths.
+      if (content.eddies.some((one) => one.stone === def.id)) {
+        return {
+          action: { kind: "eddy" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.eddy" },
+        };
+      }
       // The sky caravan (5.4) trades at its dock: its list says when it is away.
       const caravan = content.caravans.find((one) => one.dock === def.id);
       if (caravan) {
@@ -954,7 +965,8 @@ function useTarget(
             action: { kind: "station", cell, station: processor.station },
             ...at,
             reject: reach(cell),
-            prompt: { key: "ui.prompt.craft" },
+            // The Eddy's shrine trades tokens; every other list makes things.
+            prompt: { key: def.tags.includes("eddy") ? "ui.prompt.shrine" : "ui.prompt.craft" },
           };
         }
       }

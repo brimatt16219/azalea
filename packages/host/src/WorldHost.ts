@@ -381,7 +381,22 @@ function eddyView(
     sec: Math.max(0, Math.ceil((run.untilTick - game.tick) / SIM_TICK_RATE)),
     tokens: run.tokens[profileId] ?? 0,
     offers: (run.offers[profileId] ?? []).map((offer) => [...offer]),
+    picked: boonsHeld(game, run.eddy, profileId),
   };
+}
+
+/** The boons a player holds in their run: its modifiers and a borrowed weapon. */
+function boonsHeld(game: GameState, eddy: string, profileId: string): string[] {
+  const player = game.players.get(profileId);
+  const def = content.eddies.find((one) => one.id === eddy);
+  if (!player || !def) return [];
+  return def.boons
+    .filter((boon) =>
+      boon.modifier
+        ? player.modifiers.some((held) => held.from === "eddy" && held.id === boon.modifier)
+        : boon.weapon !== undefined && player.borrowed === boon.weapon,
+    )
+    .map((boon) => boon.id);
 }
 
 /** The caravan docked today as the protocol sends it (5.4). */

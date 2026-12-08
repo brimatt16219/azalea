@@ -446,8 +446,8 @@ const boonId = z
 
 /**
  * An Eddy run (5.10), to each player in it: the wave (0 while friends gather),
- * the seconds it has left, the tokens paid so far and the boon offers still
- * to pick, the first one first.
+ * the seconds it has left, the tokens paid so far, the boon offers still
+ * to pick (the first one first) and the boons held.
  */
 export const EddyViewSchema = z.strictObject({
   depth: z.number().int().min(1).max(5),
@@ -456,6 +456,8 @@ export const EddyViewSchema = z.strictObject({
   sec: z.number().int().min(0),
   tokens: z.number().int().min(0),
   offers: z.array(z.array(boonId).max(8)).max(balance.eddy.waves),
+  /** The boons we hold this run (a heal is spent at once and is not one of them). */
+  picked: z.array(boonId).max(balance.eddy.waves),
 });
 export type EddyView = z.infer<typeof EddyViewSchema>;
 
