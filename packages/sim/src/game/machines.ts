@@ -1,4 +1,10 @@
-import type { ComponentDef, RecipeDef, TileEntityDef, WeightedTable } from "@azalea/content";
+import type {
+  ComponentDef,
+  Condition,
+  RecipeDef,
+  TileEntityDef,
+  WeightedTable,
+} from "@azalea/content";
 import { bodyOverlapsCell } from "../movement";
 import { SIM_TICK_RATE } from "../context";
 import { ZONE_LAYERS, blockAt } from "../world/grid";
@@ -795,6 +801,30 @@ export function settleAround(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     for (let far = 1; far <= draft.balance.machines.heatRange; far++) {
       startMachine(draft, zone, { x: cell.x + dx * far, y: cell.y + dy * far, z: cell.z });
     }
+  }
+}
+
+/** Whether a condition asks for some weather (a lightning rod's rain, D-197). */
+function asksWeather(condition: Condition | undefined): boolean {
+  if (!condition) return false;
+  if ("weather" in condition) return true;
+  if ("all" in condition) return condition.all.some(asksWeather);
+  if ("any" in condition) return condition.any.some(asksWeather);
+  if ("not" in condition) return asksWeather(condition.not);
+  return false;
+}
+
+/**
+ * The weather turned: a machine at rest whose recipes wait on the weather
+ * tries again, so sand left on a lightning rod on a dry day fuses when the
+ * rain comes (D-197).
+ */
+export function weatherMachines(draft: Draft, zone: ZoneDraft): void {
+  for (const entity of [...zone.tileEntities.values()]) {
+    const processor = componentOf(zone.entityDef(entity), "processor");
+    if (!processor?.auto || entity.state.processor?.recipe != null) continue;
+    if (!draft.lookups.recipesAt(processor.station).some((r) => asksWeather(r.requires))) continue;
+    startMachine(draft, zone, entity);
   }
 }
 

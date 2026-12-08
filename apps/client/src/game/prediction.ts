@@ -18,6 +18,10 @@ export interface Pace {
   readonly cooldown: number;
   /** Tiles a glide reaches over a gap (the Gust Cloak, D-195), 0 for none. */
   readonly glide?: number;
+  /** Tiles a glide reaches for each layer it drops (the glider held, D-197). */
+  readonly glideDrop?: number;
+  /** Half layers more a body steps up (cloud boots, D-197). */
+  readonly stepUp?: number;
 }
 
 /** One stat as a factor of plain, the way the host's `factorOf` works it out. */
@@ -38,13 +42,20 @@ function factor(effects: readonly Effect[], stat: string): number {
  * works it out, so a slow or a feather sash never makes the body snap back.
  */
 export function paceOf(effects: readonly Effect[]): Pace {
-  let glide = 0;
-  for (const effect of effects)
-    if (effect.stat === "glide" && effect.op === "add") glide += effect.value;
+  const added = (stat: string) =>
+    effects.reduce(
+      (sum, effect) => (effect.stat === stat && effect.op === "add" ? sum + effect.value : sum),
+      0,
+    );
+  const glide = added("glide");
+  const glideDrop = added("glideDrop");
+  const stepUp = added("stepUp");
   return {
     speed: factor(effects, "moveSpeed"),
     cooldown: factor(effects, "dodgeCooldown"),
     ...(glide > 0 ? { glide } : {}),
+    ...(glideDrop > 0 ? { glideDrop } : {}),
+    ...(stepUp > 0 ? { stepUp } : {}),
   };
 }
 
@@ -141,14 +152,16 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // An attack let go is sent once more, so the host stops swinging too.
   let wasAttacking = false;
 
-  const at = ({ speed, cooldown, glide = 0 }: Pace): MoveConfig =>
-    speed === 1 && cooldown === 1 && glide === 0
+  const at = ({ speed, cooldown, glide = 0, glideDrop = 0, stepUp = 0 }: Pace): MoveConfig =>
+    speed === 1 && cooldown === 1 && glide === 0 && glideDrop === 0 && stepUp === 0
       ? config
       : {
           ...config,
           moveSpeed: config.moveSpeed * speed,
           dodge: { ...config.dodge, cooldownSec: config.dodge.cooldownSec * cooldown },
-          glideTiles: glide,
+          glideTiles: config.glideTiles + glide,
+          glideDrop: config.glideDrop + glideDrop,
+          maxStepUpHalf: config.maxStepUpHalf + stepUp,
         };
 
   const samePlace = (a: Pick<Body, "x" | "y" | "h">, b: HostPosition) =>

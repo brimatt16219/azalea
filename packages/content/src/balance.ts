@@ -40,6 +40,11 @@ export const balance = {
      * The Gust Cloak's `glide` stat adds to it.
      */
     glideTiles: 0,
+    /**
+     * Tiles a glide reaches for each layer it drops, without a glider: none.
+     * The glider held adds 3 (`glideDrop`, D-197).
+     */
+    glideDrop: 0,
     /** How far away a player can break, place and use things, in tiles. */
     reach: 4,
     /** The body reaches this far from its center to the east and the west. */

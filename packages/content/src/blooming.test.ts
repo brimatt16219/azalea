@@ -1,3 +1,4 @@
+import { roostRecipes } from "./defs/galeRoost";
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { checkReachability } from "./reachability";
@@ -233,7 +234,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
               r.station !== "station.villager.tansy") ||
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
-            r.id === "recipe.ivy_stiletto",
+            r.id === "recipe.ivy_stiletto" ||
+            // Storm Reef docks after Gale's voyages, which wait for the second Blooming (D-197).
+            roostRecipes.some((one) => one.id === r.id),
         )
         .map((r) => r.id),
     );

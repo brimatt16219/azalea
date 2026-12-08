@@ -636,6 +636,10 @@ export const StatIdSchema = z.enum([
   "shieldTime",
   /** Tiles a character glides over a gap past an edge (the Gust Cloak, D-195). */
   "glide",
+  /** Tiles a glide reaches for each layer it drops (the glider held, D-197). */
+  "glideDrop",
+  /** Half layers more a body steps up without a leap (cloud boots' double hop, D-197). */
+  "stepUp",
   // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
   // sky-boat (Exploration), animals that warm up faster (Husbandry), and
   // friendship that grows faster (Friendship).
@@ -722,6 +726,16 @@ export const ItemDefSchema = z.strictObject({
   weapon: WeaponIdSchema.optional(),
   /** An accessory (5.11): worn in an accessory slot, its effects held while worn. */
   accessory: z
+    .strictObject({
+      effects: z
+        .array(
+          z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
+        )
+        .min(1),
+    })
+    .optional(),
+  /** Effects held while it is the held item (the glider, D-197). */
+  held: z
     .strictObject({
       effects: z
         .array(

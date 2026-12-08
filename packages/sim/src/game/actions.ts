@@ -1350,14 +1350,20 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const cool = factorOf(draft, mover, "dodgeCooldown");
       // The Gust Cloak: tiles a body glides over a gap past the edge (D-195).
       const glide = statOf(draft, mover, ["glide"]).add;
+      // The glider held: tiles a glide reaches for each layer it drops (D-197).
+      const glideDrop = statOf(draft, mover, ["glideDrop"]).add;
+      // Cloud boots: a hop up a whole block without stairs (D-197).
+      const stepUp = statOf(draft, mover, ["stepUp"]).add;
       const config =
-        speed === 1 && cool === 1 && glide === 0
+        speed === 1 && cool === 1 && glide === 0 && glideDrop === 0 && stepUp === 0
           ? draft.config
           : {
               ...draft.config,
               moveSpeed: draft.config.moveSpeed * speed,
               dodge: { ...draft.config.dodge, cooldownSec: draft.config.dodge.cooldownSec * cool },
               glideTiles: draft.config.glideTiles + glide,
+              glideDrop: draft.config.glideDrop + glideDrop,
+              maxStepUpHalf: draft.config.maxStepUpHalf + stepUp,
             };
       // A fall ends beside the character's own bed, while it stands (6.10); in a
       // dungeon, at the door they came into the room by (call 47).

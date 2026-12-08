@@ -437,7 +437,8 @@ export function stepMovement(
     next = tryMove(next, next.x, next.y + input.dy * distance, input.leap, view, config);
   }
   // Stopped at an edge by the guard: with a cloak, glide over the gap instead (D-195).
-  if (!input.leap && !dodging(next) && config.glideTiles > 0 && next.fallMs <= 0) {
+  const glides = config.glideTiles > 0 || config.glideDrop > 0;
+  if (!input.leap && !dodging(next) && glides && next.fallMs <= 0) {
     const glide = glideFrom(next, input, view, config);
     if (glide) return glideOn({ ...glide.body, glide: glide.way }, glide.way, dtMs, config);
   }
@@ -447,7 +448,9 @@ export function stepMovement(
 /**
  * A glide off the edge the input points over (x first, as a slide): the cell
  * ahead must be the void, and within `glideTiles` past the edge a cell with
- * ground no higher than the body, and no deeper than a hop and a layer.
+ * ground no higher than the body, and no deeper than a hop and a layer. A
+ * glider held reaches `glideDrop` tiles for each layer the ground lies lower,
+ * at any depth (D-197). The glide lands on the first ground past the gap.
  * Nothing solid may stand in the way.
  */
 function glideFrom(
@@ -467,11 +470,16 @@ function glideFrom(
   if (toEdge > 0.45) return undefined;
   if (readColumn(view, cx + dx, cy + dy, body.h, config).kind !== "void") return undefined;
   const deepest = config.maxHopDownHalf + 2;
-  for (let k = 2; k <= config.glideTiles + 1; k++) {
+  // A glider reaches farther the deeper it drops (D-197): `glideDrop` tiles a layer.
+  const farthest = Math.max(config.glideTiles, config.glideDrop * Math.ceil(body.h / 2));
+  for (let k = 2; k <= farthest + 1; k++) {
     const column = readColumn(view, cx + dx * k, cy + dy * k, body.h, config, 0);
     if (column.kind === "wall") return undefined;
     if (column.kind === "void") continue;
-    if (body.h - column.h > deepest) return undefined;
+    const drop = body.h - column.h;
+    const cloaked = k - 1 <= config.glideTiles && drop <= deepest;
+    const held = drop >= 0 && k - 1 <= config.glideDrop * Math.max(1, Math.floor(drop / 2));
+    if (!cloaked && !held) return undefined;
     const start =
       dx !== 0
         ? { ...body, y: Math.floor(body.y) + 0.5 }

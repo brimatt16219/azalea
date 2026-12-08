@@ -208,4 +208,13 @@ describe("other players (7.5)", () => {
     expect(paceOf([{ stat: "glide", op: "add", value: 4 }]).glide).toBe(4);
     expect(paceOf([{ stat: "moveSpeed", op: "mul", value: 1.1 }]).glide).toBeUndefined();
   });
+
+  test("a glider held and cloud boots are part of the pace too (D-197)", () => {
+    const pace = paceOf([
+      { stat: "glideDrop", op: "add", value: 3 },
+      { stat: "stepUp", op: "add", value: 1 },
+    ]);
+    expect(pace).toMatchObject({ glideDrop: 3, stepUp: 1 });
+    expect(paceOf([]).glideDrop).toBeUndefined();
+  });
 });

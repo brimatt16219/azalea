@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
 import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
-import { roostItems } from "./defs/galeRoost";
+import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
@@ -625,7 +625,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         // So does the iron mesh, from iron nuggets (D-194).
         id.endsWith("_iron") ||
         id === "item.iron_mesh" ||
-        AFTER_BLOOM_ITEMS.has(id)
+        AFTER_BLOOM_ITEMS.has(id) ||
+        roostRecipes.some((one) => one.id === id)
       );
     };
     const notTrades = noFire.unreachableRecipes.filter(

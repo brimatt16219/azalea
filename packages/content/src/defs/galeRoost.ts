@@ -4,9 +4,11 @@ import {
   defineDungeon,
   defineItem,
   defineMural,
+  defineRecipe,
   defineRoom,
   defineStatus,
   defineTileEntity,
+  defineWeapon,
   defineZoneTemplate,
 } from "../define";
 import type { FixtureRole, RoomDef } from "../schema";
@@ -325,6 +327,10 @@ const LOOKS: Partial<Record<string, string>> = {
   storm_reef_map: "item.burrow_map@reef",
   gale_keystone: "item.sprout_keystone@gale",
   squall_matron_trophy: "item.great_puffbun_trophy@matron",
+  stormglass: "item.glass@storm",
+  stormglass_window: "item.glass_window@storm",
+  stormglass_edge: "item.twig_blade@storm",
+  storm_crossbow: "item.reed_bow@storm",
 };
 
 /** A plain item of Storm Reef. Names and descriptions follow the id. */
@@ -357,6 +363,63 @@ export const roostItems = [
     tags: ["accessory", "dungeon_item"] as string[],
     accessory: { effects: [{ stat: "glide", op: "add", value: 4 }] },
   }),
+  // Stormglass (5.4, D-197): sand fused by lightning on the reef's rods in the rain.
+  item("stormglass", ["material"]),
+  defineItem({ ...item("stormglass_window", []), places: "block.stormglass_window" }),
+  // The glider (D-197): made from the reef's feathers, held, it glides 3 tiles for each layer it drops.
+  defineItem({
+    id: "item.glider",
+    name: "item.glider.name",
+    description: "item.glider.desc",
+    maxStack: 1,
+    sprite: "item.glider",
+    tags: ["glider"] as string[],
+    held: { effects: [{ stat: "glideDrop", op: "add", value: 3 }] },
+  }),
+  // Cloud boots (5.9, D-197): a hop up a whole block, found in the Crown.
+  defineItem({
+    id: "item.cloud_boots",
+    name: "item.cloud_boots.name",
+    description: "item.cloud_boots.desc",
+    maxStack: 1,
+    sprite: "item.cloud_boots",
+    tags: ["accessory"] as string[],
+    accessory: { effects: [{ stat: "stepUp", op: "add", value: 1 }] },
+  }),
+  // The storm weapons (5.9): made of stormglass at the Tool Bench.
+  ...(["stormglass_edge", "storm_crossbow"] as const).map((name) =>
+    defineItem({
+      ...item(name, ["weapon", "gale_weapon"], 1),
+      weapon: `weapon.${name}`,
+      instanceSchema: "weapon",
+    }),
+  ),
+] as const;
+
+const weapon = <const Name extends string>(
+  name: Name,
+  def: Omit<Parameters<typeof defineWeapon>[0], "id" | "name" | "description">,
+) =>
+  defineWeapon({
+    id: `weapon.${name}`,
+    name: `weapon.${name}.name`,
+    description: `weapon.${name}.desc`,
+    ...def,
+  });
+
+/** The storm weapons (5.9): each strikes and jumps to the creatures near it. */
+export const roostWeapons = [
+  weapon("stormglass_edge", {
+    class: "sword",
+    attacks: [
+      { pattern: "slash", power: 1.1 },
+      { pattern: "chain", power: 0.6, count: 2, radius: 3, cooldownSec: 2 },
+    ],
+  }),
+  weapon("storm_crossbow", {
+    class: "bow",
+    attacks: [{ pattern: "chain", power: 1, count: 3, radius: 3, cooldownSec: 1.4 }],
+  }),
 ] as const;
 
 const piece = (
@@ -385,6 +448,19 @@ export const roostTileEntities = [
   }),
   // Shut, it stands in the way; blown open, it is walked through (D-195).
   piece("gust_door", "gust_door", true, { open: "te.gust_door.open" }),
+  // A lightning rod on the reef (D-197): sand laid on it fuses to stormglass while it rains.
+  defineTileEntity({
+    id: "te.lightning_rod",
+    name: "te.lightning_rod.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    components: [
+      { kind: "processor", station: "station.lightning_rod", auto: { inSlots: 1, outSlots: 1 } },
+      { kind: "light", value: 3, color: "glow", when: "working" },
+    ],
+    sprite: "te.lightning_rod.idle",
+    tags: ["dungeon"],
+  }),
 ] as const;
 
 /** A block of Storm Reef's walls and floors: nobody can break it (D-095, rule 5). */
@@ -410,6 +486,22 @@ const dungeonBlock = <const Name extends string>(
   });
 
 export const roostBlocks = [
+  // Tansy's stormglass window (D-197), a look of her framed window.
+  defineBlock({
+    id: "block.stormglass_window",
+    name: "block.stormglass_window.name",
+    hardness: 0.8,
+    tool: "any",
+    minTier: 0,
+    solid: true,
+    walkableTop: true,
+    shape: "cube",
+    drops: { rolls: [{ item: "item.stormglass_window", min: 1, max: 1, chance: 1 }] },
+    sprite: "block.glass_window",
+    faces: { top: "block.glass_window.top@storm", front: "block.glass_window.front@storm" },
+    clear: true,
+    tags: ["glass"],
+  }),
   // The surface: sea-dark turf over storm rock.
   dungeonBlock("reef_turf", {
     top: "block.meadow_turf.top@reef",
@@ -463,6 +555,7 @@ const legend: RoomDef["legend"] = {
   N: { te: "te.burrow_board" },
   P: { te: "te.pressure_plate" },
   Q: { te: "te.root_gate" },
+  R: { te: "te.lightning_rod" },
   S: { te: "te.burrow_stairs" },
   U: { te: "te.root_chute" },
   V: { te: "te.wind_vent" },
@@ -547,12 +640,12 @@ export const roostRooms = [
       "..._.._.._.._._",
       ".............._",
       "....o...o..C.__",
-      ".............._",
+      "..R....R......_",
       ".............._",
       "...........o.__",
       ".....o........_",
       ".........o...._",
-      ".............._",
+      "....R.....R..._",
       ".............._",
     ],
     doors: [],
@@ -1406,6 +1499,7 @@ export const roostRooms = [
         items: [
           { item: "item.skysilver_ingot", count: 4 },
           { item: "item.satchel_rare", count: 1 },
+          { item: "item.cloud_boots", count: 1 },
         ],
       },
     ],
@@ -1590,3 +1684,67 @@ export const stormReefZone = defineZoneTemplate({
   tileEntities: [],
   gifts: [],
 });
+
+const input = (item: string, count: number) => ({ ref: { item }, count });
+
+/** What the Roost lets a player make (D-197). */
+export const roostRecipes = [
+  // Lightning fuses the sand on a rod while it rains on the reef.
+  defineRecipe({
+    id: "recipe.stormglass",
+    station: "station.lightning_rod",
+    inputs: [input("item.sand", 1)],
+    outputs: [{ item: "item.stormglass", count: 1 }],
+    timeSec: 20,
+    requires: { weather: "weather.rain" },
+  }),
+  defineRecipe({
+    id: "recipe.glider",
+    station: "station.workbench",
+    inputs: [
+      input("item.gull_feather", 6),
+      input("item.spore_silk", 4),
+      input("item.heartwood_planks", 2),
+    ],
+    outputs: [{ item: "item.glider", count: 1 }],
+    timeSec: 4,
+  }),
+  defineRecipe({
+    id: "recipe.stormglass_edge",
+    station: "station.tool_bench",
+    inputs: [
+      input("item.stormglass", 4),
+      input("item.skysilver_ingot", 2),
+      input("item.static_spark", 2),
+    ],
+    outputs: [{ item: "item.stormglass_edge", count: 1 }],
+    timeSec: 4,
+    xp: { skill: "skill.smithing", amount: 6 },
+    requires: { flag: "bloom.2" },
+  }),
+  defineRecipe({
+    id: "recipe.storm_crossbow",
+    station: "station.tool_bench",
+    inputs: [
+      input("item.stormglass", 3),
+      input("item.heartwood_planks", 3),
+      input("item.rope", 2),
+      input("item.static_spark", 1),
+    ],
+    outputs: [{ item: "item.storm_crossbow", count: 1 }],
+    timeSec: 4,
+    xp: { skill: "skill.smithing", amount: 6 },
+    requires: { flag: "bloom.2" },
+  }),
+  // Tansy's stormglass windows join her shelf once stormglass can be had (D-189).
+  defineRecipe({
+    id: "recipe.trade.tansy.stormglass_window",
+    station: "station.villager.tansy",
+    inputs: [input("item.stormglass", 2)],
+    outputs: [{ item: "item.stormglass_window", count: 2 }],
+    timeSec: 0,
+    dailyLimit: 4,
+    pels: 60,
+    hearts: 2,
+  }),
+] as const;

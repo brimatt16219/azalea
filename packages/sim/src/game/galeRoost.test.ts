@@ -1,9 +1,13 @@
 import { balance, content, GROUND_Z, type DungeonDef, type PlacedRoom } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { HOME, LAWN, World, defs } from "../testing/game";
+import { Draft } from "./draft";
+import { statOf } from "./skills";
 import { roomsOf } from "./dungeons";
 import { openDungeon } from "./step";
 import type { ZoneState } from "./state";
+
+const draftOf = (world: World) => new Draft(world.state, world.ctx, world.state.tick);
 
 /**
  * The Gale Roost as built from content (docs/26-milestone-v0.5-spec.md, 5.12,
@@ -95,5 +99,40 @@ describe("the Gale Roost (5.12, D-196)", () => {
     expect(world.has("ada", "item.gale_keystone")).toBe(1);
     expect(world.has("ada", "item.squall_matron_trophy")).toBe(1);
     expect(world.state.counters["soothed:creature.squall_matron"]).toBe(1);
+  });
+});
+
+describe("stormglass, the glider and cloud boots (D-197)", () => {
+  const ROD = { x: 2, y: 1, z: 9 } as const;
+  const rodWorld = () =>
+    World.of([LAWN], [{ def: "te.lightning_rod", at: [2, 1, 9] }]).join("a", 1.5, 1.5, [
+      { item: "item.sand", count: 3 },
+    ]);
+  const rod = (world: World) => world.entity(2, 1, 9)?.state.processor;
+
+  test("sand on a lightning rod fuses to stormglass only in the rain", () => {
+    const world = rodWorld();
+    expect(world.act("a", { type: "interact", verb: "deposit", ...ROD })).toBeUndefined();
+    expect(rod(world)?.recipe).toBeNull();
+    world.tick(20 * 30);
+    expect(rod(world)?.out[0]).toBeNull();
+
+    // The rain comes: the rod strikes, one sand at a time.
+    world.step({ type: "setWeather", weather: "weather.rain" });
+    expect(rod(world)?.recipe).toBe("recipe.stormglass");
+    world.tick(20 * 20);
+    expect(rod(world)?.out[0]).toEqual({ item: "item.stormglass", count: 1 });
+  });
+
+  test("the glider counts while it is the held item, cloud boots while worn", () => {
+    const world = World.of([LAWN], []).join("a", 1.5, 1.5, [
+      { item: "item.glider", count: 1 },
+      { item: "item.turnip", count: 1 },
+    ]);
+    expect(statOf(draftOf(world), world.player("a"), ["glideDrop"]).add).toBe(3);
+    world.act("a", { type: "selectSlot", slot: 1 });
+    expect(statOf(draftOf(world), world.player("a"), ["glideDrop"]).add).toBe(0);
+    world.patch("a", { accessories: [{ item: "item.cloud_boots", count: 1 }, null, null] });
+    expect(statOf(draftOf(world), world.player("a"), ["stepUp"]).add).toBe(1);
   });
 });
