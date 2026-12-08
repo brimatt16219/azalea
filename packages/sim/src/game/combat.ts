@@ -10,7 +10,15 @@ import type { ItemStack } from "../world/tileEntities";
 import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
-import { bossSoothed, brambleCut, fixtureRoleOf, pieceDone, restOf, roomCleared } from "./dungeons";
+import {
+  bossSoothed,
+  brambleCut,
+  fixtureRoleOf,
+  pieceDone,
+  restOf,
+  roomCleared,
+  roomPieces,
+} from "./dungeons";
 import { credit } from "./economy";
 import { canSee } from "./light";
 import { addXp, statOf } from "./skills";
@@ -114,6 +122,8 @@ export function attackNumbers(
 
 /** A creature's attacks now: a boss's phase by its health, otherwise its own. */
 function attacksOf(def: CreatureDef, creature: Creature): readonly CreatureAttackDef[] {
+  // Hidden, its caps puff for it (D-182).
+  if (creature.hiding && def.hides) return [def.hides.puff];
   const fraction = creature.health / creature.maxHealth;
   let attacks = def.attacks;
   for (const phase of def.phases ?? []) if (fraction <= phase.below) attacks = phase.attacks;
@@ -231,7 +241,10 @@ function sameFloor(a: { h: number }, b: { h: number }): boolean {
 /** Creatures a fighter can reach now, nearest first. In the dark, only those someone sees. */
 function creaturesNear(draft: Draft, zone: ZoneDraft, from: Fighter, range: number): Creature[] {
   return zone.combat.creatures
-    .filter((one) => one.health > 0 && sameFloor(one, from) && canSee(draft, zone, from, one))
+    .filter(
+      (one) =>
+        one.health > 0 && !one.hiding && sameFloor(one, from) && canSee(draft, zone, from, one),
+    )
     .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
     .filter(({ d }) => d <= range)
     .sort((a, b) => a.d - b.d || a.one.id - b.one.id)
@@ -311,16 +324,21 @@ export function restCreatures(zone: ZoneDraft): void {
     ...zone.combat,
     lasting: [],
     companions: [],
-    creatures: zone.combat.creatures.map((one) => ({
-      ...one,
-      ...one.home,
-      health: one.maxHealth,
-      statuses: [],
-      windup: null,
-      roam: null,
-      dizzyUntilTick: 0,
-      opening: null,
-    })),
+    creatures: zone.combat.creatures.map((creature) => {
+      const one = { ...creature };
+      delete one.hideAtTick;
+      return {
+        ...one,
+        ...one.home,
+        health: one.maxHealth,
+        statuses: [],
+        windup: null,
+        roam: null,
+        dizzyUntilTick: 0,
+        opening: null,
+        hiding: null,
+      };
+    }),
   });
 }
 
@@ -354,7 +372,7 @@ function hitCreature(
 ): void {
   const found = creatureById(zone, target.id);
   const def = found ? draft.lookups.creature(found.def) : undefined;
-  if (!found || !def || found.health <= 0) return;
+  if (!found || !def || found.health <= 0 || found.hiding) return;
   const rules = draft.balance.combat;
   const crit = draft.rng.chance(Math.min(1, numbers.crit));
   const defense = def.defense + statusEffects(draft, found.statuses, "defense").add;
@@ -1309,6 +1327,7 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   let creature = start;
   // Sitting dizzy: it does nothing at all.
   if (creature.dizzyUntilTick > draft.tick) return;
+  if (def.hides && hideTick(draft, zone, creature, def, def.hides)) return;
   if (creature.windup) {
     if (draft.tick >= creature.windup.landsAtTick) landAttack(draft, zone, creature, def);
     return;
@@ -1360,6 +1379,149 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
     }
   }
   if (creature !== start) updateCreature(zone, creature);
+}
+
+// Hiding (the Mycelial Mother, 5.6, D-182)
+
+type Hides = NonNullable<CreatureDef["hides"]>;
+
+/** Puts every cap of its room back to its plain look. */
+function freshCaps(draft: Draft, zone: ZoneDraft, creature: Creature, hides: Hides): void {
+  if (!creature.room) return;
+  for (const cap of roomPieces(draft, zone, creature.room, hides.in)) {
+    const fixture = cap.state.fixture;
+    if (fixture && fixture.look !== null) {
+      zone.putEntity({ ...cap, state: { ...cap.state, fixture: { ...fixture, look: null } } });
+    }
+  }
+}
+
+/** Out of its cap, where it went in, ready to hide again in a while. */
+function comeOut(draft: Draft, zone: ZoneDraft, creature: Creature, hides: Hides): Creature {
+  freshCaps(draft, zone, creature, hides);
+  const next: Creature = {
+    ...creature,
+    ...(creature.hiding?.from ?? {}),
+    hiding: null,
+    windup: null,
+    hideAtTick: draft.tick + ticks(hides.everySec),
+  };
+  updateCreature(zone, next);
+  return next;
+}
+
+/**
+ * A boss that hides, each tick: in its cap it lets the other caps puff one
+ * after another and comes out when its time is up; out, it goes in once its
+ * time comes and nothing is winding up. True when that was its whole tick.
+ */
+function hideTick(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  hides: Hides,
+): boolean {
+  const hiding = creature.hiding;
+  if (hiding) {
+    if (draft.tick >= hiding.untilTick) {
+      comeOut(draft, zone, creature, hides);
+      return true;
+    }
+    if (creature.windup) {
+      if (draft.tick >= creature.windup.landsAtTick) landAttack(draft, zone, creature, def);
+      return true;
+    }
+    const target = targetOf(draft, zone, creature);
+    if (!target || draft.tick < hiding.puffAtTick || !creature.room) return true;
+    const decoys = roomPieces(draft, zone, creature.room, hides.in).filter(
+      (one) =>
+        !(one.x === hiding.cap.x && one.y === hiding.cap.y) &&
+        !hiding.burnt.includes(`${one.x},${one.y}`),
+    );
+    const cap = decoys[hiding.puffs % Math.max(1, decoys.length)];
+    if (!cap) return true;
+    const rules = draft.balance.combat;
+    const stretch = assisted(draft, def) ? rules.assist.windupMul : 1;
+    const landsAtTick =
+      draft.tick + ticks(Math.max(hides.puff.windupSec * stretch, rules.telegraphMinSec));
+    const spot = { x: cap.x + 0.5, y: cap.y + 0.5 };
+    draft.out.push({
+      type: "telegraph",
+      zoneId: zone.id,
+      creature: creature.id,
+      attack: hides.puff.kind,
+      ...spot,
+      radius: hides.puff.radius ?? MELEE_RADIUS,
+      landsAtTick,
+    });
+    updateCreature(zone, {
+      ...creature,
+      windup: { attack: 0, landsAtTick, ...spot },
+      hiding: {
+        ...hiding,
+        puffAtTick: landsAtTick + ticks(hides.puff.cooldownSec),
+        puffs: hiding.puffs + 1,
+      },
+    });
+    return true;
+  }
+  if (creature.windup) return false;
+  const target = targetOf(draft, zone, creature);
+  if (!target) return false;
+  if (creature.hideAtTick === undefined) {
+    updateCreature(zone, { ...creature, hideAtTick: draft.tick + ticks(hides.everySec) });
+    return true;
+  }
+  if (draft.tick < creature.hideAtTick || !creature.room) return false;
+  const caps = roomPieces(draft, zone, creature.room, hides.in);
+  const cap = caps[draft.rng.int(0, caps.length - 1)];
+  if (!cap) return false;
+  freshCaps(draft, zone, creature, hides);
+  updateCreature(zone, {
+    ...creature,
+    x: cap.x + 0.5,
+    y: cap.y + 0.5,
+    hiding: {
+      cap: { x: cap.x, y: cap.y },
+      from: { x: creature.x, y: creature.y },
+      untilTick: draft.tick + ticks(hides.forSec),
+      puffAtTick: draft.tick + ticks(hides.puff.cooldownSec / 2),
+      puffs: 0,
+      burnt: [],
+    },
+  });
+  return true;
+}
+
+/**
+ * The Ember Lantern's flame on a cap a boss hides among (D-182): its own cap
+ * brings it out dizzy; another has its spores burnt and stops puffing. False
+ * when nobody hides there or the cap was burnt already.
+ */
+export function burnCap(draft: Draft, zone: ZoneDraft, x: number, y: number): boolean {
+  for (const creature of zone.combat.creatures) {
+    const hiding = creature.hiding;
+    const hides = hiding ? draft.lookups.creature(creature.def)?.hides : undefined;
+    if (!hiding || !hides || creature.health <= 0 || !creature.room) continue;
+    const caps = roomPieces(draft, zone, creature.room, hides.in);
+    const cap = caps.find((one) => one.x === x && one.y === y);
+    if (!cap) continue;
+    if (hiding.cap.x === x && hiding.cap.y === y) {
+      const out = comeOut(draft, zone, creature, hides);
+      makeDizzy(draft, zone, out, hides.dizzySec, hides.dizzyMul);
+      return true;
+    }
+    const key = `${x},${y}`;
+    if (hiding.burnt.includes(key)) return false;
+    const fixture = cap.state.fixture;
+    if (fixture) {
+      zone.putEntity({ ...cap, state: { ...cap.state, fixture: { ...fixture, look: "burnt" } } });
+    }
+    updateCreature(zone, { ...creature, hiding: { ...hiding, burnt: [...hiding.burnt, key] } });
+    return true;
+  }
+  return false;
 }
 
 /** With nobody near, a creature ambles to spots near where it was put. */

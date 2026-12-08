@@ -1,6 +1,7 @@
 import { bodyAt, standsAt } from "../movement";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import type { Cell, GameReject, Player } from "./state";
+import { facedWay } from "./sling";
 
 // The grappling hook (v0.5, 5.8, test 235)
 
@@ -78,4 +79,39 @@ function clearLine(zone: ZoneDraft, x: number, y: number, head: number, cell: Ce
     if (zone.blockDef(cx, cy, z)?.solid) return false;
   }
   return true;
+}
+
+/**
+ * A bounce cap (5.6, D-182): used from beside it, it throws the player
+ * `bounceTiles` past it the way they face, onto ground at its layer or one
+ * up or down. Over a gap is what it is for; with nowhere to land it refuses.
+ */
+export function bounce(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+): GameReject | undefined {
+  if (player.riding || player.activity) return "busy";
+  const { body } = player;
+  if (Math.hypot(cell.x + 0.5 - body.x, cell.y + 0.5 - body.y) > 1.6) return "too_far";
+  const [dx, dy] = facedWay(player.aim);
+  const rules = draft.balance.traversal;
+  const x = cell.x + 0.5 + dx * rules.bounceTiles;
+  const y = cell.y + 0.5 + dy * rules.bounceTiles;
+  const h = [body.h, body.h + 2, body.h - 2].find((one) =>
+    standsAt(bodyAt(x, y, one), zone.view, draft.config),
+  );
+  if (h === undefined) return "blocked";
+  const from = { x: body.x, y: body.y, h: body.h };
+  const d = Math.hypot(x - body.x, y - body.y);
+  const startTick = draft.tick;
+  const endTick = startTick + Math.max(1, ticks(d / rules.bounceSpeed));
+  draft.setPlayer({
+    ...player,
+    breaking: null,
+    riding: { base: null, from, to: { x, y, h }, startTick, endTick },
+  });
+  draft.count("bounces", "");
+  return undefined;
 }

@@ -2881,11 +2881,13 @@ export class WorldHost {
           facing: codeOf(FACINGS, facingOf(creature.aim)),
           action: codeOf(
             CREATURE_ACTIONS,
-            creature.dizzyUntilTick > this.game.tick
-              ? "dizzy"
-              : creature.windup
-                ? "windup"
-                : "idle",
+            creature.hiding
+              ? "hidden"
+              : creature.dizzyUntilTick > this.game.tick
+                ? "dizzy"
+                : creature.windup
+                  ? "windup"
+                  : "idle",
           ),
           health: Math.ceil((255 * creature.health) / Math.max(1, creature.maxHealth)),
           statuses: packStatuses(creature.statuses),

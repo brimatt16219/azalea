@@ -18,6 +18,7 @@ import {
 } from "../world/tileEntities";
 import { bodyAt } from "../movement";
 import { spawnCreature } from "./combat";
+import { bounce } from "./traversal";
 import { ruleEvents } from "./tick";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { addXp } from "./skills";
@@ -538,6 +539,23 @@ function piecesOf(
   return out;
 }
 
+/** The pieces of one role in a room of the zone's dungeon, by the room's id, in cell order. */
+export function roomPieces(
+  draft: Draft,
+  zone: ZoneDraft,
+  roomId: string,
+  role: string,
+): TileEntity[] {
+  const room = dungeonOf(draft, zone)?.rooms.find((one) => one.def.id === roomId);
+  if (!room) return [];
+  const out: TileEntity[] = [];
+  for (const entity of zone.tileEntities.values()) {
+    if (!entity.state.fixture || !inRoom(room, entity.x, entity.y)) continue;
+    if (fixtureRole(draft.lookups, entity.def) === role) out.push(entity);
+  }
+  return out.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
 /** The room a piece stands in. */
 export function roomOfCell(draft: Draft, zone: ZoneDraft, x: number, y: number) {
   const found = dungeonOf(draft, zone);
@@ -923,6 +941,8 @@ export function useFixture(
     }
     case "waystone":
       return wakeWaystone(draft, zone, player, entity);
+    case "bounce":
+      return bounce(draft, player, zone, cell);
     case "mural": {
       const fragment = room.def.mural;
       if (fragment === undefined || fixture.look === "found") return "not_allowed";

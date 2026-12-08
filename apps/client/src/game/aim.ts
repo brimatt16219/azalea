@@ -771,6 +771,8 @@ function useTarget(
             return look === "open" ? null : interact("activate", { key: "ui.prompt.open" });
           case "rest":
             return interact("activate", { key: "ui.prompt.rest" });
+          case "bounce":
+            return interact("activate", { key: "ui.prompt.bounce" });
           case "mural":
             return look === "found" ? null : interact("activate", { key: "ui.prompt.mural" });
           case "totem":

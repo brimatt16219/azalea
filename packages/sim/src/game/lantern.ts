@@ -1,4 +1,4 @@
-import { burnBramble } from "./combat";
+import { burnBramble, burnCap } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
 import { checkPuzzle, fixtureRoleOf, roomOfCell } from "./dungeons";
 import type { GameReject, Player, SlingHit } from "./state";
@@ -65,6 +65,11 @@ export function lanternShot(
         puzzleCell = { x, y };
         break;
       }
+    }
+    // A spore cap: a boss hiding in it comes out dizzy, another has its spores burnt (D-182).
+    if (entity && role === "spore_cap") {
+      if (burnCap(draft, zone, x, y)) hit = "cap";
+      break;
     }
     // A root gate locked for the dungeon's item burns open, as a seed opens it.
     if (

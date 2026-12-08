@@ -6,10 +6,11 @@ import {
   defineItem,
   defineMural,
   defineRoom,
+  defineTileEntity,
   defineWeapon,
   defineZoneTemplate,
 } from "../define";
-import type { RoomDef, StatId } from "../schema";
+import type { FixtureRole, RoomDef, StatId } from "../schema";
 
 /**
  * v0.5 stage D, Far Islands: Mushroom Hollow and the Rootweb under it
@@ -17,8 +18,7 @@ import type { RoomDef, StatId } from "../schema";
  * giant mushrooms in the Home Skies, the first biome island a sky-boat finds.
  * Its surface of 25 areas (four landmarks, two camps with their champions,
  * six puzzles, a hidden hollow), the Rootweb's two floors and the Mycelial
- * Mother, Keeper of the Hollow's heart. Bounce caps and the Mother's hiding
- * come with their rules in the next PR.
+ * Mother, Keeper of the Hollow's heart, who hides in her spore caps (D-182).
  */
 
 const COMBAT = (amount: number) => ({ skill: "skill.combat", amount }) as const;
@@ -169,6 +169,23 @@ export const hollowCreatures = [
     size: [3, 3],
     behavior: "boss",
     attacks: [],
+    // She hides in one of her five spore caps, and the others puff (5.6).
+    hides: {
+      in: "spore_cap",
+      everySec: 14,
+      forSec: 9,
+      puff: {
+        kind: "burst",
+        windupSec: 1,
+        cooldownSec: 1.6,
+        range: 30,
+        damage: 8,
+        radius: 1.5,
+        effect: "status.slowed",
+      },
+      dizzySec: 4,
+      dizzyMul: 1.5,
+    },
     phases: [
       {
         below: 1,
@@ -473,12 +490,33 @@ export const hollowBlocks = [
   }),
 ] as const;
 
+/** A piece of the Hollow (5.6): placed by the map, never broken, its rules are its role. */
+const piece = (name: string, role: FixtureRole, blocksMovement: boolean, looks = {}) =>
+  defineTileEntity({
+    id: `te.${name}`,
+    name: `te.${name}.name`,
+    footprint: [1, 1],
+    blocksMovement,
+    components: [{ kind: "fixture", role }],
+    sprite: `te.${name}.idle`,
+    looks,
+    tags: ["dungeon"],
+  });
+
+export const hollowTileEntities = [
+  // A springy cap that throws a player across a gap.
+  piece("bounce_cap", "bounce", false),
+  // One of the Mycelial Mother's five caps; burnt by the Lantern, it stops puffing.
+  piece("spore_cap", "spore_cap", true, { burnt: "te.spore_cap.idle@burnt" }),
+] as const;
+
 /** What the characters of the Hollow's rows stand for (D-108). */
 const legend: RoomDef["legend"] = {
   A: { te: "te.acorn_door" },
   B: { te: "te.rest_bench" },
   C: { te: "te.burrow_chest" },
   D: { te: "te.sky_dock" },
+  E: { te: "te.bounce_cap" },
   F: { te: "te.bellflower" },
   G: { blocks: ["block.hollow_turf", "block.capwood", "block.capwood", "block.hollow_cap"] },
   H: { te: "te.burrow_hole" },
@@ -489,6 +527,7 @@ const legend: RoomDef["legend"] = {
   N: { te: "te.burrow_board" },
   O: { te: "te.sprout_socket" },
   P: { te: "te.pressure_plate" },
+  Q: { te: "te.spore_cap" },
   R: { blocks: ["block.hollow_turf", "block.spore_stone", "block.spore_stone"] },
   S: { te: "te.burrow_stairs" },
   U: { te: "te.root_chute" },
@@ -692,11 +731,11 @@ export const hollowRooms = [
     legend,
     rows: [
       ".............._",
-      ".............._",
-      ".............._",
-      "....R.....o..__",
-      "....R........._",
-      ".............._",
+      ".........______",
+      "........E__.C._",
+      "....R....__E.__",
+      "....R....__..._",
+      ".........______",
       ".............__",
       "........Rr...._",
       ".............._",
@@ -705,7 +744,9 @@ export const hollowRooms = [
     ],
     doors: [],
     open: ["n", "s", "w"],
-    spawns: [{ creature: "creature.sporeling", at: [7, 5] }],
+    // A ledge over the falls, reached by a bounce cap, and one back.
+    chests: [{ at: [12, 2], items: [{ item: "item.spore_silk", count: 6 }] }],
+    spawns: [{ creature: "creature.sporeling", at: [7, 6] }],
   }),
   defineRoom({
     id: "room.hollow_mill_pond",
@@ -1815,12 +1856,12 @@ export const hollowRooms = [
     rows: [
       "##############################",
       "#............................#",
-      "#..............o.............#",
-      "#.....o.................o....#",
+      "#..............Q.............#",
+      "#.....Q.................Q....#",
       "#............................#",
       ".............................#",
       "#............................#",
-      "#.....o.................o....#",
+      "#.....Q.................Q....#",
       "#............................#",
       "#............................#",
       "##############################",

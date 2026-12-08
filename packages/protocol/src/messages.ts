@@ -1740,6 +1740,7 @@ export const serverMessages = {
         "brazier",
         "moss",
         "bramble",
+        "cap",
       ])
       .nullable(),
   }),

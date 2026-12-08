@@ -600,6 +600,7 @@ export type SlingHit =
   | "brazier"
   | "moss"
   | "bramble"
+  | "cap"
   | null;
 
 export interface DungeonState {
@@ -915,6 +916,21 @@ export interface Creature {
     readonly dizzySec: number;
     readonly mul: number;
   } | null;
+  /**
+   * Hiding in a piece of its room (the Mycelial Mother, D-182): where, where it
+   * came from, until when, when the next puff starts, how many it puffed and
+   * the caps whose spores the Lantern burnt (`x,y`). It cannot be hit meanwhile.
+   */
+  readonly hiding?: {
+    readonly cap: { readonly x: number; readonly y: number };
+    readonly from: { readonly x: number; readonly y: number };
+    readonly untilTick: number;
+    readonly puffAtTick: number;
+    readonly puffs: number;
+    readonly burnt: readonly string[];
+  } | null;
+  /** When it next hides; unset until it first has a foe. */
+  readonly hideAtTick?: number;
 }
 
 /**
