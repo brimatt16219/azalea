@@ -2083,6 +2083,17 @@ export const frostSpire = defineIsland({
         [13, 60],
         [10, 66],
         [4, 67],
+      ],
+      count: 5,
+      set: [
+        { of: "block.iron_ore", weight: 2 },
+        { of: "block.copper_ore", weight: 1 },
+      ],
+    },
+    // Skysilver, a vein of its own so every world has some (D-188).
+    {
+      id: "skysilver",
+      cells: [
         [56, 68],
         [55, 73],
         [50, 11],
@@ -2090,11 +2101,8 @@ export const frostSpire = defineIsland({
         [24, 25],
         [23, 30],
       ],
-      count: 6,
-      set: [
-        { of: "block.iron_ore", weight: 2 },
-        { of: "block.copper_ore", weight: 1 },
-      ],
+      count: 4,
+      set: [{ of: "block.skysilver_ore", weight: 1 }],
     },
   ],
   landmarks: [

@@ -199,7 +199,7 @@ export const driftKinds = [
 ] as const;
 
 /** Ore set into stone (5.6, 5.7): outcrops carry it, and the islands' seeded veins. */
-const ore = (metal: "copper" | "iron", minTier: number, hardness: number) =>
+const ore = (metal: "copper" | "iron" | "skysilver", minTier: number, hardness: number) =>
   defineBlock({
     id: `block.${metal}_ore`,
     name: `block.${metal}_ore.name`,
@@ -222,7 +222,12 @@ const ore = (metal: "copper" | "iron", minTier: number, hardness: number) =>
     tags: ["stone", "ore"],
   });
 
-export const skyBlocks = [ore("copper", 2, 3), ore("iron", 3, 3.5)] as const;
+export const skyBlocks = [
+  ore("copper", 2, 3),
+  ore("iron", 3, 3.5),
+  // Skysilver needs an iron pickaxe (v0.5, 5.6, D-188).
+  ore("skysilver", 4, 4.5),
+] as const;
 
 export const skyTileEntities = [
   // Set at an island's edge facing open sky (5.5); a boat waits at it.

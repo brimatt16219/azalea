@@ -100,6 +100,12 @@ export const craftsTileEntities = [
     [{ kind: "container", slots: storage.chestIron }],
     { looks: { open: "te.copper_chest.open@iron" }, requiresEmpty: true, hardness: 2 },
   ),
+  placed(
+    "skysilver_chest",
+    "te.copper_chest.closed@skysilver",
+    [{ kind: "container", slots: storage.chestSkysilver }],
+    { looks: { open: "te.copper_chest.open@skysilver" }, requiresEmpty: true, hardness: 2.5 },
+  ),
   placed("drawer", "te.drawer.idle", [{ kind: "drawer", stacks: storage.drawerStacks }], {
     requiresEmpty: true,
   }),
@@ -119,6 +125,10 @@ export const craftsItems = [
     ...basic("item.iron_chest", "te.copper_chest.closed@iron"),
     places: "te.iron_chest",
   }),
+  defineItem({
+    ...basic("item.skysilver_chest", "te.copper_chest.closed@skysilver"),
+    places: "te.skysilver_chest",
+  }),
   defineItem({ ...basic("item.drawer", "te.drawer.idle"), places: "te.drawer" }),
   defineItem({
     ...basic("item.copper_chest_kit", "item.chest_kit"),
@@ -127,6 +137,10 @@ export const craftsItems = [
   defineItem({
     ...basic("item.iron_chest_kit", "item.chest_kit@iron"),
     use: { kind: "upgrade", from: "te.copper_chest", into: "te.iron_chest" },
+  }),
+  defineItem({
+    ...basic("item.skysilver_chest_kit", "item.chest_kit@skysilver"),
+    use: { kind: "upgrade", from: "te.iron_chest", into: "te.skysilver_chest" },
   }),
   defineItem({
     ...basic("item.backpack", "item.backpack"),
@@ -206,6 +220,11 @@ export const craftsRecipes = [
   ),
   workbench("recipe.copper_chest_kit", [["item.copper_ingot", 8]], "item.copper_chest_kit"),
   workbench("recipe.iron_chest_kit", [["item.iron_ingot", 8]], "item.iron_chest_kit"),
+  workbench(
+    "recipe.skysilver_chest_kit",
+    [["item.skysilver_ingot", 8]],
+    "item.skysilver_chest_kit",
+  ),
   workbench(
     "recipe.backpack",
     [

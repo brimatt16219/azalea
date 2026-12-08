@@ -403,6 +403,40 @@ export const recipes = [
     roll("mystery_pod", 0.01),
     ...seasonSeeds("spring", "autumn"),
   ]),
+  // The skysilver mesh (v0.5, D-188): the copper mesh's finds, half as often again.
+  sieving("recipe.sieve_gravel_skysilver", "item.gravel", "item.skysilver_mesh", [
+    roll("pebble", 0.6, 1, 2),
+    roll("flint", 0.5),
+    roll("clay", 0.08),
+    oreRoll("copper", 0.27),
+    oreRoll("tin", 0.14),
+    oreRoll("iron", 0.12),
+  ]),
+  sieving("recipe.sieve_sand_skysilver", "item.sand", "item.skysilver_mesh", [
+    roll("pebble", 0.3),
+    ...SAND_SEEDS,
+    roll("bluebell_seeds", 0.09),
+    roll("dew_bug", 0.09),
+    oreRoll("copper", 0.12),
+    oreRoll("tin", 0.15),
+    ...seasonSeeds("summer"),
+  ]),
+  sieving("recipe.sieve_dust_skysilver", "item.dust", "item.skysilver_mesh", [
+    roll("bone_meal", 0.4),
+    roll("clay", 0.35),
+    oreRoll("iron", 0.12),
+    roll("ember_crystal", 0.02),
+    ...SPORES,
+  ]),
+  sieving("recipe.sieve_dirt_skysilver", "item.dirt", "item.skysilver_mesh", [
+    roll("pebble", 1, 3, 5),
+    roll("flint", 0.3),
+    roll("bone_meal", 0.15),
+    ...DIRT_SEEDS,
+    roll("bean_seeds", 0.09),
+    roll("mystery_pod", 0.015),
+    ...seasonSeeds("spring", "autumn"),
+  ]),
   // Water and fire (5.5). The barrel, kiln and crucible recipes run by themselves.
   defineRecipe({
     id: "recipe.rain_barrel",

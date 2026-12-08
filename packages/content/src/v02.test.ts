@@ -387,8 +387,8 @@ describe("v0.2 stage B content, the stone chain (5.1 to 5.6, 5.9)", () => {
 
   test("every sievable block has a table for each mesh, and the mesh is never used up", () => {
     const sieving = allRecipes.filter((r) => r.station === "station.sieve");
-    // Four blocks, and a table for each of the three meshes (copper since v0.3).
-    expect(sieving).toHaveLength(12);
+    // Four blocks, and a table for each of the four meshes (copper since v0.3, skysilver since v0.5).
+    expect(sieving).toHaveLength(16);
     for (const recipe of sieving) {
       expect(recipe.outputs).toEqual([]);
       expect(recipe.timeSec).toBe(balance.sieve.workSec);
@@ -607,6 +607,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         r?.requires !== undefined ||
         r?.station === "station.eddy_shrine" ||
         id === "item.eddy_token" ||
+        // The skysilver mesh needs Frost Spire's ore (D-188).
+        id.endsWith("_skysilver") ||
         AFTER_BLOOM_ITEMS.has(id)
       );
     };

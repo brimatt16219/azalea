@@ -294,6 +294,15 @@ const galeWeapons = [
     class: "staff",
     attacks: [{ pattern: "chain", power: 1, count: 4, radius: 3, cooldownSec: 1.5 }],
   }),
+  // Skysilver (D-188): forged at the Tool Bench once the ore comes home from Frost Spire.
+  weapon("skysilver_sabre", {
+    class: "sword",
+    attacks: [{ pattern: "slash", power: 1.35 }],
+  }),
+  weapon("twin_skysilver_knives", {
+    class: "dagger",
+    attacks: [{ pattern: "volley", power: 0.6, count: 2, cooldownSec: 0.7, target: "nearest" }],
+  }),
 ] as const;
 
 export const weapons = [
@@ -343,6 +352,33 @@ export const combatItems = [
   accessory("storm_feather", { stat: "chainCount", op: "add", value: 1 }),
   accessory("rangers_quiver", { stat: "attackCooldown.bow", op: "mul", value: 0.85 }),
   accessory("captains_sash", { stat: "maxHealth", op: "add", value: 20 }),
+  // Skysilver (D-188): a sabre, twin knives and a ring that quickens every weapon.
+  ...(
+    [
+      ["skysilver_sabre", "item.twig_blade@skysilver"],
+      ["twin_skysilver_knives", "item.thistle_knives@skysilver"],
+    ] as const
+  ).map(([name, sprite]) =>
+    defineItem({
+      id: `item.${name}`,
+      name: `item.${name}.name`,
+      description: `item.${name}.desc`,
+      maxStack: 1,
+      sprite,
+      tags: ["weapon", "gale_weapon"] as string[],
+      weapon: `weapon.${name}`,
+      instanceSchema: "weapon",
+    }),
+  ),
+  defineItem({
+    id: "item.skysilver_ring",
+    name: "item.skysilver_ring.name",
+    description: "item.skysilver_ring.desc",
+    maxStack: 1,
+    sprite: "item.thistle_ring@skysilver",
+    tags: ["accessory"] as string[],
+    accessory: { effects: [{ stat: "attackCooldown", op: "mul", value: 0.9 }] },
+  }),
 ] as const;
 
 const GALE = { flag: "bloom.2" } as const;
@@ -368,6 +404,19 @@ export const combatRecipes = [
         "healing_parasol",
         [input("item.silk", 4), input("item.linen", 2), input("item.iron_sheet", 1)],
       ],
+      [
+        "skysilver_sabre",
+        [
+          input("item.skysilver_ingot", 3),
+          input("item.heartwood_planks", 1),
+          input("item.rope", 1),
+        ],
+      ],
+      [
+        "twin_skysilver_knives",
+        [input("item.skysilver_ingot", 2), input("item.frost_pine", 1), input("item.fiber", 2)],
+      ],
+      ["skysilver_ring", [input("item.skysilver_ingot", 2), input("item.frost_crystal", 1)]],
     ] as const
   ).map(([name, inputs]) =>
     defineRecipe({

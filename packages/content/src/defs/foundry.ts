@@ -44,6 +44,7 @@ const GAUGE: Record<(typeof METALS)[number], string> = {
   tin: "metal-4",
   bronze: "wood-4",
   iron: "metal-2",
+  skysilver: "sky-3",
 };
 
 export const foundryFluids = METALS.map((metal) =>
@@ -88,6 +89,15 @@ export const foundryBlocks = [
       tool: "pickaxe",
       drops: one(`item.${metal}_block`),
       sprite: `block.${metal}_block`,
+      // Skysilver's is a ramp swap of iron's drawing (D-188).
+      ...(metal === "skysilver"
+        ? {
+            faces: {
+              top: "block.iron_block.top@skysilver",
+              front: "block.iron_block.front@skysilver",
+            },
+          }
+        : {}),
       tags: ["metal"],
     }),
   ),

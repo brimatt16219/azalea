@@ -638,10 +638,19 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         // What a room gives for its puzzle (a vine seed, blocks for a bridge or the plates).
         for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);
         // An island's buried chest, once its treasure map is held (D-186).
-        const buried = input.islands?.find((one) => one.dungeon === dungeon.id)?.treasure;
+        const island = input.islands?.find((one) => one.dungeon === dungeon.id);
+        const buried = island?.treasure;
         const mapped = [...haveItems].some((id) => itemsById.get(id)?.use?.kind === "treasure_map");
-        if (buried && mapped && room === input.rooms?.find((r) => placed.has(r.id))) {
-          addLoot(buried.loot);
+        const first = room === input.rooms?.find((r) => placed.has(r.id));
+        if (buried && mapped && first) addLoot(buried.loot);
+        // The blocks its seed sets (ore veins, D-149): what they drop when broken (D-188).
+        for (const seeded of first ? (island?.seeded ?? []) : []) {
+          for (const one of seeded.set) {
+            const block = blocksById.get(one.of);
+            if (!block || block.unbreakable) continue;
+            addLoot(block.drops);
+            for (const table of Object.values(block.dropsWith ?? {})) addLoot(table);
+          }
         }
         // A trapped villager its puzzle frees comes home on their flag (D-152).
         if (room.captive) add(flags, `freed.${room.captive.villager}`);

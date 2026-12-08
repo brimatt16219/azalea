@@ -107,6 +107,24 @@ export const materials = [
     repair: "item.iron_ingot",
     variant: "iron",
   }),
+  // Skysilver (v0.5, 5.6, D-188): mined on Frost Spire and Ember Crag with an iron pickaxe.
+  defineMaterial({
+    id: "material.skysilver",
+    name: "material.skysilver.name",
+    tier: 5,
+    head: { speed: 6.4, durability: 1500 },
+    handle: { durabilityMul: 1.3 },
+    binding: { durability: 240 },
+    trait: {
+      name: "trait.airy.name",
+      effects: [
+        { stat: "moveSpeed", op: "mul", value: 1.05 },
+        { stat: "breakSpeed", op: "mul", value: 1.05 },
+      ],
+    },
+    repair: "item.skysilver_ingot",
+    variant: "skysilver",
+  }),
 ] as const;
 
 /**
@@ -152,13 +170,13 @@ function basic<const Id extends string>(id: Id, sprite: string = id, tags: reado
 }
 
 /** Ores of v0.3, and how each one's drawing is recolored (5.3). */
-const ORES = ["copper", "tin", "iron"] as const;
+const ORES = ["copper", "tin", "iron", "skysilver"] as const;
 /** Metals of v0.3. Bronze and iron come only out of the Foundry. */
-export const METALS = ["copper", "tin", "bronze", "iron"] as const;
+export const METALS = ["copper", "tin", "bronze", "iron", "skysilver"] as const;
 /** Metals the furnace smelts from a chunk (6.2). */
 const SMELTED = ["copper", "tin"] as const;
 /** Metals that make tool parts. Tin makes none. */
-export const PART_METALS = ["copper", "bronze", "iron"] as const;
+export const PART_METALS = ["copper", "bronze", "iron", "skysilver"] as const;
 
 /** The molten form of a metal, in the Foundry and its buckets. */
 export const moltenOf = (metal: string) => `fluid.molten_${metal}`;
@@ -281,6 +299,11 @@ export const forgeItems = [
     }),
   ]),
   defineItem({ ...basic("item.copper_mesh", "item.flint_mesh@copper", ["mesh"]), maxStack: 1 }),
+  // The finest mesh (D-188): more of everything a sieve finds.
+  defineItem({
+    ...basic("item.skysilver_mesh", "item.flint_mesh@skysilver", ["mesh"]),
+    maxStack: 1,
+  }),
   defineItem({ ...basic("item.furnace"), places: "te.furnace" }),
   defineItem({ ...basic("item.tool_bench"), places: "te.tool_bench" }),
   defineItem({ ...basic("item.anvil"), places: "te.anvil" }),
@@ -458,6 +481,14 @@ export const forgeRecipes = [
       ["item.rope", 2],
     ],
     "item.copper_mesh",
+  ),
+  workbench(
+    "recipe.skysilver_mesh",
+    [
+      ["item.skysilver_nugget", 4],
+      ["item.rope", 2],
+    ],
+    "item.skysilver_mesh",
   ),
   workbench(
     "recipe.tool_bench",

@@ -353,7 +353,7 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.seed_sling", count: 1 },
       { item: "item.ember_lantern", count: 1 },
       { item: "item.torch", count: 4 },
-      { item: "item.stone_pickaxe", count: 1 },
+      { item: "item.iron_pickaxe", count: 1 },
       { item: "item.turnip", count: 10 },
     ],
   },
