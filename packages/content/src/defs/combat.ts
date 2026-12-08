@@ -2,6 +2,7 @@ import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define"
 import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
+import { hollowWeapons } from "./mushroomHollow";
 
 /**
  * v0.4 stage B, Adventure (docs/25-milestone-v0.4-spec.md, 5.11, D-098):
@@ -292,6 +293,7 @@ export const weapons = [
   ...galeWeapons,
   ...meadowWeapons,
   ...mosswoodWeapons,
+  ...hollowWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

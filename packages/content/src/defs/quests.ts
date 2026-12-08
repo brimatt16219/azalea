@@ -1541,6 +1541,55 @@ export const quests = [
       icon: "item.storm_feather",
     }),
   ),
+  // Atlas's survey of Mushroom Hollow (5.6): its landmarks, champions, dungeon, Keeper and relics.
+  defineQuest(
+    gale("hollow_survey", "hollow_landmarks", {
+      needs: ["cast_off"],
+      objectives: [{ count: "landmark:island.mushroom_hollow", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [0, 8],
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    gale("hollow_survey", "hollow_champions", {
+      needs: ["hollow_landmarks"],
+      objectives: [
+        { count: "camp:room.hollow_puff_camp", atLeast: 1 },
+        { count: "camp:room.hollow_crawler_camp", atLeast: 1 },
+      ],
+      items: { "item.spore_silk": 6 },
+      pos: [1, 8],
+      icon: "item.thistle_knives@spore",
+    }),
+  ),
+  defineQuest(
+    gale("hollow_survey", "hollow_rootweb", {
+      needs: ["hollow_landmarks"],
+      objectives: [{ count: "soothed:creature.mycel_weaver", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 9],
+      icon: "item.seed_sling@spore",
+    }),
+  ),
+  defineQuest(
+    gale("hollow_survey", "hollow_mother", {
+      needs: ["hollow_rootweb"],
+      objectives: [{ count: "soothed:creature.mycelial_mother", atLeast: 1 }],
+      items: { "item.satchel_fine": 1, "item.spore_silk": 8 },
+      pos: [2, 9],
+      icon: "item.great_puffbun_trophy@mother",
+    }),
+  ),
+  defineQuest(
+    gale("hollow_survey", "hollow_relics", {
+      needs: ["hollow_landmarks"],
+      objectives: [{ count: "relic:island.mushroom_hollow", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [2, 8],
+      icon: "item.pebble@ring",
+    }),
+  ),
   // The Eddy docks with the first Keeper soothed (5.10): ten waves in one run.
   defineQuest(
     gale("far_islands", "eddy_ten", {

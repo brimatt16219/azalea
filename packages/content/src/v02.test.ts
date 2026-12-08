@@ -539,7 +539,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       expect(r.timeSec).toBe(12);
       expect(r.xp).toEqual({ skill: "skill.smithing", amount: 3 });
     }
-    expect(allItems.filter((i) => i.tags.includes("fuel")).map((i) => i.id)).toEqual([
+    // Capwood (v0.5, Mushroom Hollow) burns too, but comes from an island.
+    const fuel = allItems.filter((i) => i.tags.includes("fuel") && i.id !== "item.capwood");
+    expect(fuel.map((i) => i.id)).toEqual([
       "item.heartwood_log",
       "item.heartwood_planks",
       "item.twig",

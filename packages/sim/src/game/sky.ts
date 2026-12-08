@@ -654,6 +654,7 @@ export function islandsTick(draft: Draft): void {
         const dy = player.body.y - (mark.at[1] + 0.5);
         if (Math.hypot(dx, dy) > mark.radius) continue;
         found.add(key);
+        draft.count("landmark", id);
         addXp(draft, player.profileId, {
           skill: "skill.exploration",
           amount: draft.balance.skillXp.landmark,
@@ -664,6 +665,7 @@ export function islandsTick(draft: Draft): void {
         const key = `relic:${relic}`;
         if (!found.has(key) && player.inventory.some((stack) => stack?.item === relic)) {
           found.add(key);
+          draft.count("relic", id);
         }
       }
     }
