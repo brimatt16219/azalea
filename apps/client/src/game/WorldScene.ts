@@ -2461,6 +2461,7 @@ export class WorldScene extends Phaser.Scene {
       facing: this.facing,
       bodies: [body, ...others],
       season: this.seasonNow(),
+      day: (this.link.snapshot()?.sky ?? FIRST_SKY).day,
       line: this.lineOut(),
     };
     const resolveAt = (at: Pick) =>

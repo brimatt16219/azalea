@@ -6,6 +6,7 @@ import { lookups } from "../net/WorldMirror";
 import { homeMirror } from "../testing/world";
 import {
   checkPlace,
+  daysUntilSeason,
   footLayer,
   nextSeasonOf,
   pickAt,
@@ -596,6 +597,16 @@ describe("fields under the use button (docs/24-milestone-v0.3-spec.md, 6.4)", ()
       vars: { season: "Autumn" },
     });
     expect(use(crop({ stage: 2, thirsty: false }), null, SUMMER).note).toBeNull();
+    // With the day known, it says how far off (issue #166): day 30 is summer's second.
+    const per = balance.time.daysPerSeason;
+    const day = per + 2;
+    expect(resolve(resting, { ...actor(null), season: SUMMER, day }, GRASS).note).toEqual({
+      key: "ui.note.restingDays",
+      vars: { season: "Autumn", days: per - 1 },
+    });
+    expect(daysUntilSeason(lookups, "season.autumn", day)).toBe(per - 1);
+    expect(daysUntilSeason(lookups, SPRING, day)).toBe(3 * per - 1);
+    expect(daysUntilSeason(lookups, SUMMER, day)).toBe(0);
     expect(nextSeasonOf(lookups, [SPRING], "season.winter")).toBe(SPRING);
     expect(nextSeasonOf(lookups, [SPRING], SPRING)).toBe(SPRING);
   });

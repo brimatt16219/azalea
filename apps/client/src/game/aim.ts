@@ -84,6 +84,35 @@ export function nextSeasonOf(
   return undefined;
 }
 
+/**
+ * Days from `day` (the calendar day, from 1) until `season` next begins. Zero
+ * when it is the season now. The seasons follow each other in content order.
+ */
+export function daysUntilSeason(lookups: GameLookups, season: string, day: number): number {
+  const order = lookups.seasons.map((one) => one.id);
+  const per = balance.time.daysPerSeason;
+  const at = Math.floor((day - 1) / per) % order.length;
+  const target = order.indexOf(season);
+  if (target < 0) return 0;
+  const steps = (target - at + order.length) % order.length;
+  return steps === 0 ? 0 : steps * per - ((day - 1) % per);
+}
+
+/** "Resting until Autumn", with how many days that is when the day is known. */
+function restLine(
+  lookups: GameLookups,
+  key: "ui.note.resting" | "ui.note.willRest",
+  next: string,
+  day: number | undefined,
+): Prompt {
+  const season = seasonName(lookups, next);
+  if (day === undefined) return { key, vars: { season } };
+  const days = daysUntilSeason(lookups, next, day);
+  if (days <= 0) return { key, vars: { season } };
+  const counted = key === "ui.note.resting" ? "ui.note.restingDays" : "ui.note.willRestDays";
+  return { key: counted, vars: { season, days } };
+}
+
 const FLAT_SIDES = [
   [1, 0],
   [-1, 0],
@@ -165,6 +194,8 @@ export interface Actor {
   bodies: readonly { x: number; y: number; h: number }[];
   /** The season the world is in, for what crops say about it. */
   season?: string | undefined;
+  /** The calendar day (from 1), for how long a resting crop waits (issue #166). */
+  day?: number | undefined;
   /** Our fishing line while it is out: then the use button works the line, whatever is aimed at (6.8). */
   line?: { state: "waiting" | "bite" | "reeling"; at: Cell } | null;
   /** The community project whose site we are placing, chosen at the notice board (5.6). */
@@ -1149,7 +1180,7 @@ function noteFor(
     const crop = def ? cropOf(lookups, def) : undefined;
     if (entity && crop && entity.state.growable?.rest !== undefined) {
       const next = nextSeasonOf(lookups, crop.seasons, actor.season);
-      if (next) return { key: "ui.note.resting", vars: { season: seasonName(lookups, next) } };
+      if (next) return restLine(lookups, "ui.note.resting", next, actor.day);
     }
   }
   // A seed says it would rest only where it could be planted.
@@ -1159,7 +1190,7 @@ function noteFor(
   const crop = def ? cropOf(lookups, def) : undefined;
   if (!crop || crop.seasons.includes(actor.season)) return null;
   const next = nextSeasonOf(lookups, crop.seasons, actor.season);
-  return next ? { key: "ui.note.willRest", vars: { season: seasonName(lookups, next) } } : null;
+  return next ? restLine(lookups, "ui.note.willRest", next, actor.day) : null;
 }
 
 /** Whether a sickle has something to cut here: tall grass, a flower in bloom or a ripe crop. */
