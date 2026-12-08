@@ -80,18 +80,28 @@ function stationLabel(station: string): string {
   return t("ui.lookup.at", { name: thingName(stationEntity(station) ?? station) });
 }
 
+function StationName({ station }: { station: string }) {
+  return (
+    <>
+      {stationLabel(station)}
+      {stationNeedsHeat(station) && ` (${t("ui.lookup.heat")})`}
+    </>
+  );
+}
+
 /** One recipe: where it is made, what goes in and what comes out, and what locks it. */
-export function RecipeLine({ recipe }: { recipe: RecipeDef }) {
+export function RecipeLine({ recipe, bare = false }: { recipe: RecipeDef; bare?: boolean }) {
   const flags = usePlay((state) => state.flags);
   const skills = usePlay((state) => state.skills);
   const open = usePlay((state) => state.open);
   const lock = lockOf(recipe, { flags, skills });
   return (
     <div className={`${row} ${lock ? "text-ink-3" : ""}`}>
-      <span className="w-full text-sm font-bold">
-        {stationLabel(recipe.station)}
-        {stationNeedsHeat(recipe.station) && ` (${t("ui.lookup.heat")})`}
-      </span>
+      {!bare && (
+        <span className="w-full text-sm font-bold">
+          <StationName station={recipe.station} />
+        </span>
+      )}
       {recipe.inputs.map((input) => {
         const plain = "item" in input.ref ? itemName(input.ref.item) : tagName(input.ref.tag);
         const label =
@@ -167,26 +177,56 @@ function wayText(way: Exclude<Way, { kind: "recipe" }>): string {
   }
 }
 
+/**
+ * The ways and uses of a thing. Recipes are grouped by where they are made,
+ * each group under its station's name, so a thing made in several places is
+ * easy to compare (issue #177). The other ways follow.
+ */
 function Lines({ lines }: { lines: readonly (Way | Use)[] }) {
   if (lines.length === 0) return <p className="text-ink-2">{t("ui.lookup.none")}</p>;
+  const stations = new Map<string, RecipeDef[]>();
+  const rest: Exclude<Way | Use, { kind: "recipe" }>[] = [];
+  for (const line of lines) {
+    if (line.kind !== "recipe") {
+      rest.push(line);
+      continue;
+    }
+    const list = stations.get(line.recipe.station);
+    if (list) list.push(line.recipe);
+    else stations.set(line.recipe.station, [line.recipe]);
+  }
   return (
-    <ul className="flex flex-col gap-2">
-      {lines.map((line, index) => (
-        <li key={index}>
-          {line.kind === "recipe" ? (
-            <RecipeLine recipe={line.recipe} />
-          ) : (
-            <p className={row}>
-              {line.kind === "feeds"
-                ? t("ui.lookup.feeds", { name: thingName(line.entity) })
-                : line.kind === "pours"
-                  ? t("ui.lookup.pours", { name: thingName(line.entity) })
-                  : wayText(line)}
-            </p>
-          )}
-        </li>
+    <div className="flex flex-col gap-3">
+      {[...stations].map(([station, recipes]) => (
+        <section key={station}>
+          <h3 className="mb-1 text-sm font-bold">
+            <StationName station={station} />
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {recipes.map((recipe) => (
+              <li key={recipe.id}>
+                <RecipeLine recipe={recipe} bare />
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+      {rest.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {rest.map((line, index) => (
+            <li key={index}>
+              <p className={row}>
+                {line.kind === "feeds"
+                  ? t("ui.lookup.feeds", { name: thingName(line.entity) })
+                  : line.kind === "pours"
+                    ? t("ui.lookup.pours", { name: thingName(line.entity) })
+                    : wayText(line)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
