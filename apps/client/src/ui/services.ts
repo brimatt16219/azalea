@@ -57,6 +57,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   frame_window: "glass",
   keepsake: "flower",
   read_wind: "ask",
+  spar: "ask",
   sailing_song: "ask",
 };
 
@@ -124,8 +125,8 @@ export type HeldAt = { weaponSlot: number } | { slot: number };
 export interface Workable {
   readonly at: HeldAt;
   readonly stack: ItemStack;
-  /** What the next level of temper asks, as an ingot and a count, for a weapon below the top. */
-  readonly ingots?: readonly [string, number];
+  /** What the next level of temper asks, each an item and a count, for a weapon below the top. */
+  readonly ingots?: readonly (readonly [string, number])[];
 }
 
 /** A weapon's own numbers, plain for one that never had any. */
@@ -134,19 +135,31 @@ function weaponOf(stack: ItemStack): { stars: number; temper: number } | undefin
   return lookups.item(stack.item)?.weapon ? { stars: 0, temper: 0 } : undefined;
 }
 
-/** Everything Odette could temper (weapons below level 5) or rework (below three stars). */
+/**
+ * Everything a villager could temper (weapons below level 5, of the kind the
+ * service takes: Greta's skysilver, D-194) or rework (below three stars).
+ */
 export function workables(
   kind: "temper" | "rework",
   weapons: readonly (ItemStack | null)[],
   inventory: readonly (ItemStack | null)[],
+  def?: ServiceDef,
 ): Workable[] {
   const found: Workable[] = [];
+  const own = def?.temper;
+  const levels: readonly (readonly (readonly [string, number])[])[] = own
+    ? own.levels.map((level) => level.map(({ item, count }) => [item, count] as const))
+    : balance.temper.ingots.map((one) => [one]);
   const look = (stack: ItemStack | null, at: HeldAt) => {
     if (!stack) return;
     const weapon = weaponOf(stack);
     if (kind === "temper") {
-      if (!weapon || weapon.temper >= balance.temper.maxLevel) return;
-      const cost = balance.temper.ingots[weapon.temper];
+      const tags = lookups.item(stack.item)?.tags ?? [];
+      if (own?.only && !tags.includes(own.only)) return;
+      if (own?.skip && tags.includes(own.skip)) return;
+      const top = Math.min(balance.temper.maxLevel, levels.length);
+      if (!weapon || weapon.temper >= top) return;
+      const cost = levels[weapon.temper];
       found.push({ at, stack, ...(cost ? { ingots: cost } : {}) });
       return;
     }

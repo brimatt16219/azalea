@@ -1,6 +1,7 @@
-import { balance } from "@azalea/content";
+import { balance, content } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, World } from "../testing/game";
+import { createRng } from "../rng";
+import { BIG_LAWN, HOME, World } from "../testing/game";
 import { Draft } from "./draft";
 import { fishHere } from "./fishing";
 import { sailArea, voyageDays } from "./sailing";
@@ -180,5 +181,21 @@ describe("247: an island's crops and flowers grow a quarter faster in their own 
     );
     const flower = (region: string) => firstStep("item.sun_daisy_seeds", region, "block.grass");
     expect(flower("region.home_skies") / flower(TRADE)).toBeCloseTo(1.25, 2);
+  });
+});
+
+describe("the Storm Belt's dust (5.11, D-194)", () => {
+  test("dust through an iron mesh gives skysilver only while home lies in the Storm Belt", () => {
+    const recipe = content.recipes.find((one) => one.id === "recipe.sieve_dust_iron");
+    if (!recipe?.loot) throw new Error("no iron mesh dust");
+    const world = World.of([BIG_LAWN]);
+    const always = { content, balance, rng: { ...createRng(1), chance: () => true } };
+    const sieved = () => {
+      const zone = new Draft(world.state, always, 0).zone(HOME);
+      return (zone?.roll(recipe.loot ?? { rolls: [] }, recipe.id) ?? []).map((one) => one.item);
+    };
+    expect(sieved()).not.toContain("item.skysilver_piece");
+    world.state = { ...world.state, sky: { ...world.state.sky, region: "region.storm_belt" } };
+    expect(sieved()).toContain("item.skysilver_piece");
   });
 });

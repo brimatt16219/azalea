@@ -2115,6 +2115,7 @@ export const en = {
   "ui.services.noWeapons": "No weapon here to temper.",
   "ui.services.noHeads": "No tool or weapon here to rework.",
   "ui.services.ingots": "{name} ({count} {ingot})",
+  "ui.services.andMore": "{text} and {count} {item}",
   "ui.services.fetchTitle": "{name} peeks in the chest",
   "ui.services.fetchEmpty": "That chest is empty.",
   "ui.services.fetchHint": "Pick one and it comes to your bag.",
@@ -3099,7 +3100,8 @@ export const en = {
   "service.graft.name": "Graft",
   "service.graft.text": "A resource sapling from Wren's cuttings.",
   "service.temper.name": "Temper",
-  "service.temper.text": "Odette tempers a weapon one level, up to 5.",
+  "service.temper.text":
+    "Odette tempers a weapon one level, up to 5. Skysilver is Greta's to temper.",
   "service.rework.name": "Rework",
   "service.rework.text": "Odette hammers a tool or weapon again: one more star, up to three.",
   "service.recipe_of_day.name": "Recipe of the day",
@@ -5434,6 +5436,15 @@ export const en = {
   "room.forge_treasury.name": "The Treasury",
   "room.forge_keeper_door.name": "The Keeper's Door",
   "room.forge_hall.name": "The Molten Heart",
+  "item.iron_mesh.name": "Iron mesh",
+  "item.iron_mesh.desc":
+    "Finer than copper. Sieve dust through it while home sails the Storm Belt and skysilver turns up.",
+  "service.spar.name": "Spar",
+  "service.spar.text":
+    "Greta squares up with you for a friendly bout. Good for your Combat, once a day.",
+  "service.temper_skysilver.name": "Temper skysilver",
+  "service.temper_skysilver.text":
+    "Greta tempers a skysilver weapon one level, up to 5. The last two want ember coal.",
 } as const;
 
 export type StringKey = keyof typeof en;

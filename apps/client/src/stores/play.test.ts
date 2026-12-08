@@ -598,6 +598,8 @@ describe("the recipe lookup (11.1)", () => {
       "recipe.sieve_gravel_flint",
       "recipe.sieve_gravel_copper",
       "recipe.sieve_dirt_copper",
+      "recipe.sieve_gravel_iron",
+      "recipe.sieve_dirt_iron",
       "recipe.sieve_gravel_skysilver",
       "recipe.sieve_dirt_skysilver",
       "satchel",

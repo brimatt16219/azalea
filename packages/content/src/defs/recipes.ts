@@ -34,7 +34,7 @@ type Roll = {
   min: number;
   max: number;
   chance: number;
-  requires?: { flag: string };
+  requires?: { flag: string } | { region: string };
 };
 /** A loot roll: `chance` of between `min` and `max` of an item. */
 const roll = (item: string, chance: number, min = 1, max = min): Roll => ({
@@ -42,6 +42,15 @@ const roll = (item: string, chance: number, min = 1, max = min): Roll => ({
   min,
   max,
   chance,
+});
+
+/** Skysilver in dust sieved while home lies in the Storm Belt (v0.5, 5.11, D-194). */
+const stormDust = (chance: number): Roll => ({
+  item: "item.skysilver_piece",
+  min: 1,
+  max: 1,
+  chance,
+  requires: { region: "region.storm_belt" },
 });
 
 /** What dirt and sand hide for the garden, through either mesh (5.6). */
@@ -408,6 +417,42 @@ export const recipes = [
     roll("mystery_pod", 0.01),
     ...seasonSeeds("spring", "autumn"),
   ]),
+  // The iron mesh (v0.5, D-194): the copper mesh's finds, a quarter as often again, and in
+  // the Storm Belt its dust gives skysilver.
+  sieving("recipe.sieve_gravel_iron", "item.gravel", "item.iron_mesh", [
+    roll("pebble", 0.6, 1, 2),
+    roll("flint", 0.48),
+    roll("clay", 0.06),
+    oreRoll("copper", 0.22),
+    oreRoll("tin", 0.11),
+    oreRoll("iron", 0.1),
+  ]),
+  sieving("recipe.sieve_sand_iron", "item.sand", "item.iron_mesh", [
+    roll("pebble", 0.3),
+    ...SAND_SEEDS,
+    roll("bluebell_seeds", 0.075),
+    roll("dew_bug", 0.075),
+    oreRoll("copper", 0.1),
+    oreRoll("tin", 0.12),
+    ...seasonSeeds("summer"),
+  ]),
+  sieving("recipe.sieve_dust_iron", "item.dust", "item.iron_mesh", [
+    roll("bone_meal", 0.35),
+    roll("clay", 0.3),
+    oreRoll("iron", 0.1),
+    stormDust(balance.sieve.stormSkysilver),
+    roll("ember_crystal", 0.015),
+    ...SPORES,
+  ]),
+  sieving("recipe.sieve_dirt_iron", "item.dirt", "item.iron_mesh", [
+    roll("pebble", 1, 3, 5),
+    roll("flint", 0.28),
+    roll("bone_meal", 0.12),
+    ...DIRT_SEEDS,
+    roll("bean_seeds", 0.075),
+    roll("mystery_pod", 0.012),
+    ...seasonSeeds("spring", "autumn"),
+  ]),
   // The skysilver mesh (v0.5, D-188): the copper mesh's finds, half as often again.
   sieving("recipe.sieve_gravel_skysilver", "item.gravel", "item.skysilver_mesh", [
     roll("pebble", 0.6, 1, 2),
@@ -430,6 +475,7 @@ export const recipes = [
     roll("bone_meal", 0.4),
     roll("clay", 0.35),
     oreRoll("iron", 0.12),
+    stormDust(balance.sieve.stormSkysilver * 1.5),
     roll("ember_crystal", 0.02),
     ...SPORES,
   ]),

@@ -299,6 +299,8 @@ export const forgeItems = [
     }),
   ]),
   defineItem({ ...basic("item.copper_mesh", "item.flint_mesh@copper", ["mesh"]), maxStack: 1 }),
+  // The iron mesh (D-194): finer than copper, and fine enough for the Storm Belt's dust.
+  defineItem({ ...basic("item.iron_mesh", "item.flint_mesh@iron", ["mesh"]), maxStack: 1 }),
   // The finest mesh (D-188): more of everything a sieve finds.
   defineItem({
     ...basic("item.skysilver_mesh", "item.flint_mesh@skysilver", ["mesh"]),
@@ -481,6 +483,14 @@ export const forgeRecipes = [
       ["item.rope", 2],
     ],
     "item.copper_mesh",
+  ),
+  workbench(
+    "recipe.iron_mesh",
+    [
+      ["item.iron_nugget", 4],
+      ["item.rope", 2],
+    ],
+    "item.iron_mesh",
   ),
   workbench(
     "recipe.skysilver_mesh",

@@ -2243,6 +2243,10 @@
       "skysilver": {
         "stone_1": "water_1",
         "stone_4": "sky_3"
+      },
+      "iron": {
+        "stone_1": "ink_1",
+        "stone_4": "metal_3"
       }
     }
   },

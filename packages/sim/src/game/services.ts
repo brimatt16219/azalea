@@ -8,7 +8,7 @@ import { heartsOf } from "./friendship";
 import { takeFromSlot, withSlot } from "./inventory";
 import { plotRaiseWith } from "./plots";
 import { moveProject } from "./projects";
-import { itemMatcher, reaches, seasonOf } from "./skills";
+import { addXp, itemMatcher, reaches, seasonOf } from "./skills";
 import type { GameReject, Player, ServiceUse } from "./state";
 import { villagerCell } from "./villagers";
 import { buryAtHome } from "./treasure";
@@ -151,7 +151,15 @@ function runService(
       return undefined;
     }
     case "temper":
-      return temper(draft, player, use);
+      return temper(draft, player, use, def);
+    case "spar":
+      // Greta's practice bout (D-194): Combat XP, once a day.
+      addXp(draft, player.profileId, {
+        skill: "skill.combat",
+        amount: draft.balance.services.sparXp,
+      });
+      tell([]);
+      return undefined;
     case "rework":
       return rework(draft, player, use);
     case "recipe_of_day": {
@@ -376,29 +384,42 @@ function weaponOf(draft: Draft, stack: ItemStack): WeaponInstance | undefined {
   return draft.lookups.item(stack.item)?.weapon ? { stars: 0, temper: 0 } : undefined;
 }
 
-/** Odette tempers a weapon one level for that level's ingots, up to the fifth (203). */
-function temper(draft: Draft, player: Player, use: ServiceUse): Outcome {
+/**
+ * A weapon tempered one level for what that level asks, up to the fifth (203):
+ * Odette's ingots, or the service's own levels for the weapons it names
+ * (Greta's skysilver, D-194).
+ */
+function temper(draft: Draft, player: Player, use: ServiceUse, def: ServiceDef): Outcome {
   const found = heldThing(player, use);
   const weapon = found ? weaponOf(draft, found[0]) : undefined;
   if (!found || !weapon) return "wrong_target";
+  const tags = draft.lookups.item(found[0].item)?.tags ?? [];
+  const own = def.temper;
+  if (own?.only && !tags.includes(own.only)) return "wrong_target";
+  if (own?.skip && tags.includes(own.skip)) return "wrong_target";
   const rules = draft.balance.temper;
   const level = weapon.temper;
-  if (level >= rules.maxLevel) return "not_allowed";
-  const [ingot, count] = rules.ingots[level] ?? [];
-  if (!ingot || !count) return "not_allowed";
+  const levels =
+    own?.levels ?? rules.ingots.map(([item, count]) => [{ item: item as string, count }]);
+  if (level >= Math.min(rules.maxLevel, levels.length)) return "not_allowed";
+  const asks = levels[level];
+  if (!asks) return "not_allowed";
   const [stack, put] = found;
   let next = put({ ...stack, inst: { weapon: { ...weapon, temper: level + 1 } } });
-  let left = count;
   let inventory = next.inventory;
-  for (let i = 0; i < inventory.length && left > 0; i++) {
-    const one = inventory[i];
-    if (one?.item !== ingot || one.inst) continue;
-    const taken = takeFromSlot(inventory, i, Math.min(left, one.count));
-    if (!taken) continue;
-    left -= Math.min(left, one.count);
-    inventory = taken.slots;
+  for (const { item, count } of asks) {
+    let left = count;
+    for (let i = 0; i < inventory.length && left > 0; i++) {
+      const one = inventory[i];
+      if (one?.item !== item || one.inst) continue;
+      const take = Math.min(left, one.count);
+      const taken = takeFromSlot(inventory, i, take);
+      if (!taken) continue;
+      left -= take;
+      inventory = taken.slots;
+    }
+    if (left > 0) return "missing_items";
   }
-  if (left > 0) return "missing_items";
   next = { ...next, inventory };
   draft.setPlayer(next);
   draft.out.push({ type: "inventory", profileId: player.profileId });

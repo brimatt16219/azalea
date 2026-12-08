@@ -509,7 +509,13 @@ export const services = [
   service("bram", "raise_plot", 3, 2500),
   service("pip", "fetch", 3, 20, 5),
   service("wren", "graft", 3, 300),
-  service("odette", "temper", 3, 250, 3),
+  {
+    ...service("odette", "temper", 3, 250, 3),
+    temper: {
+      skip: "skysilver",
+      levels: balance.temper.ingots.map(([item, count]) => [{ item, count }]),
+    },
+  },
   service("odette", "rework", 6, 150, 3),
   service("hazel", "recipe_of_day", 3, 100),
   service("coral", "fish_of_day", 3, 0),
@@ -531,6 +537,19 @@ export const services = [
   {
     ...service("tansy", "keepsake", 6, 60, 1),
     makes: { takes: { tag: "flower" }, item: "item.glass_keepsake" },
+  },
+  // Greta spars for Combat XP and tempers skysilver weapons, with ember coal at the top (D-194).
+  service("greta", "spar", 2, 0, 1),
+  {
+    ...service("greta", "temper", 4, 300, 3),
+    name: "service.temper_skysilver.name",
+    text: "service.temper_skysilver.text",
+    temper: {
+      only: "skysilver",
+      levels: balance.temper.skysilver.map((level) =>
+        level.map(([item, count]) => ({ item, count })),
+      ),
+    },
   },
   // Marlow reads the wind and sings for a quicker voyage of home (5.1, D-190).
   service("marlow", "read_wind", 3, 0, 3),
