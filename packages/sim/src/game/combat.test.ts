@@ -442,7 +442,7 @@ describe("Pels from soothed creatures (#169)", () => {
     world.patch("a", { pels: 0 }).patch("b", { pels: 0 });
     spawn(world, "creature.puffbun_kit", 0.5, 1.5);
     world.tick(1);
-    const kit = TEST_CONTENT.creatures.find((one) => one.id === "creature.puffbun_kit");
+    const kit = content.creatures.find((one) => one.id === "creature.puffbun_kit");
     if (!kit) throw new Error("no kit");
     const each = pelsFor(kit, balance.combat.pels);
     expect(each).toBeGreaterThanOrEqual(balance.combat.pels.min);
@@ -474,7 +474,7 @@ describe("Pels from soothed creatures (#169)", () => {
   test("by health, at least the minimum; a mini-boss and a boss a set sum", () => {
     const rules = balance.combat.pels;
     const of = (id: string) => {
-      const def = TEST_CONTENT.creatures.find((one) => one.id === id);
+      const def = content.creatures.find((one) => one.id === id);
       if (!def) throw new Error(id);
       return pelsFor(def, rules);
     };
