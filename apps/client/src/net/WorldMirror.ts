@@ -17,6 +17,7 @@ import type {
   MachineView,
   Merit,
   Order,
+  MapPin,
   ProjectState,
   PublicTileEntity,
   RejectReason,
@@ -142,6 +143,8 @@ export type MirrorChange =
   /** The community projects changed, and the one that just opened (5.6). */
   | { kind: "projects"; opened: string | null }
   | { kind: "orders" }
+  /** The world's pins or our own changed (call 44). */
+  | { kind: "pins" }
   | { kind: "jobs" }
   /** Today's festival began, moved on or ended (6.12). */
   | { kind: "festival" }
@@ -235,6 +238,8 @@ const NO_MERIT: Merit = { merit: 0, earned: 0, today: [], lifetime: [], licenses
  */
 export interface WorldMirror {
   readonly zoneId: string | null;
+  /** The world we are in, from the welcome. */
+  readonly worldId: string | null;
   /** What the group has done in the dungeon we are in, or null outside a dungeon. */
   readonly dungeon: DungeonView | null;
   /** The villager who came along with us, if one did (call 40). */
@@ -311,6 +316,8 @@ export interface WorldMirror {
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
   readonly orders: readonly Order[];
+  /** The world's pins and our own (v0.6, call 44). */
+  readonly pins: { readonly shared: readonly MapPin[]; readonly mine: readonly MapPin[] };
   /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
   readonly festival: FestivalView | null;
   readonly rating: IslandRating;
@@ -347,6 +354,7 @@ export interface WorldMirror {
 export function createWorldMirror(): WorldMirror {
   const { blockTable } = lookups;
   let zoneId: string | null = null;
+  let worldId: string | null = null;
   let dungeon: DungeonView | null = null;
   let companion: string | null = null;
   let assist = false;
@@ -394,6 +402,7 @@ export function createWorldMirror(): WorldMirror {
   let petOpen = false;
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
+  let pins: { shared: readonly MapPin[]; mine: readonly MapPin[] } = { shared: [], mine: [] };
   let festival: FestivalView | null = null;
   let rating: IslandRating = {
     stars: 0,
@@ -457,6 +466,7 @@ export function createWorldMirror(): WorldMirror {
       case "welcome": {
         const { payload } = message;
         zoneId = payload.zoneId;
+        worldId = payload.worldId;
         dungeon = null;
         bounds = payload.bounds;
         grid = { chunks: new Map() };
@@ -507,6 +517,7 @@ export function createWorldMirror(): WorldMirror {
         petOpen = false;
         projects = payload.projects;
         orders = payload.orders;
+        pins = { shared: payload.pins.shared ?? [], mine: payload.pins.mine ?? [] };
         festival = payload.festival;
         rating = payload.rating;
         caravan = payload.caravan;
@@ -838,6 +849,13 @@ export function createWorldMirror(): WorldMirror {
         orders = message.payload.list;
         emit({ kind: "orders" });
         return;
+      case "pins":
+        pins = {
+          shared: message.payload.shared ?? pins.shared,
+          mine: message.payload.mine ?? pins.mine,
+        };
+        emit({ kind: "pins" });
+        return;
       case "festival":
         festival = message.payload.festival;
         emit({ kind: "festival" });
@@ -941,6 +959,9 @@ export function createWorldMirror(): WorldMirror {
   };
 
   return {
+    get worldId() {
+      return worldId;
+    },
     get zoneId() {
       return zoneId;
     },
@@ -1073,6 +1094,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get projects() {
       return projects;
+    },
+    get pins() {
+      return pins;
     },
     get orders() {
       return orders;

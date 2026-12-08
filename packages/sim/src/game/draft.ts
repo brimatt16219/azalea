@@ -806,6 +806,7 @@ export class Draft {
   sky: GameState["sky"];
   islands: GameState["islands"];
   drifting: GameState["drifting"];
+  pins: GameState["pins"];
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -869,6 +870,7 @@ export class Draft {
     this.sky = base.sky;
     this.islands = base.islands;
     this.drifting = base.drifting;
+    this.pins = base.pins;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -1081,6 +1083,7 @@ export class Draft {
       sky: this.sky,
       islands: this.islands,
       drifting: this.drifting,
+      pins: this.pins,
     };
   }
 }

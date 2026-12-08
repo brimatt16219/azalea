@@ -80,6 +80,7 @@ export const EMPTY_WORLD = {
   sky: { region: "region.home_skies", voyages: 0 },
   islands: {},
   drifting: [],
+  pins: [],
 } as const satisfies Partial<GameState>;
 
 /**
@@ -130,6 +131,7 @@ export const NEW_CHARACTER = {
   modifiers: [],
   claimed: [],
   pins: [],
+  mapPins: [],
   bed: null,
   hasSlept: false,
   lying: null,

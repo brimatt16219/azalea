@@ -28,6 +28,7 @@ import {
   type TileEntity,
 } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
+import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
@@ -1482,6 +1483,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return claimAllQuests(draft, player);
     case "pinQuests":
       return pinQuests(draft, player, action.questIds);
+    case "pin":
+      return pin(draft, player, action.op);
     case "plotLook":
       return plotLook(draft, player, action.px, action.py);
     case "plotRaise":

@@ -22,6 +22,7 @@ import {
   type Cart,
   type DungeonState,
   type HeldModifier,
+  type MapPin,
   type ItemStack,
   type Milestones,
   type Payout,
@@ -182,6 +183,8 @@ export interface WorldState extends WorldRest {
   readonly sky?: GameState["sky"];
   readonly islands?: GameState["islands"];
   readonly drifting?: GameState["drifting"];
+  /** The world's pins (v0.6, call 44). Missing in older saves: none. */
+  readonly pins?: GameState["pins"];
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -250,6 +253,8 @@ export interface CharacterV3 {
   readonly bindings: Readonly<Record<string, string>>;
   /** v0.5: auto-attack or aim by hand (D-151). Absent is auto. */
   readonly combatMode?: "auto" | "manual";
+  /** v0.6: the character's own marks on the map (call 44). Absent is none. */
+  readonly mapPins?: readonly MapPin[];
   /** v0.4: friendship with each villager met, and the steps of each story claimed (5.2, 5.3). */
   readonly friendship: Readonly<Record<string, Friendship>>;
   readonly chains: Readonly<Record<string, number>>;
@@ -397,6 +402,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     sky,
     islands,
     drifting,
+    pins,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -466,6 +472,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     sky: sky ?? EMPTY_WORLD.sky,
     islands: islands ?? EMPTY_WORLD.islands,
     drifting: drifting ?? EMPTY_WORLD.drifting,
+    pins: pins ?? EMPTY_WORLD.pins,
   };
 }
 
@@ -528,6 +535,7 @@ export function worldStateOf(
     sky: game.sky,
     islands: game.islands,
     drifting: game.drifting,
+    pins: game.pins,
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

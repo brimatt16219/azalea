@@ -178,6 +178,7 @@ export function createDemoWorld(): DemoWorld {
       projects: {},
       jobs: [],
       orders: [],
+      pins: { shared: [], mine: [] },
       festival: null,
       rating: {
         stars: 0,

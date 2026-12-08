@@ -96,6 +96,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   not_discovered: "refuse.notDiscovered",
   outpost: "refuse.outpost",
   no_sails: "refuse.noSails",
+  pin_limit: "refuse.pinLimit",
   left: "error.generic",
   lost: "error.offline",
 };

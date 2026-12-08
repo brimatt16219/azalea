@@ -50,6 +50,7 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       projects: {},
       jobs: [],
       orders: [],
+      pins: { shared: [], mine: [] },
       festival: null,
       rating: {
         stars: 0,

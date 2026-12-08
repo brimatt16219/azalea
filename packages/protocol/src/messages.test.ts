@@ -54,6 +54,10 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   claimAll: { seq: 1 },
   stash: { seq: 1 },
   pinQuests: { questIds: ["quest.sprout.timber"] },
+  pin: {
+    seq: 5,
+    op: { kind: "add", shared: true, zone: "zone.home", x: 3, y: -2, icon: 4, label: "Mill" },
+  },
   sleepVote: { stayUp: true },
   cook: { seq: 4, ...cell },
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
@@ -105,9 +109,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 64 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 65 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(64);
+    expect(types).toHaveLength(65);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -393,6 +397,10 @@ const welcome = {
     },
   },
   orders: [{ id: 1, item: "item.turnip", count: 12, lastDay: 9, given: { a: 3 } }],
+  pins: {
+    shared: [{ id: "s1", zone: "zone.home", x: 3, y: -2, icon: 4, label: "Mill", by: "a" }],
+    mine: [],
+  },
   festival: {
     id: "festival.sprout_day",
     done: [0],
@@ -574,6 +582,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
+  pins: { mine: [] },
   festival: { festival: welcome.festival },
   festivalResult: {
     festival: "festival.sprout_day",
@@ -942,8 +951,9 @@ describe("refusal reasons (7.4)", () => {
       "not_discovered",
       "outpost",
       "no_sails",
+      "pin_limit",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(77);
+    expect(RejectReasonSchema.options).toHaveLength(78);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -980,8 +990,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 69", () => {
-  expect(PROTOCOL_VERSION).toBe(69);
+test("the protocol is at version 70", () => {
+  expect(PROTOCOL_VERSION).toBe(70);
 });
 
 describe("bindings (12)", () => {

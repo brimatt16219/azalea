@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay, useWorldView } from "../services";
 import { floorMap, hasDungeonMap } from "./dungeonNotes";
-import { IslandMapView } from "./IslandMapView";
+import { AtlasView } from "./AtlasView";
 import { Sheet } from "./Sheet";
 
 /** How many screen pixels a tile of the floor takes on the map. */
@@ -29,7 +29,7 @@ export function MapScreen() {
   if (!dungeon && link) {
     return (
       <Sheet title={t("ui.map.title")} onClose={close}>
-        <IslandMapView link={link} />
+        <AtlasView link={link} />
       </Sheet>
     );
   }

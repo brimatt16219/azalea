@@ -1212,4 +1212,17 @@ export const balance = {
     /** Creatures come in this far from the arena's middle. */
     ring: 7,
   },
+  /** Marks on the minimap and atlas (v0.6, call 44, 5.10). */
+  pins: {
+    /** A character's own pins. */
+    mine: 32,
+    /** Pins the whole world shares. */
+    shared: 64,
+    /** Letters in a pin's label. */
+    label: 24,
+    /** Pin icons to choose from. */
+    icons: 12,
+  },
+  /** The minimap's reach around the player, in tiles (5.10). */
+  minimap: { radius: 24 },
 } as const;
