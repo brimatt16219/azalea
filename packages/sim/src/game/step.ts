@@ -263,8 +263,11 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     if (playing?.craftGame) endCraftGame(draft, playing, true);
     draft.zone(leaving.zoneId)?.cancel(`activity:${leaving.profileId}`);
     const current = draft.player(leaving.profileId) ?? leaving;
+    // A rider gets off where the contraption was taking them (6.3).
+    const { riding, ...afoot } = closeContainer(draft, current);
     const player = {
-      ...closeContainer(draft, current),
+      ...afoot,
+      ...(riding ? { body: { ...afoot.body, ...riding.to } } : {}),
       activity: null,
       breaking: null,
       lying: null,

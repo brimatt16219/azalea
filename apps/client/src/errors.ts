@@ -86,6 +86,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   not_owner: "refuse.notOwner",
   no_barn: "refuse.noBarn",
   barn_full: "refuse.barnFull",
+  no_torque: "refuse.noTorque",
+  too_many_cells: "refuse.tooManyCells",
   left: "error.generic",
   lost: "error.offline",
 };

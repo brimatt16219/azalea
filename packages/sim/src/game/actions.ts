@@ -1,3 +1,4 @@
+import { glue, pull } from "./contraptions";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
@@ -663,6 +664,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
         return turnCrank(draft, player, zone, cell);
       }
       return work(draft, player, zone, cell);
+    case "glue":
+      return glue(draft, player, zone, cell);
+    case "pull":
+      return pull(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       return toggleDoor(draft, zone, cell);
@@ -1228,6 +1233,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           : undefined;
       const aim = manualAim ?? (moving ? aimOf(action.input.dx, action.input.dy) : player.aim);
       const attacking = player.combatMode === "manual" && action.input.attack === true;
+      // A rider is carried by the contraption, not their feet (6.3).
+      if (player.riding) {
+        draft.setPlayer({ ...player, aim, attacking });
+        return undefined;
+      }
       // Moving gets a character out of bed.
       const mover = moving ? standUp(draft, getUp(draft, player)) : player;
       const speed = moveSpeedOf(draft, mover);

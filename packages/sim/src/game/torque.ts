@@ -197,6 +197,16 @@ export function sourceOutput(
   }
 }
 
+/** The flag the Great Windmill sets, the signature structure of Gale (5.2). */
+export const GREAT_WINDMILL = "works.great_windmill";
+
+/** A bearing with enough sails is the Great Windmill: the world remembers it was built. */
+function greatWindmill(draft: Draft, zone: ZoneDraft, entity: TileEntity, node: NodeDef): void {
+  if (node.drive !== "sails" || draft.flags[GREAT_WINDMILL]) return;
+  if (sailsOf(zone, entity) < draft.balance.torque.greatSails) return;
+  draft.flags = { ...draft.flags, [GREAT_WINDMILL]: true };
+}
+
 // Solving (6.1)
 
 /** A flywheel's TU-seconds now: read from when its event says it is full or empty. */
@@ -209,6 +219,21 @@ function storedNow(draft: Draft, zone: ZoneDraft, entity: TileEntity, capacity: 
   const sec = Math.max(0, due - draft.tick) / SIM_TICK_RATE;
   const now = store.rate > 0 ? capacity - store.rate * sec : -store.rate * sec;
   return Math.min(capacity, Math.max(0, now));
+}
+
+/**
+ * True when a piece's network has Torque to give right now: a source turning
+ * or a flywheel holding some (6.3, a contraption's move).
+ */
+export function hasTorque(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  for (const member of networkOf(zone, entity, new Set())) {
+    const node = torqueNode(zone, member);
+    if (node?.role === "producer" && sourceOutput(draft, zone, member, node) > 0) return true;
+    if (node?.role === "storage" && storedNow(draft, zone, member, node.capacity ?? 0) > 0) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Every Torque piece joined to a first one, on their four sides. */
@@ -292,10 +317,14 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
     if (!node) continue;
     if (node.role === "producer") {
       const tu = sourceOutput(draft, zone, entity, node);
+      greatWindmill(draft, zone, entity, node);
       given.set(entity, tu);
       supply += tu;
     } else if (node.role === "consumer") {
-      if (entity.state.processor?.recipe != null) demand += node.rate ?? 0;
+      // A machine draws while it works, a contraption base while it moves (6.3).
+      const working =
+        entity.state.processor?.recipe != null || entity.state.contraption?.moving !== undefined;
+      if (working) demand += node.rate ?? 0;
     } else if (node.role === "storage") {
       stores.push({ entity, capacity: node.capacity ?? 0 });
     }
@@ -344,7 +373,10 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
     const node = torqueNode(zone, entity);
     if (!node || node.role === "storage") continue;
     if (node.role === "consumer") {
-      applyShare(draft, zone, entity, share);
+      if (entity.state.contraption) {
+        const mine = entity.state.contraption.moving ? share : 0;
+        if (entity.state.torque?.share !== mine) withShare(zone, entity, mine);
+      } else applyShare(draft, zone, entity, share);
       continue;
     }
     const mine =

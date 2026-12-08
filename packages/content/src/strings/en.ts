@@ -1540,6 +1540,8 @@ export const en = {
   "refuse.notOwner": "Only the island's owner can do that.",
   "refuse.noBarn": "Animals need a barn: a closed room with a trough and a feeder, and no bed.",
   "refuse.barnFull": "This barn is full. Eight animals is plenty.",
+  "refuse.noTorque": "Nothing turns this yet. It needs Torque.",
+  "refuse.tooManyCells": "That is all the glue one base can hold.",
   "refuse.notYours": "That stack is a friend's. Only they can move it.",
   "refuse.cannotSell": "The crate only takes things that sell.",
   "refuse.kitTier": "This kit fits a different chest.",

@@ -60,6 +60,7 @@ import {
   type GameAction,
   type GameEvent,
   type BlockFacing,
+  type ContraptionState,
   type GameState,
   type ItemStack,
   type Player,
@@ -362,12 +363,47 @@ function seatView(seat: DraughtsSeat | null): { profileId: string } | { villager
 }
 
 /** A tile entity as everyone may see it: what a container or a machine holds is left out (3.3). */
+/** A contraption as clients see it: its glue, and what is moving without its timers or contents. */
+function publicContraption(state: ContraptionState) {
+  const cells = (list: readonly { x: number; y: number; z: number }[]) =>
+    list.map(({ x, y, z }) => ({ x, y, z }));
+  const { moving } = state;
+  return {
+    glued: cells(state.glued),
+    out: state.out,
+    ...(moving
+      ? {
+          moving: {
+            cells: moving.cells.map((one) => ({
+              x: one.x,
+              y: one.y,
+              z: one.z,
+              block: one.block,
+              entity: one.entity
+                ? {
+                    def: one.entity.def,
+                    ...(one.entity.state.facing ? { facing: one.entity.state.facing } : {}),
+                  }
+                : null,
+            })),
+            dx: moving.dx,
+            dy: moving.dy,
+            dz: moving.dz,
+            turn: moving.turn,
+            startTick: moving.startTick,
+            endTick: moving.endTick,
+          },
+        }
+      : {}),
+  };
+}
+
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
   const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
-  const { facing, torque, store, belt } = entity.state;
+  const { facing, torque, store, belt, contraption } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -436,6 +472,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(belt
         ? { belt: { items: belt.items.map((stack) => ({ item: stack.item, count: stack.count })) } }
         : {}),
+      ...(contraption ? { contraption: publicContraption(contraption) } : {}),
       ...(draughts
         ? {
             draughts: {
@@ -980,7 +1017,10 @@ export class WorldHost {
       name: meta.name,
       appearance: meta.appearance,
       zoneId: player.zoneId,
-      pos: { x: player.body.x, y: player.body.y, h: player.body.h },
+      // A rider is kept where their contraption sets them down (6.3).
+      pos: player.riding
+        ? { ...player.riding.to }
+        : { x: player.body.x, y: player.body.y, h: player.body.h },
       inventory: player.inventory,
       selected: player.selected,
       activity: player.activity,
@@ -1488,6 +1528,9 @@ export class WorldHost {
           break;
         case "pet":
           pets.add(event.profileId);
+          break;
+        case "refused":
+          this.refuseLater(event.profileId, event.reason);
           break;
         case "petFound":
           this.send(this.sessionOf.get(event.profileId), {
@@ -2224,6 +2267,12 @@ export class WorldHost {
         return;
       }
     }
+  }
+
+  /** A refusal that came after the step that asked (a contraption held up too long, 6.3). */
+  private refuseLater(profileId: string, reason: RejectReason): void {
+    const session = this.sessionOf.get(profileId);
+    if (session !== undefined) this.refuse(session, reason);
   }
 
   private refuse(

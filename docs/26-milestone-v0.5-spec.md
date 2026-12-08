@@ -310,7 +310,7 @@ Each belt tile holds up to 4 items in order; at full share an item moves one til
 
 ### 6.3 Contraptions
 
-A pull of a handle checks the base has Torque for the move and that every destination cell is empty or part of the same contraption. If one is not, the move is refused (`blocked`) and nothing moves. A move lifts the glued cells into a moving entity, moves it over its time and lays the cells down at the end. Players standing on it ride; a player standing in a destination cell makes the move wait up to 3 s, then it is refused.
+A pull of a handle checks the base has Torque for the move and that every destination cell is empty or part of the same contraption. If one is not, the move is refused (`blocked`) and nothing moves. A move lifts the glued cells into a moving entity, moves it over its time and lays the cells down at the end. Players standing on it ride; a player standing in a destination cell makes the move wait up to 3 s, then it is refused. The contraption lives in its base's tile entity state, and a handle pulls the nearest base within 8 tiles (D-158).
 
 ### 6.4 Carts
 
