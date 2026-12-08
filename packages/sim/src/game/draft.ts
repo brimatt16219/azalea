@@ -625,8 +625,7 @@ export class ZoneDraft {
    * Rolls a loot table once. A roll with a pity count is sure to hit after
    * that many misses in a row, counted per world (6.9).
    */
-  roll(table: LootTable, source: string): ItemStack[] {
-    const { rng } = this.draft;
+  roll(table: LootTable, source: string, rng: Rng = this.draft.rng): ItemStack[] {
     const stacks: ItemStack[] = [];
     for (const roll of table.rolls) {
       if (roll.requires && !conditionHolds(this.draft, roll.requires)) continue;

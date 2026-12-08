@@ -313,3 +313,52 @@ describe("shortcuts and keys (test 207)", () => {
     expect(world.act("ada", use([37, 5, 9]))).toBe("not_allowed");
   });
 });
+
+describe("chests for each player (v0.6, tests 255 and 256, D-203)", () => {
+  const SNUG = ROOMS.find((one) => one.def.id === "room.warren_snug_hollow");
+  if (!SNUG) throw new Error("no Snug Hollow");
+  const CHARM = [SNUG.x + 7, SNUG.y + 7, 9] as const;
+  const CLOVER = [101, 19, 9] as const;
+
+  /** The Burrow with two friends in it. */
+  function friends() {
+    const world = burrow();
+    world.join("bea", 2.5, 1.5);
+    expect(world.act("bea", travel(HOME_PLANK))).toBeUndefined();
+    return world;
+  }
+  const holds = (world: ReturnType<typeof burrow>, who: string, item: string) =>
+    world.player(who).inventory.some((stack) => stack?.item === item);
+
+  test("each friend opens a chest once and gets its things; a second opening is refused", () => {
+    const world = friends();
+    beside(world, "ada", CHARM[0], CHARM[1]);
+    expect(world.act("ada", use(CHARM))).toBeUndefined();
+    expect(holds(world, "ada", "item.puff_charm")).toBe(true);
+    expect(world.act("ada", use(CHARM))).toBe("not_allowed");
+    // Bea has not opened it: it is still a chest to her, with her own charm in it.
+    expect(holds(world, "bea", "item.puff_charm")).toBe(false);
+    beside(world, "bea", CHARM[0], CHARM[1]);
+    expect(world.act("bea", use(CHARM))).toBeUndefined();
+    expect(holds(world, "bea", "item.puff_charm")).toBe(true);
+    expect(world.act("bea", use(CHARM))).toBe("not_allowed");
+    expect(piece(world, CHARM).state.fixture?.opened).toEqual(["ada", "bea"]);
+  });
+
+  test("a small key is the group's: only the first to open the chest finds it", () => {
+    const world = friends();
+    enter(world, "ada", "room.warren_clover_run");
+    world.events = [];
+    beside(world, "ada", CLOVER[0], CLOVER[1]);
+    expect(world.act("ada", use(CLOVER))).toBeUndefined();
+    beside(world, "bea", CLOVER[0], CLOVER[1]);
+    expect(world.act("bea", use(CLOVER))).toBeUndefined();
+    expect(of(world, "chestOpened").map(({ by, key }) => ({ by, key }))).toEqual([
+      { by: "ada", key: "small" },
+      { by: "bea", key: null },
+    ]);
+    expect(dungeonOf(world).keys).toEqual({ warren: 1 });
+    // The world counts the chest once, for the island's completion.
+    expect(world.state.counters[`looted:${BURROW.id}`]).toBe(1);
+  });
+});

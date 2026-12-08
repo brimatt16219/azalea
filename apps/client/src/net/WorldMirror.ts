@@ -559,7 +559,7 @@ export function createWorldMirror(): WorldMirror {
           if (chunkCoord(entity.x) === cx && chunkCoord(entity.y) === cy) entities.delete(key);
         }
         for (const entity of message.payload.tileEntities) {
-          entities.set(cellKey(entity.x, entity.y, entity.z), entity);
+          entities.set(cellKey(entity.x, entity.y, entity.z), asSeen(entity, me));
         }
         arrived.add(chunkKey(cx, cy));
         emit({ kind: "chunk", cx, cy });
@@ -585,7 +585,7 @@ export function createWorldMirror(): WorldMirror {
         for (const change of message.payload.changes) {
           const key = cellKey(change.x, change.y, change.z);
           if ("removed" in change) entities.delete(key);
-          else entities.set(key, change);
+          else entities.set(key, asSeen(change, me));
         }
         emit({
           kind: "tileEntities",
@@ -1125,4 +1125,15 @@ export function createWorldMirror(): WorldMirror {
 /** The world rows a chunk covers, as cell coordinates. */
 export function chunkRows(cy: number): { from: number; to: number } {
   return { from: cy * CHUNK_SIZE, to: cy * CHUNK_SIZE + CHUNK_SIZE - 1 };
+}
+
+/**
+ * A chest opened by some friends but not others (v0.6, call 43): it looks open
+ * only to a character who has opened it, so everyone else still sees a chest to open.
+ */
+export function asSeen<T extends PublicTileEntity>(entity: T, me: string | null): T {
+  const fixture = entity.state.fixture;
+  if (!fixture?.opened) return entity;
+  const look = me !== null && fixture.opened.includes(me) ? "open" : null;
+  return { ...entity, state: { ...entity.state, fixture: { ...fixture, look } } };
 }
