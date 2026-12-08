@@ -757,11 +757,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             ? "ui.toast.recipeOfDay"
             : def.kind === "fish_of_day"
               ? "ui.toast.fishOfDay"
-              : undefined;
+              : def.kind === "appraise"
+                ? "ui.toast.appraised"
+                : undefined;
       if (!key) return;
+      const story = def.kind === "appraise" && items[0] ? `${items[0]}.story` : undefined;
       addToast({
         key,
-        vars: { name: villager, items: names.join(", ") },
+        vars: {
+          name: villager,
+          items: names.join(", "),
+          story: story ? (en[story as StringKey] ?? "") : "",
+        },
         // A dish or a fish shows with its sprite and name after the line.
         item: def.kind === "soil_reading" ? null : (items[0] ?? null),
         count: 0,

@@ -1479,6 +1479,8 @@ export const COUNTER_KINDS = [
   "soothed",
   /** The boss of a biome island soothed for the first time (v0.5, 5.6). */
   "biome_bosses",
+  /** Relics Fennick appraised (5.1), by relic. */
+  "appraised",
   // The Eddy (v0.5, 5.10): runs set off, waves done and runs that beat wave 10.
   "eddy_runs",
   "eddy_waves",
@@ -2452,7 +2454,13 @@ export const RoomDefSchema = z.strictObject({
    * A trapped villager (D-152): the room's puzzle frees them, which sets the
    * world's flag `freed.<villager>`. Their arrival asks for that flag.
    */
-  captive: z.strictObject({ villager: VillagerIdSchema }).optional(),
+  captive: z
+    .strictObject({
+      villager: VillagerIdSchema,
+      /** Where they doze until freed, in room cells (the room's middle if left out). */
+      at: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+    })
+    .optional(),
 });
 export type RoomDef = z.infer<typeof RoomDefSchema>;
 
@@ -2568,6 +2576,7 @@ export const SERVICE_KINDS = [
   "dye",
   "move_site",
   "thanks",
+  "appraise",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

@@ -1811,6 +1811,7 @@ export const ruinsRooms = [
       },
     ],
     puzzle: { kind: "beam" },
+    captive: { villager: "villager.fennick", at: [13, 3] },
   }),
   defineRoom({
     id: "room.deep_treasury",

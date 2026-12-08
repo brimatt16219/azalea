@@ -31,7 +31,9 @@ export type ServiceAsk =
   /** A project's site, then its new spot in the world. */
   | "site"
   /** A dye, then the outfit or a piece picked in the world (D-135). */
-  | "dye";
+  | "dye"
+  /** A relic from the bag (Fennick's appraisal). */
+  | "relic";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -46,7 +48,15 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   move_site: "site",
   thanks: "ask",
   dye: "dye",
+  appraise: "relic",
 };
+
+/** Bag slots holding a relic, for Fennick to appraise. */
+export function relicSlots(inventory: readonly (ItemStack | null)[]): number[] {
+  return inventory.flatMap((stack, slot) =>
+    stack && lookups.item(stack.item)?.tags.includes("relic") ? [slot] : [],
+  );
+}
 
 export function serviceAsk(def: ServiceDef): ServiceAsk {
   return ASKS[def.kind];

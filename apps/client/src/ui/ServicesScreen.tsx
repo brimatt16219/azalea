@@ -12,6 +12,7 @@ import { stackLabel } from "./quality";
 import {
   graftable,
   movableSites,
+  relicSlots,
   seedsInSeason,
   serviceAsk,
   servicesOf,
@@ -148,6 +149,30 @@ function ServiceControls({ def }: { def: ServiceDef }) {
             );
           })}
         </div>
+      );
+    }
+    case "relic": {
+      const slots = relicSlots(inventory);
+      if (slots.length === 0) {
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noRelics")}</p>;
+      }
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.relic")}</p>
+          <div className={row}>
+            {slots.map((slot) => {
+              const stack = inventory[slot];
+              return stack ? (
+                <Pick
+                  key={slot}
+                  item={stack.item}
+                  label={stackLabel(stack)}
+                  onPick={() => useService(def.id, { slot })}
+                />
+              ) : null;
+            })}
+          </div>
+        </>
       );
     }
     case "sapling":

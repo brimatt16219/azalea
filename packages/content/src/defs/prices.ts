@@ -52,8 +52,9 @@ export function harvestPrice(itemId: string): number | undefined {
 }
 
 /** What the price rules say an item sells for, before any dish is worked out. */
-function basePrice(item: Pick<ItemDef, "id" | "food" | "sellPrice">): number | undefined {
+function basePrice(item: Pick<ItemDef, "id" | "food" | "sellPrice" | "tags">): number | undefined {
   if (item.sellPrice !== undefined) return item.sellPrice;
+  if (item.tags.includes("relic")) return rules.relic;
   const explicit = EXPLICIT[item.id];
   if (explicit !== undefined) return explicit;
   const grown = FROM_SPECIES.get(item.id);

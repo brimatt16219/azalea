@@ -515,4 +515,6 @@ export const services = [
   service("posy", "dye", 3, 40, 5),
   service("linden", "move_site", 3, 100, 2),
   service("tally", "thanks", 0, 0, 24),
+  // v0.5 (5.1): Fennick tells a relic's story and buys it for more.
+  service("fennick", "appraise", 3, 0, 3),
 ] as const;

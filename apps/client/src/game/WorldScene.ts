@@ -127,6 +127,7 @@ import {
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
+import { captiveSpots } from "./captives";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
 import { azaleaLook, isAzalea } from "./azalea";
 import {
@@ -423,6 +424,10 @@ export class WorldScene extends Phaser.Scene {
     { images: Phaser.GameObjects.Image[]; lastDriftMs: number }
   >();
   private villagers = new Map<string, VillagerView>();
+  private captives = new Map<
+    string,
+    { view: CharacterView; look: ReturnType<typeof villagerLook>; x: number; y: number }
+  >();
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
   private backlogMs = 0;
@@ -630,6 +635,11 @@ export class WorldScene extends Phaser.Scene {
       this.beams = null;
     });
     this.syncBeams();
+    this.syncCaptives();
+    this.cleanups.push(() => {
+      for (const captive of this.captives.values()) captive.view.destroy();
+      this.captives.clear();
+    });
     const critters = new CritterLayer(this, ATLAS);
     this.critters = critters;
     this.cleanups.push(() => {
@@ -772,6 +782,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawOthers(timeMs);
     this.tellHeads();
     this.drawVillagers(timeMs);
+    this.drawCaptives(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
     this.critters?.draw(this.time.now, timeMs);
     this.carts?.draw(this.trackNow(), this.time.now);
@@ -935,6 +946,10 @@ export class WorldScene extends Phaser.Scene {
           this.syncMover(cell);
         }
         this.syncBeams();
+        return;
+      case "flags":
+        // A trapped villager freed goes home.
+        this.syncCaptives();
         return;
       case "almanac":
         // A capstone done: the Azalea is ready.
@@ -1417,7 +1432,6 @@ export class WorldScene extends Phaser.Scene {
     if (place && !first) gameBus.emit("world:place", { key: place });
   }
 
-  /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
   /** Draws the light of every sun window in the dungeon we are in, as the statues aim it. */
   private syncBeams(): void {
     const graphics = this.beams;
@@ -1448,6 +1462,45 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Trapped villagers of the dungeon we are in, dozing until they are freed (D-152). */
+  private syncCaptives(): void {
+    const { mirror } = this.link;
+    const spots = captiveSpots(mirror.dungeon, mirror.flags);
+    const seen = new Set<string>();
+    for (const spot of spots) {
+      seen.add(spot.villager);
+      if (this.captives.has(spot.villager)) continue;
+      this.captives.set(spot.villager, {
+        view: new CharacterView(this, ATLAS),
+        look: villagerLook(spot.villager),
+        x: spot.x,
+        y: spot.y,
+      });
+    }
+    for (const [id, captive] of this.captives) {
+      if (seen.has(id)) continue;
+      captive.view.destroy();
+      this.captives.delete(id);
+    }
+  }
+
+  private drawCaptives(timeMs: number): void {
+    for (const { view, look, x, y } of this.captives.values()) {
+      // Feet on a dungeon floor (D-109).
+      const h = 18;
+      const { px, py } = this.snap(worldToPixel(x, y, h));
+      view.tuck(frameAt("ui.mark.zzz", timeMs));
+      view.draw(
+        characterPose(look, 0, codeOf(PLAYER_ACTIONS, "idle"), timeMs),
+        "",
+        px,
+        py,
+        entityDepth(y, h),
+      );
+    }
+  }
+
+  /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
   private slung(shot: SlingShot): void {
     const sprite = shot.tool === "lantern" ? GLINT : SEED_SPRITE;
     if (!this.textures.get(ATLAS).has(sprite)) return;

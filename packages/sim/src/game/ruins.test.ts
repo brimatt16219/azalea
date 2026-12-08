@@ -130,6 +130,32 @@ describe("turning statues and the sun window's beam (5.6, D-184)", () => {
     expect(beams.some((one) => one.lit?.[0] === cx && one.lit[1] === cy)).toBe(true);
   });
 
+  test("lighting the sealed cell frees Fennick for good, and he comes home on its flag", () => {
+    const cell = room("room.deep_sealed_cell");
+    const world = ruins(cell.x + 1, cell.y + 5);
+    world.tick(1);
+    // Every statue turned until both crystals are lit, one quarter at a time.
+    const statues = cellsOf(cell, "Q");
+    const crystals = cellsOf(cell, "K");
+    const lit = () => crystals.every(([x, y]) => look(world, x, y) === "lit");
+    const turns = statues.map(() => 0);
+    for (let tries = 0; tries < 256 && !solved(world, cell.def.id); tries++) {
+      // Count through every facing of every statue, like an odometer.
+      let i = 0;
+      for (; i < statues.length; i++) {
+        const [sx, sy] = statues[i] ?? [0, 0];
+        world.patch("ada", { body: { ...world.player("ada").body, x: sx + 0.5, y: sy + 1.5 } });
+        expect(turn(world, sx, sy)).toBeUndefined();
+        turns[i] = ((turns[i] ?? 0) + 1) % 4;
+        if (turns[i] !== 0) break;
+      }
+      world.tick(1);
+    }
+    expect(lit()).toBe(true);
+    expect(solved(world, cell.def.id)).toBe(true);
+    expect(world.state.flags["freed.villager.fennick"]).toBe(true);
+  });
+
   test("the sealed cell's two crystals need both windows' beams", () => {
     const cell = room("room.deep_sealed_cell");
     expect(cellsOf(cell, "I")).toHaveLength(2);
