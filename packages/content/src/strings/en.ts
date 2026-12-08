@@ -382,7 +382,8 @@ export const en = {
   "ui.toast.ritual": "The Azalea is opening...",
   "ui.toast.bloom": "A petal opened! The sky feels a little more whole.",
   "ui.toast.bloomNews.2": "Home grew wider, and new neighbors are on their way.",
-  "ui.toast.bloomNews.3": "Home grew wider again, and three old stones stand by the Azalea, fast asleep.",
+  "ui.toast.bloomNews.3":
+    "Home grew wider again, and three old stones stand by the Azalea, fast asleep.",
 
   "ui.hud.bag": "Bag",
   "ui.hud.chat": "Chat",
