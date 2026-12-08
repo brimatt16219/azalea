@@ -130,11 +130,13 @@ function measure(check: Check, objective: Objective, before: number | undefined)
     return { value: met ? 1 : 0, met };
   }
   if ("have" in objective) {
-    // Met when any one member who is here holds them all.
+    // Met when any one member who is here holds them all. A weapon or an
+    // accessory worn is held as much as one in the bag.
     const matches = itemMatcher(draft, objective.have);
     let most = 0;
     for (const player of check.player ? [check.player] : draft.players.values()) {
-      most = Math.max(most, countWhere(player.inventory, matches));
+      const held = [...player.inventory, ...player.weapons, ...player.accessories];
+      most = Math.max(most, countWhere(held, matches));
     }
     if (check.player) return toward(most, objective.count);
     const mark = toward(most, objective.count);
