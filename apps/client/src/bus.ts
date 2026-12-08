@@ -105,6 +105,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:mirror": { cell: Cell };
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
+  /** The player used the Eddy's whirl stone (5.10). The UI opens its depths. */
+  "world:eddy": Record<string, never>;
   /** The player used a cart (5.4). The UI opens what can be done with it. */
   "world:cart": { cart: number };
   /** The cart we ride, or null once off (11.1). */

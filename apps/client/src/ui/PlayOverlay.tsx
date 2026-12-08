@@ -14,6 +14,7 @@ import { Hud } from "./Hud";
 import { ChartScreen } from "./ChartScreen";
 import { IslandScreen } from "./IslandScreen";
 import { DraughtsScreen } from "./DraughtsScreen";
+import { BoonScreen, EddyScreen } from "./EddyScreens";
 import { PhotoBar } from "./PhotoBar";
 import { MirrorScreen, SignScreen } from "./HomeScreens";
 import { PetScreen, PupBagScreen } from "./PetScreens";
@@ -67,6 +68,10 @@ export function PlayOverlay() {
       return <ChartScreen />;
     case "draughts":
       return <DraughtsScreen />;
+    case "eddy":
+      return <EddyScreen />;
+    case "boons":
+      return <BoonScreen />;
     case "board":
       return <BoardScreen />;
     case "services":

@@ -594,7 +594,15 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   pocket: { zoneId: "voyage:1", index: 0 },
   landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
   eddy: {
-    run: { depth: 2, wave: 3, waves: 10, sec: 41, tokens: 9, offers: [["might", "swift", "mend"]] },
+    run: {
+      depth: 2,
+      wave: 3,
+      waves: 10,
+      sec: 41,
+      tokens: 9,
+      offers: [["might", "swift", "mend"]],
+      picked: ["reach"],
+    },
   },
   islandNews: { kind: "landmark", island: "island.mushroom_hollow", landmark: "old_cap" },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
@@ -965,7 +973,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 61", () => {
-  expect(PROTOCOL_VERSION).toBe(61);
+  expect(PROTOCOL_VERSION).toBe(62);
 });
 
 describe("bindings (12)", () => {

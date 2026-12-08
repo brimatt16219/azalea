@@ -21,7 +21,7 @@ export { TOOL_BENCH, breakTargetAt, holdsSomething } from "./game/actions";
 export { heatAt, machineAt } from "./game/machines";
 export { windFor, windOf } from "./game/torque";
 export { completionOf, type Completion } from "./game/sky";
-export { EDDY_RUN, maxDepth } from "./game/eddy";
+export { EDDY_RUN, depthCap, maxDepth } from "./game/eddy";
 export {
   advanceTrain,
   cartSpot,

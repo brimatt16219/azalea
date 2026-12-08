@@ -24,6 +24,7 @@ import type {
   SkillState,
   SkyView,
   VoyageView,
+  EddyView,
   VillagerJob,
   Vitals,
 } from "@azalea/protocol";
@@ -36,6 +37,7 @@ import {
   chunkKey,
   gameLookups,
   decodeChunk,
+  EDDY_RUN,
   plotKey,
   zoneViewOf,
   setBlocks,
@@ -154,6 +156,8 @@ export type MirrorChange =
   | { kind: "aboard" }
   /** A voyage set off with us, or its view changed (6.5). */
   | { kind: "voyage" }
+  /** Our Eddy run changed (5.10), or ended for us with the wave it reached. */
+  | { kind: "eddy"; ended: { wave: number; cleared: boolean } | null }
   /** The boat caught a drift pocket on the way. */
   | { kind: "pocket"; index: number }
   /** The voyage landed, at an island found for the first time when `found`. */
@@ -313,6 +317,8 @@ export interface WorldMirror {
   readonly skyChart: SkyView;
   /** The voyage we are on, if any (6.5). */
   readonly voyage: VoyageView | null;
+  /** The Eddy run we are in, if any (5.10). */
+  readonly eddy: EddyView | null;
   /** The boat we sit in at a dock, and whether we hold its helm (5.5). */
   readonly aboard: { x: number; y: number; z: number; helm: boolean } | null;
   /** The villagers' jobs (6.7). */
@@ -394,6 +400,7 @@ export function createWorldMirror(): WorldMirror {
   let caravan: CaravanView | null = null;
   let skyChart: SkyView = { region: "region.home_skies", islands: [], drifting: [] };
   let voyage: VoyageView | null = null;
+  let eddy: EddyView | null = null;
   let aboard: { x: number; y: number; z: number; helm: boolean } | null = null;
   let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
@@ -497,6 +504,7 @@ export function createWorldMirror(): WorldMirror {
         caravan = payload.caravan;
         skyChart = payload.sky;
         voyage = payload.voyage;
+        eddy = payload.eddy;
         aboard = null;
         jobs = payload.jobs;
         plots.clear();
@@ -518,6 +526,11 @@ export function createWorldMirror(): WorldMirror {
         container = null;
         machine = null;
         crate = null;
+        // Out of the arena, the run goes on without us.
+        if (eddy && !zoneId.startsWith(EDDY_RUN)) {
+          eddy = null;
+          emit({ kind: "eddy", ended: null });
+        }
         emit({ kind: "zone" });
         return;
       }
@@ -864,6 +877,10 @@ export function createWorldMirror(): WorldMirror {
         aboard = null;
         emit({ kind: "voyage" });
         return;
+      case "eddy":
+        eddy = message.payload.run;
+        emit({ kind: "eddy", ended: message.payload.ended ?? null });
+        return;
       case "pocket":
         if (voyage && voyage.zoneId === message.payload.zoneId) {
           voyage = { ...voyage, caught: [...voyage.caught, message.payload.index] };
@@ -1063,6 +1080,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get voyage() {
       return voyage;
+    },
+    get eddy() {
+      return eddy;
     },
     get aboard() {
       return aboard;

@@ -1322,4 +1322,33 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
     vi.advanceTimersByTime(4000);
     expect(state().place).toBeNull();
   });
+
+  test("an Eddy run shows on the HUD, puts its boon cards up, and says when it ends (5.10)", () => {
+    const { mirror, sent, state } = setup();
+    const run = { depth: 1, wave: 0, waves: 10, sec: 10, tokens: 0, offers: [], picked: [] };
+    mirror.apply({ type: "eddy", payload: { run } });
+    expect(state().eddy?.wave).toBe(0);
+    expect(state().panel).toBeNull();
+    // An offer puts the cards up; put off, they wait until the next wave.
+    const offered = { ...run, wave: 1, tokens: 2, offers: [["might", "swift", "mend"]] };
+    mirror.apply({ type: "eddy", payload: { run: offered } });
+    expect(state().panel).toEqual({ kind: "boons" });
+    state().close();
+    mirror.apply({ type: "eddy", payload: { run: { ...offered, sec: 30 } } });
+    expect(state().panel).toBeNull();
+    mirror.apply({ type: "eddy", payload: { run: { ...offered, wave: 2 } } });
+    expect(state().panel).toEqual({ kind: "boons" });
+    state().eddyOp({ op: "boon", boon: "might" });
+    expect(sent.at(-1)).toMatchObject({ type: "eddy", payload: { op: "boon", boon: "might" } });
+    mirror.apply({
+      type: "eddy",
+      payload: { run: { ...offered, wave: 2, offers: [], picked: ["might"] } },
+    });
+    expect(state().panel).toBeNull();
+    expect(state().eddy?.picked).toEqual(["might"]);
+    // The run ends: the HUD goes and a line says how far it got.
+    mirror.apply({ type: "eddy", payload: { run: null, ended: { wave: 2, cleared: false } } });
+    expect(state().eddy).toBeNull();
+    expect(state().toasts.at(-1)).toMatchObject({ key: "ui.toast.eddyEnded", vars: { wave: 2 } });
+  });
 });

@@ -283,6 +283,18 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "eddy",
+    label: "Gale: the Eddy docks",
+    flags: ["bloom.1", "bloom.2"],
+    // A Keeper far away soothed, then dawn: the islet drifts in west of the island (D-179).
+    quests: content.eddies.flatMap((eddy) => eddy.docksAfter),
+    dawn: true,
+    items: [
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

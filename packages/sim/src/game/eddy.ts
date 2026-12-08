@@ -37,7 +37,12 @@ function eddyOfIslet(draft: Draft, zone: ZoneDraft): EddyDef | undefined {
 
 /** The deepest a run can go now: one past the Blooms done, up to five (5.10). */
 export function maxDepth(draft: Draft): number {
-  return Math.min(draft.balance.eddy.offer.length, draft.blooms + 1);
+  return depthCap(draft.blooms, draft.balance.eddy.offer.length);
+}
+
+/** One past the Blooms done, up to the depths there are: the client's picker reads it too. */
+export function depthCap(blooms: number, depths: number): number {
+  return Math.min(depths, blooms + 1);
 }
 
 /** The whirl stone of an islet. */

@@ -3352,6 +3352,9 @@ export class WorldScene extends Phaser.Scene {
       case "boat":
         this.link.send({ type: "boat", payload: { seq, op: "board", ...use.action.cell } });
         return;
+      case "eddy":
+        gameBus.emit("world:eddy", {});
+        return;
       case "fire":
         this.link.send({
           type: "interact",

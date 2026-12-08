@@ -23,6 +23,7 @@ import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
 import { hasDungeonMap } from "./dungeonNotes";
+import { EddyBar } from "./EddyScreens";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -460,6 +461,7 @@ export function Hud() {
           <SkyClock />
           <FestivalBar />
           <DungeonBar />
+          <EddyBar />
         </div>
       </div>
       <Dawn />

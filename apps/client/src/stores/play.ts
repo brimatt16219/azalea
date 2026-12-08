@@ -24,6 +24,7 @@ import type {
   Vitals,
   SkyView,
   VoyageView,
+  EddyView,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
@@ -79,6 +80,12 @@ export type CartPayload = CartMessage extends infer P
 
 /** The `boat` message, and what it asks without the seq the store adds. */
 type BoatMessage = Extract<ClientMessage, { type: "boat" }>["payload"];
+type EddyMessage = Extract<ClientMessage, { type: "eddy" }>["payload"];
+export type EddyPayload = EddyMessage extends infer P
+  ? P extends EddyMessage
+    ? Omit<P, "seq">
+    : never
+  : never;
 export type BoatPayload = BoatMessage extends infer P
   ? P extends BoatMessage
     ? Omit<P, "seq">
@@ -130,6 +137,10 @@ export type PlayPanel =
   | { kind: "island" }
   /** A game table and its game of Petal Draughts (6.13). */
   | { kind: "draughts"; cell: Cell }
+  /** The whirl stone (5.10): pick a depth and start a run, or join one gathering. */
+  | { kind: "eddy" }
+  /** The first boon offer of our Eddy run, as three cards (5.10). */
+  | { kind: "boons" }
   /** A notice board (11.1): requests, orders, projects and Merit, on one of its tabs. */
   | { kind: "board"; cell: Cell; tab: BoardTab }
   /** A sign to read and write (call 26). */
@@ -374,6 +385,11 @@ export interface PlayState {
   skyChart: SkyView;
   voyage: VoyageView | null;
   aboard: { x: number; y: number; z: number; helm: boolean } | null;
+  /** The Eddy run we are in (5.10), and when its view came, for the seconds left. */
+  eddy: EddyView | null;
+  eddyAt: number;
+  /** Starts or joins a run at a depth, or picks an offered boon (5.10). */
+  eddyOp(op: EddyPayload): void;
   /** The zone we stand in. */
   zoneId: string | null;
   /** Gets in or out of a sky-boat, or as its helmsman sets off (5.5). */
@@ -626,6 +642,8 @@ const rest = {
   caravan: null,
   skyChart: { region: "region.home_skies", islands: [], drifting: [] },
   voyage: null,
+  eddy: null,
+  eddyAt: 0,
   aboard: null,
   zoneId: null,
   huntMine: 0,
@@ -965,6 +983,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           caravan: mirror.caravan,
           skyChart: mirror.skyChart,
           voyage: mirror.voyage,
+          eddy: mirror.eddy,
+          eddyAt: Date.now(),
           aboard: mirror.aboard,
           zoneId: mirror.zoneId,
           jobs: mirror.jobs,
@@ -1016,6 +1036,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   caravan: mirror.caravan,
                   skyChart: mirror.skyChart,
                   voyage: mirror.voyage,
+                  eddy: mirror.eddy,
+                  eddyAt: Date.now(),
                   aboard: mirror.aboard,
                   zoneId: mirror.zoneId,
                   jobs: mirror.jobs,
@@ -1425,6 +1447,33 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   aboard: null,
                   ...(panel?.kind === "chart" ? { panel: null } : {}),
                 });
+                return;
+              }
+              case "eddy": {
+                const before = get().eddy;
+                const run = mirror.eddy;
+                set({ eddy: run, eddyAt: Date.now() });
+                const panel = get().panel;
+                if (change.ended) {
+                  const { wave, cleared } = change.ended;
+                  addToast({
+                    ...PLAIN,
+                    key: cleared ? "ui.toast.eddyCleared" : "ui.toast.eddyEnded",
+                    vars: { wave },
+                  });
+                }
+                if (!run) {
+                  if (panel?.kind === "boons") set({ panel: null });
+                  return;
+                }
+                // A new offer, or a new wave with one still waiting, puts the cards up
+                // when nothing else is open; put off, they wait for later (D-180).
+                const fresh =
+                  run.offers.length > (before?.offers.length ?? 0) || run.wave !== before?.wave;
+                if (panel?.kind === "eddy") set({ panel: null });
+                if (run.offers.length > 0 && fresh && get().panel === null)
+                  set({ panel: { kind: "boons" } });
+                if (run.offers.length === 0 && panel?.kind === "boons") set({ panel: null });
                 return;
               }
               case "pocket":
@@ -2138,6 +2187,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       boatOp(op) {
         if (!link) return;
         link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });
+      },
+      eddyOp(op) {
+        if (!link) return;
+        link.send({ type: "eddy", payload: { seq: link.nextSeq(), ...op } as EddyMessage });
       },
       cartOp(op) {
         if (!link) return;
