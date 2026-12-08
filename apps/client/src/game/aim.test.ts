@@ -627,7 +627,9 @@ describe("fishing (6.8)", () => {
     });
     // Without a known slot (or another tool in hand) nothing fires.
     expect(resolve(world(), actor(stack("item.seed_sling")), GRASS).use).toBeNull();
-    expect(resolve(world(), { ...actor(PLANKS), slot: 1 }, GRASS).use?.action.kind).not.toBe("fire");
+    expect(resolve(world(), { ...actor(PLANKS), slot: 1 }, GRASS).use?.action.kind).not.toBe(
+      "fire",
+    );
   });
 
   test("a rod casts into water and off the edge, and nowhere else", () => {
