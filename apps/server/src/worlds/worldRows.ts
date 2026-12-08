@@ -335,6 +335,20 @@ const CharacterRow = z.looseObject({
   modifiers: z.array(HeldModifierSchema).optional(),
   claimed: z.array(z.string()).optional(),
   pins: z.array(z.string()).optional(),
+  // From v0.6: the character's own marks on the map (call 44).
+  mapPins: z
+    .array(
+      z.looseObject({
+        id: z.string(),
+        zone: z.string(),
+        x: int,
+        y: int,
+        icon: int.min(0),
+        label: z.string(),
+        by: z.string(),
+      }),
+    )
+    .optional(),
   // From v0.3.
   health: z.number().min(0).optional(),
   maxHearts: int.min(1).optional(),

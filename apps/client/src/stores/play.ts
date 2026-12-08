@@ -17,6 +17,7 @@ import type {
   FestivalView,
   IslandRating,
   Order,
+  MapPin,
   ProjectState,
   RejectReason,
   SkillState,
@@ -307,6 +308,8 @@ export interface PlayState {
   projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
   orders: readonly Order[];
+  /** The world's pins and our own (v0.6, call 44). */
+  pins: { readonly shared: readonly MapPin[]; readonly mine: readonly MapPin[] };
   /** Today's festival, the island rating and the caravan docked today (5.4, 5.14, 6.14). */
   festival: FestivalView | null;
   rating: IslandRating;
@@ -640,6 +643,7 @@ const rest = {
   merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
   projects: {},
   orders: [],
+  pins: { shared: [], mine: [] },
   festival: null,
   rating: {
     stars: 0,
@@ -1018,6 +1022,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           merit: mirror.merit,
           projects: mirror.projects,
           orders: mirror.orders,
+          pins: mirror.pins,
           festival: mirror.festival,
           rating: mirror.rating,
           caravan: mirror.caravan,
@@ -1071,6 +1076,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   merit: mirror.merit,
                   projects: mirror.projects,
                   orders: mirror.orders,
+                  pins: mirror.pins,
                   festival: mirror.festival,
                   rating: mirror.rating,
                   caravan: mirror.caravan,
@@ -1403,6 +1409,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "orders":
                 set({ orders: mirror.orders });
+                return;
+              case "pins":
+                set({ pins: mirror.pins });
                 return;
               case "festival": {
                 const before = get().festival;

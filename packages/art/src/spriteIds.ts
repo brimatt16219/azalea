@@ -2682,6 +2682,7 @@ export const SPRITES = {
   "ui.mural.rootcellar@ruins": { atlas: "atlas", size: [80, 32], anchor: [40, 16], frames: 1, frameMs: 0 },
   "ui.panel": { atlas: "atlas", size: [24, 24], anchor: [12, 12], frames: 1, frameMs: 0 },
   "ui.pels": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
+  "ui.pin": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 12, frameMs: 100 },
   "ui.plot.clay_bank": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.plot.cove": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.plot.flower_meadow": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

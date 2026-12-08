@@ -72,6 +72,35 @@ export interface GameState {
   readonly islands: Readonly<Record<string, IslandState>>;
   /** Drifting islands in the sky now (5.7). */
   readonly drifting: readonly Drifting[];
+  /** Pins anyone in the world sees on the minimap and atlas (v0.6, call 44). */
+  readonly pins: readonly MapPin[];
+}
+
+/** What a `pin` action does. */
+export type PinOp =
+  | {
+      readonly kind: "add";
+      readonly shared: boolean;
+      readonly zone: string;
+      readonly x: number;
+      readonly y: number;
+      readonly icon: number;
+      readonly label: string;
+    }
+  | { readonly kind: "edit"; readonly id: string; readonly icon: number; readonly label: string }
+  | { readonly kind: "remove"; readonly id: string };
+
+/** A mark on the map: a cell of a zone, one of the pin icons and a label (v0.6, call 44). */
+export interface MapPin {
+  readonly id: string;
+  readonly zone: string;
+  readonly x: number;
+  readonly y: number;
+  /** One of the pin icons, from 0. */
+  readonly icon: number;
+  readonly label: string;
+  /** Who set it down. */
+  readonly by: string;
 }
 
 /** The world on the sky chart (v0.5, 3.1). Home sails in stage E. */
@@ -736,6 +765,8 @@ export interface Player {
   readonly claimed: readonly string[];
   /** Quests pinned to the HUD. */
   readonly pins: readonly string[];
+  /** This character's own marks on the map (v0.6, call 44). */
+  readonly mapPins: readonly MapPin[];
   /** Where this character sleeps, and whether it ever has (stage C). */
   readonly bed: Cell | null;
   readonly hasSlept: boolean;
@@ -1359,6 +1390,12 @@ export type GameAction =
   | { readonly type: "claimQuest"; readonly profileId: string; readonly questId: string }
   /** Takes every completed quest's rewards that fit (issue 174). */
   | { readonly type: "claimAll"; readonly profileId: string }
+  /** Adds, renames or takes off a pin on the map, a character's own or the world's (v0.6, call 44). */
+  | {
+      readonly type: "pin";
+      readonly profileId: string;
+      readonly op: PinOp;
+    }
   /** Pins several quests at once, up to the cap (issue 175). */
   | { readonly type: "pinQuests"; readonly profileId: string; readonly questIds: readonly string[] }
   | {
@@ -1548,7 +1585,9 @@ export type GameReject =
   /** Building on an island outside its outpost, or on a drifting island (call 27). */
   | "outpost"
   /** A heading set with no sails on any mast of home (v0.5, 5.11). */
-  | "no_sails";
+  | "no_sails"
+  /** Too many pins already, a character's own or the world's (v0.6, call 44). */
+  | "pin_limit";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2001,6 +2040,10 @@ export type GameEvent =
   | { readonly type: "projectOpened"; readonly project: string }
   /** The orders on the notice board changed (5.4). */
   | { readonly type: "orders" }
+  /** The world's pins changed (v0.6, call 44). */
+  | { readonly type: "pins" }
+  /** A character's own pins changed. */
+  | { readonly type: "mapPins"; readonly profileId: string }
   /** The festival began, moved on or ended (6.12). */
   | { readonly type: "festival" }
   /** A festival game was judged (5.14). */

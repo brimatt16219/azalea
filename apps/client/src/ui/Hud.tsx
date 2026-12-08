@@ -1,3 +1,4 @@
+import { Minimap } from "./Minimap";
 import { balance, content, type StringKey } from "@azalea/content";
 import { SIM_TICK_RATE } from "@azalea/sim";
 import { lookups } from "../net/WorldMirror";
@@ -486,6 +487,7 @@ export function Hud() {
             </Button>
           </div>
           <SkyClock />
+          <Minimap />
           <FestivalBar />
           <HomeVoyageBar />
           <DungeonBar />

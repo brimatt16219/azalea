@@ -155,6 +155,8 @@ export const RejectReasonSchema = z.enum([
   "outpost",
   // v0.5 stage E, Sailing
   "no_sails",
+  // v0.6
+  "pin_limit",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -319,6 +321,28 @@ export type ProjectState = z.infer<typeof ProjectStateSchema>;
 export const ProjectsSchema = z.record(ProjectIdSchema, ProjectStateSchema);
 
 /** An order on the notice board (5.4): what each character has given toward it. */
+/** A mark on the minimap and atlas (v0.6, call 44). */
+export const MapPinSchema = z.strictObject({
+  id: z.string().min(1).max(16),
+  zone: z.string().min(1).max(64),
+  x: z.number().int(),
+  y: z.number().int(),
+  icon: z
+    .number()
+    .int()
+    .min(0)
+    .max(balance.pins.icons - 1),
+  label: z.string().max(balance.pins.label),
+  by: z.string().min(1).max(64),
+});
+export type MapPin = z.infer<typeof MapPinSchema>;
+
+/** A world's pins and a character's own. */
+export const PinsSchema = z.strictObject({
+  shared: z.array(MapPinSchema).max(balance.pins.shared).optional(),
+  mine: z.array(MapPinSchema).max(balance.pins.mine).optional(),
+});
+
 export const OrderSchema = z.strictObject({
   id: z.number().int().min(1),
   item: ItemIdSchema,
@@ -995,6 +1019,36 @@ export const clientMessages = {
   claimAll: z.strictObject({ seq }),
   /** Pin several quests at once, as many as the cap allows (issue 175). */
   pinQuests: z.strictObject({ questIds: z.array(QuestIdSchema).min(1).max(64) }),
+  /** Add, rename or take off a pin on the map (v0.6, call 44). */
+  pin: z.strictObject({
+    seq,
+    op: z.discriminatedUnion("kind", [
+      z.strictObject({
+        kind: z.literal("add"),
+        shared: z.boolean(),
+        zone: z.string().min(1).max(64),
+        x: z.number().int().min(-100_000).max(100_000),
+        y: z.number().int().min(-100_000).max(100_000),
+        icon: z
+          .number()
+          .int()
+          .min(0)
+          .max(balance.pins.icons - 1),
+        label: z.string().max(64),
+      }),
+      z.strictObject({
+        kind: z.literal("edit"),
+        id: z.string().min(1).max(16),
+        icon: z
+          .number()
+          .int()
+          .min(0)
+          .max(balance.pins.icons - 1),
+        label: z.string().max(64),
+      }),
+      z.strictObject({ kind: z.literal("remove"), id: z.string().min(1).max(16) }),
+    ]),
+  }),
   /** Look at a land plot that has not risen: the answer is its `plotOffer`. */
   plotLook: z.strictObject({ seq, px: plotIndex, py: plotIndex }),
   /** Raise a plot with one of its offered features, for the Land Seed in `slot`. */
@@ -1219,6 +1273,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   pinQuest: "action",
   claimAll: "action",
   pinQuests: "action",
+  pin: "action",
   plotLook: "action",
   plotRaise: "action",
   sleepVote: "action",
@@ -1581,6 +1636,8 @@ export const serverMessages = {
     jobs: z.array(VillagerJobSchema).max(32),
     /** The orders on the notice board (5.4). */
     orders: z.array(OrderSchema).max(balance.orders.max),
+    /** The world's pins and this character's own (v0.6, call 44). */
+    pins: PinsSchema,
     /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
     festival: FestivalViewSchema.nullable(),
     rating: IslandRatingSchema,
@@ -1893,6 +1950,8 @@ export const serverMessages = {
     service: ServiceIdSchema,
     items: z.array(ItemIdSchema).max(32),
   }),
+  /** Pins changed (call 44): the world's to everyone, a character's own to them alone. */
+  pins: PinsSchema,
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
   orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),
   /** Today's festival, to everyone, when it begins, moves on or ends (6.12). */

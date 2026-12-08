@@ -31,6 +31,7 @@ import {
   type Merit,
   type FestivalView,
   type Order,
+  type MapPin,
   type VillagerJob,
   type ProjectState as ProjectStateView,
   type AwaySummary,
@@ -418,6 +419,11 @@ function caravanView(caravan: GameState["caravan"]): { id: string; trades: strin
 /** The island rating as the protocol sends it (6.14). */
 function ratingView(rating: GameState["rating"]): GameState["rating"] {
   return { stars: rating.stars, parts: { ...rating.parts } };
+}
+
+/** Pins as the protocol sends them (call 44). */
+function pinsView(pins: readonly MapPin[]): MapPin[] {
+  return pins.map((one) => ({ ...one }));
 }
 
 /** The orders on the notice board as the protocol sends them (5.4). */
@@ -951,6 +957,7 @@ export class WorldHost {
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
+        pins: { shared: pinsView(this.game.pins), mine: pinsView(player.mapPins) },
         festival: festivalView(this.game.festival),
         rating: ratingView(this.game.rating),
         caravan: caravanView(this.game.caravan),
@@ -1135,6 +1142,7 @@ export class WorldHost {
       casts: saved.casts,
       bindings: keepKnownBindings(saved.bindings),
       combatMode: saved.combatMode ?? "auto",
+      mapPins: (saved.mapPins ?? []).slice(0, balance.pins.mine),
       // A villager who is no longer in the game is forgotten.
       friendship: byVillager(saved.friendship),
       chains: byVillager(saved.chains),
@@ -1180,6 +1188,7 @@ export class WorldHost {
       casts: player.casts,
       bindings: player.bindings,
       combatMode: player.combatMode,
+      mapPins: player.mapPins,
       friendship: player.friendship,
       chains: player.chains,
       weapons: player.weapons,
@@ -1299,6 +1308,9 @@ export class WorldHost {
     let projectsChanged = false;
     let projectOpened: string | null = null;
     let ordersChanged = false;
+    let pinsChanged = false;
+    /** Characters whose own pins changed. */
+    const mapPins = new Set<string>();
     let jobsChanged = false;
     let festivalChanged = false;
     let ratingChanged = false;
@@ -1712,6 +1724,12 @@ export class WorldHost {
         case "orders":
           ordersChanged = true;
           break;
+        case "pins":
+          pinsChanged = true;
+          break;
+        case "mapPins":
+          mapPins.add(event.profileId);
+          break;
         case "festival":
           festivalChanged = true;
           break;
@@ -2092,6 +2110,16 @@ export class WorldHost {
     if (ordersChanged) {
       this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
     }
+    if (pinsChanged)
+      this.broadcast({ type: "pins", payload: { shared: pinsView(this.game.pins) } });
+    for (const profileId of mapPins) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "pins",
+        payload: { mine: pinsView(player.mapPins) },
+      });
+    }
     if (festivalChanged) {
       this.broadcast({ type: "festival", payload: { festival: festivalView(this.game.festival) } });
     }
@@ -2377,6 +2405,9 @@ export class WorldHost {
         return;
       case "pinQuests":
         act({ type: "pinQuests", profileId, questIds: message.payload.questIds });
+        return;
+      case "pin":
+        act({ type: "pin", profileId, op: message.payload.op }, message.payload.seq);
         return;
       case "sleepVote":
         act({ type: "sleepVote", profileId });
