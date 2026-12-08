@@ -1,0 +1,117 @@
+import { HOME_ZONE } from "@azalea/content";
+import type { GameState } from "@azalea/sim";
+import { World } from "@azalea/sim/testing";
+import { describe, expect, test } from "vitest";
+import { Rig } from "./testing/rig";
+
+/**
+ * v0.5 stage C, the sky-boat through real messages
+ * (docs/26-milestone-v0.5-spec.md, 5.5 to 5.7 and 7.1 to 7.3): test 229 on
+ * the wire. The rules themselves are tested in packages/sim.
+ */
+const DOCK = [3, 1, 9] as const;
+const [DX, DY, DZ] = DOCK;
+const DRIFT = {
+  id: "d1",
+  kind: "drift.grove",
+  seed: 3,
+  region: "region.home_skies",
+  leavesDay: 99,
+};
+
+/** A lawn with a dock on it, a drifting island about, and Ada beside the dock with a boat. */
+async function harbor(): Promise<Rig> {
+  const world = World.of(
+    [{ block: "block.grass", from: [0, 0, 8], to: [8, 6, 8] }],
+    [{ def: "te.sky_dock", at: DOCK }],
+    { hour: 8 },
+  );
+  const game: GameState = { ...world.state, drifting: [DRIFT] };
+  return Rig.ofGame(game, {
+    ada: { at: [2.5, 1.5], items: [{ item: "item.sky_boat", count: 1 }] },
+  });
+}
+
+type DockState = { dock?: { boats?: readonly unknown[] } } | undefined;
+
+function boatsAtDock(rig: Rig): number {
+  const dock = rig.host.state.zones[HOME_ZONE]?.tileEntities.get(`${DX},${DY},${DZ}`);
+  return (dock?.state as DockState)?.dock?.boats?.length ?? 0;
+}
+
+/** Boats waiting at every dock in the world. */
+function boatsDocked(rig: Rig): number {
+  let boats = 0;
+  for (const zone of Object.values(rig.host.state.zones)) {
+    for (const entity of zone.tileEntities.values()) {
+      boats += (entity.state as DockState)?.dock?.boats?.length ?? 0;
+    }
+  }
+  return boats;
+}
+
+describe("the sky-boat on the wire (5.5, 7.1)", () => {
+  test("229: the welcome tells the sky; aboard, a voyage is told to those on it, then where it landed", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    expect(ada.got("welcome")[0]?.sky.drifting.map((one) => one.id)).toEqual(["d1"]);
+    expect(ada.got("welcome")[0]?.voyage).toBeNull();
+
+    expect(ada.send("place", { slot: 0, x: DX, y: DY, z: DZ })).toBeUndefined();
+    expect(boatsAtDock(rig)).toBe(1);
+    expect(ada.send("boat", { op: "board", x: DX, y: DY, z: DZ })).toBeUndefined();
+    // An island that is not there.
+    expect(ada.send("boat", { op: "set", to: { kind: "island", id: "island.nowhere" } })).toBe(
+      "wrong_target",
+    );
+    expect(ada.send("boat", { op: "set", to: { kind: "drift", id: "d1" } })).toBeUndefined();
+
+    const [voyage] = ada.got("voyage");
+    expect(voyage?.to).toEqual({ kind: "drift", id: "d1" });
+    expect(voyage?.riders).toEqual(["ada"]);
+    expect(ada.player.zoneId).toBe(voyage?.zoneId);
+    expect(boatsAtDock(rig)).toBe(0);
+
+    rig.runUntil(() => ada.got("landed").length > 0, 2000);
+    expect(ada.got("landed")[0]).toEqual({ to: { kind: "drift", id: "d1" }, found: false });
+    expect(ada.player.zoneId).not.toBe(voyage?.zoneId);
+    expect(voyage && rig.host.state.zones[voyage.zoneId]).toBeUndefined();
+  });
+
+  test("a change to the sky is sent to everyone once", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    rig.patchGame((game) => ({
+      ...game,
+      islands: {
+        "island.mushroom_hollow": { seed: 1, waystone: true, bossSoothed: false, found: [] },
+      },
+    }));
+    // Anything that happens in a step lets the host notice.
+    ada.send("place", { slot: 0, x: DX, y: DY, z: DZ });
+    ada.send("boat", { op: "board", x: DX, y: DY, z: DZ });
+    const skies = ada.got("sky");
+    expect(skies).toHaveLength(1);
+    expect(skies[0]?.islands.map((one) => [one.id, one.waystone])).toEqual([
+      ["island.mushroom_hollow", true],
+    ]);
+  });
+
+  test("a voyage under way when the world stops lands as it starts again, so its boat is never lost", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    ada.send("place", { slot: 0, x: DX, y: DY, z: DZ });
+    ada.send("boat", { op: "board", x: DX, y: DY, z: DZ });
+    expect(ada.send("boat", { op: "set", to: { kind: "drift", id: "d1" } })).toBeUndefined();
+    rig.run(20);
+    expect(boatsAtDock(rig)).toBe(0);
+
+    await rig.restart();
+    expect(Object.keys(rig.host.state.zones).some((id) => id.startsWith("voyage:"))).toBe(false);
+    // It landed where it was going, and waits at that dock.
+    expect(boatsDocked(rig)).toBe(1);
+    // Ada comes back at home, never in the sky.
+    const back = await rig.join("ada");
+    expect(back.player.zoneId).toBe(HOME_ZONE);
+  });
+});

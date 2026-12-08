@@ -1608,7 +1608,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       report("dangling_ref", `${path}.index`, `nothing has the look "petal${bloom.index}"`);
     }
     // A home that grows grows by whole plots, the same on every side (call 35).
-    const start = zoneTemplates.find((one) => one.kind === undefined || one.kind === "home")?.bounds;
+    const start = zoneTemplates.find(
+      (one) => one.kind === undefined || one.kind === "home",
+    )?.bounds;
     if (bloom.home && start) {
       const sides = [
         start.minX - bloom.home.minX,

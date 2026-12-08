@@ -95,13 +95,14 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petName: { seq: 20, name: "Biscuit" },
   petOpen: { seq: 21 },
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
+  boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
   dev: { seq: 9, do: "kit", kit: "waters" },
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 60 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 61 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(60);
+    expect(types).toHaveLength(61);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -403,6 +404,19 @@ const welcome = {
     },
   },
   caravan: { id: "caravan.sky", trades: ["recipe.trade.caravan.dye_red"] },
+  sky: {
+    region: "region.home_skies",
+    islands: [
+      {
+        id: "island.mushroom_hollow",
+        waystone: true,
+        bossSoothed: false,
+        found: ["landmark:old_cap"],
+      },
+    ],
+    drifting: [{ id: "d3", kind: "drift.grove", region: "region.trade_winds", leavesDay: 9 }],
+  },
+  voyage: null,
   jobs: [
     {
       villager: "villager.fern",
@@ -553,6 +567,20 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   rating: welcome.rating,
   caravan: { caravan: welcome.caravan },
+  sky: welcome.sky,
+  voyage: {
+    zoneId: "voyage:1",
+    to: { kind: "drift", id: "d3" },
+    length: 120,
+    width: 24,
+    riders: ["a", "b"],
+    clouds: [{ x: 6, at: 30, w: 4, len: 6 }],
+    pockets: [{ x: 12, at: 60 }],
+    caught: [],
+  },
+  pocket: { zoneId: "voyage:1", index: 0 },
+  landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
+  islandNews: { kind: "landmark", island: "island.mushroom_hollow", landmark: "old_cap" },
   service: { service: "service.hazel.recipe_of_day", items: ["item.turnip_soup"] },
   jobs: { list: welcome.jobs },
   requests: {
@@ -879,8 +907,11 @@ describe("refusal reasons (7.4)", () => {
       "cart_full",
       "not_coupled",
       "no_line",
+      "no_dock",
+      "not_discovered",
+      "outpost",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(73);
+    expect(RejectReasonSchema.options).toHaveLength(76);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }

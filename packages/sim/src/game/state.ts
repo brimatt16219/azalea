@@ -124,7 +124,12 @@ export interface VoyageState {
   readonly length: number;
   /** -1 to 1, from the helmsman's stick. */
   readonly steer: number;
-  readonly clouds: readonly { readonly x: number; readonly at: number; readonly w: number; readonly len: number }[];
+  readonly clouds: readonly {
+    readonly x: number;
+    readonly at: number;
+    readonly w: number;
+    readonly len: number;
+  }[];
   readonly pockets: readonly { readonly x: number; readonly at: number }[];
   /** Pockets already caught, by index. */
   readonly caught: readonly number[];
@@ -1688,6 +1693,8 @@ export type GameEvent =
       readonly to: Destination;
       readonly zoneId: string;
       readonly found: boolean;
+      /** Who was aboard. */
+      readonly riders: readonly string[];
     }
   /** A waystone woke (5.6). */
   | { readonly type: "waystone"; readonly zoneId: string; readonly island: string | null }
@@ -1699,7 +1706,12 @@ export type GameEvent =
       readonly landmark: string;
     }
   /** A drifting island came into home's region, or left (5.7). */
-  | { readonly type: "drifting"; readonly id: string; readonly kind: string; readonly region: string }
+  | {
+      readonly type: "drifting";
+      readonly id: string;
+      readonly kind: string;
+      readonly region: string;
+    }
   | { readonly type: "driftLeft"; readonly id: string }
   /** A zone's columns grew (the second Blooming), and the grid of plots moved by `shift`. */
   | {

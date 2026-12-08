@@ -64,7 +64,10 @@ function hashOf(text: string): number {
   return hash >>> 0;
 }
 
-function pickWeighted<T>(choices: readonly { of: T; weight: number }[], roll: number): T | undefined {
+function pickWeighted<T>(
+  choices: readonly { of: T; weight: number }[],
+  roll: number,
+): T | undefined {
   const total = choices.reduce((sum, one) => sum + one.weight, 0);
   if (total <= 0) return undefined;
   let at = roll * total;
@@ -269,10 +272,13 @@ function setOff(
     w: rng.int(3, 6),
     len: rng.int(4, 8),
   }));
-  const pockets = Array.from({ length: Math.max(1, Math.floor(length / rules.pocketEvery)) }, () => ({
-    x: across(2),
-    at: along(),
-  }));
+  const pockets = Array.from(
+    { length: Math.max(1, Math.floor(length / rules.pocketEvery)) },
+    () => ({
+      x: across(2),
+      at: along(),
+    }),
+  );
 
   const voyage: VoyageState = {
     to,
@@ -346,7 +352,10 @@ export function voyagesTick(draft: Draft): void {
     const region = draft.lookups.region(voyage.region);
     voyage.pockets.forEach((pocket, index) => {
       if (caught.includes(index)) return;
-      if (Math.abs(pocket.at - at) > rules.pocketReach || Math.abs(pocket.x - x) > rules.pocketReach) {
+      if (
+        Math.abs(pocket.at - at) > rules.pocketReach ||
+        Math.abs(pocket.x - x) > rules.pocketReach
+      ) {
         return;
       }
       caught.push(index);
@@ -433,7 +442,14 @@ function land(draft: Draft, zone: ZoneDraft, voyage: VoyageState): void {
   }
   draft.tally("voyages");
   if (found && to.kind === "island") draft.tally("islands_found");
-  draft.out.push({ type: "landed", from: zone.id, to, zoneId: arrive.zoneId, found });
+  draft.out.push({
+    type: "landed",
+    from: zone.id,
+    to,
+    zoneId: arrive.zoneId,
+    found,
+    riders: [...voyage.riders],
+  });
 }
 
 /**
@@ -443,6 +459,17 @@ function land(draft: Draft, zone: ZoneDraft, voyage: VoyageState): void {
  */
 export function landEmpty(draft: Draft, zone: ZoneDraft): void {
   if (zone.voyage) land(draft, zone, zone.voyage);
+}
+
+/**
+ * Voyages are saved only so their boats are never lost: on load, before
+ * anyone is back, each one lands at once (3.3).
+ */
+export function landStranded(draft: Draft): void {
+  for (const id of draft.zoneIds()) {
+    const zone = draft.zone(id);
+    if (zone?.voyage && draft.sortedPlayers(id).length === 0) landEmpty(draft, zone);
+  }
 }
 
 /** Where a boat coming home lands: at its own dock if it still stands empty, else at home's spawn. */
@@ -562,7 +589,12 @@ function setIsland(draft: Draft, id: string, change: Partial<IslandState>): void
 }
 
 /** `activate` on an island's waystone: it wakes for the world, once (5.6). */
-export function wakeWaystone(draft: Draft, zone: ZoneDraft, player: Player, entity: TileEntity): Outcome {
+export function wakeWaystone(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  entity: TileEntity,
+): Outcome {
   const fixture = entity.state.fixture;
   if (!fixture || fixture.look === "awake") return "not_allowed";
   zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look: "awake" } } });

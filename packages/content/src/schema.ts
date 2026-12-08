@@ -2669,7 +2669,12 @@ export const IslandDefSchema = z.strictObject({
     }),
   ),
   landmarks: z.array(
-    z.strictObject({ id: slug, name: StringKeySchema, at: z.tuple([cell, cell]), radius: z.number().positive() }),
+    z.strictObject({
+      id: slug,
+      name: StringKeySchema,
+      at: z.tuple([cell, cell]),
+      radius: z.number().positive(),
+    }),
   ),
   /** Its relic set (5.6): found once anyone holds one on the island. */
   relics: z.array(ItemIdSchema),

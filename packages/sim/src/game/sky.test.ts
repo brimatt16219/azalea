@@ -49,7 +49,11 @@ function isle(name: string, region: string, chart: [number, number]) {
       open: ["e"],
     }),
     room("secret", {
-      rows: [...Array.from({ length: 5 }, () => row()), row(".......C"), ...Array.from({ length: 5 }, () => row())],
+      rows: [
+        ...Array.from({ length: 5 }, () => row()),
+        row(".......C"),
+        ...Array.from({ length: 5 }, () => row()),
+      ],
       open: ["w", "e"],
       secret: true,
       chests: [{ at: [7, 5], items: [{ item: "item.feather_sash", count: 1 }] }],
@@ -161,7 +165,10 @@ function zone(world: World, id: string): ZoneState {
 
 /** Ticks until nobody named is still on a voyage. */
 function landAll(world: World, ...riders: string[]): void {
-  world.ticksUntil(() => riders.every((one) => !world.player(one).zoneId.startsWith("voyage:")), 2000);
+  world.ticksUntil(
+    () => riders.every((one) => !world.player(one).zoneId.startsWith("voyage:")),
+    2000,
+  );
 }
 
 describe("the sky-boat (test 229)", () => {
@@ -184,7 +191,8 @@ describe("the sky-boat (test 229)", () => {
   test("a voyage carries everyone aboard to an island, finds it, and drift goes to all", () => {
     const world = docked();
     for (const one of ["bo", "cy", "di"]) world.join(one, 3.5, 2.5);
-    for (const one of ["ada", "bo", "cy", "di"]) expect(world.act(one, board(DOCK))).toBeUndefined();
+    for (const one of ["ada", "bo", "cy", "di"])
+      expect(world.act(one, board(DOCK))).toBeUndefined();
     expect(world.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBeUndefined();
 
     const voyageId = world.player("ada").zoneId;
@@ -270,7 +278,10 @@ describe("the sky-boat (test 229)", () => {
     expect(world.act("ada", sail({ kind: "island", id: SHALLOW.island.id }))).toBe(
       "not_discovered",
     );
-    world.state = { ...world.state, flags: { ...world.state.flags, "charted.region.shallows": true } };
+    world.state = {
+      ...world.state,
+      flags: { ...world.state.flags, "charted.region.shallows": true },
+    };
     expect(world.act("ada", sail({ kind: "island", id: SHALLOW.island.id }))).toBeUndefined();
   });
 
@@ -341,9 +352,9 @@ describe("an island catches up (test 232)", () => {
   const plant = (world: World) => {
     world.patch("ada", {
       body: { ...world.player("ada").body, x: 11.5, y: 6.5, h: FEET },
-      inventory: world.player("ada").inventory.map((slot, i) =>
-        i === 1 ? { item: "item.sapling", count: 1 } : slot,
-      ),
+      inventory: world
+        .player("ada")
+        .inventory.map((slot, i) => (i === 1 ? { item: "item.sapling", count: 1 } : slot)),
     });
     expect(world.act("ada", place([12, 6, GROUND_Z + 1], 1))).toBeUndefined();
   };

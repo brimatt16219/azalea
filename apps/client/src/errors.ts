@@ -92,6 +92,9 @@ const END: Record<ConnectionEnd, StringKey> = {
   cart_full: "refuse.cartFull",
   not_coupled: "refuse.notCoupled",
   no_line: "refuse.noLine",
+  no_dock: "refuse.noDock",
+  not_discovered: "refuse.notDiscovered",
+  outpost: "refuse.outpost",
   left: "error.generic",
   lost: "error.offline",
 };
