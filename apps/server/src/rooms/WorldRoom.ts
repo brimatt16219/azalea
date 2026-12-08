@@ -72,6 +72,7 @@ const PLAYER_FIELDS = [
   "lastSeq",
   "woozy",
   "hearts",
+  "maxHearts",
   "line",
   "down",
   "statuses",

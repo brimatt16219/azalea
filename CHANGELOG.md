@@ -20,6 +20,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - The first Bloom asks for 8 kinds of crops or flowers grown, down from 10, both for the island to drift in and to bloom.
 - The Almanac claims every finished quest at once ("Claim all"), and a reward that does not fit waits for room in your bag. "What now?" can pin its whole list, and up to 10 quests can be pinned, in a list that scrolls. A chest's "Stack matching" puts everything in your bag (not your hotbar) that the chest already holds into it.
 - Long recipe lists (the workbench, stations and the bigger shops) have a search box and fold into groups: by hand, tools and gear, stations and storage, machines, furniture, blocks, farming, food and materials. The workbench lists what you can make by hand too. Looking up a thing groups its recipes under where each is made.
+- Every friend's name floats over them, and anyone's hearts show for a moment when they are hurt or healed. Quick chat lines stack over the speaker, three at most, so an earlier one stays readable, and each fades on its own.
 
 ## v0.4 Town
 

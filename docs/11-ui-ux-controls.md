@@ -42,6 +42,7 @@ A dedicated mode for comfortable construction, important on touch: grid overlay,
 - Bottom left: chat (fades when idle).
 - Context prompt near the target ("Sieve", "Talk to Fern").
 - Toast pills for item gains and losses, stacked and merged (Chrysanthemum style).
+- Over each player, from the head up: their name (our own only while someone else is here), their hearts for 3 seconds after their health changes (a new change restarts the time), then their chat lines, up to 3 stacked with the oldest on top, each fading on its own (D-167).
 
 ## Screens
 

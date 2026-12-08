@@ -279,6 +279,10 @@ export const balance = {
     /** How long a chat line floats over its speaker's head, at least, and more per character. */
     bubbleSec: 4,
     bubblePerCharSec: 0.05,
+    /** At most this many lines stack over one speaker, oldest on top (issue #173). */
+    bubbleStack: 3,
+    /** How long hearts show over a player after their health changes (issue #183). */
+    heartsOverHeadSec: 3,
     historyOnJoin: 50,
     keptLines: 200,
   },

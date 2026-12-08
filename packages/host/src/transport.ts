@@ -31,6 +31,8 @@ export interface SyncPlayer {
   readonly woozy: boolean;
   /** Hearts left, for friends to see. */
   readonly hearts: number;
+  /** The most hearts they can hold. */
+  readonly maxHearts: number;
   /** The fishing line and its bobber's cell, as the protocol's `lineCode` packs them. */
   readonly line: number;
   /** True while down in a fight, waiting for a friend (v0.4, 6.8). */

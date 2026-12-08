@@ -287,7 +287,7 @@ describe("the play store (11.4)", () => {
 
   test("someone coming or going shows in the chat log, never over a head", () => {
     const { mirror, state } = setup();
-    state().setHeads({ ben: { x: 10, y: 20 } });
+    state().setHeads({ ben: { x: 10, y: 20, name: "Ben", self: false } });
     const line = { from: { profileId: "ben", name: "Ben" }, text: "", ts: 1 };
     mirror.apply({ type: "chat", payload: { ...line, about: "join" } });
     expect(state().chat.map(chatText)).toEqual([en["ui.chat.joined"].replace("{name}", "Ben")]);
@@ -296,27 +296,51 @@ describe("the play store (11.4)", () => {
     expect(chatText(state().chat[1] ?? line)).toBe(en["ui.chat.left"].replace("{name}", "Ben"));
   });
 
-  test("a chat line floats over its speaker for a while, the newest one only", () => {
+  test("quick chat lines stack over their speaker, three at most, each fading on its own (issue #173)", () => {
     const { mirror, state } = setup();
     const say = (profileId: string, text: string) =>
       mirror.apply({
         type: "chat",
         payload: { from: { profileId, name: profileId }, text, ts: 1 },
       });
-    state().setHeads({ ada: { x: 10, y: 20 } });
-    expect(state().heads).toEqual({});
+    const ada = { x: 10, y: 20, name: "Ada", self: false };
+    state().setHeads({ ada });
+    expect(state().heads).toEqual({ ada });
     say("ada", "hello");
-    state().setHeads({ ada: { x: 10, y: 20 } });
-    expect(state().heads).toEqual({ ada: { x: 10, y: 20 } });
     vi.advanceTimersByTime(2000);
     say("ada", "over here!");
-    expect(state().bubbles["ada"]?.text).toBe("over here!");
-    // The first line's timer passing does not take down the second.
-    vi.advanceTimersByTime(3000);
-    expect(state().bubbles["ada"]?.text).toBe("over here!");
-    vi.advanceTimersByTime(5000);
+    expect(state().bubbles["ada"]?.map((one) => one.text)).toEqual(["hello", "over here!"]);
+    // The first line's timer takes only it; the second stays its own time.
+    vi.advanceTimersByTime(2500);
+    expect(state().bubbles["ada"]?.map((one) => one.text)).toEqual(["over here!"]);
+    say("ada", "three");
+    say("ada", "four");
+    expect(state().bubbles["ada"]?.map((one) => one.text)).toEqual(["over here!", "three", "four"]);
+    say("ada", "five");
+    expect(state().bubbles["ada"]?.map((one) => one.text)).toEqual(["three", "four", "five"]);
+    vi.advanceTimersByTime(6000);
     expect(state().bubbles).toEqual({});
-    expect(state().heads).toEqual({});
+  });
+
+  test("hearts float over a player after their health changes, and a new change restarts the time (issue #183)", () => {
+    const { state } = setup();
+    const ben = (hearts: number) => ({
+      ben: { x: 10, y: 20, name: "Ben", self: false, hearts, maxHearts: 5 },
+    });
+    state().setHeads(ben(5));
+    expect(state().heartsShown).toEqual({});
+    state().setHeads(ben(4));
+    expect(state().heartsShown).toEqual({ ben: true });
+    vi.advanceTimersByTime(2000);
+    state().setHeads(ben(5));
+    vi.advanceTimersByTime(2000);
+    expect(state().heartsShown).toEqual({ ben: true });
+    vi.advanceTimersByTime(1500);
+    expect(state().heartsShown).toEqual({});
+    // A frame that draws the same changes nothing in the store.
+    const before = state().heads;
+    state().setHeads(ben(5));
+    expect(state().heads).toBe(before);
   });
 
   test("the bar of something being made runs from the tick it began", () => {

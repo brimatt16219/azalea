@@ -2,6 +2,18 @@ import type { StringKey } from "@azalea/content";
 import type { Cell, Prompt } from "./game/aim";
 import type { PhotoFilter, PhotoFrame } from "./game/photo";
 
+/** A player's head on the screen, with what floats over it (issues #172, #183). */
+export interface Head {
+  x: number;
+  y: number;
+  name: string;
+  /** Our own character. */
+  self: boolean;
+  /** Whole hearts left and the most they can hold, when the host sends them. */
+  hearts?: number;
+  maxHearts?: number;
+}
+
 /**
  * Typed event bus between the Phaser layer and the React UI.
  * The UI never reads Phaser objects directly: the game emits events here,
@@ -59,7 +71,7 @@ export interface GameEvents extends Record<string, unknown> {
   /** Our own predicted position, each time it changes. */
   "world:moved": { x: number; y: number };
   /** Where each player's head is on the screen, in CSS pixels, every frame: chat bubbles float there. */
-  "world:heads": { heads: Record<string, { x: number; y: number }> };
+  "world:heads": { heads: Record<string, Head> };
   "world:station": { cell: Cell; station: string };
   /** The player used a notice board. The UI opens it (11.1). */
   "world:board": { cell: Cell };
