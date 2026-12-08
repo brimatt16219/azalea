@@ -632,6 +632,53 @@ describe("fishing (6.8)", () => {
     );
   });
 
+  test("the Works answer the use button: a crank turns, a handle pulls, a switch flips, a zipline rides", () => {
+    const at = { action: { kind: "interact", cell: { x: 3, y: 3, z: 9 } }, reject: null };
+    expect(resolve(world(standing("te.hand_crank")), actor(), GRASS).use).toMatchObject({
+      ...at,
+      action: { ...at.action, verb: "work" },
+      prompt: { key: "ui.prompt.crank" },
+    });
+    expect(resolve(world(standing("te.handle")), actor(), GRASS).use).toMatchObject({
+      action: { verb: "pull" },
+      prompt: { key: "ui.prompt.pull" },
+    });
+    const junction = (branch: boolean) =>
+      resolve(world(standing("te.track_junction", { facing: "e", branch })), actor(), GRASS).use;
+    expect(junction(false)).toMatchObject({
+      action: { verb: "activate" },
+      prompt: { key: "ui.prompt.switchBranch" },
+    });
+    expect(junction(true)?.prompt.key).toBe("ui.prompt.switchStraight");
+    expect(resolve(world(standing("te.zipline_post")), actor(), GRASS).use).toMatchObject({
+      action: { verb: "ride" },
+      prompt: { key: "ui.prompt.zipline" },
+    });
+  });
+
+  test("glue in hand glues the piece on a top or the block pointed at, or takes it off again", () => {
+    const glue = actor(stack("item.glue"));
+    // A bare top: the block itself.
+    expect(resolve(world(), glue, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "glue", cell: { x: 3, y: 3, z: 8 } },
+      prompt: { key: "ui.prompt.glue" },
+    });
+    // A piece standing on it is glued in its place.
+    expect(resolve(world(standing("te.hand_crank")), glue, GRASS).use?.action).toMatchObject({
+      cell: { x: 3, y: 3, z: 9 },
+    });
+    // A cell some base already holds loses its glue.
+    const piston = {
+      def: "te.piston",
+      x: 4,
+      y: 3,
+      z: 9,
+      state: { facing: "w" as const, contraption: { glued: [{ x: 3, y: 3, z: 8 }], out: 0 } },
+    };
+    expect(resolve(world(piston), glue, GRASS).use?.prompt.key).toBe("ui.prompt.unglue");
+    expect(resolve(world(), glue, { kind: "sky", x: 9, py: 40 }).use).toBeNull();
+  });
+
   test("a rod casts into water and off the edge, and nowhere else", () => {
     expect(resolve(pond(), actor(rod), GRASS).use).toMatchObject({
       action: { kind: "cast", cell: { x: 3, y: 3, z: 8 } },

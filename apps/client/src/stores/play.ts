@@ -26,14 +26,14 @@ import type {
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { gameBus } from "../bus";
+import { gameBus, type RideView } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { PhotoFilter, PhotoFrame } from "../game/photo";
 import { villagerCell } from "../game/villagers";
 import type { BuildState, Device } from "../input/hub";
 import type { StickView } from "../input/touch";
-import { FIRST_SKY, type Sky } from "../net/GameConnection";
+import { FIRST_SKY, type Sky, type SyncedCart } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import {
   lookups,
@@ -62,6 +62,14 @@ export type ServiceExtra = Omit<
 /** One dev tool (D-086), without the seq the store adds. */
 export type DevCommand = DevPayload extends infer P
   ? P extends DevPayload
+    ? Omit<P, "seq">
+    : never
+  : never;
+
+/** The `cart` message, and what it asks without the seq the store adds. */
+type CartMessage = Extract<ClientMessage, { type: "cart" }>["payload"];
+export type CartPayload = CartMessage extends infer P
+  ? P extends CartMessage
     ? Omit<P, "seq">
     : never
   : never;
@@ -120,7 +128,9 @@ export type PlayPanel =
   /** A pet basket's choice, or our pet to name (call 24): `slot` is the basket, null once adopted. */
   | { kind: "pet"; slot: number | null }
   /** The pup's bag, open like a chest (5.9). */
-  | { kind: "pupBag" };
+  | { kind: "pupBag" }
+  /** A cart and what can be done with it (v0.5, 5.4). */
+  | { kind: "cart"; cart: number };
 
 /** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
 export type Wardrobe = Omit<
@@ -333,6 +343,15 @@ export interface PlayState {
   aim: { layer: number; rise: number } | null;
   device: Device;
   stick: StickView | null;
+  /** The cart we ride, for its HUD (v0.5, 11.1). */
+  ride: RideView | null;
+  /** The zone's carts, as of the latest patch (5.4). */
+  carts: readonly SyncedCart[];
+  setRide(ride: RideView | null): void;
+  /** Does something with a cart: board, leave, couple, uncouple or push (5.4). */
+  cartOp(op: CartPayload): void;
+  /** A verb at a cart's cell: wind it by hand, put the stack in hand into it, pick it up. */
+  cartVerb(verb: "work" | "deposit" | "collect", cell: Cell): void;
   /** Build mode as the action layer has it (11.2), for the toolbar. */
   build: BuildState;
   /** A touch stroke waiting for its tick: how many cells it covers. */
@@ -581,6 +600,8 @@ const rest = {
   note: null,
   aim: null,
   stick: null,
+  ride: null,
+  carts: [],
 } as const satisfies Partial<PlayState>;
 
 /**
@@ -1464,6 +1485,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             ) {
               set({ sky });
             }
+            // Carts change as they roll: only a screen about one needs them every patch.
+            const carts = snapshot.carts ?? [];
+            if (get().panel?.kind === "cart" || carts.length !== get().carts.length) set({ carts });
             const me = snapshot.players.find((player) => player.sessionId === next.sessionId);
             const lying = me !== undefined && PLAYER_ACTIONS[me.action] === "sleep";
             const woozy = me?.woozy ?? false;
@@ -1948,6 +1972,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       setBuild: (build) => set({ build }),
       setStroke: (stroke) => set({ stroke }),
       setStick: (stick) => set({ stick }),
+      setRide: (ride) => set({ ride }),
+      cartOp(op) {
+        if (!link) return;
+        link.send({ type: "cart", payload: { seq: link.nextSeq(), ...op } as CartMessage });
+      },
+      cartVerb(verb, cell) {
+        if (!link) return;
+        link.send({ type: "interact", payload: { seq: link.nextSeq(), verb, ...cell } });
+      },
       setHeads(heads) {
         // Every frame the scene says where heads are; only worth a render while a bubble shows.
         if (Object.keys(get().bubbles).length > 0) set({ heads });

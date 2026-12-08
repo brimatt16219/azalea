@@ -1839,6 +1839,7 @@ export const SPRITES = {
   "ui.fluid.molten@iron": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.fluid.molten@tin": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.fluid.water": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.glue": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.glyph.key": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.glyph.key_wide": { atlas: "atlas", size: [32, 16], anchor: [16, 8], frames: 1, frameMs: 0 },
   "ui.glyph.mouse_left": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

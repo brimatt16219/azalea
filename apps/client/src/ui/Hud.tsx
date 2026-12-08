@@ -9,6 +9,7 @@ import { BuildBar, BuildToggle } from "./BuildBar";
 import { ChatBubbles } from "./ChatBubbles";
 import { chatText } from "./chatLine";
 import { CraftGame } from "./CraftGame";
+import { CartBar } from "./CartScreens";
 import { FishingBar } from "./FishingBar";
 import { objectiveLines, waitingClaims } from "./almanac";
 import { Button } from "./controls";
@@ -441,6 +442,7 @@ export function Hud() {
         </div>
         <ActivityBar />
         <FishingBar />
+        <CartBar />
         <CraftGame />
         <BuildBar side={false} />
         <WeaponBars />

@@ -258,6 +258,31 @@ export const DEV_KITS: readonly DevKit[] = [
     quests: hearthCapstone ? [hearthCapstone] : [],
   },
   {
+    id: "works",
+    label: "Gale: glue, a piston, track and carts",
+    flags: ["bloom.1", "bloom.2"],
+    // Enough track for a loop with a junction, a train of three and a lift (acceptance 223 to 228).
+    items: [
+      { item: "item.hand_crank", count: 1 },
+      { item: "item.shaft", count: 8 },
+      { item: "item.piston", count: 1 },
+      { item: "item.piston_pole", count: 2 },
+      { item: "item.handle", count: 2 },
+      { item: "item.glue", count: 1 },
+      { item: "item.track_straight", count: 48 },
+      { item: "item.track_curve", count: 8 },
+      { item: "item.track_junction", count: 1 },
+      { item: "item.track_booster", count: 2 },
+      { item: "item.track_buffer", count: 2 },
+      { item: "item.engine_cart", count: 1 },
+      { item: "item.rider_cart", count: 1 },
+      { item: "item.cargo_cart", count: 1 },
+      { item: "item.hand_cart", count: 1 },
+      { item: "item.winder", count: 1 },
+      { item: "item.zipline_post", count: 2 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

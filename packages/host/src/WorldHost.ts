@@ -406,7 +406,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
-  const { facing, torque, store, belt, contraption } = entity.state;
+  const { facing, branch, torque, store, belt, contraption } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -470,6 +470,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(dye ? { dye } : {}),
       // Torque (v0.5): the way a belt faces, its share, a flywheel's fill and what a belt carries.
       ...(facing ? { facing } : {}),
+      ...(branch ? { branch } : {}),
       ...(torque ? { torque: { share: Math.min(1, Math.max(0, torque.share)) } } : {}),
       ...(store ? { store: { stored: Math.max(0, store.stored), rate: store.rate } } : {}),
       ...(belt

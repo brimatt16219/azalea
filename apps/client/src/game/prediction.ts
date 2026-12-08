@@ -101,6 +101,8 @@ export interface Prediction {
   reconcile(host: HostPosition, view: ZoneView): boolean;
   /** The world changed around us: drop to whatever is under our feet now, as the host does. */
   settle(view: ZoneView): void;
+  /** Something carries us (a cart, v0.5 5.4): the body is put where it is, with nothing sent. */
+  place(x: number, y: number, h: number): void;
 }
 
 /** A roll under way and its cooldown, kept when the host moves us: it sends only where we are. */
@@ -222,6 +224,12 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
 
     settle(view) {
       body = settleBody(body, view, config);
+    },
+
+    place(x, y, h) {
+      previous = body;
+      body = { ...body, x, y, h: Math.round(h), fallMs: 0 };
+      pending = [];
     },
   };
 }

@@ -693,6 +693,8 @@ export const PublicTileEntitySchema = z.strictObject({
     draughts: DraughtsSchema.optional(),
     /** The way a belt, a funnel or a splitter faces (v0.5, 6.2). */
     facing: z.enum(FACINGS).optional(),
+    /** A junction's switch: true sends carts down its branch (v0.5, 5.4). */
+    branch: z.boolean().optional(),
     /** The share of Torque a piece has, 0 to 1: how fast a machine runs or a belt moves (6.1). */
     torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /** A flywheel: TU-seconds held, and how fast it fills (above 0) or runs out. */

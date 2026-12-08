@@ -10,6 +10,8 @@ import {
   type RejectReason,
 } from "@azalea/protocol";
 import {
+  EMPTY_GRID,
+  SIM_TICK_MS,
   ZONE_LAYERS,
   blockAt,
   cellKey,
@@ -18,6 +20,7 @@ import {
   inReach,
   moveConfig,
   plotOrigin,
+  setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
@@ -29,7 +32,7 @@ import {
   type InputAction,
   type InputHub,
 } from "../input/hub";
-import type { RoomSnapshot, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
+import type { RoomSnapshot, SyncedCart, SyncedPlayer, SyncedVillager } from "../net/GameConnection";
 import type { WorldLink } from "../net/WorldLink";
 import {
   chunkRows,
@@ -44,6 +47,7 @@ import { seasonOfDay } from "../ui/days";
 import { skyBands } from "./sky";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
+import { CartLayer, TrainPrediction, cartLook, cartOf, mirrorTrack, nextSwitch } from "./carts";
 import { burstScale, calmSpots, shotFlightMs, slashLook, swingKind } from "./fightLooks";
 import {
   footLayer,
@@ -125,6 +129,7 @@ import {
   TILE,
   WATER_DROP,
   buildStrip,
+  cellFaces,
   floorPy,
   entityDepth,
   faceAt,
@@ -138,6 +143,31 @@ import {
 } from "./strips";
 
 export const WORLD_SCENE = "world";
+
+/** The mark on a glued cell while glue is in hand (5.3). */
+const GLUE_MARK = "ui.glue";
+
+/** One face or piece lifted by a moving contraption, placed from its cell. */
+interface MoverPiece {
+  image: Phaser.GameObjects.Image;
+  cell: { x: number; y: number; z: number };
+  /** Its offset from the top left of its cell's top face, in pixels. */
+  dpx: number;
+  dpy: number;
+  entity?: true;
+}
+
+/** A contraption's move as drawn: its step or turn, its ticks, and what it lifted. */
+interface Mover {
+  dx: number;
+  dy: number;
+  dz: number;
+  turn: -1 | 0 | 1;
+  startTick: number;
+  endTick: number;
+  base: { x: number; y: number; z: number };
+  pieces: MoverPiece[];
+}
 
 export interface WorldSceneData {
   link: WorldLink;
@@ -389,6 +419,19 @@ export class WorldScene extends Phaser.Scene {
   /** Creatures, their wind-ups and the numbers of a fight (11.1). */
   private creatures: CreatureLayer | null = null;
   private critters: CritterLayer | null = null;
+  /** Carts on track (v0.5, 5.4), the one we sit in, and our own train run ahead while we drive. */
+  private carts: CartLayer | null = null;
+  private seat: SyncedCart | null = null;
+  private train: TrainPrediction | null = null;
+  private throttle = 0;
+  private rideTold = "";
+  /** Contraptions moving now (v0.5, 6.3): what each lifted, drawn sliding or turning, by base key. */
+  private movers = new Map<string, Mover>();
+  /** Contraption bases in the zone, by key, for the glue marks. */
+  private bases = new Set<string>();
+  private glueMarks: Phaser.GameObjects.Image[] = [];
+  /** The tick of the latest patch and when it came, to tell the host's tick between patches. */
+  private heard = { tick: 0, atMs: 0 };
   /** The dungeon floor we were last told to be on, for the HUD's keys and map. */
   private floorTold: number | null = null;
   /** A roll was pressed and waits for the next step of our body. */
@@ -475,6 +518,13 @@ export class WorldScene extends Phaser.Scene {
     this.entities = new Map();
     this.drops = new Map();
     this.others = new Map();
+    this.movers = new Map();
+    this.bases = new Set();
+    this.glueMarks = [];
+    this.seat = null;
+    this.train = null;
+    this.throttle = 0;
+    this.rideTold = "";
     this.self = null;
     this.prediction = null;
     this.backlogMs = 0;
@@ -504,6 +554,15 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => {
       critters.destroy();
       this.critters = null;
+    });
+    const carts = new CartLayer(this, ATLAS);
+    this.carts = carts;
+    this.cleanups.push(() => {
+      carts.destroy();
+      this.carts = null;
+      this.seat = null;
+      this.train = null;
+      gameBus.emit("world:ride", { ride: null });
     });
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
@@ -616,6 +675,13 @@ export class WorldScene extends Phaser.Scene {
     this.drawVillagers(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
     this.critters?.draw(this.time.now, timeMs);
+    this.carts?.draw(this.trackNow(), this.time.now);
+    this.drawMovers();
+    this.drawGlue();
+    if (!this.seat && this.rideTold !== "") {
+      this.rideTold = "";
+      gameBus.emit("world:ride", { ride: null });
+    }
     this.markDown(timeMs);
     this.drawLines(timeMs);
     this.drawDrops(timeMs);
@@ -756,7 +822,10 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "tileEntities":
         this.markRising(change.cells);
-        for (const cell of change.cells) this.syncEntity(cell);
+        for (const cell of change.cells) {
+          this.syncEntity(cell);
+          this.syncMover(cell);
+        }
         return;
       case "almanac":
         // A capstone done: the Azalea is ready.
@@ -816,7 +885,10 @@ export class WorldScene extends Phaser.Scene {
       if (chunkCoord(x) === cx && chunkCoord(y) === cy) this.syncEntity({ x, y, z });
     }
     for (const entity of this.link.mirror.tileEntities.values()) {
-      if (chunkCoord(entity.x) === cx && chunkCoord(entity.y) === cy) this.syncEntity(entity);
+      if (chunkCoord(entity.x) === cx && chunkCoord(entity.y) === cy) {
+        this.syncEntity(entity);
+        this.syncMover(entity);
+      }
     }
   }
 
@@ -1015,6 +1087,8 @@ export class WorldScene extends Phaser.Scene {
 
   private onSnapshot(snapshot: RoomSnapshot): void {
     const now = this.time.now;
+    this.heard = { tick: snapshot.tick, atMs: now };
+    this.onCarts(snapshot, now);
     const seen = new Set<string>();
     for (const player of snapshot.players) {
       seen.add(player.sessionId);
@@ -1084,7 +1158,83 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.self.latest = player;
+    // In a cart the cart carries us: the host moves our body and we follow the cart.
+    if (this.seat) return;
     this.prediction.reconcile(host, this.link.mirror.view);
+  }
+
+  /** The zone's carts (5.4): drawn between patches, and the one we sit in, if any. */
+  private onCarts(snapshot: RoomSnapshot, now: number): void {
+    const carts = snapshot.carts ?? [];
+    this.carts?.sync(carts, now);
+    const me = snapshot.players.find((one) => one.sessionId === this.link.sessionId)?.profileId;
+    const seat = me ? (carts.find((cart) => cart.riders.includes(me)) ?? null) : null;
+    if (this.seat && !seat && this.prediction && this.self) {
+      // Off again: the host stood us beside the cart, so start from its word.
+      const { x, y, h } = this.self.latest;
+      this.prediction.reconcile(
+        { x, y, h, lastSeq: this.self.latest.lastSeq, falling: false },
+        this.link.mirror.view,
+      );
+    }
+    this.seat = seat;
+    // An engine's first rider drives it, and runs the train ahead (D-160).
+    const driving =
+      seat !== null && seat.riders[0] === me && cartLook(seat.item)?.cart === "engine";
+    if (!driving) {
+      this.train = null;
+      this.throttle = 0;
+      return;
+    }
+    if (!this.train || this.train.train[0]?.id !== seat.id)
+      this.train = new TrainPrediction(seat.id);
+    this.train.reconcile(this.trackNow(), carts);
+  }
+
+  private trackNow() {
+    const { mirror } = this.link;
+    return mirrorTrack(mirror.tileEntities, mirror.bounds);
+  }
+
+  /**
+   * One input step in a cart: the driver's lever (up is forward) goes to the
+   * host when it changes and moves our train ahead; whoever rides is drawn
+   * where their cart is.
+   */
+  private stepSeated(held: HeldInput, seat: SyncedCart): void {
+    if (!this.prediction) return;
+    const view = this.trackNow();
+    const carts = this.link.snapshot()?.carts ?? [];
+    if (this.train) {
+      const throttle = held.dy < 0 ? 1 : held.dy > 0 ? -1 : 0;
+      if (throttle !== this.throttle) {
+        this.throttle = throttle;
+        this.link.send({
+          type: "cart",
+          payload: { seq: this.link.nextSeq(), op: "drive", throttle },
+        });
+      }
+      this.train.step(view, throttle, carts);
+      this.carts?.predict(view, this.train.train);
+    } else this.carts?.predict(view, []);
+    const spot = this.carts?.spotOf(seat.id, this.time.now);
+    if (spot) this.prediction.place(spot.x, spot.y, spot.h);
+    // The cart HUD (11.1): speed, an engine's wind and the next junction's switch.
+    const cart = this.train?.train[0] ?? cartOf(seat);
+    const engine = cartLook(seat.item)?.cart === "engine";
+    const ride = {
+      cart: seat.id,
+      item: seat.item,
+      driver: this.train !== null,
+      speed: Math.round(cart.speed * 10) / 10,
+      wind: engine ? Math.round((100 * cart.wind) / balance.carts.spring) : null,
+      next: nextSwitch(view, cart),
+    };
+    const told = JSON.stringify(ride);
+    if (told !== this.rideTold) {
+      this.rideTold = told;
+      gameBus.emit("world:ride", { ride });
+    }
   }
 
   /**
@@ -1162,6 +1312,10 @@ export class WorldScene extends Phaser.Scene {
       const held: HeldInput = this.photo
         ? { ...this.hub.held(), dx: 0, dy: 0, leap: false }
         : this.hub.held();
+      if (this.seat) {
+        this.stepSeated(held, this.seat);
+        continue;
+      }
       // The same rule the host uses, so everyone sees us face the same way.
       if (held.dx !== 0 || held.dy !== 0) {
         this.facing = held.dx < 0 ? "left" : held.dx > 0 ? "right" : held.dy < 0 ? "up" : "down";
@@ -2235,8 +2389,23 @@ export class WorldScene extends Phaser.Scene {
       pick,
       this.layerShift,
     );
+    // In a cart the button gets us off, wherever the aim is (11.1).
+    if (this.seat) {
+      const { px, py } = worldToPixel(body.x, body.y, body.h);
+      return {
+        break: null,
+        note: null,
+        use: {
+          action: { kind: "cart", op: "leave", cart: this.seat.id, cell: this.cellOf(body) },
+          px,
+          py,
+          reject: null,
+          prompt: { key: "ui.prompt.leaveCart" },
+        },
+      };
+    }
     const villager = this.villagerAimed(pick);
-    if (!villager) return this.animalAimed(pick, body, target);
+    if (!villager) return this.animalAimed(pick, body, this.cartAimed(pick, body, target));
     const cell = villagerCell(villager);
     if (!inReach(body, cell.x, cell.y, cell.z, config)) return target;
     const def = villagerDef(villager.id);
@@ -2304,6 +2473,161 @@ export class WorldScene extends Phaser.Scene {
             : { key: "ui.prompt.pet", vars: { name } },
       },
     };
+  }
+
+  /** The host's tick now, worked out from the latest patch. */
+  private tickNow(): number {
+    return this.heard.tick + (this.time.now - this.heard.atMs) / SIM_TICK_MS;
+  }
+
+  /**
+   * A contraption base changed (6.3): a move that started gets what it lifted
+   * drawn on its way, and one that ended lets the blocks it laid down show.
+   */
+  private syncMover({ x, y, z }: CellRef): void {
+    const key = cellKey(x, y, z);
+    const contraption = this.link.mirror.tileEntities.get(key)?.state.contraption;
+    if (contraption) this.bases.add(key);
+    else this.bases.delete(key);
+    const moving = contraption?.moving;
+    const had = this.movers.get(key);
+    if (had && (!moving || had.startTick !== moving.startTick)) {
+      for (const piece of had.pieces) piece.image.destroy();
+      this.movers.delete(key);
+    }
+    if (!moving || this.movers.has(key)) return;
+    const table = lookups.blockTable;
+    const grid = setBlocks(
+      EMPTY_GRID,
+      moving.cells.flatMap((cell) =>
+        cell.block ? [{ x: cell.x, y: cell.y, z: cell.z, block: table.numberOf(cell.block) }] : [],
+      ),
+    );
+    const pieces: MoverPiece[] = [];
+    for (const cell of moving.cells) {
+      if (cell.block) {
+        for (const face of cellFaces(grid, table, cell.x, cell.y, cell.z)) {
+          if (face.kind === "shade") continue;
+          const image = this.add
+            .image(face.px, face.py, ATLAS, this.piece(face.frame))
+            .setOrigin(0, 0)
+            .setAlpha(face.alpha ?? 1);
+          pieces.push({
+            image,
+            cell,
+            dpx: face.px - cell.x * TILE,
+            dpy: face.py - topPy(cell.y, cell.z),
+          });
+        }
+      }
+      const def = cell.entity ? lookups.tileEntityDef(cell.entity.def) : undefined;
+      if (def && cell.entity) {
+        const state = cell.entity.facing ? { facing: cell.entity.facing } : {};
+        const sprite = tileEntityLook(def, state).sprite;
+        const image = this.add.image(0, 0, ATLAS, frameAt(sprite, this.time.now)).setOrigin(0.5, 1);
+        pieces.push({
+          image,
+          cell,
+          dpx: TILE / 2,
+          dpy: floorPy(cell.y, cell.z) - topPy(cell.y, cell.z),
+          entity: true,
+        });
+      }
+    }
+    this.movers.set(key, { ...moving, base: { x, y, z }, pieces });
+  }
+
+  /** Each lifted cell on its way: slid by the move's step, or turned a quarter about its base. */
+  private drawMovers(): void {
+    if (this.movers.size === 0) return;
+    const tick = this.tickNow();
+    for (const mover of this.movers.values()) {
+      const span = Math.max(1, mover.endTick - mover.startTick);
+      const p = Math.min(1, Math.max(0, (tick - mover.startTick) / span));
+      const angle = (mover.turn * Math.PI * p) / 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      for (const piece of mover.pieces) {
+        const { cell } = piece;
+        let x = cell.x + mover.dx * p;
+        let y = cell.y + mover.dy * p;
+        const z = cell.z + mover.dz * p;
+        if (mover.turn !== 0) {
+          const ox = cell.x - mover.base.x;
+          const oy = cell.y - mover.base.y;
+          x = mover.base.x + ox * cos - oy * sin;
+          y = mover.base.y + ox * sin + oy * cos;
+        }
+        const px = Math.round(x * TILE + piece.dpx);
+        const py = Math.round(topPy(y, z) + piece.dpy);
+        piece.image
+          .setPosition(px, py)
+          .setDepth(entityDepth(y + (piece.entity ? 0.5 : 0.99), 2 * z));
+      }
+    }
+  }
+
+  /**
+   * Glue in hand (5.3): every glued cell of the zone is marked, so it is
+   * plain what moves with what. Marks are kept in a pool.
+   */
+  private drawGlue(): void {
+    const held = this.link.mirror.inventory[this.link.mirror.selected];
+    const showing =
+      held !== null && held !== undefined && lookups.item(held.item)?.use?.kind === "glue";
+    let used = 0;
+    if (showing && this.textures.get(ATLAS).has(GLUE_MARK)) {
+      const { grid, tileEntities } = this.link.mirror;
+      for (const key of this.bases) {
+        const glued = tileEntities.get(key)?.state.contraption?.glued ?? [];
+        for (const cell of glued) {
+          const solid = blockAt(grid, cell.x, cell.y, cell.z) !== 0;
+          const py = solid ? topPy(cell.y, cell.z) : topPy(cell.y, cell.z - 1);
+          let mark = this.glueMarks[used];
+          if (!mark) {
+            mark = this.add.image(0, 0, ATLAS, GLUE_MARK).setOrigin(0, 0).setAlpha(0.85);
+            this.glueMarks.push(mark);
+          }
+          mark
+            .setVisible(true)
+            .setPosition(cell.x * TILE, py)
+            .setDepth(entityDepth(cell.y + 0.99, 2 * cell.z + 1));
+          used++;
+        }
+      }
+    }
+    for (let i = used; i < this.glueMarks.length; i++) this.glueMarks[i]?.setVisible(false);
+  }
+
+  /** A cart the aim rests on (5.4): the button opens what can be done with it. */
+  private cartAimed(
+    pick: Pick,
+    body: { x: number; y: number; h: number },
+    target: Target | null,
+  ): Target | null {
+    if (!this.carts || pick.kind === "sky") return target;
+    const y = pick.kind === "front" ? pick.y + 1 : pick.y;
+    const cart = this.carts.cartAt(pick.x, y, Math.floor(body.h / 2), this.time.now);
+    if (!cart) return target;
+    const cell = { x: cart.cx, y: cart.cy, z: cart.cz };
+    const at = this.carts.spotOf(cart.id, this.time.now) ?? cart;
+    const { px, py } = worldToPixel(at.x, at.y, at.h);
+    const name = en[lookups.item(cart.item)?.name as StringKey] ?? cart.item;
+    return {
+      break: null,
+      note: null,
+      use: {
+        action: { kind: "cart", op: "menu", cart: cart.id, cell },
+        px,
+        py,
+        reject: inReach(body, cell.x, cell.y, cell.z, config) ? null : "too_far",
+        prompt: { key: "ui.prompt.cart", vars: { name } },
+      },
+    };
+  }
+
+  private cellOf(body: { x: number; y: number; h: number }) {
+    return { x: Math.floor(body.x), y: Math.floor(body.y), z: Math.floor(body.h / 2) };
   }
 
   /** The season the world is in: seasons turn every `daysPerSeason` days, and the year goes round. */
@@ -2554,6 +2878,11 @@ export class WorldScene extends Phaser.Scene {
       }
       case "cast":
         this.link.send({ type: "cast", payload: { seq, ...use.action.cell } });
+        return;
+      case "cart":
+        if (use.action.op === "leave") {
+          this.link.send({ type: "cart", payload: { seq, op: "leave" } });
+        } else gameBus.emit("world:cart", { cart: use.action.cart });
         return;
       case "fire":
         this.link.send({

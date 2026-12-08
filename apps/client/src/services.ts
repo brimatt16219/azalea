@@ -1,3 +1,4 @@
+import type { ClientMessage } from "@azalea/protocol";
 import { blockAt, cellKey } from "@azalea/sim";
 import { useStore } from "zustand";
 import { gameBus } from "./bus";
@@ -156,6 +157,8 @@ globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
 });
 gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
+gameBus.on("world:cart", ({ cart }) => play().open({ kind: "cart", cart }));
+gameBus.on("world:ride", ({ ride }) => play().setRide(ride));
 gameBus.on("world:moveSite", ({ cell, rotation }) => play().placeMovedSite(cell, rotation));
 
 /**
@@ -245,6 +248,21 @@ if (import.meta.env.DEV) {
       effect(sprite: string, x: number, y: number, z: number, hold?: number): void {
         // With `hold` it stays on that frame for a few seconds, for a screenshot.
         gameBus.emit("dev:effect", { sprite, x, y, z, ...(hold === undefined ? {} : { hold }) });
+      },
+      /** Sends a message as this client, with the next seq (to set up a scene quickly). */
+      send(type: string, payload: Record<string, unknown> = {}): void {
+        const link = worldViewStore.getState().link;
+        if (!link) return;
+        link.send({ type, payload: { seq: link.nextSeq(), ...payload } } as ClientMessage);
+      },
+      /** The bag as this client knows it, slot by slot. */
+      inventory(): (string | null)[] {
+        const link = worldViewStore.getState().link;
+        return link ? link.mirror.inventory.map((stack) => stack?.item ?? null) : [];
+      },
+      /** The zone's carts, as of the latest patch. */
+      carts(): unknown[] {
+        return worldViewStore.getState().link?.snapshot()?.carts ?? [];
       },
       /** The color of the hour over the world, and how many lights glow in view. */
       light(): { ambient: number; lights: number } | null {
