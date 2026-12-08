@@ -2,8 +2,9 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
-## Unreleased (v0.5 Gale)
+## v0.5 Gale
 
+- Gale can be finished alone, and one player was scripted from the second petal to the third: a sieve line on a windmill, a piston, the sky-boat to the Ancient Ruins (explored whole, Fennick freed), Dune Atoll and Frost Spire (Tansy freed), home sailed through three skies, and the Gale Roost to the Squall Matron with Assist off. A weapon or an accessory you wear now counts as held for the Almanac, so "A wind in hand" completes with the blade already equipped (it used to wait until you took it off).
 - Torque, the first machines (the pieces only for now, they start turning in the next update): a hand crank, a windmill bearing with sails, a waterwheel, shafts, gearboxes and a flywheel, and an auto-sieve, auto-hammer, press, crusher, saw and fan to run on them, with belts, funnels, splitters and a weather vane. All open with the second Blooming. Ember the tinkerer is on the way, the Almanac gains a Gale tab with its Wind chapter, and four new skills are listed: Engineering, Exploration, Husbandry and Friendship.
 - Torque turns now. A crank turned by hand, a windmill on the wind or a waterwheel beside water drives the machines joined to it, at full speed when there is enough and slower when there is not, and a flywheel saves what is spare for later. Belts carry things (and you) along, funnels fill and empty chests and machines, splitters share left and right, and machines keep working while the world is away. Each day has a wind now, and a weather vane tells the next three days of weather and wind. The four new skills grow: Engineering from building and cranking, Exploration from new dungeon rooms, Husbandry from caring for animals, Friendship from time with villagers.
 - You can see Torque at work: shafts, gearboxes and sources turn while their network has power, belts point the way they carry and show what rides them, a machine's screen says how fast it turns or that it waits for Torque, and the clock shows the day's wind and, with a weather vane, the next three days.

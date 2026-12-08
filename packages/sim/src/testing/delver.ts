@@ -1,4 +1,15 @@
-import { GROUND_Z, balance, type DungeonDef, type PlacedRoom } from "@azalea/content";
+import {
+  BEAM_WAYS,
+  GROUND_Z,
+  balance,
+  statueWay,
+  traceBeam,
+  type BeamCell,
+  type BeamWay,
+  type DungeonDef,
+  type IslandDef,
+  type PlacedRoom,
+} from "@azalea/content";
 import { roomAt, roomsOf } from "../game/dungeons";
 import type { Creature, Player, ZoneState } from "../game/state";
 import { blockAt } from "../world/grid";
@@ -52,6 +63,16 @@ interface DelverOptions {
   food?: readonly string[];
   /** How long one fight may take before the run stops, in ticks. */
   fightTicks?: number;
+  /** A sling (v0.5): rings bells, grows sockets, plugs vents and opens gates locked for an item. */
+  sling?: string;
+  /** A lantern (v0.5): lights braziers, wakes moss, melts ice pillars. The item when left out. */
+  lantern?: string;
+  /** How many tiles of gap a glide crosses (the Gust Cloak worn, D-195); none when left out. */
+  glide?: number;
+  /** The island this map is the surface and dungeon of (v0.5): its landmarks are walked to. */
+  island?: IslandDef;
+  /** The grappling hook (v0.5, 5.8): over a wall to a chest walled in, and back out. */
+  hook?: string;
 }
 
 type Cell = readonly [number, number];
@@ -62,6 +83,8 @@ export class Delver {
   readonly report: DelveReport = { ticks: 0, rolls: 0, downs: 0, eaten: 0, rooms: [] };
   private readonly used = new Set<string>();
   private readonly options: Required<DelverOptions>;
+  /** Rooms this run need not walk into (a captive's cell, a room shut for good). */
+  readonly skip = new Set<string>();
 
   constructor(
     readonly world: World,
@@ -76,6 +99,11 @@ export class Delver {
       pickaxe: options.pickaxe ?? "item.stone_pickaxe",
       food: options.food ?? [],
       fightTicks: options.fightTicks ?? 20 * 240,
+      sling: options.sling ?? "",
+      lantern: options.lantern ?? options.item ?? "",
+      glide: options.glide ?? 0,
+      island: options.island ?? (undefined as unknown as IslandDef),
+      hook: options.hook ?? "",
     };
   }
 
@@ -112,19 +140,88 @@ export class Delver {
     return defs.tileEntityDef(entity.def)?.blocksMovement !== true;
   }
 
-  /** Every cell the player's feet can reach from where they stand, and the cell itself first. */
+  /** Whether a cell's ground is ice (D-187): a step onto it slides on. */
+  private icy(x: number, y: number): boolean {
+    const ground = defs.blockTable.idOf(blockAt(this.zone().grid, x, y, GROUND_Z));
+    return ground !== undefined && defs.blockDef(ground)?.slippery === true;
+  }
+
+  /** A cell of open sky: no ground under it and nothing standing in it. */
+  private chasm(x: number, y: number): boolean {
+    const zone = this.zone();
+    return blockAt(zone.grid, x, y, GROUND_Z) === 0 && blockAt(zone.grid, x, y, Z) === 0;
+  }
+
+  /**
+   * Where a step from a cell one way ends: on the next cell, or slid on over
+   * ice to where the slide stops (D-187), or across a gap a glide crosses
+   * (D-195). Undefined when the way is shut.
+   */
+  private stepFrom(cell: Cell, dx: number, dy: number): Cell | undefined {
+    let next: Cell = [cell[0] + dx, cell[1] + dy];
+    if (this.standable(...next)) {
+      while (this.icy(...next) && this.standable(next[0] + dx, next[1] + dy)) {
+        next = [next[0] + dx, next[1] + dy];
+      }
+      return next;
+    }
+    const glide = this.options.glide;
+    if (glide <= 0 || !this.chasm(...next)) return undefined;
+    for (let k = 2; k <= glide + 1; k++) {
+      const there: Cell = [cell[0] + dx * k, cell[1] + dy * k];
+      if (this.standable(...there)) return there;
+      if (!this.chasm(...there)) return undefined;
+    }
+    return undefined;
+  }
+
+  /** The last reach worked out, kept while nothing in the zone has changed. */
+  private reached?: {
+    grid: unknown;
+    entities: unknown;
+    glide: number;
+    cells: Map<string, Cell>;
+  };
+
+  /**
+   * Every cell the player's feet can reach from where they stand. Kept while
+   * the zone's blocks and pieces are the same and the player is still in it.
+   */
   reach(): Map<string, Cell> {
     const { x, y } = this.me.body;
     const start: Cell = [Math.floor(x), Math.floor(y)];
-    const seen = new Map<string, Cell>([[key(...start), start]]);
+    const zone = this.zone();
+    const kept = this.reached;
+    if (
+      kept &&
+      kept.grid === zone.grid &&
+      kept.entities === zone.tileEntities &&
+      kept.glide === this.options.glide &&
+      kept.cells.has(key(...start))
+    ) {
+      return kept.cells;
+    }
+    const cells = this.walk(start);
+    this.reached = {
+      grid: zone.grid,
+      entities: zone.tileEntities,
+      glide: this.options.glide,
+      cells,
+    };
+    return cells;
+  }
+
+  private walk(start: Cell): Map<string, Cell> {
+    // Mid-glide or mid-ride the feet are over no cell to stand on: start from it, never keep it.
+    const seen = new Map<string, Cell>(this.standable(...start) ? [[key(...start), start]] : []);
     const queue: Cell[] = [start];
-    while (queue.length > 0) {
-      const cell = queue.shift();
-      if (!cell) break;
+    for (let at = 0; at < queue.length; at++) {
+      const cell = queue[at] as Cell;
       for (const [dx, dy] of SIDES) {
-        const next: Cell = [cell[0] + dx, cell[1] + dy];
+        const next = this.stepFrom(cell, dx, dy);
+        if (!next) continue;
         const k = key(...next);
-        if (seen.has(k) || !this.standable(...next)) continue;
+        if (seen.has(k)) continue;
         seen.set(k, next);
         queue.push(next);
       }
@@ -246,7 +343,8 @@ export class Delver {
     for (const food of this.options.food) {
       const slot = this.me.inventory.findIndex((stack) => stack?.item === food);
       if (slot < 0) continue;
-      if (!this.act({ type: "useItem", slot })) {
+      const refused = this.act({ type: "useItem", slot });
+      if (!refused) {
         this.report.eaten += 1;
         return;
       }
@@ -278,7 +376,8 @@ export class Delver {
               .join(" ")}`,
         );
       }
-      if (this.options.item) this.hold(this.options.item);
+      const glow = this.options.lantern || this.options.item;
+      if (glow) this.hold(glow);
       const { x, y } = this.me.body;
       const nearest = [...foes].sort(
         (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
@@ -309,9 +408,17 @@ export class Delver {
 
   /** Steps into every room in reach not yet stood in, and fights what comes out. */
   private visitRooms(reach: Map<string, Cell>): boolean {
+    const byRoom = new Map<PlacedRoom, Cell[]>();
+    for (const cell of reach.values()) {
+      const room = this.roomOf(...cell);
+      if (!room || this.report.rooms.includes(room.def.id)) continue;
+      const list = byRoom.get(room) ?? [];
+      list.push(cell);
+      byRoom.set(room, list);
+    }
     for (const room of this.rooms) {
-      if (this.report.rooms.includes(room.def.id)) continue;
-      const cells = [...reach.values()].filter(([x, y]) => this.roomOf(x, y) === room);
+      if (this.report.rooms.includes(room.def.id) || this.skip.has(room.def.id)) continue;
+      const cells = byRoom.get(room) ?? [];
       if (cells.length === 0) continue;
       // Into the room, toward its middle.
       const mx = room.x + room.w / 2;
@@ -322,15 +429,58 @@ export class Delver {
       this.standAt(cell);
       this.report.rooms.push(room.def.id);
       this.tick();
-      this.fight(() => this.mossback());
+      this.fight(() => {
+        this.mossback();
+        this.updraft();
+      });
       return true;
     }
     return false;
   }
 
+  /**
+   * A Keeper whose armor falls away for a hitter in an updraft (the Squall
+   * Matron, D-195): with no updraft, a glide over a gap toward her, landing
+   * in one. The weapons then hit while it lasts.
+   */
+  private updraft(): void {
+    if (this.options.glide <= 0) return;
+    const boss = (this.zone().combat?.creatures ?? []).find(
+      (one) => one.health > 0 && defs.creature(one.def)?.armor?.unlessFoe === "status.updraft",
+    );
+    if (!boss || this.me.statuses.some((one) => one.id === "status.updraft")) return;
+    if (this.threat()) return;
+    let best: { from: Cell; dx: number; dy: number; d: number } | undefined;
+    for (const cell of this.reach().values()) {
+      for (const [dx, dy] of SIDES) {
+        if (!this.chasm(cell[0] + dx, cell[1] + dy)) continue;
+        const to = this.stepFrom(cell, dx, dy);
+        if (!to) continue;
+        const d = Math.hypot(to[0] + 0.5 - boss.x, to[1] + 0.5 - boss.y);
+        if (!best || d < best.d) best = { from: cell, dx, dy, d };
+      }
+    }
+    if (!best) return;
+    this.standAt(best.from, { dx: best.dx, dy: best.dy });
+    const input = {
+      dx: best.dx as -1 | 0 | 1,
+      dy: best.dy as -1 | 0 | 1,
+      leap: false,
+      dodge: false,
+      dtMs: 50,
+    };
+    let glided = false;
+    for (let i = 0; i < 60; i++) {
+      this.act({ type: "move", input });
+      this.tick();
+      if (this.me.body.glide) glided = true;
+      else if (glided) break;
+    }
+  }
+
   /** Old Mossback's armor drops on awake moss: wake the moss beside him with the item. */
   private mossback(): void {
-    if (!this.options.item) return;
+    if (!this.options.lantern) return;
     const boss = (this.zone().combat?.creatures ?? []).find(
       (one) => one.health > 0 && defs.creature(one.def)?.armor !== undefined,
     );
@@ -347,14 +497,30 @@ export class Delver {
     }
   }
 
-  /** Uses the dungeon item at a piece from a reachable cell in line with it, within its range. */
+  /** Uses the lantern at a piece from a reachable cell in line with it, within its range. */
   private flame(x: number, y: number): boolean {
-    if (!this.options.item || !this.hold(this.options.item)) return false;
+    return this.shoot(this.options.lantern, x, y);
+  }
+
+  /**
+   * Shoots an item that flies (a sling's seed, a lantern's flame) at a piece:
+   * from a reachable cell in line with it, within its range, with nothing in
+   * the way. `way` may ask for the shot to go one way (a socket grows its pad
+   * beyond it, the way the seed flew).
+   */
+  private shoot(
+    item: string,
+    x: number,
+    y: number,
+    way?: (dx: number, dy: number) => boolean,
+  ): boolean {
+    if (!item || !this.hold(item)) return false;
     const reach = this.reach();
-    const use = defs.item(this.options.item)?.use;
-    const range = Math.floor(use?.kind === "lantern" ? use.range : 4);
+    const use = defs.item(item)?.use;
+    const range = Math.floor(use?.kind === "lantern" || use?.kind === "sling" ? use.range : 4);
     for (let d = 1; d <= range; d++) {
       for (const [dx, dy] of SIDES) {
+        if (way && !way(dx, dy)) continue;
         const cell = reach.get(key(x - dx * d, y - dy * d));
         if (!cell || !this.clearLine(cell, [x, y])) continue;
         this.standAt(cell, { dx, dy });
@@ -375,6 +541,11 @@ export class Delver {
       if (entity && defs.tileEntityDef(entity.def)?.blocksMovement && !entity.state.door?.open) {
         if (this.role(entity) !== "moss" && this.role(entity) !== "brazier") return false;
       }
+      // A seed or a flame stops at the first piece that answers it.
+      if (
+        ["bell", "socket", "vent", "pod", "statue", "ice_pillar"].includes(this.role(entity) ?? "")
+      )
+        return false;
       x += dx;
       y += dy;
     }
@@ -398,9 +569,101 @@ export class Delver {
     return false;
   }
 
+  /** The highest solid layer of a column above the ground, if any. */
+  private wallTop(x: number, y: number): number | undefined {
+    let top: number | undefined;
+    for (let z = Z; z < Z + 6; z++) {
+      const id = defs.blockTable.idOf(blockAt(this.zone().grid, x, y, z));
+      if (id && defs.blockDef(id)?.solid) top = z;
+    }
+    return top;
+  }
+
+  /**
+   * Grapples onto a wall and walks off it the other way (5.8): a pull onto the
+   * wall's top, then steps down. True once the feet are back on the ground.
+   */
+  private overWall(from: Cell, wall: Cell, dx: number, dy: number): boolean {
+    const top = this.wallTop(...wall);
+    if (top === undefined || !this.hold(this.options.hook)) return false;
+    this.standAt(from, { dx, dy });
+    if (
+      this.act({ type: "interact", verb: "grapple", x: wall[0], y: wall[1], z: top }) !== undefined
+    )
+      return false;
+    for (let i = 0; i < 40 && this.me.riding; i++) this.tick();
+    for (let i = 0; i < 40 && this.me.body.h !== FEET; i++) {
+      const input = {
+        dx: dx as -1 | 0 | 1,
+        dy: dy as -1 | 0 | 1,
+        leap: false,
+        dodge: false,
+        dtMs: 50,
+      };
+      this.act({ type: "move", input });
+      this.tick();
+    }
+    this.tick(2);
+    return this.me.body.h === FEET;
+  }
+
+  /**
+   * A chest walled in (the Ruins' Clock Tower): over the wall with the hook,
+   * open it, and back over the same wall.
+   */
+  private grappleChests(reach: Map<string, Cell>): boolean {
+    if (!this.options.hook) return false;
+    const zone = this.zone();
+    for (const chest of zone.tileEntities.values()) {
+      if (chest.z !== Z || this.role(chest) !== "chest" || chest.state.fixture?.look === "open")
+        continue;
+      const room = this.roomOf(chest.x, chest.y);
+      if (!room || !this.report.rooms.includes(room.def.id)) continue;
+      if (this.besideIn(reach, chest.x, chest.y)) continue;
+      // A chest that waits for its room's puzzle is behind a door the puzzle opens, not a wall.
+      const def = room.def.chests?.find(
+        (one) => one.at[0] === chest.x - room.x && one.at[1] === chest.y - room.y,
+      );
+      if (def?.afterPuzzle && !this.dungeonState().solved.includes(room.def.id)) continue;
+      const k = `hook:${chest.x},${chest.y}`;
+      if (this.used.has(k)) continue;
+      for (const [dx, dy] of SIDES) {
+        // The first wall out from the chest this way, and ground beyond it in reach.
+        let wall: Cell | undefined;
+        for (let d = 1; d <= 6 && !wall; d++) {
+          const cell: Cell = [chest.x + dx * d, chest.y + dy * d];
+          if (this.wallTop(...cell) !== undefined) wall = cell;
+        }
+        if (!wall) continue;
+        const outside = [2, 3, 4]
+          .map((d): Cell => [wall[0] + dx * d, wall[1] + dy * d])
+          .find((cell) => reach.has(key(...cell)));
+        if (!outside) continue;
+        this.used.add(k);
+        if (!this.overWall(outside, wall, -dx, -dy)) continue;
+        const inside = this.reach();
+        const spot = this.besideIn(inside, chest.x, chest.y);
+        if (spot) {
+          this.standAt(spot);
+          this.activate(chest.x, chest.y);
+        }
+        // Back out the same way.
+        const back = [1, 2]
+          .map((d): Cell => [wall[0] - dx * d, wall[1] - dy * d])
+          .find((cell) => inside.has(key(...cell)));
+        if (back) this.overWall(back, wall, dx, dy);
+        // Left on the wall top, step back down where we started.
+        const { x, y } = this.me.body;
+        if (!this.standable(Math.floor(x), Math.floor(y))) this.standAt(outside);
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Touches what is worth touching once: benches to wake at, and the mural's stones. */
   private touch(reach: Map<string, Cell>): boolean {
-    for (const piece of this.piecesInReach(reach, ["rest", "mural"])) {
+    for (const piece of this.piecesInReach(reach, ["rest", "mural", "waystone"])) {
       const k = `touch:${piece.x},${piece.y}`;
       if (this.used.has(k)) continue;
       this.used.add(k);
@@ -492,8 +755,124 @@ export class Delver {
           }
           break;
         }
+        case "bells":
+        case "vents": {
+          const role = puzzle.kind === "bells" ? "bell" : "vent";
+          for (const piece of this.piecesInReach(reach, [role]).filter(inRoom)) {
+            if (piece.state.fixture?.look === (role === "bell" ? "rung" : "plugged")) continue;
+            if (this.shoot(this.options.sling, piece.x, piece.y)) {
+              this.tick();
+              return true;
+            }
+          }
+          break;
+        }
+        case "sockets": {
+          for (const piece of this.piecesInReach(reach, ["socket"]).filter(inRoom)) {
+            if (piece.state.fixture?.look === "grown") continue;
+            // The pad grows over the gap beyond the socket, the way the seed flew.
+            const beyond = (dx: number, dy: number) => this.chasm(piece.x + dx, piece.y + dy);
+            if (this.shoot(this.options.sling, piece.x, piece.y, beyond)) {
+              this.tick();
+              return true;
+            }
+          }
+          break;
+        }
+        case "thaw": {
+          for (const piece of this.piecesInReach(reach, ["ice_pillar"]).filter(inRoom)) {
+            if (piece.state.fixture?.look === "melted") continue;
+            if (this.flame(piece.x, piece.y)) {
+              this.tick();
+              return true;
+            }
+          }
+          break;
+        }
+        case "beam": {
+          if (this.turnStatues(room, reach)) return true;
+          break;
+        }
+        case "gust": {
+          const vane = this.piecesInReach(reach, ["vane"]).find(inRoom);
+          const spot = vane && this.besideIn(reach, vane.x, vane.y);
+          if (!vane || !spot) break;
+          const k = `vane:${room.def.id}`;
+          const turns = this.turns.get(k) ?? 0;
+          if (turns >= 4) break;
+          this.turns.set(k, turns + 1);
+          this.standAt(spot);
+          if (this.activate(vane.x, vane.y) === undefined) {
+            this.tick();
+            return true;
+          }
+          break;
+        }
         default:
           break;
+      }
+    }
+    return false;
+  }
+
+  /** How often a piece has been turned, so a puzzle with no answer here is not turned forever. */
+  private readonly turns = new Map<string, number>();
+
+  /** What a beam meets in a cell of a room, as the sim reads it (D-184). */
+  private beamCell(room: PlacedRoom, faces: Map<string, BeamWay>, x: number, y: number): BeamCell {
+    if (x < room.x || y < room.y || x >= room.x + room.w || y >= room.y + room.h)
+      return { kind: "stop" };
+    const entity = this.entity(x, y);
+    const role = this.role(entity);
+    if (role === "statue") {
+      return {
+        kind: "statue",
+        faces: faces.get(key(x, y)) ?? statueWay(entity?.state.fixture?.look),
+      };
+    }
+    if (role === "crystal") return { kind: "crystal" };
+    if (entity && defs.tileEntityDef(entity.def)?.blocksMovement && !entity.state.door?.open)
+      return { kind: "stop" };
+    const id = defs.blockTable.idOf(blockAt(this.zone().grid, x, y, Z));
+    return id && defs.blockDef(id)?.solid ? { kind: "stop" } : { kind: "open" };
+  }
+
+  /**
+   * The facings of a room's statues that light every crystal, found by
+   * trying them all, then one turn of the first statue not yet facing its way.
+   */
+  private turnStatues(room: PlacedRoom, reach: Map<string, Cell>): boolean {
+    const inRoom = (one: TileEntity) => this.roomOf(one.x, one.y) === room;
+    const pieces = [...this.zone().tileEntities.values()].filter(
+      (one) => one.z === Z && inRoom(one),
+    );
+    const statues = pieces.filter((one) => this.role(one) === "statue");
+    const windows = pieces.filter((one) => this.role(one) === "beam");
+    const crystals = pieces.filter((one) => this.role(one) === "crystal");
+    let answer: Map<string, BeamWay> | undefined;
+    const total = 4 ** statues.length;
+    for (let n = 0; n < total && !answer; n++) {
+      const faces = new Map<string, BeamWay>();
+      statues.forEach((one, i) =>
+        faces.set(key(one.x, one.y), BEAM_WAYS[Math.floor(n / 4 ** i) % 4] as BeamWay),
+      );
+      const lit = new Set<string>();
+      for (const window of windows) {
+        const trace = traceBeam([window.x, window.y], (x, y) => this.beamCell(room, faces, x, y));
+        if (trace.lit) lit.add(key(...trace.lit));
+      }
+      if (crystals.every((one) => lit.has(key(one.x, one.y)))) answer = faces;
+    }
+    if (!answer) return false;
+    for (const statue of statues) {
+      const want = answer.get(key(statue.x, statue.y));
+      if (statueWay(statue.state.fixture?.look) === want) continue;
+      const spot = this.besideIn(reach, statue.x, statue.y);
+      if (!spot) continue;
+      this.standAt(spot);
+      if (this.activate(statue.x, statue.y) === undefined) {
+        this.tick();
+        return true;
       }
     }
     return false;
@@ -523,6 +902,10 @@ export class Delver {
       const can =
         (lock === "key" && (state.keys[room.floor] ?? 0) > 0) ||
         (lock === "keeper" && state.keeperKey);
+      if (lock === "item" && this.options.sling && this.shoot(this.options.sling, door.x, door.y)) {
+        this.tick();
+        if (this.entity(door.x, door.y)?.state.door?.open) return true;
+      }
       if (lock === "item" && this.flame(door.x, door.y)) {
         this.tick();
         if (this.entity(door.x, door.y)?.state.door?.open) return true;
@@ -567,6 +950,118 @@ export class Delver {
       if (next) this.standAt(next);
       this.tick();
       return true;
+    }
+    return false;
+  }
+
+  /** Walks to an island's landmarks not yet found (v0.5, 5.6): each counts once stood near. */
+  private landmarks(reach: Map<string, Cell>): boolean {
+    const island = this.options.island;
+    if (!island) return false;
+    const found = new Set(this.world.state.islands[island.id]?.found ?? []);
+    for (const mark of island.landmarks) {
+      const k = `landmark:${mark.id}`;
+      if (found.has(k) || this.used.has(k)) continue;
+      const [mx, my] = mark.at;
+      const near = [...reach.values()]
+        .filter(([x, y]) => Math.hypot(x + 0.5 - (mx + 0.5), y + 0.5 - (my + 0.5)) <= mark.radius)
+        .sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
+      if (!near) continue;
+      this.used.add(k);
+      this.standAt(near);
+      this.tick(21);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Rides the one open wind vent of a solved vent room over its gap (5.12),
+   * when that leads somewhere new. A vent left open that leads nowhere new is
+   * plugged and another unplugged: a solved room stays solved.
+   */
+  private rideVents(reach: Map<string, Cell>): boolean {
+    const solved = this.dungeonState().solved;
+    for (const room of this.rooms) {
+      if (room.def.puzzle?.kind !== "vents" || !solved.includes(room.def.id)) continue;
+      const vents = [...this.zone().tileEntities.values()].filter(
+        (one) => one.z === Z && this.role(one) === "vent" && this.roomOf(one.x, one.y) === room,
+      );
+      for (const vent of vents) {
+        const k = `vent:${vent.x},${vent.y}`;
+        const times = this.turns.get(k) ?? 0;
+        if (times >= 3 || !reach.has(key(vent.x, vent.y))) continue;
+        this.turns.set(k, times + 1);
+        // Only this one open.
+        for (const other of vents) {
+          const now = this.entity(other.x, other.y);
+          const plugged = now?.state.fixture?.look === "plugged";
+          const want = other !== vent;
+          if (plugged !== want && !this.shoot(this.options.sling, other.x, other.y)) return false;
+        }
+        this.standAt([vent.x, vent.y]);
+        this.tick(2);
+        const at: Cell = [Math.floor(this.me.body.x), Math.floor(this.me.body.y)];
+        if (!reach.has(key(...at))) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Across a gap too wide to walk or glide, with the hook (5.8): the ground on
+   * the far side is pulled to, when it is somewhere new and within the line.
+   */
+  private grappleGaps(reach: Map<string, Cell>): boolean {
+    if (!this.options.hook) return false;
+    const use = defs.item(this.options.hook)?.use;
+    const range = use?.kind === "grapple" ? Math.floor(use.range) : 8;
+    for (const cell of reach.values()) {
+      for (const [dx, dy] of SIDES) {
+        if (!this.chasm(cell[0] + dx, cell[1] + dy)) continue;
+        for (let d = 2; d <= range; d++) {
+          const there: Cell = [cell[0] + dx * d, cell[1] + dy * d];
+          if (this.chasm(...there)) continue;
+          const k = `gap:${key(...cell)}:${key(...there)}`;
+          const times = this.turns.get(k) ?? 0;
+          if (this.standable(...there) && !reach.has(key(...there)) && times < 3) {
+            this.turns.set(k, times + 1);
+            if (!this.hold(this.options.hook)) return false;
+            this.standAt(cell, { dx, dy });
+            const pulled = this.act({
+              type: "interact",
+              verb: "grapple",
+              x: there[0],
+              y: there[1],
+              z: GROUND_Z,
+            });
+            if (pulled !== undefined) break;
+            for (let i = 0; i < 60 && this.me.riding; i++) this.tick();
+            this.tick();
+            return true;
+          }
+          break;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Bounces off a bounce cap in reach (5.6) when the landing is somewhere new. */
+  private bounceCaps(reach: Map<string, Cell>): boolean {
+    for (const cap of this.piecesInReach(reach, ["bounce"])) {
+      for (const [dx, dy] of SIDES) {
+        const k = `bounce:${cap.x},${cap.y},${dx},${dy}`;
+        if (this.used.has(k)) continue;
+        this.used.add(k);
+        const from = reach.get(key(cap.x - dx, cap.y - dy));
+        if (!from) continue;
+        this.standAt(from, { dx, dy });
+        if (this.activate(cap.x, cap.y) !== undefined) continue;
+        this.tick(20);
+        const at: Cell = [Math.floor(this.me.body.x), Math.floor(this.me.body.y)];
+        if (!reach.has(key(...at))) return true;
+      }
     }
     return false;
   }
@@ -622,6 +1117,50 @@ export class Delver {
   }
 
   /**
+   * Back to a floor that still has a chest shut (one walled in, say), by any
+   * link in reach that goes there, each at most twice.
+   */
+  private goBack(reach: Map<string, Cell>): boolean {
+    const floorOf = (x: number, y: number) => this.roomOf(x, y)?.floor;
+    const here = floorOf(Math.floor(this.me.body.x), Math.floor(this.me.body.y));
+    const wanted = new Set<string>();
+    for (const chest of this.zone().tileEntities.values()) {
+      if (chest.z !== Z || this.role(chest) !== "chest" || chest.state.fixture?.look === "open")
+        continue;
+      const floor = floorOf(chest.x, chest.y);
+      if (floor && floor !== here && !this.used.has(`hook:${chest.x},${chest.y}`))
+        wanted.add(floor);
+    }
+    if (wanted.size === 0) return false;
+    const order = this.dungeon.floors.map((one) => one.id);
+    for (const link of this.piecesInReach(reach, ["link"])) {
+      const to = link.state.link?.to;
+      if (!to || to.zoneId !== this.dungeon.template) continue;
+      const there = floorOf(Math.floor(to.x), Math.floor(to.y));
+      if (!there || there === here) continue;
+      // Toward a wanted floor: the link's floor is one, or lies between here and one.
+      const toward = [...wanted].some((floor) => {
+        const [a, b, c] = [order.indexOf(here ?? ""), order.indexOf(there), order.indexOf(floor)];
+        return there === floor || (b - a) * (c - a) > 0;
+      });
+      const k = `back:${link.x},${link.y}`;
+      const times = this.turns.get(k) ?? 0;
+      if (!toward || times >= 2) continue;
+      const spot = this.besideIn(reach, link.x, link.y);
+      if (!spot) continue;
+      this.turns.set(k, times + 1);
+      this.standAt(spot);
+      if (
+        this.act({ type: "interact", verb: "travel", x: link.x, y: link.y, z: Z }) === undefined
+      ) {
+        this.tick();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Plays the dungeon until `done` holds: each turn it does the first thing it
    * can, in the order a player would. Stops with what it saw when nothing is
    * left to do.
@@ -630,17 +1169,28 @@ export class Delver {
     for (let turn = 0; turn < maxTurns; turn++) {
       if (done()) return this.report;
       if (this.me.zoneId !== this.dungeon.template) throw new Error("left the dungeon");
-      this.fight(() => this.mossback());
+      // Down: wait to wake (at a rest room, or where a friend helps).
+      for (let i = 0; i < 20 * 60 && this.me.combat.down; i++) this.tick();
+      this.fight(() => {
+        this.mossback();
+        this.updraft();
+      });
       const reach = this.reach();
       const did =
         this.visitRooms(reach) ||
         this.openChests(reach) ||
+        this.grappleChests(reach) ||
         this.solvePuzzles(reach) ||
         this.unlock(reach) ||
         this.cutBrambles() ||
         this.takeLink(reach) ||
         this.touch(reach) ||
-        this.goDeeper(reach);
+        this.landmarks(reach) ||
+        this.rideVents(reach) ||
+        this.bounceCaps(reach) ||
+        this.grappleGaps(reach) ||
+        this.goDeeper(reach) ||
+        this.goBack(reach);
       if (!did) {
         const state = this.dungeonState();
         const shut = this.piecesInReach(reach, ["door", "gate", "keeperDoor", "bramble"])
@@ -653,7 +1203,10 @@ export class Delver {
           `nothing left to do in ${this.roomOf(Math.floor(this.me.body.x), Math.floor(this.me.body.y))?.def.id}:` +
             ` keys ${JSON.stringify(state.keys)}, solved ${state.solved.join(" ")},` +
             ` rooms ${this.report.rooms.join(" ")}; shut in reach: ${shut.join("; ")};` +
-            ` soothed ${state.soothed.join(" ")}, keeper's key ${state.keeperKey ? "yes" : "no"}`,
+            ` soothed ${state.soothed.join(" ")}, keeper's key ${state.keeperKey ? "yes" : "no"};` +
+            ` links in reach: ${this.piecesInReach(reach, ["link"])
+              .map((one) => `${one.def} ${one.x},${one.y} to ${JSON.stringify(one.state.link?.to)}`)
+              .join("; ")}`,
         );
       }
       this.tick();

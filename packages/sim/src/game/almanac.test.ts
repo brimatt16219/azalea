@@ -100,6 +100,23 @@ describe("quests (6.7)", () => {
     expect(world.state.quests[ROOT]).toBeDefined();
   });
 
+  test("a weapon or an accessory worn counts as held", () => {
+    const id = "quest.test.a_blade";
+    const open = "test.open";
+    const world = World.of([LAWN], [], {
+      content: withQuests([
+        quest(id, [{ have: { item: "item.twig_blade" }, count: 1 }], { opensWith: open }),
+      ]),
+    });
+    world.join("a", 1.5, 1.5, stacks("item.twig_blade", 1));
+    world.act("a", { type: "equip", from: { c: "inv", slot: 0 }, to: { c: "weapon", slot: 0 } });
+    expect(world.player("a").inventory[0]).toBeNull();
+    // The quest opens with the blade already worn, and someone joining checks it.
+    world.state = { ...world.state, flags: { ...world.state.flags, [open]: true } };
+    world.join("b", 3.5, 1.5);
+    expect(world.state.quests[id]).toBeDefined();
+  });
+
   test("completing a quest sets its flags, which can open a recipe and complete the next quest in the same step", () => {
     const locked = content.recipes.map((recipe) =>
       recipe.id === "recipe.twigs" ? { ...recipe, requires: { flag: "test.sawn" } } : recipe,

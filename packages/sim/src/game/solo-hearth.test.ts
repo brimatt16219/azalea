@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance, content, quests as questDefs } from "@azalea/content";
 import { Draft } from "./draft";
+import { completionOf } from "./sky";
 import { findRoom } from "./rooms";
 import { villagerCap } from "./villagers";
 import { markerAt, reelPattern } from "./fishing";
@@ -225,6 +226,8 @@ class Hearth extends Solo {
         this.top(x, y) === GROUND && !this.world.entity(x, y, ON) && !this.world.block(x, y, ON),
     );
     if (!spot) throw new Error(`the chests are full: ${away().map(({ stack }) => stack?.item)}`);
+    const planks = "item.heartwood_planks";
+    if (this.count(planks) < 8 && this.world.player(ME).inventory.includes(null)) this.pull(planks);
     this.planks(8);
     this.craft("recipe.wood_chest", 1, SPOT.workbench);
     this.place("item.wood_chest", spot[0], spot[1], ON);
@@ -1443,8 +1446,383 @@ function hearthCapstone(me: Hearth): void {
   adventure(me);
 }
 
+/** What a recipe takes, fetched or handed over, then made. */
+function make(me: Hearth, recipeId: string, count: number, at?: Cell2): void {
+  for (const input of defs.recipe(recipeId)?.inputs ?? []) {
+    if (!("item" in input.ref)) continue;
+    const need = input.count * (input.consumed === false ? 1 : count);
+    ensure(me, input.ref.item, need);
+  }
+  me.craft(recipeId, count, at);
+}
+
+/** Sets a piece down facing a way (belts, funnels and pistons take the way their player faces). */
+function setDown(
+  me: Hearth,
+  item: string,
+  x: number,
+  y: number,
+  facing?: "n" | "e" | "s" | "w",
+): void {
+  if (me.count(item) === 0) me.pull(item);
+  me.goNear(x, y);
+  const slot = me.slotOf(item);
+  if (slot < 0) throw new Error(`no ${item} to place`);
+  me.do({ type: "place", slot, x, y, z: ON, ...(facing ? { facing } : {}) });
+}
+
+/**
+ * The Gale works on a cobblestone shelf laid east of the yard: a sieve line
+ * that runs by itself on a windmill, a hand crank, a piston, the sky dock,
+ * and later the mast. The line's chests are copper, so the run's tidying
+ * never puts anything into them.
+ */
+const WORKS = {
+  shelf: { x0: 11, x1: 29, y0: -12, y1: -4 },
+  line: -5,
+  feed: [29, -5],
+  out: [15, -5],
+  sieve: [22, -5],
+  bearing: [22, -6],
+  sails: [18, 19, 20, 21, 22, 23, 24, 25].map((x) => [x, -7] as const),
+  crank: [15, -6],
+  shafts: [
+    [16, -6],
+    [17, -6],
+    [18, -6],
+  ],
+  piston: [14, -6],
+  pushed: [13, -6],
+  handle: [13, -4],
+  dock: [11, -4],
+  mast: [12, -11],
+  mastSails: [13, 14, 15, 16, 17, 18, 19, 20].map((x) => [x, -11] as const),
+  helm: [12, -10],
+} as const;
+
+function works(me: Hearth): void {
+  const { shelf } = WORKS;
+  for (let x = shelf.x0; x <= shelf.x1; x++) {
+    for (let y = shelf.y0; y <= shelf.y1; y++) {
+      if (me.top(x, y) !== null) continue;
+      ensure(me, "item.cobblestone", 1);
+      me.place("item.cobblestone", x, y, GROUND);
+    }
+  }
+
+  // A crank on three shafts turns the first machine.
+  make(me, "recipe.shaft", 1, SPOT.workbench);
+  make(me, "recipe.hand_crank", 1, SPOT.workbench);
+  setDown(me, "item.hand_crank", ...WORKS.crank);
+  for (const [x, y] of WORKS.shafts) setDown(me, "item.shaft", x, y);
+  me.claimAll();
+  me.expectDone("quest.gale.a_turn_of_the_crank");
+  me.expectDone("quest.gale.along_the_shaft");
+
+  // The line: chest, funnel, four belts, funnel, sieve, funnel, four belts, funnel, chest.
+  const y = WORKS.line;
+  make(me, "recipe.copper_gear", 1, SPOT.workbench);
+  make(me, "recipe.auto_sieve", 1, SPOT.workbench);
+  make(me, "recipe.belt", 2, SPOT.workbench);
+  make(me, "recipe.funnel", 4, SPOT.workbench);
+  ensure(me, "item.copper_chest", 2);
+  setDown(me, "item.copper_chest", ...WORKS.feed);
+  setDown(me, "item.copper_chest", ...WORKS.out);
+  setDown(me, "item.auto_sieve", ...WORKS.sieve);
+  for (const x of [28, 23, 21, 16]) setDown(me, "item.funnel", x, y, "w");
+  for (const x of [27, 26, 25, 24, 20, 19, 18, 17]) setDown(me, "item.belt", x, y, "w");
+  // The sieve's mesh stays in it; the dirt waits in the feed chest.
+  ensure(me, "item.string_mesh", 1);
+  me.hold("item.string_mesh");
+  me.use("deposit", ...WORKS.sieve, ON);
+  ensure(me, "item.dirt", 220);
+  me.use("open", ...WORKS.feed, ON);
+  while (me.count("item.dirt") > 0) {
+    me.do({
+      type: "moveItem",
+      from: { c: "inv", slot: me.slotOf("item.dirt") },
+      to: { c: "container", slot: -1 },
+      count: me.world.player(ME).inventory[me.slotOf("item.dirt")]?.count ?? 0,
+    });
+  }
+  me.do({ type: "containerClose" });
+
+  // The windmill that keeps it going: a bearing on the sieve and eight sails.
+  make(me, "recipe.windmill_bearing", 1, SPOT.workbench);
+  make(me, "recipe.sail", 8, SPOT.workbench);
+  setDown(me, "item.windmill_bearing", ...WORKS.bearing);
+  for (const [x, yy] of WORKS.sails) setDown(me, "item.sail", x, yy);
+  me.world.tick(20 * 10);
+  me.claimAll();
+  for (const id of ["the_first_machine", "catch_the_wind", "on_the_belt", "a_funnel_line"])
+    me.expectDone(`quest.gale.${id}`);
+
+  // A piston pushes a glued plank west and back, on the same network.
+  ensure(me, "item.iron_sheet", 2);
+  make(me, "recipe.piston", 1, SPOT.workbench);
+  make(me, "recipe.handle", 1, SPOT.workbench);
+  make(me, "recipe.glue", 1, SPOT.workbench);
+  setDown(me, "item.piston", ...WORKS.piston, "w");
+  setDown(me, "item.handle", ...WORKS.handle);
+  ensure(me, "item.heartwood_planks", 1);
+  me.place("item.heartwood_planks", ...WORKS.pushed, ON);
+  me.hold("item.glue");
+  me.use("glue", ...WORKS.pushed, ON);
+  me.use("pull", ...WORKS.handle, ON);
+  me.world.tick(20 * 5);
+  me.claimAll();
+  me.expectDone("quest.gale.stuck_together");
+
+  // The sky dock and its boat, and a blade of the new Bloom.
+  make(me, "recipe.sky_dock", 1, SPOT.workbench);
+  make(me, "recipe.copper_gear", 1, SPOT.workbench);
+  make(me, "recipe.sky_boat", 1, SPOT.workbench);
+  me.place("item.sky_dock", ...WORKS.dock, ON);
+  me.place("item.sky_boat", ...WORKS.dock, ON);
+  make(me, "recipe.sail", 1, SPOT.workbench);
+  make(me, "recipe.gale_cutlass", 1, AT.toolBench);
+  me.claimAll();
+  me.expectDone("quest.gale.a_boat_of_our_own");
+}
+
+/** Ticks until a voyage under way has landed. */
+function landed(me: Hearth): void {
+  me.world.ticksUntil(() => !me.world.player(ME).zoneId.startsWith("voyage:"), 20 * 90);
+}
+
+/** From the dock at home to an island, aboard the boat. */
+function sailTo(me: Hearth, island: string): void {
+  const [x, y] = WORKS.dock;
+  me.goNear(x, y);
+  me.do({ type: "boat", op: { op: "board", x, y, z: ON } });
+  me.do({ type: "boat", op: { op: "set", to: { kind: "island", id: island } } });
+  landed(me);
+  expect(me.world.player(ME).zoneId).not.toBe(HOME);
+}
+
+/** Back to the island's dock, and home in the boat that waits there. */
+function sailHome(me: Hearth): void {
+  const zone = me.world.state.zones[me.world.player(ME).zoneId];
+  const dock = [...(zone?.tileEntities.values() ?? [])].find((one) => one.def === "te.sky_dock");
+  if (!dock) throw new Error("no dock on the island");
+  me.world.patch(ME, {
+    body: { ...me.world.player(ME).body, x: dock.x + 0.5, y: dock.y + 1.5 },
+  });
+  me.do({ type: "boat", op: { op: "board", x: dock.x, y: dock.y, z: dock.z } });
+  me.do({ type: "boat", op: { op: "set", to: { kind: "home" } } });
+  landed(me);
+  expect(me.world.player(ME).zoneId).toBe(HOME);
+}
+
+/** Soups for the road: the island's own, a pot at a time. */
+function soups(me: Hearth, count: number): void {
+  for (let i = me.count("item.turnip_soup"); i < count; i++) {
+    ensure(me, "item.turnip", 1);
+    me.craft("recipe.water_cup", 1, AT.sink);
+    me.cook(AT.pot, ["item.turnip", "item.water_cup"]);
+  }
+}
+
+const EXPLORED = { rooms: 0, rolls: 0, sec: 0 };
+
+/**
+ * An island played by the scripted delver: to its mini-boss (or `until`),
+ * then with the island's own sling and the hook, until `done`.
+ */
+function explore(me: Hearth, id: string, done: () => boolean, until?: () => boolean): void {
+  const island = content.islands.find((one) => one.id === id);
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error(`no ${id}`);
+  // A light bag: what the delver uses, and room for what the island gives.
+  const kit = [
+    "item.grappling_hook",
+    "item.ember_lantern",
+    "item.iron_pickaxe",
+    "item.cobblestone",
+  ];
+  me.tidy(new Set([...kit, "item.turnip_soup"]));
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, id);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    lantern: "item.ember_lantern",
+    island,
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => done() || soothed(dungeon.miniBoss) || (until?.() ?? false));
+  me.world.tick(5);
+  const delvers = [first];
+  if (!done()) {
+    const second = new Delver(me.world, ME, dungeon, {
+      ...base,
+      sling: dungeon.item,
+      hook: "item.grappling_hook",
+    });
+    second.report.rooms.push(...first.report.rooms);
+    second.run(done, 4000);
+    delvers.push(second);
+  }
+  EXPLORED.rooms += new Set(delvers.flatMap((one) => one.report.rooms)).size;
+  EXPLORED.rolls += delvers.reduce((sum, one) => sum + one.report.rolls, 0);
+  EXPLORED.sec += delvers.reduce((sum, one) => sum + one.report.ticks, 0) / 20;
+  sailHome(me);
+  me.claimAll();
+}
+
+/** The charts and the hook, as Atlas sells them, and a blade in hand. */
+function skyward(me: Hearth): void {
+  for (const chart of ["item.chart_trade_winds", "item.chart_shallows"]) {
+    given(me, chart, 1);
+    me.do({ type: "useItem", slot: me.slotOf(chart) });
+  }
+  given(me, "item.grappling_hook", 1);
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.gale_cutlass") },
+    to: { c: "weapon", slot: 0 },
+  });
+  soups(me, 30);
+
+  // The Ruins, explored whole: Fennick is freed in the Sealed Vault.
+  const ruins = "island.ancient_ruins";
+  explore(me, ruins, () => {
+    const parts = completionOf(me.world.state, defs, ruins);
+    return !!parts && Object.values(parts).every((part) => part.done === part.of);
+  });
+  expect(me.world.state.flags["freed.villager.fennick"]).toBe(true);
+  // Dune Atoll, for a sunstone.
+  soups(me, 30);
+  explore(me, "island.dune_atoll", () => me.count("item.sunstone") > 0);
+  // Frost Spire: Tansy dozes in the Glacier Halls' ice.
+  soups(me, 30);
+  explore(me, "island.frost_spire", () => me.world.state.flags["freed.villager.tansy"] === true);
+  me.claimAll();
+  for (const id of ["cast_off", "three_new_shores", "a_wind_in_hand", "a_keeper_far_away"])
+    me.expectDone(`quest.gale.${id}`);
+}
+
+/** Waits at the Azalea, far from the line, until dawn has brought home to a region. */
+function sailHomeTo(me: Hearth, region: string): void {
+  const [x, y] = WORKS.helm;
+  me.goNear(x, y);
+  me.do({ type: "heading", x, y, z: ON, region });
+  me.goNear(...AZALEA);
+  for (let day = 0; day < 4 && me.world.state.sky.region !== region; day++) dawn(me);
+  expect(me.world.state.sky.region).toBe(region);
+}
+
+/** A mast of eight sails and the Helm made of what the islands gave, and home sails three skies. */
+function sailing(me: Hearth): void {
+  make(me, "recipe.mast_bearing", 1, SPOT.workbench);
+  make(me, "recipe.sail", 8, SPOT.workbench);
+  setDown(me, "item.mast_bearing", ...WORKS.mast);
+  for (const [x, y] of WORKS.mastSails) setDown(me, "item.sail", x, y);
+  for (const item of ["item.old_gear", "item.sunstone"]) me.pull(item);
+  expect(me.count("item.old_gear")).toBeGreaterThanOrEqual(4);
+  expect(me.count("item.sunstone")).toBeGreaterThanOrEqual(1);
+  make(me, "recipe.helm", 1, SPOT.workbench);
+  setDown(me, "item.helm", ...WORKS.helm);
+  me.claimAll();
+  me.expectDone("quest.gale.the_helm");
+  for (const region of ["region.trade_winds", "region.shallows", "region.storm_belt"])
+    sailHomeTo(me, region);
+  me.claimAll();
+  for (const id of [
+    "sailed_trade_winds",
+    "sailed_shallows",
+    "sailed_storm_belt",
+    "an_unattended_line",
+  ])
+    me.expectDone(`quest.gale.${id}`);
+  me.expectDone("quest.gale.the_roost_drifts");
+}
+
+/**
+ * The Gale Roost docks north of home at the next dawn. The scripted delver
+ * plays it to the Gale Hen, puts on her Gust Cloak, and glides on to the
+ * Squall Matron with Assist off; then the third petal opens at the Azalea.
+ */
+function roost(me: Hearth): void {
+  dawn(me);
+  const dungeon = content.dungeons.find((one) => one.id === "dungeon.gale_roost");
+  if (!dungeon || !me.world.state.zones[dungeon.template])
+    throw new Error("the Roost did not dock");
+  expect(me.world.state.assist).toBe(false);
+  const kit = [
+    "item.grappling_hook",
+    "item.ember_lantern",
+    "item.iron_pickaxe",
+    "item.cobblestone",
+    "item.snowball_sling",
+  ];
+  me.tidy(new Set([...kit, "item.turnip_soup"]));
+  soups(me, 30);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  const [px, py] = dungeon.dock.at;
+  me.goNear(px - 1, py);
+  me.do({ type: "interact", verb: "travel", x: px, y: py, z: ON });
+  expect(me.world.player(ME).zoneId).toBe(dungeon.template);
+
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    lantern: "item.ember_lantern",
+    sling: "item.snowball_sling",
+    hook: "item.grappling_hook",
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.gust_cloak") },
+    to: { c: "accessory", slot: 0 },
+  });
+  const glide =
+    defs.item("item.gust_cloak")?.accessory?.effects.find((one) => one.stat === "glide")?.value ??
+    4;
+  const second = new Delver(me.world, ME, dungeon, { ...base, glide, fightTicks: 20 * 600 });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(() => soothed(dungeon.keeper), 4000);
+  me.world.tick(5);
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  EXPLORED.sec += (first.report.ticks + second.report.ticks) / 20;
+
+  const zone = me.world.state.zones[dungeon.template];
+  const plank = [...(zone?.tileEntities.values() ?? [])].find((one) => one.def === "te.gangplank");
+  if (!plank) throw new Error("no gangplank on the Roost");
+  me.world.patch(ME, {
+    body: { ...me.world.player(ME).body, x: plank.x + 0.5, y: plank.y + 1.5 },
+  });
+  me.do({ type: "interact", verb: "travel", x: plank.x, y: plank.y, z: plank.z });
+  me.claimAll();
+  for (const id of ["into_the_roost", "the_gust_cloak", "the_squall_matron", "ready_to_bloom"])
+    me.expectDone(`quest.gale.${id}`);
+  me.goNear(...AZALEA);
+  me.do({ type: "interact", verb: "bloom", x: AZALEA[0], y: AZALEA[1], z: ON });
+  me.world.ticksUntil(() => me.world.state.flags["bloom.3"] === true, 20 * 120);
+  me.claimAll();
+  me.expectDone("quest.gale.third_petal");
+}
+
+/** From the second petal to the third (v0.5 spec, acceptance 254). */
+function gale(me: Hearth): void {
+  works(me);
+  skyward(me);
+  sailing(me);
+  roost(me);
+}
+
 describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
-  test("one player goes from the first tree to an iron tool and 15 dishes", () => {
+  test("one player goes from the first tree to an iron tool and 15 dishes, then the third petal", () => {
     const world = World.starter({ seed: 5 });
     rootsAndStone(world);
     const me = new Hearth(world);
@@ -1481,5 +1859,21 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     expect(DELVED.rolls).toBeGreaterThan(0);
     expect(DELVED.rooms).toBeGreaterThanOrEqual(36);
     expect(world.state.clock.day - day).toBeLessThanOrEqual(balance.time.daysPerSeason);
+
+    // Gale (v0.5 spec, acceptance 254): the works, three islands by sky-boat (the Ruins
+    // explored whole, both trapped villagers freed), home sailed through three skies, and
+    // the Roost to the Squall Matron with Assist off, then the third petal. What was handed
+    // over is in HANDED again, stocks only.
+    const galeDay = world.state.clock.day;
+    gale(me);
+    expect(world.state.flags["bloom.3"]).toBe(true);
+    expect(world.state.blooms).toBe(3);
+    expect(world.state.flags["freed.villager.fennick"]).toBe(true);
+    expect(world.state.flags["freed.villager.tansy"]).toBe(true);
+    const ruins = completionOf(world.state, defs, "island.ancient_ruins");
+    expect(ruins && Object.values(ruins).every((part) => part.done === part.of)).toBe(true);
+    expect(world.state.counters["unattended_sieved:te.auto_sieve"]).toBeGreaterThanOrEqual(200);
+    expect(EXPLORED.rolls).toBeGreaterThan(0);
+    expect(world.state.clock.day - galeDay).toBeLessThanOrEqual(balance.time.daysPerSeason);
   }, 300_000);
 });
