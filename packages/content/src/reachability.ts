@@ -29,6 +29,7 @@ import type {
   FestivalDef,
   CaravanDef,
   EddyDef,
+  IslandDef,
   ZoneTemplateDef,
 } from "./schema";
 
@@ -64,6 +65,8 @@ export interface ReachabilityInput {
   festivals?: readonly FestivalDef[];
   caravans?: readonly CaravanDef[];
   eddies?: readonly EddyDef[];
+  /** Biome islands (v0.5, 5.6): their maps are reached by sky-boat. */
+  islands?: readonly IslandDef[];
   zoneTemplates?: readonly ZoneTemplateDef[];
   /** What exists in a brand new world before the player does anything. */
   starter: {
@@ -312,6 +315,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (kind === "earned") return earning();
       if (kind === "entered" && of !== undefined) return enterable.has(of);
       if (kind === "soothed" && of !== undefined) return soothable.has(of);
+      // An island's camps, landmarks and relics need its map reached (5.6).
+      if (kind === "camp" && of !== undefined) return enterable.has(of) && soothable.size > 0;
+      if ((kind === "landmark" || kind === "relic") && of !== undefined) {
+        const map = input.dungeons?.find(
+          (d) => d.id === input.islands?.find((one) => one.id === of)?.dungeon,
+        );
+        return map?.floors.some((f) => f.rooms.some((r) => enterable.has(r.room))) ?? false;
+      }
       if (kind === "kitchen") {
         // Pieces can be placed again and again, so one kind that stands is enough.
         return [...worldTileEntities].some((id) =>
@@ -604,8 +615,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     // A dungeon island (D-106), once it has docked: its chests, and what its
     // creatures drop and give when soothed, for a player who holds a weapon.
     const armed = [...haveItems].some((id) => itemsById.get(id)?.weapon !== undefined);
+    // A biome island is reached by a sky-boat set down on a dock (5.5, 5.6).
+    const sails = [...haveItems].some((id) => itemsById.get(id)?.use?.kind === "boat");
     for (const dungeon of input.dungeons ?? []) {
       if (!dungeon.docksAfter.every((quest) => doneQuests.has(quest))) continue;
+      if (!sails && input.islands?.some((one) => one.dungeon === dungeon.id)) continue;
       const placed = new Set(dungeon.floors.flatMap((floor) => floor.rooms.map((r) => r.room)));
       for (const room of input.rooms ?? []) {
         if (!placed.has(room.id)) continue;
@@ -613,6 +627,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         for (const chest of room.chests ?? []) {
           for (const one of chest.items ?? []) add(haveItems, one.item);
           if (chest.loot) addLoot(chest.loot);
+        }
+        // The breakable blocks its map lays (an island's own wood and stone, 5.6).
+        for (const column of Object.values(room.legend)) {
+          for (const id of column.blocks ?? []) {
+            const block = blocksById.get(id);
+            if (block && !block.unbreakable) addLoot(block.drops);
+          }
         }
         // What a room gives for its puzzle (a vine seed, blocks for a bridge or the plates).
         for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);

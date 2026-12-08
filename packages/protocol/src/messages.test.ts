@@ -161,10 +161,11 @@ describe("client messages (7.1)", () => {
     const at = (x: number, y: number, z: number) => ok("breakStart", { seq: 1, x, y, z });
     expect(at(-22, -22, 0)).toBe(true);
     expect(at(25, 25, 15)).toBe(true);
-    // The widest zone is the Meadow Shelf, its floors side by side (D-095).
-    expect(at(239, 47, 8)).toBe(true);
+    // The widest zone is the Meadow Shelf, its floors side by side (D-095),
+    // and the tallest Mushroom Hollow's surface (D-181).
+    expect(at(239, 76, 8)).toBe(true);
     expect(at(240, 0, 8)).toBe(false);
-    expect(at(0, 48, 8)).toBe(false);
+    expect(at(0, 77, 8)).toBe(false);
     expect(at(0, -23, 8)).toBe(false);
     expect(at(0, 0, 16)).toBe(false);
     expect(at(0, 0, -1)).toBe(false);
@@ -973,7 +974,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 61", () => {
-  expect(PROTOCOL_VERSION).toBe(62);
+  expect(PROTOCOL_VERSION).toBe(63);
 });
 
 describe("bindings (12)", () => {

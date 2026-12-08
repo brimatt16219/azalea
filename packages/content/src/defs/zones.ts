@@ -1,6 +1,7 @@
 import { defineZoneTemplate } from "../define";
 import { meadowShelfZone } from "./meadowShelf";
 import { mosswoodZone } from "./mosswood";
+import { hollowZone } from "./mushroomHollow";
 import { eddyZoneTemplates } from "./eddy";
 
 /** v0.1 zone templates (docs/20-milestone-v0.1-spec.md, 3.1 and 3.5). */
@@ -38,6 +39,7 @@ export const zoneTemplates = [
   }),
   meadowShelfZone,
   mosswoodZone,
+  hollowZone,
   // v0.5 (3.2): a voyage's strip of sky and a drifting island are made by the
   // rules with bounds of their own; these only name their kind.
   defineZoneTemplate({

@@ -7,7 +7,7 @@ import {
   defineSkyRegion,
   defineTileEntity,
 } from "../define";
-import type { IslandDef } from "../schema";
+import { mushroomHollow } from "./mushroomHollow";
 
 /**
  * v0.5 stage C, Skyward (docs/26-milestone-v0.5-spec.md, 5.5, 5.7 and 5.8,
@@ -111,7 +111,7 @@ export const regions = [
  * Biome islands (5.6, D-149) come one a PR from row 13 on, each with its
  * map, its creatures and its boss.
  */
-export const islands: readonly IslandDef[] = [];
+export const islands = [mushroomHollow] as const;
 
 // Drifting islands (5.7): small, seeded, and never built on.
 export const driftKinds = [

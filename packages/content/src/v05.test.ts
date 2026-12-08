@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { content } from "./index";
+import { layoutOf, walkDungeon } from "./dungeonMap";
 import { checkReachability } from "./reachability";
 import {
   CART_KINDS,
@@ -177,5 +178,67 @@ describe("v0.5 stage C content, Skyward (5.5, 5.7, 5.8, D-162)", () => {
     );
     expect(skyward).toHaveLength(6);
     for (const quest of skyward) expect(quest.opensWith).toBe("bloom.2");
+  });
+});
+
+describe("v0.5 stage D content, Mushroom Hollow (5.6, D-149, D-153, D-181)", () => {
+  const island = content.islands.find((one) => one.id === "island.mushroom_hollow");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  const room = (id: string) => content.rooms.find((one) => one.id === id);
+
+  test("walks from its dock to every area and every room of the Rootweb (acceptance 242)", () => {
+    if (!dungeon) throw new Error("no Rootweb");
+    const walk = walkDungeon(dungeon, {
+      room,
+      role: (id) =>
+        (content.tileEntities as readonly TileEntityDef[])
+          .find((one) => one.id === id)
+          ?.components.find((c) => c.kind === "fixture")?.role,
+      blocksMovement: (id) => te(id)?.blocksMovement === true,
+      isDock: (id) => te(id)?.components.some((c) => c.kind === "dock") === true,
+    });
+    expect(walk.problems).toEqual([]);
+    const all = dungeon.floors.flatMap((floor) => floor.rooms.map((one) => one.room));
+    expect(new Set(walk.order)).toEqual(new Set(all));
+  });
+
+  test("has what every island has (acceptance 243)", () => {
+    if (!island || !dungeon) throw new Error("no island");
+    const laid = layoutOf(dungeon, room);
+    expect(laid.filter((one) => one.floorIndex === 0).length).toBeGreaterThanOrEqual(20);
+    expect(island.landmarks.length).toBeGreaterThanOrEqual(3);
+    const champions = content.creatures.filter((one) => "champion" in one).map((one) => one.id);
+    const camps = laid.filter(
+      (one) => one.def.camp && one.def.spawns?.some((s) => champions.includes(s.creature as never)),
+    );
+    expect(camps.length).toBeGreaterThanOrEqual(2);
+    expect(laid.filter((one) => one.def.puzzle).length).toBeGreaterThanOrEqual(4);
+    expect(laid.reduce((n, one) => n + (one.def.chests?.length ?? 0), 0)).toBeGreaterThanOrEqual(3);
+    expect(island.relics).toHaveLength(4);
+    expect(dungeon.floors.length - 1).toBeGreaterThanOrEqual(2);
+    expect(dungeon.keeper).toBe("creature.mycelial_mother");
+    expect(island.region).toBe("region.home_skies");
+  });
+
+  test("its weapons have a source, its Keeper a trophy, its creatures their drops (244)", () => {
+    const reach = checkReachability({ ...content, starter: content.starter });
+    for (const id of ["item.spore_shiv", "item.capwood_bow", "item.mycelial_rod"]) {
+      expect(reach.unreachableItems).not.toContain(id);
+    }
+    const hollow = content.creatures.filter((one) =>
+      (one.tags as readonly string[]).includes("hollow"),
+    );
+    for (const creature of hollow) {
+      if (creature.behavior === "boss") {
+        expect(creature.soothed?.gives.length).toBeGreaterThan(0);
+      } else {
+        expect(creature.drops.rolls.length).toBeGreaterThan(0);
+      }
+    }
+    const mother = hollow.find((one) => one.id === "creature.mycelial_mother");
+    const trophy = mother?.soothed?.gives.find((one) =>
+      content.items.find((item) => item.id === one.item)?.tags.includes("trophy"),
+    );
+    expect(trophy?.item).toBe("item.mycelial_mother_trophy");
   });
 });

@@ -13,6 +13,7 @@ import { forgeItems } from "./forge";
 import { foundryItems } from "./foundry";
 import { meadowItems } from "./meadowShelf";
 import { mosswoodItems } from "./mosswood";
+import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { worksItems } from "./works";
@@ -302,6 +303,7 @@ export const items = priced([
   ...combatItems,
   ...meadowItems,
   ...mosswoodItems,
+  ...hollowItems,
   ...festivalItems,
   // v0.4 stage C, the Town.
   ...townItems,

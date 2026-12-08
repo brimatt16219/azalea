@@ -23,6 +23,12 @@ export interface MapLookups {
   role: (te: string) => FixtureRole | undefined;
   /** Whether a tile entity is in the way of walking. */
   blocksMovement: (te: string) => boolean;
+  /**
+   * For a biome island's map (v0.5, 5.6): whether a tile entity is a sky-boat
+   * dock. An island is reached by boat, so its dock room holds a dock where
+   * another map's holds the gangplank.
+   */
+  isDock?: (te: string) => boolean;
 }
 
 export interface MapProblem {
@@ -443,7 +449,20 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
     report(where, "needs exactly one dock room, on the surface");
   }
   if (dungeon.floors[0]?.kind !== "surface") report(where, "its first floor is the surface");
-  if (gangplanks.length !== 1 || placed.get(gangplanks[0] ?? "")?.def.role !== "dock") {
+  const isDock = look.isDock;
+  if (isDock) {
+    const dockRoom = docks[0]?.def;
+    const boatDocks = dockRoom
+      ? dockRoom.rows.flatMap((row, y) =>
+          [...row].filter((_, x) => {
+            const te = teAt(dockRoom, x, y);
+            return te !== undefined && isDock(te);
+          }),
+        )
+      : [];
+    if (gangplanks.length > 0) report(where, "an island is reached by boat, not a gangplank");
+    if (boatDocks.length !== 1) report(where, "needs exactly one sky-boat dock, in the dock room");
+  } else if (gangplanks.length !== 1 || placed.get(gangplanks[0] ?? "")?.def.role !== "dock") {
     report(where, "needs exactly one gangplank, in the dock room");
   }
   for (const floor of dungeon.floors.slice(1)) {

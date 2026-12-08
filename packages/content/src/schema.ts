@@ -616,6 +616,8 @@ export const StatIdSchema = z.enum([
   "regen",
   "light",
   "resist.singed",
+  // v0.5 (5.9): the spore mask keeps poison off.
+  "resist.poisoned",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
   // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
@@ -1539,6 +1541,13 @@ export const COUNTER_KINDS = [
   "drift_visits",
   /** A block placed on an island's outpost, by island. */
   "outpost_placed",
+  // v0.5 stage D (5.6, Atlas's survey): what an island's completion counts, as the Almanac reads it.
+  /** A landmark found for the first time, by island. */
+  "landmark",
+  /** A relic of an island's set held there for the first time, by island. */
+  "relic",
+  /** A camp soothed clear, by room. */
+  "camp",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 

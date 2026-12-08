@@ -202,8 +202,8 @@ export type CaravanId = (typeof caravans)[number]["id"];
 export type SkyRegionId = (typeof regions)[number]["id"];
 export type DriftKindId = (typeof driftKinds)[number]["id"];
 export type EddyId = (typeof eddies)[number]["id"];
-/** Biome islands arrive one a PR from v0.5's row 13 on: until then, any island id. */
-export type IslandId = `island.${string}`;
+/** Biome islands (v0.5, 5.6). */
+export type IslandId = (typeof islands)[number]["id"];
 
 /** The id of the zone every world starts with: the shared home island. */
 export const HOME_ZONE = "home";

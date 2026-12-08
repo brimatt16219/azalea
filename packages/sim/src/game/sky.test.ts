@@ -357,6 +357,29 @@ describe("building an island (test 231)", () => {
     expect(one.tileEntities.get("9,1,9")?.def).toBe("te.waystone");
     expect(one.pausedAt).toBe(0);
   });
+
+  test("Mushroom Hollow is built from its map: its dock, its waystone and six ore spots (5.6)", () => {
+    const island = content.islands.find((one) => one.id === "island.mushroom_hollow");
+    const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+    const template = content.zoneTemplates.find((one) => one.id === dungeon?.template);
+    if (!island || !dungeon || !template) throw new Error("no Mushroom Hollow");
+    const lookups = gameLookups(content);
+    const built = buildIslandZone(island, dungeon, template, lookups, 42, 0);
+    expect(built.tileEntities.get(`22,39,${GROUND_Z + 1}`)?.def).toBe("te.sky_dock");
+    expect(built.tileEntities.get(`19,36,${GROUND_Z + 1}`)?.def).toBe("te.waystone");
+    const ore = new Set(["block.copper_ore", "block.iron_ore"].map(lookups.blockTable.numberOf));
+    const cells = island.seeded.flatMap((group) => group.cells);
+    expect(cells.filter(([x, y]) => ore.has(blockAt(built.grid, x, y, GROUND_Z + 1)))).toHaveLength(
+      6,
+    );
+    // Where a boat's riders and a downed player come back is open ground beside the dock.
+    expect(
+      blockAt(built.grid, Math.floor(template.spawn.x), Math.floor(template.spawn.y), GROUND_Z),
+    ).not.toBe(0);
+    expect(
+      blockAt(built.grid, Math.floor(template.spawn.x), Math.floor(template.spawn.y), GROUND_Z + 1),
+    ).toBe(0);
+  });
 });
 
 /** Sails Ada to the hollow and back, and returns the island's zone. */
@@ -579,6 +602,9 @@ describe("an island's completion (test 237)", () => {
     });
     // The first time an island's Keeper is soothed counts for Greta and the Far Islands (5.1).
     expect(world.state.counters["biome_bosses"]).toBe(1);
+    // Atlas's survey reads the island's landmarks and relics as counters (5.6).
+    expect(world.state.counters["landmark:island.test_hollow"]).toBe(1);
+    expect(world.state.counters["relic:island.test_hollow"]).toBe(1);
   });
 });
 

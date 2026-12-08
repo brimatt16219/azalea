@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { balance } from "./balance";
-import { walkDungeon } from "./dungeonMap";
+import { cellKind, layoutOf, teAt, walkDungeon } from "./dungeonMap";
 import { checkReachability } from "./reachability";
 import {
   mutationLook,
@@ -479,7 +479,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         villagers.some((villager) => villager.id === of) ||
         patterns.some((pattern) => pattern.id === of) ||
         (kind === "soothed" && creatures.some((creature) => creature.id === of)) ||
-        (kind === "entered" && rooms.some((room) => room.id === of)) ||
+        ((kind === "entered" || kind === "camp") && rooms.some((room) => room.id === of)) ||
+        ((kind === "landmark" || kind === "relic") && islands.some((one) => one.id === of)) ||
         ((kind === "festival" || kind === "festival_won") &&
           festivals.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
@@ -1388,6 +1389,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       room: (id) => rooms.find((one) => one.id === id),
       role: roleOf,
       blocksMovement: (te) => fixturesById.get(te)?.blocksMovement === true,
+      ...(ofIsland
+        ? {
+            isDock: (te: string) =>
+              tileEntities.some(
+                (one) => one.id === te && one.components.some((c) => c.kind === "dock"),
+              ),
+          }
+        : {}),
     });
     for (const problem of walk.problems) report("unsolvable", problem.path, problem.message);
   }
@@ -1589,6 +1598,42 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     }
     for (const mark of one.landmarks) checkString(`${path}.landmarks[${mark.id}].name`, mark.name);
     for (const relic of one.relics) checkItem(`${path}.relics`, relic);
+    if (!dungeon) continue;
+    // What every island has (acceptance 243).
+    const laid = layoutOf(dungeon, (id) => rooms.find((r) => r.id === id));
+    const surface = laid.filter((r) => r.floorIndex === 0);
+    const champions = new Set(creatures.filter((c) => c.champion).map((c) => c.id));
+    const camps = laid.filter(
+      (r) => r.def.camp && (r.def.spawns ?? []).some((s) => champions.has(s.creature)),
+    );
+    const enough: [string, number, number][] = [
+      ["surface areas", surface.length, 20],
+      ["landmarks", one.landmarks.length, 3],
+      ["camps led by a champion", camps.length, 2],
+      ["puzzles", laid.filter((r) => r.def.puzzle).length, 4],
+      ["chests", laid.reduce((n, r) => n + (r.def.chests?.length ?? 0), 0), 3],
+      ["relics", one.relics.length, 4],
+      ["floors under the surface", dungeon.floors.length - 1, 2],
+    ];
+    for (const [what, has, needs] of enough) {
+      if (has < needs) report("schema", path, `has ${has} ${what}, needs ${needs}`);
+    }
+    // Seeded spots stand on open ground of the surface (acceptance 242).
+    for (const group of one.seeded) {
+      const open = group.cells.filter(([x, y]) => {
+        const room = surface.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+        if (!room) return false;
+        const [lx, ly] = [x - room.x, y - room.y];
+        return cellKind(room.def, lx, ly) === "ground" && teAt(room.def, lx, ly) === undefined;
+      });
+      if (open.length < group.count) {
+        report(
+          "schema",
+          `${path}.seeded[${group.id}]`,
+          `has ${open.length} cells on open ground, needs ${group.count}`,
+        );
+      }
+    }
   }
 
   // The Eddy (5.10): its zones are of their kinds, every id it names exists.
@@ -2012,6 +2057,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       pets,
       festivals,
       eddies,
+      islands,
       zoneTemplates,
       caravans,
       starter,
