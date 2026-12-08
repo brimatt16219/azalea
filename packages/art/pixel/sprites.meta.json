@@ -4195,5 +4195,35 @@
         "warm_5": "metal_4"
       }
     }
+  },
+  "fx.slash": {
+    "anchor": [
+      24,
+      24
+    ]
+  },
+  "fx.slash_diag": {
+    "anchor": [
+      24,
+      24
+    ]
+  },
+  "fx.hit_spark": {
+    "anchor": [
+      8,
+      8
+    ]
+  },
+  "fx.shock": {
+    "anchor": [
+      16,
+      16
+    ]
+  },
+  "fx.bolt": {
+    "anchor": [
+      8,
+      8
+    ]
   }
 }

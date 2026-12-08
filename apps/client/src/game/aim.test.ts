@@ -613,6 +613,25 @@ describe("fishing (6.8)", () => {
     };
   };
 
+  test("the Seed Sling and the Ember Lantern fire from the use button where nothing else is aimed at", () => {
+    const sling = { ...actor(stack("item.seed_sling")), slot: 2 };
+    expect(resolve(world(), sling, GRASS).use).toMatchObject({
+      action: { kind: "fire", slot: 2 },
+      reject: null,
+      prompt: { key: "ui.prompt.sling" },
+    });
+    const lantern = { ...actor(stack("item.ember_lantern")), slot: 0 };
+    expect(resolve(world(), lantern, { kind: "sky", x: 9, py: 40 }).use).toMatchObject({
+      action: { kind: "fire", slot: 0 },
+      prompt: { key: "ui.prompt.lantern" },
+    });
+    // Without a known slot (or another tool in hand) nothing fires.
+    expect(resolve(world(), actor(stack("item.seed_sling")), GRASS).use).toBeNull();
+    expect(resolve(world(), { ...actor(PLANKS), slot: 1 }, GRASS).use?.action.kind).not.toBe(
+      "fire",
+    );
+  });
+
   test("a rod casts into water and off the edge, and nowhere else", () => {
     expect(resolve(pond(), actor(rod), GRASS).use).toMatchObject({
       action: { kind: "cast", cell: { x: 3, y: 3, z: 8 } },

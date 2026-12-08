@@ -1,4 +1,4 @@
-import { layoutOf } from "@azalea/content";
+import { layoutOf, type AttackPattern } from "@azalea/content";
 import { CREATURE_ACTIONS, type DungeonView } from "@azalea/protocol";
 import { lookups } from "../net/WorldMirror";
 
@@ -118,3 +118,78 @@ export function calmSpots(view: DungeonView | null): CalmSpot[] {
   }
   return spots;
 }
+
+/**
+ * How a weapon's attack shows when it fires: a swing in front of the
+ * fighter, a shot that flies to where it aimed, or a burst on the ground.
+ * Patterns that keep their own timers (orbit, summon, shield) and a heal
+ * show nothing here: their numbers already say what they did.
+ */
+export type SwingKind = "slash" | "shot" | "burst" | null;
+
+export function swingKind(pattern: AttackPattern): SwingKind {
+  switch (pattern) {
+    case "slash":
+    case "thrust":
+      return "slash";
+    case "shot":
+    case "volley":
+    case "line":
+    case "lob":
+    case "boomerang":
+    case "bounce":
+      return "shot";
+    case "aura":
+    case "zone":
+    case "strike":
+      return "burst";
+    default:
+      return null;
+  }
+}
+
+/**
+ * The slash sprite and its turn for a swing toward (dx, dy), screen y down.
+ * Only quarter turns are used, which keep every pixel: one drawing faces
+ * east and one south-east, and the eight ways are those turned.
+ */
+export function slashLook(dx: number, dy: number): { sprite: string; turns: number } {
+  if (dx === 0 && dy === 0) return { sprite: "fx.slash", turns: 0 };
+  const octant = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+  return octant % 2 === 0
+    ? { sprite: "fx.slash", turns: octant / 2 }
+    : { sprite: "fx.slash_diag", turns: (octant - 1) / 2 };
+}
+
+/** How long a shot takes to fly a distance in tiles: quick, never instant. */
+export function shotFlightMs(tiles: number): number {
+  return Math.max(60, (1000 * tiles) / SHOT_TILES_PER_SEC);
+}
+const SHOT_TILES_PER_SEC = 16;
+
+/**
+ * Where the dust of a roll puffs, as ages from its start in ms: one as it
+ * starts and a few behind it while it lasts.
+ */
+export function rollPuffs(rollMs: number): number[] {
+  const out: number[] = [0];
+  for (let at = ROLL_PUFF_MS; at < rollMs; at += ROLL_PUFF_MS) out.push(at);
+  return out;
+}
+const ROLL_PUFF_MS = 70;
+
+/** The whole-number scale of a ground burst for a radius in tiles (its sprite is two tiles across). */
+export function burstScale(radiusTiles: number): number {
+  return Math.max(1, Math.round(radiusTiles));
+}
+
+/**
+ * How far a creature has lunged toward where its attack lands, in pixels,
+ * `ageMs` after it landed: out and back in a moment, 0 once it is over.
+ */
+export function lungeReach(ageMs: number): number {
+  if (ageMs < 0 || ageMs >= LUNGE_MS) return 0;
+  return Math.round(LUNGE_PX * Math.sin((Math.PI * ageMs) / LUNGE_MS));
+}
+const LUNGE_MS = 180;
+const LUNGE_PX = 5;

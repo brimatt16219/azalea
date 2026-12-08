@@ -4,7 +4,15 @@ import { SIM_TICK_RATE } from "@azalea/sim";
 import type Phaser from "phaser";
 import type { SyncedCreature } from "../net/GameConnection";
 import { lookups, type FightMessage } from "../net/WorldMirror";
-import { barFill, creaturePose, hitColor, hitText, numberRise, telegraphShare } from "./fightLooks";
+import {
+  barFill,
+  creaturePose,
+  hitColor,
+  hitText,
+  lungeReach,
+  numberRise,
+  telegraphShare,
+} from "./fightLooks";
 import { createTrack, type Track } from "./interpolation";
 import { TILE, entityDepth, worldToPixel } from "./strips";
 
@@ -31,6 +39,8 @@ interface CreatureView {
   seed: number;
   /** When it was last hit, for a short blink. */
   hitAtMs: number;
+  /** A lunge toward where its attack lands: when, and the way in pixels per unit. */
+  lunge: { atMs: number; dx: number; dy: number } | null;
 }
 
 interface Ring {
@@ -41,6 +51,7 @@ interface Ring {
   radiusPx: number;
   fromMs: number;
   landsAtMs: number;
+  landed: boolean;
 }
 
 interface FloatingNumber {
@@ -65,6 +76,8 @@ export class CreatureLayer {
     private readonly scene: Phaser.Scene,
     private readonly atlas: string,
     private readonly groundAt: GroundAt,
+    /** Told when a wind-up lands, for its shockwave. */
+    private readonly onLand: (px: number, py: number, radiusPx: number) => void = () => {},
   ) {}
 
   /** The creatures of the latest patch: new ones appear, gone ones are taken away. */
@@ -116,6 +129,7 @@ export class CreatureLayer {
       latest: creature,
       seed,
       hitAtMs: -1e9,
+      lunge: null,
     };
   }
 
@@ -154,6 +168,7 @@ export class CreatureLayer {
           radiusPx: Math.max(TILE / 2, payload.radius * TILE),
           fromMs: nowMs,
           landsAtMs: nowMs + Math.max(0, payload.landsAtTick - tick) * TICK_MS,
+          landed: false,
         });
         return null;
       }
@@ -221,11 +236,15 @@ export class CreatureLayer {
       const at = view.track.at(nowMs);
       const { px, py } = worldToPixel(at.x, at.y, at.h);
       const pose = creaturePose(view.latest.action, timeMs, view.seed);
+      const reach = view.lunge ? lungeReach(nowMs - view.lunge.atMs) : 0;
+      if (view.lunge && nowMs - view.lunge.atMs > 400) view.lunge = null;
+      const lx = view.lunge ? view.lunge.dx * reach : 0;
+      const ly = view.lunge ? view.lunge.dy * reach : 0;
       // A short blink when struck: on and off twice.
       const struck =
         nowMs - view.hitAtMs < 240 && Math.floor((nowMs - view.hitAtMs) / 60) % 2 === 0;
       view.image
-        .setPosition(Math.round(px), Math.round(py - pose.lift))
+        .setPosition(Math.round(px + lx), Math.round(py - pose.lift + ly))
         .setScale(pose.scaleX, pose.scaleY)
         .setRotation(pose.angle)
         .setAlpha(struck ? 0.4 : 1)
@@ -250,6 +269,20 @@ export class CreatureLayer {
     this.rings = this.rings.filter((ring) => {
       const share = telegraphShare(nowMs, ring.fromMs, ring.landsAtMs);
       // It lingers a moment after it lands, then goes.
+      if (!ring.landed && nowMs >= ring.landsAtMs) {
+        ring.landed = true;
+        this.onLand(ring.px, ring.py, ring.radiusPx);
+        const view = this.views.get(ring.creature);
+        if (view) {
+          const at = view.track.at(nowMs);
+          const from = worldToPixel(at.x, at.y, at.h);
+          const dist = Math.hypot(ring.px - from.px, ring.py - from.py);
+          view.lunge =
+            dist > 1
+              ? { atMs: nowMs, dx: (ring.px - from.px) / dist, dy: (ring.py - from.py) / dist }
+              : { atMs: nowMs, dx: 0, dy: -1 };
+        }
+      }
       if (nowMs > ring.landsAtMs + 150) {
         ring.graphics.destroy();
         return false;
