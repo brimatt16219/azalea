@@ -146,8 +146,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(recipes.filter((recipe) => recipe.dailyLimit !== undefined)).toEqual(trades);
     // Every villager buys something, and every flower has a buyer.
     expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
-    // Six wildflowers, and four of the islands (v0.5, D-191).
-    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(10);
+    // Six wildflowers, and five of the islands (v0.5, D-191, D-193).
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(11);
   });
 
   test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {

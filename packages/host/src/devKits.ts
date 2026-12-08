@@ -20,6 +20,8 @@ export interface DevKit {
   readonly weather?: string;
   /** Runs the clock to the next 6:00, for what happens at dawn (an island docking). */
   readonly dawn?: true;
+  /** Home arrives in this region at once (the Storm Belt, which only sailing reaches). */
+  readonly region?: string;
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
@@ -353,6 +355,24 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.seed_sling", count: 1 },
       { item: "item.ember_lantern", count: 1 },
       { item: "item.torch", count: 4 },
+      { item: "item.iron_pickaxe", count: 1 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
+    id: "ember",
+    label: "Gale: home in the Storm Belt, a boat for Ember Crag",
+    flags: ["bloom.1", "bloom.2"],
+    // Home sails into the Storm Belt at once; a dock, a boat and water for the vents (D-193).
+    region: "region.storm_belt",
+    quests: [],
+    items: [
+      { item: "item.sky_dock", count: 1 },
+      { item: "item.sky_boat", count: 1 },
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.seed_sling", count: 1 },
+      { item: "item.ember_lantern", count: 1 },
+      { item: "item.wood_bucket_water", count: 1 },
       { item: "item.iron_pickaxe", count: 1 },
       { item: "item.turnip", count: 10 },
     ],

@@ -859,6 +859,11 @@ export const FIXTURE_ROLES = [
   "snow_pillar",
   /** A pillar of old ice: a flame, or a warm light held beside it a while, melts it. */
   "ice_pillar",
+  /**
+   * A lava vent of Ember Crag (5.6): a water bucket cools it to stone for a
+   * while, and Old Smolder is only hurt while he stands on a cooled one.
+   */
+  "cool_vent",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2394,6 +2399,8 @@ export const PUZZLE_KINDS = [
   "beam",
   // Every ice pillar melted, by a flame or a warm light held close (Frost Spire, D-187).
   "thaw",
+  // Every lava vent cooled at once, with a water bucket (Ember Crag, 5.6).
+  "cool",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */

@@ -249,6 +249,7 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       moss: "moss",
       beam: "crystal",
       thaw: "ice_pillar",
+      cool: "cool_vent",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {

@@ -114,6 +114,7 @@ type PlayerAction = Exclude<
       | "leave"
       | "setWeather"
       | "setClock"
+      | "setRegion"
       | "finishQuests"
       | "refresh"
       | "spawnCreature";

@@ -1796,6 +1796,11 @@
         "stone_2": "stone_3",
         "stone_3": "stone_4",
         "stone_4": "sky_4"
+      },
+      "basalt": {
+        "stone_2": "ink_1",
+        "stone_3": "ink_2",
+        "stone_4": "ink_3"
       }
     }
   },
@@ -2871,6 +2876,9 @@
       },
       "frostberry": {
         "petal_3": "water_3"
+      },
+      "firepepper": {
+        "petal_3": "warm_4"
       }
     }
   },
@@ -2950,6 +2958,15 @@
         "wood_5": "sky_4",
         "skin_5": "sky_3",
         "skin_6": "sky_4"
+      },
+      "rivet": {
+        "wood_1": "metal_1",
+        "wood_2": "metal_2",
+        "wood_3": "metal_3",
+        "wood_4": "metal_4",
+        "wood_5": "metal_5",
+        "skin_5": "warm_3",
+        "skin_6": "warm_4"
       }
     },
     "looks": [
@@ -3083,6 +3100,11 @@
         "warm_1": "petal_1",
         "warm_2": "petal_3",
         "warm_3": "petal_4"
+      },
+      "emberbloom": {
+        "warm_1": "warm_2",
+        "warm_2": "warm_4",
+        "warm_3": "glow_1"
       }
     }
   },
@@ -3122,6 +3144,13 @@
         "warm_3": "petal_3",
         "warm_4": "petal_4",
         "warm_5": "petal_5"
+      },
+      "firepepper": {
+        "warm_1": "warm_2",
+        "warm_2": "warm_3",
+        "warm_3": "warm_4",
+        "warm_4": "warm_5",
+        "warm_5": "glow_3"
       }
     }
   },
@@ -3631,6 +3660,16 @@
         "water_2": "stone_3",
         "water_3": "stone_4",
         "water_4": "stone_5"
+      },
+      "emberkoi": {
+        "water_1": "warm_1",
+        "water_2": "warm_2",
+        "water_3": "warm_3",
+        "water_4": "warm_4",
+        "metal_2": "warm_3",
+        "metal_3": "warm_4",
+        "metal_4": "warm_5",
+        "metal_5": "glow_3"
       }
     },
     "looks": [
@@ -3681,6 +3720,15 @@
         "water_3": "glow_1",
         "metal_4": "glow_2",
         "metal_5": "glow_3"
+      },
+      "cinderfin": {
+        "water_1": "warm_1",
+        "water_2": "warm_2",
+        "water_3": "warm_3",
+        "metal_2": "stone_2",
+        "metal_3": "stone_3",
+        "metal_4": "stone_4",
+        "metal_5": "stone_5"
       }
     },
     "looks": [
@@ -3712,6 +3760,14 @@
         "water_4": "warm_4",
         "metal_2": "glow_1",
         "metal_4": "glow_3"
+      },
+      "magma": {
+        "water_1": "warm_1",
+        "water_2": "warm_2",
+        "water_3": "warm_3",
+        "water_4": "warm_4",
+        "metal_2": "glow_1",
+        "metal_4": "glow_2"
       }
     },
     "looks": [
@@ -3886,6 +3942,15 @@
         "glow_2": "metal_5",
         "petal_5": "water_4",
         "warm_4": "sky_3"
+      },
+      "ash": {
+        "grass_2": "stone_2",
+        "grass_3": "stone_3",
+        "grass_4": "stone_4",
+        "glow_1": "warm_4",
+        "glow_2": "warm_5",
+        "petal_5": "warm_3",
+        "warm_4": "warm_3"
       }
     }
   },
@@ -3926,6 +3991,13 @@
         "soil_4": "stone_4",
         "stone_5": "sky_3",
         "wood_4": "water_4"
+      },
+      "forge": {
+        "soil_3": "soil_2",
+        "soil_4": "soil_3",
+        "metal_5": "warm_4",
+        "stone_5": "warm_3",
+        "wood_4": "warm_2"
       }
     }
   },
@@ -4677,6 +4749,15 @@
         "grass_2": "sky_3",
         "grass_3": "metal_5",
         "grass_4": "sky_4"
+      },
+      "ash": {
+        "grass_1": "stone_1",
+        "grass_2": "stone_2",
+        "grass_3": "stone_3",
+        "grass_4": "stone_4",
+        "soil_2": "ink_1",
+        "soil_3": "ink_2",
+        "soil_4": "ink_3"
       }
     }
   },
@@ -4706,6 +4787,13 @@
       "frost": {
         "grass_3": "sky_3",
         "leaf_3": "sky_4"
+      },
+      "basalt": {
+        "stone_3": "ink_1",
+        "stone_4": "ink_2",
+        "stone_5": "ink_3",
+        "grass_3": "warm_2",
+        "leaf_3": "warm_1"
       }
     }
   },
@@ -4726,6 +4814,12 @@
         "stone_2": "skin_2",
         "stone_3": "skin_3",
         "stone_4": "skin_4"
+      },
+      "basalt": {
+        "stone_1": "ink_1",
+        "stone_2": "ink_2",
+        "stone_3": "ink_3",
+        "stone_4": "stone_2"
       }
     }
   },
@@ -4787,6 +4881,15 @@
         "soil_2": "stone_2",
         "soil_3": "stone_3",
         "soil_4": "stone_4"
+      },
+      "forge": {
+        "soil_1": "ink_1",
+        "soil_2": "soil_1",
+        "soil_3": "soil_2",
+        "soil_4": "soil_3",
+        "stone_2": "warm_1",
+        "stone_3": "warm_2",
+        "stone_4": "warm_3"
       }
     }
   },
@@ -4816,6 +4919,11 @@
         "wood_1": "stone_1",
         "wood_2": "stone_2",
         "wood_3": "water_2"
+      },
+      "forge": {
+        "wood_1": "ink_1",
+        "wood_2": "soil_1",
+        "wood_3": "soil_2"
       }
     }
   },
@@ -4850,6 +4958,12 @@
         "wood_2": "stone_2",
         "wood_3": "water_2",
         "wood_4": "water_3"
+      },
+      "forge": {
+        "wood_1": "ink_1",
+        "wood_2": "soil_1",
+        "wood_3": "soil_2",
+        "wood_4": "warm_1"
       }
     }
   },
@@ -4886,6 +5000,13 @@
         "soil_4": "water_2",
         "wood_4": "sky_3",
         "wood_5": "sky_4"
+      },
+      "deep": {
+        "sky_2": "stone_3",
+        "sky_3": "stone_4",
+        "soil_4": "ink_2",
+        "wood_4": "warm_2",
+        "wood_5": "warm_3"
       }
     }
   },
@@ -4915,6 +5036,11 @@
         "soil_3": "water_1",
         "soil_4": "water_2",
         "wood_4": "sky_3"
+      },
+      "deep": {
+        "soil_3": "ink_1",
+        "soil_4": "ink_2",
+        "wood_4": "stone_2"
       }
     }
   },
@@ -4954,6 +5080,13 @@
         "soil_3": "water_1",
         "soil_4": "water_2",
         "wood_4": "sky_3"
+      },
+      "deep": {
+        "sky_2": "stone_2",
+        "sky_3": "stone_3",
+        "soil_3": "ink_1",
+        "soil_4": "ink_2",
+        "wood_4": "stone_2"
       }
     }
   },
@@ -4988,6 +5121,12 @@
         "soil_2": "stone_3",
         "soil_3": "stone_4",
         "wood_1": "water_1"
+      },
+      "basalt": {
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3",
+        "wood_1": "warm_1"
       }
     }
   },
@@ -5022,6 +5161,12 @@
         "soil_2": "stone_3",
         "soil_3": "stone_4",
         "wood_1": "water_1"
+      },
+      "basalt": {
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3",
+        "wood_1": "warm_1"
       }
     }
   },
@@ -5058,6 +5203,14 @@
         "sky_1": "petal_2",
         "sky_3": "petal_4",
         "sky_4": "petal_5"
+      },
+      "ash": {
+        "glow_1": "warm_3",
+        "glow_2": "warm_4",
+        "glow_3": "warm_5",
+        "sky_1": "stone_2",
+        "sky_3": "stone_3",
+        "sky_4": "stone_4"
       }
     }
   },
@@ -5086,6 +5239,22 @@
         "metal_1": "soil_1",
         "metal_2": "skin_3",
         "metal_3": "skin_4"
+      },
+      "cinder": {
+        "metal_1": "ink_1",
+        "metal_2": "ink_2",
+        "metal_3": "ink_3",
+        "glow_1": "warm_3",
+        "glow_2": "warm_4",
+        "glow_3": "warm_5"
+      },
+      "crag": {
+        "metal_1": "soil_1",
+        "metal_2": "soil_2",
+        "metal_3": "soil_3",
+        "glow_1": "warm_2",
+        "glow_2": "warm_3",
+        "glow_3": "warm_4"
       }
     }
   },
@@ -5167,6 +5336,16 @@
         "petal_3": "water_3",
         "petal_4": "water_4",
         "grass_3": "sky_4"
+      },
+      "cinder": {
+        "petal_1": "warm_1",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "metal_1": "ink_1",
+        "metal_2": "ink_2",
+        "metal_3": "ink_3",
+        "metal_4": "stone_3",
+        "grass_3": "warm_2"
       }
     }
   },
@@ -5235,6 +5414,13 @@
         "skin_6": "sky_4",
         "soil_2": "water_2",
         "warm_2": "water_3"
+      },
+      "cinder": {
+        "skin_1": "ink_1",
+        "skin_5": "stone_4",
+        "skin_6": "stone_5",
+        "soil_2": "ink_2",
+        "warm_2": "warm_3"
       }
     }
   },
@@ -5328,6 +5514,26 @@
         "soil_2": "wood_2",
         "soil_3": "wood_3",
         "soil_4": "wood_4"
+      },
+      "slag": {
+        "metal_1": "ink_1",
+        "metal_2": "ink_2",
+        "metal_3": "ink_3",
+        "metal_4": "stone_3",
+        "soil_1": "warm_1",
+        "soil_2": "warm_2",
+        "soil_3": "warm_3",
+        "soil_4": "warm_4"
+      },
+      "matriarch": {
+        "metal_1": "soil_1",
+        "metal_2": "soil_2",
+        "metal_3": "soil_3",
+        "metal_4": "soil_4",
+        "soil_1": "warm_1",
+        "soil_2": "warm_3",
+        "soil_3": "warm_4",
+        "soil_4": "warm_5"
       }
     }
   },
@@ -5397,6 +5603,17 @@
         "petal_3": "sky_3",
         "petal_4": "sky_4",
         "petal_5": "metal_5"
+      },
+      "ash": {
+        "grass_1": "ink_2",
+        "grass_2": "stone_1",
+        "grass_3": "stone_2",
+        "grass_4": "stone_3",
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
       }
     }
   },
@@ -5597,6 +5814,13 @@
         "warm_2": "sky_2",
         "warm_3": "sky_3",
         "warm_4": "sky_4"
+      },
+      "coal": {
+        "stone_2": "ink_1",
+        "stone_3": "ink_2",
+        "stone_4": "ink_3",
+        "warm_3": "warm_4",
+        "warm_4": "warm_5"
       }
     }
   },
@@ -5611,6 +5835,13 @@
         "warm_1": "water_1",
         "warm_2": "sky_2",
         "warm_3": "sky_3"
+      },
+      "coal": {
+        "stone_1": "ink_1",
+        "stone_2": "ink_2",
+        "stone_3": "ink_3",
+        "warm_2": "warm_3",
+        "warm_3": "warm_4"
       }
     }
   },
@@ -5635,6 +5866,11 @@
         "wood_2": "water_2",
         "wood_3": "water_3",
         "wood_4": "water_4"
+      },
+      "deep": {
+        "wood_2": "ink_1",
+        "wood_3": "ink_2",
+        "wood_4": "stone_2"
       }
     }
   },
@@ -5663,6 +5899,12 @@
         "wood_3": "ink_3",
         "wood_4": "soil_3",
         "wood_5": "soil_4"
+      },
+      "ashwood": {
+        "wood_2": "stone_1",
+        "wood_3": "stone_2",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
       }
     }
   },
@@ -5691,6 +5933,12 @@
         "wood_2": "ink_2",
         "wood_3": "ink_3",
         "wood_4": "soil_3"
+      },
+      "ashwood": {
+        "wood_1": "ink_1",
+        "wood_2": "stone_1",
+        "wood_3": "stone_2",
+        "wood_4": "stone_3"
       }
     }
   },
@@ -5710,6 +5958,11 @@
         "stone_1": "stone_2",
         "stone_2": "stone_3",
         "stone_3": "sky_3"
+      },
+      "basalt": {
+        "stone_1": "ink_1",
+        "stone_2": "ink_2",
+        "stone_3": "ink_3"
       }
     }
   },
@@ -5742,6 +5995,13 @@
         "wood_3": "ink_3",
         "wood_4": "soil_3",
         "wood_5": "soil_4"
+      },
+      "ashwood": {
+        "wood_1": "ink_1",
+        "wood_2": "stone_1",
+        "wood_3": "stone_2",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
       }
     }
   },
@@ -5764,6 +6024,12 @@
         "stone_2": "stone_3",
         "stone_3": "stone_4",
         "stone_4": "sky_4"
+      },
+      "basalt": {
+        "stone_1": "ink_1",
+        "stone_2": "ink_2",
+        "stone_3": "ink_3",
+        "stone_4": "stone_3"
       }
     }
   },
@@ -5805,6 +6071,13 @@
         "stone_3": "petal_3",
         "stone_4": "petal_4",
         "stone_5": "petal_5"
+      },
+      "ash": {
+        "stone_1": "ink_1",
+        "stone_2": "stone_1",
+        "stone_3": "stone_2",
+        "stone_4": "stone_3",
+        "stone_5": "warm_4"
       }
     }
   },
@@ -5887,6 +6160,11 @@
         "glow_1": "sky_3",
         "glow_2": "sky_4",
         "glow_3": "metal_5"
+      },
+      "smolder": {
+        "glow_1": "warm_2",
+        "glow_2": "warm_3",
+        "glow_3": "warm_4"
       }
     }
   },
@@ -5965,6 +6243,14 @@
         "leaf_4": "water_4",
         "grass_3": "sky_3",
         "grass_4": "sky_4"
+      },
+      "ember": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4",
+        "grass_3": "warm_3",
+        "grass_4": "warm_4"
       }
     }
   },
@@ -6128,6 +6414,12 @@
         "warm_2": "stone_3",
         "warm_3": "stone_4",
         "warm_4": "sky_4"
+      },
+      "basalt": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "ink_3",
+        "warm_4": "stone_3"
       }
     }
   },
@@ -6166,6 +6458,15 @@
         "wood_3": "sky_2",
         "wood_4": "sky_3",
         "wood_5": "sky_4"
+      },
+      "cinder": {
+        "leaf_2": "warm_3",
+        "leaf_3": "warm_4",
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "stone_3",
+        "wood_5": "stone_4"
       }
     }
   },
@@ -6227,6 +6528,13 @@
         "warm_5": "sky_3",
         "glow_1": "sky_4",
         "glow_2": "metal_5"
+      },
+      "falls": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "warm_2",
+        "warm_4": "warm_3",
+        "warm_5": "warm_4"
       }
     }
   },
@@ -6410,6 +6718,9 @@
     "variants": {
       "cactuspear": {
         "warm_3": "petal_4"
+      },
+      "firepepper": {
+        "warm_3": "warm_4"
       }
     }
   },
@@ -6498,6 +6809,11 @@
         "warm_1": "petal_1",
         "warm_2": "petal_3",
         "warm_3": "petal_4"
+      },
+      "emberbloom": {
+        "warm_1": "warm_2",
+        "warm_2": "warm_4",
+        "warm_3": "glow_1"
       }
     }
   },
@@ -6505,6 +6821,43 @@
     "variants": {
       "templerose": {
         "warm_2": "petal_3"
+      },
+      "emberbloom": {
+        "warm_2": "warm_4"
+      }
+    }
+  },
+  "item.charcoal": {
+    "variants": {
+      "ember": {
+        "ink_2": "warm_1",
+        "ink_3": "warm_3"
+      }
+    }
+  },
+  "item.poison_flask": {
+    "variants": {
+      "ember": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4"
+      }
+    }
+  },
+  "creature.pup": {
+    "variants": {
+      "cinder": {
+        "skin_1": "ink_1",
+        "skin_2": "stone_1",
+        "skin_3": "stone_2",
+        "skin_4": "stone_3"
+      },
+      "hound": {
+        "skin_1": "ink_1",
+        "skin_2": "warm_1",
+        "skin_3": "warm_2",
+        "skin_4": "warm_3"
       }
     }
   }

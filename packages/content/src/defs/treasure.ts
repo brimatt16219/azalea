@@ -13,6 +13,7 @@ export const TREASURE_ISLANDS = [
   "dune_atoll",
   "ancient_ruins",
   "frost_spire",
+  "ember_crag",
 ] as const;
 
 export const treasureItems = [

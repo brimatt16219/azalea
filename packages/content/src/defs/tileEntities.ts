@@ -11,6 +11,7 @@ import { forgeTileEntities } from "./forge";
 import { dungeonTileEntities } from "./dungeons";
 import { mosswoodTileEntities } from "./mosswood";
 import { ruinsTileEntities } from "./ancientRuins";
+import { emberTileEntities } from "./emberCrag";
 import { frostTileEntities } from "./frostSpire";
 import { treasureTileEntities } from "./treasure";
 import { duneTileEntities } from "./duneAtoll";
@@ -551,6 +552,7 @@ export const tileEntities = [
   ...duneTileEntities,
   ...ruinsTileEntities,
   ...frostTileEntities,
+  ...emberTileEntities,
   ...treasureTileEntities,
   ...festivalTileEntities,
   ...townTileEntities,

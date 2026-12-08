@@ -7,7 +7,7 @@ import { defineItem, defineSpecies, defineTileEntity } from "../define";
  * biome islands, grown at home in their season, and a quarter faster while
  * home (or the island they grow on) lies in their own region. Mushroom
  * Hollow's glowcap and puffball are the mushroom logs of v0.3; the date palm
- * is a tree and comes with the islands' woods; Ember Crag's two come with it.
+ * is a tree and comes with the islands' woods.
  *
  * Every look is a ramp swap of a crop or flower already drawn, named after
  * the plant (`crop.pepper.stage4@cactuspear`), as the Rootcellar's are (D-138).
@@ -84,6 +84,18 @@ const CROPS = {
     look: "frostberry",
     food: { group: "fruit", flavors: { sweet: 1, fresh: 2 }, heal: 12 },
   },
+  // Ember Crag's fire pepper: a pepper so hot it glows a little.
+  fire_pepper: {
+    region: "region.storm_belt",
+    seasons: [SUMMER, AUTUMN],
+    days: 6,
+    regrowDays: 3,
+    produce: [2, 3],
+    seeds: [1, 1, 0.5],
+    base: "pepper",
+    look: "firepepper",
+    food: { group: "veg", flavors: { spicy: 3 }, heal: 12 },
+  },
 } as const satisfies Record<string, IslandCrop>;
 
 type CropName = keyof typeof CROPS;
@@ -125,6 +137,14 @@ const FLOWERS = {
     rarity: "rare",
     base: "daisy",
     look: "edelweiss",
+  },
+  // Ember Crag's ember bloom: a poppy that keeps a little of the crag's fire.
+  ember_bloom: {
+    region: "region.storm_belt",
+    type: "blaze",
+    rarity: "rare",
+    base: "poppy",
+    look: "emberbloom",
   },
 } as const satisfies Record<string, IslandFlower>;
 
