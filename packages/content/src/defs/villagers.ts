@@ -65,6 +65,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   thimble: "pin_cushion",
   ember: "spanner",
   atlas: "map_tube",
+  greta: "banner_pike",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -449,6 +450,29 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("rope")], count: [4, 8] },
       { kind: "bring", refs: [tag("fish")], count: [1, 3] },
+    ],
+    scene: { lines: 5, walk: "plaza" },
+  }),
+  villager("greta", {
+    look: { hair: "crop", outfit: "guard" },
+    arrival: [SECOND_PETAL, { count: "biome_bosses", atLeast: 1 }],
+    buys: { refs: [{ tag: "ingot" }, { tag: "ore" }], perDay: 20 },
+    birthday: ["winter", 18],
+    loved: [item("captains_sash"), item("iron_ingot"), item("garden_stew")],
+    liked: [tag("weapon"), tag("ingot"), tag("dish")],
+    disliked: [tag("flower")],
+    favoriteDishes: ["item.garden_stew"],
+    friends: ["villager.odette", "villager.atlas"],
+    schedule: [
+      { from: 6, to: 8, at: "home" },
+      { from: 8, to: 12, at: "work", rain: "work" },
+      { from: 12, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("iron_ingot")], count: [3, 6] },
+      { kind: "cook", refs: [tag("dish")], count: [1, 2] },
     ],
     scene: { lines: 5, walk: "plaza" },
   }),

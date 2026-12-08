@@ -496,6 +496,16 @@ export const balance = {
     lineWidth: 0.6,
     /** The spread between the shots of a volley, in degrees. */
     volleyDegrees: 20,
+    /**
+     * v0.5 (5.9): each jump of a chain hits this much as hard as the one
+     * before; a gust reaches this many degrees either side of its way and
+     * pushes what it hits this far.
+     */
+    chainFalloff: 0.8,
+    /** How far a chain jumps when its weapon does not say. */
+    chainRadius: 3,
+    gustDegrees: 50,
+    gustTiles: 2.5,
     /** A yawn stays open this long after it lands, for something thrown in (5.12). */
     yawnSec: 1,
   },

@@ -72,6 +72,12 @@ const PATTERNS = {
   ]),
   shield: testWeapon("shield", "sword", [{ pattern: "shield", power: 1, sec: 5, cooldownSec: 10 }]),
   bow: testWeapon("bow", "bow", [{ pattern: "shot", power: 1 }]),
+  chain: testWeapon("chain", "staff", [{ pattern: "chain", power: 1, count: 3, radius: 3 }]),
+  chain1: testWeapon("chain1", "staff", [{ pattern: "chain", power: 1, count: 2, radius: 3 }]),
+  trail: testWeapon("trail", "dagger", [
+    { pattern: "trail", power: 1, range: 5, sec: 2, radius: 0.75, count: 3, cooldownSec: 0.5 },
+  ]),
+  gust: testWeapon("gust", "staff", [{ pattern: "gust", power: 1, range: 3.5 }]),
 } as const;
 
 const dummy: CreatureDef = {
@@ -690,6 +696,103 @@ describe("the fifteen patterns (202)", () => {
     expect(hitWith("item.twig_blade")).toMatchObject({ amount: 24 });
     // The bow is not a sword: its 8 stays.
     expect(hitWith("item.t_bow")).toMatchObject({ amount: 8 });
+  });
+});
+
+describe("the three patterns of v0.5 (238)", () => {
+  test("chain: from the nearest, jump by jump, each a little softer", () => {
+    const world = armed(arena(), "a", "item.t_chain");
+    const ids = (
+      [
+        [0.5, 2.5],
+        [0.5, 4.5],
+        [0.5, 6.5],
+        [0.5, 12.5],
+      ] as const
+    ).map(([x, y]) => spawn(world, DUMMY, x, y));
+    world.events = [];
+    world.tick(1);
+    const hits = ids.map((id) => hitsOn(world.events, id));
+    expect(hits.map((one) => one.length)).toEqual([1, 1, 1, 0]);
+    const amounts = hits.map((one) => (one[0]?.type === "hit" ? one[0].amount : 0));
+    expect(amounts[1]).toBeLessThan(amounts[0] ?? 0);
+    expect(amounts[2]).toBeLessThan(amounts[1] ?? 0);
+  });
+
+  test("chain: the storm feather jumps to one more", () => {
+    const world = arena();
+    world.join("a", 0.5, 0.5, [own("item.t_chain1"), own("item.storm_feather")]);
+    world.act("a", { type: "equip", from: { c: "inv", slot: 0 }, to: { c: "weapon", slot: 0 } });
+    world.act("a", { type: "equip", from: { c: "inv", slot: 1 }, to: { c: "accessory", slot: 0 } });
+    const ids = (
+      [
+        [0.5, 2.5],
+        [0.5, 4.5],
+        [0.5, 6.5],
+      ] as const
+    ).map(([x, y]) => spawn(world, DUMMY, x, y));
+    world.events = [];
+    world.tick(1);
+    expect(ids.map((id) => hitsOn(world.events, id).length)).toEqual([1, 1, 1]);
+  });
+
+  test("trail: patches where its holder stands hurt what is in them, and only that", () => {
+    expect(
+      firing(
+        "item.t_trail",
+        [
+          [1, 0.5],
+          [3.5, 0.5],
+        ],
+        ticks(1),
+      ),
+    ).toEqual([expect.any(Number), 0]);
+    const near = firing("item.t_trail", [[1, 0.5]], ticks(1))[0] ?? 0;
+    expect(near).toBeGreaterThan(1);
+  });
+
+  test("trail: a few patches at once, the oldest goes first", () => {
+    const world = armed(arena(), "a", "item.t_trail");
+    spawn(world, DUMMY, 3.5, 0.5);
+    for (let step = 0; step < 6; step++) {
+      world.patch("a", { body: { ...world.player("a").body, x: 0.5 + step * 0.1 } });
+      world.tick(ticks(0.5));
+    }
+    const patches = (world.state.zones[HOME]?.combat?.lasting ?? []).filter(
+      (one) => one.pattern === "trail",
+    );
+    expect(patches).toHaveLength(3);
+  });
+
+  test("gust: everything in the cone ahead is hit and pushed away", () => {
+    const world = armed(arena(), "a", "item.t_gust");
+    const ahead = spawn(world, DUMMY, 0.5, 2.5);
+    const behind = spawn(world, DUMMY, 0.5, -2);
+    world.events = [];
+    world.tick(1);
+    expect(hitsOn(world.events, ahead)).toHaveLength(1);
+    expect(hitsOn(world.events, behind)).toHaveLength(0);
+    const moved = creaturesOf(world).find((one) => one.id === ahead);
+    expect(moved?.y ?? 0).toBeGreaterThan(2.5);
+  });
+
+  test("every Gale weapon and accessory is in content, with its art and a way to get it", () => {
+    for (const name of [
+      "gale_cutlass",
+      "gale_longbow",
+      "ivy_stiletto",
+      "book_of_breezes",
+      "healing_parasol",
+      "wind_kunai",
+      "stormcaller",
+    ]) {
+      const item: ItemDef | undefined = content.items.find((one) => one.id === `item.${name}`);
+      expect(item?.weapon).toBe(`weapon.${name}`);
+      expect(item?.tags).toContain("gale_weapon");
+    }
+    const patterns = new Set(content.weapons.flatMap((one) => one.attacks.map((a) => a.pattern)));
+    for (const pattern of ["chain", "trail", "gust"])
+      expect(patterns.has(pattern as never)).toBe(true);
   });
 });
 

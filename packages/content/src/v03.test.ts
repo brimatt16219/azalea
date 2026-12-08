@@ -33,6 +33,7 @@ const allRecipes: readonly RecipeDef[] = recipes;
 const hearth: readonly QuestDef[] = quests.filter((quest) => quest.tab === "hearth");
 const item = (id: string) => allItems.find((i) => i.id === id);
 const recipe = (id: string) => allRecipes.find((r) => r.id === id);
+const galeWeapon = (id: string) => item(id)?.tags.includes("gale_weapon") === true;
 
 function codes(raw: RawContent): string[] {
   return validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
@@ -259,7 +260,12 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       ["station.furnace", "station.tool_bench", "station.anvil"].includes(r.station),
     );
     expect(forge.length).toBeGreaterThan(20);
-    for (const r of forge) expect(r.requires, r.id).toEqual({ flag: "bloom.1" });
+    // The Gale weapons of v0.5 (5.9) wait for the second.
+    const gale = (r: (typeof forge)[number]) =>
+      r.outputs.some((out) => out.item.startsWith("item.") && galeWeapon(out.item));
+    for (const r of forge) {
+      expect(r.requires, r.id).toEqual({ flag: gale(r) ? "bloom.2" : "bloom.1" });
+    }
   });
 
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {

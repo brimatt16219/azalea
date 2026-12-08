@@ -24,7 +24,8 @@ export const CHAR_GUIDE = {
     "lilac",
     "ledger",
     "soot",
-    "chart"
+    "chart",
+    "guard"
   ],
   "hairStyles": [
     "tuft",

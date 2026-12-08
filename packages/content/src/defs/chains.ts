@@ -152,4 +152,11 @@ export const chainSteps = [
     { hearts: 3, objectives: [counted("waystones", 2)], items: { "item.chart_shallows": 1 } },
     { hearts: 4, objectives: [counted("islands_found", 4)], items: { "item.satchel_fine": 1 } },
   ]),
+  // Greta's chapter is the Far Islands (5.1): the fights out there, and keeping friends safe.
+  ...chain("greta", [
+    { hearts: 0, objectives: [counted("soothed", 25)], items: { "item.satchel_common": 2 } },
+    { hearts: 2, objectives: [counted("dodged", 50)], items: { "item.wind_charm": 1 } },
+    { hearts: 3, objectives: [counted("biome_bosses", 2)], items: { "item.satchel_fine": 1 } },
+    { hearts: 4, objectives: [counted("biome_bosses", 3)], items: { "item.captains_sash": 1 } },
+  ]),
 ] as const;

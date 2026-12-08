@@ -614,7 +614,12 @@ export function wakeWaystone(
 
 /** An island's Keeper soothed: its completion counts its boss (5.6). */
 export function islandBossSoothed(draft: Draft, zone: ZoneDraft): void {
-  if (zone.island) setIsland(draft, zone.island, { bossSoothed: true });
+  if (!zone.island) return;
+  // The first time this island's boss is soothed counts toward Greta and the Far Islands (5.1).
+  if (draft.islands[zone.island] && !draft.islands[zone.island]?.bossSoothed) {
+    draft.count("biome_bosses", zone.island);
+  }
+  setIsland(draft, zone.island, { bossSoothed: true });
 }
 
 /** Building on an island only inside its outpost, never on a drift or a voyage (call 27). */

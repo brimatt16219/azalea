@@ -1,4 +1,5 @@
 import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
+import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
 
@@ -81,14 +82,14 @@ export const statuses = [
 ] as const;
 
 /** A weapon a player holds: one at a time in a slot, never stacked. */
-const weaponItem = <const Name extends string>(name: Name) =>
+const weaponItem = <const Name extends string>(name: Name, more: string[] = []) =>
   defineItem({
     id: `item.${name}`,
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
     sprite: `item.${name}`,
-    tags: ["weapon"] as string[],
+    tags: ["weapon", ...more] as string[],
     weapon: `weapon.${name}`,
     instanceSchema: "weapon",
   });
@@ -226,14 +227,87 @@ const signatureWeapons = [
     villager: "villager.atlas",
     attacks: [{ pattern: "volley", power: 0.7, count: 3, target: "nearest" }],
   }),
+  weapon("banner_pike", {
+    class: "sword",
+    villager: "villager.greta",
+    attacks: [{ pattern: "thrust", power: 1.2, range: 2.5, pierce: true }],
+  }),
+] as const;
+
+/**
+ * Combat v1 (docs/26-milestone-v0.5-spec.md, 5.9, D-178): the Gale weapons
+ * made at the Tool Bench from what the Torque and sailing bring, and two Greta
+ * sells. The weapons of each biome island, its boss and the Roost come with
+ * them, and the Eddy's with the Eddy.
+ */
+const galeWeapons = [
+  weapon("gale_cutlass", {
+    class: "sword",
+    attacks: [{ pattern: "boomerang", power: 1.1, range: 4 }],
+  }),
+  weapon("gale_longbow", {
+    class: "bow",
+    attacks: [{ pattern: "line", power: 1, range: 7, pierce: true, cooldownSec: 1.6 }],
+  }),
+  weapon("ivy_stiletto", {
+    class: "dagger",
+    attacks: [
+      { pattern: "thrust", power: 0.9 },
+      {
+        pattern: "trail",
+        power: 0.4,
+        cooldownSec: 0.5,
+        range: 5,
+        sec: 2.5,
+        radius: 0.75,
+        count: 6,
+        effect: "status.rooted",
+      },
+    ],
+  }),
+  weapon("book_of_breezes", {
+    class: "staff",
+    attacks: [{ pattern: "gust", power: 0.8, range: 3.5, cooldownSec: 1.4 }],
+  }),
+  weapon("healing_parasol", {
+    class: "staff",
+    attacks: [
+      { pattern: "heal", power: 1.4, cooldownSec: 5, radius: 4 },
+      { pattern: "gust", power: 0.3, range: 2, cooldownSec: 3 },
+    ],
+  }),
+  weapon("wind_kunai", {
+    class: "dagger",
+    attacks: [{ pattern: "bounce", power: 0.8, count: 4, range: 4, target: "nearest" }],
+  }),
+  weapon("stormcaller", {
+    class: "staff",
+    attacks: [{ pattern: "chain", power: 1, count: 4, radius: 3, cooldownSec: 1.5 }],
+  }),
 ] as const;
 
 export const weapons = [
   ...playerWeapons,
   ...signatureWeapons,
+  ...galeWeapons,
   ...meadowWeapons,
   ...mosswoodWeapons,
 ] as const;
+
+/** Worn in an accessory slot (5.11). */
+const accessory = <const Name extends string>(
+  name: Name,
+  effect: { stat: StatId; op: "add" | "mul"; value: number },
+) =>
+  defineItem({
+    id: `item.${name}`,
+    name: `item.${name}.name`,
+    description: `item.${name}.desc`,
+    maxStack: 1,
+    sprite: `item.${name}`,
+    tags: ["accessory"] as string[],
+    accessory: { effects: [effect] },
+  });
 
 export const combatItems = [
   weaponItem("twig_blade"),
@@ -242,10 +316,56 @@ export const combatItems = [
   weaponItem("reed_bow"),
   weaponItem("seedshot"),
   weaponItem("bloom_staff"),
+  // Combat v1 (5.9).
+  weaponItem("gale_cutlass", ["gale_weapon"]),
+  weaponItem("gale_longbow", ["gale_weapon"]),
+  weaponItem("ivy_stiletto", ["gale_weapon"]),
+  weaponItem("book_of_breezes", ["gale_weapon"]),
+  weaponItem("healing_parasol", ["gale_weapon"]),
+  weaponItem("wind_kunai", ["gale_weapon"]),
+  weaponItem("stormcaller", ["gale_weapon"]),
+  // Greta's shelf (5.9): a roll back sooner, a longer chain, a quicker bow, a heart more.
+  accessory("wind_charm", { stat: "dodgeCooldown", op: "mul", value: 0.6 }),
+  accessory("storm_feather", { stat: "chainCount", op: "add", value: 1 }),
+  accessory("rangers_quiver", { stat: "attackCooldown.bow", op: "mul", value: 0.85 }),
+  accessory("captains_sash", { stat: "maxHealth", op: "add", value: 20 }),
 ] as const;
 
-/** The four first weapons, made by hand at the Tool Bench (5.11). */
+const GALE = { flag: "bloom.2" } as const;
+
+/** The four first weapons, made by hand at the Tool Bench (5.11), and the Gale ones (5.9). */
 export const combatRecipes = [
+  ...(
+    [
+      ["gale_cutlass", [input("item.iron_ingot", 3), input("item.sail", 1), input("item.rope", 2)]],
+      [
+        "gale_longbow",
+        [input("item.heartwood_planks", 4), input("item.silk", 3), input("item.sail", 1)],
+      ],
+      [
+        "ivy_stiletto",
+        [input("item.iron_ingot", 1), input("item.vine_seed", 4), input("item.moss_clump", 2)],
+      ],
+      [
+        "book_of_breezes",
+        [input("item.linen", 4), input("item.sail", 2), input("item.copper_gear", 1)],
+      ],
+      [
+        "healing_parasol",
+        [input("item.silk", 4), input("item.linen", 2), input("item.iron_sheet", 1)],
+      ],
+    ] as const
+  ).map(([name, inputs]) =>
+    defineRecipe({
+      id: `recipe.${name}`,
+      station: "station.tool_bench",
+      inputs: [...inputs],
+      outputs: [{ item: `item.${name}`, count: 1 }],
+      timeSec: 4,
+      xp: SMITHING(6),
+      requires: GALE,
+    }),
+  ),
   defineRecipe({
     id: "recipe.twig_blade",
     station: "station.tool_bench",

@@ -615,6 +615,8 @@ export const StatIdSchema = z.enum([
   "regen",
   "light",
   "resist.singed",
+  // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
+  "chainCount",
   // The skills of v0.5 (6.10): a crank turned harder (Engineering), a quicker
   // sky-boat (Exploration), animals that warm up faster (Husbandry), and
   // friendship that grows faster (Friendship).
@@ -1454,6 +1456,8 @@ export const COUNTER_KINDS = [
   "scenes",
   /** A creature soothed, by creature (a mini-boss, a Keeper). */
   "soothed",
+  /** The boss of a biome island soothed for the first time (v0.5, 5.6). */
+  "biome_bosses",
   /** A dungeon room someone walked into, by room. */
   "entered",
   // v0.4 stage C (docs/25-milestone-v0.4-spec.md, 5.5): what the milestones count.
@@ -1989,16 +1993,26 @@ export const ATTACK_PATTERNS = [
   "summon",
   "heal",
   "shield",
+  // v0.5 (5.9): lightning that jumps, a path left behind, a wind that pushes.
+  "chain",
+  "trail",
+  "gust",
 ] as const;
 export const AttackPatternSchema = z.enum(ATTACK_PATTERNS);
 export type AttackPattern = z.infer<typeof AttackPatternSchema>;
 
 /** Patterns that leave something behind for a while: they say for how long. */
-export const LASTING_PATTERNS: readonly AttackPattern[] = ["orbit", "zone", "summon", "shield"];
+export const LASTING_PATTERNS: readonly AttackPattern[] = [
+  "orbit",
+  "zone",
+  "summon",
+  "shield",
+  "trail",
+];
 /** Patterns that are several things at once: they say how many. */
-export const COUNTED_PATTERNS: readonly AttackPattern[] = ["volley", "orbit", "bounce"];
+export const COUNTED_PATTERNS: readonly AttackPattern[] = ["volley", "orbit", "bounce", "chain"];
 /** Patterns that work around a spot or the player: they say how far. */
-export const AREA_PATTERNS: readonly AttackPattern[] = ["aura", "zone", "heal", "lob"];
+export const AREA_PATTERNS: readonly AttackPattern[] = ["aura", "zone", "heal", "lob", "trail"];
 
 /** What a pattern aims at when it picks a creature by itself. */
 export const ATTACK_TARGETS = ["nearest", "random", "farthest", "facing"] as const;
@@ -2013,7 +2027,10 @@ export const AttackDefSchema = z.strictObject({
   power: z.number().min(0),
   cooldownSec: z.number().positive().optional(),
   range: z.number().positive().optional(),
-  /** Shots of a volley, things of an orbit, creatures a bounce reaches, knives in a row. */
+  /**
+   * Shots of a volley, things of an orbit, creatures a bounce or a chain
+   * reaches, knives in a row, patches of a trail on the ground at once.
+   */
   count: z.number().int().min(1).optional(),
   /** Only on every nth attack of the weapon's first pattern (a wind wave every third swing). */
   every: z.number().int().min(2).optional(),
@@ -2022,7 +2039,10 @@ export const AttackDefSchema = z.strictObject({
   pierce: z.literal(true).optional(),
   /** How long a zone, an orbit, a summon or a shield lasts. */
   sec: z.number().positive().optional(),
-  /** How far around an aura, a zone, a heal or a landing reaches, in tiles. */
+  /**
+   * How far around an aura, a zone, a heal, a landing or a patch of trail
+   * reaches, in tiles; for a chain, how far it can jump.
+   */
   radius: z.number().positive().optional(),
   /** A status it leaves on what it hits, or a shove. */
   effect: z.union([StatusIdSchema, z.enum(["knockback", "pull"])]).optional(),

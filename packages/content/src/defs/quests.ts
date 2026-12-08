@@ -1512,4 +1512,33 @@ export const quests = [
       icon: "item.grappling_hook",
     }),
   ),
+  // Far Islands (5.13): a Gale weapon, then the Keepers of the biome islands.
+  defineQuest(
+    gale("far_islands", "a_wind_in_hand", {
+      needs: ["cast_off"],
+      objectives: [{ have: { tag: "gale_weapon" }, count: 1 }],
+      items: { "item.sail": 2 },
+      pos: [0, 6],
+      icon: "item.gale_cutlass",
+      guide: ["item.gale_cutlass", "item.book_of_breezes", "item.healing_parasol"],
+    }),
+  ),
+  defineQuest(
+    gale("far_islands", "a_keeper_far_away", {
+      needs: ["a_wind_in_hand"],
+      objectives: [{ count: "biome_bosses", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      pos: [1, 6],
+      icon: "item.stormcaller",
+    }),
+  ),
+  defineQuest(
+    gale("far_islands", "three_keepers", {
+      needs: ["a_keeper_far_away"],
+      objectives: [{ count: "biome_bosses", atLeast: 3 }],
+      items: { "item.storm_feather": 1, "item.satchel_fine": 1 },
+      pos: [2, 6],
+      icon: "item.storm_feather",
+    }),
+  ),
 ] as const;

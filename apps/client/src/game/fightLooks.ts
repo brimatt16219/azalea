@@ -131,6 +131,7 @@ export function swingKind(pattern: AttackPattern): SwingKind {
   switch (pattern) {
     case "slash":
     case "thrust":
+    case "gust":
       return "slash";
     case "shot":
     case "volley":
@@ -138,10 +139,12 @@ export function swingKind(pattern: AttackPattern): SwingKind {
     case "lob":
     case "boomerang":
     case "bounce":
+    case "chain":
       return "shot";
     case "aura":
     case "zone":
     case "strike":
+    case "trail":
       return "burst";
     default:
       return null;

@@ -470,7 +470,20 @@ function applyEffect(
   return { ...creature, statuses: withStatus(creature.statuses, held) };
 }
 
-// Weapons (5.11): the fifteen patterns
+/** A creature blown along a way by a gust, as far as it can stand (5.9). */
+function pushed(draft: Draft, zone: ZoneDraft, creature: Creature, way: Aim): Creature {
+  const tiles = draft.balance.combat.gustTiles;
+  // Step back from the full push until the creature can stand there.
+  for (let share = 1; share > 0; share -= 0.25) {
+    const to = { x: creature.x + way.dx * tiles * share, y: creature.y + way.dy * tiles * share };
+    if (standsAt(bodyAt(to.x, to.y, creature.h), zone.view, draft.config)) {
+      return { ...creature, ...to };
+    }
+  }
+  return creature;
+}
+
+// Weapons (5.11, v0.5 5.9): the eighteen patterns
 
 /** True when the pattern found something and fired. */
 function fire(
@@ -625,6 +638,79 @@ function fire(
         fired(first.x, first.y);
         return true;
       }
+      case "chain": {
+        // Lightning (5.9): from the first creature it jumps to the nearest one
+        // not yet struck, within its jump, each a little weaker than the last.
+        const first = pick();
+        if (!first) return false;
+        const jump = attack.radius ?? rules.chainRadius;
+        const extra = fighter.player ? statOf(draft, fighter.player, ["chainCount"]).add : 0;
+        const count = (attack.count ?? 3) + Math.max(0, Math.round(extra));
+        const done = new Set<number>();
+        let at: Creature | undefined = first;
+        let power = numbers.power;
+        for (let hop = 0; hop < count && at; hop++) {
+          hitCreature(draft, zone, fighter, at, { ...numbers, power }, attack);
+          done.add(at.id);
+          power *= rules.chainFalloff;
+          const from: Creature = at;
+          at = zone.combat.creatures
+            .filter((one) => one.health > 0 && !done.has(one.id) && sameFloor(one, from))
+            .map((one) => ({ one, d: dist(from.x, from.y, one.x, one.y) }))
+            .filter(({ d }) => d <= jump)
+            .sort((a, b) => a.d - b.d || a.one.id - b.one.id)[0]?.one;
+        }
+        fired(first.x, first.y);
+        return true;
+      }
+      case "gust": {
+        // Wind (5.9): everything in a wide cone in front is hit and pushed away.
+        const first = aimed ? undefined : pick();
+        const way = aimed || !first ? aim : toward(x, y, first.x, first.y);
+        const cos = Math.cos((rules.gustDegrees * Math.PI) / 180);
+        const inCone = near.filter((one) => {
+          const to = toward(x, y, one.x, one.y);
+          return to.dx * way.dx + to.dy * way.dy >= cos;
+        });
+        if (inCone.length === 0) return false;
+        for (const one of inCone) {
+          hit(one);
+          const now = creatureById(zone, one.id);
+          if (now && now.health > 0) updateCreature(zone, pushed(draft, zone, now, way));
+        }
+        fired(x + way.dx * numbers.range, y + way.dy * numbers.range);
+        return true;
+      }
+      case "trail": {
+        // A path (5.9): a patch on the ground where its holder stands, which
+        // hurts what walks in it; a few lie behind them at once.
+        if (!pick()) return false;
+        const patch: Lasting = {
+          id: zone.combat.nextId,
+          owner: fighter.key,
+          pattern: "trail",
+          slot,
+          attack: index,
+          x,
+          y,
+          radius: attack.radius ?? 0.75,
+          untilTick: draft.tick + ticks(attack.sec ?? 2),
+          nextHitTick: draft.tick,
+        };
+        const mine = zone.combat.lasting.filter(
+          (one) => one.owner === fighter.key && one.slot === slot && one.attack === index,
+        );
+        const dropped = new Set(
+          mine.slice(0, Math.max(0, mine.length - (attack.count ?? 6) + 1)).map((one) => one.id),
+        );
+        zone.setCombat({
+          ...zone.combat,
+          lasting: [...zone.combat.lasting.filter((one) => !dropped.has(one.id)), patch],
+          nextId: zone.combat.nextId + 1,
+        });
+        fired(x, y);
+        return true;
+      }
       case "heal": {
         const radius = attack.radius ?? numbers.range;
         const hurt = draft
@@ -722,6 +808,8 @@ export const AIMED_PATTERNS: ReadonlySet<string> = new Set([
   "boomerang",
   "bounce",
   "strike",
+  "chain",
+  "gust",
 ]);
 
 /** Every open weapon slot of a player fires what is ready and has a target. */
