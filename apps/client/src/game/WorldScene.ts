@@ -1,6 +1,6 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
-import { balance, content, en, type StringKey } from "@azalea/content";
+import { balance, content, en, type ItemDef, type StringKey } from "@azalea/content";
 import {
   FACINGS,
   PLAYER_ACTIONS,
@@ -48,7 +48,18 @@ import { skyBands } from "./sky";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
 import { CartLayer, TrainPrediction, cartLook, cartOf, mirrorTrack, nextSwitch } from "./carts";
-import { burstScale, calmSpots, shotFlightMs, slashLook, swingKind } from "./fightLooks";
+import {
+  WEAPON_SHOW_MS,
+  burstScale,
+  calmSpots,
+  lastingLook,
+  orbitSpots,
+  shotFlightMs,
+  slashLook,
+  summonPulse,
+  swingKind,
+  weaponPose,
+} from "./fightLooks";
 import {
   footLayer,
   pickAt,
@@ -290,6 +301,11 @@ interface EffectView {
   fly?: { px: number; py: number; vx: number; vy: number };
   /** A drop of a sprinkler's spray: from the head to the middle of a tile it waters. */
   arc?: { px: number; py: number; tx: number; ty: number };
+  /**
+   * Moved by the engine each frame (a weapon in hand, a leaf round its holder,
+   * issues #170 and #181): where it is now, or null once it is gone.
+   */
+  move?: (ageMs: number) => { px: number; py: number; scaleY?: number; depth?: number } | null;
   /** A sling's seed in flight: straight from the player to where it stopped, then a puff. */
   shot?: {
     px: number;
@@ -308,6 +324,25 @@ const HOLD_MS = 4000;
 /** How far in front of a fighter a swing is drawn, in world pixels. */
 const SWING_REACH_PX = 10;
 const BOLT = "fx.bolt";
+const HEAL = "fx.heal_sparkle";
+const SUMMON = "fx.turret_flower";
+const ORBIT = "fx.orbit_leaf";
+const SHIELD = "fx.shield_ring";
+
+/** The item sprite that shows a weapon in hand: its own, or the first of its class (issue #170). */
+const weaponSprites = new Map<string, string | null>();
+function weaponSprite(weapon: string, cls: string): string | null {
+  const known = weaponSprites.get(weapon);
+  if (known !== undefined) return known;
+  const items: readonly ItemDef[] = content.items;
+  const own = items.find((item) => item.weapon === weapon);
+  const kin =
+    own ??
+    items.find((item) => item.weapon !== undefined && lookups.weapon(item.weapon)?.class === cls);
+  const sprite = kin?.sprite ?? null;
+  weaponSprites.set(weapon, sprite);
+  return sprite;
+}
 /** How often our roll leaves a puff of dust. */
 const ROLL_PUFF_MS = 70;
 /** How often the sprinklers in view are asked whether it is their moment to spray. */
@@ -2002,9 +2037,14 @@ export class WorldScene extends Phaser.Scene {
   private fightEffect(message: FightMessage): void {
     if (message.type === "fired") {
       const { x, y, tx, ty, weapon, attack } = message.payload;
-      const pattern = lookups.weapon(weapon)?.attacks[attack]?.pattern;
+      const def = lookups.weapon(weapon);
+      const pattern = def?.attacks[attack]?.pattern;
       const kind = pattern ? swingKind(pattern) : null;
       const from = this.groundPoint(x, y);
+      const who = { profileId: message.payload.profileId, villager: message.payload.villager };
+      this.showWeapon(who, weapon, tx - x, ty - y, from);
+      const lasting = pattern ? lastingLook(pattern) : null;
+      if (lasting && def) this.showLasting(lasting, who, def.attacks[attack], tx, ty, from);
       if (kind === "slash") {
         const dist = Math.hypot(tx - x, ty - y) || 1;
         const { sprite, turns } = slashLook(tx - x, ty - y);
@@ -2047,9 +2087,116 @@ export class WorldScene extends Phaser.Scene {
     }
     if (message.type === "hit") {
       const { x, y, amount, heal } = message.payload;
-      if (heal || amount <= 0) return;
+      if (amount <= 0) return;
       const { px, py, depth } = this.groundPoint(x, y);
-      this.playEffect("fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
+      // A heal rises green from whoever it reached (issue #181), a hit sparks.
+      this.playEffect(heal ? HEAL : "fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
+    }
+  }
+
+  /** Where a fighter's feet are drawn now: a player or a companion, else where it fired from. */
+  private fighterFeet(
+    who: { profileId: string; villager: string | null },
+    fallback: { px: number; py: number; depth: number },
+  ): { px: number; py: number; depth: number } {
+    if (who.villager !== null) return this.villagers.get(who.villager)?.view.feet() ?? fallback;
+    if (this.self && who.profileId === this.self.latest.profileId) return this.self.view.feet();
+    for (const other of this.others.values()) {
+      if (other.latest.profileId === who.profileId) return other.view.feet();
+    }
+    return fallback;
+  }
+
+  /**
+   * The weapon itself in its holder's hand as it attacks (issue #170): its
+   * item's sprite, moved by the engine. A companion's signature weapon has no
+   * item, so it shows the first of its class.
+   */
+  private showWeapon(
+    who: { profileId: string; villager: string | null },
+    weapon: string,
+    dx: number,
+    dy: number,
+    from: { px: number; py: number; depth: number },
+  ): void {
+    const cls = lookups.weapon(weapon)?.class;
+    if (!cls) return;
+    const sprite = weaponSprite(weapon, cls);
+    if (!sprite || !this.textures.get(ATLAS).has(sprite)) return;
+    const still = !swayAllowed();
+    const image = this.add.image(from.px, from.py, ATLAS, sprite).setDepth(from.depth + 0.0004);
+    this.effects.push({
+      image,
+      sprite,
+      startMs: this.frameAtMs,
+      untilMs: this.frameAtMs + WEAPON_SHOW_MS,
+      move: (age) => {
+        const pose = weaponPose(cls, dx, dy, age, still);
+        if (!pose) return null;
+        const feet = this.fighterFeet(who, from);
+        image.setFlipX(pose.flip);
+        return {
+          px: feet.px + pose.x,
+          py: feet.py - TILE / 2 + pose.y,
+          depth: feet.depth + (pose.y < 0 ? -0.0004 : 0.0004),
+        };
+      },
+    });
+  }
+
+  /**
+   * What stays a while after it is cast (issue #181): a summoned flower where
+   * it was planted, leaves circling their holder, a bubble round them.
+   */
+  private showLasting(
+    look: "summon" | "orbit" | "shield",
+    who: { profileId: string; villager: string | null },
+    attack:
+      | { sec?: number | undefined; count?: number | undefined; radius?: number | undefined }
+      | undefined,
+    tx: number,
+    ty: number,
+    from: { px: number; py: number; depth: number },
+  ): void {
+    const lastsMs = (attack?.sec ?? 3) * 1000;
+    const still = !swayAllowed();
+    const add = (sprite: string, move: NonNullable<EffectView["move"]>): void => {
+      if (!this.textures.get(ATLAS).has(sprite)) return;
+      const origin = spriteOrigin(sprite);
+      const image = this.add.image(from.px, from.py, ATLAS, sprite).setOrigin(origin.x, origin.y);
+      this.effects.push({
+        image,
+        sprite,
+        startMs: this.frameAtMs,
+        untilMs: this.frameAtMs + lastsMs,
+        move,
+      });
+    };
+    if (look === "summon") {
+      const at = this.groundPoint(tx, ty);
+      const everyMs = balance.combat.lastingHitSec * 1000;
+      add(SUMMON, (age) => ({ ...at, scaleY: summonPulse(age, everyMs, still) }));
+      return;
+    }
+    if (look === "shield") {
+      add(SHIELD, () => {
+        const feet = this.fighterFeet(who, from);
+        return { px: feet.px, py: feet.py - TILE / 2, depth: feet.depth + 0.0004 };
+      });
+      return;
+    }
+    const count = attack?.count ?? 3;
+    const radiusPx = Math.min(24, (attack?.radius ?? 1.5) * TILE);
+    for (let leaf = 0; leaf < count; leaf++) {
+      add(ORBIT, (age) => {
+        const feet = this.fighterFeet(who, from);
+        const spot = orbitSpots(count, radiusPx, age, still)[leaf] ?? { x: 0, y: 0 };
+        return {
+          px: feet.px + spot.x,
+          py: feet.py - TILE / 2 + spot.y,
+          depth: feet.depth + (spot.y < 0 ? -0.0004 : 0.0004),
+        };
+      });
     }
   }
 
@@ -2321,6 +2468,16 @@ export class WorldScene extends Phaser.Scene {
         return false;
       }
       if (effect.image.frame.name !== frame) effect.image.setFrame(frame);
+      if (effect.move) {
+        const at = effect.move(age);
+        if (!at) {
+          effect.image.destroy();
+          return false;
+        }
+        effect.image.setPosition(Math.round(at.px), Math.round(at.py));
+        if (at.scaleY !== undefined) effect.image.setScale(1, at.scaleY);
+        if (at.depth !== undefined) effect.image.setDepth(at.depth);
+      }
       if (effect.arc) {
         const { share, lift } = sprayArc(age);
         const { px, py, tx, ty } = effect.arc;
