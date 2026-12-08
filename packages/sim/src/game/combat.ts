@@ -1211,6 +1211,50 @@ function roll(
   return { ...creature, x, y, aim: way };
 }
 
+/**
+ * A charge (D-187): straight on along its way up to its range, striking
+ * whoever it passes, until something stops it. Stopped beside a piece of role
+ * `stuckOn` (within 1.5 tiles of where it stands), it is stuck there, dizzy.
+ */
+function charge(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  aim: Aim,
+  attack: CreatureAttackDef,
+  struck: Struck,
+): Creature {
+  const radius = attack.radius ?? MELEE_RADIUS;
+  const free = (x: number, y: number) =>
+    standsAt(bodyAt(x, y, creature.h), zone.view, draft.config);
+  let { x, y } = creature;
+  let stopped = false;
+  for (let gone = 0; gone < attack.range; gone += ROLL_STEP) {
+    const nx = x + aim.dx * ROLL_STEP;
+    const ny = y + aim.dy * ROLL_STEP;
+    if (!free(nx, ny)) {
+      stopped = true;
+      break;
+    }
+    x = nx;
+    y = ny;
+    strikeWithin(draft, zone, { x, y, h: creature.h }, radius, struck);
+  }
+  const moved: Creature = { ...creature, x, y, aim };
+  if (!stopped || attack.stuckOn === undefined || moved.room === null || moved.room === undefined) {
+    return moved;
+  }
+  const stuck = roomPieces(draft, zone, moved.room, attack.stuckOn).some(
+    (one) => dist(one.x + 0.5, one.y + 0.5, x, y) <= STUCK_TILES,
+  );
+  if (!stuck) return moved;
+  updateCreature(zone, moved);
+  return makeDizzy(draft, zone, moved, attack.dizzySec ?? 3, attack.dizzyDamageMul ?? 1);
+}
+
+/** How near a charge must stop to a piece to be stuck in it. */
+const STUCK_TILES = 1.5;
+
 /** A wound-up attack lands: on whoever is still where it aimed. */
 function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: CreatureDef): Creature {
   const windup = creature.windup;
@@ -1233,6 +1277,10 @@ function landAttack(draft: Draft, zone: ZoneDraft, creature: Creature, def: Crea
       strikeWithin(draft, zone, next, radius, struck);
       break;
     }
+    case "charge":
+      // A charge runs straight on past where it aimed, and sticks in a snow pillar (D-187).
+      next = charge(draft, zone, next, toward(next.x, next.y, windup.x, windup.y), attack, struck);
+      break;
     case "roll":
       // A roll goes on past where it aimed, leg after leg off the walls (5.12).
       next = roll(draft, zone, next, toward(next.x, next.y, windup.x, windup.y), attack, struck);

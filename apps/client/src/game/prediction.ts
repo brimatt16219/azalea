@@ -112,8 +112,9 @@ function onBelt(body: Body, view: ZoneView): boolean {
   return view.belt(Math.floor(body.x), Math.floor(body.y), body.h / 2) !== undefined;
 }
 
-function rollOf(body: Body): Pick<Body, "dodge" | "dodgeCooldownMs"> {
+function rollOf(body: Body): Pick<Body, "dodge" | "dodgeCooldownMs" | "slide"> {
   return {
+    ...(body.slide ? { slide: body.slide } : {}),
     ...(body.dodge ? { dodge: body.dodge } : {}),
     ...(body.dodgeCooldownMs !== undefined ? { dodgeCooldownMs: body.dodgeCooldownMs } : {}),
   };
@@ -158,8 +159,10 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
       // Pauses and falls are counted down by our own inputs, so keep sending
       // (with no direction) until both are over.
       // So are a roll and its cooldown, so the next roll is ready on both sides.
-      // A moving belt underfoot carries the body only through inputs too (v0.5, 6.2).
+      // A moving belt underfoot carries the body only through inputs too (v0.5, 6.2),
+      // and a slide on ice goes on through inputs with no direction (D-187).
       const busy =
+        body.slide !== undefined ||
         body.pauseMs > 0 ||
         body.fallMs > 0 ||
         (body.dodge?.ms ?? 0) > 0 ||

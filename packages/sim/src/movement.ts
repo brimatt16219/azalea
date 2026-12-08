@@ -26,6 +26,12 @@ export interface Body {
    */
   readonly dodge?: { readonly ms: number; readonly dx: number; readonly dy: number };
   readonly dodgeCooldownMs?: number;
+  /**
+   * A slide on ice (D-187): the way it goes, one of the four. It runs from cell
+   * middle to cell middle and ignores the input until something stops it or
+   * the ice ends. Absent: none.
+   */
+  readonly slide?: { readonly dx: -1 | 0 | 1; readonly dy: -1 | 0 | 1 };
 }
 
 export interface MoveInput {
@@ -393,7 +399,20 @@ export function stepMovement(
     next = withDodge(next, ms - spent, dx, dy);
     dtMs -= spent;
   }
+  if (next.slide && dtMs > 0) return slideOn(next, next.slide, dtMs, view, config);
   if (dtMs <= 0 || (input.dx === 0 && input.dy === 0)) return next;
+  // A step on ice starts a slide the way the larger part of the input points, x first.
+  if (!dodging(next) && onIce(next, view)) {
+    const way: { dx: -1 | 0 | 1; dy: -1 | 0 | 1 } =
+      input.dx !== 0 ? { dx: input.dx, dy: 0 } : { dx: 0, dy: input.dy };
+    const centered =
+      way.dx !== 0
+        ? { ...next, y: Math.floor(next.y) + 0.5 }
+        : { ...next, x: Math.floor(next.x) + 0.5 };
+    if (standsAt(centered, view, config)) {
+      return slideOn({ ...centered, slide: way }, way, dtMs, view, config);
+    }
+  }
 
   const diagonal = input.dx !== 0 && input.dy !== 0;
   const distance = (config.moveSpeed * dtMs) / 1000 / (diagonal ? Math.SQRT2 : 1);
@@ -406,6 +425,82 @@ export function stepMovement(
     next = tryMove(next, next.x, next.y + input.dy * distance, input.leap, view, config);
   }
   return next;
+}
+
+/** True when the body stands on the top of a slippery block. */
+export function onIce(body: Body, view: ZoneView): boolean {
+  if (body.h % 2 !== 0 || body.h <= 0 || !view.slippery) return false;
+  return view.slippery(Math.floor(body.x), Math.floor(body.y), body.h / 2 - 1);
+}
+
+/**
+ * Slides a body for `dtMs` (D-187). Each time it reaches a cell's middle it
+ * stops there when the cell is not ice or the next cell cannot be walked into
+ * at the same height; otherwise it goes on. It never goes over an edge.
+ */
+function slideOn(
+  body: Body,
+  way: { readonly dx: -1 | 0 | 1; readonly dy: -1 | 0 | 1 },
+  dtMs: number,
+  view: ZoneView,
+  config: MoveConfig,
+): Body {
+  let left = (config.slideSpeed * dtMs) / 1000;
+  let next: Body = body;
+  for (let guard = 0; left > 1e-9 && guard < 64; guard++) {
+    const along = way.dx !== 0 ? next.x : next.y;
+    const sign = way.dx !== 0 ? way.dx : way.dy;
+    const cell = Math.floor(along);
+    const middle = cell + 0.5;
+    const toMiddle = (middle - along) * sign;
+    if (toMiddle > 1e-9) {
+      // Not yet at this cell's middle: go to it.
+      const step = Math.min(left, toMiddle);
+      const moved = slideStep(next, way, step, view, config);
+      if (moved === next) return withoutSlide(next);
+      next = moved;
+      left -= step;
+      continue;
+    }
+    // At the middle: stop off the ice, or when the next cell cannot be entered.
+    const cx = Math.floor(next.x);
+    const cy = Math.floor(next.y);
+    if (!onIce(next, view)) return withoutSlide(next);
+    const ahead = walkInto(view, cx + way.dx, cy + way.dy, next.h, config);
+    if (ahead !== next.h || view.blockedByEntity(cx + way.dx, cy + way.dy, next.h / 2)) {
+      return withoutSlide(next);
+    }
+    const step = Math.min(left, 1 - Math.max(0, -toMiddle));
+    const moved = slideStep(next, way, step, view, config);
+    if (moved === next) return withoutSlide(next);
+    next = moved;
+    left -= step;
+  }
+  return next;
+}
+
+function slideStep(
+  body: Body,
+  way: { readonly dx: number; readonly dy: number },
+  distance: number,
+  view: ZoneView,
+  config: MoveConfig,
+): Body {
+  const moved = tryMove(
+    body,
+    body.x + way.dx * distance,
+    body.y + way.dy * distance,
+    false,
+    view,
+    config,
+  );
+  return moved.h === body.h ? moved : body;
+}
+
+function withoutSlide(body: Body): Body {
+  const { slide, ...rest } = body;
+  void slide;
+  return rest;
 }
 
 /** A body standing on a moving belt, moved along it for `dtMs`. */

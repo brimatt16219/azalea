@@ -1,6 +1,6 @@
 import { burnBramble, burnCap } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
-import { checkPuzzle, fixtureRoleOf, roomOfCell } from "./dungeons";
+import { checkPuzzle, fixtureRoleOf, meltPillar, roomOfCell } from "./dungeons";
 import type { GameReject, Player, SlingHit } from "./state";
 import { facedWay } from "./sling";
 
@@ -65,6 +65,11 @@ export function lanternShot(
         puzzleCell = { x, y };
         break;
       }
+    }
+    // An ice pillar melts in the flame (Frost Spire, D-187).
+    if (entity && fixture && role === "ice_pillar") {
+      if (meltPillar(draft, zone, entity)) hit = "pillar";
+      break;
     }
     // A spore cap: a boss hiding in it comes out dizzy, another has its spores burnt (D-182).
     if (entity && role === "spore_cap") {

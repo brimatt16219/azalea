@@ -392,6 +392,11 @@ export const BlockDefSchema = z.strictObject({
   /** Nothing can break it (the bedrock root). */
   unbreakable: z.boolean().optional(),
   /**
+   * Ice underfoot (Frost Spire, D-187): a body that moves on it slides the
+   * way it set off until something stops it or it steps off the ice.
+   */
+  slippery: z.literal(true).optional(),
+  /**
    * A placed block faces the way its player faces, and is stored as `<id>@n`,
    * `@e`, `@s` or `@w` (stairs, ladders).
    */
@@ -618,8 +623,10 @@ export const StatIdSchema = z.enum([
   "regen",
   "light",
   "resist.singed",
-  // v0.5 (5.9): the spore mask keeps poison off.
+  // v0.5 (5.9): the spore mask keeps poison off, the frost amulet slowing and chill.
   "resist.poisoned",
+  "resist.slowed",
+  "resist.chilled",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
   /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
@@ -845,6 +852,10 @@ export const FIXTURE_ROLES = [
   "beam",
   "statue",
   "crystal",
+  /** Frost Spire (D-187): a pillar of snow stops a slide and a charge that runs into it. */
+  "snow_pillar",
+  /** A pillar of old ice: a flame, or a warm light held beside it a while, melts it. */
+  "ice_pillar",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2152,6 +2163,11 @@ export const CREATURE_ATTACKS = [
   "yawn",
   /** A beam swept along a line of spots toward its foe (the Ruin Sentinel, D-184). */
   "sweep",
+  /**
+   * A run in a straight line toward its foe, out to its range or until
+   * something stops it (the Rime Stag King, D-187).
+   */
+  "charge",
 ] as const;
 
 /**
@@ -2184,6 +2200,11 @@ export const CreatureAttackDefSchema = z.strictObject({
   thenDizzySec: z.number().positive().optional(),
   /** Where it lands, awake glowing moss goes back to sleep (Old Mossback's slam, 5.12). */
   tramples: z.literal(true).optional(),
+  /**
+   * A charge stopped by a piece of this role leaves it stuck: dizzy for
+   * `dizzySec`, taking `dizzyDamageMul` times damage (a snow pillar, D-187).
+   */
+  stuckOn: z.enum(FIXTURE_ROLES).optional(),
 });
 export type CreatureAttackDef = z.infer<typeof CreatureAttackDefSchema>;
 
@@ -2352,6 +2373,8 @@ export const PUZZLE_KINDS = [
   "moss",
   // Every crystal lit by a beam the turning statues aim (the Ancient Ruins, D-184).
   "beam",
+  // Every ice pillar melted, by a flame or a warm light held close (Frost Spire, D-187).
+  "thaw",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */

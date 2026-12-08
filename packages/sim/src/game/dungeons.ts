@@ -324,12 +324,69 @@ export function dungeonTick(draft: Draft): void {
       growBrambles(draft, zone, room);
       shiftSand(draft, zone, found.def, room);
       if (room.def.puzzle?.kind === "beam") shine(draft, zone, room);
+      thawPillars(draft, zone, room);
     }
     // A trial nobody is in any more ends where it was, with nothing lost (D-115).
     for (const room of found.rooms) {
       if (!occupied.has(room) && room.def.waves) endTrial(draft, zone, room);
     }
     blowVents(draft, zone, found.rooms);
+  }
+}
+
+// Thaw pillars (Frost Spire, D-187)
+
+/**
+ * Melts an ice pillar for good: it shows its melted look and stops blocking,
+ * and its room's puzzle is checked.
+ */
+export function meltPillar(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  const fixture = entity.state.fixture;
+  if (!fixture || fixture.look === "melted") return false;
+  const { until, ...rest } = fixture;
+  void until;
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...rest, look: "melted" } } });
+  const room = roomOfCell(draft, zone, entity.x, entity.y);
+  if (room) checkPuzzle(draft, zone, room);
+  return true;
+}
+
+/**
+ * A warm light (a torch, the Ember Lantern) held within `thawTiles` of an ice
+ * pillar for `thawSec` melts it. Taken away before then, the thaw starts over.
+ */
+function thawPillars(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const rules = draft.balance.dungeon;
+  const pillars = roomPieces(draft, zone, room.def.id, "ice_pillar").filter(
+    (one) => one.state.fixture?.look !== "melted",
+  );
+  if (pillars.length === 0) return;
+  const warm = draft.sortedPlayers(zone.id).filter((one) => {
+    const held = one.inventory[one.selected];
+    const light = held ? draft.lookups.item(held.item)?.light : undefined;
+    return light?.color === "warm" && one.body.fallMs <= 0 && !one.combat.down;
+  });
+  for (const pillar of pillars) {
+    const fixture = pillar.state.fixture;
+    if (!fixture) continue;
+    const near = warm.some(
+      (one) =>
+        Math.hypot(one.body.x - (pillar.x + 0.5), one.body.y - (pillar.y + 0.5)) <= rules.thawTiles,
+    );
+    if (!near) {
+      if (fixture.until !== undefined) {
+        const { until, ...rest } = fixture;
+        void until;
+        zone.putEntity({ ...pillar, state: { ...pillar.state, fixture: rest } });
+      }
+      continue;
+    }
+    if (fixture.until === undefined) {
+      const until = draft.tick + ticks(rules.thawSec);
+      zone.putEntity({ ...pillar, state: { ...pillar.state, fixture: { ...fixture, until } } });
+    } else if (draft.tick >= fixture.until) {
+      meltPillar(draft, zone, pillar);
+    }
   }
 }
 
@@ -560,6 +617,7 @@ const PIECE_ROLES: readonly string[] = [
   "totem",
   "brazier",
   "moss",
+  "ice_pillar",
 ];
 
 /** What each piece shows when it is done. */
@@ -572,6 +630,7 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   brazier: "lit",
   moss: "awake",
   crystal: "lit",
+  ice_pillar: "melted",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -711,7 +770,9 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
   // Braziers and moss are pieces only of their own puzzle: elsewhere they are light and decor.
   const pieces = piecesOf(draft, zone, room).filter(
     (one) =>
-      (one.role !== "brazier" || kind === "braziers") && (one.role !== "moss" || kind === "moss"),
+      (one.role !== "brazier" || kind === "braziers") &&
+      (one.role !== "moss" || kind === "moss") &&
+      (one.role !== "ice_pillar" || kind === "thaw"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");

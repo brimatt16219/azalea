@@ -30,6 +30,8 @@ export interface MapLookups {
    * another map's holds the gangplank.
    */
   isDock?: (te: string) => boolean;
+  /** Whether a block is ice a body slides on (D-187). Absent: no ice anywhere. */
+  slippery?: (block: string) => boolean;
 }
 
 export interface MapProblem {
@@ -234,6 +236,7 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
   if (room.mural !== undefined && fixturesAt("mural").length !== 1) {
     report(`${path}.mural`, "needs exactly one mural stone");
   }
+  checkIce(room, look, report);
   if (room.puzzle) {
     const kind = room.puzzle.kind;
     const pieces: Partial<Record<typeof kind, FixtureRole>> = {
@@ -245,6 +248,7 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       vine: "socket",
       moss: "moss",
       beam: "crystal",
+      thaw: "ice_pillar",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -267,6 +271,129 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       if (need > given) {
         report(`${path}.puzzle`, `the gap needs ${need} blocks and the room gives ${given}`);
       }
+    }
+  }
+}
+
+/** Whether a cell's ground is ice (D-187): its column's first block is slippery. */
+function icy(room: RoomDef, look: MapLookups, x: number, y: number): boolean {
+  const char = room.rows[y]?.[x];
+  if (char === undefined || !look.slippery) return false;
+  const column = columnOf(room, char);
+  const ground = typeof column === "string" ? undefined : column.blocks?.[0];
+  return ground !== undefined && column !== "ground" && look.slippery(ground);
+}
+
+/**
+ * The cells a body can come to rest on from `start` in a room with ice, and
+ * every cell it passes over on the way (D-187). A move enters the next cell;
+ * on ice it slides on until the next cell cannot be walked into (it stops) or
+ * is not ice (it steps onto it and stops), as `stepMovement` does.
+ */
+export function slideReach(
+  room: RoomDef,
+  look: MapLookups,
+  start: readonly [number, number],
+): { stops: Set<string>; passed: Set<string> } {
+  const { w, h } = sizeOf(room);
+  const walkable = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= w || y >= h || cellKind(room, x, y) !== "ground") return false;
+    const te = teAt(room, x, y);
+    return te === undefined || !look.blocksMovement(te);
+  };
+  const key = (x: number, y: number) => `${x},${y}`;
+  const stops = new Set([key(start[0], start[1])]);
+  const passed = new Set(stops);
+  const queue: [number, number][] = [[start[0], start[1]]];
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const [x, y] = next;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      let cx = x + dx;
+      let cy = y + dy;
+      if (!walkable(cx, cy)) continue;
+      passed.add(key(cx, cy));
+      while (icy(room, look, cx, cy) && walkable(cx + dx, cy + dy)) {
+        cx += dx;
+        cy += dy;
+        passed.add(key(cx, cy));
+      }
+      if (!stops.has(key(cx, cy))) {
+        stops.add(key(cx, cy));
+        queue.push([cx, cy]);
+      }
+    }
+  }
+  return { stops, passed };
+}
+
+/**
+ * A room with ice must keep every way through it open (D-187, rule 5): it has
+ * doors only, never an open side, nothing but snow just inside each door, and
+ * from every door every other door, link, plate and chest can be reached by
+ * sliding, and from every place the slides can come to rest a door can be
+ * reached again, so nobody is ever stuck on the ice.
+ */
+function checkIce(room: RoomDef, look: MapLookups, report: (p: string, m: string) => void) {
+  const path = `rooms[${room.id}]`;
+  const { w, h } = sizeOf(room);
+  let any = false;
+  for (let y = 0; y < h && !any; y++)
+    for (let x = 0; x < w && !any; x++) any = icy(room, look, x, y);
+  if (!any) return;
+  if ((room.open ?? []).length > 0) {
+    report(path, "a room with ice has doors only, no open sides");
+    return;
+  }
+  const inward: Record<Side, [number, number]> = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] };
+  const entries = room.doors.map((door) => {
+    const cell = doorCell(room, door.side, door.at);
+    const [dx, dy] = inward[door.side];
+    if (icy(room, look, cell[0] + dx, cell[1] + dy) || icy(room, look, cell[0], cell[1])) {
+      report(path, `the ${door.side} door opens straight onto ice`);
+    }
+    return cell;
+  });
+  const key = (c: readonly [number, number]) => `${c[0]},${c[1]}`;
+  const near = (c: readonly [number, number]) =>
+    [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ].map(([dx, dy]) => key([c[0] + (dx ?? 0), c[1] + (dy ?? 0)]));
+  const plates = piecesOf(room, look, "plate");
+  const everywhere = new Set<string>();
+  for (const entry of entries) {
+    const { stops, passed } = slideReach(room, look, entry);
+    stops.forEach((one) => everywhere.add(one));
+    for (const other of entries) {
+      if (!stops.has(key(other))) report(path, `the door at ${key(other)} cannot be slid to`);
+    }
+    for (const plate of plates) {
+      if (!passed.has(key(plate))) report(path, `the plate at ${key(plate)} cannot be slid to`);
+    }
+    for (const chest of room.chests ?? []) {
+      if (!near(chest.at).some((one) => stops.has(one))) {
+        report(path, `the chest at ${key(chest.at)} cannot be slid to`);
+      }
+    }
+    for (const link of room.links ?? []) {
+      if (!near(link.at).some((one) => stops.has(one))) {
+        report(path, `the link at ${key(link.at)} cannot be slid to`);
+      }
+    }
+  }
+  for (const one of everywhere) {
+    const [x, y] = one.split(",").map(Number);
+    const { stops } = slideReach(room, look, [x ?? 0, y ?? 0]);
+    if (!entries.some((entry) => stops.has(key(entry)))) {
+      report(path, `a slide that ends at ${one} leaves no way back to a door`);
+      return;
     }
   }
 }
