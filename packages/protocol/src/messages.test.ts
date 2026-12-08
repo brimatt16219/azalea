@@ -49,6 +49,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   chat: { seq: 1, text: "hello!" },
   claimQuest: { seq: 1, questId: "quest.sprout.first_leaves" },
   pinQuest: { questId: "quest.sprout.timber", pinned: true },
+  claimAll: { seq: 1 },
+  stash: { seq: 1 },
+  pinQuests: { questIds: ["quest.sprout.timber"] },
   sleepVote: { stayUp: true },
   cook: { seq: 4, ...cell },
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
@@ -96,9 +99,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 57 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 60 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(57);
+    expect(types).toHaveLength(60);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -457,7 +460,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   telegraph: { creature: 4, attack: "bounce", x: 3.5, y: 4.5, radius: 1, landsAtTick: 1200 },
   soothed: { creature: 4, def: "creature.puffbun", x: 3.5, y: 5.5 },
-  down: { profileId: "p1" },
+  down: { profileId: "p1", seconds: 20 },
   revived: { profileId: "p1", by: null },
   dizzy: { creature: 4, untilTick: 1300 },
   companion: { villager: "villager.bram", worn: false },
@@ -473,6 +476,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     solved: ["room.warren_plate_hall"],
     murals: [2],
     soothed: ["creature.old_prickle"],
+    visited: ["room.warren_soft_tunnels"],
+    mapFound: true,
   },
   docked: { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
   slung: { profileId: "p1", tool: "sling", x: 155.5, y: 24.5, tx: 162.2, ty: 24.5, hit: "bell" },
@@ -745,8 +750,9 @@ describe("server messages (7.2)", () => {
     expect(parses("questDelta", { ...delta, done: ["first_leaves"] })).toBe(false);
     expect(parses("questDelta", { ...delta, progress: { "quest.sprout.timber": [] } })).toBe(false);
     expect(parses("questDelta", { ...delta, progress: { timber: [1] } })).toBe(false);
-    const four = ["quest.a.a", "quest.a.b", "quest.a.c", "quest.a.d"];
-    expect(parses("questDelta", { ...delta, pins: four })).toBe(false);
+    const eleven = Array.from({ length: 11 }, (_, i) => `quest.a.q${i}`);
+    expect(parses("questDelta", { ...delta, pins: eleven })).toBe(false);
+    expect(parses("questDelta", { ...delta, pins: eleven.slice(1) })).toBe(true);
     expect(parses("flagDelta", { set: [] })).toBe(false);
     const skill = GOOD_SERVER.skillDelta as object;
     expect(parses("skillDelta", { ...skill, level: 51 })).toBe(false);
@@ -911,8 +917,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 50", () => {
-  expect(PROTOCOL_VERSION).toBe(52);
+test("the protocol is at version 58", () => {
+  expect(PROTOCOL_VERSION).toBe(58);
 });
 
 describe("bindings (12)", () => {

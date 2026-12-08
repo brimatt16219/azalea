@@ -7,6 +7,7 @@ import { HOME, World, stacks, type WorldOptions } from "../testing/game";
 import { ticks } from "./draft";
 import type { GameContent } from "./lookups";
 import { skillOf } from "./skills";
+import { pelsFor } from "./combat";
 import type { AttackDef } from "@azalea/content";
 import type { Creature, GameEvent } from "./state";
 import type { ItemStack } from "../world/tileEntities";
@@ -333,11 +334,16 @@ function nearlyDown(world: World, profileId: string, pels = 1000): number {
 const downs = (world: World) => world.events.filter((event) => event.type === "down");
 
 describe("down and revive (157)", () => {
-  test("alone, a downed player wakes at once with every item, a few Pels less and woozy", () => {
+  test("alone, a downed player wakes after a breath with every item, a few Pels less and woozy", () => {
     const world = arena();
     world.join("a", 0.5, 0.5, stacks("item.dirt", 7));
     nearlyDown(world, "a", 1000);
     world.ticksUntil(() => downs(world).length > 0);
+    expect(downs(world)).toContainEqual(
+      expect.objectContaining({ seconds: balance.combat.downSecAlone }),
+    );
+    const waited = world.ticksUntil(() => world.events.some((event) => event.type === "revived"));
+    expect(waited).toBe(ticks(balance.combat.downSecAlone));
     const woke = world.player("a");
     expect(woke.combat.down).toBeNull();
     expect(woke.health).toBe(100);
@@ -358,7 +364,7 @@ describe("down and revive (157)", () => {
   test("no more than 500 Pels are ever lost", () => {
     const world = arena().join("a", 0.5, 0.5);
     nearlyDown(world, "a", 20_000);
-    world.ticksUntil(() => downs(world).length > 0);
+    world.ticksUntil(() => world.events.some((event) => event.type === "revived"));
     expect(world.player("a").pels).toBe(19_500);
   });
 
@@ -381,6 +387,101 @@ describe("down and revive (157)", () => {
     const waited = world.ticksUntil(() => world.events.some((event) => event.type === "revived"));
     expect(waited).toBe(ticks(balance.combat.downSec));
     expect(world.player("a").pels).toBe(950);
+  });
+});
+
+describe("the wait while down (#184)", () => {
+  /** Seconds told for a's down, with a friend far off and maybe a boss standing 11 tiles away. */
+  const waitNear = (boss: string | null, assist = false): number => {
+    const world = arena().join("a", 0.5, 0.5).join("b", 4.5, -3.5);
+    if (assist) expect(world.act("a", { type: "setAssist", on: true })).toBeUndefined();
+    if (boss) spawn(world, boss, 8.5, 8.5);
+    nearlyDown(world, "a");
+    world.ticksUntil(() => downs(world).length > 0);
+    const event = downs(world)[0];
+    return event?.type === "down" ? event.seconds : 0;
+  };
+
+  test("ordinary creatures, a mini-boss and a boss nearby wait longer each", () => {
+    expect(waitNear(null)).toBe(balance.combat.downSec);
+    expect(waitNear("creature.old_prickle")).toBe(balance.combat.downSecMiniBoss);
+    expect(waitNear("creature.great_puffbun")).toBe(balance.combat.downSecBoss);
+    expect(balance.combat.downSecMiniBoss).toBeGreaterThan(balance.combat.downSec);
+    expect(balance.combat.downSecBoss).toBeGreaterThan(balance.combat.downSecMiniBoss);
+  });
+
+  test("Assist keeps the plain wait even beside a boss", () => {
+    expect(waitNear("creature.great_puffbun", true)).toBe(balance.combat.downSec);
+  });
+
+  test("when the last friend standing goes down too, the long wait shrinks to a breath", () => {
+    const world = arena().join("a", 0.5, 0.5).join("b", 4.5, -3.5);
+    nearlyDown(world, "a");
+    world.ticksUntil(() => downs(world).length > 0);
+    expect(world.player("a").combat.down).not.toBeNull();
+    world.events = [];
+    world.patch("b", { health: 1 });
+    spawn(world, "creature.snapdragon", 4.5, -2.5);
+    world.ticksUntil(() =>
+      downs(world).some((one) => one.type === "down" && one.profileId === "b"),
+    );
+    world.tick(1);
+    expect(downs(world)).toContainEqual(
+      expect.objectContaining({ profileId: "a", seconds: balance.combat.downSecAlone }),
+    );
+    const left = (world.player("a").combat.down?.untilTick ?? 0) - world.state.tick;
+    expect(left).toBeLessThanOrEqual(ticks(balance.combat.downSecAlone));
+  });
+});
+
+describe("Pels from soothed creatures (#169)", () => {
+  const pelsOf = (world: World, id: string) => world.player(id).pels;
+
+  test("solo and co-op: the hitter and everyone near each get the creature's Pels", () => {
+    const world = armed(arena(), "a", "item.twig_blade").join("b", 3.5, 0.5);
+    world.patch("a", { pels: 0 }).patch("b", { pels: 0 });
+    spawn(world, "creature.puffbun_kit", 0.5, 1.5);
+    world.tick(1);
+    const kit = content.creatures.find((one) => one.id === "creature.puffbun_kit");
+    if (!kit) throw new Error("no kit");
+    const each = pelsFor(kit, balance.combat.pels);
+    expect(each).toBeGreaterThanOrEqual(balance.combat.pels.min);
+    expect(pelsOf(world, "a")).toBe(each);
+    expect(pelsOf(world, "b")).toBe(each);
+    expect(world.events).toContainEqual(
+      expect.objectContaining({ type: "wallet", profileId: "a", gained: each, reason: "creature" }),
+    );
+  });
+
+  test("a player far off gets nothing", () => {
+    const world = armed(arena(), "a", "item.twig_blade").join("b", 0.5, -9.5);
+    world.patch("b", { pels: 0 });
+    spawn(world, "creature.puffbun_kit", 0.5, 1.5);
+    world.tick(1);
+    expect(pelsOf(world, "b")).toBe(0);
+  });
+
+  test("ordinary creatures stop paying at the day's cap", () => {
+    const world = armed(arena(), "a", "item.twig_blade");
+    const cap = balance.combat.pels.dailyCap;
+    world.patch("a", { pels: 0 });
+    world.state = { ...world.state, daily: { ...world.state.daily, "pels:a": cap } };
+    spawn(world, "creature.puffbun_kit", 0.5, 1.5);
+    world.tick(1);
+    expect(pelsOf(world, "a")).toBe(0);
+  });
+
+  test("by health, at least the minimum; a mini-boss and a boss a set sum", () => {
+    const rules = balance.combat.pels;
+    const of = (id: string) => {
+      const def = content.creatures.find((one) => one.id === id);
+      if (!def) throw new Error(id);
+      return pelsFor(def, rules);
+    };
+    expect(of("creature.puffbun")).toBe(Math.round(20 * rules.perHealth));
+    expect(of("creature.bramble")).toBe(0);
+    expect(of("creature.old_prickle")).toBe(rules.miniBoss);
+    expect(of("creature.great_puffbun")).toBe(rules.boss);
   });
 });
 

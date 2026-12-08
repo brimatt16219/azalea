@@ -46,6 +46,8 @@ describe("activate in a dungeon", () => {
         solved: [],
         murals: [],
         soothed: [],
+        visited: [],
+        mapFound: false,
       },
     ]);
     expect(cy.got("dungeon")).toEqual([]);

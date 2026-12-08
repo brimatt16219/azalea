@@ -33,8 +33,15 @@ export const balance = {
     moveSpeed: 4,
     /** How far away a player can break, place and use things, in tiles. */
     reach: 4,
-    /** The body is a square this far from its center to each side. */
+    /** The body reaches this far from its center to the east and the west. */
     bodyHalfWidth: 0.3,
+    /**
+     * And this far to the north and the south (issue #187, D-169): a shallow
+     * box, so feet meet what is in front of them, and slip a little behind a
+     * chest or a block to the south, as the picture shows them.
+     */
+    bodyBack: 0.15,
+    bodyFront: 0.05,
     /** Clear cells needed above the ground to stand there. */
     headroomCells: 2,
     /** Highest step up without stairs: one half layer (a slab). */
@@ -279,6 +286,10 @@ export const balance = {
     /** How long a chat line floats over its speaker's head, at least, and more per character. */
     bubbleSec: 4,
     bubblePerCharSec: 0.05,
+    /** At most this many lines stack over one speaker, oldest on top (issue #173). */
+    bubbleStack: 3,
+    /** How long hearts show over a player after their health changes (issue #183). */
+    heartsOverHeadSec: 3,
     historyOnJoin: 50,
     keptLines: 200,
   },
@@ -316,7 +327,7 @@ export const balance = {
   },
   almanac: {
     /** Quests a character can pin to the HUD. */
-    pins: 3,
+    pins: 10,
     /** How often the slow objectives (tiles, plots, beds per player) are counted. */
     censusEverySec: 5,
   },
@@ -433,7 +444,24 @@ export const balance = {
     darkSight: 2,
     /** Health back by the `regen` stat starts this long after the last hit (D-142). */
     regenAfterSec: 5,
+    /**
+     * The wait while down before waking at the rest room (#184): longer near a
+     * mini-boss or a boss still standing within `bossFightTiles`, so a fight
+     * keeps its weight. Assist always waits the plain `downSec`. With nobody
+     * standing to help (solo, or every friend down) it is `downSecAlone`.
+     */
+    downSecAlone: 5,
     downSec: 20,
+    downSecMiniBoss: 30,
+    downSecBoss: 40,
+    bossFightTiles: 16,
+    /**
+     * Pels for a soothed creature (#169), to each player who would get its XP:
+     * `perHealth` of its health (at least `min`), a mini-boss and a boss a set
+     * sum. What ordinary creatures give a character stops at `dailyCap` a day,
+     * so rooms that refill each morning never become a mint beside the crate.
+     */
+    pels: { perHealth: 0.25, min: 1, miniBoss: 40, boss: 120, dailyCap: 150 },
     reviveSec: 3,
     /** A creature's attack is always shown this long before it lands. */
     telegraphMinSec: 0.5,

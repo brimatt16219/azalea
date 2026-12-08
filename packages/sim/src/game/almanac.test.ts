@@ -208,22 +208,70 @@ describe("claiming and pinning (6.7)", () => {
     expect(world.has("b", "item.twig")).toBe(2);
   });
 
-  test("three quests can be pinned, and claiming takes the pin off", () => {
+  test("ten quests can be pinned, and claiming takes the pin off", () => {
     const world = World.of([LAWN]).join("a", 1.5, 1.5, stacks("item.leaves", 4));
     const pin = (questId: string, pinned = true) =>
       world.act("a", { type: "pinQuest", questId, pinned });
     expect(pin("quest.nope")).toBe("wrong_target");
     expect(pin(ROOT)).toBeUndefined();
     expect(pin(ROOT)).toBeUndefined();
-    expect(pin("quest.sprout.timber")).toBeUndefined();
-    expect(pin("quest.sprout.chest")).toBeUndefined();
-    expect(balance.almanac.pins).toBe(3);
-    expect(pin("quest.sprout.compost")).toBe("not_allowed");
-    expect(pin("quest.sprout.chest", false)).toBeUndefined();
-    expect(pin("quest.sprout.compost")).toBeUndefined();
+    expect(balance.almanac.pins).toBe(10);
+    const others = content.quests.map((one) => one.id).filter((id) => id !== ROOT);
+    for (const id of others.slice(0, 9)) expect(pin(id)).toBeUndefined();
+    expect(pin(others[9] ?? "")).toBe("not_allowed");
+    expect(pin(others[0] ?? "", false)).toBeUndefined();
+    expect(pin(others[9] ?? "")).toBeUndefined();
 
     world.act("a", { type: "claimQuest", questId: ROOT });
-    expect(world.player("a").pins).toEqual(["quest.sprout.timber", "quest.sprout.compost"]);
+    expect(world.player("a").pins).not.toContain(ROOT);
+    expect(world.player("a").pins).toHaveLength(9);
+  });
+
+  test("pinning several at once fills the free pins in order and leaves the rest (issue 175)", () => {
+    const world = World.of([LAWN]).join("a", 1.5, 1.5);
+    const ids = content.quests.map((one) => one.id).slice(0, 14);
+    expect(world.act("a", { type: "pinQuest", questId: ids[2] ?? "", pinned: true })).toBe(
+      undefined,
+    );
+    expect(world.act("a", { type: "pinQuests", questIds: ids })).toBeUndefined();
+    // The one already pinned keeps its place, and the first nine others fill the rest.
+    expect(world.player("a").pins).toEqual([ids[2], ...ids.filter((_, i) => i !== 2).slice(0, 9)]);
+    expect(world.act("a", { type: "pinQuests", questIds: ids })).toBe("not_allowed");
+    expect(world.act("a", { type: "pinQuests", questIds: ["quest.nope"] })).toBe("not_allowed");
+  });
+
+  test("claim all takes every reward that fits and leaves the rest waiting (issue 174)", () => {
+    const small = (id: string) =>
+      quest(id, [], { rewards: { items: [{ item: "item.twig", count: 2 }] } });
+    const quests = [
+      small("quest.sprout.first_leaves"),
+      quest("quest.sprout.big", [], {
+        rewards: { items: [{ item: "item.dirt", count: 99 * 40 }] },
+      }),
+      small("quest.sprout.third"),
+    ];
+    // With nothing done there is nothing to claim.
+    expect(World.of([LAWN]).join("a", 1.5, 1.5).act("a", { type: "claimAll" })).toBe("not_done");
+    const world = World.of([LAWN], [], { content: withQuests(quests) }).join("a", 1.5, 1.5);
+    const done = { doneOnDay: 1 };
+    world.state = {
+      ...world.state,
+      quests: {
+        "quest.sprout.first_leaves": done,
+        "quest.sprout.big": done,
+        "quest.sprout.third": done,
+      },
+    };
+    expect(world.act("a", { type: "claimAll" })).toBeUndefined();
+    // The two small ones are claimed, the big one waits: nothing fell on the ground.
+    expect(world.player("a").claimed).toEqual(["quest.sprout.first_leaves", "quest.sprout.third"]);
+    expect(world.has("a", "item.twig")).toBe(4);
+    expect(world.onGround("item.dirt")).toBe(0);
+    expect(of(world, "claimed")).toEqual([
+      { type: "claimed", profileId: "a", quests: 2, waiting: 1 },
+    ]);
+    // Asked again with only the big one left, it says the bag is full.
+    expect(world.act("a", { type: "claimAll" })).toBe("inventory_full");
   });
 });
 

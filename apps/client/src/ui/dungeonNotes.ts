@@ -97,12 +97,28 @@ export interface MapRoom {
   readonly cleared: boolean;
   readonly solved: boolean;
   readonly here: boolean;
+  /** Anyone has walked into it (or it is cleared, solved or here). */
+  readonly explored: boolean;
 }
 
 /**
- * The rooms of the floor we stand on, for the map (D-106). With the
- * dungeon's map in the bag every room shows; without it, the rooms the group
- * has cleared or solved and the one we are in.
+ * Whether the group can see the dungeon's map (issue #180): anyone found it,
+ * or it is in our own bag.
+ */
+export function hasDungeonMap(
+  view: DungeonView | null,
+  inventory: readonly ({ item: string } | null)[],
+): boolean {
+  if (!view) return false;
+  if (view.mapFound) return true;
+  const maps = dungeonMapItems(view.dungeon);
+  return inventory.some((stack) => stack !== null && maps.includes(stack.item));
+}
+
+/**
+ * The rooms of the floor we stand on, for the map (D-106, issue #180). There
+ * is no map until the dungeon's map is found; then every room shows, and the
+ * ones nobody has walked into are marked unexplored.
  */
 export function floorMap(
   view: DungeonView | null,
@@ -110,7 +126,7 @@ export function floorMap(
   hasMap: boolean,
 ): { floor: number; w: number; h: number; rooms: MapRoom[] } | null {
   const def = view ? lookups.dungeon(view.dungeon) : undefined;
-  if (!view || !def || !at) return null;
+  if (!view || !def || !at || !hasMap) return null;
   const floor = Math.min(def.floors.length - 1, floorIndexAt(at.x));
   const [ox, oy] = floorOrigin(floor);
   const rooms: MapRoom[] = [];
@@ -129,8 +145,18 @@ export function floorMap(
       at.y < placed.y + placed.h;
     const cleared = view.cleared.includes(placed.def.id);
     const solved = view.solved.includes(placed.def.id);
-    if (!hasMap && !here && !cleared && !solved) continue;
-    rooms.push({ id: placed.def.id, x, y, w: placed.w, h: placed.h, cleared, solved, here });
+    const explored = here || cleared || solved || view.visited.includes(placed.def.id);
+    rooms.push({
+      id: placed.def.id,
+      x,
+      y,
+      w: placed.w,
+      h: placed.h,
+      cleared,
+      solved,
+      here,
+      explored,
+    });
   }
   return { floor, w, h, rooms };
 }

@@ -2,16 +2,17 @@ import type { StringKey } from "@azalea/content";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay, useWorldView } from "../services";
-import { dungeonMapItems, floorMap } from "./dungeonNotes";
+import { floorMap, hasDungeonMap } from "./dungeonNotes";
+import { IslandMapView } from "./IslandMapView";
 import { Sheet } from "./Sheet";
 
 /** How many screen pixels a tile of the floor takes on the map. */
 const TILE_PX = 4;
 
 /**
- * The map of the dungeon floor we stand on (D-106): rooms as boxes, the one
- * we are in marked, cleared and solved ones shaded. With the dungeon's map in
- * the bag every room shows; without it only those the group has been through.
+ * The map of the dungeon floor we stand on (D-106, issue #180): once the
+ * dungeon's map is found, every room as a box, the one we are in marked,
+ * calm ones green, explored ones filled and the rest a dim outline.
  */
 export function MapScreen() {
   const close = usePlay((state) => state.close);
@@ -19,19 +20,26 @@ export function MapScreen() {
   const inventory = usePlay((state) => state.inventory);
   const link = useWorldView((state) => state.link);
   const me = link?.snapshot()?.players.find((one) => one.sessionId === link.sessionId);
-  const maps = dungeon ? dungeonMapItems(dungeon.dungeon) : [];
-  const hasMap = inventory.some((stack) => stack !== null && maps.includes(stack.item));
+  const hasMap = hasDungeonMap(dungeon, inventory);
   const map = floorMap(dungeon, me ? { x: me.x, y: me.y } : null, hasMap);
   const def = dungeon ? lookups.dungeon(dungeon.dungeon) : undefined;
   const floorName = map ? (def?.floors[map.floor]?.name as StringKey | undefined) : undefined;
 
+  // Away from a dungeon, the map is of the island we are on (issue #171).
+  if (!dungeon && link) {
+    return (
+      <Sheet title={t("ui.map.title")} onClose={close}>
+        <IslandMapView link={link} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet title={floorName ? t(floorName) : t("ui.map.title")} onClose={close}>
       {!map ? (
         <p className="mt-3 text-ink-2">{t("ui.map.none")}</p>
       ) : (
         <>
-          <p className="mt-2 text-sm text-ink-2">{t(hasMap ? "ui.map.whole" : "ui.map.partial")}</p>
+          <p className="mt-2 text-sm text-ink-2">{t("ui.map.whole")}</p>
           <div className="mt-2 max-w-full overflow-auto">
             <div
               role="img"
@@ -47,7 +55,9 @@ export function MapScreen() {
                       ? "border-glow-1 bg-petal-3"
                       : room.cleared || room.solved
                         ? "border-wood-2 bg-grass-3"
-                        : "border-wood-2 bg-stone-2"
+                        : room.explored
+                          ? "border-wood-2 bg-stone-2"
+                          : "border-dashed border-stone-2"
                   }`}
                   style={{
                     left: room.x * TILE_PX,
@@ -68,12 +78,14 @@ export function MapScreen() {
               <span className="inline-block h-3 w-3 border-2 border-wood-2 bg-grass-3" />
               {t("ui.map.cleared")}
             </li>
-            {hasMap && (
-              <li className="flex items-center gap-1">
-                <span className="inline-block h-3 w-3 border-2 border-wood-2 bg-stone-2" />
-                {t("ui.map.unknown")}
-              </li>
-            )}
+            <li className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 border-2 border-wood-2 bg-stone-2" />
+              {t("ui.map.explored")}
+            </li>
+            <li className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 border-2 border-dashed border-stone-2" />
+              {t("ui.map.unknown")}
+            </li>
           </ul>
         </>
       )}

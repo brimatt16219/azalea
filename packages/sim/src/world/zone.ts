@@ -197,7 +197,8 @@ export function zoneViewOf(source: ZoneViewSource): ZoneView {
     blockedByEntity(x, y, z) {
       const entity = source.entityAt(x, y, z);
       if (!entity || entity.state.door?.open) return false;
-      return source.tileEntityDef(entity.def)?.blocksMovement === true;
+      const def = source.tileEntityDef(entity.def);
+      return def?.blocksMovement === true && def.walkThrough !== true;
     },
     ladder(x, y, z) {
       return source.defAt(x, y, z)?.shape === "ladder";

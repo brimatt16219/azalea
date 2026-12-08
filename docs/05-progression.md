@@ -146,7 +146,7 @@ The game must be 100 percent completable by a single player.
 - Every new system is introduced by a short quest line that hands the player the first tool and explains one concept per quest.
 - The Almanac doubles as the manual: each quest links to a guide page generated from content data, recipes included.
 - **Reward satchels:** many quests also give a satchel (common, fine, rare, radiant) that opens into a random pick from a curated table for the current Bloom. Satchels are tradable.
-- A pinned-quest tracker on the HUD shows up to 3 quests.
+- A pinned-quest tracker on the HUD shows up to 10 quests, in a list that scrolls. The quest book has "Claim all" for every finished quest and "Pin these" for the "What now?" list.
 
 ### Villager quests
 

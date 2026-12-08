@@ -26,7 +26,7 @@ import type {
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { gameBus, type RideView } from "../bus";
+import { gameBus, type Head, type RideView } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { PhotoFilter, PhotoFrame } from "../game/photo";
@@ -215,9 +215,11 @@ export interface PlayState {
   /** When the last chat line arrived, so the log can fade when idle. */
   chatAtMs: number;
   /** The newest chat line of each player, while it floats over their head. */
-  bubbles: Readonly<Record<string, { text: string; id: number }>>;
+  bubbles: Readonly<Record<string, readonly { text: string; id: number }[]>>;
   /** Where each player's head is on the screen, while any bubble shows. */
-  heads: Readonly<Record<string, { x: number; y: number }>>;
+  heads: Readonly<Record<string, Head>>;
+  /** The players whose hearts float over them now, after a change (issue #183). */
+  heartsShown: Readonly<Record<string, true>>;
   toasts: readonly Toast[];
   quests: QuestBook;
   skills: Readonly<Record<string, SkillState>>;
@@ -339,6 +341,8 @@ export interface PlayState {
   prompt: Prompt | null;
   /** A line about what is aimed at: "Resting until Spring" (6.4). */
   note: Prompt | null;
+  /** What the use key (E) would do on the cell we face, when the mouse aims elsewhere (issue 164). */
+  frontPrompt: Prompt | null;
   /** The layer of the cell aimed at, and how far above the ground underfoot it is. */
   aim: { layer: number; rise: number } | null;
   device: Device;
@@ -397,6 +401,8 @@ export interface PlayState {
   modifyTool(tool: number, item: number): void;
   /** Moves a whole stack. Slot -1 on the far side means "wherever it fits". */
   move(from: SlotRef, to: SlotRef): void;
+  /** Quick stack: every bag stack the open container already holds goes in (issue 179). */
+  stash(): void;
   /** Moves a whole stack between the bag and the open machine. */
   machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
@@ -413,7 +419,11 @@ export interface PlayState {
   /** "Stay up": ends the vote on sleeping through the night. */
   stayUp(): void;
   claim(questId: string): void;
+  /** Takes every reward waiting, as many as fit in the bag (issue 174). */
+  claimAll(): void;
   pin(questId: string, pinned: boolean): void;
+  /** Pins these quests, as many as the cap allows (issue 175). */
+  pinAll(questIds: readonly string[]): void;
   foldPins(folded: boolean): void;
   /** Opens the recipe lookup for an item, remembering the screen it came from. */
   lookUp(item: string): void;
@@ -458,7 +468,7 @@ export interface PlayState {
   pet: Pet | null;
   petOpen: boolean;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
-  down: { untilMs: number } | null;
+  down: { untilMs: number; totalMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
   weaponReady: Readonly<Record<string, { fromMs: number; untilMs: number }>>;
   /** Moves a weapon or an accessory between the bag and its own slots. */
@@ -483,13 +493,13 @@ export interface PlayState {
   showFloor(index: number | null): void;
   /** The scene says which boss is in the fight, or none. */
   showBoss(boss: { def: string; health: number } | null): void;
-  setPrompt(prompt: Prompt | null, note?: Prompt | null): void;
+  setPrompt(prompt: Prompt | null, note?: Prompt | null, front?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
   setBuild(build: BuildState): void;
   setStroke(cells: number | null): void;
   setStick(stick: StickView | null): void;
-  setHeads(heads: Record<string, { x: number; y: number }>): void;
+  setHeads(heads: Record<string, Head>): void;
 }
 
 export interface SlotRef {
@@ -531,6 +541,7 @@ const rest = {
   chatAtMs: 0,
   bubbles: {},
   heads: {},
+  heartsShown: {},
   toasts: [],
   quests: { done: [], claimed: [], pins: [], progress: {} },
   skills: {},
@@ -598,6 +609,7 @@ const rest = {
   panel: null,
   prompt: null,
   note: null,
+  frontPrompt: null,
   aim: null,
   stick: null,
   ride: null,
@@ -609,6 +621,26 @@ const rest = {
  * (11.1, 11.4). It follows the world mirror and sends intents through the
  * link. Screens read this and nothing else.
  */
+/** True when two frames of heads would draw the same, to the pixel. */
+function sameHeads(a: Readonly<Record<string, Head>>, b: Readonly<Record<string, Head>>): boolean {
+  const keys = Object.keys(b);
+  if (Object.keys(a).length !== keys.length) return false;
+  return keys.every((key) => {
+    const one = a[key];
+    const two = b[key];
+    return (
+      !!one &&
+      !!two &&
+      Math.round(one.x) === Math.round(two.x) &&
+      Math.round(one.y) === Math.round(two.y) &&
+      one.name === two.name &&
+      one.self === two.self &&
+      one.hearts === two.hearts &&
+      one.maxHearts === two.maxHearts
+    );
+  });
+}
+
 export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<PlayState> {
   return createStore<PlayState>((set, get) => {
     let link: WorldLink | null = null;
@@ -741,18 +773,38 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       for (const [item, count] of counts) changed(item, count);
     };
 
-    /** A chat line floats over its speaker for a while; a newer line from them replaces it. */
+    /**
+     * A chat line floats over its speaker for a while. Quick lines stack, the
+     * oldest on top, up to `bubbleStack`, and each fades on its own timer (issue #173).
+     */
     let nextBubble = 1;
     const bubble = (profileId: string, text: string) => {
       const id = nextBubble++;
-      set({ bubbles: { ...get().bubbles, [profileId]: { text, id } } });
-      const { bubbleSec, bubblePerCharSec } = balance.chat;
+      const { bubbleSec, bubblePerCharSec, bubbleStack } = balance.chat;
+      const stack = [...(get().bubbles[profileId] ?? []), { text, id }].slice(-bubbleStack);
+      set({ bubbles: { ...get().bubbles, [profileId]: stack } });
       const ms = (bubbleSec + bubblePerCharSec * text.length) * 1000;
       setTimeout(() => {
-        const { [profileId]: shown, ...rest } = get().bubbles;
-        if (shown?.id !== id) return;
-        set(Object.keys(rest).length === 0 ? { bubbles: rest, heads: {} } : { bubbles: rest });
+        const { [profileId]: shown = [], ...rest } = get().bubbles;
+        const left = shown.filter((one) => one.id !== id);
+        set({ bubbles: left.length > 0 ? { ...rest, [profileId]: left } : rest });
       }, ms);
+    };
+
+    /** The hearts last seen over each player, and the timer of each shown, so a change restarts it. */
+    const heartsSeen = new Map<string, number>();
+    const heartsTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    const showHearts = (profileId: string) => {
+      clearTimeout(heartsTimers.get(profileId));
+      set({ heartsShown: { ...get().heartsShown, [profileId]: true } });
+      heartsTimers.set(
+        profileId,
+        setTimeout(() => {
+          heartsTimers.delete(profileId);
+          const rest = Object.entries(get().heartsShown).filter(([id]) => id !== profileId);
+          set({ heartsShown: Object.fromEntries(rest) });
+        }, balance.chat.heartsOverHeadSec * 1000),
+      );
     };
 
     /** When the night was last slept through, to tell that morning from a plain one. */
@@ -1003,7 +1055,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   });
                 }
                 if (message.type === "down" && message.payload.profileId === me.profileId) {
-                  set({ down: { untilMs: nowMs + balance.combat.downSec * 1000 } });
+                  const ms = message.payload.seconds * 1000;
+                  set({ down: { untilMs: nowMs + ms, totalMs: ms } });
                 }
                 if (message.type === "revived" && message.payload.profileId === me.profileId) {
                   set({ down: null });
@@ -1046,6 +1099,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 if (change.reason === "thanks" && change.gained > 0) {
                   addToast({ ...PLAIN, key: "ui.toast.thanks", vars: { pels: change.gained } });
+                }
+                if (change.reason === "creature" && change.gained > 0) {
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.creaturePels",
+                    vars: { pels: change.gained },
+                  });
                 }
                 if (change.reason === "order" && change.gained > 0) {
                   addToast({ ...PLAIN, key: "ui.toast.orderPaid", vars: { pels: change.gained } });
@@ -1406,6 +1466,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     addToast({ ...PLAIN, key: "ui.toast.dishFound", vars: { name: en[name] } });
                 }
                 if (event.kind === "varietyHeart") get().toast("ui.toast.varietyHeart");
+                if (event.kind === "claimed") {
+                  const { quests, waiting } = event.data;
+                  if (waiting > 0)
+                    get().toast("ui.toast.claimedWaiting", { count: quests, waiting });
+                  else get().toast("ui.toast.claimed", { count: quests });
+                }
                 if (event.kind === "cafeOpened") {
                   const n = event.data.menu.length;
                   if (n === 0) addToast({ ...PLAIN, key: "ui.toast.cafeEmpty", vars: {} });
@@ -1786,6 +1852,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           payload: { seq: link.nextSeq(), from, to, count: Math.min(stack.count, 99) },
         });
       },
+      stash() {
+        if (!link) return;
+        link.send({ type: "stash", payload: { seq: link.nextSeq() } });
+      },
       machineMove(from, to) {
         const { machine } = get();
         if (!link || !machine) return;
@@ -1862,9 +1932,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link) return;
         link.send({ type: "claimQuest", payload: { seq: link.nextSeq(), questId } });
       },
+      claimAll() {
+        if (!link) return;
+        link.send({ type: "claimAll", payload: { seq: link.nextSeq() } });
+      },
       pin(questId, pinned) {
         if (!link) return;
         link.send({ type: "pinQuest", payload: { questId, pinned } });
+      },
+      pinAll(questIds) {
+        if (!link || questIds.length === 0) return;
+        link.send({ type: "pinQuests", payload: { questIds: questIds.slice(0, 64) } });
       },
       foldPins: (pinsFolded) => set({ pinsFolded }),
       lookUp(item) {
@@ -1966,7 +2044,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (get().toasts.at(-1)?.key === key && key !== "ui.toast.layer") return;
         addToast({ key, vars, item: null, count: 0 });
       },
-      setPrompt: (prompt, note = null) => set({ prompt, note }),
+      setPrompt: (prompt, note = null, front = null) => set({ prompt, note, frontPrompt: front }),
       setAim: (aim) => set({ aim }),
       setDevice: (device) => set({ device }),
       setBuild: (build) => set({ build }),
@@ -1982,8 +2060,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb, ...cell } });
       },
       setHeads(heads) {
-        // Every frame the scene says where heads are; only worth a render while a bubble shows.
-        if (Object.keys(get().bubbles).length > 0) set({ heads });
+        // Every frame the scene says where heads are; a render only when something moved or changed.
+        for (const [profileId, head] of Object.entries(heads)) {
+          if (head.hearts === undefined) continue;
+          const seen = heartsSeen.get(profileId);
+          heartsSeen.set(profileId, head.hearts);
+          if (seen !== undefined && seen !== head.hearts) showHearts(profileId);
+        }
+        if (!sameHeads(get().heads, heads)) set({ heads });
       },
     };
   });

@@ -128,7 +128,9 @@ input.onAction((action) => {
       return;
   }
 });
-gameBus.on("world:prompt", ({ prompt, note }) => play().setPrompt(prompt, note));
+gameBus.on("world:prompt", ({ prompt, note, front }) =>
+  play().setPrompt(prompt, note, front ?? null),
+);
 gameBus.on("world:aim", ({ aim }) => play().setAim(aim));
 gameBus.on("world:heads", ({ heads }) => play().setHeads(heads));
 gameBus.on("world:toast", ({ key, vars }) => play().toast(key, vars));

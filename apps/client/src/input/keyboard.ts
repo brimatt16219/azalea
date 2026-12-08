@@ -25,7 +25,7 @@ const MOVES: Partial<Record<BindAction, readonly [number, number]>> = {
 /**
  * Keyboard and mouse (12), as they are before any remapping: WASD or the
  * arrows, Shift to leap, the mouse to aim, left button to break, right
- * button or E to place and use, Q and Z for layers, 1 to 9 and the wheel for
+ * button to place and use where the mouse is, E to use the cell faced, Q and Z for layers, 1 to 9 and the wheel for
  * the hotbar, Tab or I for the bag, Enter to chat, J for the Almanac, R to
  * look up the thing in hand (to rotate in build mode), B for build mode,
  * Ctrl+Z to undo, the middle button to pick, Esc for the menu. Every key but
@@ -85,8 +85,12 @@ export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLEle
       return;
     }
     const digit = chord ? null : /^Digit([1-9])$/.exec(event.code);
+    const bound = pressOf(action);
+    // A key uses the cell we face; the right button keeps the mouse (issue 164).
     const press: InputAction | null =
-      pressOf(action) ?? (digit ? { type: "hotbar", slot: Number(digit[1]) - 1 } : null);
+      bound?.type === "secondary"
+        ? { type: "secondary", front: true }
+        : (bound ?? (digit ? { type: "hotbar", slot: Number(digit[1]) - 1 } : null));
     if (!press) return;
     // Tab would walk the focus off the game, Enter would press whatever has it, Ctrl+Z would undo typing.
     event.preventDefault();

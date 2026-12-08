@@ -14,7 +14,7 @@
 | Move | WASD or arrows | Left virtual stick (appears where the thumb lands) | Left stick |
 | Aim or target | Mouse cursor | Tap or drag on the world. Auto-target nearest valid tile in facing direction when using buttons | Right stick reticle |
 | Primary (use tool, attack, break) | Left click (hold) | A button (hold) or tap and hold on the tile | RT |
-| Secondary (place, interact, talk) | Right click or E | B button or tap on the tile | A |
+| Secondary (place, interact, talk) | Right click where the mouse is, or E on the tile faced (D-164) | B button or tap on the tile | A |
 | Layer up and down | Q and Z, or scroll with Alt | Two small arrows by the action buttons | D-pad up and down |
 | Leap off edges | Hold Shift | Hold the Leap button | LB |
 | Dodge | Space | Swipe on the right side | B |
@@ -27,6 +27,8 @@
 
 Bindings are remappable. The current input mode switches automatically on last-used device and the HUD glyphs follow.
 
+**What hides the player is cut away (D-164).** Blocks in the two rows just south of the player and of the cells beside them, above the ground underfoot, are drawn see-through, and the use aim looks through them (a door, a chest, the floor behind a wall); the break aim still takes them, so a wall in front can be broken. A roof over the player's head is hidden, with every block joined to it at its layer and above, within 12 tiles, so the room under it can be seen and used. When the mouse rests on something else, the HUD shows what E would do on the tile faced beside what the right button would do.
+
 ## Build mode
 
 A dedicated mode for comfortable construction, important on touch: grid overlay, ghost preview, explicit layer indicator ("Layer 9"), drag to place lines and rectangles, eyedropper, undo for the last 20 of your own placements, rotate, and blueprint tools.
@@ -36,14 +38,17 @@ A dedicated mode for comfortable construction, important on touch: grid overlay,
 - Top left: hearts, active buffs.
 - Top right: clock, day, season, weather icon, Pels, minimap.
 - Bottom center: hotbar (9 slots, 6 visible on narrow phones with swipe).
-- Left edge: pinned quests (up to 3), collapsible.
+- Left edge: pinned quests (up to 10, the list scrolls), collapsible.
 - Bottom left: chat (fades when idle).
 - Context prompt near the target ("Sieve", "Talk to Fern").
 - Toast pills for item gains and losses, stacked and merged (Chrysanthemum style).
+- Over each player, from the head up: their name (our own only while someone else is here), their hearts for 3 seconds after their health changes (a new change restarts the time), then their chat lines, up to 3 stacked with the oldest on top, each fading on its own (D-167).
 
 ## Screens
 
 Inventory and equipment, crafting (with recipe book, search, "craftable now" filter, pin to HUD), station UIs, container transfer, Almanac, skills and perks, Codex, map and sky map, villagers and friendship, job board, island rating, calendar and forecast, social (friends, mail, market), settings, world management (members, invites, plots, backups).
+
+A recipe list of 10 or more has a search box (every word must be in the name of what a recipe makes or of something that goes in) and folds into groups read from the tags of what each recipe makes: by hand, tools and gear, stations and storage, machines and works, furniture, blocks, farming, food, materials. The workbench lists the hand recipes as its first group. The lookup groups an item's recipes under the station that makes each (D-166).
 
 - **Recipe lookup everywhere** (JEI style): pressing the lookup action on any item shows how to make it and what it is used in. Generated from content data.
 - Machine UIs share one frame: inputs, outputs, progress, energy, side configuration, upgrade slots.

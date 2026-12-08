@@ -184,7 +184,7 @@ describe("rest rooms and falls (test 205, call 47)", () => {
       world.patch("ada", {
         combat: {
           ...world.player("ada").combat,
-          down: { untilTick: world.state.tick + 100, revive: 0 },
+          down: { untilTick: world.state.tick + 1, revive: 0 },
         },
       });
     put(world, "ada", 80.5, 26.5);

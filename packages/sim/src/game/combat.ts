@@ -11,6 +11,7 @@ import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
 import { bossSoothed, brambleCut, fixtureRoleOf, pieceDone, restOf, roomCleared } from "./dungeons";
+import { credit } from "./economy";
 import { canSee } from "./light";
 import { addXp, statOf } from "./skills";
 import { HOME_ZONE } from "@azalea/content";
@@ -1358,13 +1359,61 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
           one.profileId === creature.lastHitBy ||
           dist(one.body.x, one.body.y, creature.x, creature.y) <= range,
       );
+    const pels = pelsFor(def, draft.balance.combat.pels);
     for (const player of near) {
       addXp(draft, player.profileId, def.xp);
+      creaturePels(draft, player.profileId, pels, def.behavior !== "boss");
       for (const stack of zone.roll(def.drops, creature.def)) {
         zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
       }
     }
   }
+}
+
+/** What a soothed creature gives each player near it, before the daily cap (#169). */
+export function pelsFor(def: CreatureDef, rules: Draft["balance"]["combat"]["pels"]): number {
+  if (def.brittle) return 0;
+  if (def.behavior === "boss") return def.tags?.includes("mini_boss") ? rules.miniBoss : rules.boss;
+  return Math.max(rules.min, Math.round(def.health * rules.perHealth));
+}
+
+/** Pays a character for a creature, ordinary ones up to the day's cap. */
+function creaturePels(draft: Draft, profileId: string, pels: number, capped: boolean): void {
+  const player = draft.player(profileId);
+  if (!player || pels <= 0) return;
+  let paid = pels;
+  if (capped) {
+    const key = `pels:${profileId}`;
+    const used = draft.daily[key] ?? 0;
+    paid = Math.min(pels, Math.max(0, draft.balance.combat.pels.dailyCap - used));
+    if (paid <= 0) return;
+    draft.daily = { ...draft.daily, [key]: used + paid };
+  }
+  credit(draft, player, paid, "creature");
+}
+
+/**
+ * How long a player who goes down now waits (#184): longer while a mini-boss
+ * or a boss still stands near them, Assist keeps the plain wait, and with no
+ * friend standing to help it is only a breath.
+ */
+export function downSecFor(draft: Draft, zone: ZoneDraft, player: Player): number {
+  const rules = draft.balance.combat;
+  const friendUp = draft
+    .sortedPlayers(zone.id)
+    .some((one) => one.profileId !== player.profileId && !one.combat.down);
+  if (!friendUp) return rules.downSecAlone;
+  if (draft.assist) return rules.downSec;
+  let seconds = rules.downSec;
+  for (const creature of zone.combat.creatures) {
+    if (creature.health <= 0) continue;
+    const def = draft.lookups.creature(creature.def);
+    if (def?.behavior !== "boss") continue;
+    if (dist(player.body.x, player.body.y, creature.x, creature.y) > rules.bossFightTiles) continue;
+    const wait = def.tags?.includes("mini_boss") ? rules.downSecMiniBoss : rules.downSecBoss;
+    seconds = Math.max(seconds, wait);
+  }
+  return seconds;
 }
 
 // Down and revive (call 7, 47)
@@ -1377,18 +1426,18 @@ export function maxHealthOf(draft: Draft, player: Player): number {
 }
 
 function goDown(draft: Draft, zone: ZoneDraft, player: Player): void {
-  const rules = draft.balance.combat;
+  const seconds = downSecFor(draft, zone, player);
   draft.setPlayer({
     ...player,
     health: 0,
     statuses: [],
-    combat: { ...player.combat, down: { untilTick: draft.tick + ticks(rules.downSec), revive: 0 } },
+    combat: { ...player.combat, down: { untilTick: draft.tick + ticks(seconds), revive: 0 } },
   });
   zone.setCombat({
     ...zone.combat,
     lasting: zone.combat.lasting.filter((one) => one.owner !== player.profileId),
   });
-  draft.out.push({ type: "down", zoneId: zone.id, profileId: player.profileId });
+  draft.out.push({ type: "down", zoneId: zone.id, profileId: player.profileId, seconds });
 }
 
 /**
@@ -1433,9 +1482,22 @@ function downTick(draft: Draft, zone: ZoneDraft): void {
   for (const player of players) {
     const down = player.combat.down;
     if (!down) continue;
-    // Nobody left standing to help (a solo player): wake at once.
-    if (up.length === 0 || draft.tick >= down.untilTick) {
+    if (draft.tick >= down.untilTick) {
       wake(draft, zone, player);
+      continue;
+    }
+    // Nobody left standing to help (a solo player, or the last friend down):
+    // only the short wait, a breath and no more (#184).
+    if (up.length === 0) {
+      const soon = draft.tick + ticks(rules.downSecAlone);
+      if (down.untilTick > soon) {
+        draft.setPlayer({
+          ...player,
+          combat: { ...player.combat, down: { ...down, untilTick: soon } },
+        });
+        const seconds = rules.downSecAlone;
+        draft.out.push({ type: "down", zoneId: zone.id, profileId: player.profileId, seconds });
+      }
       continue;
     }
     const helper = up.find(

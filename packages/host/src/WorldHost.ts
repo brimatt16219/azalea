@@ -1099,6 +1099,11 @@ export class WorldHost {
       solved: dungeon.solved.filter(isRoom),
       murals: [...dungeon.murals],
       soothed: dungeon.soothed.filter(isCreature),
+      visited: Object.keys(this.game.counters)
+        .filter((key) => key.startsWith("entered:"))
+        .map((key) => key.slice("entered:".length))
+        .filter(isRoom),
+      mapFound: (this.game.counters[`mapFound:${dungeon.id}`] ?? 0) > 0,
     };
   }
 
@@ -1322,6 +1327,12 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), { type: "vitalsDelta", payload: delta });
           break;
         }
+        case "claimed":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "event",
+            payload: { kind: "claimed", data: { quests: event.quests, waiting: event.waiting } },
+          });
+          break;
         case "varietyHeart":
           this.send(this.sessionOf.get(event.profileId), {
             type: "event",
@@ -1637,7 +1648,10 @@ export class WorldHost {
           break;
         }
         case "down":
-          this.toZone(event.zoneId, { type: "down", payload: { profileId: event.profileId } });
+          this.toZone(event.zoneId, {
+            type: "down",
+            payload: { profileId: event.profileId, seconds: event.seconds },
+          });
           break;
         case "revived":
           this.toZone(event.zoneId, {
@@ -1687,6 +1701,9 @@ export class WorldHost {
           break;
         }
         // Dungeons (6.9): the moment, then the group's progress, to those in the zone.
+        case "roomFound":
+          dungeons.add(event.zoneId);
+          break;
         case "roomCleared":
           if (isRoom(event.room)) {
             this.toZone(event.zoneId, {
@@ -2028,6 +2045,9 @@ export class WorldHost {
       case "containerClose":
         act({ type: "containerClose", profileId });
         return;
+      case "stash":
+        act({ type: "stash", profileId }, message.payload.seq);
+        return;
       case "craft": {
         const { seq, recipeId, count, x, y, z, villager } = message.payload;
         const station =
@@ -2104,6 +2124,12 @@ export class WorldHost {
         act({ type: "pinQuest", profileId, questId, pinned });
         return;
       }
+      case "claimAll":
+        act({ type: "claimAll", profileId }, message.payload.seq);
+        return;
+      case "pinQuests":
+        act({ type: "pinQuests", profileId, questIds: message.payload.questIds });
+        return;
       case "sleepVote":
         act({ type: "sleepVote", profileId });
         return;
@@ -2525,6 +2551,7 @@ export class WorldHost {
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),
+        maxHearts: player.maxHearts,
         line: player.fishing
           ? lineCode(player.fishing.state, player.fishing.at.x, player.fishing.at.y)
           : 0,

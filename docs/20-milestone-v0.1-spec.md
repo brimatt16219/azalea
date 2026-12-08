@@ -267,7 +267,7 @@ interface ScheduledEvent { atTick: number; key: string; kind: EventKind; x?: num
 `stepMovement(body, input, grid) -> body`, shared by host and client.
 
 - `input = { dx, dy, leap, dtMs }`. `dx` and `dy` are each -1, 0 or 1. Diagonals are normalized. `dtMs` is 1 to 100.
-- The body is a square 0.6 wide. Moves are resolved on x, then on y, so players slide along walls.
+- The body is a square 0.6 wide (v0.5: a shallow box, see D-169). Moves are resolved on x, then on y, so players slide along walls.
 - For a column, the **standing surface** seen from height `h` is the highest walkable top at or below `h + maxStepUpHalf`. It only counts if the 2 cells above it are clear, and the way to it is clear too (nothing solid between it and the top of the body). If something is in that space the column is a **wall**. A tile entity that blocks movement fills its own cell like a cube. A block floating at body height over the void is also a wall, not a fall.
 - The column under the body's **center** decides the new height. A move is allowed if that column's surface is between `h - 6` and `h + 1`. Columns touched only by the body's corners block the move if they hold something solid above `h + 1` at body height, and are otherwise ignored (so a player can lean 0.3 over an edge). A column the body was already leaning over never blocks, so a body can always move away from what it touches.
 - Dropping more than 2 half layers adds a 0.2 s landing pause (no movement). Pauses and falls are counted down by the time in the player's own inputs, so the client keeps sending inputs (with no direction if none is held) until both are over. That keeps prediction exact.

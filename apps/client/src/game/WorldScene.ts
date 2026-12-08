@@ -23,7 +23,7 @@ import {
   setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
-import { gameBus } from "../bus";
+import { gameBus, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
 import {
@@ -59,8 +59,10 @@ import {
   type Actor,
   type FootCell,
   type Pick,
+  type Prompt,
   type Target,
 } from "./aim";
+import { CUT_COLUMNS, CUT_ROWS, cutOf, cutawayAt, type Cutaway } from "./cutaway";
 import { CharacterView, TUCK_RISE } from "./CharacterView";
 import { FIRST_SKY } from "../net/GameConnection";
 import { lightingLevel, onLightingLevel } from "../settings";
@@ -134,6 +136,9 @@ import {
   entityDepth,
   faceAt,
   stripDepth,
+  overDepth,
+  overhead,
+  effectDepth,
   stripKey,
   stripsTouchedBy,
   topPy,
@@ -202,6 +207,8 @@ const SEED_SPRITE = "fx.drift_seed";
 
 interface Strip {
   blitter: Phaser.GameObjects.Blitter;
+  /** The faces of blocks with room under them, drawn after the row's entities (issue #188). */
+  over: Phaser.GameObjects.Blitter;
   faces: Face[];
   bobs: Phaser.GameObjects.Bob[];
   /**
@@ -292,6 +299,8 @@ interface EffectView {
     flightMs: number;
     /** What shows where it lands: a puff for a seed, a spark for a weapon's shot. */
     lands?: string;
+    /** The landing's place in the drawing order, when it has one. */
+    depth?: number;
   };
 }
 
@@ -410,6 +419,8 @@ export class WorldScene extends Phaser.Scene {
   private aimTold = "";
   private lightTold = "";
   private fadedAt = "";
+  /** What is cut away around us: walls in front thinned, a roof overhead hidden (issue 164). */
+  private cut: Cutaway | null = null;
   private cleanups: (() => void)[] = [];
   /** What the scene was started with, to start it again in another zone. */
   private startData!: WorldSceneData;
@@ -745,12 +756,14 @@ export class WorldScene extends Phaser.Scene {
     let strip = this.strips.get(key);
     if (faces.length === 0) {
       strip?.blitter.destroy();
+      strip?.over.destroy();
       this.strips.delete(key);
       return;
     }
     if (!strip) {
       strip = {
         blitter: this.add.blitter(0, 0, ATLAS).setDepth(stripDepth(y)),
+        over: this.add.blitter(0, 0, ATLAS).setDepth(overDepth(y)),
         faces: [],
         bobs: [],
         moving: [],
@@ -761,10 +774,15 @@ export class WorldScene extends Phaser.Scene {
       this.strips.set(key, strip);
     }
     strip.blitter.clear();
+    strip.over.clear();
     strip.faces = faces;
     const shaded = lightingLevel() === "full";
     strip.bobs = faces.map((face) => {
-      const bob = strip.blitter.create(face.px, face.py, this.piece(face.frame));
+      const bob = (face.over ? strip.over : strip.blitter).create(
+        face.px,
+        face.py,
+        this.piece(face.frame),
+      );
       bob.setAlpha(faceAlpha(face, shaded));
       if (shaded) bob.setTint(depthTint(face.z, this.ground));
       return bob;
@@ -1287,15 +1305,22 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Where the top of the highest solid block under a spot is, in world pixels. */
-  private groundPoint(x: number, y: number): { px: number; py: number } {
+  /**
+   * The ground under a point, where an effect there is drawn: the highest
+   * solid block that is not a roof or a canopy (issue #186), with the depth of
+   * something standing on it, so walls and roofs in front cover it.
+   */
+  private groundPoint(x: number, y: number): { px: number; py: number; depth: number } {
     const { grid } = this.link.mirror;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
     let z = ZONE_LAYERS - 1;
     while (
       z > 0 &&
-      !lookups.blockTable.defOf(blockAt(grid, Math.floor(x), Math.floor(y), z))?.solid
+      (!lookups.blockTable.defOf(blockAt(grid, cx, cy, z))?.solid || overhead(grid, cx, cy, z))
     )
       z--;
-    return { px: x * TILE, py: topPy(y, z) + TILE / 2 };
+    return { px: x * TILE, py: topPy(y, z) + TILE / 2, depth: effectDepth(y, 2 * (z + 1)) };
   }
 
   private stepSelf(): void {
@@ -1390,7 +1415,7 @@ export class WorldScene extends Phaser.Scene {
     this.heads.set(this.self.latest.profileId, bed ? this.bedHead(bed) : { px, py });
     if (this.photo) this.panPhoto(px, py - TILE);
     else this.follow(px, py - TILE);
-    this.thinFacesOver(x, y, px, py);
+    this.thinFacesOver(x, y, px, py, body.h);
     this.standOn(x, y, body.h);
   }
 
@@ -1533,18 +1558,25 @@ export class WorldScene extends Phaser.Scene {
   private tellHeads(): void {
     const camera = this.cameras.main;
     const { zoom, width, height, scrollX, scrollY } = camera;
-    const here = new Set((this.link.snapshot()?.players ?? []).map((p) => p.profileId));
-    if (this.self) here.add(this.self.latest.profileId);
-    const heads: Record<string, { x: number; y: number }> = {};
+    const players = new Map((this.link.snapshot()?.players ?? []).map((p) => [p.profileId, p]));
+    const me = this.self?.latest;
+    if (me) players.set(me.profileId, { ...players.get(me.profileId), ...me });
+    const here = new Set(players.keys());
+    const heads: Record<string, Head> = {};
     for (const [profileId, { px, py }] of this.heads) {
       if (!here.has(profileId)) {
         this.heads.delete(profileId);
         continue;
       }
       // The camera zooms around its middle: screen = (world - scroll - half) * zoom + half.
+      const player = players.get(profileId);
       heads[profileId] = {
         x: (px - scrollX - width / 2) * zoom + width / 2,
         y: (py - CHARACTER_HEIGHT - scrollY - height / 2) * zoom + height / 2,
+        name: player?.name ?? "",
+        self: profileId === me?.profileId,
+        ...(player?.hearts !== undefined ? { hearts: player.hearts } : {}),
+        ...(player?.maxHearts !== undefined ? { maxHearts: player.maxHearts } : {}),
       };
     }
     gameBus.emit("world:heads", { heads });
@@ -1932,8 +1964,8 @@ export class WorldScene extends Phaser.Scene {
 
   private puff(x: number, y: number): void {
     if (!this.link) return;
-    const { px, py } = this.groundPoint(x, y);
-    this.playEffect("fx.puff", px, py);
+    const { px, py, depth } = this.groundPoint(x, y);
+    this.playEffect("fx.puff", px, py, undefined, undefined, depth);
   }
 
   private playEffect(
@@ -1942,6 +1974,8 @@ export class WorldScene extends Phaser.Scene {
     py: number,
     hold?: number,
     lastsMs?: number,
+    /** Its place in the drawing order: over everything when left out. */
+    depth = 1e6 - 2,
   ): Phaser.GameObjects.Image | null {
     const first = effectFrame(sprite, 0);
     if (!first || !this.textures.get(ATLAS).has(first)) return null;
@@ -1949,7 +1983,7 @@ export class WorldScene extends Phaser.Scene {
     const image = this.add
       .image(Math.round(px), Math.round(py), ATLAS, first)
       .setOrigin(origin.x, origin.y)
-      .setDepth(1e6 - 2);
+      .setDepth(depth);
     this.effects.push({
       image,
       sprite,
@@ -1978,6 +2012,9 @@ export class WorldScene extends Phaser.Scene {
           sprite,
           from.px + ((tx - x) / dist) * SWING_REACH_PX,
           from.py - TILE / 2 + ((ty - y) / dist) * SWING_REACH_PX,
+          undefined,
+          undefined,
+          from.depth,
         )?.setRotation((turns * Math.PI) / 2);
       } else if (kind === "shot") {
         if (!this.textures.get(ATLAS).has(BOLT)) return;
@@ -1985,7 +2022,7 @@ export class WorldScene extends Phaser.Scene {
         const flightMs = shotFlightMs(Math.hypot(tx - x, ty - y));
         const image = this.add
           .image(from.px, from.py - TILE / 2, ATLAS, BOLT)
-          .setDepth(1e6 - 2)
+          .setDepth(Math.max(from.depth, to.depth))
           .setRotation(Math.atan2(to.py - from.py, to.px - from.px));
         this.effects.push({
           image,
@@ -1999,19 +2036,20 @@ export class WorldScene extends Phaser.Scene {
             ty: to.py - TILE / 2,
             flightMs,
             lands: "fx.hit_spark",
+            depth: to.depth,
           },
         });
       } else if (kind === "burst") {
         const to = this.groundPoint(tx, ty);
-        this.playEffect("fx.shock", to.px, to.py);
+        this.playEffect("fx.shock", to.px, to.py, undefined, undefined, to.depth);
       }
       return;
     }
     if (message.type === "hit") {
       const { x, y, amount, heal } = message.payload;
       if (heal || amount <= 0) return;
-      const { px, py } = this.groundPoint(x, y);
-      this.playEffect("fx.hit_spark", px, py - TILE / 2);
+      const { px, py, depth } = this.groundPoint(x, y);
+      this.playEffect("fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
     }
   }
 
@@ -2029,7 +2067,9 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.frameAtMs - this.lastRollPuffMs < ROLL_PUFF_MS) return;
     this.lastRollPuffMs = this.frameAtMs;
-    this.puff(body.x, body.y);
+    // At our own feet, never on a roof over us (issue #186).
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    this.playEffect("fx.puff", px, py, undefined, undefined, effectDepth(body.y, body.h));
   }
 
   /** A few glints fly out from where something was picked up (D-064). */
@@ -2244,7 +2284,7 @@ export class WorldScene extends Phaser.Scene {
 
   private animateEffects(timeMs: number): void {
     if (this.effects.length === 0) return;
-    const landed: { px: number; py: number; sprite: string }[] = [];
+    const landed: { px: number; py: number; sprite: string; depth?: number }[] = [];
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
       if (effect.shot) {
@@ -2252,7 +2292,12 @@ export class WorldScene extends Phaser.Scene {
         const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
         if (share >= 1) {
           effect.image.destroy();
-          landed.push({ px: tx, py: ty + TILE / 2, sprite: effect.shot.lands ?? "fx.puff" });
+          landed.push({
+            px: tx,
+            py: ty + TILE / 2,
+            sprite: effect.shot.lands ?? "fx.puff",
+            ...(effect.shot.depth === undefined ? {} : { depth: effect.shot.depth }),
+          });
           return false;
         }
         effect.image.setPosition(
@@ -2306,18 +2351,56 @@ export class WorldScene extends Phaser.Scene {
       }
       return true;
     });
-    for (const { px, py, sprite } of landed) {
-      this.playEffect(sprite, px, sprite === "fx.puff" ? py : py - TILE / 2);
+    for (const { px, py, sprite, depth } of landed) {
+      this.playEffect(
+        sprite,
+        px,
+        sprite === "fx.puff" ? py : py - TILE / 2,
+        undefined,
+        undefined,
+        depth,
+      );
     }
   }
 
-  /** Thins the faces drawn after the player and over the player's sprite (11.2). */
-  private thinFacesOver(x: number, y: number, px: number, py: number): void {
-    const at = `${Math.round(px)},${Math.round(py)}`;
+  /**
+   * Thins the faces drawn after the player and over the player's sprite
+   * (11.2), and the cutaway (issue 164): the blocks just south of us and of
+   * the cells beside us are thinned, and a roof over our head is hidden.
+   */
+  private thinFacesOver(x: number, y: number, px: number, py: number, h: number): void {
+    const at = `${Math.round(px)},${Math.round(py)},${h}`;
     if (at === this.fadedAt) return;
     this.fadedAt = at;
     for (const { bob, alpha } of this.faded) bob.setAlpha(alpha);
     this.faded = [];
+    const cut = cutawayAt(this.link.mirror.grid, Math.floor(x), Math.floor(y), footLayer(h));
+    this.cut = cut;
+    const thin = (bob: Phaser.GameObjects.Bob, by: number) => {
+      this.faded.push({ bob, alpha: bob.alpha });
+      bob.setAlpha(bob.alpha * by);
+    };
+    const thinned = new Set<Phaser.GameObjects.Bob>();
+    const rows = new Set<string>();
+    for (let row = cut.y + 1; row <= cut.y + CUT_ROWS; row++) {
+      for (let dx = -CUT_COLUMNS; dx <= CUT_COLUMNS; dx++)
+        rows.add(stripKey(chunkCoord(cut.x + dx), row));
+    }
+    for (const key of cut.roof) {
+      const [rx, ry] = key.split(",").map(Number);
+      if (rx !== undefined && ry !== undefined) rows.add(stripKey(chunkCoord(rx), ry));
+    }
+    for (const key of rows) {
+      const strip = this.strips.get(key);
+      if (!strip) continue;
+      strip.faces.forEach((face, i) => {
+        const bob = strip.bobs[i];
+        const how = bob ? cutOf(cut, face.x, face.y, face.z) : null;
+        if (!bob || !how) return;
+        thin(bob, how === "hide" ? 0 : HIDE_ALPHA);
+        thinned.add(bob);
+      });
+    }
 
     const left = px - TILE / 2;
     const right = px + TILE / 2;
@@ -2334,9 +2417,8 @@ export class WorldScene extends Phaser.Scene {
             face.py < py &&
             face.py + face.height > top;
           const bob = strip.bobs[i];
-          if (!overlaps || !bob) return;
-          this.faded.push({ bob, alpha: bob.alpha });
-          bob.setAlpha(bob.alpha * HIDE_ALPHA);
+          if (!overlaps || !bob || thinned.has(bob)) return;
+          thin(bob, HIDE_ALPHA);
         });
       }
     }
@@ -2345,19 +2427,19 @@ export class WorldScene extends Phaser.Scene {
   // Aiming, breaking, placing and using (11.3)
 
   /** What the aim rests on right now, or null before we have a body. */
-  private pick(aim = this.hub.aim()): Pick | null {
+  private pick(aim = this.hub.aim(), through: "use" | "break" = "use"): Pick | null {
     if (!this.prediction) return null;
     const { body } = this.prediction;
     const { mirror } = this.link;
     if (aim.kind === "front") return pickInFront(mirror, body, this.facing);
     if (aim.kind === "point") {
       const at = this.cameras.main.getWorldPoint(aim.x, aim.y);
-      return pickAt(mirror, lookups, at.x, at.y);
+      return pickAt(mirror, lookups, at.x, at.y, this.cut, through);
     }
     // The right stick: a point up to our reach away, on the ground we stand on.
     const reach = config.reach;
     const feet = worldToPixel(body.x + aim.dx * reach, body.y + aim.dy * reach, body.h);
-    return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2);
+    return pickAt(mirror, lookups, feet.px, feet.py - TILE / 2, this.cut, through);
   }
 
   private resolve(aim = this.hub.aim()): Target | null {
@@ -2368,27 +2450,27 @@ export class WorldScene extends Phaser.Scene {
     const { mirror } = this.link;
     const { body } = this.prediction;
     const others = [...this.others.values()].map((other) => other.latest);
-    const target = resolveTarget(
-      mirror,
-      lookups,
-      config,
-      balance.tools,
-      {
-        body,
-        held: mirror.inventory[mirror.selected] ?? null,
-        slot: mirror.selected,
-        busy: mirror.activity !== null,
-        placing: this.placing,
-        assigning: this.assigning,
-        turn: Math.max(0, BUILD_TURNS.indexOf(this.hub.build().facing)),
-        facing: this.facing,
-        bodies: [body, ...others],
-        season: this.seasonNow(),
-        line: this.lineOut(),
-      },
-      pick,
-      this.layerShift,
-    );
+    const actor: Actor = {
+      body,
+      held: mirror.inventory[mirror.selected] ?? null,
+      slot: mirror.selected,
+      busy: mirror.activity !== null,
+      placing: this.placing,
+      assigning: this.assigning,
+      turn: Math.max(0, BUILD_TURNS.indexOf(this.hub.build().facing)),
+      facing: this.facing,
+      bodies: [body, ...others],
+      season: this.seasonNow(),
+      day: (this.link.snapshot()?.sky ?? FIRST_SKY).day,
+      line: this.lineOut(),
+    };
+    const resolveAt = (at: Pick) =>
+      resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);
+    // The use button looks through thinned walls, the break button takes the nearest (issue 164).
+    const target = resolveAt(pick);
+    const breakPick = this.pick(aim, "break");
+    if (breakPick && JSON.stringify(breakPick) !== JSON.stringify(pick))
+      target.break = resolveAt(breakPick).break;
     // In a cart the button gets us off, wherever the aim is (11.1).
     if (this.seat) {
       const { px, py } = worldToPixel(body.x, body.y, body.h);
@@ -2659,6 +2741,19 @@ export class WorldScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * What the use key would do on the cell we face, when the mouse aims at
+   * something else: the key and the button then do different things, and
+   * the HUD shows both (issue 164).
+   */
+  private frontPrompt(use: Target["use"]): Prompt | null {
+    if (this.hub.device() !== "keyboard" || this.hub.aim().kind !== "point") return null;
+    const front = this.resolve({ kind: "front" })?.use;
+    if (!front || front.reject) return null;
+    if (use && JSON.stringify(use.action) === JSON.stringify(front.action)) return null;
+    return front.prompt;
+  }
+
   private aim(timeMs: number): void {
     const target = this.resolve();
     this.target = target;
@@ -2744,10 +2839,11 @@ export class WorldScene extends Phaser.Scene {
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
     const note = target?.note ?? null;
-    const promptKey = prompt || note ? JSON.stringify([prompt, note]) : "";
+    const front = this.frontPrompt(use);
+    const promptKey = prompt || note || front ? JSON.stringify([prompt, note, front]) : "";
     if (promptKey !== this.promptKey) {
       this.promptKey = promptKey;
-      gameBus.emit("world:prompt", { prompt, note });
+      gameBus.emit("world:prompt", { prompt, note, front });
     }
   }
 
@@ -2817,7 +2913,8 @@ export class WorldScene extends Phaser.Scene {
     }
     if (action.type !== "secondary") return;
     // A tap aims and presses in one go, so look again instead of trusting the last frame.
-    const use = this.resolve()?.use;
+    // A key uses the cell we face, and only falls back to the mouse when that has no use (issue 164).
+    const use = (action.front ? this.resolve({ kind: "front" })?.use : null) ?? this.resolve()?.use;
     if (!use) return;
     if (use.reject) {
       this.say(use.reject);

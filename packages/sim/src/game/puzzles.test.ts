@@ -231,6 +231,9 @@ describe("plates, cracked walls and what a room gives (5.12)", () => {
     beside(world, "ada", 82, 15);
     expect(world.act("ada", use([82, 15, 9]))).toBeUndefined();
     expect(world.has("ada", "item.burrow_map")).toBe(1);
+    // The map is the group's once found (issue #180), and this room was found when first entered.
+    expect(world.state.counters["mapFound:dungeon.hollow_burrow"]).toBe(1);
+    expect(world.state.counters["entered:room.warren_plate_hall"]).toBeGreaterThan(0);
   });
 
   test("in the Sorting Room a plate a foot left stays down for 10 s, long enough to reach the other", () => {

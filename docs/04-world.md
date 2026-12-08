@@ -17,6 +17,7 @@
 ## Movement on heights
 
 - Characters have continuous `x, y` and a discrete standing layer `z`.
+- The body is 0.6 tiles wide and shallow front to back (0.15 behind the feet, 0.05 in front), so feet meet what they walk into and slip a little behind a chest or a block to the south. A blocked step goes as far as it fits. The Azalea is walked through (D-169).
 - Walking onto a cell 1 lower: automatic hop down. Up to 3 lower: hop down with a short landing pause. More than 3: blocked unless gliding.
 - Walking up requires stairs, a slab step (half then full), or a ladder.
 - **Edge guard:** walking into void is blocked by default. Holding the Leap action allows stepping off. Falling into the void triggers the forgiving respawn (see combat chapter).

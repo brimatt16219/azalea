@@ -3,6 +3,8 @@ import { SIM_TICK_RATE } from "@azalea/sim";
 import { lookups } from "../net/WorldMirror";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
+import { resolve } from "../input/bindings";
+import { keyLabel } from "./controlLabels";
 import { debugMode, usePlay, useWorldView } from "../services";
 import { ActivityBar } from "./ActivityBar";
 import { BuildBar, BuildToggle } from "./BuildBar";
@@ -19,6 +21,7 @@ import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
+import { hasDungeonMap } from "./dungeonNotes";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -116,15 +119,35 @@ function WeaponBars() {
   );
 }
 
-/** Down in a fight (6.8): a friend nearby helps us up, or we wake by ourselves. */
-function DownLine() {
+/**
+ * Down in a fight (6.8, #184): the screen dims under a warm card with the
+ * wait. It takes no input, so a friend's help, the chat and the menu all
+ * still work, and it goes when we wake or are helped up.
+ */
+function DownScreen() {
   const down = usePlay((state) => state.down);
   const now = useNow(down !== null, 250);
   if (!down) return null;
+  const left = downSecondsLeft(down, now);
+  const share =
+    down.totalMs > 0 ? Math.min(1, Math.max(0, 1 - (down.untilMs - now) / down.totalMs)) : 1;
   return (
-    <p role="status" className={`${frame} px-2 py-0.5 text-center`}>
-      {t("ui.fight.down", { seconds: downSecondsLeft(down, now) })}
-    </p>
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink-1/45 p-4">
+      <div
+        role="status"
+        className={`${frame} flex w-72 max-w-full flex-col items-center gap-1 px-4 py-3 text-center`}
+      >
+        <p className="text-lg">{t("ui.fight.downTitle")}</p>
+        <p>{t("ui.fight.downSafe")}</p>
+        <p className="text-2xl" aria-live="off">
+          {t("ui.fight.downWake", { seconds: left })}
+        </p>
+        <div className="h-2 w-full bg-ink-1">
+          <div className="h-full bg-glow-1" style={{ width: `${Math.round(share * 100)}%` }} />
+        </div>
+        <p className="text-sm">{t("ui.fight.downFriend")}</p>
+      </div>
+    </div>
   );
 }
 
@@ -133,6 +156,7 @@ function DungeonBar() {
   const dungeon = usePlay((state) => state.dungeon);
   const floor = usePlay((state) => state.floor);
   const open = usePlay((state) => state.open);
+  const inventory = usePlay((state) => state.inventory);
   if (!dungeon) return null;
   const def = lookups.dungeon(dungeon.dungeon);
   const floorId = floor !== null ? def?.floors[floor]?.id : undefined;
@@ -143,9 +167,11 @@ function DungeonBar() {
       {dungeon.keeperKey && (
         <span className={`${frame} px-2 py-1 text-sm`}>{t("ui.dungeon.keeperKey")}</span>
       )}
-      <Button quiet onClick={() => open({ kind: "map" })}>
-        {t("ui.map.title")}
-      </Button>
+      {hasDungeonMap(dungeon, inventory) && (
+        <Button quiet onClick={() => open({ kind: "map" })}>
+          {t("ui.map.title")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -253,7 +279,8 @@ function ChatLog() {
 }
 
 /**
- * Up to three pinned quests on the left edge, each with how far along it is
+ * Up to ten pinned quests on the left edge (issue 175), in a list that
+ * scrolls when it is taller than a third of the screen, each with how far along it is
  * (11.1). The heading folds them away, and a quest opens its page.
  */
 function Pins() {
@@ -273,24 +300,27 @@ function Pins() {
       >
         {t("ui.hud.pins", { count: pinned.length })}
       </button>
-      {!folded &&
-        pinned.map((quest) => (
-          <button
-            key={quest.id}
-            type="button"
-            className={`${frame} px-focus min-h-11 px-2 py-0.5 text-left text-sm`}
-            onClick={() => open({ kind: "almanac", questId: quest.id })}
-          >
-            <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
-            {objectiveLines(book, quest).map((line, index) => (
-              <span key={index} className="block break-words">
-                {line.text}
-                {line.counted &&
-                  ` ${t("ui.almanac.progress", { value: line.value, target: line.target })}`}
-              </span>
-            ))}
-          </button>
-        ))}
+      {!folded && (
+        <div className="flex max-h-[34vh] flex-col items-start gap-1 overflow-y-auto">
+          {pinned.map((quest) => (
+            <button
+              key={quest.id}
+              type="button"
+              className={`${frame} px-focus min-h-11 px-2 py-0.5 text-left text-sm`}
+              onClick={() => open({ kind: "almanac", questId: quest.id })}
+            >
+              <span className="block font-bold break-words">{t(quest.name as StringKey)}</span>
+              {objectiveLines(book, quest).map((line, index) => (
+                <span key={index} className="block break-words">
+                  {line.text}
+                  {line.counted &&
+                    ` ${t("ui.almanac.progress", { value: line.value, target: line.target })}`}
+                </span>
+              ))}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -303,15 +333,29 @@ const PROMPT_GLYPH = {
 
 function PromptLine() {
   const prompt = usePlay((state) => state.prompt);
+  const front = usePlay((state) => state.frontPrompt);
   const device = usePlay((state) => state.device);
+  const bindings = usePlay((state) => state.bindings);
   // In bed there is nothing to use: moving gets up.
   const lying = usePlay((state) => state.lying);
-  if (!prompt || lying) return null;
+  if (lying || (!prompt && !front)) return null;
+  // The use key works the cell we face, the right button where the mouse is (issue 164).
+  const key = resolve("key", bindings).get("secondary")?.[0];
   return (
-    <p className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
-      <Sprite id={PROMPT_GLYPH[device]} scale={1} />
-      {t(prompt.key as StringKey, prompt.vars)}
-    </p>
+    <>
+      {prompt && (
+        <p className={`${frame} flex items-center gap-2 px-2 py-0.5`}>
+          <Sprite id={PROMPT_GLYPH[device]} scale={1} />
+          {t(prompt.key as StringKey, prompt.vars)}
+        </p>
+      )}
+      {front && device === "keyboard" && key && (
+        <p className={`${frame} flex items-center gap-2 px-2 py-0.5`} data-testid="front-prompt">
+          <span className="border border-current px-1 leading-none">{keyLabel(key)}</span>
+          {t(front.key as StringKey, front.vars)}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -425,6 +469,8 @@ export function Hud() {
         <Toasts />
       </div>
 
+      <DownScreen />
+
       {/* A craft minigame has its own button, and the world rests meanwhile. */}
       {device === "touch" && !playing && <TouchControls />}
       <BuildBar side />
@@ -434,9 +480,8 @@ export function Hud() {
         <PlacingLine />
         <AssigningLine />
         <ServicePickLine />
-        <DownLine />
         <NoteLine />
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-center gap-1">
           <AimLine />
           <PromptLine />
         </div>

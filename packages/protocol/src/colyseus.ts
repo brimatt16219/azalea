@@ -41,6 +41,8 @@ export const PlayerState = schema(
     woozy: t.boolean(),
     /** Hearts the character has, for friends to see (v0.3). */
     hearts: t.uint8(),
+    /** The most hearts the character can hold, so friends see how full theirs are (issue #183). */
+    maxHearts: t.uint8(),
     /** The character's fishing line and the cell its bobber floats over, as `lineCode` packs them (v0.3). */
     line: t.uint32(),
     /** True while the character is down in a fight, waiting for a friend (v0.4, 6.8). */

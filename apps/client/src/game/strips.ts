@@ -40,6 +40,8 @@ export interface Face {
   height: number;
   /** How solid it is drawn: a shade's darkness, or a see-through block's (D-068). Left out for 1. */
   alpha?: number;
+  /** Its block has room to stand under it, so it is drawn over what stands in its row (issue #188). */
+  over?: true;
 }
 
 /**
@@ -297,10 +299,27 @@ export function buildStrip(grid: Grid, table: BlockTable, cx: number, y: number)
   const faces: Face[] = [];
   const firstX = cx * CHUNK_SIZE;
   for (let z = 0; z < ZONE_LAYERS; z++) {
-    for (let x = firstX; x < firstX + CHUNK_SIZE; x++)
-      faces.push(...cellFaces(grid, table, x, y, z));
+    for (let x = firstX; x < firstX + CHUNK_SIZE; x++) {
+      const cell = cellFaces(grid, table, x, y, z);
+      if (cell.length > 0 && overhead(grid, x, y, z)) for (const face of cell) face.over = true;
+      faces.push(...cell);
+    }
   }
   return faces;
+}
+
+/**
+ * True for a block with room to stand under it: the stack it sits in has two
+ * empty layers below it, as a roof, a canopy or a ceiling has (issue #188).
+ * Its faces are drawn after whatever stands in its row, so a roof covers the
+ * head of someone under it. A wall or a trunk standing on the ground is not.
+ */
+export function overhead(grid: Grid, x: number, y: number, z: number): boolean {
+  let bottom = z;
+  while (bottom > 0 && blockAt(grid, x, y, bottom - 1) !== 0) bottom--;
+  return (
+    bottom >= 2 && blockAt(grid, x, y, bottom - 1) === 0 && blockAt(grid, x, y, bottom - 2) === 0
+  );
 }
 
 /**
@@ -314,6 +333,17 @@ export function faceAt(
   px: number,
   py: number,
 ): (Face & { kind: "top" | "front" }) | null {
+  for (const face of facesAt(grid, table, px, py)) return face;
+  return null;
+}
+
+/** Every face at a point of the flat picture, the one drawn on top first. */
+export function* facesAt(
+  grid: Grid,
+  table: BlockTable,
+  px: number,
+  py: number,
+): Generator<Face & { kind: "top" | "front" }> {
   const x = Math.floor(px / TILE);
   const lowest = Math.floor(py / TILE) - 1;
   const highest = Math.floor((py + ZONE_LAYERS * LAYER) / TILE) + 1;
@@ -328,11 +358,10 @@ export function faceAt(
         if (!face || face.kind === "shade") continue;
         const inside = px >= face.px && px < face.px + face.width;
         if (inside && py >= face.py && py < face.py + face.height)
-          return { ...face, kind: face.kind };
+          yield { ...face, kind: face.kind };
       }
     }
   }
-  return null;
 }
 
 /**
@@ -366,9 +395,19 @@ export function stripDepth(y: number): number {
   return y;
 }
 
+/** Where the overhead faces of row `y` are drawn: after all that stands in the row, before the next. */
+export function overDepth(y: number): number {
+  return y + 0.95;
+}
+
 export function entityDepth(y: number, h: number): number {
   const row = Math.floor(y);
   return row + 0.1 + (y - row) * 0.8 + h * 0.001;
+}
+
+/** An effect at a spot: just over whatever stands there, under a roof over it (issue #186). */
+export function effectDepth(y: number, h: number): number {
+  return entityDepth(y, h) + 0.0005;
 }
 
 /** The whole-number zoom for a window: 2 on a small phone, 6 at 1080p (11.2). */

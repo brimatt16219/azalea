@@ -44,7 +44,7 @@ describe("down and revive (test 163)", () => {
     // Each bite was shown before it landed, to both.
     expect(a.got("telegraph").length).toBeGreaterThan(0);
     expect(b.got("telegraph")).toEqual(a.got("telegraph"));
-    expect(b.got("down")).toEqual([{ profileId: "a" }]);
+    expect(b.got("down")).toEqual([{ profileId: "a", seconds: balance.combat.downSec }]);
     rig.run(2);
     expect(rig.transport.seenBy(b.sessionId).players.get(a.sessionId)?.down).toBe(true);
     // While down, a can do nothing but wait.
