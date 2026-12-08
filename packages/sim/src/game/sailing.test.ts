@@ -153,4 +153,3 @@ describe("246: a new region brings its weather, drift, fish and caravan", () => 
     expect(windy(STORMS)).toBeGreaterThan(windy("region.home_skies"));
   });
 });
-
