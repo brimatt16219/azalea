@@ -1374,6 +1374,10 @@ export const DungeonViewSchema = z.strictObject({
   murals: z.array(z.number().int().min(1).max(5)),
   /** Bosses soothed: a Keeper among them stays calm in her room, to be visited (row 7c). */
   soothed: z.array(CreatureIdSchema),
+  /** Rooms anyone has walked into: explored on the map (issue #180). */
+  visited: z.array(RoomIdSchema),
+  /** The dungeon's map was found, by anyone: the whole layout shows for the group (issue #180). */
+  mapFound: z.boolean(),
 });
 export type DungeonView = z.infer<typeof DungeonViewSchema>;
 

@@ -1510,6 +1510,8 @@ export type GameEvent =
   // Dungeons (6.9)
   /** Every creature of a dungeon room was soothed: it stays clear. */
   | { readonly type: "roomCleared"; readonly zoneId: string; readonly room: string }
+  /** Someone walked into a room nobody had entered: the map shows it as explored (issue #180). */
+  | { readonly type: "roomFound"; readonly zoneId: string; readonly room: string }
   /** A locked door opened with the group's key or the Keeper's key. */
   | {
       readonly type: "unlocked";

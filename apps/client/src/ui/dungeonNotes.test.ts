@@ -6,6 +6,7 @@ import {
   dungeonNote,
   floorIndexAt,
   floorMap,
+  hasDungeonMap,
   islandName,
   placeAt,
 } from "./dungeonNotes";
@@ -68,7 +69,7 @@ describe("dungeon news", () => {
     expect(dungeonNote({ kind: "carried", profileId: "ada", x: 1, y: 2 }, "ada")).toBeNull();
   });
 
-  test("the map shows the rooms the group has been through, or all of them with the map", () => {
+  test("no map until it is found; then every room, with the unexplored ones marked (issue #180)", () => {
     const view = {
       zoneId: "zone.meadow_shelf",
       dungeon: "dungeon.hollow_burrow",
@@ -78,15 +79,24 @@ describe("dungeon news", () => {
       solved: [] as string[],
       murals: [],
       soothed: [],
+      visited: [] as string[],
+      mapFound: false,
     };
     expect(floorMap(null, { x: 1, y: 1 }, false)).toBeNull();
-    const dock = floorMap(view, { x: 41.5, y: 27.5 }, false);
-    // Only the room we stand in, on the surface.
-    expect(dock?.floor).toBe(0);
-    expect(dock?.rooms.map((room) => room.here)).toEqual([true]);
+    expect(floorMap(view, { x: 41.5, y: 27.5 }, false)).toBeNull();
+    expect(hasDungeonMap(view, [])).toBe(false);
+    expect(hasDungeonMap(view, [{ item: "item.burrow_map" }])).toBe(true);
+    expect(hasDungeonMap({ ...view, mapFound: true }, [])).toBe(true);
     const whole = floorMap(view, { x: 41.5, y: 27.5 }, true);
+    expect(whole?.floor).toBe(0);
     expect(whole?.rooms.length).toBeGreaterThan(1);
     expect(whole?.rooms.filter((room) => room.here)).toHaveLength(1);
+    // Only where we stand is explored, until someone walks into another.
+    expect(whole?.rooms.filter((room) => room.explored)).toHaveLength(1);
+    const other = whole?.rooms.find((room) => !room.here);
+    if (!other) throw new Error("no other room");
+    const walked = floorMap({ ...view, visited: [other.id] }, { x: 41.5, y: 27.5 }, true);
+    expect(walked?.rooms.find((room) => room.id === other.id)?.explored).toBe(true);
     expect(dungeonMapItems("dungeon.hollow_burrow")).toEqual(["item.burrow_map"]);
     expect(floorIndexAt(70.5)).toBe(1);
   });

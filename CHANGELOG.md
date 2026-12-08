@@ -26,6 +26,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - Creatures give Pels when soothed, straight to the wallet of everyone who fought nearby: about a quarter of their health, 40 for a mini-boss and 120 for a Keeper. Ordinary creatures pay up to 150 Pels a day each, so the crate stays the main way to earn.
 - Going down shows a "Worn out!" screen with a countdown. Everything you carry is safe. With a friend standing to help you up, the wait is 20 seconds, 30 near a mini-boss and 40 near a Keeper (20 with Assist on). Alone, or with every friend down, it is only 5 seconds.
 - A crop resting out of season says how many days are left until its season, and so does a seed that would rest if planted now.
+- A dungeon has no map until its map is found. Once anyone finds it, the whole group sees every room of the floor: rooms nobody has walked into yet are a dim outline, explored ones are filled in, and calm ones are green.
 
 ## v0.4 Town
 

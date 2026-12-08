@@ -1099,6 +1099,11 @@ export class WorldHost {
       solved: dungeon.solved.filter(isRoom),
       murals: [...dungeon.murals],
       soothed: dungeon.soothed.filter(isCreature),
+      visited: Object.keys(this.game.counters)
+        .filter((key) => key.startsWith("entered:"))
+        .map((key) => key.slice("entered:".length))
+        .filter(isRoom),
+      mapFound: (this.game.counters[`mapFound:${dungeon.id}`] ?? 0) > 0,
     };
   }
 
@@ -1696,6 +1701,9 @@ export class WorldHost {
           break;
         }
         // Dungeons (6.9): the moment, then the group's progress, to those in the zone.
+        case "roomFound":
+          dungeons.add(event.zoneId);
+          break;
         case "roomCleared":
           if (isRoom(event.room)) {
             this.toZone(event.zoneId, {

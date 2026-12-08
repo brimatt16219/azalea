@@ -65,6 +65,8 @@ describe("world mirror", () => {
       solved: [],
       murals: [],
       soothed: [],
+      visited: [],
+      mapFound: false,
     };
     // News of a dungeon we are not in is stale.
     mirror.apply({ type: "dungeon", payload: view });

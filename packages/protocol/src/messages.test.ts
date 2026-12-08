@@ -476,6 +476,8 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     solved: ["room.warren_plate_hall"],
     murals: [2],
     soothed: ["creature.old_prickle"],
+    visited: ["room.warren_soft_tunnels"],
+    mapFound: true,
   },
   docked: { dungeon: "dungeon.hollow_burrow", zoneId: "zone.meadow_shelf" },
   slung: { profileId: "p1", tool: "sling", x: 155.5, y: 24.5, tx: 162.2, ty: 24.5, hit: "bell" },
@@ -915,8 +917,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 55", () => {
-  expect(PROTOCOL_VERSION).toBe(55);
+test("the protocol is at version 56", () => {
+  expect(PROTOCOL_VERSION).toBe(56);
 });
 
 describe("bindings (12)", () => {

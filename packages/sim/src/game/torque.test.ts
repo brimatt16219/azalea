@@ -331,8 +331,15 @@ describe("the four skills of Gale and the weather vane (6.10, 5.2)", () => {
 
     // Walking into a dungeon room nobody had seen is Exploration.
     const delve = burrow();
+    delve.events = [];
     delve.tick();
     expect(delve.player("ada").skills["skill.exploration"]?.xp ?? 0).toBeGreaterThan(0);
+    // A room nobody had entered is news, for the map (issue #180), only the first time.
+    const found = delve.events.filter((event) => event.type === "roomFound");
+    expect(found).toHaveLength(1);
+    delve.events = [];
+    delve.tick(5);
+    expect(delve.events.filter((event) => event.type === "roomFound")).toHaveLength(0);
   });
 
   test("219: a weather vane tells three days ahead, and the next 6:00 follows it", () => {
