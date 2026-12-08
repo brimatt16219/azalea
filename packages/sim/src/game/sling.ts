@@ -6,6 +6,16 @@ import { pick } from "./growing";
 import type { GameReject, Player, SlingHit } from "./state";
 
 /**
+ * The way a shot goes: one of the four the character is drawn facing (#168).
+ * The larger part of the aim wins, and on a diagonal, sideways, as the
+ * character is drawn. Standing with no aim at all, down.
+ */
+export function facedWay(aim: { readonly dx: number; readonly dy: number }): [number, number] {
+  if (aim.dx === 0 && aim.dy === 0) return [0, 1];
+  return Math.abs(aim.dx) >= Math.abs(aim.dy) ? [Math.sign(aim.dx), 0] : [0, Math.sign(aim.dy)];
+}
+
+/**
  * The Seed Sling (docs/25-milestone-v0.4-spec.md, 5.12, D-114): a seed flies
  * from the player the way they last walked, up to the sling's range, and does
  * what the first thing in its way asks. In a dungeon it rings a bellflower,
@@ -31,8 +41,7 @@ export function slingShot(
   use: { range: number; pad: string },
 ): GameReject | undefined {
   const { body } = player;
-  const length = Math.hypot(player.aim.dx, player.aim.dy);
-  const [dx, dy] = length > 0 ? [player.aim.dx / length, player.aim.dy / length] : [0, 1];
+  const [dx, dy] = facedWay(player.aim);
   const ground = Math.ceil(body.h / 2) - 1;
   const own = `${Math.floor(body.x)},${Math.floor(body.y)}`;
   const seen = new Set<string>([own]);

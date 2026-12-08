@@ -595,7 +595,7 @@ export const en = {
   "ui.talk.room.no_door": "There is no door",
   "ui.talk.room.no_roof": "The roof has gaps",
   "ui.talk.room.no_light": "It needs a light",
-  "ui.talk.room.no_comfort": "It needs somewhere to sit or sleep",
+  "ui.talk.room.no_comfort": "It needs somewhere to sit, like a stool",
   "ui.trade.title": "Trade with {name}",
   "ui.trade.left": "{left} left today",
   "ui.trade.make": "Trade {count}",
