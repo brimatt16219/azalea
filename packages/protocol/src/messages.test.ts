@@ -2,6 +2,8 @@ import { balance, en } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import {
   INVENTORY_SLOTS,
+  packStatuses,
+  unpackStatuses,
   MAX_INVENTORY_SLOTS,
   JoinOptionsSchema,
   PROTOCOL_VERSION,
@@ -1017,4 +1019,16 @@ test("companions: asked along or sent home, hit as companions, firing as themsel
     }),
   ).toBe(true);
   expect(parses("companion", { villager: null, worn: true })).toBe(true);
+});
+
+test("statuses pack with the tick they end, and read back (issue #182)", () => {
+  const statuses = [
+    { id: "status.slowed", untilTick: 120 },
+    { id: "status.poisoned", untilTick: 95 },
+  ];
+  expect(packStatuses(statuses)).toBe("status.slowed@120,status.poisoned@95");
+  expect(unpackStatuses(packStatuses(statuses))).toEqual(statuses);
+  expect(unpackStatuses("")).toEqual([]);
+  // An older host sent the ids alone.
+  expect(unpackStatuses("status.slowed")).toEqual([{ id: "status.slowed", untilTick: 0 }]);
 });

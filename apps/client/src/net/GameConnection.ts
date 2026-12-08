@@ -42,6 +42,8 @@ export interface SyncedPlayer {
   maxHearts?: number;
   /** The statuses on them, by id (v0.4, 6.8). Missing on an old snapshot. */
   statuses?: readonly string[];
+  /** The tick each of `statuses` wears off at, in the same order (issue #182). */
+  statusEnds?: readonly number[];
 }
 
 /** The calendar and the weather, as everyone sees them. */
@@ -104,6 +106,8 @@ export interface SyncedCreature {
   /** Health left out of 255. */
   health: number;
   statuses: readonly string[];
+  /** The tick each of `statuses` wears off at, in the same order (issue #182). */
+  statusEnds?: readonly number[];
 }
 
 /** A barn animal on our island (v0.4, 5.9). */

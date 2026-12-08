@@ -47,7 +47,10 @@ export const PlayerState = schema(
     line: t.uint32(),
     /** True while the character is down in a fight, waiting for a friend (v0.4, 6.8). */
     down: t.boolean(),
-    /** The statuses on the character, as their ids joined by commas (v0.4, 6.8). */
+    /**
+     * The statuses on the character, each `id@untilTick`, joined by commas
+     * (v0.4, 6.8; the tick it ends since issue #182, so a timer can show).
+     */
     statuses: t.string(),
   },
   "PlayerState",
@@ -142,7 +145,7 @@ export const CreatureState = schema(
     action: t.uint8(),
     /** Health left out of 255, for its bar. */
     health: t.uint8(),
-    /** The statuses on it, as their ids joined by commas. */
+    /** The statuses on it, each `id@untilTick`, joined by commas. */
     statuses: t.string(),
   },
   "CreatureState",
