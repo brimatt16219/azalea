@@ -2333,7 +2333,6 @@ export interface SyncedStop {
   readonly n?: number;
 }
 
-
 /** Packs a schedule into the synced `schedule` field: `x,y,z,wait,n` joined by semicolons. */
 export function packSchedule(stops: readonly SyncedStop[]): string {
   return stops.map((s) => `${s.x},${s.y},${s.z},${s.wait},${s.n ?? ""}`).join(";");
