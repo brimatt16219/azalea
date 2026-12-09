@@ -161,6 +161,18 @@ function holdsFontKey(player: Player): boolean {
 }
 
 /**
+ * `ritual` with no ritual named (D-254): an altar in reach, or anywhere in
+ * the zone while the Font key is carried, says its rituals and what each
+ * lacks, as opening it does. Nothing is opened or changed.
+ */
+export function askRituals(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  if (!altarAt(zone, cell)) return "wrong_target";
+  if (!reaches(draft, player, cell) && !holdsFontKey(player)) return "too_far";
+  tellRituals(draft, player, zone, cell);
+  return undefined;
+}
+
+/**
  * `ritual` (6.6): an altar in reach, or anywhere in the zone with the Font
  * key, begins a ritual that lacks nothing. Refused `missing` (the list is
  * told on opening the altar); `busy` while one runs.

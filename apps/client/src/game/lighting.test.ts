@@ -53,6 +53,17 @@ describe("lights", () => {
     return found;
   };
 
+  test("a cauldron glows while stirred and an altar while its ritual runs (v0.7, 10.4)", () => {
+    expect(lightOf(def("te.cauldron"), {})).toBeNull();
+    expect(lightOf(def("te.cauldron"), { brew: { stirs: 2 } })).not.toBeNull();
+    expect(lightOf(def("te.ritual_altar"), {})).toBeNull();
+    expect(
+      lightOf(def("te.ritual_altar"), {
+        ritual: { recipe: "recipe.ritual_blossoming", left: 5, paused: true },
+      }),
+    ).not.toBeNull();
+  });
+
   test("a lamp lights only while its signal is on (v0.6, 5.5)", () => {
     expect(lightOf(def("te.lamp"), {})).toBeNull();
     expect(lightOf(def("te.lamp"), { signal: 15 })).toEqual({ value: 4, color: "warm" });

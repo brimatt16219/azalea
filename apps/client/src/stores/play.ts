@@ -2,6 +2,7 @@ import { balance, content, en, type JobKind, type StringKey } from "@azalea/cont
 import type {
   SyncedStop,
   GhostView,
+  BrewBookView,
   OwnBlueprint,
   Activity,
   Appearance,
@@ -51,6 +52,7 @@ import {
   type DevTools,
   type Friendship,
   type KitchenOffer,
+  type RitualsOffer,
   type LineNews,
   type MinigameNews,
   type OpenContainer,
@@ -190,7 +192,26 @@ export type PlayPanel =
   /** Our blueprints, a code to load and the world's ghosts (v0.6, 11.1). */
   | { kind: "blueprints" }
   /** A box picked with the blueprint tool, to give a height and a name. */
-  | { kind: "blueprintSave"; from: Cell; to: Cell };
+  | { kind: "blueprintSave"; from: Cell; to: Cell }
+  /** A cauldron (v0.7, 11.1): its base, four reagents in order, the stirs and the brew book. */
+  | { kind: "cauldron" }
+  /**
+   * A ritual altar (v0.7, 11.1): its rituals with what each lacks, and Begin.
+   * `far` when asked with the Font key from out of reach, so nothing is open.
+   */
+  | { kind: "altar"; cell: Cell; far: boolean }
+  /** The altars of the zone, to ask one from afar with the Font key (D-254). */
+  | { kind: "altars" };
+
+/** Which screen a container opens as: a kitchen station, a cauldron, an altar or a chest. */
+export function containerScreen(
+  def: Parameters<typeof componentOf>[0],
+): "cook" | "cauldron" | "altar" | "chest" {
+  if (componentOf(def, "cooking")) return "cook";
+  if (componentOf(def, "cauldron")) return "cauldron";
+  if (componentOf(def, "altar")) return "altar";
+  return "chest";
+}
 
 /** A station on the rails of the zone we stand in (v0.6, 5.7). */
 /** A blueprint in hand to set down; its size when it is one of our own. */
@@ -466,6 +487,20 @@ export interface PlayState {
   /** The blueprints we keep and the world's ghosts (v0.6, 6.7). */
   blueprints: readonly OwnBlueprint[];
   ghosts: readonly GhostView[];
+  /** The world's brew book (v0.7, 6.4). */
+  brewBook: BrewBookView;
+  /** The rituals the altar last told, and what each lacks (v0.7, 6.6). */
+  rituals: RitualsOffer | null;
+  /** The synced state of the open cauldron or altar: its stirs and last try, its ritual. */
+  pieceState: PublicTileEntity["state"] | null;
+  /** The altars of the zone, for the Font key's list (D-254). */
+  altars: readonly Cell[];
+  /** Opens the Font key's list of the zone's altars (D-254). */
+  openAltars(): void;
+  /** Stirs the open cauldron once (`work`, v0.7, 6.4). */
+  stir(): void;
+  /** Begins a ritual at an altar, or with none named asks what its rituals lack (6.6, D-254). */
+  ritual(cell: Cell, ritual?: string): void;
   /** The blueprint in hand, placed as a ghost by the next click in build mode. */
   blueprintHeld: HeldBlueprint | null;
   saveBlueprint(height: number, name: string): void;
@@ -773,6 +808,10 @@ const rest = {
   pins: { shared: [], mine: [] },
   blueprints: [],
   ghosts: [],
+  brewBook: { known: [], hints: [] },
+  rituals: null,
+  pieceState: null,
+  altars: [],
   blueprintHeld: null,
   festival: null,
   rating: {
@@ -1085,6 +1124,24 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       set({ stationNectar: net ? Math.floor(net.held) : null });
     };
 
+    /** Whether the brew book has come since we joined: the first one is no news. */
+    let bookHeard = false;
+
+    /** The state of the cauldron or altar whose screen is open (v0.7, 11.1). */
+    const syncPiece = () => {
+      const { panel } = get();
+      const cell =
+        panel?.kind === "altar"
+          ? panel.cell
+          : panel?.kind === "cauldron"
+            ? link?.mirror.container
+            : null;
+      const state = cell
+        ? (link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state ?? null)
+        : null;
+      if (state !== get().pieceState) set({ pieceState: state });
+    };
+
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
 
@@ -1209,6 +1266,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           pins: mirror.pins,
           blueprints: mirror.blueprints,
           ghosts: mirror.ghosts,
+          brewBook: mirror.brewBook,
           festival: mirror.festival,
           rating: mirror.rating,
           caravan: mirror.caravan,
@@ -1244,6 +1302,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           mirror.onChange((change) => {
             switch (change.kind) {
               case "welcome":
+                bookHeard = false;
                 set({
                   inDungeon: mirror.dungeon !== null,
                   dungeon: mirror.dungeon,
@@ -1479,16 +1538,28 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "container": {
                 sync();
                 const { panel } = get();
-                // A cooking station has its own screen; anything else that holds things is a chest.
-                const def = defAt(mirror.container);
-                const cooking = componentOf(
-                  def ? lookups.tileEntityDef(def) : undefined,
-                  "cooking",
-                );
-                const kind = cooking ? "cook" : "chest";
+                // A cooking station, a cauldron and an altar have their own screens;
+                // anything else that holds things is a chest.
+                const open = mirror.container;
+                const def = defAt(open);
+                const kind = containerScreen(def ? lookups.tileEntityDef(def) : undefined);
                 set({ kitchen: mirror.kitchen, crate: mirror.crate });
-                if (mirror.container && panel?.kind !== kind) set({ panel: { kind } });
-                if (!mirror.container && (panel?.kind === "chest" || panel?.kind === "cook")) {
+                if (open && kind === "altar") {
+                  const cell = { x: open.x, y: open.y, z: open.z };
+                  if (panel?.kind !== "altar" || panel.far) {
+                    set({ panel: { kind: "altar", cell, far: false } });
+                  }
+                } else if (open && kind !== "altar" && panel?.kind !== kind) {
+                  set({ panel: { kind } });
+                }
+                syncPiece();
+                if (
+                  !open &&
+                  (panel?.kind === "chest" ||
+                    panel?.kind === "cook" ||
+                    panel?.kind === "cauldron" ||
+                    (panel?.kind === "altar" && !panel.far))
+                ) {
                   set({ panel: null });
                 }
                 return;
@@ -1510,6 +1581,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "tileEntities": {
                 syncCooking();
+                syncPiece();
                 syncStationNectar();
                 syncCards();
                 if (get().panel?.kind === "draughts") set({ draughts: readDraughts() });
@@ -1642,6 +1714,34 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "ghosts":
                 set({ ghosts: mirror.ghosts });
                 return;
+              case "brewBook": {
+                // A brew found for the first time, by anyone, is news (v0.7, 6.4).
+                const before = get().brewBook.known;
+                // The book sent on joining is not news.
+                const found = bookHeard
+                  ? mirror.brewBook.known.filter((id) => !before.includes(id))
+                  : [];
+                bookHeard = true;
+                set({ brewBook: mirror.brewBook });
+                for (const id of found) {
+                  const made = lookups.recipe(id)?.outputs[0]?.item;
+                  const name = made ? lookups.item(made)?.name : undefined;
+                  get().toast("ui.cauldron.newBrew", { name: name ? en[name as StringKey] : id });
+                }
+                return;
+              }
+              case "rituals": {
+                const told = mirror.rituals;
+                set({ rituals: told });
+                // Asked from afar with the Font key: the altar's screen opens on its answer.
+                if (told && get().panel?.kind === "altars") {
+                  set({
+                    panel: { kind: "altar", cell: { x: told.x, y: told.y, z: told.z }, far: true },
+                  });
+                }
+                syncPiece();
+                return;
+              }
               case "blueprint":
                 addToast({
                   ...PLAIN,
@@ -2068,7 +2168,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           panel?.kind === "chest" ||
           panel?.kind === "cook" ||
           panel?.kind === "machine" ||
-          panel?.kind === "pupBag"
+          panel?.kind === "pupBag" ||
+          panel?.kind === "cauldron" ||
+          (panel?.kind === "altar" && !panel.far)
         ) {
           link?.send({ type: "containerClose", payload: {} });
         }
@@ -2398,6 +2500,27 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link || !container) return;
         const { x, y, z } = container;
         link.send({ type: "cook", payload: { seq: link.nextSeq(), x, y, z } });
+      },
+      openAltars() {
+        if (!link) return;
+        const altars: Cell[] = [];
+        for (const entity of link.mirror.tileEntities.values()) {
+          if (!componentOf(lookups.tileEntityDef(entity.def), "altar")) continue;
+          altars.push({ x: entity.x, y: entity.y, z: entity.z });
+        }
+        altars.sort((a, b) => a.y - b.y || a.x - b.x || a.z - b.z);
+        set({ altars, panel: { kind: "altars" } });
+      },
+      stir() {
+        const { container } = get();
+        if (!link || !container) return;
+        const { x, y, z } = container;
+        link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "work", x, y, z } });
+      },
+      ritual(cell, ritual) {
+        if (!link) return;
+        const payload = { seq: link.nextSeq(), ...cell, ...(ritual ? { ritual } : {}) };
+        link.send({ type: "ritual", payload });
       },
       kitchenCook(recipeId) {
         const { container } = get();

@@ -81,9 +81,16 @@ export function lightOf(
     if (component.when === "signal" && !(state.signal && state.signal > 0)) continue;
     // A magic piece lights while it is at work (v0.7, 10.1): a flower giving, a pool with Nectar in it.
     if (!nectarWorking(def, state)) continue;
+    // A cauldron glows while a brew is stirred, an altar while its ritual runs (10.4, D-254).
+    if (hasComponent(def, "cauldron") && !((state.brew?.stirs ?? 0) > 0)) continue;
+    if (hasComponent(def, "altar") && !state.ritual) continue;
     return { value: component.value, color: component.color };
   }
   return null;
+}
+
+function hasComponent(def: Pick<TileEntityDef, "components">, kind: string): boolean {
+  return def.components.some((component) => component.kind === kind);
 }
 
 /** Each layer below the feet is this much dimmer and cooler, down to `DEPTH_STEPS` layers. */

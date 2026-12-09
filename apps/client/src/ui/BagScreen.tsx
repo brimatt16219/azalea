@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
+import { FONT_KEY, isSplash } from "./brewing";
 import { Button } from "./controls";
 import { CardRow, firstCard } from "./CardRow";
 import { CatchesTab } from "./CatchesTab";
@@ -45,6 +46,7 @@ export function BagScreen() {
   const setLook = usePlay((state) => state.setLook);
   const close = usePlay((state) => state.close);
   const useItem = usePlay((state) => state.useItem);
+  const openAltars = usePlay((state) => state.openAltars);
   const lookUp = usePlay((state) => state.lookUp);
   const backpackCards = usePlay((state) => state.backpackCards);
   const card = usePlay((state) => state.card);
@@ -103,6 +105,21 @@ export function BagScreen() {
               >
                 {t(useLabel(lookups.item(pickedStack.item)?.use?.kind))}
               </Button>
+            )}
+            {/* A brew is drunk, or a splash tonic thrown where we stand (v0.7, 5.4). */}
+            {lookups.item(pickedStack.item)?.use?.kind === "brew" && (
+              <Button
+                onClick={() => {
+                  useItem(picked);
+                  if (pickedStack.count <= 1) setPicked(null);
+                }}
+              >
+                {t(isSplash(pickedStack.item) ? "ui.bag.throw" : "ui.bag.drink")}
+              </Button>
+            )}
+            {/* The Font key asks a circle from anywhere in the zone (D-254). */}
+            {pickedStack.item === FONT_KEY && (
+              <Button onClick={openAltars}>{t("ui.bag.rituals")}</Button>
             )}
             {(lookups.item(pickedStack.item)?.food !== undefined ||
               (pickedStack.inst !== undefined && "dish" in pickedStack.inst)) && (

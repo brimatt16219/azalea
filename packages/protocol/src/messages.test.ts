@@ -1066,8 +1066,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 92", () => {
-  expect(PROTOCOL_VERSION).toBe(92);
+test("the protocol is at version 93", () => {
+  expect(PROTOCOL_VERSION).toBe(93);
 });
 
 describe("bindings (12)", () => {

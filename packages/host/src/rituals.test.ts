@@ -64,6 +64,19 @@ describe("a ritual by message (tests 310 and 313)", () => {
     );
   });
 
+  test("a ritual message with none named asks for the altar's list (D-254)", async () => {
+    const rig = await circleRig();
+    const a = await rig.join("a");
+    expect(a.send("ritual", { ...ALTAR })).toBeUndefined();
+    rig.run(1);
+    const told = a.got("rituals").at(-1);
+    expect(told).toMatchObject(ALTAR);
+    expect(
+      told?.list.find((one) => one.ritual === "recipe.ritual_verdant_conclave")?.lacks,
+    ).toEqual([]);
+    expect(rig.entity(6, 4, Z)?.state.ritual).toBeUndefined();
+  });
+
   test("310: the Conclave begun by message is synced while it runs, saved, and makes its ingot", async () => {
     const rig = await circleRig();
     const a = await rig.join("a");

@@ -354,7 +354,7 @@ The cauldron starts when its base slot is full, it has heat, and a player stirs 
 
 ### 6.6 Rituals and infusion
 
-`ritual` at an altar in reach (or anywhere in its zone with the Font key) with a ritual id: refused `missing` (with the list) if anything lacks; otherwise the inputs, phials and Nectar are taken, and one live event per second runs it to its end, rolling wobbles for an infusion. Wobbles are effects of the client except "items swap pedestals" (the pedestals' things are moved in the sim; the ritual does not care where they are), "a flower pops up" (an empty grass cell within 6 gets a common flower, the world's dice) and "2 s longer". A missing piece pauses the event and a returned one resumes it. The altar's output goes into its slot; an effect ritual acts at its end.
+`ritual` at an altar in reach (or anywhere in its zone with the Font key) with a ritual id: refused `missing` (with the list) if anything lacks; otherwise the inputs, phials and Nectar are taken, and one live event per second runs it to its end, rolling wobbles for an infusion. Wobbles are effects of the client except "items swap pedestals" (the pedestals' things are moved in the sim; the ritual does not care where they are), "a flower pops up" (an empty grass cell within 6 gets a common flower, the world's dice) and "2 s longer". A missing piece pauses the event and a returned one resumes it. The altar's output goes into its slot; an effect ritual acts at its end. With no ritual named, `ritual` only asks: the host answers with the `rituals` list, from an altar in reach or anywhere in the zone with the Font key, and opens and takes nothing (D-254).
 
 ### 6.7 Enchanting, armor, rarity and gems
 
@@ -592,7 +592,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival (3a: the network, generating flowers, spreaders, pools, the daisy, Juniper, D-249; 3b: functional flowers, mutations, mending, the pollen brush, D-250) | 304 to 309, 314 |
 | 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens, the pollen brush (D-251) | |
 | 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave (5a: the press, essences, reagents, the cauldron, brews, the brew book, Juniper's services and the chapter's Brewing quests, D-252; 5b: the ritual circle, its rituals, the Verdant Conclave, the Font key and the ritual quests, D-253; the Rite of Mending waits for Order phials in row 7) | 310 to 313 |
-| 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects | |
+| 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects (one PR, D-254: the cauldron and its brew book tab, the altar and the Font key's list, drinking and throwing, the brewing and ritual moments as engine particles; the wobbles come with infusion's client, row 8) | |
 | 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
 | 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen | |
 | 9 | E Gear | Content and sim | The lectern, shelves, enchants, armor, rarity, quirks, gems, sockets, the weapons made with magic, the calling weapons | 321 to 325 |
@@ -658,6 +658,9 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `char.outfit.*@juniper` | Juniper | the apothecary's own outfit: an apron of pockets with sprigs in them |
 | `fx.glint@nectar`, `@ash`, `@sun`, `@dew`, `@chime` (row 4) | the petal mote, grey mote, sun spark, dew drop and wind chime of 10.4 | each its own 1 to 4 pixel particle of a few frames: a petal, a grey fleck, a spark, a falling drop, a ringing chime |
 | `item.poison_flask@essence<type>` for the twelve essences | the essences (row 5a) | a small stoppered vial per flower type, its liquid in the type's own ramp, one drawing ramp swapped |
+| `fx.brew_done` (not in the atlas yet) | the creature shockwave over the cauldron with rings of `fx.glint` and `fx.glint@dew` (row 6, D-254) | the set piece of 10.3, a bloom of the brew's own color out of the cauldron |
+| `fx.ritual_rise` (not in the atlas yet) | the shockwave scaled to the circle with two rings of `fx.glint@nectar`, and motes from each pedestal to the altar (row 6, D-254) | the set piece of 10.3, a column of petal light rising from the altar |
+| `fx.glint@dew` and `fx.glint@ash` as brew bubbles and steam (row 6) | the bubbles of a stirred brew and its steam | a round bubble that pops and a soft curl of steam, each a few frames |
 | `item.poison_flask@<brew>` for the twenty brews, `@bottle` and `@cloudy` | potions, splash tonics, elixirs, the Eclipse Tonic, the empty bottle and the cloudy brew (row 5a) | a round potion bottle, a squat splash flask with a wick and a tall elixir phial, each recolored per brew; a clear empty bottle; a murky grey brew |
 | `te.press.idle@essence` and `.working@essence` | the essence press (row 5a) | a small wooden screw press with a glass dish under its spout, dripping essence when working |
 | `te.pot.idle@cauldron` | the cauldron (row 5a) | an iron cauldron on three feet, a glowing brew and a stirring paddle, with a stirring look of 2 frames |
