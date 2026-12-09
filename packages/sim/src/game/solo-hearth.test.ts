@@ -186,7 +186,7 @@ class Hearth extends Solo {
   }
 
   /** Everything not kept in the bag goes into a chest, with a new chest when they are full. */
-  tidy(keep: ReadonlySet<string> = KEEP): void {
+  tidy(keep: ReadonlySet<string> = KEEP, tools = true): void {
     // Pebbles past a few are worth more as cobblestone.
     const pebbles = Math.floor((this.count("item.pebble") - 16) / 4);
     if (pebbles > 0) this.craft("recipe.cobblestone", pebbles);
@@ -198,7 +198,7 @@ class Hearth extends Solo {
         .inventory.map((stack, slot) => ({ stack, slot }))
         .filter(({ stack }) => {
           if (!stack) return false;
-          if (defs.item(stack.item)?.tool) return worn(stack);
+          if (defs.item(stack.item)?.tool && (tools || keep.has(stack.item))) return worn(stack);
           if (!keep.has(stack.item) || seen.has(stack.item)) return true;
           seen.add(stack.item);
           return false;
@@ -231,7 +231,7 @@ class Hearth extends Solo {
     this.planks(8);
     this.craft("recipe.wood_chest", 1, SPOT.workbench);
     this.place("item.wood_chest", spot[0], spot[1], ON);
-    this.tidy(keep);
+    this.tidy(keep, tools);
   }
 
   /** How many of an item there are, in the bag and the chests. */
@@ -1641,7 +1641,8 @@ function explore(me: Hearth, id: string, done: () => boolean, until?: () => bool
     "item.iron_pickaxe",
     "item.cobblestone",
   ];
-  me.tidy(new Set([...kit, "item.turnip_soup"]));
+  // A light bag, so what the Foundry's rooms give has room (the Gale tools stay home).
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
   for (const item of kit) ensure(me, item, 1);
   me.pull("item.turnip_soup");
   sailTo(me, id);
@@ -1822,6 +1823,479 @@ function gale(me: Hearth): void {
   roost(me);
 }
 
+/**
+ * The Canopy works (v0.6 spec, acceptance 297), west of the island: a pond
+ * plot raised at (2, 3), and a cobblestone shelf north and west of it for the
+ * Spark base, the ladder, the Storm Engine and a train loop. The ore line
+ * stands at the pond, where its pump draws.
+ */
+const CANOPY = {
+  plot: [2, 3],
+  shelf: { x0: -42, x1: -5, y0: -18, y1: -1 },
+  cable: { y: -12, x0: -36, x1: -13 },
+  /** Down from the cable row to the pump of the ore line. */
+  column: { x: -13, y0: -11, y1: -1 },
+  pumpCable: [-12, -1],
+  bearing: [-20, -14],
+  dynamo: [-20, -13],
+  sails: [-24, -23, -22, -21, -20, -19, -18, -17].map((x) => [x, -15] as const),
+  anvil: [-17, -8],
+  pulverizer: [-24, -11],
+  bath: [-26, -11],
+  engine: [-30, -13],
+  turbine: [-38, -11],
+  stirling: [-20, -17],
+  pipes: [
+    [-26, -17],
+    [-25, -17],
+    [-24, -17],
+    [-23, -17],
+  ],
+  tank: [-22, -17],
+  lever: [-18, -17],
+  door: [-17, -17],
+  line: {
+    feed: [-11, -5],
+    take: [-11, -4],
+    ductIn: [-11, -3],
+    washer: [-11, -2],
+    pump: [-11, -1],
+    give: [-10, -2],
+    ductOut: [-9, -2],
+    out: [-8, -2],
+    machineSwitch: [-12, -2],
+    /** From the switch up and over to the gate. */
+    wires: [
+      [-12, -3],
+      [-12, -4],
+      [-12, -5],
+      [-12, -6],
+      [-11, -6],
+      [-10, -6],
+      [-9, -6],
+      [-8, -6],
+      [-8, -5],
+    ],
+    gate: [-8, -4],
+    sensor: [-8, -3],
+  },
+  loop: { x0: -40, x1: -30, y0: -10, y1: -5 },
+  charging: [-35, -10],
+  station: [-35, -5],
+  /** Where the player waits while the line runs: far from it, on the Gale works. */
+  away: [20, -9],
+} as const;
+
+/** More homes for those still waiting to move in, Volt among them. */
+const MORE_COTTAGES: readonly Cell2[] = [
+  [21, 8],
+  [28, 8],
+  [35, 8],
+  [42, 8],
+  [-21, 16],
+  [-14, 16],
+  [7, 16],
+  [14, 16],
+  [21, 16],
+  [28, 16],
+  [35, 16],
+  [42, 16],
+  [-21, 24],
+  [-14, 24],
+];
+
+function cottages(me: Hearth, spots: readonly Cell2[]): void {
+  for (const [ox, oy] of spots) {
+    me.tidy();
+    given(me, "item.kit_cottage", 1);
+    standIn(me, ox + 1, oy + 1);
+    me.do({
+      type: "kitPlace",
+      slot: me.slotOf("item.kit_cottage"),
+      rotation: 0,
+      x: ox,
+      y: oy,
+      z: GROUND,
+    });
+    given(me, "item.bed", 1);
+    given(me, "item.torch", 1);
+    given(me, "item.stool", 1);
+    me.place("item.bed", ox + 4, oy + 2, ON);
+    me.place("item.torch", ox + 5, oy + 4, ON);
+    me.place("item.stool", ox + 2, oy + 4, ON);
+  }
+}
+
+/**
+ * Lays cobblestone wherever the sky is in a box, so things can stand there:
+ * a cell at a time beside ground already laid, outward from the pond plot.
+ */
+function shelf(me: Hearth, box: { x0: number; x1: number; y0: number; y1: number }): void {
+  const beside = (x: number, y: number) =>
+    [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ].some(([dx, dy]) => me.top(x + (dx ?? 0), y + (dy ?? 0)) !== null);
+  for (let laid = true; laid;) {
+    laid = false;
+    for (let x = box.x1; x >= box.x0; x--) {
+      for (let y = box.y1; y >= box.y0; y--) {
+        if (me.top(x, y) !== null || !beside(x, y)) continue;
+        ensure(me, "item.cobblestone", 1);
+        me.place("item.cobblestone", x, y, GROUND);
+        laid = true;
+      }
+    }
+  }
+}
+
+/** Puts what is in hand into the machine or chest at a cell. */
+function putIn(me: Hearth, item: string, x: number, y: number, count = 1): void {
+  ensure(me, item, count);
+  for (let i = 0; i < count; i++) {
+    me.hold(item);
+    me.use("deposit", x, y, ON);
+  }
+}
+
+/**
+ * The Spark base (Spark chapter): the pond plot, the shelf, a windmill
+ * turning a dynamo, a cable row west to east, and the ladder's pulverizer and
+ * bath, each given a chunk by hand while the player watches.
+ */
+function sparkBase(me: Hearth): void {
+  const [px, py] = CANOPY.plot;
+  me.do({ type: "plotLook", px, py });
+  expect(me.world.state.plots[`${px},${py}`]?.offer).toContain("plot.pond");
+  given(me, "item.land_seed", 1);
+  me.do({ type: "plotRaise", slot: me.slotOf("item.land_seed"), px, py, feature: "plot.pond" });
+  shelf(me, CANOPY.shelf);
+
+  // A windmill on a dynamo.
+  make(me, "recipe.windmill_bearing", 1, SPOT.workbench);
+  make(me, "recipe.sail", 8, SPOT.workbench);
+  ensure(me, "item.anvil", 1);
+  me.place("item.anvil", ...CANOPY.anvil, ON);
+  make(me, "recipe.conductive_alloy_by_hand", 2, CANOPY.anvil);
+  make(me, "recipe.gearbox", 1, SPOT.workbench);
+  make(me, "recipe.dynamo", 1, SPOT.workbench);
+  setDown(me, "item.windmill_bearing", ...CANOPY.bearing);
+  for (const [x, y] of CANOPY.sails) setDown(me, "item.sail", x, y);
+  setDown(me, "item.dynamo", ...CANOPY.dynamo);
+  const { cable, column } = CANOPY;
+  const cables = [
+    ...Array.from({ length: cable.x1 - cable.x0 + 1 }, (_, i) => [cable.x0 + i, cable.y] as const),
+    ...Array.from(
+      { length: column.y1 - column.y0 + 1 },
+      (_, i) => [column.x, column.y0 + i] as const,
+    ),
+    CANOPY.pumpCable,
+  ];
+  make(me, "recipe.copper_cable", cables.length, SPOT.workbench);
+  for (const [x, y] of cables) setDown(me, "item.copper_cable", x, y);
+  me.world.tick(20 * 5);
+  expect(me.world.state.counters["spark_runs"] ?? 0).toBeGreaterThan(0);
+
+  // Steel folded at the anvil, then the ladder's first and last steps.
+  make(me, "recipe.steel_by_hand", 4, CANOPY.anvil);
+  make(me, "recipe.crusher", 1, SPOT.workbench);
+  make(me, "recipe.pulverizer", 1, SPOT.workbench);
+  make(me, "recipe.washer", 2, SPOT.workbench);
+  make(me, "recipe.chemical_bath", 1, SPOT.workbench);
+  setDown(me, "item.pulverizer", ...CANOPY.pulverizer);
+  setDown(me, "item.chemical_bath", ...CANOPY.bath);
+  // A full bucket of brine, as the mixer fills one: its four charges.
+  given(me, "item.clay_bucket_brine", 1);
+  const inventory = me.world
+    .player(ME)
+    .inventory.map((stack) =>
+      stack?.item === "item.clay_bucket_brine" ? { ...stack, inst: { charges: 4 } } : stack,
+    );
+  me.world.patch(ME, { inventory });
+  me.hold("item.clay_bucket_brine");
+  me.use("pour", ...CANOPY.bath, ON);
+  putIn(me, "item.copper_chunk", ...CANOPY.pulverizer);
+  putIn(me, "item.copper_chunk", ...CANOPY.bath);
+  me.world.tick(20 * 30);
+  for (const at of [CANOPY.pulverizer, CANOPY.bath] as const) {
+    me.use("open", at[0], at[1], ON);
+    me.do({ type: "containerClose" });
+    me.use("collect", at[0], at[1], ON);
+  }
+  expect(me.count("item.copper_grit")).toBeGreaterThanOrEqual(2);
+  expect(me.count("item.copper_crystal")).toBeGreaterThanOrEqual(4);
+  me.claimAll();
+  for (const id of ["a_spark_of_power", "along_the_cable", "folded_steel", "twice_the_ore"])
+    me.expectDone(`quest.canopy.${id}`);
+}
+
+/**
+ * Volt and those still waiting move into new homes; then the Silent Foundry,
+ * found once Volt lives here, is sailed to and played by the scripted delver
+ * with a skysilver sabre and, from the Belt Wyrm on, the Charge Glove.
+ */
+function silentFoundry(me: Hearth): void {
+  cottages(me, MORE_COTTAGES);
+  dawn(me);
+  expect(me.world.state.villagers["villager.volt"]?.home).toBeTruthy();
+  make(me, "recipe.skysilver_sabre", 1, AT.toolBench);
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.skysilver_sabre") },
+    to: { c: "weapon", slot: 0 },
+  });
+  soups(me, 30);
+  const island = content.islands.find((one) => one.id === "island.silent_foundry");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error("no Silent Foundry");
+  const kit = [
+    "item.grappling_hook",
+    "item.ember_lantern",
+    "item.iron_pickaxe",
+    "item.cobblestone",
+  ];
+  // A light bag, so what the Foundry's rooms give has room (the Gale tools stay home).
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, island.id);
+  expect(me.world.state.assist).toBe(false);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    lantern: "item.ember_lantern",
+    island,
+    hook: "item.grappling_hook",
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, { ...base, sling: dungeon.item });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(
+    () => soothed(dungeon.keeper) && me.world.state.flags["freed.villager.nell"] === true,
+    4000,
+  );
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  sailHome(me);
+  me.claimAll();
+  for (const id of [
+    "the_silent_works",
+    "into_the_halls",
+    "the_belt_wyrm",
+    "the_gallery",
+    "nell_wakes",
+    "the_overseer",
+  ])
+    me.expectDone(`quest.canopy.${id}`);
+}
+
+/** A multiblock, cell by cell from its pattern and bottom up, around its controller. */
+function formPattern(me: Hearth, patternId: string, [cx, cy]: Cell2): void {
+  const pattern = content.patterns.find((one) => one.id === patternId);
+  if (!pattern) throw new Error(`no ${patternId}`);
+  const itemOf = (id: string) => `item.${id.slice(id.indexOf(".") + 1)}`;
+  const idOf = (cell: (typeof pattern.cells)[number]) =>
+    "block" in cell && cell.block ? cell.block : (cell as { tileEntity?: string }).tileEntity;
+  const cells = [...pattern.cells].filter((cell) => idOf(cell)).sort((a, b) => a.dz - b.dz);
+  const wanted = new Map<string, number>();
+  for (const cell of cells) {
+    const item = itemOf(idOf(cell) as string);
+    wanted.set(item, (wanted.get(item) ?? 0) + 1);
+  }
+  for (const [item, count] of wanted) {
+    if (me.count(item) >= count) continue;
+    make(me, `recipe.${item.slice(5)}`, count - me.count(item), SPOT.workbench);
+  }
+  const controller = itemOf(pattern.controller);
+  make(me, `recipe.${controller.slice(5)}`, 1, SPOT.workbench);
+  setDown(me, controller, cx, cy);
+  for (const cell of cells) {
+    const item = itemOf(idOf(cell) as string);
+    if (me.count(item) === 0) me.pull(item);
+    me.place(item, cx + cell.dx, cy + cell.dy, ON + cell.dz);
+  }
+  me.world.tick(20 * 2);
+  me.claimAll();
+  expect(me.world.state.counters[`formed:${patternId}`]).toBe(1);
+}
+
+/**
+ * The Spark chapter's other pieces, on the shelf north of the cable row: a
+ * stirling and a Steam Turbine (both on the way to the Storm Engine), then the
+ * Storm Engine itself with its heart from the Foundry.
+ */
+function sparkWorks(me: Hearth): void {
+  make(me, "recipe.stirling", 1, SPOT.workbench);
+  setDown(me, "item.stirling", ...CANOPY.stirling);
+  formPattern(me, "pattern.steam_turbine", CANOPY.turbine);
+  make(me, "recipe.storm_heart", 1, SPOT.workbench);
+  formPattern(me, "pattern.storm_engine", CANOPY.engine);
+}
+
+/**
+ * The Logistics chapter's first pieces: a tank on four pipes, and a lever
+ * opening a signal door (the lever and the ore line's items sensor are the
+ * chapter's two sensors).
+ */
+function logisticsWorks(me: Hearth): void {
+  make(me, "recipe.fluid_pipe", 4, SPOT.workbench);
+  make(me, "recipe.fluid_tank", 1, SPOT.workbench);
+  for (const [x, y] of CANOPY.pipes) setDown(me, "item.fluid_pipe", x, y);
+  setDown(me, "item.fluid_tank", ...CANOPY.tank);
+  make(me, "recipe.lever", 1, SPOT.workbench);
+  make(me, "recipe.signal_door", 1, SPOT.workbench);
+  setDown(me, "item.lever", ...CANOPY.lever);
+  setDown(me, "item.signal_door", ...CANOPY.door);
+  me.use("toggle", ...CANOPY.lever, ON);
+}
+
+/**
+ * The ore line at the pond (the Logistics capstone): chunks wait in a feed
+ * chest; an extractor sends them to a washer fed by a pump beside it; a
+ * second extractor takes the clean grit to a store. An items sensor on the
+ * store, a not gate and a wire run the washer's machine switch, so it stops
+ * once the store holds a full load. The player waits on the Gale works while
+ * 100 chunks go through.
+ */
+function oreLine(me: Hearth): void {
+  const l = CANOPY.line;
+  make(me, "recipe.fluid_pipe", 1, SPOT.workbench);
+  make(me, "recipe.pump", 1, SPOT.workbench);
+  make(me, "recipe.funnel", 2, SPOT.workbench);
+  make(me, "recipe.extractor", 2, SPOT.workbench);
+  make(me, "recipe.item_duct", 2, SPOT.workbench);
+  make(me, "recipe.items_sensor", 1, SPOT.workbench);
+  make(me, "recipe.not_gate", 1, SPOT.workbench);
+  make(me, "recipe.signal_wire", 2, SPOT.workbench);
+  make(me, "recipe.machine_switch", 1, SPOT.workbench);
+  // Copper chests, so the run's tidying never puts anything into the line's.
+  ensure(me, "item.copper_chest", 2);
+  setDown(me, "item.copper_chest", ...l.feed);
+  setDown(me, "item.copper_chest", ...l.out);
+  setDown(me, "item.extractor", ...l.take, "n");
+  setDown(me, "item.item_duct", ...l.ductIn);
+  setDown(me, "item.washer", ...l.washer, "e");
+  setDown(me, "item.extractor", ...l.give, "w");
+  setDown(me, "item.item_duct", ...l.ductOut);
+  setDown(me, "item.machine_switch", ...l.machineSwitch);
+  for (const [x, y] of l.wires) setDown(me, "item.signal_wire", x, y);
+  setDown(me, "item.not_gate", ...l.gate, "n");
+  setDown(me, "item.items_sensor", ...l.sensor);
+  me.goNear(...l.sensor);
+  me.do({
+    type: "signalSet",
+    ...cellAt(l.sensor),
+    set: { item: "item.copper_clean_grit", count: balance.signals.countMax },
+  });
+  setDown(me, "item.pump", ...l.pump);
+  given(me, "item.copper_chunk", 100);
+  me.use("open", ...l.feed, ON);
+  while (me.count("item.copper_chunk") > 0) {
+    me.do({
+      type: "moveItem",
+      from: { c: "inv", slot: me.slotOf("item.copper_chunk") },
+      to: { c: "container", slot: -1 },
+      count: me.world.player(ME).inventory[me.slotOf("item.copper_chunk")]?.count ?? 0,
+    });
+  }
+  me.do({ type: "containerClose" });
+  me.goNear(...CANOPY.away);
+  const laddered = () => me.world.state.counters["laddered"] ?? 0;
+  const ticks = me.world.ticksUntil(() => laddered() >= 100, 20 * 60 * 30);
+  LINE.sec = ticks / 20;
+  // A quest opens once the one before it is claimed: twice, for the washer then the bath.
+  me.claimAll();
+  me.claimAll();
+  for (const id of ["duct_work", "rinse_and_repeat", "a_good_soak"])
+    me.expectDone(`quest.canopy.${id}`);
+}
+
+const LINE = { sec: 0 };
+
+const cellAt = ([x, y]: Cell2) => ({ x, y, z: ON });
+
+/**
+ * A train on a schedule: a loop of track on the shelf with a charging
+ * station on the cable and a plain station, and a Spark engine pulling a
+ * rider cart between them, set down on the charging station.
+ */
+function train(me: Hearth): void {
+  const { x0, x1, y0, y1 } = CANOPY.loop;
+  const pieces: { item: string; at: Cell2; facing: "n" | "e" | "s" | "w" }[] = [];
+  const special = (x: number, y: number) =>
+    x === CANOPY.charging[0] && y === CANOPY.charging[1]
+      ? "item.charging_station"
+      : x === CANOPY.station[0] && y === CANOPY.station[1]
+        ? "item.station"
+        : "item.track_straight";
+  for (let x = x0 + 1; x < x1; x++) {
+    for (const y of [y0, y1]) pieces.push({ item: special(x, y), at: [x, y], facing: "e" });
+  }
+  for (let y = y0 + 1; y < y1; y++) {
+    pieces.push({ item: "item.track_straight", at: [x0, y], facing: "s" });
+    pieces.push({ item: "item.track_straight", at: [x1, y], facing: "s" });
+  }
+  pieces.push(
+    { item: "item.track_curve", at: [x0, y0], facing: "e" },
+    { item: "item.track_curve", at: [x1, y0], facing: "s" },
+    { item: "item.track_curve", at: [x1, y1], facing: "w" },
+    { item: "item.track_curve", at: [x0, y1], facing: "n" },
+  );
+  const count = (item: string) => pieces.filter((one) => one.item === item).length;
+  make(me, "recipe.station", 2, SPOT.workbench);
+  make(me, "recipe.charger", 1, SPOT.workbench);
+  make(me, "recipe.charging_station", 1, SPOT.workbench);
+  make(me, "recipe.track_curve", count("item.track_curve"), SPOT.workbench);
+  make(me, "recipe.track_straight", count("item.track_straight"), SPOT.workbench);
+  for (const piece of pieces) setDown(me, piece.item, ...piece.at, piece.facing);
+  // The charging station's cable, up to the row.
+  make(me, "recipe.copper_cable", 1, SPOT.workbench);
+  setDown(me, "item.copper_cable", CANOPY.charging[0], CANOPY.charging[1] - 1);
+
+  make(me, "recipe.engine_cart", 1, SPOT.workbench);
+  make(me, "recipe.copper_capacitor", 1, SPOT.workbench);
+  make(me, "recipe.spark_engine_cart", 1, SPOT.workbench);
+  make(me, "recipe.rider_cart", 1, SPOT.workbench);
+  const [sx, sy] = CANOPY.charging;
+  setDown(me, "item.spark_engine_cart", sx, sy);
+  setDown(me, "item.rider_cart", sx - 1, sy);
+  const carts = me.world.zone.carts ?? [];
+  const engine = carts.find((one) => one.item === "item.spark_engine_cart");
+  const rider = carts.find((one) => one.item === "item.rider_cart");
+  if (!engine || !rider) throw new Error("the carts were not set down");
+  me.goNear(sx, sy + 1);
+  me.do({ type: "cart", op: { op: "couple", cart: engine.id, other: rider.id } });
+  // A minute on the charger holds about 380 tiles, many laps of the loop.
+  const stop = (x: number, y: number, n: number) => ({ x, y, z: ON, wait: "seconds" as const, n });
+  me.do({
+    type: "schedule",
+    cart: engine.id,
+    stops: [stop(sx, sy, 60), stop(...CANOPY.station, 4)],
+  });
+  me.goNear(...CANOPY.away);
+  me.world.ticksUntil(() => (me.world.state.counters["train_stops"] ?? 0) >= 3, 20 * 60 * 10);
+  me.claimAll();
+  me.expectDone("quest.canopy.on_time");
+}
+
+/** From the third petal (v0.6 spec, acceptance 297). */
+function canopy(me: Hearth): void {
+  // Planks for the chests the Canopy's finds fill (the island's trees are cut by now).
+  given(me, "item.heartwood_planks", 48);
+  sparkBase(me);
+  silentFoundry(me);
+  sparkWorks(me);
+  logisticsWorks(me);
+  oreLine(me);
+  train(me);
+}
+
 describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
   test("one player goes from the first tree to an iron tool and 15 dishes, then the third petal", () => {
     const world = World.starter({ seed: 5 });
@@ -1878,5 +2352,22 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     expect(world.state.counters["unattended_sieved:te.auto_sieve"]).toBeGreaterThanOrEqual(200);
     expect(EXPLORED.rolls).toBeGreaterThan(0);
     expect(world.state.clock.day - galeDay).toBeLessThanOrEqual(balance.time.daysPerSeason);
+
+    // Canopy (v0.6 spec, acceptance 297): a Spark base from a dynamo, the ladder to 4x,
+    // the Silent Foundry with Nell freed and the Overseer soothed with Assist off, the
+    // Storm Engine, the capstone ore line run by logic with nobody near, and a train on a
+    // schedule. What was handed over is in HANDED again, stocks only.
+    const canopyDay = world.state.clock.day;
+    canopy(me);
+    expect(world.state.flags["freed.villager.nell"]).toBe(true);
+    expect(world.state.counters["formed:pattern.storm_engine"]).toBe(1);
+    expect(world.state.counters["laddered"]).toBeGreaterThanOrEqual(100);
+    expect(world.state.counters["train_stops"]).toBeGreaterThanOrEqual(3);
+    // Each claim opens the next quests of a chain, whose counts are already met.
+    for (let i = 0; i < 6; i++) me.claimAll();
+    for (const id of ["heart_of_the_storm", "the_ore_line", "the_overseer"]) {
+      expect(me.done(`quest.canopy.${id}`), id).toBe(true);
+    }
+    expect(world.state.clock.day - canopyDay).toBeLessThanOrEqual(balance.time.daysPerSeason);
   }, 300_000);
 });

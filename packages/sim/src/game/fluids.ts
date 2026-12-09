@@ -77,12 +77,18 @@ function networkFrom(draft: Draft, zone: ZoneDraft, start: Cell): Network | unde
       if (keys.has(key)) continue;
       keys.add(key);
       vessels.push(one);
-      // A vessel joins the pipes beside it too.
+      // A vessel joins the pipes beside it too, and a pump beside it fills it
+      // with no pipe between (D-229): a machine has only four sides.
       for (const [dx, dy] of SIDES) {
         const next = { x: one.x + dx, y: one.y + dy, z: one.z };
-        if (passes(zone, zone.entity(next.x, next.y, next.z)) && !keys.has(keyOf(next))) {
+        if (keys.has(keyOf(next))) continue;
+        const beside = zone.entity(next.x, next.y, next.z);
+        if (passes(zone, beside)) {
           keys.add(keyOf(next));
           pipes.push(next);
+        } else if (beside && pumpOf(zone, beside)) {
+          keys.add(keyOf(next));
+          pumps.push(beside);
         }
       }
     }
@@ -203,10 +209,16 @@ function wantsWater(zone: ZoneDraft, net: Network): boolean {
   });
 }
 
-/** Whether water stands on one of a cell's four sides, where a pump draws. */
+/**
+ * Whether water stands on one of a cell's four sides, where a pump draws: at
+ * its own layer, or a layer down, as a pond lies in the ground beside a pump
+ * standing on it (D-229).
+ */
 export function waterNear(zone: ZoneDraft, cell: Cell): boolean {
   return SIDES.some(([dx, dy]) =>
-    zone.blockDef(cell.x + dx, cell.y + dy, cell.z)?.tags.includes("water"),
+    [cell.z, cell.z - 1].some((z) =>
+      zone.blockDef(cell.x + dx, cell.y + dy, z)?.tags.includes("water"),
+    ),
   );
 }
 

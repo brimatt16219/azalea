@@ -432,6 +432,7 @@ export class Delver {
       this.fight(() => {
         this.mossback();
         this.updraft();
+        this.pylons();
       });
       return true;
     }
@@ -543,7 +544,9 @@ export class Delver {
       }
       // A seed or a flame stops at the first piece that answers it.
       if (
-        ["bell", "socket", "vent", "pod", "statue", "ice_pillar"].includes(this.role(entity) ?? "")
+        ["bell", "socket", "vent", "pod", "statue", "ice_pillar", "pylon", "socket_power"].includes(
+          this.role(entity) ?? "",
+        )
       )
         return false;
       x += dx;
@@ -808,11 +811,145 @@ export class Delver {
           }
           break;
         }
+        case "power": {
+          // Cable from the room's own gift on every cell it lets us build in (D-224).
+          if (this.build(room, reach, puzzle.gives?.[0]?.item ?? "", () => true)) return true;
+          break;
+        }
+        case "logic": {
+          if (this.wireLogic(room, reach, puzzle.gives ?? [])) return true;
+          break;
+        }
+        case "cool": {
+          // Every vent cooled at once, with the bucket the room hands out (D-193).
+          const vents = this.piecesInReach(reach, ["cool_vent"])
+            .filter(inRoom)
+            .filter((vent) => vent.state.fixture?.look !== "cooled");
+          const bucket = this.me.inventory.find((one) =>
+            defs.item(one?.item ?? "")?.tags.includes("bucket_water"),
+          )?.item;
+          if (vents.length === 0 || !bucket || !this.hold(bucket)) break;
+          let cooled = false;
+          for (const vent of vents) {
+            const spot = this.besideIn(reach, vent.x, vent.y);
+            if (!spot) continue;
+            this.standAt(spot);
+            if (this.activate(vent.x, vent.y) === undefined) cooled = true;
+          }
+          if (cooled) {
+            this.tick();
+            return true;
+          }
+          break;
+        }
         default:
           break;
       }
     }
     return false;
+  }
+
+  /**
+   * Lays `item` on the room's build cells that `which` picks and nothing
+   * stands in yet, each from a reachable cell beside it. A facing is the way
+   * a piece is set down (a gate's output). True when something was laid.
+   */
+  private build(
+    room: PlacedRoom,
+    reach: Map<string, Cell>,
+    item: string,
+    which: (x: number, y: number) => boolean,
+    facing?: "n" | "e" | "s" | "w",
+  ): boolean {
+    let laid = false;
+    for (const [bx, by] of room.def.build ?? []) {
+      const x = room.x + bx;
+      const y = room.y + by;
+      if (!which(x, y) || this.entity(x, y)) continue;
+      const slot = this.me.inventory.findIndex((one) => one?.item === item);
+      const spot = this.besideIn(reach, x, y) ?? reach.get(key(x, y + 1));
+      if (slot < 0 || !spot) continue;
+      this.standAt(spot);
+      if (
+        this.act({ type: "place", slot, x, y, z: Z, ...(facing ? { facing } : {}) }) === undefined
+      )
+        laid = true;
+    }
+    return laid;
+  }
+
+  /**
+   * A logic room (D-224): its gate goes on the build cell beside the logic
+   * door, facing it, and its wire on the rows beside the gate's own line, from
+   * each lever to the gate's sides. Then every lever is thrown.
+   */
+  private wireLogic(
+    room: PlacedRoom,
+    reach: Map<string, Cell>,
+    gives: readonly { item: string; count: number }[],
+  ): boolean {
+    const door = this.piecesInReach(reach, ["logic_door"]).find(
+      (one) => this.roomOf(one.x, one.y) === room,
+    );
+    const gate = gives.find((one) => one.item.endsWith("_gate"))?.item;
+    const wire = gives.find((one) => one.item !== gate)?.item;
+    if (!door || !gate || !wire) return false;
+    const cells = (room.def.build ?? []).map(([bx, by]) => [room.x + bx, room.y + by] as const);
+    let at: readonly [number, number] | undefined;
+    let facing: "n" | "e" | "s" | "w" = "e";
+    for (const [way, dx, dy] of [
+      ["e", 1, 0],
+      ["w", -1, 0],
+      ["s", 0, 1],
+      ["n", 0, -1],
+    ] as const) {
+      const found = cells.find(([x, y]) => x + dx === door.x && y + dy === door.y);
+      if (found) {
+        at = found;
+        facing = way;
+        break;
+      }
+    }
+    if (!at) return false;
+    const [gx, gy] = at;
+    const across = facing === "e" || facing === "w";
+    let laid = this.build(room, reach, gate, (x, y) => x === gx && y === gy, facing);
+    laid = this.build(room, reach, wire, (x, y) => (across ? y !== gy : x !== gx)) || laid;
+    const levers = [...this.zone().tileEntities.values()].filter(
+      (one) => one.def === "te.works_lever" && this.roomOf(one.x, one.y) === room,
+    );
+    for (const lever of levers) {
+      if ((lever.state.signal?.mem ?? 0) > 0) continue;
+      const spot = this.besideIn(reach, lever.x, lever.y);
+      if (!spot) continue;
+      this.standAt(spot);
+      if (
+        this.act({ type: "interact", verb: "toggle", x: lever.x, y: lever.y, z: Z }) === undefined
+      )
+        laid = true;
+    }
+    if (laid) this.tick(20 * 3);
+    return laid;
+  }
+
+  /**
+   * A boss shielded by pylons (the Overseer, 6.11): the glove cuts the
+   * pylons of its room one after another until enough are off at once.
+   */
+  private pylons(): void {
+    if (!this.options.sling) return;
+    const boss = (this.zone().combat?.creatures ?? []).find(
+      (one) => one.health > 0 && defs.creature(one.def)?.shield,
+    );
+    const shield = boss ? defs.creature(boss.def)?.shield : undefined;
+    if (!boss || !shield || this.threat()) return;
+    const pieces = [...this.zone().tileEntities.values()].filter(
+      (one) => this.role(one) === shield.role && this.roomOf(one.x, one.y)?.def.id === boss.room,
+    );
+    const off = pieces.filter((one) => one.state.fixture?.look === "off").length;
+    if (off >= shield.down) return;
+    const next = pieces.find((one) => one.state.fixture?.look !== "off");
+    if (next) this.shoot(this.options.sling, next.x, next.y);
   }
 
   /** How often a piece has been turned, so a puzzle with no answer here is not turned forever. */
@@ -1174,6 +1311,7 @@ export class Delver {
       this.fight(() => {
         this.mossback();
         this.updraft();
+        this.pylons();
       });
       const reach = this.reach();
       const did =

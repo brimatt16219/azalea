@@ -523,7 +523,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 17 | | Dungeon | The three floors, the new pieces, the Belt Wyrm, the Charge Glove, Nell, the Overseer, weapons and accessories. Built as 17a the pieces and their rules, then 17b the dungeon with the surface of row 16 (D-224, D-225) | 291 to 294, 295 |
 | 18 | | Client | The Foundry's pieces and the Overseer on screen, and the ghost of a multiblock's missing cells (D-226) | |
 | 19 | | Capstones | The Logistics chapter's capstone, the Spark weapons (D-227) | 296 |
-| 20 | Wrap-up | | Load checks, the solo run from the third petal, balance pass, changelog. Built as 20a the load checks, then 20b the solo run (D-228) | 297, section 14 |
+| 20 | Wrap-up | | Load checks, the solo run from the third petal, balance pass, changelog. Built as 20a the load checks, then 20b the solo run, which found three gaps fixed with it (D-228, D-229) | 297, section 14 |
 
 Rows will split when they are built, as in v0.4 and v0.5; the island is likely three or four PRs. About 30 to 35 PRs in all.
 

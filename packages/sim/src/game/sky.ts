@@ -133,13 +133,13 @@ export function cannotSail(draft: Draft, from: Destination, to: Destination): Ou
   if (there !== here && !(draft.lookups.region(here)?.neighbors ?? []).includes(there)) {
     return "too_far";
   }
-  if (to.kind === "island" && !draft.islands[to.id] && !charted(draft, there)) {
-    return "not_discovered";
-  }
   // An island a villager opens is not on the chart until they live here (D-224);
-  // the flag `opened.<island>` opens it too (a dev preset).
+  // the flag `opened.<island>` opens it too (a dev preset). Once open, it is
+  // charted wherever home has sailed (5.6, D-229).
   const opens = to.kind === "island" ? draft.lookups.island(to.id)?.opens : undefined;
-  if (opens && !draft.villagers[opens] && !draft.flags[`opened.${to.id}`]) {
+  const opened = opens ? !!draft.villagers[opens] || !!draft.flags[`opened.${to.id}`] : false;
+  if (opens && !opened) return "not_discovered";
+  if (to.kind === "island" && !draft.islands[to.id] && !charted(draft, there) && !opened) {
     return "not_discovered";
   }
   return undefined;
