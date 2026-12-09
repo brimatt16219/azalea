@@ -166,9 +166,7 @@ describe("pipes and tanks (test 275)", () => {
     expect(at.entity(4, 3, Z)?.state.valveShut).toBe(true);
     setState(at, 2, 3, { tank: { fluid: "fluid.water", mb: 6000 } });
     setState(at, 6, 3, { tank: { fluid: "fluid.brine", mb: 1000 } });
-    expect(at.act("a", { type: "interact", verb: "toggle", x: 4, y: 3, z: Z })).toBe(
-      "wrong_fluid",
-    );
+    expect(at.act("a", { type: "interact", verb: "toggle", x: 4, y: 3, z: Z })).toBe("wrong_fluid");
     // Same fluid on both sides: it opens and they level.
     setState(at, 6, 3, { tank: { fluid: "fluid.water", mb: 2000 } });
     expect(at.act("a", { type: "interact", verb: "toggle", x: 4, y: 3, z: Z })).toBeUndefined();
