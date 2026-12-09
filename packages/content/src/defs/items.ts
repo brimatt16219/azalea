@@ -25,6 +25,7 @@ import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { sparkItems } from "./spark";
 import { sparkMachineItems } from "./sparkMachines";
+import { logisticsItems } from "./logistics";
 import { sailingItems } from "./sailing";
 import { islandCropItems } from "./islandCrops";
 import { worksItems } from "./works";
@@ -345,6 +346,7 @@ export const items = priced([
   ...torqueItems,
   ...sparkItems,
   ...sparkMachineItems,
+  ...logisticsItems,
   ...sailingItems,
   ...islandCropItems,
   ...worksItems,

@@ -5356,6 +5356,75 @@ export const en = {
   "chain.volt.3.text": "Set up 4 solar panels.",
   "chain.volt.4.name": "Volt: a night's worth",
   "chain.volt.4.text": "Store 20,000 Spark in capacitors.",
+  "weapon.gearwheel.name": "Gearwheel",
+  "weapon.gearwheel.desc":
+    "Cog throws a brass gearwheel that spins out to a creature and back again.",
+  "villager.cog.name": "Cog",
+  "villager.cog.role": "Logician",
+  "villager.cog.morning.1":
+    "Morning. I counted the stacks in the ducts on my way over. All accounted for.",
+  "villager.cog.morning.2": "A good morning is one where everything is already where it should be.",
+  "villager.cog.morning.3": "I dreamt in flowcharts again. Nice ones, though.",
+  "villager.cog.day.1": "Every stack wants to go somewhere. A duct just tells it where.",
+  "villager.cog.day.2": 'If two chests are equal, take turns. That"s fairness, in a duct.',
+  "villager.cog.day.3": "Put a filter at the end, not the start. Let things look around first.",
+  "villager.cog.evening.1": "The ducts go quiet at dusk. Not really, but it feels that way.",
+  "villager.cog.evening.2": "I like a day that sorts itself out by evening.",
+  "villager.cog.evening.3": "Look at all those chests, each holding exactly what it should.",
+  "villager.cog.rain.1": "Rain on the ducts sounds like little feet. Very orderly feet.",
+  "villager.cog.rain.2": "A good day to draw a better route on paper. Well, on linen.",
+  "villager.cog.rain.3": 'Nothing gets lost in the rain if it"s inside a duct.',
+  "villager.cog.home_broken.1": "My home has a gap in it. I like gaps in logic even less.",
+  "villager.cog.home_broken.2": "A bed, a door, four walls. Then I can think again.",
+  "villager.cog.hearts_0.1":
+    "Hello! I followed a stack of cobblestone here. It knew the way better than me.",
+  "villager.cog.hearts_0.2":
+    'I"m Cog. I like things that go where they"re told, and people who tell them kindly.',
+  "villager.cog.hearts_3.1": "Your duct lines are tidy. I noticed. I always notice.",
+  "villager.cog.hearts_3.2": 'I moved one filter on your line. Just one. It"s happier now.',
+  "villager.cog.hearts_6.1": "A network is a promise: whatever you put in, it will find its home.",
+  "villager.cog.hearts_6.2":
+    "I think I came here because nothing on this island is ever thrown away.",
+  "villager.cog.hearts_9.1":
+    'You"re the best puzzle partner I"ve had. And you"re not even a puzzle.',
+  "villager.cog.hearts_9.2": 'Whatever we route next, let"s route it together.',
+  "villager.cog.birthday.1": 'For me? I"ll find it the perfect slot. Thank you!',
+  "villager.cog.gift_loved.1": "Oh! This fits exactly. Like it was always meant to.",
+  "villager.cog.gift_liked.1": "Useful and well made. Thank you.",
+  "villager.cog.gift_neutral.1": 'Thank you. I"ll sort it with the others.',
+  "villager.cog.gift_disliked.1": "Gravel gets into every joint. Thank you, though.",
+  "villager.cog.react_blooming.1":
+    "A new petal. Somewhere a very large network just found its share.",
+  "villager.cog.react_project.1": 'Something new! I"ll work out what goes in and what comes out.',
+  "villager.cog.react_feast.1": "Everyone fed and every dish found its plate. Lovely routing.",
+  "villager.cog.scene.1": 'Can I show you something? It"s on my bench, under the gears.',
+  "villager.cog.scene.2":
+    'An old duct joint, from the island"s edge. Look at the little arrows cut into it.',
+  "villager.cog.scene.3":
+    "Someone marked which way things should go, so nobody would have to carry them.",
+  "villager.cog.scene.4": "I think the Tender built these too. Not to work less. To share more.",
+  "villager.cog.scene.5":
+    'That"s what I want our ducts to be. A way of handing things to each other.',
+  "chain.cog.1.name": "Cog: first pull",
+  "chain.cog.1.text": "Set up 2 extractors.",
+  "chain.cog.2.name": "Cog: busy lines",
+  "chain.cog.2.text": "Send 500 things through the ducts.",
+  "chain.cog.3.name": "Cog: a place for everything",
+  "chain.cog.3.text": "Set up 4 filter ducts.",
+  "chain.cog.4.name": "Cog: the island sorts itself",
+  "chain.cog.4.text": "Send 5,000 things through the ducts.",
+  "item.item_duct.name": "Item duct",
+  "item.item_duct.desc":
+    "Carries what an extractor sends to the chests and machines along it. Walked over.",
+  "te.item_duct.name": "Item duct",
+  "item.filter_duct.name": "Filter duct",
+  "item.filter_duct.desc":
+    "A duct end that lets in only what its list allows, or keeps out what it refuses.",
+  "te.filter_duct.name": "Filter duct",
+  "item.extractor.name": "Extractor",
+  "item.extractor.desc":
+    "Faces a chest or a machine and pulls a stack every 2 seconds into the ducts beside it.",
+  "te.extractor.name": "Extractor",
   "weapon.glass_wand.name": "Glass wand",
   "weapon.glass_wand.desc":
     "Tansy's wand throws a bead of light that leaps from one creature to the next.",

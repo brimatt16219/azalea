@@ -219,6 +219,17 @@ export interface TileEntityState {
   readonly contraption?: ContraptionState;
   /** What rides a belt, front first (6.2). */
   readonly belt?: { readonly items: readonly ItemStack[] };
+  /** What an extractor is sending along its ducts (v0.6, 6.4), kept until it arrives. */
+  readonly transit?: readonly {
+    readonly id: number;
+    readonly stack: ItemStack;
+    readonly to: { readonly x: number; readonly y: number; readonly z: number };
+  }[];
+  /** An extractor's next transit id, and its turn among equal targets. */
+  readonly nextTransit?: number;
+  readonly turn?: number;
+  /** A duct end's priority, -3 to 3 (6.4); left out, 0. */
+  readonly priority?: number;
   /** Which side a splitter sends the next thing to: 0 left, 1 right. */
   readonly split?: 0 | 1;
   /** A cafe's bell (v0.4, 5.7). */

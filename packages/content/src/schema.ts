@@ -1069,6 +1069,17 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("belt"), slots: count }),
   z.strictObject({ kind: z.enum(["funnel", "splitter"]) }),
   /**
+   * An item duct (v0.6, 5.4, call 22): joins the ducts on its four sides and
+   * carries what an extractor sends. A `filter` duct takes an allow or deny
+   * list for the container it touches. Every duct takes a priority.
+   */
+  z.strictObject({ kind: z.literal("duct"), filter: z.literal(true).optional() }),
+  /**
+   * An extractor (5.4): faces the container it pulls from, and sends what it
+   * pulls along the ducts beside it, every `logistics.extractSec`.
+   */
+  z.strictObject({ kind: z.literal("extractor") }),
+  /**
    * A contraption base (v0.5, 5.3): the glued cells beside it move as one. A
    * bearing turns them a quarter, a piston slides them the way it faces (one
    * cell per pole behind it), a pulley lifts and lowers them.
@@ -1532,6 +1543,8 @@ export const COUNTER_KINDS = [
   "torque_runs",
   /** A Spark generator that started running, by tile entity (v0.6, 5.1). */
   "spark_runs",
+  /** Items an item duct delivered, by item (v0.6, 6.4). */
+  "ducted",
   /** A wire strung between two connectors (v0.6, 6.2). */
   "wires",
   /** Spark-seconds stored into capacitors, the most at once (v0.6, 5.1). */

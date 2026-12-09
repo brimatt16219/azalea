@@ -1156,6 +1156,19 @@ export const balance = {
     /** A belt whose way is blocked (a full chest) tries again after this long. */
     retrySec: 2,
   },
+  /** Item ducts and extractors (v0.6, 5.4, 6.4). */
+  logistics: {
+    /** An extractor pulls a stack this often. */
+    extractSec: 2,
+    /** What is in a duct travels this many tiles a second. */
+    transitSpeed: 4,
+    /** A stack with nowhere to go waits in the duct and tries again after this long. */
+    retrySec: 2,
+    /** Priorities on a duct end, lowest and highest. */
+    priority: [-3, 3] as const,
+    /** Ducts a recipe makes. */
+    ductsPerCraft: 8,
+  },
   /** Contraptions (5.3, 6.3). */
   contraptions: {
     /** Glued cells one base can move. */

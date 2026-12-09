@@ -692,7 +692,11 @@ export type EventKind =
   /** A contraption's move ends, or a move held up by a player looks again (v0.5, 6.3). */
   | "contraption"
   /** A Spark network looks again: a capacitor full or empty, a stirling's fuel burnt (v0.6, 6.1). */
-  | "spark";
+  | "spark"
+  /** An extractor pulls its next stack (v0.6, 6.4). */
+  | "extract"
+  /** A stack in a duct arrives, or tries again (6.4). */
+  | "duct";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1430,6 +1434,15 @@ export type GameAction =
       readonly z: number;
       readonly items: readonly string[];
       readonly allow: boolean;
+    }
+  /** Sets a duct end's priority, -3 to 3 (v0.6, 6.4). */
+  | {
+      readonly type: "ductPriority";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly priority: number;
     }
   /** Sets a machine's sides, north, east, south and west (v0.6, call 21). */
   | {

@@ -68,6 +68,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.tansy",
       // v0.6 Spark (5.1).
       "villager.volt",
+      "villager.cog",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -109,7 +110,9 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
           (o) =>
             "count" in o &&
             typeof o.count === "string" &&
-            ["torque_runs", "islands_found", "biome_bosses", "spark_runs"].includes(o.count),
+            ["torque_runs", "islands_found", "biome_bosses", "spark_runs", "ducted"].includes(
+              o.count,
+            ),
         ) ||
         villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed.")) ||
         villager.arrival.some((o) => "standing" in o && o.standing === "te.helm");

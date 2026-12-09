@@ -18,6 +18,7 @@ import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
 import { sparkMachineRecipes } from "./sparkMachines";
+import { logisticsRecipes } from "./logistics";
 import { sailingRecipes } from "./sailing";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
@@ -819,6 +820,9 @@ export const recipes = [
     hearts: 1,
   }),
   trade("volt", "iron_cable", { out: ["item.iron_cable", 8], pels: 160, perDay: 4, hearts: 1 }),
+  trade("cog", "item_duct", { out: ["item.item_duct", 16], pels: 60, perDay: 4 }),
+  trade("cog", "extractor", { out: ["item.extractor", 1], pels: 90, perDay: 4 }),
+  trade("cog", "filter_duct", { out: ["item.filter_duct", 2], pels: 70, perDay: 4, hearts: 1 }),
   trade("volt", "iron_spool", { out: ["item.iron_spool", 1], pels: 140, perDay: 2, hearts: 6 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
@@ -854,6 +858,7 @@ export const recipes = [
   ...torqueRecipes,
   ...sparkRecipes,
   ...sparkMachineRecipes,
+  ...logisticsRecipes,
   ...sailingRecipes,
   ...worksRecipes,
   ...skyRecipes,

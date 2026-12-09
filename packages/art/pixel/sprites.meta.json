@@ -226,6 +226,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -428,6 +437,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -630,6 +648,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -832,6 +859,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -1034,6 +1070,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -1236,6 +1281,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -1438,6 +1492,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -1640,6 +1703,15 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
@@ -1842,11 +1914,23 @@
         "soil_1": "metal_1",
         "soil_2": "metal_2",
         "soil_3": "metal_3"
+      },
+      "cog": {
+        "leaf_1": "ink_1",
+        "leaf_2": "sky_1",
+        "leaf_3": "sky_2",
+        "leaf_4": "sky_3",
+        "soil_1": "wood_2",
+        "soil_2": "wood_3",
+        "soil_3": "wood_4"
       }
     }
   },
   "fx.bloom_burst": {
-    "anchor": [37, 104]
+    "anchor": [
+      37,
+      104
+    ]
   },
   "block.dirt.top": {
     "edges": "rough"
@@ -3078,7 +3162,9 @@
         "skin_6": "warm_4"
       }
     },
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.spore": {
     "variants": {
@@ -3139,13 +3225,19 @@
     }
   },
   "item.turnip": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.carrot": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.bean": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "snowpea": {
         "leaf_1": "water_1",
@@ -3156,7 +3248,9 @@
     }
   },
   "item.daisy": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "sundaisy": {
         "metal_2": "warm_2",
@@ -3174,10 +3268,14 @@
     }
   },
   "item.clover": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.bluebell": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "moonlily": {
         "water_1": "sky_1",
@@ -3187,7 +3285,9 @@
     }
   },
   "item.poppy": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "templerose": {
         "warm_1": "petal_1",
@@ -3202,22 +3302,34 @@
     }
   },
   "item.marigold": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.buttercup": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.wheat": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.tomato": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.onion": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.pepper": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "cactuspear": {
         "warm_1": "petal_1",
@@ -3236,7 +3348,9 @@
     }
   },
   "item.pumpkin": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "ivymelon": {
         "warm_1": "grass_1",
@@ -3247,7 +3361,9 @@
     }
   },
   "item.strawberry": {
-    "looks": ["mutation"],
+    "looks": [
+      "mutation"
+    ],
     "variants": {
       "frostberry": {
         "warm_1": "water_1",
@@ -3257,16 +3373,24 @@
     }
   },
   "item.sugar_beet": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.apple": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.pear": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.cherry": {
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.flour": {
     "variants": {
@@ -3741,7 +3865,9 @@
         "metal_5": "glow_3"
       }
     },
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.fish_long": {
     "variants": {
@@ -3798,7 +3924,9 @@
         "metal_5": "stone_5"
       }
     },
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "item.fish_ray": {
     "variants": {
@@ -3835,7 +3963,9 @@
         "metal_4": "glow_2"
       }
     },
-    "looks": ["mutation"]
+    "looks": [
+      "mutation"
+    ]
   },
   "te.copper_chest.closed": {
     "variants": {
@@ -4127,34 +4257,54 @@
     }
   },
   "item.dye": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.rag_rug.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.cafe_rug.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.soft_rug.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.puff_chair.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.puff_bed.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.cafe_stool.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.rustic_lamp.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.pendant_lamp.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "te.dream_lamp.idle": {
-    "looks": ["dye"]
+    "looks": [
+      "dye"
+    ]
   },
   "block.pebble_path.top": {
     "edges": "rough"
@@ -5968,31 +6118,58 @@
     }
   },
   "fx.slash": {
-    "anchor": [24, 24]
+    "anchor": [
+      24,
+      24
+    ]
   },
   "fx.slash_diag": {
-    "anchor": [24, 24]
+    "anchor": [
+      24,
+      24
+    ]
   },
   "fx.hit_spark": {
-    "anchor": [8, 8]
+    "anchor": [
+      8,
+      8
+    ]
   },
   "fx.shock": {
-    "anchor": [16, 16]
+    "anchor": [
+      16,
+      16
+    ]
   },
   "fx.bolt": {
-    "anchor": [8, 8]
+    "anchor": [
+      8,
+      8
+    ]
   },
   "fx.turret_flower": {
-    "anchor": [8, 15]
+    "anchor": [
+      8,
+      15
+    ]
   },
   "fx.orbit_leaf": {
-    "anchor": [4, 4]
+    "anchor": [
+      4,
+      4
+    ]
   },
   "fx.shield_ring": {
-    "anchor": [12, 12]
+    "anchor": [
+      12,
+      12
+    ]
   },
   "fx.heal_sparkle": {
-    "anchor": [8, 12]
+    "anchor": [
+      8,
+      12
+    ]
   },
   "block.copper_ore.top": {
     "edges": "rough",
@@ -7207,6 +7384,20 @@
         "warm_3": "sky_2",
         "warm_4": "sky_3",
         "warm_5": "sky_4"
+      },
+      "duct": {
+        "warm_1": "ink_1",
+        "warm_2": "water_1",
+        "warm_3": "water_2",
+        "warm_4": "water_3",
+        "warm_5": "water_4"
+      },
+      "duct_filter": {
+        "warm_1": "ink_1",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3",
+        "warm_4": "petal_4",
+        "warm_5": "petal_5"
       }
     }
   },
@@ -7654,6 +7845,48 @@
         "leaf_2": "skin_2",
         "leaf_3": "skin_3",
         "leaf_4": "skin_4"
+      }
+    }
+  },
+  "te.funnel.n": {
+    "variants": {
+      "extractor": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4",
+        "skin_5": "metal_5"
+      }
+    }
+  },
+  "te.funnel.e": {
+    "variants": {
+      "extractor": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4"
+      }
+    }
+  },
+  "te.funnel.s": {
+    "variants": {
+      "extractor": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4",
+        "skin_5": "metal_5"
+      }
+    }
+  },
+  "te.funnel.w": {
+    "variants": {
+      "extractor": {
+        "skin_1": "metal_1",
+        "skin_2": "metal_2",
+        "skin_3": "metal_3",
+        "skin_4": "metal_4"
       }
     }
   }

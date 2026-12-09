@@ -26,7 +26,8 @@
     "dig",
     "glass",
     "sail",
-    "volt"
+    "volt",
+    "cog"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

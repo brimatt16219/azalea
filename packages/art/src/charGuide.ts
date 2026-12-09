@@ -29,7 +29,8 @@ export const CHAR_GUIDE = {
     "dig",
     "glass",
     "sail",
-    "volt"
+    "volt",
+    "cog"
   ],
   "hairStyles": [
     "tuft",

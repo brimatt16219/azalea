@@ -585,7 +585,7 @@ function onto(draft: Draft, zone: ZoneDraft, belt: TileEntity, stack: ItemStack)
 }
 
 /** A chest a belt may fill or empty: not a crate (it sells) or the lost and found. */
-function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
+export function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const container = componentOf(entity ? zone.entityDef(entity) : undefined, "container");
   if (!entity?.state.container || !container || container.lostAndFound || sells(zone, entity)) {
@@ -598,7 +598,7 @@ function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
  * What a funnel puts into the chest or machine in front of it, through the
  * machine's `side` it touches: what did not fit comes back.
  */
-function insertInto(
+export function insertInto(
   draft: Draft,
   zone: ZoneDraft,
   cell: Cell,

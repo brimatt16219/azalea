@@ -1,0 +1,118 @@
+/**
+ * Logistics (docs/27-milestone-v0.6-spec.md, 5.4, call 22): item ducts, the
+ * filter duct and the extractor. Ducts lie flat and are walked over, as
+ * cables and track are. Pipes, pumps, tanks and valves follow in their own PR.
+ */
+import { balance } from "../balance";
+import { defineItem, defineRecipe, defineTileEntity } from "../define";
+import type { ComponentDef } from "../schema";
+
+/** Tags as plain strings, so the item list keeps its wide type. */
+const TAGS: readonly string[] = ["logistics"];
+const AFTER_GALE = { flag: "bloom.3" } as const;
+const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
+
+const breakable = (item: string) => ({
+  hardness: 1,
+  tool: "any" as const,
+  minTier: 0,
+  drops: one(item),
+});
+
+function flat<const Name extends string>(name: Name, component: ComponentDef, sprite: string) {
+  return defineTileEntity({
+    id: `te.${name}`,
+    name: `te.${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: breakable(`item.${name}`),
+    components: [component],
+    sprite,
+    tags: [...TAGS],
+  });
+}
+
+export const logisticsTileEntities = [
+  flat("item_duct", { kind: "duct" }, "te.cable@duct"),
+  flat("filter_duct", { kind: "duct", filter: true }, "te.cable@duct_filter"),
+  defineTileEntity({
+    id: "te.extractor",
+    name: "te.extractor.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: breakable("item.extractor"),
+    components: [{ kind: "extractor" }],
+    faces: true,
+    sprite: "te.funnel.s@extractor",
+    looks: {
+      n: "te.funnel.n@extractor",
+      e: "te.funnel.e@extractor",
+      s: "te.funnel.s@extractor",
+      w: "te.funnel.w@extractor",
+    },
+    tags: [...TAGS],
+  }),
+] as const;
+
+const PLACED = [
+  ["item_duct", "te.cable@duct"],
+  ["filter_duct", "te.cable@duct_filter"],
+  ["extractor", "te.funnel.s@extractor"],
+] as const;
+
+export const logisticsItems = PLACED.map(([name, sprite]) =>
+  defineItem({
+    id: `item.${name}`,
+    name: `item.${name}.name`,
+    description: `item.${name}.desc`,
+    maxStack: 99,
+    sprite,
+    tags: [...TAGS],
+    places: `te.${name}`,
+  }),
+);
+
+const workbench = <const Id extends string>(
+  id: Id,
+  from: readonly (readonly [string, number])[],
+  makes: string,
+  count = 1,
+) =>
+  defineRecipe({
+    id,
+    station: "station.workbench",
+    inputs: from.map(([item, n]) => ({ ref: { item }, count: n })),
+    outputs: [{ item: makes, count }],
+    timeSec: 2,
+    requires: AFTER_GALE,
+    xp: { skill: "skill.engineering", amount: 4 },
+  });
+
+export const logisticsRecipes = [
+  workbench(
+    "recipe.item_duct",
+    [
+      ["item.copper_ingot", 1],
+      ["item.glass", 1],
+    ],
+    "item.item_duct",
+    balance.logistics.ductsPerCraft,
+  ),
+  // The spec's paper is linen: the island makes no paper (D-215).
+  workbench(
+    "recipe.filter_duct",
+    [
+      ["item.item_duct", 1],
+      ["item.linen", 1],
+    ],
+    "item.filter_duct",
+  ),
+  workbench(
+    "recipe.extractor",
+    [
+      ["item.copper_ingot", 2],
+      ["item.funnel", 1],
+    ],
+    "item.extractor",
+  ),
+] as const;

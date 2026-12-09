@@ -297,9 +297,13 @@ export function setChestFilter(
   allow: boolean,
 ): Outcome {
   const entity = zone.entity(cell.x, cell.y, cell.z);
-  if (!entity || componentOf(zone.entityDef(entity), "cardSlots")?.fits !== "chest") {
-    return "wrong_target";
-  }
+  const def = entity ? zone.entityDef(entity) : undefined;
+  // A chest with card slots, a filter duct or an extractor takes a list (call 45, 5.4).
+  const takesList =
+    componentOf(def, "cardSlots")?.fits === "chest" ||
+    componentOf(def, "duct")?.filter === true ||
+    componentOf(def, "extractor") !== undefined;
+  if (!entity || !takesList) return "wrong_target";
   if (items.length > draft.balance.cards.filterItems) return "not_allowed";
   if (items.some((item) => !draft.lookups.item(item))) return "not_allowed";
   zone.putEntity({ ...entity, state: { ...entity.state, filter: { items: [...items], allow } } });

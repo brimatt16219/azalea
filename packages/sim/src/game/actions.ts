@@ -1,3 +1,4 @@
+import { setDuctPriority } from "./logistics";
 import { containerCard, setChestFilter, setSides, sorted } from "./cards";
 import { helmLook, setHeading } from "./sailing";
 import {
@@ -1529,6 +1530,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       if (!reaches(draft, player, cell)) return "too_far";
       return containerCard(draft, player, zone, action.put, action.slot, cell);
     }
+    case "ductPriority":
+      if (!reaches(draft, player, action)) return "too_far";
+      return setDuctPriority(zone, action, action.priority, draft.balance.logistics.priority);
     case "filter":
       if (!reaches(draft, player, action)) return "too_far";
       return setChestFilter(draft, zone, action, action.items, action.allow);
