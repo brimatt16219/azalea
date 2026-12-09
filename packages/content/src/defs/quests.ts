@@ -2174,7 +2174,7 @@ export const quests = [
     }),
   ),
   // v0.7 stage B (5.13): the Florabinding half of "Florabinding and Brewing". The
-  // Brewing half follows, and the ritual and the Verdant Conclave join with row 5b.
+  // Brewing half and the rituals follow.
   defineQuest(
     canopy("florabinding", "a_magic_flower", {
       objectives: [{ standing: "generating", atLeast: 1 }],
@@ -2255,7 +2255,7 @@ export const quests = [
       icon: "crop.daisy.bloom@harvestdaisy",
     }),
   ),
-  // v0.7 stage C (5.13): the Brewing half. The ritual and the Verdant Conclave join with row 5b.
+  // v0.7 stage C (5.13): the Brewing half.
   defineQuest(
     canopy("florabinding", "the_essence_press", {
       needs: ["a_magic_flower"],
@@ -2302,6 +2302,24 @@ export const quests = [
       objectives: [{ count: "eclipse", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
       icon: "item.poison_flask@eclipse",
+    }),
+  ),
+  // v0.7 stage C (5.5, D-253): a ritual, and the chapter's capstone.
+  defineQuest(
+    canopy("florabinding", "a_ritual", {
+      needs: ["a_rune"],
+      objectives: [{ count: "rituals", atLeast: 1 }],
+      items: { "item.livingstone": 9 },
+      icon: "te.birdbath.idle@altar",
+    }),
+  ),
+  // The chapter's capstone (5.3): the Verdant Conclave makes a verdant ingot.
+  defineQuest(
+    canopy("florabinding", "the_verdant_conclave", {
+      needs: ["a_ritual", "bloomsteel", "a_flower_farm", "the_eclipse_tonic"],
+      objectives: [{ count: "rituals:recipe.ritual_verdant_conclave", atLeast: 1 }],
+      items: { "item.satchel_rare": 2 },
+      icon: "item.ingot@verdant",
     }),
   ),
 ] as const;

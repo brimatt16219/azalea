@@ -387,7 +387,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const machineStations = new Set(
     tileEntities.flatMap((te) =>
       te.components.flatMap((c) =>
-        c.kind === "processor" || c.kind === "cauldron" ? [c.station] : [],
+        c.kind === "processor" || c.kind === "cauldron" || c.kind === "altar" ? [c.station] : [],
       ),
     ),
   );
@@ -494,6 +494,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
           festivals.some((one) => one.id === of)) ||
         (kind === "sailed" && regions.some((one) => one.id === of)) ||
         (kind === "mapFound" && dungeons.some((one) => one.id === of)) ||
+        ((kind === "rituals" || kind === "brewed" || kind === "hint_brewed") &&
+          recipeIds.has(of)) ||
         ((kind === "calling_rank" || kind === "callings_tried") && /^[1-9][0-9]?$/.test(of)) ||
         ((kind === "callings_chosen" || kind === "capstones") &&
           callings.some((one) => one.id === of));

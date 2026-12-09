@@ -232,6 +232,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       for (const c of tileEntitiesById.get(id)?.components ?? []) {
         // A cauldron brews over any fire (v0.7, 5.4).
         if (c.kind === "cauldron" && c.station === station && heatInWorld() > 0) return true;
+        // A ritual altar works with the pedestals and a pool (v0.7, 5.5).
+        if (c.kind === "altar" && c.station === station) return true;
         if (c.kind !== "processor" || c.station !== station) continue;
         if ((c.needsHeat ?? 0) <= heatInWorld()) return true;
       }
@@ -391,6 +393,15 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return festival !== undefined && possible({ flag: festival.opensWith });
       }
       if (of.startsWith("item.")) return haveItems.has(of);
+      // A brew or a ritual by its recipe: its station stands and its inputs can be had.
+      if (of.startsWith("recipe.")) {
+        const recipe = input.recipes.find((one) => one.id === of);
+        return (
+          recipe !== undefined &&
+          stationAvailable(recipe.station) &&
+          recipe.inputs.every((one) => hasRef(one.ref))
+        );
+      }
       if (of.startsWith("species.")) return growing().has(of);
       // A harvest in a season, of some stars or with a mutation needs a crop to grow.
       const crops = [...growing()].flatMap((id) => {

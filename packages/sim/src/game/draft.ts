@@ -11,6 +11,8 @@ import { freshTool } from "./tools";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
 import type {
   BrewBook,
+  GentleRain,
+  SeasonArea,
   Cart,
   BreakProgress,
   Clock,
@@ -78,6 +80,9 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "arm",
   // Nectar: stores fill and empty, flowers burn and eat, the Purifying Daisy turns (v0.7, 6.2).
   "nectar",
+  // A cauldron's brew settles and a ritual runs on (v0.7, 6.4, 6.6).
+  "brew",
+  "rite",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -824,6 +829,8 @@ export class Draft {
   brewBook: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   eclipseDay: number | undefined;
+  gentleRain: GentleRain | undefined;
+  seasonAreas: readonly SeasonArea[];
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -891,6 +898,8 @@ export class Draft {
     this.ghosts = base.ghosts ?? [];
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
     this.eclipseDay = base.eclipseDay;
+    this.gentleRain = base.gentleRain;
+    this.seasonAreas = base.seasonAreas ?? [];
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -1109,6 +1118,8 @@ export class Draft {
         ? { brewBook: this.brewBook }
         : {}),
       ...(this.eclipseDay !== undefined ? { eclipseDay: this.eclipseDay } : {}),
+      ...(this.gentleRain ? { gentleRain: this.gentleRain } : {}),
+      ...(this.seasonAreas.length > 0 ? { seasonAreas: this.seasonAreas } : {}),
     };
   }
 }

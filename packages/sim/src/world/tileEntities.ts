@@ -363,6 +363,18 @@ export interface TileEntityState {
       readonly stirs: "right" | "more" | "fewer";
     };
   };
+  /**
+   * A ritual altar mid-ritual (v0.7, 6.6, D-253): the ritual, its ticks
+   * left, the pedestals it took from (any of them gone pauses it) and who
+   * began it. Absent at rest.
+   */
+  readonly ritual?: {
+    readonly recipe: string;
+    readonly left: number;
+    readonly pedestals: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+    readonly paused: boolean;
+    readonly by: string | null;
+  };
   /** A Foundry faucet: whether it pours. */
   readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */

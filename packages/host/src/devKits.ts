@@ -634,6 +634,29 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "rituals",
+    label: "Canopy: a ritual circle and its inputs",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // A circle, its pools and the Conclave's inputs (v0.7, 5.5, D-253).
+    items: [
+      { item: "item.ritual_altar", count: 1 },
+      { item: "item.pedestal", count: 8 },
+      { item: "item.living_pool", count: 2 },
+      { item: "item.livingstone", count: 9 },
+      { item: "item.font_key", count: 1 },
+      { item: "item.bloomsteel_ingot", count: 1 },
+      { item: "item.skysilver_ingot", count: 1 },
+      { item: "item.verdant_blend", count: 1 },
+      { item: "item.bone_meal", count: 8 },
+      { item: "item.essence_grove", count: 2 },
+      { item: "item.essence_solar", count: 2 },
+      { item: "item.essence_fairy", count: 2 },
+      { item: "item.essence_tide", count: 2 },
+      { item: "item.essence_storm", count: 4 },
+      { item: "item.rune_water", count: 2 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

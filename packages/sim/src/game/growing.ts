@@ -1,4 +1,5 @@
 import type { LootTable, SpeciesDef } from "@azalea/content";
+import { inSeasonArea } from "./rituals";
 import { forEachBlock } from "../world/grid";
 import type { GrowableState, ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -155,7 +156,8 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   const sky = zone.openSky(x, y, z);
   // Only somewhere roofed can be a greenhouse: open sky saves the room fill.
   const glass = !sky && inGreenhouse(draft, zone, entity);
-  if (!glass && !inSeason(draft, species)) {
+  // The Rite of Seasons makes every season hold round its altar (v0.7, 5.5).
+  if (!glass && !inSeason(draft, species) && !inSeasonArea(draft, zone.id, entity)) {
     rest(zone, entity, ticks(stageSecOf(draft, zone, species, state.fed)));
     return;
   }

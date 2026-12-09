@@ -1,4 +1,5 @@
 import { sailMorning } from "./sailing";
+import { gentleRainHour, ritualsMorning } from "./rituals";
 import { dockEddy } from "./eddy";
 import { fillPurses } from "./services";
 import {
@@ -199,6 +200,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   solveAllNectar(draft);
   // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
   fieldsMorning(draft);
+  // Gentle Rain ends, and so do the Rite of Seasons' areas whose days are done (v0.7, 5.5).
+  ritualsMorning(draft);
   // The crates sell, and the dip starts again (6.9).
   payoutMorning(draft);
 
@@ -247,6 +250,8 @@ export function advanceClock(draft: Draft): void {
   draft.clock = { ...draft.clock, tickOfDay };
   // A festival moves on with the hours of play (6.12).
   if (hour) festivalHour(draft);
+  // Gentle Rain stops at 18:00 (v0.7, 5.5).
+  if (hour) gentleRainHour(draft);
   // Solar panels follow the hour (v0.6, 6.1).
   if (hour) solveAllSpark(draft, (node) => node.drive === "sun");
   // And magic flowers, by day and by night, and a Thunderbell in rain (v0.7, 6.2).
