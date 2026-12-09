@@ -5,10 +5,17 @@ import type { WorldLink } from "../net/WorldLink";
 import { rememberZone, type ZoneImage } from "./atlasCache";
 import { tilePx } from "./islandMap";
 import { draw, pageRead, readPage } from "./mapColors";
+import { CREATURE_ACTIONS } from "@azalea/protocol";
+import { calmSpots } from "../game/fightLooks";
+import { villagerLook } from "../game/villagers";
+import { lookups } from "../net/WorldMirror";
+import { Face } from "./Face";
+import { FACE_CROP, bossRoles, creatureMark, markFrame } from "./minimapIcons";
+import { content } from "@azalea/content";
 import { Sprite, useAtlas } from "./sprites";
 
-/** The colors of friends' dots on the map, in turn (palette tones). */
-const FRIEND_DOTS = ["bg-sky-2", "bg-petal-2", "bg-warm-2", "bg-water-2", "bg-grass-2"];
+const HIDDEN = CREATURE_ACTIONS.indexOf("hidden");
+const ROLES = bossRoles(content.dungeons);
 
 interface Props {
   link: WorldLink;
@@ -88,8 +95,26 @@ export function IslandMapView({
     : [...(link.snapshot()?.players ?? [])].sort((a, b) =>
         a.sessionId === link.sessionId ? -1 : b.sessionId === link.sessionId ? 1 : 0,
       );
-  const dotOf = (index: number, self: boolean) =>
-    self ? "bg-glow-1" : (FRIEND_DOTS[(index - 1) % FRIEND_DOTS.length] ?? "bg-sky-2");
+  const snapshot = seen ? null : link.snapshot();
+  const villagers = snapshot?.villagers ?? [];
+  // Mini-bosses and Keepers, and the Keepers soothed here, as marks (issue #249).
+  const marks = seen
+    ? []
+    : [
+        ...calmSpots(link.mirror.dungeon).map((calm) => ({
+          key: `calm:${calm.def}`,
+          x: calm.x,
+          y: calm.y,
+          frame: markFrame("friend"),
+        })),
+        ...(snapshot?.creatures ?? []).flatMap((creature) => {
+          const mark =
+            creature.action === HIDDEN ? null : creatureMark(lookups.creature(creature.def), ROLES);
+          return mark
+            ? [{ key: creature.id, x: creature.x, y: creature.y, frame: markFrame(mark) }]
+            : [];
+        }),
+      ];
 
   if (!bounds) return <p className="mt-3 text-ink-2">{t("ui.map.none")}</p>;
   const pick = (event: MouseEvent<HTMLDivElement>) => {
@@ -100,6 +125,7 @@ export function IslandMapView({
     onPick({ x, y });
   };
   const pinScale = px >= 6 ? 2 : 1;
+  const faceScale = px >= 8 ? 2 : 1;
   return (
     <>
       <div className="mt-2 max-w-full overflow-auto" data-now={now}>
@@ -124,18 +150,40 @@ export function IslandMapView({
               style={{ width: w * px, height: h * px }}
             />
           )}
-          {players.map((player, index) => {
+          {villagers.map((villager) => (
+            <Face
+              key={`v:${villager.id}`}
+              look={villagerLook(villager.id)}
+              scale={faceScale}
+              at={{
+                left: (villager.x - bounds.minX) * px - (FACE_CROP.w * faceScale) / 2,
+                top: (villager.y - bounds.minY) * px - (FACE_CROP.h * faceScale) / 2,
+              }}
+            />
+          ))}
+          {marks.map((mark) => (
+            <span
+              key={mark.key}
+              className="pointer-events-none absolute"
+              style={{
+                left: (mark.x - bounds.minX) * px - 4 * faceScale,
+                top: (mark.y - bounds.minY) * px - 4 * faceScale,
+              }}
+            >
+              <Sprite id={mark.frame} scale={faceScale} />
+            </span>
+          ))}
+          {players.map((player) => {
             const self = player.sessionId === link.sessionId;
-            const size = Math.max(4, px + 2);
             return (
-              <span
+              <Face
                 key={player.sessionId}
-                className={`pointer-events-none absolute border-2 border-ink-1 ${dotOf(index, self)}`}
-                style={{
-                  left: (player.x - bounds.minX) * px - size / 2,
-                  top: (player.y - bounds.minY) * px - size / 2,
-                  width: size,
-                  height: size,
+                look={player}
+                scale={faceScale}
+                className={self ? "outline outline-2 outline-glow-1" : ""}
+                at={{
+                  left: (player.x - bounds.minX) * px - (FACE_CROP.w * faceScale) / 2,
+                  top: (player.y - bounds.minY) * px - (FACE_CROP.h * faceScale) / 2,
                 }}
               />
             );
@@ -163,13 +211,11 @@ export function IslandMapView({
       </div>
       {players.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-3 text-sm">
-          {players.map((player, index) => {
+          {players.map((player) => {
             const self = player.sessionId === link.sessionId;
             return (
               <li key={player.sessionId} className="flex items-center gap-1">
-                <span
-                  className={`inline-block h-3 w-3 border-2 border-ink-1 ${dotOf(index, self)}`}
-                />
+                <Face look={player} scale={1} />
                 {self ? t("ui.map.you") : player.name}
               </li>
             );

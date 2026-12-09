@@ -12,6 +12,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - Report a bug from inside the game: "Report a bug" in the world menu and on the title screen takes a few words, a category and, in a world, a screenshot of the island (which you can leave out), and sends them with your device and where you were, never your email. A report written offline waits on your device and goes once you are back online. Reports stay private, and the owner chooses which become issues.
 - The Seed Sling throws a round, spinning seed, and seeds, flames and bolts now fly behind walls, roofs and leaves instead of over them.
 - The Sprout Staff's turret flower shoots a puff of pollen at what it hits and bobs as it fires.
+- A bigger minimap with faces (#249): every player and villager shows as their own little head, ours with a pointer the way we face, mini-bosses as a crest, Keepers as a star and a soothed Keeper as a heart. Friends and bosses farther off wait on the rim, pointing the way. The atlas uses the same icons. The Minimap section of the world menu sets it small, medium, large or hidden, kept on your device; a narrow phone starts small.
 
 ## v0.5 Gale
 

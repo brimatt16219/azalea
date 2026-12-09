@@ -1,3 +1,5 @@
+import { MINIMAP_SIZES, defaultMinimapSize, type MinimapSize } from "./ui/minimapIcons";
+
 /** Choices that belong to this device, not to a world or a character. */
 export type LightingLevel = "full" | "low";
 
@@ -187,4 +189,26 @@ export function setViewTurn(next: 0 | 1 | 2 | 3): void {
 
 export function onViewTurn(listener: (turn: 0 | 1 | 2 | 3) => void): () => void {
   return viewTurnSetting.on(listener);
+}
+
+/**
+ * How big the minimap is (issue #249, D-306): small, medium, large or hidden.
+ * Kept on this device. A narrow phone starts small.
+ */
+const minimapSizeSetting = deviceSetting<MinimapSize>(
+  "azalea.minimapSize",
+  defaultMinimapSize(typeof window === "undefined" ? 1920 : window.innerWidth),
+  (stored) => MINIMAP_SIZES.find((size) => size === stored) ?? null,
+);
+
+export function minimapSize(): MinimapSize {
+  return minimapSizeSetting.get();
+}
+
+export function setMinimapSize(next: MinimapSize): void {
+  minimapSizeSetting.set(next, next);
+}
+
+export function onMinimapSize(listener: (size: MinimapSize) => void): () => void {
+  return minimapSizeSetting.on(listener);
 }

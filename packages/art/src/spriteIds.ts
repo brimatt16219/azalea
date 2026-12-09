@@ -2844,6 +2844,7 @@ export const SPRITES = {
   "ui.mark.woozy": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
   "ui.mark.zzz": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 2, frameMs: 600 },
   "ui.merit": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.minimap_mark": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 3, frameMs: 100 },
   "ui.mural.hollow_burrow": { atlas: "atlas", size: [80, 32], anchor: [40, 16], frames: 1, frameMs: 0 },
   "ui.mural.rootcellar": { atlas: "atlas", size: [80, 32], anchor: [40, 16], frames: 1, frameMs: 0 },
   "ui.mural.rootcellar@dune": { atlas: "atlas", size: [80, 32], anchor: [40, 16], frames: 1, frameMs: 0 },
