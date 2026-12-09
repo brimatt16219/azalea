@@ -219,8 +219,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -421,8 +421,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -623,8 +623,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -825,8 +825,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -1027,8 +1027,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -1229,8 +1229,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -1431,8 +1431,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -1633,8 +1633,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
@@ -1835,8 +1835,8 @@
         "soil_3": "water_3"
       },
       "volt": {
-        "leaf_1": "warm_3",
-        "leaf_2": "warm_4",
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_3",
         "leaf_3": "glow_1",
         "leaf_4": "glow_2",
         "soil_1": "metal_1",
