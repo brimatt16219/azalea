@@ -373,7 +373,7 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("wand") }),
   z.strictObject({
     kind: z.literal("calling_tool"),
-    tool: z.enum(["wrench", "bell", "knife", "trowel", "compass"]),
+    tool: z.enum(["wrench", "bell", "knife", "trowel", "compass", "brush"]),
   }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;

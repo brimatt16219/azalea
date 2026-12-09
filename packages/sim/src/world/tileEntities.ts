@@ -102,6 +102,8 @@ export interface GrowableState {
   readonly fed?: boolean;
   readonly loam?: string;
   readonly parched?: boolean;
+  /** A flower brushed with the pollen brush rolls its mutation with more points when picked (v0.7, 5.1). */
+  readonly brushed?: boolean;
 }
 
 /** The far end of a link: a zone and the spot a player arrives at, feet in half layers. */
@@ -283,6 +285,8 @@ export interface TileEntityState {
   readonly eating?: number;
   /** A Sweet Tooth's last dishes, newest last (5.3). */
   readonly eaten?: readonly string[];
+  /** A Tiller Tulip: farmland in its reach that settled back to dirt while it could not pay (v0.7, 6.3). */
+  readonly settled?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
   /** The tick a machine the Engineer's Overdrive speeds up until (v0.7, 6.1). */
   readonly overdrive?: number;
   /** How many notes a note block has played, for the client to hear. */

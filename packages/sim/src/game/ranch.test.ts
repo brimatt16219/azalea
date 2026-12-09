@@ -355,3 +355,32 @@ describe("the pen (5.9)", () => {
     expect(wander(barn({ pen: true, weather: "weather.rain" }))).toBe(false);
   });
 });
+
+describe("the Feeding Fern (v0.7, 5.3)", () => {
+  test("at 6:00 a Feeding Fern at work feeds the barn's animals the feeder could not, 30 each", () => {
+    const world = barn();
+    expect(placeAt(world, 8, 2)).toBeUndefined();
+    const home = world.state.zones["home"];
+    if (!home) throw new Error("no home");
+    const tileEntities = new Map(home.tileEntities);
+    tileEntities.set(`9,1,${Z}`, {
+      def: "te.stone_pool",
+      x: 9,
+      y: 1,
+      z: Z,
+      state: { store: { stored: 100, rate: 0 } },
+    });
+    tileEntities.set(`8,1,${Z}`, { def: "te.feeding_fern", x: 8, y: 1, z: Z, state: {} });
+    world.state = {
+      ...world.state,
+      blooms: 3,
+      zones: { ...world.state.zones, home: { ...home, tileEntities } },
+    };
+    world.step({ type: "refresh" });
+    nextMorning(world);
+    expect(only(world).fedDay).toBe(world.state.clock.day);
+    expect(world.state.counters["fern_fed"]).toBe(1);
+    const pool = world.state.zones["home"]?.tileEntities.get(`9,1,${Z}`);
+    expect(pool?.state.store?.stored).toBeCloseTo(100 - balance.nectar.feeder.cost, 5);
+  });
+});

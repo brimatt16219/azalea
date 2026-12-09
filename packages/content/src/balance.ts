@@ -1551,5 +1551,13 @@ export const balance = {
     runeCost: 5000,
     /** Bloomsteel tools mend this much a second from a pool this close, at this much Nectar each. */
     mend: { perSec: 1, poolTiles: 12, cost: 5 },
+    /**
+     * What a mutation kept from the petals does (5.3): golden makes more, a
+     * moonlit Dayblossom works by night at a part, a giant functional flower
+     * reaches further. Every other mutation is a look.
+     */
+    mutation: { goldenMul: 1.5, moonlitMul: 0.5, giantRadiusMul: 2 },
+    /** A flower brushed with the pollen brush rolls its mutation with this many more percent points (5.1). */
+    brushLuck: 10,
   },
 } as const;

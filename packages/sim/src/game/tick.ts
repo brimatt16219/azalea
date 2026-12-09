@@ -30,7 +30,7 @@ import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { cutWires, sparkEvent } from "./spark";
-import { nectarEvent } from "./nectar";
+import { mendBloomsteel, nectarEvent, tillerKeeps } from "./nectar";
 import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
 import { ductStep, extractStep, transitContents } from "./logistics";
 import { pumpStep } from "./fluids";
@@ -135,9 +135,14 @@ function leafDecay(zone: ZoneDraft, cell: Cell): void {
 }
 
 /** A block left alone for long enough settles into something else (idle farmland). */
-function idle(zone: ZoneDraft, cell: Cell): void {
+function idle(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const target = zone.blockDef(cell.x, cell.y, cell.z)?.becomes?.idle;
   if (!target || zone.entity(cell.x, cell.y, cell.z + 1)) return;
+  // A Tiller Tulip at work keeps its farmland (v0.7, 6.3).
+  if (tillerKeeps(draft, zone, cell)) {
+    zone.refreshIdle(cell.x, cell.y, cell.z);
+    return;
+  }
   zone.setBlock(cell.x, cell.y, cell.z, target.block);
 }
 
@@ -163,7 +168,9 @@ export function finishActivity(draft: Draft, profileId: string): void {
 
   if (activity.kind === "craft") {
     const recipe = draft.lookups.recipe(activity.recipe);
-    if (recipe) deliverCraft(draft, profileId, recipe, activity.count);
+    if (recipe) {
+      deliverCraft(draft, profileId, recipe, activity.count, undefined, activity.mutation);
+    }
     return;
   }
   if (activity.kind === "work") {
@@ -319,7 +326,7 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
     case "leafDecay":
       return leafDecay(zone, cell);
     case "idle":
-      return idle(zone, cell);
+      return idle(draft, zone, cell);
     case "accumulatorDone":
       return accumulatorDone(draft, zone, cell);
     case "processDone":
@@ -678,6 +685,7 @@ export function runTick(draft: Draft): void {
   seatTick(draft);
   // A feeding card eats from the backpack below half health (v0.6, call 45).
   feedFromBackpack(draft, (player, slot) => eat(draft, player, slot));
+  mendBloomsteel(draft);
   ridersTick(draft);
   cartsTick(draft);
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).

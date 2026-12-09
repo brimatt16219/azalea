@@ -2,6 +2,7 @@ import type { MutationDef, SpeciesDef } from "@azalea/content";
 import type { Grid } from "../world/grid";
 import type { ItemStack, Stars, TileEntities, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
+import { flowerOf, flowerRadius, lotusWaters, working } from "./flowers";
 import { fillRoom } from "./rooms";
 import { seasonOf, skillOf, statOf } from "./skills";
 import type { Cell, Player } from "./state";
@@ -94,8 +95,20 @@ const AROUND = [-1, 0, 1].flatMap((dy) =>
 );
 
 /** The cells a sprinkler waters, on its own layer: its 4 sides, or the 8 around it. */
-export function sprinklerCells(zone: ZoneDraft, entity: TileEntity): Cell[] {
+export function sprinklerCells(zone: ZoneDraft, entity: TileEntity, draft?: Draft): Cell[] {
   const sprinkler = componentOf(zone.entityDef(entity), "sprinkler");
+  // A Watering Lotus at work waters like a sprinkler, over its whole reach (v0.7, 6.3).
+  const lotus = flowerOf(zone, entity);
+  if (draft && lotus?.effect === "water" && working(entity)) {
+    const radius = flowerRadius(draft, entity, lotus);
+    const cells: Cell[] = [];
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (dx !== 0 || dy !== 0) cells.push({ x: entity.x + dx, y: entity.y + dy, z: entity.z });
+      }
+    }
+    return cells;
+  }
   if (!sprinkler) return [];
   return AROUND.filter(({ dx, dy }) => sprinkler.area === "square" || dx === 0 || dy === 0).map(
     ({ dx, dy }) => ({ x: entity.x + dx, y: entity.y + dy, z: entity.z }),
@@ -103,7 +116,8 @@ export function sprinklerCells(zone: ZoneDraft, entity: TileEntity): Cell[] {
 }
 
 /** True when a sprinkler waters this cell: what grows there is never thirsty. */
-export function sprinkled(zone: ZoneDraft, cell: Cell): boolean {
+export function sprinkled(zone: ZoneDraft, cell: Cell, draft?: Draft): boolean {
+  if (draft && lotusWaters(draft, zone, cell)) return true;
   for (const { dx, dy } of AROUND) {
     const other = zone.entity(cell.x + dx, cell.y + dy, cell.z);
     if (!other || other.x !== cell.x + dx || other.y !== cell.y + dy) continue;

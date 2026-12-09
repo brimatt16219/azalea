@@ -2,6 +2,7 @@ import type { Draft, ZoneDraft } from "./draft";
 import { roomLit, roomOfCell } from "./dungeons";
 import { statOf } from "./skills";
 import type { Creature, Player } from "./state";
+import { workingFlowers } from "./flowers";
 
 /**
  * Light in the dark (docs/25-milestone-v0.4-spec.md, 5.11 and 5.12, D-142).
@@ -42,6 +43,10 @@ export function canSee(draft: Draft, zone: ZoneDraft, from: Seer, creature: Crea
   if (near(from.x, from.y, draft.balance.combat.darkSight)) return true;
   for (const player of draft.sortedPlayers(zone.id)) {
     if (near(player.body.x, player.body.y, lightOf(draft, player))) return true;
+  }
+  // A Lantern Lily at work is a light (v0.7, 6.3).
+  for (const lily of workingFlowers(draft, zone, "light")) {
+    if (near(lily.entity.x + 0.5, lily.entity.y + 0.5, lily.radius)) return true;
   }
   for (const one of zone.combat.creatures) {
     const glow = one.health > 0 ? draft.lookups.creature(one.def)?.light : undefined;

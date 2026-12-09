@@ -55,7 +55,16 @@ import { fallBack, useFixture } from "./dungeons";
 import { eddyAction } from "./eddy";
 import { boatAction, buildRefused, setBoat, sitsAboard, steer } from "./sky";
 import { drainFill, drainPour, holdsMetal, ownerOf, toggleFaucet } from "./foundry";
-import { emptyPlanter, enrich, fertilize, growCrop, harvest, plant, startGrowth } from "./growing";
+import {
+  brush,
+  emptyPlanter,
+  enrich,
+  fertilize,
+  growCrop,
+  harvest,
+  plant,
+  startGrowth,
+} from "./growing";
 import { draughts } from "./draughts";
 import { caravanDock, caravanOpen, isCaravanStation } from "./festivals";
 import { HELPER_TAG, feed, helperCap, helpersAtWork, putHelper, takeHelper } from "./helpers";
@@ -774,6 +783,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return pull(draft, player, zone, cell);
     case "turn":
       return turnPiece(draft, player, zone, cell);
+    case "brush":
+      return brush(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       if (isValve(zone, here)) return toggleValve(draft, zone, cell);
@@ -909,16 +920,52 @@ export function deliverCraft(
   recipe: RecipeDef,
   count: number,
   stars?: Stars,
+  mutation?: string,
 ): void {
   // A minigame's stars land on what it made (6.10).
-  const stacks = withStars(
+  const made = withStars(
     draft,
     craftOutputs(draft, recipe, count, true),
     recipe.quality ? (stars ?? 1) : undefined,
   );
+  // A magic flower keeps the mutation its petals all carried (v0.7, 5.3).
+  const stacks = mutation
+    ? made.map((stack) =>
+        draft.lookups.item(stack.item)?.tags.includes("magic_flower")
+          ? { ...stack, inst: { stars: 0 as const, mutation } }
+          : stack,
+      )
+    : made;
   draft.give(profileId, stacks);
   for (const stack of stacks) draft.count("crafted", stack.item, stack.count);
   addXp(draft, profileId, recipe.xp, count);
+}
+
+/**
+ * The mutation a magic flower keeps (v0.7, 5.3): when every flower the craft
+ * took out of the bag carried the same one. Read from what left the bag.
+ */
+function petalMutation(
+  draft: Draft,
+  recipe: RecipeDef,
+  before: Slots,
+  after: Slots,
+): string | undefined {
+  const makesFlower = recipe.outputs.some((out) =>
+    draft.lookups.item(out.item)?.tags.includes("magic_flower"),
+  );
+  if (!makesFlower) return undefined;
+  const mutations = new Set<string | undefined>();
+  before.forEach((stack, slot) => {
+    if (!stack || !draft.lookups.item(stack.item)?.tags.includes("flower")) return;
+    const left = after[slot];
+    const kept = left && left.item === stack.item ? left.count : 0;
+    if (kept >= stack.count) return;
+    const inst = stack.inst;
+    mutations.add(inst && "mutation" in inst ? inst.mutation : undefined);
+  });
+  if (mutations.size !== 1) return undefined;
+  return [...mutations][0];
 }
 
 function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft">): Outcome {
@@ -989,6 +1036,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     return "inventory_full";
   }
 
+  const mutation = petalMutation(draft, recipe, player.inventory, inventory);
   let spent = setInventory(draft, player, inventory);
   if (pool) drawNectar(draft, zone, pool, nectar);
   if (price > 0) {
@@ -1002,13 +1050,19 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     return undefined;
   }
   if (recipe.timeSec <= 0) {
-    deliverCraft(draft, player.profileId, recipe, a.count);
+    deliverCraft(draft, player.profileId, recipe, a.count, undefined, mutation);
     return undefined;
   }
   const endsAtTick = draft.tick + ticks((recipe.timeSec * a.count) / workSpeedOf(draft, player));
   draft.setPlayer({
     ...spent,
-    activity: { kind: "craft", recipe: recipe.id, count: a.count, endsAtTick },
+    activity: {
+      kind: "craft",
+      recipe: recipe.id,
+      count: a.count,
+      endsAtTick,
+      ...(mutation ? { mutation } : {}),
+    },
   });
   draft.out.push({ type: "activity", profileId: player.profileId });
   zone.schedule({

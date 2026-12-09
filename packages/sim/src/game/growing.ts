@@ -16,6 +16,7 @@ import {
   starOdds,
   type Tended,
 } from "./fields";
+import { hyacinthMul } from "./flowers";
 import { takeFromSlot, type Slots } from "./inventory";
 import { addXp, chanceOf, seasonOf, worldStat } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
@@ -63,10 +64,13 @@ function stageSecOf(
   species: CropSpecies,
   fed: boolean | undefined,
   sec = species.stageSec,
+  at?: Cell,
 ): number {
   const feed = fed ? draft.balance.farming.speedFeed : 1;
   const pace = Math.max(0.01, worldStat(draft, "cropGrowth")) * regionRate(draft, zone, species);
-  return sec / pace / feed;
+  // A Growth Hyacinth at work, read when the stage is scheduled (v0.7, 6.3).
+  const flower = at ? hyacinthMul(draft, zone, at) : 1;
+  return sec / pace / feed / flower;
 }
 
 /** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */
@@ -122,7 +126,7 @@ export function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
       zone,
       entity,
       species,
-      stageSecOf(draft, zone, species, entity.state.growable?.fed),
+      stageSecOf(draft, zone, species, entity.state.growable?.fed, species.stageSec, entity),
     );
     return;
   }
@@ -155,7 +159,7 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
     rest(zone, entity, ticks(stageSecOf(draft, zone, species, state.fed)));
     return;
   }
-  const watered = (draft.raining && sky) || sprinkled(zone, entity);
+  const watered = (draft.raining && sky) || sprinkled(zone, entity, draft);
   const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
   if (species.needsWater && !dry && !watered) {
     if (!state.thirsty)
@@ -170,7 +174,7 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   if (species.needsWater && dry && !watered) zone.setBlock(x, y, z - 1, dry);
   if (stage < species.stages) {
     zone.schedule({
-      atTick: zone.after(stageSecOf(draft, zone, species, state.fed)),
+      atTick: zone.after(stageSecOf(draft, zone, species, state.fed, species.stageSec, entity)),
       key: growKey(entity),
       kind: "grow",
       x,
@@ -187,7 +191,10 @@ export function growFlower(draft: Draft, zone: ZoneDraft, entity: TileEntity): v
   if (species?.kind !== "flower" || !state || state.stage >= BLOOM) return;
   zone.putEntity({
     ...entity,
-    state: { ...entity.state, growable: { stage: BLOOM, thirsty: false } },
+    state: {
+      ...entity.state,
+      growable: { stage: BLOOM, thirsty: false, ...(state.brushed ? { brushed: true } : {}) },
+    },
   });
   draft.note("grown", species.id);
 }
@@ -213,7 +220,7 @@ export function reap(
   zone: ZoneDraft,
   loot: { table: LootTable; source: string },
   profileId: string,
-  at?: { cell: Cell; tended: Tended },
+  at?: { cell: Cell; tended: Tended; brushed?: boolean },
 ): void {
   let stacks = zone.roll(loot.table, loot.source);
   const picker = draft.player(profileId);
@@ -239,7 +246,8 @@ export function reap(
           cell: at.cell,
           stars,
           fed: tended.fed,
-          luck: luckOf(draft, picker),
+          // A flower brushed with the pollen brush (v0.7, 5.1).
+          luck: luckOf(draft, picker) + (at.brushed ? draft.balance.nectar.brushLuck : 0),
         })
       : undefined;
     stacks = markHarvest(draft, stacks, stars, mutation);
@@ -290,6 +298,7 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
   const species = speciesOf(draft, zone, entity);
   if (species?.kind === "flower") {
     if ((entity.state.growable?.stage ?? 1) < BLOOM) return "wrong_target";
+    const brushed = entity.state.growable?.brushed === true;
     const sprout = {
       ...entity,
       state: { ...entity.state, growable: { stage: 1, thirsty: false } },
@@ -299,6 +308,7 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
     reap(draft, zone, { table: species.harvest, source: species.id }, player.profileId, {
       cell,
       tended: UNTENDED,
+      brushed,
     });
     return undefined;
   }
@@ -318,7 +328,7 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
       zone,
       again,
       species,
-      stageSecOf(draft, zone, species, false, species.regrowSec),
+      stageSecOf(draft, zone, species, false, species.regrowSec, entity),
     );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
@@ -359,7 +369,7 @@ export function harvestCropInto(
       zone,
       again,
       species,
-      stageSecOf(draft, zone, species, false, species.regrowSec),
+      stageSecOf(draft, zone, species, false, species.regrowSec, entity),
     );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
@@ -412,7 +422,7 @@ export function fieldsMorning(draft: Draft): void {
     const wet: { x: number; y: number; z: number; block: string }[] = [];
     const drink: Cell[] = [];
     for (const entity of zone.tileEntities.values()) {
-      for (const cell of sprinklerCells(zone, entity)) {
+      for (const cell of sprinklerCells(zone, entity, draft)) {
         const water = zone.blockDef(cell.x, cell.y, cell.z - 1)?.becomes?.water;
         if (water) wet.push({ x: cell.x, y: cell.y, z: cell.z - 1, block: water });
         if (zone.entity(cell.x, cell.y, cell.z)?.state.growable?.thirsty) drink.push(cell);
@@ -458,6 +468,24 @@ export function fieldsMorning(draft: Draft): void {
     });
     for (const cell of cells) zone.refreshRipe(cell.x, cell.y, cell.z);
   }
+}
+
+/**
+ * The Florist's pollen brush (v0.7, 5.1, D-250): a flower brushed rolls its
+ * mutation with `brushLuck` more points when it is next picked. Once a
+ * flower, until then.
+ */
+export function brush(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const held = player.inventory[player.selected];
+  const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (use?.kind !== "calling_tool" || use.tool !== "brush") return "missing";
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const state = entity?.state.growable;
+  if (!entity || !state || speciesOf(draft, zone, entity)?.kind !== "flower") return "wrong_target";
+  if (state.brushed) return "already_claimed";
+  putGrowable(zone, entity, { ...state, brushed: true });
+  draft.count("brushed", entity.def);
+  return undefined;
 }
 
 // Speed feed and rich loam (6.4)
@@ -549,7 +577,13 @@ export function fertilizeAt(draft: Draft, zone: ZoneDraft, cell: Cell): boolean 
   draft.note("grown", species.id);
   zone.cancel(key);
   if (stage < species.stages) {
-    scheduleCrop(draft, zone, grown, species, stageSecOf(draft, zone, species, state.fed));
+    scheduleCrop(
+      draft,
+      zone,
+      grown,
+      species,
+      stageSecOf(draft, zone, species, state.fed, species.stageSec, grown),
+    );
   }
   return true;
 }
