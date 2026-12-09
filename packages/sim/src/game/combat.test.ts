@@ -653,6 +653,28 @@ describe("the fifteen patterns (202)", () => {
     expect(hits).toEqual([3, 0]);
   });
 
+  test("a summon's hit says where the summon stands, and other hits do not (issue #242)", () => {
+    const world = armed(arena(), "a", "item.t_summon");
+    spawn(world, DUMMY, 0.5, 1.5);
+    world.events = [];
+    world.tick(ticks(balance.combat.lastingHitSec) * 2 + 1);
+    const hits = world.events.filter((event) => event.type === "hit");
+    expect(hits.length).toBeGreaterThan(0);
+    for (const hit of hits) {
+      expect(hit).toHaveProperty("from");
+      if (hit.type === "hit" && hit.from) {
+        expect(Number.isFinite(hit.from.x) && Number.isFinite(hit.from.y)).toBe(true);
+      }
+    }
+    const blade = armed(arena(), "a", "item.twig_blade");
+    spawn(blade, DUMMY, 0.5, 1.5);
+    blade.events = [];
+    blade.tick(1);
+    const swing = blade.events.find((event) => event.type === "hit");
+    expect(swing).toBeDefined();
+    expect(swing).not.toHaveProperty("from");
+  });
+
   test("heal: friends near who are hurt", () => {
     const world = armed(arena(), "a", "item.t_heal").join("b", 1.5, 0.5).join("c", 8.5, 0.5);
     world.patch("b", { health: 50 }).patch("c", { health: 50 });

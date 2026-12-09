@@ -27,6 +27,19 @@ export function effectFrame(sprite: string, ageMs: number): string | null {
   return frames <= 1 ? sprite : `${sprite}#${frame}`;
 }
 
+/** The atlas key of a sprite's first frame: `id#0` for an animated one, the id for a still one. */
+export function firstFrame(sprite: string): string {
+  return isSprite(sprite) && SPRITES[sprite].frames > 1 ? `${sprite}#0` : sprite;
+}
+
+/** A sprite's frame at an age, going round and round: a thrown seed that spins (issue #245). */
+export function loopFrame(sprite: string, ageMs: number): string {
+  if (!isSprite(sprite)) return sprite;
+  const { frames, frameMs } = SPRITES[sprite];
+  if (frames <= 1) return sprite;
+  return `${sprite}#${Math.floor(Math.max(0, ageMs) / Math.max(1, frameMs)) % frames}`;
+}
+
 /** How many frames a sprite has: 0 for one that is not in the atlas. */
 export function frameCount(sprite: string): number {
   return isSprite(sprite) ? SPRITES[sprite].frames : 0;

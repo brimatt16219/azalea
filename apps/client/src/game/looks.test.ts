@@ -7,6 +7,8 @@ import {
   characterPose,
   DYE_OUTFITS,
   effectFrame,
+  firstFrame,
+  loopFrame,
   frameAt,
   heldItemCenter,
   lastFrame,
@@ -241,6 +243,25 @@ describe("Torque looks (D-154)", () => {
     );
     expect(tileEntityLook(press, { processor: working, torque: { share: 1 } }).sprite).toBe(
       press.looks?.["working"],
+    );
+  });
+});
+
+describe("thrown shots (issues #242 and #245)", () => {
+  test("the sling's seed and the turret's pollen are animated sprites in the atlas", () => {
+    expect(SPRITES["fx.sling_seed"].frames).toBeGreaterThan(1);
+    expect(SPRITES["fx.pollen"].frames).toBeGreaterThan(1);
+  });
+
+  test("a shot goes round its frames for as long as it flies", () => {
+    const { frames, frameMs } = SPRITES["fx.sling_seed"];
+    expect(firstFrame("fx.sling_seed")).toBe("fx.sling_seed#0");
+    expect(loopFrame("fx.sling_seed", 0)).toBe("fx.sling_seed#0");
+    expect(loopFrame("fx.sling_seed", frameMs)).toBe("fx.sling_seed#1");
+    expect(loopFrame("fx.sling_seed", frameMs * frames)).toBe("fx.sling_seed#0");
+    // A still sprite is its own first frame.
+    expect(firstFrame("fx.hit_spark")).toBe(
+      SPRITES["fx.hit_spark"].frames > 1 ? "fx.hit_spark#0" : "fx.hit_spark",
     );
   });
 });
