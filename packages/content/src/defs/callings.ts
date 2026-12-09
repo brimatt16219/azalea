@@ -11,7 +11,11 @@ import type { StatId } from "../schema";
  */
 
 /** A signature tool. Its use is the rule of its kind (6.1). */
-function tool<const Id extends string>(id: Id, sprite: string) {
+function tool<const Id extends string>(
+  id: Id,
+  sprite: string,
+  use?: "wrench" | "bell" | "knife" | "trowel",
+) {
   const key = id.slice("item.".length);
   return {
     id,
@@ -22,18 +26,19 @@ function tool<const Id extends string>(id: Id, sprite: string) {
     tags: ["calling_tool"],
     // Magic glows (10.1): a calling tool carries a soft light in hand.
     light: { value: 1, color: "glow" as const },
+    ...(use ? { use: { kind: "calling_tool" as const, tool: use } } : {}),
   };
 }
 
 export const callingTools = [
-  defineItem(tool("item.wrench", "item.stone_hammer@wrench")),
+  defineItem(tool("item.wrench", "item.stone_hammer@wrench", "wrench")),
   defineItem(tool("item.pollen_brush", "item.wood_shovel@pollen_brush")),
   defineItem(tool("item.scrying_lens", "item.glass_lens@scrying")),
   defineItem(tool("item.font_key", "item.lantern@font_key")),
-  defineItem(tool("item.shepherds_bell", "item.lantern@bell")),
-  defineItem(tool("item.chefs_knife", "item.stone_sickle@knife")),
+  defineItem(tool("item.shepherds_bell", "item.lantern@bell", "bell")),
+  defineItem(tool("item.chefs_knife", "item.stone_sickle@knife", "knife")),
   defineItem(tool("item.compass", "item.glass_lens@compass")),
-  defineItem(tool("item.trowel", "item.stone_shovel@trowel")),
+  defineItem(tool("item.trowel", "item.stone_shovel@trowel", "trowel")),
 ] as const;
 
 /** Names and texts follow the id. */
@@ -70,7 +75,10 @@ export const callings = [
       perk("carts", 6, "cartAccel", "mul", 1.2),
     ],
     capstone: capstone("overdrive"),
-    weapons: [],
+    weapons: [
+      { item: "item.spanner_blade", rank: 3 },
+      { item: "item.arc_hammer", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("florist"),
@@ -128,7 +136,10 @@ export const callings = [
       perk("keen_noses", 6, "petFinds", "add", 1),
     ],
     capstone: capstone("golden_morning"),
-    weapons: [],
+    weapons: [
+      { item: "item.ranchers_crook", rank: 3 },
+      { item: "item.herding_sling", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("chef"),
@@ -154,7 +165,10 @@ export const callings = [
       perk("long_glide", 6, "glideReach", "add", 1),
     ],
     capstone: capstone("homeward"),
-    weapons: [],
+    weapons: [
+      { item: "item.wayfarers_saber", rank: 3 },
+      { item: "item.compass_bow", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("mason"),
@@ -168,7 +182,7 @@ export const callings = [
       perk("cozy_kits", 6, "kitComfort", "add", 1),
     ],
     capstone: capstone("raise"),
-    weapons: [],
+    weapons: [{ item: "item.masons_mallet", rank: 3 }],
   }),
 ] as const;
 

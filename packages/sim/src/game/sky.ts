@@ -15,7 +15,7 @@ import { addStacks, takeFromSlot } from "./inventory";
 import { buildDungeonZone, buildsIn, fixtureRole, roomsOf } from "./dungeons";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
-import { addXp, reaches } from "./skills";
+import { addXp, reaches, statOf } from "./skills";
 import { keepSafe, ruleEvents } from "./tick";
 import { windOf } from "./torque";
 import { moveToZone } from "./zones";
@@ -268,7 +268,9 @@ function setOff(
   const distance = Math.hypot(there[0] - from[0], there[1] - from[1]);
   const [least, most] = rules.voyageSec;
   const seconds = Math.min(most, Math.max(least, distance * rules.voyageSecPerChart));
-  const length = Math.round(seconds * rules.boatSpeed);
+  // The Wayfarer's fair winds and the Exploration passive: the quickest rider sets the pace.
+  const quick = Math.max(0, ...riders.map((one) => statOf(draft, one, ["voyageSpeed"]).add));
+  const length = Math.round((seconds * rules.boatSpeed) / (1 + quick));
   const width = rules.voyageWidth;
 
   const rng = createRng(hashOf(`${id}:${draft.clock.day}`));

@@ -220,6 +220,17 @@ describe("the sky-boat (test 229)", () => {
     expect(world.act("ed", sail({ kind: "island", id: HOLLOW.island.id }))).toBe("no_dock");
   });
 
+  test("the Wayfarer's fair winds: the quickest rider sets a voyage's pace (5.1)", () => {
+    const world = docked();
+    world.patch("ada", {
+      callings: { active: "calling.wayfarer", ranks: { "calling.wayfarer": { rank: 2, xp: 0 } } },
+    });
+    expect(world.act("ada", board(DOCK))).toBeUndefined();
+    expect(world.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBeUndefined();
+    const voyage = zone(world, world.player("ada").zoneId).voyage;
+    expect(voyage?.length).toBe(Math.round((20 * balance.sky.boatSpeed) / 1.1));
+  });
+
   test("a voyage carries everyone aboard to an island, finds it, and drift goes to all", () => {
     const world = docked();
     for (const one of ["bo", "cy", "di"]) world.join(one, 3.5, 2.5);

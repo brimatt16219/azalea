@@ -110,7 +110,9 @@ export type Condition =
   /** While this festival is on: its day, its hours (5.14). */
   | { festival: string }
   /** While the home island lies in this sky region (5.11, D-190). */
-  | { region: string };
+  | { region: string }
+  /** A character with this calling at this rank or more, active or not (v0.7, D-232). */
+  | { calling: string; rank: number };
 
 export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -131,6 +133,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ defeated: otherId, count }),
     z.strictObject({ festival: FestivalIdSchema }),
     z.strictObject({ region: SkyRegionIdSchema }),
+    z.strictObject({ calling: z.string().startsWith("calling."), rank: count }),
   ]),
 );
 
@@ -356,6 +359,15 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("chart"), region: SkyRegionIdSchema }),
   /** Read on its island, marks where that island's chest is buried (5.6, D-186). */
   z.strictObject({ kind: z.literal("treasure_map"), island: IslandIdSchema }),
+  /**
+   * A calling's signature tool (v0.7, 5.1, D-245): the wrench turns a piece,
+   * the bell gathers a barn's products, the knife works the kitchen it stands
+   * in, the trowel lays a line or a fill of blocks.
+   */
+  z.strictObject({
+    kind: z.literal("calling_tool"),
+    tool: z.enum(["wrench", "bell", "knife", "trowel"]),
+  }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;
 

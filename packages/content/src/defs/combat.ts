@@ -372,8 +372,50 @@ const sparkWeapons = [
   }),
 ] as const;
 
+/**
+ * The calling weapons whose stations stand (v0.7, 5.1, D-232, D-245): made
+ * at the Tool Bench or the workbench once the calling has its rank, active or
+ * not. The Florist's, Arcanist's, Heartwright's and Chef's, and the Mason's
+ * chisel, come with row 9.
+ */
+const callingWeapons = [
+  // The Engineer: a heavy wrench of a blade, and a hammer that shocks where it lands.
+  weapon("spanner_blade", {
+    class: "sword",
+    attacks: [{ pattern: "slash", power: 1.15, range: 1.9 }],
+  }),
+  weapon("arc_hammer", {
+    class: "sword",
+    attacks: [{ pattern: "strike", power: 1.3, radius: 1.3, effect: "status.shocked" }],
+  }),
+  // The Wayfarer: a traveller's saber, and a bow that never misses its way.
+  weapon("wayfarers_saber", {
+    class: "sword",
+    attacks: [{ pattern: "slash", power: 1.1, range: 2 }],
+  }),
+  weapon("compass_bow", {
+    class: "bow",
+    attacks: [{ pattern: "shot", power: 1.1, range: 7, pierce: true }],
+  }),
+  // The Rancher: a crook that shoos creatures back, and a sling stone that bounces on.
+  weapon("ranchers_crook", {
+    class: "staff",
+    attacks: [{ pattern: "gust", power: 0.9, range: 3.5 }],
+  }),
+  weapon("herding_sling", {
+    class: "bow",
+    attacks: [{ pattern: "bounce", power: 0.9, count: 3, range: 6 }],
+  }),
+  // The Mason: a mallet that thumps the ground.
+  weapon("masons_mallet", {
+    class: "sword",
+    attacks: [{ pattern: "strike", power: 1.2, radius: 1.2 }],
+  }),
+] as const;
+
 export const weapons = [
   ...playerWeapons,
+  ...callingWeapons,
   ...signatureWeapons,
   ...galeWeapons,
   ...meadowWeapons,
@@ -403,8 +445,21 @@ const accessory = <const Name extends string>(
     accessory: { effects: [effect] },
   });
 
+/** A calling weapon: its look is a recolor of another weapon (art waiting for Dotquill). */
+const callingWeaponItem = <const Name extends string>(name: Name, sprite: string) => ({
+  ...weaponItem(name, ["calling_weapon"]),
+  sprite,
+});
+
 export const combatItems = [
   weaponItem("twig_blade"),
+  callingWeaponItem("spanner_blade", "item.gale_cutlass@spanner"),
+  callingWeaponItem("arc_hammer", "item.stone_hammer@arc"),
+  callingWeaponItem("wayfarers_saber", "item.gale_cutlass@saber"),
+  callingWeaponItem("compass_bow", "item.gale_longbow@compass"),
+  callingWeaponItem("ranchers_crook", "item.bloom_staff@crook"),
+  callingWeaponItem("herding_sling", "item.reed_bow@herding"),
+  callingWeaponItem("masons_mallet", "item.stone_hammer@mallet"),
   weaponItem("brambleguard"),
   weaponItem("thistle_knives"),
   weaponItem("reed_bow"),
@@ -493,6 +548,85 @@ const GALE = { flag: "bloom.2" } as const;
 
 /** The four first weapons, made by hand at the Tool Bench (5.11), and the Gale ones (5.9). */
 export const combatRecipes = [
+  // The calling weapons (v0.7, 5.1): the rank, never the calling active (D-232).
+  ...(
+    [
+      [
+        "spanner_blade",
+        "station.tool_bench",
+        "calling.engineer",
+        3,
+        [input("item.iron_ingot", 3), input("item.copper_gear", 2), input("item.rope", 1)],
+        undefined,
+      ],
+      [
+        "arc_hammer",
+        "station.tool_bench",
+        "calling.engineer",
+        7,
+        [
+          input("item.steel_ingot", 3),
+          input("item.copper_capacitor", 1),
+          input("item.heartwood_log", 1),
+        ],
+        { placed: "te.charger", count: 1 },
+      ],
+      [
+        "wayfarers_saber",
+        "station.tool_bench",
+        "calling.wayfarer",
+        3,
+        [input("item.iron_ingot", 3), input("item.sail", 1), input("item.rope", 1)],
+        undefined,
+      ],
+      [
+        "compass_bow",
+        "station.tool_bench",
+        "calling.wayfarer",
+        7,
+        [
+          input("item.heartwood_planks", 4),
+          input("item.silk", 3),
+          input("item.skysilver_ingot", 1),
+        ],
+        undefined,
+      ],
+      [
+        "ranchers_crook",
+        "station.tool_bench",
+        "calling.rancher",
+        3,
+        [input("item.heartwood_planks", 3), input("item.wool", 3), input("item.iron_ingot", 1)],
+        undefined,
+      ],
+      [
+        "herding_sling",
+        "station.tool_bench",
+        "calling.rancher",
+        7,
+        [input("item.linen", 3), input("item.wool", 4), input("item.steel_ingot", 1)],
+        undefined,
+      ],
+      [
+        "masons_mallet",
+        "station.workbench",
+        "calling.mason",
+        3,
+        [input("item.cobblestone", 8), input("item.heartwood_planks", 2), input("item.rope", 1)],
+        undefined,
+      ],
+    ] as const
+  ).map(([name, station, calling, rank, inputs, also]) =>
+    defineRecipe({
+      id: `recipe.${name}`,
+      station,
+      inputs: [...inputs],
+      outputs: [{ item: `item.${name}`, count: 1 }],
+      timeSec: 4,
+      xp: SMITHING(6),
+      requires: also ? { all: [{ calling, rank }, also] } : { calling, rank },
+    }),
+  ),
   ...(
     [
       ["gale_cutlass", [input("item.iron_ingot", 3), input("item.sail", 1), input("item.rope", 2)]],

@@ -7,10 +7,12 @@ import type {
   TileEntities,
   TileEntity,
 } from "../world/tileEntities";
+import { carries } from "./callingTools";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
 import { addStack, type Slots } from "./inventory";
 import { addXp, chanceOf, factorOf, reaches, skillOf } from "./skills";
+import { fillRoom } from "./rooms";
 import type { Cell, GameReject, Player } from "./state";
 
 /**
@@ -413,11 +415,27 @@ function put(
   zone.putEntity(next);
 }
 
+/**
+ * The Chef's knife (v0.7, 5.1, D-245): carried, it works any station in the
+ * closed room its character stands in, however far across it.
+ */
+function knifeReaches(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): boolean {
+  if (!carries(draft, player, "knife")) return false;
+  const feet = {
+    x: Math.floor(player.body.x),
+    y: Math.floor(player.body.y),
+    z: Math.floor(player.body.h / 2),
+  };
+  if (feet.z !== cell.z) return false;
+  const room = fillRoom(draft, zone, feet);
+  return !room.open && room.tiles.some((tile) => tile.x === cell.x && tile.y === cell.y);
+}
+
 /** Checks that a station is in reach, free and, if it needs it, warm. */
 function ready(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Station | GameReject {
   const station = stationAt(zone, cell);
   if (!station) return "wrong_target";
-  if (!reaches(draft, player, cell)) return "too_far";
+  if (!reaches(draft, player, cell) && !knifeReaches(draft, player, zone, cell)) return "too_far";
   if (station.state.doneAtTick !== null) return "busy";
   if (station.cooking.needsHeat && !warm(zone, cell)) return "needs_heat";
   return station;

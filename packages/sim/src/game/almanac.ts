@@ -1,3 +1,4 @@
+import { ringBell } from "./ranch";
 import { wearBackpack } from "./storage";
 import { lanternShot } from "./lantern";
 import { slingShot } from "./sling";
@@ -458,6 +459,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   // The Ember Lantern's flame (5.12).
   if (use?.kind === "lantern" && zone) return lanternShot(draft, player, zone, use);
   // A treasure map is read on its island (D-186).
+  if (use?.kind === "calling_tool" && use.tool === "bell" && zone)
+    return ringBell(draft, player, zone);
   if (use?.kind === "treasure_map") return readMap(draft, player, slot, use.island);
   // A chart of a sky region is read: its islands show in the clouds (v0.5, 5.5).
   if (use?.kind === "chart") {

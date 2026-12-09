@@ -282,6 +282,11 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       r.id.endsWith("_by_hand") || /_(clean_grit|crystal)$/.test(r.id);
     // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
+      // The calling weapons wait for a calling's rank, which needs the third (v0.7, D-245).
+      if (r.requires && "calling" in r.requires) continue;
+      if (r.requires && "all" in r.requires && r.requires.all.some((one) => "calling" in one)) {
+        continue;
+      }
       if (r.id === "recipe.arc_caster" || r.id === "recipe.tesla_coil") {
         expect(r.requires, r.id).toEqual({ placed: "te.charger", count: 1 });
         continue;

@@ -77,4 +77,23 @@ describe("callings over messages", () => {
     expect(view?.ranks.find((one) => one.calling === "calling.mason")?.capstoneReady).toBe(true);
     expect(a.send("capstone", {})).toBe("capstone_used");
   });
+
+  test("the wrench turns a block with interact and the trowel swaps one with swap", async () => {
+    const rig = await Rig.of([BIG_LAWN, { block: "block.plank_stairs@n", from: [3, 2, 9] }], [], {
+      a: {
+        at: [2.5, 2.5],
+        items: [
+          { item: "item.wrench", count: 1 },
+          { item: "item.cobblestone", count: 1 },
+          { item: "item.trowel", count: 1 },
+        ],
+      },
+    });
+    const a = await rig.join("a");
+    expect(a.send("interact", { verb: "turn", x: 3, y: 2, z: 9 })).toBeUndefined();
+    expect(rig.block(3, 2, 9)).toBe("block.plank_stairs@e");
+    expect(a.send("swap", { slot: 1, x: 3, y: 2, z: 9 })).toBeUndefined();
+    expect(rig.block(3, 2, 9)).toBe("block.cobblestone");
+    expect(a.has("item.plank_stairs")).toBe(1);
+  });
 });

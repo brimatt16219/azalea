@@ -318,5 +318,9 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("festival" in condition) return festivalOn(draft, condition.festival);
   if ("islandRating" in condition) return draft.rating.stars >= condition.islandRating;
   if ("region" in condition) return draft.sky.region === condition.region;
+  // A calling's weapons need its rank, never the calling active (v0.7, D-232).
+  if ("calling" in condition) {
+    return (player?.callings?.ranks[condition.calling]?.rank ?? 0) >= condition.rank;
+  }
   return false;
 }

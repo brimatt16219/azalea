@@ -1,6 +1,7 @@
 import type { Draft } from "./draft";
 import { filterText } from "./home";
 import { addStacks, takeFromSlot } from "./inventory";
+import { statOf } from "./skills";
 import type { GameReject, Player } from "./state";
 
 /**
@@ -120,7 +121,9 @@ export function petsMorning(draft: Draft): void {
       }
     }
     if (!found) continue;
-    const count = draft.rng.int(found.min, found.max);
+    // The Rancher's keen noses: a little more of what was found, with no roll of its own.
+    const count =
+      draft.rng.int(found.min, found.max) + Math.floor(statOf(draft, player, ["petFinds"]).add);
     const stacks = draft.stacksOf(found.item, count);
     const added = addStacks(player.inventory, stacks, draft.lookups.item);
     draft.setPlayer({ ...player, inventory: added.slots });
