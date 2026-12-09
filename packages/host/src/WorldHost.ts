@@ -43,6 +43,7 @@ import {
   type RejectReason,
   type ServerMessage,
   type Vitals,
+  type GhostView,
   packStatuses,
 } from "@azalea/protocol";
 import {
@@ -55,6 +56,10 @@ import {
   createPlayer,
   createRng,
   filterText,
+  ghostMissing,
+  readBlueprint,
+  stateSource,
+  turnedSize,
   moveConfig,
   standsAt,
   stepGame,
@@ -98,7 +103,7 @@ import {
   type SavedCharacter,
   type WorldRest,
 } from "./save";
-import type { Storage } from "./storage";
+import { isBlueprintCode, type Storage } from "./storage";
 import type {
   SyncAnimal,
   SyncCreature,
@@ -1029,6 +1034,15 @@ export class WorldHost {
         ...(away ? { away } : {}),
       },
     });
+    // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
+    this.options.transport.send(request.sessionId, {
+      type: "ghosts",
+      payload: { list: this.ghostsView() },
+    });
+    this.options.transport.send(request.sessionId, {
+      type: "blueprints",
+      payload: { list: (player.blueprints ?? []).map((one) => ({ ...one })) },
+    });
     // What the crates paid while this character was away, now in their wallet (6.9).
     if (owed) {
       this.options.transport.send(request.sessionId, {
@@ -1192,6 +1206,9 @@ export class WorldHost {
       bindings: keepKnownBindings(saved.bindings),
       combatMode: saved.combatMode ?? "auto",
       mapPins: (saved.mapPins ?? []).slice(0, balance.pins.mine),
+      ...(saved.blueprints?.length
+        ? { blueprints: saved.blueprints.slice(0, balance.blueprints.perCharacter) }
+        : {}),
       // A villager who is no longer in the game is forgotten.
       friendship: byVillager(saved.friendship),
       chains: byVillager(saved.chains),
@@ -1238,6 +1255,7 @@ export class WorldHost {
       bindings: player.bindings,
       combatMode: player.combatMode,
       mapPins: player.mapPins,
+      ...(player.blueprints?.length ? { blueprints: player.blueprints } : {}),
       ...(player.backpackCards ? { backpackCards: player.backpackCards } : {}),
       friendship: player.friendship,
       chains: player.chains,
@@ -1272,6 +1290,36 @@ export class WorldHost {
 
   private broadcast(message: ServerMessage): void {
     for (const sessionId of this.sessions.keys()) this.options.transport.send(sessionId, message);
+  }
+
+  /** The world's ghosts as clients see them, with the cells each still needs (v0.6, 6.7). */
+  private ghostsView(): GhostView[] {
+    return (this.game.ghosts ?? []).map((ghost) => {
+      const zone = this.game.zones[ghost.zone];
+      const missing = zone ? ghostMissing(stateSource(zone, LOOKUPS.blockTable), ghost) : [];
+      const [w, d] = turnedSize(ghost.data, ghost.turn);
+      return {
+        id: ghost.id,
+        name: ghost.name,
+        code: ghost.code,
+        by: ghost.by,
+        x: ghost.at.x,
+        y: ghost.at.y,
+        z: ghost.at.z,
+        turn: ghost.turn,
+        size: [w, d, ghost.data.size[2]],
+        filled: ghost.filled === true,
+        missing: missing.map(
+          (cell) =>
+            [cell.x, cell.y, cell.z, cell.te ?? cell.block ?? ""] as [
+              number,
+              number,
+              number,
+              string,
+            ],
+        ),
+      };
+    });
   }
 
   /** Sends a message to everyone whose player stands in a zone. */
@@ -1359,6 +1407,9 @@ export class WorldHost {
     let projectOpened: string | null = null;
     let ordersChanged = false;
     let pinsChanged = false;
+    let ghostsChanged = false;
+    /** Characters whose own blueprint list changed. */
+    const ownBlueprints = new Set<string>();
     /** Characters whose own pins changed. */
     const mapPins = new Set<string>();
     let jobsChanged = false;
@@ -1785,6 +1836,12 @@ export class WorldHost {
         case "pins":
           pinsChanged = true;
           break;
+        case "ghosts":
+          ghostsChanged = true;
+          break;
+        case "blueprints":
+          ownBlueprints.add(event.profileId);
+          break;
         case "mapPins":
           mapPins.add(event.profileId);
           break;
@@ -2170,6 +2227,15 @@ export class WorldHost {
     }
     if (pinsChanged)
       this.broadcast({ type: "pins", payload: { shared: pinsView(this.game.pins) } });
+    if (ghostsChanged) this.broadcast({ type: "ghosts", payload: { list: this.ghostsView() } });
+    for (const profileId of ownBlueprints) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "blueprints",
+        payload: { list: (player.blueprints ?? []).map((one) => ({ ...one })) },
+      });
+    }
     for (const profileId of mapPins) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -2637,6 +2703,71 @@ export class WorldHost {
         const { seq, cart, stops } = message.payload;
         const plain = stops.map(({ n, ...stop }) => (n === undefined ? stop : { ...stop, n }));
         act({ type: "schedule", profileId, cart, stops: plain }, seq);
+        return;
+      }
+      case "blueprintSave": {
+        const { seq, x, y, z, x2, y2, height, name } = message.payload;
+        const player = this.game.players.get(profileId);
+        if (!player) return;
+        if ((player.blueprints ?? []).length >= balance.blueprints.perCharacter) {
+          return this.refuse(sessionId, "blueprint_limit", seq);
+        }
+        const zone = this.game.zones[player.zoneId];
+        if (!zone) return this.refuse(sessionId, "wrong_target", seq);
+        const data = readBlueprint(
+          stateSource(zone, LOOKUPS.blockTable),
+          { x, y, z },
+          { x: x2, y: y2 },
+          height,
+          balance.blueprints,
+        );
+        if (data === "blueprint_too_big") return this.refuse(sessionId, data, seq);
+        const cut = [...cleanChat(name)].slice(0, balance.blueprints.nameLength).join("");
+        const named = (this.game.filter ? filterText(cut) : cut) || "Blueprint";
+        this.options.storage.saveBlueprint(profileId, named, data).then(
+          (code) => {
+            act({ type: "blueprintKeep", profileId, code, name: named }, seq);
+            this.send(this.sessionOf.get(profileId), {
+              type: "blueprint",
+              payload: { code, name: named },
+            });
+          },
+          () => this.refuse(sessionId, "busy", seq),
+        );
+        return;
+      }
+      case "blueprintPlace": {
+        const { seq, code, turn, ...at } = message.payload;
+        const upper = code.trim().toUpperCase();
+        if (!isBlueprintCode(upper)) return this.refuse(sessionId, "unknown_code", seq);
+        this.options.storage.loadBlueprint(upper).then(
+          (found) => {
+            if (!found) return this.refuse(sessionId, "unknown_code", seq);
+            act(
+              {
+                type: "ghostPlace",
+                profileId,
+                code: upper,
+                name: found.name,
+                at,
+                turn: turn as 0 | 1 | 2 | 3,
+                data: found.data,
+              },
+              seq,
+            );
+          },
+          () => this.refuse(sessionId, "busy", seq),
+        );
+        return;
+      }
+      case "blueprintRemove": {
+        const { seq, id } = message.payload;
+        act({ type: "ghostRemove", profileId, id }, seq);
+        return;
+      }
+      case "blueprintForget": {
+        const { seq, code } = message.payload;
+        act({ type: "blueprintForget", profileId, code }, seq);
         return;
       }
       case "stationName": {

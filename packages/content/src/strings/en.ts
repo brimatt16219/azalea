@@ -5625,16 +5625,19 @@ export const en = {
   "item.station.desc": "A stop on a line. A train with a schedule halts here.",
   "te.station.name": "Station",
   "item.charging_station.name": "Charging station",
-  "item.charging_station.desc": "A station on the Spark network. Tops up a Spark engine while it waits.",
+  "item.charging_station.desc":
+    "A station on the Spark network. Tops up a Spark engine while it waits.",
   "te.charging_station.name": "Charging station",
   "item.rail_signal.name": "Rail signal",
-  "item.rail_signal.desc": "Set beside track. A scheduled train waits while the stretch ahead holds another cart.",
+  "item.rail_signal.desc":
+    "Set beside track. A scheduled train waits while the stretch ahead holds another cart.",
   "te.rail_signal.name": "Rail signal",
   "item.station_driver.name": "Station driver",
   "item.station_driver.desc": "Sends the train at the station beside it on when its signal rises.",
   "te.station_driver.name": "Station driver",
   "item.spark_engine_cart.name": "Spark engine",
-  "item.spark_engine_cart.desc": "An engine with a battery. Give it a schedule and it runs the line by itself.",
+  "item.spark_engine_cart.desc":
+    "An engine with a battery. Give it a schedule and it runs the line by itself.",
   "item.probe.name": "Probe",
   "item.probe.desc": "Use it on a signal piece to read every value on its network.",
   "item.extractor.name": "Extractor",
@@ -5783,6 +5786,9 @@ export const en = {
   "refuse.cardFull": "Every card slot is taken.",
   "refuse.wrongCard": "That card does not go in here.",
   "refuse.noStation": "A stop needs a station there.",
+  "refuse.blueprintTooBig": "That box is too big for one blueprint.",
+  "refuse.blueprintLimit": "No room for another. Forget one first.",
+  "refuse.unknownCode": "No blueprint has that code.",
   "item.cactus_pear.name": "Cactus pear",
   "item.cactus_pear.desc":
     "A sweet pink fruit from Dune Atoll's prickly bushes. Grows faster in the Trade Winds.",

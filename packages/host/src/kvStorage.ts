@@ -1,3 +1,5 @@
+import type { BlueprintData } from "@azalea/sim";
+import { blueprintCode, type Storage, type StoredBlueprint } from "./storage";
 import { chunkKey, type TileEntity } from "@azalea/sim";
 import type {
   ChatLine,
@@ -7,7 +9,6 @@ import type {
   SavedTileEntity,
   WorldSave,
 } from "./save";
-import type { Storage } from "./storage";
 
 // Both are in browsers and in Node; the host's own types name neither.
 declare function structuredClone<T>(value: T): T;
@@ -141,6 +142,21 @@ export class KvStorage implements Storage {
     return lines.slice(-limit);
   }
 
+  /** An offline world keeps its blueprints on the device until it is uploaded (6.10). */
+  async saveBlueprint(owner: string, name: string, data: BlueprintData): Promise<string> {
+    for (;;) {
+      const code = blueprintCode(randomBelow);
+      if (await this.kv.get(`blueprint|${code}`)) continue;
+      await this.kv.write([[`blueprint|${code}`, { owner, name, data }]], []);
+      return code;
+    }
+  }
+
+  async loadBlueprint(code: string): Promise<StoredBlueprint | null> {
+    const found = (await this.kv.get(`blueprint|${code}`)) as StoredBlueprint | undefined;
+    return found ? { name: found.name, data: found.data } : null;
+  }
+
   /**
    * A world and one character in the shape a server load reads (call 46), to
    * upload: chunk bytes as base64 and tile entities by chunk.
@@ -188,4 +204,14 @@ export class KvStorage implements Storage {
       ],
     );
   }
+}
+
+/** A random whole number below a bound, from the platform's crypto (not the world's dice). */
+function randomBelow(bound: number): number {
+  const one = new Uint32Array(1);
+  const { crypto } = globalThis as unknown as {
+    crypto: { getRandomValues(array: Uint32Array): Uint32Array };
+  };
+  crypto.getRandomValues(one);
+  return (one[0] ?? 0) % bound;
 }

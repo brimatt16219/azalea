@@ -1,3 +1,4 @@
+import type { Ghost } from "./blueprints";
 import type { BlockDef, ComponentDef, CookNeed, LootTable, TileEntityDef } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
 import { moveConfig, settleBody, type MoveConfig } from "../movement";
@@ -814,6 +815,8 @@ export class Draft {
   islands: GameState["islands"];
   drifting: GameState["drifting"];
   pins: GameState["pins"];
+  /** Blueprints placed as ghosts (v0.6, 6.7). */
+  ghosts: readonly Ghost[];
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -878,6 +881,7 @@ export class Draft {
     this.islands = base.islands;
     this.drifting = base.drifting;
     this.pins = base.pins;
+    this.ghosts = base.ghosts ?? [];
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -1091,6 +1095,7 @@ export class Draft {
       islands: this.islands,
       drifting: this.drifting,
       pins: this.pins,
+      ...(this.ghosts.length > 0 ? { ghosts: this.ghosts } : {}),
     };
   }
 }

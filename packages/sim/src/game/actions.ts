@@ -1,3 +1,4 @@
+import { forgetBlueprint, keepBlueprint, placeGhost, removeGhost } from "./blueprints";
 import { nameStation, setSchedule } from "./rails";
 import { flipSignal, isFlippable, probe, setSignal } from "./signals";
 import { setCrafterRecipe } from "./arms";
@@ -1437,6 +1438,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "blueprintKeep":
+      return keepBlueprint(draft, player, action);
+    case "blueprintForget":
+      return forgetBlueprint(draft, player, action.code);
+    case "ghostPlace":
+      return placeGhost(draft, player, action);
+    case "ghostRemove":
+      return removeGhost(draft, action.id);
     case "schedule":
       return setSchedule(draft, player, zone, action.cart, action.stops);
     case "stationName":

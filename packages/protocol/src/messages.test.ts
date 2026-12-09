@@ -111,6 +111,10 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
   schedule: { seq: 22, cart: 1, stops: [{ ...cell, wait: "seconds", n: 5 }] },
   stationName: { seq: 22, ...cell, name: "Mill" },
+  blueprintSave: { seq: 22, ...cell, x2: 4, y2: 5, height: 3, name: "Mill" },
+  blueprintPlace: { seq: 22, ...cell, code: "ABCDEFGH", turn: 1 },
+  blueprintRemove: { seq: 22, id: 1 },
+  blueprintForget: { seq: 22, code: "ABCDEFGH" },
   boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
   eddy: { seq: 24, op: "start", depth: 3 },
   setHeading: { seq: 25, x: 2, y: 3, z: 9, region: "region.trade_winds" },
@@ -119,9 +123,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 73 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 77 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(75);
+    expect(types).toHaveLength(79);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -594,6 +598,25 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   projects: { projects: welcome.projects, opened: "project.town_hearth" },
   orders: { list: welcome.orders },
   pins: { mine: [] },
+  blueprint: { code: "ABCDEFGH", name: "Mill" },
+  blueprints: { list: [{ code: "ABCDEFGH", name: "Mill" }] },
+  ghosts: {
+    list: [
+      {
+        id: 1,
+        name: "Mill",
+        code: "ABCDEFGH",
+        by: "a",
+        x: 2,
+        y: 3,
+        z: 9,
+        turn: 0,
+        size: [4, 2, 2],
+        filled: false,
+        missing: [[2, 3, 9, "block.cobblestone"]],
+      },
+    ],
+  },
   festival: { festival: welcome.festival },
   festivalResult: {
     festival: "festival.sprout_day",
@@ -968,8 +991,11 @@ describe("refusal reasons (7.4)", () => {
       "card_full",
       "wrong_card",
       "no_station",
+      "blueprint_too_big",
+      "blueprint_limit",
+      "unknown_code",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(82);
+    expect(RejectReasonSchema.options).toHaveLength(85);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1006,8 +1032,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 78", () => {
-  expect(PROTOCOL_VERSION).toBe(78);
+test("the protocol is at version 79", () => {
+  expect(PROTOCOL_VERSION).toBe(79);
 });
 
 describe("bindings (12)", () => {
