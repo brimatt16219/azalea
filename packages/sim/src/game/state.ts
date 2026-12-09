@@ -442,6 +442,8 @@ export interface Animal {
   readonly madeDay: number;
   /** A product waiting to be picked up. */
   readonly ready: ItemStack | null;
+  /** The Rancher's capstone: its next 6:00 makes its product with three stars (v0.7, 6.1). */
+  readonly golden?: true;
   /** What the last petting does to its affection the next morning: the petter's Husbandry (6.10). */
   readonly pettedMul?: number;
   /** The tick of its next step around the barn. */
@@ -944,6 +946,8 @@ export interface CallingsState {
   readonly ranks: Readonly<Record<string, CallingRank>>;
   /** The Mason's blocks placed at home today, for the day's cap (5.1). */
   readonly placed?: { readonly day: number; readonly blocks: number };
+  /** The Arcanist's capstone: the next infusion started has instability 0 (6.1, row 7). */
+  readonly steady?: true;
 }
 
 /** One calling's rank, the XP toward the next, and the day its capstone was last used. */
@@ -1671,6 +1675,14 @@ export type GameAction =
     }
   /** Takes up a calling at a Calling Stone (v0.7, 6.1). */
   | ({ readonly type: "calling"; readonly profileId: string; readonly calling: string } & Cell)
+  /** Uses the active calling's capstone, with a cell for those that act on one (v0.7, 6.1). */
+  | {
+      readonly type: "capstone";
+      readonly profileId: string;
+      readonly x?: number;
+      readonly y?: number;
+      readonly z?: number;
+    }
   /** Claims the open step of a villager's story (v0.4, 6.4). */
   | { readonly type: "claimChain"; readonly profileId: string; readonly villager: string }
   /** Plays a villager's heart scene again from the start (6.3). */

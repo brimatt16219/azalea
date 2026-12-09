@@ -1479,6 +1479,8 @@ export const clientMessages = {
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
   /** Takes up a calling at the Calling Stone in a cell (v0.7, 6.1). */
   calling: z.strictObject({ seq, ...cell, calling: CallingIdSchema }),
+  /** Uses the active calling's capstone, at a cell for overdrive and raise (v0.7, 6.1). */
+  capstone: z.strictObject({ seq, at: CellSchema.optional() }),
   /** A name for the pet. The host cleans, cuts and filters it. */
   petName: z.strictObject({ seq, name: z.string().max(64) }),
   /** Opens the pup's bag like a chest (5.9). */
@@ -1599,6 +1601,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   eddy: "action",
   petAdopt: "action",
   calling: "action",
+  capstone: "action",
   petName: "action",
   petOpen: "action",
   dev: "action",

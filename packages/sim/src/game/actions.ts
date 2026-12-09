@@ -25,6 +25,7 @@ import { standsOnPole, stringWire } from "./spark";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
+import { useCapstone } from "./capstones";
 import { chooseCalling, devCallings, masonPlaced } from "./callings";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
@@ -1527,6 +1528,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "calling":
       if (!isCell(action)) return "wrong_target";
       return chooseCalling(draft, player, zone, action);
+    case "capstone":
+      return useCapstone(draft, player, action);
     case "petName":
       return namePet(draft, player, action.name);
     case "petOpen":

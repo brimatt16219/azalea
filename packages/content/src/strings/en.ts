@@ -3280,6 +3280,7 @@ export const en = {
   "te.project_site.name": "Project Site",
   "modifier.refreshed.name": "Refreshed",
   "modifier.feast.name": "Well Fed",
+  "modifier.shared_heart.name": "Shared Heart",
   "weapon.ledger.name": "Ledger",
   "weapon.ledger.desc": "Tally's ledger. Its coins circle round and bump whatever comes close.",
   "project.town_hearth.name": "Town Hearth",
@@ -6605,6 +6606,8 @@ export const en = {
   "quest.canopy.three_hats.name": "Three hats",
   "quest.canopy.three_hats.text":
     "Try a third calling. A calling behind the others catches up twice as fast.",
+  "quest.canopy.a_capstone.name": "A calling's best",
+  "quest.canopy.a_capstone.text": "Use a calling's capstone. It comes at rank 8, once a day.",
   "calling.engineer.name": "Engineer",
   "calling.engineer.desc": "Machines, networks and carts. Grows with Engineering.",
   "calling.engineer.title": "Master Engineer",
@@ -6655,7 +6658,7 @@ export const en = {
   "calling.perk.cozy_kits": "A house kit you set down adds a little comfort.",
   "calling.capstone.overdrive.name": "Overdrive",
   "calling.capstone.overdrive.text":
-    "A Torque or Spark network you touch runs half again as fast for 5 minutes.",
+    "A Torque or Spark network you touch runs half again as fast for 2 hours.",
   "calling.capstone.bloom_shower.name": "Bloom shower",
   "calling.capstone.bloom_shower.text": "Every crop and flower at home grows one stage.",
   "calling.capstone.steady_hands.name": "Steady hands",

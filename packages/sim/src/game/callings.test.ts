@@ -7,8 +7,8 @@ import type { CallingsState, GameEvent } from "./state";
 
 /**
  * Callings (docs/28-milestone-v0.7-spec.md, 5.1 and 6.1, D-231),
- * acceptance 298, 299 and 301. The capstones (300) and the Mason's trowel
- * and raise (302) come with row 0b.
+ * acceptance 298, 299 and 301. The capstones (300) are in capstones.test.ts;
+ * the Mason's trowel (302) comes with row 0c.
  */
 
 const STONE = { def: "te.calling_stone", at: [2, 1, 9] as const };

@@ -221,6 +221,31 @@ describe("stars, healing and buff time (6.7, acceptance test 118)", () => {
     expect(skilled?.heal).toBe(Math.round(base * (1 + cooking.healPerStar * s) * 1.18));
   });
 
+  test("the Chef's perks: slow simmer lengthens buffs, plating adds a star now and then (v0.7, 5.1)", () => {
+    const chef = (rank: number, seed: number) => {
+      const world = World.of([LAWN], [], { seed }).join("a", 1.5, 1.5);
+      world.patch("a", {
+        callings: { active: "calling.chef", ranks: { "calling.chef": { rank, xp: 0 } } },
+      });
+      const draft = draftOf(world);
+      const def = componentOf(defs.tileEntityDef("te.skillet"), "cooking");
+      if (!def) throw new Error("no skillet");
+      return numbers(
+        planDish(draft, world.player("a"), def, ingredients(draft, [one("item.button_cap")])).dish,
+      );
+    };
+    // Rank 1 has no perk: the plain numbers.
+    expect(chef(1, 1)?.stars).toBe(0);
+    expect(chef(1, 1)?.buffs[0]?.sec).toBeCloseTo(cooking.buffSec);
+    // At rank 4 a dish of no stars lasts 15 percent longer, and some seeds give a star.
+    const seeds = Array.from({ length: 40 }, (_, i) => chef(4, i + 1));
+    const plain = seeds.filter((dish) => dish?.stars === 0);
+    expect(plain[0]?.buffs[0]?.sec).toBeCloseTo(cooking.buffSec * 1.15);
+    const starred = seeds.filter((dish) => dish?.stars === 1).length;
+    expect(starred).toBeGreaterThan(0);
+    expect(starred).toBeLessThan(15);
+  });
+
   test("a cook's level lifts a mix of 1 and 2 stars to 2, and never past 3", () => {
     expect(cook(1, [1, 2])?.stars).toBe(1);
     expect(cook(10, [1, 2])?.stars).toBe(2);
