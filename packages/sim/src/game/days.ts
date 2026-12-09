@@ -21,6 +21,7 @@ import { petsMorning } from "./pets";
 import { rainFall, weatherMachines } from "./machines";
 import { seasonOf } from "./skills";
 import { solveAllSpark } from "./spark";
+import { solveAllNectar, thunderHour } from "./nectar";
 import { solveAllTorque, windFor } from "./torque";
 import { HOME_ZONE } from "@azalea/content";
 import type { CatchUpSummary, Cell, Player } from "./state";
@@ -193,6 +194,9 @@ export function morning(draft: Draft, woozy: boolean): void {
   solveAllTorque(draft, (node) => node.drive === "sails");
   // Solar panels and the Storm Engine see the new day's weather (v0.6, 6.1, 5.6).
   solveAllSpark(draft, (node) => node.drive === "sun" || node.drive === "storm");
+  // Magic flowers see the new day's weather and wind, and a Thunderbell the rain (v0.7, 6.2).
+  thunderHour(draft);
+  solveAllNectar(draft);
   // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
   fieldsMorning(draft);
   // The crates sell, and the dip starts again (6.9).
@@ -243,6 +247,11 @@ export function advanceClock(draft: Draft): void {
   if (hour) festivalHour(draft);
   // Solar panels follow the hour (v0.6, 6.1).
   if (hour) solveAllSpark(draft, (node) => node.drive === "sun");
+  // And magic flowers, by day and by night, and a Thunderbell in rain (v0.7, 6.2).
+  if (hour) {
+    thunderHour(draft);
+    solveAllNectar(draft);
+  }
 }
 
 // Catch-up (6.3)

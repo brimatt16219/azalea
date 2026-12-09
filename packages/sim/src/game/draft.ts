@@ -75,6 +75,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "duct",
   "pump",
   "arm",
+  // Nectar: stores fill and empty, flowers burn and eat, the Purifying Daisy turns (v0.7, 6.2).
+  "nectar",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

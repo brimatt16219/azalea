@@ -646,6 +646,20 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Spark (v0.6): a piece's share and a connector's wires (6.1, 6.2).
       ...(spark ? { spark: { share: Math.min(1, Math.max(0, spark.share)) } } : {}),
       ...(wires?.length ? { wires: wires.map(({ x, y, z }) => ({ x, y, z })) } : {}),
+      // Nectar (v0.7): a piece's share, a flower's output and a spreader's target (6.2).
+      ...(entity.state.nectar
+        ? {
+            nectar: {
+              share: Math.min(1, Math.max(0, entity.state.nectar.share)),
+              ...(entity.state.nectar.gives !== undefined
+                ? { gives: Math.round(Math.max(0, entity.state.nectar.gives) * 100) / 100 }
+                : {}),
+            },
+          }
+        : {}),
+      ...(entity.state.bound
+        ? { bound: { x: entity.state.bound.x, y: entity.state.bound.y, z: entity.state.bound.z } }
+        : {}),
       // A multiblock other than the Foundry while it stands (v0.6, 5.6).
       ...(entity.state.formed ? { formed: true as const } : {}),
       // A machine's cards and sides (v0.6, 6.3), for its screen.
@@ -2619,6 +2633,11 @@ export class WorldHost {
       case "wire": {
         const { from, to, seq } = message.payload;
         act({ type: "wire", profileId, from, to }, seq);
+        return;
+      }
+      case "bind": {
+        const { from, to, seq } = message.payload;
+        act({ type: "bind", profileId, from, to }, seq);
         return;
       }
       case "card": {

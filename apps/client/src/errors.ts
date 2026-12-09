@@ -107,6 +107,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   unknown_code: "refuse.unknownCode",
   same: "refuse.same",
   capstone_used: "refuse.capstoneUsed",
+  no_nectar: "refuse.noNectar",
   left: "error.generic",
   lost: "error.offline",
 };

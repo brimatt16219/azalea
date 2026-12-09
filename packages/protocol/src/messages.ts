@@ -171,6 +171,8 @@ export const RejectReasonSchema = z.enum([
   // v0.7 callings
   "same",
   "capstone_used",
+  // v0.7 Florabinding
+  "no_nectar",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -954,6 +956,15 @@ export const PublicTileEntitySchema = z.strictObject({
     store: z.strictObject({ stored: z.number().min(0), rate: z.number() }).optional(),
     /** The share of Spark a piece has, 0 to 1 (v0.6, 6.1). */
     spark: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
+    /**
+     * A Nectar piece (v0.7, 6.2): its share, and what a generating flower
+     * gives now after crowding, in Nectar a second.
+     */
+    nectar: z
+      .strictObject({ share: z.number().min(0).max(1), gives: z.number().min(0).optional() })
+      .optional(),
+    /** A spreader's target, set with the Tending Wand. */
+    bound: z.strictObject(cell).optional(),
     /** A connector's wires: the connectors they run to (6.2). */
     wires: z.array(z.strictObject(cell)).max(balance.spark.wiresPerConnector).optional(),
     /** A machine's upgrade cards (v0.6, 6.3). */
@@ -1219,6 +1230,8 @@ export const clientMessages = {
   }),
   /** A wire strung between two connectors with the spool in hand, or cut (v0.6, 6.2). */
   wire: z.strictObject({ seq, from: CellSchema, to: CellSchema }),
+  /** A spreader bound to a pool, a spreader or a flower with the Tending Wand, or freed (v0.7, 6.2). */
+  bind: z.strictObject({ seq, from: CellSchema, to: CellSchema }),
   /**
    * Puts a card from bag slot `slot` into a chest in reach (with a cell) or the
    * worn backpack, or takes the card in card slot `slot` out (v0.6, call 45).
@@ -1553,6 +1566,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   claimQuest: "action",
   pinQuest: "action",
   wire: "action",
+  bind: "action",
   sides: "action",
   ductPriority: "action",
   crafterSet: "action",

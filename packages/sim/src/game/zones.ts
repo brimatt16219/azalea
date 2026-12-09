@@ -7,6 +7,7 @@ import { closeContainer } from "./actions";
 import { catchUpZone } from "./days";
 import { landEmpty } from "./sky";
 import { endRun, withoutBoons } from "./eddy";
+import { solveNectar } from "./nectar";
 import type { Draft, ZoneDraft } from "./draft";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -50,6 +51,8 @@ export function thaw(draft: Draft, zoneId: string): void {
   else if (gap > 0) zone.pushLater(gap, true);
   zone.pausedAt = undefined;
   zone.dirty = true;
+  // Its Nectar is read again from the events the gap pushed later (v0.7, 6.2).
+  solveNectar(draft, zone);
 }
 
 /** Where a link in this cell leads, if it leads anywhere. */
