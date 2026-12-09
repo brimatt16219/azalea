@@ -47,7 +47,9 @@ export function paceOf(effects: readonly Effect[]): Pace {
       (sum, effect) => (effect.stat === stat && effect.op === "add" ? sum + effect.value : sum),
       0,
     );
-  const glide = added("glide");
+  // A Wayfarer's glide reaches a tile further, only with a glide to lengthen (v0.7, 5.1).
+  const cloak = added("glide");
+  const glide = cloak > 0 ? cloak + added("glideReach") : 0;
   const glideDrop = added("glideDrop");
   const stepUp = added("stepUp");
   return {

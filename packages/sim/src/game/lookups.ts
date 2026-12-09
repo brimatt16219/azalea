@@ -7,6 +7,7 @@ import type {
   FestivalDef,
   AnimalDef,
   PetDef,
+  CallingDef,
   FishDef,
   LicenseDef,
   ServiceDef,
@@ -66,6 +67,7 @@ export interface GameContent {
   readonly services?: readonly ServiceDef[];
   readonly animals?: readonly AnimalDef[];
   readonly pets?: readonly PetDef[];
+  readonly callings?: readonly CallingDef[];
   readonly festivals?: readonly FestivalDef[];
   readonly caravans?: readonly CaravanDef[];
   readonly regions?: readonly SkyRegionDef[];
@@ -127,6 +129,9 @@ export interface GameLookups extends ZoneLookups {
   /** Barn animals and pets (5.9). */
   animal(id: string): AnimalDef | undefined;
   pet(id: string): PetDef | undefined;
+  /** The callings (v0.7, 5.1), in the order they are defined. */
+  readonly callings: readonly CallingDef[];
+  calling(id: string): CallingDef | undefined;
   /** Festivals and the sky caravan (5.4, 5.14). */
   readonly festivals: readonly FestivalDef[];
   readonly caravans: readonly CaravanDef[];
@@ -266,6 +271,8 @@ export function gameLookups(content: GameContent): GameLookups {
     service: (id) => (content.services ?? []).find((def) => def.id === id),
     animal: (id) => (content.animals ?? []).find((def) => def.id === id),
     pet: (id) => (content.pets ?? []).find((def) => def.id === id),
+    callings: content.callings ?? [],
+    calling: (id) => (content.callings ?? []).find((def) => def.id === id),
     festivals: content.festivals ?? [],
     caravans: content.caravans ?? [],
     regions: content.regions ?? [],

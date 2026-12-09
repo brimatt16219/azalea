@@ -1,0 +1,60 @@
+import { HOME_ZONE } from "@azalea/content";
+import { BIG_LAWN } from "@azalea/sim/testing";
+import { describe, expect, test } from "vitest";
+import { Rig } from "./testing/rig";
+
+/**
+ * Callings over real messages (docs/28-milestone-v0.7-spec.md, 5.1 and 6.1):
+ * a calling chosen at a Calling Stone, the view only its character is sent,
+ * the ranks kept across a restart and the `callings` dev preset. The rules
+ * are tested in packages/sim (acceptance 298, 299 and 301).
+ */
+
+const STONE = { x: 2, y: 1, z: 9 };
+
+describe("callings over messages", () => {
+  test("a calling is chosen at a stone, told to its character alone and kept across sessions", async () => {
+    const rig = await Rig.of([BIG_LAWN], [{ def: "te.calling_stone", at: [2, 1, 9] }], {
+      a: { at: [2.5, 2.5] },
+      b: { at: [4.5, 2.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.got("welcome")[0]?.callings).toEqual({ active: null, ranks: [] });
+
+    expect(a.send("calling", { ...STONE, calling: "calling.engineer" })).toBeUndefined();
+    expect(a.got("callings").at(-1)).toEqual({
+      active: "calling.engineer",
+      ranks: [{ calling: "calling.engineer", rank: 1, xp: 0, next: 150, capstoneReady: false }],
+      rankUp: null,
+    });
+    expect(b.got("callings")).toEqual([]);
+    expect(a.has("item.wrench")).toBe(1);
+    expect(a.send("calling", { ...STONE, calling: "calling.engineer" })).toBe("same");
+
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome")[0]?.callings.active).toBe("calling.engineer");
+    expect(back.got("welcome")[0]?.callings.ranks).toHaveLength(1);
+  });
+
+  test("the callings preset wakes the stones and readies three capstones", async () => {
+    const rig = await Rig.starter({ ada: { at: [2.5, 4.5] } });
+    await rig.allowDevTools();
+    const ada = await rig.join("ada");
+    expect(ada.send("dev", { do: "kit", kit: "callings" })).toBeUndefined();
+    const view = ada.got("callings").at(-1);
+    expect(view?.active).toBe("calling.engineer");
+    expect(view?.ranks.map((one) => [one.calling, one.rank, one.capstoneReady])).toEqual([
+      ["calling.engineer", 8, true],
+      ["calling.mason", 8, true],
+      ["calling.wayfarer", 8, true],
+    ]);
+    expect(ada.has("item.trowel")).toBe(1);
+    const stones = [...(rig.host.state.zones[HOME_ZONE]?.tileEntities.values() ?? [])].filter(
+      (one) => one.def === "te.calling_stone",
+    );
+    expect(stones).toHaveLength(3);
+    expect(stones.every((one) => one.state.fixture?.look === "awake")).toBe(true);
+  });
+});

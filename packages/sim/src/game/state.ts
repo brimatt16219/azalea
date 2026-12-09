@@ -932,6 +932,25 @@ export interface Player {
   readonly petAt: { readonly x: number; readonly y: number; readonly h: number } | null;
   /** True while the pup's bag is open in place of a chest. Never saved. */
   readonly petOpen: boolean;
+  /** v0.7: the callings tried, each with its rank, and the one active (5.1). Saved. Absent is none. */
+  readonly callings?: CallingsState;
+}
+
+/** A character's callings (v0.7, 5.1, 6.1). */
+export interface CallingsState {
+  /** The calling that earns XP and whose perks count, or null before the first is chosen. */
+  readonly active: string | null;
+  /** Every calling ever chosen, by id. */
+  readonly ranks: Readonly<Record<string, CallingRank>>;
+  /** The Mason's blocks placed at home today, for the day's cap (5.1). */
+  readonly placed?: { readonly day: number; readonly blocks: number };
+}
+
+/** One calling's rank, the XP toward the next, and the day its capstone was last used. */
+export interface CallingRank {
+  readonly rank: number;
+  readonly xp: number;
+  readonly capstoneDay?: number;
 }
 
 /**
@@ -1643,6 +1662,15 @@ export type GameAction =
    */
   | { readonly type: "devGive"; readonly profileId: string; readonly items: readonly ItemStack[] }
   | { readonly type: "devPels"; readonly profileId: string; readonly pels: number }
+  /** Dev tools only: callings straight to a rank, each given its tool (v0.7, section 8). */
+  | {
+      readonly type: "devCallings";
+      readonly profileId: string;
+      readonly callings: readonly string[];
+      readonly rank: number;
+    }
+  /** Takes up a calling at a Calling Stone (v0.7, 6.1). */
+  | ({ readonly type: "calling"; readonly profileId: string; readonly calling: string } & Cell)
   /** Claims the open step of a villager's story (v0.4, 6.4). */
   | { readonly type: "claimChain"; readonly profileId: string; readonly villager: string }
   /** Plays a villager's heart scene again from the start (6.3). */
@@ -1773,7 +1801,12 @@ export type GameReject =
   /** A schedule's stop where no station stands (v0.6, 5.7). */
   | "no_station"
   /** Too many blueprints kept or ghosts placed (v0.6, 6.7). */
-  | "blueprint_limit";
+  | "blueprint_limit"
+  // v0.7 callings (7.4)
+  /** The calling chosen is the one already active. */
+  | "same"
+  /** A capstone already used today (6.1). */
+  | "capstone_used";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2263,6 +2296,12 @@ export type GameEvent =
       readonly profileId: string;
       readonly milestone: string;
       readonly merit: number;
+    }
+  /** A character's callings changed (v0.7, 6.1): sent to them alone, with a rank reached. */
+  | {
+      readonly type: "callings";
+      readonly profileId: string;
+      readonly rankUp?: { readonly calling: string; readonly rank: number };
     }
   /** A character's locker changed, or they opened one (3.1): sent to them alone. */
   | { readonly type: "locker"; readonly profileId: string }

@@ -23,6 +23,7 @@ export { windFor, windOf } from "./game/torque";
 export { arriveDayOf, sailArea, sailDays } from "./game/sailing";
 export { buildIslandZone, completionOf, type Completion } from "./game/sky";
 export { EDDY_RUN, depthCap, maxDepth } from "./game/eddy";
+export { callingsOf, highestRank, perkEffects, rankOf, xpToRank } from "./game/callings";
 export {
   advanceTrain,
   cartSpot,

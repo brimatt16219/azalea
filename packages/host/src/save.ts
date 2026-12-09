@@ -37,6 +37,7 @@ import {
   type ZoneBounds,
   type ZoneState,
   type PetState,
+  type CallingsState,
   type Wind,
 } from "@azalea/sim";
 
@@ -279,6 +280,8 @@ export interface CharacterV3 {
   readonly locker: readonly (ItemStack | null)[];
   /** v0.4 stage E: the character's pet and the pup's bag (call 24). */
   readonly pet: PetState | null;
+  /** v0.7: the callings tried, their ranks and the one active (5.1). Absent is none. */
+  readonly callings?: CallingsState;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

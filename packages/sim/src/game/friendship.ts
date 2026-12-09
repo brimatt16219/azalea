@@ -3,7 +3,7 @@ import { chainProgress } from "./almanac";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
 import { unitPrice } from "./economy";
 import { findRoom } from "./rooms";
-import { addXp, itemMatcher, reaches, seasonOf, statOf } from "./skills";
+import { addXp, factorOf, itemMatcher, reaches, seasonOf, statOf } from "./skills";
 import type {
   Cell,
   Friendship,
@@ -300,7 +300,11 @@ export function talk(
   }
   if (gave !== null && gave !== "request") draft.count("gifted", def.id);
   if (gave === "request") points += rules.request;
-  else if (gave) points += rules.gift[gave] * (birthday ? rules.birthdayMul : 1);
+  else if (gave) {
+    // The Heartwright's kind gifts (v0.7, 5.1).
+    const kind = factorOf(draft, now, "giftFriendship");
+    points += Math.floor(rules.gift[gave] * (birthday ? rules.birthdayMul : 1) * kind);
+  }
   if (points > 0 || first) befriend(draft, player.profileId, def.id, points);
 
   // A heart scene that is offered and not yet seen plays now (6.3).

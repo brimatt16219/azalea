@@ -166,7 +166,10 @@ export function petAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: C
   if (animal.pettedDay !== today) {
     // Husbandry makes a pat count for more affection the next morning (6.10).
     const { add, mul } = statOf(draft, player, ["affection"]);
-    next = { ...next, pettedDay: today, pettedMul: (1 + add) * mul };
+    // The Rancher's soft hands add affection on top (v0.7, 5.1).
+    const extra =
+      statOf(draft, player, ["petAffection"]).add / draft.balance.animals.affectionPerPet;
+    next = { ...next, pettedDay: today, pettedMul: (1 + add) * mul + extra };
     husbandry(draft, player, draft.balance.skillXp.pet);
     draft.tally("petted");
     draft.out.push({ type: "petted", profileId: player.profileId, animal: animal.id });

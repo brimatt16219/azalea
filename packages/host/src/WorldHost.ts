@@ -84,6 +84,8 @@ import {
   markedSpot,
   type SignalSettings,
   type OwnBlueprint,
+  callingsOf,
+  xpToRank,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { cartRecords } from "./cartSync";
@@ -471,6 +473,33 @@ function meritView(game: GameState, player: Player): Merit {
   };
 }
 
+/** A character's callings as they are told of them (v0.7, 5.1). */
+function callingsView(game: GameState, player: Player) {
+  const state = callingsOf(player);
+  const rules = balance.callings;
+  return {
+    active: state.active && LOOKUPS.calling(state.active) ? state.active : null,
+    ranks: Object.entries(state.ranks)
+      .filter(([id]) => LOOKUPS.calling(id) !== undefined)
+      .map(([calling, one]) => ({
+        calling,
+        rank: one.rank,
+        xp: one.xp,
+        next: one.rank >= rules.maxRank ? 0 : xpToRank(one.rank, rules),
+        capstoneReady: one.rank >= rules.capstoneRank && one.capstoneDay !== game.clock.day,
+      })),
+  };
+}
+
+/** A saved character's callings, keeping only those still in the game. */
+function savedCallings(saved: NonNullable<Player["callings"]>): NonNullable<Player["callings"]> {
+  const ranks = Object.fromEntries(
+    Object.entries(saved.ranks).filter(([id]) => LOOKUPS.calling(id) !== undefined),
+  );
+  const active = saved.active && ranks[saved.active] ? saved.active : null;
+  return { ...saved, active, ranks };
+}
+
 /** A character's pet as they are told of it (call 24). */
 function petView(player: Player) {
   const { pet } = player;
@@ -838,6 +867,7 @@ export class WorldHost {
         if (kit.weather !== undefined) this.setWeather(kit.weather);
         if (kit.region !== undefined) this.apply({ type: "setRegion", region: kit.region });
         if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
+        if (kit.callings) act({ type: "devCallings", profileId, ...kit.callings });
         return;
       }
       case "give":
@@ -1017,6 +1047,7 @@ export class WorldHost {
         merit: meritView(this.game, player),
         locker: [...player.locker],
         pet: petView(player),
+        callings: callingsView(this.game, player),
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
@@ -1238,6 +1269,7 @@ export class WorldHost {
       locker: fresh.locker.map((empty, slot) => saved.locker[slot] ?? empty),
       // A pet that is no longer in the game is forgotten; the pup's bag keeps its size.
       pet: savedPet(saved.pet),
+      ...(saved.callings ? { callings: savedCallings(saved.callings) } : {}),
     };
   }
 
@@ -1285,6 +1317,7 @@ export class WorldHost {
       licenses: player.licenses,
       locker: player.locker,
       pet: player.pet,
+      ...(player.callings ? { callings: player.callings } : {}),
     };
   }
 
@@ -1416,6 +1449,8 @@ export class WorldHost {
     const lockers = new Set<string>();
     /** Characters whose pet changed (call 24). */
     const pets = new Set<string>();
+    /** Characters whose callings changed, with a rank just reached (v0.7, 6.1). */
+    const callingsChanged = new Map<string, { calling: string; rank: number } | null>();
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
     let projectOpened: string | null = null;
@@ -1807,6 +1842,12 @@ export class WorldHost {
           break;
         case "pet":
           pets.add(event.profileId);
+          break;
+        case "callings":
+          callingsChanged.set(
+            event.profileId,
+            event.rankUp ?? callingsChanged.get(event.profileId) ?? null,
+          );
           break;
         case "refused":
           this.refuseLater(event.profileId, event.reason);
@@ -2282,6 +2323,14 @@ export class WorldHost {
         this.broadcast({ type: "sky", payload: view });
       }
     }
+    for (const [profileId, rankUp] of callingsChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "callings",
+        payload: { ...callingsView(this.game, player), rankUp },
+      });
+    }
     for (const profileId of pets) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -2706,6 +2755,11 @@ export class WorldHost {
       case "petAdopt": {
         const { seq, slot, pet } = message.payload;
         act({ type: "petAdopt", profileId, slot, pet }, seq);
+        return;
+      }
+      case "calling": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "calling", profileId, ...rest }, seq);
         return;
       }
       case "cart": {

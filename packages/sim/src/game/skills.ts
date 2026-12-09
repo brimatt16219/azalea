@@ -1,4 +1,5 @@
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
+import { callingXpForSkill, perkEffects } from "./callings";
 import { heartsOf } from "./friendship";
 import { inReach, type Body } from "../movement";
 import type { Draft } from "./draft";
@@ -26,17 +27,28 @@ export function skillOf(player: Pick<Player, "skills">, skill: string): SkillSta
 
 /**
  * Adds skill XP to a character, `times` over. Levels stop at the cap, and a
- * skill at the cap gathers nothing more.
+ * skill at the cap gathers nothing more. The active calling earns as much
+ * when it grows with the skill (v0.7, 6.1), even at the cap; `source` names
+ * what the XP was for when a calling asks for one source only (a flower).
  */
 export function addXp(
   draft: Draft,
   profileId: string,
   xp: { skill: string; amount: number } | undefined,
   times = 1,
+  source?: string,
 ): void {
   const player = draft.player(profileId);
   const gained = (xp?.amount ?? 0) * times;
   if (!xp || !player || gained <= 0 || !draft.lookups.skill(xp.skill)) return;
+  callingXpForSkill(draft, profileId, xp.skill, gained, source);
+  addSkillXp(draft, profileId, xp.skill, gained);
+}
+
+function addSkillXp(draft: Draft, profileId: string, skill: string, gained: number): void {
+  const player = draft.player(profileId);
+  if (!player) return;
+  const xp = { skill };
   const rules = draft.balance.skills;
   const before = skillOf(player, xp.skill);
   if (before.level >= rules.cap) return;
@@ -194,6 +206,8 @@ export function statOf(
   // What the held item gives while it is held (the glider, D-197).
   const inHand = player.inventory[player.selected];
   if (inHand) effects.push(...(draft.lookups.item(inHand.item)?.held?.effects ?? []));
+  // The active calling's perks, each from its rank (v0.7, 5.1).
+  effects.push(...perkEffects(draft.lookups, player.callings));
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;
@@ -202,9 +216,13 @@ export function statOf(
   return { add, mul };
 }
 
-/** How far a character reaches, in tiles: the plain reach and what adds to it (a glass lens). */
-export function reachOf(draft: Draft, player: Player): number {
-  return draft.config.reach + Math.max(0, statOf(draft, player, ["reach"]).add);
+/**
+ * How far a character reaches, in tiles: the plain reach and what adds to it
+ * (a glass lens). Placing also counts `buildReach` (the Mason, 5.1).
+ */
+export function reachOf(draft: Draft, player: Player, placing = false): number {
+  const stats = placing ? ["reach", "buildReach"] : ["reach"];
+  return draft.config.reach + Math.max(0, statOf(draft, player, stats).add);
 }
 
 /** True when a cell is within a character's reach. */
@@ -221,10 +239,10 @@ export function reachesFrom(
   player: Player,
   from: readonly Pick<Body, "x" | "y" | "h">[],
   cell: Cell,
+  placing = false,
 ): boolean {
-  if (reaches(draft, player, cell)) return true;
-  const reach = reachOf(draft, player);
-  return from.some((body) => inReach(body, cell.x, cell.y, cell.z, { reach }));
+  const reach = reachOf(draft, player, placing);
+  return [player.body, ...from].some((body) => inReach(body, cell.x, cell.y, cell.z, { reach }));
 }
 
 /**

@@ -105,6 +105,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   blueprint_too_big: "refuse.blueprintTooBig",
   blueprint_limit: "refuse.blueprintLimit",
   unknown_code: "refuse.unknownCode",
+  same: "refuse.same",
+  capstone_used: "refuse.capstoneUsed",
   left: "error.generic",
   lost: "error.offline",
 };

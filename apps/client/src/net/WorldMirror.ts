@@ -3,6 +3,7 @@ import type {
   Activity,
   Appearance,
   Pet,
+  Callings,
   AwaySummary,
   CaravanView,
   FestivalPlace,
@@ -141,6 +142,8 @@ export type MirrorChange =
   | { kind: "filter" }
   /** Our pet was adopted or named, or the pup's bag opened or changed (call 24). */
   | { kind: "pet" }
+  /** Our callings changed, with a rank just reached (v0.7, 6.1). */
+  | { kind: "callings"; rankUp: { calling: string; rank: number } | null }
   /** Our own look changed at a mirror (call 27). */
   | { kind: "appearance" }
   /** Our Merit changed, with the milestones just reached (5.5). */
@@ -325,6 +328,8 @@ export interface WorldMirror {
   /** Our pet and the pup's bag (v0.4, call 24), and whether the bag is open. */
   readonly pet: Pet | null;
   readonly petOpen: boolean;
+  /** Our callings (v0.7, 5.1): the one active and each with its rank. */
+  readonly callings: Callings;
   /** The community projects placed, by project id (5.6). */
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
@@ -417,6 +422,7 @@ export function createWorldMirror(): WorldMirror {
   let locker: (ItemStack | null)[] = [];
   let pet: Pet | null = null;
   let petOpen = false;
+  let callings: Callings = { active: null, ranks: [] };
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
   let pins: { shared: readonly MapPin[]; mine: readonly MapPin[] } = { shared: [], mine: [] };
@@ -535,6 +541,7 @@ export function createWorldMirror(): WorldMirror {
         locker = [...payload.locker];
         pet = payload.pet;
         petOpen = false;
+        callings = payload.callings;
         projects = payload.projects;
         orders = payload.orders;
         pins = { shared: payload.pins.shared ?? [], mine: payload.pins.mine ?? [] };
@@ -853,6 +860,12 @@ export function createWorldMirror(): WorldMirror {
         emit({ kind: "merit", reached });
         return;
       }
+      case "callings": {
+        const { rankUp, ...rest } = message.payload;
+        callings = rest;
+        emit({ kind: "callings", rankUp });
+        return;
+      }
       case "pet":
         pet = message.payload.pet;
         petOpen = message.payload.open;
@@ -1133,6 +1146,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get petOpen() {
       return petOpen;
+    },
+    get callings() {
+      return callings;
     },
     get projects() {
       return projects;

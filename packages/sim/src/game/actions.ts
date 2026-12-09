@@ -25,6 +25,7 @@ import { standsOnPole, stringWire } from "./spark";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
+import { chooseCalling, devCallings, masonPlaced } from "./callings";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, dodging, stepMovement } from "../movement";
@@ -321,7 +322,7 @@ export function place(
   // On an island only inside its outpost; never on a drift (call 27).
   const refused = buildRefused(draft, zone, a);
   if (refused) return refused;
-  if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a)) return "too_far";
+  if (checkReach && !reachesFrom(draft, player, a.reachFrom ?? [], a, true)) return "too_far";
   if (!zone.isEmpty(a.x, a.y, a.z)) return "blocked";
 
   const taken = takeFromSlot(player.inventory, a.slot, 1);
@@ -343,6 +344,8 @@ export function place(
     draft.count("placed", stack.item);
     // What an outpost holds (the Skyward chapter).
     if (zone.island) draft.count("outpost_placed", zone.island);
+    // The Mason grows with blocks placed at home (v0.7, 5.1).
+    masonPlaced(draft, player.profileId, zone);
     return undefined;
   }
 
@@ -1399,7 +1402,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       // The Root band: a shorter cooldown after a roll (5.11).
       const cool = factorOf(draft, mover, "dodgeCooldown");
       // The Gust Cloak: tiles a body glides over a gap past the edge (D-195).
-      const glide = statOf(draft, mover, ["glide"]).add;
+      // A Wayfarer's glide reaches a tile further (v0.7, 5.1).
+      const cloak = statOf(draft, mover, ["glide"]).add;
+      const glide = cloak > 0 ? cloak + statOf(draft, mover, ["glideReach"]).add : 0;
       // The glider held: tiles a glide reaches for each layer it drops (D-197).
       const glideDrop = statOf(draft, mover, ["glideDrop"]).add;
       // Cloud boots: a hop up a whole block without stairs (D-197).
@@ -1519,6 +1524,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return undefined;
     case "petAdopt":
       return adoptPet(draft, player, action.slot, action.pet);
+    case "calling":
+      if (!isCell(action)) return "wrong_target";
+      return chooseCalling(draft, player, zone, action);
     case "petName":
       return namePet(draft, player, action.name);
     case "petOpen":
@@ -1633,5 +1641,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       if (!Number.isInteger(action.pels) || action.pels < 1) return "not_allowed";
       credit(draft, player, action.pels, "dev");
       return undefined;
+    case "devCallings":
+      return devCallings(draft, player, action.callings, action.rank);
   }
 }
