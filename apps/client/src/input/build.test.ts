@@ -29,11 +29,12 @@ describe("build mode in the action layer", () => {
     expect(hub.held().leap).toBe(false);
   });
 
-  test("the pad's shoulders take back and turn only in build mode, and the right stick picks there", () => {
+  test("the pad's shoulders take back and turn blocks in build mode, and the right stick picks there", () => {
     const pad = resolve("pad", {});
     // LB leaps outside build mode, which is held state and no press.
     expect(padPress(pad, 4, false)).toBeNull();
-    expect(padPress(pad, 5, false)).toBeNull();
+    // RB turns the view while playing (issue #233).
+    expect(padPress(pad, 5, false)).toEqual({ type: "turnView", way: 1 });
     expect(padPress(pad, 4, true)).toEqual({ type: "undo" });
     expect(padPress(pad, 5, true)).toEqual({ type: "rotate" });
     expect(padPress(pad, 11, false)).toEqual({ type: "lookUp" });
