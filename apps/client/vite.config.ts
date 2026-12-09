@@ -1,7 +1,32 @@
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { readdirSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+
+/** Every file the build made, for the service worker to keep (public/sw.js, call 47). */
+function precacheList(): Plugin {
+  let outDir = "dist";
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+    );
+  return {
+    name: "azalea-precache",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const skip = /(\.map$|^sw\.js$|^precache\.json$|^index\.html$)/;
+      const files = walk(outDir)
+        .map((file) => relative(outDir, file).replaceAll("\\", "/"))
+        .filter((file) => !skip.test(file));
+      writeFileSync(join(outDir, "precache.json"), JSON.stringify(files));
+    },
+  };
+}
 
 // Set by Vercel at build time. Ties an error report to the exact commit.
 const release = process.env["VERCEL_GIT_COMMIT_SHA"] ?? "dev";
@@ -15,6 +40,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    precacheList(),
     ...(sentryToken && sentryOrg && sentryProject
       ? [
           sentryVitePlugin({
@@ -30,6 +56,8 @@ export default defineConfig({
       : []),
   ],
   server: { port: 5173, strictPort: true },
+  // The offline world's worker (call 47) imports modules of its own.
+  worker: { format: "es" },
   build: {
     sourcemap: sentryToken ? "hidden" : false,
     // Phaser is one large module. Keep it in its own chunk so UI changes do not bust its cache.

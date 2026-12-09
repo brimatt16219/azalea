@@ -3,6 +3,7 @@ export * from "./transport";
 export * from "./storage";
 export * from "./save";
 export * from "./memory";
+export * from "./kvStorage";
 export { cartRecords } from "./cartSync";
 export { DEV_KITS, devKit, type DevKit } from "./devKits";
 export {

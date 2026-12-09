@@ -14,6 +14,7 @@
   "dependencies": {
     "@azalea/art": "workspace:*",
     "@azalea/content": "workspace:*",
+    "@azalea/host": "workspace:*",
     "@azalea/protocol": "workspace:*",
     "@azalea/sim": "workspace:*",
     "@capacitor/app": "^9.0.2",

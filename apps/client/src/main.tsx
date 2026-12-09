@@ -7,6 +7,7 @@ import { startGamepad } from "./input/gamepad";
 import { startKeyboardMouse } from "./input/keyboard";
 import { startTouch } from "./input/touch";
 import { reactErrorOptions, startMonitoring } from "./monitoring";
+import { inShell } from "./platform/shell";
 import { debugMode, input, playStore, worldViewStore } from "./services";
 import "./styles/index.css";
 
@@ -31,3 +32,9 @@ createRoot(uiRoot, reactErrorOptions).render(
     <App />
   </StrictMode>,
 );
+
+// Once loaded, the web app opens with no network, so local worlds play offline (call 47).
+// The shells carry their files with them, and a dev server has nothing to keep.
+if (import.meta.env.PROD && !inShell && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+}

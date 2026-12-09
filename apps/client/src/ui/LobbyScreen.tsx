@@ -10,7 +10,15 @@ import {
   touchHand,
   type TouchHand,
 } from "../settings";
-import { config, useLobby, usePlay, useSession, useWorldView, useWorlds } from "../services";
+import {
+  config,
+  useLobby,
+  useLocalWorlds,
+  usePlay,
+  useSession,
+  useWorldView,
+  useWorlds,
+} from "../services";
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { ControlsScreen } from "./ControlsScreen";
 import { DevTools } from "./DevTools";
@@ -23,11 +31,14 @@ import { inShell } from "../platform/shell";
  * that the world itself shows, and this panel (who is here, inviting, leaving)
  * is the menu over it.
  */
-export function LobbyScreen({ worldId }: { worldId: string }) {
+export function LobbyScreen({ worldId, local = false }: { worldId: string; local?: boolean }) {
   const navigate = useRouter((state) => state.navigate);
   const isGuest = useSession((state) => state.me?.isGuest ?? false);
   const linkGoogle = useSession((state) => state.linkGoogle);
-  const world = useWorlds((state) => state.worlds?.find((w) => w.id === worldId));
+  const online = useWorlds((state) => state.worlds?.find((w) => w.id === worldId));
+  const offline = useLocalWorlds((state) => state.worlds?.find((w) => w.id === worldId));
+  const loadLocal = useLocalWorlds((state) => state.load);
+  const world = local ? offline : online;
   const worldsLoaded = useWorlds((state) => state.worlds !== null);
   const loadWorlds = useWorlds((state) => state.load);
   const status = useLobby((state) => state.status);
@@ -62,13 +73,15 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
   }, [link, show]);
 
   useEffect(() => {
-    void enter(worldId);
+    void enter(worldId, local);
     return leave;
-  }, [worldId, enter, leave]);
+  }, [worldId, local, enter, leave]);
 
   useEffect(() => {
-    if (!worldsLoaded) void loadWorlds();
-  }, [worldsLoaded, loadWorlds]);
+    // A local world is named from this device; online names need the server.
+    if (local) void loadLocal();
+    else if (!worldsLoaded) void loadWorlds();
+  }, [local, worldsLoaded, loadWorlds, loadLocal]);
 
   const inviteLink = inviteCode
     ? window.location.origin + pathOf({ screen: "join", code: inviteCode })
@@ -88,7 +101,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
     }
   };
 
-  const backToWorlds = () => navigate({ screen: "worlds" });
+  const backToWorlds = () => navigate({ screen: local ? "local" : "worlds" });
 
   if (status === "ended") {
     return (
@@ -100,12 +113,12 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
               {t("ui.refresh.button")}
             </Button>
           ) : (
-            <Button autoFocus onClick={() => void enter(worldId)}>
+            <Button autoFocus onClick={() => void enter(worldId, local)}>
               {t("ui.common.retry")}
             </Button>
           )}
           <Button quiet onClick={backToWorlds}>
-            {t("ui.lobby.backToWorlds")}
+            {t(local ? "ui.local.backToList" : "ui.lobby.backToWorlds")}
           </Button>
         </div>
       </Screen>
@@ -286,7 +299,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
         ))}
       </div>
 
-      {world?.role === "owner" && (
+      {online?.role === "owner" && !local && (
         <div className="mt-5">
           <Button className="w-full" disabled={inviteBusy} onClick={() => void invite()}>
             {t("ui.lobby.invite")}
@@ -308,7 +321,7 @@ export function LobbyScreen({ worldId }: { worldId: string }) {
       <Notice message={error} />
 
       {/* Shown only when there is a way to act on it. Kind, never blocking. */}
-      {isGuest && config.googleSignIn && (
+      {isGuest && config.googleSignIn && !local && (
         <div className="px-frame mt-5 bg-glow-2 p-3 [--frame:var(--color-glow-1)]">
           <p>{t("ui.lobby.saveProgress")}</p>
           <Button quiet className="mt-3 w-full" onClick={() => void linkGoogle()}>

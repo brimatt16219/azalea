@@ -17,6 +17,14 @@ import { createPlayStore, type PlayState } from "./stores/play";
 import { createSessionStore, type SessionState } from "./stores/session";
 import { createWorldViewStore, type WorldViewState } from "./stores/worldView";
 import { createWorldsStore, type WorldsState } from "./stores/worlds";
+import { openIdbKv } from "./local/idbKv";
+import { createLocalConnection } from "./local/LocalWorkerConnection";
+import {
+  createLocalWorldsStore,
+  localProfile,
+  localSeedOf,
+  type LocalWorldsState,
+} from "./local/localWorlds";
 
 /** The real services, wired once. Tests build the stores with fakes instead. */
 export const config = readConfig(import.meta.env);
@@ -25,9 +33,18 @@ const api = createApi({ baseUrl: config.serverUrl, getAccessToken: () => auth.ge
 
 const sessionStore = createSessionStore({ auth, api });
 const worldsStore = createWorldsStore(api);
+/** Offline worlds live in this device's IndexedDB (call 47). */
+const localKv = openIdbKv();
+const offlineProfile = () =>
+  localProfile(sessionStore.getState().me?.displayName ?? t("ui.local.traveler"));
+const localWorldsStore = createLocalWorldsStore({ kv: localKv, api, profile: offlineProfile });
 const lobbyStore = createLobbyStore({
   api,
   connection: createColyseusConnection(config.serverUrl),
+  local: createLocalConnection({
+    profile: offlineProfile,
+    seedOf: (worldId) => localSeedOf(localKv, worldId),
+  }),
 });
 
 /** What the UI asks the game layer to draw. The game layer listens to it in main.tsx. */
@@ -281,6 +298,8 @@ export const debugMode = new URLSearchParams(globalThis.location?.search ?? "").
 
 export const useSession = <T>(pick: (state: SessionState) => T): T => useStore(sessionStore, pick);
 export const useWorlds = <T>(pick: (state: WorldsState) => T): T => useStore(worldsStore, pick);
+export const useLocalWorlds = <T>(pick: (state: LocalWorldsState) => T): T =>
+  useStore(localWorldsStore, pick);
 export const useLobby = <T>(pick: (state: LobbyState) => T): T => useStore(lobbyStore, pick);
 export const useWorldView = <T>(pick: (state: WorldViewState) => T): T =>
   useStore(worldViewStore, pick);

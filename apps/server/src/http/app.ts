@@ -7,6 +7,7 @@ import {
   InviteCodeSchema,
   PROTOCOL_VERSION,
   SetNameRequestSchema,
+  UploadWorldRequestSchema,
 } from "@azalea/protocol";
 import express, {
   type Application,
@@ -19,6 +20,7 @@ import type { AccessTokenVerifier, Identity } from "../auth/accessToken";
 import { JOIN_TOKEN_TTL_SEC, type JoinTokens } from "../auth/joinToken";
 import type { Logger } from "../log";
 import type { WorldRepository } from "../worlds/repository";
+import { uploadDelta } from "../worlds/worldRows";
 
 /** Letters and digits that are hard to mix up when read aloud or typed on a phone. */
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -99,7 +101,10 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
     if (origin && deps.clientOrigins.includes(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Authorization, Content-Type, Content-Encoding",
+      );
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
       res.setHeader("Access-Control-Max-Age", "600");
     }
@@ -145,6 +150,8 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
 
   const api = express.Router();
   api.use(cors);
+  // An uploaded world is the only large body (call 46): sent gzipped, read whole here.
+  api.use("/worlds/upload", express.json({ limit: "32mb" }));
   api.use(express.json({ limit: "4kb" }));
 
   api.get("/health", (_req, res) => {
@@ -183,6 +190,31 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
       const id = await repo.createWorld(who.profileId, name, randomInt(2 ** 32));
       log.info("world_created", { worldId: id });
       return { world: { id, name, role: "owner", blooms: 0, day: 1 } };
+    }),
+  );
+
+  api.post(
+    "/worlds/upload",
+    authed(async (who, req) => {
+      const body = parse(UploadWorldRequestSchema, req.body);
+      const profile = await requireProfile(who);
+      // The character the uploader played offline becomes theirs, wherever the world names it.
+      const text = JSON.stringify({ world: body.world, character: body.character }).replaceAll(
+        body.localProfileId,
+        who.profileId,
+      );
+      const { world, character } = JSON.parse(text) as { world: unknown; character: unknown };
+      const named =
+        character !== null && typeof character === "object"
+          ? { ...character, name: profile.displayName }
+          : character;
+      const upload = uploadDelta(world, named, new Date(deps.nowMs()).toISOString());
+      if (!upload) throw new HttpError("bad_request");
+      const id = await repo.createWorld(who.profileId, body.name, upload.seed);
+      await repo.saveWorld(id, upload.delta);
+      log.info("world_uploaded", { worldId: id });
+      const { blooms, day } = upload;
+      return { world: { id, name: body.name, role: "owner", blooms, day } };
     }),
   );
 
