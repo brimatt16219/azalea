@@ -809,6 +809,10 @@ function useTarget(
       if (componentOf(def, "networkNode")?.drive === "crank") {
         return interact("work", { key: "ui.prompt.crank" }, actor.busy ? "busy" : null);
       }
+      // A cauldron being stirred takes another stir from the world (v0.7, 6.4); at rest it opens.
+      if (componentOf(def, "cauldron") && (state.brew?.stirs ?? 0) > 0) {
+        return interact("work", { key: "ui.prompt.stir" }, actor.busy ? "busy" : null);
+      }
       if (componentOf(def, "handle")) return interact("pull", { key: "ui.prompt.pull" });
       // A cart in hand is set down on any track piece; the host checks the rest (5.4).
       if (componentOf(def, "track") && item?.use?.kind === "cart" && actor.held) {
@@ -1621,7 +1625,10 @@ function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
   const kind = use?.kind;
   // The Rancher's bell is rung like a sling is fired; only in a barn does it bring anything (D-245).
   const bell = use?.kind === "calling_tool" && use.tool === "bell";
-  if ((kind !== "sling" && kind !== "lantern" && !bell) || actor.slot === undefined) return null;
+  // A brew in hand is drunk, a splash tonic thrown where we stand (v0.7, 5.4).
+  const brew = use?.kind === "brew" ? use.brew : null;
+  if ((kind !== "sling" && kind !== "lantern" && !bell && !brew) || actor.slot === undefined)
+    return null;
   const cell = {
     x: Math.floor(actor.body.x),
     y: Math.floor(actor.body.y),
@@ -1632,7 +1639,15 @@ function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
     ...drawnAt(cell, true),
     reject: actor.busy ? "busy" : null,
     prompt: {
-      key: bell ? "ui.prompt.bell" : kind === "sling" ? "ui.prompt.sling" : "ui.prompt.lantern",
+      key: brew
+        ? brew === "splash"
+          ? "ui.prompt.throwBrew"
+          : "ui.prompt.drink"
+        : bell
+          ? "ui.prompt.bell"
+          : kind === "sling"
+            ? "ui.prompt.sling"
+            : "ui.prompt.lantern",
     },
   };
 }

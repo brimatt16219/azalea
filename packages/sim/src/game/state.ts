@@ -1486,14 +1486,17 @@ export type GameAction =
     }
   /** Uses a villager's service (5.17). */
   | ({ readonly type: "service"; readonly profileId: string } & ServiceUse)
-  /** Begins a ritual at an altar (v0.7, 6.6). */
+  /**
+   * Begins a ritual at an altar (v0.7, 6.6), or with no ritual named asks
+   * what its rituals lack, as opening it does (the Font key from afar, D-254).
+   */
   | {
       readonly type: "ritual";
       readonly profileId: string;
       readonly x: number;
       readonly y: number;
       readonly z: number;
-      readonly ritual: string;
+      readonly ritual?: string | undefined;
     }
   /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
   | ({

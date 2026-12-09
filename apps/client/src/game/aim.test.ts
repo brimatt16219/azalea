@@ -661,6 +661,31 @@ describe("fishing (6.8)", () => {
     );
   });
 
+  test("a brew in hand is drunk or thrown, and a cauldron being stirred takes another stir (D-254)", () => {
+    expect(
+      resolve(world(), { ...actor(stack("item.potion_swiftness")), slot: 1 }, GRASS).use,
+    ).toMatchObject({
+      action: { kind: "fire", slot: 1 },
+      prompt: { key: "ui.prompt.drink" },
+    });
+    expect(
+      resolve(world(), { ...actor(stack("item.splash_mending")), slot: 1 }, GRASS).use,
+    ).toMatchObject({
+      action: { kind: "fire", slot: 1 },
+      prompt: { key: "ui.prompt.throwBrew" },
+    });
+    expect(
+      resolve(world(standing("te.cauldron", { brew: { stirs: 2 } })), actor(null), GRASS).use,
+    ).toMatchObject({
+      action: { kind: "interact", verb: "work", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.stir" },
+    });
+    expect(resolve(world(standing("te.cauldron")), actor(null), GRASS).use?.action).toMatchObject({
+      kind: "interact",
+      verb: "open",
+    });
+  });
+
   test("the calling tools on the use button: the wrench turns, the bell rings, the knife reaches (D-245)", () => {
     const wrench = stack("item.wrench");
     expect(resolve(world(standing("te.belt")), actor(wrench), GRASS).use).toMatchObject({

@@ -1426,8 +1426,12 @@ export const clientMessages = {
    * a cell (a farmland, a chest, a site's new origin), an item wanted, a plot
    * with its feature, or a project.
    */
-  /** Begins a ritual at an altar (v0.7, 6.6): in reach, or anywhere in the zone with the Font key. */
-  ritual: z.strictObject({ seq, ...cell, ritual: RecipeIdSchema }),
+  /**
+   * Begins a ritual at an altar (v0.7, 6.6): in reach, or anywhere in the zone
+   * with the Font key. With no ritual named it asks for the altar's `rituals`
+   * (D-254), so the Font key can show what a far circle lacks.
+   */
+  ritual: z.strictObject({ seq, ...cell, ritual: RecipeIdSchema.optional() }),
   service: z.strictObject({
     seq,
     service: ServiceIdSchema,

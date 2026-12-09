@@ -97,6 +97,16 @@ import {
   type NectarLink,
   type NectarPiece,
 } from "./nectar";
+import { isSplash, ritualName } from "../ui/brewing";
+import {
+  RITUAL_MOTE_FLIGHT_MS,
+  RITUAL_MOTE_MS,
+  bubbleDue,
+  dueEvery,
+  moteArc,
+  pieceMoments,
+  type PieceMoment,
+} from "./brewFx";
 import {
   networkOf,
   overlayTone,
@@ -459,6 +469,9 @@ function weaponSprite(weapon: string, cls: string): string | null {
 const ROLL_PUFF_MS = 70;
 /** How often the sprinklers in view are asked whether it is their moment to spray. */
 const SPRAY_CHECK_MS = 250;
+/** The bubbles and steam of a brew (10.4): the dew and ash glints stand in until it has its own. */
+const BUBBLE = "fx.glint@dew";
+const STEAM = "fx.glint@ash";
 /** How far above the floor a sprinkler's head is, where its drops leave from. */
 const SPRAY_HEAD_PX = 10;
 
@@ -665,6 +678,10 @@ export class WorldScene extends Phaser.Scene {
   private poolsFull = new Map<string, boolean>();
   /** When the magic flowers were last asked whether it is their moment to give off a spark. */
   private flowerSparkMs = 0;
+  /** The last synced state of each cauldron and altar, to see a stir, a brew or a ritual (D-254). */
+  private pieceStates = new Map<string, PublicTileEntity["state"]>();
+  /** When the cauldrons and altars last gave off their bubbles and motes. */
+  private brewFxMs = 0;
   /** Whether the network overlay is on (11.1). */
   private overlay = false;
   /** Wires, the spool's reach and the overlay, drawn over the world. */
@@ -787,6 +804,7 @@ export class WorldScene extends Phaser.Scene {
     this.nectar = null;
     this.nectarMotes = [];
     this.poolsFull = new Map();
+    this.pieceStates = new Map();
     this.lightTold = "";
     this.ground = ZONE_LAYERS;
     this.groundAt = "";
@@ -1045,6 +1063,11 @@ export class WorldScene extends Phaser.Scene {
       this.flowerSparkMs = timeMs;
       this.flowerSparks((seed) => flowerSparkDue(seed, sparkFrom, timeMs));
     }
+    const brewFrom = this.brewFxMs;
+    if (timeMs - brewFrom >= SPRAY_CHECK_MS) {
+      this.brewFxMs = timeMs;
+      this.brewParticles(brewFrom, timeMs);
+    }
     this.drawStatusMarks(timeMs);
     this.animateEffects(timeMs);
     this.animateRising(timeMs);
@@ -1302,6 +1325,12 @@ export class WorldScene extends Phaser.Scene {
     const key = cellKey(x, y, z);
     const entity = this.link.mirror.tileEntities.get(key);
     const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    // A cauldron stirred or settled, a ritual begun or done (10.3, 10.4).
+    if (entity && (componentOf(def, "cauldron") || componentOf(def, "altar"))) {
+      const before = this.pieceStates.get(key);
+      this.pieceStates.set(key, entity.state);
+      for (const moment of pieceMoments(before, entity.state)) this.pieceMoment(entity, moment);
+    } else this.pieceStates.delete(key);
     this.syncOrders(key, entity?.state.cafe?.guests ?? []);
     let view = this.entities.get(key);
     if (!entity || !def) {
@@ -1972,6 +2001,164 @@ export class WorldScene extends Phaser.Scene {
         fly: { px: at.x, py: at.y, vx, vy },
       });
     }
+  }
+
+  /** A ring of engine particles flying out from a point, with less motion asked for none (10.4). */
+  private particleRing(sprite: string, px: number, py: number, seed: number, speed: number): void {
+    if (!swayAllowed() || !this.textures.get(ATLAS).has(`${sprite}#0`)) return;
+    for (const { vx, vy } of callingRing(seed, speed)) {
+      const image = this.add.image(px, py, ATLAS, `${sprite}#0`).setDepth(1e6 - 2);
+      this.effects.push({ image, sprite, startMs: this.frameAtMs, fly: { px, py, vx, vy } });
+    }
+  }
+
+  /** One particle that rises from a point and fades (a bubble, a wisp of steam). */
+  private riseFrom(sprite: string, px: number, py: number, drift: number, lifeMs = 900): void {
+    if (!swayAllowed() || !this.textures.get(ATLAS).has(`${sprite}#0`)) return;
+    const startMs = this.frameAtMs;
+    const image = this.add.image(px, py, ATLAS, `${sprite}#0`).setDepth(1e6 - 2);
+    this.effects.push({
+      image,
+      sprite,
+      startMs,
+      untilMs: startMs + lifeMs,
+      move: (age) => {
+        if (age >= lifeMs) return null;
+        const t = age / lifeMs;
+        return { px: px + Math.sin(t * Math.PI * 2) * drift, py: py - t * TILE };
+      },
+    });
+  }
+
+  /**
+   * A cauldron's or an altar's moment (10.3, 10.4, D-254): a swirl on each
+   * stir, a burst of glints when a brew settles into a recipe and a grey puff
+   * when it comes out cloudy, a ring of light rising when a ritual begins and
+   * a shockwave when it ends. The set pieces `fx.brew_done` and
+   * `fx.ritual_rise` stand in as engine particles until they are baked.
+   */
+  private pieceMoment(entity: PublicTileEntity, moment: PieceMoment): void {
+    const at = this.nectarPoint(entity);
+    const seed = entity.x * 31 + entity.y * 977 + Math.round(this.frameAtMs);
+    const view = this.viewRect();
+    const seen =
+      at.x > view.left - TILE &&
+      at.x < view.left + view.width + TILE &&
+      at.y > view.top - TILE &&
+      at.y < view.top + view.height + TILE;
+    switch (moment.kind) {
+      case "stir":
+        this.particleRing(BUBBLE, at.x, at.y, seed, 16 + moment.stirs * 4);
+        return;
+      case "brewed":
+        this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(1.5));
+        this.particleRing(GLINT, at.x, at.y, seed, 48);
+        this.particleRing(BUBBLE, at.x, at.y, seed + 7, 28);
+        return;
+      case "cloudy":
+        this.playEffect("fx.puff", at.x, at.y);
+        this.particleRing(GREY_MOTE, at.x, at.y, seed, 20);
+        return;
+      case "ritualBegun":
+        this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(3));
+        this.particleRing(NECTAR_MOTE, at.x, at.y, seed, 40);
+        this.particleRing(NECTAR_MOTE, at.x, at.y, seed + 11, 72);
+        if (seen)
+          this.emit("world:toast", {
+            key: "ui.toast.ritualBegun",
+            vars: { name: ritualName(moment.recipe) },
+          });
+        return;
+      case "ritualDone":
+        this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(2));
+        this.particleRing(GLINT, at.x, at.y, seed, 56);
+        if (seen)
+          this.emit("world:toast", {
+            key: "ui.toast.ritualDone",
+            vars: { name: ritualName(moment.recipe) },
+          });
+        return;
+    }
+  }
+
+  /**
+   * While a brew is stirred, bubbles rise from its cauldron, faster with each
+   * stir, with a wisp of steam now and then; while a ritual runs, a mote
+   * leaves each pedestal of its circle for the altar (10.4). Nothing with
+   * less motion asked for.
+   */
+  private brewParticles(fromMs: number, toMs: number): void {
+    if (!swayAllowed()) return;
+    const view = this.viewRect();
+    const { tileEntities } = this.link.mirror;
+    const reach = balance.ritual.pedestalTiles;
+    for (const entity of tileEntities.values()) {
+      const stirs = entity.state.brew?.stirs ?? 0;
+      const ritual = entity.state.ritual;
+      if (stirs <= 0 && (!ritual || ritual.paused)) continue;
+      const at = this.nectarPoint(entity);
+      if (
+        at.x < view.left - TILE * 4 ||
+        at.x > view.left + view.width + TILE * 4 ||
+        at.y < view.top - TILE * 4 ||
+        at.y > view.top + view.height + TILE * 4
+      )
+        continue;
+      const seed = entity.x * 31 + entity.y * 977 + entity.z;
+      if (stirs > 0) {
+        if (bubbleDue(seed, stirs, fromMs, toMs)) {
+          this.riseFrom(BUBBLE, at.x + ((seed + Math.floor(toMs / 97)) % 7) - 3, at.y - 2, 1.5);
+        }
+        if (dueEvery(seed + 5, 1400, fromMs, toMs)) this.riseFrom(STEAM, at.x, at.y - 4, 3, 1400);
+        continue;
+      }
+      // A running ritual: a mote from each pedestal of its circle to the altar.
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (let dx = -reach; dx <= reach; dx++) {
+          const pedestal = tileEntities.get(cellKey(entity.x + dx, entity.y + dy, entity.z));
+          if (!pedestal || !componentOf(lookups.tileEntityDef(pedestal.def), "pedestal")) continue;
+          if (!dueEvery(seed + dx * 13 + dy * 7, RITUAL_MOTE_MS, fromMs, toMs)) continue;
+          this.ritualMote(this.nectarPoint(pedestal), at);
+        }
+      }
+    }
+  }
+
+  /** One mote from a pedestal to its altar, in a soft arc. */
+  private ritualMote(from: { x: number; y: number }, to: { x: number; y: number }): void {
+    if (!this.textures.get(ATLAS).has(`${NECTAR_MOTE}#0`)) return;
+    const startMs = this.frameAtMs;
+    const image = this.add.image(from.x, from.y, ATLAS, `${NECTAR_MOTE}#1`).setDepth(1e6 - 2);
+    this.effects.push({
+      image,
+      sprite: NECTAR_MOTE,
+      startMs,
+      untilMs: startMs + RITUAL_MOTE_FLIGHT_MS,
+      move: (age) => {
+        if (age >= RITUAL_MOTE_FLIGHT_MS) return null;
+        const { along, lift } = moteArc(age / RITUAL_MOTE_FLIGHT_MS);
+        return {
+          px: Math.round(from.x + (to.x - from.x) * along),
+          py: Math.round(from.y + (to.y - from.y) * along - lift),
+        };
+      },
+    });
+  }
+
+  /**
+   * We drank a brew or threw a splash tonic (v0.7, 5.4): a few bubbles rise
+   * from us, or the splash bursts round our feet as far as it reaches.
+   */
+  private brewUsed(splash: boolean): void {
+    const body = this.prediction?.body;
+    if (!body) return;
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    if (splash) {
+      this.playEffect("fx.shock", px, py)?.setScale(burstScale(balance.brewing.splashTiles));
+      this.particleRing(BUBBLE, px, py, Math.round(this.frameAtMs), 60);
+      return;
+    }
+    for (let i = 0; i < 4; i++) this.riseFrom(BUBBLE, px + (i - 1.5) * 3, py - TILE - i * 2, 1);
   }
 
   /**
@@ -4426,12 +4613,16 @@ export class WorldScene extends Phaser.Scene {
         this.wireFrom = from ? null : cell;
         return;
       }
-      case "fire":
+      case "fire": {
         this.link.send({
           type: "interact",
           payload: { seq, verb: "use", slot: use.action.slot },
         });
+        // A brew drunk or thrown shows at once, for us (v0.7, 5.4).
+        const held = this.link.mirror.inventory[use.action.slot]?.item;
+        if (held && lookups.item(held)?.use?.kind === "brew") this.brewUsed(isSplash(held));
         return;
+      }
       case "reel": {
         if (use.action.input === "cancel") {
           this.link.send({ type: "reelCancel", payload: {} });

@@ -43,7 +43,7 @@ import { inBounds } from "../world/zone";
 import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { brewing, cauldronAt, stir } from "./brewing";
-import { beginRitual, tellRituals } from "./rituals";
+import { askRituals, beginRitual, tellRituals } from "./rituals";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -1566,8 +1566,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return placeKit(draft, player, zone, action);
     case "service":
       return useService(draft, player, action);
-    case "ritual":
-      return beginRitual(draft, player, zone, action, action.ritual);
+    case "ritual": {
+      const at = { x: action.x, y: action.y, z: action.z };
+      // With no ritual named, the altar only says what its rituals lack (D-254).
+      if (action.ritual === undefined) return askRituals(draft, player, zone, at);
+      return beginRitual(draft, player, zone, at, action.ritual);
+    }
     case "jobAssign":
       return assignJob(draft, zone, action);
     case "sleepVote":

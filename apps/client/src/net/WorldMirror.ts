@@ -21,6 +21,7 @@ import type {
   MapPin,
   OwnBlueprint,
   GhostView,
+  BrewBookView,
   ProjectState,
   PublicTileEntity,
   RejectReason,
@@ -157,6 +158,10 @@ export type MirrorChange =
   | { kind: "blueprints" }
   | { kind: "ghosts" }
   | { kind: "blueprint"; code: string; name: string }
+  /** The world's brew book changed (v0.7, 6.4). */
+  | { kind: "brewBook" }
+  /** An altar told its rituals and what each lacks (v0.7, 6.6). */
+  | { kind: "rituals" }
   | { kind: "jobs" }
   /** Today's festival began, moved on or ended (6.12). */
   | { kind: "festival" }
@@ -210,6 +215,9 @@ export type MinigameNews = Extract<ServerMessage, { type: "minigame" }>["payload
 };
 /** The open shipping crate as we see it: our own slots and the day's sales. */
 export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
+/** An altar's rituals and what each lacks, as it last told them (v0.7, 6.6). */
+export type RitualsOffer = Extract<ServerMessage, { type: "rituals" }>["payload"];
+
 /** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
 export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
 type Welcome = Extract<ServerMessage, { type: "welcome" }>["payload"];
@@ -341,6 +349,10 @@ export interface WorldMirror {
   /** The blueprints we keep, and the world's ghosts with what each still needs (v0.6, 6.7). */
   readonly blueprints: readonly OwnBlueprint[];
   readonly ghosts: readonly GhostView[];
+  /** The world's brew book: the brews known and a hint toward each other (v0.7, 6.4). */
+  readonly brewBook: BrewBookView;
+  /** The rituals of the altar we last opened or asked about (v0.7, 6.6). */
+  readonly rituals: RitualsOffer | null;
   /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
   readonly festival: FestivalView | null;
   readonly rating: IslandRating;
@@ -432,6 +444,8 @@ export function createWorldMirror(): WorldMirror {
   let pins: { shared: readonly MapPin[]; mine: readonly MapPin[] } = { shared: [], mine: [] };
   let blueprints: readonly OwnBlueprint[] = [];
   let ghosts: readonly GhostView[] = [];
+  let brewBook: BrewBookView = { known: [], hints: [] };
+  let rituals: RitualsOffer | null = null;
   let festival: FestivalView | null = null;
   let rating: IslandRating = {
     stars: 0,
@@ -524,6 +538,7 @@ export function createWorldMirror(): WorldMirror {
         journal = payload.character.journal;
         cookbook = payload.character.cookbook;
         kitchen = null;
+        rituals = null;
         away = payload.away ?? null;
         pels = payload.character.pels;
         catches = payload.character.catches;
@@ -909,6 +924,14 @@ export function createWorldMirror(): WorldMirror {
         ghosts = message.payload.list;
         emit({ kind: "ghosts" });
         return;
+      case "brewBook":
+        brewBook = message.payload;
+        emit({ kind: "brewBook" });
+        return;
+      case "rituals":
+        rituals = message.payload;
+        emit({ kind: "rituals" });
+        return;
       case "blueprint":
         emit({ kind: "blueprint", code: message.payload.code, name: message.payload.name });
         return;
@@ -1172,6 +1195,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get ghosts() {
       return ghosts;
+    },
+    get brewBook() {
+      return brewBook;
+    },
+    get rituals() {
+      return rituals;
     },
     get orders() {
       return orders;

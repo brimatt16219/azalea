@@ -190,6 +190,26 @@ describe("a ritual's circle (acceptance 313)", () => {
   });
 });
 
+describe("asking a far circle (D-254)", () => {
+  test("a ritual with none named tells what the altar lacks, from afar only with the Font key", () => {
+    const world = circle();
+    conclave(world);
+    world.join("b", 13.5, 9.5);
+    const ask = () => world.act("b", { type: "ritual", ...ALTAR });
+    expect(ask()).toBe("too_far");
+    world.patch("b", {
+      inventory: [one("item.font_key"), ...world.player("b").inventory.slice(1)],
+    });
+    expect(ask()).toBeUndefined();
+    const list = told(world)?.list;
+    expect(list?.find((one) => one.ritual === "recipe.ritual_verdant_conclave")?.lacks).toEqual([]);
+    // Asking opens nothing and takes nothing.
+    expect(world.player("b").open).toBeNull();
+    expect(slot(world, ALTAR)).toEqual(one("item.bloomsteel_ingot"));
+    expect(world.act("b", { type: "ritual", x: 1, y: 1, z: Z })).toBe("wrong_target");
+  });
+});
+
 describe("the Florabinding rituals (5.5)", () => {
   test("Gentle Rain rains at home until 18:00, once a day", () => {
     const world = circle();
