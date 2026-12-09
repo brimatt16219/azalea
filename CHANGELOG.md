@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased
 
+- The Almanac lays itself out: each chapter is its own block, chains read left to right with few crossing lines, and the blocks sit side by side so a tab is about the shape of a screen (the Hearth tab was a tall column). A tab opens at the first quest you can work on, and the Almanac uses more of a large screen.
 - The view turns: see the island from any of its four sides with Comma and Period, RB on a pad, the Turn button on touch or the View section of the world menu, which also says where north is. The turn is kept on your device, and the minimap stays north up.
 - Seasons are 14 days instead of 28, so a crop resting until its season waits half as long. Festivals, birthdays and the caravan's days moved to fit: Sprout Day is spring 4, the Kite and Cloud Fair spring 11, the Fishing Derby summer 5 and the Harvest Fair autumn 7.
 - The key that opens a screen closes it again: Tab (or I) opens and closes the bag and J the Almanac, as Escape already did for every screen. On a pad, Y closes the bag and Start closes any screen and the menu. Remapped keys follow.

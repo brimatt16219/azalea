@@ -22,6 +22,7 @@ export function Sheet({
   onClose,
   closeLabel = "ui.hud.close",
   wallet = false,
+  wide = false,
   children,
 }: {
   title: string;
@@ -30,6 +31,8 @@ export function Sheet({
   closeLabel?: StringKey;
   /** Shows the wallet in the header: screens that buy, sell or charge (issue #247). */
   wallet?: boolean;
+  /** A screen that is mostly a map (the Almanac's graph) may use more of a large screen. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -56,7 +59,7 @@ export function Sheet({
     <main
       className={`fixed inset-0 flex items-start justify-center overflow-y-auto p-3 ${settled ? "" : "pointer-events-none"}`}
     >
-      <Panel className="w-full max-w-2xl sm:my-auto">
+      <Panel className={`w-full ${wide ? "max-w-6xl" : "max-w-2xl"} sm:my-auto`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">{title}</h1>
           <div className="flex items-center gap-2">
