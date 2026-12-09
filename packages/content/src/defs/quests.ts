@@ -1951,7 +1951,7 @@ export const quests = [
       needs: ["the_silent_works"],
       objectives: [{ count: "entered:room.asm_stairs", atLeast: 1 }],
       items: { "item.copper_cable": 8 },
-      icon: "te.burrow_stairs",
+      icon: "te.burrow_stairs.idle",
     }),
   ),
   defineQuest(
@@ -1983,7 +1983,7 @@ export const quests = [
       needs: ["the_gallery"],
       objectives: [{ count: "freed:villager.nell", atLeast: 1 }],
       items: { "item.tenders_brass": 3 },
-      icon: "te.root_lift",
+      icon: "te.root_lift.idle",
     }),
   ),
   // The chapter's last quest: the Overseer soothed, and its Cog for the Storm Heart (5.11).
