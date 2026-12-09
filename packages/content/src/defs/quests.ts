@@ -2124,4 +2124,45 @@ export const quests = [
       guide: ["item.washer", "item.chemical_bath", "item.machine_switch"],
     }),
   ),
+  // The Callings chapter (v0.7, 5.13): the stones wake, three callings tried.
+  defineQuest(
+    canopy("callings", "the_stones_wake", {
+      objectives: [{ count: "stones_woken", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.waystone.awake@calling",
+    }),
+  ),
+  defineQuest(
+    canopy("callings", "a_calling", {
+      needs: ["the_stones_wake"],
+      objectives: [{ count: "callings_chosen", atLeast: 1 }],
+      items: { "item.torch": 4 },
+      icon: "ui.skill.engineering@calling",
+    }),
+  ),
+  defineQuest(
+    canopy("callings", "finding_your_feet", {
+      needs: ["a_calling"],
+      objectives: [{ count: "calling_rank:3", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "ui.skill.mining@calling",
+    }),
+  ),
+  defineQuest(
+    canopy("callings", "a_change_of_hats", {
+      needs: ["a_calling"],
+      objectives: [{ count: "callings_tried:2", atLeast: 1 }],
+      items: { "item.copper_ingot": 4 },
+      icon: "ui.skill.cooking@calling",
+    }),
+  ),
+  // The done line of the milestone: one character has switched between three callings.
+  defineQuest(
+    canopy("callings", "three_hats", {
+      needs: ["a_change_of_hats"],
+      objectives: [{ count: "callings_tried:3", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "ui.skill.husbandry@calling",
+    }),
+  ),
 ] as const;

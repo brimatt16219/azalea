@@ -106,6 +106,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   draughts: { seq: 18, ...cell, op: "move", path: [25, 20] },
   wardrobe: { seq: 18, ...cell, skin: 4, eyes: 2, hair: 1, outfit: 0, dye: "blue" },
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
+  calling: { seq: 19, ...cell, calling: "calling.mason" },
   petName: { seq: 20, name: "Biscuit" },
   petOpen: { seq: 21 },
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
@@ -123,9 +124,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 77 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 80 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(79);
+    expect(types).toHaveLength(80);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -399,6 +400,7 @@ const welcome = {
   },
   locker: [null, null],
   pet: null,
+  callings: { active: null, ranks: [] },
   projects: {
     "project.town_hearth": {
       x: 7,
@@ -591,6 +593,11 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   scene: { villager: "villager.fern", scene: "scene.fern.4", state: "play" },
   merit: { ...welcome.merit, reached: [{ milestone: "milestone.daily.harvest", merit: 10 }] },
   locker: { slots: [{ item: "item.dirt", count: 3 }, null] },
+  callings: {
+    active: "calling.engineer",
+    ranks: [{ calling: "calling.engineer", rank: 3, xp: 40, next: 697, capstoneReady: false }],
+    rankUp: { calling: "calling.engineer", rank: 3 },
+  },
   pet: {
     pet: { species: "pet.pup", name: "Biscuit", bag: [null, { item: "item.dirt", count: 2 }] },
     open: true,
@@ -994,8 +1001,10 @@ describe("refusal reasons (7.4)", () => {
       "blueprint_too_big",
       "blueprint_limit",
       "unknown_code",
+      "same",
+      "capstone_used",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(85);
+    expect(RejectReasonSchema.options).toHaveLength(87);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1032,8 +1041,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 79", () => {
-  expect(PROTOCOL_VERSION).toBe(82);
+test("the protocol is at version 83", () => {
+  expect(PROTOCOL_VERSION).toBe(83);
 });
 
 describe("bindings (12)", () => {

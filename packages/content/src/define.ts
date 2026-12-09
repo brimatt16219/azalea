@@ -1,4 +1,5 @@
 import type {
+  CallingDef,
   BloomDef,
   CookRecipeDef,
   BlockDef,
@@ -165,5 +166,8 @@ export function defineDriftKind<const T extends DriftKindDef>(def: T): T {
   return def;
 }
 export function defineEddy<const T extends EddyDef>(def: T): T {
+  return def;
+}
+export function defineCalling<const T extends CallingDef>(def: T): T {
   return def;
 }

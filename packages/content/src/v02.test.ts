@@ -154,6 +154,8 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
       "skill.exploration",
       "skill.husbandry",
       "skill.friendship",
+      // v0.7 (call 23).
+      "skill.arcana",
     ]);
     expect(quests.filter((q) => q.chapter === "roots")).toHaveLength(10);
   });
@@ -648,6 +650,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id === "item.mech_crafter" ||
         // Signal pieces are made of iron and spark dust, after the Foundry (v0.6, 5.5).
         signalItems.has(id) ||
+        // The calling tools come from the stones the third Blooming stands (v0.7, 5.1).
+        content.items.find((one) => one.id === id)?.tags.includes("calling_tool") === true ||
         AFTER_BLOOM_ITEMS.has(id) ||
         roostRecipes.some((one) => one.id === id)
       );

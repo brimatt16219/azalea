@@ -24,8 +24,10 @@ import { ANIMALS as animals, PETS as pets } from "./defs/ranch";
 import { caravans, festivals } from "./defs/festivals";
 import { driftKinds, islands, regions } from "./defs/sky";
 import { eddies } from "./defs/eddy";
+import { callings } from "./defs/callings";
 import type {
   BlockDef,
+  CallingDef,
   BloomDef,
   CaravanDef,
   DriftKindDef,
@@ -122,6 +124,7 @@ export {
   driftKinds,
   islands,
   eddies,
+  callings,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -167,6 +170,7 @@ regions satisfies readonly SkyRegionDef[];
 driftKinds satisfies readonly DriftKindDef[];
 islands satisfies readonly IslandDef[];
 eddies satisfies readonly EddyDef[];
+callings satisfies readonly CallingDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -207,6 +211,8 @@ export type CaravanId = (typeof caravans)[number]["id"];
 export type SkyRegionId = (typeof regions)[number]["id"];
 export type DriftKindId = (typeof driftKinds)[number]["id"];
 export type EddyId = (typeof eddies)[number]["id"];
+/** Callings (v0.7, 5.1). */
+export type CallingId = (typeof callings)[number]["id"];
 /** Biome islands (v0.5, 5.6). */
 export type IslandId = (typeof islands)[number]["id"];
 
@@ -289,6 +295,7 @@ export const content = {
   driftKinds,
   islands,
   eddies,
+  callings,
   strings: en,
   starter,
 };

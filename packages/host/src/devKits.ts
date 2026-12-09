@@ -22,6 +22,8 @@ export interface DevKit {
   readonly dawn?: true;
   /** Home arrives in this region at once (the Storm Belt, which only sailing reaches). */
   readonly region?: string;
+  /** Callings straight to a rank, with their tools; the Calling Stones stand and wake (v0.7). */
+  readonly callings?: { readonly callings: readonly string[]; readonly rank: number };
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
@@ -562,6 +564,17 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.sail", count: 16 },
       { item: "item.stone_rod", count: 1 },
     ],
+  },
+  {
+    id: "callings",
+    label: "Canopy: three callings at rank 8",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // The stones awake and three callings ready for their capstones (v0.7, section 8).
+    callings: {
+      callings: ["calling.engineer", "calling.mason", "calling.wayfarer"],
+      rank: balance.callings.capstoneRank,
+    },
+    items: [{ item: "item.dirt", count: 64 }],
   },
   {
     id: "night",

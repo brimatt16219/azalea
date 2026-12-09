@@ -62,6 +62,7 @@ export const SkyRegionIdSchema = idSchema("region");
 export const DriftKindIdSchema = idSchema("drift");
 export const IslandIdSchema = idSchema("island");
 export const EddyIdSchema = idSchema("eddy");
+export const CallingIdSchema = idSchema("calling");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -671,6 +672,52 @@ export const StatIdSchema = z.enum([
   "voyageSpeed",
   "affection",
   "friendship",
+  // Calling perks (v0.7, 5.1). A perk is read by the rule it changes; the ones
+  // whose system arrives later are read from that row on (spec 5.1).
+  /** Arcana's passive: an infusion's instability, a multiplier (call 23). */
+  "instability",
+  /** Tiles more a glide reaches, only for a body that already glides (the Wayfarer). */
+  "glideReach",
+  /** Tiles more a character reaches while placing (the Mason). */
+  "buildReach",
+  /** A chance of one more of a flower's harvest (the Florist). */
+  "flowerYield",
+  /** Friendship a gift gives, a multiplier (the Heartwright). */
+  "giftFriendship",
+  /** Affection points added to a pat (the Rancher). */
+  "petAffection",
+  /** How long a job a character loads takes, a multiplier (the Engineer). */
+  "machineLoad",
+  /** How fast a driven cart speeds up, a multiplier (the Engineer). */
+  "cartAccel",
+  /** Nectar a magic flower a character places makes, added (the Florist). */
+  "flowerNectar",
+  /** Essences more the press gives for a character's flowers (the Florist). */
+  "pressYield",
+  /** Research points an entry costs, a multiplier (the Arcanist). */
+  "researchCost",
+  /** A chance of one more phial from the Alembic (the Arcanist). */
+  "alembicBonus",
+  /** Offers more at the Enchanting Lectern (the Arcanist). */
+  "lecternOffers",
+  /** Nectar a character's rituals cost, a multiplier (the Heartwright). */
+  "ritualNectar",
+  /** Health a companion heals each second out of a fight (the Heartwright). */
+  "companionRegen",
+  /** A chance a product picked up gains a star (the Rancher). */
+  "productStar",
+  /** More a pet finds (the Rancher). */
+  "petFinds",
+  /** A chance a dish cooked gains a star (the Chef). */
+  "dishStar",
+  /** How long a character's dishes' buffs last, a multiplier (the Chef). */
+  "buffTime",
+  /** Cafe tips when serving, a multiplier (the Chef). */
+  "cafeTips",
+  /** How fast blocks a character placed break, a multiplier (the Mason). */
+  "breakPlaced",
+  /** Comfort a house kit set down adds to its room (the Mason). */
+  "kitComfort",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1192,6 +1239,8 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   }),
   /** Sets the home island's heading on the chart (5.11). */
   z.strictObject({ kind: z.literal("helm") }),
+  /** A Calling Stone (v0.7, 5.1): a calling is chosen at it. */
+  z.strictObject({ kind: z.literal("callingStone") }),
   /** A mast: the sails joined to it count toward the home island's sail area (5.11). */
   z.strictObject({ kind: z.literal("mast") }),
   /**
@@ -1564,20 +1613,19 @@ export const ZoneTemplateDefSchema = z.strictObject({
 });
 export type ZoneTemplateDef = z.infer<typeof ZoneTemplateDefSchema>;
 
+/** One change to a stat. */
+export const EffectSchema = z.strictObject({
+  stat: StatIdSchema,
+  /** `add` adds the value, `mul` multiplies by it. */
+  op: z.enum(["add", "mul"]),
+  value: z.number(),
+});
+
 /** A named change to one or more stats, stacked with others by whoever holds it. */
 export const ModifierDefSchema = z.strictObject({
   id: ModifierIdSchema,
   name: StringKeySchema,
-  effects: z
-    .array(
-      z.strictObject({
-        stat: StatIdSchema,
-        /** `add` adds the value, `mul` multiplies by it. */
-        op: z.enum(["add", "mul"]),
-        value: z.number(),
-      }),
-    )
-    .min(1),
+  effects: z.array(EffectSchema).min(1),
 });
 export type ModifierDef = z.infer<typeof ModifierDefSchema>;
 
@@ -1620,6 +1668,16 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 
 /** What the world counts as it is played. A quest reads them as `kind` or `kind:id`. */
 export const COUNTER_KINDS = [
+  /** A Calling Stone woken by its first choice (v0.7, 5.1). */
+  "stones_woken",
+  /** A character chose a calling for the first time, by calling. */
+  "callings_chosen",
+  /** A character has tried this many callings (`callings_tried:3`). */
+  "callings_tried",
+  /** A calling reached a rank (`calling_rank:3`). */
+  "calling_rank",
+  /** A calling's capstone used, by calling. */
+  "capstones",
   /** A job a machine on Torque finished, by tile entity (v0.5, 6.1). */
   "torque_runs",
   /** A Spark generator that started running, by tile entity (v0.6, 5.1). */
@@ -2985,6 +3043,63 @@ export const PetDefSchema = z
     { message: "a pet has exactly the field its perk needs" },
   );
 export type PetDef = z.infer<typeof PetDefSchema>;
+
+/** What a calling's capstone does (v0.7, 5.1). Each is a rule of its own kind in the sim. */
+export const CAPSTONE_KINDS = [
+  "overdrive",
+  "bloom_shower",
+  "steady_hands",
+  "shared_heart",
+  "golden_morning",
+  "island_feast",
+  "homeward",
+  "raise",
+] as const;
+export type CapstoneKind = (typeof CAPSTONE_KINDS)[number];
+
+const callingRank = z.number().int().min(1).max(10);
+
+/**
+ * A calling (v0.7, 5.1, engine 8): chosen at a Calling Stone, switched for
+ * free. While active it earns the XP of its skills (only that `source` of a
+ * skill when one is named, and blocks placed at home for the Mason), and its
+ * perks count from their ranks. Its signature tool comes with the first
+ * choice, its capstone works once a day from `capstoneRank`, and its weapons
+ * are made at their ranks (D-231, D-232).
+ */
+export const CallingDefSchema = z
+  .strictObject({
+    id: CallingIdSchema,
+    name: StringKeySchema,
+    description: StringKeySchema,
+    icon: SpriteRefSchema,
+    xp: z.array(z.strictObject({ skill: SkillIdSchema, source: word.optional() })),
+    /** Calling XP for blocks placed at home, `callings.mason` (the Mason). */
+    placedAtHome: z.literal(true).optional(),
+    tool: ItemIdSchema,
+    perks: z
+      .array(
+        z.strictObject({
+          rank: callingRank,
+          name: StringKeySchema,
+          effects: z.array(EffectSchema).min(1),
+        }),
+      )
+      .length(3),
+    capstone: z.strictObject({
+      kind: z.enum(CAPSTONE_KINDS),
+      name: StringKeySchema,
+      text: StringKeySchema,
+    }),
+    /** Weapon items made from these ranks. Those of a station not built yet come in row 9 (spec 5.1). */
+    weapons: z.array(z.strictObject({ item: ItemIdSchema, rank: callingRank })).max(2),
+    /** Shown under the name tag at rank 10. */
+    title: StringKeySchema,
+  })
+  .refine((calling) => calling.xp.length > 0 || calling.placedAtHome === true, {
+    message: "a calling earns XP from something",
+  });
+export type CallingDef = z.infer<typeof CallingDefSchema>;
 
 const prize = z.strictObject({
   pels: z.number().int().min(0),

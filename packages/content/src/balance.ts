@@ -1469,4 +1469,18 @@ export const balance = {
   },
   /** The minimap's reach around the player, in tiles (5.10). */
   minimap: { radius: 24 },
+  /** Callings (v0.7, 5.1 and 6.1, D-231). */
+  callings: {
+    /** Calling XP to leave a rank is round(xpBase * rank ^ xpPower). */
+    xpBase: 150,
+    xpPower: 1.4,
+    maxRank: 10,
+    /** A calling below the character's highest rank earns this many times as fast. */
+    catchUp: 2,
+    /** The capstone works from this rank, once a day while its calling is active. */
+    capstoneRank: 8,
+    /** The Mason: one calling XP for this many blocks placed at home, up to `masonCap` a day. */
+    masonBlocks: 4,
+    masonCap: 400,
+  },
 } as const;

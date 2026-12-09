@@ -30,6 +30,7 @@ import {
   ProjectIdSchema,
   ServiceIdSchema,
   PetIdSchema,
+  CallingIdSchema,
   JobKindSchema,
   MilestoneIdSchema,
   RoomIdSchema,
@@ -167,6 +168,9 @@ export const RejectReasonSchema = z.enum([
   "blueprint_too_big",
   "blueprint_limit",
   "unknown_code",
+  // v0.7 callings
+  "same",
+  "capstone_used",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -319,6 +323,27 @@ export const MeritSchema = z.strictObject({
   licenses: z.array(LicenseIdSchema),
 });
 export type Merit = z.infer<typeof MeritSchema>;
+
+/**
+ * A character's callings (v0.7, 5.1): the one active, and each tried with its
+ * rank, the XP toward the next and whether its capstone is ready today.
+ */
+export const CallingsSchema = z.strictObject({
+  active: CallingIdSchema.nullable(),
+  ranks: z
+    .array(
+      z.strictObject({
+        calling: CallingIdSchema,
+        rank: z.number().int().min(1).max(balance.callings.maxRank),
+        xp: z.number().int().min(0),
+        /** XP to the next rank, 0 at the top. */
+        next: z.number().int().min(0),
+        capstoneReady: z.boolean(),
+      }),
+    )
+    .max(16),
+});
+export type Callings = z.infer<typeof CallingsSchema>;
 
 /** A community project placed on the island (5.6): its site, how much more it asks, and what was given. */
 export const ProjectStateSchema = z.strictObject({
@@ -1452,6 +1477,8 @@ export const clientMessages = {
   ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
+  /** Takes up a calling at the Calling Stone in a cell (v0.7, 6.1). */
+  calling: z.strictObject({ seq, ...cell, calling: CallingIdSchema }),
   /** A name for the pet. The host cleans, cuts and filters it. */
   petName: z.strictObject({ seq, name: z.string().max(64) }),
   /** Opens the pup's bag like a chest (5.9). */
@@ -1571,6 +1598,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   helm: "action",
   eddy: "action",
   petAdopt: "action",
+  calling: "action",
   petName: "action",
   petOpen: "action",
   dev: "action",
@@ -1893,6 +1921,8 @@ export const serverMessages = {
     locker: slots.max(balance.home.lockerSlots),
     /** The character's pet and the pup's bag (v0.4, call 24), or null. */
     pet: PetSchema.nullable(),
+    /** The character's callings (v0.7, 5.1). */
+    callings: CallingsSchema,
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
     /** The villagers' jobs (6.7). */
@@ -2212,6 +2242,10 @@ export const serverMessages = {
   }),
   /** The character's own locker, to them alone, when it changes or they open one (3.1). */
   locker: z.strictObject({ slots: slots.max(balance.home.lockerSlots) }),
+  /** Our callings, to us alone, when one is chosen or earns, with a rank just reached (v0.7, 6.1). */
+  callings: CallingsSchema.extend({
+    rankUp: z.strictObject({ calling: CallingIdSchema, rank: z.number().int().min(1) }).nullable(),
+  }),
   /** Our pet as it now is, to us alone: adopted, named, its bag changed (call 24). */
   pet: z.strictObject({ pet: PetSchema.nullable(), open: z.boolean() }),
   /** The community projects, to everyone, when one is placed, given to or opened (5.6). */

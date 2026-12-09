@@ -19,6 +19,7 @@ import {
   componentOf,
   inReach,
   moveConfig,
+  perkEffects,
   plotOrigin,
   setBlocks,
 } from "@azalea/sim";
@@ -3083,6 +3084,11 @@ export class WorldScene extends Phaser.Scene {
       ...(me?.statuses ?? []).flatMap((id) => lookups.status(id)?.effects ?? []),
       // What the held item gives while held (the glider, D-197).
       ...(lookups.item(mirror.inventory[mirror.selected]?.item ?? "")?.held?.effects ?? []),
+      // The active calling's perks (v0.7, 5.1): the Wayfarer's roll and glide.
+      ...perkEffects(lookups, {
+        active: mirror.callings.active,
+        ranks: Object.fromEntries(mirror.callings.ranks.map((one) => [one.calling, one])),
+      }),
     ]);
   }
 

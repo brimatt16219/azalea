@@ -218,9 +218,17 @@ export function reap(
   let stacks = zone.roll(loot.table, loot.source);
   const picker = draft.player(profileId);
   const main = loot.table.rolls[0]?.item;
-  const bonus = picker ? chanceOf(draft, picker, "cropYield") : 0;
-  if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
   const species = draft.lookups.species(loot.source);
+  const flower = species?.kind === "flower";
+  // A Florist's flowers give a second now and then (v0.7, 5.1).
+  const bonus = picker
+    ? Math.min(
+        1,
+        chanceOf(draft, picker, "cropYield") +
+          (flower ? chanceOf(draft, picker, "flowerYield") : 0),
+      )
+    : 0;
+  if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
   if (species?.kind === "crop" || species?.kind === "flower") {
     const tended = at?.tended ?? UNTENDED;
     const qualityBonus = species.kind === "crop" ? (species.qualityBonus ?? 0) : 0;
@@ -247,7 +255,9 @@ export function reap(
   draft.give(profileId, stacks);
   draft.count("harvested", loot.source);
   draft.see("harvested", loot.source);
-  if (species?.kind === "crop" || species?.kind === "flower") addXp(draft, profileId, species.xp);
+  if (species?.kind === "crop" || flower) {
+    addXp(draft, profileId, species.xp, 1, flower ? "flower" : undefined);
+  }
 }
 
 /** Ripe leaves are picked, not broken: they give their loot and are plain leaves again (6.6). */

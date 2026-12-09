@@ -1,0 +1,172 @@
+import { defineCalling, defineItem } from "../define";
+import type { StatId } from "../schema";
+
+/**
+ * The eight callings (docs/28-milestone-v0.7-spec.md, 5.1, D-231): chosen at
+ * any Calling Stone, switched for free, each with its tool, three perks, a
+ * capstone and a title. A perk is a list of effects counted while its calling
+ * is active, from its rank. The weapons made at a calling's ranks come with
+ * the stations they are made at (rows 0b and 9).
+ */
+
+/** A signature tool. Its use is the rule of its kind (6.1). */
+function tool<const Id extends string>(id: Id, sprite: string) {
+  const key = id.slice("item.".length);
+  return {
+    id,
+    name: `item.${key}.name`,
+    description: `item.${key}.desc`,
+    maxStack: 1,
+    sprite,
+    tags: ["calling_tool"],
+    // Magic glows (10.1): a calling tool carries a soft light in hand.
+    light: { value: 1, color: "glow" as const },
+  };
+}
+
+export const callingTools = [
+  defineItem(tool("item.wrench", "item.stone_hammer@wrench")),
+  defineItem(tool("item.pollen_brush", "item.wood_shovel@pollen_brush")),
+  defineItem(tool("item.scrying_lens", "item.glass_lens@scrying")),
+  defineItem(tool("item.font_key", "item.lantern@font_key")),
+  defineItem(tool("item.shepherds_bell", "item.lantern@bell")),
+  defineItem(tool("item.chefs_knife", "item.stone_sickle@knife")),
+  defineItem(tool("item.compass", "item.glass_lens@compass")),
+  defineItem(tool("item.trowel", "item.stone_shovel@trowel")),
+] as const;
+
+/** Names and texts follow the id. */
+function calling<const Key extends string>(key: Key) {
+  return {
+    id: `calling.${key}` as const,
+    name: `calling.${key}.name`,
+    description: `calling.${key}.desc`,
+    title: `calling.${key}.title`,
+  };
+}
+
+const perk = (key: string, rank: number, stat: StatId, op: "add" | "mul", value: number) => ({
+  rank,
+  name: `calling.perk.${key}`,
+  effects: [{ stat, op, value }],
+});
+
+const capstone = <const Kind extends string>(kind: Kind) => ({
+  kind,
+  name: `calling.capstone.${kind}.name`,
+  text: `calling.capstone.${kind}.text`,
+});
+
+export const callings = [
+  defineCalling({
+    ...calling("engineer"),
+    icon: "ui.skill.engineering@calling",
+    xp: [{ skill: "skill.engineering" }],
+    tool: "item.wrench",
+    perks: [
+      perk("cranks", 2, "crankPower", "mul", 1.5),
+      perk("loading", 4, "machineLoad", "mul", 0.9),
+      perk("carts", 6, "cartAccel", "mul", 1.2),
+    ],
+    capstone: capstone("overdrive"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("florist"),
+    icon: "ui.skill.farming@calling",
+    xp: [
+      { skill: "skill.farming", source: "flower" },
+      { skill: "skill.arcana", source: "florabinding" },
+    ],
+    tool: "item.pollen_brush",
+    perks: [
+      perk("bouquets", 2, "flowerYield", "add", 0.25),
+      perk("green_thumb", 4, "flowerNectar", "add", 0.1),
+      perk("pressing", 6, "pressYield", "add", 1),
+    ],
+    capstone: capstone("bloom_shower"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("arcanist"),
+    icon: "ui.skill.exploration@arcanist",
+    xp: [
+      { skill: "skill.arcana", source: "aspectry" },
+      { skill: "skill.arcana", source: "enchanting" },
+    ],
+    tool: "item.scrying_lens",
+    perks: [
+      perk("study", 2, "researchCost", "mul", 0.8),
+      perk("distilling", 4, "alembicBonus", "add", 0.25),
+      perk("insight", 6, "lecternOffers", "add", 1),
+    ],
+    capstone: capstone("steady_hands"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("heartwright"),
+    icon: "ui.skill.friendship@heartwright",
+    xp: [{ skill: "skill.friendship" }, { skill: "skill.arcana", source: "ritual" }],
+    tool: "item.font_key",
+    perks: [
+      perk("kind_gifts", 2, "giftFriendship", "mul", 1.1),
+      perk("thrift", 4, "ritualNectar", "mul", 0.75),
+      perk("mending", 6, "companionRegen", "add", 1),
+    ],
+    capstone: capstone("shared_heart"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("rancher"),
+    icon: "ui.skill.husbandry@calling",
+    xp: [{ skill: "skill.husbandry" }],
+    tool: "item.shepherds_bell",
+    perks: [
+      perk("soft_hands", 2, "petAffection", "add", 5),
+      perk("fine_products", 4, "productStar", "add", 0.2),
+      perk("keen_noses", 6, "petFinds", "add", 1),
+    ],
+    capstone: capstone("golden_morning"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("chef"),
+    icon: "ui.skill.cooking@calling",
+    xp: [{ skill: "skill.cooking" }],
+    tool: "item.chefs_knife",
+    perks: [
+      perk("plating", 2, "dishStar", "add", 0.1),
+      perk("slow_simmer", 4, "buffTime", "mul", 1.15),
+      perk("warm_service", 6, "cafeTips", "mul", 1.2),
+    ],
+    capstone: capstone("island_feast"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("wayfarer"),
+    icon: "ui.skill.exploration@wayfarer",
+    xp: [{ skill: "skill.exploration" }, { skill: "skill.combat" }],
+    tool: "item.compass",
+    perks: [
+      perk("fair_winds", 2, "voyageSpeed", "add", 0.1),
+      perk("light_feet", 4, "dodgeCooldown", "mul", 0.9),
+      perk("long_glide", 6, "glideReach", "add", 1),
+    ],
+    capstone: capstone("homeward"),
+    weapons: [],
+  }),
+  defineCalling({
+    ...calling("mason"),
+    icon: "ui.skill.mining@calling",
+    xp: [],
+    placedAtHome: true,
+    tool: "item.trowel",
+    perks: [
+      perk("long_arms", 2, "buildReach", "add", 2),
+      perk("light_work", 4, "breakPlaced", "mul", 1.5),
+      perk("cozy_kits", 6, "kitComfort", "add", 1),
+    ],
+    capstone: capstone("raise"),
+    weapons: [],
+  }),
+] as const;

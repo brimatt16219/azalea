@@ -90,4 +90,13 @@ export const skills = [
     icon: "ui.skill.friendship",
     passive: { stat: "friendship", perLevel: 0.01 },
   }),
+  // v0.7 (call 23): the twelfth skill, grown by every magic action as the magic rows land.
+  defineSkill({
+    id: "skill.arcana",
+    name: "skill.arcana.name",
+    description: "skill.arcana.desc",
+    icon: "ui.skill.friendship@arcana",
+    // An infusion a little steadier: instability down 1 percent a level.
+    passive: { stat: "instability", perLevel: -0.01 },
+  }),
 ] as const;

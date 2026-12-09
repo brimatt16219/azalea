@@ -841,7 +841,7 @@ function isAzalea(zone: ZoneDraft, cell: Cell): boolean {
  * Nothing built is ever replaced, and a piece with no room within 12 tiles is
  * left for the next Blooming to try.
  */
-function standPieces(draft: Draft, pieces: NonNullable<BloomDef["stands"]>): void {
+export function standPieces(draft: Draft, pieces: NonNullable<BloomDef["stands"]>): void {
   const home = draft.zone(HOME_ZONE);
   if (!home) return;
   const z = GROUND_Z + 1;

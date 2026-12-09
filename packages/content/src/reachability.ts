@@ -30,6 +30,7 @@ import type {
   FestivalDef,
   CaravanDef,
   EddyDef,
+  CallingDef,
   ServiceDef,
   IslandDef,
   ZoneTemplateDef,
@@ -37,6 +38,14 @@ import type {
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
 export const TOOL_BENCH = "station.tool_bench";
+/** World counters a calling moves (v0.7, 5.1). */
+const CALLING_COUNTERS = new Set([
+  "stones_woken",
+  "callings_chosen",
+  "callings_tried",
+  "calling_rank",
+  "capstones",
+]);
 /** What heats a Foundry (6.2). */
 const MAGMA = "fluid.magma";
 
@@ -69,6 +78,8 @@ export interface ReachabilityInput {
   festivals?: readonly FestivalDef[];
   caravans?: readonly CaravanDef[];
   eddies?: readonly EddyDef[];
+  /** Callings (v0.7, 5.1): their tools come once a Calling Stone stands. */
+  callings?: readonly CallingDef[];
   /** Villagers' services: what one makes of a stack from the bag counts (D-189). */
   services?: readonly ServiceDef[];
   /** Biome islands (v0.5, 5.6): their maps are reached by sky-boat. */
@@ -150,6 +161,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     }
     return false;
   };
+
+  const callingStoneStands = (): boolean =>
+    [...worldTileEntities].some((id) =>
+      tileEntitiesById.get(id)?.components.some((c) => c.kind === "callingStone"),
+    );
 
   const heatInWorld = (): number => {
     let most = 0;
@@ -306,6 +322,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if ("have" in objective) return hasRef(objective.have);
     if ("count" in objective) {
       const [kind, of] = objective.count.split(":");
+      // Callings are chosen, ranked and used at a Calling Stone (v0.7, 5.1).
+      if (CALLING_COUNTERS.has(kind ?? "")) return callingStoneStands();
       // Cooking, eating and discovering need a dish to be made.
       if (kind === "cooked" || kind === "eaten" || kind === "discovered") {
         return of === undefined
@@ -736,9 +754,16 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
     }
 
-    // The ritual can always be done once the capstone is.
+    // The ritual can always be done once the capstone is, and stands what it stands.
     for (const bloom of input.blooms ?? []) {
-      if (doneQuests.has(bloom.capstone)) for (const flag of bloom.flags) add(flags, flag);
+      if (!doneQuests.has(bloom.capstone)) continue;
+      for (const flag of bloom.flags) add(flags, flag);
+      for (const piece of bloom.stands ?? []) add(worldTileEntities, piece.te);
+    }
+
+    // A calling chosen at a Calling Stone gives its tool (v0.7, 5.1).
+    if (callingStoneStands()) {
+      for (const calling of input.callings ?? []) add(haveItems, calling.tool);
     }
   }
 

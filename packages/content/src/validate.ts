@@ -52,6 +52,8 @@ import {
   SkyRegionDefSchema,
   EddyDefSchema,
   type EddyDef,
+  CallingDefSchema,
+  type CallingDef,
   DriftKindDefSchema,
   IslandDefSchema,
   AnimalDefSchema,
@@ -161,6 +163,7 @@ export interface RawContent {
   driftKinds?: readonly unknown[];
   islands?: readonly unknown[];
   eddies?: readonly unknown[];
+  callings?: readonly unknown[];
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -220,6 +223,7 @@ export interface ValidationResult {
     driftKinds: number;
     islands: number;
     eddies: number;
+    callings: number;
     strings: number;
   };
 }
@@ -342,6 +346,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const regions = parseFamily<SkyRegionDef>("regions", SkyRegionDefSchema, raw.regions ?? []);
   const islands = parseFamily<IslandDef>("islands", IslandDefSchema, raw.islands ?? []);
   const eddies = parseFamily<EddyDef>("eddies", EddyDefSchema, raw.eddies ?? []);
+  const callings = parseFamily<CallingDef>("callings", CallingDefSchema, raw.callings ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
     "driftKinds",
     DriftKindDefSchema,
@@ -484,7 +489,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         ((kind === "festival" || kind === "festival_won") &&
           festivals.some((one) => one.id === of)) ||
         (kind === "sailed" && regions.some((one) => one.id === of)) ||
-        (kind === "mapFound" && dungeons.some((one) => one.id === of));
+        (kind === "mapFound" && dungeons.some((one) => one.id === of)) ||
+        ((kind === "calling_rank" || kind === "callings_tried") && /^[1-9][0-9]?$/.test(of)) ||
+        ((kind === "callings_chosen" || kind === "capstones") &&
+          callings.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {
@@ -1759,6 +1767,33 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkLoot(`${path}.chest`, one.chest);
   }
 
+  // Callings (v0.7, 5.1): every name, sprite, skill, tool and weapon exists,
+  // perks come at distinct ranks in order, and a weapon is a weapon.
+  for (const one of callings) {
+    const path = `callings[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.description`, one.description);
+    checkString(`${path}.title`, one.title);
+    checkSprite(`${path}.icon`, one.icon);
+    one.xp.forEach((xp, i) => {
+      if (!skillIds.has(xp.skill))
+        report("dangling_ref", `${path}.xp[${i}]`, `"${xp.skill}" is not a skill`);
+    });
+    checkItem(`${path}.tool`, one.tool);
+    one.perks.forEach((perk, i) => {
+      checkString(`${path}.perks[${i}].name`, perk.name);
+      if (i > 0 && perk.rank <= (one.perks[i - 1]?.rank ?? 0))
+        report("schema", `${path}.perks[${i}]`, "comes at a rank after the perk before it");
+    });
+    checkString(`${path}.capstone.name`, one.capstone.name);
+    checkString(`${path}.capstone.text`, one.capstone.text);
+    one.weapons.forEach((weapon, i) => {
+      checkItem(`${path}.weapons[${i}]`, weapon.item);
+      if (itemsById.get(weapon.item) && !itemsById.get(weapon.item)?.weapon)
+        report("schema", `${path}.weapons[${i}]`, "is not a weapon");
+    });
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -2113,6 +2148,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       eddies,
       islands,
       services,
+      callings,
       zoneTemplates,
       caravans,
       starter,
@@ -2188,6 +2224,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       driftKinds: driftKinds.length,
       islands: islands.length,
       eddies: eddies.length,
+      callings: callings.length,
       strings: Object.keys(raw.strings).length,
     },
   };

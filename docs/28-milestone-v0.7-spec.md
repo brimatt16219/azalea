@@ -129,6 +129,8 @@ A calling is chosen with `calling` at a Calling Stone (any of the three); the fi
 | Wayfarer | Exploration, Combat | **Compass:** points to the nearest thing on the island you stand on that you have not found (a landmark, a relic, a camp, a chest you have not opened, a marked treasure) | Voyages 10 percent faster; the roll back 10 percent sooner; a glide reaches one tile further | **Homeward:** you and every friend in your zone go to the Azalea at once (not from a voyage) | Wayfarer's saber (sword, `slash`), Compass bow (bow, `shot`, pierces); the Tool Bench |
 | Mason | Blocks placed at home, comfort added | **Trowel:** in build mode places a line or a fill of up to 32 of the held block in one action, into empty cells only, and swaps a block in place (the old one to the bag) | Build mode reach +2; breaking blocks you placed is 50 percent faster; a house kit you set down adds 1 comfort to its room | **Raise:** fills one blueprint ghost's missing cells from your bag and the chests within 16 tiles, into empty cells only | Mason's mallet (sword, `strike`), Chisel (dagger, `thrust`, pierces); the workbench, the stonecutter |
 
+What lands when (D-243): row 0a builds the callings, ranks, XP and the perks whose stat a rule already reads (hand cranks, the roll, build reach, the glide, gifts, pats, a second flower); row 0b the capstones, the tools' uses (the wrench, the shepherd's bell, the chef's knife, the compass, the trowel), the perks on the other systems that exist, and the calling weapons whose stations stand (the Engineer's, Wayfarer's and Rancher's at the Tool Bench and the loom, the Mason's mallet at the workbench). The Florist's, Arcanist's and Heartwright's weapons, the Chef's (the kitchen stations take only cook recipes) and the Mason's chisel (the stonecutter) come with row 9 (Gear). The pollen brush, the scrying lens and the Font key are items now; their uses land with Florabinding (row 3), Aspectry (row 7) and rituals (row 5), and so do the perks on those systems. Steady hands waits for infusion (row 7).
+
 At rank 10 a calling gives a title (shown under the name tag, chosen in the wardrobe) and a mantle (a wardrobe outfit look, a ramp swap). Calling weapons need the rank, never the calling to be active (nothing is locked for good).
 
 ### 5.2 Villagers (drafts)
@@ -330,7 +332,7 @@ The bud (call 29) opens at 6:00 after the fourth chapter capstone is claimed.
 
 ### 6.1 Callings
 
-`calling` with a calling id at a Calling Stone in reach: the first ever gives the signature tool (to the bag, or the lost and found if full) and sets it active; later ones set it active, refused `same` when it already is. Skill XP earned while a calling is active adds as much calling XP (Mason's by blocks placed, capped by day), doubled while that calling's rank is below the character's highest. A rank up is announced and opens what the rank gives. `capstone` uses the active calling's capstone if its rank is 8 or more and it was not used today (`capstone_used`, `locked`); the day turns at 6:00. A capstone that acts on the world (overdrive, bloom shower, golden morning, island feast, raise) follows every rule its effect already has: nothing is replaced, raise fills empty cells only, a bloom shower grows what is not resting.
+`calling` with a calling id at a Calling Stone in reach: the first time each calling is chosen it gives that calling's signature tool (to the bag, or the lost and found if full), and every choice sets it active, refused `same` when it already is (D-243). The first choice made at a stone wakes it (`stones_woken`). Skill XP earned while a calling is active adds as much calling XP (Mason's by blocks placed, capped by day), doubled while that calling's rank is below the character's highest. A rank up is announced and opens what the rank gives. `capstone` uses the active calling's capstone if its rank is 8 or more and it was not used today (`capstone_used`, `locked`); the day turns at 6:00. A capstone that acts on the world (overdrive, bloom shower, golden morning, island feast, raise) follows every rule its effect already has: nothing is replaced, raise fills empty cells only, a bloom shower grows what is not resting.
 
 ### 6.2 Nectar
 
@@ -610,3 +612,22 @@ All acceptance tests pass in CI. The owner has reviewed every ring of Wisteria R
 - Whether the Bloom shower should be able to wake a crop that is resting out of season (it does not, as written: rule 5 holds either way, but it would be generous).
 - Whether gems get grades (chipped, plain, flawless) and cutting in a later combat pass.
 - Whether calling titles should show on the minimap and in the players list.
+
+### Art waiting for Dotquill and pixelfx
+
+Dotquill and pixelfx were not at hand while these rows were built, so each sprite below is a ramp swap of an existing sprite standing in for the drawing section 10 asks for. Each is replaced by its drawing, under the same id, when the tools are back.
+
+| Sprite | Stands in for | What the drawing should be |
+|---|---|---|
+| `item.stone_hammer@wrench` | the Wrench | a small steel wrench with a warm grip, glowing faintly at the jaw |
+| `item.wood_shovel@pollen_brush` | the Pollen brush | a soft round brush on a short handle, petal bristles dusted with glow pollen |
+| `item.glass_lens@scrying` | the Scrying lens | a monocle lens in a thin gold rim, its glass tinted petal with a glint |
+| `item.lantern@font_key` | the Font key | a long key whose bow is a little font of petal light |
+| `item.lantern@bell` | the Shepherd's bell | a brass bell on a wooden handle with a warm ribbon |
+| `item.stone_sickle@knife` | the Chef's knife | a broad kitchen knife, steel blade and a wooden handle |
+| `item.glass_lens@compass` | the Compass | a round brass compass with a sky-blue needle |
+| `item.stone_shovel@trowel` | the Trowel | a pointed steel trowel with a wooden handle |
+| `ui.skill.engineering@calling` and the seven other `ui.skill.*@<calling>` icons | the eight calling icons | one icon per calling in its school color: a gear, a flower, an eye, a heart, a bell, a pot, a compass rose, a brick |
+| `ui.skill.friendship@arcana` | the Arcana skill icon | a small open book with a glowing rune |
+| `te.waystone.awake@calling` | the Calling Stones awake | the stone's carving lit in the top tones of `glow`, three looks for the three stones |
+| (none yet) `fx.calling_awaken` | the set piece when a stone takes a first calling | pixelfx bake, recolored per calling (10.3) |
