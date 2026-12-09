@@ -27,6 +27,7 @@ export function MachineScreen() {
   const defId = usePlay((state) => state.machineDef);
   const warm = usePlay((state) => state.machineWarm);
   const torqueShare = usePlay((state) => state.machineShare);
+  const sparkShare = usePlay((state) => state.machineSpark);
   const tick = usePlay((state) => state.tick);
   const move = usePlay((state) => state.machineMove);
   const close = usePlay((state) => state.close);
@@ -203,7 +204,15 @@ export function MachineScreen() {
         </p>
       )}
 
-      {torqueShare !== null && (
+      {sparkShare !== null && (
+        <p className={`mt-3 text-sm ${sparkShare > 0 ? "text-ink-2" : "text-warm-1"}`}>
+          {sparkShare > 0
+            ? t("ui.machine.spark", { percent: Math.round(sparkShare * 100) })
+            : t("ui.machine.noSpark")}
+        </p>
+      )}
+
+      {torqueShare !== null && sparkShare === null && (
         <p className={`mt-3 text-sm ${torqueShare > 0 ? "text-ink-2" : "text-warm-1"}`}>
           {torqueShare > 0
             ? t("ui.machine.torque", { percent: Math.round(torqueShare * 100) })

@@ -18,6 +18,7 @@ import {
   type ZoneBounds,
 } from "@azalea/sim";
 import { cutOf, type Cutaway } from "./cutaway";
+import { sparkNodeOf, wireReject } from "./wires";
 import { LAYER, TILE, facesAt, topPy } from "./strips";
 import { bloomReady, type BloomProgress } from "./azalea";
 
@@ -206,6 +207,8 @@ export interface Actor {
   turn?: number;
   /** Where something is buried in this zone and marked for us (D-186). */
   buried?: readonly (readonly [number, number])[];
+  /** The connector a wire is being strung from, with a spool in hand (v0.6, 6.2). */
+  wireFrom?: Cell | null;
 }
 
 /** One ground cell under a structure's ghost: free to build on or not. */
@@ -263,7 +266,9 @@ export type UseAction =
   /** The Eddy's whirl stone (5.10): its screen picks a depth to start or join a run. */
   | { kind: "eddy"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
-  | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell };
+  | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell }
+  /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
+  | { kind: "wire"; from: Cell | null; cell: Cell };
 
 export interface Target {
   /** What the primary action would break, if anything is there. */
@@ -651,6 +656,9 @@ function useTarget(
   // The grappling hook is thrown at the block we point at, past the hand (5.8).
   if (item?.use?.kind === "grapple")
     return grappleTarget(world, lookups, actor, pick, item.use.range);
+  // A spool strings a wire from one connector to another (v0.6, 6.2).
+  if (item?.use?.kind === "spool")
+    return spoolTarget(world, lookups, actor, pick, item.use.tier, reach);
 
   // First, the thing standing on the face we point at.
   if (pick.kind === "top") {
@@ -1316,6 +1324,69 @@ function grappleTarget(
     py: faceTop(cell, pick.kind),
     reject: far ? "too_far" : actor.busy ? "busy" : null,
     prompt: { key: "ui.prompt.grapple" },
+  };
+}
+
+/**
+ * A spool in hand (6.2): the connector pointed at, or the one on top of the
+ * pole pointed at. The first is only remembered; the second strings the wire
+ * (or cuts the one already between them), as the host checks it.
+ */
+function spoolTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  tier: number,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind !== "top") return null;
+  const at = (cell: Cell) => world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const cell: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  while (lookups.tileEntityDef(at(cell)?.def ?? "")?.tags.includes("pole")) cell.z++;
+  const node = (entity: ReturnType<typeof at>) => {
+    const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    return def?.tags.includes("connector") ? sparkNodeOf(def) : undefined;
+  };
+  const here = node(at(cell));
+  if (!here) return null;
+  const drawn = drawnAt(cell, true);
+  const from = actor.wireFrom ?? null;
+  if (!from) {
+    return {
+      action: { kind: "wire", from: null, cell },
+      ...drawn,
+      reject: reach(cell),
+      prompt: { key: "ui.prompt.wireFrom" },
+    };
+  }
+  if (from.x === cell.x && from.y === cell.y && from.z === cell.z) {
+    return {
+      action: { kind: "wire", from, cell },
+      ...drawn,
+      reject: null,
+      prompt: { key: "ui.prompt.wireCancel" },
+    };
+  }
+  const first = at(from);
+  const start = node(first);
+  const wired = first?.state.wires?.some(
+    (one) => one.x === cell.x && one.y === cell.y && one.z === cell.z,
+  );
+  const reject = wired
+    ? null
+    : start
+      ? wireReject(
+          { cell: from, tier: start.tier ?? 1, span: start.span ?? 0 },
+          { cell, tier: here.tier ?? 1 },
+          tier,
+        )
+      : "wrong_target";
+  return {
+    action: { kind: "wire", from, cell },
+    ...drawn,
+    reject: reject ?? reach(cell),
+    prompt: { key: wired ? "ui.prompt.wireCut" : "ui.prompt.wireTo" },
   };
 }
 

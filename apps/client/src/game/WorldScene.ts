@@ -63,6 +63,15 @@ import {
 } from "./fightLooks";
 import { beamLines } from "./beams";
 import {
+  networkOf,
+  overlayTone,
+  pieceShare,
+  sagPoints,
+  sparkNodeOf,
+  wireTone,
+  wiresOf,
+} from "./wires";
+import {
   footLayer,
   pickAt,
   pickInFront,
@@ -530,6 +539,14 @@ export class WorldScene extends Phaser.Scene {
   private footprint: Phaser.GameObjects.Rectangle[] = [];
   /** The community project whose site is being placed, chosen at the notice board. */
   private placing: string | null = null;
+  /** The connector a wire is being strung from (v0.6, 6.2). */
+  private wireFrom: { x: number; y: number; z: number } | null = null;
+  /** Whether the network overlay is on (11.1). */
+  private overlay = false;
+  /** Wires, the spool's reach and the overlay, drawn over the world. */
+  private wireLayer: Phaser.GameObjects.Graphics | null = null;
+  /** The wires of the zone, worked out again when a tile entity changes. */
+  private wireList: ReturnType<typeof wiresOf> | null = null;
   /** A job being given at the board, and which of its cells is picked next (6.7). */
   private assigning: { kind: string; step: "site" | "chest"; prompt?: string } | null = null;
   /** Build mode (11.2): the held block, faint, where it would go. */
@@ -647,6 +664,13 @@ export class WorldScene extends Phaser.Scene {
     });
     this.syncBeams();
     this.syncCaptives();
+    const wireLayer = this.add.graphics().setDepth(1e6 - 2);
+    this.wireLayer = wireLayer;
+    this.cleanups.push(() => {
+      wireLayer.destroy();
+      this.wireLayer = null;
+      this.wireList = null;
+    });
     const marks = this.add.graphics().setDepth(1e6 - 4);
     this.marks = marks;
     this.cleanups.push(() => {
@@ -807,6 +831,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawVoyage(timeMs);
     this.drawMovers();
     this.drawGlue();
+    this.drawWires();
     if (!this.seat && this.rideTold !== "") {
       this.rideTold = "";
       gameBus.emit("world:ride", { ride: null });
@@ -964,6 +989,7 @@ export class WorldScene extends Phaser.Scene {
           this.syncMover(cell);
         }
         this.syncBeams();
+        this.wireList = null;
         return;
       case "flags":
         // A trapped villager freed goes home.
@@ -1501,6 +1527,91 @@ export class WorldScene extends Phaser.Scene {
         graphics.strokePath();
       }
     }
+  }
+
+  /** The tier of the spool in hand, or null. */
+  private spoolTier(): number | null {
+    const held = this.link.mirror.inventory[this.link.mirror.selected];
+    const use = held ? lookups.item(held.item)?.use : undefined;
+    return use?.kind === "spool" ? use.tier : null;
+  }
+
+  /** With the overlay on, a network piece under the aim tells its share (11.1). */
+  private overlayNote(cell: { x: number; y: number; z: number } | null) {
+    if (!this.overlay || !cell) return null;
+    const { tileEntities } = this.link.mirror;
+    const entity =
+      tileEntities.get(cellKey(cell.x, cell.y, cell.z)) ??
+      tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
+    if (!entity || !networkOf(lookups.tileEntityDef(entity.def))) return null;
+    const share = pieceShare(entity.state) ?? 0;
+    return { key: "ui.overlay.piece" as const, vars: { share: Math.round(share * 100) } };
+  }
+
+  /** Where a connector's wire meets it on screen: the top of its cell. */
+  private wirePoint(cell: { x: number; y: number; z: number }): { x: number; y: number } {
+    return { x: (cell.x + 0.5) * TILE, y: floorPy(cell.y, cell.z) - LAYER };
+  }
+
+  /**
+   * The wires between connectors, sagging a little; with a spool in hand
+   * after a first connector, its reach as a ring and the wire as it would
+   * be strung; and with the overlay on, a mark on every network piece by
+   * its share (5.2, 11.1).
+   */
+  private drawWires(): void {
+    const graphics = this.wireLayer;
+    if (!graphics) return;
+    graphics.clear();
+    const { mirror } = this.link;
+    this.wireList ??= wiresOf(mirror.tileEntities.values(), (id) => lookups.tileEntityDef(id));
+    for (const wire of this.wireList) {
+      const a = this.wirePoint(wire.a);
+      const b = this.wirePoint(wire.b);
+      const tiles = Math.hypot(wire.a.x - wire.b.x, wire.a.y - wire.b.y, wire.a.z - wire.b.z);
+      this.strokeWire(graphics, sagPoints(a, b, tiles), numColor(wireTone(wire.tier)), 1);
+    }
+    // A wire let go of when the spool leaves the hand.
+    if (this.spoolTier() === null) this.wireFrom = null;
+    const from = this.wireFrom;
+    if (from) {
+      const entity = mirror.tileEntities.get(cellKey(from.x, from.y, from.z));
+      const node = sparkNodeOf(entity ? lookups.tileEntityDef(entity.def) : undefined);
+      const at = this.wirePoint(from);
+      if (node?.span) {
+        graphics.lineStyle(1, numColor("glow_2"), 0.7);
+        graphics.strokeCircle(at.x, at.y, node.span * TILE);
+      }
+      const aim = this.target?.use;
+      if (aim?.action.kind === "wire" && aim.action.from) {
+        const to = this.wirePoint(aim.action.cell);
+        const tiles = Math.hypot(from.x - aim.action.cell.x, from.y - aim.action.cell.y);
+        const tone = aim.reject ? "petal_2" : wireTone(node?.tier ?? 1);
+        this.strokeWire(graphics, sagPoints(at, to, tiles), numColor(tone), 0.6);
+      }
+    }
+    if (!this.overlay) return;
+    for (const entity of mirror.tileEntities.values()) {
+      if (!networkOf(lookups.tileEntityDef(entity.def))) continue;
+      const tone = numColor(overlayTone(pieceShare(entity.state)));
+      const px = (entity.x + 0.5) * TILE;
+      const py = floorPy(entity.y, entity.z) - LAYER;
+      graphics.fillStyle(numColor("ink_1"), 0.8).fillRect(px - 3, py - 3, 6, 6);
+      graphics.fillStyle(tone, 1).fillRect(px - 2, py - 2, 4, 4);
+    }
+  }
+
+  private strokeWire(
+    graphics: Phaser.GameObjects.Graphics,
+    points: { x: number; y: number }[],
+    color: number,
+    alpha: number,
+  ): void {
+    graphics.lineStyle(1, color, alpha).beginPath();
+    points.forEach((point, i) =>
+      i === 0 ? graphics.moveTo(point.x, point.y) : graphics.lineTo(point.x, point.y),
+    );
+    graphics.strokePath();
   }
 
   /** Where something buried is marked for us in this zone (D-186). */
@@ -2976,6 +3087,7 @@ export class WorldScene extends Phaser.Scene {
       day: (this.link.snapshot()?.sky ?? FIRST_SKY).day,
       line: this.lineOut(),
       buried: this.buriedHere(),
+      wireFrom: this.spoolTier() === null ? null : this.wireFrom,
     };
     const resolveAt = (at: Pick) =>
       resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);
@@ -3411,7 +3523,7 @@ export class WorldScene extends Phaser.Scene {
 
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
-    const note = target?.note ?? null;
+    const note = this.overlayNote(breaks?.cell ?? use?.action.cell ?? null) ?? target?.note ?? null;
     const front = this.frontPrompt(use);
     const promptKey = prompt || note || front ? JSON.stringify([prompt, note, front]) : "";
     if (promptKey !== this.promptKey) {
@@ -3453,6 +3565,14 @@ export class WorldScene extends Phaser.Scene {
       }
       this.hub.setCombat({ drawn: !fight.drawn });
       this.link.send({ type: "draw", payload: { on: !fight.drawn } });
+      return;
+    }
+    if (action.type === "overlay") {
+      this.overlay = !this.overlay;
+      gameBus.emit("world:toast", {
+        key: this.overlay ? "ui.overlay.on" : "ui.overlay.off",
+        vars: {},
+      });
       return;
     }
     if (action.type === "dodge") {
@@ -3563,6 +3683,13 @@ export class WorldScene extends Phaser.Scene {
       case "eddy":
         gameBus.emit("world:eddy", {});
         return;
+      case "wire": {
+        const { from, cell } = use.action;
+        const same = from && from.x === cell.x && from.y === cell.y && from.z === cell.z;
+        if (from && !same) this.link.send({ type: "wire", payload: { seq, from, to: cell } });
+        this.wireFrom = from ? null : cell;
+        return;
+      }
       case "fire":
         this.link.send({
           type: "interact",

@@ -16,6 +16,7 @@ const ACTIONS: readonly { action: InputAction; label: StringKey; icon: string }[
   { action: { type: "undo" }, label: "ui.build.undo", icon: "ui.build.icon.undo" },
   { action: { type: "rotate" }, label: "ui.build.rotate", icon: "ui.build.icon.rotate" },
   { action: { type: "pickBlock" }, label: "ui.build.pick", icon: "ui.build.icon.pick" },
+  { action: { type: "overlay" }, label: "ui.overlay.button", icon: "ui.build.icon.overlay" },
 ];
 
 /** A square button with an icon, its name read out and shown on hover and focus alike. */
