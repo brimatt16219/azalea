@@ -2762,6 +2762,11 @@ export class WorldHost {
         act({ type: "calling", profileId, ...rest }, seq);
         return;
       }
+      case "capstone": {
+        const { seq, at } = message.payload;
+        act({ type: "capstone", profileId, ...(at ?? {}) }, seq);
+        return;
+      }
       case "cart": {
         const { seq, ...op } = message.payload;
         act({ type: "cart", profileId, op }, seq);

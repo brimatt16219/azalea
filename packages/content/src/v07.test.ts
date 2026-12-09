@@ -36,6 +36,7 @@ describe("v0.7 stage A content, callings", () => {
       "quest.canopy.finding_your_feet",
       "quest.canopy.a_change_of_hats",
       "quest.canopy.three_hats",
+      "quest.canopy.a_capstone",
     ]);
     for (const quest of chapter) expect(reach.unreachableQuests).not.toContain(quest.id);
     // Without the Bloom that stands them there is no stone, so no calling.

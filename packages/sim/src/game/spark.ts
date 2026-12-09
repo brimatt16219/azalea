@@ -157,6 +157,11 @@ function networkOf(zone: ZoneDraft, first: TileEntity): Net {
   return net;
 }
 
+/** The cells of the Spark network a piece is on (the Engineer's Overdrive, v0.7). */
+export function sparkMembers(zone: ZoneDraft, entity: TileEntity): Cell[] {
+  return networkOf(zone, entity).members.map(cellOf);
+}
+
 // What each piece gives and holds (5.2)
 
 /** Seconds a stirling burns one of an item. */
@@ -510,7 +515,12 @@ function apply(draft: Draft, zone: ZoneDraft, one: Solved): void {
     const node = sparkNode(zone, entity);
     if (!entity || !node || node.role === "storage") continue;
     if (node.role === "consumer") {
-      applyShare(draft, zone, entity, charged(draft, entity) ? 1 : share);
+      applyShare(
+        draft,
+        zone,
+        entity,
+        overdriven(draft, entity, charged(draft, entity) ? 1 : share),
+      );
       continue;
     }
     if (node.role === "producer") {
@@ -546,6 +556,15 @@ export function chargeMachine(draft: Draft, zone: ZoneDraft, entity: TileEntity)
   });
   solveSparkAround(draft, zone, [cellOf(entity)]);
   return true;
+}
+
+/**
+ * The share a machine works at under the Engineer's Overdrive (v0.7, 6.1):
+ * half again as fast for a while, with nothing more drawn from the network.
+ */
+export function overdriven(draft: Draft, entity: TileEntity, share: number): number {
+  const on = entity.state.processor && (entity.state.overdrive ?? -1) > draft.tick;
+  return on ? share * draft.balance.callings.capstone.overdriveMul : share;
 }
 
 function withShare(zone: ZoneDraft, entity: TileEntity, share: number): TileEntity {

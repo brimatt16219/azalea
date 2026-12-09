@@ -6,8 +6,8 @@ import { Rig } from "./testing/rig";
 /**
  * Callings over real messages (docs/28-milestone-v0.7-spec.md, 5.1 and 6.1):
  * a calling chosen at a Calling Stone, the view only its character is sent,
- * the ranks kept across a restart and the `callings` dev preset. The rules
- * are tested in packages/sim (acceptance 298, 299 and 301).
+ * the ranks kept across a restart, the `callings` dev preset and a capstone
+ * used. The rules are tested in packages/sim (acceptance 298 to 301).
  */
 
 const STONE = { x: 2, y: 1, z: 9 };
@@ -56,5 +56,25 @@ describe("callings over messages", () => {
     );
     expect(stones).toHaveLength(3);
     expect(stones.every((one) => one.state.fixture?.look === "awake")).toBe(true);
+  });
+
+  test("a capstone is used by message, told to its character, and refused again that day", async () => {
+    const rig = await Rig.of([BIG_LAWN], [{ def: "te.calling_stone", at: [2, 1, 9] }], {
+      a: { at: [2.5, 2.5] },
+    });
+    await rig.allowDevTools();
+    const a = await rig.join("a");
+    expect(a.send("capstone", {})).toBe("locked");
+    expect(a.send("dev", { do: "kit", kit: "callings" })).toBeUndefined();
+    // The Engineer's Overdrive needs a network to touch.
+    expect(a.send("capstone", {})).toBe("wrong_target");
+    expect(a.send("capstone", { at: { x: 6, y: 6, z: 9 } })).toBe("wrong_target");
+    expect(a.send("calling", { ...STONE, calling: "calling.wayfarer" })).toBeUndefined();
+    expect(a.send("capstone", {})).toBeUndefined();
+    const view = a.got("callings").at(-1);
+    const wayfarer = view?.ranks.find((one) => one.calling === "calling.wayfarer");
+    expect(wayfarer?.capstoneReady).toBe(false);
+    expect(view?.ranks.find((one) => one.calling === "calling.mason")?.capstoneReady).toBe(true);
+    expect(a.send("capstone", {})).toBe("capstone_used");
   });
 });

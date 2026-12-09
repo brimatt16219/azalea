@@ -5,7 +5,7 @@ import { componentOf } from "./draft";
 import { hourNow, rollStars } from "./fields";
 import { addStacks, takeFromSlot } from "./inventory";
 import { fillRoom } from "./rooms";
-import { addXp, reaches, statOf } from "./skills";
+import { addXp, chanceOf, reaches, statOf } from "./skills";
 import type { Animal, Cell, GameReject, Player } from "./state";
 
 /**
@@ -138,6 +138,17 @@ function setAnimal(draft: Draft, animal: Animal): void {
 }
 
 /**
+ * The Rancher's fine products (v0.7, 5.1): a product picked up now and then
+ * gains a star, up to three. The dice are rolled only for a character with the perk.
+ */
+function finerProduct(draft: Draft, player: Player, stack: ItemStack): ItemStack {
+  const chance = chanceOf(draft, player, "productStar");
+  const stars = stack.inst && "stars" in stack.inst ? (stack.inst.stars ?? 0) : 0;
+  if (chance <= 0 || stars >= 3 || !draft.rng.chance(chance)) return stack;
+  return { ...stack, inst: { stars: (stars + 1) as Stars } };
+}
+
+/**
  * `pet`: once a day, an animal is petted; affection grows the next morning
  * (acceptance 179). A product waiting on it comes into the bag at the same time.
  */
@@ -149,7 +160,8 @@ export function petAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: C
   if (animal.pettedDay === today && !animal.ready) return "already_claimed";
   let next = animal;
   if (animal.ready) {
-    const added = addStacks(player.inventory, [animal.ready], draft.lookups.item);
+    const product = finerProduct(draft, player, animal.ready);
+    const added = addStacks(player.inventory, [product], draft.lookups.item);
     if (added.left.length > 0) return "inventory_full";
     draft.setPlayer({ ...player, inventory: added.slots });
     draft.out.push({ type: "inventory", profileId: player.profileId });
@@ -240,6 +252,12 @@ function eatFromFeeder(draft: Draft, zone: ZoneDraft, animal: Animal, def: Anima
   return true;
 }
 
+function withoutGolden(animal: Animal): Animal {
+  const next: { -readonly [K in keyof Animal]: Animal[K] } = { ...animal };
+  delete next.golden;
+  return next;
+}
+
 /** 6:00 for every animal (acceptance 179): products, affection, then breakfast. */
 export function animalsMorning(draft: Draft): void {
   const day = draft.clock.day;
@@ -254,6 +272,13 @@ export function animalsMorning(draft: Draft): void {
       const stars = productStars(draft, animal.affection);
       const product: ItemStack = { item: def.product, count: 1, inst: { stars } };
       animal = { ...animal, ready: product, madeDay: day };
+    }
+    // The Rancher's Golden morning (v0.7, 6.1): a product with three stars,
+    // fed or not, or the one waiting made golden.
+    if (animal.golden) {
+      const stars = draft.balance.callings.capstone.goldenStars as Stars;
+      const ready = animal.ready ?? { item: def.product, count: 1 };
+      animal = { ...withoutGolden(animal), ready: { ...ready, inst: { stars } }, madeDay: day };
     }
     if (animal.pettedDay === day - 1) {
       const gain = Math.round(rules.affectionPerPet * (animal.pettedMul ?? 1));

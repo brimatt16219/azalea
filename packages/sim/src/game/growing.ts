@@ -554,6 +554,18 @@ export function fertilizeAt(draft: Draft, zone: ZoneDraft, cell: Cell): boolean 
   return true;
 }
 
+/**
+ * The Florist's Bloom shower (v0.7, 6.1): a crop or flower in a cell grows one
+ * stage, as bone meal would, unless it is resting out of season. Trees wait.
+ */
+export function showerAt(draft: Draft, zone: ZoneDraft, cell: Cell): boolean {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const species = entity ? speciesOf(draft, zone, entity) : undefined;
+  if (!entity || !species || species.kind === "tree") return false;
+  if (entity.state.growable?.rest !== undefined) return false;
+  return fertilizeAt(draft, zone, cell);
+}
+
 /** Uses one bone meal from the hand on a cell. */
 export function fertilize(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const held = player.inventory[player.selected];

@@ -10,7 +10,7 @@ import type {
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
 import { addStack, type Slots } from "./inventory";
-import { addXp, factorOf, reaches, skillOf } from "./skills";
+import { addXp, chanceOf, factorOf, reaches, skillOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
 /**
@@ -164,9 +164,15 @@ export function planDish(
 ): CookPlan {
   const rules = draft.balance.cooking;
   const mean = ingredients.reduce((sum, one) => sum + one.stars, 0) / ingredients.length;
-  const stars = dishStars(mean, skillOf(player, COOKING_SKILL).level, rules.starsPerCookingLevel);
+  const plain = dishStars(mean, skillOf(player, COOKING_SKILL).level, rules.starsPerCookingLevel);
+  // The Chef's plating gives a star now and then, rolled only with the perk (v0.7, 5.1).
+  const plating = chanceOf(draft, player, "dishStar");
+  const stars = (
+    plain < 3 && plating > 0 && draft.rng.chance(plating) ? plain + 1 : plain
+  ) as Stars;
   const healScale = (1 + rules.healPerStar * stars) * factorOf(draft, player, "dishHeal");
-  const secScale = 1 + rules.buffSecPerStar * stars;
+  // And the Chef's slow simmer makes buffs last longer.
+  const secScale = (1 + rules.buffSecPerStar * stars) * factorOf(draft, player, "buffTime");
   const healOf = (list: readonly Ingredient[]) => list.reduce((sum, one) => sum + one.food.heal, 0);
 
   const found = bestRecipe(draft, cooking.station, ingredients);

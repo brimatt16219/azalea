@@ -1482,5 +1482,20 @@ export const balance = {
     /** The Mason: one calling XP for this many blocks placed at home, up to `masonCap` a day. */
     masonBlocks: 4,
     masonCap: 400,
+    /** Capstones (6.1, D-244). */
+    capstone: {
+      /** Overdrive: the machines of a network run this many times as fast, for `overdriveHours`. */
+      overdriveMul: 1.5,
+      overdriveHours: 2,
+      /** Shared heart: `maxHealth` added, for `heartHours`. */
+      heartHealth: 20,
+      heartHours: 2,
+      /** Golden morning: the stars of every product made at the next 6:00. */
+      goldenStars: 3,
+      /** Island feast: `modifier.feast` and the best dish buff in the bag, for `feastHours`. */
+      feastHours: 8,
+      /** Raise: chests within this many tiles of the ghost give what it needs. */
+      raiseTiles: 16,
+    },
   },
 } as const;

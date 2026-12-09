@@ -10,7 +10,7 @@ import { addStack, type Slots } from "./inventory";
 import { compact, filterAllows, hasCard, sideAllows } from "./cards";
 import { machineAt, machineTakes, startMachine } from "./machines";
 import { addXp, statOf } from "./skills";
-import { isDynamo, solveSparkAround } from "./spark";
+import { isDynamo, overdriven, solveSparkAround } from "./spark";
 import type { Cell, GameReject, GameState, Player, Wind } from "./state";
 
 /**
@@ -282,6 +282,11 @@ function networkOf(zone: ZoneDraft, first: TileEntity, done: Set<string>): TileE
   return members;
 }
 
+/** The cells of the Torque network a piece is on (the Engineer's Overdrive, v0.7). */
+export function torqueMembers(zone: ZoneDraft, entity: TileEntity): Cell[] {
+  return networkOf(zone, entity, new Set()).map(cellOf);
+}
+
 /**
  * Solves the networks of the Torque pieces in or beside some cells: the cells
  * a step changed, a crank turned, a machine that started or stopped.
@@ -409,7 +414,7 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
         const mine = entity.state.contraption.moving ? share : 0;
         if (entity.state.torque?.share !== mine) withShare(zone, entity, mine);
       } else {
-        applyShare(draft, zone, entity, share);
+        applyShare(draft, zone, entity, overdriven(draft, entity, share));
         // A dynamo's Spark changes with its share of Torque.
         if (isDynamo(zone, entity) && entity.state.torque?.share !== share) {
           solveSparkAround(draft, zone, [cellOf(entity)]);

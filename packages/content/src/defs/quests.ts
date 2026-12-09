@@ -2165,4 +2165,12 @@ export const quests = [
       icon: "ui.skill.husbandry@calling",
     }),
   ),
+  defineQuest(
+    canopy("callings", "a_capstone", {
+      needs: ["finding_your_feet"],
+      objectives: [{ count: "capstones", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "ui.skill.farming@calling",
+    }),
+  ),
 ] as const;

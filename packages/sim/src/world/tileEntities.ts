@@ -267,6 +267,8 @@ export interface TileEntityState {
   readonly red?: boolean;
   /** The tick a machine the Charge Glove powered runs on its own until (v0.6, 6.11). */
   readonly charged?: number;
+  /** The tick a machine the Engineer's Overdrive speeds up until (v0.7, 6.1). */
+  readonly overdrive?: number;
   /** How many notes a note block has played, for the client to hear. */
   readonly played?: number;
   /** A valve that is shut (6.4); left out, open. */

@@ -155,6 +155,22 @@ describe("the cafe (5.7, acceptance 175)", () => {
     expect(world.act("ada", serve(table))).toBe("wrong_target");
   });
 
+  test("the Chef's warm service makes a tip a fifth larger (v0.7, 5.1)", () => {
+    const world = cafeWorld({ held: [dish("omelette", 2)] });
+    world.patch("ada", {
+      callings: { active: "calling.chef", ranks: { "calling.chef": { rank: 6, xp: 0 } } },
+    });
+    world.act("ada", ring);
+    world.tick(ticks(cafe.arriveSec));
+    const table = guestsOf(world)[0]?.table ?? TABLE;
+    world.patch("ada", { body: { ...world.player("ada").body, x: table.x + 0.5, y: 2.5 } });
+    const draft = new Draft(world.state, world.ctx, world.state.tick);
+    const base = Math.round((unitPrice(draft, dish("omelette", 2)) ?? 0) * cafe.priceMul);
+    const tip = Math.round(base * (cafe.tipByStars[2] ?? 0) * 1.2);
+    expect(world.act("ada", serve(table))).toBeUndefined();
+    expect(of(world, "served").at(-1)).toMatchObject({ pels: base, tip });
+  });
+
   test("175: a guest who waits too long leaves, and nothing is lost", () => {
     const world = cafeWorld();
     world.act("ada", ring);

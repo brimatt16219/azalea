@@ -1,4 +1,5 @@
-import { defineCalling, defineItem } from "../define";
+import { balance } from "../balance";
+import { defineCalling, defineItem, defineModifier } from "../define";
 import type { StatId } from "../schema";
 
 /**
@@ -168,5 +169,14 @@ export const callings = [
     ],
     capstone: capstone("raise"),
     weapons: [],
+  }),
+] as const;
+
+/** What the Heartwright's capstone gives everyone in the zone (6.1). */
+export const callingModifiers = [
+  defineModifier({
+    id: "modifier.shared_heart",
+    name: "modifier.shared_heart.name",
+    effects: [{ stat: "maxHealth", op: "add", value: balance.callings.capstone.heartHealth }],
   }),
 ] as const;

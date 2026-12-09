@@ -7,7 +7,7 @@ import { credit, unitPrice } from "./economy";
 import { befriend } from "./friendship";
 import { seatAt } from "./hospitality";
 import { fillRoom } from "./rooms";
-import { addXp } from "./skills";
+import { addXp, factorOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 import { licensed } from "./town";
 
@@ -235,7 +235,9 @@ export function serve(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell)
     const stars: Stars = dish.stars;
     const unit = unitPrice(draft, { ...held, count: 1 }) ?? 0;
     const base = Math.round(unit * rules.priceMul);
-    const tip = Math.round(base * (rules.tipByStars[stars] ?? 0));
+    // The Chef's warm service makes the tips larger (v0.7, 5.1).
+    const tipMul = factorOf(draft, player, "cafeTips");
+    const tip = Math.round(base * (rules.tipByStars[stars] ?? 0) * tipMul);
     const slots = player.inventory.map((stack, at) =>
       at === player.selected
         ? stack && stack.count > 1
