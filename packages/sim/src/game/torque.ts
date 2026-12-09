@@ -6,7 +6,7 @@ import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { sells } from "./economy";
 import { addStack, type Slots } from "./inventory";
-import { sideAllows } from "./cards";
+import { compact, filterAllows, hasCard, sideAllows } from "./cards";
 import { machineAt, machineTakes, startMachine } from "./machines";
 import { addXp, statOf } from "./skills";
 import { isDynamo, solveSparkAround } from "./spark";
@@ -628,12 +628,18 @@ function insertInto(
   const chest = chestAt(zone, cell);
   const slots = chest?.state.container?.slots;
   if (!chest || !slots) return stack;
+  // A filter card turns away what its list does not allow (v0.6, call 45).
+  if (!filterAllows(draft, chest, stack.item)) return stack;
   const added = addStack(slots, stack, draft.lookups.item);
   if (added.left === stack.count) return stack;
+  // A compacting card packs what arrives, nine into one.
+  const packed = hasCard(draft.lookups, chest.state.cards, "compacting")
+    ? compact(draft, added.slots)
+    : added.slots;
   zone.putEntity(
     {
       ...chest,
-      state: { ...chest.state, container: { ...chest.state.container, slots: added.slots } },
+      state: { ...chest.state, container: { ...chest.state.container, slots: packed } },
     },
     "container",
   );

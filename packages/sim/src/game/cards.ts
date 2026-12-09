@@ -2,6 +2,7 @@ import type { Facing } from "@azalea/content";
 import type { TileEntityDef } from "@azalea/content";
 import type { Cell, GameReject, Player, SideMode } from "./state";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
+import { conditionHolds } from "./skills";
 import { addStack, addStacks, takeFromSlot, type Slots } from "./inventory";
 
 type Outcome = GameReject | undefined;
@@ -176,4 +177,240 @@ export function cardMove(
     },
   });
   return undefined;
+}
+
+// Backpack and chest cards (call 45)
+
+type ContainerCard = "magnet" | "restock" | "feeding" | "compacting" | "sorting" | "filter";
+
+/** True when some slots hold a card of a kind. */
+export function hasCard(
+  lookups: Lookups,
+  slots: readonly ({ readonly item: string } | null)[] | undefined,
+  kind: ContainerCard,
+): boolean {
+  return (slots ?? []).some((stack) => stack && lookups.item(stack.item)?.card?.kind === kind);
+}
+
+/** True when a character's worn backpack holds a card of a kind. */
+export const backpackHas = (draft: Draft, player: Player, kind: ContainerCard): boolean =>
+  player.backpack && hasCard(draft.lookups, player.backpackCards, kind);
+
+/** Where the backpack's own slots start in the bag. */
+const backpackStart = (draft: Draft) =>
+  draft.balance.inventory.hotbarSlots + draft.balance.inventory.bagSlots;
+
+/** The 3x3 packing recipes a compacting card follows: nine of one thing into one. */
+const packs = new WeakMap<Lookups, readonly { from: string; to: string; condition?: unknown }[]>();
+function packingOf(draft: Draft) {
+  let list = packs.get(draft.lookups);
+  if (!list) {
+    list = draft.lookups.recipesAt("station.workbench").flatMap((recipe) => {
+      const [input, ...more] = recipe.inputs;
+      const [output, ...others] = recipe.outputs;
+      if (!input || more.length > 0 || !output || others.length > 0) return [];
+      if (!("item" in input.ref) || input.count !== 9 || output.count !== 1) return [];
+      return [{ from: input.ref.item, to: output.item, condition: recipe.requires }];
+    });
+    packs.set(draft.lookups, list);
+  }
+  return list.filter(
+    (pack) =>
+      pack.condition === undefined ||
+      conditionHolds(draft, pack.condition as Parameters<typeof conditionHolds>[1]),
+  );
+}
+
+/**
+ * Packs nine of a thing into one wherever the slots hold nine, over and over
+ * (nuggets to an ingot, then ingots to a block). Stacks with instance data
+ * (stars, charges) are left alone.
+ */
+export function compact(draft: Draft, slots: Slots, from = 0): Slots {
+  let next = slots;
+  for (let round = 0; round < 4; round++) {
+    let changed = false;
+    for (const pack of packingOf(draft)) {
+      const count = next
+        .slice(from)
+        .reduce(
+          (sum, stack) => sum + (stack?.item === pack.from && !stack.inst ? stack.count : 0),
+          0,
+        );
+      const times = Math.floor(count / 9);
+      if (times < 1) continue;
+      let taken = 9 * times;
+      const without = next.map((stack, at) => {
+        if (at < from || taken === 0 || stack?.item !== pack.from || stack.inst) return stack;
+        const use = Math.min(taken, stack.count);
+        taken -= use;
+        return stack.count === use ? null : { ...stack, count: stack.count - use };
+      });
+      const added = addStack(
+        without.slice(from),
+        { item: pack.to, count: times },
+        draft.lookups.item,
+      );
+      // With no room for what it makes, it waits as it is.
+      if (added.left > 0) continue;
+      next = [...without.slice(0, from), ...added.slots];
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return next;
+}
+
+/** Tidies slots: like stacks merged, then in order of their item. */
+export function sorted(draft: Draft, slots: Slots): Slots {
+  const stacks = slots.filter((stack): stack is NonNullable<typeof stack> => stack !== null);
+  const order = [...stacks].sort((a, b) => (a.item < b.item ? -1 : a.item > b.item ? 1 : 0));
+  return addStacks(
+    slots.map(() => null),
+    order,
+    draft.lookups.item,
+  ).slots;
+}
+
+/** True when a chest's filter lets a funnel or duct bring an item. */
+export function filterAllows(
+  draft: Draft,
+  entity: { readonly state: { readonly cards?: Slots; readonly filter?: Filter } },
+  item: string,
+): boolean {
+  if (!hasCard(draft.lookups, entity.state.cards, "filter")) return true;
+  const filter = entity.state.filter ?? { items: [], allow: true };
+  return filter.items.includes(item) === filter.allow;
+}
+
+interface Filter {
+  readonly items: readonly string[];
+  readonly allow: boolean;
+}
+
+/** Sets a chest's filter list (call 45): what it allows, or what it refuses. */
+export function setChestFilter(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+  items: readonly string[],
+  allow: boolean,
+): Outcome {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (!entity || componentOf(zone.entityDef(entity), "cardSlots")?.fits !== "chest") {
+    return "wrong_target";
+  }
+  if (items.length > draft.balance.cards.filterItems) return "not_allowed";
+  if (items.some((item) => !draft.lookups.item(item))) return "not_allowed";
+  zone.putEntity({ ...entity, state: { ...entity.state, filter: { items: [...items], allow } } });
+  return undefined;
+}
+
+/**
+ * Puts a card from the bag into a chest in reach or the worn backpack, or
+ * takes one out (call 45). `slot` is the bag slot going in, the card slot coming out.
+ */
+export function containerCard(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  put: boolean,
+  slot: number,
+  cell: Cell | undefined,
+): Outcome {
+  const entity = cell ? zone.entity(cell.x, cell.y, cell.z) : undefined;
+  const chestDef = entity ? componentOf(zone.entityDef(entity), "cardSlots") : undefined;
+  let cards: Slots;
+  let fits: "chest" | "backpack";
+  if (cell) {
+    if (!entity?.state.cards || chestDef?.fits !== "chest") return "wrong_target";
+    cards = entity.state.cards;
+    fits = "chest";
+  } else {
+    if (!player.backpack) return "wrong_target";
+    cards = player.backpackCards ?? Array<null>(draft.balance.cards.backpack).fill(null);
+    fits = "backpack";
+  }
+  let bag: Slots = player.inventory;
+  if (put) {
+    const stack = bag[slot];
+    if (!stack) return "missing_items";
+    if (!draft.lookups.item(stack.item)?.card?.fits.includes(fits)) return "wrong_card";
+    // One card a slot, so each slot is one card's worth.
+    const free = cards.findIndex((one) => one === null);
+    if (free < 0) return "card_full";
+    cards = cards.map((one, at) => (at === free ? { item: stack.item, count: 1 } : one));
+    bag = takeFromSlot(bag, slot, 1)?.slots ?? bag;
+  } else {
+    const stack = cards[slot];
+    if (!stack) return "missing_items";
+    const back = addStack(bag, stack, draft.lookups.item);
+    if (back.left > 0) return "inventory_full";
+    bag = back.slots;
+    cards = cards.map((one, at) => (at === slot ? null : one));
+  }
+  draft.setPlayer({ ...player, inventory: bag, ...(cell ? {} : { backpackCards: cards }) });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  if (entity) zone.putEntity({ ...entity, state: { ...entity.state, cards } });
+  return undefined;
+}
+
+/**
+ * A restock card refills a hotbar slot that ran out during an action from
+ * the same item in the backpack (call 45).
+ */
+export function restock(draft: Draft, before: Player | undefined, profileId: string): void {
+  const player = draft.player(profileId);
+  if (!before || !player || !backpackHas(draft, player, "restock")) return;
+  const start = backpackStart(draft);
+  let bag: Slots = player.inventory;
+  for (let at = 0; at < draft.balance.inventory.hotbarSlots; at++) {
+    const was = before.inventory[at];
+    if (!was || bag[at]) continue;
+    const from = bag.findIndex(
+      (stack, index) => index >= start && stack?.item === was.item && !stack.inst,
+    );
+    const stack = bag[from];
+    if (from < 0 || !stack) continue;
+    bag = bag.map((one, index) => (index === at ? stack : index === from ? null : one));
+  }
+  if (bag === player.inventory) return;
+  draft.setPlayer({ ...player, inventory: bag });
+  draft.out.push({ type: "inventory", profileId });
+}
+
+/** What a stack heals when eaten, or 0 for something that is not food. */
+function healOf(draft: Draft, stack: { item: string; inst?: unknown }): number {
+  const inst = stack.inst as { dish?: { heal: number } } | undefined;
+  if (inst?.dish) return inst.dish.heal;
+  return draft.lookups.item(stack.item)?.food?.heal ?? 0;
+}
+
+/**
+ * A feeding card eats the best food in the backpack while a character is
+ * below half health (call 45), a bite every few seconds.
+ */
+export function feedFromBackpack(
+  draft: Draft,
+  eat: (player: Player, slot: number) => unknown,
+): void {
+  const every = Math.max(1, Math.round(draft.balance.cards.feedEverySec * 20));
+  if (draft.tick % every !== 0) return;
+  for (const player of draft.sortedPlayers()) {
+    if (!backpackHas(draft, player, "feeding")) continue;
+    const max = player.maxHearts * draft.balance.character.hpPerHeart;
+    if (player.health >= max * draft.balance.cards.feedBelow || player.health <= 0) continue;
+    const start = backpackStart(draft);
+    let best = -1;
+    let bestHeal = 0;
+    player.inventory.forEach((stack, at) => {
+      if (at < start || !stack) return;
+      const heal = healOf(draft, stack);
+      if (heal > bestHeal) {
+        best = at;
+        bestHeal = heal;
+      }
+    });
+    if (best >= 0) eat(player, best);
+  }
 }

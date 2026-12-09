@@ -60,6 +60,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   },
   wire: { seq: 6, from: { x: 1, y: 2, z: 9 }, to: { x: 13, y: 2, z: 9 } },
   sides: { seq: 7, ...cell, sides: ["in", "out", "both", "off"] },
+  card: { seq: 8, put: true, slot: 12 },
+  filter: { seq: 9, ...cell, items: ["item.cobblestone"], allow: true },
   sleepVote: { stayUp: true },
   cook: { seq: 4, ...cell },
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
@@ -113,7 +115,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 describe("client messages (7.1)", () => {
   test("there is a schema, a good example and a rate class for exactly the same 67 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(67);
+    expect(types).toHaveLength(69);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -337,6 +339,7 @@ const welcome = {
       null,
     ],
     accessories: [null, null],
+    backpackCards: [],
     selected: 0,
     appearance: { hair: 1, outfit: 2 },
     activity: { kind: "craft", recipe: "recipe.wood_hoe", count: 1, endsAtTick: 1240 },
@@ -996,7 +999,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 73", () => {
-  expect(PROTOCOL_VERSION).toBe(73);
+  expect(PROTOCOL_VERSION).toBe(74);
 });
 
 describe("bindings (12)", () => {

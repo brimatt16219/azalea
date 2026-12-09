@@ -214,11 +214,21 @@ const PLACED: readonly (readonly [string, string])[] = [
   ["mixer", "te.rain_barrel.empty@mixer"],
 ];
 
-/** Upgrade cards for machines (call 20). The others come with chests and backpacks. */
+/** Upgrade cards for machines (call 20). */
 const MACHINE_CARDS = [
   ["speed", "item.card"],
   ["efficiency", "item.card@efficiency"],
   ["capacity", "item.card@capacity"],
+] as const;
+
+/** Upgrade cards for a worn backpack and chests (call 45), and what each goes in. */
+const CONTAINER_CARDS = [
+  ["magnet", ["backpack"]],
+  ["restock", ["backpack"]],
+  ["feeding", ["backpack"]],
+  ["compacting", ["backpack", "chest"]],
+  ["sorting", ["chest"]],
+  ["filter", ["chest"]],
 ] as const;
 
 export const sparkMachineItems = [
@@ -230,6 +240,13 @@ export const sparkMachineItems = [
       ...basic(`item.${kind}_card`, sprite, ["card"]),
       maxStack: 16,
       card: { kind, fits: ["machine"] },
+    }),
+  ),
+  ...CONTAINER_CARDS.map(([kind, fits]) =>
+    defineItem({
+      ...basic(`item.${kind}_card`, `item.card@${kind}`, ["card"]),
+      maxStack: 16,
+      card: { kind, fits: [...fits] },
     }),
   ),
   defineItem({
@@ -486,6 +503,31 @@ export const sparkMachineRecipes = [
       ["item.copper_chest_kit", 1],
     ],
     "item.capacity_card",
+  ),
+  // The backpack and chest cards (call 45): conductive alloy and a part of their kind.
+  ...(
+    [
+      [
+        "magnet",
+        [
+          ["item.iron_ingot", 1],
+          ["item.spark_dust", 2],
+        ],
+      ],
+      ["restock", [["item.funnel", 1]]],
+      ["feeding", [["item.bowl", 1]]],
+      ["compacting", [["item.piston", 1]]],
+      [
+        "sorting",
+        [
+          ["item.copper_gear", 1],
+          ["item.glass", 1],
+        ],
+      ],
+      ["filter", [["item.string_mesh", 1]]],
+    ] as const
+  ).map(([kind, part]) =>
+    workbench(`recipe.${kind}_card`, [["item.conductive_alloy", 2], ...part], `item.${kind}_card`),
   ),
   workbench("recipe.steel_block", [["item.steel_ingot", 9]], "item.steel_block"),
   workbench("recipe.steel_block_ingots", [["item.steel_block", 1]], "item.steel_ingot", 9),

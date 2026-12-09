@@ -1089,6 +1089,16 @@ export const balance = {
     efficiency: 0.7,
     /** Cards a machine holds, of every kind together. */
     perMachine: 3,
+    /** Cards a worn backpack holds, and each chest (call 45). A drawer holds none. */
+    backpack: 2,
+    chest: { copper: 1, iron: 2, skysilver: 3 },
+    /** A magnet card: drops this close fly into the bag. */
+    magnetTiles: 4,
+    /** A feeding card eats below this share of full health, at most once in this many seconds. */
+    feedBelow: 0.5,
+    feedEverySec: 2,
+    /** What a filter card's list holds. */
+    filterItems: 9,
   },
   /** The mixer (v0.6, 5.3): water and salt make brine, by Torque. */
   mixer: { tu: 16, sec: 6, brineMb: 1000, tankMb: 4000 },

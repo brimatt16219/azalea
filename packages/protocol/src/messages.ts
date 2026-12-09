@@ -853,6 +853,13 @@ export const PublicTileEntitySchema = z.strictObject({
       .array(z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }).nullable())
       .max(4)
       .optional(),
+    /** A chest's filter card list (call 45). */
+    filter: z
+      .strictObject({
+        items: z.array(ItemIdSchema).max(balance.cards.filterItems),
+        allow: z.boolean(),
+      })
+      .optional(),
     /** A machine's sides as set, north, east, south and west (call 21). */
     sides: z
       .array(z.enum(["in", "out", "both", "off"]))
@@ -1069,6 +1076,38 @@ export const clientMessages = {
   }),
   /** A wire strung between two connectors with the spool in hand, or cut (v0.6, 6.2). */
   wire: z.strictObject({ seq, from: CellSchema, to: CellSchema }),
+  /**
+   * Puts a card from bag slot `slot` into a chest in reach (with a cell) or the
+   * worn backpack, or takes the card in card slot `slot` out (v0.6, call 45).
+   */
+  card: z
+    .strictObject({
+      seq,
+      put: z.boolean(),
+      slot: z
+        .number()
+        .int()
+        .min(0)
+        .max(MAX_INVENTORY_SLOTS - 1),
+      x: z.number().int().optional(),
+      y: z.number().int().optional(),
+      z: z.number().int().optional(),
+    })
+    .refine(
+      (one) =>
+        (one.x === undefined) === (one.y === undefined) &&
+        (one.y === undefined) === (one.z === undefined),
+      {
+        message: "a chest cell needs x, y and z together",
+      },
+    ),
+  /** What a chest's filter card allows, or refuses (v0.6, call 45). */
+  filter: z.strictObject({
+    seq,
+    ...cell,
+    items: z.array(ItemIdSchema).max(balance.cards.filterItems),
+    allow: z.boolean(),
+  }),
   /** Sets a machine's four sides, north, east, south and west (v0.6, call 21). */
   sides: z.strictObject({
     seq,
@@ -1299,6 +1338,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   pinQuest: "action",
   wire: "action",
   sides: "action",
+  card: "action",
+  filter: "action",
   claimAll: "action",
   pinQuests: "action",
   pin: "action",
@@ -1639,6 +1680,8 @@ export const serverMessages = {
       /** Dishes cooked so far, named and plain, in the order they were found (6.7). */
       cookbook: z.array(ItemIdSchema),
       backpack: z.boolean(),
+      /** The worn backpack's upgrade cards (v0.6, call 45). */
+      backpackCards: slots.max(4),
       /** The biggest of each fish caught, in centimeters (6.8). */
       catches: z.record(FishIdSchema, z.number().int().min(0)),
       /** Remapped keys and buttons (12). Empty when nothing is remapped. */
@@ -1874,7 +1917,14 @@ export const serverMessages = {
   /** Every tile entity that changed in one tick. */
   tileEntityDelta: z.strictObject({ zoneId: id, changes: z.array(tileEntityChange).min(1) }),
   inventoryDelta: z.strictObject({
-    container: z.union([z.literal("inv"), z.literal("weapon"), z.literal("accessory"), CellSchema]),
+    container: z.union([
+      z.literal("inv"),
+      z.literal("weapon"),
+      z.literal("accessory"),
+      // The worn backpack's cards (v0.6, call 45).
+      z.literal("card"),
+      CellSchema,
+    ]),
     slots: z
       .array(
         z.strictObject({

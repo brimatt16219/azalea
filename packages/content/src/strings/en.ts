@@ -4007,6 +4007,21 @@ export const en = {
   "item.efficiency_card.desc": "A machine draws less Spark for the same work.",
   "item.capacity_card.name": "Capacity card",
   "item.capacity_card.desc": "A machine gets twice the slots on each side.",
+  "item.magnet_card.name": "Magnet card",
+  "item.magnet_card.desc": "In a worn backpack: things dropped within 4 tiles fly into the bag.",
+  "item.restock_card.name": "Restock card",
+  "item.restock_card.desc":
+    "In a worn backpack: a hotbar stack that runs out is filled again from the backpack.",
+  "item.feeding_card.name": "Feeding card",
+  "item.feeding_card.desc":
+    "In a worn backpack: below half health, eats the best food in the backpack.",
+  "item.compacting_card.name": "Compacting card",
+  "item.compacting_card.desc":
+    "Nine nuggets become an ingot, nine of a block a packed block, as they arrive.",
+  "item.sorting_card.name": "Sorting card",
+  "item.sorting_card.desc": "In a chest: it tidies itself when closed.",
+  "item.filter_card.name": "Filter card",
+  "item.filter_card.desc": "In a chest: funnels and ducts may only bring what its list allows.",
   "item.steel_sheet.name": "Steel sheet",
   "item.steel_sheet.desc": "Pressed flat and very stiff.",
   "item.steel_block.name": "Block of steel",
