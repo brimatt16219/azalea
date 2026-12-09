@@ -53,6 +53,11 @@ describe("lights", () => {
     return found;
   };
 
+  test("a lamp lights only while its signal is on (v0.6, 5.5)", () => {
+    expect(lightOf(def("te.lamp"), {})).toBeNull();
+    expect(lightOf(def("te.lamp"), { signal: 15 })).toEqual({ value: 4, color: "warm" });
+  });
+
   test("a torch always glows, a kiln only while it fires", () => {
     expect(lightOf(def("te.torch"), {})).toEqual({ value: 3, color: "warm" });
     expect(lightOf(def("te.bed"), {})).toBeNull();

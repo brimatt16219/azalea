@@ -1210,7 +1210,7 @@ export const balance = {
     /** A clock sensor's hours when none are set. */
     hoursDefault: [6, 18] as const,
     /** A lamp's light while lit. */
-    lampRadius: 6,
+    lampRadius: 4,
     /** A note block's notes, 0 to this. */
     notes: 12,
   },

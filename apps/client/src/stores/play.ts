@@ -26,6 +26,7 @@ import type {
   SkyView,
   VoyageView,
   EddyView,
+  PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
@@ -48,6 +49,7 @@ import {
   type LineNews,
   type MinigameNews,
   type OpenContainer,
+  type ProbedView,
   type QuestBook,
   type TalkAnswer,
 } from "../net/WorldMirror";
@@ -60,6 +62,12 @@ import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../
 
 type DevPayload = Extract<ClientMessage, { type: "dev" }>["payload"];
 /** What a service is used on (5.17): everything of its message but the counter and the id. */
+/** One setting of a signal piece, as `signalSet` carries it (v0.6, 5.5). */
+export type SignalChange = Omit<
+  Extract<ClientMessage, { type: "signalSet" }>["payload"],
+  "seq" | "x" | "y" | "z"
+>;
+
 export type ServiceExtra = Omit<
   Extract<ClientMessage, { type: "service" }>["payload"],
   "seq" | "service"
@@ -148,6 +156,10 @@ export type PlayPanel =
   | { kind: "sign"; cell: Cell }
   /** A filter duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
+  /** A signal piece's settings (v0.6, 11.1). */
+  | { kind: "signal"; cell: Cell }
+  /** The probe's reading of a network (5.5). */
+  | { kind: "probe"; pieces: ProbedView }
   /** A mirror: skin, eyes, hair, outfit and a dye (call 27). */
   | { kind: "mirror"; cell: Cell }
   /** A pet basket's choice, or our pet to name (call 24): `slot` is the basket, null once adopted. */
@@ -254,6 +266,11 @@ export interface PlayState {
     readonly filter: { readonly items: readonly string[]; readonly allow: boolean } | null;
     readonly priority: number;
     readonly transit: number;
+  } | null;
+  /** The open signal piece's value and settings (v0.6, 11.1). */
+  signalPiece: {
+    readonly value: number;
+    readonly settings: NonNullable<PublicTileEntity["state"]["signalSet"]>;
   } | null;
   /** The worn backpack's cards (v0.6, call 45). */
   backpackCards: readonly (ItemStack | null)[];
@@ -511,6 +528,8 @@ export interface PlayState {
   setLook(look: Appearance): void;
   /** A sign's lines as everyone sees them (call 26). */
   signLines(cell: Cell): readonly string[];
+  /** Sets one setting of the open signal piece (v0.6, 5.5). */
+  signalSet(change: SignalChange): void;
   /** The tile entity standing at a cell, by its def id. */
   tileEntityAt(cell: Cell): string | undefined;
   /** Writes a sign in reach. The host cleans and filters the lines. */
@@ -627,6 +646,7 @@ const rest = {
   containerFilter: null,
   containerRecipe: null,
   duct: null,
+  signalPiece: null,
   backpackCards: [],
   activity: null,
   activityFromTick: 0,
@@ -1039,7 +1059,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const chest = at(mirror.container);
       const { panel } = get();
       const duct = panel?.kind === "duct" ? at(panel.cell) : undefined;
+      const piece = panel?.kind === "signal" ? at(panel.cell) : undefined;
       set({
+        signalPiece: piece ? { value: piece.signal ?? 0, settings: piece.signalSet ?? {} } : null,
         containerRecipe: chest?.craftRecipe ?? null,
         duct: duct
           ? {
@@ -1547,6 +1569,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "service":
                 serviceDone(change.service, change.items);
                 return;
+              case "probed":
+                set({ panel: { kind: "probe", pieces: change.pieces } });
+                return;
               case "helm": {
                 const panel = get().panel;
                 if (
@@ -1883,7 +1908,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       open(panel) {
         if (!get().active) return;
         set({ panel });
-        if (panel.kind === "duct") syncCards();
+        if (panel.kind === "duct" || panel.kind === "signal") syncCards();
         if (panel.kind === "draughts") set({ draughts: readDraughts() });
         if (panel.kind === "helm" && link) {
           // The Helm asks the host how much sail home has (D-192).
@@ -2311,6 +2336,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         // One lookup from another keeps the first way back.
         set({
           panel: { kind: "lookup", item, back: panel?.kind === "lookup" ? panel.back : panel },
+        });
+      },
+      signalSet(change) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "signal") return;
+        link.send({
+          type: "signalSet",
+          payload: { seq: link.nextSeq(), ...panel.cell, ...change },
         });
       },
       tileEntityAt(cell) {

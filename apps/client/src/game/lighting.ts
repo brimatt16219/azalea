@@ -70,6 +70,8 @@ export function lightOf(
     if (component.kind !== "light") continue;
     const working = state.processor?.working === true || state.foundry?.working === true;
     if (component.when === "working" && !working) continue;
+    // A lamp lights while its signal is on (v0.6, 5.5).
+    if (component.when === "signal" && !(state.signal && state.signal > 0)) continue;
     return { value: component.value, color: component.color };
   }
   return null;
