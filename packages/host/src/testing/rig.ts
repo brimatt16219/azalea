@@ -1,5 +1,6 @@
 import { HOME_ZONE, content } from "@azalea/content";
 import {
+  PROTOCOL_VERSION,
   parseServerMessage,
   type ClientMessageType,
   type RejectReason,
@@ -24,7 +25,6 @@ export { wholeSave };
 
 /** Test helpers: a host on in-memory storage and transport, with scripted players. */
 export const WORLD = "world-1";
-const PROTOCOL = 79;
 
 type Boxes = Parameters<typeof World.of>[0];
 type Entities = Parameters<typeof World.of>[1];
@@ -173,7 +173,7 @@ export class Rig {
         name: options.name ?? profileId,
         isGuest: options.guest ?? false,
         ...(options.owner ? { owner: true } : {}),
-        protocolVersion: PROTOCOL,
+        protocolVersion: PROTOCOL_VERSION,
       },
       this.now,
     );
