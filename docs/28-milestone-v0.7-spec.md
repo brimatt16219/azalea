@@ -1,0 +1,534 @@
+# 28. Milestone v0.7 "First Magic": Build-Ready Spec
+
+Prerequisite: v0.6 "Spark and Signals" is merged (`27-milestone-v0.6-spec.md`). This spec follows the same layout and only describes what v0.7 adds or changes. Anything not mentioned works as in v0.6.
+
+Status: **hardened draft, waiting for owner approval.** Nothing in here is built until this document is merged. Section 1 lists the calls the owner should look at first. The ones marked **owner** were answered by the owner in the hardening pass (2026-12-09).
+
+All numbers are starting values. They live in `packages/content/src/balance.ts` (rules) or in content definitions (per item, flower, brew, aspect, enchant, calling, villager, island, creature), never inline. Villager names, personalities, likes and lines are drafts for the owner to rewrite, as in v0.4 to v0.6.
+
+## Goal
+
+First Magic opens Canopy's magic side. The island's flowers learn to work: a Dayblossom drinks the sun and a Nightshade Lily the dark, spreaders fling glowing bursts of **Nectar** across the garden to pools, and Nectar feeds flowers that till, water, grow and harvest by themselves. A cauldron bubbles over a campfire, and a brew that goes wrong says which reagent was right. A lens shows the **aspects** hidden in every leaf and stone; a desk of hexes turns them into research; and on a circle of pedestals, items and aspects come together in an **infusion**, wobbling a little and never failing. A lectern ringed with shelves enchants tools, weapons and the new **armor**. The **Calling Stones** wake, and each player picks one of eight callings, with its own tool, perks, weapons and a capstone once a day, switched freely.
+
+A garden of the Tender's drifts in the Home Skies: **Wisteria Reach**, where the Tender studied the magic of growing things. A library garden of greenhouses and star-glass domes sits around the dock, a fairy wood of glowing flowers rings it, and a crystal spire rises at the far end. Under the spire, the Tender's study runs three floors deep: the **Archive of Petals**, the **Distillery** where a bookbinder dozes in a bell jar, and **the Knot**, where escaped aspects tangled into **the Unraveled**.
+
+**Done when (roadmap):** a flower-powered farm runs without Torque or Spark, a player has completed an infusion, and a solo player has switched between three callings. Target length of what v0.7 adds: **40 hours or more alone** (owner), less with friends, about a fifth of it on Wisteria Reach.
+
+The owner chose (2026-12-09): all eight callings in v0.7, calling XP to the active calling with a catch-up for the rest, each calling's capstone once a day while it is active, two weapons per calling; passive flowers that crowd instead of withering, Nectar carried by aimed spreaders, a cauldron of ordered slots with hints, aspects learned by scanning and a link puzzle; an enchanting lectern whose shelves shape the roll, loot rarity as flavor rather than power, armor in three slots now, no Whimsy; a magic island with a dungeon, its three looks as three rings of one island; a milestone of 40 hours or more.
+
+## 1. Calls made in this pass
+
+| # | Question | Answer in this spec | |
+|---|---|---|---|
+| 1 | Which callings | **All eight now** (Engineer, Florist, Arcanist, Heartwright, Rancher, Chef, Wayfarer, Mason). The three whose home systems come later (Heartwright on Heartcraft in v0.9, Rancher on bees in v0.8, Arcanist on spells in v0.9) work in v0.7 on what exists (Heartwright on rituals and friendship, Rancher on animals and pets, Arcanist on Aspectry and enchanting) and grow when their systems arrive | **owner**, D-231 |
+| 2 | Calling XP | **Only the active calling earns, with a catch-up:** a calling below the character's highest calling rank earns twice as fast, so switching late never feels like lost time | **owner**, D-231 |
+| 3 | Capstone limits | **Each calling's capstone once a day, only while that calling is active.** Switching is free, so a player who walks to the stones can use several in a day | **owner**, D-231 |
+| 4 | Calling weapons (D-098) | **Two per calling, 16 in all**, opened at rank 3 and rank 7, made at a station of the calling's trade. Sidegrades with a flavor, never the top tier | **owner**, D-232 |
+| 5 | Length | **40 hours or more alone**, in seven stages | **owner**, D-230 |
+| 6 | Where the Unraveled is | **On a magic island with a dungeon**, as the Silent Foundry was for tech | **owner**, D-233 |
+| 7 | The island's feel | **One island, three rings:** the Tender's library garden at the dock and the middle, a fairy wood around it, and a crystal spire at the far end, the dungeon under the spire | **owner**, D-233 |
+| 8 | Passive flowers decaying (chapter 08) | **Crowding instead of decay.** A passive generating flower never withers; it shares its output with every flower of its kind within 2 tiles, so a field of them makes no more than a few spaced out. Supersedes chapter 08's "passive generators decay after a few days" | **owner**, D-234 |
+| 9 | How Nectar travels | **Spreaders, aimed.** A spreader is bound to one target (a pool, another spreader or a flower that uses Nectar) with a wand, within 12 tiles in a clear line, and the client draws the bursts. Nectar is solved on change like Spark, never by burst | **owner**, D-234 |
+| 10 | Brewing recipe discovery | **Ordered slots with hints:** a cauldron takes a base and up to 4 reagents in order, then stirs. A brew that matches nothing says, slot by slot, whether its reagent was right, right but in another slot, or in no brew of that base | **owner**, D-235 |
+| 11 | Learning aspects | **Scan plus a link puzzle:** the Lens of Inquiry gives research points per aspect the first time a character scans a thing; the Research Desk spends them on a small hex puzzle per entry, the same puzzle every time for that entry and character | **owner**, D-236 |
+| 12 | Enchanting | **Shelves shape a roll.** The lectern offers three enchants drawn from a seed of the character, the item and the shelves around it; more shelves allow higher levels, and essence shelves lean the roll toward their family. Reopening shows the same three, so there is nothing to farm | **owner**, D-238 |
+| 13 | Loot rarity | **Flavor, not power.** A found weapon or accessory rolls common, fine, rare or wondrous; each step adds a **quirk** (a small utility or a look, never attack, cooldown, crit or defense) and gem sockets. Crafted gear keeps its stars instead (chapter 09) | **owner**, D-239 |
+| 14 | Armor | **Three slots now** (hat, top, boots), with defense and the enchants of the lectern. Armor is never drawn on the character: the wardrobe is the look, so looks never fight stats (chapter 06's cosmetic layer) | **owner**, D-240 |
+| 15 | Whimsy (chapter 08) | **Left out.** Heavy Aspectry use builds nothing on the character | **owner**, D-236 |
+| 16 | Infusion and rituals | **Infusion is Aspectry's ritual on the shared ritual circle** (chapter 08, D-202): an altar and up to 8 pedestals. Every school's rituals use the same circle. A ritual never fails and never loses an item; what is missing is shown before it starts | D-237 |
+| 17 | Instability | An infusion has an **instability** of 0 to 10, lowered by mirrored pedestals, candles and Arcana. During it, each second may bring a harmless **wobble** (bubbles, items swap pedestals, a wisp borrows a hat, a flower pops up on bare grass nearby, the infusion takes 2 s longer). Nothing is lost or broken | D-237 |
+| 18 | Aspects on items | **12 aspects, six primal and six compound** (5.6). An item's aspects come from its tags and, failing that, from its recipe's inputs, so a new item needs no aspects written (rule 3). A def may override | D-236 |
+| 19 | Aspects as a resource | **Phials are items**, one per aspect point, kept in jars (a container that holds one aspect). The Alembic breaks items into phials; infusions take phials from jars within 6 tiles of the altar. Ducts and funnels move phials like any item | D-236 |
+| 20 | Where callings are chosen | **At any of the three Calling Stones** the third Blooming stood (D-198), which wake in v0.7. Chapter 05 said "at the Azalea"; the stones stand beside it | D-231 |
+| 21 | What calling XP is | **The XP of the calling's skills while it is active** (Engineering for the Engineer, Cooking for the Chef, and so on, 5.1), and for the Mason blocks placed at home. No calling has a counting rule of its own (rule 4) | D-231 |
+| 22 | Ranks and perks | Ranks 1 to 10. The signature tool at rank 1, a perk at ranks 2, 4 and 6, the first weapon at 3, the capstone at 8, the second weapon at 7, a title and a mantle (a wardrobe look) at 10. Perks count only while the calling is active | D-231 |
+| 23 | The Arcana skill | **The twelfth skill.** XP from every magic action: a brew, a scan, an entry researched, a ritual, an enchant, a magic flower placed. Passive: instability -1 percent per level (`instability`, multiplied) | |
+| 24 | New villagers | **Juniper** (Apothecary) and **Quill** (Scholar) from the roster, each arriving when the island uses what they teach, and **Wick**, a chandler and bookbinder rescued from the Distillery (D-152). 26 villagers with the 23 there are, under Canopy's cap of 28 | D-233 |
+| 25 | When Wisteria Reach is found | An island in the **Home Skies** that **Quill opens** (D-225's `opens`): reachable once Quill lives on the island, wherever home has sailed (D-229) | D-233 |
+| 26 | Its dungeon item | **The Phial Sling**, from the mini-boss **the Bookwyrm** at the bottom of the Archive of Petals. It is loaded with an aspect at a jar and shoots it: in a dungeon a loaded aspect never runs out, at home each shot spends a phial | |
+| 27 | Its Keeper | **The Unraveled** (1,200 solo, scaling and Assist as D-112), a tangle of escaped aspects. Its three strands each show an aspect; a Phial Sling shot of that aspect, or of its two parents within 4 s, unravels a strand, and with all three unravelled it opens. Soothed, it becomes a calm knot of light that hums in its room, and gives its trophy, **the Loose Thread** (for the Thaum Core) and a mural fragment. Not a Keystone Keeper (as the Overseer, D-206) | |
+| 28 | The Canopy tab in v0.7 | Two more of chapter 05's twelve chapters: **Florabinding and Brewing** (capstone: the Verdant Conclave) and **Aspectry and Golemcraft** (capstone in v0.7: the Thaum Core and the Unraveled; the golem quests join in v0.9 after it), plus short **Callings** and **Wisteria Reach** chapters | |
+| 29 | The first bud | **Canopy's first bud opens in v0.7**, when four of its twelve chapters are done (Spark, Logistics and Signals, and the two magic chapters): a small Blooming at the Azalea, a radiant satchel for each member, the plot cap +4 and a bud on the Azalea's sprite | D-241 |
+| 30 | Magic flowers are not crops | A magic flower is a **tile entity** made at the Petal Apothecary and placed like a machine, not planted. It never grows, rests or dies, and banked time runs it like any machine (D-057) | D-234 |
+| 31 | Nectar units | Nectar per second. A pool holds a number of Nectar; flowers make and use it per second or per job | |
+| 32 | Generating flowers | **Dayblossom** (2/s from 7:00 to 19:00 out of rain), **Nightshade Lily** (2/s from 19:00 to 7:00 out of rain), **Raindrinker** (3/s in rain), **Windchime Iris** (2/s times the day's wind), all four crowded; **Emberpetal** (8/s while a fuel burns in it), **Sweet Tooth** (eats a dish: 300 Nectar a star, a fifth for a dish among its last 10), **Thunderbell** (400 at each game hour of rain, twice in the Storm Belt), not crowded | |
+| 33 | Functional flowers | **Tiller Tulip** (keeps farmland from drying and tills farmland that dried back to dirt, radius 3), **Watering Lotus** (waters like a sprinkler, radius 3), **Growth Hyacinth** (crops in radius 3 grow 25 percent faster), **Harvest Daisy** (harvests ripe crops in radius 3 into a chest beside it), **Magnet Marigold** (pulls drops in radius 5 into a chest beside it), **Feeding Fern** (feeds the animals of a barn it stands in at 6:00), **Lantern Lily** (a light of 5, counts as light in dark rooms, D-142), and the **Purifying Daisy** (turns a log or stone beside it into livingwood or livingstone, no Nectar) | |
+| 34 | Mutated flowers | Petals carrying a mutation make a magic flower that keeps it: golden makes 50 percent more, moonlit lets a Dayblossom work at half by night, frozen lets a Raindrinker drink snow (any weather but clear), giant doubles a functional flower's radius. Other mutations are looks | |
+| 35 | Brews | Potions (timed modifiers), splash tonics (an area of 3), elixirs (a permanent small bonus, each kind once per character, six kinds), transmutations (one material to another of the same tier, at a loss), and the **Eclipse Tonic** (every growing thing at home grows one growth day, once a week for the world). About 30 recipes | D-235 |
+| 36 | The brew book | **The world's, not the character's.** A recipe anyone has brewed is known to all, and a hint is kept for the friend who tries next (pillar 1) | D-235 |
+| 37 | A brew that matches nothing | Takes its ingredients and gives a **cloudy brew** (drinkable, heals one heart, sells for a little) and the hint. Never nothing | D-235 |
+| 38 | Research entries | About 24 entries in the **Field Journal**, per character. A finished entry can be copied into a **Shared Note** (an item) that teaches it to whoever reads it, so a friend never has to solve a puzzle twice to share it | D-236 |
+| 39 | Enchants | 18, levels 1 to 3, three on an item at most (chapter 06). Families by essence type. A full item refuses a fourth (`enchant_full`); **Wick lifts an enchant off onto a page** that the lectern puts on another item, so an enchant is never lost | D-238 |
+| 40 | Gems | Six (ruby, sapphire, amethyst, emerald, topaz, opal), one grade in v0.7, each a small stat. Set from the bag for free, taken out at Odette's anvil for a few Pels and given back, never broken (chapter 09) | D-239 |
+| 41 | Weapon slots | **No new slot** (D-071: after the fourth Blooming). 16 calling weapons, five from Wisteria Reach, three made with magic, and the signature weapons of Juniper, Quill and Wick | |
+| 42 | Festivals | **None new in v0.7.** Lantern Night, Hollow Eve, Frostlight and Starfall wait for later milestones (section 17) | |
+| 43 | What waits | Golemcraft and familiars (v0.9), Heartcraft, Stargazing and Spellweaving (v0.9), the Alchemy Bench's attunement and mutation vials (v0.8, with genetics), Thaumium wands and foci (v0.9, Spellweaving), the Nectar Dynamo (v0.9) | |
+
+## 2. Scope
+
+In: callings (all eight, ranks, tools, perks, capstones, 16 weapons); the Arcana skill; Florabinding (magic flowers, the Petal Apothecary, spreaders, pools, the wand, the Runic Table, the Purifying Daisy, livingwood and livingstone, bloomsteel, the Verdant Conclave); Brewing (the Essence Press, essences, the cauldron, potions, tonics, elixirs, transmutations, the Eclipse Tonic, the brew book); Aspectry (aspects, the Lens of Inquiry, the Research Desk and its puzzle, the Field Journal, Shared Notes, the Alembic, phials and jars, infusion, thaumium, its tools and armor, travel boots, the hungry chest, the warded door, the Thaum Core); the ritual circle and its rituals; the Enchanting Lectern, shelves and 18 enchants; armor in three slots; loot rarity, quirks, gem sockets and six gems; Wisteria Reach with its dungeon of three floors, the Bookwyrm, the Phial Sling, Wick and the Unraveled; Juniper, Quill and Wick; the Callings, Florabinding and Brewing, Aspectry, and Wisteria Reach chapters of the Canopy tab; Canopy's first bud.
+
+Out (and where it goes): golems and familiars, Heartcraft, Stargazing, Spellweaving (v0.9); the Alchemy Bench, mutation vials and Heirloom Charms (v0.8, beside genetics); the Nectar Dynamo and converting Nectar to Spark (v0.9); Whimsy (left out, D-236); armor looks on the character (never, D-240); festivals (section 17); gem grades and gem cutting (later combat pass); the research tree (v0.10).
+
+## 3. World model
+
+### 3.1 Save fields
+
+The world save gains (all optional, so the save version moves only if a migration is needed; worlds are wiped at release anyway, D-073):
+
+```ts
+interface WorldStateV0_7 {
+  /** Brew recipes anyone has made, and the best hint kept for each base (call 36). */
+  brewBook: { known: BrewId[]; hints: { base: ItemId; slots: ItemId[]; marks: ("right" | "moved" | "none")[] }[] };
+  /** The day the Eclipse Tonic was last drunk (once a week, call 35). */
+  eclipseDay?: number;
+  /** Canopy buds opened (call 29). */
+  buds?: number;
+}
+```
+
+A character gains `callings` (the active calling, a rank and XP per calling, the day each capstone was last used), `research` (points per aspect, the entries known, the things scanned as a set of def ids), `elixirs` (kinds drunk), `enchantSeed` (a counter that moves on with every enchant, D-238) and `armor` (three slots: hat, top, boots). Item instance data may gain `enchants` (up to 3 `{ id, level }`), `rarity` and `quirks` (found gear), `gems` (one per socket, or null) and, on a magic flower item, `mutation`. A tile entity's state may gain `nectar` (a pool's, a spreader's or a flower's store), `bound` (a spreader's target cell), `brew` (a cauldron's base, reagents, stirs and heat), `ritual` (an altar's ritual under way: its id, start tick and wobbles), `aspect` (a jar's) and `eaten` (a Sweet Tooth's last 10 dishes).
+
+### 3.2 Zones
+
+| Zone kind | New in v0.7 | Lifetime |
+|---|---|---|
+| `island` | Wisteria Reach, built from its map with the world seed once Quill opens it | Permanent; frozen when empty, caught up on entry (D-110) |
+
+### 3.3 Found, not saved
+
+Nectar networks (rebuilt from their pieces and bindings on load and on change, as Spark); crowding (counted from the placed flowers); an item's aspects (worked out from content at build time); the research puzzle of an entry (made from its seed); the lectern's three offers (made from their seed); an infusion's instability (worked out from the circle when it starts).
+
+## 4. Engine extensions
+
+- **Networks (engine 4): Nectar.** `network.nectar` on the same solver and `networkNode` component as Spark (D-154, D-211), with one difference: pieces do not join by touching. A **generating flower binds** to the nearest spreader or pool within `nectar.bindTiles` (6) on placing (and again when that one is broken), and a **spreader binds** to one target chosen with the wand. A binding is a conduit with the spreader's rate cap. `share = min(1, (supply + drain) / demand, cap / demand)` as Spark. A network holds pools (stores), generating flowers (sources, each with a small store of its own of 1,000 so a sunset does not stop a farm at once), spreaders (conduits) and functional flowers (consumers, by second or by job).
+- **Functional flowers as arms.** A functional flower that acts by job (the Harvest Daisy, Magnet Marigold, Tiller Tulip, Feeding Fern) has one live event like a Torque arm (D-217), every `flowerSec` (4 s) at a full share, spending its Nectar per job done. One that acts over time (the Watering Lotus, Growth Hyacinth, Lantern Lily) draws its Nectar per second while its share is above 0 and is read where its effect applies (a sprinkler's watering, a crop's stage time at scheduling, a light).
+- **Aspects (engine 5).** `AspectDef` (id, its two parents or none, a color ramp, an icon). `ItemDef.aspects?: { aspect, amount }[]`. At build time each item without aspects gets them from `aspectsByTag` (a table in content: `wood` gives Growth 2 and Stone 1, `metal` Stone 2 and Order 1, and so on), then from its first recipe's inputs (their sum times 0.75, the three largest kept, each at least 1). `content:validate` fails an item that ends with none and is used anywhere an aspect is read. Creatures and blocks get aspects the same way from their tags.
+- **The ritual circle (engine 3).** A recipe kind `ritual`: a catalyst on the altar, up to 8 inputs on the pedestals (order does not matter), a cost in Nectar (from pools bound within `ritual.poolTiles`, 6) and in phials (from jars within 6), an optional `instability`, a duration and outputs on the altar (or an effect, 5.5). The altar works out which rituals its catalyst fits and what each still lacks.
+- **Enchants and armor (engines 5 and 8).** `EnchantDef` (id, family, the item tags it applies to, three levels of effects) and an `armor` component on items (`slot`, `defense`, `effects`), held while worn like an accessory. Enchants are effects held while the item is worn or held (D-197's `held`).
+- **Rarity and gems (engine 5).** `QuirkDef` (id, kinds of item it fits, effects or a look) and `GemDef` (id, effects). A loot roll that gives a weapon or an accessory rolls its rarity, quirks and sockets (5.11) into its instance data. Crafted and bought gear is never rolled.
+- **Callings (engine 8).** `CallingDef` (id, the skills whose XP it takes, its tool, three perks with their ranks and effects, its capstone, its two weapons, its title and mantle). Perks are modifiers held while the calling is active.
+- **The research puzzle (pure).** `makePuzzle(entry, character)` in content gives a hex grid of radius 3 with its end aspects and blocked hexes; `checkPuzzle(puzzle, placements, aspects)` says whether the placements join every end through linked aspects. The validator, the sim and the client use the same two functions, as `traceBeam` (D-184).
+- **The lectern's roll (pure).** `lecternOffers(seed, item, shelves)` in content gives the three offers; the sim and the client use it.
+
+## 5. Content
+
+### 5.1 Callings
+
+A calling is chosen with `calling` at a Calling Stone (any of the three); the first choice gives its signature tool, and every switch after it is free and keeps each calling's rank. XP is the XP of the calling's skills earned while it is active (Mason: 1 per 4 blocks placed at home, up to 400 a day), twice as fast while the calling's rank is below the character's highest calling rank. `xpToRank(r) = round(150 x r ^ 1.4)` for rank r to r + 1.
+
+| Calling | XP from | Signature tool (rank 1) | Perks (ranks 2, 4, 6) | Capstone (rank 8, once a day while active) | Weapons (rank 3, rank 7) and where made |
+|---|---|---|---|---|---|
+| Engineer | Engineering | **Wrench:** turns a machine or piece a quarter; picks a machine up whole, its slots, cards and sides kept in the item (as placed crafts, D-132) | Hand cranks give 50 percent more; a job you load takes 10 percent less time; carts you drive speed up 20 percent faster | **Overdrive:** a Torque or Spark network you touch runs 50 percent faster for 5 game minutes at no extra cost | Spanner blade (sword, `slash`, staggers machines), Arc hammer (sword, `strike`, shocks); the Tool Bench, the charger |
+| Florist | Farming from flowers, Arcana from Florabinding | **Pollen brush:** a flower brushed today has +10 percent points of mutation at its next growth step (in v0.8 it guides crossbreeds) | Harvested flowers give a second 25 percent of the time; magic flowers you place make 10 percent more (kept on the flower); the Essence Press gives one more essence for flowers you put in | **Bloom shower:** every crop and flower at home grows one stage | Thorn rapier (sword, `thrust`, slows), Bouquet staff (staff, `summon` a flower that heals); the Petal Apothecary |
+| Arcanist | Arcana from Aspectry and enchanting | **Scrying lens:** shows the aspects of what you aim at and an infusion's instability live; scans at twice the reach | Entries cost 20 percent fewer points; the Alembic gives one more phial a quarter of the time for items you put in; the lectern offers you four | **Steady hands:** one infusion you start has instability 0 | Ink dagger (dagger, `line`), Prism orb (staff, `chain`); the Research Desk, an infusion |
+| Heartwright | Friendship, Arcana from rituals | **Font key:** start a ritual at a circle you have stood at from anywhere in its zone (in v0.9 it also links the Wellspring) | Gifts give 10 percent more friendship; your rituals cost 25 percent less Nectar; a companion with you heals 1 a second out of a fight | **Shared heart:** everyone in your zone heals to full and gets +1 heart (`maxHealth` +20) for 2 game hours (in v0.9, Vitality too) | Hearth mace (sword, `aura` that heals friends), Kindred bow (bow, `shot` that heals the friends it passes); the ritual circle |
+| Rancher | Husbandry | **Shepherd's bell:** rung in a barn, takes every product waiting in it into the bag | Petting gives 5 more affection; products you pick up gain a star 20 percent of the time; pets find a little more | **Golden morning:** every animal at home makes its product with three stars at the next 6:00 (in v0.8, a sure trait) | Shepherd's crook (staff, `gust`), Herding sling (bow, `bounce`); the loom, the Tool Bench |
+| Chef | Cooking | **Chef's knife:** works any station of the kitchen you stand in, from anywhere in it | Dishes you cook gain a star 10 percent of the time; your dishes' buffs last 15 percent longer; cafe tips are 20 percent larger when you serve | **Island feast:** every player and villager at home gets `modifier.feast` and the best dish buff in your bag for the day | Cleaver (sword, `slash`), Pepper flask (staff, `lob`, singes); the cooking pot, the mixing bowl |
+| Wayfarer | Exploration, Combat | **Compass:** points to the nearest thing on the island you stand on that you have not found (a landmark, a relic, a camp, a chest you have not opened, a marked treasure) | Voyages 10 percent faster; the roll back 10 percent sooner; a glide reaches one tile further | **Homeward:** you and every friend in your zone go to the Azalea at once (not from a voyage) | Wayfarer's saber (sword, `slash`), Compass bow (bow, `shot`, pierces); the Tool Bench |
+| Mason | Blocks placed at home, comfort added | **Trowel:** in build mode places a line or a fill of up to 32 of the held block in one action, into empty cells only, and swaps a block in place (the old one to the bag) | Build mode reach +2; breaking blocks you placed is 50 percent faster; a house kit you set down adds 1 comfort to its room | **Raise:** fills one blueprint ghost's missing cells from your bag and the chests within 16 tiles, into empty cells only | Mason's mallet (sword, `strike`), Chisel (dagger, `thrust`, pierces); the workbench, the stonecutter |
+
+At rank 10 a calling gives a title (shown under the name tag, chosen in the wardrobe) and a mantle (a wardrobe outfit look, a ramp swap). Calling weapons need the rank, never the calling to be active (nothing is locked for good).
+
+### 5.2 Villagers (drafts)
+
+| Villager | Role | Arrives when | Signature weapon | Sells | Services (3 and 6 hearts) |
+|---|---|---|---|---|---|
+| Juniper | Apothecary | A magic flower has made Nectar (`count: nectar_made`) | Herb flask (staff, `lob`, poisons) | Bottles, reagents (salt, sugar, ash, glow moss), cauldron, essence shelves, flower seeds of every type at 4 hearts | **Read a brew** (tells one slot of the nearest unknown recipe of a base, once a day); **press anything** (turns up to 8 flowers into essences at the counter, no press needed) |
+| Quill | Scholar | A character has scanned 10 different things (`count: scanned`) | Inkquill (dagger, `line`) | Paper, ink, the Research Desk, bookshelves, jars, a Lens upgrade at 4 hearts | **A hint** (places one correct hex of a research puzzle, once a day); **trade points** (two research points of one aspect for one of another) |
+
+Each has a story chapter for Canopy's magic side (four steps, the last with a scene and a keepsake telling how the Tender studied flowers and aspects in Wisteria Reach, D-101), likes and dislikes, a schedule and a birthday. Quill's arrival opens Wisteria Reach (D-225's `opens`).
+
+**Rescued villager** (D-152):
+
+| Villager | Found | Held by | Freed by | Signature weapon | Sells | Services (3 and 6 hearts) |
+|---|---|---|---|---|---|---|
+| Wick | A bell jar in the Distillery, the second floor under the spire | A sleeping draught spilled when the aspects escaped | Brewing the **waking draught** at the Distillery's cauldron (the room's recipe, its reagents in the room) | Candle staff (staff, `zone`, singes) | Candles (stabilizers), bookshelves, paper, ink, Shared Notes | **Copy an entry** (makes a Shared Note of an entry you know, 40 Pels); **lift an enchant** (moves one enchant onto an enchanted page, 80 Pels) |
+
+### 5.3 Florabinding
+
+**Magic flowers** are tile entities made at the **Petal Apothecary** (a basin with a bucket of water in it) from flowers by type and a seed:
+
+| Flower | Made from | Kind | Does |
+|---|---|---|---|
+| Dayblossom | 2 solar, 1 grove, a seed | Generating, crowded | 2/s from 7:00 to 19:00 out of rain |
+| Nightshade Lily | 2 lunar, 1 shadow, a seed | Generating, crowded | 2/s from 19:00 to 7:00 out of rain |
+| Raindrinker | 2 tide, 1 storm, a seed | Generating, crowded | 3/s in rain |
+| Windchime Iris | 2 zephyr, 1 storm, a seed | Generating, crowded | 2/s times the day's wind (D-155) |
+| Emberpetal | 2 blaze, 1 grove, a seed | Generating | 8/s while a fuel burns in its slot, by the stirling's burn times (D-210) |
+| Sweet Tooth | 2 fairy, 1 grove, a dish | Generating | Eats a dish from its slot over 20 s: 300 a star, a fifth for a dish among its last 10 |
+| Thunderbell | 2 storm, 1 stellar, a seed | Generating | 400 at each game hour of rain, twice in the Storm Belt |
+| Tiller Tulip | 2 grove, 1 blaze | Functional, job | Keeps farmland in radius 3 from drying and tills farmland that dried back to dirt, 10 a tile |
+| Watering Lotus | 2 tide, 1 grove | Functional, per second | 1/s; waters farmland in radius 3 like a sprinkler (D-082) while its share is above 0 |
+| Growth Hyacinth | 2 grove, 1 arcane | Functional, per second | 3/s; crops in radius 3 grow 25 percent faster while it works, read when a stage is scheduled |
+| Harvest Daisy | 2 solar, 1 fairy | Functional, job | Harvests ripe crops in radius 3 at the plain odds (as a villager's field job, D-123) into a chest beside it, 40 a crop; a crop whose loot does not fit stays ripe |
+| Magnet Marigold | 2 arcane, 1 zephyr | Functional, job | Pulls drops in radius 5 into a chest beside it, 2 a drop |
+| Feeding Fern | 2 grove, 1 fairy | Functional, job | At 6:00, feeds every animal of the barn it stands in (as `feed`, D-133), 30 an animal |
+| Lantern Lily | 2 stellar, 1 lunar | Functional, per second | 0.5/s; a light of 5, which counts as light in dark rooms (D-142) |
+| Purifying Daisy | 1 of each of grove, tide, solar | No Nectar | Turns one log or stone block on its layer beside it into livingwood or livingstone every 30 s |
+
+"2 solar" is two flowers of the solar type (any species of it). A flower made from petals that all carry one mutation keeps it (call 34). **Crowding:** a crowded flower's output is divided by the number of flowers of its kind within 2 tiles, itself included. **Spreaders** (copper: 40/s, 12 tiles; bloomsteel: 160/s, 16 tiles) are bound with the **Tending Wand** (use on the spreader, then on the target), in a clear line between them at their height (the rule of wires, D-205 call 15). **Pools:** the stone pool (10,000) and the living pool (livingstone, 100,000). A pool with an item put in by `activate` turns it if a **pool recipe** fits: an iron ingot to a **bloomsteel ingot** (3,000), glass to **nectar glass** (500), a copper ingot to **nectar copper** (1,000, for the copper spreader).
+
+**The Runic Table** makes 8 runes (spring, summer, autumn, winter, flame, water, air, stone) from their materials and 5,000 Nectar from a pool bound to it; runes are inputs of rituals and of the lectern's high enchants.
+
+**Livingwood and livingstone** are tier 6 materials (chapter 05): livingwood a handle and a block set, livingstone the living pool and a block set. **Bloomsteel** (tier 6) is a tool and armor material whose tools mend 1 durability a second from a pool within 12 tiles of the player at 5 Nectar each.
+
+**The Verdant Conclave** (the chapter's capstone) is a ritual (5.5) on a circle whose altar stands on a 3 by 3 of livingstone with a living pool bound to it: a bloomsteel ingot, a skysilver ingot and one essence of each of the 12 types on the pedestals, 200,000 Nectar, makes a **verdant ingot**, the school's capstone product (a Full Bloom ingredient).
+
+### 5.4 Brewing
+
+**The Essence Press** (an auto processor, D-056): one flower to 2 essences of its type in 6 s, 3 with a mutation. Essences of all 12 types; types with no home flower yet come from Wisteria Reach's flowers and creatures, so the content check finds each.
+
+**The cauldron** stands over heat (a `heat` beside or under it: a campfire, a lit furnace, magma). Its screen has a base slot (a bucket of water, milk or a flower tea) and four reagent slots in order; `work` stirs (the spoon in hand). A brew is `{ base, reagents (1 to 4, in order), stirs (1 to 5) }`; finishing takes the ingredients and gives the brew's bottles (3) into the cauldron's output. A brew that matches no recipe gives 3 cloudy brews and marks, for the recipe of that base whose reagents share the most with it, each slot `right`, `moved` or `none` (call 10). The marks are kept in the brew book with the base, so the next try by anyone starts from them.
+
+| Kind | Examples (about 30 in all) |
+|---|---|
+| Potion (timed modifier, drunk) | Swiftness (`moveSpeed` +15 percent, 3 min), Delving (`breakSpeed` +25 percent), Glow (`light` +3), Lucky (`luck` +2), Featherstep (`stepUp` +1), Fireward (`resist.singed`), Warmth (`resist.chilled`), Green Thumb (`cropYield` +10 percent), Angler's (`fishingBite` +20 percent), Calm (creatures within 6 attack 20 percent slower) |
+| Splash tonic (thrown, an area of 3) | Mending splash (heals 2 hearts to everyone in it), Growth splash (crops in it grow a stage, a crop once a day), Clearing splash (ends `status.poisoned`, `slowed`, `chilled`, `singed`) |
+| Elixir (permanent, each kind once a character) | Hearty (`maxHealth` +10), Nimble (`moveSpeed` +2 percent), Keen (`critChance` +2 percent), Steady (`instability` -5 percent), Green (`cropGrowth` +2 percent), Deep (`reach` +0.25) |
+| Transmutation | 8 copper nuggets to 1 iron nugget, 4 sand to 1 clay, 2 flowers of a type to 1 flower of another of its own type, 4 gravel to 1 flint, 3 cobblestone to 1 livingstone (late) |
+| Eclipse Tonic | Drunk at the Azalea: every growing thing at home grows one growth day (D-081). Once a week for the world (`eclipseDay`) |
+
+### 5.5 Rituals
+
+**The ritual circle:** a **ritual altar** and up to 8 **pedestals** (one slot each) within 3 tiles of it on its layer. The altar's screen lists every ritual its catalyst fits, each with what it lacks (a pedestal item, Nectar in the bound pools, phials in the jars within 6); **Begin** starts one that lacks nothing. A ritual takes its inputs as it starts, plays for its duration (light and sound) and leaves its output on the altar, or does its effect. Breaking a piece of the circle mid-ritual pauses it with nothing lost; putting it back resumes.
+
+| School | Rituals in v0.7 |
+|---|---|
+| Florabinding | Rite of Blossoming (every flower within 8 blooms a stage, 20,000), Rite of Gentle Rain (rain at home until 18:00 today, 30,000, once a day), Rite of Seasons (an area of 9 by 9 round the altar counts as every season for crops for 3 days, 40,000), the Verdant Conclave (5.3) |
+| Aspectry | Every infusion (5.6) |
+| Shared | Rite of Mending (every tool and weapon in the bag back to full, 8,000 Nectar and 8 Order phials) |
+
+### 5.6 Aspectry
+
+**Aspects:**
+
+| Primal | Compound (parents) |
+|---|---|
+| Stone, Water, Flame, Air, Light, Shade | Growth (Stone, Water), Life (Growth, Light), Order (Stone, Light), Change (Flame, Air), Craft (Order, Flame), Dream (Shade, Air) |
+
+Two aspects are **linked** when one is a parent of the other. The **Lens of Inquiry** (workbench, from the third Blooming) scans with `scan` at reach 5 (10 with the scrying lens): the first scan by a character of a block, a creature or an item kind gives 2 research points per aspect point it carries, and counts `scanned`. The **Research Desk** (Quill sells it; also made) lists the Field Journal's entries; each has a point cost by aspect and a puzzle (`makePuzzle`): a hex grid of radius 3 with two or three end aspects on its rim and a few blocked hexes. Placing an aspect on a hex costs one of its points; the puzzle is solved when every end is joined to every other through placed aspects, each next to an aspect it is linked with. `research` sends the placements; a wrong layout is refused with nothing spent.
+
+| Entries (about 24) | Unlock |
+|---|---|
+| First steps | The Alembic, jars, the ritual altar and pedestals |
+| Infusion | Infusion recipes, candles' use as stabilizers |
+| Thaumium | Thaumium ingot (infusion: an iron ingot, Craft 4, Change 4) |
+| Thaumium tools and armor | Tool parts and armor of thaumium (tier 7) |
+| Travel boots | Thaumium boots with `moveSpeed` +10 percent |
+| The hungry chest | A chest that takes drops within 2 tiles into itself |
+| The warded door | A door that opens by itself for a player walking up and never for a creature |
+| Enchanting | The Enchanting Lectern, bookshelves, essence shelves |
+| Lens upgrades | Scan reach +2, the Lens shows what a thing gives when distilled |
+| The Thaum Core | Its infusion (5.9) |
+| And more | Aspect lamps, a phial belt (an accessory: the Phial Sling draws from it), nectar glass windows, a jar label, the scrying lens's mantle |
+
+**The Alembic** (an auto processor with `heat`): one item to its aspects as phials in 4 s, into its output; phials stack to 64. A **jar** holds 256 phials of one aspect (set by the first phial in). **Infusion** is a ritual with `instability`: `instability = recipe - mirrored pairs (each pair of pedestals opposite each other across the altar both holding something, -1) - candles within 4 (-1 each, up to 3)`, then times `(1 - 0.01 x Arcana level)`, at least 0. Each second of the infusion, with chance `instability x 4` percent, a wobble from the list (call 17) happens, drawn with the world's dice.
+
+### 5.7 Enchanting
+
+**The Enchanting Lectern** counts the **shelves** within 2 tiles of it (up to 15): a bookshelf adds 1 power, an **essence shelf** (an essence in its one slot) adds 1 power and 3 weight to its family. Power 0 to 4 offers level I, 5 to 9 up to II, 10 to 15 up to III. Holding an item that takes enchants, the lectern offers three (`lecternOffers` with the seed `character:item id:enchantSeed:shelves`), each an enchant the item does not hold and a level, at a cost of essences of its family (2 a level), 1,000 Nectar a level from a pool bound within 6, and from level III a rune. `enchant` takes one offer; the seed moves on. An item with three enchants refuses (`enchant_full`).
+
+| Family (essence) | Enchants |
+|---|---|
+| Grove | Swift (`breakSpeed` +10 percent a level), Plenty (a 5 percent a level chance of one more drop), Green (`cropYield` +4 percent a level on hoes and sickles) |
+| Tide | Lure (`fishingBite` +10 percent a level on rods), Mending (`regen` 0.2 a level on armor), Sturdy (`toolWear` -20 percent a level) |
+| Blaze | Mighty (`attackPower` +5 percent a level on weapons), Fireproof (`resist.singed` on armor) |
+| Frost | Warm (`resist.chilled` on armor), Keen (`critChance` +3 percent a level on weapons) |
+| Zephyr | Light-footed (`dodgeCooldown` -8 percent a level on boots), Quick (`attackCooldown` -4 percent a level on weapons) |
+| Solar and Lunar | Lantern (`light` +1 a level on hats) |
+| Stellar | Far (`attackRange` +6 percent a level on weapons), Reach (`reach` +0.25 a level on tools) |
+| Arcane, Fairy, Shadow, Storm | Guarded (`defense` +1 a level on armor), Lucky (`luck` +1 a level), Thrifty (shots and throws at home spend nothing 10 percent a level of the time), Shocking (`shockOnHit` +0.05 a level on weapons) |
+
+### 5.8 Armor
+
+Three slots in the bag's Fight tab, beside the weapon and accessory slots: hat, top, boots. A piece has `defense` and may carry effects. Pieces are made at the Tool Bench (wool at the loom); their item sprites are one drawing per slot recolored per material by ramp swap (D-076). Never drawn on the character (D-240).
+
+| Material | Defense a piece (hat, top, boots) | Set note |
+|---|---|---|
+| Wool | 1, 1, 1 | Made at the loom |
+| Copper | 1, 2, 1 | |
+| Iron | 2, 3, 2 | |
+| Skysilver | 2, 4, 2 | Airy: `moveSpeed` +2 percent a piece |
+| Bloomsteel | 2, 4, 2 | Mends nothing (armor has no durability); `regen` 0.1 a piece in a fight zone |
+| Thaumium | 3, 5, 3 | Travel boots are its boots |
+
+Armor has no durability and never wears out.
+
+### 5.9 Wisteria Reach
+
+A hand-made island in the Home Skies (D-106, D-153), the Tender's study garden: where the Tender learned the magic of flowers, kept aspects in jars and wrote it all down. Theme: **learning**. Quill's arrival opens it (D-225's `opens`).
+
+- **Surface, about 25 areas in three rings.** The **library garden** at the dock and the middle: the Arrival Lawn (the sky-boat dock), the Greenhouse Row, the Floating Library, the Star-glass Domes, the Hedge Maze, the Reading Pond. The **fairy wood** round it: the Lantern Grove (giant glowing flowers), the Mushroom Rings, the Witch's Hollow, the Bramble Walk, the Moss Steps. The **crystal spire** at the far end: the Shard Fields, the Floating Rocks, the Geode Cut, the Spire Stair, the Spire Crown. A waystone, an outpost, a fishing spot (the petal koi, the ink eel at night, the prism trout in rain) and a treasure map.
+- **Five landmarks:** the Floating Library (a stair of floating shelves, readable lore), the Star-glass Domes, the Hedge Maze (fairy rings that link in pairs), the Witch's Hollow (a cauldron whose riddle is the island's first brew), the Spire Crown (the way down).
+- **Three camps** led by champions: **the Inkmother** (a great paper moth, drops the Inkmother's quill, a dagger), **the Thornking** (a bramble sprite grown huge, drops the briar band accessory), **the Shardback** (a crystal tortoise, drops the geode staff).
+- **Six puzzles on the surface:** two **Nectar beam** rooms in the domes (the beam rule of D-184 with new looks: a well flower throws Nectar, turning spreaders send it on, bloom doors take it), the hedge maze of fairy rings (links), an **aspect lock** at the Geode Cut (5.10), the Witch's Hollow's brew (a room of kind `brew`, 5.10), a bell crystal room in the Shard Fields (the bells of v0.4).
+- **Resources:** wisteria wood (a livingwood look before the Purifying Daisy, giving a head start), geode blocks (seeded in the spire, an iron pickaxe, they drop gems), glow moss, three flowers for the types the home island lacks (the moonbell, lunar and stellar; the shadowcap, shadow; the arcanum, arcane), two crops (the ink berry, the prism pea) with region Home Skies (D-191), and the Bloom's material **the Tender's ink** (the Thaum Core needs it).
+- **A relic set of four** (the Tender's pressed flower, a cracked lens, a seed catalogue, a jar with no lid) and a mural stone.
+- **The dungeon, three floors under the spire:** the **Archive of Petals** (10 rooms: shelves that slide on plates, a reading room where creatures sleep until a bell, Nectar beam rooms, and the Bookwyrm at its deepest room), the **Distillery** (11 rooms: aspect locks, brew rooms, cooling vents over its stills (D-193), Wick's bell jar, a rest room), and **the Knot** (9 rooms: aspect locks that need compounds, a trial room, the Unraveled). Small keys, shortcuts, two secrets, a challenge room (the Proofreading trial) and a map, in D-106's grammar.
+- **Creatures:** Paper Moth, Inkling (dark, glows), Bramble Sprite, Toadstool Hopper, Crystal Mite (armored unless hit by a Phial Sling shot), Thread Wisp (shows an aspect; a shot of it soothes it at once), Mirror Owl (a sweep), Lantern Fox (glows, a light source). **The Bookwyrm** (mini-boss, 420): a dragon of loose pages that hides in its shelves (a `hides`, D-182) and comes out where a bell is rung.
+- **The Unraveled** (call 27).
+
+| Weapons (5) | Accessories (3) |
+|---|---|
+| The Inkmother's quill (dagger, `volley`), the Thornking's briar (sword, `slash`, slows), the geode staff (staff, `chain`), the Book of Petals (staff, `orbit`, from the Bookwyrm), the Loose-thread whip (sword, `chain`, from the Unraveled's chests) | Briar band (`attackRange.sword` +10 percent), Moonmoth brooch (`light` +2), Spire shard (`critChance` +5 percent) |
+
+### 5.10 Wisteria Reach's pieces
+
+- **Aspect lock** (role `aspect_lock`, names an aspect): opens when hit by a Phial Sling shot of its aspect, or when `activate`d with a phial of it in hand (the phial is used at home only; a dungeon's locks take nothing). A lock of a compound also opens to its two parents shot within 4 s. A room of kind `aspect` is solved when all its locks are open.
+- **Aspect well** (role `jar_source`, names an aspect): `activate` with the Phial Sling in hand loads it; with an empty hand gives one phial (dungeon only, once per character a room). Every room with an aspect lock has the wells its locks need (checked by the validator).
+- **Brew room** (kind `brew`, a `te.cauldron` fixture and a recipe): solved when its recipe is brewed in its cauldron; its reagents lie in the room (fixtures that give one each, endless), and its mural lines are its hint. Wick's bell jar is in a brew room.
+- **Nectar beam** pieces: roles `beam`, `statue` and `crystal` (D-184) with the looks `well_flower`, `turn_spreader` and `bloom_door`.
+- **The Phial Sling** (sling kind, D-184, with `phial`): loaded at a well or, at home, from a jar or a phial in the bag; shoots its aspect. At home a shot spends a phial: Growth on a crop grows it a stage (a crop once a day), Water waters farmland in radius 1, Light leaves a light of 4 until 6:00 where it lands; other aspects do nothing at home.
+- **The Unraveled's strands** (role `strand` on the boss, three): each shows an aspect, drawn with the world's dice from the aspects of the arena's wells and their compounds; a shot unravels it (call 27). With all three unravelled it is dizzy 6 s with hits counting 1.5 times, then weaves three new strands.
+
+### 5.11 Rarity, quirks and gems
+
+A weapon or an accessory given by a loot roll (a chest, a champion, a boss, a creature) rolls its rarity: common 55, fine 30, rare 12, wondrous 3 (each point of `luck` moves 1 from common to wondrous). Fine gives one quirk and no socket, rare one quirk and one socket, wondrous two quirks and two sockets. Quirks are drawn from the item's kind:
+
+| Quirk | Effect |
+|---|---|
+| Glowing | `light` +1 |
+| Homebody | `moveSpeed` +4 percent at home |
+| Petal trail | A trail of petals behind the player (a look) |
+| Fond | Villagers you talk to give 5 percent more friendship while it is worn |
+| Hoarder | Drops within 3 tiles come to you (a magnet of 3) |
+| Lucky find | `luck` +1 |
+| Light step | `stepUp` +0.25 |
+| Chiming | The weapon chimes a note when it fires (a look and a sound) |
+
+**Gems** (each one stat): ruby (`attackPower` +4 percent), sapphire (`attackCooldown` -4 percent), amethyst (`regen` 0.3 in a fight zone), emerald (`luck` +1), topaz (`light` +1), opal (`moveSpeed` +3 percent). From geode blocks, sieving gravel with an iron or skysilver mesh (0.5 or 1 percent), and dungeon chests on Wisteria Reach. `socket` sets a gem from the bag into a free socket. Odette's service **unset** (20 Pels) gives a gem back.
+
+### 5.12 Weapons made with magic
+
+Three: the **Bloomsteel blade** (sword, `slash`, at the Tool Bench), the **Nectar bow** (bow, `line`, made at the Runic Table with an air rune) and the **Thaumium focus** (staff, `zone`, an infusion). Juniper's Herb flask, Quill's Inkquill and Wick's Candle staff are their signature weapons (D-099). Two accessories: the **phial belt** (research) and the **ring of the garden** (`cropGrowth` +5 percent for crops within 4 tiles of the wearer, read when a stage is scheduled; an infusion).
+
+### 5.13 The Canopy tab in v0.7
+
+Four chapters, about 46 quests:
+
+- **Callings** (6): wake a Calling Stone, a first calling, rank 3, a second calling, a third calling (the done line), a capstone used.
+- **Florabinding and Brewing** (18): a magic flower, Nectar made, a spreader bound, a pool, a functional flower, the Purifying Daisy, bloomsteel, the Runic Table, a rune, the Essence Press, a first brew, a hint followed to a brew, an elixir, a splash tonic, the Eclipse Tonic, a ritual, **a flower-powered farm** (50 crops harvested by Harvest Daisies with no Torque or Spark piece within 16 tiles of them, counted `daisy_harvests`), and the **Verdant Conclave** (the chapter's capstone).
+- **Aspectry and Golemcraft** (13 in v0.7): the Lens of Inquiry, 10 things scanned, an entry researched, the Alembic, a jar, **an infusion completed** (the done line), thaumium, a thaumium tool, travel boots, the Enchanting Lectern, an enchant, a Shared Note read, and the capstone: **the Thaum Core** (an infusion of the Loose Thread, the Tender's ink, a thaumium ingot, a verdant ingot and one phial of each of the 12 aspects, instability 8) **and the Unraveled soothed**.
+- **Wisteria Reach** (9, Atlas's survey style): the island found, its landmarks, its camps, the Bookwyrm, Wick freed, the Unraveled soothed.
+
+The bud (call 29) opens at 6:00 after the fourth chapter capstone is claimed.
+
+### 5.14 Balance values (`balance.ts`, new)
+
+`callings` (XP shares, catch-up, rank curve, Mason's XP and cap, perk numbers, capstone numbers), `arcana` (XP per action, the passive), `nectar` (flower rates, crowding radius, bind range, spreader caps and spans, pool sizes, flower stores, functional flower costs and radii, `flowerSec`), `pool` (pool recipes' costs), `runes`, `brewing` (bottles a brew, stirs, cloudy brew heal, the Eclipse Tonic's wait), `press`, `research` (points a scan, puzzle radius, blocked hexes, hint), `ritual` (circle radius, pool and jar reach, wobble chance), `lectern` (shelf reach, power bands, costs, offers), `rarity` (odds, luck shift, quirks and sockets per rarity), `gems` (drop chances, unset price), `armor`, `wisteria` (the island's numbers, the Bookwyrm's and the Unraveled's), `buds` (chapters per bud, plot cap added).
+
+### 5.15 Balance check (so the done line is reachable alone)
+
+- A solo player can run a flower farm of 30 crops from 4 Dayblossoms, 4 Nightshade Lilies and an Emberpetal on charcoal (about 26 Nectar a second by day, 18 by night) feeding a Watering Lotus, a Tiller Tulip and a Harvest Daisy (about 4 a second and 40 a harvest), with a stone pool to carry the gaps; the solo run checks 50 harvests in a game day.
+- The first infusion (thaumium) needs Craft 4 and Change 4, about 20 scanned or distilled items' worth of phials, and one entry, about 2 hours from the third petal for a player who goes straight to it.
+- A calling reaches rank 3 in about 2 hours of its own work and rank 8 in about 6, so three callings switched and one capstone used fit in the milestone (checked by the solo run).
+- The Unraveled at 1,200 with Assist off is beatable solo with a skysilver weapon at temper 3, the Phial Sling and iron armor.
+
+## 6. Rules (`packages/sim`)
+
+### 6.1 Callings
+
+`calling` with a calling id at a Calling Stone in reach: the first ever gives the signature tool (to the bag, or the lost and found if full) and sets it active; later ones set it active, refused `same` when it already is. Skill XP earned while a calling is active adds as much calling XP (Mason's by blocks placed, capped by day), doubled while that calling's rank is below the character's highest. A rank up is announced and opens what the rank gives. `capstone` uses the active calling's capstone if its rank is 8 or more and it was not used today (`capstone_used`, `locked`); the day turns at 6:00. A capstone that acts on the world (overdrive, bloom shower, golden morning, island feast, raise) follows every rule its effect already has: nothing is replaced, raise fills empty cells only, a bloom shower grows what is not resting.
+
+### 6.2 Nectar
+
+The Nectar network is solved on change, as Spark (D-211): a flower or spreader placed or broken, a binding set, a generating flower starting or stopping (the hour, the weather at 6:00 and at each hour, a fuel lit or out, a dish eaten), a functional flower starting or finishing a job, a pool's item turned. A generating flower binds to the nearest spreader or pool within 6 when placed; a spreader binds with `bind` (the wand, a spreader then a target within its span with a clear line, refused `too_far`, `no_line`). Crowding is counted when the network is solved. A frozen zone's Nectar waits out the gap (D-110), and banked time runs it by event times as machines (D-057).
+
+### 6.3 Functional flowers
+
+A job flower's event fires every `flowerSec / share`: the Harvest Daisy takes the nearest ripe crop in range whose loot fits its chest; the Magnet Marigold takes the drops in range that fit; the Tiller Tulip tills the first dried farmland in range; the Feeding Fern runs at 6:00 only. A job costs its Nectar from the flower's store, which the network fills. A per-second flower's effect holds while its share is above 0: the Watering Lotus counts as a sprinkler for the crops in range, the Growth Hyacinth divides a stage's time by 1.25 when the stage is scheduled with it working, the Lantern Lily is a light. The Purifying Daisy needs nothing and has one live event every 30 s that turns the first log or stone beside it, in order north, east, south, west; it never turns a block a player is standing on.
+
+### 6.4 Brewing
+
+The cauldron starts when its base slot is full, it has heat, and a player stirs (`work`): each stir adds one, and after the last stir 2 s with no stir finishes it. The brew is matched against the recipes of its base; a match gives its output and adds it to `brewBook.known`, a miss gives cloudy brews and the marks against the recipe of that base sharing the most reagents with it (ties by id). Elixirs refuse a kind already drunk (`already_known`). The Eclipse Tonic refuses before 7 days since `eclipseDay` (`not_ready`) and otherwise runs `catchUp` on home's growing things only (D-057) by one growth day.
+
+### 6.5 Aspectry
+
+`scan` (an interact verb) with the Lens in hand on a block, creature or item kind in reach: the first scan of its def by the character adds its points and counts `scanned`; again, it answers `already_known` and shows the aspects. `research` with an entry and placements: refused `locked` before its needs, `no_points` short of points, `wrong` for a layout `checkPuzzle` rejects (nothing spent); otherwise spends the points and adds the entry. A Shared Note is made from a known entry (Wick, or the desk with paper and ink) and read with `use` to add its entry. The Alembic is an auto processor (D-056) whose output is the item's aspects as phials.
+
+### 6.6 Rituals and infusion
+
+`ritual` at an altar in reach (or anywhere in its zone with the Font key) with a ritual id: refused `missing` (with the list) if anything lacks; otherwise the inputs, phials and Nectar are taken, and one live event per second runs it to its end, rolling wobbles for an infusion. Wobbles are effects of the client except "items swap pedestals" (the pedestals' things are moved in the sim; the ritual does not care where they are), "a flower pops up" (an empty grass cell within 6 gets a common flower, the world's dice) and "2 s longer". A missing piece pauses the event and a returned one resumes it. The altar's output goes into its slot; an effect ritual acts at its end.
+
+### 6.7 Enchanting, armor, rarity and gems
+
+`enchant` with an offer index at a lectern in reach, holding the item: refused `enchant_full`, `no_nectar`, `missing`; the offers are worked out again in the sim from the seed, so the client cannot choose its own. Armor is equipped through the same moves as accessories, into `armor` slots by its `slot`. A loot roll that gives a weapon or an accessory rolls rarity, quirks and sockets with the loot's own seed (per character, D-203), so the same chest gives a character the same rarity every time. `socket` with a gem and a worn or carried item with a free socket sets it; `unset` is Odette's service.
+
+### 6.8 Wisteria Reach
+
+As 5.10. A shot of the Phial Sling is a `slung` event with `tool: "phial"` and the aspect. Wick is freed by the brew room's solve (D-176's captive). The Unraveled's strands are kept on its creature state and drawn with the world's dice when it weaves.
+
+### 6.9 Skills
+
+Arcana gains XP for a brew finished (12, 4 for a cloudy one), a first scan (5), an entry (40), a ritual finished (20, an infusion 30 plus its instability times 5), an enchant (25 a level), a magic flower placed (8). Farming gains XP for magic flowers' first Nectar (10, once a flower) and the Harvest Daisy's harvests count for nobody (as a villager's job).
+
+### 6.10 The bud
+
+At 6:00, when the world holds as many claimed Canopy chapter capstones as `buds.chapters[buds]` (4, 8, 12), the next bud opens: `buds` rises, every member gets a radiant satchel through the claim tray, the plot cap rises by `buds.plotCap` (4), and the Azalea's look gains a bud.
+
+## 7. Network protocol (`packages/protocol`)
+
+### 7.1 Client to server (new)
+
+`calling` (a calling id), `capstone` (no fields, or a target cell for overdrive and raise), `bind` (two cells), `research` (an entry and placements), `ritual` (an altar cell and a ritual id), `enchant` (a lectern cell and an offer index), `socket` (a bag slot of a gem and an item's place). `scan` is an interact verb. Brewing uses the container moves and `work`.
+
+### 7.2 Server to client (new)
+
+`research` (the puzzle of an entry on opening, made on the host from its seed so the client never needs another character's seed), `ritual` (the altar's list of rituals and what each lacks, on opening), `lectern` (the three offers), `bud` (a bud opened). The brew book's marks ride on the cauldron's view.
+
+### 7.3 Synced state
+
+A character: their callings (active and ranks), research points, armor, title. Per zone: tile entities' new state (a pool's fill, a spreader's binding, a cauldron's brew, an altar's ritual under way), the Unraveled's strands. World: the brew book, `buds`.
+
+### 7.4 Refusal reasons (new)
+
+`same`, `capstone_used`, `no_points`, `wrong`, `missing`, `enchant_full`, `no_nectar`, `no_socket`, `already_known` (reused), `not_ready` (reused), `too_far` and `no_line` (reused).
+
+## 8. Host (`packages/host`)
+
+The Nectar network on change; functional flowers' and rituals' events; the cauldron; research puzzles made and checked; lectern offers; loot rolls with rarity; the bud at 6:00; Wisteria Reach's zone. Dev presets: `flowers` (an apothecary, flowers of every type, magic flowers, spreaders, a pool, a farm plot), `brewing` (a cauldron on a campfire, bases and reagents, the press), `aspectry` (the Lens, the desk, a few entries, an alembic, jars, phials), `infusion` (a circle with candles, pedestals and the thaumium inputs), `lectern` (a lectern with 15 shelves, essences, items to enchant), `callings` (the stones awake, three callings at rank 8), `wisteria` (Wisteria Reach opened), `unraveled` (its dungeon at the Knot with the Phial Sling).
+
+## 9. Server and database
+
+No new tables. Save version stays 6 unless a migration is needed. The brew book, buds, callings and research are optional fields of the world and the character.
+
+## 10. Art checklist
+
+Drawn in Dotquill in the PR that adds their content: the 15 magic flowers (each with a working look of 2 frames; several as ramp swaps of one drawing per kind), the Petal Apothecary, spreaders (copper and bloomsteel as ramp swaps), pools with a fill look, the Tending Wand, the Runic Table and 8 runes (one drawing, ramp swaps), livingwood and livingstone block sets (ramp swaps of logs, planks and stone), bloomsteel and thaumium ingots, nuggets and blocks (ramp swaps), the Essence Press, 12 essences (one drawing, ramp swaps), the cauldron with a bubbling look, bottles for potions, tonics and elixirs (two drawings, ramp swaps), the Lens of Inquiry and the scrying lens, the Research Desk, 12 aspect icons (UI), phials (one drawing, ramp swaps per aspect), jars with a fill look, the Alembic, the ritual altar and pedestals, candles, the Enchanting Lectern, bookshelves and essence shelves, the enchanted page, armor (one drawing per slot, ramp swaps per material, travel boots drawn), six gems (one drawing, ramp swaps), the rarity borders (UI), 8 calling tools, 16 calling weapons (as ramp swaps and moved parts of existing weapons where they can be), 8 mantles (ramp swaps of outfits), the Calling Stones' awake looks; Wisteria Reach's blocks (wisteria wood, geode, glow moss, the library and the spire floors and walls as looks), its crops and three flowers, three fish, four relics, eight creatures, the Bookwyrm, the Unraveled (up to 48 by 48, D-096), the Phial Sling, the aspect lock and well, the beam looks; Juniper, Quill and Wick; five weapons and three accessories of the island and three made with magic. Set pieces from pixelfx (baked by hand, D-064): the bud opening, an infusion completing, the Unraveled unravelling. Engine particles: Nectar bursts along each binding (the client, from the binding and its flow), bubbles at a cauldron, motes at a working flower, sparkles at a ritual, the wobbles.
+
+## 11. Client
+
+### 11.1 Screens and HUD
+
+- **The Calling Stone screen:** the eight callings with their rank, XP bar, tool, perks, capstone and weapons; Choose. The HUD shows the active calling's icon beside the skills, and the capstone as a button (and a binding) once it is ready.
+- **The Tending Wand:** a spreader picked, then its target, with the span as a ring and the line as it would be bound, pink when refused (the wire spool's flow, D-212). The network overlay gains Nectar.
+- **The Petal Apothecary and the Runic Table:** recipe screens (D-166).
+- **The cauldron:** the base and four slots in order, the stir count, and the brew book's marks for the base in the slots (green right, amber moved, grey none).
+- **The Research Desk:** the Field Journal's entries, and the puzzle as a hex grid: pick an aspect from the points, then a hex (works with a finger, a mouse and a pad's focus); links shown between linked neighbors.
+- **The ritual altar:** the list of rituals for its catalyst with what each lacks, and Begin. While it runs, the instability as a small dial (with the scrying lens, always).
+- **The Enchanting Lectern:** the item, the shelves' power, three offers with their costs.
+- **The bag's Fight tab** gains the armor slots and shows rarity borders, quirks and sockets on gear; a gem in hand on a socket sets it.
+- **The atlas and minimap** show Wisteria Reach (D-306).
+
+### 11.2 Zones
+
+Wisteria Reach uses the zone restart of D-116 and the region sky of D-192.
+
+## 12. Input on the three platforms
+
+| Action | Keyboard and mouse | Touch | Gamepad |
+|---|---|---|---|
+| Bind a spreader | Wand in hand, click the spreader, then the target | Tap one, then the other | A on one, then A on the other |
+| Scan | Lens in hand, click | Tap | A at the aim |
+| Research puzzle | Click an aspect, then a hex | Tap an aspect, then a hex | D-pad to move, A to place, B to take back |
+| Use a capstone | C, or the HUD button | The capstone button | Y held 400 ms (a tap still opens the bag, as View for build mode, D-091) |
+| Load the Phial Sling | Use on a well | Tap a well | A on a well |
+
+One new bindable action, `capstone` (protocol bump), in play mode only.
+
+## 13. Acceptance tests
+
+Numbered after v0.6's 297. S: sim unit test. H: host integration test. C: content validation. P: Playwright.
+
+**Stage A, Callings**
+
+298. S: choosing a first calling at a Calling Stone gives its tool and sets it active; switching keeps each calling's rank.
+299. S: skill XP while a calling is active adds calling XP; a calling below the highest rank earns twice; an inactive calling earns nothing.
+300. S: a capstone is refused below rank 8 and a second time in a day, and works again after 6:00; switching does not reset another calling's use.
+301. S: a perk counts only while its calling is active.
+302. S: the Mason's trowel fills only empty cells; raise fills a ghost only from the bag and chests within 16 tiles, into empty cells.
+303. C: every calling has its tool, three perks, a capstone and two reachable weapons.
+
+**Stage B, Florabinding**
+
+304. S: a Dayblossom gives 2 a second by day and nothing by night or in rain; four within 2 tiles give 2 a second together.
+305. S: a spreader binds within its span with a clear line and is refused past it and through a block; its cap limits the share.
+306. S: a Harvest Daisy harvests ripe crops into its chest at the plain odds and stops when the chest is full, the crop staying ripe.
+307. S: a Watering Lotus waters at each growth step while its share is above 0; a Growth Hyacinth shortens a stage scheduled while it works.
+308. S: banked time runs a flower farm by event times, and a frozen zone counts no gap.
+309. S: a pool turns an iron ingot into bloomsteel for 3,000; the Purifying Daisy turns a log beside it every 30 s and never one under a player.
+310. S: the Verdant Conclave makes a verdant ingot and takes exactly its inputs.
+
+**Stage C, Brewing and rituals**
+
+311. S: a cauldron brew that matches gives its bottles and joins the world's brew book; a miss gives cloudy brews and the right marks.
+312. S: an elixir is refused a second time for the same character; the Eclipse Tonic grows home's growing things one day and waits a week.
+313. S: a ritual with something missing is refused with the list; with all there it takes its inputs and gives its output; a piece taken away pauses it and nothing is lost.
+314. S: Juniper arrives once a magic flower has made Nectar.
+
+**Stage D, Aspectry**
+
+315. C: every item read by the Alembic, a scan or an infusion has aspects, every compound's parents exist, and every entry's puzzle is solvable.
+316. S: a first scan gives its points once per character; a second answers `already_known`.
+317. S: a research layout that joins the ends is accepted and spends its points; a wrong one spends nothing.
+318. S: an infusion's instability follows mirrored pairs, candles and Arcana; a wobble never takes or breaks anything; the Arcanist's capstone sets it to 0.
+319. S: a Shared Note teaches its entry to whoever reads it.
+320. S: Quill arrives once 10 things have been scanned, and Wisteria Reach can then be sailed to.
+
+**Stage E, Enchanting, armor, rarity and gems**
+
+321. S: the lectern's offers are the same for the same item, character and shelves until an enchant is taken; essence shelves lean the family; power bands cap the level.
+322. S: a fourth enchant is refused; Wick lifts an enchant onto a page that the lectern puts on another item.
+323. S: armor in its slot adds its defense and effects; the character's look does not change.
+324. S: a found weapon rolls the same rarity for the same character and chest, crafted gear never rolls, and quirks never touch attack, cooldown, crit or defense.
+325. S: a gem sets into a free socket and Odette's service gives it back.
+
+**Stage F, Wisteria Reach**
+
+326. S: an aspect lock opens to its aspect, or a compound's to both parents within 4 s; a room of locks is solved when all are open.
+327. S: a brew room is solved by its recipe brewed in its cauldron, and Wick is freed by it, moves in at the next 6:00, or waits while the cap is full.
+328. S: the Unraveled's strands unravel to their aspects; with three unravelled it is dizzy; soothed, it gives its trophy and the Loose Thread once to each character.
+329. C: Wisteria Reach walks from its dock to every area and dungeon room, Wick's room included, with only what it and the Blooms before give, and has at least 20 areas, 4 landmarks, 3 camps, 6 puzzles, a relic set and three dungeon floors.
+
+**Stage G, Capstones and the bud**
+
+330. S: the flower-powered farm counts Harvest Daisy harvests with no Torque or Spark piece within 16 tiles.
+331. S: the Thaum Core's infusion needs the Loose Thread and the verdant ingot, and the Aspectry chapter's capstone counts it with the Unraveled soothed.
+332. S: the first bud opens at the 6:00 after four Canopy chapter capstones are claimed, once.
+333. S: the scripted solo run goes on from both v0.6 capstones: a flower farm of 50 Harvest Daisy harvests, a brew from a hint, the Verdant Conclave, thaumium by infusion, an enchant, three callings switched and a capstone used, Wisteria Reach explored with Wick freed and the Unraveled soothed with Assist off, the Thaum Core and the first bud.
+
+## 14. Performance checks
+
+- A Nectar network of 100 flowers and 20 spreaders solves in under 1 ms after a change.
+- 60 functional flowers working keep the tick under budget and add no per-tick work between their events.
+- `checkPuzzle` on a full grid and `lecternOffers` each run in under 0.2 ms.
+- An infusion with the most wobbles adds under 0.5 ms to its tick.
+- Building Wisteria Reach's zone (about 55 areas and rooms) takes under 10 ms.
+- The load island gains a flower farm (40 magic flowers, 8 spreaders, a pool, 6 functional flowers over a field of 40 crops) and a ritual circle that runs an infusion every game hour.
+
+## 15. Build order
+
+One PR each, in this order. Each stage ends with a deploy that is fun on its own. Art is drawn in the PR that adds its content.
+
+| # | Stage | PR | Contains | Passes |
+|---|---|---|---|---|
+| 0 | A Callings | Content and sim | `CallingDef`, the eight callings, ranks, XP, perks, capstones, tools, the stones awake, the Callings chapter, the Arcana skill | 298 to 303 |
+| 1 | | Client | The Calling Stone screen, the HUD's calling and capstone, the tools' uses on screen | |
+| 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, sprites | |
+| 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival | 304 to 309, 314 |
+| 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens | |
+| 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave | 310 to 313 |
+| 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects | |
+| 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
+| 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen | |
+| 9 | E Gear | Content and sim | The lectern, shelves, enchants, armor, rarity, quirks, gems, sockets, the weapons made with magic, the calling weapons | 321 to 325 |
+| 10 | | Client | The lectern screen, the armor slots, rarity borders, sockets | |
+| 11 | F Wisteria Reach | Island and dungeon | The surface, landmarks, camps, champions, resources, the three floors, its pieces, the Bookwyrm, the Phial Sling, Wick, the Unraveled, weapons and accessories, the Wisteria chapter | 326 to 329 |
+| 12 | | Client | Its pieces, the strands and the boss bar, the sling's shots | |
+| 13 | G Capstones | Capstones and the bud | The Florabinding and Aspectry chapters' capstones, the Thaum Core, the bud | 330 to 332 |
+| 14 | Wrap-up | | Load checks, the solo run from both v0.6 capstones, balance pass, changelog | 333, section 14 |
+
+Rows will split when they are built, as in v0.4 to v0.6; the island is likely two or three PRs and Aspectry two. About 25 to 30 PRs in all.
+
+## 16. Definition of done
+
+All acceptance tests pass in CI. The solo check (the scripted run from both v0.6 capstones) and a playtest succeed on the live site and on the Android test build, solo and with four players, one of them in a local world with the network off. `CHANGELOG.md` and the decisions log are updated. The v0.8 hardening pass is opened.
+
+## 17. Open after this spec
+
+- Names and lines of Juniper, Quill, Wick, the Bookwyrm and the Unraveled (drafts for the owner).
+- Where the festivals not yet built go: Lantern Night (summer 12), Hollow Eve (autumn 14), Frostlight (winter 6) and Starfall (winter 13). Hollow Eve would suit v0.8 or v0.9 (Deep Magic); Starfall belongs with Stargazing (v0.9).
+- Whether the Bloom shower should be able to wake a crop that is resting out of season (it does not, as written: rule 5 holds either way, but it would be generous).
+- Whether gems get grades (chipped, plain, flawless) and cutting in a later combat pass.
+- Whether calling titles should show on the minimap and in the players list.
