@@ -750,7 +750,12 @@ export type EventKind =
   /** A deployer, harvester arm or mechanical crafter works (v0.6, 5.3). */
   | "arm"
   /** A zone's signal pass, once a second (v0.6, 6.5). */
-  | "signals";
+  | "signals"
+  /**
+   * A Nectar network looks again (v0.7, 6.2): its stores full or empty, an
+   * Emberpetal's fuel burnt, a Sweet Tooth's dish eaten; or a Purifying Daisy's turn.
+   */
+  | "nectar";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1534,6 +1539,16 @@ export type GameAction =
       readonly to: Cell;
     }
   /**
+   * Binds a spreader to a pool, a spreader or a flower that uses Nectar with
+   * the Tending Wand in hand, or frees it from the one it is bound to (v0.7, 6.2).
+   */
+  | {
+      readonly type: "bind";
+      readonly profileId: string;
+      readonly from: Cell;
+      readonly to: Cell;
+    }
+  /**
    * Puts a card from the bag into a chest in reach (with a cell) or the worn
    * backpack, or takes one out (v0.6, call 45).
    */
@@ -1828,6 +1843,8 @@ export type GameReject =
   // v0.7 callings (7.4)
   /** The calling chosen is the one already active. */
   | "same"
+  /** A pool, or the network of the pool beside a Runic Table, holds too little Nectar (v0.7, 7.4). */
+  | "no_nectar"
   /** A capstone already used today (6.1). */
   | "capstone_used";
 

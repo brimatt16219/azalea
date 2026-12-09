@@ -29,6 +29,7 @@ import { freezeIfEmpty, thaw } from "./zones";
 import { settleMerit } from "./town";
 import { releaseCompanion, spawnCreature } from "./combat";
 import { settleSpark } from "./spark";
+import { settleNectar } from "./nectar";
 import { settleTorque } from "./torque";
 import { refreshLogistics, settleLogistics } from "./logistics";
 import { refreshFluids, settleFluids } from "./fluids";
@@ -344,6 +345,8 @@ function settled(draft: Draft): GameResult {
   settleTorque(draft);
   // And a Spark network: a piece, a wire, a stirling's fuel, a machine (v0.6, 6.1).
   settleSpark(draft);
+  // And Nectar: a flower or spreader placed or broken, a fuel or a dish put in (v0.7, 6.2).
+  settleNectar(draft);
   settleLogistics(draft);
   settleFluids(draft);
   settleSignals(draft);

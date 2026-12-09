@@ -220,7 +220,12 @@ export interface TileEntityState {
    * A flywheel (6.1): TU-seconds held, and how fast it fills (above 0) or runs
    * out (below 0). While the rate is not 0 its `torque` event is due when it is full or empty.
    */
-  readonly store?: { readonly stored: number; readonly rate: number };
+  readonly store?: {
+    readonly stored: number;
+    readonly rate: number;
+    /** A Nectar store (v0.7, 6.2): the key of the one event its whole network fills or empties by. */
+    readonly net?: string;
+  };
   /**
    * The share of Spark its network gives it, 0 to 1 (v0.6, 6.1): a machine runs
    * at that speed, a generator is 1 while it gives. Found again on every change.
@@ -267,6 +272,17 @@ export interface TileEntityState {
   readonly red?: boolean;
   /** The tick a machine the Charge Glove powered runs on its own until (v0.6, 6.11). */
   readonly charged?: number;
+  /**
+   * A Nectar piece's share (v0.7, 6.2): a spreader's while Nectar flows, a
+   * functional flower's, and for a generating flower what it gives now, after crowding.
+   */
+  readonly nectar?: { readonly share: number; readonly gives?: number };
+  /** A spreader's target, set with the Tending Wand (6.2). */
+  readonly bound?: { readonly x: number; readonly y: number; readonly z: number };
+  /** A Sweet Tooth eating a dish: the Nectar a second it gives until its event (5.3). */
+  readonly eating?: number;
+  /** A Sweet Tooth's last dishes, newest last (5.3). */
+  readonly eaten?: readonly string[];
   /** The tick a machine the Engineer's Overdrive speeds up until (v0.7, 6.1). */
   readonly overdrive?: number;
   /** How many notes a note block has played, for the client to hear. */

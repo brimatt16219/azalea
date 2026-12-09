@@ -32,6 +32,7 @@ import { cardMove, cardSpeed } from "./cards";
 import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import { onSpark, solveAllSpark, solveSparkAround } from "./spark";
+import { refreshNectar } from "./nectar";
 import { logicControls } from "./signals";
 import { onTorque, solveAllTorque, solveTorqueAround } from "./torque";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
@@ -919,4 +920,6 @@ export function refreshMachines(draft: Draft): void {
   solveAllTorque(draft);
   // And the Spark networks, after Torque has set every dynamo's share (v0.6, 6.1).
   solveAllSpark(draft);
+  // And Nectar, found from its pieces and bindings (v0.7, 3.3).
+  refreshNectar(draft);
 }

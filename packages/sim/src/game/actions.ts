@@ -22,6 +22,7 @@ import { dig } from "./treasure";
 import { grapple } from "./traversal";
 import { glue, pull } from "./contraptions";
 import { standsOnPole, stringWire } from "./spark";
+import { bindSpreader, drawNectar, nectarHeld, nectarSource } from "./nectar";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
@@ -952,6 +953,11 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   // A price in Pels comes out of the wallet (6.9). It is checked first, and taken last.
   const price = (trade ? tradePrice(draft, player, recipe) : (recipe.pels ?? 0)) * a.count;
   if (price > player.pels) return "no_pels";
+  // A cost in Nectar comes from the pool, or the pool beside a Runic Table (v0.7, 5.3).
+  const nectar = (recipe.nectar ?? 0) * a.count;
+  const pool =
+    nectar > 0 && a.station && isCell(a.station) ? nectarSource(draft, zone, a.station) : undefined;
+  if (nectar > 0 && (!pool || nectarHeld(draft, zone, pool) + 1e-9 < nectar)) return "no_nectar";
   let inventory: Slots = player.inventory;
   const back: ItemStack[] = [];
   for (const input of recipe.inputs) {
@@ -984,6 +990,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   }
 
   let spent = setInventory(draft, player, inventory);
+  if (pool) drawNectar(draft, zone, pool, nectar);
   if (price > 0) {
     payPels(draft, spent, price);
     spent = draft.player(player.profileId) ?? spent;
@@ -1565,6 +1572,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return pin(draft, player, action.op);
     case "wire":
       return stringWire(draft, player, zone, action.from, action.to);
+    case "bind":
+      return bindSpreader(draft, player, zone, action.from, action.to);
     case "sides":
       if (!reaches(draft, player, action)) return "too_far";
       return setSides(zone, action, action.sides);

@@ -30,6 +30,7 @@ import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { cutWires, sparkEvent } from "./spark";
+import { nectarEvent } from "./nectar";
 import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
 import { ductStep, extractStep, transitContents } from "./logistics";
 import { pumpStep } from "./fluids";
@@ -337,6 +338,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return torqueEvent(draft, zone, cell, event.key);
     case "spark":
       return sparkEvent(draft, zone, cell, event.key);
+    case "nectar":
+      return nectarEvent(draft, zone, cell, event.key);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":

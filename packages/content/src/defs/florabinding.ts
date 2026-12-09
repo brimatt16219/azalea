@@ -606,6 +606,69 @@ export const florabindingBlocks = [
     },
     tags: ["stone", "living"],
   }),
+  // Slabs and stairs of both (D-249), drawn like the cobblestone and plank ones.
+  defineBlock({
+    ...cube,
+    id: "block.livingwood_slab",
+    name: "block.livingwood_slab.name",
+    shape: "slab",
+    hardness: 1,
+    tool: "axe",
+    drops: one("item.livingwood_slab"),
+    sprite: "block.livingwood_slab",
+    faces: {
+      top: "block.heartwood_planks.top@livingwood",
+      front: "block.plank_slab.front@livingwood",
+    },
+    tags: ["wood", "living"],
+  }),
+  defineBlock({
+    ...cube,
+    id: "block.livingwood_stairs",
+    name: "block.livingwood_stairs.name",
+    shape: "stairs",
+    rotates: true,
+    hardness: 1.5,
+    tool: "axe",
+    drops: one("item.livingwood_stairs"),
+    sprite: "block.livingwood_stairs",
+    faces: {
+      top: "block.heartwood_planks.top@livingwood",
+      front: "block.heartwood_planks.front@livingwood",
+    },
+    tags: ["wood", "living"],
+  }),
+  defineBlock({
+    ...cube,
+    id: "block.livingstone_slab",
+    name: "block.livingstone_slab.name",
+    shape: "slab",
+    hardness: 1.5,
+    tool: "pickaxe",
+    drops: one("item.livingstone_slab"),
+    sprite: "block.livingstone_slab",
+    faces: {
+      top: "block.cobblestone.top@livingstone",
+      front: "block.cobble_slab.front@livingstone",
+    },
+    tags: ["stone", "living"],
+  }),
+  defineBlock({
+    ...cube,
+    id: "block.livingstone_stairs",
+    name: "block.livingstone_stairs.name",
+    shape: "stairs",
+    rotates: true,
+    hardness: 2.5,
+    tool: "pickaxe",
+    drops: one("item.livingstone_stairs"),
+    sprite: "block.livingstone_stairs",
+    faces: {
+      top: "block.cobblestone.top@livingstone",
+      front: "block.cobblestone.front@livingstone",
+    },
+    tags: ["stone", "living"],
+  }),
   defineBlock({
     ...cube,
     id: "block.bloomsteel_block",
@@ -718,6 +781,16 @@ export const florabindingItems = [
     ...basic("item.livingstone_bricks", "item.bricks@livingstone", ["stone", "living"]),
     places: "block.livingstone_bricks",
   }),
+  ...(
+    [
+      ["livingwood_slab", "item.plank_slab@livingwood", "wood"],
+      ["livingwood_stairs", "item.plank_stairs@livingwood", "wood"],
+      ["livingstone_slab", "item.cobble_slab@livingstone", "stone"],
+      ["livingstone_stairs", "item.cobble_stairs@livingstone", "stone"],
+    ] as const
+  ).map(([name, sprite, tag]) =>
+    defineItem({ ...basic(`item.${name}`, sprite, [tag, "living"]), places: `block.${name}` }),
+  ),
   ...bloomsteelItems,
   // What a pool turns (5.3): glass and copper steeped in Nectar.
   defineItem(basic("item.nectar_glass", "item.glass@nectar", ["magic"])),
@@ -849,6 +922,15 @@ export const florabindingRecipes = [
   ),
   workbench("recipe.livingwood_planks", [["item.livingwood", 1]], "item.livingwood_planks", 4),
   workbench("recipe.livingstone_bricks", [["item.livingstone", 4]], "item.livingstone_bricks", 4),
+  workbench("recipe.livingwood_slab", [["item.livingwood_planks", 3]], "item.livingwood_slab", 6),
+  workbench(
+    "recipe.livingwood_stairs",
+    [["item.livingwood_planks", 6]],
+    "item.livingwood_stairs",
+    4,
+  ),
+  workbench("recipe.livingstone_slab", [["item.livingstone", 3]], "item.livingstone_slab", 6),
+  workbench("recipe.livingstone_stairs", [["item.livingstone", 6]], "item.livingstone_stairs", 4),
   workbench("recipe.livingwood_handle", [["item.livingwood_planks", 2]], "item.livingwood_handle"),
   // Pool recipes (5.3): an item put in a pool turns, for the pool's Nectar.
   pool("recipe.pool_bloomsteel", "item.iron_ingot", "item.bloomsteel_ingot", n.poolCost.bloomsteel),

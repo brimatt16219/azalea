@@ -10013,5 +10013,66 @@
         "leaf_3": "petal_4"
       }
     }
+  },
+  "block.plank_slab.front": {
+    "variants": {
+      "livingwood": {
+        "wood_1": "soil_1",
+        "wood_2": "soil_2",
+        "wood_3": "leaf_2",
+        "wood_4": "leaf_3"
+      }
+    }
+  },
+  "block.cobble_slab.front": {
+    "variants": {
+      "livingstone": {
+        "stone_1": "stone_2",
+        "stone_2": "stone_4",
+        "stone_3": "stone_5"
+      }
+    }
+  },
+  "item.plank_slab": {
+    "variants": {
+      "livingwood": {
+        "wood_1": "soil_1",
+        "wood_2": "soil_2",
+        "wood_3": "leaf_2",
+        "wood_4": "leaf_3",
+        "wood_5": "leaf_4"
+      }
+    }
+  },
+  "item.plank_stairs": {
+    "variants": {
+      "livingwood": {
+        "wood_1": "soil_1",
+        "wood_2": "soil_2",
+        "wood_3": "leaf_2",
+        "wood_4": "leaf_3",
+        "wood_5": "leaf_4"
+      }
+    }
+  },
+  "item.cobble_slab": {
+    "variants": {
+      "livingstone": {
+        "stone_1": "stone_2",
+        "stone_2": "stone_4",
+        "stone_3": "stone_5",
+        "stone_4": "petal_5"
+      }
+    }
+  },
+  "item.cobble_stairs": {
+    "variants": {
+      "livingstone": {
+        "stone_1": "stone_2",
+        "stone_2": "stone_4",
+        "stone_3": "stone_5",
+        "stone_4": "petal_5"
+      }
+    }
   }
 }
