@@ -1260,6 +1260,8 @@ export const balance = {
   signals: {
     /** One pass a second, never by tick. */
     everySec: 1,
+    /** The Logistics capstone counts a chunk laddered with nobody this near, in tiles (5.11). */
+    capstoneTiles: 16,
     /** The strongest signal. */
     max: 15,
     /** A player sensor's reach, in tiles. */

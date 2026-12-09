@@ -189,3 +189,55 @@ describe("v0.6 stage G content, the Silent Foundry (5.8, D-206, test 295)", () =
     });
   });
 });
+
+describe("the Canopy capstones and the Spark weapons (5.9, 5.11, test 296)", () => {
+  const quest = (id: string) =>
+    (content.quests as readonly QuestDef[]).find((one) => one.id === id);
+  const recipe = (id: string) =>
+    (content.recipes as readonly RecipeDef[]).find((one) => one.id === id);
+
+  test("the Spark chapter ends on the Storm Engine, Logistics on 100 chunks laddered by logic", () => {
+    expect(quest("quest.canopy.heart_of_the_storm")?.objectives).toEqual([
+      { count: "formed:pattern.storm_engine", atLeast: 1 },
+    ]);
+    expect(quest("quest.canopy.the_ore_line")?.objectives).toEqual([
+      { count: "laddered", atLeast: 100 },
+    ]);
+    expect(balance.signals.capstoneTiles).toBe(16);
+    const logistics = (content.quests as readonly QuestDef[]).filter(
+      (one) => one.chapter === "logistics",
+    );
+    expect(logistics.length).toBeGreaterThanOrEqual(15);
+  });
+
+  test("two Spark weapons at the Tool Bench once a charger stands, each taking a capacitor", () => {
+    for (const name of ["arc_caster", "tesla_coil"]) {
+      const made = recipe(`recipe.${name}`);
+      expect(made?.station).toBe("station.tool_bench");
+      expect(made?.requires).toEqual({ placed: "te.charger", count: 1 });
+      expect(made?.inputs).toContainEqual({ ref: { item: "item.copper_capacitor" }, count: 1 });
+    }
+    const weapon = (id: string) => content.weapons.find((one) => one.id === id);
+    expect(weapon("weapon.arc_caster")).toMatchObject({ class: "bow" });
+    expect(weapon("weapon.arc_caster")?.attacks[0]).toMatchObject({
+      pattern: "line",
+      effect: "status.shocked",
+    });
+    expect(weapon("weapon.tesla_coil")).toMatchObject({ class: "staff" });
+    expect(weapon("weapon.tesla_coil")?.attacks[0]).toMatchObject({
+      pattern: "zone",
+      effect: "status.shocked",
+    });
+  });
+
+  test("the battery belt throws the glove once more, the coil ring shocks one hit in ten", () => {
+    expect(item("item.battery_belt")?.accessory?.effects).toEqual([
+      { stat: "gloveThrows", op: "add", value: 1 },
+    ]);
+    expect(item("item.copper_coil_ring")?.accessory?.effects).toEqual([
+      { stat: "shockOnHit", op: "add", value: 0.1 },
+    ]);
+    expect(recipe("recipe.battery_belt")?.station).toBe("station.workbench");
+    expect(recipe("recipe.copper_coil_ring")?.station).toBe("station.workbench");
+  });
+});

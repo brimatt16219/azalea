@@ -280,7 +280,12 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
     // So do the furnace's rungs of the ore ladder (v0.6, D-213).
     const spark = (r: (typeof forge)[number]) =>
       r.id.endsWith("_by_hand") || /_(clean_grit|crystal)$/.test(r.id);
+    // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
+      if (r.id === "recipe.arc_caster" || r.id === "recipe.tesla_coil") {
+        expect(r.requires, r.id).toEqual({ placed: "te.charger", count: 1 });
+        continue;
+      }
       if (spark(r)) {
         expect(r.requires, r.id).toEqual({ flag: "bloom.3" });
         continue;

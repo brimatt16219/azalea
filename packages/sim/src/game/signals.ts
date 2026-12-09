@@ -664,6 +664,26 @@ export function probeSignals(zone: SignalView, at: Cell, most = 64): ProbedPiece
   return found;
 }
 
+/**
+ * Whether a machine is run by logic (the Logistics capstone, 5.11): a machine
+ * switch beside it whose signal network holds at least one gate and one sensor.
+ */
+export function logicControls(zone: SignalView, at: Cell): boolean {
+  for (const way of WAYS) {
+    const cell = toward(at, way);
+    const piece = zone.entity(cell.x, cell.y, cell.z);
+    if (signalOf(zone, piece)?.acts !== "machine") continue;
+    const roles = new Set(
+      probeSignals(zone, cell).map((one) => {
+        const entity = zone.entity(one.x, one.y, one.z);
+        return signalOf(zone, entity)?.role;
+      }),
+    );
+    if (roles.has("gate") && roles.has("sensor")) return true;
+  }
+  return false;
+}
+
 /** Uses the probe on a piece: the host tells only whoever looked (5.5). */
 export function probe(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const pieces = probeSignals(zone, cell);

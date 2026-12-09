@@ -5,6 +5,7 @@ import type { Draft, ZoneDraft } from "./draft";
 import { chargePiece, checkPuzzle, fixtureRoleOf, growPad, roomOfCell } from "./dungeons";
 import { chargeMachine } from "./spark";
 import { pick } from "./growing";
+import { statOf } from "./skills";
 import type { GameReject, Player, SlingHit } from "./state";
 
 /**
@@ -44,7 +45,10 @@ export function slingShot(
 ): GameReject | undefined {
   // At home the glove waits between throws (6.11).
   const wait = draft.balance.foundryIsland.gloveWaitSec * SIM_TICK_RATE;
-  if (use.charge && !zone.dungeon && draft.tick < (player.gloveAt ?? -Infinity) + wait) {
+  // The battery belt (5.9) gives a throw more before the wait begins.
+  const throws = use.charge ? 1 + Math.max(0, statOf(draft, player, ["gloveThrows"]).add) : 1;
+  const waiting = draft.tick < (player.gloveAt ?? -Infinity) + wait;
+  if (use.charge && !zone.dungeon && waiting && (player.gloveShots ?? 0) >= throws) {
     return "not_ready";
   }
   const { body } = player;
@@ -118,7 +122,12 @@ export function slingShot(
     }
     // At home the glove powers the first machine it meets (6.11).
     if (use.charge && !zone.dungeon && entity && chargeMachine(draft, zone, entity)) {
-      draft.setPlayer({ ...player, gloveAt: draft.tick });
+      // The first throw of a round starts its wait; the belt's next ones only count.
+      draft.setPlayer(
+        waiting
+          ? { ...player, gloveShots: (player.gloveShots ?? 0) + 1 }
+          : { ...player, gloveAt: draft.tick, gloveShots: 1 },
+      );
       hit = "machine";
       break;
     }

@@ -323,3 +323,77 @@ describe("materials (test 272)", () => {
     expect(made(world, 0, 2)["item.spark_dust"] ?? 0).toBeGreaterThan(0);
   });
 });
+
+describe("the Logistics capstone (test 296)", () => {
+  // A washer run by a machine switch at (1,2), fed by a not gate at (1,3) facing
+  // north, whose back is a lever at (1,4): the lever off, the gate gives 15.
+  // Without logic the washer stands alone and runs as any machine does.
+  function line(logic: boolean): World {
+    const world = grid([
+      ["te.t_spark2000", 0, 1],
+      ["te.washer", 1, 1],
+      ...(logic
+        ? ([
+            ["te.machine_switch", 1, 2],
+            ["te.not_gate", 1, 3],
+            ["te.lever", 1, 4],
+          ] as [string, number, number][])
+        : []),
+    ]);
+    if (logic) setState(world, 1, 3, { facing: "n" });
+    // A pass of signals turns the switch on before the washer starts.
+    world.tick(seconds(balance.signals.everySec * 2));
+    return world;
+  }
+  const laddered = (world: World) => world.state.counters["laddered"] ?? 0;
+
+  test("a chunk washed by a line with a sensor and a gate, with nobody near, counts", () => {
+    const world = line(true);
+    load(world, 1, 1, [one("item.copper_chunk", 3)], { fluid: "fluid.water", mb: 4000 });
+    world.tick(seconds(s.sec.wash * 3 + 2));
+    expect(laddered(world)).toBe(3);
+    expect(world.state.counters["laddered:te.washer"]).toBe(3);
+  });
+
+  test("a line with no logic, or a player watching, counts nothing", () => {
+    const plain = line(false);
+    load(plain, 1, 1, [one("item.copper_chunk", 2)], { fluid: "fluid.water", mb: 4000 });
+    plain.tick(seconds(s.sec.wash * 2 + 2));
+    expect(made(plain, 1, 1)["item.copper_clean_grit"]).toBeGreaterThan(0);
+    expect(laddered(plain)).toBe(0);
+
+    const watched = line(true).join("a", 3.5, 2.5);
+    load(watched, 1, 1, [one("item.copper_chunk", 2)], { fluid: "fluid.water", mb: 4000 });
+    watched.tick(seconds(s.sec.wash * 2 + 2));
+    expect(laddered(watched)).toBe(0);
+  });
+});
+
+describe("Spark gear (5.9)", () => {
+  // A pulverizer at (1,1) on no network; the thrower stands at (4,1) facing west.
+  function home(accessories: (ItemStack | null)[]): World {
+    const world = grid([["te.pulverizer", 1, 1]]).join("a", 4.5, 1.5, [one("item.charge_glove")]);
+    world.patch("a", { aim: { dx: -1, dy: 0 }, accessories });
+    return world;
+  }
+  const glove = (world: World) =>
+    world.act("a", {
+      type: "useItem",
+      slot: world.player("a").inventory.findIndex((one) => one?.item === "item.charge_glove"),
+    });
+  const wait = seconds(balance.foundryIsland.gloveWaitSec);
+
+  test("the glove waits between throws at home; the battery belt throws twice first", () => {
+    const plain = home([null, null, null]);
+    expect(glove(plain)).toBeUndefined();
+    expect(glove(plain)).toBe("not_ready");
+
+    const belted = home([one("item.battery_belt"), null, null]);
+    expect(glove(belted)).toBeUndefined();
+    expect(glove(belted)).toBeUndefined();
+    expect(glove(belted)).toBe("not_ready");
+    belted.tick(wait);
+    expect(glove(belted)).toBeUndefined();
+    expect(glove(belted)).toBeUndefined();
+  });
+});

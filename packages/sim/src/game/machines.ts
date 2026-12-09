@@ -32,6 +32,7 @@ import { cardMove, cardSpeed } from "./cards";
 import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import { onSpark, solveAllSpark, solveSparkAround } from "./spark";
+import { logicControls } from "./signals";
 import { onTorque, solveAllTorque, solveTorqueAround } from "./torque";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
@@ -348,6 +349,18 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       if (alone && recipe.station === "station.sieve") {
         const things = made.reduce((sum, one) => sum + one.count, 0);
         draft.count("unattended_sieved", machine.def.id, things);
+      }
+    }
+    // The Logistics capstone (5.11): an ore line laddering chunks through the
+    // washer or the bath, run by logic, with nobody near.
+    if (recipe.station === "station.washer" || recipe.station === "station.chemical_bath") {
+      const near = draft.balance.signals.capstoneTiles;
+      const alone = draft
+        .sortedPlayers(zone.id)
+        .every((one) => Math.hypot(one.body.x - (x + 0.5), one.body.y - (y + 0.5)) > near);
+      if (alone && logicControls(zone, { x, y, z })) {
+        const chunks = recipe.inputs.reduce((sum, one) => sum + one.count, 0);
+        draft.count("laddered", machine.def.id, chunks);
       }
     }
     const capacity = componentOf(machine.def, "tank")?.capacityMb ?? 0;
