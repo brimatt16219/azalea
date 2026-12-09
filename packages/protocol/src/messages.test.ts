@@ -58,6 +58,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
     seq: 5,
     op: { kind: "add", shared: true, zone: "zone.home", x: 3, y: -2, icon: 4, label: "Mill" },
   },
+  wire: { seq: 6, from: { x: 1, y: 2, z: 9 }, to: { x: 13, y: 2, z: 9 } },
   sleepVote: { stayUp: true },
   cook: { seq: 4, ...cell },
   kitchenCook: { seq: 5, ...cell, recipeId: "cook.turnip_soup" },
@@ -109,9 +110,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 65 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 66 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(65);
+    expect(types).toHaveLength(66);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -952,8 +953,9 @@ describe("refusal reasons (7.4)", () => {
       "outpost",
       "no_sails",
       "pin_limit",
+      "wrong_tier",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(78);
+    expect(RejectReasonSchema.options).toHaveLength(79);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -990,8 +992,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 70", () => {
-  expect(PROTOCOL_VERSION).toBe(70);
+test("the protocol is at version 71", () => {
+  expect(PROTOCOL_VERSION).toBe(71);
 });
 
 describe("bindings (12)", () => {

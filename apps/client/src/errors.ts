@@ -97,6 +97,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   outpost: "refuse.outpost",
   no_sails: "refuse.noSails",
   pin_limit: "refuse.pinLimit",
+  wrong_tier: "refuse.wrongTier",
   left: "error.generic",
   lost: "error.offline",
 };

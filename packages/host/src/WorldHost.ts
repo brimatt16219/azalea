@@ -523,7 +523,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
-  const { facing, branch, torque, store, belt, contraption } = entity.state;
+  const { facing, branch, torque, store, belt, contraption, spark, wires } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -601,6 +601,9 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         ? { belt: { items: belt.items.map((stack) => ({ item: stack.item, count: stack.count })) } }
         : {}),
       ...(contraption ? { contraption: publicContraption(contraption) } : {}),
+      // Spark (v0.6): a piece's share and a connector's wires (6.1, 6.2).
+      ...(spark ? { spark: { share: Math.min(1, Math.max(0, spark.share)) } } : {}),
+      ...(wires?.length ? { wires: wires.map(({ x, y, z }) => ({ x, y, z })) } : {}),
       ...(draughts
         ? {
             draughts: {
@@ -2409,6 +2412,11 @@ export class WorldHost {
       case "pin":
         act({ type: "pin", profileId, op: message.payload.op }, message.payload.seq);
         return;
+      case "wire": {
+        const { from, to, seq } = message.payload;
+        act({ type: "wire", profileId, from, to }, seq);
+        return;
+      }
       case "sleepVote":
         act({ type: "sleepVote", profileId });
         return;

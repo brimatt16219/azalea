@@ -202,6 +202,13 @@ export interface TileEntityState {
    * out (below 0). While the rate is not 0 its `torque` event is due when it is full or empty.
    */
   readonly store?: { readonly stored: number; readonly rate: number };
+  /**
+   * The share of Spark its network gives it, 0 to 1 (v0.6, 6.1): a machine runs
+   * at that speed, a generator is 1 while it gives. Found again on every change.
+   */
+  readonly spark?: { readonly share: number };
+  /** A wire connector: the connectors its wires run to (6.2), at most four. */
+  readonly wires?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
   /** A contraption base: its glue and its move (v0.5, 6.3). */
   readonly contraption?: ContraptionState;
   /** What rides a belt, front first (6.2). */

@@ -690,7 +690,9 @@ export type EventKind =
   /** A funnel out of a container puts a stack on the belt in front of it (6.2). */
   | "funnel"
   /** A contraption's move ends, or a move held up by a player looks again (v0.5, 6.3). */
-  | "contraption";
+  | "contraption"
+  /** A Spark network looks again: a capacitor full or empty, a stirling's fuel burnt (v0.6, 6.1). */
+  | "spark";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1390,6 +1392,16 @@ export type GameAction =
   | { readonly type: "claimQuest"; readonly profileId: string; readonly questId: string }
   /** Takes every completed quest's rewards that fit (issue 174). */
   | { readonly type: "claimAll"; readonly profileId: string }
+  /**
+   * Strings a wire between two connectors with a spool in hand, or cuts the
+   * wire already between them (v0.6, 6.2). The client keeps the first cell.
+   */
+  | {
+      readonly type: "wire";
+      readonly profileId: string;
+      readonly from: Cell;
+      readonly to: Cell;
+    }
   /** Adds, renames or takes off a pin on the map, a character's own or the world's (v0.6, call 44). */
   | {
       readonly type: "pin";
@@ -1586,6 +1598,8 @@ export type GameReject =
   | "outpost"
   /** A heading set with no sails on any mast of home (v0.5, 5.11). */
   | "no_sails"
+  // v0.6 stage A, Spark
+  | "wrong_tier"
   /** Too many pins already, a character's own or the world's (v0.6, call 44). */
   | "pin_limit";
 

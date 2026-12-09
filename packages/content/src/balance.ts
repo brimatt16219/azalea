@@ -1018,8 +1018,15 @@ export const balance = {
     source: { dynamo: 32, stirling: 40, solar: 16 },
     /** TU a dynamo draws from the Torque beside it. */
     dynamoTu: 16,
-    /** A solar panel's share by the weather, and how much more the Trade Winds give. */
-    solarCloud: 0.5,
+    /**
+     * A solar panel's share by the weather (windy skies are cloudy), the hours
+     * it sees daylight, and how much more the Trade Winds give.
+     */
+    solarWeather: { "weather.clear": 1, "weather.windy": 0.5, "weather.rain": 0 } as Record<
+      string,
+      number
+    >,
+    solarHours: [7, 19] as readonly [number, number],
     solarRegion: { region: "region.trade_winds", mul: 1.25 },
     /** Seconds a stirling burns one of each fuel; anything else with the fuel tag burns `burnSec`. */
     burn: { "item.ember_coal": 40, "item.charcoal": 30, "item.heartwood_log": 10 } as Record<

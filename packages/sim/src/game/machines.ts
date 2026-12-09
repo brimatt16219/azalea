@@ -29,6 +29,7 @@ import {
 } from "./inventory";
 import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
+import { onSpark, solveAllSpark, solveSparkAround } from "./spark";
 import { onTorque, solveAllTorque, solveTorqueAround } from "./torque";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
@@ -260,7 +261,9 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const { x, y, z } = machine.entity;
   const sec = found.recipe.timeSec / helperSpeed(draft, machine.entity);
   // A machine on Torque waits for its share: the network sets its finish (6.1).
-  const torque = onTorque(zone, machine.entity);
+  // A machine on Spark the same, from its Spark network (v0.6, 6.1).
+  const spark = onSpark(zone, machine.entity);
+  const torque = onTorque(zone, machine.entity) || spark;
   const doneAtTick = torque ? null : zone.after(sec);
   let tank = machine.entity.state.tank;
   if (found.recipe.fluidIn && tank) {
@@ -282,7 +285,8 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       },
     },
   });
-  if (doneAtTick === null) solveTorqueAround(draft, zone, [cell]);
+  if (spark) solveSparkAround(draft, zone, [cell]);
+  else if (doneAtTick === null) solveTorqueAround(draft, zone, [cell]);
   else
     zone.schedule({ atTick: doneAtTick, key: eventOf("proc", cell), kind: "processDone", x, y, z });
 }
@@ -359,6 +363,9 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   // A machine on Torque that did not go again draws nothing now.
   if (onTorque(zone, machine.entity) && machineAt(zone, cell)?.state.recipe === null) {
     solveTorqueAround(draft, zone, [cell]);
+  }
+  if (onSpark(zone, machine.entity) && machineAt(zone, cell)?.state.recipe === null) {
+    solveSparkAround(draft, zone, [cell]);
   }
 }
 
@@ -848,7 +855,7 @@ export function refreshMachines(draft: Draft): void {
       if (
         processor?.recipe != null &&
         !zone.hasEvent(eventOf("proc", entity)) &&
-        !(onTorque(zone, entity) && processor.doneAtTick === null)
+        !((onTorque(zone, entity) || onSpark(zone, entity)) && processor.doneAtTick === null)
       ) {
         const atTick = Math.max(processor.doneAtTick ?? 0, draft.tick + 1);
         zone.schedule({ atTick, key: eventOf("proc", entity), kind: "processDone", x, y, z });
@@ -868,4 +875,6 @@ export function refreshMachines(draft: Draft): void {
   }
   // Torque networks are found again from the pieces, not saved (3.3).
   solveAllTorque(draft);
+  // And the Spark networks, after Torque has set every dynamo's share (v0.6, 6.1).
+  solveAllSpark(draft);
 }

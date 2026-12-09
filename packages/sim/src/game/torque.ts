@@ -8,6 +8,7 @@ import { sells } from "./economy";
 import { addStack, type Slots } from "./inventory";
 import { machineAt, machineTakes, startMachine } from "./machines";
 import { addXp, statOf } from "./skills";
+import { isDynamo, solveSparkAround } from "./spark";
 import type { Cell, GameReject, GameState, Player, Wind } from "./state";
 
 /**
@@ -348,7 +349,9 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
       const working =
         entity.state.processor?.recipe != null ||
         entity.state.contraption?.moving !== undefined ||
-        entity.state.winding === true;
+        entity.state.winding === true ||
+        // A dynamo always draws: its Spark follows the share it gets (v0.6, 6.1).
+        isDynamo(zone, entity);
       if (working) demand += node.rate ?? 0;
     } else if (node.role === "storage") {
       stores.push({ entity, capacity: node.capacity ?? 0 });
@@ -401,7 +404,13 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
       if (entity.state.contraption) {
         const mine = entity.state.contraption.moving ? share : 0;
         if (entity.state.torque?.share !== mine) withShare(zone, entity, mine);
-      } else applyShare(draft, zone, entity, share);
+      } else {
+        applyShare(draft, zone, entity, share);
+        // A dynamo's Spark changes with its share of Torque.
+        if (isDynamo(zone, entity) && entity.state.torque?.share !== share) {
+          solveSparkAround(draft, zone, [cellOf(entity)]);
+        }
+      }
       continue;
     }
     const mine =

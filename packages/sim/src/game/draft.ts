@@ -67,6 +67,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "torque",
   "belt",
   "funnel",
+  // Spark: capacitors fill and empty, stirlings burn their fuel (v0.6, 6.1).
+  "spark",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

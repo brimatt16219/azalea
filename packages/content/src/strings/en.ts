@@ -5381,6 +5381,7 @@ export const en = {
   "wind.gale": "a gale",
   "refuse.noSails": "Home needs sails on a mast bearing before it can set a heading.",
   "refuse.pinLimit": "The map has all the pins it can hold. Take one off first.",
+  "refuse.wrongTier": "That spool is for another tier of connector.",
   "item.cactus_pear.name": "Cactus pear",
   "item.cactus_pear.desc":
     "A sweet pink fruit from Dune Atoll's prickly bushes. Grows faster in the Trade Winds.",
