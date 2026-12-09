@@ -2409,6 +2409,11 @@ export class WorldHost {
       case "pin":
         act({ type: "pin", profileId, op: message.payload.op }, message.payload.seq);
         return;
+      case "wire": {
+        const { from, to, seq } = message.payload;
+        act({ type: "wire", profileId, from, to }, seq);
+        return;
+      }
       case "sleepVote":
         act({ type: "sleepVote", profileId });
         return;

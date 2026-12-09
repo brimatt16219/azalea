@@ -25,6 +25,7 @@ import { finishActivity, ruleEvents, runTick } from "./tick";
 import { freezeIfEmpty, thaw } from "./zones";
 import { settleMerit } from "./town";
 import { releaseCompanion, spawnCreature } from "./combat";
+import { settleSpark } from "./spark";
 import { settleTorque } from "./torque";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
@@ -330,6 +331,8 @@ function settled(draft: Draft): GameResult {
   recordKitchens(draft);
   // A Torque network beside anything that changed finds its shares again (6.1).
   settleTorque(draft);
+  // And a Spark network: a piece, a wire, a stirling's fuel, a machine (v0.6, 6.1).
+  settleSpark(draft);
   checkForming(draft);
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.

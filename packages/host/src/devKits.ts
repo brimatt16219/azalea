@@ -285,6 +285,27 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "spark",
+    label: "Canopy: a dynamo, cables, poles and wires",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // A windmill's Torque into a dynamo, a stored night and a wire over a roof (v0.6, 8).
+    items: [
+      { item: "item.windmill_bearing", count: 1 },
+      { item: "item.sail", count: 8 },
+      { item: "item.dynamo", count: 1 },
+      { item: "item.stirling", count: 1 },
+      { item: "item.charcoal", count: 16 },
+      { item: "item.solar_panel", count: 2 },
+      { item: "item.copper_cable", count: 16 },
+      { item: "item.iron_cable", count: 8 },
+      { item: "item.copper_connector", count: 4 },
+      { item: "item.wood_pole", count: 4 },
+      { item: "item.copper_spool", count: 4 },
+      { item: "item.transformer_low", count: 1 },
+      { item: "item.copper_capacitor", count: 1 },
+    ],
+  },
+  {
     id: "eddy",
     label: "Gale: the Eddy docks",
     flags: ["bloom.1", "bloom.2"],

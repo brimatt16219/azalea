@@ -20,6 +20,7 @@ import { animalsMorning } from "./ranch";
 import { petsMorning } from "./pets";
 import { rainFall, weatherMachines } from "./machines";
 import { seasonOf } from "./skills";
+import { solveAllSpark } from "./spark";
 import { solveAllTorque, windFor } from "./torque";
 import { HOME_ZONE } from "@azalea/content";
 import type { CatchUpSummary, Cell, Player } from "./state";
@@ -190,6 +191,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   }
   // Windmills turn with the new day's wind (6.1).
   solveAllTorque(draft, (node) => node.drive === "sails");
+  // Solar panels see the new day's weather (v0.6, 6.1).
+  solveAllSpark(draft, (node) => node.drive === "sun");
   // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
   fieldsMorning(draft);
   // The crates sell, and the dip starts again (6.9).
@@ -238,6 +241,8 @@ export function advanceClock(draft: Draft): void {
   draft.clock = { ...draft.clock, tickOfDay };
   // A festival moves on with the hours of play (6.12).
   if (hour) festivalHour(draft);
+  // Solar panels follow the hour (v0.6, 6.1).
+  if (hour) solveAllSpark(draft, (node) => node.drive === "sun");
 }
 
 // Catch-up (6.3)

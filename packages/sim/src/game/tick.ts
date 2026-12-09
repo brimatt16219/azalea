@@ -24,6 +24,7 @@ import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./grow
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
+import { cutWires, sparkEvent } from "./spark";
 import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
@@ -327,6 +328,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return cafeEvent(draft, zone, cell);
     case "torque":
       return torqueEvent(draft, zone, cell, event.key);
+    case "spark":
+      return sparkEvent(draft, zone, cell, event.key);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":
@@ -402,6 +405,8 @@ function completeBreak(
     const held = holdsMetal(entity) ? foundryContents(draft, entity) : [];
     // What rode a belt comes off it, earned or not (6.2).
     held.push(...beltContents(entity));
+    // A connector's wires are cut, each giving back its spool (v0.6, 6.2).
+    held.push(...cutWires(draft, zone, entity));
     // A dock gives back the boats in it (5.5).
     held.push(...dockContents(draft, entity));
     zone.removeEntity(cell.x, cell.y, cell.z);

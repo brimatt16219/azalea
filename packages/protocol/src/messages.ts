@@ -157,6 +157,7 @@ export const RejectReasonSchema = z.enum([
   "no_sails",
   // v0.6
   "pin_limit",
+  "wrong_tier",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -838,8 +839,12 @@ export const PublicTileEntitySchema = z.strictObject({
     boats: z.number().int().min(1).max(64).optional(),
     /** The share of Torque a piece has, 0 to 1: how fast a machine runs or a belt moves (6.1). */
     torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
-    /** A flywheel: TU-seconds held, and how fast it fills (above 0) or runs out. */
+    /** A flywheel or a capacitor: what it holds, and how fast it fills (above 0) or runs out. */
     store: z.strictObject({ stored: z.number().min(0), rate: z.number() }).optional(),
+    /** The share of Spark a piece has, 0 to 1 (v0.6, 6.1). */
+    spark: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
+    /** A connector's wires: the connectors they run to (6.2). */
+    wires: z.array(z.strictObject(cell)).max(balance.spark.wiresPerConnector).optional(),
     /**
      * A contraption base (v0.5, 6.3): its glued cells, how far it is out, and a
      * move under way with what it lifted, for the client to draw sliding.
@@ -1049,6 +1054,8 @@ export const clientMessages = {
       z.strictObject({ kind: z.literal("remove"), id: z.string().min(1).max(16) }),
     ]),
   }),
+  /** A wire strung between two connectors with the spool in hand, or cut (v0.6, 6.2). */
+  wire: z.strictObject({ seq, from: CellSchema, to: CellSchema }),
   /** Look at a land plot that has not risen: the answer is its `plotOffer`. */
   plotLook: z.strictObject({ seq, px: plotIndex, py: plotIndex }),
   /** Raise a plot with one of its offered features, for the Land Seed in `slot`. */
@@ -1271,6 +1278,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   chat: "chat",
   claimQuest: "action",
   pinQuest: "action",
+  wire: "action",
   claimAll: "action",
   pinQuests: "action",
   pin: "action",

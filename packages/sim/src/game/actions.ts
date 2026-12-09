@@ -14,6 +14,7 @@ import {
 import { dig } from "./treasure";
 import { grapple } from "./traversal";
 import { glue, pull } from "./contraptions";
+import { standsOnPole, stringWire } from "./spark";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
@@ -344,7 +345,9 @@ export function place(
     componentOf(def, "track")?.shape === "trestle" &&
     !below &&
     trestleHolds(zone, a, draft.balance.track.trestleSpan);
-  if (!trestle && (!below?.solid || below.shape !== "cube" || !below.walkableTop)) {
+  // A connector or another pole stands on top of a pole (v0.6, 5.2).
+  const onPole = standsOnPole(zone, def, a);
+  if (!trestle && !onPole && (!below?.solid || below.shape !== "cube" || !below.walkableTop)) {
     return "no_support";
   }
   if (below && def.placeOn && !def.placeOn.some((tag) => below.tags.includes(tag)))
@@ -1485,6 +1488,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return pinQuests(draft, player, action.questIds);
     case "pin":
       return pin(draft, player, action.op);
+    case "wire":
+      return stringWire(draft, player, zone, action.from, action.to);
     case "plotLook":
       return plotLook(draft, player, action.px, action.py);
     case "plotRaise":
