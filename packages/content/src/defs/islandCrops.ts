@@ -96,6 +96,30 @@ const CROPS = {
     look: "firepepper",
     food: { group: "veg", flavors: { spicy: 3 }, heal: 12 },
   },
+  // The Silent Foundry's lamp pear (5.8): a pear that glows faintly at dusk.
+  lamp_pear: {
+    region: "region.home_skies",
+    seasons: [SUMMER, AUTUMN],
+    days: 7,
+    regrowDays: 3,
+    produce: [1, 2],
+    seeds: [1, 1, 0.5],
+    base: "strawberry",
+    look: "lamppear",
+    food: { group: "fruit", flavors: { sweet: 2, fresh: 1 }, heal: 16 },
+  },
+  // Its cog bean: a bean with ridged pods, round as a gear.
+  cog_bean: {
+    region: "region.home_skies",
+    seasons: [SPRING, SUMMER],
+    days: 4,
+    regrowDays: 2,
+    produce: [2, 4],
+    seeds: [1, 1, 0.5],
+    base: "bean",
+    look: "cogbean",
+    food: { group: "veg", flavors: { savory: 2 }, heal: 10 },
+  },
 } as const satisfies Record<string, IslandCrop>;
 
 type CropName = keyof typeof CROPS;
@@ -145,6 +169,14 @@ const FLOWERS = {
     rarity: "rare",
     base: "poppy",
     look: "emberbloom",
+  },
+  // The Silent Foundry's soldering lily (5.8): a silver lily that grows in the old chimneys.
+  soldering_lily: {
+    region: "region.home_skies",
+    type: "arcane",
+    rarity: "uncommon",
+    base: "bluebell",
+    look: "solderlily",
   },
 } as const satisfies Record<string, IslandFlower>;
 

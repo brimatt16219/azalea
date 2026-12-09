@@ -1,7 +1,9 @@
 import { place } from "./actions";
-import { throwInto } from "./combat";
+import { SIM_TICK_RATE } from "../context";
+import { stunMachine, throwInto } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
-import { checkPuzzle, fixtureRoleOf, growPad, roomOfCell } from "./dungeons";
+import { chargePiece, checkPuzzle, fixtureRoleOf, growPad, roomOfCell } from "./dungeons";
+import { chargeMachine } from "./spark";
 import { pick } from "./growing";
 import type { GameReject, Player, SlingHit } from "./state";
 
@@ -38,8 +40,13 @@ export function slingShot(
   player: Player,
   zone: ZoneDraft,
   item: string,
-  use: { range: number; pad: string },
+  use: { range: number; pad: string; charge?: true | undefined },
 ): GameReject | undefined {
+  // At home the glove waits between throws (6.11).
+  const wait = draft.balance.foundryIsland.gloveWaitSec * SIM_TICK_RATE;
+  if (use.charge && !zone.dungeon && draft.tick < (player.gloveAt ?? -Infinity) + wait) {
+    return "not_ready";
+  }
   const { body } = player;
   const [dx, dy] = facedWay(player.aim);
   const ground = Math.ceil(body.h / 2) - 1;
@@ -60,6 +67,7 @@ export function slingShot(
     );
     if (creature) {
       if (throwInto(draft, zone, creature.id, item)) hit = "creature";
+      else if (use.charge && stunMachine(draft, zone, creature.id)) hit = "stunned";
       break;
     }
     const x = Math.floor(tx);
@@ -97,6 +105,8 @@ export function slingShot(
         const look = plugged ? null : "plugged";
         zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
         hit = plugged ? "unplug" : "vent";
+      } else if (use.charge && chargePiece(draft, zone, entity)) {
+        hit = role === "pylon" ? "pylon" : "powered";
       } else if (entity.state.door && fixture.lock === "item" && !entity.state.door.open) {
         zone.putEntity({ ...entity, state: { ...entity.state, door: { open: true } } });
         hit = "gate";
@@ -105,6 +115,12 @@ export function slingShot(
         puzzleCell = { x, y };
         break;
       }
+    }
+    // At home the glove powers the first machine it meets (6.11).
+    if (use.charge && !zone.dungeon && entity && chargeMachine(draft, zone, entity)) {
+      draft.setPlayer({ ...player, gloveAt: draft.tick });
+      hit = "machine";
+      break;
     }
     if (!zone.dungeon) {
       // At home: ripe fruit hanging over the line, then empty farmland.

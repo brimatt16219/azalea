@@ -517,6 +517,25 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "foundry",
+    label: "Canopy: a boat for the Silent Foundry",
+    flags: ["bloom.1", "bloom.2", "bloom.3", "opened.island.silent_foundry"],
+    // The Silent Foundry charted as if Volt had come, a dock, a boat and cable for its power rooms (D-224).
+    quests: [],
+    items: [
+      { item: "item.sky_dock", count: 1 },
+      { item: "item.sky_boat", count: 1 },
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.gale_longbow", count: 1 },
+      { item: "item.ember_lantern", count: 1 },
+      { item: "item.copper_cable", count: 32 },
+      { item: "item.signal_wire", count: 16 },
+      { item: "item.and_gate", count: 2 },
+      { item: "item.iron_pickaxe", count: 1 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
     id: "roost",
     label: "Gale: the Gale Roost docks",
     flags: ["bloom.1", "bloom.2"],

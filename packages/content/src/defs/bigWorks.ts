@@ -267,13 +267,15 @@ export const bigWorksRecipes = [
     "item.stormglass_coil",
     2,
   ),
-  // The Overseer's Cog joins it when the Silent Foundry comes (D-223).
+  // The Overseer's Cog and the Tender's brass from the Silent Foundry (5.6, 5.8, D-224).
   workbench(
     "recipe.storm_heart",
     [
       ["item.skysilver_block", 1],
       ["item.stormglass", 4],
       ["item.conductive_alloy", 4],
+      ["item.overseers_cog", 1],
+      ["item.tenders_brass", 4],
     ],
     "item.storm_heart",
   ),

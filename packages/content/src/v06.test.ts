@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { content } from "./index";
-import type { ItemDef, QuestDef, TileEntityDef, VillagerDef } from "./schema";
+import type {
+  CreatureDef,
+  ItemDef,
+  QuestDef,
+  RecipeDef,
+  RoomDef,
+  TileEntityDef,
+  VillagerDef,
+} from "./schema";
 
 const te = (id: string): TileEntityDef | undefined =>
   (content.tileEntities as readonly TileEntityDef[]).find((one) => one.id === id);
@@ -67,12 +75,12 @@ describe("v0.6 stage A content, Spark (docs/27-milestone-v0.6-spec.md, 5.2, D-20
     expect(steps[3]?.rewards.items).toEqual([{ item: "item.tender_schematic", count: 1 }]);
   });
 
-  test("the Canopy tab's Spark and Logistics chapters open with the third Blooming", () => {
+  test("the Canopy tab's Spark, Logistics and Silent Foundry chapters open with the third Blooming", () => {
     const canopy = (content.quests as readonly QuestDef[]).filter((one) => one.tab === "canopy");
     expect(canopy.length).toBeGreaterThanOrEqual(7);
     for (const quest of canopy) {
       expect(quest.opensWith, quest.id).toBe("bloom.3");
-      expect(["spark", "logistics"], quest.id).toContain(quest.chapter);
+      expect(["spark", "logistics", "foundry"], quest.id).toContain(quest.chapter);
     }
   });
 });
@@ -126,5 +134,58 @@ describe("v0.6 stage D content, signals (5.5, test 282)", () => {
       expect(has("acts", kind), kind).toBe(true);
     }
     expect(pieces.find(({ def }) => def.id === "te.valve")?.signal.acts).toBe("valve");
+  });
+});
+
+describe("v0.6 stage G content, the Silent Foundry (5.8, D-206, test 295)", () => {
+  const creatures: readonly CreatureDef[] = content.creatures;
+  const recipes: readonly RecipeDef[] = content.recipes;
+  const island = content.islands.find((one) => one.id === "island.silent_foundry");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  const rooms = new Map<string, RoomDef>(
+    (content.rooms as readonly RoomDef[]).map((room) => [room.id, room]),
+  );
+  const of = (floor: number) =>
+    (dungeon?.floors[floor]?.rooms ?? []).flatMap(({ room }) => rooms.get(room) ?? []);
+
+  test("its surface has 20 areas or more, 4 landmarks, 3 camps and 6 puzzles, and 3 floors lie under it", () => {
+    expect(island?.region).toBe("region.home_skies");
+    expect(island?.opens).toBe("villager.volt");
+    expect(dungeon?.floors).toHaveLength(4);
+    const surface = of(0);
+    expect(surface.length).toBeGreaterThanOrEqual(20);
+    expect(island?.landmarks).toHaveLength(4);
+    const champions = new Set<string>(
+      creatures.filter((one) => one.champion !== undefined).map((one) => one.id),
+    );
+    const camps = surface.filter((room) =>
+      (room.spawns ?? []).some((spawn) => champions.has(spawn.creature)),
+    );
+    expect(camps).toHaveLength(3);
+    const puzzles = [0, 1, 2, 3].flatMap((floor) => of(floor)).filter((room) => room.puzzle);
+    expect(puzzles.length).toBeGreaterThanOrEqual(6);
+    // Power and logic teach Spark and signals, and Nell sleeps in a power room.
+    const kinds = new Set(puzzles.map((room) => room.puzzle?.kind));
+    expect(kinds.has("power")).toBe(true);
+    expect(kinds.has("logic")).toBe(true);
+    const nell = puzzles.find((room) => room.captive?.villager === "villager.nell");
+    expect(nell?.puzzle?.kind).toBe("power");
+    expect(island?.relics).toHaveLength(4);
+  });
+
+  test("the Overseer is shielded by its pylons, and gives the Cog the Storm Heart needs", () => {
+    const overseer = creatures.find((one) => one.id === "creature.overseer");
+    expect(overseer?.shield).toEqual({ role: "pylon", down: 2 });
+    expect(overseer?.soothed?.gives.map((one) => one.item)).toContain("item.overseers_cog");
+    const heart = recipes.find((one) => one.id === "recipe.storm_heart");
+    expect(heart?.inputs.map((one) => ("item" in one.ref ? one.ref.item : ""))).toContain(
+      "item.overseers_cog",
+    );
+    expect(dungeon?.item).toBe("item.charge_glove");
+    const items: readonly ItemDef[] = content.items;
+    expect(items.find((one) => one.id === "item.charge_glove")?.use).toMatchObject({
+      kind: "sling",
+      charge: true,
+    });
   });
 });

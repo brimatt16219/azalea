@@ -240,6 +240,11 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       report(`${path}.spawns`, `${spawn.creature} at ${x},${y} is not on the ground`);
     }
   }
+  for (const [x, y] of room.build ?? []) {
+    if (cellKind(room, x, y) !== "ground" || teAt(room, x, y) !== undefined) {
+      report(`${path}.build`, `${x},${y} is not open ground to build on`);
+    }
+  }
   if (room.mural !== undefined && fixturesAt("mural").length !== 1) {
     report(`${path}.mural`, "needs exactly one mural stone");
   }
@@ -258,6 +263,8 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       thaw: "ice_pillar",
       cool: "cool_vent",
       gust: "gust_door",
+      power: "socket_power",
+      logic: "logic_door",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -278,6 +285,10 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       report(`${path}.puzzle`, "no way of turning the statues lights every crystal");
     }
     if (kind === "vine" && given === 0) report(`${path}.puzzle`, "a vine puzzle gives the seed");
+    // A power or logic room hands out what a player lays in its build cells (D-224).
+    if ((kind === "power" || kind === "logic") && (given === 0 || !room.build?.length)) {
+      report(`${path}.puzzle`, `a ${kind} puzzle gives its pieces and has cells to build in`);
+    }
     if (kind === "bridge") {
       const need = bridgeCost(room, look);
       if (need > given) {

@@ -7,11 +7,12 @@ import type {
 } from "@azalea/content";
 import { bodyAt, dodging, shoveBody, standsAt } from "../movement";
 import type { ItemStack } from "../world/tileEntities";
-import { NO_COMBAT, ticks, type Draft, type ZoneDraft } from "./draft";
+import { NO_COMBAT, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { hold } from "./days";
 import { heartsOf } from "./friendship";
 import {
   bossSoothed,
+  cutPieces,
   brambleCut,
   fixtureRoleOf,
   pieceDone,
@@ -387,6 +388,10 @@ function hitCreature(
   const found = creatureById(zone, target.id);
   const def = found ? draft.lookups.creature(found.def) : undefined;
   if (!found || !def || found.health <= 0 || hidden(found)) return;
+  // Shielded while too few of its pylons are cut (the Overseer, 6.11).
+  if (def.shield && cutPieces(draft, zone, found.room ?? "", def.shield.role) < def.shield.down) {
+    return;
+  }
   const rules = draft.balance.combat;
   const crit = draft.rng.chance(Math.min(1, numbers.crit));
   const defense = def.defense + statusEffects(draft, found.statuses, "defense").add;
@@ -445,6 +450,8 @@ function armorFalls(
   by: Fighter,
 ): boolean {
   if (armor.unlessOn) return standsOnDone(draft, zone, creature, def, armor.unlessOn);
+  // A rust beetle the Charge Glove stunned (6.11).
+  if (armor.unlessDizzy) return creature.dizzyUntilTick > draft.tick;
   const held = by.player ? draft.player(by.player.profileId)?.statuses : undefined;
   return (held ?? []).some((one) => one.id === armor.unlessFoe && one.untilTick > draft.tick);
 }
@@ -1079,6 +1086,27 @@ function readyAttack(
   return plain >= 0 ? plain : undefined;
 }
 
+/**
+ * Whether a signal above 0 reaches a creature's cell: a lever, a sensor, a
+ * wire or a gate pointing in on any of its four sides (an assembly arm's
+ * pause input, 6.11).
+ */
+function signalReaches(zone: ZoneDraft, creature: Creature): boolean {
+  const x = Math.floor(creature.x);
+  const y = Math.floor(creature.y);
+  const z = Math.ceil(creature.h / 2);
+  return [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ].some(([dx, dy]) => {
+    const piece = zone.entity(x + (dx ?? 0), y + (dy ?? 0), z);
+    if (!piece || !componentOf(zone.entityDef(piece), "signal")) return false;
+    return (piece.state.signal?.value ?? 0) > 0;
+  });
+}
+
 /** Assist mode (6.8) is gentler with bosses only. */
 function assisted(draft: Draft, def: CreatureDef): boolean {
   return draft.assist && def.behavior === "boss";
@@ -1199,6 +1227,20 @@ export function throwInto(
     return false;
   }
   makeDizzy(draft, zone, creature, opening.dizzySec, opening.mul);
+  return true;
+}
+
+/**
+ * A Charge Glove throw at a creature (6.11): one tagged `machine` sits
+ * stunned for `stunSec`, taking hits `stunMul` times. Returns false for
+ * anything else, which shrugs the charge off.
+ */
+export function stunMachine(draft: Draft, zone: ZoneDraft, creatureId: number): boolean {
+  const creature = creatureById(zone, creatureId);
+  const def = creature ? draft.lookups.creature(creature.def) : undefined;
+  if (!creature || !def || creature.health <= 0 || !def.tags.includes("machine")) return false;
+  const rules = draft.balance.foundryIsland;
+  makeDizzy(draft, zone, creature, rules.stunSec, rules.stunMul);
   return true;
 }
 
@@ -1508,6 +1550,8 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   if (creature.dizzyUntilTick > draft.tick) return;
   if (def.hides && hideTick(draft, zone, creature, def, def.hides)) return;
   if (def.dives && diveTick(draft, zone, creature, def, def.dives)) return;
+  // An assembly arm holds while a signal reaches the cell it stands on (6.11).
+  if (def.pausedBySignal && !creature.windup && signalReaches(zone, creature)) return;
   if (creature.windup) {
     if (draft.tick >= creature.windup.landsAtTick) landAttack(draft, zone, creature, def);
     return;

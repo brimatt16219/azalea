@@ -485,7 +485,7 @@ describe("dungeons in content validation (D-106, D-107)", () => {
   test("a finishable dungeon with its Keeper and mini-boss passes", () => {
     const result = validateContent(raw());
     expect(result.issues).toEqual([]);
-    expect(result.counts.dungeons).toBe(9);
+    expect(result.counts.dungeons).toBe(10);
   });
 
   test("a Keeper must give the Keystone Seed and stay; every wind-up is shown long enough", () => {

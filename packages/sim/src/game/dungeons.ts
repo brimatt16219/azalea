@@ -48,7 +48,7 @@ type Lock = NonNullable<NonNullable<TileEntityState["fixture"]>["lock"]>;
 /** Feet on a floor's ground, in half layers. */
 const FEET_H = 2 * GROUND_Z + 2;
 
-const DOOR_ROLES: readonly string[] = ["door", "keeperDoor", "gate", "gust_door"];
+const DOOR_ROLES: readonly string[] = ["door", "keeperDoor", "gate", "gust_door", "logic_door"];
 
 const layouts = new WeakMap<DungeonDef, PlacedRoom[]>();
 
@@ -322,6 +322,10 @@ export function dungeonTick(draft: Draft): void {
       }
     }
     for (const room of occupied) {
+      // The Silent Foundry's pieces (6.11), before the puzzle is looked at.
+      powerSockets(draft, zone, room);
+      logicDoors(draft, zone, room);
+      restorePylons(draft, zone, room);
       pressPlates(draft, zone, room);
       checkPuzzle(draft, zone, room);
       growBrambles(draft, zone, room);
@@ -439,6 +443,85 @@ function warmVents(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
     const look = solved ? "cooled" : null;
     zone.putEntity({ ...vent, state: { ...vent.state, fixture: { ...rest, look } } });
   }
+}
+
+// The Silent Foundry (v0.6, 6.11, D-224)
+
+/** Whether a power socket has power: Spark reaches it, or a glove hit is still warm. */
+function socketPowered(draft: Draft, socket: TileEntity): boolean {
+  return (socket.state.spark?.share ?? 0) > 0 || (socket.state.fixture?.until ?? -1) > draft.tick;
+}
+
+/**
+ * A socket shows it is powered while it has power; in a solved room it stays
+ * so. A room's `power` puzzle is solved when every socket has power at once.
+ */
+function powerSockets(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const solved = zone.dungeon?.solved.includes(room.def.id) ?? false;
+  for (const socket of piecesOfRole(draft, zone, room, "socket_power")) {
+    const fixture = socket.state.fixture;
+    if (!fixture) continue;
+    const look = solved || socketPowered(draft, socket) ? "powered" : null;
+    if (fixture.look === look) continue;
+    zone.putEntity({ ...socket, state: { ...socket.state, fixture: { ...fixture, look } } });
+  }
+}
+
+/**
+ * A logic door is a signal door: the signal pass opens it while its input is
+ * above 0. Once open it shows so and stays open (the signal door never shuts
+ * it again), and a room's `logic` puzzle is solved when every one has opened.
+ */
+function logicDoors(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  for (const door of piecesOfRole(draft, zone, room, "logic_door")) {
+    const fixture = door.state.fixture;
+    if (!fixture || fixture.look === "open" || !door.state.door?.open) continue;
+    zone.putEntity({ ...door, state: { ...door.state, fixture: { ...fixture, look: "open" } } });
+  }
+}
+
+/** A pylon the Charge Glove cut comes back on when its time is up. */
+function restorePylons(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  for (const pylon of piecesOfRole(draft, zone, room, "pylon")) {
+    const fixture = pylon.state.fixture;
+    if (fixture?.look !== "off" || (fixture.until ?? 0) > draft.tick) continue;
+    const { until, ...rest } = fixture;
+    void until;
+    zone.putEntity({ ...pylon, state: { ...pylon.state, fixture: { ...rest, look: null } } });
+  }
+}
+
+/**
+ * What a Charge Glove throw does to a piece (6.11): a socket has power for
+ * `socketSec`, a pylon is cut for `pylonSec`. Returns false for anything else.
+ */
+export function chargePiece(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  const role = fixtureRole(draft.lookups, entity.def);
+  const fixture = entity.state.fixture;
+  if (!fixture || (role !== "socket_power" && role !== "pylon")) return false;
+  const rules = draft.balance.foundryIsland;
+  const sec = role === "pylon" ? rules.pylonSec : rules.socketSec;
+  const look = role === "pylon" ? "off" : "powered";
+  const until = draft.tick + ticks(sec);
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look, until } } });
+  return true;
+}
+
+/** How many pieces of a role in a creature's room are cut, for a shield (the Overseer). */
+export function cutPieces(draft: Draft, zone: ZoneDraft, roomId: string, role: string): number {
+  return roomPieces(draft, zone, roomId, role).filter((one) => one.state.fixture?.look === "off")
+    .length;
+}
+
+/**
+ * Whether a player may build in a cell of a dungeon: only in a room's build
+ * cells (a cable to a socket, a logic room's gates, D-224).
+ */
+export function buildsIn(draft: Draft, zone: ZoneDraft, x: number, y: number): boolean {
+  const found = dungeonOf(draft, zone);
+  const room = found ? roomAt(found.rooms, x, y) : undefined;
+  if (!room) return false;
+  return (room.def.build ?? []).some(([bx, by]) => room.x + bx === x && room.y + by === y);
 }
 
 // Shifting sand (Dune Atoll, 5.6, D-183)
@@ -729,6 +812,8 @@ const PIECE_ROLES: readonly string[] = [
   "ice_pillar",
   "cool_vent",
   "gust_door",
+  "socket_power",
+  "logic_door",
 ];
 
 /** What each piece shows when it is done. */
@@ -744,6 +829,8 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   ice_pillar: "melted",
   cool_vent: "cooled",
   gust_door: "open",
+  socket_power: "powered",
+  logic_door: "open",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -887,7 +974,9 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
       (one.role !== "moss" || kind === "moss") &&
       (one.role !== "ice_pillar" || kind === "thaw") &&
       (one.role !== "cool_vent" || kind === "cool") &&
-      (one.role !== "gust_door" || kind === "gust"),
+      (one.role !== "gust_door" || kind === "gust") &&
+      (one.role !== "socket_power" || kind === "power") &&
+      (one.role !== "logic_door" || kind === "logic"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1281,8 +1370,13 @@ export function throughShortcut(
   entity: TileEntity,
 ): GameReject | undefined {
   const fixture = entity.state.fixture;
-  if (!fixture?.shortcut || !fixture.pair) return undefined;
   const found = dungeonOf(draft, zone);
+  // A lift in a power room runs once the room has power (Nell's lift, 6.11).
+  const own = found ? roomAt(found.rooms, entity.x, entity.y) : undefined;
+  if (own?.def.puzzle?.kind === "power" && !found?.state.solved.includes(own.def.id)) {
+    return "shut";
+  }
+  if (!fixture?.shortcut || !fixture.pair) return undefined;
   if (!found) return undefined;
   if (found.state.shortcuts.includes(fixture.pair)) return undefined;
   if (fixture.shortcut === "in") return "shut";

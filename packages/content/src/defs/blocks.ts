@@ -5,6 +5,7 @@ import { dungeonBlocks } from "./dungeons";
 import { mosswoodBlocks } from "./mosswood";
 import { ruinsBlocks } from "./ancientRuins";
 import { emberBlocks } from "./emberCrag";
+import { silentBlocks } from "./silentFoundry";
 import { roostBlocks } from "./galeRoost";
 import { frostBlocks } from "./frostSpire";
 import { duneBlocks } from "./duneAtoll";
@@ -445,6 +446,7 @@ export const blocks = [
   ...frostBlocks,
   ...emberBlocks,
   ...roostBlocks,
+  ...silentBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
   // v0.4 stage E, Home.

@@ -305,9 +305,13 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
     if (node.tier !== undefined) {
       cap = Math.min(cap, draft.balance.spark.tierCap[node.tier - 1] ?? Infinity);
     }
-    // A machine asks while it works, a pump while it fills (v0.6, 6.4).
-    const asking = entity.state.processor?.recipe != null || entity.state.pumping === true;
-    if (node.role === "consumer" && asking) {
+    // A machine asks while it works, a pump while it fills (v0.6, 6.4), a
+    // Foundry socket always; a machine the Charge Glove powered asks nothing (6.11).
+    const asking =
+      entity.state.processor?.recipe != null ||
+      entity.state.pumping === true ||
+      componentOf(zone.entityDef(entity), "fixture")?.role === "socket_power";
+    if (node.role === "consumer" && asking && !charged(draft, entity)) {
       // Speed cards ask more, efficiency cards less (v0.6, 6.3).
       demand += (node.rate ?? 0) * cardSpark(draft, entity);
     }
@@ -497,7 +501,7 @@ function apply(draft: Draft, zone: ZoneDraft, one: Solved): void {
     const node = sparkNode(zone, entity);
     if (!entity || !node || node.role === "storage") continue;
     if (node.role === "consumer") {
-      applyShare(draft, zone, entity, share);
+      applyShare(draft, zone, entity, charged(draft, entity) ? 1 : share);
       continue;
     }
     if (node.role === "producer") {
@@ -510,6 +514,29 @@ function apply(draft: Draft, zone: ZoneDraft, one: Solved): void {
     const mine = flowing ? share : 0;
     if (entity.state.spark?.share !== mine) withShare(zone, entity, mine);
   }
+}
+
+/** A machine the Charge Glove powered runs at full share for a while (6.11). */
+function charged(draft: Draft, entity: TileEntity): boolean {
+  return (entity.state.charged ?? -1) > draft.tick;
+}
+
+/**
+ * A Charge Glove throw at home (6.11): the machine it hits runs at full
+ * share for `gloveHomeSec` with no network, and is solved again after.
+ */
+export function chargeMachine(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  if (sparkNode(zone, entity)?.role !== "consumer" || !entity.state.processor) return false;
+  const until = draft.tick + Math.round(draft.balance.foundryIsland.gloveHomeSec * SIM_TICK_RATE);
+  zone.putEntity({ ...entity, state: { ...entity.state, charged: until } });
+  zone.schedule({
+    atTick: until,
+    key: keyOf("charge", cellOf(entity)),
+    kind: "spark",
+    ...cellOf(entity),
+  });
+  solveSparkAround(draft, zone, [cellOf(entity)]);
+  return true;
 }
 
 function withShare(zone: ZoneDraft, entity: TileEntity, share: number): TileEntity {

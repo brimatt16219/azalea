@@ -282,6 +282,11 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
     pad: BlockIdSchema,
     /** The sprite of what it throws, drawing only; the round seed when left out (issue #245). */
     shot: z.string().optional(),
+    /**
+     * The Charge Glove (v0.6, 6.11): its throw also powers a socket, cuts a
+     * pylon, stuns a creature tagged `machine` and, at home, powers a machine.
+     */
+    charge: z.literal(true).optional(),
   }),
   /**
    * Used up when placed: its structure goes up at once, into empty cells only,
@@ -643,6 +648,8 @@ export const StatIdSchema = z.enum([
   "resist.poisoned",
   "resist.slowed",
   "resist.chilled",
+  /** v0.6 (5.8): the insulated gloves keep a shock off. */
+  "resist.shocked",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
   /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
@@ -918,6 +925,15 @@ export const FIXTURE_ROLES = [
   "gust_fan",
   "vane",
   "gust_door",
+  /**
+   * The Silent Foundry (v0.6, 6.11, D-224): a power socket works while a
+   * Spark network with some share touches it or for a while after a Charge
+   * Glove hit; a logic door is a signal door that opens on its input; a pylon
+   * powers the Overseer's shield until a glove hit cuts it.
+   */
+  "socket_power",
+  "logic_door",
+  "pylon",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -1769,6 +1785,10 @@ export const COUNTER_KINDS = [
   "relic",
   /** A camp soothed clear, by room. */
   "camp",
+  /** A dungeon's map found by the group, by dungeon (D-171). */
+  "mapFound",
+  /** A trapped villager freed, by villager (D-152). */
+  "freed",
   // v0.5 stage F (5.13, D-195): what an auto-sieve made with nobody within 16 tiles, by machine.
   "unattended_sieved",
 ] as const;
@@ -2448,11 +2468,26 @@ export const CreatureDefSchema = z.strictObject({
       mul: z.number().gt(0).lt(1),
       unlessOn: z.enum(FIXTURE_ROLES).optional(),
       unlessFoe: StatusIdSchema.optional(),
+      /** Or while it sits dizzy (a rust beetle the Charge Glove stunned, D-224). */
+      unlessDizzy: z.literal(true).optional(),
     })
-    .refine((armor) => (armor.unlessOn === undefined) !== (armor.unlessFoe === undefined), {
-      message: "armor falls away on a piece or for a foe's status, one of them",
-    })
+    .refine(
+      (armor) =>
+        [armor.unlessOn, armor.unlessFoe, armor.unlessDizzy].filter((one) => one !== undefined)
+          .length === 1,
+      { message: "armor falls away on a piece, for a foe's status or while dizzy, one of them" },
+    )
     .optional(),
+  /**
+   * A shield (the Overseer, 6.11): no hit lands while fewer than `down` of the
+   * pieces of `role` in its room are cut (show the look `off`).
+   */
+  shield: z.strictObject({ role: z.enum(FIXTURE_ROLES), down: z.number().int().min(1) }).optional(),
+  /**
+   * It stands still and holds its attacks while a signal above 0 reaches the
+   * cell it stands on (an assembly arm's pause input, 6.11).
+   */
+  pausedBySignal: z.literal(true).optional(),
   /** It glows this many tiles around it (a glowmoth lights a dark room). */
   light: z.number().int().min(1).max(15).optional(),
   /**
@@ -2597,6 +2632,10 @@ export const PUZZLE_KINDS = [
   "cool",
   // Every gust door blown open at once, by turning the room's weather vane (the Roost, D-195).
   "gust",
+  // Every power socket powered at once, by a cable from a generator or the glove (D-224).
+  "power",
+  // Every logic door opened once, by the gates a player wires to its levers (D-224).
+  "logic",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
@@ -2617,6 +2656,8 @@ const given = z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1
 export const RoomColumnSchema = z.strictObject({
   blocks: z.array(BlockIdSchema).max(4).optional(),
   te: TileEntityIdSchema.optional(),
+  /** The way a piece that faces stands: a belt, a gate (v0.6, D-224). */
+  facing: z.enum(["n", "e", "s", "w"]).optional(),
 });
 export type RoomColumn = z.infer<typeof RoomColumnSchema>;
 
@@ -2688,6 +2729,11 @@ export const RoomDefSchema = z.strictObject({
       holdSec: z.number().positive().optional(),
     })
     .optional(),
+  /**
+   * Cells where a player may set down what they carry, as on an outpost: a
+   * cable to a socket, the gates of a logic room (v0.6, D-224).
+   */
+  build: z.array(roomCell).optional(),
   /** Which fragment of the dungeon's mural its mural stone shows, 1 to 4. */
   mural: z.number().int().min(1).max(4).optional(),
   /**
@@ -3063,6 +3109,8 @@ export const IslandDefSchema = z.strictObject({
   /** Where it sits on the chart, 0 to 1 across and down. */
   chart: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
   dungeon: DungeonIdSchema,
+  /** A villager who must live on the island before a boat can find it (the Silent Foundry, D-224). */
+  opens: VillagerIdSchema.optional(),
   /** The columns anyone may build on, corner to corner inclusive (call 27). */
   outpost: z.strictObject({ from: z.tuple([cell, cell]), to: z.tuple([cell, cell]) }),
   /**

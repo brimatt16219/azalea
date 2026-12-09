@@ -71,6 +71,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   tansy: "glass_wand",
   volt: "arc_rod",
   cog: "gearwheel",
+  nell: "rivet_driver",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -601,6 +602,32 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("glass")], count: [4, 8] },
       { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // A rescued villager (5.8, D-152): Nell slept in a stalled lift in the
+  // Overseer's Gallery until its sockets had power, and comes home on that flag.
+  villager("nell", {
+    jobs: ["machine"],
+    look: { hair: "braid", outfit: "nell" },
+    arrival: [{ flag: "freed.villager.nell" }],
+    buys: { refs: [{ tag: "ingot" }, item("copper_gear"), item("tenders_brass")], perDay: 20 },
+    birthday: ["spring", 9],
+    loved: [item("tenders_brass"), item("copper_gear"), item("cherry_tart")],
+    liked: [tag("ingot"), tag("card"), item("oil_shale")],
+    disliked: [item("hay")],
+    favoriteDishes: ["item.cherry_tart"],
+    friends: ["villager.volt", "villager.cog"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("copper_gear")], count: [3, 6] },
+      { kind: "bring", refs: [item("tenders_brass")], count: [1, 3] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

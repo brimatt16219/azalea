@@ -827,6 +827,18 @@ export const recipes = [
   trade("cog", "extractor", { out: ["item.extractor", 1], pels: 90, perDay: 4 }),
   trade("cog", "filter_duct", { out: ["item.filter_duct", 2], pels: 70, perDay: 4, hearts: 1 }),
   trade("volt", "iron_spool", { out: ["item.iron_spool", 1], pels: 140, perDay: 2, hearts: 6 }),
+  // v0.6 stage G (5.8, 5.10): Nell sells the backpack and chest cards.
+  trade("nell", "magnet_card", { out: ["item.magnet_card", 1], pels: 160, perDay: 2 }),
+  trade("nell", "sorting_card", { out: ["item.sorting_card", 1], pels: 140, perDay: 2 }),
+  trade("nell", "filter_card", { out: ["item.filter_card", 1], pels: 140, perDay: 2 }),
+  trade("nell", "restock_card", { out: ["item.restock_card", 1], pels: 180, perDay: 2, hearts: 1 }),
+  trade("nell", "compacting_card", {
+    out: ["item.compacting_card", 1],
+    pels: 200,
+    perDay: 2,
+    hearts: 1,
+  }),
+  trade("nell", "feeding_card", { out: ["item.feeding_card", 1], pels: 220, perDay: 1, hearts: 6 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),

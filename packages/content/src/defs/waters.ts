@@ -293,6 +293,36 @@ const FISH = {
     sprite: "item.fish_ray@magma",
     flavors: { spicy: 2, savory: 2 },
   },
+  // The Silent Foundry's (5.8): a carp of the slag pond, and two of the sky round the works.
+  rust_carp: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.silent_foundry",
+    sprite: "item.fish@rustcarp",
+    flavors: { savory: 2 },
+  },
+  spark_eel: {
+    where: "cloud",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.silent_foundry",
+    sprite: "item.fish_long@sparkeel",
+    flavors: { savory: 1, fresh: 2 },
+  },
+  gear_crab: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.rain",
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.silent_foundry",
+    sprite: "item.fish_ray@gearcrab",
+    flavors: { savory: 3 },
+  },
   // Each outer region's own sky fish (5.11): home must sail there, or a boat must land there.
   breezefin: {
     where: "cloud",

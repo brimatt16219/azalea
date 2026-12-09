@@ -172,6 +172,20 @@ export const balance = {
     waterMb: 4000,
     magmaMb: 2000,
   },
+  /**
+   * The Silent Foundry (v0.6, 5.8, 6.11): a socket stays powered this long
+   * after a Charge Glove hit, a pylon stays cut this long, a machine creature
+   * sits stunned this long; at home the glove powers a machine this long, and
+   * throws again only after its wait.
+   */
+  foundryIsland: {
+    socketSec: 10,
+    pylonSec: 12,
+    stunSec: 4,
+    stunMul: 1.5,
+    gloveHomeSec: 10,
+    gloveWaitSec: 30,
+  },
   /** The Storm Engine (v0.6, 5.6): SP always, doubled in rain and in the Storm Belt. */
   stormEngine: { sp: 1024, stormMul: 2, region: "region.storm_belt" },
   /** The Foundry (D-077, spec 6.2). */
@@ -1063,10 +1077,12 @@ export const balance = {
     solarHours: [7, 19] as readonly [number, number],
     solarRegion: { region: "region.trade_winds", mul: 1.25 },
     /** Seconds a stirling burns one of each fuel; anything else with the fuel tag burns `burnSec`. */
-    burn: { "item.ember_coal": 40, "item.charcoal": 30, "item.heartwood_log": 10 } as Record<
-      string,
-      number
-    >,
+    burn: {
+      "item.oil_shale": 60,
+      "item.ember_coal": 40,
+      "item.charcoal": 30,
+      "item.heartwood_log": 10,
+    } as Record<string, number>,
     burnSec: 20,
     /** SP a second each tier of cable or wire carries (call 14). */
     tierCap: [256, 1024, 4096],

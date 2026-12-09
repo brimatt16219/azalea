@@ -1853,7 +1853,7 @@ export const serverMessages = {
       .strictObject({
         kits: z
           .array(z.strictObject({ id: z.string().min(1).max(32), label: z.string().max(64) }))
-          .max(32),
+          .max(48),
       })
       .nullable(),
     character: z.strictObject({
@@ -2092,6 +2092,10 @@ export const serverMessages = {
         "bramble",
         "cap",
         "pillar",
+        "powered",
+        "pylon",
+        "stunned",
+        "machine",
       ])
       .nullable(),
   }),

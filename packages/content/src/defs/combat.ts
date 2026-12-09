@@ -5,6 +5,7 @@ import { meadowWeapons } from "./meadowShelf";
 import { mosswoodWeapons } from "./mosswood";
 import { ruinsWeapons } from "./ancientRuins";
 import { emberWeapons } from "./emberCrag";
+import { silentStatuses, silentWeapons } from "./silentFoundry";
 import { frostWeapons } from "./frostSpire";
 import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
@@ -86,6 +87,7 @@ export const statuses = [
     perSec: 0,
   }),
   ...roostStatuses,
+  ...silentStatuses,
 ] as const;
 
 /** A weapon a player holds: one at a time in a slot, never stacked. */
@@ -269,6 +271,12 @@ const signatureWeapons = [
     villager: "villager.cog",
     attacks: [{ pattern: "boomerang", power: 1 }],
   }),
+  // Nell, the machinist of the Silent Foundry (v0.6, 5.8): rivets driven two at a time.
+  weapon("rivet_driver", {
+    class: "bow",
+    villager: "villager.nell",
+    attacks: [{ pattern: "shot", power: 0.7, count: 2, target: "nearest" }],
+  }),
 ] as const;
 
 /**
@@ -344,6 +352,7 @@ export const weapons = [
   ...frostWeapons,
   ...emberWeapons,
   ...roostWeapons,
+  ...silentWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

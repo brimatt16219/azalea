@@ -196,6 +196,21 @@ export const chainSteps = [
       items: { "item.tender_schematic": 1 },
     },
   ]),
+  // Nell's chapter is the machines (v0.6, 5.8): the works running again, at home.
+  ...chain("nell", [
+    {
+      hearts: 0,
+      objectives: [standing("te.electric_furnace")],
+      items: { "item.tenders_brass": 2 },
+    },
+    { hearts: 2, objectives: [standing("te.alloy_smelter")], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("spark_runs", 10)], items: { "item.satchel_fine": 1 } },
+    {
+      hearts: 4,
+      objectives: [counted("formed:pattern.storm_engine", 1)],
+      items: { "item.satchel_fine": 2 },
+    },
+  ]),
   // Cog's chapter is the ducts (v0.6, 5.1): things finding their own way home.
   ...chain("cog", [
     { hearts: 0, objectives: [standing("te.extractor", 2)], items: { "item.item_duct": 16 } },

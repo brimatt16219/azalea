@@ -6,6 +6,7 @@ import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
 import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
+import { silentItems } from "./defs/silentFoundry";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
@@ -90,6 +91,16 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...ranchItems,
     // The Gale Roost docks after a voyage to every region (v0.5, 20b).
     ...roostItems,
+    // The Silent Foundry is charted once Volt arrives, with Spark (v0.6, D-224).
+    ...silentItems,
+    ...[
+      "lamp_pear",
+      "lamp_pear_seeds",
+      "cog_bean",
+      "cog_bean_seeds",
+      "soldering_lily",
+      "soldering_lily_seeds",
+    ].map((name) => ({ id: `item.${name}` })),
   ].map((item) => item.id),
 );
 
@@ -550,6 +561,7 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "item.frost_pine",
       "item.ashwood",
       "item.ember_coal",
+      "item.oil_shale",
     ];
     const fuel = allItems.filter((i) => i.tags.includes("fuel") && !islandWoods.includes(i.id));
     expect(fuel.map((i) => i.id)).toEqual([
