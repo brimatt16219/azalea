@@ -104,6 +104,11 @@ export interface SyncCart {
   /** Profile ids joined by commas, the driver first. */
   readonly riders: string;
   readonly throttle: number;
+  /** A Spark engine's battery, or -1; its schedule packed, the stop it heads for and why it stands (v0.6, 5.7). */
+  readonly charge: number;
+  readonly schedule: string;
+  readonly stop: number;
+  readonly why: string;
 }
 
 /** A villager as every player sees them. */

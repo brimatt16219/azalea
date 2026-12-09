@@ -1,5 +1,6 @@
 import type { GameLookups } from "@azalea/sim";
 import { cartSpot, stateTrackView, type ZoneState } from "@azalea/sim";
+import { packSchedule } from "@azalea/protocol";
 import type { SyncCart } from "./transport";
 
 /**
@@ -37,6 +38,10 @@ export function cartRecords(
         behind: cart.behind ?? -1,
         riders: cart.riders.join(","),
         throttle: cart.throttle,
+        charge: cart.charge === undefined ? -1 : Math.floor(cart.charge),
+        schedule: packSchedule(cart.schedule ?? []),
+        stop: cart.stop ?? 0,
+        why: cart.why ?? "",
       });
     }
   }

@@ -100,6 +100,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   wrong_tier: "refuse.wrongTier",
   card_full: "refuse.cardFull",
   wrong_card: "refuse.wrongCard",
+  no_station: "refuse.noStation",
   left: "error.generic",
   lost: "error.offline",
 };

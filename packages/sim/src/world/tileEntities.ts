@@ -260,6 +260,9 @@ export interface TileEntityState {
   readonly signalSet?: SignalSettings;
   /** A machine a machine switch keeps from starting a job (5.5). */
   readonly switchedOff?: boolean;
+  /** A charging station asking for Spark for an engine on it, and a station's name (v0.6, 5.7). */
+  readonly charging?: boolean;
+  readonly stationName?: string;
   /** How many notes a note block has played, for the client to hear. */
   readonly played?: number;
   /** A valve that is shut (6.4); left out, open. */

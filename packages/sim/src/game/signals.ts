@@ -1,3 +1,4 @@
+import { isStation, sendOn } from "./rails";
 import type { ComponentDef, Facing, TileEntityDef } from "@azalea/content";
 import type { TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -382,6 +383,13 @@ function act(
         const branch = input > 0;
         if (!piece || (piece.state.branch ?? false) === branch) continue;
         zone.putEntity({ ...piece, state: { ...piece.state, branch } });
+      }
+      return;
+    case "station":
+      // Sends the train waiting at the station beside it on, on a rise (5.5).
+      if (!rose) return;
+      for (const cell of beside) {
+        if (isStation(zone, zone.entity(cell.x, cell.y, cell.z))) sendOn(zone, cell);
       }
       return;
     case "valve": {

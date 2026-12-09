@@ -161,10 +161,15 @@ export const RejectReasonSchema = z.enum([
   // v0.6 stage B, Ore and cards
   "card_full",
   "wrong_card",
+  // v0.6 rails
+  "no_station",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
 // Shared pieces
+
+/** What a train waits for at a stop (v0.6, 5.7). */
+const WAITS = ["full", "empty", "time", "signal", "seconds"] as const;
 
 const seq = z.number().int().min(0);
 /** A land plot's place in the grid of the home zone. */
@@ -879,6 +884,9 @@ export const PublicTileEntitySchema = z.strictObject({
     played: z.number().int().nonnegative().optional(),
     /** A machine a machine switch holds off. */
     switchedOff: z.literal(true).optional(),
+    /** A station's name, and a charging station asking for Spark (v0.6, 5.7). */
+    stationName: z.string().max(64).optional(),
+    charging: z.literal(true).optional(),
     /** A mechanical crafter's set recipe (5.3). */
     craftRecipe: RecipeIdSchema.optional(),
     /** A valve that is shut, and a pump that is filling (6.4). */
@@ -1309,6 +1317,22 @@ export const clientMessages = {
     z.strictObject({ seq, op: z.literal("leave") }),
     z.strictObject({ seq, op: z.literal("set"), to: DestinationSchema }),
   ]),
+  /** A Spark engine's schedule (v0.6, 5.7): up to 8 stops, each at a station. */
+  schedule: z.strictObject({
+    seq,
+    cart: cartId,
+    stops: z
+      .array(
+        z.strictObject({
+          ...cell,
+          wait: z.enum(WAITS),
+          n: z.number().int().min(0).max(balance.rails.waitMost).optional(),
+        }),
+      )
+      .max(balance.rails.stops),
+  }),
+  /** Names a station (5.7). */
+  stationName: z.strictObject({ seq, ...cell, name: z.string().max(64) }),
   /** The Helm (v0.5, 6.6): sail the home island to a neighboring region. */
   setHeading: z.strictObject({ seq, ...cell, region: SkyRegionIdSchema }),
   /** Look at the Helm (D-192): the host answers with home's sail area. */
@@ -1431,6 +1455,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   draughts: "action",
   wardrobe: "action",
   cart: "action",
+  schedule: "action",
+  stationName: "action",
   boat: "action",
   setHeading: "action",
   helm: "action",
@@ -2294,6 +2320,40 @@ export function parseClientMessage(type: unknown, payload: unknown): ParseResult
 /** Validates an incoming server message on the client. */
 export function parseServerMessage(type: unknown, payload: unknown): ParseResult<ServerMessage> {
   return parseWith<ServerMessage>(serverMessages, type, payload);
+}
+
+/** One stop of a Spark engine's schedule (v0.6, 5.7). */
+export interface SyncedStop {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly wait: "full" | "empty" | "time" | "signal" | "seconds";
+  readonly n?: number;
+}
+
+
+/** Packs a schedule into the synced `schedule` field: `x,y,z,wait,n` joined by semicolons. */
+export function packSchedule(stops: readonly SyncedStop[]): string {
+  return stops.map((s) => `${s.x},${s.y},${s.z},${s.wait},${s.n ?? ""}`).join(";");
+}
+
+/** Reads the synced `schedule` field back, skipping what does not read. */
+export function unpackSchedule(packed: string): SyncedStop[] {
+  if (!packed) return [];
+  const stops: SyncedStop[] = [];
+  for (const part of packed.split(";")) {
+    const [x, y, z, wait, n] = part.split(",");
+    const kind = WAITS.find((one) => one === wait);
+    if (!kind || x === undefined || y === undefined || z === undefined) continue;
+    stops.push({
+      x: Number(x),
+      y: Number(y),
+      z: Number(z),
+      wait: kind,
+      ...(n ? { n: Number(n) } : {}),
+    });
+  }
+  return stops;
 }
 
 /** A status on a player or a creature, as the synced `statuses` field carries it (issue #182). */

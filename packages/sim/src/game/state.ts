@@ -607,6 +607,24 @@ export interface Cart {
   readonly riders: readonly string[];
   /** The driver's lever: 1 forward, -1 back, 0 neither. */
   readonly throttle: number;
+  /** A Spark engine's battery, in SP (v0.6, 5.7). */
+  readonly charge?: number;
+  /** A Spark engine's schedule, the stop it heads for and its wait there (6.8). */
+  readonly schedule?: readonly Stop[];
+  readonly stop?: number;
+  readonly waiting?: { readonly since: number; readonly go?: true };
+  /** Why a driverless train stands: at its stop, a red signal, no charge, no way there. */
+  readonly why?: "stop" | "signal" | "charge" | "path";
+}
+
+/** One stop of a schedule (v0.6, 5.7): a station's cell and what to wait for there. */
+export interface Stop {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly wait: "full" | "empty" | "time" | "signal" | "seconds";
+  /** The hour for `time`, the seconds for `seconds`. */
+  readonly n?: number;
 }
 
 /** A spot in a zone, feet in half layers. */
@@ -1253,6 +1271,15 @@ export type GameAction =
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
   /** Boards, leaves, drives, pushes or couples a cart (5.4). */
   | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
+  /** Sets a Spark engine's schedule (v0.6, 5.7). */
+  | {
+      readonly type: "schedule";
+      readonly profileId: string;
+      readonly cart: number;
+      readonly stops: readonly Stop[];
+    }
+  /** Names a station (5.7). */
+  | ({ readonly type: "stationName"; readonly profileId: string; readonly name: string } & Cell)
   /** Sits in a sky-boat at its dock, gets out, or sets off as its helmsman (v0.5, 5.5). */
   | { readonly type: "boat"; readonly profileId: string; readonly op: BoatOp }
   /** Sets a heading at the Helm for a neighboring region (v0.5, 6.6). */
@@ -1689,7 +1716,9 @@ export type GameReject =
   /** Not a card, or a card that does not go in this (v0.6, 6.3). */
   | "wrong_card"
   /** Too many pins already, a character's own or the world's (v0.6, call 44). */
-  | "pin_limit";
+  | "pin_limit"
+  /** A schedule's stop where no station stands (v0.6, 5.7). */
+  | "no_station";
 
 /** What a hit landed on. */
 export type CombatTarget =

@@ -138,7 +138,7 @@ export function setFilter(draft: Draft, on: boolean): void {
 // Signs (call 26, acceptance 183)
 
 /** Cleans one line: no control characters, trimmed, at most `signChars` long. */
-function cleanLine(line: string, max: number): string {
+export function cleanLine(line: string, max: number): string {
   // eslint-disable-next-line no-control-regex
   const plain = line.replace(/[\u0000-\u001f\u007f]/g, "").trim();
   return [...plain].slice(0, max).join("");

@@ -1,5 +1,5 @@
 import { isArm } from "./arms";
-import { intoCart, stoppedCargo } from "./carts";
+import { intoCart, outOfCart, stoppedCargo } from "./carts";
 import type { ComponentDef, Facing } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
 import { cellKey } from "../world/grid";
@@ -723,6 +723,9 @@ function takeFrom(draft: Draft, zone: ZoneDraft, cell: Cell, side: Facing): Item
     startMachine(draft, zone, cell);
     return stack;
   }
+  // A cargo cart standing still behind gives up its load (v0.6, 5.7).
+  const cargo = stoppedCargo(zone, cell);
+  if (cargo) return outOfCart(zone, cargo);
   const chest = chestAt(zone, cell);
   const slots: Slots = chest?.state.container?.slots ?? [];
   const index = slots.findIndex((stack) => stack !== null);

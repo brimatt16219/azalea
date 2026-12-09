@@ -5,6 +5,7 @@ import {
   parseServerMessage,
   rejectForCloseCode,
   serverMessages,
+  unpackSchedule,
   type JoinOptions,
   type PlayerPresence,
 } from "@azalea/protocol";
@@ -143,6 +144,10 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       behind: cart.behind < 0 ? null : cart.behind,
       riders: cart.riders ? cart.riders.split(",") : [],
       throttle,
+      ...(cart.charge >= 0 ? { charge: cart.charge } : {}),
+      ...(cart.schedule ? { schedule: unpackSchedule(cart.schedule) } : {}),
+      ...(cart.stop ? { stop: cart.stop } : {}),
+      ...(cart.why ? { why: cart.why } : {}),
     });
   });
 }

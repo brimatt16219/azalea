@@ -109,6 +109,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petName: { seq: 20, name: "Biscuit" },
   petOpen: { seq: 21 },
   cart: { seq: 22, op: "couple", cart: 1, other: 2 },
+  schedule: { seq: 22, cart: 1, stops: [{ ...cell, wait: "seconds", n: 5 }] },
+  stationName: { seq: 22, ...cell, name: "Mill" },
   boat: { seq: 23, op: "set", to: { kind: "island", id: "island.mushroom_hollow" } },
   eddy: { seq: 24, op: "start", depth: 3 },
   setHeading: { seq: 25, x: 2, y: 3, z: 9, region: "region.trade_winds" },
@@ -117,9 +119,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 71 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 73 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(73);
+    expect(types).toHaveLength(75);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -965,8 +967,9 @@ describe("refusal reasons (7.4)", () => {
       "wrong_tier",
       "card_full",
       "wrong_card",
+      "no_station",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(81);
+    expect(RejectReasonSchema.options).toHaveLength(82);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1003,8 +1006,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 77", () => {
-  expect(PROTOCOL_VERSION).toBe(77);
+test("the protocol is at version 78", () => {
+  expect(PROTOCOL_VERSION).toBe(78);
 });
 
 describe("bindings (12)", () => {

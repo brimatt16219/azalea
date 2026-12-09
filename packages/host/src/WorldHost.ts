@@ -626,6 +626,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(signalSet ? { signalSet: publicSettings(signalSet) } : {}),
       ...(played ? { played } : {}),
       ...(entity.state.switchedOff ? { switchedOff: true as const } : {}),
+      ...(entity.state.stationName ? { stationName: entity.state.stationName } : {}),
+      ...(entity.state.charging ? { charging: true as const } : {}),
       ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {
@@ -2629,6 +2631,17 @@ export class WorldHost {
       case "cart": {
         const { seq, ...op } = message.payload;
         act({ type: "cart", profileId, op }, seq);
+        return;
+      }
+      case "schedule": {
+        const { seq, cart, stops } = message.payload;
+        const plain = stops.map(({ n, ...stop }) => (n === undefined ? stop : { ...stop, n }));
+        act({ type: "schedule", profileId, cart, stops: plain }, seq);
+        return;
+      }
+      case "stationName": {
+        const { seq, name, ...at } = message.payload;
+        act({ type: "stationName", profileId, ...at, name: cleanChat(name) }, seq);
         return;
       }
       case "boat": {
