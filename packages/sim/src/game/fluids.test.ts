@@ -115,6 +115,32 @@ describe("pumps (test 275)", () => {
     expect(placeWith(at, "item.pump", 5, 3)).toBe("no_water");
   });
 
+  test("a pump beside a machine fills its tank with no pipe, and its Spark reaches it (D-229)", () => {
+    // Water at (0,1), the pump at (1,1) with Spark from (1,0), a washer beside the pump.
+    const at = world([
+      ["te.pump", 1, 1],
+      ["te.t_spark20", 1, 0],
+      ["te.washer", 2, 1],
+    ]);
+    at.tick(20 * 3 + 2);
+    expect(fluid(at, 2, 1)).toBe("fluid.water");
+    expect(mb(at, 2, 1)).toBeGreaterThan(0);
+    expect(at.entity(2, 1, Z)?.state.spark).toBeDefined();
+  });
+
+  test("a pump on the ground draws from a pond lying in it (D-229)", () => {
+    const pond: Box = { block: "block.water", from: [3, 5, 8], to: [3, 5, 8] };
+    const at = World.of([STRIP, pond], [], { hour: 12, content: TEST_CONTENT });
+    at.state = {
+      ...at.state,
+      blooms: 3,
+      flags: { "bloom.1": true, "bloom.2": true, "bloom.3": true },
+    };
+    at.join("a", 5.5, 4.5, [one("item.pump", 2)]);
+    expect(at.act("a", { type: "place", slot: 0, x: 6, y: 5, z: Z })).toBe("no_water");
+    expect(at.act("a", { type: "place", slot: 0, x: 4, y: 5, z: Z })).toBeUndefined();
+  });
+
   test("pumps keep working through banked time", () => {
     const at = world([
       ["te.pump", 1, 1],

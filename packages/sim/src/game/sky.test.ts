@@ -336,6 +336,12 @@ describe("the sky-boat (test 229)", () => {
       ...VILLAGER_MOOD,
     };
     world.state = { ...world.state, villagers: { ...world.state.villagers, [volt]: villager } };
+    // Open, it is charted wherever home has sailed (D-229).
+    const away = { ...world.state, sky: { ...world.state.sky, region: "region.trade_winds" } };
+    const sailedAway = new World(away, {
+      content: { ...CONTENT, islands: [gated, ...ISLES.slice(1).map((one) => one.island)] },
+    });
+    expect(sailedAway.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBeUndefined();
     expect(world.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBeUndefined();
   });
 
