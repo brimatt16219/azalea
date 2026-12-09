@@ -221,7 +221,7 @@ export function TradeScreen() {
   const offers = new Map<string, TradeOffer>(trades.map((one) => [one.recipeId, one]));
 
   return (
-    <Sheet title={t("ui.trade.title", { name: nameOf(villager).name })} onClose={close}>
+    <Sheet title={t("ui.trade.title", { name: nameOf(villager).name })} onClose={close} wallet>
       {trades.length === 0 ? (
         <p className="mt-2 text-ink-2">{t("ui.trade.none")}</p>
       ) : (
@@ -290,7 +290,7 @@ export function SellScreen() {
   });
 
   return (
-    <Sheet title={t("ui.trade.title", { name: nameOf(villager).name })} onClose={close}>
+    <Sheet title={t("ui.trade.title", { name: nameOf(villager).name })} onClose={close} wallet>
       <p className="mt-1" role="status">
         {buysLeft > 0 ? t("ui.sell.left", { count: buysLeft }) : t("ui.sell.full")}
       </p>

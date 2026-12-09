@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { lookUpFocused } from "../services";
 import { Button, Panel } from "./controls";
+import { Wallet } from "./Wallet";
 
 /**
  * How long a new screen ignores the pointer. A tap on a station opens its
@@ -20,12 +21,15 @@ export function Sheet({
   title,
   onClose,
   closeLabel = "ui.hud.close",
+  wallet = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   /** What the way out is called: a page inside a screen goes "Back". */
   closeLabel?: StringKey;
+  /** Shows the wallet in the header: screens that buy, sell or charge (issue #247). */
+  wallet?: boolean;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -53,11 +57,14 @@ export function Sheet({
       className={`fixed inset-0 flex items-start justify-center overflow-y-auto p-3 ${settled ? "" : "pointer-events-none"}`}
     >
       <Panel className="w-full max-w-2xl sm:my-auto">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">{title}</h1>
-          <Button quiet autoFocus onClick={onClose}>
-            {t(closeLabel)}
-          </Button>
+          <div className="flex items-center gap-2">
+            {wallet && <Wallet />}
+            <Button quiet autoFocus onClick={onClose}>
+              {t(closeLabel)}
+            </Button>
+          </div>
         </div>
         {children}
       </Panel>
