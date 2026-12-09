@@ -701,6 +701,38 @@ describe("fishing (6.8)", () => {
     expect(resolve(world(), glue, { kind: "sky", x: 9, py: 40 }).use).toBeNull();
   });
 
+  test("a spool picks a connector, then strings, cuts or refuses the second (6.2)", () => {
+    const spool = actor(stack("item.copper_spool"));
+    const first = standing("te.copper_connector");
+    // On a pole, the connector on top of it is the one picked.
+    const pole = { ...standing("te.wood_pole"), x: 2, y: 3, z: 9 };
+    const top = { ...standing("te.copper_connector"), x: 2, y: 3, z: 10 };
+    const w = world(first, pole, top);
+    expect(resolve(w, spool, GRASS).use).toMatchObject({
+      action: { kind: "wire", from: null, cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.wireFrom" },
+    });
+    const holding = { ...spool, wireFrom: { x: 3, y: 3, z: 9 } };
+    const onPole: Pick = { kind: "top", x: 2, y: 3, z: 8 };
+    expect(resolve(w, holding, onPole).use).toMatchObject({
+      action: { kind: "wire", from: { x: 3, y: 3, z: 9 }, cell: { x: 2, y: 3, z: 10 } },
+      reject: null,
+      prompt: { key: "ui.prompt.wireTo" },
+    });
+    // The same connector again lets go.
+    expect(resolve(w, holding, GRASS).use?.prompt.key).toBe("ui.prompt.wireCancel");
+    // A wire already there is cut.
+    const wired = { ...first, state: { wires: [{ x: 2, y: 3, z: 10 }] } };
+    expect(resolve(world(wired, pole, top), holding, onPole).use?.prompt.key).toBe(
+      "ui.prompt.wireCut",
+    );
+    // An iron spool does not string copper.
+    const iron = { ...holding, held: stack("item.iron_spool") };
+    expect(resolve(w, iron, onPole).use?.reject).toBe("wrong_tier");
+    // Nothing to do with a spool on plain ground.
+    expect(resolve(world(), spool, GRASS).use).toBeNull();
+  });
+
   test("a rod casts into water and off the edge, and nowhere else", () => {
     expect(resolve(pond(), actor(rod), GRASS).use).toMatchObject({
       action: { kind: "cast", cell: { x: 3, y: 3, z: 8 } },

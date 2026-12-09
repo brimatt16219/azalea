@@ -2651,6 +2651,7 @@ export const SPRITES = {
   "ui.bobber": { atlas: "atlas", size: [8, 8], anchor: [4, 4], frames: 1, frameMs: 0 },
   "ui.build.grid": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.build.icon.line": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "ui.build.icon.overlay": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.build.icon.pick": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.build.icon.rect": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "ui.build.icon.rotate": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

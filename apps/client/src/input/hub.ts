@@ -33,6 +33,8 @@ export type InputAction =
   | { type: "dodge" }
   /** Manual combat: weapons out or away (D-151). */
   | { type: "draw" }
+  /** The network overlay on or off (v0.6, 11.1). */
+  | { type: "overlay" }
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */

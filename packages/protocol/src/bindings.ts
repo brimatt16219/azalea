@@ -35,6 +35,8 @@ export const KEY_ACTIONS = [
   "dodge",
   // v0.5: weapons out or away, in manual combat (D-151)
   "draw",
+  // v0.6: the network overlay (11.1, D-212)
+  "overlay",
 ] as const;
 
 /**
@@ -60,6 +62,8 @@ export const PAD_ACTIONS = [
   "dodge",
   // v0.5: weapons out or away, in manual combat (D-151)
   "draw",
+  // v0.6: the network overlay (11.1, D-212)
+  "overlay",
 ] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];

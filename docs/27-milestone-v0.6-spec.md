@@ -409,7 +409,7 @@ The title screen gains **Play offline**: a list of local worlds, New local world
 | Action | Keyboard and mouse | Touch | Gamepad |
 |---|---|---|---|
 | String a wire | Spool in hand, click the first connector, then the second | Tap one, then the other | A on one, then A on the other |
-| Network overlay | N | The overlay button in the build toolbar | Hold LB and press Y |
+| Network overlay | N | The overlay button in the build toolbar | Click the left stick (D-212) |
 | Probe a network | Probe in hand, click a piece | Tap a piece | A at the aim |
 | Save a blueprint | B in build mode, click two corners, set height with the wheel | Blueprint in the build toolbar, tap two corners, a height stepper | Blueprint in the build menu, A on two corners, D-pad for height |
 | Place a ghost | As a kit: the ghost follows the cursor, R turns, click places | As a kit, the toolbar turns | As a kit, RB turns |

@@ -47,6 +47,7 @@ const KEY_DEFAULTS: Record<KeyAction, readonly string[]> = {
   pickBlock: [],
   dodge: ["Space"],
   draw: ["KeyF"],
+  overlay: ["KeyN"],
 };
 
 /** Standard mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Start, 10 LS, 11 RS, 12 to 15 the d-pad. */
@@ -67,6 +68,7 @@ const PAD_DEFAULTS: Record<PadAction, readonly string[]> = {
   pickBlock: ["b11"],
   dodge: ["b1"],
   draw: ["b6"],
+  overlay: ["b10"],
 };
 
 const CONTEXT: Partial<Record<BindAction, Context>> = {
@@ -219,6 +221,7 @@ const PRESSES: Partial<Record<BindAction, InputAction>> = {
   pickBlock: { type: "pickBlock" },
   dodge: { type: "dodge" },
   draw: { type: "draw" },
+  overlay: { type: "overlay" },
 };
 
 export function pressOf(action: BindAction | null): InputAction | null {

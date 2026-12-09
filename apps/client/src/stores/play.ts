@@ -236,6 +236,8 @@ export interface PlayState {
   machineWarm: boolean;
   /** The open machine's share of its Torque network, or null for a machine not on Torque. */
   machineShare: number | null;
+  /** The open machine's share of its Spark network (v0.6), or null for one not on Spark. */
+  machineSpark: number | null;
   activity: Activity | null;
   /** The host tick when the activity began and the latest tick, for the bar. */
   activityFromTick: number;
@@ -582,6 +584,7 @@ const rest = {
   machineDef: null,
   machineWarm: true,
   machineShare: null,
+  machineSpark: null,
   activity: null,
   activityFromTick: 0,
   tick: 0,
@@ -930,6 +933,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
     const shareAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell &&
         link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.torque?.share) ??
+      null;
+    const sparkAt = (cell: { x: number; y: number; z: number } | null) =>
+      (cell &&
+        link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.spark?.share) ??
       null;
 
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
@@ -1282,6 +1289,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   machineDef: defAt(machine),
                   machineWarm: machine ? warmEnough(mirror, lookups, machine) : true,
                   machineShare: shareAt(machine),
+                  machineSpark: sparkAt(machine),
                 });
                 const { panel } = get();
                 if (machine && panel?.kind !== "machine") set({ panel: { kind: "machine" } });
@@ -1297,6 +1305,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({
                     machineWarm: warmEnough(mirror, lookups, machine),
                     machineShare: shareAt(machine),
+                    machineSpark: sparkAt(machine),
                   });
                 }
                 return;
