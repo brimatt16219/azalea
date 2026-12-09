@@ -1,3 +1,4 @@
+import type { ProbedPiece } from "./signals";
 import type { CookNeed, ItemRef, JobKind } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
@@ -700,7 +701,9 @@ export type EventKind =
   /** A pump puts its next water into its pipes (6.4). */
   | "pump"
   /** A deployer, harvester arm or mechanical crafter works (v0.6, 5.3). */
-  | "arm";
+  | "arm"
+  /** A zone's signal pass, once a second (v0.6, 6.5). */
+  | "signals";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1439,6 +1442,23 @@ export type GameAction =
       readonly items: readonly string[];
       readonly allow: boolean;
     }
+  /** Sets a sensor's or gate's settings (v0.6, 5.5). */
+  | {
+      readonly type: "signalSet";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly set: Readonly<Record<string, unknown>>;
+    }
+  /** Uses the probe on a signal piece (5.5). */
+  | {
+      readonly type: "probe";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+    }
   /** Sets a mechanical crafter's recipe, or clears it with null (v0.6, 5.3). */
   | {
       readonly type: "crafterSet";
@@ -1686,6 +1706,12 @@ export type GameEvent =
   /** The Helm set a heading for home (v0.5, 6.6). */
   | { readonly type: "heading"; readonly region: string; readonly arriveDay: number }
   | ({ readonly type: "helm"; readonly profileId: string; readonly sails: number } & Cell)
+  /** What the probe read, for whoever used it (v0.6, 5.5). */
+  | {
+      readonly type: "probed";
+      readonly profileId: string;
+      readonly pieces: readonly ProbedPiece[];
+    }
   /** Home arrived in a new region at 6:00 (6.6). */
   | { readonly type: "sailed"; readonly region: string }
   | ({ readonly type: "block"; readonly zoneId: string; readonly block: string | null } & Cell)

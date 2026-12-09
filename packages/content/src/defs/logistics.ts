@@ -87,7 +87,11 @@ export const logisticsTileEntities = [
     footprint: [1, 1],
     blocksMovement: false,
     breakable: breakable("item.valve"),
-    components: [{ kind: "pipe", valve: true }],
+    components: [
+      { kind: "pipe", valve: true },
+      // A signal opens it on its rise and shuts it on its fall (D-218).
+      { kind: "signal", role: "actuator", acts: "valve" },
+    ],
     sprite: "te.cable@valve",
     looks: { shut: "te.cable@valve_shut" },
     tags: [...TAGS],

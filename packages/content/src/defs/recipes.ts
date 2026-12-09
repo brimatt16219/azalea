@@ -19,6 +19,7 @@ import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
+import { signalRecipes } from "./signals";
 import { sailingRecipes } from "./sailing";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
@@ -859,6 +860,7 @@ export const recipes = [
   ...sparkRecipes,
   ...sparkMachineRecipes,
   ...logisticsRecipes,
+  ...signalRecipes,
   ...sailingRecipes,
   ...worksRecipes,
   ...skyRecipes,

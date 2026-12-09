@@ -250,6 +250,8 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   }
   let machine = machineAt(zone, cell);
   if (!machine || machine.state.recipe !== null) return;
+  // A machine switch with no signal keeps it from starting (v0.6, 5.5).
+  if (machine.entity.state.switchedOff) return;
   // A casting machine takes metal from an open faucet beside it first (6.2).
   if (machine.entity.state.tank && feedFromFaucets(draft, zone, cell)) {
     machine = machineAt(zone, cell);

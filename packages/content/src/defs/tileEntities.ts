@@ -23,6 +23,7 @@ import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
+import { signalTileEntities } from "./signals";
 import { sailingTileEntities } from "./sailing";
 import { islandCropEntities, islandCropItems } from "./islandCrops";
 import type { LootTable } from "../schema";
@@ -568,6 +569,7 @@ export const tileEntities = [
   ...sparkTileEntities,
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
+  ...signalTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
   ...worksTileEntities,

@@ -1,3 +1,4 @@
+import { flipSignal, isFlippable, probe, setSignal } from "./signals";
 import { setCrafterRecipe } from "./arms";
 import { setDuctPriority } from "./logistics";
 import { isValve, joinsTwoFluids, toggleValve, waterNear } from "./fluids";
@@ -766,6 +767,7 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       if (isValve(zone, here)) return toggleValve(draft, zone, cell);
+      if (isFlippable(zone, here)) return flipSignal(zone, cell);
       return toggleDoor(draft, zone, cell);
     case "water":
       return water(draft, player, zone, cell);
@@ -1543,6 +1545,15 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const cell = { x, y, z };
       if (!reaches(draft, player, cell)) return "too_far";
       return containerCard(draft, player, zone, action.put, action.slot, cell);
+    }
+    case "signalSet":
+      if (!reaches(draft, player, action)) return "too_far";
+      return setSignal(draft, zone, action, action.set);
+    case "probe": {
+      if (!reaches(draft, player, action)) return "too_far";
+      const held = player.inventory[player.selected];
+      if (!held || draft.lookups.item(held.item)?.use?.kind !== "probe") return "wrong_target";
+      return probe(draft, player, zone, action);
     }
     case "crafterSet":
       if (!reaches(draft, player, action)) return "too_far";
