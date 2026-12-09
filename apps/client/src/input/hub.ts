@@ -40,7 +40,7 @@ export type InputAction =
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
-export type BuildTool = "single" | "line" | "rect";
+export type BuildTool = "single" | "line" | "rect" | "blueprint";
 /** Which way build mode turns a block it places (R, RB, or the toolbar). */
 export type BuildFacing = "n" | "e" | "s" | "w";
 

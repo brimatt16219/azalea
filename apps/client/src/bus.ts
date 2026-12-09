@@ -94,6 +94,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:light": { ambient: number; lights: number };
   /** The UI chose a community project to place, or stopped placing one (5.6). */
   "ui:placing": { project: string | null };
+  /** A blueprint in hand to place as a ghost, or none (v0.6, 11.1). */
+  "ui:blueprint": { code: string | null; size: readonly [number, number, number] | null };
   /** A job is being given at the board (6.7): which kind, and which cell is picked next. */
   "ui:assigning": {
     assigning: { kind: string; step: "site" | "chest"; prompt?: string } | null;
@@ -108,6 +110,10 @@ export interface GameEvents extends Record<string, unknown> {
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
   "world:helm": { cell: Cell };
+  /** The blueprint tool picked a box (v0.6, 11.1). The UI asks for its height and name. */
+  "world:blueprintBox": { from: Cell; to: Cell };
+  /** A blueprint in hand set down with its bottom's middle at a cell, turned by `rotation`. */
+  "world:blueprintPlace": { cell: Cell; rotation: number };
   /** The player used a station on the rails (v0.6, 11.1). The UI opens its sign. */
   "world:railStation": { cell: Cell };
   /** The player used the Eddy's whirl stone (5.10). The UI opens its depths. */

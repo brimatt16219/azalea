@@ -388,7 +388,12 @@ const BlueprintCodeSchema = z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/);
 export const OwnBlueprintSchema = z.strictObject({
   code: BlueprintCodeSchema,
   name: z.string().min(1).max(64),
+  /** Its box across, down and up, to show its footprint in hand. */
+  size: z
+    .tuple([z.number().int().min(1), z.number().int().min(1), z.number().int().min(1)])
+    .optional(),
 });
+export type OwnBlueprint = z.infer<typeof OwnBlueprintSchema>;
 
 /** A ghost as clients see it: its box, and the cells it still needs with what goes in each. */
 export const GhostViewSchema = z.strictObject({
@@ -403,9 +408,16 @@ export const GhostViewSchema = z.strictObject({
   /** Across and down as it lies (turned), and up. */
   size: z.tuple([z.number().int().min(1), z.number().int().min(1), z.number().int().min(1)]),
   filled: z.boolean(),
-  /** The cells still missing: x, y, z and the block or piece. */
+  /** The cells still missing, each with the block or piece that goes there. */
   missing: z
-    .array(z.tuple([z.number().int(), z.number().int(), z.number().int(), z.string().max(64)]))
+    .array(
+      z.strictObject({
+        x: z.number().int(),
+        y: z.number().int(),
+        z: z.number().int(),
+        what: z.string().max(64),
+      }),
+    )
     .max(balance.blueprints.cells),
 });
 export type GhostView = z.infer<typeof GhostViewSchema>;
@@ -1399,21 +1411,26 @@ export const clientMessages = {
       )
       .max(balance.rails.stops),
   }),
-  /** Saves the box between two corners, `height` layers up, as a blueprint (v0.6, 6.7). */
+  /**
+   * Saves the box between two corners, `height` layers up from the first, as a
+   * blueprint (v0.6, 6.7). The corners are cells, so a turned view turns them.
+   */
   blueprintSave: z.strictObject({
     seq,
-    ...cell,
-    x2: z.number().int(),
-    y2: z.number().int(),
+    from: z.strictObject(cell),
+    to: z.strictObject(cell),
     height: z.number().int().min(1).max(balance.blueprints.size[2]),
     name: z.string().min(1).max(64),
   }),
-  /** Places a blueprint by its code as a ghost on home, turned clockwise by quarters. */
+  /**
+   * Places a blueprint by its code as a ghost on home, its bottom's middle at
+   * the cell and turned clockwise by quarters (`rotation`, as a structure's).
+   */
   blueprintPlace: z.strictObject({
     seq,
     ...cell,
     code: z.string().min(1).max(16),
-    turn: z.number().int().min(0).max(3),
+    rotation: z.number().int().min(0).max(3),
   }),
   /** Takes a ghost away. */
   blueprintRemove: z.strictObject({ seq, id: z.number().int().min(1) }),

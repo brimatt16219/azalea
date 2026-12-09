@@ -50,6 +50,8 @@ export interface Ghost {
 export interface OwnBlueprint {
   readonly code: string;
   readonly name: string;
+  /** Its box across, down and up, so a screen can show its footprint. Missing on older saves. */
+  readonly size?: readonly [number, number, number];
 }
 
 /** What a blueprint reads a zone through. */
@@ -177,7 +179,13 @@ export function keepBlueprint(draft: Draft, player: Player, own: OwnBlueprint): 
   const list = player.blueprints ?? [];
   if (list.some((one) => one.code === own.code)) return undefined;
   if (list.length >= draft.balance.blueprints.perCharacter) return "blueprint_limit";
-  draft.setPlayer({ ...player, blueprints: [...list, { code: own.code, name: own.name }] });
+  draft.setPlayer({
+    ...player,
+    blueprints: [
+      ...list,
+      { code: own.code, name: own.name, ...(own.size ? { size: own.size } : {}) },
+    ],
+  });
   draft.tally("blueprints_saved");
   draft.out.push({ type: "blueprints", profileId: player.profileId });
   return undefined;
@@ -206,28 +214,38 @@ export function placeGhost(
   const zone = draft.zone(zoneId);
   if (!zone || player.zoneId !== zoneId) return "wrong_target";
   const [w, d] = turnedSize(ghost.data, ghost.turn);
+  // `at` is the middle of the box's bottom: a turned view sees it lie the same way round its cell.
+  const at = {
+    x: ghost.at.x - Math.floor(w / 2),
+    y: ghost.at.y - Math.floor(d / 2),
+    z: ghost.at.z,
+  };
   const { bounds } = zone;
-  const top = ghost.at.z + ghost.data.size[2] - 1;
+  const top = at.z + ghost.data.size[2] - 1;
   if (
-    ghost.at.x < bounds.minX ||
-    ghost.at.y < bounds.minY ||
-    ghost.at.x + w - 1 > bounds.maxX ||
-    ghost.at.y + d - 1 > bounds.maxY ||
-    ghost.at.z < 0 ||
+    at.x < bounds.minX ||
+    at.y < bounds.minY ||
+    at.x + w - 1 > bounds.maxX ||
+    at.y + d - 1 > bounds.maxY ||
+    at.z < 0 ||
     top >= ZONE_LAYERS
   ) {
     return "blocked";
   }
   if (draft.ghosts.length >= draft.balance.blueprints.ghosts) return "blueprint_limit";
   const id = draft.ghosts.reduce((most, one) => Math.max(most, one.id), 0) + 1;
+  // Set over a build that already matches, it is filled from the start, but counts as nothing filled.
+  const source = draftSource(draft, zoneId);
+  const full = source !== undefined && ghostMissing(source, { ...ghost, at }).length === 0;
   draft.ghosts = [
     ...draft.ghosts,
     {
       ...ghost,
-      at: { x: ghost.at.x, y: ghost.at.y, z: ghost.at.z },
+      at,
       id,
       by: player.profileId,
       zone: zoneId,
+      ...(full ? { filled: true as const } : {}),
     },
   ];
   draft.out.push({ type: "ghosts" });
