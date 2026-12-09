@@ -841,12 +841,10 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       "block.cobblestone.top",
       "block.cobble_slab.front",
     ]);
+    // Stairs are drawn with the top and front of their material, as a low tread and a high back (issue #244).
     expect(blockSprites(block("block.plank_stairs"))).toEqual([
       "block.heartwood_planks.top",
-      "block.plank_stairs.front.n",
-      "block.plank_stairs.front.e",
-      "block.plank_stairs.front.s",
-      "block.plank_stairs.front.w",
+      "block.heartwood_planks.front",
     ]);
     expect(blockSprites(block("block.ladder"))).toEqual([
       "shape.ladder.n",

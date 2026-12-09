@@ -13,6 +13,7 @@ All notable changes to Azalea are recorded here, one section per release.
 - The Seed Sling throws a round, spinning seed, and seeds, flames and bolts now fly behind walls, roofs and leaves instead of over them.
 - The Sprout Staff's turret flower shoots a puff of pollen at what it hits and bobs as it fires.
 - A bigger minimap with faces (#249): every player and villager shows as their own little head, ours with a pointer the way we face, mini-bosses as a crest, Keepers as a star and a soothed Keeper as a heart. Friends and bosses farther off wait on the rim, pointing the way. The atlas uses the same icons. The Minimap section of the world menu sets it small, medium, large or hidden, kept on your device; a narrow phone starts small.
+- Stairs look like stairs: a low tread and a high back on the side they climb toward, at every facing, with edges that follow each step and join neighboring stairs, slabs and blocks (#244).
 
 ## v0.5 Gale
 

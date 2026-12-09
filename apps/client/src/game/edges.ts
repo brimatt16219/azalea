@@ -89,6 +89,149 @@ export function frontSource(
 }
 
 /**
+ * How high the top of each quarter of a block stands above the floor of its
+ * cell, in half layers (issue #244): 2 for a full block, 1 for a slab. Stairs
+ * have a low tread (1) on one half and a high back (2) on the half they climb
+ * toward.
+ */
+export type QuarterLevels = Record<Quarter, number>;
+
+export function stairLevels(facing: "n" | "e" | "s" | "w"): QuarterLevels {
+  switch (facing) {
+    case "n":
+      return { nw: 2, ne: 2, sw: 1, se: 1 };
+    case "s":
+      return { nw: 1, ne: 1, sw: 2, se: 2 };
+    case "e":
+      return { nw: 1, ne: 2, sw: 1, se: 2 };
+    case "w":
+      return { nw: 2, ne: 1, sw: 2, se: 1 };
+  }
+}
+
+/** One rectangle of a face: where it is cut from, and where it goes. */
+export interface Cut {
+  /** Where it is cut from in the edge set, in pixels. A plain cut comes from the block's own face. */
+  sx: number;
+  sy: number;
+  /** Where it goes, from the top left of the quarter or the half it is part of. */
+  dx: number;
+  dy: number;
+  width: number;
+  height: number;
+  /** Plain ground: the block's own face, with no edge. */
+  plain: boolean;
+}
+
+const CORNER_OFFSET: Record<Quarter, readonly [number, number]> = {
+  nw: [0, 0],
+  ne: [4, 0],
+  sw: [0, 4],
+  se: [4, 4],
+};
+
+/**
+ * The piece at one corner of a quarter. `joins(dx, dy)` says whether the
+ * quarter that way (in quarter steps) carries the ground on at this height.
+ * The south side never has an edge, since a front hangs there: a corner
+ * toward the south is an inner corner only when ground goes on to the south.
+ */
+export function cornerPiece(joins: (dx: number, dy: number) => boolean, corner: Quarter): TopPiece {
+  const cx = corner === "nw" || corner === "sw" ? -1 : 1;
+  if (corner === "nw" || corner === "ne") {
+    return topPiece({ vertical: joins(0, -1), horizontal: joins(cx, 0), across: joins(cx, -1) });
+  }
+  return topPiece({
+    vertical: true,
+    horizontal: joins(cx, 0),
+    across: !joins(0, 1) || joins(cx, 1),
+  });
+}
+
+const QUARTER_OF: Record<"n" | "s", Record<"w" | "e", Quarter>> = {
+  n: { w: "nw", e: "ne" },
+  s: { w: "sw", e: "se" },
+};
+
+/**
+ * How one quarter of a top is drawn (issue #244). `joins` is as for
+ * `cornerPiece`. One piece of 8 by 8 when its corners are those of a block
+ * among neighbors all of a kind, as before; otherwise four pieces of 4 by 4,
+ * one per corner. These let a quarter have an edge on a side inside its own
+ * cell (a stair's high back over its tread) or on both of its sides at once.
+ */
+export function quarterCuts(quarter: Quarter, joins: (dx: number, dy: number) => boolean): Cut[] {
+  const corners: Record<Quarter, TopPiece> = {
+    nw: cornerPiece(joins, "nw"),
+    ne: cornerPiece(joins, "ne"),
+    sw: cornerPiece(joins, "sw"),
+    se: cornerPiece(joins, "se"),
+  };
+  const ns = quarter === "nw" || quarter === "ne" ? "n" : "s";
+  const we = quarter === "nw" || quarter === "sw" ? "w" : "e";
+  const otherNs = ns === "n" ? "s" : "n";
+  const otherWe = we === "w" ? "e" : "w";
+  const outer = corners[quarter];
+  const verticalJoined = outer !== "outer" && outer !== "north";
+  const horizontalJoined = outer !== "outer" && outer !== "side";
+  // What a whole piece draws at its other three corners: the outer edges run
+  // on along their sides, and the inside is plain.
+  const whole =
+    corners[QUARTER_OF[ns][otherWe]] === (ns === "n" && !verticalJoined ? "north" : "center") &&
+    corners[QUARTER_OF[otherNs][we]] === (horizontalJoined ? "center" : "side") &&
+    corners[QUARTER_OF[otherNs][otherWe]] === "center";
+  if (whole) {
+    const source = topSource(quarter, outer);
+    if (outer === "center" || !source)
+      return [{ sx: 0, sy: 0, dx: 0, dy: 0, width: 8, height: 8, plain: true }];
+    return [{ sx: source[0], sy: source[1], dx: 0, dy: 0, width: 8, height: 8, plain: false }];
+  }
+  return QUARTERS.map(({ quarter: corner }) => {
+    const [ox, oy] = CORNER_OFFSET[corner];
+    const piece = corners[corner];
+    const source = topSource(corner, piece);
+    if (piece === "center" || !source)
+      return { sx: 0, sy: 0, dx: ox, dy: oy, width: 4, height: 4, plain: true };
+    const [sx, sy] = source;
+    return { sx: sx + ox, sy: sy + oy, dx: ox, dy: oy, width: 4, height: 4, plain: false };
+  });
+}
+
+/**
+ * How one half of a front is drawn (issue #244), `height` pixels tall: 12 for
+ * a full block, 6 for a slab, a stair's tread or its riser. A half has an end
+ * on each side where what stands beside it does not carry the same front on
+ * (`ends`). One piece of 8 when it has at most the end its own side of the
+ * template has, as before; otherwise two of 4, so a half can end on its inner
+ * side (where a stair's high back meets its tread) or on both sides. A piece
+ * takes the bottom rows of the template, with the underside, as a slab's
+ * front does. The cuts are placed from the half's top left.
+ */
+export function frontCuts(
+  side: "left" | "right",
+  height: number,
+  overNothing: boolean,
+  ends: { left: boolean; right: boolean },
+): Cut[] {
+  const sy = (overNothing ? 0 : 12) + 12 - height;
+  const middle = side === "left" ? 16 : 24;
+  const { left, right } = ends;
+  const columns: (readonly [number, number, number])[] =
+    !left && !right
+      ? [[middle, 0, 8]]
+      : left && !right && side === "left"
+        ? [[0, 0, 8]]
+        : !left && right && side === "right"
+          ? [[40, 0, 8]]
+          : [
+              [left ? 0 : middle, 0, 4],
+              [right ? 44 : middle + 4, 4, 4],
+            ];
+  const plain = !left && !right && !overNothing;
+  return columns.map(([sx, dx, width]) => ({ sx, sy, dx, dy: 0, width, height, plain }));
+}
+
+/**
  * The name of a piece of an atlas frame: the frame, then the piece's
  * rectangle. The scene adds such frames to the atlas the first time one is
  * drawn (`subFrame`).

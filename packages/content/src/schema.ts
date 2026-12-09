@@ -503,7 +503,8 @@ export type BlockDef = z.infer<typeof BlockDefSchema>;
  * - a ladder is a flat thing on a side of its cell: `<sprite>.n`, `.e`, `.s`, `.w`
  * - a fence is a post and an arm toward each neighbor it joins: `<sprite>.post`, `<sprite>.arm.n` ...
  * - everything else has a top (with its variants) and a front, and a block
- *   that rotates has a front for each facing: `<sprite>.front.n` ...
+ *   that rotates has a front for each facing: `<sprite>.front.n` ..., unless
+ *   it names one front for every facing (stairs, issue #244)
  */
 export function blockSprites(block: BlockDef): string[] {
   if (block.shape === "ladder") return FACINGS.map((facing) => `${block.sprite}.${facing}`);
@@ -513,7 +514,7 @@ export function blockSprites(block: BlockDef): string[] {
   const top = block.faces?.top ?? `${block.sprite}.top`;
   const sprites = [top];
   for (let look = 2; look <= (block.topVariants ?? 1); look++) sprites.push(`${top}.${look}`);
-  if (block.rotates) {
+  if (block.rotates && !block.faces?.front) {
     sprites.push(...FACINGS.map((facing) => `${block.sprite}.front.${facing}`));
   } else {
     sprites.push(block.faces?.front ?? `${block.sprite}.front`);
@@ -522,18 +523,17 @@ export function blockSprites(block: BlockDef): string[] {
   return sprites;
 }
 
-/** Whether a block shows edges: what it says, else yes for a cube, a slab or a liquid (issue 167). */
+/** Whether a block shows edges: what it says, else yes for a cube, a slab, stairs or a liquid (issues 167 and 244). */
 export function edgesOf(block: Pick<BlockDef, "edges" | "shape">): "auto" | "none" {
-  return (
-    block.edges ??
-    (block.shape === "cube" || block.shape === "slab" || block.shape === "liquid" ? "auto" : "none")
-  );
+  const shaped = ["cube", "slab", "stairs", "liquid"].includes(block.shape);
+  return block.edges ?? (shaped ? "auto" : "none");
 }
 
 /**
  * The edge sets a block is drawn with (D-068), made by art:build beside its
  * faces. A liquid's front and a front that turns with its facing have none:
- * they are drawn plain.
+ * they are drawn plain. Stairs name one front for every facing, and are
+ * edged with its set (issue #244).
  */
 export function edgeSprites(
   block: Pick<BlockDef, "edges" | "shape" | "sprite" | "faces" | "rotates">,
@@ -546,7 +546,7 @@ export function edgeSprites(
     return look ? `${edge}@${look}` : edge;
   };
   const top = edgeOf(block.faces?.top ?? `${block.sprite}.top`, "top");
-  const plainFront = block.shape !== "liquid" && !block.rotates;
+  const plainFront = block.shape !== "liquid" && (!block.rotates || !!block.faces?.front);
   const front = edgeOf(block.faces?.front ?? `${block.sprite}.front`, "front");
   return { top, front: plainFront ? front : null };
 }
