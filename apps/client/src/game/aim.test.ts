@@ -228,6 +228,13 @@ describe("what the use button would do (6.5, 6.7)", () => {
     });
   });
 
+  test("a Calling Stone opens the callings (v0.7, 11.1)", () => {
+    expect(resolve(world(standing("te.calling_stone")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "callingStone", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.callingStone" },
+    });
+  });
+
   test("a barrel takes what composts, and gives its dirt when ready", () => {
     const filling = standing("te.compost_barrel", {
       accumulator: { units: 2, working: false, hasOutput: false },

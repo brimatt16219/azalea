@@ -37,6 +37,8 @@ export type InputAction =
   | { type: "overlay" }
   /** The view turned a quarter, clockwise (1) or back (-1) (issue #233). */
   | { type: "turnView"; way: 1 | -1 }
+  /** The active calling's capstone (v0.7, 12): C, the HUD button, or the bag's button held on a pad. */
+  | { type: "capstone" }
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */

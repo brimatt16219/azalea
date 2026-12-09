@@ -7,6 +7,7 @@ import { createWorldRuntime } from "./game/worldRuntime";
 import { startGamepad } from "./input/gamepad";
 import { startKeyboardMouse } from "./input/keyboard";
 import { startTouch } from "./input/touch";
+import { capstoneReady } from "./ui/callings";
 import { reactErrorOptions, startMonitoring } from "./monitoring";
 import { inShell } from "./platform/shell";
 import { debugMode, input, playStore, worldViewStore } from "./services";
@@ -25,7 +26,8 @@ const game = createGame(gameParent);
 // Every device writes into the one action layer (12). Nothing else reads a device.
 startKeyboardMouse(input, window, gameParent);
 startTouch(input, gameParent, (stick) => playStore.getState().setStick(stick));
-startGamepad(input);
+// The bag's button held uses a capstone, only while one is ready (v0.7, 12).
+startGamepad(input, () => capstoneReady(playStore.getState().callings));
 const runtime = createWorldRuntime(game, input, debugMode);
 // The UI says which world to show. Nothing else crosses over.
 worldViewStore.subscribe(({ link }) => runtime.show(link));

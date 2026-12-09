@@ -1752,6 +1752,12 @@ export class WorldHost {
         }
         case "morning": {
           const { day, season, weather } = event;
+          // A new day readies every capstone again: each character with one hears so (v0.7, 6.1).
+          for (const player of this.game.players.values()) {
+            const ranks = Object.values(callingsOf(player).ranks);
+            if (!ranks.some((one) => one.rank >= balance.callings.capstoneRank)) continue;
+            if (!callingsChanged.has(player.profileId)) callingsChanged.set(player.profileId, null);
+          }
           if (!LOOKUPS.weather(weather) || season === "") break;
           this.broadcast({
             type: "event",

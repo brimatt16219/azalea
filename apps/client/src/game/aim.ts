@@ -281,6 +281,8 @@ export type UseAction =
   | { kind: "boat"; cell: Cell }
   /** The Eddy's whirl stone (5.10): its screen picks a depth to start or join a run. */
   | { kind: "eddy"; cell: Cell }
+  /** A Calling Stone (v0.7, 11.1): its screen lists the callings to choose from. */
+  | { kind: "callingStone"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell }
   /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
@@ -347,6 +349,23 @@ export function pickAt(
     return { kind: face.kind, x: face.x, y: face.y, z: face.z };
   }
   return { kind: "sky", x: Math.floor(px / TILE), py };
+}
+
+/**
+ * The cell a capstone that acts on a place is used at (v0.7, 6.1): the piece
+ * standing on the top aimed at, or the piece aimed at itself, else the cell
+ * over the top (where a ghost's first layer is) or the front's own cell.
+ */
+export function capstoneCell(
+  world: { readonly tileEntities: AimWorld["tileEntities"] },
+  pick: { kind: "top" | "front" | "sky"; x: number; y?: number; z?: number },
+): Cell | null {
+  if (pick.kind === "sky" || pick.y === undefined || pick.z === undefined) return null;
+  const { x, y, z } = pick;
+  if (pick.kind === "front") return { x, y, z };
+  if (world.tileEntities.has(cellKey(x, y, z + 1))) return { x, y, z: z + 1 };
+  if (world.tileEntities.has(cellKey(x, y, z))) return { x, y, z };
+  return { x, y, z: z + 1 };
 }
 
 /**
@@ -708,6 +727,15 @@ function useTarget(
         return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
       }
       if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
+      // A Calling Stone (v0.7, 11.1) opens the callings.
+      if (componentOf(def, "callingStone")) {
+        return {
+          action: { kind: "callingStone" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.callingStone" },
+        };
+      }
       // The Eddy's whirl stone (5.10) opens its depths.
       if (content.eddies.some((one) => one.stone === def.id)) {
         return {

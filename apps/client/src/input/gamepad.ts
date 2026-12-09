@@ -15,12 +15,15 @@ const BUTTONS = 17;
 const START = PAD_MENU_BUTTON;
 
 /**
- * View is two buttons in one (D-091): a tap opens the Almanac, a hold turns
- * build mode on or off as soon as it has been held long enough. `step` takes
- * whether View is down and the time, and says what happened. `hush` lets a
- * press still down from a menu come up without counting.
+ * A button that is two in one (D-091): a tap does one thing when it comes
+ * up, a hold does another as soon as it has been held long enough. `step`
+ * takes whether the button is down and the time, and says what happened.
+ * `hush` lets a press still down from a menu come up without counting.
  */
-export function createViewButton(): {
+export function createHoldButton(
+  tap: InputAction,
+  hold: InputAction,
+): {
   step(down: boolean, nowMs: number): InputAction | null;
   hush(): void;
 } {
@@ -31,14 +34,14 @@ export function createViewButton(): {
       since ??= nowMs;
       if (!fired && nowMs - since >= VIEW_HOLD_MS) {
         fired = true;
-        return { type: "buildMode" };
+        return hold;
       }
       return null;
     }
     const tapped = since !== null && !fired;
     since = null;
     fired = false;
-    return tapped ? { type: "openAlmanac" } : null;
+    return tapped ? tap : null;
   };
   return {
     step,
@@ -47,6 +50,16 @@ export function createViewButton(): {
       fired = true;
     },
   };
+}
+
+/** View: a tap opens the Almanac, a hold turns build mode on or off (D-091). */
+export function createViewButton() {
+  return createHoldButton({ type: "openAlmanac" }, { type: "buildMode" });
+}
+
+/** The bag's button (Y): a tap opens the bag, a hold uses the capstone (v0.7, 12). */
+export function createBagButton() {
+  return createHoldButton({ type: "openBag" }, { type: "capstone" });
 }
 
 type ButtonLike = PadLike["buttons"][number] & { value?: number };
@@ -77,6 +90,7 @@ export function readWorldPad(pad: PadLike, resolved: Resolved) {
       isDown(pad, index),
     ),
     view: anyDown(pad, resolved.get("openAlmanac")),
+    bag: anyDown(pad, resolved.get("openBag")),
   };
 }
 
@@ -89,10 +103,13 @@ export function padPress(
   resolved: Resolved,
   button: number,
   building: boolean,
+  bagHeld = false,
 ): InputAction | null {
   if (button === START) return { type: "menu" };
   const input = `b${button}`;
   if (resolved.get("openAlmanac")?.includes(input)) return null;
+  // In the world the bag's button is a tap or a hold too (v0.7, 12); over a menu it closes the bag.
+  if (bagHeld && resolved.get("openBag")?.includes(input)) return null;
   return pressOf(actionAt("pad", resolved, input, building));
 }
 
@@ -101,12 +118,15 @@ export function padPress(
  * to move, right stick to aim inside reach (let go and the aim is what is in
  * front), RT to break, A to
  * place and use, the d-pad for layers and the hotbar, LB to leap, Y for the
- * bag, X to chat, View (Select) for the Almanac or held for build mode, a click
+ * bag (held for the capstone), X to chat, View (Select) for the Almanac or held for build mode, a click
  * of the right stick to look up the thing in hand, Start for the menu. In build
  * mode LB takes back, RB turns and the right stick picks (D-091). While a menu is open the focus
  * navigation from M0 has the pad instead.
  */
-export function startGamepad(hub: InputHub): () => void {
+export function startGamepad(
+  hub: InputHub,
+  capstoneReady: () => boolean = () => false,
+): () => void {
   let frame = 0;
   let before = new Set<number>();
   let boundFrom = hub.bindings();
@@ -114,6 +134,7 @@ export function startGamepad(hub: InputHub): () => void {
   let aiming = false;
   let active = false;
   const view = createViewButton();
+  const bag = createBagButton();
 
   const tick = () => {
     frame = requestAnimationFrame(tick);
@@ -135,8 +156,9 @@ export function startGamepad(hub: InputHub): () => void {
         if (action && isToggle(action)) hub.press("gamepad", action);
       }
       active = false;
-      // A View still down from a menu must not count as a tap when it comes up.
+      // A View or a bag button still down from a menu must not count as a tap when it comes up.
       view.hush();
+      bag.hush();
       return;
     }
 
@@ -154,9 +176,16 @@ export function startGamepad(hub: InputHub): () => void {
     }
     const viewed = view.step(now.view, performance.now());
     if (viewed) hub.press("gamepad", viewed);
+    // Only while a capstone is ready is the bag's button two in one: otherwise a press opens the
+    // bag at once, as it always did, and a slow frame can never turn a tap into a hold.
+    const holds = capstoneReady();
+    if (holds) {
+      const bagged = bag.step(now.bag, performance.now());
+      if (bagged) hub.press("gamepad", bagged);
+    } else bag.hush();
     const building = hub.build().on;
     for (const index of fresh) {
-      const action = padPress(resolved, index, building);
+      const action = padPress(resolved, index, building, holds);
       if (!action) continue;
       // Whoever presses a pad button wants the aim of the pad, not of a mouse left lying.
       if (hub.device() !== "gamepad" && !aiming) hub.point("gamepad", { kind: "front" });

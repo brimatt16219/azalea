@@ -102,6 +102,29 @@ export function glintBurst(seed: number): { vx: number; vy: number }[] {
   });
 }
 
+export const CALLING_RING = {
+  /** Glints in one ring, all the way round. */
+  count: 12,
+  /** How much faster a ring rises than it spreads: the ring leans up off the ground. */
+  lift: 0.6,
+} as const;
+
+/**
+ * A ring of glints for a calling's moment (v0.7, 10.3 and 10.4): a calling
+ * taken up or at rank 10, a rank reached, a capstone used. It stands in for
+ * the set pieces `fx.calling_awaken` and `fx.capstone_burst` until they are
+ * baked (D-246). All the way round, leaning up, a little different each time.
+ */
+export function callingRing(seed: number, speed: number): { vx: number; vy: number }[] {
+  return Array.from({ length: CALLING_RING.count }, (_, i) => {
+    const angle = ((i + hash01(seed, i) * 0.4) / CALLING_RING.count) * Math.PI * 2;
+    const vx = Math.cos(angle) * speed;
+    // Squashed into the view's ground plane, then lifted.
+    const vy = Math.sin(angle) * speed * 0.5 - speed * CALLING_RING.lift;
+    return { vx, vy };
+  });
+}
+
 /** How far a glint has gone after a while: fast at first, still at the end of its life. */
 export function glintTravel(ageMs: number): number {
   const u = Math.min(1, Math.max(0, ageMs / GLINTS.lifeMs));

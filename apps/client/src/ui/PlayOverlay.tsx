@@ -18,6 +18,7 @@ import { ChartScreen, HelmScreen } from "./ChartScreen";
 import { IslandScreen } from "./IslandScreen";
 import { DraughtsScreen } from "./DraughtsScreen";
 import { BoonScreen, EddyScreen } from "./EddyScreens";
+import { CallingScreen } from "./CallingScreen";
 import { PhotoBar } from "./PhotoBar";
 import { MirrorScreen, SignScreen } from "./HomeScreens";
 import { PetScreen, PupBagScreen } from "./PetScreens";
@@ -75,6 +76,8 @@ export function PlayOverlay() {
       return <DraughtsScreen />;
     case "eddy":
       return <EddyScreen />;
+    case "callingStone":
+      return <CallingScreen />;
     case "boons":
       return <BoonScreen />;
     case "board":

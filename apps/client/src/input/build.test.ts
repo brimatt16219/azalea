@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { resolve } from "./bindings";
-import { VIEW_HOLD_MS, createViewButton, padPress } from "./gamepad";
+import { VIEW_HOLD_MS, createBagButton, createViewButton, padPress } from "./gamepad";
 import { createInputHub, type BuildState } from "./hub";
 
 /** Build mode in the action layer (docs/24-milestone-v0.3-spec.md, 11.2 and 12). */
@@ -54,5 +54,18 @@ describe("build mode in the action layer", () => {
     view.step(true, 4000);
     view.hush();
     expect(view.step(false, 4100)).toBeNull();
+  });
+
+  test("a tap of the bag's button opens the bag, and a hold uses the capstone (v0.7, 12)", () => {
+    const bag = createBagButton();
+    expect(bag.step(true, 0)).toBeNull();
+    expect(bag.step(false, 100)).toEqual({ type: "openBag" });
+    expect(bag.step(true, 1000)).toBeNull();
+    expect(bag.step(true, 1000 + VIEW_HOLD_MS)).toEqual({ type: "capstone" });
+    expect(bag.step(false, 2000)).toBeNull();
+    // In the world the button is left to the tap or hold; over a menu it still closes the bag.
+    const pad = resolve("pad", {});
+    expect(padPress(pad, 3, false, true)).toBeNull();
+    expect(padPress(pad, 3, false)).toEqual({ type: "openBag" });
   });
 });

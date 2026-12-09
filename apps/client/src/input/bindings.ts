@@ -50,6 +50,7 @@ const KEY_DEFAULTS: Record<KeyAction, readonly string[]> = {
   overlay: ["KeyN"],
   turnLeft: ["Comma"],
   turnRight: ["Period"],
+  capstone: ["KeyC"],
 };
 
 /** Standard mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Start, 10 LS, 11 RS, 12 to 15 the d-pad. */
@@ -74,6 +75,8 @@ const PAD_DEFAULTS: Record<PadAction, readonly string[]> = {
   // RB turns blocks in build mode, and the view while playing. Turning right four times goes round.
   turnLeft: [],
   turnRight: ["b5"],
+  // The bag's button held (v0.7, 12), wherever that button is. A button of its own can be given too.
+  capstone: [],
 };
 
 const CONTEXT: Partial<Record<BindAction, Context>> = {
@@ -83,6 +86,7 @@ const CONTEXT: Partial<Record<BindAction, Context>> = {
   draw: "play",
   turnLeft: "play",
   turnRight: "play",
+  capstone: "play",
   undo: "build",
   rotate: "build",
   pickBlock: "build",
@@ -231,6 +235,7 @@ const PRESSES: Partial<Record<BindAction, InputAction>> = {
   overlay: { type: "overlay" },
   turnLeft: { type: "turnView", way: -1 },
   turnRight: { type: "turnView", way: 1 },
+  capstone: { type: "capstone" },
 };
 
 export function pressOf(action: BindAction | null): InputAction | null {
