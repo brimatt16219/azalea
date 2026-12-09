@@ -247,6 +247,8 @@ export interface CharacterV3 {
   readonly journal: readonly string[];
   readonly cookbook: readonly string[];
   readonly backpack: boolean;
+  /** v0.6: the cards in the worn backpack (call 45). Absent is none. */
+  readonly backpackCards?: readonly (ItemStack | null)[];
   /** The biggest of each fish caught, in centimeters (6.8). */
   readonly catches: Readonly<Record<string, number>>;
   /** Casts today, for the junk-free first casts. */

@@ -1,3 +1,5 @@
+import { backpackHas, compact, feedFromBackpack } from "./cards";
+import { eat } from "./vitals";
 import { jobEvent } from "./jobs";
 import { combatTick } from "./combat";
 import { dungeonTick } from "./dungeons";
@@ -572,7 +574,11 @@ function drops(draft: Draft, zone: ZoneDraft): void {
       if (player.body.fallMs > 0) continue;
       if (Math.abs(player.body.h - drop.h) > heightWindow) continue;
       const distance = Math.hypot(player.body.x - drop.x, player.body.y - drop.y);
-      if (distance > rules.magnetRadius || distance >= nearestDistance) continue;
+      // A magnet card in the backpack pulls from farther (v0.6, call 45).
+      const radius = backpackHas(draft, player, "magnet")
+        ? Math.max(rules.magnetRadius, draft.balance.cards.magnetTiles)
+        : rules.magnetRadius;
+      if (distance > radius || distance >= nearestDistance) continue;
       if (!hasRoomFor(player.inventory, drop.stack, draft.lookups.item)) continue;
       nearest = player;
       nearestDistance = distance;
@@ -580,7 +586,11 @@ function drops(draft: Draft, zone: ZoneDraft): void {
 
     if (nearest && nearestDistance <= rules.pickupRadius) {
       const added = addStack(nearest.inventory, drop.stack, draft.lookups.item);
-      draft.setPlayer({ ...nearest, inventory: added.slots });
+      // A compacting card packs what arrives, nine into one (v0.6, call 45).
+      const inventory = backpackHas(draft, nearest, "compacting")
+        ? compact(draft, added.slots)
+        : added.slots;
+      draft.setPlayer({ ...nearest, inventory });
       draft.out.push({ type: "inventory", profileId: nearest.profileId });
       draft.out.push({
         type: "pickup",
@@ -646,6 +656,8 @@ export function runTick(draft: Draft): void {
   }
   sleepTick(draft);
   seatTick(draft);
+  // A feeding card eats from the backpack below half health (v0.6, call 45).
+  feedFromBackpack(draft, (player, slot) => eat(draft, player, slot));
   ridersTick(draft);
   cartsTick(draft);
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).

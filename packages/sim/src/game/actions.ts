@@ -1,4 +1,4 @@
-import { setSides } from "./cards";
+import { containerCard, setChestFilter, setSides, sorted } from "./cards";
 import { helmLook, setHeading } from "./sailing";
 import {
   cartAction,
@@ -159,7 +159,7 @@ function setInventory(draft: Draft, player: Player, inventory: Slots): Player {
 
 /**
  * True when a tile entity holds something that breaking it would spill: items
- * in any of its slots, something half made, or a fluid in its tank.
+ * in any of its slots or card slots, something half made, or a fluid in its tank.
  */
 export function holdsSomething(entity: TileEntity): boolean {
   const { container, accumulator, processor, tank, planter, cooking, drawer } = entity.state;
@@ -167,6 +167,8 @@ export function holdsSomething(entity: TileEntity): boolean {
   return (
     any(container?.slots) ||
     (accumulator?.output ?? null) !== null ||
+    // Upgrade cards come out first (v0.6, 6.3).
+    any(entity.state.cards) ||
     any(processor?.in) ||
     any(processor?.out) ||
     (processor?.recipe ?? null) !== null ||
@@ -402,6 +404,30 @@ export function closeContainer(draft: Draft, player: Player): Player {
   const next = { ...player, open: null, petOpen: false };
   draft.setPlayer(next);
   draft.out.push({ type: "containerClosed", profileId: player.profileId, ...player.open });
+  // A chest with a sorting card tidies itself as it closes (v0.6, call 45).
+  const { x, y, z } = player.open;
+  const zone = draft.zone(player.zoneId);
+  const chest = zone?.entity(x, y, z);
+  const slots = chest?.state.container?.slots;
+  if (
+    zone &&
+    chest &&
+    slots &&
+    chest.state.cards?.some(
+      (card) => card && draft.lookups.item(card.item)?.card?.kind === "sorting",
+    )
+  ) {
+    zone.putEntity(
+      {
+        ...chest,
+        state: {
+          ...chest.state,
+          container: { ...chest.state.container, slots: sorted(draft, slots) },
+        },
+      },
+      "container",
+    );
+  }
   return next;
 }
 
@@ -1494,6 +1520,18 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "sides":
       if (!reaches(draft, player, action)) return "too_far";
       return setSides(zone, action, action.sides);
+    case "card": {
+      const { x, y, z } = action;
+      if (x === undefined || y === undefined || z === undefined) {
+        return containerCard(draft, player, zone, action.put, action.slot, undefined);
+      }
+      const cell = { x, y, z };
+      if (!reaches(draft, player, cell)) return "too_far";
+      return containerCard(draft, player, zone, action.put, action.slot, cell);
+    }
+    case "filter":
+      if (!reaches(draft, player, action)) return "too_far";
+      return setChestFilter(draft, zone, action, action.items, action.allow);
     case "plotLook":
       return plotLook(draft, player, action.px, action.py);
     case "plotRaise":

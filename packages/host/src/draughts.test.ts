@@ -63,10 +63,14 @@ describe("Petal Draughts over messages", () => {
       result: null,
       last: null,
     };
-    // The mean of 20 answers, after one to warm up (a single one can meet a pause of the runtime).
+    // The mean of 20 answers, after one to warm up, taken at its fastest of three rounds
+    // (D-145): a busy machine slows a round, never the work itself.
     villagerMove(game, rules, () => 0);
-    const start = Date.now();
-    for (let i = 0; i < 20; i++) villagerMove(game, rules, () => 0);
-    expect((Date.now() - start) / 20).toBeLessThan(5);
+    const rounds = [0, 1, 2].map(() => {
+      const start = Date.now();
+      for (let i = 0; i < 20; i++) villagerMove(game, rules, () => 0);
+      return (Date.now() - start) / 20;
+    });
+    expect(Math.min(...rounds)).toBeLessThan(5);
   });
 });

@@ -91,19 +91,28 @@ export const craftsTileEntities = [
   placed(
     "copper_chest",
     "te.copper_chest.closed",
-    [{ kind: "container", slots: storage.chestCopper }],
+    [
+      { kind: "container", slots: storage.chestCopper },
+      { kind: "cardSlots", slots: balance.cards.chest.copper, fits: "chest" },
+    ],
     { looks: { open: "te.copper_chest.open" }, requiresEmpty: true, hardness: 1.5 },
   ),
   placed(
     "iron_chest",
     "te.copper_chest.closed@iron",
-    [{ kind: "container", slots: storage.chestIron }],
+    [
+      { kind: "container", slots: storage.chestIron },
+      { kind: "cardSlots", slots: balance.cards.chest.iron, fits: "chest" },
+    ],
     { looks: { open: "te.copper_chest.open@iron" }, requiresEmpty: true, hardness: 2 },
   ),
   placed(
     "skysilver_chest",
     "te.copper_chest.closed@skysilver",
-    [{ kind: "container", slots: storage.chestSkysilver }],
+    [
+      { kind: "container", slots: storage.chestSkysilver },
+      { kind: "cardSlots", slots: balance.cards.chest.skysilver, fits: "chest" },
+    ],
     { looks: { open: "te.copper_chest.open@skysilver" }, requiresEmpty: true, hardness: 2.5 },
   ),
   placed("drawer", "te.drawer.idle", [{ kind: "drawer", stacks: storage.drawerStacks }], {

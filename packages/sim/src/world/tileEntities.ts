@@ -209,6 +209,8 @@ export interface TileEntityState {
   readonly spark?: { readonly share: number };
   /** Upgrade cards in a machine (v0.6, 6.3), a slot each. */
   readonly cards?: readonly (ItemStack | null)[];
+  /** A chest's filter card list (call 45): what it allows, or refuses. */
+  readonly filter?: { readonly items: readonly string[]; readonly allow: boolean };
   /** A machine's sides, north, east, south and west (call 21); left out, the default from its facing. */
   readonly sides?: readonly ("in" | "out" | "both" | "off")[];
   /** A wire connector: the connectors its wires run to (6.2), at most four. */

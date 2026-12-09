@@ -1,3 +1,4 @@
+import { restock } from "./cards";
 import { cartAction } from "./carts";
 import { sailMorning } from "./sailing";
 import { endCraftGame } from "./minigames";
@@ -303,7 +304,10 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     return settled(draft);
   }
 
+  const before = "profileId" in action ? state.players.get(action.profileId) : undefined;
   const reject = applyPlayerAction(draft, action);
+  // A restock card fills a hotbar slot the action emptied (v0.6, call 45).
+  if (!reject && before) restock(draft, before, before.profileId);
   if (reject) {
     return { state, events: [], reject, ...(draft.missing ? { missing: draft.missing } : {}) };
   }

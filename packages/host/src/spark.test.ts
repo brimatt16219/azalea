@@ -94,3 +94,27 @@ describe("cards and sides (tests 270, 271)", () => {
     expect(rig.entity(2, 2, Z)?.state.cards?.[0] ?? null).toBeNull();
   });
 });
+
+describe("backpack cards (test 258)", () => {
+  test("a card goes into the worn backpack by message, is synced and comes back after a save", async () => {
+    const rig = await Rig.of([LAWN], [], {
+      a: { at: [2.5, 3.5], items: [...stacks("item.backpack"), ...stacks("item.magnet_card")] },
+    });
+    const a = await rig.join("a");
+    expect(a.send("interact", { verb: "use", slot: 0 })).toBeUndefined();
+    expect(a.send("card", { put: true, slot: 1 })).toBeUndefined();
+    rig.run(1);
+    expect(a.player.backpackCards?.[0]).toEqual({ item: "item.magnet_card", count: 1 });
+    expect(a.got("inventoryDelta")).toContainEqual({
+      container: "card",
+      slots: [{ slot: 0, stack: { item: "item.magnet_card", count: 1 } }],
+    });
+    a.leave();
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome")[0]?.character.backpackCards).toEqual([
+      { item: "item.magnet_card", count: 1 },
+      null,
+    ]);
+  });
+});

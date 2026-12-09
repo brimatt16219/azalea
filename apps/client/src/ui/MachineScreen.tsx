@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
+import { CardRow, SidesRow, firstCard, isCardFor } from "./CardRow";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
@@ -31,11 +32,18 @@ export function MachineScreen() {
   const tick = usePlay((state) => state.tick);
   const move = usePlay((state) => state.machineMove);
   const close = usePlay((state) => state.close);
+  const cards = usePlay((state) => state.machineCards);
+  const sides = usePlay((state) => state.machineSides);
+  const facing = usePlay((state) => state.machineFacing);
+  const setSides = usePlay((state) => state.setMachineSides);
   if (!machine) return null;
 
   const def = defId ? lookups.tileEntityDef(defId) : undefined;
   const tankDef = componentOf(def, "tank");
   const needsHeat = componentOf(def, "processor")?.needsHeat !== undefined;
+  const hasSides = componentOf(def, "processor")?.sides === true;
+  const takesCards = componentOf(def, "cardSlots")?.fits === "machine";
+  const cardSlot = takesCards ? firstCard(inventory, "machine") : -1;
 
   const recipe = machine.recipe ? lookups.recipe(machine.recipe) : undefined;
   // A Foundry melts on its own clock (6.2).
@@ -220,6 +228,16 @@ export function MachineScreen() {
         </p>
       )}
 
+      {takesCards && (
+        <CardRow
+          cards={cards}
+          canPut={cardSlot >= 0}
+          onPut={() => move({ c: "inv", slot: cardSlot }, { c: "cards", slot: -1 })}
+          onTake={(slot) => move({ c: "cards", slot }, { c: "inv", slot: -1 })}
+        />
+      )}
+      {hasSides && <SidesRow sides={sides} facing={facing} onSet={setSides} />}
+
       <h2 className="mt-4 text-lg font-bold">{t("ui.chest.yours")}</h2>
       <div className={grid}>
         {bagOrder(inventory.length).map((slot) => (
@@ -228,7 +246,16 @@ export function MachineScreen() {
             index={slot + 1}
             scale={2}
             stack={inventory[slot] ?? null}
-            onPick={() => move({ c: "inv", slot }, { c: "in", slot: -1 })}
+            onPick={() =>
+              // A card goes to the card slots, anything else in.
+              move(
+                { c: "inv", slot },
+                {
+                  c: takesCards && isCardFor(inventory[slot] ?? null, "machine") ? "cards" : "in",
+                  slot: -1,
+                },
+              )
+            }
           />
         ))}
       </div>

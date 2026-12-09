@@ -165,6 +165,7 @@ interface Session {
   /** The weapon and accessory slots as this player last heard them (v0.4, 5.11). */
   sentWeapons: readonly (ItemStack | null)[];
   sentAccessories: readonly (ItemStack | null)[];
+  sentCards: readonly (ItemStack | null)[];
   /** True while the thing this player has open is a machine, which has messages of its own. */
   machine: boolean;
   /** Hearts as this player last heard them. */
@@ -523,7 +524,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
     entity.state;
-  const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides } =
+  const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
   return {
     def: entity.def,
@@ -610,6 +611,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         ? { cards: cards.map((stack) => (stack ? { item: stack.item, count: stack.count } : null)) }
         : {}),
       ...(sides?.length === 4 ? { sides: [...sides] } : {}),
+      ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {
             draughts: {
@@ -913,6 +915,7 @@ export class WorldHost {
       sentInventory: player.inventory,
       sentWeapons: player.weapons,
       sentAccessories: player.accessories,
+      sentCards: player.backpackCards ?? [],
       sentVitals: vitalsOf(player),
       machine: false,
       rttMs: [],
@@ -948,6 +951,7 @@ export class WorldHost {
           journal: [...player.journal],
           cookbook: [...player.cookbook],
           backpack: player.backpack,
+          backpackCards: [...(player.backpackCards ?? [])],
           catches: { ...player.catches },
           bindings: { ...player.bindings },
           combatMode: player.combatMode,
@@ -1147,6 +1151,14 @@ export class WorldHost {
       journal: saved.journal,
       cookbook: saved.cookbook,
       backpack: saved.backpack,
+      ...(saved.backpack
+        ? {
+            backpackCards: Array.from(
+              { length: balance.cards.backpack },
+              (_, slot) => saved.backpackCards?.[slot] ?? null,
+            ),
+          }
+        : {}),
       catches: saved.catches,
       casts: saved.casts,
       bindings: keepKnownBindings(saved.bindings),
@@ -1198,6 +1210,7 @@ export class WorldHost {
       bindings: player.bindings,
       combatMode: player.combatMode,
       mapPins: player.mapPins,
+      ...(player.backpackCards ? { backpackCards: player.backpackCards } : {}),
       friendship: player.friendship,
       chains: player.chains,
       weapons: player.weapons,
@@ -2228,10 +2241,12 @@ export class WorldHost {
           ["inv", changed(player.inventory, session.sentInventory)],
           ["weapon", changed(player.weapons, session.sentWeapons)],
           ["accessory", changed(player.accessories, session.sentAccessories)],
+          ["card", changed(player.backpackCards ?? [], session.sentCards)],
         ] as const;
         session.sentInventory = player.inventory;
         session.sentWeapons = player.weapons;
         session.sentAccessories = player.accessories;
+        session.sentCards = player.backpackCards ?? [];
         for (const [container, slots] of lists) {
           if (slots.length === 0) continue;
           this.options.transport.send(sessionId, {
@@ -2421,6 +2436,17 @@ export class WorldHost {
       case "wire": {
         const { from, to, seq } = message.payload;
         act({ type: "wire", profileId, from, to }, seq);
+        return;
+      }
+      case "card": {
+        const { seq, put, slot, x, y, z } = message.payload;
+        const cell = x !== undefined && y !== undefined && z !== undefined ? { x, y, z } : {};
+        act({ type: "card", profileId, put, slot, ...cell }, seq);
+        return;
+      }
+      case "filter": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "filter", profileId, ...rest }, seq);
         return;
       }
       case "sides": {

@@ -1846,10 +1846,7 @@
     }
   },
   "fx.bloom_burst": {
-    "anchor": [
-      37,
-      104
-    ]
+    "anchor": [37, 104]
   },
   "block.dirt.top": {
     "edges": "rough"
@@ -3081,9 +3078,7 @@
         "skin_6": "warm_4"
       }
     },
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.spore": {
     "variants": {
@@ -3144,19 +3139,13 @@
     }
   },
   "item.turnip": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.carrot": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.bean": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "snowpea": {
         "leaf_1": "water_1",
@@ -3167,9 +3156,7 @@
     }
   },
   "item.daisy": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "sundaisy": {
         "metal_2": "warm_2",
@@ -3187,14 +3174,10 @@
     }
   },
   "item.clover": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.bluebell": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "moonlily": {
         "water_1": "sky_1",
@@ -3204,9 +3187,7 @@
     }
   },
   "item.poppy": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "templerose": {
         "warm_1": "petal_1",
@@ -3221,34 +3202,22 @@
     }
   },
   "item.marigold": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.buttercup": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.wheat": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.tomato": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.onion": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.pepper": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "cactuspear": {
         "warm_1": "petal_1",
@@ -3267,9 +3236,7 @@
     }
   },
   "item.pumpkin": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "ivymelon": {
         "warm_1": "grass_1",
@@ -3280,9 +3247,7 @@
     }
   },
   "item.strawberry": {
-    "looks": [
-      "mutation"
-    ],
+    "looks": ["mutation"],
     "variants": {
       "frostberry": {
         "warm_1": "water_1",
@@ -3292,24 +3257,16 @@
     }
   },
   "item.sugar_beet": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.apple": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.pear": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.cherry": {
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.flour": {
     "variants": {
@@ -3784,9 +3741,7 @@
         "metal_5": "glow_3"
       }
     },
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.fish_long": {
     "variants": {
@@ -3843,9 +3798,7 @@
         "metal_5": "stone_5"
       }
     },
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "item.fish_ray": {
     "variants": {
@@ -3882,9 +3835,7 @@
         "metal_4": "glow_2"
       }
     },
-    "looks": [
-      "mutation"
-    ]
+    "looks": ["mutation"]
   },
   "te.copper_chest.closed": {
     "variants": {
@@ -4176,54 +4127,34 @@
     }
   },
   "item.dye": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.rag_rug.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.cafe_rug.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.soft_rug.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.puff_chair.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.puff_bed.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.cafe_stool.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.rustic_lamp.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.pendant_lamp.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "te.dream_lamp.idle": {
-    "looks": [
-      "dye"
-    ]
+    "looks": ["dye"]
   },
   "block.pebble_path.top": {
     "edges": "rough"
@@ -6037,58 +5968,31 @@
     }
   },
   "fx.slash": {
-    "anchor": [
-      24,
-      24
-    ]
+    "anchor": [24, 24]
   },
   "fx.slash_diag": {
-    "anchor": [
-      24,
-      24
-    ]
+    "anchor": [24, 24]
   },
   "fx.hit_spark": {
-    "anchor": [
-      8,
-      8
-    ]
+    "anchor": [8, 8]
   },
   "fx.shock": {
-    "anchor": [
-      16,
-      16
-    ]
+    "anchor": [16, 16]
   },
   "fx.bolt": {
-    "anchor": [
-      8,
-      8
-    ]
+    "anchor": [8, 8]
   },
   "fx.turret_flower": {
-    "anchor": [
-      8,
-      15
-    ]
+    "anchor": [8, 15]
   },
   "fx.orbit_leaf": {
-    "anchor": [
-      4,
-      4
-    ]
+    "anchor": [4, 4]
   },
   "fx.shield_ring": {
-    "anchor": [
-      12,
-      12
-    ]
+    "anchor": [12, 12]
   },
   "fx.heal_sparkle": {
-    "anchor": [
-      8,
-      12
-    ]
+    "anchor": [8, 12]
   },
   "block.copper_ore.top": {
     "edges": "rough",
@@ -7714,6 +7618,42 @@
         "leaf_2": "petal_2",
         "leaf_3": "petal_3",
         "leaf_4": "petal_4"
+      },
+      "magnet": {
+        "leaf_1": "warm_1",
+        "leaf_2": "warm_2",
+        "leaf_3": "warm_3",
+        "leaf_4": "warm_4"
+      },
+      "restock": {
+        "leaf_1": "grass_1",
+        "leaf_2": "grass_2",
+        "leaf_3": "grass_3",
+        "leaf_4": "grass_4"
+      },
+      "feeding": {
+        "leaf_1": "wood_1",
+        "leaf_2": "wood_2",
+        "leaf_3": "wood_3",
+        "leaf_4": "wood_4"
+      },
+      "compacting": {
+        "leaf_1": "stone_1",
+        "leaf_2": "stone_2",
+        "leaf_3": "stone_3",
+        "leaf_4": "stone_4"
+      },
+      "sorting": {
+        "leaf_1": "metal_1",
+        "leaf_2": "metal_2",
+        "leaf_3": "metal_3",
+        "leaf_4": "metal_4"
+      },
+      "filter": {
+        "leaf_1": "skin_1",
+        "leaf_2": "skin_2",
+        "leaf_3": "skin_3",
+        "leaf_4": "skin_4"
       }
     }
   }

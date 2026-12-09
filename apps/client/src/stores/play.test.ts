@@ -214,6 +214,102 @@ describe("the play store (11.4)", () => {
     expect(state().machine).toBeNull();
   });
 
+  test("a machine's cards and sides come from the mirror, and are sent as the host asks (v0.6, 6.3)", () => {
+    const { mirror, sent, give, state } = setup();
+    const cell = { x: 3, y: 3, z: 9 };
+    const put = (changes: object[]) =>
+      mirror.apply({
+        type: "tileEntityDelta",
+        payload: { zoneId: "home", changes },
+      } as Parameters<typeof mirror.apply>[0]);
+    put([
+      {
+        def: "te.pulverizer",
+        ...cell,
+        state: { facing: "e", cards: [{ item: "item.speed_card", count: 1 }, null, null] },
+      },
+    ]);
+    give(0, { item: "item.efficiency_card", count: 2 });
+    mirror.apply({ type: "machineOpen", payload: { ...cell, in: [null], out: [null] } });
+    expect(state().machineCards[0]).toEqual({ item: "item.speed_card", count: 1 });
+    expect(state().machineFacing).toBe("e");
+    expect(state().machineSides).toBeNull();
+
+    state().machineMove({ c: "inv", slot: 0 }, { c: "cards", slot: -1 });
+    state().machineMove({ c: "cards", slot: 0 }, { c: "inv", slot: -1 });
+    state().setMachineSides(["off", "out", "in", "in"]);
+    expect(sent).toEqual([
+      {
+        type: "machineMove",
+        payload: {
+          seq: 1,
+          ...cell,
+          from: { c: "inv", slot: 0 },
+          to: { c: "cards", slot: -1 },
+          count: 2,
+        },
+      },
+      {
+        type: "machineMove",
+        payload: {
+          seq: 2,
+          ...cell,
+          from: { c: "cards", slot: 0 },
+          to: { c: "inv", slot: -1 },
+          count: 1,
+        },
+      },
+      { type: "sides", payload: { seq: 3, ...cell, sides: ["off", "out", "in", "in"] } },
+    ]);
+    put([{ def: "te.pulverizer", ...cell, state: { sides: ["off", "out", "in", "in"] } }]);
+    expect(state().machineSides).toEqual(["off", "out", "in", "in"]);
+  });
+
+  test("a chest's and the backpack's cards and the filter list go to the host (v0.6, call 45)", () => {
+    const { mirror, sent, state } = setup();
+    const cell = { x: 3, y: 3, z: 9 };
+    mirror.apply({
+      type: "tileEntityDelta",
+      payload: {
+        zoneId: "home",
+        changes: [
+          {
+            def: "te.iron_chest",
+            ...cell,
+            state: {
+              cards: [{ item: "item.filter_card", count: 1 }, null],
+              filter: { items: ["item.dirt"], allow: false },
+            },
+          },
+        ],
+      },
+    } as Parameters<typeof mirror.apply>[0]);
+    mirror.apply({ type: "containerOpen", payload: { ...cell, slots: [null, null] } });
+    expect(state().containerCards).toHaveLength(2);
+    expect(state().containerFilter).toEqual({ items: ["item.dirt"], allow: false });
+    state().card("chest", true, 4);
+    state().chestFilter(["item.dirt", "item.sand"], true);
+    state().close();
+    state().card("backpack", false, 1);
+    mirror.apply({
+      type: "inventoryDelta",
+      payload: {
+        container: "card",
+        slots: [{ slot: 1, stack: { item: "item.magnet_card", count: 1 } }],
+      },
+    });
+    expect(state().backpackCards[1]).toEqual({ item: "item.magnet_card", count: 1 });
+    expect(sent).toEqual([
+      { type: "card", payload: { seq: 1, put: true, slot: 4, ...cell } },
+      {
+        type: "filter",
+        payload: { seq: 2, ...cell, items: ["item.dirt", "item.sand"], allow: true },
+      },
+      { type: "containerClose", payload: {} },
+      { type: "card", payload: { seq: 3, put: false, slot: 1 } },
+    ]);
+  });
+
   test("what comes into the bag or leaves it adds up in one line per kind, and lines go away", () => {
     const { give, state } = setup();
     give(0, { item: "item.heartwood_log", count: 1 });

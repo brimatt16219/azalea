@@ -238,6 +238,15 @@ export interface PlayState {
   machineShare: number | null;
   /** The open machine's share of its Spark network (v0.6), or null for one not on Spark. */
   machineSpark: number | null;
+  /** The open machine's upgrade cards and sides, and the way it was placed (v0.6, 6.3). */
+  machineCards: readonly (ItemStack | null)[];
+  machineSides: readonly SideMode[] | null;
+  machineFacing: Facing | null;
+  /** The open chest's cards and filter list (v0.6, call 45). */
+  containerCards: readonly (ItemStack | null)[];
+  containerFilter: { readonly items: readonly string[]; readonly allow: boolean } | null;
+  /** The worn backpack's cards (v0.6, call 45). */
+  backpackCards: readonly (ItemStack | null)[];
   activity: Activity | null;
   /** The host tick when the activity began and the latest tick, for the bar. */
   activityFromTick: number;
@@ -454,6 +463,12 @@ export interface PlayState {
   move(from: SlotRef, to: SlotRef): void;
   /** Quick stack: every bag stack the open container already holds goes in (issue 179). */
   stash(): void;
+  /** Puts a bag card into the open chest or the worn backpack, or takes card `slot` out (call 45). */
+  card(where: "chest" | "backpack", put: boolean, slot: number): void;
+  /** Sets the open chest's filter list. */
+  chestFilter(items: readonly string[], allow: boolean): void;
+  /** Sets the open machine's four sides, north, east, south and west (call 21). */
+  setMachineSides(sides: readonly SideMode[]): void;
   /** Moves a whole stack between the bag and the open machine. */
   machineMove(from: MachineSlot, to: MachineSlot): void;
   drop(slot: number): void;
@@ -558,8 +573,11 @@ export interface SlotRef {
   slot: number;
 }
 
+export type SideMode = "in" | "out" | "both" | "off";
+export type Facing = "n" | "e" | "s" | "w";
+
 export interface MachineSlot {
-  c: "inv" | "in" | "out";
+  c: "inv" | "in" | "out" | "cards";
   slot: number;
 }
 
@@ -585,6 +603,12 @@ const rest = {
   machineWarm: true,
   machineShare: null,
   machineSpark: null,
+  machineCards: [],
+  machineSides: null,
+  machineFacing: null,
+  containerCards: [],
+  containerFilter: null,
+  backpackCards: [],
   activity: null,
   activityFromTick: 0,
   tick: 0,
@@ -981,6 +1005,25 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         container: mirror.container,
         containerDef: defAt(mirror.container),
         appearance: get().appearance ?? mirror.appearance,
+        backpackCards: mirror.backpackCards,
+      });
+      syncCards();
+    };
+
+    /** The cards, sides and filter of the open machine or chest, from the mirror. */
+    const syncCards = () => {
+      if (!link) return;
+      const { mirror } = link;
+      const at = (cell: { x: number; y: number; z: number } | null) =>
+        cell ? mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state : undefined;
+      const machine = at(get().machine);
+      const chest = at(mirror.container);
+      set({
+        machineCards: machine?.cards ?? [],
+        machineSides: machine?.sides ?? null,
+        machineFacing: machine?.facing ?? null,
+        containerCards: chest?.cards ?? [],
+        containerFilter: chest?.filter ?? null,
       });
     };
 
@@ -1291,6 +1334,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   machineShare: shareAt(machine),
                   machineSpark: sparkAt(machine),
                 });
+                syncCards();
                 const { panel } = get();
                 if (machine && panel?.kind !== "machine") set({ panel: { kind: "machine" } });
                 if (!machine && panel?.kind === "machine") set({ panel: null });
@@ -1298,6 +1342,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "tileEntities": {
                 syncCooking();
+                syncCards();
                 if (get().panel?.kind === "draughts") set({ draughts: readDraughts() });
                 // A campfire lit or put out beside the open machine.
                 const { machine } = get();
@@ -2089,10 +2134,37 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link) return;
         link.send({ type: "stash", payload: { seq: link.nextSeq() } });
       },
+      card(where, put, slot) {
+        if (!link) return;
+        const chest = where === "chest" ? get().container : null;
+        if (where === "chest" && !chest) return;
+        const cell = chest ? { x: chest.x, y: chest.y, z: chest.z } : {};
+        link.send({ type: "card", payload: { seq: link.nextSeq(), put, slot, ...cell } });
+      },
+      chestFilter(items, allow) {
+        const chest = get().container;
+        if (!link || !chest) return;
+        const { x, y, z } = chest;
+        link.send({
+          type: "filter",
+          payload: { seq: link.nextSeq(), x, y, z, items: [...items], allow },
+        });
+      },
+      setMachineSides(sides) {
+        const { machine } = get();
+        if (!link || !machine) return;
+        const { x, y, z } = machine;
+        link.send({ type: "sides", payload: { seq: link.nextSeq(), x, y, z, sides: [...sides] } });
+      },
       machineMove(from, to) {
         const { machine } = get();
         if (!link || !machine) return;
-        const slots = from.c === "inv" ? get().inventory : machine[from.c];
+        const slots =
+          from.c === "inv"
+            ? get().inventory
+            : from.c === "cards"
+              ? get().machineCards
+              : machine[from.c];
         const stack = slots[from.slot];
         if (!stack) return;
         const { x, y, z } = machine;

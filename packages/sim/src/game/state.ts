@@ -807,6 +807,8 @@ export interface Player {
   readonly cookbook: readonly string[];
   /** True once a backpack is worn: 9 more slots. */
   readonly backpack: boolean;
+  /** The upgrade cards in the worn backpack (v0.6, call 45), a slot each. */
+  readonly backpackCards?: readonly (ItemStack | null)[];
   /** The best size caught of each fish, in centimeters, by fish id (the catch log, 5.7). */
   readonly catches: Readonly<Record<string, number>>;
   /** Casts made on `castDay`: the first few of a day never bring up junk. */
@@ -1405,6 +1407,29 @@ export type GameAction =
       readonly profileId: string;
       readonly from: Cell;
       readonly to: Cell;
+    }
+  /**
+   * Puts a card from the bag into a chest in reach (with a cell) or the worn
+   * backpack, or takes one out (v0.6, call 45).
+   */
+  | {
+      readonly type: "card";
+      readonly profileId: string;
+      readonly put: boolean;
+      readonly slot: number;
+      readonly x?: number;
+      readonly y?: number;
+      readonly z?: number;
+    }
+  /** Sets what a chest's filter card allows, or refuses (v0.6, call 45). */
+  | {
+      readonly type: "filter";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly items: readonly string[];
+      readonly allow: boolean;
     }
   /** Sets a machine's sides, north, east, south and west (v0.6, call 21). */
   | {

@@ -42,10 +42,18 @@ export function upgradeChest(draft: Draft, player: Player, zone: ZoneDraft, cell
   if (!taken) return "missing_items";
   setInventory(draft, player, taken.slots);
   const grown = [...old, ...Array<null>(slots - old.length).fill(null)];
+  // Its cards come along, with the new chest's slots for more (v0.6, call 45).
+  const cardSlots = componentOf(into, "cardSlots")?.slots ?? 0;
+  const oldCards = entity.state.cards ?? [];
+  const cards = [...oldCards, ...Array<null>(Math.max(0, cardSlots - oldCards.length)).fill(null)];
   const upgraded = completeTileEntity(into, {
     ...entity,
     def: into.id,
-    state: { ...entity.state, container: { ...entity.state.container, slots: grown } },
+    state: {
+      ...entity.state,
+      container: { ...entity.state.container, slots: grown },
+      ...(cardSlots > 0 ? { cards } : {}),
+    },
   });
   zone.putEntity(upgraded);
   // Whoever has it open sees the new slots.
@@ -156,7 +164,12 @@ export function wearBackpack(draft: Draft, player: Player, slot: number): Outcom
   const taken = takeFromSlot(player.inventory, slot, 1);
   if (!taken) return "missing_items";
   const extra = Array<null>(draft.balance.storage.backpackSlots).fill(null);
-  const worn = { ...player, backpack: true };
+  // With two card slots of its own (v0.6, call 45).
+  const worn = {
+    ...player,
+    backpack: true,
+    backpackCards: Array<null>(draft.balance.cards.backpack).fill(null),
+  };
   // The larger backpack's slots come with the backpack, when it was bought first (5.5).
   const more = licensed(player, "license.backpack_plus")
     ? Array<null>(draft.balance.licenses.backpackSlots).fill(null)

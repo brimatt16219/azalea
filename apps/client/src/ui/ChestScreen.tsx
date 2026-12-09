@@ -1,4 +1,4 @@
-import type { StringKey } from "@azalea/content";
+import { balance, type StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
 import { componentOf } from "@azalea/sim";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import type { SlotRef } from "../stores/play";
 import { bagOrder } from "./bagOrder";
+import { CardRow, firstCard } from "./CardRow";
 import { crateEstimate } from "./crate";
 import { Button } from "./controls";
 import { ItemSlot } from "./ItemSlot";
@@ -33,6 +34,11 @@ export function ChestScreen({
   const crate = usePlay((state) => state.crate);
   const [byHand, setByHand] = useState(false);
   const [picked, setPicked] = useState<SlotRef | null>(null);
+  const cards = usePlay((state) => state.containerCards);
+  const filter = usePlay((state) => state.containerFilter);
+  const selected = usePlay((state) => state.selected);
+  const putCard = usePlay((state) => state.card);
+  const setFilter = usePlay((state) => state.chestFilter);
   if (!container) return null;
 
   const entityDef = def ? lookups.tileEntityDef(def) : undefined;
@@ -86,6 +92,17 @@ export function ChestScreen({
           {(estimate.dipped || dippedToday) && <p>{t("ui.crate.dip")}</p>}
         </div>
       )}
+      {!bag && componentOf(entityDef, "cardSlots")?.fits === "chest" && (
+        <CardRow
+          cards={cards}
+          canPut={firstCard(inventory, "chest") >= 0}
+          onPut={() => putCard("chest", true, firstCard(inventory, "chest"))}
+          onTake={(slot) => putCard("chest", false, slot)}
+        />
+      )}
+      {!bag && cards.some((card) => card && lookups.item(card.item)?.card?.kind === "filter") && (
+        <FilterEditor filter={filter} held={inventory[selected]?.item ?? null} onSet={setFilter} />
+      )}
       <h2 className="mt-4 text-lg font-bold">{t("ui.chest.yours")}</h2>
       <div className={grid}>
         {bagOrder(inventory.length).map((slot) => (
@@ -121,5 +138,57 @@ export function ChestScreen({
         </p>
       </div>
     </Sheet>
+  );
+}
+
+/** A filter card's list (call 45): what the chest allows from funnels and ducts, or refuses. */
+function FilterEditor({
+  filter,
+  held,
+  onSet,
+}: {
+  filter: { readonly items: readonly string[]; readonly allow: boolean } | null;
+  held: string | null;
+  onSet: (items: readonly string[], allow: boolean) => void;
+}) {
+  const items = filter?.items ?? [];
+  const allow = filter?.allow ?? true;
+  const full = items.length >= balance.cards.filterItems;
+  return (
+    <section aria-label={t("ui.filter.title")} className="mt-3">
+      <h2 className="text-sm text-ink-2">{t("ui.filter.title")}</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button active={allow} onClick={() => onSet(items, true)}>
+          {t("ui.filter.allow")}
+        </Button>
+        <Button active={!allow} onClick={() => onSet(items, false)}>
+          {t("ui.filter.refuse")}
+        </Button>
+        {held && !items.includes(held) && !full && (
+          <Button quiet onClick={() => onSet([...items, held], allow)}>
+            {t("ui.filter.addHeld")}
+          </Button>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-1">
+        {items.map((item, at) => (
+          <ItemSlot
+            key={item}
+            index={at + 1}
+            scale={2}
+            stack={{ item, count: 1 }}
+            onPick={() =>
+              onSet(
+                items.filter((one) => one !== item),
+                allow,
+              )
+            }
+          />
+        ))}
+      </div>
+      <p className="mt-1 text-sm text-ink-2">
+        {t(items.length === 0 ? "ui.filter.empty" : "ui.filter.hint")}
+      </p>
+    </section>
   );
 }
