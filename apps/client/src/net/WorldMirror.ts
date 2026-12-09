@@ -18,6 +18,8 @@ import type {
   Merit,
   Order,
   MapPin,
+  OwnBlueprint,
+  GhostView,
   ProjectState,
   PublicTileEntity,
   RejectReason,
@@ -148,6 +150,10 @@ export type MirrorChange =
   | { kind: "orders" }
   /** The world's pins or our own changed (call 44). */
   | { kind: "pins" }
+  /** Our blueprints or the world's ghosts changed, or a blueprint was saved (6.7). */
+  | { kind: "blueprints" }
+  | { kind: "ghosts" }
+  | { kind: "blueprint"; code: string; name: string }
   | { kind: "jobs" }
   /** Today's festival began, moved on or ended (6.12). */
   | { kind: "festival" }
@@ -325,6 +331,9 @@ export interface WorldMirror {
   readonly orders: readonly Order[];
   /** The world's pins and our own (v0.6, call 44). */
   readonly pins: { readonly shared: readonly MapPin[]; readonly mine: readonly MapPin[] };
+  /** The blueprints we keep, and the world's ghosts with what each still needs (v0.6, 6.7). */
+  readonly blueprints: readonly OwnBlueprint[];
+  readonly ghosts: readonly GhostView[];
   /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
   readonly festival: FestivalView | null;
   readonly rating: IslandRating;
@@ -411,6 +420,8 @@ export function createWorldMirror(): WorldMirror {
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
   let pins: { shared: readonly MapPin[]; mine: readonly MapPin[] } = { shared: [], mine: [] };
+  let blueprints: readonly OwnBlueprint[] = [];
+  let ghosts: readonly GhostView[] = [];
   let festival: FestivalView | null = null;
   let rating: IslandRating = {
     stars: 0,
@@ -870,6 +881,17 @@ export function createWorldMirror(): WorldMirror {
         };
         emit({ kind: "pins" });
         return;
+      case "blueprints":
+        blueprints = message.payload.list;
+        emit({ kind: "blueprints" });
+        return;
+      case "ghosts":
+        ghosts = message.payload.list;
+        emit({ kind: "ghosts" });
+        return;
+      case "blueprint":
+        emit({ kind: "blueprint", code: message.payload.code, name: message.payload.name });
+        return;
       case "festival":
         festival = message.payload.festival;
         emit({ kind: "festival" });
@@ -1117,6 +1139,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get pins() {
       return pins;
+    },
+    get blueprints() {
+      return blueprints;
+    },
+    get ghosts() {
+      return ghosts;
     },
     get orders() {
       return orders;

@@ -10,6 +10,7 @@ const TOOLS: readonly { tool: BuildTool; label: StringKey; icon: string }[] = [
   { tool: "single", label: "ui.build.single", icon: "ui.build.icon.single" },
   { tool: "line", label: "ui.build.line", icon: "ui.build.icon.line" },
   { tool: "rect", label: "ui.build.rect", icon: "ui.build.icon.rect" },
+  { tool: "blueprint", label: "ui.build.blueprint", icon: "ui.build.icon.rect@blueprint" },
 ];
 
 const ACTIONS: readonly { action: InputAction; label: StringKey; icon: string }[] = [
@@ -73,6 +74,9 @@ export function BuildBar({ side }: { side: boolean }) {
   const build = usePlay((state) => state.build);
   const device = usePlay((state) => state.device);
   const stroke = usePlay((state) => state.stroke);
+  const held = usePlay((state) => state.blueprintHeld);
+  const open = usePlay((state) => state.open);
+  const hold = usePlay((state) => state.holdBlueprint);
   const hand = useTouchHand();
   // On a phone the round buttons hold a bottom corner: the tools stand on an edge instead, the
   // left one with two hands, the side of the thumb with one (12).
@@ -117,6 +121,21 @@ export function BuildBar({ side }: { side: boolean }) {
           />
         ))}
       </div>
+      {build.tool === "blueprint" && (
+        <div className={`pointer-events-auto flex gap-2 ${touch ? "flex-col items-stretch" : ""}`}>
+          <span className="self-center text-sm" data-testid="blueprint-hint">
+            {held ? t("ui.blueprint.placing", { name: held.name }) : t("ui.blueprint.pickBox")}
+          </span>
+          <Button data-testid="blueprints-open" onClick={() => open({ kind: "blueprints" })}>
+            {t("ui.blueprint.list")}
+          </Button>
+          {held && (
+            <Button quiet onClick={() => hold(null)}>
+              {t("ui.build.cancel")}
+            </Button>
+          )}
+        </div>
+      )}
       {stroke !== null && (
         <div className={`pointer-events-auto flex gap-2 ${touch ? "flex-col items-stretch" : ""}`}>
           <Button

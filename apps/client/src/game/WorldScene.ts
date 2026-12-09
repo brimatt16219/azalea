@@ -1,6 +1,6 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
-import { balance, content, en, type ItemDef, type StringKey } from "@azalea/content";
+import { HOME_ZONE, balance, content, en, type ItemDef, type StringKey } from "@azalea/content";
 import {
   FACINGS,
   PLAYER_ACTIONS,
@@ -192,6 +192,8 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:draughts",
   "world:helm",
   "world:railStation",
+  "world:blueprintBox",
+  "world:blueprintPlace",
   "world:moveSite",
   "world:pod",
   "world:puff",
@@ -583,6 +585,13 @@ export class WorldScene extends Phaser.Scene {
   private footprint: Phaser.GameObjects.Rectangle[] = [];
   /** The community project whose site is being placed, chosen at the notice board. */
   private placing: string | null = null;
+  /** A blueprint in hand, and the box the blueprint tool is picking (v0.6, 11.1). */
+  private blueprintHeld: string | null = null;
+  private blueprintSize: readonly [number, number, number] | null = null;
+  private blueprintBox: { from: Cell; to: Cell } | null = null;
+  /** The ghosts last drawn, and the marks of the cells they still need. */
+  private ghostsDrawn: unknown = null;
+  private ghostMarks: Phaser.GameObjects.Image[] = [];
   /** The connector a wire is being strung from (v0.6, 6.2). */
   private wireFrom: { x: number; y: number; z: number } | null = null;
   /** Whether the network overlay is on (11.1). */
@@ -858,6 +867,11 @@ export class WorldScene extends Phaser.Scene {
       this.risingCells.clear();
     });
     this.cleanups.push(
+      this.listen("ui:blueprint", ({ code, size }) => {
+        this.blueprintHeld = code;
+        this.blueprintSize = size;
+        if (code) this.hub.setBuild({ on: true, tool: "blueprint" });
+      }),
       this.listen("ui:placing", ({ project }) => {
         this.placing = project;
       }),
@@ -3737,6 +3751,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.buildFrame(build, use);
+    this.drawGhosts();
 
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
@@ -3971,6 +3986,21 @@ export class WorldScene extends Phaser.Scene {
     const place = use && use.action.kind === "place" && !use.reject ? use.action.cell : null;
     const held = mirror.inventory[mirror.selected] ?? null;
 
+    // The blueprint tool picks a box of what stands, or sets a blueprint in hand down (11.1).
+    if (build.tool === "blueprint") {
+      this.stroke = null;
+      if (this.pendingStroke) this.setPending(null);
+      this.heldGhost.setVisible(false);
+      this.showMarks(
+        this.strokeMarks,
+        this.blueprintFrame(rising, pressed, build),
+        "ui.build.mark",
+      );
+      this.showMarks(this.gridMarks, [], "ui.build.grid", 1e6 - 2);
+      return;
+    }
+    this.blueprintBox = null;
+
     if (build.tool === "single") {
       this.stroke = null;
       if (rising && use) this.onAction({ type: "secondary" });
@@ -4021,6 +4051,71 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     this.showMarks(this.gridMarks, grid, "ui.build.grid", 1e6 - 2);
+  }
+
+  /**
+   * One frame of the blueprint tool: with a blueprint in hand a press sets its
+   * middle on the ground aimed at; otherwise a press on a block starts a box on
+   * its layer and letting go asks for the height and the name. Returns the
+   * cells to mark.
+   */
+  private blueprintFrame(rising: boolean, pressed: boolean, build: BuildState): Cell[] {
+    const pick = this.pick();
+    if (this.blueprintHeld) {
+      const at = pick && pick.kind !== "sky" ? { x: pick.x, y: pick.y, z: pick.z + 1 } : null;
+      if (rising && at) {
+        this.emit("world:blueprintPlace", {
+          cell: at,
+          rotation: Math.max(0, BUILD_TURNS.indexOf(build.facing)),
+        });
+      }
+      if (!at) return [];
+      // Our own blueprint shows its footprint, turned, round the cell; a friend's code only the cell.
+      const size = this.blueprintSize;
+      if (!size) return [at];
+      const turn = Math.max(0, BUILD_TURNS.indexOf(build.facing));
+      const [w, d] = turn % 2 === 0 ? [size[0], size[1]] : [size[1], size[0]];
+      const corner = { x: at.x - Math.floor(w / 2), y: at.y - Math.floor(d / 2), z: at.z };
+      // Its border only: a box of 32 by 32 would be a thousand marks.
+      const border: Cell[] = [];
+      for (let dy = 0; dy < d; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          if (dy === 0 || dx === 0 || dy === d - 1 || dx === w - 1) {
+            border.push({ x: corner.x + dx, y: corner.y + dy, z: at.z });
+          }
+        }
+      }
+      return border;
+    }
+    if (rising) {
+      // A finger may have moved on by the first frame: start where the press went down.
+      const first = this.pick(this.hub.pressAim()) ?? pick;
+      if (first && first.kind !== "sky") {
+        const cell = { x: first.x, y: first.y, z: first.z };
+        this.blueprintBox = { from: cell, to: cell };
+      } else {
+        this.say("wrong_target");
+      }
+    }
+    const box = this.blueprintBox;
+    if (!box) return [];
+    if (pressed) {
+      box.to = this.aimOnLayer(box.from.z) ?? box.to;
+      return strokePreview(box.from, box.to, "rect");
+    }
+    this.blueprintBox = null;
+    this.emit("world:blueprintBox", { from: box.from, to: box.to });
+    return [];
+  }
+
+  /** The world's ghosts: every cell one still needs, marked in petal (11.1). */
+  private drawGhosts(): void {
+    const { mirror } = this.link;
+    const ghosts = mirror.ghosts;
+    if (ghosts === this.ghostsDrawn) return;
+    this.ghostsDrawn = ghosts;
+    const cells = mirror.zoneId === HOME_ZONE ? ghosts.flatMap((ghost) => ghost.missing) : [];
+    this.showMarks(this.ghostMarks, cells, "ui.build.mark@ghost", 1e6 - 3);
   }
 
   /** The cell on layer `z` under the aim: a pointer anywhere, or what a stick or the front picks. */
