@@ -12,6 +12,7 @@
     "dev:memory": "tsx watch --env-file=.env.example src/devMemory.ts",
     "build": "tsup",
     "start": "node --env-file-if-exists=.env dist/main.js",
+    "bugs:issue": "tsx --env-file-if-exists=.env src/bugReports/toIssueMain.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

@@ -5,6 +5,7 @@ import { createJoinTokens } from "./auth/joinToken";
 import { loadConfig } from "./config";
 import { createGameServer } from "./createServer";
 import { startDailyJob } from "./jobs/dailyJob";
+import { createSupabaseBugReportStore } from "./bugReports/supabaseStore";
 import { createLogger } from "./log";
 import { startMonitoring, stopMonitoring } from "./monitoring";
 import { createSupabaseRepository } from "./worlds/supabaseRepository";
@@ -19,8 +20,15 @@ const nowMs = () => Date.now();
 
 const repo = createSupabaseRepository(config.supabaseUrl, config.supabaseSecretKey);
 
+const bugReports = createSupabaseBugReportStore(
+  config.supabaseUrl,
+  config.supabaseSecretKey,
+  nowMs,
+);
+
 const server = createGameServer({
   repo,
+  bugReports,
   verifyAccessToken: createAccessTokenVerifier({
     issuer: supabaseIssuer(config.supabaseUrl),
     keys: supabaseKeys(config.supabaseUrl),
@@ -42,6 +50,13 @@ server.onShutdown(async () => {
 startDailyJob(
   "cleanup_stale_guests",
   () => repo.cleanupStaleGuests(balance.accounts.guestCleanupDays),
+  log,
+);
+
+// Reports and their screenshots are kept for a while, then removed (D-300).
+startDailyJob(
+  "cleanup_old_bug_reports",
+  () => bugReports.cleanup(balance.bugReports.keepDays),
   log,
 );
 

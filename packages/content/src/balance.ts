@@ -19,6 +19,23 @@ export const balance = {
     /** A guest who is in no world is removed after this many days away. Guests in a world are kept forever. */
     guestCleanupDays: 30,
   },
+  /** Bug reports sent from inside the game (issue 241, D-300). */
+  bugReports: {
+    /** The longest report a player can write, in characters (matches the database check). */
+    textMax: 2000,
+    /** Reports one account may send in an hour. The sixth is refused kindly. */
+    perHour: 5,
+    /** The largest screenshot the server takes, in bytes of PNG. */
+    screenshotMaxBytes: 1_500_000,
+    /** A screenshot is scaled down by whole steps until it is no wider than this. */
+    screenshotMaxWidth: 960,
+    /** Reports and their screenshots are removed after this many days. */
+    keepDays: 180,
+    /** Console errors kept to send with a report, newest last. */
+    consoleErrors: 5,
+    /** Reports a device keeps waiting to be sent. The oldest goes when one more is added. */
+    queueMax: 5,
+  },
   invites: {
     codeLength: 8,
     /** An invite works for a week. */
