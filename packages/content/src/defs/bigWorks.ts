@@ -4,7 +4,7 @@ import type { ComponentDef, PatternDef } from "../schema";
 import { SPARK } from "./spark";
 
 /**
- * v0.6 stage F, big works (docs/27-milestone-v0.6-spec.md, 5.9, 6.1, D-223):
+ * v0.6 stage F, big works (docs/27-milestone-v0.6-spec.md, 5.6, 6.6, D-223):
  * the Steam Turbine and the Storm Engine, two multiblocks on D-077's engine
  * whose controllers are Spark generators. Forming and unforming never break
  * or spill anything; a turbine only stops turning.
@@ -129,7 +129,7 @@ export const bigWorksTileEntities = [
 ] as const;
 
 /**
- * The Steam Turbine (5.9): the controller and four shaft pieces in a line,
+ * The Steam Turbine (5.6): the controller and four shaft pieces in a line,
  * then a boiler of 3 by 3 by 2 steel plating behind them with its firebox on
  * one side and its water inlet on the other. Checked in all four turns.
  */
@@ -151,7 +151,7 @@ const turbinePattern: PatternDef = {
 };
 
 /**
- * The Storm Engine (5.9): 5 by 5 by 4 with the controller in the middle of
+ * The Storm Engine (5.6): 5 by 5 by 4 with the controller in the middle of
  * its south face. A skysilver frame along every edge and over the floor and
  * the roof, stormglass coils on its four sides, the Storm Heart in the middle
  * with room around it, and a storm rod on the roof.

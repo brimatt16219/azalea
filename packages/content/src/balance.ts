@@ -160,7 +160,7 @@ export const balance = {
     bladeIngots: 2,
   },
   /**
-   * The Steam Turbine (v0.6, 5.9, D-223): SP while its boiler is hot and
+   * The Steam Turbine (v0.6, 5.6, D-223): SP while its boiler is hot and
    * has water. It steams in cycles: each takes `cycleSec` of water (1,000 mb
    * a minute) and, from the firebox, magma or a lit fuel.
    */
@@ -172,7 +172,7 @@ export const balance = {
     waterMb: 4000,
     magmaMb: 2000,
   },
-  /** The Storm Engine (v0.6, 5.9): SP always, doubled in rain and in the Storm Belt. */
+  /** The Storm Engine (v0.6, 5.6): SP always, doubled in rain and in the Storm Belt. */
   stormEngine: { sp: 1024, stormMul: 2, region: "region.storm_belt" },
   /** The Foundry (D-077, spec 6.2). */
   foundry: {

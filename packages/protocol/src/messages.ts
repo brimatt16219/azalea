@@ -965,7 +965,7 @@ export const PublicTileEntitySchema = z.strictObject({
     charging: z.literal(true).optional(),
     /** A rail signal with a cart in a block it starts (11.1). */
     red: z.literal(true).optional(),
-    /** A multiblock's controller while its pattern stands: the turbine, the Storm Engine (5.9). */
+    /** A multiblock's controller while its pattern stands: the turbine, the Storm Engine (5.6). */
     formed: z.literal(true).optional(),
     /** A mechanical crafter's set recipe (5.3). */
     craftRecipe: RecipeIdSchema.optional(),

@@ -404,7 +404,7 @@ export const DEV_KITS: readonly DevKit[] = [
     id: "turbine",
     label: "Canopy: the Steam Turbine and the Storm Engine",
     flags: ["bloom.1", "bloom.2", "bloom.3"],
-    // Every piece of both big works, water for the boiler and fuel (v0.6, 5.9).
+    // Every piece of both big works, water for the boiler and fuel (v0.6, 5.6).
     items: [
       { item: "item.steam_turbine", count: 1 },
       { item: "item.turbine_shaft", count: 4 },

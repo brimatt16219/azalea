@@ -739,7 +739,7 @@ describe("the recipe lookup (11.1)", () => {
       { kind: "recipe", recipe: recipe("recipe.stone_spring") },
       { kind: "pours", entity: "te.rain_barrel" },
       { kind: "pours", entity: "te.trough" },
-      // The Steam Turbine's boiler inlet (5.9).
+      // The Steam Turbine's boiler inlet (5.6).
       { kind: "pours", entity: "te.boiler_inlet" },
       // The washer and the mixer of v0.6 (5.3).
       { kind: "pours", entity: "te.washer" },

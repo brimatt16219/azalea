@@ -617,7 +617,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Spark (v0.6): a piece's share and a connector's wires (6.1, 6.2).
       ...(spark ? { spark: { share: Math.min(1, Math.max(0, spark.share)) } } : {}),
       ...(wires?.length ? { wires: wires.map(({ x, y, z }) => ({ x, y, z })) } : {}),
-      // A multiblock other than the Foundry while it stands (v0.6, 5.9).
+      // A multiblock other than the Foundry while it stands (v0.6, 5.6).
       ...(entity.state.formed ? { formed: true as const } : {}),
       // A machine's cards and sides (v0.6, 6.3), for its screen.
       ...(cards

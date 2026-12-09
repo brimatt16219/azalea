@@ -165,7 +165,7 @@ function sunOf(draft: Draft, zone: ZoneDraft): number {
   return (weather ?? 0) * region;
 }
 
-/** The Storm Engine's share now: doubled in rain and in the Storm Belt (5.9). */
+/** The Storm Engine's share now: doubled in rain and in the Storm Belt (5.6). */
 function stormOf(draft: Draft, zone: ZoneDraft): number {
   const rules = draft.balance.stormEngine;
   const stormy =
@@ -174,7 +174,7 @@ function stormOf(draft: Draft, zone: ZoneDraft): number {
 }
 
 /**
- * A formed Steam Turbine starts its next cycle of steam (5.9, D-223): its
+ * A formed Steam Turbine starts its next cycle of steam (5.6, D-223): its
  * boiler's inlet gives a cycle's water and its firebox a cycle's magma, or a
  * fuel burning or lit now. Returns true when it steams.
  */
@@ -234,7 +234,7 @@ export function sparkOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
       return zone.hasEvent(burnKey(entity)) ? rate : 0;
     case "sun":
       return rate * sunOf(draft, zone);
-    // A turbine turns through a cycle of steam; the Storm Engine whenever it stands (5.9).
+    // A turbine turns through a cycle of steam; the Storm Engine whenever it stands (5.6).
     case "steam":
       return entity.state.formed && zone.hasEvent(steamKey(entity)) ? rate : 0;
     case "storm":

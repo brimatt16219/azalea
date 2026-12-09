@@ -225,7 +225,7 @@ function reform(draft: Draft, zone: ZoneDraft, entity: TileEntity, patternId: st
 }
 
 /**
- * Any multiblock but the Foundry (v0.6, 5.9): its controller keeps the turn
+ * Any multiblock but the Foundry (v0.6, 5.6): its controller keeps the turn
  * it stands in, and a Spark generator among them is solved again.
  */
 function reformOther(draft: Draft, zone: ZoneDraft, entity: TileEntity, pattern: PatternDef): void {

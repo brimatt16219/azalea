@@ -5,7 +5,7 @@ import type { Box } from "../testing/zones";
 import type { TileEntity } from "../world/tileEntities";
 
 /**
- * v0.6 stage F, big works (docs/27-milestone-v0.6-spec.md, 5.9, D-223):
+ * v0.6 stage F, big works (docs/27-milestone-v0.6-spec.md, 5.6, D-223):
  * acceptance 289 and 290. Both stand on a field of grass at layer 8, with
  * their controller at 10, 10, 9 in the pattern's first turn.
  */
