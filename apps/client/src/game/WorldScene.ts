@@ -65,6 +65,7 @@ import { beamLines } from "./beams";
 import {
   networkOf,
   overlayTone,
+  flowMark,
   pieceShare,
   sagPoints,
   sparkNodeOf,
@@ -1543,7 +1544,10 @@ export class WorldScene extends Phaser.Scene {
     const entity =
       tileEntities.get(cellKey(cell.x, cell.y, cell.z)) ??
       tileEntities.get(cellKey(cell.x, cell.y, cell.z + 1));
-    if (!entity || !networkOf(lookups.tileEntityDef(entity.def))) return null;
+    if (!entity) return null;
+    const flow = flowMark(lookups.tileEntityDef(entity.def), entity.state);
+    if (flow) return flow.note;
+    if (!networkOf(lookups.tileEntityDef(entity.def))) return null;
     const share = pieceShare(entity.state) ?? 0;
     return { key: "ui.overlay.piece" as const, vars: { share: Math.round(share * 100) } };
   }
@@ -1592,8 +1596,10 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!this.overlay) return;
     for (const entity of mirror.tileEntities.values()) {
-      if (!networkOf(lookups.tileEntityDef(entity.def))) continue;
-      const tone = numColor(overlayTone(pieceShare(entity.state)));
+      const def = lookups.tileEntityDef(entity.def);
+      const flow = flowMark(def, entity.state);
+      if (!flow && !networkOf(def)) continue;
+      const tone = numColor(flow?.tone ?? overlayTone(pieceShare(entity.state)));
       const px = (entity.x + 0.5) * TILE;
       const py = floorPy(entity.y, entity.z) - LAYER;
       graphics.fillStyle(numColor("ink_1"), 0.8).fillRect(px - 3, py - 3, 6, 6);
@@ -3647,6 +3653,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "sign":
         gameBus.emit("world:sign", { cell: use.action.cell });
+        return;
+      case "duct":
+        gameBus.emit("world:duct", { cell: use.action.cell });
         return;
       case "mirror":
         gameBus.emit("world:mirror", { cell: use.action.cell });

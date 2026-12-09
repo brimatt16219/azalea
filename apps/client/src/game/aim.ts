@@ -247,6 +247,8 @@ export type UseAction =
   | { kind: "jobPick"; cell: Cell }
   /** A sign to read and write, a mirror to change our look (v0.4, calls 26 and 27). */
   | { kind: "sign" | "mirror"; cell: Cell }
+  /** A duct or an extractor: its list and priority (v0.6, 11.1). */
+  | { kind: "duct"; cell: Cell }
   /** A game table, to sit at and play Petal Draughts (6.13). */
   | { kind: "draughts"; cell: Cell }
   /** Opens the Helm, to sail home to another region (5.11). */
@@ -839,6 +841,20 @@ function useTarget(
         );
       }
 
+      // Ducts open their list and priority, a valve opens and shuts (v0.6, 6.4).
+      if (componentOf(def, "duct") || componentOf(def, "extractor")) {
+        return {
+          action: { kind: "duct" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.duct" },
+        };
+      }
+      if (componentOf(def, "pipe")?.valve) {
+        return interact("toggle", {
+          key: state.valveShut ? "ui.prompt.valveOpen" : "ui.prompt.valveShut",
+        });
+      }
       // A Foundry faucet opens and closes (6.2).
       if (state.faucet) {
         return interact("toggle", {
