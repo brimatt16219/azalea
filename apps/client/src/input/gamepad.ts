@@ -1,7 +1,7 @@
 import { PAD_MENU_BUTTON } from "@azalea/protocol";
 import { actionAt, pressOf, resolve, type Resolved } from "./bindings";
 import type { PadLike } from "./gamepadFocus";
-import type { InputAction, InputHub } from "./hub";
+import { isToggle, type InputAction, type InputHub } from "./hub";
 
 const STICK_THRESHOLD = 0.5;
 const AIM_THRESHOLD = 0.3;
@@ -129,6 +129,11 @@ export function startGamepad(hub: InputHub): () => void {
     // Always tracked, so a button still down from closing a menu does not fire in the world.
     before = new Set(now.down);
     if (!hub.enabled) {
+      // The button that opened a screen closes it (issue #248): Start the menu, the bag's the bag.
+      for (const index of fresh) {
+        const action = padPress(resolved, index, false);
+        if (action && isToggle(action)) hub.press("gamepad", action);
+      }
       active = false;
       // A View still down from a menu must not count as a tap when it comes up.
       view.hush();

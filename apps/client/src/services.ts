@@ -145,6 +145,21 @@ input.onAction((action) => {
       return;
   }
 });
+// The key or button that opens a screen closes it again (issue #248). Escape and
+// Start close whatever screen is open, then the menu.
+input.onToggle((action) => {
+  const view = worldViewStore.getState();
+  const { panel } = play();
+  if (action.type === "menu") {
+    if (play().photo) play().closePhoto();
+    else if (panel) play().close();
+    else if (view.menuOpen) view.setMenuOpen(false);
+    return;
+  }
+  if (view.menuOpen || !panel) return;
+  if (action.type === "openBag" && panel.kind === "bag") play().close();
+  if (action.type === "openAlmanac" && panel.kind === "almanac") play().close();
+});
 gameBus.on("world:prompt", ({ prompt, note, front }) =>
   play().setPrompt(prompt, note, front ?? null),
 );
@@ -160,7 +175,6 @@ gameBus.on("world:station", ({ cell, station }) =>
 gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 gameBus.on("world:jobPick", ({ cell }) => play().pickJobCell(cell));
 gameBus.on("world:sign", ({ cell }) => play().open({ kind: "sign", cell }));
-gameBus.on("world:duct", ({ cell }) => play().open({ kind: "duct", cell }));
 gameBus.on("world:photo", (taken) => play().setPhoto({ taken }));
 // P starts and ends photo mode on a keyboard (12). Touch and gamepads find it in the menu.
 globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
