@@ -1812,6 +1812,8 @@ export const serverMessages = {
     heal: z.boolean(),
     x: coord,
     y: coord,
+    /** Where what hit stands, for a summon that shoots (issue #242). */
+    from: z.strictObject({ x: coord, y: coord }).optional(),
   }),
   /** A creature winds up: where it will land, how wide, and the tick it lands on. */
   telegraph: z.strictObject({
