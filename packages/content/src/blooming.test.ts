@@ -274,6 +274,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
                   "item.milk",
                 ].includes(one.ref.item),
             ) ||
+            // Rituals whose runes or blend ask for Juniper's wildflowers' essences (D-253).
+            r.id === "recipe.ritual_seasons" ||
+            r.id === "recipe.ritual_verdant_conclave" ||
             // The four wildflowers of v0.7 come from Juniper, after the third (D-248).
             r.inputs.some((one) =>
               "item" in one.ref

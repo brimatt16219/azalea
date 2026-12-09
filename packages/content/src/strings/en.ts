@@ -7182,6 +7182,22 @@ export const en = {
   "quest.canopy.an_elixir.text": "Drink an elixir. Each kind works once for each of us, for good.",
   "quest.canopy.the_eclipse_tonic.name": "The Eclipse Tonic",
   "quest.canopy.the_eclipse_tonic.text": "Drink the Eclipse Tonic at the Azalea.",
+  "item.ritual_altar.name": "Ritual Altar",
+  "item.ritual_altar.desc":
+    "The heart of a ritual circle. Set a catalyst on it and pedestals round it.",
+  "item.pedestal.name": "Pedestal",
+  "item.pedestal.desc": "Holds one thing for a ritual. Stand it within 3 tiles of an altar.",
+  "item.verdant_blend.name": "Verdant Blend",
+  "item.verdant_blend.desc": "Every essence pressed into one green drop.",
+  "item.verdant_ingot.name": "Verdant Ingot",
+  "item.verdant_ingot.desc": "Living metal from the Verdant Conclave. It hums like a meadow.",
+  "te.ritual_altar.name": "Ritual Altar",
+  "te.pedestal.name": "Pedestal",
+  "quest.canopy.a_ritual.name": "A Ritual",
+  "quest.canopy.a_ritual.text": "Raise an altar and pedestals, and finish a ritual.",
+  "quest.canopy.the_verdant_conclave.name": "The Verdant Conclave",
+  "quest.canopy.the_verdant_conclave.text":
+    "On a 3 by 3 of livingstone with a living pool near, hold the Verdant Conclave and make a verdant ingot.",
   "service.read_brew.name": "Read a brew",
   "service.read_brew.text":
     "Juniper tells one reagent of a brew of that base nobody has made yet, and its slot.",

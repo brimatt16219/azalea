@@ -2614,6 +2614,13 @@
         "warm_3": "petal_3",
         "warm_4": "petal_4",
         "warm_5": "petal_5"
+      },
+      "verdant": {
+        "warm_1": "leaf_1",
+        "warm_2": "leaf_2",
+        "warm_3": "leaf_3",
+        "warm_4": "leaf_4",
+        "warm_5": "glow_2"
       }
     }
   },
@@ -8570,6 +8577,12 @@
         "petal_2": "stone_3",
         "petal_3": "stone_3",
         "petal_4": "stone_4"
+      },
+      "verdant": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_3",
+        "petal_3": "glow_1",
+        "petal_4": "glow_2"
       }
     }
   },
@@ -10187,6 +10200,18 @@
         "stone_4": "stone_5",
         "water_3": "petal_3",
         "water_4": "petal_4"
+      },
+      "pedestal": {
+        "stone_3": "stone_4",
+        "stone_4": "stone_5",
+        "water_3": "leaf_3",
+        "water_4": "glow_2"
+      },
+      "altar": {
+        "stone_3": "leaf_3",
+        "stone_4": "stone_5",
+        "water_3": "petal_3",
+        "water_4": "glow_2"
       }
     }
   },

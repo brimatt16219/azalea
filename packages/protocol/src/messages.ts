@@ -1017,6 +1017,14 @@ export const PublicTileEntitySchema = z.strictObject({
         last: BrewTrySchema.optional(),
       })
       .optional(),
+    /** An altar mid-ritual (v0.7, 6.6): the ritual, its seconds left and whether it waits for a pedestal. */
+    ritual: z
+      .strictObject({
+        recipe: RecipeIdSchema,
+        left: z.number().int().min(0),
+        paused: z.boolean(),
+      })
+      .optional(),
     /** A spreader's target, set with the Tending Wand. */
     bound: z.strictObject(cell).optional(),
     /** A connector's wires: the connectors they run to (6.2). */
@@ -1418,6 +1426,8 @@ export const clientMessages = {
    * a cell (a farmland, a chest, a site's new origin), an item wanted, a plot
    * with its feature, or a project.
    */
+  /** Begins a ritual at an altar (v0.7, 6.6): in reach, or anywhere in the zone with the Font key. */
+  ritual: z.strictObject({ seq, ...cell, ritual: RecipeIdSchema }),
   service: z.strictObject({
     seq,
     service: ServiceIdSchema,
@@ -1655,6 +1665,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   kitPlace: "action",
   projectPlace: "action",
   service: "action",
+  ritual: "action",
   jobAssign: "action",
   signWrite: "action",
   signClear: "action",
@@ -2442,6 +2453,22 @@ export const serverMessages = {
   modifierDelta: z.strictObject({
     added: z.array(HeldModifierSchema),
     removed: z.array(ModifierIdSchema),
+  }),
+  /**
+   * An altar's rituals, to whoever opened it (v0.7, 6.6): each and what it
+   * lacks (an item id, `tag:<tag>`, `nectar`, `livingstone`, `living_pool`,
+   * `once_a_day` or `too_late`).
+   */
+  rituals: z.strictObject({
+    ...cell,
+    list: z
+      .array(
+        z.strictObject({
+          ritual: RecipeIdSchema,
+          lacks: z.array(z.string().min(1).max(64)).max(16),
+        }),
+      )
+      .max(16),
   }),
   /** What a kitchen can make at a station, to whoever opened it: each known recipe and what it lacks. */
   kitchen: z.strictObject({

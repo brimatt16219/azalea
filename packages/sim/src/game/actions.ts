@@ -43,6 +43,7 @@ import { inBounds } from "../world/zone";
 import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { brewing, cauldronAt, stir } from "./brewing";
+import { beginRitual, tellRituals } from "./rituals";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -195,7 +196,9 @@ export function holdsSomething(entity: TileEntity): boolean {
     (tank?.mb ?? 0) > 0 ||
     (planter ?? null) !== null ||
     (cooking?.dish ?? null) !== null ||
-    (drawer?.count ?? 0) > 0
+    (drawer?.count ?? 0) > 0 ||
+    // An altar mid-ritual keeps its circle's things (v0.7, 6.6).
+    entity.state.ritual !== undefined
   );
 }
 
@@ -483,6 +486,8 @@ function open(draft: Draft, player: Player, zone: ZoneDraft, at: Cell): Outcome 
   draft.out.push({ type: "containerOpened", profileId: player.profileId, ...cell });
   // A station in a kitchen also says what the kitchen can make (6.7).
   tellKitchen(draft, closed, zone, cell);
+  // A ritual altar says its rituals and what each lacks (v0.7, 6.6).
+  tellRituals(draft, closed, zone, cell);
   return undefined;
 }
 
@@ -1561,6 +1566,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return placeKit(draft, player, zone, action);
     case "service":
       return useService(draft, player, action);
+    case "ritual":
+      return beginRitual(draft, player, zone, action, action.ritual);
     case "jobAssign":
       return assignJob(draft, zone, action);
     case "sleepVote":

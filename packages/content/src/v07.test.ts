@@ -143,7 +143,9 @@ describe("v0.7 stage B content, Florabinding", () => {
       [{ item: "item.glass" }, "item.nectar_glass", 500],
       [{ item: "item.copper_ingot" }, "item.nectar_copper", 1000],
     ]);
-    const runes = content.recipes.filter((r) => r.station === "station.runic_table");
+    const runes = content.recipes.filter(
+      (r) => r.station === "station.runic_table" && r.outputs[0]?.item.startsWith("item.rune_"),
+    );
     expect(runes).toHaveLength(8);
     for (const rune of runes) expect(rune.nectar).toBe(5000);
     expect(items.get("item.tending_wand")?.use).toEqual({ kind: "wand" });
@@ -153,8 +155,8 @@ describe("v0.7 stage B content, Florabinding", () => {
     const magic = allTes.filter(
       (one) => one.tags.includes("magic_flower") || one.tags.includes("magic"),
     );
-    // With the cauldron and the press of stage C (5.4).
-    expect(magic.length).toBe(23);
+    // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5).
+    expect(magic.length).toBe(25);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");
@@ -197,8 +199,8 @@ describe("v0.7 stage B content, Florabinding", () => {
     expect(flora.length).toBeGreaterThan(40);
     for (const item of flora) expect(reach.unreachableItems, item.id).not.toContain(item.id);
     const chapter = content.quests.filter((q) => q.chapter === "florabinding");
-    // Ten of Florabinding, and six of Brewing so far (5.13).
-    expect(chapter).toHaveLength(16);
+    // Ten of Florabinding, six of Brewing, a ritual and the Verdant Conclave (5.13).
+    expect(chapter).toHaveLength(18);
     for (const quest of chapter) expect(reach.unreachableQuests, quest.id).not.toContain(quest.id);
     const juniper = content.villagers.find((one) => one.id === "villager.juniper");
     expect(juniper?.arrival).toEqual([{ flag: "bloom.3" }, { count: "nectar_made", atLeast: 1 }]);

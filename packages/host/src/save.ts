@@ -195,6 +195,10 @@ export interface WorldState extends WorldRest {
   readonly brewBook?: GameState["brewBook"];
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
+  /** Gentle Rain under way (v0.7, 5.5). */
+  readonly gentleRain?: GameState["gentleRain"];
+  /** The Rite of Seasons' areas (v0.7, 5.5). Missing: none. */
+  readonly seasonAreas?: GameState["seasonAreas"];
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -422,6 +426,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     ghosts,
     brewBook,
     eclipseDay,
+    gentleRain,
+    seasonAreas,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -495,6 +501,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     ...(ghosts?.length ? { ghosts } : {}),
     ...(brewBook ? { brewBook } : {}),
     ...(eclipseDay !== undefined ? { eclipseDay } : {}),
+    ...(gentleRain ? { gentleRain } : {}),
+    ...(seasonAreas?.length ? { seasonAreas } : {}),
   };
 }
 
@@ -561,6 +569,8 @@ export function worldStateOf(
     ...(game.ghosts?.length ? { ghosts: game.ghosts } : {}),
     ...(game.brewBook ? { brewBook: game.brewBook } : {}),
     ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),
+    ...(game.gentleRain ? { gentleRain: game.gentleRain } : {}),
+    ...(game.seasonAreas?.length ? { seasonAreas: game.seasonAreas } : {}),
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

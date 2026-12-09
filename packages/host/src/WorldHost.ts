@@ -682,6 +682,15 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
             },
           }
         : {}),
+      ...(entity.state.ritual
+        ? {
+            ritual: {
+              recipe: entity.state.ritual.recipe,
+              left: Math.ceil(Math.max(0, entity.state.ritual.left) / SIM_TICK_RATE),
+              paused: entity.state.ritual.paused,
+            },
+          }
+        : {}),
       ...(entity.state.bound
         ? { bound: { x: entity.state.bound.x, y: entity.state.bound.y, z: entity.state.bound.z } }
         : {}),
@@ -1763,6 +1772,19 @@ export class WorldHost {
             payload: { kind: "dish", data: { dish: event.dish, discovered: event.discovered } },
           });
           break;
+        case "rituals": {
+          const { x, y, z, list } = event;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "rituals",
+            payload: {
+              x,
+              y,
+              z,
+              list: list.map((one) => ({ ritual: one.ritual, lacks: [...one.lacks] })),
+            },
+          });
+          break;
+        }
         case "kitchen": {
           const { x, y, z, can } = event;
           this.send(this.sessionOf.get(event.profileId), {
@@ -2812,6 +2834,11 @@ export class WorldHost {
       case "service": {
         const { seq, ...rest } = message.payload;
         act({ type: "service", profileId, ...rest }, seq);
+        return;
+      }
+      case "ritual": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "ritual", profileId, ...rest }, seq);
         return;
       }
       case "jobAssign": {

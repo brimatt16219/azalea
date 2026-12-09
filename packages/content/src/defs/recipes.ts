@@ -19,6 +19,7 @@ import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
 import { florabindingRecipes, WILDFLOWER_NAMES } from "./florabinding";
 import { brewingRecipes } from "./brewing";
+import { ritualRecipes } from "./rituals";
 import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
@@ -921,6 +922,7 @@ export const recipes = [
   ...sailingRecipes,
   ...florabindingRecipes,
   ...brewingRecipes,
+  ...ritualRecipes,
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,

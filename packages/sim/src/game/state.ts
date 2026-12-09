@@ -82,6 +82,10 @@ export interface GameState {
   readonly brewBook?: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
+  /** The Rite of Gentle Rain under way: its day and the weather it covers (v0.7, 5.5). */
+  readonly gentleRain?: GentleRain;
+  /** The areas of the Rite of Seasons, where every season holds for crops (v0.7, 5.5). */
+  readonly seasonAreas?: readonly SeasonArea[];
 }
 
 /** How a reagent of a cloudy brew sat against the recipe it was nearest (call 10). */
@@ -100,6 +104,19 @@ export interface BrewHint {
   readonly slots: readonly string[];
   readonly marks: readonly BrewMark[];
   readonly stirs: "right" | "more" | "fewer";
+}
+
+export interface GentleRain {
+  readonly day: number;
+  readonly before: string;
+}
+
+export interface SeasonArea {
+  readonly zone: string;
+  readonly x: number;
+  readonly y: number;
+  readonly half: number;
+  readonly untilDay: number;
 }
 
 export interface BrewBook {
@@ -784,7 +801,9 @@ export type EventKind =
    */
   | "nectar"
   /** A cauldron's brew settles, 2 s after its last stir (v0.7, 6.4). */
-  | "brew";
+  | "brew"
+  /** A second of a ritual at its altar (v0.7, 6.6). */
+  | "rite";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1467,6 +1486,15 @@ export type GameAction =
     }
   /** Uses a villager's service (5.17). */
   | ({ readonly type: "service"; readonly profileId: string } & ServiceUse)
+  /** Begins a ritual at an altar (v0.7, 6.6). */
+  | {
+      readonly type: "ritual";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly ritual: string;
+    }
   /** Puts up the house kit in a slot, its origin on the ground cell aimed at (5.6). */
   | ({
       readonly type: "kitPlace";
@@ -2347,6 +2375,15 @@ export type GameEvent =
   /** The world's ghosts changed, or one was filled (v0.6, 6.7). */
   | { readonly type: "ghosts" }
   | { readonly type: "brewBook" }
+  /** The rituals of an altar and what each lacks, to whoever opened it or asked (v0.7, 6.6). */
+  | {
+      readonly type: "rituals";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly list: readonly { readonly ritual: string; readonly lacks: readonly string[] }[];
+    }
   /** A character's own blueprint list changed. */
   | { readonly type: "blueprints"; readonly profileId: string }
   /** A character's own pins changed. */

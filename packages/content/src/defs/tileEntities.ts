@@ -23,6 +23,7 @@ import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
 import { florabindingTileEntities, WILDFLOWER_NAMES } from "./florabinding";
 import { brewingTileEntities } from "./brewing";
+import { ritualTileEntities } from "./rituals";
 import { bigWorksTileEntities } from "./bigWorks";
 import { foundryPieces } from "./silentFoundry";
 import { sparkMachineTileEntities } from "./sparkMachines";
@@ -589,6 +590,7 @@ export const tileEntities = [
   ...islandCropEntities,
   ...florabindingTileEntities,
   ...brewingTileEntities,
+  ...ritualTileEntities,
   ...worksTileEntities,
   ...skyTileEntities,
   ...eddyTileEntities,

@@ -101,6 +101,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   kitPlace: { seq: 11, slot: 0, x: 4, y: 5, z: 8, rotation: 1 },
   projectPlace: { seq: 12, project: "project.town_hearth", x: 4, y: 4, z: 8, rotation: 0 },
   service: { seq: 13, service: "service.odette.temper", weaponSlot: 0 },
+  ritual: { seq: 14, x: 6, y: 4, z: 9, ritual: "recipe.ritual_verdant_conclave" },
   jobAssign: { seq: 14, villager: "villager.fern", kind: null },
   signWrite: { seq: 15, ...cell, lines: ["Welcome home!", "Mind the bees"] },
   signClear: { seq: 16, ...cell },
@@ -127,9 +128,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 83 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 84 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(83);
+    expect(types).toHaveLength(84);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -701,6 +702,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   chat: line,
   pong: { seq: 3 },
   reject: { seq: 2, reason: "too_far" },
+  rituals: {
+    x: 6,
+    y: 4,
+    z: 9,
+    list: [{ ritual: "recipe.ritual_blossoming", lacks: ["item.essence_solar", "nectar"] }],
+  },
   kitchen: {
     ...cell,
     can: [
@@ -1059,8 +1066,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 91", () => {
-  expect(PROTOCOL_VERSION).toBe(91);
+test("the protocol is at version 92", () => {
+  expect(PROTOCOL_VERSION).toBe(92);
 });
 
 describe("bindings (12)", () => {

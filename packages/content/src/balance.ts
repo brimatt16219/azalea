@@ -1602,6 +1602,21 @@ export const balance = {
     cloudyXp: 4,
   },
   /** The Essence Press (5.4): one flower to essences of its type, more with a mutation. */
+  ritual: {
+    /** Pedestals count within this many tiles of the altar, on its layer, up to `pedestals`. */
+    pedestalTiles: 3,
+    pedestals: 8,
+    /** The pool a ritual draws from: the nearest within this many tiles of the altar. */
+    poolTiles: 6,
+    xp: 20,
+    /** Rite of Blossoming: every crop and flower within this many tiles grows a stage. */
+    blossomTiles: 8,
+    /** Rite of Gentle Rain: rain at home until this hour. */
+    rainUntilHour: 18,
+    /** Rite of Seasons: a square this many tiles from the altar each way, for this many days. */
+    seasonsHalf: 4,
+    seasonsDays: 3,
+  },
   press: {
     sec: 6,
     essences: 2,

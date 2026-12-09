@@ -955,13 +955,29 @@ export const RecipeDefSchema = z
       .optional(),
     /** This many more of its first output when an input carries a mutation (the Essence Press). */
     mutated: count.optional(),
+    /**
+     * A ritual (v0.7, 5.5, D-253): its first input is the catalyst on the
+     * altar, the rest stand on the pedestals in any order, and `nectar` comes
+     * from the pool nearest the altar. It runs `timeSec` and leaves its
+     * outputs on the altar, or does its `effect`. `livingstone` asks for a
+     * 3 by 3 of livingstone under the altar and `livingPool` for the pool to
+     * be a living pool (the Verdant Conclave).
+     */
+    ritual: z
+      .strictObject({
+        effect: z.enum(["blossoming", "gentle_rain", "seasons"]).optional(),
+        livingstone: z.literal(true).optional(),
+        livingPool: z.literal(true).optional(),
+      })
+      .optional(),
   })
   .refine(
     (recipe) =>
       recipe.outputs.length > 0 ||
       (recipe.loot?.rolls.length ?? 0) > 0 ||
-      recipe.fluidOut !== undefined,
-    { message: "a recipe must give something: outputs, loot or a fluid" },
+      recipe.fluidOut !== undefined ||
+      recipe.ritual?.effect !== undefined,
+    { message: "a recipe must give something: outputs, loot, a fluid or a ritual's effect" },
   )
   .refine((recipe) => !recipe.quality || recipe.minigame !== undefined, {
     message: "only a minigame gives quality",
@@ -1347,6 +1363,14 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * the recipes of its station, or `cloudy` when none matches.
    */
   z.strictObject({ kind: z.literal("cauldron"), station: StationIdSchema, cloudy: ItemIdSchema }),
+  /**
+   * A ritual altar (v0.7, 5.5, D-253): one slot for the catalyst and what a
+   * ritual makes, and the rituals of its station, worked with the pedestals
+   * within `ritual.pedestalTiles` on its layer.
+   */
+  z.strictObject({ kind: z.literal("altar"), station: StationIdSchema }),
+  /** A pedestal of a ritual circle: one slot, read by the altars near it. */
+  z.strictObject({ kind: z.literal("pedestal") }),
   /**
    * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
    * used on it waits there, and up to `riders` board it for a voyage.
@@ -1795,6 +1819,7 @@ export const COUNTER_KINDS = [
   "daisy_harvests",
   /** A cauldron brew that matched, by recipe; a cloudy one; one that followed a hint (v0.7, 6.4). */
   "brewed",
+  "rituals",
   "cloudy",
   "hint_brewed",
   /** An elixir drunk, by item; a splash tonic thrown; the Eclipse Tonic drunk (v0.7, 5.4). */
