@@ -321,6 +321,15 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (kind === "earned") return earning();
       if (kind === "entered" && of !== undefined) return enterable.has(of);
       if (kind === "soothed" && of !== undefined) return soothable.has(of);
+      if (kind === "freed" && of !== undefined) return flags.has(`freed.${of}`);
+      // A dungeon's map is found by opening the chest that holds it (D-171).
+      if (kind === "mapFound" && of !== undefined) {
+        const map = input.dungeons?.find((d) => d.id === of);
+        return (
+          (map?.floors.some((f) => f.rooms.some((r) => enterable.has(r.room))) ?? false) &&
+          [...haveItems].some((id) => itemsById.get(id)?.tags.includes("map"))
+        );
+      }
       // An island's camps, landmarks and relics need its map reached (5.6).
       if (kind === "camp" && of !== undefined) return enterable.has(of) && soothable.size > 0;
       if ((kind === "landmark" || kind === "relic") && of !== undefined) {
@@ -649,6 +658,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     for (const dungeon of input.dungeons ?? []) {
       if (!dungeon.docksAfter.every((quest) => doneQuests.has(quest))) continue;
       if (!sails && input.islands?.some((one) => one.dungeon === dungeon.id)) continue;
+      // An island a villager opens is found once they can live on the island (D-224).
+      const opener = input.islands?.find((one) => one.dungeon === dungeon.id)?.opens;
+      if (opener && !arriving().some((villager) => villager.id === opener)) continue;
       const placed = new Set(dungeon.floors.flatMap((floor) => floor.rooms.map((r) => r.room)));
       for (const room of input.rooms ?? []) {
         if (!placed.has(room.id)) continue;

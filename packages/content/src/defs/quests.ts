@@ -1910,6 +1910,91 @@ export const quests = [
       ],
     }),
   ),
+  // The Silent Foundry chapter (v0.6, 5.11), Atlas's survey style: the Tender's works, explored.
+  defineQuest(
+    canopy("foundry", "the_silent_works", {
+      objectives: [{ count: "landmark:island.silent_foundry", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "works_landmarks", {
+      needs: ["the_silent_works"],
+      objectives: [{ count: "landmark:island.silent_foundry", atLeast: 4 }],
+      items: { "item.tenders_brass": 2 },
+      icon: "te.transformer@socket_on",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "works_camps", {
+      needs: ["the_silent_works"],
+      objectives: [
+        { count: "camp:room.works_moth_camp", atLeast: 1 },
+        { count: "camp:room.works_foreman_camp", atLeast: 1 },
+        { count: "camp:room.works_heap_camp", atLeast: 1 },
+      ],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.gale_cutlass@wrench",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "works_relics", {
+      needs: ["works_landmarks"],
+      objectives: [{ count: "relic:island.silent_foundry", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.copper_gear@first",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "into_the_halls", {
+      needs: ["the_silent_works"],
+      objectives: [{ count: "entered:room.asm_stairs", atLeast: 1 }],
+      items: { "item.copper_cable": 8 },
+      icon: "te.burrow_stairs",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "the_belt_wyrm", {
+      needs: ["into_the_halls"],
+      objectives: [{ count: "soothed:creature.belt_wyrm", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.seed_sling@glove",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "works_mapped", {
+      needs: ["into_the_halls"],
+      objectives: [{ count: "mapFound:dungeon.foundry_works", atLeast: 1 }],
+      items: { "item.oil_shale": 4 },
+      icon: "item.burrow_map@works",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "the_gallery", {
+      needs: ["the_belt_wyrm"],
+      objectives: [{ count: "entered:room.gal_landing", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.lightning_rod.idle@pylon",
+    }),
+  ),
+  defineQuest(
+    canopy("foundry", "nell_wakes", {
+      needs: ["the_gallery"],
+      objectives: [{ count: "freed:villager.nell", atLeast: 1 }],
+      items: { "item.tenders_brass": 3 },
+      icon: "te.root_lift",
+    }),
+  ),
+  // The chapter's last quest: the Overseer soothed, and its Cog for the Storm Heart (5.11).
+  defineQuest(
+    canopy("foundry", "the_overseer", {
+      needs: ["the_gallery"],
+      objectives: [{ count: "soothed:creature.overseer", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.great_puffbun_trophy@overseer",
+    }),
+  ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
   defineQuest(
     canopy("logistics", "duct_work", {

@@ -519,8 +519,8 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 13 | | Blueprints | Save, ghosts, codes, the `blueprints` table | 287, 288 |
 | 14 | | Client | The schedule screen, station signs, riding villagers, the blueprint tool and ghosts | |
 | 15 | F Big works | Content and sim | The Steam Turbine and the Storm Engine, the Spark chapter's end | 289, 290 |
-| 16 | G the Silent Foundry | Island | Its surface, landmarks, camps, champions, resources, the Foundry chapter | 295 for the surface |
-| 17 | | Dungeon | The three floors, the new pieces, the Belt Wyrm, the Charge Glove, Nell, the Overseer, weapons and accessories. Built as 17a the pieces and their rules, then 17b the dungeon (D-224) | 291 to 294, 295 |
+| 16 | G the Silent Foundry | Island | Its surface, landmarks, camps, champions, resources, the Foundry chapter. Built with 17b in one PR (D-225) | 295 for the surface |
+| 17 | | Dungeon | The three floors, the new pieces, the Belt Wyrm, the Charge Glove, Nell, the Overseer, weapons and accessories. Built as 17a the pieces and their rules, then 17b the dungeon with the surface of row 16 (D-224, D-225) | 291 to 294, 295 |
 | 18 | | Client | The Foundry's pieces and the Overseer on screen | |
 | 19 | | Capstones | The Logistics chapter's capstone, the Spark weapons | 296 |
 | 20 | Wrap-up | | Load checks, the solo run from the third petal, balance pass, changelog | 297, section 14 |

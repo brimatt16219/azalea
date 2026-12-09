@@ -13,7 +13,7 @@ import { gameLookups } from "./lookups";
 import { blockAt } from "../world/grid";
 import { buildIslandZone, islandCompletion } from "./sky";
 import { Draft } from "./draft";
-import type { GameState, ZoneState } from "./state";
+import type { GameState, Villager, ZoneState } from "./state";
 import { VILLAGER_MOOD } from "./villagers";
 
 /**
@@ -315,6 +315,28 @@ describe("the sky-boat (test 229)", () => {
       flags: { ...world.state.flags, "charted.region.shallows": true },
     };
     expect(world.act("ada", sail({ kind: "island", id: SHALLOW.island.id }))).toBeUndefined();
+  });
+
+  test("an island a villager opens is off the chart until they live here (D-224)", () => {
+    const volt = "villager.volt";
+    const gated = { ...HOLLOW.island, opens: volt } as IslandDef;
+    const world = docked({
+      content: { ...CONTENT, islands: [gated, ...ISLES.slice(1).map((one) => one.island)] },
+    });
+    world.act("ada", board(DOCK));
+    expect(world.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBe("not_discovered");
+    const villager: Villager = {
+      arrivedOnDay: 1,
+      home: null,
+      pos: { x: 2.5, y: 2.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    world.state = { ...world.state, villagers: { ...world.state.villagers, [volt]: villager } };
+    expect(world.act("ada", sail({ kind: "island", id: HOLLOW.island.id }))).toBeUndefined();
   });
 
   test("reading a chart sets its flag once", () => {

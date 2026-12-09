@@ -1077,10 +1077,12 @@ export const balance = {
     solarHours: [7, 19] as readonly [number, number],
     solarRegion: { region: "region.trade_winds", mul: 1.25 },
     /** Seconds a stirling burns one of each fuel; anything else with the fuel tag burns `burnSec`. */
-    burn: { "item.ember_coal": 40, "item.charcoal": 30, "item.heartwood_log": 10 } as Record<
-      string,
-      number
-    >,
+    burn: {
+      "item.oil_shale": 60,
+      "item.ember_coal": 40,
+      "item.charcoal": 30,
+      "item.heartwood_log": 10,
+    } as Record<string, number>,
     burnSec: 20,
     /** SP a second each tier of cable or wire carries (call 14). */
     tierCap: [256, 1024, 4096],

@@ -136,6 +136,12 @@ export function cannotSail(draft: Draft, from: Destination, to: Destination): Ou
   if (to.kind === "island" && !draft.islands[to.id] && !charted(draft, there)) {
     return "not_discovered";
   }
+  // An island a villager opens is not on the chart until they live here (D-224);
+  // the flag `opened.<island>` opens it too (a dev preset).
+  const opens = to.kind === "island" ? draft.lookups.island(to.id)?.opens : undefined;
+  if (opens && !draft.villagers[opens] && !draft.flags[`opened.${to.id}`]) {
+    return "not_discovered";
+  }
   return undefined;
 }
 

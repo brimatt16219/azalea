@@ -648,6 +648,8 @@ export const StatIdSchema = z.enum([
   "resist.poisoned",
   "resist.slowed",
   "resist.chilled",
+  /** v0.6 (5.8): the insulated gloves keep a shock off. */
+  "resist.shocked",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
   /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
@@ -1783,6 +1785,10 @@ export const COUNTER_KINDS = [
   "relic",
   /** A camp soothed clear, by room. */
   "camp",
+  /** A dungeon's map found by the group, by dungeon (D-171). */
+  "mapFound",
+  /** A trapped villager freed, by villager (D-152). */
+  "freed",
   // v0.5 stage F (5.13, D-195): what an auto-sieve made with nobody within 16 tiles, by machine.
   "unattended_sieved",
 ] as const;
@@ -3103,6 +3109,8 @@ export const IslandDefSchema = z.strictObject({
   /** Where it sits on the chart, 0 to 1 across and down. */
   chart: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
   dungeon: DungeonIdSchema,
+  /** A villager who must live on the island before a boat can find it (the Silent Foundry, D-224). */
+  opens: VillagerIdSchema.optional(),
   /** The columns anyone may build on, corner to corner inclusive (call 27). */
   outpost: z.strictObject({ from: z.tuple([cell, cell]), to: z.tuple([cell, cell]) }),
   /**

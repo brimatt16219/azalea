@@ -69,6 +69,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // v0.6 Spark (5.1).
       "villager.volt",
       "villager.cog",
+      // Rescued from the Overseer's Gallery (5.8).
+      "villager.nell",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
