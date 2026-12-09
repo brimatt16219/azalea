@@ -1,7 +1,17 @@
-import type { ClientMessage } from "@azalea/protocol";
+import {
+  PROTOCOL_VERSION,
+  type BugCategory,
+  type BugReportRequest,
+  type ClientMessage,
+} from "@azalea/protocol";
 import { blockAt, cellKey } from "@azalea/sim";
 import { useStore } from "zustand";
+import { errorLog } from "./bugReports/consoleErrors";
+import { collectContext } from "./bugReports/context";
+import { createBugQueue, type SendOutcome } from "./bugReports/queue";
 import { gameBus } from "./bus";
+import { lastSentryEventId } from "./monitoring";
+import { shell } from "./platform/shell";
 import { readConfig } from "./config";
 import { createApi } from "./net/api";
 import { createSupabaseAuth } from "./net/auth";
@@ -46,6 +56,90 @@ const lobbyStore = createLobbyStore({
     seedOf: (worldId) => localSeedOf(localKv, worldId),
   }),
 });
+
+/**
+ * Bug reports (issue 241, D-300). Reports that cannot go now (offline, signed
+ * out in an offline world, the server down) wait in their own IndexedDB and
+ * go at start, when the device comes back online, and on sign-in.
+ */
+const bugQueue = createBugQueue({
+  kv: openIdbKv("azalea-bugs"),
+  send: (report) => api.sendBugReport(report),
+});
+void bugQueue.flush().catch(() => undefined);
+globalThis.addEventListener?.("online", () => void bugQueue.flush().catch(() => undefined));
+sessionStore.subscribe(({ me }, before) => {
+  if (me && !before.me) void bugQueue.flush().catch(() => undefined);
+});
+
+declare const __RELEASE__: string | undefined;
+const RELEASE = typeof __RELEASE__ === "string" ? __RELEASE__ : "dev";
+
+/** A bug report with its context gathered now. `world` is the world it was written in, if any. */
+export async function sendBugReport(
+  text: string,
+  category: BugCategory,
+  world: { id: string; local: boolean } | null,
+  screenshot: string | null,
+): Promise<SendOutcome> {
+  const link = worldViewStore.getState().link;
+  const snapshot = world ? link?.snapshot() : null;
+  const self = snapshot?.players.find((player) => player.sessionId === link?.sessionId);
+  const context = collectContext({
+    release: RELEASE,
+    protocolVersion: PROTOCOL_VERSION,
+    platform: shell,
+    userAgent: globalThis.navigator?.userAgent,
+    screen: {
+      width: globalThis.innerWidth ?? 0,
+      height: globalThis.innerHeight ?? 0,
+      ratio: globalThis.devicePixelRatio ?? 1,
+    },
+    device: play().device,
+    world: world
+      ? {
+          ...world,
+          zoneId: link?.mirror.zoneId,
+          position: self ? { x: self.x, y: self.y } : null,
+          day: snapshot?.sky.day,
+          // The sky counts from 6:00. A report says the time of day.
+          minute: snapshot ? (360 + snapshot.sky.minute) % 1440 : undefined,
+        }
+      : undefined,
+    errors: errorLog.recent(),
+    sentryEventId: lastSentryEventId(),
+    now: new Date(),
+  });
+  const report: BugReportRequest = {
+    text: text.trim(),
+    category,
+    context,
+    ...(screenshot ? { screenshot } : {}),
+  };
+  return bugQueue.submit(report).catch((): SendOutcome => "failed");
+}
+
+/** How many reports wait on this device. */
+export function pendingBugReports(): Promise<number> {
+  return bugQueue.pending().catch(() => 0);
+}
+
+/** The world as it is now, as a bug report's screenshot, or null when there is none. */
+export function captureBugShot(): Promise<string | null> {
+  if (!worldViewStore.getState().link) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      stop();
+      resolve(null);
+    }, 3000);
+    const stop = gameBus.on("world:bugShot", ({ png }) => {
+      clearTimeout(timer);
+      stop();
+      resolve(png);
+    });
+    gameBus.emit("ui:bugShot", {});
+  });
+}
 
 /** What the UI asks the game layer to draw. The game layer listens to it in main.tsx. */
 export const worldViewStore = createWorldViewStore();

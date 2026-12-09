@@ -1,4 +1,5 @@
 import {
+  BugReportResponseSchema,
   CreateInviteResponseSchema,
   CreateWorldResponseSchema,
   HttpErrorSchema,
@@ -6,6 +7,7 @@ import {
   MeResponseSchema,
   RedeemInviteResponseSchema,
   WorldListResponseSchema,
+  type BugReportRequest,
   type HttpErrorCode,
   type MeResponse,
   type UploadWorldRequest,
@@ -28,6 +30,8 @@ export interface Api {
   joinToken(worldId: string): Promise<ApiResult<{ token: string }>>;
   /** Sends an offline world up to become an online one (call 46). */
   uploadWorld(request: UploadWorldRequest): Promise<ApiResult<WorldSummary>>;
+  /** Sends a bug report (issue 241, D-300). */
+  sendBugReport(report: BugReportRequest): Promise<ApiResult<{ id: string }>>;
 }
 
 /** A body gzipped when the browser can, since an uploaded world is large. */
@@ -117,5 +121,6 @@ export function createApi(options: ApiOptions): Api {
         await call("POST", "/worlds/upload", CreateWorldResponseSchema, request, true),
         (d) => d.world,
       ),
+    sendBugReport: (report) => call("POST", "/bug-reports", BugReportResponseSchema, report),
   };
 }

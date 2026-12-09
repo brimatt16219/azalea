@@ -55,7 +55,7 @@ export function nextFocusIndex(current: number, count: number, direction: PadDir
 }
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /**
  * Starts polling gamepads. Returns a function that stops it. `paused` is

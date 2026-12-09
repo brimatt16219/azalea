@@ -71,6 +71,7 @@ pnpm fx:bake [path]   # bake pixelfx set pieces to sprites (by hand, needs a pix
 pnpm build
 pnpm smoke            # two-browser smoke test against a local stack
 pnpm load             # 8 bots on one host for 10 game minutes, tick budget checked
+pnpm bugs:issue <id>  # copy one in-game bug report to a GitHub issue, private details left out (D-300)
 ```
 
 ## Style

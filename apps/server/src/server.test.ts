@@ -21,6 +21,7 @@ import type { Room as ClientRoom } from "@colyseus/sdk";
 import { type ColyseusTestServer, boot } from "@colyseus/testing";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { createAccessTokenVerifier } from "./auth/accessToken";
+import { MemoryBugReportStore } from "./bugReports/store";
 import { JOIN_TOKEN_TTL_SEC, createJoinTokens } from "./auth/joinToken";
 import { createGameServer } from "./createServer";
 import { silentLogger } from "./log";
@@ -35,6 +36,7 @@ const ORIGIN = "https://azalea.test";
 let colyseus: ColyseusTestServer;
 let auth: Awaited<ReturnType<typeof createTestAuth>>;
 let repo: MemoryRepository;
+let bugReports: MemoryBugReportStore;
 /** Added to the real clock, so a test can make time pass. */
 let clockSkewMs = 0;
 const nowMs = () => Date.now() + clockSkewMs;
@@ -145,6 +147,9 @@ async function until(check: () => boolean, what: string): Promise<void> {
   throw new Error(`timed out waiting for ${what}`);
 }
 
+/** The eight bytes every PNG starts with. */
+const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
 function expectError(reply: Reply, status: number, code: HttpErrorCode): void {
   expect(reply.status).toBe(status);
   expect(reply.body).toEqual({ error: code });
@@ -153,8 +158,10 @@ function expectError(reply: Reply, status: number, code: HttpErrorCode): void {
 beforeAll(async () => {
   auth = await createTestAuth();
   repo = new MemoryRepository(nowMs);
+  bugReports = new MemoryBugReportStore(nowMs);
   const server = createGameServer({
     repo,
+    bugReports,
     verifyAccessToken: createAccessTokenVerifier({ issuer: TEST_ISSUER, keys: auth.keys }),
     joinTokens: createJoinTokens(new Uint8Array(32).fill(3), nowMs),
     clientOrigins: [ORIGIN],
@@ -368,6 +375,92 @@ describe("http", () => {
     expect(limited.length).toBeGreaterThan(0);
     expect(limited[0]?.body).toEqual({ error: "rate_limited" });
     expect(replies.filter((reply) => reply.status === 200).length).toBeGreaterThanOrEqual(30);
+  });
+
+  test("a guest sends a bug report with a screenshot, kept with its context", async () => {
+    const gil = await player("Gil");
+    const png = Buffer.concat([PNG_HEAD, Buffer.alloc(64, 7)]);
+    const reply = await call("POST", "/bug-reports", gil, {
+      text: "  The chest will not open  ",
+      category: "controls",
+      context: { device: "gamepad", worldId: "w-1", zoneId: "home", day: 4, minute: 600 },
+      screenshot: png.toString("base64"),
+    });
+    expect(reply.status).toBe(200);
+    const id = reply.body["id"] as string;
+    const saved = bugReports.reports.get(id);
+    expect(saved).toMatchObject({
+      accountId: gil.profileId,
+      text: "The chest will not open",
+      category: "controls",
+      context: { device: "gamepad", zoneId: "home", day: 4 },
+      screenshotPath: `${id}.png`,
+      githubIssueUrl: null,
+    });
+    expect(bugReports.screenshots.get(`${id}.png`)).toEqual(new Uint8Array(png));
+    // Nothing but the account id says who sent it.
+    expect(JSON.stringify(saved)).not.toContain("Gil");
+  });
+
+  test("a bug report is checked before it is kept", async () => {
+    const gil = await player("Gil");
+    const good = { text: "Oops", category: "other", context: {} };
+    expectError(await call("POST", "/bug-reports", undefined, good), 401, "unauthorized");
+    for (const bad of [
+      { ...good, text: "   " },
+      { ...good, text: "a".repeat(2001) },
+      { ...good, category: "spam" },
+      { ...good, context: { email: "gil@example.test" } },
+      { ...good, accountId: crypto.randomUUID() },
+      { ...good, screenshot: Buffer.from("not a png at all").toString("base64") },
+      { ...good, screenshot: "data:image/png;base64,AAAA" },
+      {
+        ...good,
+        screenshot: Buffer.concat([PNG_HEAD, Buffer.alloc(1_500_001)]).toString("base64"),
+      },
+    ]) {
+      expectError(await call("POST", "/bug-reports", gil, bad), 400, "bad_request");
+    }
+    expect([...bugReports.reports.values()].filter((r) => r.accountId === gil.profileId)).toEqual(
+      [],
+    );
+  });
+
+  test("a sixth bug report in an hour is refused kindly, and the hour passes", async () => {
+    const gil = await player("Gil");
+    const send = () =>
+      call("POST", "/bug-reports", gil, { text: "Again", category: "quest", context: {} });
+    for (let i = 0; i < 5; i++) expect((await send()).status).toBe(200);
+    expectError(await send(), 429, "too_many_reports");
+    // Another player is not held up by Gil's reports.
+    const hal = await player("Hal");
+    expect(
+      (await call("POST", "/bug-reports", hal, { text: "Hi", category: "other", context: {} }))
+        .status,
+    ).toBe(200);
+    clockSkewMs = 60 * 60 * 1000;
+    expect((await send()).status).toBe(200);
+  });
+
+  test("old bug reports and their screenshots are cleaned up", async () => {
+    const gil = await player("Gil");
+    const png = Buffer.concat([PNG_HEAD, Buffer.alloc(8)]).toString("base64");
+    const old = await call("POST", "/bug-reports", gil, {
+      text: "Old",
+      category: "other",
+      context: {},
+      screenshot: png,
+    });
+    clockSkewMs = 181 * 24 * 60 * 60 * 1000;
+    const fresh = await call("POST", "/bug-reports", gil, {
+      text: "New",
+      category: "other",
+      context: {},
+    });
+    expect(await bugReports.cleanup(balance.bugReports.keepDays)).toBeGreaterThanOrEqual(1);
+    expect(bugReports.reports.has(old.body["id"] as string)).toBe(false);
+    expect(bugReports.screenshots.has(`${String(old.body["id"])}.png`)).toBe(false);
+    expect(bugReports.reports.has(fresh.body["id"] as string)).toBe(true);
   });
 
   test("only the game's own site may call from a browser", async () => {

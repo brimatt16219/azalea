@@ -1,7 +1,8 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { balance } from "@azalea/content";
 import { TokenBucket } from "@azalea/host";
 import {
+  BugReportRequestSchema,
   CreateWorldRequestSchema,
   type HttpErrorCode,
   InviteCodeSchema,
@@ -18,6 +19,7 @@ import express, {
 import { z } from "zod";
 import type { AccessTokenVerifier, Identity } from "../auth/accessToken";
 import { JOIN_TOKEN_TTL_SEC, type JoinTokens } from "../auth/joinToken";
+import type { BugReportStore } from "../bugReports/store";
 import type { Logger } from "../log";
 import type { WorldRepository } from "../worlds/repository";
 import { uploadDelta } from "../worlds/worldRows";
@@ -40,11 +42,14 @@ const STATUS: Record<HttpErrorCode, number> = {
   invite_invalid: 404,
   invite_expired: 410,
   world_full: 409,
+  too_many_reports: 429,
   server_error: 500,
 };
 
 export interface HttpDeps {
   repo: WorldRepository;
+  /** Bug reports and their screenshots (issue 241, D-300). */
+  bugReports: BugReportStore;
   verifyAccessToken: AccessTokenVerifier;
   joinTokens: JoinTokens;
   clientOrigins: string[];
@@ -66,6 +71,18 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new HttpError("bad_request");
   return result.data;
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** The PNG a report's base64 screenshot holds. A bad request when it is not one or is too big. */
+function screenshotBytes(base64: string): Uint8Array {
+  const bytes = Buffer.from(base64, "base64");
+  const isPng = PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
+  if (!isPng || bytes.length > balance.bugReports.screenshotMaxBytes) {
+    throw new HttpError("bad_request");
+  }
+  return new Uint8Array(bytes);
 }
 
 function newInviteCode(): string {
@@ -92,6 +109,20 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
       if (buckets.size >= MAX_TRACKED_CALLERS) buckets.clear();
       bucket = new TokenBucket(HTTP_BURST, HTTP_REFILL_PER_SEC, now);
       buckets.set(key, bucket);
+    }
+    return bucket.tryTake(now);
+  };
+
+  // Bug reports have an allowance of their own per account (D-300): a few an hour.
+  const reportBuckets = new Map<string, TokenBucket>();
+  const allowReport = (profileId: string): boolean => {
+    const now = deps.nowMs();
+    let bucket = reportBuckets.get(profileId);
+    if (!bucket) {
+      if (reportBuckets.size >= MAX_TRACKED_CALLERS) reportBuckets.clear();
+      const { perHour } = balance.bugReports;
+      bucket = new TokenBucket(perHour, perHour / 3600, now);
+      reportBuckets.set(profileId, bucket);
     }
     return bucket.tryTake(now);
   };
@@ -152,6 +183,8 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
   api.use(cors);
   // An uploaded world is the only large body (call 46): sent gzipped, read whole here.
   api.use("/worlds/upload", express.json({ limit: "32mb" }));
+  // A bug report may carry a screenshot of up to 1.5 MB, sent as base64.
+  api.use("/bug-reports", express.json({ limit: "2.5mb" }));
   api.use(express.json({ limit: "4kb" }));
 
   api.get("/health", (_req, res) => {
@@ -273,6 +306,32 @@ export function mountHttp(app: Application, deps: HttpDeps): void {
         isGuest: who.isGuest,
       });
       return { token, expiresInSec: JOIN_TOKEN_TTL_SEC };
+    }),
+  );
+
+  api.post(
+    "/bug-reports",
+    authed(async (who, req) => {
+      const body = parse(BugReportRequestSchema, req.body);
+      const png = body.screenshot === undefined ? null : screenshotBytes(body.screenshot);
+      await requireProfile(who);
+      // Counted after the checks, so a malformed report does not use up the hour.
+      if (!allowReport(who.profileId)) throw new HttpError("too_many_reports");
+      const id = randomUUID();
+      const path = png ? await deps.bugReports.saveScreenshot(id, png) : null;
+      // Kept as written: the word filter does not run on reports (D-300).
+      await deps.bugReports.insert(
+        {
+          id,
+          accountId: who.profileId,
+          text: body.text,
+          category: body.category,
+          context: body.context,
+        },
+        path,
+      );
+      log.info("bug_reported", { reportId: id, category: body.category, screenshot: !!path });
+      return { id };
     }),
   );
 
