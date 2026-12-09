@@ -120,6 +120,10 @@ export interface GameEvents extends Record<string, unknown> {
   "ui:photoTake": { filter: PhotoFilter; frame: PhotoFrame };
   /** The photo taken, as a PNG data URL, and the file name to save it as. */
   "world:photo": { url: string; name: string };
+  /** Capture the world as it is now for a bug report (issue 241): the canvas only, no HUD. */
+  "ui:bugShot": Record<string, never>;
+  /** That capture as base64 PNG (no data URL prefix), or null when it could not be made small enough. */
+  "world:bugShot": { png: string | null };
   /** The new spot of a project's site being moved by Linden's service (5.17). */
   "world:moveSite": { cell: Cell; rotation: number };
   /** Dev builds only: play a baked effect at a cell, so it can be looked at (11.3). */

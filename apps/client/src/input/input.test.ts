@@ -108,3 +108,82 @@ describe("reading a gamepad in the world (12)", () => {
     expect(padPress(remapped, 8, false)).toEqual({ type: "openBag" });
   });
 });
+
+describe("the key that opens a screen closes it (issue #248)", () => {
+  const keyboard = async () => {
+    vi.stubGlobal("HTMLElement", function HTMLElement() {});
+    const { startKeyboardMouse } = await import("./keyboard");
+    const hub = createInputHub();
+    const target = new EventTarget();
+    startKeyboardMouse(
+      hub,
+      target as unknown as Window,
+      new EventTarget() as unknown as HTMLElement,
+    );
+    const key = (code: string) =>
+      target.dispatchEvent(
+        Object.assign(new Event("keydown", { cancelable: true }), {
+          code,
+          key: code,
+          repeat: false,
+          ctrlKey: false,
+          metaKey: false,
+          altKey: false,
+          shiftKey: false,
+        }),
+      );
+    return { hub, key };
+  };
+
+  test("with a screen open, only what opens a screen reaches the toggle listener", () => {
+    const hub = createInputHub();
+    const toggled = vi.fn<(action: InputAction) => void>();
+    const heard = vi.fn<(action: InputAction) => void>();
+    hub.onToggle(toggled);
+    hub.onAction(heard);
+    hub.press("keyboard", { type: "openBag" });
+    hub.press("keyboard", { type: "menu" });
+    hub.press("keyboard", { type: "openAlmanac" });
+    hub.press("keyboard", { type: "secondary" });
+    expect(toggled.mock.calls.map(([action]) => action.type)).toEqual([
+      "openBag",
+      "menu",
+      "openAlmanac",
+    ]);
+    expect(heard).not.toHaveBeenCalled();
+    // In the world they open things as before, and the toggle listener hears nothing.
+    hub.setEnabled(true);
+    hub.press("keyboard", { type: "openBag" });
+    expect(heard).toHaveBeenCalledExactlyOnceWith({ type: "openBag" });
+    expect(toggled).toHaveBeenCalledTimes(3);
+  });
+
+  test("Tab and J toggle on a keyboard, Escape is left to the screen, and other keys rest", async () => {
+    const { hub, key } = await keyboard();
+    const toggled = vi.fn<(action: InputAction) => void>();
+    hub.onToggle(toggled);
+    key("Tab");
+    key("KeyI");
+    key("Escape");
+    key("KeyJ");
+    key("KeyW");
+    key("KeyE");
+    expect(toggled.mock.calls.map(([action]) => action.type)).toEqual([
+      "openBag",
+      "openBag",
+      "openAlmanac",
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  test("a remapped bag key toggles, and the old one no longer does", async () => {
+    const { hub, key } = await keyboard();
+    hub.setBindings({ "key.openBag": "KeyK" });
+    const toggled = vi.fn<(action: InputAction) => void>();
+    hub.onToggle(toggled);
+    key("Tab");
+    key("KeyK");
+    expect(toggled).toHaveBeenCalledExactlyOnceWith({ type: "openBag" });
+    vi.unstubAllGlobals();
+  });
+});

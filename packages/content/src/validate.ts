@@ -1515,6 +1515,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkString(`${path}.text`, one.text);
     if (!seasonIds.has(one.season)) report("dangling_ref", `${path}.season`, "is not a season");
     if (one.from >= one.to) report("schema", `${path}.to`, "must be after from");
+    if (one.day > balance.time.daysPerSeason) {
+      report("schema", `${path}.day`, `a season has ${balance.time.daysPerSeason} days`);
+    }
     one.stalls.forEach((id, i) => {
       const at = villagers.find((v) => v.id === id);
       if (!at) report("dangling_ref", `${path}.stalls[${i}]`, `"${id}" is not a villager`);
@@ -1564,6 +1567,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (one.weather && !weatherIds.has(one.weather)) {
       report("dangling_ref", `${path}.weather`, "is not a weather");
     }
+    one.days.forEach((day, i) => {
+      if (day > balance.time.daysPerSeason) {
+        report("schema", `${path}.days[${i}]`, `a season has ${balance.time.daysPerSeason} days`);
+      }
+    });
     const stock = recipes.filter((r) => r.station === one.station).length;
     if (stock < one.stock) report("schema", `${path}.stock`, `has only ${stock} trades`);
   }

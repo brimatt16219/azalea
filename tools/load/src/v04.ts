@@ -13,7 +13,7 @@ import {
   type TileEntity,
   type Villager,
 } from "@azalea/sim";
-import { World, house, tickOfDayAt, type House } from "@azalea/sim/testing";
+import { World, festivalDay, house, tickOfDayAt, type House } from "@azalea/sim/testing";
 
 /**
  * The timed checks of the v0.4 spec (14) beside the load run: a villager
@@ -309,7 +309,8 @@ function festivalWorld(): { world: World; players: string[] } {
     blooms: 1,
     flags: { "bloom.1": true },
     villagers,
-    clock: { day: 6, tickOfDay: DAY - 1 },
+    // The evening before Sprout Day.
+    clock: { day: festivalDay("festival.sprout_day") - 1, tickOfDay: DAY - 1 },
   };
   players.forEach((id, i) => world.join(id, -7.5 + i * 2, 8.5));
   // The morning of Sprout Day, then just before the hunt at 12:00.

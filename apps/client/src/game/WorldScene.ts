@@ -23,6 +23,7 @@ import {
   setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
+import { encodeShot } from "../bugReports/screenshot";
 import { gameBus, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
@@ -57,7 +58,7 @@ import {
   orbitSpots,
   shotFlightMs,
   slashLook,
-  summonPulse,
+  turretRecoil,
   swingKind,
   weaponPose,
 } from "./fightLooks";
@@ -123,8 +124,10 @@ import {
   characterPose,
   type CharacterLook,
   effectFrame,
+  firstFrame,
   frameAt,
   lastFrame,
+  loopFrame,
   spriteOrigin,
   tileEntityLook,
 } from "./looks";
@@ -248,7 +251,8 @@ const PHOTO_PAN_SPEED = 6;
 const PHOTO_PAN_TILES = 14;
 /** How fast a sling's seed flies, in tiles a second: quick, but there to be seen. */
 const SEED_SPEED = 24;
-const SEED_SPRITE = "fx.drift_seed";
+/** What a sling throws when its item names nothing of its own (issue #245). */
+const SEED_SPRITE = "fx.sling_seed";
 
 interface Strip {
   blitter: Phaser.GameObjects.Blitter;
@@ -350,6 +354,14 @@ interface EffectView {
     tx: number;
     ty: number;
     flightMs: number;
+    /**
+     * Where it flies over, in tiles: each frame it takes the height and the
+     * drawing order of the ground under it (issue #246), so walls, roofs and
+     * canopies in front of it cover it.
+     */
+    over: { x: number; y: number; tx: number; ty: number };
+    /** Goes round its frames while it flies, unless less motion is asked for (issue #245). */
+    spin?: boolean;
     /** What shows where it lands: a puff for a seed, a spark for a weapon's shot. */
     lands?: string;
     /** The landing's place in the drawing order, when it has one. */
@@ -370,6 +382,8 @@ const STATUS_UP_PX = 18;
 const STATUS_DRIFT_MS = 900;
 const STATUS_DRIFT_LIFE_MS = 700;
 const SUMMON = "fx.turret_flower";
+/** What a summon shoots when its attack names nothing (issue #242). */
+const POLLEN = "fx.pollen";
 const ORBIT = "fx.orbit_leaf";
 const SHIELD = "fx.shield_ring";
 
@@ -498,6 +512,8 @@ export class WorldScene extends Phaser.Scene {
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
   private effects: EffectView[] = [];
+  /** Summons standing now, so a hit from one opens it up (issue #242). */
+  private summons: { x: number; y: number; shot: string; firedMs: number; untilMs: number }[] = [];
   /** When the last puff of our roll's dust was made. */
   private lastRollPuffMs = -1e9;
   /** When the sprinklers were last asked whether it is their moment to spray. */
@@ -853,6 +869,14 @@ export class WorldScene extends Phaser.Scene {
         this.photoAt = { px: midPoint.x, py: midPoint.y };
       }),
       this.listen("ui:photoTake", ({ filter, frame }) => this.takePhoto(filter, frame)),
+      // A bug report's screenshot (issue 241): the world as drawn, the menus are not in it.
+      this.listen("ui:bugShot", () =>
+        this.game.renderer.snapshot((shot) =>
+          gameBus.emit("world:bugShot", {
+            png: shot instanceof HTMLImageElement ? encodeShot(shot) : null,
+          }),
+        ),
+      ),
     );
     const drag = (pointer: Phaser.Input.Pointer) => this.dragPhoto(pointer);
     this.input.on("pointermove", drag);
@@ -1777,18 +1801,40 @@ export class WorldScene extends Phaser.Scene {
 
   /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
   private slung(shot: SlingShot): void {
-    const sprite = shot.tool === "lantern" ? GLINT : SEED_SPRITE;
-    if (!this.textures.get(ATLAS).has(sprite)) return;
+    // A sling may name its own shot in content (issue #245): read from what the shooter holds.
+    const holder =
+      this.self?.latest.profileId === shot.profileId
+        ? this.self.latest
+        : [...this.others.values()].find((one) => one.latest.profileId === shot.profileId)?.latest;
+    const use = holder?.held ? lookups.item(holder.held)?.use : undefined;
+    const own = use?.kind === "sling" ? use.shot : undefined;
+    const sprite =
+      shot.tool === "lantern"
+        ? GLINT
+        : own && this.textures.get(ATLAS).has(firstFrame(own))
+          ? own
+          : SEED_SPRITE;
+    if (!this.textures.get(ATLAS).has(firstFrame(sprite))) return;
     const from = this.groundPoint(shot.x, shot.y);
     const to = this.groundPoint(shot.tx, shot.ty);
     const flightMs = (1000 * Math.hypot(shot.tx - shot.x, shot.ty - shot.y)) / SEED_SPEED;
-    const image = this.add.image(from.px, from.py - TILE / 2, ATLAS, sprite).setDepth(1e6 - 2);
+    const image = this.add
+      .image(from.px, from.py - TILE / 2, ATLAS, firstFrame(sprite))
+      .setDepth(from.depth);
     this.effects.push({
       image,
       sprite,
       startMs: this.frameAtMs,
       untilMs: this.frameAtMs + flightMs,
-      shot: { px: from.px, py: from.py - TILE / 2, tx: to.px, ty: to.py - TILE / 2, flightMs },
+      shot: {
+        px: from.px,
+        py: from.py - TILE / 2,
+        tx: to.px,
+        ty: to.py - TILE / 2,
+        flightMs,
+        over: { x: shot.x, y: shot.y, tx: shot.tx, ty: shot.ty },
+        spin: true,
+      },
     });
   }
 
@@ -2554,7 +2600,7 @@ export class WorldScene extends Phaser.Scene {
         const flightMs = shotFlightMs(Math.hypot(tx - x, ty - y));
         const image = this.add
           .image(from.px, from.py - TILE / 2, ATLAS, BOLT)
-          .setDepth(Math.max(from.depth, to.depth))
+          .setDepth(from.depth)
           .setRotation(Math.atan2(to.py - from.py, to.px - from.px));
         this.effects.push({
           image,
@@ -2567,6 +2613,7 @@ export class WorldScene extends Phaser.Scene {
             tx: to.px,
             ty: to.py - TILE / 2,
             flightMs,
+            over: { x, y, tx, ty },
             lands: "fx.hit_spark",
             depth: to.depth,
           },
@@ -2578,8 +2625,12 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (message.type === "hit") {
-      const { x, y, amount, heal } = message.payload;
+      const { x, y, amount, heal, from: source } = message.payload;
       if (amount <= 0) return;
+      if (source) {
+        this.summonShot(source, x, y);
+        return;
+      }
       const { px, py, depth } = this.groundPoint(x, y);
       // A heal rises green from whoever it reached (issue #181), a hit sparks.
       this.playEffect(heal ? HEAL : "fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
@@ -2708,7 +2759,12 @@ export class WorldScene extends Phaser.Scene {
     look: "summon" | "orbit" | "shield",
     who: { profileId: string; villager: string | null },
     attack:
-      | { sec?: number | undefined; count?: number | undefined; radius?: number | undefined }
+      | {
+          sec?: number | undefined;
+          count?: number | undefined;
+          radius?: number | undefined;
+          shot?: string | undefined;
+        }
       | undefined,
     tx: number,
     ty: number,
@@ -2730,8 +2786,16 @@ export class WorldScene extends Phaser.Scene {
     };
     if (look === "summon") {
       const at = this.groundPoint(tx, ty);
-      const everyMs = balance.combat.lastingHitSec * 1000;
-      add(SUMMON, (age) => ({ ...at, scaleY: summonPulse(age, everyMs, still) }));
+      // It opens up each time it shoots (issue #242), which the host's hits tell.
+      const summon = {
+        x: tx,
+        y: ty,
+        shot: attack?.shot ?? POLLEN,
+        firedMs: -1e9,
+        untilMs: this.frameAtMs + lastsMs,
+      };
+      this.summons = [...this.summons.filter((one) => one.untilMs > this.frameAtMs), summon];
+      add(SUMMON, () => ({ ...at, scaleY: turretRecoil(this.frameAtMs - summon.firedMs, still) }));
       return;
     }
     if (look === "shield") {
@@ -2754,6 +2818,51 @@ export class WorldScene extends Phaser.Scene {
         };
       });
     }
+  }
+
+  /**
+   * A summon shoots (issue #242): it opens up, and its shot flies from it to
+   * what it hit, with the spark when it lands.
+   */
+  private summonShot(source: { x: number; y: number }, x: number, y: number): void {
+    const summon = this.summons
+      .filter((one) => one.untilMs > this.frameAtMs)
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - source.x, a.y - source.y) - Math.hypot(b.x - source.x, b.y - source.y),
+      )[0];
+    const near = summon && Math.hypot(summon.x - source.x, summon.y - source.y) <= 1;
+    if (near) summon.firedMs = this.frameAtMs;
+    const wanted = near ? summon.shot : POLLEN;
+    const sprite = this.textures.get(ATLAS).has(firstFrame(wanted)) ? wanted : POLLEN;
+    const from = this.groundPoint(source.x, source.y);
+    const to = this.groundPoint(x, y);
+    if (!this.textures.get(ATLAS).has(firstFrame(sprite))) {
+      this.playEffect("fx.hit_spark", to.px, to.py - TILE / 2, undefined, undefined, to.depth);
+      return;
+    }
+    // From the flower's head, not its pot.
+    const head = TILE * 0.75;
+    const image = this.add
+      .image(from.px, from.py - head, ATLAS, firstFrame(sprite))
+      .setDepth(from.depth);
+    this.effects.push({
+      image,
+      sprite,
+      startMs: this.frameAtMs,
+      untilMs: this.frameAtMs + shotFlightMs(Math.hypot(x - source.x, y - source.y)),
+      shot: {
+        px: from.px,
+        py: from.py - head,
+        tx: to.px,
+        ty: to.py - TILE / 2,
+        flightMs: shotFlightMs(Math.hypot(x - source.x, y - source.y)),
+        over: { x: source.x, y: source.y, tx: x, ty: y },
+        spin: true,
+        lands: "fx.hit_spark",
+        depth: to.depth,
+      },
+    });
   }
 
   /** A creature's attack lands: a shockwave the size of its ring. */
@@ -3000,7 +3109,7 @@ export class WorldScene extends Phaser.Scene {
     this.effects = this.effects.filter((effect) => {
       const age = timeMs - effect.startMs;
       if (effect.shot) {
-        const { px, py, tx, ty, flightMs } = effect.shot;
+        const { tx, ty, flightMs, over } = effect.shot;
         const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
         if (share >= 1) {
           effect.image.destroy();
@@ -3012,10 +3121,18 @@ export class WorldScene extends Phaser.Scene {
           });
           return false;
         }
-        effect.image.setPosition(
-          Math.round(px + (tx - px) * share),
-          Math.round(py + (ty - py) * share),
+        // The ground under it, every frame: a shot over a step rises with
+        // it, and one under a canopy or behind a wall is covered by it.
+        const under = this.groundPoint(
+          over.x + (over.tx - over.x) * share,
+          over.y + (over.ty - over.y) * share,
         );
+        effect.image
+          .setPosition(Math.round(under.px), Math.round(under.py - TILE / 2))
+          .setDepth(under.depth);
+        if (effect.shot.spin && swayAllowed()) {
+          effect.image.setFrame(loopFrame(effect.sprite, age));
+        }
         return true;
       }
       const frame =

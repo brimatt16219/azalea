@@ -22,6 +22,7 @@ import {
   useWorldView,
   useWorlds,
 } from "../services";
+import { BugReportScreen } from "./BugReportScreen";
 import { Button, Notice, Screen, Waiting } from "./controls";
 import { ControlsScreen } from "./ControlsScreen";
 import { DevTools } from "./DevTools";
@@ -69,11 +70,17 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
   const [controls, setControls] = useState(false);
   const [hand, setHand] = useState(touchHand);
   const [buzz, setBuzz] = useState(hapticsOn);
+  const [reporting, setReporting] = useState(false);
 
   useEffect(() => {
     show(link);
     return () => show(null);
   }, [link, show]);
+
+  // A report screen goes with the menu, which a gamepad's B can close from under it.
+  useEffect(() => {
+    if (!menuOpen) setReporting(false);
+  }, [menuOpen]);
 
   useEffect(() => {
     void enter(worldId, local);
@@ -138,6 +145,9 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
 
   if (!menuOpen) return <PlayOverlay />;
   if (controls) return <ControlsScreen onClose={() => setControls(false)} />;
+  if (reporting) {
+    return <BugReportScreen world={{ id: worldId, local }} onClose={() => setReporting(false)} />;
+  }
 
   return (
     <Screen>
@@ -336,6 +346,10 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
           )}
         </div>
       )}
+
+      <Button quiet className="mt-5 w-full" onClick={() => setReporting(true)}>
+        {t("ui.bug.open")}
+      </Button>
 
       <DevTools />
 

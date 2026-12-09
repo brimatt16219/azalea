@@ -5,6 +5,12 @@ All notable changes to Azalea are recorded here, one section per release.
 ## Unreleased
 
 - The view turns: see the island from any of its four sides with Comma and Period, RB on a pad, the Turn button on touch or the View section of the world menu, which also says where north is. The turn is kept on your device, and the minimap stays north up.
+- Seasons are 14 days instead of 28, so a crop resting until its season waits half as long. Festivals, birthdays and the caravan's days moved to fit: Sprout Day is spring 4, the Kite and Cloud Fair spring 11, the Fishing Derby summer 5 and the Harvest Fair autumn 7.
+- The key that opens a screen closes it again: Tab (or I) opens and closes the bag and J the Almanac, as Escape already did for every screen. On a pad, Y closes the bag and Start closes any screen and the menu. Remapped keys follow.
+- Your Pels show in the header of the bag, villager shops, the sell list, the services screen, the caravan and festival stalls, with a short +N or -N as you buy and sell.
+- Report a bug from inside the game: "Report a bug" in the world menu and on the title screen takes a few words, a category and, in a world, a screenshot of the island (which you can leave out), and sends them with your device and where you were, never your email. A report written offline waits on your device and goes once you are back online. Reports stay private, and the owner chooses which become issues.
+- The Seed Sling throws a round, spinning seed, and seeds, flames and bolts now fly behind walls, roofs and leaves instead of over them.
+- The Sprout Staff's turret flower shoots a puff of pollen at what it hits and bobs as it fires.
 
 ## v0.5 Gale
 

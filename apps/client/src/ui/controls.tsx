@@ -1,5 +1,5 @@
 import type { StringKey } from "@azalea/content";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react";
 import { t } from "../i18n";
 
 /** A warm paper panel with a pixel frame, the base surface for menus. */
@@ -23,6 +23,8 @@ export function Screen({ children }: { children: ReactNode }) {
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Shown as the pressed-in state for toggles. */
   active?: boolean;
+  /** For moving the focus to it (React 19 passes it on like any prop). */
+  ref?: Ref<HTMLButtonElement>;
   /** A quieter look for secondary actions. */
   quiet?: boolean;
 }

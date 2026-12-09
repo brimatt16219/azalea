@@ -39,6 +39,7 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
     redeemInvite: () => ok({ worldId: WORLD.id }),
     joinToken: () => ok({ token: "ticket" }),
     uploadWorld: (request) => ok({ ...WORLD, name: request.name }),
+    sendBugReport: () => ok({ id: "00000000-0000-4000-8000-000000000001" }),
     ...overrides,
   };
 }

@@ -14,6 +14,7 @@ const API: Record<ApiError, StringKey> = {
   invite_invalid: "error.invite.invalid",
   invite_expired: "error.invite.expired",
   world_full: "error.world.full",
+  too_many_reports: "error.bug.tooMany",
   server_error: "error.generic",
 };
 

@@ -27,6 +27,7 @@ import {
 } from "./auth/accessToken";
 import { createJoinTokens } from "./auth/joinToken";
 import { createGameServer, type ServerDeps } from "./createServer";
+import { MemoryBugReportStore } from "./bugReports/store";
 import { createLogger } from "./log";
 import { TEST_ISSUER, createTestAuth } from "./testing/tokens";
 import { MemoryRepository } from "./worlds/memoryRepository";
@@ -107,6 +108,8 @@ if (process.env["DEV_AUTH"] === "local") {
 
 const server = createGameServer({
   repo,
+  // Reports sent to the local server stay in memory, to try the screen without Supabase.
+  bugReports: new MemoryBugReportStore(nowMs),
   verifyAccessToken: async (token) => {
     const who = await verify(token);
     if (who) repo.ensureProfile(who.profileId);

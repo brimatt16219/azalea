@@ -1,6 +1,6 @@
 import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { HOME, LAWN, World, defs, stacks, type WorldOptions } from "../testing/game";
+import { HOME, LAWN, World, calendarDay, defs, stacks, type WorldOptions } from "../testing/game";
 import { Draft } from "./draft";
 import { fishHere, markerAt, maxSlackTicks, reelPattern } from "./fishing";
 import type { FishPlace, GameEvent } from "./state";
@@ -121,7 +121,9 @@ describe("what bites (test 125)", () => {
     );
     if (winter) {
       expect(day).not.toContain(winter.id);
-      expect(here("pond", { hour: 12, weather: "weather.clear", day: 85 })).toContain(winter.id);
+      expect(
+        here("pond", { hour: 12, weather: "weather.clear", day: calendarDay("season.winter", 1) }),
+      ).toContain(winter.id);
     }
   });
 

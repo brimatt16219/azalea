@@ -270,7 +270,13 @@ export function orbitSpots(
 }
 
 /** A summoned flower squashes a little each time it fires (every `everyMs`). */
-export function summonPulse(ageMs: number, everyMs: number, still = false): number {
-  if (still || everyMs <= 0) return 1;
-  return ageMs % everyMs < 120 ? 0.85 : 1;
+/**
+ * A summon's firing look (issue #242): it opens up as it shoots, then sinks
+ * back before it settles. Still for anyone who asked for less motion.
+ */
+export function turretRecoil(sinceShotMs: number, still = false): number {
+  if (still || sinceShotMs < 0) return 1;
+  if (sinceShotMs < 90) return 1.2;
+  if (sinceShotMs < 180) return 0.9;
+  return 1;
 }
