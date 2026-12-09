@@ -3,6 +3,18 @@ import type { Cell, Prompt } from "./game/aim";
 import type { PhotoFilter, PhotoFrame } from "./game/photo";
 
 /** A player's head on the screen, with what floats over it (issues #172, #183). */
+/**
+ * The boss of the fight we are in: its def, its health out of 255 and, for one
+ * that is shielded while too few of its pieces are cut (the Overseer, D-224),
+ * how many are cut of how many it needs.
+ */
+export interface BossView {
+  id: string;
+  def: string;
+  health: number;
+  shield?: { cut: number; down: number };
+}
+
 export interface Head {
   x: number;
   y: number;
@@ -87,7 +99,7 @@ export interface GameEvents extends Record<string, unknown> {
   /** The boss of the fight we are in (its def and health out of 255), or none. */
   /** The dungeon floor we stand on, by index, or null outside a dungeon (D-109). */
   "world:floor": { index: number | null };
-  "world:boss": { boss: { def: string; health: number } | null };
+  "world:boss": { boss: BossView | null };
   /** 6:00 came: the sprinklers have watered their tiles (6.4). */
   "world:morning": Record<string, never>;
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */

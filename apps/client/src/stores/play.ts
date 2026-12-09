@@ -34,7 +34,7 @@ import type {
 import { PLAYER_ACTIONS } from "@azalea/protocol";
 import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { gameBus, type Head, type RideView } from "../bus";
+import { gameBus, type BossView, type Head, type RideView } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
 import type { PhotoFilter, PhotoFrame } from "../game/photo";
@@ -623,7 +623,7 @@ export interface PlayState {
   invite(villager: string | null): void;
   setAssist(on: boolean): void;
   /** The boss of the fight we are in, for its bar over the HUD (6.10). */
-  boss: { def: string; health: number } | null;
+  boss: BossView | null;
   /** The dungeon floor we stand on, by index, or null outside a dungeon. */
   floor: number | null;
   /** Photo mode (call 28): its filter and frame, and the photo once taken. Null when not in it. */
@@ -638,7 +638,7 @@ export interface PlayState {
   takePhoto(): void;
   showFloor(index: number | null): void;
   /** The scene says which boss is in the fight, or none. */
-  showBoss(boss: { def: string; health: number } | null): void;
+  showBoss(boss: BossView | null): void;
   setPrompt(prompt: Prompt | null, note?: Prompt | null, front?: Prompt | null): void;
   setAim(aim: { layer: number; rise: number } | null): void;
   setDevice(device: Device): void;
@@ -2486,7 +2486,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       showBoss(boss) {
         const was = get().boss;
-        if (was?.def === boss?.def && was?.health === boss?.health) return;
+        if (
+          was?.def === boss?.def &&
+          was?.health === boss?.health &&
+          was?.shield?.cut === boss?.shield?.cut
+        )
+          return;
         set({ boss });
       },
       showPlace(key) {
