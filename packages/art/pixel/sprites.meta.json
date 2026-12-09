@@ -8424,5 +8424,23 @@
         "warm_5": "water_4"
       }
     }
+  },
+  "ui.build.icon.rect": {
+    "variants": {
+      "blueprint": {
+        "wood_1": "water_1",
+        "warm_4": "water_2",
+        "glow_1": "water_3",
+        "glow_2": "water_4"
+      }
+    }
+  },
+  "ui.build.mark": {
+    "variants": {
+      "ghost": {
+        "grass_2": "petal_2",
+        "grass_5": "petal_4"
+      }
+    }
   }
 }

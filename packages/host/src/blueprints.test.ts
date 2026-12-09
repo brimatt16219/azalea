@@ -38,11 +38,8 @@ describe("Blueprints over messages (6.7)", () => {
     const a = await one.join("a");
     expect(
       a.send("blueprintSave", {
-        x: 2,
-        y: 2,
-        z: Z,
-        x2: 5,
-        y2: 2,
+        from: { x: 2, y: 2, z: Z },
+        to: { x: 5, y: 2, z: Z },
         height: 1,
         name: "  Garden wall ",
       }),
@@ -53,13 +50,20 @@ describe("Blueprints over messages (6.7)", () => {
     expect(saved?.name).toBe("Garden wall");
     const code = saved?.code ?? "";
     expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
-    expect(a.got("blueprints").at(-1)?.list).toEqual([{ code, name: "Garden wall" }]);
+    expect(a.got("blueprints").at(-1)?.list).toEqual([
+      { code, name: "Garden wall", size: [4, 1, 1] },
+    ]);
     // What is kept is blocks and kinds only: no slots, no contents.
     const kept = one.storage.blueprints.get(code);
     expect(JSON.stringify(kept?.data)).not.toContain("item.");
     // A box too big is refused at once.
     expect(
-      a.send("blueprintSave", { x: 0, y: 0, z: Z, x2: 40, y2: 0, height: 1, name: "Big" }),
+      a.send("blueprintSave", {
+        from: { x: 0, y: 0, z: Z },
+        to: { x: 40, y: 0, z: Z },
+        height: 1,
+        name: "Big",
+      }),
     ).toBe("blueprint_too_big");
 
     // World two: the server's blueprints are shared by every world.
@@ -68,19 +72,19 @@ describe("Blueprints over messages (6.7)", () => {
     const b = await two.join("b");
     expect(b.got("ghosts").at(-1)?.list).toEqual([]);
     expect(
-      b.send("blueprintPlace", { x: 8, y: 8, z: Z, code: "ZZZZZZZZ", turn: 0 }),
+      b.send("blueprintPlace", { x: 10, y: 8, z: Z, code: "ZZZZZZZZ", rotation: 0 }),
     ).toBeUndefined();
     await settle();
     expect(b.got("reject").at(-1)?.reason).toBe("unknown_code");
     expect(
-      b.send("blueprintPlace", { x: 8, y: 8, z: Z, code: code.toLowerCase(), turn: 0 }),
+      b.send("blueprintPlace", { x: 10, y: 8, z: Z, code: code.toLowerCase(), rotation: 0 }),
     ).toBeUndefined();
     await settle();
     two.run(1);
     const ghosts = b.got("ghosts").at(-1)?.list ?? [];
     expect(ghosts).toHaveLength(1);
     expect(ghosts[0]).toMatchObject({ code, name: "Garden wall", x: 8, y: 8, size: [4, 1, 1] });
-    expect(ghosts[0]?.missing.map((cell) => cell[3])).toEqual([
+    expect(ghosts[0]?.missing.map((cell) => cell.what)).toEqual([
       "block.cobblestone",
       "block.cobblestone",
       "block.cobblestone",

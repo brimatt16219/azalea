@@ -1,5 +1,6 @@
 import { ProbeScreen, SignalScreen } from "./SignalScreen";
 import { DuctScreen } from "./DuctScreen";
+import { BlueprintSaveScreen, BlueprintsScreen } from "./BlueprintScreens";
 import { CartScreen, ScheduleScreen, StationScreen } from "./CartScreens";
 import { usePlay } from "../services";
 import { AlmanacScreen } from "./AlmanacScreen";
@@ -100,6 +101,10 @@ export function PlayOverlay() {
       return <CartScreen />;
     case "railStation":
       return <StationScreen />;
+    case "blueprints":
+      return <BlueprintsScreen />;
+    case "blueprintSave":
+      return <BlueprintSaveScreen />;
     case "schedule":
       return <ScheduleScreen />;
     default:

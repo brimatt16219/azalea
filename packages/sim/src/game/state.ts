@@ -1301,6 +1301,7 @@ export type GameAction =
       readonly profileId: string;
       readonly code: string;
       readonly name: string;
+      readonly size?: readonly [number, number, number];
     }
   | { readonly type: "blueprintForget"; readonly profileId: string; readonly code: string }
   /** Places a loaded blueprint as a ghost on home, or takes one away. */

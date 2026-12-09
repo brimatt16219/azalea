@@ -289,6 +289,10 @@ gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
 gameBus.on("world:helm", ({ cell }) => play().open({ kind: "helm", cell }));
 gameBus.on("world:railStation", ({ cell }) => play().open({ kind: "railStation", cell }));
+gameBus.on("world:blueprintPlace", ({ cell, rotation }) => play().placeBlueprint(cell, rotation));
+gameBus.on("world:blueprintBox", ({ from, to }) =>
+  play().open({ kind: "blueprintSave", from, to }),
+);
 gameBus.on("world:eddy", () => play().open({ kind: "eddy" }));
 gameBus.on("world:cart", ({ cart }) => play().open({ kind: "cart", cart }));
 gameBus.on("world:ride", ({ ride }) => play().setRide(ride));

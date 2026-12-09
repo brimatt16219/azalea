@@ -1,6 +1,8 @@
 import { balance, content, en, type JobKind, type StringKey } from "@azalea/content";
 import type {
   SyncedStop,
+  GhostView,
+  OwnBlueprint,
   Activity,
   Appearance,
   Pet,
@@ -179,9 +181,20 @@ export type PlayPanel =
   /** A station on home's rails, to name it (v0.6, 11.1). */
   | { kind: "railStation"; cell: Cell }
   /** A Spark engine's schedule (v0.6, 11.1). */
-  | { kind: "schedule"; cart: number };
+  | { kind: "schedule"; cart: number }
+  /** Our blueprints, a code to load and the world's ghosts (v0.6, 11.1). */
+  | { kind: "blueprints" }
+  /** A box picked with the blueprint tool, to give a height and a name. */
+  | { kind: "blueprintSave"; from: Cell; to: Cell };
 
 /** A station on the rails of the zone we stand in (v0.6, 5.7). */
+/** A blueprint in hand to set down; its size when it is one of our own. */
+export interface HeldBlueprint {
+  readonly code: string;
+  readonly name: string;
+  readonly size?: readonly [number, number, number] | undefined;
+}
+
 export interface RailStation {
   readonly x: number;
   readonly y: number;
@@ -439,6 +452,16 @@ export interface PlayState {
   setRide(ride: RideView | null): void;
   /** Does something with a cart: board, leave, couple, uncouple or push (5.4). */
   cartOp(op: CartPayload): void;
+  /** The blueprints we keep and the world's ghosts (v0.6, 6.7). */
+  blueprints: readonly OwnBlueprint[];
+  ghosts: readonly GhostView[];
+  /** The blueprint in hand, placed as a ghost by the next click in build mode. */
+  blueprintHeld: HeldBlueprint | null;
+  saveBlueprint(height: number, name: string): void;
+  holdBlueprint(held: HeldBlueprint | null): void;
+  placeBlueprint(cell: Cell, turn: number): void;
+  forgetBlueprint(code: string): void;
+  removeGhost(id: number): void;
   /** The stations of the zone we stand in, with their names (v0.6, 5.7). */
   railStations(): RailStation[];
   /** Names the open station. */
@@ -731,6 +754,9 @@ const rest = {
   projects: {},
   orders: [],
   pins: { shared: [], mine: [] },
+  blueprints: [],
+  ghosts: [],
+  blueprintHeld: null,
   festival: null,
   rating: {
     stars: 0,
@@ -1145,6 +1171,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           projects: mirror.projects,
           orders: mirror.orders,
           pins: mirror.pins,
+          blueprints: mirror.blueprints,
+          ghosts: mirror.ghosts,
           festival: mirror.festival,
           rating: mirror.rating,
           caravan: mirror.caravan,
@@ -1538,6 +1566,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "pins":
                 set({ pins: mirror.pins });
+                return;
+              case "blueprints":
+                set({ blueprints: mirror.blueprints });
+                return;
+              case "ghosts":
+                set({ ghosts: mirror.ghosts });
+                return;
+              case "blueprint":
+                addToast({
+                  ...PLAIN,
+                  key: "ui.blueprint.saved",
+                  vars: { name: change.name, code: change.code },
+                });
                 return;
               case "festival": {
                 const before = get().festival;
@@ -2487,6 +2528,37 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       cartOp(op) {
         if (!link) return;
         link.send({ type: "cart", payload: { seq: link.nextSeq(), ...op } as CartMessage });
+      },
+      saveBlueprint(height, name) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "blueprintSave") return;
+        const { from, to } = panel;
+        link.send({
+          type: "blueprintSave",
+          payload: { seq: link.nextSeq(), from, to, height, name },
+        });
+        set({ panel: { kind: "blueprints" } });
+      },
+      holdBlueprint(held) {
+        set(held ? { blueprintHeld: held, panel: null } : { blueprintHeld: null });
+        gameBus.emit("ui:blueprint", { code: held?.code ?? null, size: held?.size ?? null });
+      },
+      placeBlueprint(cell, turn) {
+        const held = get().blueprintHeld;
+        if (!link || !held) return;
+        link.send({
+          type: "blueprintPlace",
+          payload: { seq: link.nextSeq(), ...cell, code: held.code, rotation: turn },
+        });
+        get().holdBlueprint(null);
+      },
+      forgetBlueprint(code) {
+        if (!link) return;
+        link.send({ type: "blueprintForget", payload: { seq: link.nextSeq(), code } });
+      },
+      removeGhost(id) {
+        if (!link) return;
+        link.send({ type: "blueprintRemove", payload: { seq: link.nextSeq(), id } });
       },
       railStations() {
         if (!link) return [];

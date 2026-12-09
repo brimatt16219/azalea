@@ -66,7 +66,8 @@ describe("Blueprints (6.7)", () => {
       { item: "item.wood_chest", count: 1 },
     ]);
     const before = world.state.zones[HOME];
-    const at = { x: 10, y: 5, z: Z };
+    // The middle of the 4 by 2 box's bottom: it lies from 10, 5 to 13, 6.
+    const at = { x: 12, y: 6, z: Z };
     expect(
       world.step({
         type: "ghostPlace",
@@ -89,7 +90,7 @@ describe("Blueprints (6.7)", () => {
         profileId: "a",
         code: "ABCDEFGH",
         name: "Wall",
-        at: { x: 24, y: 5, z: Z },
+        at: { x: 25, y: 5, z: Z },
         turn: 0,
         data,
       }),
@@ -121,6 +122,26 @@ describe("Blueprints (6.7)", () => {
     expect(world.state.ghosts ?? []).toEqual([]);
     expect(world.state.zones[HOME]?.grid).toBe(built);
     expect(world.entity(13, 5, Z)?.def).toBe("te.wood_chest");
+  });
+
+  test("a ghost set over a build that already matches is filled from the start and counts nothing", () => {
+    const world = source().join("a", 3.5, 4.5);
+    const data = read(world);
+    // The middle of the 4 by 2 box's bottom over the wall it was read from.
+    const at = { x: 4, y: 3, z: Z };
+    expect(
+      world.step({
+        type: "ghostPlace",
+        profileId: "a",
+        code: "ABCDEFGH",
+        name: "Wall",
+        at,
+        turn: 0,
+        data,
+      }),
+    ).toBeUndefined();
+    expect(world.state.ghosts?.[0]?.filled).toBe(true);
+    expect(world.state.counters["blueprints_filled"]).toBeUndefined();
   });
 
   test("a quarter turn turns the cells and the facings clockwise", () => {

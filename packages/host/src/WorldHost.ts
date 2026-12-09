@@ -83,6 +83,7 @@ import {
   EDDY_RUN,
   markedSpot,
   type SignalSettings,
+  type OwnBlueprint,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { cartRecords } from "./cartSync";
@@ -691,6 +692,19 @@ function cleanChat(text: string): string {
  * nothing about Colyseus or Postgres. Those sit behind Transport and Storage,
  * so the same host runs on the server and in an offline worker.
  */
+/** A kept blueprint as its owner's list sends it, its size copied out of the readonly state. */
+function ownBlueprintView(one: OwnBlueprint): {
+  code: string;
+  name: string;
+  size?: [number, number, number];
+} {
+  return {
+    code: one.code,
+    name: one.name,
+    ...(one.size ? { size: [one.size[0], one.size[1], one.size[2]] } : {}),
+  };
+}
+
 export class WorldHost {
   private readonly sessions = new Map<string, Session>();
   /** The session playing each character. A character with none is waiting out a disconnect. */
@@ -1042,7 +1056,7 @@ export class WorldHost {
     });
     this.options.transport.send(request.sessionId, {
       type: "blueprints",
-      payload: { list: (player.blueprints ?? []).map((one) => ({ ...one })) },
+      payload: { list: (player.blueprints ?? []).map(ownBlueprintView) },
     });
     // What the crates paid while this character was away, now in their wallet (6.9).
     if (owed) {
@@ -1310,15 +1324,12 @@ export class WorldHost {
         turn: ghost.turn,
         size: [w, d, ghost.data.size[2]],
         filled: ghost.filled === true,
-        missing: missing.map(
-          (cell) =>
-            [cell.x, cell.y, cell.z, cell.te ?? cell.block ?? ""] as [
-              number,
-              number,
-              number,
-              string,
-            ],
-        ),
+        missing: missing.map((cell) => ({
+          x: cell.x,
+          y: cell.y,
+          z: cell.z,
+          what: cell.te ?? cell.block ?? "",
+        })),
       };
     });
   }
@@ -2234,7 +2245,7 @@ export class WorldHost {
       if (!player) continue;
       this.send(this.sessionOf.get(profileId), {
         type: "blueprints",
-        payload: { list: (player.blueprints ?? []).map((one) => ({ ...one })) },
+        payload: { list: (player.blueprints ?? []).map(ownBlueprintView) },
       });
     }
     for (const profileId of mapPins) {
@@ -2707,7 +2718,7 @@ export class WorldHost {
         return;
       }
       case "blueprintSave": {
-        const { seq, x, y, z, x2, y2, height, name } = message.payload;
+        const { seq, from, to, height, name } = message.payload;
         const player = this.game.players.get(profileId);
         if (!player) return;
         if ((player.blueprints ?? []).length >= balance.blueprints.perCharacter) {
@@ -2717,8 +2728,8 @@ export class WorldHost {
         if (!zone) return this.refuse(sessionId, "wrong_target", seq);
         const data = readBlueprint(
           stateSource(zone, LOOKUPS.blockTable),
-          { x, y, z },
-          { x: x2, y: y2 },
+          from,
+          to,
           height,
           balance.blueprints,
         );
@@ -2727,7 +2738,7 @@ export class WorldHost {
         const named = (this.game.filter ? filterText(cut) : cut) || "Blueprint";
         this.options.storage.saveBlueprint(profileId, named, data).then(
           (code) => {
-            act({ type: "blueprintKeep", profileId, code, name: named }, seq);
+            act({ type: "blueprintKeep", profileId, code, name: named, size: data.size }, seq);
             this.send(this.sessionOf.get(profileId), {
               type: "blueprint",
               payload: { code, name: named },
@@ -2738,7 +2749,7 @@ export class WorldHost {
         return;
       }
       case "blueprintPlace": {
-        const { seq, code, turn, ...at } = message.payload;
+        const { seq, code, rotation, ...at } = message.payload;
         const upper = code.trim().toUpperCase();
         if (!isBlueprintCode(upper)) return this.refuse(sessionId, "unknown_code", seq);
         this.options.storage.loadBlueprint(upper).then(
@@ -2751,7 +2762,7 @@ export class WorldHost {
                 code: upper,
                 name: found.name,
                 at,
-                turn: turn as 0 | 1 | 2 | 3,
+                turn: rotation as 0 | 1 | 2 | 3,
                 data: found.data,
               },
               seq,

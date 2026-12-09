@@ -73,6 +73,7 @@ const TURNED_FIELDS = new Set<string>([
   "jobs",
   "skyChart",
   "eddy",
+  "ghosts",
 ]);
 
 /**
