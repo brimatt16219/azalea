@@ -951,6 +951,8 @@ export const PublicTileEntitySchema = z.strictObject({
     /** A station's name, and a charging station asking for Spark (v0.6, 5.7). */
     stationName: z.string().max(64).optional(),
     charging: z.literal(true).optional(),
+    /** A rail signal with a cart in a block it starts (11.1). */
+    red: z.literal(true).optional(),
     /** A mechanical crafter's set recipe (5.3). */
     craftRecipe: RecipeIdSchema.optional(),
     /** A valve that is shut, and a pump that is filling (6.4). */

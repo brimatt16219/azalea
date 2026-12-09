@@ -1,4 +1,4 @@
-import { autoTrain, driverless } from "./rails";
+import { autoTrain, lightSignals, driverless } from "./rails";
 import type { CartKind, Facing, TileEntityDef, TrackShape } from "@azalea/content";
 import type { Balance } from "../context";
 import { cellKey } from "../world/grid";
@@ -436,6 +436,7 @@ export function cartsTick(draft: Draft): void {
     carts = wind(draft, zone, carts);
     if (carts !== zone.carts || changed) zone.setCarts(carts);
     seatRiders(draft, zone, view);
+    lightSignals(zone, view, draft.balance.rails.walkMost);
   }
 }
 
@@ -577,6 +578,8 @@ export function pickUpCart(draft: Draft, player: Player, zone: ZoneDraft, cell: 
   if (zone.carts.some((one) => one.behind === cart.id) || cart.behind !== null) return "busy";
   const stacks = [{ item: cart.item, count: 1 }, ...cart.slots.filter((s): s is ItemStack => !!s)];
   zone.setCarts(zone.carts.filter((one) => one.id !== cart.id));
+  // A signal it held red goes green, though no cart is left to tick it.
+  lightSignals(zone, trackView(zone), draft.balance.rails.walkMost);
   draft.give(player.profileId, stacks);
   return undefined;
 }

@@ -928,3 +928,20 @@ describe("signal pieces in the aim (v0.6, row 11)", () => {
     });
   });
 });
+
+describe("rails in the aim (v0.6, row 14)", () => {
+  test("a station opens its sign, and a cart in hand is set down on it instead", () => {
+    for (const def of ["te.station", "te.charging_station"]) {
+      expect(resolve(world(standing(def)), actor(), GRASS).use).toMatchObject({
+        action: { kind: "railStation", cell: { x: 3, y: 3, z: 9 } },
+        prompt: { key: "ui.prompt.station" },
+      });
+      expect(
+        resolve(world(standing(def)), actor(stack("item.spark_engine_cart")), GRASS).use,
+      ).toMatchObject({
+        action: { kind: "place", cell: { x: 3, y: 3, z: 9 } },
+        prompt: { key: "ui.prompt.setDown" },
+      });
+    }
+  });
+});

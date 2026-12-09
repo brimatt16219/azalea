@@ -633,6 +633,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(entity.state.switchedOff ? { switchedOff: true as const } : {}),
       ...(entity.state.stationName ? { stationName: entity.state.stationName } : {}),
       ...(entity.state.charging ? { charging: true as const } : {}),
+      ...(entity.state.red ? { red: true as const } : {}),
       ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {

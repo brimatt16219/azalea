@@ -108,6 +108,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
   "world:helm": { cell: Cell };
+  /** The player used a station on the rails (v0.6, 11.1). The UI opens its sign. */
+  "world:railStation": { cell: Cell };
   /** The player used the Eddy's whirl stone (5.10). The UI opens its depths. */
   "world:eddy": Record<string, never>;
   /** The player used a cart (5.4). The UI opens what can be done with it. */
