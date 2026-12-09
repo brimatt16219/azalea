@@ -19,7 +19,7 @@ Seven schools. Each is a branch chapter (some paired) with its own resource, str
   - Dayblossom: Nectar in sunlight. Nightshade Lily: at night. Raindrinker: in rain.
   - Emberpetal: consumes fuel. Sweet Tooth: eats cooked food, more for variety.
   - Thunderbell: bursts during storms. Windchime Iris: scales with wind.
-  - Passive generators decay after a few days unless re-potted, as in Botania, to encourage active designs.
+  - Passive generators never decay: they **crowd**, sharing their output with every flower of their kind within 2 tiles, so spaced designs beat idle fields (D-234).
 - **Functional flowers** spend Nectar: Tiller Tulip (hoes), Harvest Daisy (collects ripe crops), Magnet Marigold (pulls items), Growth Hyacinth (speeds crops), Watering Lotus, Lantern Lily (light and ward in dark zones), Feeding Fern (feeds animals).
 - **Petal Apothecary** crafts magic flowers from flower petals by type. **Runic Table** crafts runes (seasons, elements) from Nectar.
 - **Livingwood and Livingstone:** made by a Purifying Daisy from logs and stone. Tier 6 material.
@@ -41,9 +41,9 @@ Seven schools. Each is a branch chapter (some paired) with its own resource, str
 - **Lens of Inquiry:** scan blocks, creatures and items to record their aspects and earn research points per aspect.
 - **Research:** at the Research Desk, spend points and solve a small node-linking minigame (connect two aspects through valid intermediate aspects on a hex grid) to unlock entries in the Field Journal. Research is per character, but a finished entry can be copied into a Shared Note for other members.
 - **Distilling:** the Alembic breaks items into aspect phials. Jars store them.
-- **Infusion Dais** (multiblock): center pedestal plus ring pedestals for items plus aspect jars nearby. Each recipe has an **instability** rating. Stabilizers (candles, symmetric layout, Arcana perks) lower it. Instability events are mischievous, never destructive: items hop between pedestals, the room fills with bubbles, a harmless wisp steals a hat for a minute.
+- **Infusion** is Aspectry's ritual on the shared ritual circle (D-237): the altar plus ring pedestals for items plus aspect jars nearby. Each recipe has an **instability** rating. Stabilizers (candles, symmetric layout, Arcana perks) lower it. Instability events are mischievous, never destructive: items hop between pedestals, the room fills with bubbles, a harmless wisp steals a hat for a minute.
 - Products: Thaumium (tier 7), wands and foci for Spellweaving, travel boots, the hungry chest, warded doors, Thaum Core.
-- **Whimsy** (reskinned warp): heavy Aspectry use builds Whimsy on the character, causing harmless visual oddities and occasional lucky finds. A cup of calming tea clears it.
+- Whimsy (a reskinned warp) was left out (D-236).
 - Boss: the Unraveled, a tangle of escaped aspects, fought by dragging matching aspects to it.
 
 ## Golemcraft and familiars

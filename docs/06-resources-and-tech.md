@@ -56,7 +56,7 @@ Inspired by Tinkers' Construct.
 - 5 accessory slots (unlocking over the Blooms): ring, charm, belt, cloak, trinket. Accessories grant modifiers (double hop, magnet range, glide time, fishing luck). Found in dungeons, bought from villagers, crafted in branches.
 - **Reforging** at the anvil rerolls an accessory's minor prefix for Pels (Terraria style).
 - **Enchanting** (magic branch): the Enchanting Lectern applies essence-based enchantments to armor and weapons using flower essences and Nectar. Enchant ids are modifiers with levels 1 to 3. An item holds up to 3.
-- Armor: 3 slots (hat, top, boots) plus a separate cosmetic layer so looks never fight stats.
+- Armor: 3 slots (hat, top, boots) from v0.7. Armor is never drawn on the character: the wardrobe is the cosmetic layer, so looks never fight stats (D-240).
 
 ## Networks (engine 4)
 

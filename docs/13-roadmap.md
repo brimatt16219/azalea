@@ -122,7 +122,9 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 - Florabinding, Brewing, Aspectry (with the Unraveled), Enchanting Lectern, Arcana skill.
 - Callings (all eight) with ranks, tools and capstones.
-- Rituals with a circle of pedestals, for the magic schools. Gem sockets and loot rarity on found weapons and accessories (D-202).
+- Rituals with a circle of pedestals, for the magic schools. Gem sockets and loot rarity on found weapons and accessories (D-202). Armor in three slots (D-240).
+- Wisteria Reach, a magic island in three rings with a dungeon of three floors, the Unraveled and Wick to rescue. Juniper and Quill (D-233). Canopy's first bud (D-241).
+- Spec: `28-milestone-v0.7-spec.md`.
 - **Done when:** a flower-powered farm runs without Torque or Spark, a player has completed an infusion, and a solo player has switched between three callings.
 
 ### v0.8 Living Things

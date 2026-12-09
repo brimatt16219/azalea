@@ -172,8 +172,8 @@ Dinkum-style soft gating that rewards doing a bit of everything.
 Unlocked at the Calling Stones when Bloom 4 begins.
 
 - A calling is a role with its own rank (1 to 10), a signature tool, three perks and a capstone ability.
-- **One active calling at a time, switch freely at the Azalea, each calling keeps its own rank.** A solo player can master all of them. A group naturally splits them.
-- Calling XP comes from doing that calling's activities while it is active.
+- **One active calling at a time, switch freely at any Calling Stone (beside the Azalea, D-231), each calling keeps its own rank.** A solo player can master all of them. A group naturally splits them.
+- Calling XP is the XP of the calling's own skills earned while it is active, twice as fast for a calling below the character's highest rank. Each capstone works once a day while its calling is active (D-231).
 - Callings add speed, yield and convenience, and each has its own weapon making, more advanced with its rank (D-098). Nothing is locked for good: callings switch freely, so a solo player can master all of them.
 
 | Calling | Focus | Signature tool | Capstone ability |
