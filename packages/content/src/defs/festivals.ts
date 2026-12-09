@@ -28,13 +28,13 @@ const prize = (pels: number, items: Record<string, number> = {}) => ({
 });
 
 export const festivals = [
-  // Spring 7, from the first petal: a seed hunt at noon (5.14).
+  // Spring 4, from the first petal: a seed hunt at noon (5.14).
   defineFestival({
     id: SPROUT_DAY,
     name: "festival.sprout_day.name",
     text: "festival.sprout_day.text",
     season: "season.spring",
-    day: 7,
+    day: 4,
     from: 9,
     to: 18,
     opensWith: "bloom.1",
@@ -52,13 +52,13 @@ export const festivals = [
       },
     ],
   }),
-  // Autumn 14, from the second petal: the grange display and the cook-off (5.14).
+  // Autumn 7, from the second petal: the grange display and the cook-off (5.14).
   defineFestival({
     id: HARVEST_FAIR,
     name: "festival.harvest_fair.name",
     text: "festival.harvest_fair.text",
     season: "season.autumn",
-    day: 14,
+    day: 7,
     from: 9,
     to: 20,
     opensWith: "bloom.2",
@@ -86,13 +86,13 @@ export const festivals = [
       },
     ],
   }),
-  // Summer 10, from the second petal: five minutes to catch the best fish (v0.5, 5.14, D-198).
+  // Summer 5, from the second petal: five minutes to catch the best fish (v0.5, 5.14, D-198).
   defineFestival({
     id: FISHING_DERBY,
     name: "festival.fishing_derby.name",
     text: "festival.fishing_derby.text",
     season: "season.summer",
-    day: 10,
+    day: 5,
     from: 9,
     to: 17,
     opensWith: "bloom.2",
@@ -110,13 +110,13 @@ export const festivals = [
       },
     ],
   }),
-  // Spring 21, from the third petal: a kite course of rings, with a glider loaned (D-198).
+  // Spring 11, from the third petal: a kite course of rings, with a glider loaned (D-198).
   defineFestival({
     id: KITE_FAIR,
     name: "festival.kite_fair.name",
     text: "festival.kite_fair.text",
     season: "season.spring",
-    day: 21,
+    day: 11,
     from: 9,
     to: 18,
     opensWith: "bloom.3",
@@ -149,7 +149,7 @@ export const festivalModifiers = [
   }),
 ] as const;
 
-// The caravan comes on days 3, 10, 17 and 24 of each season and on a windy day (5.4).
+// The caravan comes on days 3 and 10 of each season and on a windy day (5.4).
 export const caravans = [
   defineCaravan({
     id: "caravan.sky",

@@ -65,6 +65,20 @@ export function tickOfDayAt(hour: number): number {
   return Math.round((hour - balance.time.dayStartHour) * balance.time.ticksPerHour);
 }
 
+/** The calendar day of the first year that a day of a season falls on (spring 1 is day 1). */
+export function calendarDay(season: string, day: number): number {
+  const index = content.seasons.findIndex((one) => one.id === season);
+  if (index < 0) throw new Error(`unknown season ${season}`);
+  return index * balance.time.daysPerSeason + day;
+}
+
+/** The calendar day of the first year a festival falls on. */
+export function festivalDay(id: string): number {
+  const festival = content.festivals.find((one) => one.id === id);
+  if (!festival) throw new Error(`unknown festival ${id}`);
+  return calendarDay(festival.season, festival.day);
+}
+
 export class World {
   state: GameState;
   /** Everything reported since the last `clear`. */

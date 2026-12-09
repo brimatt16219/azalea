@@ -63,7 +63,7 @@ export function bestHearts(draft: Draft, villager: string): number {
   return best;
 }
 
-/** The week of a day: weeks start on days 1, 8, 15 and 22 of each season (5.2). */
+/** The week of a calendar day: a week is 7 days, counted from day 1 (5.2). */
 export function weekOf(day: number): number {
   return Math.floor((day - 1) / 7);
 }

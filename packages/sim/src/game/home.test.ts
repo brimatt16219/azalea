@@ -1,6 +1,6 @@
 import { balance, content, type TileEntityDef } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, house, World } from "../testing/game";
+import { BIG_LAWN, festivalDay, house, World } from "../testing/game";
 import type { ItemStack } from "../world/tileEntities";
 import { Draft } from "./draft";
 import { filterText, roomComfort } from "./home";
@@ -219,12 +219,13 @@ describe("festivals (5.14)", () => {
   test("a festival is on its day of its season, inside its hours, once it has opened", () => {
     const world = homeWith([]);
     const open = { "bloom.1": true } as const;
-    expect(at(world, 7, 12, open)).toBe(true);
-    expect(at(world, 7, 8, open)).toBe(false);
-    expect(at(world, 7, 18, open)).toBe(false);
-    expect(at(world, 8, 12, open)).toBe(false);
-    expect(at(world, 7, 12, {})).toBe(false);
-    // Day 7 of summer is not Sprout Day.
-    expect(at(world, 7 + balance.time.daysPerSeason, 12, open)).toBe(false);
+    const day = festivalDay("festival.sprout_day");
+    expect(at(world, day, 12, open)).toBe(true);
+    expect(at(world, day, 8, open)).toBe(false);
+    expect(at(world, day, 18, open)).toBe(false);
+    expect(at(world, day + 1, 12, open)).toBe(false);
+    expect(at(world, day, 12, {})).toBe(false);
+    // The same day of summer is not Sprout Day.
+    expect(at(world, day + balance.time.daysPerSeason, 12, open)).toBe(false);
   });
 });

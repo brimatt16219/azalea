@@ -108,14 +108,14 @@ Two festivals per season plus smaller rotating events, so most real-life weeks i
 
 | Festival | Season | Minigames and features |
 |---|---|---|
-| Sprout Day | Spring 7 | Seed hunt race |
-| Kite and Cloud Fair | Spring 21 | Kite flying course |
-| Fishing Derby | Summer 10 | Timed catch contest |
-| Lantern Night | Summer 24 | Co-op lantern release, fireworks crafting |
-| Harvest Fair | Autumn 14 | Grange display judging, cook-off |
-| Hollow Eve | Autumn 28 | Spooky-cute maze, costume parade |
-| Frostlight | Winter 12 | Snowball match, gift exchange |
-| Starfall | Winter 27 | Constellation tracing contest, year recap |
+| Sprout Day | Spring 4 | Seed hunt race |
+| Kite and Cloud Fair | Spring 11 | Kite flying course |
+| Fishing Derby | Summer 5 | Timed catch contest |
+| Lantern Night | Summer 12 | Co-op lantern release, fireworks crafting |
+| Harvest Fair | Autumn 7 | Grange display judging, cook-off |
+| Hollow Eve | Autumn 14 | Spooky-cute maze, costume parade |
+| Frostlight | Winter 6 | Snowball match, gift exchange |
+| Starfall | Winter 13 | Constellation tracing contest, year recap |
 
 - **Small events:** market day, bake-off, building bee (speed-build a small project together), stargazing night, villager birthdays, cafe critic visit.
 - Minigames support 1 to 8 players. Villagers fill empty seats.

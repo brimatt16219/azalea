@@ -91,7 +91,7 @@ const SEED: Readonly<Record<string, string>> = {
   "item.carrot": "item.carrot_seeds",
   "item.potato": "item.potato",
   "item.onion": "item.onion_seeds",
-  "item.strawberry": "item.strawberry_seeds",
+  "item.pepper": "item.pepper_seeds",
   "item.daisy": "item.daisy_seeds",
 };
 
@@ -916,15 +916,16 @@ function bloom(me: Hearth): void {
   me.pave([-5, -1], [10, -12], FOUNDRY_FLOOR);
   me.claimAll();
 
-  // The farm goes in now and is tended between jobs: spring crops rest in summer.
-  // Onion and strawberry seeds are planted as the sieve turns them up.
+  // The farm goes in now, at the turn of spring into summer, and is tended between jobs:
+  // spring crops rest in summer and grow again in autumn. Onion and pepper seeds are planted
+  // as the sieve turns them up (a summer and autumn crop, where strawberries need spring).
   me.farm({
-    "item.turnip": 8,
-    "item.carrot": 5,
+    "item.turnip": 9,
+    "item.carrot": 6,
     "item.potato": 5,
     "item.daisy": 3,
     "item.onion": 2,
-    "item.strawberry": 2,
+    "item.pepper": 1,
   });
 }
 
@@ -1075,7 +1076,7 @@ function kitchen(me: Hearth): void {
   me.claimAll();
 
   me.seed("item.onion_seeds");
-  me.seed("item.strawberry_seeds");
+  me.seed("item.pepper_seeds");
   me.grow();
   me.claimAll();
 
@@ -1118,7 +1119,7 @@ function kitchen(me: Hearth): void {
     me.cook(AT.bowl, ["item.daisy", "item.turnip", "item.carrot"]),
     me.cook(AT.bowl, ["item.turnip", "item.carrot", "item.potato"]),
     me.cook(AT.bowl, ["item.turnip"]),
-    me.cook(AT.bowl, ["item.strawberry", "item.strawberry", cup()]),
+    me.cook(AT.skillet, ["item.pepper", "item.turnip", "item.carrot"]),
     me.cook(AT.oven, ["item.turnip", "item.carrot", "item.potato"]),
     me.cook(AT.oven, ["item.turnip"]),
     me.cook(AT.oven, [me.aFish(), "item.onion", "item.daisy"]),
@@ -1844,10 +1845,12 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
       .map((quest) => quest.id);
     expect(played.filter((id) => me.granted.has(id))).toEqual([]);
     expect(world.player(ME).claimed.filter((id) => me.granted.has(id))).toEqual([]);
-    // All of it inside the first spring: about 20 days on this seed, some 6.5 hours of game
-    // time with no walking and no wrong turns. A player who walks and learns as they go takes
-    // longer, which is the 8 to 12 hours alone that the v0.3 spec aims for (the balance pass).
-    expect(world.state.clock.day).toBeLessThanOrEqual(balance.time.daysPerSeason);
+    // All of it before the first winter: about 21 days of play on this seed, some 7 hours of
+    // game time with no walking and no wrong turns, then a wait for the turnips, which rest in
+    // summer, to grow in autumn (day 29 on this seed). A player who walks and learns as they go
+    // takes longer, which is the 8 to 12 hours alone that the v0.3 spec aims for (the balance
+    // pass).
+    expect(world.state.clock.day).toBeLessThanOrEqual(3 * balance.time.daysPerSeason);
 
     // The Hearth capstone (v0.4 spec, section 14): the town, the kitchen's next ten dishes
     // and a feast, then the Rootcellar with combat played by a scripted dodge rule, to the
