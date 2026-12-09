@@ -24,6 +24,9 @@
 | Map | M | Map button | D-pad left |
 | Chat | Enter | Chat button, quick chat wheel | D-pad right |
 | Build mode | B | Hammer button | Select hold (a tap opens the Almanac, D-091) |
+| Turn the view | Comma and Period | Turn button | RB while playing (it turns blocks in build mode) |
+
+**The view turns in quarter turns (D-301).** The world can be seen from any of its four sides. The turn is kept on the device, the world menu has a View section with both turns and a line saying where north is, and the minimap stays north up.
 
 Bindings are remappable. The current input mode switches automatically on last-used device and the HUD glyphs follow.
 

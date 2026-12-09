@@ -86,9 +86,9 @@ describe("reading a gamepad in the world (12)", () => {
     expect(readWorldPad(pad([0, 0, 0, 0], [], { 7: 0.2 }), defaults).primary).toBe(false);
   });
 
-  test("X is chat, RB turns only in build mode, Start is the menu, and View is left to its tap or hold", () => {
+  test("X is chat, RB turns blocks in build mode and the view outside it, Start is the menu, and View is left to its tap or hold", () => {
     expect(padPress(defaults, 2, false)).toEqual({ type: "openChat" });
-    expect(padPress(defaults, 5, false)).toBeNull();
+    expect(padPress(defaults, 5, false)).toEqual({ type: "turnView", way: 1 });
     expect(padPress(defaults, 5, true)).toEqual({ type: "rotate" });
     expect(padPress(defaults, 9, false)).toEqual({ type: "menu" });
     expect(padPress(defaults, 8, false)).toBeNull();

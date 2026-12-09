@@ -35,6 +35,8 @@ export type InputAction =
   | { type: "draw" }
   /** The network overlay on or off (v0.6, 11.1). */
   | { type: "overlay" }
+  /** The view turned a quarter, clockwise (1) or back (-1) (issue #233). */
+  | { type: "turnView"; way: 1 | -1 }
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
