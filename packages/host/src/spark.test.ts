@@ -1,6 +1,7 @@
 import { LAWN, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
+import { publicEntity } from "./WorldHost";
 
 /** Wires over real messages (docs/27-milestone-v0.6-spec.md, 6.2, test 265). */
 
@@ -22,6 +23,9 @@ describe("wires (test 265)", () => {
     rig.run(1);
     expect(rig.entity(1, 2, Z)?.state.wires).toEqual([at(5)]);
     expect(rig.entity(5, 2, Z)?.state.wires).toEqual([at(1)]);
+    // Clients are told the wires, to draw them (11.1).
+    const piece = rig.entity(1, 2, Z);
+    expect(piece && publicEntity(piece).state.wires).toEqual([at(5)]);
 
     await rig.restart();
     expect(rig.entity(1, 2, Z)?.state.wires).toEqual([at(5)]);
