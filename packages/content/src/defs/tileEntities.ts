@@ -21,6 +21,7 @@ import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
+import { bigWorksTileEntities } from "./bigWorks";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
 import { signalTileEntities } from "./signals";
@@ -568,6 +569,7 @@ export const tileEntities = [
   ...ranchTileEntities,
   ...torqueTileEntities,
   ...sparkTileEntities,
+  ...bigWorksTileEntities,
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
   ...signalTileEntities,

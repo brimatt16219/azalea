@@ -24,6 +24,7 @@ import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { sparkItems } from "./spark";
+import { bigWorksItems } from "./bigWorks";
 import { sparkMachineItems } from "./sparkMachines";
 import { logisticsItems } from "./logistics";
 import { signalItems } from "./signals";
@@ -347,6 +348,7 @@ export const items = priced([
   ...ranchItems,
   ...torqueItems,
   ...sparkItems,
+  ...bigWorksItems,
   ...sparkMachineItems,
   ...logisticsItems,
   ...signalItems,

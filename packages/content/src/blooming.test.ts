@@ -250,7 +250,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             r.id === "recipe.butter" ||
             r.id === "recipe.ivy_stiletto" ||
             // Storm Reef docks after Gale's voyages, which wait for the second Blooming (D-197).
-            roostRecipes.some((one) => one.id === r.id),
+            roostRecipes.some((one) => one.id === r.id) ||
+            // So does stormglass, which the Storm Engine's coils, heart and rod are made of (D-223).
+            r.inputs.some((one) => "item" in one.ref && one.ref.item === "item.stormglass"),
         )
         .map((r) => r.id),
     );

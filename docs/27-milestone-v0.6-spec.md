@@ -229,8 +229,8 @@ A duct or pipe network is shown in the **network overlay** (a key or a button), 
 
 ### 5.6 Big works and blueprints
 
-- **The Steam Turbine.** A boiler of 3 by 3 by 2 steel plating around a firebox (fuel as a stirling, or magma piped in from a crucible), filled with water by pipe; and a turbine shaft of 5 pieces in a line with the controller at its end. Makes 256 SP while the boiler is hot and has water, 1,000 mb water a minute.
-- **The Storm Engine** (the Spark chapter's capstone). 5 by 5 by 4: a skysilver frame, stormglass coils on its four sides, a lightning rod on top and the **Storm Heart** inside (made from the Overseer's Cog, a skysilver block and stormglass). 1,024 SP, 2,048 in rain, and in the Storm Belt always 2,048. Its forming is the Spark chapter's last quest.
+- **The Steam Turbine.** A boiler of 3 by 3 by 2 steel plating around a firebox (fuel as a stirling, or magma piped in from a crucible), filled with water by pipe; and a turbine shaft of 5 pieces in a line with the controller at its end. Makes 256 SP while the boiler is hot and has water, 1,000 mb water a minute. It steams in cycles of 15 s, each 250 mb of water and 25 mb of magma or a fuel burning, and starts a cycle only while its network wants Spark (D-223).
+- **The Storm Engine** (the Spark chapter's capstone). 5 by 5 by 4: a skysilver frame, stormglass coils on its four sides, a lightning rod on top and the **Storm Heart** inside (made from the Overseer's Cog, a skysilver block and stormglass; until the Overseer comes in row 17, from a skysilver block, stormglass and conductive alloy, D-223). 1,024 SP, 2,048 in rain, and in the Storm Belt always 2,048. Its forming is the Spark chapter's last quest.
 - **Blueprints.** The blueprint tool in build mode selects a box (two corners and a height), names it and saves it (up to 32 by 32 by 16 cells, 20 a character). Placing one shows a ghost; each cell a player fills with the right block or piece turns solid; the ghost shows a count of what is missing and, with a chest's contents open, what is still needed from it. A blueprint is shared by its code (call 32).
 
 ### 5.7 Rails, on home

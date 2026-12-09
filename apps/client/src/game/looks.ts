@@ -105,6 +105,8 @@ export function tileEntityLook(
     sprite = looks[level] ?? sprite;
   }
   if (state.foundry?.working) sprite = looks["working"] ?? sprite;
+  // A turbine or the Storm Engine turns while it stands (v0.6, 5.9).
+  if (state.formed) sprite = looks["formed"] ?? sprite;
   // A shut valve, and a pump while it fills (v0.6, 6.4).
   if (state.valveShut) sprite = looks["shut"] ?? sprite;
   if (state.pumping) sprite = looks["working"] ?? sprite;

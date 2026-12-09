@@ -3,7 +3,9 @@ import { SIM_TICK_RATE } from "../context";
 import { cellKey } from "../world/grid";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { cardSpark } from "./cards";
-import type { Draft, ZoneDraft } from "./draft";
+import { componentOf, type Draft, type ZoneDraft } from "./draft";
+import { settleFluidsAround } from "./fluids";
+import { patternCells } from "./foundry";
 import { hourNow, inHours } from "./fields";
 import { addStack, takeFromSlot } from "./inventory";
 import { reaches } from "./skills";
@@ -40,6 +42,7 @@ const SIDES = [
 const keyOf = (prefix: string, cell: Cell) => `${prefix}:${cell.x},${cell.y},${cell.z}`;
 const storeKey = (cell: Cell) => keyOf("spark", cell);
 const burnKey = (cell: Cell) => keyOf("burn", cell);
+const steamKey = (cell: Cell) => keyOf("steam", cell);
 const procKey = (cell: Cell) => keyOf("proc", cell);
 const cellOf = (entity: TileEntity): Cell => ({ x: entity.x, y: entity.y, z: entity.z });
 const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && a.z === b.z;
@@ -162,6 +165,63 @@ function sunOf(draft: Draft, zone: ZoneDraft): number {
   return (weather ?? 0) * region;
 }
 
+/** The Storm Engine's share now: doubled in rain and in the Storm Belt (5.9). */
+function stormOf(draft: Draft, zone: ZoneDraft): number {
+  const rules = draft.balance.stormEngine;
+  const stormy =
+    draft.weather.today === "weather.rain" || regionOf(draft, placeOf(zone)) === rules.region;
+  return stormy ? rules.stormMul : 1;
+}
+
+/**
+ * A formed Steam Turbine starts its next cycle of steam (5.9, D-223): its
+ * boiler's inlet gives a cycle's water and its firebox a cycle's magma, or a
+ * fuel burning or lit now. Returns true when it steams.
+ */
+function steamUp(draft: Draft, zone: ZoneDraft, turbine: TileEntity): boolean {
+  const formed = turbine.state.formed;
+  const controller = componentOf(zone.entityDef(turbine), "multiblockController");
+  const pattern = controller ? draft.lookups.pattern(controller.pattern) : undefined;
+  if (!formed || !pattern) return false;
+  const rules = draft.balance.turbine;
+  const pieces = patternCells(pattern, turbine, formed.rotation)
+    .map(({ cell }) => zone.entity(cell.x, cell.y, cell.z))
+    .filter((one): one is TileEntity => one !== undefined);
+  const accepts = (entity: TileEntity, fluid: string) =>
+    componentOf(zone.entityDef(entity), "tank")?.accepts.includes(fluid) === true;
+  const inlet = pieces.find((one) => accepts(one, "fluid.water"));
+  const firebox = pieces.find((one) => accepts(one, "fluid.magma"));
+  if (!inlet || !firebox) return false;
+  const water = Math.round((rules.waterPerMin * rules.cycleSec) / 60);
+  const tank = inlet.state.tank;
+  if (!tank || tank.fluid !== "fluid.water" || tank.mb < water) return false;
+  const magma = firebox.state.tank;
+  const molten = magma?.fluid === "fluid.magma" && magma.mb >= rules.magmaPerCycle;
+  if (molten) {
+    const mb = magma.mb - rules.magmaPerCycle;
+    zone.putEntity({
+      ...firebox,
+      state: { ...firebox.state, tank: { fluid: mb > 0 ? magma.fluid : null, mb } },
+    });
+  } else if (!zone.hasEvent(burnKey(firebox)) && !light(draft, zone, firebox)) {
+    return false;
+  }
+  const left = tank.mb - water;
+  zone.putEntity({
+    ...inlet,
+    state: { ...inlet.state, tank: { fluid: left > 0 ? tank.fluid : null, mb: left } },
+  });
+  zone.schedule({
+    atTick: zone.after(rules.cycleSec),
+    key: steamKey(turbine),
+    kind: "spark",
+    ...cellOf(turbine),
+  });
+  // The inlet, and the firebox if magma left it, fill again from their pipes (6.4).
+  settleFluidsAround(draft, zone, [cellOf(inlet), cellOf(firebox)]);
+  return true;
+}
+
 /** What a generator gives now, in SP. */
 export function sparkOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity): number {
   const node = sparkNode(zone, entity);
@@ -174,6 +234,11 @@ export function sparkOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
       return zone.hasEvent(burnKey(entity)) ? rate : 0;
     case "sun":
       return rate * sunOf(draft, zone);
+    // A turbine turns through a cycle of steam; the Storm Engine whenever it stands (5.9).
+    case "steam":
+      return entity.state.formed && zone.hasEvent(steamKey(entity)) ? rate : 0;
+    case "storm":
+      return entity.state.formed ? rate * stormOf(draft, zone) : 0;
     default:
       return rate;
   }
@@ -231,6 +296,7 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
   let cap = Infinity;
   const stores: { entity: TileEntity; capacity: number }[] = [];
   const stirlings: TileEntity[] = [];
+  const turbines: TileEntity[] = [];
   // Read every piece as it is now: a network found earlier in the step keeps old copies.
   for (const listed of net.members) {
     const entity = zone.entity(listed.x, listed.y, listed.z) ?? listed;
@@ -247,6 +313,7 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
     }
     if (node.role === "storage") stores.push({ entity, capacity: node.capacity ?? 0 });
     if (node.drive === "fuel") stirlings.push(entity);
+    if (node.drive === "steam") turbines.push(entity);
   }
   const capacity = stores.reduce((sum, one) => sum + one.capacity, 0);
   const held = stores.reduce(
@@ -258,6 +325,10 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
   if (demand > 0 || held < capacity) {
     for (const stirling of stirlings) {
       if (!zone.hasEvent(burnKey(stirling))) light(draft, zone, stirling);
+    }
+    // A turbine steams only while it is wanted, so no water or fuel goes for nothing.
+    for (const turbine of turbines) {
+      if (!zone.hasEvent(steamKey(turbine))) steamUp(draft, zone, turbine);
     }
   }
   let supply = 0;

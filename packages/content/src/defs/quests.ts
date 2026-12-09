@@ -1817,6 +1817,99 @@ export const quests = [
       guide: ["item.solar_panel"],
     }),
   ),
+  // The Spark chapter's second half (v0.6, 5.11): the ladder, a card, the turbine and the capstone.
+  defineQuest(
+    canopy("spark", "machine_hum", {
+      needs: ["a_spark_of_power"],
+      objectives: [
+        {
+          any: [
+            standing("te.electric_furnace"),
+            standing("te.pulverizer"),
+            standing("te.alloy_smelter"),
+          ],
+        },
+      ],
+      items: { "item.spark_dust": 4 },
+      icon: "te.crusher.idle@steel",
+      guide: ["item.electric_furnace", "item.pulverizer"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "twice_the_ore", {
+      needs: ["machine_hum"],
+      objectives: [standing("te.pulverizer")],
+      items: { "item.iron_chunk": 4 },
+      icon: "te.crusher.idle@steel",
+      guide: ["item.pulverizer"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "rinse_and_repeat", {
+      needs: ["twice_the_ore"],
+      objectives: [standing("te.washer")],
+      items: { "item.copper_chunk": 4 },
+      icon: "te.fan.idle@steel",
+      guide: ["item.washer"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "a_good_soak", {
+      needs: ["rinse_and_repeat"],
+      objectives: [standing("te.chemical_bath")],
+      items: { "item.salt": 8 },
+      icon: "te.rain_barrel.empty@bath",
+      guide: ["item.chemical_bath", "item.salt"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "card_trick", {
+      needs: ["machine_hum"],
+      objectives: [
+        {
+          any: [
+            crafted("item.speed_card"),
+            crafted("item.efficiency_card"),
+            crafted("item.capacity_card"),
+          ],
+        },
+      ],
+      items: { "item.conductive_alloy": 2 },
+      icon: "item.card",
+      guide: ["item.speed_card", "item.efficiency_card", "item.capacity_card"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "full_steam_ahead", {
+      needs: ["fire_and_flywheel"],
+      objectives: [{ count: "formed:pattern.steam_turbine", atLeast: 1 }],
+      items: { "item.iron_cable": 8 },
+      icon: "te.dynamo.working@turbine",
+      guide: [
+        "item.steam_turbine",
+        "item.turbine_shaft",
+        "item.steel_plating",
+        "item.turbine_firebox",
+        "item.boiler_inlet",
+      ],
+    }),
+  ),
+  // The chapter's capstone (5.11).
+  defineQuest(
+    canopy("spark", "heart_of_the_storm", {
+      needs: ["full_steam_ahead", "a_good_soak"],
+      objectives: [{ count: "formed:pattern.storm_engine", atLeast: 1 }],
+      items: { "item.skysilver_capacitor": 1 },
+      icon: "te.dynamo.working@storm",
+      guide: [
+        "item.storm_engine",
+        "item.storm_heart",
+        "item.skysilver_frame",
+        "item.stormglass_coil",
+        "item.storm_rod",
+      ],
+    }),
+  ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
   defineQuest(
     canopy("logistics", "duct_work", {
