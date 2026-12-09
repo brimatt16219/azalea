@@ -7026,7 +7026,7 @@
         "glow_1": "glow_3"
       },
       "tesla": {
-        "petal_1": "warm_2",
+        "petal_1": "warm_1",
         "petal_2": "glow_1",
         "petal_3": "glow_2",
         "petal_4": "glow_3",
@@ -9135,7 +9135,7 @@
         "water_2": "ink_3"
       },
       "battery": {
-        "water_1": "warm_2",
+        "water_1": "warm_1",
         "water_2": "glow_1",
         "sky_1": "glow_1",
         "sky_3": "glow_2",
