@@ -48,6 +48,11 @@ export interface IslandCounts {
   /** The v0.5 Torque line: its machines, and the trains on their loop. */
   torque: number;
   trains: number;
+  /** The v0.6 Spark base: machines on Spark, extractors, signal pieces, scheduled trains. */
+  spark: number;
+  extractors: number;
+  signals: number;
+  scheduled: number;
   crops: number;
   nets: number;
   villagers: number;
@@ -143,6 +148,166 @@ const V5 = {
     [-4, -9],
   ],
 } as const;
+
+/**
+ * The v0.6 Spark base (v0.6 spec, 14): a Steam Turbine north-east, watered
+ * from a tank by a pipe and heated by magma, feeding a row of cable under 20
+ * Spark machines, the ore ladder among them; 10 extractors taking what the
+ * first ten make into storage chests; a signal network of 60 pieces (a lever, wire and a lamp);
+ * and two Spark engines of three carts each on their own loops with two
+ * stations, on a schedule.
+ */
+const V6 = {
+  turbine: [14, -12],
+  pipe: [12, -18],
+  tank: [12, -19],
+  cable: { y: -11, from: -1, to: 21 },
+  machines: { y: -10, from: 0, count: 20 },
+  sparkMachines: [
+    "te.pulverizer",
+    "te.washer",
+    "te.chemical_bath",
+    "te.electric_furnace",
+    "te.alloy_smelter",
+    "te.centrifuge",
+    "te.compressor",
+    "te.electric_sieve",
+  ],
+  /** Under the first 10 machines: an extractor each, a row of ducts, and storage chests. */
+  ducts: { from: 0, count: 10, extractors: -9, ducts: -8, chests: -7 },
+  signals: { y: -13, from: -20, to: 11, back: -12, lamp: -16 },
+  loops: [
+    { x0: -18, x1: -3, y0: 1, y1: 5 },
+    { x0: 3, x1: 18, y0: 1, y1: 5 },
+  ],
+} as const;
+
+/** A loop going round clockwise with a station on each long side, piece by piece (D-157). */
+function stationLoop(loop: (typeof V6.loops)[number]): { def: string; at: Cell; facing: Way }[] {
+  const { x0, x1, y0, y1 } = loop;
+  const out: { def: string; at: Cell; facing: Way }[] = [];
+  const station = (x: number, y: number) =>
+    (y === y0 && x === x0 + 3) || (y === y1 && x === x1 - 3);
+  for (let x = x0 + 1; x < x1; x++) {
+    for (const y of [y0, y1]) {
+      out.push({
+        def: station(x, y) ? "te.station" : "te.track_straight",
+        at: [x, y],
+        facing: "e",
+      });
+    }
+  }
+  for (let y = y0 + 1; y < y1; y++) {
+    out.push({ def: "te.track_straight", at: [x0, y], facing: "s" });
+    out.push({ def: "te.track_straight", at: [x1, y], facing: "s" });
+  }
+  out.push(
+    { def: "te.track_curve", at: [x0, y0], facing: "e" },
+    { def: "te.track_curve", at: [x1, y0], facing: "s" },
+    { def: "te.track_curve", at: [x1, y1], facing: "w" },
+    { def: "te.track_curve", at: [x0, y1], facing: "n" },
+  );
+  return out;
+}
+
+/** A Spark engine of three rider carts on each loop, on a schedule of its two stations. */
+function scheduledTrains(first: number): Cart[] {
+  return V6.loops.flatMap((loop, line) => {
+    const id = first + line * 4;
+    const items = [
+      "item.spark_engine_cart",
+      "item.rider_cart",
+      "item.rider_cart",
+      "item.rider_cart",
+    ];
+    const stop = (x: number, y: number) => ({ x, y, z: ON, wait: "seconds" as const, n: 5 });
+    return items.map((item, i): Cart => ({
+      id: id + i,
+      item,
+      x: loop.x0 + 8 - i,
+      y: loop.y0,
+      z: ON,
+      from: "w",
+      t: 0.5,
+      speed: 0,
+      wind: 0,
+      behind: i < items.length - 1 ? id + i + 1 : null,
+      slots: [],
+      riders: [],
+      throttle: 0,
+      ...(i === 0
+        ? {
+            charge: balance.rails.battery,
+            schedule: [stop(loop.x0 + 3, loop.y0), stop(loop.x1 - 3, loop.y1)],
+            stop: 1,
+          }
+        : {}),
+    }));
+  });
+}
+
+/** The Spark base's pieces, and what each needs to be set to once standing. */
+function sparkBase(): { boxes: Box[]; entities: Entity[]; facings: Map<string, Way> } {
+  const boxes: Box[] = [];
+  const entities: Entity[] = [];
+  const facings = new Map<string, Way>();
+  const [tx, ty] = V6.turbine;
+  // The turbine: its controller, four shafts north of it, then a boiler of steel plating.
+  entities.push({ def: "te.steam_turbine", at: [tx, ty, ON] });
+  for (let dy = 1; dy <= 4; dy++) entities.push({ def: "te.turbine_shaft", at: [tx, ty - dy, ON] });
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = 5; dy <= 7; dy++) {
+      for (const z of [ON, ON + 1]) {
+        const x = tx + dx;
+        const y = ty - dy;
+        if (z === ON && dy === 6 && dx !== 0) {
+          entities.push({ def: dx > 0 ? "te.turbine_firebox" : "te.boiler_inlet", at: [x, y, z] });
+        } else {
+          boxes.push({ block: "block.steel_plating", from: [x, y, z] });
+        }
+      }
+    }
+  }
+  entities.push(
+    { def: "te.fluid_pipe", at: [V6.pipe[0], V6.pipe[1], ON] },
+    { def: "te.fluid_tank", at: [V6.tank[0], V6.tank[1], ON] },
+  );
+  for (let x = V6.cable.from; x <= V6.cable.to; x++) {
+    entities.push({ def: "te.copper_cable", at: [x, V6.cable.y, ON] });
+  }
+  for (let i = 0; i < V6.machines.count; i++) {
+    const def = V6.sparkMachines[i % V6.sparkMachines.length] ?? "te.pulverizer";
+    entities.push({ def, at: [V6.machines.from + i, V6.machines.y, ON] });
+  }
+  // An extractor south of each of the first ten machines, ducts under them, chests under those.
+  const { ducts } = V6;
+  const end = ducts.from + ducts.count;
+  for (let x = ducts.from; x < end; x++) {
+    entities.push(
+      { def: "te.extractor", at: [x, ducts.extractors, ON] },
+      { def: "te.item_duct", at: [x, ducts.ducts, ON] },
+      { def: "te.wood_chest", at: [x, ducts.chests, ON] },
+    );
+    facings.set(`${x},${ducts.extractors},${ON}`, "n");
+  }
+  // A lever, wire east along one row and back west along the next, and a lamp.
+  const { signals } = V6;
+  entities.push({ def: "te.lever", at: [signals.from, signals.y, ON] });
+  for (let x = signals.from + 1; x <= signals.to; x++) {
+    entities.push({ def: "te.signal_wire", at: [x, signals.y, ON] });
+  }
+  for (let x = signals.to; x > signals.lamp; x--) {
+    entities.push({ def: "te.signal_wire", at: [x, signals.back, ON] });
+  }
+  entities.push({ def: "te.lamp", at: [signals.lamp, signals.back, ON] });
+  for (const loop of V6.loops) {
+    for (const piece of stationLoop(loop)) {
+      entities.push({ def: piece.def, at: [piece.at[0], piece.at[1], ON] });
+      facings.set(`${piece.at[0]},${piece.at[1]},${ON}`, piece.facing);
+    }
+  }
+  return { boxes, entities, facings };
+}
 
 type Way = "n" | "e" | "s" | "w";
 
@@ -334,6 +499,10 @@ export function fullIsland(seed: number): {
   for (const [x, y] of V5.water) boxes.push({ block: "block.water", from: [x, y, ON] });
   const track = loopTrack();
   for (const piece of track) entities.push({ def: piece.def, at: [piece.at[0], piece.at[1], ON] });
+  // The v0.6 Spark base.
+  const base = sparkBase();
+  boxes.push(...base.boxes);
+  entities.push(...base.entities);
 
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
@@ -383,6 +552,11 @@ export function fullIsland(seed: number): {
       state: { ...entity.state, facing: piece.facing },
     }));
   }
+  for (const [key, facing] of base.facings) {
+    const entity = stocked.get(key);
+    if (entity) stocked.set(key, { ...entity, state: { ...entity.state, facing } });
+  }
+  stockSparkBase(stocked);
   patch(V3.table[0], V3.table[1], (entity) =>
     entity.state.processor
       ? {
@@ -424,7 +598,12 @@ export function fullIsland(seed: number): {
     ...world.state,
     zones: {
       ...world.state.zones,
-      [zoneId]: { ...zone, tileEntities: stocked, carts: loopTrains(), nextCartId: 9 },
+      [zoneId]: {
+        ...zone,
+        tileEntities: stocked,
+        carts: [...loopTrains(), ...scheduledTrains(9)],
+        nextCartId: 9 + V6.loops.length * 4,
+      },
     },
     blooms: 1,
     flags: { ...world.state.flags, "bloom.1": true },
@@ -447,6 +626,10 @@ export function fullIsland(seed: number): {
       machines: MACHINES.length + 1 + V3.furnaces.length,
       torque: line.to - line.from + 1,
       trains: 2,
+      spark: V6.machines.count,
+      extractors: V6.ducts.count,
+      signals: 2 + (V6.signals.to - V6.signals.from) + (V6.signals.to - V6.signals.lamp),
+      scheduled: V6.loops.length,
       crops,
       nets,
       villagers: Object.keys(villagers).length,
@@ -454,6 +637,49 @@ export function fullIsland(seed: number): {
       sprinklers: V3.sprinklers.length,
     },
   };
+}
+
+/**
+ * The Spark base set going: the turbine formed with a full tank and magma,
+ * the ladder's washers and baths with their fluid, and the lever thrown on.
+ */
+function stockSparkBase(entities: Map<string, TileEntity>): void {
+  const set = (x: number, y: number, change: (entity: TileEntity) => TileEntity) => {
+    const key = `${x},${y},${ON}`;
+    const entity = entities.get(key);
+    if (!entity) throw new Error(`nothing at ${key}`);
+    entities.set(key, change(entity));
+  };
+  const state = (x: number, y: number, more: Partial<TileEntity["state"]>) =>
+    set(x, y, (entity) => ({ ...entity, state: { ...entity.state, ...more } }));
+  const [tx, ty] = V6.turbine;
+  state(tx, ty, { formed: { rotation: 0 } });
+  state(tx - 1, ty - 6, { tank: { fluid: "fluid.water", mb: balance.turbine.waterMb } });
+  state(tx + 1, ty - 6, { tank: { fluid: "fluid.magma", mb: balance.turbine.magmaMb } });
+  state(V6.tank[0], V6.tank[1], { tank: { fluid: "fluid.water", mb: 16_000 } });
+  const fluid: Record<string, string> = {
+    "te.washer": "fluid.water",
+    "te.chemical_bath": "fluid.brine",
+  };
+  for (let i = 0; i < V6.machines.count; i++) {
+    const x = V6.machines.from + i;
+    set(x, V6.machines.y, (entity) => {
+      const tank = fluid[entity.def];
+      if (!tank || !entity.state.processor) return entity;
+      return {
+        ...entity,
+        state: {
+          ...entity.state,
+          tank: { fluid: tank, mb: 4000 },
+          processor: {
+            ...entity.state.processor,
+            in: entity.state.processor.in.map(() => ({ item: "item.copper_chunk", count: 64 })),
+          },
+        },
+      };
+    });
+  }
+  state(V6.signals.from, V6.signals.y, { signal: { value: 0, mem: 1 } });
 }
 
 /** A machine that works by itself, filled with what its first all-item recipe needs, many times over. */
@@ -526,5 +752,31 @@ export function botCharacter(profileId: string, job: Job, jobs: Jobs, index = 0)
     selected: 0,
     activity: null,
     cookbook: ["item.turnip_soup"],
+  };
+}
+
+/** What the Spark base did over a run, so a base that stood still is called out (v0.6 spec, 14). */
+export interface SparkBaseWork {
+  /** Things the Spark machines made and still hold. */
+  made: number;
+  ducted: number;
+  stops: number;
+  /** The lamp at the end of the signal network. */
+  lit: number;
+}
+
+export function sparkBaseWork(state: GameState): SparkBaseWork {
+  const zone = state.zones[HOME_ZONE];
+  let made = 0;
+  for (let i = 0; i < V6.machines.count; i++) {
+    const entity = zone?.tileEntities.get(`${V6.machines.from + i},${V6.machines.y},${ON}`);
+    for (const stack of entity?.state.processor?.out ?? []) made += stack?.count ?? 0;
+  }
+  const lamp = zone?.tileEntities.get(`${V6.signals.lamp},${V6.signals.back},${ON}`);
+  return {
+    made,
+    ducted: state.counters["ducted"] ?? 0,
+    stops: state.counters["train_stops"] ?? 0,
+    lit: lamp?.state.signal?.value ?? 0,
   };
 }

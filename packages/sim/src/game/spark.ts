@@ -50,10 +50,19 @@ const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && a.z === b.z
 /** The Spark node of a tile entity (a dynamo also has a Torque one), if it has one. */
 export function sparkNode(zone: ZoneDraft, entity: TileEntity | undefined): NodeDef | undefined {
   const def = entity ? zone.entityDef(entity) : undefined;
-  return def?.components.find(
-    (one): one is NodeDef => one.kind === "networkNode" && one.network === SPARK,
-  );
+  if (!def) return undefined;
+  // Defs never change, so each one's node is found once (a network walk asks for every piece's).
+  let node = nodeOfDef.get(def);
+  if (node === undefined) {
+    node =
+      def.components.find(
+        (one): one is NodeDef => one.kind === "networkNode" && one.network === SPARK,
+      ) ?? null;
+    nodeOfDef.set(def, node);
+  }
+  return node ?? undefined;
 }
+const nodeOfDef = new WeakMap<object, NodeDef | null>();
 
 /** True for a machine that draws Spark while it runs. */
 export function onSpark(zone: ZoneDraft, entity: TileEntity | undefined): boolean {

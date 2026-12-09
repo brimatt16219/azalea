@@ -74,16 +74,26 @@ const frontOf = (entity: TileEntity) => toward(cellOf(entity), facingOf(entity))
  */
 class Pass {
   /** Outputs worked out this pass, of sensors and gates. */
-  readonly out = new Map<string, number>();
+  private readonly out = new Map<string, number>();
+  /** Each wire's value, kept until an output changes (a wire of n cells read n times was n squared). */
+  private readonly wireValues = new Map<number, number>();
   private readonly wireOf = new Map<string, number>();
   private readonly wires: Cell[][] = [];
 
-  constructor(readonly zone: SignalView) {
+  /** The zone's signal pieces by cell, so the pass reads them without the zone's lookups. */
+  private readonly byKey = new Map<string, { entity: TileEntity; signal: Signal }>();
+
+  constructor(
+    readonly zone: SignalView,
+    pieces: readonly TileEntity[] = piecesOf(zone),
+  ) {
+    for (const entity of pieces) {
+      const signal = signalOf(zone, entity);
+      if (signal) this.byKey.set(keyOf(entity), { entity, signal });
+    }
     // Wire cells joined on their four sides on one layer are one wire.
-    for (const entity of zone.tileEntities.values()) {
-      if (signalOf(zone, entity)?.role !== "wire") continue;
-      const start = keyOf(entity);
-      if (this.wireOf.has(start)) continue;
+    for (const [start, { entity, signal }] of this.byKey) {
+      if (signal.role !== "wire" || this.wireOf.has(start)) continue;
       const id = this.wires.length;
       const cells: Cell[] = [];
       const queue = [cellOf(entity)];
@@ -95,7 +105,7 @@ class Pass {
           const next = toward(cell, way);
           const key = keyOf(next);
           if (this.wireOf.has(key)) continue;
-          if (signalOf(zone, zone.entity(next.x, next.y, next.z))?.role !== "wire") continue;
+          if (this.byKey.get(key)?.signal.role !== "wire") continue;
           this.wireOf.set(key, id);
           queue.push(next);
         }
@@ -104,26 +114,43 @@ class Pass {
     }
   }
 
+  /** The signal piece at a cell, if any. */
+  at(cell: Cell): { entity: TileEntity; signal: Signal } | undefined {
+    return this.byKey.get(keyOf(cell));
+  }
+
   /** A sensor's or gate's output: this pass's if worked out, else the last. */
   outputOf(entity: TileEntity): number {
     return this.out.get(keyOf(entity)) ?? entity.state.signal?.value ?? 0;
   }
 
+  /** Sets a sensor's or gate's output this pass. */
+  setOut(key: string, value: number): void {
+    this.out.set(key, value);
+    this.wireValues.clear();
+  }
+
+  outOf(key: string): number | undefined {
+    return this.out.get(key);
+  }
+
   /** The strongest value a wire touches. */
   wireValue(id: number): number {
+    const kept = this.wireValues.get(id);
+    if (kept !== undefined) return kept;
     let best = 0;
     for (const cell of this.wires[id] ?? []) {
       for (const way of WAYS) {
-        const next = toward(cell, way);
-        const entity = this.zone.entity(next.x, next.y, next.z);
-        const signal = signalOf(this.zone, entity);
-        if (!entity || !signal) continue;
+        const found = this.at(toward(cell, way));
+        if (!found) continue;
+        const { entity, signal } = found;
         if (signal.role === "sensor") best = Math.max(best, this.outputOf(entity));
         else if (signal.role === "gate" && keyOf(frontOf(entity)) === keyOf(cell)) {
           best = Math.max(best, this.outputOf(entity));
         }
       }
     }
+    this.wireValues.set(id, best);
     return best;
   }
 
@@ -133,9 +160,9 @@ class Pass {
 
   /** What the piece at `from` gives to the piece at `to`, or undefined if it gives it nothing. */
   into(from: Cell, to: Cell): number | undefined {
-    const entity = this.zone.entity(from.x, from.y, from.z);
-    const signal = signalOf(this.zone, entity);
-    if (!entity || !signal) return undefined;
+    const found = this.at(from);
+    if (!found) return undefined;
+    const { entity, signal } = found;
     if (signal.role === "sensor") return this.outputOf(entity);
     if (signal.role === "wire") return this.wireValue(this.wireAt(from) ?? -1);
     if (signal.role === "gate" && keyOf(frontOf(entity)) === keyOf(to)) {
@@ -405,7 +432,9 @@ function act(
 }
 
 /** The gates of a zone in order of their distance from the sensors, nearest first. */
-function gateOrder(zone: ZoneDraft, pieces: readonly TileEntity[]): TileEntity[] {
+function gateOrder(pass: Pass, zone: ZoneDraft, pieces: readonly TileEntity[]): TileEntity[] {
+  const gates = pieces.filter((piece) => signalOf(zone, piece)?.role === "gate");
+  if (gates.length === 0) return gates;
   const far = new Map<string, number>();
   const queue: Cell[] = [];
   for (const piece of pieces) {
@@ -419,41 +448,39 @@ function gateOrder(zone: ZoneDraft, pieces: readonly TileEntity[]): TileEntity[]
     for (const way of WAYS) {
       const next = toward(cell, way);
       const key = keyOf(next);
-      if (far.has(key) || !signalOf(zone, zone.entity(next.x, next.y, next.z))) continue;
+      if (far.has(key) || !pass.at(next)) continue;
       far.set(key, steps + 1);
       queue.push(next);
     }
   }
-  return pieces
-    .filter((piece) => signalOf(zone, piece)?.role === "gate")
-    .sort((a, b) => {
-      const da = far.get(keyOf(a)) ?? Infinity;
-      const db = far.get(keyOf(b)) ?? Infinity;
-      return da - db || a.y - b.y || a.x - b.x || a.z - b.z;
-    });
+  return gates.sort((a, b) => {
+    const da = far.get(keyOf(a)) ?? Infinity;
+    const db = far.get(keyOf(b)) ?? Infinity;
+    return da - db || a.y - b.y || a.x - b.x || a.z - b.z;
+  });
 }
 
 /** One signal pass over a zone (6.5). */
-export function evaluateSignals(draft: Draft, zone: ZoneDraft): void {
+export function evaluateSignals(draft: Draft, zone: ZoneDraft): number {
   const pieces = piecesOf(zone);
-  if (pieces.length === 0) return;
-  const pass = new Pass(zone);
+  if (pieces.length === 0) return 0;
+  const pass = new Pass(zone, pieces);
   const memory = new Map<string, { mem?: number; prev?: number }>();
 
   for (const sensor of pieces) {
     const signal = signalOf(zone, sensor);
     if (signal?.role !== "sensor" || !signal.reads) continue;
-    pass.out.set(keyOf(sensor), readSensor(draft, zone, sensor, signal.reads));
+    pass.setOut(keyOf(sensor), readSensor(draft, zone, sensor, signal.reads));
     // A button is pressed for one pass.
     if (signal.reads === "button" && (sensor.state.signal?.mem ?? 0) > 0) {
       memory.set(keyOf(sensor), { mem: 0 });
     }
   }
-  for (const gate of gateOrder(zone, pieces)) {
+  for (const gate of gateOrder(pass, zone, pieces)) {
     const kind = signalOf(zone, gate)?.gate;
     if (!kind) continue;
     const { value, ...rest } = gateStep(draft, pass, gate, kind);
-    pass.out.set(keyOf(gate), value);
+    pass.setOut(keyOf(gate), value);
     memory.set(keyOf(gate), rest);
   }
 
@@ -468,7 +495,7 @@ export function evaluateSignals(draft: Draft, zone: ZoneDraft): void {
         ? pass.wireValue(pass.wireAt(cellOf(piece)) ?? -1)
         : signal.role === "actuator"
           ? pass.around(piece)
-          : (pass.out.get(key) ?? 0);
+          : (pass.outOf(key) ?? 0);
     const was = piece.state.signal;
     const kept = memory.get(key);
     const mem = kept?.mem ?? was?.mem;
@@ -488,17 +515,19 @@ export function evaluateSignals(draft: Draft, zone: ZoneDraft): void {
   for (const { entity, acts, input } of acting) {
     act(draft, zone, entity, acts, input, entity.state.signal?.value ?? 0);
   }
+  return pieces.length;
 }
 
 /** The `signals` event: one pass, then the next a second later while pieces stand. */
 export function signalsStep(draft: Draft, zone: ZoneDraft): void {
-  evaluateSignals(draft, zone);
-  scheduleSignals(draft, zone);
+  const pieces = evaluateSignals(draft, zone);
+  // An actuator may have taken a piece away; only then is the zone looked at again.
+  scheduleSignals(draft, zone, pieces > 0 && zone.reshaped.length === 0);
 }
 
-function scheduleSignals(draft: Draft, zone: ZoneDraft): void {
+function scheduleSignals(draft: Draft, zone: ZoneDraft, known = false): void {
   if (zone.hasEvent(SIGNALS_KEY)) return;
-  if (!piecesOf(zone).length) return;
+  if (!known && !piecesOf(zone).length) return;
   zone.schedule({
     atTick: zone.after(draft.balance.signals.everySec),
     key: SIGNALS_KEY,

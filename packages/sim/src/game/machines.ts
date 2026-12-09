@@ -100,6 +100,9 @@ interface Machine {
 
 /** The machine in a cell: a tile entity whose processor runs by itself. */
 export function machineAt(zone: ZoneDraft, cell: Cell): Machine | undefined {
+  // Only a machine is completed: ducts and funnels ask this of every chest they pass.
+  const raw = zone.entity(cell.x, cell.y, cell.z);
+  if (!raw || !componentOf(zone.entityDef(raw), "processor")?.auto) return undefined;
   const found = whole(zone, cell);
   const processor = componentOf(found?.def, "processor");
   const state = found?.entity.state.processor;
