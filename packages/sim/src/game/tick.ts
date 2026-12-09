@@ -17,6 +17,7 @@ import { advanceClock, rainStep, sleepTick } from "./days";
 import { cafeEvent } from "./cafe";
 import { cartsTick } from "./carts";
 import { dockContents, islandsTick, voyagesTick } from "./sky";
+import { compassTick } from "./compass";
 import { eddyTick } from "./eddy";
 import { contraptionEvent, ridersTick } from "./contraptions";
 import { seatTick } from "./hospitality";
@@ -679,6 +680,7 @@ export function runTick(draft: Draft): void {
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).
   voyagesTick(draft);
   islandsTick(draft);
+  compassTick(draft);
   animalsTick(draft);
   petsTick(draft);
   if (draft.tick % VILLAGER_STEP_TICKS === 0) villagerStep(draft);

@@ -72,5 +72,6 @@ export {
   weekOf,
 } from "./game/friendship";
 export * from "./game/treasure";
+export * from "./game/compass";
 export * from "./game/blueprints";
 export { isSparkEngine, isStation } from "./game/rails";

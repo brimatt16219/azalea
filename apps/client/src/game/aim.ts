@@ -213,6 +213,8 @@ export interface Actor {
   assigning?: { kind: string; step: "site" | "chest"; prompt?: string } | null;
   /** Quarter turns for a structure that turns (a kit, a project), from build mode's facing. */
   turn?: number;
+  /** The Chef's knife is in the bag: a kitchen's stations answer from across its room (v0.7, 5.1). */
+  knife?: boolean;
   /** Where something is buried in this zone and marked for us (D-186). */
   buried?: readonly (readonly [number, number])[];
   /** The connector a wire is being strung from, with a spool in hand (v0.6, 6.2). */
@@ -694,6 +696,11 @@ function useTarget(
   // A spool strings a wire from one connector to another (v0.6, 6.2).
   if (item?.use?.kind === "spool")
     return spoolTarget(world, lookups, actor, pick, item.use.tier, reach);
+  // The Engineer's wrench turns a piece that faces, or a block that turns (v0.7, D-245).
+  if (item?.use?.kind === "calling_tool" && item.use.tool === "wrench") {
+    const turned = wrenchTarget(world, lookups, pick, reach);
+    if (turned) return turned;
+  }
 
   // First, the thing standing on the face we point at.
   if (pick.kind === "top") {
@@ -1133,7 +1140,11 @@ function useTarget(
       }
 
       // A cooking station opens its own screen: its slots, the mix and the Cook button (11.4).
-      if (componentOf(def, "cooking")) return interact("open", { key: "ui.prompt.open" });
+      if (componentOf(def, "cooking")) {
+        const open = interact("open", { key: "ui.prompt.open" });
+        // The Chef's knife reaches any station of the room we stand in; the host checks the room.
+        return actor.knife && open.reject === "too_far" ? { ...open, reject: null } : open;
+      }
 
       for (const component of def.components) {
         if (component.kind === "container") {
@@ -1507,8 +1518,11 @@ function spoolTarget(
  * use (a chest, a door) still comes first.
  */
 function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
-  const kind = actor.held ? lookups.item(actor.held.item)?.use?.kind : undefined;
-  if ((kind !== "sling" && kind !== "lantern") || actor.slot === undefined) return null;
+  const use = actor.held ? lookups.item(actor.held.item)?.use : undefined;
+  const kind = use?.kind;
+  // The Rancher's bell is rung like a sling is fired; only in a barn does it bring anything (D-245).
+  const bell = use?.kind === "calling_tool" && use.tool === "bell";
+  if ((kind !== "sling" && kind !== "lantern" && !bell) || actor.slot === undefined) return null;
   const cell = {
     x: Math.floor(actor.body.x),
     y: Math.floor(actor.body.y),
@@ -1518,8 +1532,40 @@ function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
     action: { kind: "fire", slot: actor.slot, cell },
     ...drawnAt(cell, true),
     reject: actor.busy ? "busy" : null,
-    prompt: { key: kind === "sling" ? "ui.prompt.sling" : "ui.prompt.lantern" },
+    prompt: {
+      key: bell ? "ui.prompt.bell" : kind === "sling" ? "ui.prompt.sling" : "ui.prompt.lantern",
+    },
   };
+}
+
+/**
+ * With the wrench in hand (v0.7, D-245): a piece that faces, standing on the
+ * top aimed at or aimed at itself, or a block that turns. Null when there is
+ * nothing to turn, so the hand still opens a chest.
+ */
+function wrenchTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const turn = (cell: Cell, top: boolean) => ({
+    action: { kind: "interact" as const, verb: "turn" as const, cell },
+    ...drawnAt(cell, top),
+    reject: reach(cell),
+    prompt: { key: "ui.prompt.turn" } satisfies Prompt,
+  });
+  const faces = (cell: Cell) => {
+    const entity = world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+    return entity ? lookups.tileEntityDef(entity.def)?.faces === true : false;
+  };
+  const above = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  if (pick.kind === "top" && faces(above)) return turn(above, true);
+  const cell = { x: pick.x, y: pick.y, z: pick.z };
+  if (faces(cell)) return turn(cell, pick.kind === "top");
+  const block = lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z));
+  return block?.rotates ? turn(cell, pick.kind === "top") : null;
 }
 
 export function resolveTarget(

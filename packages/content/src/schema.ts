@@ -362,11 +362,12 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   /**
    * A calling's signature tool (v0.7, 5.1, D-245): the wrench turns a piece,
    * the bell gathers a barn's products, the knife works the kitchen it stands
-   * in, the trowel lays a line or a fill of blocks.
+   * in, the trowel lays a line or a fill of blocks, the compass, carried,
+   * points to what is left to find on an island (D-247).
    */
   z.strictObject({
     kind: z.literal("calling_tool"),
-    tool: z.enum(["wrench", "bell", "knife", "trowel"]),
+    tool: z.enum(["wrench", "bell", "knife", "trowel", "compass"]),
   }),
 ]);
 export type ItemUse = z.infer<typeof ItemUseSchema>;

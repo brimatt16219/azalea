@@ -163,6 +163,30 @@ describe("Carts and track (6.4)", () => {
     expect(world.state.counters["train_tiles"]).toBeGreaterThanOrEqual(11);
   });
 
+  test("an Engineer at rank 6 speeds the engine they drive up a fifth faster (v0.7, 5.1)", () => {
+    const speedAfter = (engineer: boolean): number => {
+      const world = rails(line(-20, 22)).join("a", -16.5, 1.5, [one("item.engine_cart")]);
+      expect(world.act("a", place(-17, 0))).toBeUndefined();
+      patchCart(world, 1, { wind: 40 });
+      if (engineer) {
+        world.patch("a", {
+          callings: {
+            active: "calling.engineer",
+            ranks: { "calling.engineer": { rank: 6, xp: 0 } },
+          },
+        });
+      }
+      expect(world.act("a", op({ op: "board", cart: 1 }))).toBeUndefined();
+      expect(world.act("a", op({ op: "drive", throttle: 1 }))).toBeUndefined();
+      world.tick(4);
+      return cart(world, 1).speed;
+    };
+    const plain = speedAfter(false);
+    expect(plain).toBeGreaterThan(0);
+    expect(plain).toBeLessThan(balance.carts.engine.speed);
+    expect(speedAfter(true)).toBeCloseTo(plain * 1.2, 5);
+  });
+
   test("225: a junction sends a cart down the branch its switch shows; a booster speeds it to at most 9 and a brake stops it", () => {
     // A junction at x = 3 facing east branches south (clockwise of east), into a curve down to y = 3.
     const pieces: Piece[] = [

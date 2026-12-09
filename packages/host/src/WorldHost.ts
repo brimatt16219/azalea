@@ -1849,6 +1849,12 @@ export class WorldHost {
         case "pet":
           pets.add(event.profileId);
           break;
+        case "compass":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "compass",
+            payload: { target: event.target },
+          });
+          break;
         case "callings":
           callingsChanged.set(
             event.profileId,

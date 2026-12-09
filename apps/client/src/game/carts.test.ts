@@ -3,7 +3,15 @@ import type { PublicTileEntity } from "@azalea/protocol";
 import { cellKey } from "@azalea/sim";
 import { describe, expect, test } from "vitest";
 import type { SyncedCart } from "../net/GameConnection";
-import { TrainPrediction, cartHeading, cartOf, leadOf, mirrorTrack, nextSwitch } from "./carts";
+import {
+  TrainPrediction,
+  cartHeading,
+  cartOf,
+  leadOf,
+  mirrorTrack,
+  nextSwitch,
+  statMul,
+} from "./carts";
 
 const BOUNDS = { minX: -10, maxX: 30, minY: -10, maxY: 30 };
 const Z = 9;
@@ -63,6 +71,19 @@ describe("carts on screen (5.4, 11.1)", () => {
     // Far from it, the host wins.
     train.reconcile(view, [synced({ cx: 9 })]);
     expect(train.train[0]?.x).toBe(9);
+  });
+
+  test("the driver's train speeds up by their carts perk, as the host counts it (v0.7, 5.1)", () => {
+    const view = mirrorTrack(line(), BOUNDS);
+    const speedAfter = (mul: number) => {
+      const train = new TrainPrediction(1);
+      train.reconcile(view, [synced()]);
+      for (let i = 0; i < 4; i++) train.step(view, 1, [], mul);
+      return train.train[0]?.speed ?? 0;
+    };
+    expect(speedAfter(1.2)).toBeCloseTo(speedAfter(1) * 1.2, 5);
+    expect(statMul([{ stat: "cartAccel", op: "mul", value: 1.2 }], "cartAccel")).toBe(1.2);
+    expect(statMul([{ stat: "crankPower", op: "mul", value: 1.5 }], "cartAccel")).toBe(1);
   });
 
   test("hooking up: an engine always leads, and a free cart joins a train at its tail", () => {

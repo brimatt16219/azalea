@@ -67,6 +67,7 @@ const TURNED_FIELDS = new Set<string>([
   "dungeon",
   "voyage",
   "aboard",
+  "compass",
   "activity",
   "container",
   "machine",

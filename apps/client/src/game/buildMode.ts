@@ -25,7 +25,7 @@ export function cellOnLayer(px: number, py: number, z: number): Cell {
  * cut to the most one stroke may place. A single tool covers its first cell.
  */
 export function strokePreview(from: Cell, to: Cell, tool: BuildTool): Cell[] {
-  if (tool === "single") return [from];
+  if (tool === "single" || tool === "swap") return [from];
   const flat = { ...to, z: from.z };
   const cells = strokeCells(from, flat, tool === "blueprint" ? "rect" : tool) ?? [from];
   return cells.slice(0, balance.buildMode.maxPerStroke);

@@ -856,6 +856,8 @@ export interface Player {
   readonly aboard?: Cell & { readonly since: number };
   /** A weapon lent by an Eddy boon (5.10): it fights beside the others until the run ends. Never saved. */
   readonly borrowed?: string;
+  /** Where the Wayfarer's compass last pointed for this character (D-247). Never saved. */
+  readonly compass?: { readonly x: number; readonly y: number };
   /** The tick the Charge Glove last powered a machine at home (6.11). Never saved. */
   readonly gloveAt?: number;
   /** Throws of the glove that powered a machine since `gloveAt` (the battery belt, 5.9). Never saved. */
@@ -2323,6 +2325,12 @@ export type GameEvent =
       readonly type: "callings";
       readonly profileId: string;
       readonly rankUp?: { readonly calling: string; readonly rank: number };
+    }
+  /** The compass a character carries points somewhere new, or nowhere (D-247): to them alone. */
+  | {
+      readonly type: "compass";
+      readonly profileId: string;
+      readonly target: { readonly x: number; readonly y: number } | null;
     }
   /** A character's locker changed, or they opened one (3.1): sent to them alone. */
   | { readonly type: "locker"; readonly profileId: string }

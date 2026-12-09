@@ -14,7 +14,7 @@ import type { StatId } from "../schema";
 function tool<const Id extends string>(
   id: Id,
   sprite: string,
-  use?: "wrench" | "bell" | "knife" | "trowel",
+  use?: "wrench" | "bell" | "knife" | "trowel" | "compass",
 ) {
   const key = id.slice("item.".length);
   return {
@@ -37,7 +37,7 @@ export const callingTools = [
   defineItem(tool("item.font_key", "item.lantern@font_key")),
   defineItem(tool("item.shepherds_bell", "item.lantern@bell", "bell")),
   defineItem(tool("item.chefs_knife", "item.stone_sickle@knife", "knife")),
-  defineItem(tool("item.compass", "item.glass_lens@compass")),
+  defineItem(tool("item.compass", "item.glass_lens@compass", "compass")),
   defineItem(tool("item.trowel", "item.stone_shovel@trowel", "trowel")),
 ] as const;
 

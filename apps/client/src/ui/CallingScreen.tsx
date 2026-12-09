@@ -1,14 +1,20 @@
 import { balance, type StringKey } from "@azalea/content";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n";
-import { input, usePlay } from "../services";
+import { input, usePlay, useWorldView } from "../services";
 import { Meter } from "./AlmanacScreen";
 import { Button } from "./controls";
 import { itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 import { RoundButton } from "./TouchControls";
-import { activeCalling, callingRows, type CallingRow } from "./callings";
+import {
+  activeCalling,
+  callingRows,
+  compassNeedle,
+  type CallingRow,
+  type Needle,
+} from "./callings";
 import { keyLabel, padLabel } from "./controlLabels";
 import { resolve } from "../input/bindings";
 
@@ -179,6 +185,64 @@ export function CallingBadge() {
             : name}
         </Button>
       )}
+    </div>
+  );
+}
+
+/** The needle's dot, in pixels from the middle of a dial 32 across. */
+const NEEDLE_REACH = 13;
+
+/**
+ * The Wayfarer's compass on the HUD (D-247): while the host names something
+ * left to find on this island, the compass with a dot on its rim the way it
+ * lies (eight ways, as the view is turned) and how many tiles off.
+ */
+export function CompassDial() {
+  const link = useWorldView((state) => state.link);
+  const [needle, setNeedle] = useState<Needle | null>(null);
+  useEffect(() => {
+    if (!link) return;
+    const read = () => {
+      const target = link.mirror.compass;
+      const me = link.snapshot()?.players.find((one) => one.sessionId === link.sessionId);
+      const next = target && me ? compassNeedle(me, target) : null;
+      setNeedle((was) =>
+        was?.dx === next?.dx && was?.dy === next?.dy && was?.tiles === next?.tiles ? was : next,
+      );
+    };
+    read();
+    const timer = setInterval(read, 250);
+    const off = link.mirror.onChange((change) => {
+      if (change.kind === "compass") read();
+    });
+    return () => {
+      clearInterval(timer);
+      off();
+    };
+  }, [link]);
+  if (!needle) return null;
+  const here = needle.tiles === 0;
+  const label = here ? t("ui.compass.here") : t("ui.compass.away", { tiles: needle.tiles });
+  return (
+    <div
+      className={`${frame} flex items-center gap-1 bg-glow-3 px-1 py-0.5`}
+      data-testid="compass-dial"
+      role="status"
+    >
+      <span className="relative block h-8 w-8">
+        <Sprite id="item.compass" scale={2} />
+        {!here && (
+          <span
+            aria-hidden
+            className="absolute block h-1 w-1 bg-glow-1"
+            style={{
+              left: 16 + needle.dx * NEEDLE_REACH - 2,
+              top: 16 + needle.dy * NEEDLE_REACH - 2,
+            }}
+          />
+        )}
+      </span>
+      <span className="text-sm tabular-nums">{label}</span>
     </div>
   );
 }

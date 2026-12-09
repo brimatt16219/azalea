@@ -649,6 +649,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     caught: [],
   },
   aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
+  compass: { target: { x: 20.5, y: 3.5 } },
   helm: { x: 2, y: 3, z: 9, sails: 16 },
   probed: { pieces: [{ x: 1, y: 2, z: 9, def: "te.lever", value: 15, inputs: [] }] },
   pocket: { zoneId: "voyage:1", index: 0 },
@@ -1043,8 +1044,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 86", () => {
-  expect(PROTOCOL_VERSION).toBe(86);
+test("the protocol is at version 87", () => {
+  expect(PROTOCOL_VERSION).toBe(87);
 });
 
 describe("bindings (12)", () => {

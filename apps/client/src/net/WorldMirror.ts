@@ -169,6 +169,8 @@ export type MirrorChange =
   | { kind: "skyChart" }
   /** We sat in a boat at a dock, took or lost its helm, or got out (5.5). */
   | { kind: "aboard" }
+  /** The compass we carry points somewhere new, or nowhere (D-247). */
+  | { kind: "compass" }
   /** The Helm we looked at, with home's sail area (D-192). */
   | { kind: "helm"; x: number; y: number; z: number; sails: number }
   /** What the probe read, for us (v0.6, 5.5). */
@@ -351,6 +353,8 @@ export interface WorldMirror {
   readonly eddy: EddyView | null;
   /** The boat we sit in at a dock, and whether we hold its helm (5.5). */
   readonly aboard: { x: number; y: number; z: number; helm: boolean } | null;
+  /** Where the compass we carry points, a spot in our zone (D-247). */
+  readonly compass: { x: number; y: number } | null;
   /** The villagers' jobs (6.7). */
   readonly jobs: readonly VillagerJob[];
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -444,6 +448,7 @@ export function createWorldMirror(): WorldMirror {
   let voyage: VoyageView | null = null;
   let eddy: EddyView | null = null;
   let aboard: { x: number; y: number; z: number; helm: boolean } | null = null;
+  let compass: { x: number; y: number } | null = null;
   let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
@@ -552,6 +557,7 @@ export function createWorldMirror(): WorldMirror {
         voyage = payload.voyage;
         eddy = payload.eddy;
         aboard = null;
+        compass = null;
         jobs = payload.jobs;
         plots.clear();
         offers.clear();
@@ -565,6 +571,7 @@ export function createWorldMirror(): WorldMirror {
         // Another zone: what we had of the old one is gone, and its chunks are asked for again.
         zoneId = message.payload.zoneId;
         dungeon = null;
+        compass = null;
         bounds = message.payload.bounds;
         grid = { chunks: new Map() };
         entities.clear();
@@ -953,6 +960,10 @@ export function createWorldMirror(): WorldMirror {
         aboard = message.payload.at;
         emit({ kind: "aboard" });
         return;
+      case "compass":
+        compass = message.payload.target;
+        emit({ kind: "compass" });
+        return;
       case "voyage":
         voyage = message.payload;
         aboard = null;
@@ -1185,6 +1196,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get aboard() {
       return aboard;
+    },
+    get compass() {
+      return compass;
     },
     get jobs() {
       return jobs;
