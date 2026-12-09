@@ -1192,6 +1192,19 @@ export const balance = {
   },
   /** Item ducts and extractors (v0.6, 5.4, 6.4). */
   /** Signals and logic (v0.6, 5.5, 6.5). */
+  /** Blueprints (v0.6, 5.6, 6.7). */
+  blueprints: {
+    /** The largest box: across, down and up. */
+    size: [32, 32, 16] as const,
+    /** Cells that are not empty, at most. */
+    cells: 4096,
+    /** Blueprints a character keeps in their list. */
+    perCharacter: 20,
+    /** Ghosts placed in a world at once. */
+    ghosts: 16,
+    /** A name, in letters. */
+    nameLength: 24,
+  },
   /** Rails on home (v0.6, 5.7, 6.8). */
   rails: {
     /** A Spark engine's battery, and what a tile costs it, in SP. */

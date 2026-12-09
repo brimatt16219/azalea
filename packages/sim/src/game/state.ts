@@ -1,3 +1,4 @@
+import type { BlueprintData, Ghost, OwnBlueprint } from "./blueprints";
 import type { ProbedPiece } from "./signals";
 import type { CookNeed, ItemRef, JobKind } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
@@ -75,6 +76,8 @@ export interface GameState {
   readonly drifting: readonly Drifting[];
   /** Pins anyone in the world sees on the minimap and atlas (v0.6, call 44). */
   readonly pins: readonly MapPin[];
+  /** Blueprints placed as ghosts on home (v0.6, 6.7). Missing: none. */
+  readonly ghosts?: readonly Ghost[];
 }
 
 /** What a `pin` action does. */
@@ -817,6 +820,8 @@ export interface Player {
   readonly pins: readonly string[];
   /** This character's own marks on the map (v0.6, call 44). */
   readonly mapPins: readonly MapPin[];
+  /** The blueprints this character keeps (v0.6, 6.7). Missing: none. */
+  readonly blueprints?: readonly OwnBlueprint[];
   /** Where this character sleeps, and whether it ever has (stage C). */
   readonly bed: Cell | null;
   readonly hasSlept: boolean;
@@ -1290,6 +1295,25 @@ export type GameAction =
   | { readonly type: "setAssist"; readonly profileId: string; readonly on: boolean }
   /** Boards, leaves, drives, pushes or couples a cart (5.4). */
   | { readonly type: "cart"; readonly profileId: string; readonly op: CartOp }
+  /** Keeps a saved blueprint in a character's list, or forgets one (v0.6, 6.7). */
+  | {
+      readonly type: "blueprintKeep";
+      readonly profileId: string;
+      readonly code: string;
+      readonly name: string;
+    }
+  | { readonly type: "blueprintForget"; readonly profileId: string; readonly code: string }
+  /** Places a loaded blueprint as a ghost on home, or takes one away. */
+  | {
+      readonly type: "ghostPlace";
+      readonly profileId: string;
+      readonly code: string;
+      readonly name: string;
+      readonly at: Cell;
+      readonly turn: 0 | 1 | 2 | 3;
+      readonly data: BlueprintData;
+    }
+  | { readonly type: "ghostRemove"; readonly profileId: string; readonly id: number }
   /** Sets a Spark engine's schedule (v0.6, 5.7). */
   | {
       readonly type: "schedule";
@@ -1737,7 +1761,9 @@ export type GameReject =
   /** Too many pins already, a character's own or the world's (v0.6, call 44). */
   | "pin_limit"
   /** A schedule's stop where no station stands (v0.6, 5.7). */
-  | "no_station";
+  | "no_station"
+  /** Too many blueprints kept or ghosts placed (v0.6, 6.7). */
+  | "blueprint_limit";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2200,6 +2226,10 @@ export type GameEvent =
   | { readonly type: "orders" }
   /** The world's pins changed (v0.6, call 44). */
   | { readonly type: "pins" }
+  /** The world's ghosts changed, or one was filled (v0.6, 6.7). */
+  | { readonly type: "ghosts" }
+  /** A character's own blueprint list changed. */
+  | { readonly type: "blueprints"; readonly profileId: string }
   /** A character's own pins changed. */
   | { readonly type: "mapPins"; readonly profileId: string }
   /** The festival began, moved on or ended (6.12). */

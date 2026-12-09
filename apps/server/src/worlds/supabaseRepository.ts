@@ -1,12 +1,27 @@
-import { MemberRoleSchema, type MemberRole, type WorldSummary } from "@azalea/protocol";
+import {
+  BlueprintDataSchema,
+  MemberRoleSchema,
+  type MemberRole,
+  type WorldSummary,
+} from "@azalea/protocol";
 import { balance } from "@azalea/content";
-import type { ChatLine, SavedCharacter, WorldSave } from "@azalea/host";
+import {
+  blueprintCode,
+  isBlueprintCode,
+  type ChatLine,
+  type SavedCharacter,
+  type StoredBlueprint,
+  type WorldSave,
+} from "@azalea/host";
+import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { NewInvite, Profile, RedeemResult, WorldRepository } from "./repository";
 import { characterFromRow, chatLinesFromRows, saveWorldArgs, worldSaveFromRow } from "./worldRows";
 
 const UNIQUE_VIOLATION = "23505";
+/** A blueprint as the table gives it back, checked before a world uses it. */
+const BlueprintRow = z.object({ name: z.string().min(1).max(64), data: BlueprintDataSchema });
 
 const ProfileRow = z.object({ id: z.string(), display_name: z.string() });
 const WorldRef = z.object({
@@ -175,6 +190,31 @@ export function createSupabaseRepository(url: string, secretKey: string): WorldR
         p_keep: balance.chat.keptLines,
       });
       check(error, "appendChat");
+    },
+
+    async saveBlueprint(owner, name, data) {
+      // A code taken already is drawn again (call 32).
+      for (let tries = 0; tries < 8; tries++) {
+        const code = blueprintCode(randomInt);
+        const { error } = await db.from("blueprints").insert({ code, owner, name, data });
+        if (error?.code === UNIQUE_VIOLATION) continue;
+        check(error, "saveBlueprint");
+        return code;
+      }
+      throw new Error("saveBlueprint found no free code");
+    },
+
+    async loadBlueprint(code) {
+      if (!isBlueprintCode(code)) return null;
+      const { data, error } = await db
+        .from("blueprints")
+        .select("name, data")
+        .eq("code", code)
+        .maybeSingle();
+      check(error, "loadBlueprint");
+      if (data === null) return null;
+      const row = BlueprintRow.safeParse(data);
+      return row.success ? (row.data as StoredBlueprint) : null;
     },
 
     async loadChat(worldId, limit): Promise<ChatLine[]> {

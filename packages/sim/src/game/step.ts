@@ -1,3 +1,4 @@
+import { settleGhosts } from "./blueprints";
 import { refreshSignals, settleSignals } from "./signals";
 import { restock } from "./cards";
 import { cartAction } from "./carts";
@@ -346,6 +347,8 @@ function settled(draft: Draft): GameResult {
   settleLogistics(draft);
   settleFluids(draft);
   settleSignals(draft);
+  // A ghost with a cell that changed may now be filled (v0.6, 6.7).
+  settleGhosts(draft);
   checkForming(draft);
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.

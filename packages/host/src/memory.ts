@@ -8,7 +8,8 @@ import type {
   SavedTileEntity,
   WorldSave,
 } from "./save";
-import type { Storage } from "./storage";
+import type { BlueprintData } from "@azalea/sim";
+import { blueprintCode, type Storage, type StoredBlueprint } from "./storage";
 import type { SyncView, Transport } from "./transport";
 
 export type PayloadOf<T extends ServerMessage["type"]> = Extract<
@@ -120,6 +121,25 @@ export class MemoryStorage implements Storage {
   attempts = 0;
   /** Lines kept per world, as the database does. */
   keptLines = 200;
+  /** Blueprints by code, shared by every world this storage holds (call 32). */
+  readonly blueprints = new Map<string, StoredBlueprint & { owner: string }>();
+
+  saveBlueprint(owner: string, name: string, data: BlueprintData): Promise<string> {
+    // Codes in order, so a test's codes are always the same.
+    let n = this.blueprints.size;
+    const code = blueprintCode((bound) => {
+      const letter = n % bound;
+      n = Math.floor(n / bound);
+      return letter;
+    });
+    this.blueprints.set(code, { owner, name, data });
+    return Promise.resolve(code);
+  }
+
+  loadBlueprint(code: string): Promise<StoredBlueprint | null> {
+    const found = this.blueprints.get(code);
+    return Promise.resolve(found ? { name: found.name, data: found.data } : null);
+  }
 
   private world(worldId: string): StoredWorld | undefined {
     return this.worlds.get(worldId);

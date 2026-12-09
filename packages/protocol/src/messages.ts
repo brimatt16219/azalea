@@ -163,6 +163,10 @@ export const RejectReasonSchema = z.enum([
   "wrong_card",
   // v0.6 rails
   "no_station",
+  // v0.6 blueprints
+  "blueprint_too_big",
+  "blueprint_limit",
+  "unknown_code",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -345,6 +349,66 @@ export const MapPinSchema = z.strictObject({
   by: z.string().min(1).max(64),
 });
 export type MapPin = z.infer<typeof MapPinSchema>;
+
+/** One cell of a blueprint (v0.6, 6.7): a block or a tile entity kind, and its facing. */
+export const BlueprintCellSchema = z.strictObject({
+  dx: z
+    .number()
+    .int()
+    .min(0)
+    .max(balance.blueprints.size[0] - 1),
+  dy: z
+    .number()
+    .int()
+    .min(0)
+    .max(balance.blueprints.size[1] - 1),
+  dz: z
+    .number()
+    .int()
+    .min(0)
+    .max(balance.blueprints.size[2] - 1),
+  block: z.string().min(1).max(64).optional(),
+  te: z.string().min(1).max(64).optional(),
+  facing: BlockFacingSchema.optional(),
+});
+
+/** A blueprint's box and cells, as kept by the server (call 32). */
+export const BlueprintDataSchema = z.strictObject({
+  size: z.tuple([
+    z.number().int().min(1).max(balance.blueprints.size[0]),
+    z.number().int().min(1).max(balance.blueprints.size[1]),
+    z.number().int().min(1).max(balance.blueprints.size[2]),
+  ]),
+  cells: z.array(BlueprintCellSchema).max(balance.blueprints.cells),
+});
+
+const BlueprintCodeSchema = z.string().regex(/^[A-HJ-NP-Z2-9]{8}$/);
+
+/** A blueprint in a character's list. */
+export const OwnBlueprintSchema = z.strictObject({
+  code: BlueprintCodeSchema,
+  name: z.string().min(1).max(64),
+});
+
+/** A ghost as clients see it: its box, and the cells it still needs with what goes in each. */
+export const GhostViewSchema = z.strictObject({
+  id: z.number().int().min(1),
+  name: z.string().min(1).max(64),
+  code: BlueprintCodeSchema,
+  by: z.string().min(1).max(64),
+  x: z.number().int(),
+  y: z.number().int(),
+  z: z.number().int(),
+  turn: z.number().int().min(0).max(3),
+  /** Across and down as it lies (turned), and up. */
+  size: z.tuple([z.number().int().min(1), z.number().int().min(1), z.number().int().min(1)]),
+  filled: z.boolean(),
+  /** The cells still missing: x, y, z and the block or piece. */
+  missing: z
+    .array(z.tuple([z.number().int(), z.number().int(), z.number().int(), z.string().max(64)]))
+    .max(balance.blueprints.cells),
+});
+export type GhostView = z.infer<typeof GhostViewSchema>;
 
 /** A world's pins and a character's own. */
 export const PinsSchema = z.strictObject({
@@ -1331,6 +1395,26 @@ export const clientMessages = {
       )
       .max(balance.rails.stops),
   }),
+  /** Saves the box between two corners, `height` layers up, as a blueprint (v0.6, 6.7). */
+  blueprintSave: z.strictObject({
+    seq,
+    ...cell,
+    x2: z.number().int(),
+    y2: z.number().int(),
+    height: z.number().int().min(1).max(balance.blueprints.size[2]),
+    name: z.string().min(1).max(64),
+  }),
+  /** Places a blueprint by its code as a ghost on home, turned clockwise by quarters. */
+  blueprintPlace: z.strictObject({
+    seq,
+    ...cell,
+    code: z.string().min(1).max(16),
+    turn: z.number().int().min(0).max(3),
+  }),
+  /** Takes a ghost away. */
+  blueprintRemove: z.strictObject({ seq, id: z.number().int().min(1) }),
+  /** Takes a blueprint off the character's own list. */
+  blueprintForget: z.strictObject({ seq, code: BlueprintCodeSchema }),
   /** Names a station (5.7). */
   stationName: z.strictObject({ seq, ...cell, name: z.string().max(64) }),
   /** The Helm (v0.5, 6.6): sail the home island to a neighboring region. */
@@ -1456,6 +1540,10 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   wardrobe: "action",
   cart: "action",
   schedule: "action",
+  blueprintSave: "action",
+  blueprintPlace: "action",
+  blueprintRemove: "action",
+  blueprintForget: "action",
   stationName: "action",
   boat: "action",
   setHeading: "action",
@@ -2115,6 +2203,14 @@ export const serverMessages = {
   }),
   /** Pins changed (call 44): the world's to everyone, a character's own to them alone. */
   pins: PinsSchema,
+  /** A blueprint saved, to whoever saved it, with its code (v0.6, 6.7). */
+  blueprint: z.strictObject({ code: BlueprintCodeSchema, name: z.string().min(1).max(64) }),
+  /** A character's own blueprints, to them, on joining and when the list changes. */
+  blueprints: z.strictObject({
+    list: z.array(OwnBlueprintSchema).max(balance.blueprints.perCharacter),
+  }),
+  /** The world's ghosts, to everyone, on joining and when one or what it needs changes. */
+  ghosts: z.strictObject({ list: z.array(GhostViewSchema).max(balance.blueprints.ghosts) }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
   orders: z.strictObject({ list: z.array(OrderSchema).max(balance.orders.max) }),
   /** Today's festival, to everyone, when it begins, moves on or ends (6.12). */

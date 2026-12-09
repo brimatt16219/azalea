@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   MemoryStorage,
+  type StoredBlueprint,
   type SavedCharacter,
   type ChatLine,
   type SaveDelta,
@@ -137,5 +138,13 @@ export class MemoryRepository implements WorldRepository {
 
   loadChat(worldId: string, limit: number): Promise<ChatLine[]> {
     return this.storage.loadChat(worldId, limit);
+  }
+
+  saveBlueprint(owner: string, name: string, data: StoredBlueprint["data"]): Promise<string> {
+    return this.storage.saveBlueprint(owner, name, data);
+  }
+
+  loadBlueprint(code: string): Promise<StoredBlueprint | null> {
+    return this.storage.loadBlueprint(code);
   }
 }

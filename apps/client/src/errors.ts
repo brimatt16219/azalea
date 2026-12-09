@@ -102,6 +102,9 @@ const END: Record<ConnectionEnd, StringKey> = {
   card_full: "refuse.cardFull",
   wrong_card: "refuse.wrongCard",
   no_station: "refuse.noStation",
+  blueprint_too_big: "refuse.blueprintTooBig",
+  blueprint_limit: "refuse.blueprintLimit",
+  unknown_code: "refuse.unknownCode",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -1740,6 +1740,9 @@ export const COUNTER_KINDS = [
   "cart_tiles",
   /** A villager boarding a train on their way, by villager (v0.6, 6.9). */
   "rides",
+  /** A blueprint saved, and a ghost filled for the first time (v0.6, 6.7). */
+  "blueprints_saved",
+  "blueprints_filled",
   /** A tile an engine travelled with three carts or more coupled behind it. */
   "train_tiles",
   /** A cart that ran over a booster. */

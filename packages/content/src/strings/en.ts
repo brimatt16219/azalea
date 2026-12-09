@@ -5793,6 +5793,9 @@ export const en = {
   "refuse.cardFull": "Every card slot is taken.",
   "refuse.wrongCard": "That card does not go in here.",
   "refuse.noStation": "A stop needs a station there.",
+  "refuse.blueprintTooBig": "That box is too big for one blueprint.",
+  "refuse.blueprintLimit": "No room for another. Forget one first.",
+  "refuse.unknownCode": "No blueprint has that code.",
   "item.cactus_pear.name": "Cactus pear",
   "item.cactus_pear.desc":
     "A sweet pink fruit from Dune Atoll's prickly bushes. Grows faster in the Trade Winds.",
