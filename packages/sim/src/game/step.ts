@@ -28,6 +28,8 @@ import { settleMerit } from "./town";
 import { releaseCompanion, spawnCreature } from "./combat";
 import { settleSpark } from "./spark";
 import { settleTorque } from "./torque";
+import { refreshLogistics, settleLogistics } from "./logistics";
+import { refreshFluids, settleFluids } from "./fluids";
 
 /** A zone fresh from its template, with its rule events running (3.5, 6.1). */
 export function createZoneState(
@@ -236,6 +238,8 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     refreshMachines(draft);
     refreshGrowing(draft);
     refreshHelpers(draft);
+    refreshLogistics(draft);
+    refreshFluids(draft);
     landStranded(draft);
     return settled(draft);
   }
@@ -337,6 +341,8 @@ function settled(draft: Draft): GameResult {
   settleTorque(draft);
   // And a Spark network: a piece, a wire, a stirling's fuel, a machine (v0.6, 6.1).
   settleSpark(draft);
+  settleLogistics(draft);
+  settleFluids(draft);
   checkForming(draft);
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.

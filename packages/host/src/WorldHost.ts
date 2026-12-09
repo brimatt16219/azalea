@@ -526,6 +526,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
+  const { priority, transit, valveShut, pumping, craftRecipe } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -611,6 +612,12 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         ? { cards: cards.map((stack) => (stack ? { item: stack.item, count: stack.count } : null)) }
         : {}),
       ...(sides?.length === 4 ? { sides: [...sides] } : {}),
+      // A duct end's priority and what an extractor is sending (v0.6, 6.4).
+      ...(priority ? { priority } : {}),
+      ...(transit?.length ? { transit: transit.length } : {}),
+      ...(valveShut ? { valveShut: true as const } : {}),
+      ...(pumping ? { pumping: true as const } : {}),
+      ...(craftRecipe ? { craftRecipe } : {}),
       ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {
@@ -2452,6 +2459,16 @@ export class WorldHost {
       case "sides": {
         const { seq, ...rest } = message.payload;
         act({ type: "sides", profileId, ...rest }, seq);
+        return;
+      }
+      case "crafterSet": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "crafterSet", profileId, ...rest }, seq);
+        return;
+      }
+      case "ductPriority": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "ductPriority", profileId, ...rest }, seq);
         return;
       }
       case "sleepVote":

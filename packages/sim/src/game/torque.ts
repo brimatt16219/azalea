@@ -1,3 +1,4 @@
+import { isArm } from "./arms";
 import { intoCart, stoppedCargo } from "./carts";
 import type { ComponentDef, Facing } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
@@ -352,7 +353,9 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
         entity.state.contraption?.moving !== undefined ||
         entity.state.winding === true ||
         // A dynamo always draws: its Spark follows the share it gets (v0.6, 6.1).
-        isDynamo(zone, entity);
+        isDynamo(zone, entity) ||
+        // So does an arm: it works at the share it gets (v0.6, 5.3).
+        isArm(zone, entity);
       if (working) demand += node.rate ?? 0;
     } else if (node.role === "storage") {
       stores.push({ entity, capacity: node.capacity ?? 0 });
@@ -585,7 +588,7 @@ function onto(draft: Draft, zone: ZoneDraft, belt: TileEntity, stack: ItemStack)
 }
 
 /** A chest a belt may fill or empty: not a crate (it sells) or the lost and found. */
-function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
+export function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const container = componentOf(entity ? zone.entityDef(entity) : undefined, "container");
   if (!entity?.state.container || !container || container.lostAndFound || sells(zone, entity)) {
@@ -598,7 +601,7 @@ function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
  * What a funnel puts into the chest or machine in front of it, through the
  * machine's `side` it touches: what did not fit comes back.
  */
-function insertInto(
+export function insertInto(
   draft: Draft,
   zone: ZoneDraft,
   cell: Cell,

@@ -1069,6 +1069,35 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("belt"), slots: count }),
   z.strictObject({ kind: z.enum(["funnel", "splitter"]) }),
   /**
+   * An item duct (v0.6, 5.4, call 22): joins the ducts on its four sides and
+   * carries what an extractor sends. A `filter` duct takes an allow or deny
+   * list for the container it touches. Every duct takes a priority.
+   */
+  z.strictObject({ kind: z.literal("duct"), filter: z.literal(true).optional() }),
+  /**
+   * An extractor (5.4): faces the container it pulls from, and sends what it
+   * pulls along the ducts beside it, every `logistics.extractSec`.
+   */
+  z.strictObject({ kind: z.literal("extractor") }),
+  /**
+   * A fluid pipe (5.4): joins the pipes on its four sides and shares the
+   * fluid of every tank beside them. A `valve` passes only while it is open.
+   */
+  z.strictObject({ kind: z.literal("pipe"), valve: z.literal(true).optional() }),
+  /**
+   * A Torque arm (v0.6, 5.3): a deployer uses what is in its slot on the cell
+   * it faces, a harvester arm harvests the ripe crops in a line of `reach`
+   * cells it faces into the chest behind it, a mechanical crafter crafts its
+   * set workbench recipe from the chests beside it.
+   */
+  z.strictObject({
+    kind: z.literal("arm"),
+    does: z.enum(["deploy", "harvest", "craft"]),
+    reach: z.number().int().positive().optional(),
+  }),
+  /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
+  z.strictObject({ kind: z.literal("pump"), mbPerSec: count }),
+  /**
    * A contraption base (v0.5, 5.3): the glued cells beside it move as one. A
    * bearing turns them a quarter, a piston slides them the way it faces (one
    * cell per pole behind it), a pulley lifts and lowers them.
@@ -1532,6 +1561,12 @@ export const COUNTER_KINDS = [
   "torque_runs",
   /** A Spark generator that started running, by tile entity (v0.6, 5.1). */
   "spark_runs",
+  /** Items an item duct delivered, by item (v0.6, 6.4). */
+  "ducted",
+  /** Crops a harvester arm took, by arm (v0.6, 5.3). */
+  "arm_harvests",
+  /** Water pumps put into their pipes, by fluid (6.4). */
+  "pumped",
   /** A wire strung between two connectors (v0.6, 6.2). */
   "wires",
   /** Spark-seconds stored into capacitors, the most at once (v0.6, 5.1). */

@@ -196,4 +196,11 @@ export const chainSteps = [
       items: { "item.tender_schematic": 1 },
     },
   ]),
+  // Cog's chapter is the ducts (v0.6, 5.1): things finding their own way home.
+  ...chain("cog", [
+    { hearts: 0, objectives: [standing("te.extractor", 2)], items: { "item.item_duct": 16 } },
+    { hearts: 2, objectives: [counted("ducted", 500)], items: { "item.filter_duct": 4 } },
+    { hearts: 3, objectives: [standing("te.filter_duct", 4)], items: { "item.satchel_fine": 1 } },
+    { hearts: 4, objectives: [counted("ducted", 5000)], items: { "item.satchel_fine": 2 } },
+  ]),
 ] as const;

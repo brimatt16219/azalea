@@ -69,6 +69,11 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "funnel",
   // Spark: capacitors fill and empty, stirlings burn their fuel (v0.6, 6.1).
   "spark",
+  // Ducts: extractors pull and stacks arrive (v0.6, 6.4).
+  "extract",
+  "duct",
+  "pump",
+  "arm",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

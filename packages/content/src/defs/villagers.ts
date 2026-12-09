@@ -70,6 +70,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   fennick: "prospectors_pick",
   tansy: "glass_wand",
   volt: "arc_rod",
+  cog: "gearwheel",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -575,6 +576,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
       { kind: "bring", refs: [item("spark_dust")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // v0.6 (5.1): Cog arrives once a duct has carried 100 items, after the third Blooming.
+  villager("cog", {
+    jobs: ["machine"],
+    look: { hair: "bob", outfit: "cog" },
+    arrival: [{ flag: "bloom.3" }, { count: "ducted", atLeast: 100 }],
+    buys: { refs: [item("copper_ingot"), item("glass"), item("copper_gear")], perDay: 20 },
+    birthday: ["autumn", 9],
+    loved: [item("conductive_alloy"), item("copper_gear"), item("cherry_tart")],
+    liked: [tag("ingot"), tag("logistics"), item("linen")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.cherry_tart"],
+    friends: ["villager.volt", "villager.pip"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("glass")], count: [4, 8] },
+      { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

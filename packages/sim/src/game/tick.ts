@@ -1,3 +1,4 @@
+import { armStep } from "./arms";
 import { backpackHas, compact, feedFromBackpack } from "./cards";
 import { eat } from "./vitals";
 import { jobEvent } from "./jobs";
@@ -28,6 +29,8 @@ import { addStack, hasRoomFor } from "./inventory";
 import { finishWork, generate, machineAt, processDone } from "./machines";
 import { cutWires, sparkEvent } from "./spark";
 import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
+import { ductStep, extractStep, transitContents } from "./logistics";
+import { pumpStep } from "./fluids";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
 import { addXp, breakSpeedOf, reaches } from "./skills";
@@ -336,6 +339,14 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return beltStep(draft, zone, cell);
     case "funnel":
       return funnelStep(draft, zone, cell);
+    case "extract":
+      return extractStep(draft, zone, cell);
+    case "duct":
+      return ductStep(draft, zone, cell, event.key);
+    case "pump":
+      return pumpStep(draft, zone, cell);
+    case "arm":
+      return armStep(draft, zone, cell);
     case "contraption":
       return contraptionEvent(draft, zone, cell);
     case "nap":
@@ -407,6 +418,8 @@ function completeBreak(
     const held = holdsMetal(entity) ? foundryContents(draft, entity) : [];
     // What rode a belt comes off it, earned or not (6.2).
     held.push(...beltContents(entity));
+    // What an extractor was sending comes out with it (v0.6, 6.4).
+    held.push(...transitContents(entity));
     // A connector's wires are cut, each giving back its spool (v0.6, 6.2).
     held.push(...cutWires(draft, zone, entity));
     // A dock gives back the boats in it (5.5).

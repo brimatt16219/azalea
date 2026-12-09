@@ -1110,7 +1110,24 @@ export const balance = {
     /** Water blocks a waterwheel needs beside it. */
     waterwheelWater: 2,
     /** What each machine draws while it runs. */
-    sink: { autoSieve: 8, autoHammer: 8, press: 16, crusher: 16, saw: 8, fan: 4 },
+    sink: {
+      autoSieve: 8,
+      autoHammer: 8,
+      press: 16,
+      crusher: 16,
+      saw: 8,
+      fan: 4,
+      // The arms of v0.6 (5.3).
+      deployer: 8,
+      harvester: 8,
+      crafter: 16,
+    },
+    /** An arm works this often at a full share (v0.6, 5.3); a crafter by its recipe, no faster. */
+    armSec: 2,
+    /** A harvester arm's line of cells. */
+    harvesterReach: 5,
+    /** A mechanical crafter's output slots. */
+    crafterSlots: 9,
     /** A flywheel holds this many TU-seconds. */
     flywheel: 2400,
     /** A windmill's output by the day's wind. */
@@ -1155,6 +1172,27 @@ export const balance = {
     slots: 4,
     /** A belt whose way is blocked (a full chest) tries again after this long. */
     retrySec: 2,
+  },
+  /** Item ducts and extractors (v0.6, 5.4, 6.4). */
+  logistics: {
+    /** An extractor pulls a stack this often. */
+    extractSec: 2,
+    /** What is in a duct travels this many tiles a second. */
+    transitSpeed: 4,
+    /** A stack with nowhere to go waits in the duct and tries again after this long. */
+    retrySec: 2,
+    /** Priorities on a duct end, lowest and highest. */
+    priority: [-3, 3] as const,
+    /** Ducts a recipe makes, and pipes. */
+    ductsPerCraft: 8,
+    /** A pump's water a second at a full Spark share, and the Spark it asks. */
+    pumpMbPerSec: 500,
+    pumpSpark: 8,
+    /** A pump with room to fill looks again this often. */
+    pumpSec: 1,
+    /** A tank's millibuckets, and how many stacked join as one. */
+    tankMb: 16_000,
+    tankStack: 8,
   },
   /** Contraptions (5.3, 6.3). */
   contraptions: {

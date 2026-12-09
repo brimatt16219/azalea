@@ -263,6 +263,12 @@ const signatureWeapons = [
     villager: "villager.volt",
     attacks: [{ pattern: "chain", power: 1, count: 4, radius: 3, effect: "status.dazzled" }],
   }),
+  // Cog, the Logician (v0.6, 5.1): a gearwheel thrown out and back.
+  weapon("gearwheel", {
+    class: "dagger",
+    villager: "villager.cog",
+    attacks: [{ pattern: "boomerang", power: 1 }],
+  }),
 ] as const;
 
 /**

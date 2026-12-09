@@ -742,6 +742,8 @@ describe("the recipe lookup (11.1)", () => {
       // The washer and the mixer of v0.6 (5.3).
       { kind: "pours", entity: "te.washer" },
       { kind: "pours", entity: "te.mixer" },
+      // And the fluid tank (5.4).
+      { kind: "pours", entity: "te.fluid_tank" },
     ]);
     expect(tagName("fuel")).toBe("something to burn");
     // A recipe that hands a bucket back empty is listed like any other, and made from full buckets.

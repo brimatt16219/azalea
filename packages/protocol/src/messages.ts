@@ -860,6 +860,15 @@ export const PublicTileEntitySchema = z.strictObject({
         allow: z.boolean(),
       })
       .optional(),
+    /** A duct end's priority (v0.6, 6.4); left out, 0. */
+    priority: z.number().int().min(-3).max(3).optional(),
+    /** A mechanical crafter's set recipe (5.3). */
+    craftRecipe: RecipeIdSchema.optional(),
+    /** A valve that is shut, and a pump that is filling (6.4). */
+    valveShut: z.literal(true).optional(),
+    pumping: z.literal(true).optional(),
+    /** How many stacks an extractor is sending along its ducts (6.4). */
+    transit: z.number().int().nonnegative().optional(),
     /** A machine's sides as set, north, east, south and west (call 21). */
     sides: z
       .array(z.enum(["in", "out", "both", "off"]))
@@ -1108,6 +1117,18 @@ export const clientMessages = {
     items: z.array(ItemIdSchema).max(balance.cards.filterItems),
     allow: z.boolean(),
   }),
+  /** Sets a mechanical crafter's recipe, or clears it with null (v0.6, 5.3). */
+  crafterSet: z.strictObject({ seq, ...cell, recipeId: RecipeIdSchema.nullable() }),
+  /** Sets a duct end's priority, -3 to 3 (v0.6, 6.4). */
+  ductPriority: z.strictObject({
+    seq,
+    ...cell,
+    priority: z
+      .number()
+      .int()
+      .min(balance.logistics.priority[0])
+      .max(balance.logistics.priority[1]),
+  }),
   /** Sets a machine's four sides, north, east, south and west (v0.6, call 21). */
   sides: z.strictObject({
     seq,
@@ -1338,6 +1359,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   pinQuest: "action",
   wire: "action",
   sides: "action",
+  ductPriority: "action",
+  crafterSet: "action",
   card: "action",
   filter: "action",
   claimAll: "action",
