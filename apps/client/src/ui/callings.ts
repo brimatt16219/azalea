@@ -1,5 +1,5 @@
 import { balance, type CallingDef } from "@azalea/content";
-import type { Callings } from "@azalea/protocol";
+import type { Callings, ItemStack } from "@azalea/protocol";
 import { lookups } from "../net/WorldMirror";
 
 /**
@@ -102,4 +102,44 @@ export function callingMoments(
     }
   }
   return moments;
+}
+
+/** Whether a calling tool of a kind is anywhere in the bag (the knife, the trowel, the compass). */
+export function carriesTool(
+  inventory: readonly (ItemStack | null)[],
+  tool: "wrench" | "bell" | "knife" | "trowel" | "compass",
+): boolean {
+  return inventory.some((stack) => {
+    const use = stack ? lookups.item(stack.item)?.use : undefined;
+    return use?.kind === "calling_tool" && use.tool === tool;
+  });
+}
+
+/** Where the compass's needle points from us (D-247): one of eight ways, and how far. */
+export interface Needle {
+  /** A step of -1, 0 or 1 each way, screen up being -y; 0, 0 when we stand on it. */
+  readonly dx: number;
+  readonly dy: number;
+  /** Whole tiles to go. */
+  readonly tiles: number;
+}
+
+/** Within this many tiles the compass says we are there. */
+const HERE_TILES = 1.5;
+
+export function compassNeedle(
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+): Needle {
+  const ux = to.x - from.x;
+  const uy = to.y - from.y;
+  const distance = Math.hypot(ux, uy);
+  if (distance <= HERE_TILES) return { dx: 0, dy: 0, tiles: 0 };
+  const eighth = Math.round(Math.atan2(uy, ux) / (Math.PI / 4));
+  const angle = (eighth * Math.PI) / 4;
+  return {
+    dx: Math.round(Math.cos(angle)) + 0,
+    dy: Math.round(Math.sin(angle)) + 0,
+    tiles: Math.round(distance),
+  };
 }

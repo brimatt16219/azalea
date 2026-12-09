@@ -2301,6 +2301,13 @@ export const serverMessages = {
   aboard: z.strictObject({
     at: z.strictObject({ ...cell, helm: z.boolean() }).nullable(),
   }),
+  /**
+   * Where the compass we carry points (D-247), to us: the middle of the
+   * nearest thing on this island we have not found, or null for nothing.
+   */
+  compass: z.strictObject({
+    target: z.strictObject({ x: z.number(), y: z.number() }).nullable(),
+  }),
   /** The Helm looked at (D-192): every sail joined to a mast on home, to whoever looked. */
   helm: z.strictObject({ ...cell, sails: z.number().int().nonnegative() }),
   /** What the probe read, to whoever used it (v0.6, 5.5). */

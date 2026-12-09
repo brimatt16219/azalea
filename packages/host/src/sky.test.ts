@@ -169,6 +169,43 @@ describe("aboard and the chart's counts on the wire (5.5, 11.1)", () => {
   });
 });
 
+describe("the Wayfarer's compass on the wire (D-247)", () => {
+  test("on an island, whoever carries it is told where it points, and nobody else", async () => {
+    const world = World.of(
+      [{ block: "block.grass", from: [0, 0, 8], to: [8, 6, 8] }],
+      [{ def: "te.sky_dock", at: DOCK }],
+      { hour: 8 },
+    );
+    const rig = await Rig.ofGame(world.state, {
+      ada: {
+        at: [2.5, 1.5],
+        items: [
+          { item: "item.sky_boat", count: 1 },
+          { item: "item.compass", count: 1 },
+        ],
+      },
+      bo: { at: [4.5, 4.5] },
+    });
+    const ada = await rig.join("ada");
+    const bo = await rig.join("bo");
+    rig.run(40);
+    // Nothing is left to find at home.
+    expect(ada.got("compass")).toEqual([]);
+    ada.send("place", { slot: 0, x: DX, y: DY, z: DZ });
+    ada.send("boat", { op: "board", x: DX, y: DY, z: DZ });
+    expect(
+      ada.send("boat", { op: "set", to: { kind: "island", id: "island.mushroom_hollow" } }),
+    ).toBeUndefined();
+    rig.runUntil(() => ada.got("landed").length > 0, 2000);
+    rig.run(40);
+    const [told] = ada.got("compass");
+    expect(told?.target).not.toBeNull();
+    // Only once while it points at the same thing, and never to a friend.
+    expect(ada.got("compass")).toHaveLength(1);
+    expect(bo.got("compass")).toEqual([]);
+  });
+});
+
 describe("sailing home on the wire (v0.5, 5.11, 6.6)", () => {
   test("245: a heading at the Helm is sent to everyone in the sky view", async () => {
     const pieces = [

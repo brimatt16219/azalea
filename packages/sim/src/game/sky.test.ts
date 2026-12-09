@@ -823,3 +823,53 @@ describe("a trapped villager (test 236)", () => {
     expect(world.state.flags[`freed.${TANSY}`]).toBe(true);
   });
 });
+
+describe("the Wayfarer's compass (D-247)", () => {
+  const at = (world: World, x: number, y: number) =>
+    world.patch("ada", { body: { ...world.player("ada").body, x, y, h: FEET } });
+  const told = (world: World) =>
+    world.events.flatMap((one) => (one.type === "compass" ? [one.target] : []));
+
+  test("points to the nearest thing on the island not yet found, and tells only when it moves", () => {
+    const world = docked();
+    visit(world);
+    at(world, 3.5, 3.5);
+    world.tick(20);
+    // Without it in the bag it points nowhere and says nothing.
+    expect(world.player("ada").compass).toBeUndefined();
+    expect(told(world)).toEqual([]);
+
+    const inventory = [...world.player("ada").inventory];
+    inventory[5] = { item: "item.compass", count: 1 };
+    world.patch("ada", { inventory });
+    world.tick(20);
+    // The landmark is nearer than the chest and the camps.
+    expect(world.player("ada").compass).toEqual({ x: 20.5, y: 3.5 });
+    world.tick(40);
+    expect(told(world)).toEqual([{ x: 20.5, y: 3.5 }]);
+
+    // Reached, it turns to the chest she has not opened.
+    at(world, 20.5, 3.5);
+    world.tick(20);
+    expect(world.player("ada").compass).toEqual({ x: 22.5, y: 5.5 });
+    // Opened, to the first camp.
+    at(world, 21.5, 5.5);
+    expect(
+      world.act("ada", {
+        type: "interact",
+        verb: "activate",
+        x: 22,
+        y: 5,
+        z: GROUND_Z + 1,
+      }),
+    ).toBeUndefined();
+    world.tick(20);
+    expect(world.player("ada").compass).toEqual({ x: 37.5, y: 5.5 });
+
+    // At home there is nothing left to find.
+    goHome(world);
+    world.tick(20);
+    expect(world.player("ada").compass).toBeUndefined();
+    expect(told(world).at(-1)).toBeNull();
+  });
+});

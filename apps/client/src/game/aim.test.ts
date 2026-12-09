@@ -661,6 +661,31 @@ describe("fishing (6.8)", () => {
     );
   });
 
+  test("the calling tools on the use button: the wrench turns, the bell rings, the knife reaches (D-245)", () => {
+    const wrench = stack("item.wrench");
+    expect(resolve(world(standing("te.belt")), actor(wrench), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "turn", cell: { x: 3, y: 3, z: 9 } },
+      reject: null,
+      prompt: { key: "ui.prompt.turn" },
+    });
+    // With nothing that turns, the wrench leaves the hand's other uses alone.
+    expect(resolve(world(), actor(wrench), GRASS).use?.action).not.toMatchObject({ verb: "turn" });
+
+    const bell = { ...actor(stack("item.shepherds_bell")), slot: 1 };
+    expect(resolve(world(), bell, GRASS).use).toMatchObject({
+      action: { kind: "fire", slot: 1 },
+      prompt: { key: "ui.prompt.bell" },
+    });
+
+    const far = { x: 12.5, y: 12.5, h: 18 };
+    const pot = world(standing("te.pot"));
+    expect(resolve(pot, actor(null, far), GRASS).use?.reject).toBe("too_far");
+    expect(resolve(pot, { ...actor(null, far), knife: true }, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "open" },
+      reject: null,
+    });
+  });
+
   test("the Works answer the use button: a crank turns, a handle pulls, a switch flips, a zipline rides", () => {
     const at = { action: { kind: "interact", cell: { x: 3, y: 3, z: 9 } }, reject: null };
     expect(resolve(world(standing("te.hand_crank")), actor(), GRASS).use).toMatchObject({

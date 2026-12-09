@@ -26,7 +26,7 @@ import {
 } from "@azalea/sim";
 import Phaser from "phaser";
 import { encodeShot } from "../bugReports/screenshot";
-import { CAPSTONES_AT, callingMoments, type CallingMoment } from "../ui/callings";
+import { CAPSTONES_AT, callingMoments, carriesTool, type CallingMoment } from "../ui/callings";
 import { gameBus, type BossView, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
@@ -52,7 +52,15 @@ import { skyBands } from "./sky";
 import { regionOfZone } from "../ui/chart";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
-import { CartLayer, TrainPrediction, cartLook, cartOf, mirrorTrack, nextSwitch } from "./carts";
+import {
+  CartLayer,
+  TrainPrediction,
+  cartLook,
+  cartOf,
+  mirrorTrack,
+  nextSwitch,
+  statMul,
+} from "./carts";
 import {
   WEAPON_SHOW_MS,
   burstScale,
@@ -1553,6 +1561,16 @@ export class WorldScene extends Phaser.Scene {
     this.train.reconcile(this.trackNow(), carts);
   }
 
+  /** Our `cartAccel` as the host counts it for a driver: the carts perk (v0.7, 5.1). */
+  private cartAccel(): number {
+    const { callings } = this.link.mirror;
+    const effects = perkEffects(lookups, {
+      active: callings.active,
+      ranks: Object.fromEntries(callings.ranks.map((one) => [one.calling, one])),
+    });
+    return statMul(effects, "cartAccel");
+  }
+
   private trackNow() {
     const { mirror } = this.link;
     return mirrorTrack(mirror.tileEntities, mirror.bounds);
@@ -1609,7 +1627,7 @@ export class WorldScene extends Phaser.Scene {
           payload: { seq: this.link.nextSeq(), op: "drive", throttle },
         });
       }
-      this.train.step(view, throttle, carts);
+      this.train.step(view, throttle, carts, this.cartAccel());
       this.carts?.predict(view, this.train.train);
     } else this.carts?.predict(view, []);
     const spot = this.carts?.spotOf(seat.id, this.time.now);
@@ -3434,6 +3452,7 @@ export class WorldScene extends Phaser.Scene {
       line: this.lineOut(),
       buried: this.buriedHere(),
       wireFrom: this.spoolTier() === null ? null : this.wireFrom,
+      knife: carriesTool(mirror.inventory, "knife"),
     };
     const resolveAt = (at: Pick) =>
       resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);
@@ -4144,6 +4163,33 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.blueprintBox = null;
+
+    // The trowel's swap: a press on a block takes it into the bag and lays the held one (D-245).
+    if (build.tool === "swap") {
+      this.stroke = null;
+      if (this.pendingStroke) this.setPending(null);
+      this.heldGhost.setVisible(false);
+      this.showMarks(this.gridMarks, [], "ui.build.grid", 1e6 - 2);
+      const pick = this.pick();
+      const cell = pick && pick.kind !== "sky" ? { x: pick.x, y: pick.y, z: pick.z } : null;
+      this.showMarks(this.strokeMarks, cell ? [cell] : [], "ui.build.mark");
+      if (rising && cell) {
+        if (!carriesTool(mirror.inventory, "trowel")) this.say("locked");
+        else if (!held || !lookups.item(held.item)?.places) this.say("wrong_target");
+        else {
+          this.link.send({
+            type: "swap",
+            payload: {
+              seq: this.link.nextSeq(),
+              slot: mirror.selected,
+              ...cell,
+              facing: build.facing,
+            },
+          });
+        }
+      }
+      return;
+    }
 
     if (build.tool === "single") {
       this.stroke = null;

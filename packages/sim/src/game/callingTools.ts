@@ -16,7 +16,7 @@ import type { Cell, GameReject, Player } from "./state";
  */
 
 type Outcome = GameReject | undefined;
-type Tool = "wrench" | "bell" | "knife" | "trowel";
+type Tool = "wrench" | "bell" | "knife" | "trowel" | "compass";
 
 const CLOCKWISE: Readonly<Record<Facing, Facing>> = { n: "e", e: "s", s: "w", w: "n" };
 

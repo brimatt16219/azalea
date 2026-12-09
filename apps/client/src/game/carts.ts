@@ -142,8 +142,11 @@ export class TrainPrediction {
     if (Math.hypot(a.x - b.x, a.y - b.y) > RESYNC_TILES) this.carts = host;
   }
 
-  /** One tick with the lever where we hold it. */
-  step(view: TrackView, throttle: number, others: readonly SyncedCart[]): void {
+  /**
+   * One tick with the lever where we hold it. `accelMul` is our own
+   * `cartAccel` (the Engineer's carts perk, v0.7, 5.1), as the host counts it.
+   */
+  step(view: TrackView, throttle: number, others: readonly SyncedCart[], accelMul = 1): void {
     const head = this.carts[0];
     if (!head) return;
     const train = this.carts.map((cart, i) => (i === 0 ? { ...cart, throttle } : cart));
@@ -151,7 +154,8 @@ export class TrainPrediction {
     const rest = others.filter((cart) => !mine.has(cart.id)).map(cartOf);
     const engine = cartLook(head.item)?.cart === "engine";
     const kind = cartLook(head.item)?.cart;
-    this.carts = [...advanceTrain(view, train, rest, trainRules(balance, kind), engine).carts];
+    const rules = trainRules(balance, kind, accelMul);
+    this.carts = [...advanceTrain(view, train, rest, rules, engine).carts];
   }
 }
 
@@ -272,4 +276,15 @@ export function leadOf(
     cartKindOf(other.item) === "engine" ||
     (cartKindOf(cart.item) !== "engine" && pulled(other) && !pulled(cart));
   return otherLeads ? { cart: other.id, other: cart.id } : { cart: cart.id, other: other.id };
+}
+
+/** The product of every `mul` effect on a stat (a perk, D-246). */
+export function statMul(
+  effects: readonly { stat: string; op: string; value: number }[],
+  stat: string,
+): number {
+  return effects.reduce(
+    (product, one) => (one.stat === stat && one.op === "mul" ? product * one.value : product),
+    1,
+  );
 }

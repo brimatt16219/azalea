@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
 import type { Callings } from "@azalea/protocol";
 import { capstoneCell } from "../game/aim";
-import { activeCalling, callingMoments, callingRows, capstoneReady } from "./callings";
+import {
+  activeCalling,
+  callingMoments,
+  callingRows,
+  capstoneReady,
+  compassNeedle,
+} from "./callings";
 
 const one = (calling: string, rank: number, capstoneReady = false) => ({
   calling: calling as Callings["ranks"][number]["calling"],
@@ -70,5 +76,17 @@ describe("the Calling Stone and the HUD (v0.7, 11.1)", () => {
     expect(capstoneCell(world, { kind: "top", x: 5, y: 4, z: 8 })).toEqual({ x: 5, y: 4, z: 9 });
     expect(capstoneCell(world, { kind: "front", x: 5, y: 4, z: 9 })).toEqual({ x: 5, y: 4, z: 9 });
     expect(capstoneCell(world, { kind: "sky", x: 5 })).toBeNull();
+  });
+});
+
+describe("the compass needle (D-247)", () => {
+  test("points one of eight ways and says how far", () => {
+    expect(compassNeedle({ x: 0, y: 0 }, { x: 10, y: 0.5 })).toEqual({ dx: 1, dy: 0, tiles: 10 });
+    expect(compassNeedle({ x: 0, y: 0 }, { x: -6, y: -6 })).toEqual({ dx: -1, dy: -1, tiles: 8 });
+    expect(compassNeedle({ x: 5, y: 5 }, { x: 5.5, y: 12 })).toEqual({ dx: 0, dy: 1, tiles: 7 });
+  });
+
+  test("says we are there once within a tile and a half", () => {
+    expect(compassNeedle({ x: 0, y: 0 }, { x: 1, y: 1 })).toEqual({ dx: 0, dy: 0, tiles: 0 });
   });
 });

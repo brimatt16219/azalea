@@ -42,7 +42,8 @@ export type InputAction =
   | { type: "strokeCancel" };
 
 /** How a build stroke lays blocks: one at a time, a line, or a filled rectangle. */
-export type BuildTool = "single" | "line" | "rect" | "blueprint";
+/** `swap` is the Mason's trowel taking a block for the held one (D-245), shown while it is carried. */
+export type BuildTool = "single" | "line" | "rect" | "blueprint" | "swap";
 /** Which way build mode turns a block it places (R, RB, or the toolbar). */
 export type BuildFacing = "n" | "e" | "s" | "w";
 

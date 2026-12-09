@@ -6,7 +6,7 @@ import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { addStack, takeFromSlot } from "./inventory";
-import { reaches } from "./skills";
+import { reaches, statOf } from "./skills";
 import type { Cart, CartOp, Cell, GameReject, Player, ZoneState } from "./state";
 import { solveTorqueAround } from "./torque";
 
@@ -385,18 +385,22 @@ function relink(carts: Cart[], head: Cart): Cart[] {
 
 // The step's rules on a world
 
-function rulesFor(draft: Draft, kind: CartKind | undefined): TrainRules {
-  return trainRules(draft.balance, kind);
+function rulesFor(draft: Draft, kind: CartKind | undefined, accelMul = 1): TrainRules {
+  return trainRules(draft.balance, kind, accelMul);
 }
 
-/** A train's numbers by the kind of its first cart: the host's and a driver's prediction alike. */
-export function trainRules(balance: Balance, kind: CartKind | undefined): TrainRules {
+/**
+ * A train's numbers by the kind of its first cart: the host's and a driver's
+ * prediction alike. `accelMul` is the driver's `cartAccel` (the Engineer's
+ * carts perk, v0.7, 5.1), 1 for anyone else.
+ */
+export function trainRules(balance: Balance, kind: CartKind | undefined, accelMul = 1): TrainRules {
   const { carts, track } = balance;
   return {
     top: kind === "engine" ? carts.engine.speed : carts.hand.speed,
     maxSpeed: track.maxSpeed,
     boost: track.boost,
-    accel: carts.accel,
+    accel: carts.accel * accelMul,
     friction: carts.friction,
     slopeSlow: carts.slopeSlow,
   };
@@ -427,7 +431,10 @@ export function cartsTick(draft: Draft): void {
       const engine = kind === "engine";
       const idle = now.speed <= EPSILON && (!engine || now.throttle === 0 || now.wind <= EPSILON);
       if (idle) continue;
-      const step = advanceTrain(view, train, carts, rulesFor(draft, kind), engine);
+      // An engine speeds up by its driver's carts perk (v0.7, 5.1): whoever holds the lever.
+      const driver = engine && now.riders[0] ? draft.player(now.riders[0]) : undefined;
+      const accelMul = driver ? statOf(draft, driver, ["cartAccel"]).mul : 1;
+      const step = advanceTrain(view, train, carts, rulesFor(draft, kind, accelMul), engine);
       const byId = new Map(step.carts.map((cart) => [cart.id, cart]));
       carts = carts.map((cart) => byId.get(cart.id) ?? cart);
       changed = true;

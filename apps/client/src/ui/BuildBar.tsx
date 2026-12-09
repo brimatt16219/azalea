@@ -5,6 +5,7 @@ import { input, usePlay } from "../services";
 import { Button } from "./controls";
 import { Sprite } from "./sprites";
 import { useTouchHand } from "./TouchControls";
+import { carriesTool } from "./callings";
 
 const TOOLS: readonly { tool: BuildTool; label: StringKey; icon: string }[] = [
   { tool: "single", label: "ui.build.single", icon: "ui.build.icon.single" },
@@ -12,6 +13,9 @@ const TOOLS: readonly { tool: BuildTool; label: StringKey; icon: string }[] = [
   { tool: "rect", label: "ui.build.rect", icon: "ui.build.icon.rect" },
   { tool: "blueprint", label: "ui.build.blueprint", icon: "ui.build.icon.rect@blueprint" },
 ];
+
+/** The trowel's swap, only while the trowel is carried (D-245). */
+const SWAP = { tool: "swap" as const, label: "ui.build.swap" as const, icon: "item.trowel" };
 
 const ACTIONS: readonly { action: InputAction; label: StringKey; icon: string }[] = [
   { action: { type: "undo" }, label: "ui.build.undo", icon: "ui.build.icon.undo" },
@@ -78,6 +82,8 @@ export function BuildBar({ side }: { side: boolean }) {
   const open = usePlay((state) => state.open);
   const hold = usePlay((state) => state.holdBlueprint);
   const hand = useTouchHand();
+  const trowel = usePlay((state) => carriesTool(state.inventory, "trowel"));
+  const tools = trowel ? [...TOOLS, SWAP] : TOOLS;
   // On a phone the round buttons hold a bottom corner: the tools stand on an edge instead, the
   // left one with two hands, the side of the thumb with one (12).
   const touch = device === "touch";
@@ -98,7 +104,7 @@ export function BuildBar({ side }: { side: boolean }) {
         aria-label={t("ui.build.toolbar")}
         className={touch ? "grid grid-cols-2 gap-1" : "flex gap-1"}
       >
-        {TOOLS.map(({ tool, label, icon }) => (
+        {tools.map(({ tool, label, icon }) => (
           <IconButton
             key={tool}
             label={t(label)}
