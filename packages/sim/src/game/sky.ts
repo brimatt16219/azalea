@@ -12,7 +12,7 @@ import { EMPTY_GRID, blockAt, cellKey, setBlocks, type BlockChange } from "../wo
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import type { LinkEnd } from "../world/tileEntities";
 import { addStacks, takeFromSlot } from "./inventory";
-import { buildDungeonZone, fixtureRole, roomsOf } from "./dungeons";
+import { buildDungeonZone, buildsIn, fixtureRole, roomsOf } from "./dungeons";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
 import { addXp, reaches } from "./skills";
@@ -628,6 +628,8 @@ export function buildRefused(draft: Draft, zone: ZoneDraft, cell: Cell): Outcome
   if (zone.drift || zone.voyage) return "outpost";
   const island = zone.island ? draft.lookups.island(zone.island) : undefined;
   if (!island) return undefined;
+  // A room's own build cells: a cable to a socket, a logic room's gates (D-224).
+  if (zone.dungeon && buildsIn(draft, zone, cell.x, cell.y)) return undefined;
   const { from, to } = island.outpost;
   const inside = cell.x >= from[0] && cell.x <= to[0] && cell.y >= from[1] && cell.y <= to[1];
   return inside ? undefined : "outpost";

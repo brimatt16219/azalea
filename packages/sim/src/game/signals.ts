@@ -350,6 +350,8 @@ function act(
       const now = zone.entity(at.x, at.y, at.z) ?? actuator;
       if ((now.state.door?.open ?? false) === open) return;
       if (!open && someoneIn(draft, zone, at)) return;
+      // A Foundry logic door that has opened stays open (6.11, D-224).
+      if (!open && now.state.fixture?.look === "open") return;
       zone.putEntity({ ...now, state: { ...now.state, door: { open } } });
       return;
     }

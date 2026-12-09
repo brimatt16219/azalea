@@ -265,6 +265,8 @@ export interface TileEntityState {
   readonly stationName?: string;
   /** A rail signal with a cart in a block it starts (v0.6, 11.1). */
   readonly red?: boolean;
+  /** The tick a machine the Charge Glove powered runs on its own until (v0.6, 6.11). */
+  readonly charged?: number;
   /** How many notes a note block has played, for the client to hear. */
   readonly played?: number;
   /** A valve that is shut (6.4); left out, open. */

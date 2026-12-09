@@ -2092,6 +2092,10 @@ export const serverMessages = {
         "bramble",
         "cap",
         "pillar",
+        "powered",
+        "pylon",
+        "stunned",
+        "machine",
       ])
       .nullable(),
   }),

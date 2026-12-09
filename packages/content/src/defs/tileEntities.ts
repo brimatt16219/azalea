@@ -22,6 +22,7 @@ import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
 import { bigWorksTileEntities } from "./bigWorks";
+import { foundryPieces } from "./silentFoundry";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
 import { signalTileEntities } from "./signals";
@@ -570,6 +571,7 @@ export const tileEntities = [
   ...torqueTileEntities,
   ...sparkTileEntities,
   ...bigWorksTileEntities,
+  ...foundryPieces,
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
   ...signalTileEntities,

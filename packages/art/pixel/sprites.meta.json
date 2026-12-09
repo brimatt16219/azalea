@@ -7609,6 +7609,14 @@
       "station_driver": {
         "warm_2": "water_2",
         "warm_3": "water_3"
+      },
+      "socket": {
+        "warm_2": "stone_2",
+        "warm_3": "stone_3"
+      },
+      "socket_on": {
+        "warm_2": "glow_2",
+        "warm_3": "glow_1"
       }
     }
   },
@@ -8535,6 +8543,40 @@
       "ghost": {
         "grass_2": "petal_2",
         "grass_5": "petal_4"
+      }
+    }
+  },
+  "te.gust_door.idle": {
+    "variants": {
+      "logic": {
+        "wood_1": "ink_1",
+        "wood_2": "metal_2",
+        "wood_3": "metal_3",
+        "wood_4": "metal_4",
+        "sky_3": "petal_3",
+        "sky_4": "petal_4"
+      }
+    }
+  },
+  "te.gust_door.open": {
+    "variants": {
+      "logic": {
+        "wood_1": "ink_1",
+        "wood_2": "metal_2",
+        "wood_3": "metal_3",
+        "wood_4": "metal_4",
+        "sky_3": "grass_3",
+        "sky_4": "grass_4"
+      }
+    }
+  },
+  "te.lightning_rod.idle": {
+    "variants": {
+      "pylon": {
+        "glow_1": "water_4"
+      },
+      "pylon_off": {
+        "glow_1": "stone_2"
       }
     }
   }

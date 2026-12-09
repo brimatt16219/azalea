@@ -676,6 +676,11 @@ export type SlingHit =
   | "bramble"
   | "cap"
   | "pillar"
+  // The Charge Glove (6.11): a socket powered, a pylon cut, a machine stunned or powered.
+  | "powered"
+  | "pylon"
+  | "stunned"
+  | "machine"
   | null;
 
 export interface DungeonState {
@@ -849,6 +854,8 @@ export interface Player {
   readonly aboard?: Cell & { readonly since: number };
   /** A weapon lent by an Eddy boon (5.10): it fights beside the others until the run ends. Never saved. */
   readonly borrowed?: string;
+  /** The tick the Charge Glove last powered a machine at home (6.11). Never saved. */
+  readonly gloveAt?: number;
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;
