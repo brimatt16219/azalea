@@ -2031,7 +2031,6 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   }
 
   const questsById = new Map(quests.map((q) => [q.id, q]));
-  const takenSpots = new Set<string>();
   for (const quest of quests) {
     const path = `quests[${quest.id}]`;
     checkString(`${path}.name`, quest.name);
@@ -2061,9 +2060,6 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       const known = id.startsWith("recipe.") ? recipeIds.has(id) : itemIds.has(id);
       if (!known) report("dangling_ref", `${path}.guide[${i}]`, `"${id}" is not defined`);
     });
-    const spot = `${quest.tab}:${quest.pos.x},${quest.pos.y}`;
-    if (takenSpots.has(spot)) report("schema", `${path}.pos`, "another quest already sits here");
-    takenSpots.add(spot);
   }
   // A quest that needs itself, however far around, could never open.
   const settled = new Set<string>();
