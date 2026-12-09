@@ -172,7 +172,7 @@ export function BagScreen() {
   );
 
   return (
-    <Sheet title={t("ui.bag.title")} onClose={close}>
+    <Sheet title={t("ui.bag.title")} onClose={close} wallet>
       <div className="mt-3 flex flex-wrap gap-2">
         {(["things", "fight", "cookbook", "catches", "skills", "villagers", "merit"] as const).map(
           (id) => (

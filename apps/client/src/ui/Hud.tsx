@@ -21,6 +21,7 @@ import { Dawn, SkyClock, SleepLine } from "./DayScreens";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
+import { Wallet } from "./Wallet";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
 import { hasDungeonMap } from "./dungeonNotes";
@@ -585,19 +586,5 @@ function ServicePickLine() {
         {t("ui.hud.stopPlacing")}
       </Button>
     </div>
-  );
-}
-
-/** The wallet beside the bag button (D-080). */
-function Wallet() {
-  const pels = usePlay((state) => state.pels);
-  return (
-    <span
-      className="px-frame flex items-center gap-1 bg-glow-3 px-2 py-1 text-sm [--frame:var(--color-wood-4)]"
-      aria-label={t("ui.hud.pels", { pels })}
-    >
-      <Sprite id="ui.pels" scale={2} />
-      {pels}
-    </span>
   );
 }

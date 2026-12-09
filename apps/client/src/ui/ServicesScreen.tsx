@@ -58,7 +58,7 @@ export function ServicesScreen() {
   const services = servicesOf(villager);
 
   return (
-    <Sheet title={t("ui.services.title", { name: nameOf(villager).name })} onClose={close}>
+    <Sheet title={t("ui.services.title", { name: nameOf(villager).name })} onClose={close} wallet>
       {services.length === 0 ? (
         <p className="mt-2 text-ink-2">{t("ui.services.none")}</p>
       ) : (
@@ -335,6 +335,7 @@ export function FetchScreen() {
     <Sheet
       title={t("ui.services.fetchTitle", { name: nameOf(panel.villager).name })}
       onClose={close}
+      wallet
     >
       {items.length === 0 ? (
         <p className="mt-2 text-ink-2">{t("ui.services.fetchEmpty")}</p>

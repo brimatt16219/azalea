@@ -2129,6 +2129,8 @@ export const en = {
   "ui.combat.autoOn":
     "Your weapons swing by themselves. Pick Aim under Fighting in the menu to swing by hand.",
   "ui.hud.pels": "{pels} Pels",
+  "ui.wallet.gain": "+{pels}",
+  "ui.wallet.spend": "-{pels}",
   "ui.prompt.cast": "Cast your line",
   "ui.prompt.sling": "Fire the sling",
   "ui.prompt.lantern": "Send a flame",

@@ -39,7 +39,7 @@ export function WorkbenchScreen() {
   const anvil = station === "station.anvil";
 
   return (
-    <Sheet title={titleOf(station)} onClose={close}>
+    <Sheet title={titleOf(station)} onClose={close} wallet={sellsFor(station)}>
       {station === "station.tool_bench" && <ToolBench />}
       {/* The anvil forges and mends (11.1). Reworking comes with the hammer minigame (stage D). */}
       {anvil && (
@@ -58,6 +58,14 @@ export function WorkbenchScreen() {
       )}
       {MENDS.has(station) && (!anvil || tab === "mend") && <Repairs worn={worn} repair={repair} />}
     </Sheet>
+  );
+}
+
+/** A station with a price in Pels (a stall, the caravan) shows the wallet (issue #247). */
+function sellsFor(station: string): boolean {
+  return (
+    caravanAt(station) !== undefined ||
+    content.recipes.some((recipe) => recipe.station === station && (recipe.pels ?? 0) > 0)
   );
 }
 
