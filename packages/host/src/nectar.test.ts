@@ -32,6 +32,9 @@ describe("spreaders and flowers (tests 304, 305)", () => {
     rig.run(200);
     const pool = rig.entity(10, 2, Z);
     expect(pool && publicEntity(pool).state.store?.rate).toBeGreaterThan(0);
+    // With the tick its fill was read at, so the client counts the fill on (row 4, D-251).
+    expect(pool && publicEntity(pool).state.store?.at).toBe(pool?.state.store?.at);
+    expect(pool?.state.store?.at).toBeTypeOf("number");
 
     await rig.restart();
     expect(rig.entity(2, 2, Z)?.state.bound).toEqual(at(10));

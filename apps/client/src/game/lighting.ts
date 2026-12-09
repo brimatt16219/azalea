@@ -2,6 +2,7 @@ import { balance, type Light, type TileEntityDef } from "@azalea/content";
 import type { PublicTileEntity } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
 import { TILE, faceAt, worldToPixel } from "./strips";
+import { nectarWorking } from "./nectar";
 
 /**
  * Light and depth (docs/23-milestone-v0.2-spec.md, 11.2). Drawing only: none
@@ -78,6 +79,8 @@ export function lightOf(
     if (component.when === "working" && !working) continue;
     // A lamp lights while its signal is on (v0.6, 5.5).
     if (component.when === "signal" && !(state.signal && state.signal > 0)) continue;
+    // A magic piece lights while it is at work (v0.7, 10.1): a flower giving, a pool with Nectar in it.
+    if (!nectarWorking(def, state)) continue;
     return { value: component.value, color: component.color };
   }
   return null;

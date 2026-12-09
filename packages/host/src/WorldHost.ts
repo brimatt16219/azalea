@@ -638,7 +638,15 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(facing ? { facing } : {}),
       ...(branch ? { branch } : {}),
       ...(torque ? { torque: { share: Math.min(1, Math.max(0, torque.share)) } } : {}),
-      ...(store ? { store: { stored: Math.max(0, store.stored), rate: store.rate } } : {}),
+      ...(store
+        ? {
+            store: {
+              stored: Math.max(0, store.stored),
+              rate: store.rate,
+              ...(store.rate !== 0 && store.at !== undefined ? { at: store.at } : {}),
+            },
+          }
+        : {}),
       ...(belt
         ? { belt: { items: belt.items.map((stack) => ({ item: stack.item, count: stack.count })) } }
         : {}),

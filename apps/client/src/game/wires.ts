@@ -1,5 +1,6 @@
 import type { TileEntityDef } from "@azalea/content";
 import type { PublicTileEntity } from "@azalea/protocol";
+import { nectarNodeOf } from "./nectar";
 
 /**
  * Spark on screen (docs/27-milestone-v0.6-spec.md, 5.2 and 11.1, D-212):
@@ -35,9 +36,10 @@ export function sparkNodeOf(def: ReturnType<DefOf>) {
   return undefined;
 }
 
-/** The network a piece is on, Spark first (a dynamo is shown by what it gives). */
-export function networkOf(def: ReturnType<DefOf>): "torque" | "spark" | undefined {
+/** The network a piece is on, Spark first (a dynamo is shown by what it gives), then Nectar (v0.7). */
+export function networkOf(def: ReturnType<DefOf>): "torque" | "spark" | "nectar" | undefined {
   if (sparkNodeOf(def)) return "spark";
+  if (nectarNodeOf(def)) return "nectar";
   const torque = def?.components.some(
     (one) => one.kind === "networkNode" && one.network === "network.torque",
   );
@@ -107,9 +109,20 @@ export function overlayTone(share: number | undefined): "leaf_3" | "warm_4" | "p
   return share >= 1 ? "leaf_3" : "warm_4";
 }
 
-/** The share the overlay shows for a piece: its Spark share, else its Torque share. */
+/**
+ * The share the overlay shows for a piece: its Spark share, else its Torque
+ * share, else its Nectar share (a pool with Nectar in it counts as full).
+ */
 export function pieceShare(state: PublicTileEntity["state"]): number | undefined {
-  return state.spark?.share ?? state.torque?.share;
+  // A flower that gives says so by its `gives`; a pool still holding Nectar is not waiting.
+  const nectar = state.nectar
+    ? state.nectar.share > 0 || state.nectar.gives !== undefined
+      ? state.nectar.share
+      : (state.store?.stored ?? 0) > 0
+        ? 1
+        : 0
+    : undefined;
+  return state.spark?.share ?? state.torque?.share ?? nectar;
 }
 
 /**

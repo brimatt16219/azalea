@@ -26,6 +26,7 @@ import {
   type ZoneBounds,
 } from "@azalea/sim";
 import { cutOf, type Cutaway } from "./cutaway";
+import { bindReject, nectarNodeOf, nectarPieces } from "./nectar";
 import { sparkNodeOf, wireReject } from "./wires";
 import { LAYER, TILE, facesAt, topPy } from "./strips";
 import { bloomReady, type BloomProgress } from "./azalea";
@@ -70,6 +71,14 @@ function cropOf(lookups: GameLookups, def: { components: readonly { kind: string
   const species =
     growable && "species" in growable ? lookups.species(String(growable.species)) : undefined;
   return species?.kind === "crop" ? species : undefined;
+}
+
+/** The flower species a tile entity grows, if it grows one. */
+function flowerOf(lookups: GameLookups, def: { components: readonly { kind: string }[] }) {
+  const growable = def.components.find((component) => component.kind === "growable");
+  const species =
+    growable && "species" in growable ? lookups.species(String(growable.species)) : undefined;
+  return species?.kind === "flower" ? species : undefined;
 }
 
 /** A season's name as it reads in a line. */
@@ -219,6 +228,8 @@ export interface Actor {
   buried?: readonly (readonly [number, number])[];
   /** The connector a wire is being strung from, with a spool in hand (v0.6, 6.2). */
   wireFrom?: Cell | null;
+  /** The spreader the Tending Wand picked first, to bind to the next piece (v0.7, 6.2). */
+  bindFrom?: Cell | null;
 }
 
 /** One ground cell under a structure's ghost: free to build on or not. */
@@ -288,7 +299,9 @@ export type UseAction =
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell }
   /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
-  | { kind: "wire"; from: Cell | null; cell: Cell };
+  | { kind: "wire"; from: Cell | null; cell: Cell }
+  /** The Tending Wand's spreader (`from` null), or the target it is bound to or freed from (v0.7, 6.2). */
+  | { kind: "bind"; from: Cell | null; cell: Cell };
 
 export interface Target {
   /** What the primary action would break, if anything is there. */
@@ -696,6 +709,12 @@ function useTarget(
   // A spool strings a wire from one connector to another (v0.6, 6.2).
   if (item?.use?.kind === "spool")
     return spoolTarget(world, lookups, actor, pick, item.use.tier, reach);
+  // The Tending Wand binds a spreader to its target (v0.7, 6.2). On anything
+  // else it does nothing of its own, so a pool still opens its recipes.
+  if (item?.use?.kind === "wand") {
+    const bound = wandTarget(world, lookups, actor, pick, reach);
+    if (bound) return bound;
+  }
   // The Engineer's wrench turns a piece that faces, or a block that turns (v0.7, D-245).
   if (item?.use?.kind === "calling_tool" && item.use.tool === "wrench") {
     const turned = wrenchTarget(world, lookups, pick, reach);
@@ -1036,6 +1055,19 @@ function useTarget(
           "enrich",
           { key: "ui.prompt.fertilize", vars: { name: nameOf(item.id) } },
           done ? "not_empty" : null,
+        );
+      }
+      // The Florist's pollen brush on a flower (v0.7, 5.1, D-250): once until it is next picked.
+      if (
+        item?.use?.kind === "calling_tool" &&
+        item.use.tool === "brush" &&
+        state.growable &&
+        flowerOf(lookups, def)
+      ) {
+        return interact(
+          "brush",
+          { key: "ui.prompt.brush" },
+          state.growable.brushed ? "already_claimed" : null,
         );
       }
       // Bone meal on something that grows (6.6). The host knows if it still can.
@@ -1508,6 +1540,73 @@ function spoolTarget(
     ...drawn,
     reject: reject ?? reach(cell),
     prompt: { key: wired ? "ui.prompt.wireCut" : "ui.prompt.wireTo" },
+  };
+}
+
+/**
+ * The Tending Wand in hand (v0.7, 6.2, 12): a spreader first, standing on
+ * the top aimed at or aimed at itself; then the piece it is bound to (a
+ * pool, another spreader or a flower that uses Nectar), checked as the host
+ * checks it. The same pair again frees it, the spreader again lets it go.
+ * Null where there is no Nectar piece to pick.
+ */
+function wandTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const at = (cell: Cell) => world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const nodeAt = (cell: Cell) => {
+    const entity = at(cell);
+    return entity ? nectarNodeOf(lookups.tileEntityDef(entity.def)) : undefined;
+  };
+  const above: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  const own: Cell = { x: pick.x, y: pick.y, z: pick.z };
+  const cell = pick.kind === "top" && nodeAt(above) ? above : nodeAt(own) ? own : null;
+  if (!cell) return null;
+  const drawn = drawnAt(cell, true);
+  const from = actor.bindFrom ?? null;
+  if (!from) {
+    // Only a spreader is picked first.
+    if (nodeAt(cell)?.role !== "conduit") return null;
+    return {
+      action: { kind: "bind", from: null, cell },
+      ...drawn,
+      reject: reach(cell),
+      prompt: { key: "ui.prompt.bindFrom" },
+    };
+  }
+  if (from.x === cell.x && from.y === cell.y && from.z === cell.z) {
+    return {
+      action: { kind: "bind", from, cell },
+      ...drawn,
+      reject: null,
+      prompt: { key: "ui.prompt.bindCancel" },
+    };
+  }
+  const pieces = nectarPieces(
+    [at(from), at(cell)].filter((one) => one !== undefined),
+    (id) => lookups.tileEntityDef(id),
+  );
+  const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && a.z === b.z;
+  const spreader = pieces.find((one) => same(one.cell, from));
+  const target = pieces.find((one) => same(one.cell, cell));
+  const bound = spreader?.state.bound;
+  const freeing = bound !== undefined && same(bound, cell);
+  const solidAt = (x: number, y: number, z: number) => {
+    if (lookups.blockTable.defOf(blockAt(world.grid, x, y, z))?.solid) return true;
+    const between = world.tileEntities.get(cellKey(x, y, z));
+    return between ? lookups.tileEntityDef(between.def)?.blocksMovement === true : false;
+  };
+  const reject = bindReject(spreader, target, solidAt);
+  return {
+    action: { kind: "bind", from, cell },
+    ...drawn,
+    reject: reject ?? (actor.busy ? "busy" : reach(from)),
+    prompt: { key: freeing ? "ui.prompt.bindFree" : "ui.prompt.bindTo" },
   };
 }
 

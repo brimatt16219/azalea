@@ -227,6 +227,8 @@ export interface TileEntityState {
     readonly rate: number;
     /** A Nectar store (v0.7, 6.2): the key of the one event its whole network fills or empties by. */
     readonly net?: string;
+    /** A Nectar store filling or running out: the tick `stored` was read at (v0.7, row 4). */
+    readonly at?: number;
   };
   /**
    * The share of Spark its network gives it, 0 to 1 (v0.6, 6.1): a machine runs

@@ -456,7 +456,13 @@ function solveOne(
     const was = now.state.store;
     const gained = stored - Math.min(size, Math.max(0, was?.stored ?? 0));
     if (gained >= 1) draft.count("nectar_made", now.def, Math.floor(gained));
-    const store = { stored, rate: rate * part, ...(key && rate !== 0 ? { net: key } : {}) };
+    // `at` is the tick `stored` was read at, so a client can tell the fill
+    // between solves (v0.7, row 4).
+    const store = {
+      stored,
+      rate: rate * part,
+      ...(key && rate !== 0 ? { net: key, at: draft.tick } : {}),
+    };
     const nectar = nectarState(now, piece(now), gives, share, flowing);
     if (
       was?.stored === store.stored &&
