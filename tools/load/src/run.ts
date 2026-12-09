@@ -8,7 +8,16 @@ import {
 } from "@azalea/protocol";
 import { ZONE_LAYERS, blockAt, chunkCoord, createRng, gameLookups, type Rng } from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
-import { ISLAND_JOBS, JOBS, botCharacter, fullIsland, type IslandCounts, type Job } from "./island";
+import {
+  ISLAND_JOBS,
+  JOBS,
+  botCharacter,
+  fullIsland,
+  sparkBaseWork,
+  type IslandCounts,
+  type Job,
+  type SparkBaseWork,
+} from "./island";
 
 /** A line as the host tells its own fisher about it. */
 type LineNews = Extract<ServerMessage, { type: "fishing" }>["payload"];
@@ -57,6 +66,8 @@ export interface LoadReport {
   bankedHourMs: number;
   /** How far the island's trains ran, in tiles, summed over every cart (v0.5 spec, 14). */
   trainTiles: number;
+  /** What the v0.6 Spark base did, when the island was the full one. */
+  sparkBase: SparkBaseWork | null;
 }
 
 /**
@@ -553,6 +564,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     // Lets a save that has started finish, as the event loop would between real ticks.
     if (tick % 20 === 0) await host.settled();
   }
+  const sparkBase = full ? sparkBaseWork(host.state) : null;
   await host.stop();
 
   // A banked hour: the whole island catches up 72,000 ticks at once (14).
@@ -592,6 +604,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     },
     bankedHourMs,
     trainTiles,
+    sparkBase,
   };
 }
 

@@ -2,6 +2,7 @@ import { PASS_BUDGET, passOverBudget, runPassChecks } from "./checks";
 import { BUDGET, fastestOf, overBudget, runLoad, type LoadReport } from "./run";
 import { V04_BUDGET, runV04Checks, v04OverBudget } from "./v04";
 import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
+import { V06_BUDGET, runV06Checks, v06OverBudget } from "./v06";
 
 /**
  * The load script of the v0.1 spec (14): 8 bots walking, breaking and placing
@@ -23,6 +24,12 @@ import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
  * loop (v0.5 spec, 14), and the v0.5 scenes follow: a Torque network solved,
  * 8 trains with what they cost a client, a contraption, the largest island
  * built, a voyage set off and the Eddy's busiest wave.
+ *
+ * It also has a Spark base (a Steam Turbine, 20 Spark machines with the ore
+ * ladder, 10 extractors, a signal network of 60 pieces) and two scheduled
+ * trains (v0.6 spec, 14), and the v0.6 scenes follow: a Spark network of 300
+ * pieces solved, a signal pass of 200 pieces, 40 extractors, 4 scheduled
+ * trains with villagers riding and the Silent Foundry built.
  *
  *   pnpm load                 the full run
  *   pnpm load --seconds 60    a shorter one
@@ -68,6 +75,15 @@ if (report.island) {
     `island: ${machines} machines, ${crops} crops, ${nets} nets, ${villagers} villagers,` +
       ` a kitchen of ${kitchen}, ${sprinklers} sprinklers, ${torque} on Torque, ${trains} trains`,
   );
+  const { spark, extractors, signals, scheduled } = report.island;
+  console.log(
+    `Spark base: ${spark} machines on Spark, ${extractors} extractors, ${signals} signal pieces,` +
+      ` ${scheduled} scheduled trains`,
+  );
+  if (report.sparkBase) {
+    const { made, ducted, stops, lit } = report.sparkBase;
+    console.log(`it did: ${made} made, ${ducted} ducted, ${stops} stops, the lamp at ${lit}`);
+  }
   const { shipped, cooked, eaten, casts, caught } = report.jobs;
   console.log(
     `jobs: ${shipped} shipped, ${cooked} cooked, ${eaten} eaten, ${casts} casts, ${caught} caught`,
@@ -137,12 +153,38 @@ console.log(
 );
 scene5(`the Eddy, 4 players at depth 3 (${v05.did.creatures} creatures at once)`, v05.eddy);
 
+const v06 = runV06Checks(() => performance.now());
+const scene6 = (name: string, times: { meanMs: number; worstMs: number }) =>
+  console.log(
+    `${name}: tick mean ${times.meanMs.toFixed(3)} ms, worst ${times.worstMs.toFixed(3)} ms` +
+      ` (budget ${V06_BUDGET.meanTickMs} ms and ${V06_BUDGET.worstTickMs} ms)`,
+  );
+console.log(
+  `a Spark network of 300 pieces solved in ${v06.sparkMs.toFixed(2)} ms (budget ${V06_BUDGET.sparkMs} ms)`,
+);
+console.log(
+  `a signal pass of 200 pieces in ${v06.signalMs.toFixed(2)} ms (budget ${V06_BUDGET.signalMs} ms)`,
+);
+scene6(`40 extractors on one duct network (${v06.did.ducted} ducted)`, v06.ducts);
+scene6(
+  `4 scheduled trains of 4 carts (${v06.did.tiles} tiles, ${v06.did.riders} villagers riding)`,
+  v06.trains,
+);
+console.log(
+  `the Silent Foundry (${v06.foundryRooms} areas and rooms) built in ${v06.foundryMs.toFixed(2)} ms` +
+    ` (budget ${V06_BUDGET.foundryMs} ms)`,
+);
+
 const problems = [
   ...overBudget(report),
   ...passOverBudget(pass),
   ...v04OverBudget(v04),
   ...v05OverBudget(v05),
+  ...v06OverBudget(v06),
 ];
+if (report.sparkBase && (report.sparkBase.made === 0 || report.sparkBase.stops === 0)) {
+  problems.push("the Spark base stood still (nothing made or no train stopped)");
+}
 for (const problem of problems) console.error(`over budget: ${problem}`);
 if (problems.length > 0) process.exit(1);
 console.log("load check passed");

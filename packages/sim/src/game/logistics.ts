@@ -70,60 +70,124 @@ interface Target {
 }
 
 /**
+ * A zone's ducts as a graph of indexes, and for each duct the chests and
+ * machines beside it, worked out once per step and kept until a tile entity
+ * comes, goes or changes kind (D-228). An extractor's walk then reads arrays,
+ * not the zone: 40 extractors pulling on one tick walked the whole network
+ * through the zone 40 times.
+ */
+interface DuctGraph {
+  /** Each extractor's walk, by its cell and the way it faces: what its targets are made from. */
+  readonly walks: Map<string, readonly Reach[]>;
+  readonly index: ReadonlyMap<string, number>;
+  readonly cells: readonly Cell[];
+  readonly next: readonly (readonly number[])[];
+  readonly ends: readonly (readonly { cell: Cell; key: string; side: Facing }[])[];
+}
+
+/** A container an extractor's ducts reach: through which duct, from which side, how far. */
+interface Reach {
+  readonly cell: Cell;
+  readonly side: Facing;
+  readonly duct: number;
+  readonly distance: number;
+}
+
+const graphs = new WeakMap<ZoneDraft, { shapes: number; graph: DuctGraph }>();
+
+function ductGraph(zone: ZoneDraft): DuctGraph {
+  const known = graphs.get(zone);
+  if (known && known.shapes === zone.entityShapes) return known.graph;
+  const index = new Map<string, number>();
+  const cells: Cell[] = [];
+  for (const entity of zone.tileEntities.values()) {
+    if (!isDuct(zone, entity)) continue;
+    index.set(keyOf(entity), cells.length);
+    cells.push(cellOf(entity));
+  }
+  const next: number[][] = [];
+  const ends: { cell: Cell; key: string; side: Facing }[][] = [];
+  for (const cell of cells) {
+    const joined: number[] = [];
+    const beside: { cell: Cell; key: string; side: Facing }[] = [];
+    for (const facing of FACINGS) {
+      const to = ahead(cell, facing);
+      const key = keyOf(to);
+      const duct = index.get(key);
+      if (duct !== undefined) joined.push(duct);
+      else if (machineAt(zone, to) || chestAt(zone, to)) {
+        beside.push({ cell: to, key, side: BACK[facing] });
+      }
+    }
+    next.push(joined);
+    ends.push(beside);
+  }
+  const graph = { walks: new Map<string, readonly Reach[]>(), index, cells, next, ends };
+  graphs.set(zone, { shapes: zone.entityShapes, graph });
+  return graph;
+}
+
+/**
  * The ducts joined to an extractor, by breadth first walk, and every chest or
  * machine beside them but the one it pulls from, best first by priority and
  * then nearness.
  */
 function targetsOf(zone: ZoneDraft, extractor: TileEntity): Target[] {
-  const start = cellOf(extractor);
-  const source = ahead(start, extractor.state.facing ?? "s");
-  const seen = new Set([keyOf(start)]);
-  const queue: { cell: Cell; distance: number }[] = [];
-  for (const facing of FACINGS) {
-    const next = ahead(start, facing);
-    if (same(next, source)) continue;
-    const entity = zone.entity(next.x, next.y, next.z);
-    if (!isDuct(zone, entity) || seen.has(keyOf(next))) continue;
-    seen.add(keyOf(next));
-    queue.push({ cell: next, distance: 1 });
+  const graph = ductGraph(zone);
+  const facing = extractor.state.facing ?? "s";
+  const walkKey = `${keyOf(extractor)}:${facing}`;
+  let reach = graph.walks.get(walkKey);
+  if (!reach) {
+    reach = walkFrom(graph, cellOf(extractor), facing);
+    graph.walks.set(walkKey, reach);
   }
+  // The ducts are read as they are now, for their filter lists and priorities.
   const targets: Target[] = [];
-  const counted = new Set<string>();
-  for (let i = 0; i < queue.length; i++) {
-    const at = queue[i];
-    if (!at) break;
-    const duct = zone.entity(at.cell.x, at.cell.y, at.cell.z);
+  for (const one of reach) {
+    const cell = graph.cells[one.duct] as Cell;
+    const duct = zone.entity(cell.x, cell.y, cell.z);
     if (!duct) continue;
-    for (const facing of FACINGS) {
-      const next = ahead(at.cell, facing);
-      const key = keyOf(next);
-      const entity = zone.entity(next.x, next.y, next.z);
-      if (isDuct(zone, entity)) {
-        if (!seen.has(key)) {
-          seen.add(key);
-          queue.push({ cell: next, distance: at.distance + 1 });
-        }
-        continue;
-      }
-      if (same(next, source) || same(next, start)) continue;
-      if (!machineAt(zone, next) && !chestAt(zone, next)) continue;
-      // Each container once per duct end that touches it.
-      const end = `${key}|${keyOf(at.cell)}`;
-      if (counted.has(end)) continue;
-      counted.add(end);
-      targets.push({
-        cell: next,
-        side: BACK[facing],
-        duct,
-        priority: duct.state.priority ?? 0,
-        distance: at.distance + 1,
-      });
-    }
+    targets.push({
+      cell: one.cell,
+      side: one.side,
+      duct,
+      priority: duct.state.priority ?? 0,
+      distance: one.distance,
+    });
   }
   return targets.sort((a, b) => b.priority - a.priority || a.distance - b.distance);
 }
 
-/** How many of a stack a target would take now, without moving anything. */
+/** The containers an extractor at `start` facing `facing` reaches, nearest first. */
+function walkFrom(graph: DuctGraph, start: Cell, facing: Facing): Reach[] {
+  const source = ahead(start, facing);
+  const distance = new Map<number, number>();
+  const queue: number[] = [];
+  for (const way of FACINGS) {
+    const next = ahead(start, way);
+    if (same(next, source)) continue;
+    const duct = graph.index.get(keyOf(next));
+    if (duct === undefined || distance.has(duct)) continue;
+    distance.set(duct, 1);
+    queue.push(duct);
+  }
+  const out: Reach[] = [];
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i] as number;
+    const steps = distance.get(at) ?? 1;
+    for (const next of graph.next[at] ?? []) {
+      if (distance.has(next)) continue;
+      distance.set(next, steps + 1);
+      queue.push(next);
+    }
+    for (const end of graph.ends[at] ?? []) {
+      if (same(end.cell, source) || same(end.cell, start)) continue;
+      out.push({ cell: end.cell, side: end.side, duct: at, distance: steps + 1 });
+    }
+  }
+  return out;
+}
+
 function roomFor(draft: Draft, zone: ZoneDraft, target: Target, stack: ItemStack): number {
   if (!listAllows(target.duct, stack.item)) return 0;
   const machine = machineAt(zone, target.cell);
@@ -160,6 +224,37 @@ function takers(
   return [...equal.slice(turn), ...equal.slice(0, turn), ...open.slice(equal.length)];
 }
 
+/**
+ * The one target `takers` would put first, working out room only among the
+ * targets as good as the first that has any (a pull needs no more).
+ */
+function bestTaker(
+  draft: Draft,
+  zone: ZoneDraft,
+  extractor: TileEntity,
+  stack: ItemStack,
+): { target: Target; room: number } | undefined {
+  const targets = targetsOf(zone, extractor);
+  let at = 0;
+  let first: { target: Target; room: number } | undefined;
+  for (; at < targets.length && !first; at++) {
+    const target = targets[at] as Target;
+    const room = roomFor(draft, zone, target, stack);
+    if (room > 0) first = { target, room };
+  }
+  if (!first) return undefined;
+  const equal = [first];
+  for (; at < targets.length; at++) {
+    const target = targets[at] as Target;
+    if (target.priority !== first.target.priority || target.distance !== first.target.distance) {
+      break;
+    }
+    const room = roomFor(draft, zone, target, stack);
+    if (room > 0) equal.push({ target, room });
+  }
+  return equal[(extractor.state.turn ?? 0) % equal.length];
+}
+
 function putExtractor(zone: ZoneDraft, extractor: TileEntity): void {
   zone.putEntity(extractor, "container");
 }
@@ -187,7 +282,7 @@ function pull(
   for (let index = 0; index < slots.length; index++) {
     const stack = slots[index];
     if (!stack || !listAllows(extractor, stack.item)) continue;
-    const best = takers(draft, zone, extractor, stack)[0];
+    const best = bestTaker(draft, zone, extractor, stack);
     if (!best) continue;
     const count = Math.min(stack.count, best.room);
     const left = stack.count - count;
@@ -277,13 +372,13 @@ export function ductStep(draft: Draft, zone: ZoneDraft, cell: Cell, key: string)
   let left: ItemStack | null = carried.stack;
   const targets = targetsOf(zone, extractor);
   const planned = targets.find((one) => same(one.cell, carried.to));
-  const order = [
-    ...(planned ? [planned] : []),
-    ...takers(draft, zone, extractor, left).map((one) => one.target),
-  ];
-  for (const target of order) {
-    if (!left) break;
-    left = deliver(draft, zone, target, left);
+  if (planned) left = deliver(draft, zone, planned, left);
+  // Only a stack its target could not take all of looks for the others.
+  if (left) {
+    for (const { target } of takers(draft, zone, extractor, left)) {
+      if (!left) break;
+      left = deliver(draft, zone, target, left);
+    }
   }
   if (left) {
     // Back to where it came from (a chest; a machine's output takes nothing back).
