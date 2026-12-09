@@ -10074,5 +10074,34 @@
         "stone_4": "petal_5"
       }
     }
+  },
+  "fx.glint": {
+    "variants": {
+      "nectar": {
+        "glow_1": "petal_3",
+        "glow_2": "petal_4",
+        "glow_3": "petal_5"
+      },
+      "ash": {
+        "glow_1": "stone_3",
+        "glow_2": "stone_4",
+        "glow_3": "stone_5"
+      },
+      "sun": {
+        "glow_1": "warm_3",
+        "glow_2": "warm_4",
+        "glow_3": "warm_5"
+      },
+      "dew": {
+        "glow_1": "water_2",
+        "glow_2": "water_3",
+        "glow_3": "water_4"
+      },
+      "chime": {
+        "glow_1": "sky_2",
+        "glow_2": "sky_3",
+        "glow_3": "sky_4"
+      }
+    }
   }
 }

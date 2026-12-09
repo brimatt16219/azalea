@@ -100,6 +100,20 @@ describe("generating flowers (test 304)", () => {
     expect(gives(lily, 2, 2)).toBe(2);
   });
 
+  test("a filling store keeps the tick its fill was read at, for the client to count on from (row 4)", () => {
+    const world = grid([["te.dayblossom", 2, 2]]);
+    const store = world.entity(2, 2, Z)?.state.store;
+    expect(store?.rate).toBe(2);
+    expect(store?.at).toBe(world.state.tick);
+    const at = store?.at ?? 0;
+    world.tick(SEC * 10);
+    // Read on: what the client counts from the tick and the rate is what the network holds.
+    const seen = world.entity(2, 2, Z)?.state.store;
+    const counted =
+      (seen?.stored ?? 0) + ((seen?.rate ?? 0) * (world.state.tick - (seen?.at ?? at))) / SEC;
+    expect(counted).toBeCloseTo(held(world, 2, 2), 5);
+  });
+
   test("a Dayblossom stops at 19:00, holding what it made", () => {
     const world = grid([["te.dayblossom", 2, 2]], { hour: 18.5 });
     world.tick(HOUR);

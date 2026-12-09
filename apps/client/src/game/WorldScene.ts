@@ -13,6 +13,7 @@ import {
 import {
   EMPTY_GRID,
   SIM_TICK_MS,
+  SIM_TICK_RATE,
   ZONE_LAYERS,
   blockAt,
   cellKey,
@@ -74,6 +75,28 @@ import {
   weaponPose,
 } from "./fightLooks";
 import { beamLines } from "./beams";
+import {
+  GREY_MOTE,
+  MOTES,
+  NECTAR_MOTE,
+  bindingOf,
+  breathAt,
+  capacityOf,
+  crowdOf,
+  flowerSparkDue,
+  flowerSparkOf,
+  magicFlowerOf,
+  moteAlong,
+  motesOf,
+  nectarLinks,
+  nectarNodeOf,
+  nectarPieces,
+  nectarWorking,
+  networkHeld,
+  storedAt,
+  type NectarLink,
+  type NectarPiece,
+} from "./nectar";
 import {
   networkOf,
   overlayTone,
@@ -478,6 +501,8 @@ interface LightSpot extends LightCell {
   px: number;
   py: number;
   color: keyof typeof LIGHT_COLORS;
+  /** A magic piece at work: its light swells and settles (10.1). */
+  breathe?: boolean;
 }
 
 const config = moveConfig(balance);
@@ -630,6 +655,16 @@ export class WorldScene extends Phaser.Scene {
   private wireFrom: { x: number; y: number; z: number } | null = null;
   /** Our callings as last drawn, for the moments a change brings (v0.7, 10.4). */
   private callingsSeen: Callings = { active: null, ranks: [] };
+  /** The spreader the Tending Wand picked first (v0.7, 6.2). */
+  private bindFrom: { x: number; y: number; z: number } | null = null;
+  /** The Nectar pieces and bindings of the zone, worked out again when a tile entity changes. */
+  private nectar: { pieces: NectarPiece[]; links: NectarLink[] } | null = null;
+  /** The motes flowing along the bindings (10.4), kept and moved each frame. */
+  private nectarMotes: Phaser.GameObjects.Image[] = [];
+  /** Each pool's last fill we drew, to see it brim over (the stand-in for `fx.nectar_bloom`). */
+  private poolsFull = new Map<string, boolean>();
+  /** When the magic flowers were last asked whether it is their moment to give off a spark. */
+  private flowerSparkMs = 0;
   /** Whether the network overlay is on (11.1). */
   private overlay = false;
   /** Wires, the spool's reach and the overlay, drawn over the world. */
@@ -748,6 +783,10 @@ export class WorldScene extends Phaser.Scene {
     this.strips = new Map();
     this.faded = [];
     this.fixedLights = null;
+    this.bindFrom = null;
+    this.nectar = null;
+    this.nectarMotes = [];
+    this.poolsFull = new Map();
     this.lightTold = "";
     this.ground = ZONE_LAYERS;
     this.groundAt = "";
@@ -805,6 +844,9 @@ export class WorldScene extends Phaser.Scene {
       wireLayer.destroy();
       this.wireLayer = null;
       this.wireList = null;
+      for (const mote of this.nectarMotes) mote.destroy();
+      this.nectarMotes = [];
+      this.nectar = null;
     });
     const marks = this.add.graphics().setDepth(1e6 - 4);
     this.marks = marks;
@@ -984,6 +1026,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawMovers();
     this.drawGlue();
     this.drawWires();
+    this.drawNectar(timeMs);
     if (!this.seat && this.rideTold !== "") {
       this.rideTold = "";
       this.emit("world:ride", { ride: null });
@@ -996,6 +1039,11 @@ export class WorldScene extends Phaser.Scene {
     if (timeMs - sprayFrom >= SPRAY_CHECK_MS) {
       this.sprayCheckedMs = timeMs;
       this.sprinklers((seed) => sprayDue(seed, sprayFrom, timeMs));
+    }
+    const sparkFrom = this.flowerSparkMs;
+    if (timeMs - sparkFrom >= SPRAY_CHECK_MS) {
+      this.flowerSparkMs = timeMs;
+      this.flowerSparks((seed) => flowerSparkDue(seed, sparkFrom, timeMs));
     }
     this.drawStatusMarks(timeMs);
     this.animateEffects(timeMs);
@@ -1145,6 +1193,7 @@ export class WorldScene extends Phaser.Scene {
         }
         this.syncBeams();
         this.wireList = null;
+        this.nectar = null;
         this.patternGhostsDrawn = null;
         return;
       case "flags":
@@ -1793,6 +1842,266 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Whether the Tending Wand is in hand (v0.7, 6.2). */
+  private holdsWand(): boolean {
+    const held = this.link.mirror.inventory[this.link.mirror.selected];
+    return held ? lookups.item(held.item)?.use?.kind === "wand" : false;
+  }
+
+  /** The zone's Nectar pieces and bindings, worked out once per change of its tile entities. */
+  private nectarNow(): { pieces: NectarPiece[]; links: NectarLink[] } {
+    if (!this.nectar) {
+      const pieces = nectarPieces(this.link.mirror.tileEntities.values(), (id) =>
+        lookups.tileEntityDef(id),
+      );
+      this.nectar = { pieces, links: nectarLinks(pieces) };
+    }
+    return this.nectar;
+  }
+
+  /** Where a binding meets a Nectar piece on screen: over the middle of its cell. */
+  private nectarPoint(cell: { x: number; y: number; z: number }): { x: number; y: number } {
+    return { x: (cell.x + 0.5) * TILE, y: floorPy(cell.y, cell.z) - LAYER / 2 };
+  }
+
+  /**
+   * Florabinding on screen (10.4, 11.1, D-234, D-251): every binding as a
+   * faint petal line with motes flowing along it, more and faster with the
+   * flow, a few slow grey ones where nothing flows; with the wand after a
+   * spreader, its span as a ring and the binding as it would be, pink when
+   * refused; and a pool that brims over gives a burst of petal glints.
+   */
+  private drawNectar(timeMs: number): void {
+    const graphics = this.wireLayer;
+    if (!graphics) return;
+    const { pieces, links } = this.nectarNow();
+    if (!this.holdsWand()) this.bindFrom = null;
+    if (pieces.length === 0 && !this.bindFrom) {
+      for (const mote of this.nectarMotes) mote.setVisible(false);
+      return;
+    }
+    const view = this.viewRect();
+    const inView = (point: { x: number; y: number }) =>
+      point.x > view.left - TILE * 2 &&
+      point.x < view.left + view.width + TILE * 2 &&
+      point.y > view.top - TILE * 2 &&
+      point.y < view.top + view.height + TILE * 2;
+    const low = lightingLevel() === "low";
+    const moving = swayAllowed();
+    const atlas = this.textures.get(ATLAS);
+    const canMote = atlas.has(`${NECTAR_MOTE}#0`);
+    const cap = low ? MOTES.cap / 2 : MOTES.cap;
+    let used = 0;
+    for (const link of links) {
+      const a = this.nectarPoint(link.from);
+      const b = this.nectarPoint(link.to);
+      if (!inView(a) && !inView(b)) continue;
+      graphics.lineStyle(1, numColor(link.flow > 0 ? "petal_3" : "stone_3"), 0.35);
+      graphics.lineBetween(a.x, a.y, b.x, b.y);
+      if (!canMote) continue;
+      const { count, speed, grey } = motesOf(link.flow);
+      for (let i = 0; i < count && used < cap; i++) {
+        // With less motion asked for the motes stand still along the line.
+        const along = moving ? moteAlong(link, i, count, speed, timeMs) : (i + 0.5) / count;
+        const mote = this.nectarMote(used);
+        mote
+          .setFrame(`${grey ? GREY_MOTE : NECTAR_MOTE}#${grey ? 2 : 1}`)
+          .setPosition(Math.round(a.x + (b.x - a.x) * along), Math.round(a.y + (b.y - a.y) * along))
+          .setVisible(true);
+        used++;
+      }
+    }
+    for (let i = used; i < this.nectarMotes.length; i++) this.nectarMotes[i]?.setVisible(false);
+
+    // The wand's spreader: its span, and the binding as it would be.
+    const from = this.bindFrom;
+    if (from) {
+      const spreader = pieces.find(
+        (one) => one.cell.x === from.x && one.cell.y === from.y && one.cell.z === from.z,
+      );
+      const at = this.nectarPoint(from);
+      if (spreader?.node.span) {
+        graphics.lineStyle(1, numColor("petal_4"), 0.7);
+        graphics.strokeCircle(at.x, at.y, spreader.node.span * TILE);
+      }
+      const aim = this.target?.use;
+      if (aim?.action.kind === "bind" && aim.action.from) {
+        const to = this.nectarPoint(aim.action.cell);
+        graphics.lineStyle(1, numColor(aim.reject ? "petal_2" : "petal_4"), 0.8);
+        graphics.lineBetween(at.x, at.y, to.x, to.y);
+      }
+    }
+
+    // A pool brimming over (the stand-in for `fx.nectar_bloom`, 10.3).
+    const tick = this.link.snapshot()?.tick ?? 0;
+    for (const piece of pieces) {
+      if (piece.node.role !== "storage") continue;
+      const key = cellKey(piece.cell.x, piece.cell.y, piece.cell.z);
+      const capacity = capacityOf(piece);
+      const full =
+        capacity > 0 &&
+        storedAt(piece.state.store, capacity, tick, SIM_TICK_RATE) >= capacity - 0.5;
+      const was = this.poolsFull.get(key);
+      this.poolsFull.set(key, full);
+      if (full && was === false) this.poolBrims(piece);
+    }
+  }
+
+  /** Mote `i` of the binding motes, made the first time it is needed. */
+  private nectarMote(i: number): Phaser.GameObjects.Image {
+    let mote = this.nectarMotes[i];
+    if (!mote) {
+      mote = this.add.image(0, 0, ATLAS, `${NECTAR_MOTE}#1`).setDepth(1e6 - 1.5);
+      this.nectarMotes[i] = mote;
+    }
+    return mote;
+  }
+
+  /** A pool that brims over: the shockwave and a ring of petal glints, until `fx.nectar_bloom` is baked. */
+  private poolBrims(piece: NectarPiece): void {
+    const at = this.nectarPoint(piece.cell);
+    this.playEffect("fx.shock", at.x, at.y);
+    this.emit("world:toast", { key: "ui.nectar.full", vars: {} });
+    if (!swayAllowed() || !this.textures.get(ATLAS).has(`${NECTAR_MOTE}#0`)) return;
+    for (const { vx, vy } of callingRing(piece.cell.x * 31 + piece.cell.y, 40)) {
+      const image = this.add.image(at.x, at.y, ATLAS, `${NECTAR_MOTE}#0`).setDepth(1e6 - 2);
+      this.effects.push({
+        image,
+        sprite: NECTAR_MOTE,
+        startMs: this.frameAtMs,
+        fly: { px: at.x, py: at.y, vx, vy },
+      });
+    }
+  }
+
+  /**
+   * Each magic flower at work gives off its own small effect now and then
+   * (10.4), and a flower brushed with pollen glints. Nothing with less
+   * motion asked for.
+   */
+  private flowerSparks(due: (seed: number) => boolean): void {
+    if (!swayAllowed() || !this.textures.get(ATLAS).has(`${NECTAR_MOTE}#0`)) return;
+    const view = this.viewRect();
+    const { mirror } = this.link;
+    for (const entity of mirror.tileEntities.values()) {
+      const px = entity.x * TILE + TILE / 2;
+      const floor = topPy(entity.y, entity.z) + LAYER;
+      if (
+        px < view.left - TILE ||
+        px > view.left + view.width + TILE ||
+        floor < view.top - TILE ||
+        floor > view.top + view.height + TILE * 2
+      )
+        continue;
+      const seed = entity.x * 31 + entity.y * 977 + entity.z;
+      const def = lookups.tileEntityDef(entity.def);
+      const brushed = entity.state.growable?.brushed === true;
+      const spark = brushed ? { sprite: NECTAR_MOTE, motion: "rise" as const } : flowerSparkOf(def);
+      if (!spark || !due(seed)) continue;
+      if (!brushed && !nectarWorking(def, entity.state)) continue;
+      const head = floor - TILE / 2;
+      if (spark.motion === "arc") {
+        // A Watering Lotus throws a drop onto a tile in its reach.
+        const radius = magicFlowerOf(def)?.radius ?? 1;
+        const dx =
+          Math.round((((seed * 7) % (2 * radius + 1)) + (2 * radius + 1)) % (2 * radius + 1)) -
+          radius;
+        const dy =
+          Math.round(
+            ((((seed * 13) >> 2) % (2 * radius + 1)) + (2 * radius + 1)) % (2 * radius + 1),
+          ) - radius;
+        const image = this.add.image(px, head, ATLAS, spark.sprite).setDepth(1e6 - 2);
+        this.effects.push({
+          image,
+          sprite: spark.sprite,
+          startMs: this.frameAtMs,
+          untilMs: this.frameAtMs + SPRAY.lifeMs * 4,
+          arc: {
+            px,
+            py: head,
+            tx: px + dx * TILE,
+            ty: topPy(entity.y + dy, entity.z) + LAYER + TILE / 2,
+          },
+        });
+        continue;
+      }
+      const startMs = this.frameAtMs;
+      const lifeMs = 900;
+      const image = this.add.image(px, head, ATLAS, `${spark.sprite}#0`).setDepth(1e6 - 2);
+      this.effects.push({
+        image,
+        sprite: spark.sprite,
+        startMs,
+        untilMs: startMs + lifeMs,
+        move: (age) => {
+          if (age >= lifeMs) return null;
+          const t = age / lifeMs;
+          switch (spark.motion) {
+            case "fall":
+              return { px, py: head + t * TILE * 0.8 };
+            case "drift":
+              return { px: px + t * TILE, py: head - Math.sin(t * Math.PI) * 4 };
+            case "circle":
+              return {
+                px: px + Math.cos(t * Math.PI * 2) * 6,
+                py: head - 4 + Math.sin(t * Math.PI * 2) * 3,
+              };
+            default:
+              return { px: px + Math.sin(t * Math.PI * 2) * 2, py: head - t * TILE * 0.9 };
+          }
+        },
+      });
+    }
+  }
+
+  /**
+   * What a Nectar piece aimed at tells (10.1, D-234): a flower what it gives
+   * and how many of its kind crowd it, a flower that uses Nectar whether it
+   * works, a pool how full its network is, a spreader whether it carries.
+   */
+  private nectarNote(cell: { x: number; y: number; z: number } | null) {
+    if (!cell) return null;
+    const { pieces } = this.nectarNow();
+    const piece = pieces.find(
+      (one) =>
+        one.cell.x === cell.x &&
+        one.cell.y === cell.y &&
+        (one.cell.z === cell.z || one.cell.z === cell.z + 1),
+    );
+    if (!piece) return null;
+    const share = piece.state.nectar?.share ?? 0;
+    const flower = magicFlowerOf(lookups.tileEntityDef(piece.def));
+    switch (piece.node.role) {
+      case "producer": {
+        const rate = Math.round((piece.state.nectar?.gives ?? 0) * 100) / 100;
+        if (rate <= 0) return { key: "ui.nectar.resting" as const };
+        const n = flower?.crowded ? crowdOf(pieces, piece) : 1;
+        return n > 1
+          ? { key: "ui.nectar.crowded" as const, vars: { rate, n: n - 1 } }
+          : { key: "ui.nectar.gives" as const, vars: { rate } };
+      }
+      case "consumer":
+        if (!bindingOf(pieces, piece.cell)) return { key: "ui.nectar.unbound" as const };
+        return share > 0
+          ? { key: "ui.nectar.working" as const, vars: { share: Math.round(share * 100) } }
+          : { key: "ui.nectar.waiting" as const };
+      case "storage": {
+        const tick = this.link.snapshot()?.tick ?? 0;
+        const net = networkHeld(pieces, piece.cell, tick, SIM_TICK_RATE);
+        if (!net) return null;
+        return {
+          key: "ui.nectar.pool" as const,
+          vars: {
+            held: Math.floor(net.held).toLocaleString("en"),
+            capacity: net.capacity.toLocaleString("en"),
+          },
+        };
+      }
+      default:
+        return { key: share > 0 ? ("ui.nectar.carrying" as const) : ("ui.nectar.still" as const) };
+    }
+  }
+
   private strokeWire(
     graphics: Phaser.GameObjects.Graphics,
     points: { x: number; y: number }[],
@@ -2425,6 +2734,7 @@ export class WorldScene extends Phaser.Scene {
           y: entity.y,
           z: entity.z,
           ...light,
+          ...(nectarNodeOf(def) ? { breathe: true } : {}),
         });
       }
     }
@@ -2507,7 +2817,9 @@ export class WorldScene extends Phaser.Scene {
       for (const spot of spots) {
         // A calm flicker.
         const flicker = 1 + 0.04 * Math.sin(timeMs / 190 + spot.px * 0.7 + spot.py * 1.3);
-        const reach = (spot.value * 2 + 1) * TILE * flicker;
+        // A magic piece at work breathes by a tile, out of step with its neighbors (10.1).
+        const breath = spot.breathe && swayAllowed() ? breathAt(timeMs, spot) * TILE : 0;
+        const reach = (spot.value * 2 + 1) * TILE * flicker + breath;
         const x = (spot.px - left) * scaleX;
         const y = (spot.py - top) * scaleY;
         if (x < -reach || y < -reach || x > width + reach || y > height + reach) continue;
@@ -3452,6 +3764,7 @@ export class WorldScene extends Phaser.Scene {
       line: this.lineOut(),
       buried: this.buriedHere(),
       wireFrom: this.spoolTier() === null ? null : this.wireFrom,
+      bindFrom: this.holdsWand() ? this.bindFrom : null,
       knife: carriesTool(mirror.inventory, "knife"),
     };
     const resolveAt = (at: Pick) =>
@@ -3891,7 +4204,8 @@ export class WorldScene extends Phaser.Scene {
 
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
-    const note = this.overlayNote(breaks?.cell ?? use?.action.cell ?? null) ?? target?.note ?? null;
+    const noteAt = breaks?.cell ?? use?.action.cell ?? null;
+    const note = this.overlayNote(noteAt) ?? this.nectarNote(noteAt) ?? target?.note ?? null;
     const front = this.frontPrompt(use);
     const promptKey = prompt || note || front ? JSON.stringify([prompt, note, front]) : "";
     if (promptKey !== this.promptKey) {
@@ -4097,6 +4411,14 @@ export class WorldScene extends Phaser.Scene {
       case "eddy":
         this.emit("world:eddy", {});
         return;
+      case "bind": {
+        // The wand (v0.7, 6.2): the first press picks a spreader, the next binds or frees it.
+        const { from, cell } = use.action;
+        const same = from && from.x === cell.x && from.y === cell.y && from.z === cell.z;
+        if (from && !same) this.link.send({ type: "bind", payload: { seq, from, to: cell } });
+        this.bindFrom = from ? null : cell;
+        return;
+      }
       case "wire": {
         const { from, cell } = use.action;
         const same = from && from.x === cell.x && from.y === cell.y && from.z === cell.z;

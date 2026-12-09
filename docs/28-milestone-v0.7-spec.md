@@ -384,7 +384,7 @@ At 6:00, when the world holds as many claimed Canopy chapter capstones as `buds.
 
 ### 7.3 Synced state
 
-A character: their callings (active and ranks), research points, armor, title. Per zone: tile entities' new state (a pool's fill, a spreader's binding, a cauldron's brew, an altar's ritual under way), the Unraveled's strands. World: the brew book, `buds`.
+A character: their callings (active and ranks), research points, armor, title. Per zone: tile entities' new state (a pool's fill with the tick it was read at, so the client counts it on between solves (D-251), a spreader's binding, a cauldron's brew, an altar's ritual under way), the Unraveled's strands. World: the brew book, `buds`.
 
 ### 7.4 Refusal reasons (new)
 
@@ -482,8 +482,9 @@ Every new sprite goes through the `azalea-pixel-art` skill and its self-review, 
 ### 11.1 Screens and HUD
 
 - **The Calling Stone screen:** the eight callings with their rank, XP bar, tool, perks, capstone and weapons; Choose. The HUD shows the active calling's icon beside the skills, and the capstone as a button (and a binding) once it is ready.
-- **The Tending Wand:** a spreader picked, then its target, with the span as a ring and the line as it would be bound, pink when refused (the wire spool's flow, D-212). The network overlay gains Nectar.
-- **The Petal Apothecary and the Runic Table:** recipe screens (D-166).
+- **The Tending Wand:** a spreader picked, then its target, with the span as a ring and the line as it would be bound, pink when refused (the wire spool's flow, D-212). The network overlay gains Nectar. Aimed at, a flower says what it gives and how many of its kind crowd it, a pool how full its network is (D-251).
+- **The pollen brush:** the use button on a flower brushes it (`brush`); a brushed flower glints until it is next picked.
+- **The Petal Apothecary and the Runic Table:** recipe screens (D-166). A recipe that costs Nectar says what its pool holds (a pool's own network, the Runic Table's nearest pool within 6).
 - **The cauldron:** the base and four slots in order, the stir count, and the brew book's marks for the base in the slots (green right, amber moved, grey none).
 - **The Research Desk:** the Field Journal's entries, and the puzzle as a hex grid: pick an aspect from the points, then a hex (works with a finger, a mouse and a pad's focus); links shown between linked neighbors.
 - **The ritual altar:** the list of rituals for its catalyst with what each lacks, and Begin. While it runs, the instability as a small dial (with the scrying lens, always).
@@ -589,7 +590,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 1 | | Client | The Calling Stone screen, the HUD's calling and capstone, the tools' uses on screen (1a: the screen, the HUD, the `capstone` action and the moments; 1b: the tools, the compass and the carts perk, D-246, D-247) | |
 | 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, the four wildflowers, the chapter's Florabinding quests, sprites (D-248) | |
 | 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival (3a: the network, generating flowers, spreaders, pools, the daisy, Juniper, D-249; 3b: functional flowers, mutations, mending, the pollen brush, D-250) | 304 to 309, 314 |
-| 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens | |
+| 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens, the pollen brush (D-251) | |
 | 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave | 310 to 313 |
 | 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects | |
 | 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
@@ -655,4 +656,8 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.glass@nectar`, `item.ingot@nectarcopper` | nectar glass and nectar copper | ramp swaps, with a glint in the top tone |
 | `item.chart@herbarium` | the Tender's herbarium | a thick book of pressed flowers tied with ribbon |
 | `char.outfit.*@juniper` | Juniper | the apothecary's own outfit: an apron of pockets with sprigs in them |
+| `fx.glint@nectar`, `@ash`, `@sun`, `@dew`, `@chime` (row 4) | the petal mote, grey mote, sun spark, dew drop and wind chime of 10.4 | each its own 1 to 4 pixel particle of a few frames: a petal, a grey fleck, a spark, a falling drop, a ringing chime |
+| `fx.nectar_bloom` (not in the atlas yet) | the creature shockwave and a ring of petal glints when a pool brims over (row 4, D-251) | the set piece of 10.3, baked from pixelfx in `petal`, `leaf`, `glow` |
+| the magic flowers' working looks (row 4) | a working flower is shown by its light, its breath and its particles alone | the second look of 2 frames each flower has in 10.7, its heart lit |
+| the pools' fill looks (row 4) | a pool's fill is told when it is aimed at, and its light goes out when it is empty | the 3 frame fill look of 10.7 |
 | `item.plank_slab@livingwood`, `item.plank_stairs@livingwood`, `block.plank_slab.front@livingwood`, `item.cobble_slab@livingstone`, `item.cobble_stairs@livingstone`, `block.cobble_slab.front@livingstone` | livingwood and livingstone slabs and stairs (row 3a) | ramp swaps of the livingwood and livingstone drawings once those are drawn |

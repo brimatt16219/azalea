@@ -958,7 +958,14 @@ export const PublicTileEntitySchema = z.strictObject({
     /** The share of Torque a piece has, 0 to 1: how fast a machine runs or a belt moves (6.1). */
     torque: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /** A flywheel or a capacitor: what it holds, and how fast it fills (above 0) or runs out. */
-    store: z.strictObject({ stored: z.number().min(0), rate: z.number() }).optional(),
+    store: z
+      .strictObject({
+        stored: z.number().min(0),
+        rate: z.number(),
+        /** A Nectar store filling or running out: the tick `stored` was read at (v0.7, row 4). */
+        at: z.number().int().min(0).optional(),
+      })
+      .optional(),
     /** The share of Spark a piece has, 0 to 1 (v0.6, 6.1). */
     spark: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /**

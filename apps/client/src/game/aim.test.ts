@@ -977,3 +977,57 @@ describe("rails in the aim (v0.6, row 14)", () => {
     }
   });
 });
+
+describe("Florabinding in the aim (v0.7, row 4)", () => {
+  const wand = actor(stack("item.tending_wand"));
+  const spreader = standing("te.copper_spreader");
+  const pool = { ...standing("te.stone_pool"), x: 6, y: 3 };
+  const onPool: Pick = { kind: "top", x: 6, y: 3, z: 8 };
+
+  test("the wand picks a spreader, then binds it, frees it or is refused (12)", () => {
+    const w = world(spreader, pool);
+    expect(resolve(w, wand, GRASS).use).toMatchObject({
+      action: { kind: "bind", from: null, cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.bindFrom" },
+    });
+    const holding = { ...wand, bindFrom: { x: 3, y: 3, z: 9 } };
+    expect(resolve(w, holding, onPool).use).toMatchObject({
+      action: { kind: "bind", from: { x: 3, y: 3, z: 9 }, cell: { x: 6, y: 3, z: 9 } },
+      reject: null,
+      prompt: { key: "ui.prompt.bindTo" },
+    });
+    // The spreader again lets it go; the pool it is bound to frees it.
+    expect(resolve(w, holding, GRASS).use?.prompt.key).toBe("ui.prompt.bindCancel");
+    const bound = { ...spreader, state: { bound: { x: 6, y: 3, z: 9 } } };
+    expect(resolve(world(bound, pool), holding, onPool).use?.prompt.key).toBe("ui.prompt.bindFree");
+    // A wall between them, as the host refuses it.
+    const blocker = { ...standing("te.copper_spreader"), x: 5, y: 3 };
+    expect(resolve(world(spreader, pool, blocker), holding, onPool).use?.reject).toBe("no_line");
+    // Past its span of 12.
+    const far = { ...pool, x: 16 };
+    const onFar: Pick = { kind: "top", x: 16, y: 3, z: 8 };
+    expect(resolve(world(spreader, far), holding, onFar).use?.reject).toBe("too_far");
+  });
+
+  test("first, only a spreader is picked: a pool still opens its recipes", () => {
+    expect(resolve(world(pool), wand, onPool).use?.action.kind).toBe("station");
+    expect(resolve(world(), wand, GRASS).use).toBeNull();
+  });
+
+  test("the pollen brush brushes a flower once until it is next picked (D-250)", () => {
+    const brush = actor(stack("item.pollen_brush"));
+    const flower = standing("te.flower_daisy", { growable: { stage: 1, thirsty: false } });
+    expect(resolve(world(flower), brush, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "brush", cell: { x: 3, y: 3, z: 9 } },
+      reject: null,
+      prompt: { key: "ui.prompt.brush" },
+    });
+    const brushed = standing("te.flower_daisy", {
+      growable: { stage: 1, thirsty: false, brushed: true },
+    });
+    expect(resolve(world(brushed), brush, GRASS).use?.reject).toBe("already_claimed");
+    // Not on a crop.
+    const crop = standing("te.crop_turnip", { growable: { stage: 1, thirsty: false } });
+    expect(resolve(world(crop), brush, GRASS).use?.action).not.toMatchObject({ verb: "brush" });
+  });
+});

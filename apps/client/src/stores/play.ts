@@ -33,11 +33,12 @@ import type {
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
-import { cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
+import { SIM_TICK_RATE, cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus, type BossView, type Head, type RideView } from "../bus";
 import { rejectKey } from "../errors";
 import { warmEnough, type Cell, type Prompt } from "../game/aim";
+import { nectarPieces, nectarSourceOf, networkHeld } from "../game/nectar";
 import type { PhotoFilter, PhotoFrame } from "../game/photo";
 import { villagerCell } from "../game/villagers";
 import type { BuildState, Device } from "../input/hub";
@@ -284,6 +285,12 @@ export interface PlayState {
   machineShare: number | null;
   /** The open machine's share of its Spark network (v0.6), or null for one not on Spark. */
   machineSpark: number | null;
+  /**
+   * The Nectar the open station can draw on (v0.7, 5.3): a pool's network, or
+   * the nearest pool's for the Runic Table. Null at a station with no Nectar
+   * recipes, or with no pool to draw from.
+   */
+  stationNectar: number | null;
   /** The open machine's upgrade cards and sides, and the way it was placed (v0.6, 6.3). */
   machineCards: readonly (ItemStack | null)[];
   machineSides: readonly SideMode[] | null;
@@ -691,6 +698,7 @@ const rest = {
   machineWarm: true,
   machineShare: null,
   machineSpark: null,
+  stationNectar: null,
   machineCards: [],
   machineSides: null,
   machineFacing: null,
@@ -1057,6 +1065,25 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       (cell &&
         link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state.spark?.share) ??
       null;
+
+    /** What the open station's pool holds now, for its recipes that cost Nectar (D-251). */
+    const syncStationNectar = () => {
+      const { panel } = get();
+      const wants =
+        panel?.kind === "workbench" &&
+        content.recipes.some((one) => one.station === panel.station && (one.nectar ?? 0) > 0);
+      if (!link || !wants || panel?.kind !== "workbench") {
+        if (get().stationNectar !== null) set({ stationNectar: null });
+        return;
+      }
+      const pieces = nectarPieces(link.mirror.tileEntities.values(), (id) =>
+        lookups.tileEntityDef(id),
+      );
+      const source = nectarSourceOf(pieces, panel.cell);
+      const tick = link.snapshot()?.tick ?? 0;
+      const net = source ? networkHeld(pieces, source, tick, SIM_TICK_RATE) : null;
+      set({ stationNectar: net ? Math.floor(net.held) : null });
+    };
 
     const defAt = (cell: { x: number; y: number; z: number } | null) =>
       (cell && link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def) ?? null;
@@ -1483,6 +1510,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               }
               case "tileEntities": {
                 syncCooking();
+                syncStationNectar();
                 syncCards();
                 if (get().panel?.kind === "draughts") set({ draughts: readDraughts() });
                 // A campfire lit or put out beside the open machine.
@@ -2012,6 +2040,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!get().active) return;
         set({ panel });
         if (panel.kind === "duct" || panel.kind === "signal") syncCards();
+        syncStationNectar();
         if (panel.kind === "draughts") set({ draughts: readDraughts() });
         if (panel.kind === "helm" && link) {
           // The Helm asks the host how much sail home has (D-192).

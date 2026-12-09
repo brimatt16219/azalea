@@ -144,6 +144,7 @@ function CraftRow({
   const inventory = usePlay((state) => state.inventory);
   const wallet = usePlay((state) => state.pels);
   const busy = usePlay((state) => state.activity !== null);
+  const pool = usePlay((state) => state.stationNectar);
   const craft = usePlay((state) => state.craft);
   const output = recipe.outputs[0];
   if (!output) return null;
@@ -173,6 +174,19 @@ function CraftRow({
             )
             .join(", ")}
         </p>
+        {/* A recipe that costs Nectar says what its pool holds (v0.7, 5.3, D-251). The host decides. */}
+        {(recipe.nectar ?? 0) > 0 && (
+          <p
+            className={`text-sm break-words ${pool !== null && pool >= (recipe.nectar ?? 0) ? "" : "text-warm-1"}`}
+          >
+            {pool === null
+              ? t("ui.craft.nectarNoPool", { cost: (recipe.nectar ?? 0).toLocaleString("en") })
+              : t("ui.craft.nectar", {
+                  cost: (recipe.nectar ?? 0).toLocaleString("en"),
+                  held: pool.toLocaleString("en"),
+                })}
+          </p>
+        )}
         {price > 0 && (
           <p className="flex items-center gap-1 text-sm">
             <Sprite id="ui.pels" scale={1} />
