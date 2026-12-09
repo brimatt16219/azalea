@@ -5421,6 +5421,19 @@ export const en = {
   "item.filter_duct.desc":
     "A duct end that lets in only what its list allows, or keeps out what it refuses.",
   "te.filter_duct.name": "Filter duct",
+  "item.fluid_pipe.name": "Fluid pipe",
+  "item.fluid_pipe.desc": "Joins tanks and machines so they share one fluid. Walked over.",
+  "te.fluid_pipe.name": "Fluid pipe",
+  "item.valve.name": "Valve",
+  "item.valve.desc": "A pipe you can open or shut. Shut, it splits a pipe line in two.",
+  "te.valve.name": "Valve",
+  "item.fluid_tank.name": "Fluid tank",
+  "item.fluid_tank.desc": "Holds 16,000 mb of water or brine. Tanks stacked on each other share.",
+  "te.fluid_tank.name": "Fluid tank",
+  "item.pump.name": "Pump",
+  "item.pump.desc":
+    "Set beside water, it fills its pipes with 500 mb a second on Spark. The water never runs out.",
+  "te.pump.name": "Pump",
   "item.extractor.name": "Extractor",
   "item.extractor.desc":
     "Faces a chest or a machine and pulls a stack every 2 seconds into the ducts beside it.",

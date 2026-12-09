@@ -239,7 +239,9 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
     if (node.tier !== undefined) {
       cap = Math.min(cap, draft.balance.spark.tierCap[node.tier - 1] ?? Infinity);
     }
-    if (node.role === "consumer" && entity.state.processor?.recipe != null) {
+    // A machine asks while it works, a pump while it fills (v0.6, 6.4).
+    const asking = entity.state.processor?.recipe != null || entity.state.pumping === true;
+    if (node.role === "consumer" && asking) {
       // Speed cards ask more, efficiency cards less (v0.6, 6.3).
       demand += (node.rate ?? 0) * cardSpark(draft, entity);
     }

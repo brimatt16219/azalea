@@ -1,3 +1,4 @@
+import { settleFluidsAround } from "./fluids";
 import type {
   ComponentDef,
   Condition,
@@ -293,6 +294,8 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       },
     },
   });
+  // A tank it drew from fills again from its pipes (v0.6, 6.4).
+  if (found.recipe.fluidIn && tank) settleFluidsAround(draft, zone, [cell]);
   if (spark) solveSparkAround(draft, zone, [cell]);
   else if (doneAtTick === null) solveTorqueAround(draft, zone, [cell]);
   else
@@ -367,6 +370,8 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       },
     },
   });
+  // What it made of a fluid goes along its pipes (v0.6, 6.4).
+  if (recipe?.fluidOut && tank) settleFluidsAround(draft, zone, [cell]);
   startMachine(draft, zone, cell);
   // A machine on Torque that did not go again draws nothing now.
   if (onTorque(zone, machine.entity) && machineAt(zone, cell)?.state.recipe === null) {

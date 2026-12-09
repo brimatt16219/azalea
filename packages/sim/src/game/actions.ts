@@ -1,4 +1,5 @@
 import { setDuctPriority } from "./logistics";
+import { isValve, joinsTwoFluids, toggleValve, waterNear } from "./fluids";
 import { containerCard, setChestFilter, setSides, sorted } from "./cards";
 import { helmLook, setHeading } from "./sailing";
 import {
@@ -351,7 +352,15 @@ export function place(
     trestleHolds(zone, a, draft.balance.track.trestleSpan);
   // A connector or another pole stands on top of a pole (v0.6, 5.2).
   const onPole = standsOnPole(zone, def, a);
-  if (!trestle && !onPole && (!below?.solid || below.shape !== "cube" || !below.walkableTop)) {
+  // A fluid tank stands on another (v0.6, 5.4).
+  const onTank =
+    def.id === "te.fluid_tank" && zone.entity(a.x, a.y, a.z - 1)?.def === "te.fluid_tank";
+  if (
+    !trestle &&
+    !onPole &&
+    !onTank &&
+    (!below?.solid || below.shape !== "cube" || !below.walkableTop)
+  ) {
     return "no_support";
   }
   if (below && def.placeOn && !def.placeOn.some((tag) => below.tags.includes(tag)))
@@ -361,6 +370,9 @@ export function place(
   if (def.tags.includes(HELPER_TAG) && helpersAtWork(draft) >= helperCap(draft)) {
     return "helper_cap";
   }
+  // A pipe or a tank never joins two fluids, and a pump stands by water (v0.6, 6.4).
+  if (joinsTwoFluids(draft, zone, def.id, a)) return "wrong_fluid";
+  if (componentOf(def, "pump") && !waterNear(zone, a)) return "no_water";
   setInventory(draft, player, taken.slots);
   const created = createTileEntity(def, a.x, a.y, a.z);
   // A belt, a funnel or a splitter takes the way its player faces (v0.5, 6.2).
@@ -752,6 +764,7 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return pull(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
+      if (isValve(zone, here)) return toggleValve(draft, zone, cell);
       return toggleDoor(draft, zone, cell);
     case "water":
       return water(draft, player, zone, cell);

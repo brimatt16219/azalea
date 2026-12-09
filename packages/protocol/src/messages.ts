@@ -862,6 +862,9 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** A duct end's priority (v0.6, 6.4); left out, 0. */
     priority: z.number().int().min(-3).max(3).optional(),
+    /** A valve that is shut, and a pump that is filling (6.4). */
+    valveShut: z.literal(true).optional(),
+    pumping: z.literal(true).optional(),
     /** How many stacks an extractor is sending along its ducts (6.4). */
     transit: z.number().int().nonnegative().optional(),
     /** A machine's sides as set, north, east, south and west (call 21). */

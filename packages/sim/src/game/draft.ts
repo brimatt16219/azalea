@@ -72,6 +72,7 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   // Ducts: extractors pull and stacks arrive (v0.6, 6.4).
   "extract",
   "duct",
+  "pump",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

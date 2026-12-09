@@ -526,7 +526,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
-  const { priority, transit } = entity.state;
+  const { priority, transit, valveShut, pumping } = entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -615,6 +615,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // A duct end's priority and what an extractor is sending (v0.6, 6.4).
       ...(priority ? { priority } : {}),
       ...(transit?.length ? { transit: transit.length } : {}),
+      ...(valveShut ? { valveShut: true as const } : {}),
+      ...(pumping ? { pumping: true as const } : {}),
       ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {

@@ -1166,8 +1166,16 @@ export const balance = {
     retrySec: 2,
     /** Priorities on a duct end, lowest and highest. */
     priority: [-3, 3] as const,
-    /** Ducts a recipe makes. */
+    /** Ducts a recipe makes, and pipes. */
     ductsPerCraft: 8,
+    /** A pump's water a second at a full Spark share, and the Spark it asks. */
+    pumpMbPerSec: 500,
+    pumpSpark: 8,
+    /** A pump with room to fill looks again this often. */
+    pumpSec: 1,
+    /** A tank's millibuckets, and how many stacked join as one. */
+    tankMb: 16_000,
+    tankStack: 8,
   },
   /** Contraptions (5.3, 6.3). */
   contraptions: {

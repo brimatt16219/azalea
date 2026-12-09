@@ -630,6 +630,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         // So does the iron mesh, from iron nuggets (D-194).
         id.endsWith("_iron") ||
         id === "item.iron_mesh" ||
+        // The tank and the pump are made of steel, which needs a fire (v0.6, 5.4).
+        id === "item.fluid_tank" ||
+        id === "item.pump" ||
         AFTER_BLOOM_ITEMS.has(id) ||
         roostRecipes.some((one) => one.id === id)
       );

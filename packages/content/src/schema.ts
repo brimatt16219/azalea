@@ -1080,6 +1080,13 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    */
   z.strictObject({ kind: z.literal("extractor") }),
   /**
+   * A fluid pipe (5.4): joins the pipes on its four sides and shares the
+   * fluid of every tank beside them. A `valve` passes only while it is open.
+   */
+  z.strictObject({ kind: z.literal("pipe"), valve: z.literal(true).optional() }),
+  /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
+  z.strictObject({ kind: z.literal("pump"), mbPerSec: count }),
+  /**
    * A contraption base (v0.5, 5.3): the glued cells beside it move as one. A
    * bearing turns them a quarter, a piston slides them the way it faces (one
    * cell per pole behind it), a pulley lifts and lowers them.
@@ -1545,6 +1552,8 @@ export const COUNTER_KINDS = [
   "spark_runs",
   /** Items an item duct delivered, by item (v0.6, 6.4). */
   "ducted",
+  /** Water pumps put into their pipes, by fluid (6.4). */
+  "pumped",
   /** A wire strung between two connectors (v0.6, 6.2). */
   "wires",
   /** Spark-seconds stored into capacitors, the most at once (v0.6, 5.1). */

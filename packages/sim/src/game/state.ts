@@ -696,7 +696,9 @@ export type EventKind =
   /** An extractor pulls its next stack (v0.6, 6.4). */
   | "extract"
   /** A stack in a duct arrives, or tries again (6.4). */
-  | "duct";
+  | "duct"
+  /** A pump puts its next water into its pipes (6.4). */
+  | "pump";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {

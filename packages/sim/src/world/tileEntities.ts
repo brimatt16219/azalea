@@ -228,6 +228,10 @@ export interface TileEntityState {
   /** An extractor's next transit id, and its turn among equal targets. */
   readonly nextTransit?: number;
   readonly turn?: number;
+  /** A valve that is shut (6.4); left out, open. */
+  readonly valveShut?: boolean;
+  /** A pump with room to fill on its network: it asks Spark while it is (6.4). */
+  readonly pumping?: boolean;
   /** A duct end's priority, -3 to 3 (6.4); left out, 0. */
   readonly priority?: number;
   /** Which side a splitter sends the next thing to: 0 left, 1 right. */

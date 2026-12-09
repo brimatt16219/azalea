@@ -1,7 +1,8 @@
 /**
  * Logistics (docs/27-milestone-v0.6-spec.md, 5.4, call 22): item ducts, the
  * filter duct and the extractor. Ducts lie flat and are walked over, as
- * cables and track are. Pipes, pumps, tanks and valves follow in their own PR.
+ * cables and track are. Pipes and valves share the fluid of the tanks beside
+ * them, and a pump fills them from water.
  */
 import { balance } from "../balance";
 import { defineItem, defineRecipe, defineTileEntity } from "../define";
@@ -32,7 +33,45 @@ function flat<const Name extends string>(name: Name, component: ComponentDef, sp
   });
 }
 
+const L = balance.logistics;
+
 export const logisticsTileEntities = [
+  flat("fluid_pipe", { kind: "pipe" }, "te.cable@pipe"),
+  defineTileEntity({
+    id: "te.valve",
+    name: "te.valve.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: breakable("item.valve"),
+    components: [{ kind: "pipe", valve: true }],
+    sprite: "te.cable@valve",
+    looks: { shut: "te.cable@valve_shut" },
+    tags: [...TAGS],
+  }),
+  defineTileEntity({
+    id: "te.fluid_tank",
+    name: "te.fluid_tank.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { ...breakable("item.fluid_tank"), requiresEmpty: true },
+    components: [{ kind: "tank", capacityMb: L.tankMb, accepts: ["fluid.water", "fluid.brine"] }],
+    sprite: "te.capacitor@tank",
+    tags: [...TAGS],
+  }),
+  defineTileEntity({
+    id: "te.pump",
+    name: "te.pump.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: breakable("item.pump"),
+    components: [
+      { kind: "networkNode", network: "network.spark", role: "consumer", rate: L.pumpSpark },
+      { kind: "pump", mbPerSec: L.pumpMbPerSec },
+    ],
+    sprite: "te.dynamo.idle@pump",
+    looks: { working: "te.dynamo.working@pump" },
+    tags: [...TAGS, "spark"],
+  }),
   flat("item_duct", { kind: "duct" }, "te.cable@duct"),
   flat("filter_duct", { kind: "duct", filter: true }, "te.cable@duct_filter"),
   defineTileEntity({
@@ -55,6 +94,10 @@ export const logisticsTileEntities = [
 ] as const;
 
 const PLACED = [
+  ["fluid_pipe", "te.cable@pipe"],
+  ["valve", "te.cable@valve"],
+  ["fluid_tank", "te.capacitor@tank"],
+  ["pump", "te.dynamo.idle@pump"],
   ["item_duct", "te.cable@duct"],
   ["filter_duct", "te.cable@duct_filter"],
   ["extractor", "te.funnel.s@extractor"],
@@ -106,6 +149,40 @@ export const logisticsRecipes = [
       ["item.linen", 1],
     ],
     "item.filter_duct",
+  ),
+  workbench(
+    "recipe.fluid_pipe",
+    [
+      ["item.copper_ingot", 1],
+      ["item.glass", 1],
+    ],
+    "item.fluid_pipe",
+    balance.logistics.ductsPerCraft,
+  ),
+  // The spec's lever is a gear: the island makes no lever (D-216).
+  workbench(
+    "recipe.valve",
+    [
+      ["item.fluid_pipe", 1],
+      ["item.copper_gear", 1],
+    ],
+    "item.valve",
+  ),
+  workbench(
+    "recipe.fluid_tank",
+    [
+      ["item.glass", 4],
+      ["item.steel_ingot", 2],
+    ],
+    "item.fluid_tank",
+  ),
+  workbench(
+    "recipe.pump",
+    [
+      ["item.steel_ingot", 2],
+      ["item.fluid_pipe", 1],
+    ],
+    "item.pump",
   ),
   workbench(
     "recipe.extractor",

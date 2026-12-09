@@ -29,6 +29,7 @@ import { finishWork, generate, machineAt, processDone } from "./machines";
 import { cutWires, sparkEvent } from "./spark";
 import { beltContents, beltStep, funnelStep, torqueEvent } from "./torque";
 import { ductStep, extractStep, transitContents } from "./logistics";
+import { pumpStep } from "./fluids";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
 import { addXp, breakSpeedOf, reaches } from "./skills";
@@ -341,6 +342,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return extractStep(draft, zone, cell);
     case "duct":
       return ductStep(draft, zone, cell, event.key);
+    case "pump":
+      return pumpStep(draft, zone, cell);
     case "contraption":
       return contraptionEvent(draft, zone, cell);
     case "nap":
