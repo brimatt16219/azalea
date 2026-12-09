@@ -62,6 +62,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   sides: { seq: 7, ...cell, sides: ["in", "out", "both", "off"] },
   ductPriority: { seq: 7, ...cell, priority: -2 },
   crafterSet: { seq: 7, ...cell, recipeId: "recipe.planks" },
+  signalSet: { seq: 7, ...cell, period: 4 },
+  probe: { seq: 7, ...cell },
   card: { seq: 8, put: true, slot: 12 },
   filter: { seq: 9, ...cell, items: ["item.cobblestone"], allow: true },
   sleepVote: { stayUp: true },
@@ -115,9 +117,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 69 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 71 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(71);
+    expect(types).toHaveLength(73);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -614,6 +616,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
   helm: { x: 2, y: 3, z: 9, sails: 16 },
+  probed: { pieces: [{ x: 1, y: 2, z: 9, def: "te.lever", value: 15, inputs: [] }] },
   pocket: { zoneId: "voyage:1", index: 0 },
   landed: { to: { kind: "island", id: "island.mushroom_hollow" }, found: true },
   eddy: {
@@ -1000,8 +1003,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 75", () => {
-  expect(PROTOCOL_VERSION).toBe(75);
+test("the protocol is at version 76", () => {
+  expect(PROTOCOL_VERSION).toBe(76);
 });
 
 describe("bindings (12)", () => {

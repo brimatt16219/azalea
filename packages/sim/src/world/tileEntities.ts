@@ -169,6 +169,25 @@ export interface ContraptionState {
   readonly waiting?: { readonly by: string; readonly since: number };
 }
 
+/** What a sensor or gate is set to (v0.6, 5.5). Each kind reads only its own. */
+export interface SignalSettings {
+  /** A compare gate. */
+  readonly mode?: "greater" | "equal" | "subtract";
+  /** A timer's period, in passes. */
+  readonly period?: number;
+  /** A counter's target. */
+  readonly target?: number;
+  /** An item counter's item and count. */
+  readonly item?: string;
+  readonly count?: number;
+  /** A clock sensor's hours, from and until. */
+  readonly hours?: readonly [number, number];
+  /** A weather sensor's weather. */
+  readonly weather?: string;
+  /** A note block's note. */
+  readonly note?: number;
+}
+
 export interface TileEntityState {
   /**
    * The sky-boats at a dock (v0.5, 5.5): at home its own, at an island's dock
@@ -230,6 +249,19 @@ export interface TileEntityState {
   readonly turn?: number;
   /** A mechanical crafter's set recipe (v0.6, 5.3). */
   readonly craftRecipe?: string;
+  /**
+   * A signal piece's value (v0.6, 6.5): a sensor's or gate's output, a
+   * wire's level, an actuator's input. `mem` is a lever's or a latch's
+   * state, a timer's or counter's count, a button's press; `prev` the last
+   * input behind a counter or a pulse.
+   */
+  readonly signal?: { readonly value: number; readonly mem?: number; readonly prev?: number };
+  /** A sensor's or gate's settings, from `signalSet` (5.5). */
+  readonly signalSet?: SignalSettings;
+  /** A machine a machine switch keeps from starting a job (5.5). */
+  readonly switchedOff?: boolean;
+  /** How many notes a note block has played, for the client to hear. */
+  readonly played?: number;
   /** A valve that is shut (6.4); left out, open. */
   readonly valveShut?: boolean;
   /** A pump with room to fill on its network: it asks Spark while it is (6.4). */

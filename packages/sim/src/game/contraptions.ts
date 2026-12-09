@@ -316,13 +316,18 @@ function ridesOn(player: Player, glued: ReadonlySet<string>): boolean {
  * much, or anything is in the way. A player in the way makes it wait.
  */
 export function pull(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  return pullBy(draft, zone, cell, player.profileId);
+}
+
+/** Pulls a handle for a player or, by a handle driver, for a signal (v0.6, 5.5). */
+export function pullBy(draft: Draft, zone: ZoneDraft, cell: Cell, by: string): Outcome {
   const handle = zone.entity(cell.x, cell.y, cell.z);
   if (!isHandle(zone, handle)) return "wrong_target";
   const base = nearestBase(zone, cell, draft.balance.contraptions.glueRange);
   if (!base) return "wrong_target";
   const state = stateOf(base);
   if (state.moving || state.waiting) return "busy";
-  return tryMove(draft, zone, base, player.profileId, draft.tick);
+  return tryMove(draft, zone, base, by, draft.tick);
 }
 
 /** Starts a move now, or waits on a player in the way until `since` plus the wait. */

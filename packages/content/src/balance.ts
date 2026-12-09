@@ -1174,6 +1174,29 @@ export const balance = {
     retrySec: 2,
   },
   /** Item ducts and extractors (v0.6, 5.4, 6.4). */
+  /** Signals and logic (v0.6, 5.5, 6.5). */
+  signals: {
+    /** One pass a second, never by tick. */
+    everySec: 1,
+    /** The strongest signal. */
+    max: 15,
+    /** A player sensor's reach, in tiles. */
+    playerTiles: 4,
+    /** A timer's period in passes: the least, the most and where it starts. */
+    period: [1, 60] as const,
+    periodDefault: 4,
+    /** A counter's target: the most and where it starts. */
+    targetMax: 64,
+    targetDefault: 4,
+    /** An item counter's count when none is set, and the most. */
+    countMax: 999,
+    /** A clock sensor's hours when none are set. */
+    hoursDefault: [6, 18] as const,
+    /** A lamp's light while lit. */
+    lampRadius: 6,
+    /** A note block's notes, 0 to this. */
+    notes: 12,
+  },
   logistics: {
     /** An extractor pulls a stack this often. */
     extractSec: 2,

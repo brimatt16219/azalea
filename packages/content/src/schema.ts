@@ -334,6 +334,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * another within the tier's span, it strings a wire between them.
    */
   z.strictObject({ kind: z.literal("spool"), tier: z.number().int().min(1).max(3) }),
+  /** The probe (v0.6, 5.5): shows every value on the signal network it is used on. */
+  z.strictObject({ kind: z.literal("probe") }),
   /**
    * A chart of a sky region (5.5): read, it sets the world's flag
    * `charted.<region>`, so the islands of that region not yet found show as
@@ -1095,6 +1097,34 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     does: z.enum(["deploy", "harvest", "craft"]),
     reach: z.number().int().positive().optional(),
   }),
+  /**
+   * A signal piece (v0.6, 5.5, 6.5): signal wire carries the highest value it
+   * touches; a sensor `reads` the world into 0 to 15; a gate (faced) takes
+   * its inputs from behind and beside it and gives its output in front; an
+   * actuator `acts` on what it touches, or on itself, by its input.
+   */
+  z.strictObject({
+    kind: z.literal("signal"),
+    role: z.enum(["wire", "sensor", "gate", "actuator"]),
+    reads: z
+      .enum([
+        "lever",
+        "button",
+        "container",
+        "items",
+        "clock",
+        "weather",
+        "player",
+        "network",
+        "crop",
+        "cart",
+      ])
+      .optional(),
+    gate: z.enum(["and", "or", "not", "compare", "latch", "timer", "counter", "pulse"]).optional(),
+    acts: z
+      .enum(["machine", "reverse", "door", "lamp", "note", "handle", "switch", "valve"])
+      .optional(),
+  }),
   /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
   z.strictObject({ kind: z.literal("pump"), mbPerSec: count }),
   /**
@@ -1563,6 +1593,8 @@ export const COUNTER_KINDS = [
   "spark_runs",
   /** Items an item duct delivered, by item (v0.6, 6.4). */
   "ducted",
+  /** Notes note blocks played (v0.6, 5.5). */
+  "notes",
   /** Crops a harvester arm took, by arm (v0.6, 5.3). */
   "arm_harvests",
   /** Water pumps put into their pipes, by fluid (6.4). */

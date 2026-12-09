@@ -1,3 +1,4 @@
+import { refreshSignals, settleSignals } from "./signals";
 import { restock } from "./cards";
 import { cartAction } from "./carts";
 import { sailMorning } from "./sailing";
@@ -240,6 +241,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     refreshHelpers(draft);
     refreshLogistics(draft);
     refreshFluids(draft);
+    refreshSignals(draft);
     landStranded(draft);
     return settled(draft);
   }
@@ -343,6 +345,7 @@ function settled(draft: Draft): GameResult {
   settleSpark(draft);
   settleLogistics(draft);
   settleFluids(draft);
+  settleSignals(draft);
   checkForming(draft);
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.

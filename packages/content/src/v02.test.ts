@@ -615,6 +615,11 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   });
 
   test("magma needs a fire, and only a clay bucket can carry it", () => {
+    const signalItems = new Set(
+      (content.items as readonly { id: string; tags: readonly string[] }[])
+        .filter((one) => one.tags.includes("signal"))
+        .map((one) => one.id),
+    );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
     // The trades wait for the first Blooming, whose capstone asks for a stone spring.
     // Everything of the Forge and the Foundry waits for the Blooming, so it is out of reach too.
@@ -636,6 +641,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id === "item.deployer" ||
         id === "item.harvester_arm" ||
         id === "item.mech_crafter" ||
+        // Signal pieces are made of iron and spark dust, after the Foundry (v0.6, 5.5).
+        signalItems.has(id) ||
         AFTER_BLOOM_ITEMS.has(id) ||
         roostRecipes.some((one) => one.id === id)
       );

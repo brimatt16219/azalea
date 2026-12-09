@@ -862,6 +862,23 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** A duct end's priority (v0.6, 6.4); left out, 0. */
     priority: z.number().int().min(-3).max(3).optional(),
+    /** A signal piece's value from the last pass, its settings and a note block's notes (5.5). */
+    signal: z.number().int().min(0).max(balance.signals.max).optional(),
+    signalSet: z
+      .strictObject({
+        mode: z.enum(["greater", "equal", "subtract"]).optional(),
+        period: z.number().int().optional(),
+        target: z.number().int().optional(),
+        item: ItemIdSchema.optional(),
+        count: z.number().int().optional(),
+        hours: z.tuple([z.number().int(), z.number().int()]).optional(),
+        weather: WeatherIdSchema.optional(),
+        note: z.number().int().optional(),
+      })
+      .optional(),
+    played: z.number().int().nonnegative().optional(),
+    /** A machine a machine switch holds off. */
+    switchedOff: z.literal(true).optional(),
     /** A mechanical crafter's set recipe (5.3). */
     craftRecipe: RecipeIdSchema.optional(),
     /** A valve that is shut, and a pump that is filling (6.4). */
@@ -1119,6 +1136,21 @@ export const clientMessages = {
   }),
   /** Sets a mechanical crafter's recipe, or clears it with null (v0.6, 5.3). */
   crafterSet: z.strictObject({ seq, ...cell, recipeId: RecipeIdSchema.nullable() }),
+  /** A sensor's or gate's settings, each only for its own kind (v0.6, 5.5). */
+  signalSet: z.strictObject({
+    seq,
+    ...cell,
+    mode: z.enum(["greater", "equal", "subtract"]).optional(),
+    period: z.number().int().min(1).max(balance.signals.period[1]).optional(),
+    target: z.number().int().min(1).max(balance.signals.targetMax).optional(),
+    item: ItemIdSchema.optional(),
+    count: z.number().int().min(1).max(balance.signals.countMax).optional(),
+    hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(0).max(23)]).optional(),
+    weather: WeatherIdSchema.optional(),
+    note: z.number().int().min(0).max(balance.signals.notes).optional(),
+  }),
+  /** Uses the probe in hand on a signal piece (5.5). */
+  probe: z.strictObject({ seq, ...cell }),
   /** Sets a duct end's priority, -3 to 3 (v0.6, 6.4). */
   ductPriority: z.strictObject({
     seq,
@@ -1361,6 +1393,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   sides: "action",
   ductPriority: "action",
   crafterSet: "action",
+  signalSet: "action",
+  probe: "action",
   card: "action",
   filter: "action",
   claimAll: "action",
@@ -2078,6 +2112,19 @@ export const serverMessages = {
   }),
   /** The Helm looked at (D-192): every sail joined to a mast on home, to whoever looked. */
   helm: z.strictObject({ ...cell, sails: z.number().int().nonnegative() }),
+  /** What the probe read, to whoever used it (v0.6, 5.5). */
+  probed: z.strictObject({
+    pieces: z
+      .array(
+        z.strictObject({
+          ...cell,
+          def: TileEntityIdSchema,
+          value: z.number().int().min(0).max(balance.signals.max),
+          inputs: z.array(z.number().int().min(0).max(balance.signals.max).nullable()).max(3),
+        }),
+      )
+      .max(64),
+  }),
   /** A voyage set off, to those aboard (6.5). */
   voyage: VoyageViewSchema,
   /**

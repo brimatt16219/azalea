@@ -2011,4 +2011,92 @@ export const quests = [
       guide: ["item.solar_panel"],
     }),
   ),
+  // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
+  defineQuest(
+    canopy("logistics", "duct_work", {
+      objectives: [{ count: "ducted", atLeast: 10 }],
+      items: { "item.item_duct": 8 },
+      pos: [0, 4],
+      icon: "te.cable@duct",
+      guide: ["item.item_duct", "item.extractor"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "sorted_out", {
+      needs: ["duct_work"],
+      objectives: [standing("te.filter_duct")],
+      items: { "item.linen": 2 },
+      pos: [1, 4],
+      icon: "te.cable@duct_filter",
+      guide: ["item.filter_duct"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "pipe_dreams", {
+      objectives: [standing("te.fluid_tank"), standing("te.fluid_pipe", 4)],
+      items: { "item.fluid_pipe": 8 },
+      pos: [0, 5],
+      icon: "te.capacitor@tank",
+      guide: ["item.fluid_pipe", "item.fluid_tank", "item.valve"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "from_the_deep", {
+      needs: ["pipe_dreams"],
+      objectives: [{ count: "pumped", atLeast: 4000 }],
+      items: { "item.glass": 4 },
+      pos: [1, 5],
+      icon: "te.dynamo.idle@pump",
+      guide: ["item.pump"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "open_sesame", {
+      objectives: [standing("te.lever"), standing("te.signal_door")],
+      items: { "item.signal_wire": 8 },
+      pos: [0, 6],
+      icon: "te.handle.idle@lever",
+      guide: ["item.lever", "item.signal_door", "item.signal_wire"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "a_sense_of_things", {
+      needs: ["open_sesame"],
+      objectives: [standing("sensor", 2)],
+      items: { "item.spark_dust": 4 },
+      pos: [1, 6],
+      icon: "te.transformer@container_sensor",
+      guide: ["item.container_sensor", "item.player_sensor", "item.clock_sensor"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "a_little_logic", {
+      needs: ["a_sense_of_things"],
+      objectives: [standing("gate")],
+      items: { "item.probe": 1 },
+      pos: [2, 6],
+      icon: "te.funnel.s@and_gate",
+      guide: ["item.and_gate", "item.or_gate", "item.not_gate", "item.probe"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "hold_that_thought", {
+      needs: ["a_little_logic"],
+      objectives: [standing("te.latch_gate")],
+      items: { "item.iron_ingot": 2 },
+      pos: [3, 6],
+      icon: "te.funnel.s@latch_gate",
+      guide: ["item.latch_gate"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "tick_tock", {
+      needs: ["a_little_logic"],
+      objectives: [standing("te.timer_gate")],
+      items: { "item.copper_gear": 2 },
+      pos: [3, 7],
+      icon: "te.funnel.s@timer_gate",
+      guide: ["item.timer_gate", "item.counter_gate", "item.pulse_gate"],
+    }),
+  ),
 ] as const;

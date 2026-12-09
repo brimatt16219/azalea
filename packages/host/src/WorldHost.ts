@@ -7,6 +7,8 @@ import {
   type PodOutcomeId,
   type RecipeId,
   type VillagerId,
+  type ItemId,
+  type WeatherId,
 } from "@azalea/content";
 import {
   CREATURE_ACTIONS,
@@ -75,6 +77,7 @@ import {
   windOf,
   EDDY_RUN,
   markedSpot,
+  type SignalSettings,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { cartRecords } from "./cartSync";
@@ -526,7 +529,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
-  const { priority, transit, valveShut, pumping, craftRecipe } = entity.state;
+  const { priority, transit, valveShut, pumping, craftRecipe, signal, signalSet, played } =
+    entity.state;
   return {
     def: entity.def,
     x: entity.x,
@@ -618,6 +622,10 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(valveShut ? { valveShut: true as const } : {}),
       ...(pumping ? { pumping: true as const } : {}),
       ...(craftRecipe ? { craftRecipe } : {}),
+      ...(signal && signal.value > 0 ? { signal: signal.value } : {}),
+      ...(signalSet ? { signalSet: publicSettings(signalSet) } : {}),
+      ...(played ? { played } : {}),
+      ...(entity.state.switchedOff ? { switchedOff: true as const } : {}),
       ...(filter ? { filter: { items: [...filter.items], allow: filter.allow } } : {}),
       ...(draughts
         ? {
@@ -632,6 +640,17 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
     },
+  };
+}
+
+/** A sensor's or gate's settings as the client sees them (v0.6, 5.5). */
+function publicSettings(set: SignalSettings): NonNullable<PublicTileEntity["state"]["signalSet"]> {
+  const { hours, item, weather, ...rest } = set;
+  return {
+    ...rest,
+    ...(hours ? { hours: [hours[0], hours[1]] } : {}),
+    ...(item ? { item: item as ItemId } : {}),
+    ...(weather ? { weather: weather as WeatherId } : {}),
   };
 }
 
@@ -1734,6 +1753,14 @@ export class WorldHost {
         case "projects":
           projectsChanged = true;
           break;
+        case "probed":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "probed",
+            payload: {
+              pieces: event.pieces.map((piece) => ({ ...piece, inputs: [...piece.inputs] })),
+            },
+          });
+          break;
         case "helm":
           this.send(this.sessionOf.get(event.profileId), {
             type: "helm",
@@ -2459,6 +2486,16 @@ export class WorldHost {
       case "sides": {
         const { seq, ...rest } = message.payload;
         act({ type: "sides", profileId, ...rest }, seq);
+        return;
+      }
+      case "signalSet": {
+        const { seq, x, y, z, ...set } = message.payload;
+        act({ type: "signalSet", profileId, x, y, z, set }, seq);
+        return;
+      }
+      case "probe": {
+        const { seq, ...at } = message.payload;
+        act({ type: "probe", profileId, ...at }, seq);
         return;
       }
       case "crafterSet": {
