@@ -7593,6 +7593,10 @@
       "switch_driver": {
         "warm_2": "sky_2",
         "warm_3": "sky_3"
+      },
+      "station_driver": {
+        "warm_2": "water_2",
+        "warm_3": "water_3"
       }
     }
   },
@@ -8368,6 +8372,56 @@
       "unlit": {
         "glow_2": "stone_3",
         "glow_3": "stone_4"
+      },
+      "rail_green": {
+        "glow_2": "leaf_3",
+        "glow_3": "leaf_4"
+      },
+      "rail_red": {
+        "glow_2": "warm_2",
+        "glow_3": "warm_3"
+      }
+    }
+  },
+  "te.track_brake.ns": {
+    "variants": {
+      "station": {
+        "warm_1": "water_2",
+        "warm_2": "water_4"
+      },
+      "charging": {
+        "warm_1": "glow_1",
+        "warm_2": "glow_3"
+      }
+    }
+  },
+  "te.cart_engine.ns": {
+    "variants": {
+      "spark": {
+        "warm_3": "water_2",
+        "warm_4": "water_3",
+        "warm_5": "water_4"
+      }
+    }
+  },
+  "te.track_brake.ew": {
+    "variants": {
+      "station": {
+        "warm_1": "water_2",
+        "warm_2": "water_4"
+      },
+      "charging": {
+        "warm_1": "glow_1",
+        "warm_2": "glow_3"
+      }
+    }
+  },
+  "te.cart_engine.ew": {
+    "variants": {
+      "spark": {
+        "warm_3": "water_2",
+        "warm_4": "water_3",
+        "warm_5": "water_4"
       }
     }
   }

@@ -123,6 +123,10 @@ const CART_FIELDS = [
   "behind",
   "riders",
   "throttle",
+  "charge",
+  "schedule",
+  "stop",
+  "why",
 ] as const satisfies readonly (keyof SyncCart)[];
 const CREATURE_FIELDS = [
   "def",

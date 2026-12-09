@@ -607,7 +607,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   test("magma needs a fire, and only a clay bucket can carry it", () => {
     const signalItems = new Set(
       (content.items as readonly { id: string; tags: readonly string[] }[])
-        .filter((one) => one.tags.includes("signal"))
+        // Signal pieces and rails (v0.6, 5.5 and 5.7) come after the Foundry.
+        .filter((one) => one.tags.includes("signal") || one.tags.includes("rails"))
         .map((one) => one.id),
     );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });

@@ -79,12 +79,14 @@ describe("v0.5 stage B content, Works and Rails (5.3, 5.4, 5.8, D-157)", () => {
   const items = content.items as readonly { id: string; use?: { kind: string } }[];
 
   test("every shape of track is a piece laid with a facing, walked over", () => {
+    // A station is the rails of v0.6 (5.7), laid as te.station.
     for (const shape of TRACK_SHAPES) {
-      const piece = te(`te.track_${shape}`);
+      const piece = te(shape === "station" ? "te.station" : `te.track_${shape}`);
       expect(piece?.components).toContainEqual({ kind: "track", shape });
       expect(piece?.faces).toBe(true);
       expect(piece?.blocksMovement).toBe(false);
-      expect(items.some((item) => item.id === `item.track_${shape}`)).toBe(true);
+      const item = shape === "station" ? "item.station" : `item.track_${shape}`;
+      expect(items.some((one) => one.id === item)).toBe(true);
     }
   });
 

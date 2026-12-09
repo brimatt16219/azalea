@@ -1,4 +1,4 @@
-import type { PlayerPresence } from "@azalea/protocol";
+import { unpackSchedule, type PlayerPresence } from "@azalea/protocol";
 import type { SyncView } from "@azalea/host";
 import { FIRST_SKY, type RoomSnapshot } from "../net/GameConnection";
 import { statusFields } from "../net/statusFields";
@@ -110,6 +110,10 @@ export function snapshotOfView(view: SyncView, sessionId: string): RoomSnapshot 
       behind: cart.behind < 0 ? null : cart.behind,
       riders: cart.riders ? cart.riders.split(",") : [],
       throttle: cart.throttle,
+      ...(cart.charge >= 0 ? { charge: cart.charge } : {}),
+      ...(cart.schedule ? { schedule: unpackSchedule(cart.schedule) } : {}),
+      ...(cart.stop ? { stop: cart.stop } : {}),
+      ...(cart.why ? { why: cart.why } : {}),
     })),
     sky: {
       day: view.day || FIRST_SKY.day,

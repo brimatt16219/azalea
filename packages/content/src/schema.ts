@@ -206,6 +206,8 @@ export const TRACK_SHAPES = [
   "brake",
   "buffer",
   "trestle",
+  /** A train with a schedule stops here (v0.6, 5.7). */
+  "station",
 ] as const;
 export type TrackShape = (typeof TRACK_SHAPES)[number];
 /** The four carts (5.4). */
@@ -313,6 +315,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("cart"),
     cart: z.enum(CART_KINDS),
+    /** A Spark engine: runs a schedule on its battery with nobody aboard (v0.6, 5.7). */
+    spark: z.literal(true).optional(),
     sprites: z.strictObject({ ew: SpriteRefSchema, ns: SpriteRefSchema }),
   }),
   /**
@@ -1127,7 +1131,7 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
       .optional(),
     gate: z.enum(["and", "or", "not", "compare", "latch", "timer", "counter", "pulse"]).optional(),
     acts: z
-      .enum(["machine", "reverse", "door", "lamp", "note", "handle", "switch", "valve"])
+      .enum(["machine", "reverse", "door", "lamp", "note", "handle", "switch", "valve", "station"])
       .optional(),
   }),
   /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
@@ -1147,6 +1151,8 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * A trestle may stand over open sky; a junction has a switch.
    */
   z.strictObject({ kind: z.literal("track"), shape: z.enum(TRACK_SHAPES) }),
+  /** A rail signal beside track: it splits the track into blocks (v0.6, 5.7). */
+  z.strictObject({ kind: z.literal("railSignal") }),
   /** Winds the spring of an engine cart stopped beside it, at its Torque share (5.4). */
   z.strictObject({ kind: z.literal("winder") }),
   /** A zipline post (5.8): `ride` at the higher of two joined posts carries a player to the lower. */
@@ -1732,6 +1738,8 @@ export const COUNTER_KINDS = [
   "contraption_moves",
   /** A tile a cart travelled with a player aboard, by the cart's item. */
   "cart_tiles",
+  /** A villager boarding a train on their way, by villager (v0.6, 6.9). */
+  "rides",
   /** A tile an engine travelled with three carts or more coupled behind it. */
   "train_tiles",
   /** A cart that ran over a booster. */

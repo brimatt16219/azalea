@@ -127,6 +127,11 @@ export const CartState = schema(
     /** Who rides, the driver first, as profile ids joined by commas. */
     riders: t.string(),
     throttle: t.int8(),
+    /** A Spark engine's battery (-1 for any other cart), its schedule, its stop and why it stands (v0.6, 5.7). */
+    charge: t.float32(),
+    schedule: t.string(),
+    stop: t.int8(),
+    why: t.string(),
   },
   "CartState",
 );

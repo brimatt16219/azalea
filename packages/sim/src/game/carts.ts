@@ -1,3 +1,4 @@
+import { autoTrain, driverless } from "./rails";
 import type { CartKind, Facing, TileEntityDef, TrackShape } from "@azalea/content";
 import type { Balance } from "../context";
 import { cellKey } from "../world/grid";
@@ -224,6 +225,7 @@ function advanceCart(
   cart: Cart,
   dist: number,
   taken: ReadonlySet<string>,
+  halt?: string,
 ): { cart: Cart; moved: number; entered: number; stopped: boolean; booster: boolean } {
   let { x, y, z, from, t } = cart;
   let left = dist;
@@ -248,7 +250,8 @@ function advanceCart(
       t = 0.5;
       // The middle of a cell: a brake stops it, a booster speeds it, and it
       // goes on only where there is somewhere to go.
-      if (track?.shape === "brake") {
+      // A driverless train also halts at the station it heads for (v0.6, 6.8).
+      if (track?.shape === "brake" || (halt !== undefined && cellKey(x, y, z) === halt)) {
         stopped = true;
         break;
       }
@@ -295,6 +298,8 @@ export function advanceTrain(
   others: readonly Cart[],
   rules: TrainRules,
   engine: boolean,
+  /** A driverless train (6.8): the cell its head halts in, and cells it may not come into. */
+  auto?: { readonly halt?: string; readonly red?: ReadonlySet<string> },
 ): TrainStep {
   const head = train[0];
   if (!head) return { carts: [], entered: new Map(), boosted: false, moved: 0 };
@@ -334,14 +339,18 @@ export function advanceTrain(
   const taken = new Set(
     others.filter((cart) => !mine.has(cart.id)).map((cart) => cellKey(cart.x, cart.y, cart.z)),
   );
+  for (const red of auto?.red ?? []) taken.add(red);
+  const haltOf = (cart: Cart) => (cart.id === head.id ? auto?.halt : undefined);
   // How far the train can go: the least any cart can.
   let dist = speed * DT;
-  for (const cart of carts) dist = Math.min(dist, advanceCart(view, cart, dist, taken).moved);
+  for (const cart of carts) {
+    dist = Math.min(dist, advanceCart(view, cart, dist, taken, haltOf(cart)).moved);
+  }
   let stopped = dist < speed * DT - EPSILON;
   let boosted = false;
   const entered = new Map<number, number>();
   carts = carts.map((cart) => {
-    const step = advanceCart(view, cart, dist, taken);
+    const step = advanceCart(view, cart, dist, taken, haltOf(cart));
     if (step.stopped) stopped = true;
     if (step.booster) boosted = true;
     entered.set(cart.id, step.entered);
@@ -405,6 +414,15 @@ export function cartsTick(draft: Draft): void {
       const now = carts.find((one) => one.id === listed.id);
       if (!now || carts.some((one) => one.behind === now.id)) continue;
       const train = trainFrom(carts, now);
+      // A Spark engine with a schedule runs by itself (v0.6, 6.8).
+      if (driverless(draft, now)) {
+        const ran = autoTrain(draft, zone, view, carts, train);
+        const byId = new Map(ran.carts.map((cart) => [cart.id, cart]));
+        carts = carts.map((cart) => byId.get(cart.id) ?? cart);
+        changed = true;
+        if (ran.step) count(draft, ran.step, train.length);
+        continue;
+      }
       const kind = cartKind(draft, now);
       const engine = kind === "engine";
       const idle = now.speed <= EPSILON && (!engine || now.throttle === 0 || now.wind <= EPSILON);
@@ -567,6 +585,15 @@ export function pickUpCart(draft: Draft, player: Player, zone: ZoneDraft, cell: 
 export function stoppedCargo(zone: ZoneDraft, cell: Cell): Cart | undefined {
   const cart = cartAt(zone, cell);
   return cart && cart.speed <= EPSILON && cart.slots.length > 0 ? cart : undefined;
+}
+
+/** Takes the first stack out of a standing cargo cart, for a funnel (v0.6, 5.7). */
+export function outOfCart(zone: ZoneDraft, cart: Cart): ItemStack | undefined {
+  const index = cart.slots.findIndex((stack) => stack !== null);
+  const stack = cart.slots[index];
+  if (!stack) return undefined;
+  putCart(zone, { ...cart, slots: cart.slots.map((one, at) => (at === index ? null : one)) });
+  return stack;
 }
 
 /** Puts a stack into a standing cart's slots; what did not fit comes back. */

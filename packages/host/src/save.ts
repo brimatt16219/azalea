@@ -547,7 +547,15 @@ export function worldStateOf(
         {
           arrivedOnDay: villager.arrivedOnDay,
           home: villager.home,
-          pos: villager.pos,
+          // A villager saved mid-ride is set down at the station they were heading for (v0.6, 3.3).
+          pos:
+            villager.ride?.cart !== undefined
+              ? {
+                  x: villager.ride.off.x + 0.5,
+                  y: villager.ride.off.y + 0.5,
+                  h: villager.ride.off.h,
+                }
+              : villager.pos,
           goal: villager.goal,
           happiness: villager.happiness,
           fedDay: villager.fedDay,

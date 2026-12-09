@@ -27,6 +27,7 @@ import { sparkItems } from "./spark";
 import { sparkMachineItems } from "./sparkMachines";
 import { logisticsItems } from "./logistics";
 import { signalItems } from "./signals";
+import { railItems } from "./rails";
 import { sailingItems } from "./sailing";
 import { islandCropItems } from "./islandCrops";
 import { worksItems } from "./works";
@@ -349,6 +350,7 @@ export const items = priced([
   ...sparkMachineItems,
   ...logisticsItems,
   ...signalItems,
+  ...railItems,
   ...sailingItems,
   ...islandCropItems,
   ...worksItems,

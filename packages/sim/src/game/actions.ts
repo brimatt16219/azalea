@@ -1,3 +1,4 @@
+import { nameStation, setSchedule } from "./rails";
 import { flipSignal, isFlippable, probe, setSignal } from "./signals";
 import { setCrafterRecipe } from "./arms";
 import { setDuctPriority } from "./logistics";
@@ -1436,6 +1437,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "setAssist":
       setAssist(draft, action.on);
       return undefined;
+    case "schedule":
+      return setSchedule(draft, player, zone, action.cart, action.stops);
+    case "stationName":
+      if (!reaches(draft, player, action)) return "too_far";
+      return nameStation(draft, zone, action, action.name, draft.balance.rails.nameLength);
     case "cart": {
       const zone = draft.zone(player.zoneId);
       return zone ? cartAction(draft, player, zone, action.op) : "wrong_target";

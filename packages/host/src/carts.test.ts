@@ -12,6 +12,8 @@ import { World } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import type { SyncCart } from "./transport";
 import { Rig } from "./testing/rig";
+import { publicEntity } from "./WorldHost";
+import { worldStateOf } from "./save";
 
 /**
  * v0.5 stage B, carts through real messages (docs/26-milestone-v0.5-spec.md,
@@ -173,5 +175,92 @@ describe("Carts on the wire (5.4, 7.1)", () => {
     const kept = rig.zone.carts ?? [];
     expect(kept.map((one) => one.id)).toEqual([1, 2]);
     expect(kept.every((one) => one.riders.length === 0)).toBe(true);
+  });
+});
+
+describe("Spark engines over messages (v0.6, 5.7)", () => {
+  test("a schedule and a station's name are set, the engine runs it, and both are synced and saved", async () => {
+    const game = railway();
+    const home = game.zones["home"];
+    if (!home) throw new Error("no home");
+    const tileEntities = new Map(home.tileEntities);
+    const key = `12,0,${Z}`;
+    const track = tileEntities.get(key);
+    if (!track) throw new Error("no track");
+    tileEntities.set(key, { ...track, def: "te.station" });
+    const engine = {
+      ...cart(1, "item.spark_engine_cart", 5, null),
+      wind: 0,
+      charge: balance.rails.battery,
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...game,
+        blooms: 3,
+        flags: { ...game.flags, "bloom.3": true },
+        zones: { ...game.zones, home: { ...home, tileEntities, carts: [engine], nextCartId: 2 } },
+      },
+      { a: { at: [5.5, 1.5] } },
+    );
+    const a = await rig.join("a");
+    const stop = { x: 12, y: 0, z: Z, wait: "seconds" as const, n: 30 };
+    // A stop where there is no station is refused.
+    expect(a.send("schedule", { cart: 1, stops: [{ ...stop, x: 11 }] })).toBe("no_station");
+    expect(a.send("schedule", { cart: 1, stops: [stop] })).toBeUndefined();
+    rig.run(200);
+    const synced = rig.transport.view.carts.get("home:1");
+    expect(synced).toMatchObject({ cx: 12, cy: 0, why: "stop", schedule: "12,0,9,seconds,30" });
+    expect(synced?.charge).toBeLessThan(balance.rails.battery);
+
+    // A station is named from beside it, cleaned of extra spaces.
+    expect(a.send("stationName", { x: 12, y: 0, z: Z, name: "Mill" })).toBe("too_far");
+    rig.patchGame((state) => {
+      const me = state.players.get("a");
+      if (!me) return state;
+      const players = new Map(state.players);
+      players.set("a", { ...me, body: { ...me.body, x: 12.5, y: 1.5 } });
+      return { ...state, players };
+    });
+    expect(a.send("stationName", { x: 12, y: 0, z: Z, name: "  Mill  " })).toBeUndefined();
+    const station = rig.entity(12, 0, Z);
+    expect(station && publicEntity(station).state.stationName).toBe("Mill");
+    await rig.restart();
+    expect(rig.zone.carts?.[0]?.schedule).toEqual([stop]);
+    expect(rig.entity(12, 0, Z)?.state.stationName).toBe("Mill");
+  });
+});
+
+describe("Villagers riding, saved (v0.6, 3.3)", () => {
+  test("a villager saved mid-ride is set down beside the station they were heading for", () => {
+    const game = railway();
+    const ride = {
+      line: 1,
+      at: { x: 2, y: 0, z: Z },
+      to: { x: 12, y: 0, z: Z },
+      board: { x: 2, y: 1, h: 18 },
+      off: { x: 12, y: 1, h: 18 },
+      cart: 2,
+      since: 0,
+    };
+    const fern = {
+      arrivedOnDay: 1,
+      home: null,
+      pos: { x: 6.2, y: 0.5, h: 18 },
+      goal: "home" as const,
+      facing: "down" as const,
+      path: [],
+      asleep: false,
+      happiness: 50,
+      fedDay: 0,
+      giftedWeek: -1,
+      scene: null,
+      companionOf: null,
+      restsUntilDay: 0,
+      job: null,
+      purse: {},
+      ride,
+    };
+    const saved = worldStateOf({ ...game, villagers: { "villager.fern": fern } }, 1, 1);
+    expect(saved.villagers["villager.fern"]?.pos).toEqual({ x: 12.5, y: 1.5, h: 18 });
   });
 });

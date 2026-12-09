@@ -1,4 +1,6 @@
 import { jobStand } from "./jobs";
+import { cartKind, cartSpot, trackView, trainFrom } from "./carts";
+import { isSparkEngine, isStation } from "./rails";
 import {
   GROUND_Z,
   HOME_ZONE,
@@ -30,7 +32,16 @@ import { findRoom } from "./rooms";
 import { roomComfort } from "./home";
 import { reaches } from "./skills";
 import { tradeHearts } from "./town";
-import type { Cell, GameReject, PathStep, Player, Villager, VillagerGoal } from "./state";
+import type {
+  Cart,
+  Cell,
+  GameReject,
+  PathStep,
+  Player,
+  Villager,
+  VillagerGoal,
+  VillagerRide,
+} from "./state";
 
 /**
  * Villagers (docs/23-milestone-v0.2-spec.md, 6.11 and 6.12): who moves in
@@ -612,6 +623,11 @@ export function villagerStep(draft: Draft): void {
     if (villager.home && !bedAt(zone, villager.home)) {
       villager = { ...villager, home: null, path: null, asleep: false };
     }
+    // Aboard a train: they sit until it stops at their station (v0.6, 6.9).
+    if (villager.ride?.cart !== undefined) {
+      setVillager(draft, id, riding(step, id, villager));
+      continue;
+    }
     // A heart scene holds them to its own walks and stands (6.3).
     if (villager.scene) {
       const before = villager;
@@ -625,7 +641,7 @@ export function villagerStep(draft: Draft): void {
       // Out of bed, they stand up beside it.
       const up = villager.asleep && villager.home ? besideBed(step, villager.home) : null;
       const pos = up ? { x: up.x + 0.5, y: up.y + 0.5, h: up.h } : villager.pos;
-      villager = { ...villager, goal, pos, path: null, asleep: false };
+      villager = { ...noRide(villager), goal, pos, path: null, asleep: false };
     }
     if (villager.asleep) {
       setVillager(draft, id, villager);
@@ -642,18 +658,30 @@ export function villagerStep(draft: Draft): void {
     if (!standable(step, here.x, here.y, villager.pos.h)) {
       villager = puff(draft, id, villager, targetOf(step, def, villager));
     } else if (villager.path === null && !planned) {
-      const target = targetOf(step, def, villager);
+      const target = villager.ride?.board ?? targetOf(step, def, villager);
       if (here.x === target.x && here.y === target.y && villager.pos.h === target.h) {
         villager = { ...villager, path: [] };
       } else {
         planned = true;
         const start = { x: here.x, y: here.y, h: villager.pos.h };
         const path = planPath(step, start, target);
-        villager = path ? { ...villager, path } : puff(draft, id, villager, target);
+        // A long way with a line near both ends: they take the train (6.9).
+        const ride =
+          path &&
+          !villager.ride &&
+          path.length > draft.balance.rails.rideTiles &&
+          villager.rode !== goal
+            ? rideFor(step, start, target)
+            : null;
+        const toStation = ride ? planPath(step, start, ride.board) : null;
+        if (ride && toStation) villager = { ...villager, ride, path: toStation };
+        else villager = path ? { ...villager, path } : puff(draft, id, villager, target);
       }
     }
 
     villager = walk(step, villager, stride);
+    // Beside the station: board a train of the line that stops there, or give up waiting.
+    if (villager.ride && villager.path?.length === 0) villager = waitForTrain(step, id, villager);
     // At the bed at bedtime: in they go.
     if (villager.goal === "bed" && villager.home && villager.path?.length === 0) {
       const bed = villager.home;
@@ -884,4 +912,106 @@ export function finishBloom(draft: Draft): void {
   // Every shop restocks at once (D-102).
   restockShops(draft);
   draft.almanacDirty = true;
+}
+
+// Riding (v0.6, 6.9)
+
+/** A villager with no ride under way: off any cart, and free to ride again. */
+function noRide(villager: Villager): Villager {
+  const next: { -readonly [K in keyof Villager]: Villager[K] } = { ...villager };
+  delete next.ride;
+  delete next.rode;
+  return next;
+}
+
+/**
+ * A line for a long walk (6.9): a Spark engine's schedule with a station
+ * within `stationReach` of the start and another within it of the end. The
+ * nearest stations win.
+ */
+function rideFor(walk: Walking, from: PathStep, to: PathStep): VillagerRide | null {
+  const { draft, zone } = walk;
+  const reach = draft.balance.rails.stationReach;
+  const near = (station: Cell, step: PathStep) =>
+    Math.hypot(station.x - step.x, station.y - step.y);
+  for (const engine of zone.carts) {
+    if (!isSparkEngine(draft, engine) || (engine.schedule?.length ?? 0) < 2) continue;
+    const stations = (engine.schedule ?? []).filter((stop) =>
+      isStation(zone, zone.entity(stop.x, stop.y, stop.z)),
+    );
+    const closest = (step: PathStep, not?: Cell) =>
+      stations
+        .filter((one) => (!not || !sameCell(not, one)) && near(one, step) <= reach)
+        .sort((a, b) => near(a, step) - near(b, step))[0];
+    const first = closest(from);
+    const second = first && closest(to, first);
+    if (!first || !second) continue;
+    const at = { x: first.x, y: first.y, z: first.z };
+    const end = { x: second.x, y: second.y, z: second.z };
+    const board = besideBed(walk, at);
+    const off = besideBed(walk, end);
+    if (!board || !off) continue;
+    return { line: engine.id, at, to: end, board, off, since: draft.tick };
+  }
+  return null;
+}
+
+/** The train of a line, while its engine waits at a station. */
+function trainAt(zone: ZoneDraft, line: number, station: Cell): readonly Cart[] | null {
+  const head = zone.carts.find((cart) => cart.id === line);
+  if (!head?.waiting || !sameCell(station, head)) return null;
+  return trainFrom(zone.carts, head);
+}
+
+/** Beside the first station: board a seat on the line's train when it stops there, or stop waiting. */
+function waitForTrain(walk: Walking, id: string, villager: Villager): Villager {
+  const { draft, zone } = walk;
+  const ride = villager.ride;
+  if (!ride) return villager;
+  // The line is gone, or they waited long enough: they walk (6.9).
+  const line = zone.carts.find((cart) => cart.id === ride.line);
+  const waited = draft.tick - ride.since;
+  if (!line || waited > draft.balance.rails.waitHours * draft.balance.time.ticksPerHour) {
+    return { ...noRide(villager), rode: villager.goal, path: null };
+  }
+  const train = trainAt(zone, ride.line, ride.at);
+  const seat = train?.find(
+    (cart) =>
+      cartKind(draft, cart) === "rider" && cart.riders.length < draft.balance.carts.rider.seats,
+  );
+  if (!seat) return villager;
+  zone.setCarts(
+    zone.carts.map((cart) =>
+      cart.id === seat.id ? { ...cart, riders: [...cart.riders, id] } : cart,
+    ),
+  );
+  draft.count("rides", id);
+  return riding(walk, id, { ...villager, ride: { ...ride, cart: seat.id } });
+}
+
+/** Aboard: they sit where their cart is, and get off beside their station when the train stops there. */
+function riding(walk: Walking, id: string, villager: Villager): Villager {
+  const { zone } = walk;
+  const ride = villager.ride;
+  const cart =
+    ride?.cart === undefined ? undefined : zone.carts.find((one) => one.id === ride.cart);
+  const off = (to: PathStep): Villager => ({
+    ...noRide(villager),
+    rode: villager.goal,
+    pos: { x: to.x + 0.5, y: to.y + 0.5, h: to.h },
+    path: null,
+  });
+  if (!ride) return villager;
+  // The cart was picked up under them: they step down at their station.
+  if (!cart?.riders.includes(id)) return off(ride.off);
+  if (trainAt(zone, ride.line, ride.to)) {
+    zone.setCarts(
+      zone.carts.map((one) =>
+        one.id === cart.id ? { ...one, riders: one.riders.filter((who) => who !== id) } : one,
+      ),
+    );
+    return off(ride.off);
+  }
+  const spot = cartSpot(trackView(zone), cart);
+  return { ...villager, pos: spot, path: [] };
 }

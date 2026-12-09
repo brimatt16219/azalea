@@ -1,4 +1,10 @@
-import type { ClientMessage, PlayerPresence, RejectReason, ServerMessage } from "@azalea/protocol";
+import type {
+  ClientMessage,
+  PlayerPresence,
+  RejectReason,
+  ServerMessage,
+  SyncedStop,
+} from "@azalea/protocol";
 
 /** Why a world session is over. "lost" is anything unplanned (network, server restart). */
 export type ConnectionEnd = RejectReason | "left" | "lost";
@@ -142,6 +148,11 @@ export interface SyncedCart {
   behind: number | null;
   riders: string[];
   throttle: number;
+  /** A Spark engine's battery (null for any other cart), its schedule, the stop it heads for and why it stands (v0.6, 5.7). */
+  charge?: number | null;
+  schedule?: SyncedStop[];
+  stop?: number;
+  why?: string;
 }
 
 /** Everything every player sees, as of one patch from the host. */

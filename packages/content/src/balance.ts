@@ -1192,6 +1192,27 @@ export const balance = {
   },
   /** Item ducts and extractors (v0.6, 5.4, 6.4). */
   /** Signals and logic (v0.6, 5.5, 6.5). */
+  /** Rails on home (v0.6, 5.7, 6.8). */
+  rails: {
+    /** A Spark engine's battery, and what a tile costs it, in SP. */
+    battery: 20000,
+    perTile: 10,
+    /** A charging station gives a Spark engine standing on it this much a second at full share. */
+    chargeRate: 64,
+    /** Stops in a schedule. */
+    stops: 8,
+    /** A wait in seconds: the most. */
+    waitMost: 600,
+    /** A station's name, in letters. */
+    nameLength: 16,
+    /** How far a block or a path is followed along track. */
+    walkMost: 512,
+    /** Villagers ride when their way is longer than this by path, with a station this near each end. */
+    rideTiles: 24,
+    stationReach: 6,
+    /** A villager waits for a train at most this many game hours. */
+    waitHours: 2,
+  },
   signals: {
     /** One pass a second, never by tick. */
     everySec: 1,

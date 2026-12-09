@@ -24,6 +24,7 @@ import { sparkTileEntities } from "./spark";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
 import { signalTileEntities } from "./signals";
+import { railTileEntities } from "./rails";
 import { sailingTileEntities } from "./sailing";
 import { islandCropEntities, islandCropItems } from "./islandCrops";
 import type { LootTable } from "../schema";
@@ -570,6 +571,7 @@ export const tileEntities = [
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
   ...signalTileEntities,
+  ...railTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
   ...worksTileEntities,
