@@ -167,7 +167,6 @@ describe("v0.3 schemas (docs/24-milestone-v0.3-spec.md, section 4)", () => {
       needs: [],
       objectives: [{ have: { item: "item.test_pebble" }, count: 1 }],
       rewards: {},
-      pos: { x: 0, y: 0 },
       icon: "item.test_pebble",
       ...fields,
     });
@@ -181,7 +180,6 @@ describe("v0.3 schemas (docs/24-milestone-v0.3-spec.md, section 4)", () => {
     );
     const setter = quest({
       id: "quest.test.b",
-      pos: { x: 1, y: 0 },
       rewards: { flags: ["test.open"] },
     });
     const raw = { ...base, strings, quests: [quest({ opensWith: "test.open" }), setter] };

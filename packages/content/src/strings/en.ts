@@ -496,6 +496,13 @@ export const en = {
   "ui.menu.lighting": "Lighting",
   "ui.menu.lighting.full": "Full",
   "ui.menu.lighting.low": "Low",
+  "ui.menu.minimap": "Minimap",
+  "ui.menu.minimap.hint":
+    "Friends and villagers show as faces, and big creatures as a crest or a star.",
+  "ui.menu.minimap.small": "Small",
+  "ui.menu.minimap.medium": "Medium",
+  "ui.menu.minimap.large": "Large",
+  "ui.menu.minimap.hidden": "Hidden",
 
   "ui.bag.title": "Bag",
   "ui.bag.recipes": "Make by hand",

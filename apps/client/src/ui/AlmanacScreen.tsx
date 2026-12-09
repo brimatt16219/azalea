@@ -1,6 +1,14 @@
 import type { QuestDef, StringKey } from "@azalea/content";
 import { balance } from "@azalea/content";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
@@ -16,6 +24,7 @@ import {
 } from "./almanac";
 import { Button } from "./controls";
 import { RecipeLine, ThingButton } from "./LookupScreen";
+import { DEFAULT_SHAPE, firstToWorkOn, layOutQuests, questLine } from "./questLayout";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
@@ -24,6 +33,9 @@ const STEP_X = 72;
 const STEP_Y = 60;
 const NODE = 48;
 const LINE = 4;
+/** How far a chapter's backing reaches past its quests. */
+const BAND_PAD = 6;
+const LANE_ROWS = DEFAULT_SHAPE.lane;
 
 const questName = (quest: QuestDef) => t(quest.name as StringKey);
 
@@ -50,21 +62,57 @@ export function Meter({ value, target }: { value: number; target: number }) {
  * or mouse), and the arrows or a gamepad move from quest to quest, which
  * brings the one in focus into view.
  */
-function QuestGraph({ tab, onPick }: { tab: string; onPick: (quest: QuestDef) => void }) {
+function QuestGraph({
+  tab,
+  onPick,
+  returning,
+}: {
+  tab: string;
+  onPick: (quest: QuestDef) => void;
+  /** Coming back from this quest's page: it gets the focus, so no scroll to the start. */
+  returning: boolean;
+}) {
   const book = usePlay((state) => state.quests);
-  const quests = questsOfTab(tab);
+  const quests = useMemo(() => questsOfTab(tab), [tab]);
+  const layout = useMemo(() => layOutQuests(quests), [quests]);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(
     null,
   );
-  const minX = Math.min(...quests.map((quest) => quest.pos.x));
-  const minY = Math.min(...quests.map((quest) => quest.pos.y));
-  const maxX = Math.max(...quests.map((quest) => quest.pos.x));
-  const maxY = Math.max(...quests.map((quest) => quest.pos.y));
+  const spotOf = (quest: QuestDef) => layout.spots.get(quest.id) ?? { col: 0, row: 0, lane: 0 };
   const at = (quest: QuestDef) => ({
-    left: (quest.pos.x - minX) * STEP_X,
-    top: (quest.pos.y - minY) * STEP_Y,
+    left: spotOf(quest).col * STEP_X,
+    top: spotOf(quest).row * STEP_Y,
   });
+
+  // A tab opens where the player is: at the first quest they can work on.
+  const opened = useRef(returning);
+  useLayoutEffect(() => {
+    if (opened.current) {
+      opened.current = false;
+      return;
+    }
+    const start = firstToWorkOn(
+      layout,
+      (id) => {
+        const quest = lookups.quest(id);
+        return quest ? questState(book, quest) : "locked";
+      },
+      ["open", "done"] as const,
+    );
+    const spot = start ? layout.spots.get(start) : undefined;
+    const view = box.current;
+    if (!view) return;
+    if (!spot) {
+      view.scrollTo?.(0, 0);
+      return;
+    }
+    view.scrollTo?.(
+      Math.max(0, spot.col * STEP_X + NODE / 2 - view.clientWidth / 2),
+      Math.max(0, spot.row * STEP_Y + NODE / 2 - view.clientHeight / 2),
+    );
+    // Only when the tab changes: the book changing under the player must not move the view.
+  }, [layout]);
 
   // The arrows go to the nearest quest that way.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -75,10 +123,12 @@ function QuestGraph({ tab, onPick }: { tab: string; onPick: (quest: QuestDef) =>
     if (!way || !from) return;
     event.preventDefault();
     const [dx = 0, dy = 0] = way;
+    const a = spotOf(from);
     let best: { quest: QuestDef; cost: number } | null = null;
     for (const quest of quests) {
-      const along = (quest.pos.x - from.pos.x) * dx + (quest.pos.y - from.pos.y) * dy;
-      const across = Math.abs((quest.pos.x - from.pos.x) * dy + (quest.pos.y - from.pos.y) * dx);
+      const b = spotOf(quest);
+      const along = (b.col - a.col) * dx + (b.row - a.row) * dy;
+      const across = Math.abs((b.col - a.col) * dy + (b.row - a.row) * dx);
       if (along <= 0) continue;
       const cost = along + across * 2;
       if (!best || cost < best.cost) best = { quest, cost };
@@ -107,7 +157,7 @@ function QuestGraph({ tab, onPick }: { tab: string; onPick: (quest: QuestDef) =>
       ref={box}
       role="group"
       aria-label={t("ui.almanac.graph")}
-      className="px-frame mt-3 max-h-[50dvh] overflow-auto bg-sky-3 p-4 [--frame:var(--color-wood-4)]"
+      className="px-frame mt-3 max-h-[60dvh] overflow-auto bg-sky-3 p-4 [--frame:var(--color-wood-4)]"
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -121,44 +171,56 @@ function QuestGraph({ tab, onPick }: { tab: string; onPick: (quest: QuestDef) =>
       <div
         className="relative"
         style={{
-          width: (maxX - minX) * STEP_X + NODE,
-          height: (maxY - minY) * STEP_Y + NODE,
+          width: Math.max(0, layout.cols * STEP_X - (STEP_X - NODE)),
+          height: Math.max(0, layout.rows * STEP_Y - (STEP_Y - NODE)),
         }}
       >
+        {layout.bands.map((band) => (
+          <div
+            key={band.chapters.join("+")}
+            aria-hidden
+            className="absolute bg-sky-2"
+            style={{
+              left: band.col * STEP_X - BAND_PAD,
+              top: band.row * STEP_Y - BAND_PAD,
+              width: band.cols * STEP_X - (STEP_X - NODE) + BAND_PAD * 2,
+              height: band.rows * STEP_Y - (STEP_Y - NODE) + BAND_PAD * 2,
+            }}
+          >
+            <p className="truncate px-1 text-sm leading-tight text-ink-2">
+              {band.chapters
+                .map((chapter) => t(`almanac.chapter.${tab}.${chapter}` as StringKey))
+                .join(" · ")}
+            </p>
+          </div>
+        ))}
         {quests.flatMap((quest) =>
           quest.needs.map((needId) => {
             const need = lookups.quest(needId);
             if (!need) return null;
-            // Out to the middle, up or down, and on: three straight pieces.
-            const a = { x: at(need).left + NODE, y: at(need).top + NODE / 2 };
-            const b = { x: at(quest).left, y: at(quest).top + NODE / 2 };
-            const mid = Math.round((a.x + b.x) / 2);
+            const from = { x: at(need).left + NODE, y: at(need).top + NODE / 2 };
+            const to = { x: at(quest).left, y: at(quest).top + NODE / 2 };
+            const lane = Math.round(spotOf(quest).lane * STEP_Y + (LANE_ROWS * STEP_Y) / 2);
+            const corners = questLine(from, to, lane, STEP_X - NODE);
             const tone = book.done.includes(need.id) ? "bg-wood-3" : "bg-ink-3";
             const half = LINE / 2;
             return (
               <span key={`${need.id}>${quest.id}`} aria-hidden>
-                <span
-                  className={`absolute ${tone}`}
-                  style={{ left: a.x, top: a.y - half, width: mid - a.x + half, height: LINE }}
-                />
-                <span
-                  className={`absolute ${tone}`}
-                  style={{
-                    left: mid - half,
-                    top: Math.min(a.y, b.y) - half,
-                    width: LINE,
-                    height: Math.abs(b.y - a.y) + LINE,
-                  }}
-                />
-                <span
-                  className={`absolute ${tone}`}
-                  style={{
-                    left: mid - half,
-                    top: b.y - half,
-                    width: b.x - mid + half,
-                    height: LINE,
-                  }}
-                />
+                {corners.slice(1).map((end, i) => {
+                  const start = corners[i] ?? end;
+                  return (
+                    <span
+                      key={i}
+                      className={`absolute ${tone}`}
+                      style={{
+                        left: Math.min(start.x, end.x) - half,
+                        top: Math.min(start.y, end.y) - half,
+                        width: Math.abs(end.x - start.x) + LINE,
+                        height: Math.abs(end.y - start.y) + LINE,
+                      }}
+                    />
+                  );
+                })}
               </span>
             );
           }),
@@ -321,7 +383,7 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
     );
   }
   return (
-    <Sheet title={t("ui.almanac.title")} onClose={close}>
+    <Sheet title={t("ui.almanac.title")} onClose={close} wide>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t("ui.almanac.tabs")} className="flex flex-wrap gap-2">
           {tabs.map((id) => (
@@ -370,7 +432,7 @@ export function AlmanacScreen({ questId }: { questId: string | undefined }) {
           ))}
         </ul>
       )}
-      <QuestGraph tab={tab} onPick={pick} />
+      <QuestGraph tab={tab} onPick={pick} returning={last.current !== undefined} />
     </Sheet>
   );
 }

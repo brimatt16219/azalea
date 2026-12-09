@@ -105,7 +105,6 @@ function quest(key: string, over: Partial<QuestDef> = {}): QuestDef {
     needs: [],
     objectives: [{ have: { item: "item.test_pebble" }, count: 1 }],
     rewards: {},
-    pos: { x: over.pos?.x ?? 0, y: over.pos?.y ?? 0 },
     icon: "item.test_pebble",
     ...over,
   });
@@ -202,10 +201,7 @@ describe("v0.2 stage A content (docs/23-milestone-v0.2-spec.md, section 5)", () 
 
 describe("validateContent, quests and skills", () => {
   test("accepts quests that follow one another", () => {
-    const raw = withQuests([
-      quest("a"),
-      quest("b", { needs: ["quest.test.a"], pos: { x: 1, y: 0 } }),
-    ]);
+    const raw = withQuests([quest("a"), quest("b", { needs: ["quest.test.a"] })]);
     expect(issuesOf(raw)).toEqual([]);
     expect(validateContent(raw).counts).toMatchObject({ quests: 2, skills: 0 });
   });
@@ -219,15 +215,9 @@ describe("validateContent, quests and skills", () => {
   test("reports a loop in what quests need", () => {
     const raw = withQuests([
       quest("a", { needs: ["quest.test.b"] }),
-      quest("b", { needs: ["quest.test.a"], pos: { x: 1, y: 0 } }),
+      quest("b", { needs: ["quest.test.a"] }),
     ]);
     expect(validateContent(raw).issues.map((i) => i.code)).toContain("cycle");
-  });
-
-  test("reports two quests on one spot of the graph", () => {
-    expect(issuesOf(withQuests([quest("a"), quest("b")]))).toContain(
-      "schema quests[quest.test.b].pos",
-    );
   });
 
   test("reports objectives, rewards and guides that point at nothing", () => {
@@ -280,7 +270,7 @@ describe("validateContent, quests and skills", () => {
     const good = withQuests(
       [
         quest("a", { rewards: givesPrize }),
-        quest("b", { needs: ["quest.test.a"], objectives: [wantsPrize], pos: { x: 1, y: 0 } }),
+        quest("b", { needs: ["quest.test.a"], objectives: [wantsPrize] }),
       ],
       { items: [...set.items, prize] },
     );
@@ -289,7 +279,7 @@ describe("validateContent, quests and skills", () => {
     const bad = withQuests(
       [
         quest("a", { objectives: [wantsPrize] }),
-        quest("b", { needs: ["quest.test.a"], rewards: givesPrize, pos: { x: 1, y: 0 } }),
+        quest("b", { needs: ["quest.test.a"], rewards: givesPrize }),
       ],
       { items: [...set.items, prize] },
     );
@@ -852,12 +842,10 @@ describe("v0.2 stage B content, shapes (5.1, 5.2, 5.5)", () => {
       "block.cobblestone.top",
       "block.cobble_slab.front",
     ]);
+    // Stairs are drawn with the top and front of their material, as a low tread and a high back (issue #244).
     expect(blockSprites(block("block.plank_stairs"))).toEqual([
       "block.heartwood_planks.top",
-      "block.plank_stairs.front.n",
-      "block.plank_stairs.front.e",
-      "block.plank_stairs.front.s",
-      "block.plank_stairs.front.w",
+      "block.heartwood_planks.front",
     ]);
     expect(blockSprites(block("block.ladder"))).toEqual([
       "shape.ladder.n",
@@ -1268,8 +1256,6 @@ describe("stage D content, the orchard and the sky (docs/23-milestone-v0.2-spec.
         { count: "crafted:item.cobblestone_x1", atLeast: 1 },
       ],
     ]);
-    const spots = book.map((quest) => `${quest.pos.x},${quest.pos.y}`);
-    expect(new Set(spots).size).toBe(spots.length);
   });
 
   test("the validator knows the new parts", () => {
@@ -1506,8 +1492,6 @@ describe("stage D content, land and surprises (docs/23-milestone-v0.2-spec.md, 5
         ],
       ],
     ]);
-    const spots = book.map((quest) => `${quest.pos.x},${quest.pos.y}`);
-    expect(new Set(spots).size).toBe(spots.length);
   });
 
   test("the validator knows plots and pods", () => {

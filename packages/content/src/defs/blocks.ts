@@ -339,7 +339,8 @@ export const blocks = [
     faces: { top: "block.bricks.top" },
     tags: ["stone"],
   }),
-  // Stairs stand like a slab from every side, and are drawn as steps facing one way.
+  // Stairs stand like a slab from every side, and are drawn as steps facing one way: a
+  // low tread and a high back, with the top and front of the block they are made of (issue #244).
   defineBlock({
     ...cube,
     id: "block.plank_stairs",
@@ -350,7 +351,7 @@ export const blocks = [
     tool: "axe",
     drops: one("item.plank_stairs"),
     sprite: "block.plank_stairs",
-    faces: { top: "block.heartwood_planks.top" },
+    faces: { top: "block.heartwood_planks.top", front: "block.heartwood_planks.front" },
     tags: ["wood"],
   }),
   defineBlock({
@@ -363,7 +364,7 @@ export const blocks = [
     tool: "pickaxe",
     drops: one("item.cobble_stairs"),
     sprite: "block.cobble_stairs",
-    faces: { top: "block.cobblestone.top" },
+    faces: { top: "block.cobblestone.top", front: "block.cobblestone.front" },
     tags: ["stone"],
   }),
   // A ladder cell is air that can be stood in.

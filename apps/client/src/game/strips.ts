@@ -1,6 +1,17 @@
-import { edgeSprites, edgesOf, type BlockDef } from "@azalea/content";
+import { edgeSprites, edgesOf, type BlockDef, type Facing } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
-import { QUARTERS, frontSource, pieceFrame, topPieces, topSource } from "./edges";
+import {
+  QUARTERS,
+  frontCuts,
+  pieceFrame,
+  quarterCuts,
+  stairLevels,
+  topPieces,
+  topSource,
+  type Cut,
+  type Quarter,
+  type QuarterLevels,
+} from "./edges";
 import { frameAt, frameCount } from "./looks";
 
 /** Pixels in one tile: the width of a block, and the depth of its top face. */
@@ -123,101 +134,87 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     );
   }
 
-  const faces: Face[] = [];
-  // A slab and stairs stand half as high: the top sits half a layer lower, and the front is half as tall.
-  const half = def.shape === "slab" || def.shape === "stairs";
-  const liquid = def.shape === "liquid";
-  const top = topPy(y, z) + (half ? LAYER / 2 : 0) + (liquid ? WATER_DROP : 0);
-  // Water is see-through, and leaves sway (D-068). Leaves have holes of their own.
-  const look = {
+  if (def.shape === "liquid") return liquidFaces(grid, table, def, x, y, z);
+  return groundFaces(grid, table, def, facing, x, y, z);
+}
+
+/** Water is see-through, and leaves sway (D-068). Leaves have holes of their own. */
+function lookOf(def: BlockDef): Pick<Face, "alpha" | "sway"> {
+  return {
     ...(def.seeThrough === undefined ? {} : { alpha: def.seeThrough }),
     ...(def.sways ? { sway: true as const } : {}),
   };
+}
 
-  // Where the ground ends, a full block shows an edge (D-067). Water meets
-  // other water, and has foam where it meets anything else (D-068).
-  const edges = edgesOf(def);
-  const edgeSheets = edgeSprites(def);
-  // A slab's top meets other half-high tops, and stands on what a cube stands on (issue 167).
-  const joins = liquid ? joinsWater : half ? joinsHalf : joinsGround;
-  const ground = (dx: number, dy: number, dz = 0) =>
-    (dz < 0 && half ? joinsGround : joins)(table.defOf(blockAt(grid, x + dx, y + dy, z + dz)));
+/** The frame and the moving sprite of a top, with its look picked per cell. */
+function topFrameOf(def: BlockDef, x: number, y: number, z: number) {
+  const name = def.faces?.top ?? `${def.sprite}.top`;
+  const variant = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
+  const sprite = variant === 0 ? name : `${name}.${variant + 1}`;
+  const frame = frameAt(sprite, 0);
+  return { frame, anim: frame === sprite ? undefined : sprite };
+}
+
+/** An edge set that has been drawn, or null. */
+function drawnSheet(sheet: string | null): string | null {
+  return sheet !== null && frameCount(sheet) > 0 ? sheet : null;
+}
+
+/**
+ * Water: lower than the ground around it, with a shorter front, and foam where
+ * it meets anything but water (D-068).
+ */
+function liquidFaces(
+  grid: Grid,
+  table: BlockTable,
+  def: BlockDef,
+  x: number,
+  y: number,
+  z: number,
+): Face[] {
+  const faces: Face[] = [];
+  const at = { x, y, z, px: x * TILE, width: TILE };
+  const top = topPy(y, z) + WATER_DROP;
+  const look = lookOf(def);
+  const joins = (dx: number, dy: number) =>
+    joinsWater(table.defOf(blockAt(grid, x + dx, y + dy, z)));
 
   if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)), def)) {
-    const front =
-      def.faces?.front ?? (def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`);
-    const height = half ? LAYER / 2 : liquid ? LAYER - WATER_DROP : LAYER;
-    const plain: Face = {
+    const front = def.faces?.front ?? `${def.sprite}.front`;
+    const height = LAYER - WATER_DROP;
+    faces.push({
       ...at,
       ...look,
       kind: "front",
-      frame: liquid ? pieceFrame(front, 0, 0, TILE, height) : front,
+      frame: pieceFrame(front, 0, 0, TILE, height),
       py: top + TILE,
       height,
-    };
-    const west = ground(-1, 0);
-    const east = ground(1, 0);
-    const overNothing = !ground(0, 0, -1);
-    const plainEnough = liquid || (west && east && !overNothing);
-    // A front with no edge set (a rotating one) is drawn plain.
-    const sheet = edgeSheets.front;
-    if (edges === "none" || plainEnough || !sheet || frameCount(sheet) === 0) {
-      faces.push(plain);
-    } else {
-      // The ends and the underside, half by half.
-      for (const [side, joined] of [
-        ["left", west],
-        ["right", east],
-      ] as const) {
-        const [sx, sy] = frontSource(side, !joined, overNothing);
-        // A half-high front takes the lower half of its piece, with the underside.
-        faces.push({
-          ...plain,
-          kind: "front",
-          frame: pieceFrame(sheet, sx, sy + LAYER - height, TILE / 2, height),
-          px: plain.px + (side === "left" ? 0 : TILE / 2),
-          width: TILE / 2,
-        });
-      }
-    }
+    });
   }
 
   if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)), def)) {
-    const name = def.faces?.top ?? `${def.sprite}.top`;
-    const variant = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
-    const sprite = variant === 0 ? name : `${name}.${variant + 1}`;
-    const frame = frameAt(sprite, 0);
+    const { frame, anim } = topFrameOf(def, x, y, z);
     const plain: Face = {
       ...at,
       ...look,
       kind: "top",
       frame,
-      ...(frame === sprite ? {} : { anim: sprite }),
+      ...(anim ? { anim } : {}),
       py: top,
       height: TILE,
     };
-    const sheet = edgeSheets.top;
-    const pieces =
-      sheet === null || frameCount(sheet) === 0 ? null : topPieces((dx, dy) => ground(dx, dy));
+    const sheet = drawnSheet(edgeSprites(def).top);
+    const pieces = sheet ? topPieces(joins) : null;
     if (!pieces || !sheet || QUARTERS.every(({ quarter }) => pieces[quarter] === "center")) {
       faces.push(plain);
     } else {
-      // Quarter by quarter: the block's own top where the ground goes on, and
-      // a piece of its edge set where it ends. On ground each edge piece is one
-      // of the set's looks, so a long edge does not repeat. On water the
-      // frames are its animation, in step with the water's own.
+      // Quarter by quarter, the foam's frames in step with the water's own.
       const frames = frameCount(sheet);
       for (const { quarter, dx, dy } of QUARTERS) {
         const piece = pieces[quarter];
         const source = topSource(quarter, piece);
-        const edgeFrame =
-          frames <= 1
-            ? sheet
-            : liquid
-              ? frameAt(sheet, 0)
-              : `${sheet}#${cellHash(x * 2 + dx / 8, y * 2 + dy / 8, z) % frames}`;
         const center = piece === "center" || !source;
-        const moves = center ? plain.anim : liquid && frames > 1 ? sheet : undefined;
+        const moves = center ? plain.anim : frames > 1 ? sheet : undefined;
         faces.push({
           ...at,
           ...look,
@@ -225,7 +222,7 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
           ...(moves ? { anim: moves } : {}),
           frame: center
             ? pieceFrame(frame, dx, dy, TILE / 2, TILE / 2)
-            : pieceFrame(edgeFrame, source[0], source[1], TILE / 2, TILE / 2),
+            : pieceFrame(frames <= 1 ? sheet : frameAt(sheet, 0), source[0], source[1], 8, 8),
           px: plain.px + dx,
           py: top + dy,
           width: TILE / 2,
@@ -233,11 +230,222 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
         });
       }
     }
+  }
+  return faces;
+}
+
+/** Pixels in a half layer: the front of a slab, a stair's tread above its floor. */
+const HALF = LAYER / 2;
+
+/**
+ * How high each quarter of a block's top stands above the floor of its cell,
+ * in half layers (issue #244), or null for a block that carries no ground.
+ * Water counts as full: the ground goes on into a pond level with it.
+ */
+function quarterLevels(def: BlockDef | undefined, facing: Facing): QuarterLevels | null {
+  switch (def?.shape) {
+    case "cube":
+    case "liquid":
+      return { nw: 2, ne: 2, sw: 2, se: 2 };
+    case "slab":
+      return { nw: 1, ne: 1, sw: 1, se: 1 };
+    case "stairs":
+      return stairLevels(facing);
+    default:
+      return null;
+  }
+}
+
+/**
+ * A full block, a slab or stairs (issue #244). Each quarter of the top stands
+ * at its own level, so stairs show their low tread and their high back. An
+ * edge is drawn where the quarter beside it is not ground at the same level
+ * (D-067, D-174), so each step of a stair is edged on its sides, and toward
+ * the north where what stands there is lower (D-305). The front
+ * on the cell's south side is cut in halves, each as high as the quarter
+ * above it, and where a stair's high back stands over its tread the back
+ * shows a riser, a front of half a layer.
+ */
+function groundFaces(
+  grid: Grid,
+  table: BlockTable,
+  def: BlockDef,
+  facing: Facing,
+  x: number,
+  y: number,
+  z: number,
+): Face[] {
+  const faces: Face[] = [];
+  const at = { x, y, z };
+  const look = lookOf(def);
+  const own = quarterLevels(def, facing) ?? { nw: 2, ne: 2, sw: 2, se: 2 };
+  // The levels of the quarters around this cell, by quarter, from the 3 by 3 cells around it.
+  const near = new Map<number, QuarterLevels | null>();
+  const levelAt = (qx: number, qy: number): number => {
+    const cx = Math.floor(qx / 2);
+    const cy = Math.floor(qy / 2);
+    const key = (cx - x + 1) * 3 + (cy - y + 1);
+    let levels = near.get(key);
+    if (levels === undefined) {
+      const block = blockAt(grid, cx, cy, z);
+      levels = quarterLevels(table.defOf(block), table.facingOf(block) ?? "s");
+      near.set(key, levels);
+    }
+    if (!levels) return 0;
+    const west = qx - cx * 2 === 0;
+    return qy - cy * 2 === 0 ? levels[west ? "nw" : "ne"] : levels[west ? "sw" : "se"];
+  };
+
+  const edges = edgesOf(def);
+  const sheets = edgeSprites(def);
+  const topSheet = edges === "none" ? null : drawnSheet(sheets.top);
+  const frontSheet = edges === "none" ? null : drawnSheet(sheets.front);
+  const front =
+    def.faces?.front ?? (def.rotates ? `${def.sprite}.front.${facing}` : `${def.sprite}.front`);
+  // How tall the front sprite is: a slab's own front is half a layer, every other a whole one.
+  const frontRows = def.shape === "slab" ? HALF : LAYER;
+  const below = table.defOf(blockAt(grid, x, y, z - 1));
+  const overNothing = !(below?.shape === "cube" || below?.shape === "liquid");
+  const halves = [
+    { side: "left" as const, qx: x * 2, dx: 0, north: own.nw, south: own.sw },
+    { side: "right" as const, qx: x * 2 + 1, dx: TILE / 2, north: own.ne, south: own.se },
+  ];
+  /** The faces of a front's cuts: from the edge set, or plain from the front sprite. */
+  const frontFaces = (
+    half: (typeof halves)[number],
+    cuts: readonly Cut[],
+    py: number,
+    height: number,
+  ): Face[] =>
+    cuts.map((cut) => ({
+      ...at,
+      ...look,
+      kind: "front",
+      frame: frontSheet
+        ? pieceFrame(frontSheet, cut.sx, cut.sy, cut.width, cut.height)
+        : pieceFrame(front, half.dx + cut.dx, frontRows - height + cut.dy, cut.width, cut.height),
+      px: x * TILE + half.dx + cut.dx,
+      py: py + cut.dy,
+      width: cut.width,
+      height: cut.height,
+    }));
+  // A half of a front ends on a side where the quarter beside it is not as high (D-174).
+  const endsBeside = (qx: number, qy: number, level: number) => ({
+    left: levelAt(qx - 1, qy) !== level,
+    right: levelAt(qx + 1, qy) !== level,
+  });
+
+  if (!coversFront(table.defOf(blockAt(grid, x, y + 1, z)), def)) {
+    const cuts = halves.map((half) =>
+      frontCuts(
+        half.side,
+        half.south * HALF,
+        overNothing,
+        endsBeside(half.qx, y * 2 + 1, half.south),
+      ),
+    );
+    const level = halves[0]?.south ?? 2;
+    const even = halves.every((half) => half.south === level);
+    if (even && (!frontSheet || cuts.every((half) => half.every((cut) => cut.plain)))) {
+      // One whole front, as tall as the block stands.
+      const height = level * HALF;
+      faces.push({
+        ...at,
+        ...look,
+        kind: "front",
+        frame:
+          height === frontRows ? front : pieceFrame(front, 0, frontRows - height, TILE, height),
+        px: x * TILE,
+        py: floorPy(y, z) - height,
+        width: TILE,
+        height,
+      });
+    } else {
+      halves.forEach((half, i) => {
+        const height = half.south * HALF;
+        const halfCuts = frontSheet
+          ? (cuts[i] ?? [])
+          : [{ sx: 0, sy: 0, dx: 0, dy: 0, width: TILE / 2, height, plain: true }];
+        faces.push(...frontFaces(half, halfCuts, floorPy(y, z) - height, height));
+      });
+    }
+  }
+
+  if (!coversTop(table.defOf(blockAt(grid, x, y, z + 1)), def)) {
+    // A stair's riser: the front of its high back, standing on its tread.
+    for (const half of halves) {
+      if (half.north <= half.south) continue;
+      const height = (half.north - half.south) * HALF;
+      const cuts = frontSheet
+        ? frontCuts(half.side, height, false, endsBeside(half.qx, y * 2, half.north))
+        : [{ sx: 0, sy: 0, dx: 0, dy: 0, width: TILE / 2, height, plain: true }];
+      faces.push(
+        ...frontFaces(half, cuts, topPy(y, z) + (2 - half.north) * HALF + TILE / 2, height),
+      );
+    }
+
+    const { frame, anim } = topFrameOf(def, x, y, z);
+    const level = own.nw;
+    const even = QUARTERS.every(({ quarter }) => own[quarter] === level);
+    const quarterCut = QUARTERS.map(({ quarter, dx, dy }) =>
+      topSheet
+        ? quarterCuts(quarter, (jx, jy) => {
+            const qx = x * 2 + dx / 8 + jx;
+            const qy = y * 2 + dy / 8 + jy;
+            // Toward the north, anything as high or higher joins: its front hangs
+            // down over the line, as a stair's riser does over its tread, and a
+            // corner cut there would show the sky through the step.
+            const level = levelAt(qx, qy);
+            return jy < 0 ? level >= own[quarter] : level === own[quarter];
+          })
+        : [{ sx: 0, sy: 0, dx: 0, dy: 0, width: TILE / 2, height: TILE / 2, plain: true }],
+    );
+    const top = (quarter: Quarter) => topPy(y, z) + (2 - own[quarter]) * HALF;
+    if (even && quarterCut.every((cuts) => cuts.length === 1 && cuts[0]?.plain)) {
+      faces.push({
+        ...at,
+        ...look,
+        kind: "top",
+        frame,
+        ...(anim ? { anim } : {}),
+        px: x * TILE,
+        py: top("nw"),
+        width: TILE,
+        height: TILE,
+      });
+    } else {
+      // Quarter by quarter: the block's own top where the ground goes on, and
+      // a piece of its edge set where it ends, each edge piece one of the
+      // set's looks so a long edge does not repeat.
+      const frames = topSheet ? frameCount(topSheet) : 0;
+      QUARTERS.forEach(({ quarter, dx, dy }, i) => {
+        const edgeFrame =
+          !topSheet || frames <= 1
+            ? topSheet
+            : `${topSheet}#${cellHash(x * 2 + dx / 8, y * 2 + dy / 8, z) % frames}`;
+        for (const cut of quarterCut[i] ?? []) {
+          faces.push({
+            ...at,
+            ...look,
+            kind: "top",
+            ...(cut.plain && anim ? { anim } : {}),
+            frame:
+              cut.plain || !edgeFrame
+                ? pieceFrame(frame, dx + cut.dx, dy + cut.dy, cut.width, cut.height)
+                : pieceFrame(edgeFrame, cut.sx, cut.sy, cut.width, cut.height),
+            px: x * TILE + dx + cut.dx,
+            py: top(quarter) + dy + cut.dy,
+            width: cut.width,
+            height: cut.height,
+          });
+        }
+      });
+    }
     // The light comes from the top left: a block one layer up to the north or
     // the west throws a shadow on this top, so a step up reads as a step up.
     const tall = (dx: number, dy: number) =>
       table.defOf(blockAt(grid, x + dx, y + dy, z + 1))?.shape === "cube";
-    if (!half && !liquid) {
+    if (def.shape === "cube") {
       const north = tall(0, -1);
       const west = tall(-1, 0);
       const shade =
@@ -247,7 +455,9 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
           ...at,
           kind: "shade",
           frame: `ui.shade.${shade}`,
-          py: top,
+          px: x * TILE,
+          py: top("nw"),
+          width: TILE,
           height: TILE,
           alpha: SHADE_ALPHA,
         });
@@ -255,19 +465,6 @@ export function cellFaces(grid: Grid, table: BlockTable, x: number, y: number, z
     }
   }
   return faces;
-}
-
-/**
- * Whether a neighbor carries the ground on at the same height, so no edge is
- * drawn toward it (D-067): a full block, or water lying level with it.
- */
-function joinsGround(neighbor: BlockDef | undefined): boolean {
-  return neighbor?.shape === "cube" || neighbor?.shape === "liquid";
-}
-
-/** A slab or stairs joins what stands as high: other slabs and stairs. */
-function joinsHalf(neighbor: BlockDef | undefined): boolean {
-  return neighbor?.shape === "slab" || neighbor?.shape === "stairs";
 }
 
 /** Water joins only water: where it meets anything else it has foam (D-068). */

@@ -4,6 +4,7 @@ All notable changes to Azalea are recorded here, one section per release.
 
 ## Unreleased
 
+- The Almanac lays itself out: each chapter is its own block, chains read left to right with few crossing lines, and the blocks sit side by side so a tab is about the shape of a screen (the Hearth tab was a tall column). A tab opens at the first quest you can work on, and the Almanac uses more of a large screen.
 - The view turns: see the island from any of its four sides with Comma and Period, RB on a pad, the Turn button on touch or the View section of the world menu, which also says where north is. The turn is kept on your device, and the minimap stays north up.
 - Seasons are 14 days instead of 28, so a crop resting until its season waits half as long. Festivals, birthdays and the caravan's days moved to fit: Sprout Day is spring 4, the Kite and Cloud Fair spring 11, the Fishing Derby summer 5 and the Harvest Fair autumn 7.
 - The key that opens a screen closes it again: Tab (or I) opens and closes the bag and J the Almanac, as Escape already did for every screen. On a pad, Y closes the bag and Start closes any screen and the menu. Remapped keys follow.
@@ -11,6 +12,8 @@ All notable changes to Azalea are recorded here, one section per release.
 - Report a bug from inside the game: "Report a bug" in the world menu and on the title screen takes a few words, a category and, in a world, a screenshot of the island (which you can leave out), and sends them with your device and where you were, never your email. A report written offline waits on your device and goes once you are back online. Reports stay private, and the owner chooses which become issues.
 - The Seed Sling throws a round, spinning seed, and seeds, flames and bolts now fly behind walls, roofs and leaves instead of over them.
 - The Sprout Staff's turret flower shoots a puff of pollen at what it hits and bobs as it fires.
+- A bigger minimap with faces (#249): every player and villager shows as their own little head, ours with a pointer the way we face, mini-bosses as a crest, Keepers as a star and a soothed Keeper as a heart. Friends and bosses farther off wait on the rim, pointing the way. The atlas uses the same icons. The Minimap section of the world menu sets it small, medium, large or hidden, kept on your device; a narrow phone starts small.
+- Stairs look like stairs: a low tread and a high back on the side they climb toward, at every facing, with edges that follow each step and join neighboring stairs, slabs and blocks (#244).
 
 ## v0.5 Gale
 

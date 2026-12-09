@@ -4,8 +4,10 @@ import { pathOf, useRouter } from "../router";
 import {
   hapticsOn,
   lightingLevel,
+  minimapSize,
   setHapticsOn,
   setLightingLevel,
+  setMinimapSize,
   setTouchHand,
   setViewTurn,
   touchHand,
@@ -13,6 +15,7 @@ import {
   type TouchHand,
 } from "../settings";
 import { turnBy } from "../game/view";
+import { MINIMAP_SIZES } from "./minimapIcons";
 import {
   config,
   useLobby,
@@ -63,6 +66,7 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
   const openPanel = usePlay((state) => state.open);
   const [copied, setCopied] = useState(false);
   const [lighting, setLighting] = useState(lightingLevel);
+  const [minimap, setMinimap] = useState(minimapSize);
   const easy = usePlay((state) => state.easy);
   const setEasy = usePlay((state) => state.setEasy);
   const combatMode = usePlay((state) => state.combatMode);
@@ -188,6 +192,24 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
             }}
           >
             {t(`ui.menu.lighting.${level}`)}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.minimap")}</h2>
+      <p className="text-sm opacity-80">{t("ui.menu.minimap.hint")}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {MINIMAP_SIZES.map((size) => (
+          <Button
+            key={size}
+            quiet
+            active={minimap === size}
+            onClick={() => {
+              setMinimapSize(size);
+              setMinimap(size);
+            }}
+          >
+            {t(`ui.menu.minimap.${size}`)}
           </Button>
         ))}
       </div>

@@ -43,6 +43,40 @@ export function colorOf(page: AtlasPage, sprite: string): Rgb | null {
   return color;
 }
 
+/**
+ * Copies the opaque pixels of part of an atlas frame into an image at whole
+ * pixels (issue #249): a face cut from a head, a mark. Clipped to the image.
+ * Returns false when the page has not been read or the frame is missing.
+ */
+export function blitFrame(
+  target: ImageData,
+  page: AtlasPage,
+  name: string,
+  crop: { x: number; y: number; w: number; h: number } | null,
+  dx: number,
+  dy: number,
+): boolean {
+  const frame = page.frames[name];
+  if (!frame || !pixels) return false;
+  const part = crop ?? { x: 0, y: 0, w: frame.w, h: frame.h };
+  for (let y = 0; y < part.h; y++) {
+    const ty = dy + y;
+    if (ty < 0 || ty >= target.height) continue;
+    for (let x = 0; x < part.w; x++) {
+      const tx = dx + x;
+      if (tx < 0 || tx >= target.width) continue;
+      const from = ((frame.y + part.y + y) * pixels.width + frame.x + part.x + x) * 4;
+      if ((pixels.data[from + 3] ?? 0) === 0) continue;
+      const to = (ty * target.width + tx) * 4;
+      target.data[to] = pixels.data[from] ?? 0;
+      target.data[to + 1] = pixels.data[from + 1] ?? 0;
+      target.data[to + 2] = pixels.data[from + 2] ?? 0;
+      target.data[to + 3] = 255;
+    }
+  }
+  return true;
+}
+
 /** Draws the zone's blocks, one pixel square per tile, from the mirror. */
 export function draw(
   canvas: HTMLCanvasElement,

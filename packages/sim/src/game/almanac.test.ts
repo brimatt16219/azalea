@@ -30,7 +30,6 @@ function quest(id: string, objectives: QuestDef["objectives"], more: Partial<Que
     needs: [],
     objectives,
     rewards: {},
-    pos: { x: 0, y: 0 },
     icon: "item.leaves",
     ...more,
   } satisfies QuestDef;

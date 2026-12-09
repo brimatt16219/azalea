@@ -1,8 +1,8 @@
 {
   "format": "dotquill",
   "version": 1,
-  "width": 16,
-  "height": 6,
+  "width": 8,
+  "height": 8,
   "palette": [
     "#2f5d4a",
     "#3f7d4e",
@@ -74,18 +74,50 @@
       "duration": 100,
       "cels": {
         "main": [
-          "ggggffeggfffffef",
-          "fffffeeffffffeef",
-          "eeeeeeeggfeeeeee",
-          "gggffegffffeggfe",
-          "ffffeeffffeefffe",
-          "eeeeeeeeeeeeeeee"
+          ".nnnnnn.",
+          "nqqqqppn",
+          "nqqTTpon",
+          "nqTVUpon",
+          "nppTUoon",
+          ".npppon.",
+          "..npon..",
+          "...nn..."
+        ]
+      }
+    },
+    {
+      "duration": 100,
+      "cels": {
+        "main": [
+          "...AA...",
+          "..AEDA..",
+          "AAEEDDAA",
+          "AEEEDDCA",
+          ".AEDDCA.",
+          ".ADDCCA.",
+          "ADDAACCA",
+          "AA....AA"
+        ]
+      }
+    },
+    {
+      "duration": 100,
+      "cels": {
+        "main": [
+          ".GG.GG..",
+          "GJIGIIG.",
+          "GJIIIHG.",
+          "GIIIIHG.",
+          ".GIIHG..",
+          "..GHG...",
+          "...G....",
+          "........"
         ]
       }
     }
   ],
   "tags": [],
-  "created": "2026-12-03T23:26:10.235Z",
-  "updated": "2026-12-05T12:43:32.818Z",
-  "notes": "Cobble stairs that climb south, seen from the high side: a plain cobble back."
+  "created": "2026-12-09T04:47:43.070Z",
+  "updated": "2026-12-09T04:48:07.839Z",
+  "notes": "Minimap and atlas marks (issue #249, D-306): crest for a mini-boss, star for a Keeper, heart for a soothed Keeper (a friend to visit). One frame each, 8x8 like ui.pin."
 }

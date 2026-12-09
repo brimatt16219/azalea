@@ -215,13 +215,47 @@ describe("the shapes of v0.2 (docs/23-milestone-v0.2-spec.md, 6.2)", () => {
   const drawn = (cells: Parameters<typeof grid>[0], y: number) =>
     buildStrip(grid(cells), table, 0, y).map((face) => [face.frame, face.px, face.py, face.height]);
 
-  test("stairs stand half as high and show the way they climb", () => {
+  test("stairs show a low tread and a high back on the side they climb toward (issue #244)", () => {
+    // The top of a full block in row 2 is at 20, a slab's at 26; a full front starts at 36.
+    const planks = "block.heartwood_planks";
+    expect(drawn([[1, 2, 0, "block.plank_stairs@n"]], 2)).toEqual([
+      // The tread's front, half a layer, and the riser of the back over the tread.
+      [`${planks}.front@0,6,16,6`, 16, 42, 6],
+      [`${planks}.front@0,6,8,6`, 16, 28, 6],
+      [`${planks}.front@8,6,8,6`, 24, 28, 6],
+      [`${planks}.top@0,0,8,8`, 16, 20, 8],
+      [`${planks}.top@8,0,8,8`, 24, 20, 8],
+      [`${planks}.top@0,8,8,8`, 16, 34, 8],
+      [`${planks}.top@8,8,8,8`, 24, 34, 8],
+    ]);
     expect(drawn([[1, 2, 0, "block.plank_stairs@e"]], 2)).toEqual([
-      ["block.plank_stairs.front.e", 16, 42, 6],
-      ["block.heartwood_planks.top", 16, 26, 16],
+      [`${planks}.front@0,6,8,6`, 16, 42, 6],
+      [`${planks}.front@8,0,8,12`, 24, 36, 12],
+      [`${planks}.top@0,0,8,8`, 16, 26, 8],
+      [`${planks}.top@8,0,8,8`, 24, 20, 8],
+      [`${planks}.top@0,8,8,8`, 16, 34, 8],
+      [`${planks}.top@8,8,8,8`, 24, 28, 8],
+    ]);
+    // Climbing south, the back stands in front and hides most of the tread behind it.
+    expect(drawn([[1, 2, 0, "block.plank_stairs@s"]], 2)).toEqual([
+      [`${planks}.front`, 16, 36, 12],
+      [`${planks}.top@0,0,8,8`, 16, 26, 8],
+      [`${planks}.top@8,0,8,8`, 24, 26, 8],
+      [`${planks}.top@0,8,8,8`, 16, 28, 8],
+      [`${planks}.top@8,8,8,8`, 24, 28, 8],
+    ]);
+    expect(drawn([[1, 2, 0, "block.plank_stairs@w"]], 2)).toEqual([
+      [`${planks}.front@0,0,8,12`, 16, 36, 12],
+      [`${planks}.front@8,6,8,6`, 24, 42, 6],
+      [`${planks}.top@0,0,8,8`, 16, 20, 8],
+      [`${planks}.top@8,0,8,8`, 24, 26, 8],
+      [`${planks}.top@0,8,8,8`, 16, 28, 8],
+      [`${planks}.top@8,8,8,8`, 24, 34, 8],
     ]);
     // A block with no facing in its id faces south.
-    expect(drawn([[1, 2, 0, "block.plank_stairs"]], 2)[0]?.[0]).toBe("block.plank_stairs.front.s");
+    expect(drawn([[1, 2, 0, "block.plank_stairs"]], 2)).toEqual(
+      drawn([[1, 2, 0, "block.plank_stairs@s"]], 2),
+    );
   });
 
   test("a ladder lies against the wall it hangs on, and hides nothing under it", () => {
@@ -389,6 +423,147 @@ describe("edges where the ground ends (D-067)", () => {
       "block.heartwood_leaves.edge.top@0,24,8,8",
       "block.heartwood_leaves.edge.top@40,24,8,8",
     ]);
+  });
+});
+
+describe("stair edges follow the steps (issue #244)", () => {
+  const look = (frame: string) => frame.replace(/#\d+@/, "@");
+  const stairs = (facing: string) => `block.plank_stairs@${facing}`;
+  const top = "block.heartwood_planks.edge.top";
+  const front = "block.heartwood_planks.edge.front";
+  const plain = "block.heartwood_planks.top";
+  type Cells = Parameters<typeof grid>[0];
+  const facesOf = (cells: Cells, y: number) => buildStrip(grid(cells), shipped, 0, y);
+  /** The frame of the face of a kind whose top left corner is at a pixel. */
+  const at = (cells: Cells, y: number, kind: "top" | "front", px: number, py: number) => {
+    const found = facesOf(cells, y).filter(
+      (face) => face.kind === kind && face.px === px && face.py === py,
+    );
+    return found.map((face) => look(face.frame));
+  };
+
+  test("climbing north: the riser hangs over the tread, and both end where nothing stands beside them", () => {
+    const one: Cells = [[1, 2, 0, stairs("n")]];
+    // The back's quarters at full height have their usual corners.
+    expect(at(one, 2, "top", 16, 20)).toEqual([`${top}@0,0,8,8`]);
+    // The tread's quarter at slab height has only its side edge: the riser's
+    // front covers the line along its back, so no corner is cut into the step.
+    expect(at(one, 2, "top", 16, 34)).toEqual([`${top}@0,24,8,8`]);
+    expect(at(one, 2, "top", 24, 34)).toEqual([`${top}@40,24,8,8`]);
+    // The riser stands on the tread, with an end at each side.
+    expect(at(one, 2, "front", 16, 28)).toEqual([`${front}@0,18,8,6`]);
+    expect(at(one, 2, "front", 24, 28)).toEqual([`${front}@40,18,8,6`]);
+    // The tread's front hangs over nothing, half a layer.
+    expect(at(one, 2, "front", 16, 42)).toEqual([`${front}@0,6,8,6`]);
+  });
+
+  test("climbing south: the back is edged where it drops to the tread behind it", () => {
+    const one: Cells = [[1, 2, 0, stairs("s")]];
+    expect(at(one, 2, "top", 16, 26)).toEqual([`${top}@0,0,8,8`]);
+    expect(at(one, 2, "top", 16, 28)).toEqual([`${top}@0,0,4,4`]);
+    expect(at(one, 2, "top", 20, 28)).toEqual([`${top}@28,0,4,4`]);
+    // No riser shows: it faces away. The front is a full block's.
+    expect(at(one, 2, "front", 16, 36)).toEqual([`${front}@0,0,8,12`]);
+    expect(facesOf(one, 2).filter((face) => face.kind === "front")).toHaveLength(2);
+  });
+
+  test("climbing east or west: each step is edged on both of its sides, and so is each half of the front", () => {
+    const east: Cells = [[1, 2, 0, stairs("e")]];
+    // The tread ends toward the back, and the back drops toward the tread.
+    expect(at(east, 2, "top", 20, 26)).toEqual([`${top}@44,0,4,4`]);
+    expect(at(east, 2, "top", 24, 20)).toEqual([`${top}@0,0,4,4`]);
+    expect(at(east, 2, "front", 24, 36)).toEqual([`${front}@0,0,4,12`]);
+    expect(at(east, 2, "front", 20, 42)).toEqual([`${front}@44,6,4,6`]);
+    const west: Cells = [[1, 2, 0, stairs("w")]];
+    expect(at(west, 2, "top", 24, 26)).toEqual([`${top}@0,0,4,4`]);
+    expect(at(west, 2, "top", 20, 20)).toEqual([`${top}@44,0,4,4`]);
+    expect(at(west, 2, "front", 20, 36)).toEqual([`${front}@44,0,4,12`]);
+    expect(at(west, 2, "front", 24, 42)).toEqual([`${front}@0,6,4,6`]);
+  });
+
+  test("a straight run joins along its length: no edge and no end between two stairs", () => {
+    const run: Cells = [
+      [1, 2, 0, stairs("n")],
+      [2, 2, 0, stairs("n")],
+    ];
+    expect(at(run, 2, "top", 24, 20)).toEqual([`${top}@24,0,8,8`]);
+    expect(at(run, 2, "top", 32, 20)).toEqual([`${top}@16,0,8,8`]);
+    // The treads go on into each other.
+    expect(at(run, 2, "top", 24, 34)).toEqual([`${plain}@8,8,8,8`]);
+    expect(at(run, 2, "top", 32, 34)).toEqual([`${plain}@0,8,8,8`]);
+    expect(at(run, 2, "front", 24, 42)).toEqual([`${front}@24,6,8,6`]);
+    expect(at(run, 2, "front", 24, 28)).toEqual([`${front}@24,18,8,6`]);
+    expect(at(run, 2, "front", 32, 28)).toEqual([`${front}@16,18,8,6`]);
+  });
+
+  test("at a corner the treads join and the back ends where it meets a tread", () => {
+    const corner: Cells = [
+      [1, 2, 0, stairs("n")],
+      [2, 2, 0, stairs("e")],
+    ];
+    // The first stair's back meets the second's tread: an edge.
+    expect(at(corner, 2, "top", 24, 20)).toEqual([`${top}@40,0,8,8`]);
+    expect(at(corner, 2, "top", 32, 26)).toEqual([`${top}@0,0,4,4`]);
+    // Their treads meet at the same height: plain.
+    expect(at(corner, 2, "top", 24, 34)).toEqual([`${plain}@8,8,8,8`]);
+    expect(at(corner, 2, "front", 24, 42)).toEqual([`${front}@24,6,8,6`]);
+  });
+
+  test("a staircase: the back joins the block behind it, and the stair above stands on that block", () => {
+    const staircase: Cells = [
+      [1, 3, 0, stairs("n")],
+      [1, 2, 0, "block.heartwood_planks"],
+      [1, 2, 1, stairs("n")],
+    ];
+    // Row 3's back meets the full block to its north: only its side edge.
+    expect(at(staircase, 3, "top", 16, topPy(3, 0))).toEqual([`${top}@0,16,8,8`]);
+    // The stair a layer up stands on something: its fronts take the standing row.
+    expect(at(staircase, 2, "front", 16, 42 - LAYER)).toEqual([`${front}@0,18,8,6`]);
+  });
+
+  test("beside a slab the treads join, and the back and the slab each end where they meet", () => {
+    const cells: Cells = [
+      [0, 2, 0, "block.plank_slab"],
+      [1, 2, 0, stairs("n")],
+    ];
+    // The slab ends at the back, which stands half a layer higher, and goes on into the tread.
+    const slab = facesOf(cells, 2).filter((face) => face.x === 0 && face.kind === "top");
+    const slabAt = (px: number, py: number) =>
+      slab.filter((face) => face.px === px && face.py === py).map((face) => look(face.frame));
+    expect(slabAt(8, 26)[0]).toMatch(/\.edge\.top@40,0,8,8$/);
+    expect(slabAt(8, 34)[0]).toMatch(/\.top@8,8,8,8$/);
+    expect(slabAt(8, 34)[0]).not.toMatch(/edge/);
+    expect(at(cells, 2, "top", 16, 34)).toEqual([`${plain}@0,8,8,8`]);
+    // The riser ends at the slab, the tread's front goes on into the slab's.
+    expect(at(cells, 2, "front", 16, 28)).toEqual([`${front}@0,18,8,6`]);
+    expect(at(cells, 2, "front", 16, 42)).toEqual([`${front}@16,6,8,6`]);
+  });
+
+  test("beside a full block the back joins it, and the tread ends at it", () => {
+    const cells: Cells = [
+      [1, 2, 0, stairs("e")],
+      [2, 2, 0, "block.heartwood_planks"],
+    ];
+    expect(at(cells, 2, "top", 24, 20)).toEqual([`${top}@0,0,4,4`]);
+    expect(at(cells, 2, "top", 28, 20)).toEqual([`${top}@28,0,4,4`]);
+    expect(at(cells, 2, "front", 24, 36)).toEqual([`${front}@0,0,4,12`]);
+    expect(at(cells, 2, "front", 28, 36)).toEqual([`${front}@28,0,4,12`]);
+    // The full block goes on into the back with no edge or end.
+    expect(at(cells, 2, "top", 32, 20)).toEqual([`${top}@16,0,8,8`]);
+    expect(at(cells, 2, "front", 32, 36)).toEqual([`${front}@16,0,8,12`]);
+    // A full block west of stairs climbing west meets their back the same way.
+    const west: Cells = [
+      [0, 2, 0, "block.heartwood_planks"],
+      [1, 2, 0, stairs("w")],
+    ];
+    expect(at(west, 2, "top", 8, 20)).toEqual([`${top}@24,0,8,8`]);
+    // A tread beside a full block ends, as a slab does (D-174).
+    const tread: Cells = [
+      [0, 2, 0, "block.heartwood_planks"],
+      [1, 2, 0, stairs("e")],
+    ];
+    expect(at(tread, 2, "top", 16, 26)).toEqual([`${top}@0,0,4,4`]);
+    expect(at(tread, 2, "front", 16, 42)).toEqual([`${front}@0,6,4,6`]);
   });
 });
 
