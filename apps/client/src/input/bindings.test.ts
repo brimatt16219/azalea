@@ -12,6 +12,9 @@ describe("bindings", () => {
     expect(actionAt("key", keys, "Ctrl+KeyZ", false)).toBe("undo");
     expect(actionAt("key", keys, "KeyZ", false)).toBe("layerDown");
     expect(actionAt("key", keys, "KeyP", false)).toBeNull();
+    // v0.7: C uses the capstone while playing, and is free in build mode (12).
+    expect(actionAt("key", keys, "KeyC", false)).toBe("capstone");
+    expect(actionAt("key", keys, "KeyC", true)).toBeNull();
   });
 
   test("a key given to another action is no longer its default's", () => {

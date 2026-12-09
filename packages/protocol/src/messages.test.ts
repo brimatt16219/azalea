@@ -1043,8 +1043,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 85", () => {
-  expect(PROTOCOL_VERSION).toBe(85);
+test("the protocol is at version 86", () => {
+  expect(PROTOCOL_VERSION).toBe(86);
 });
 
 describe("bindings (12)", () => {
@@ -1053,6 +1053,8 @@ describe("bindings (12)", () => {
     expect(good({})).toBe(true);
     expect(good({ "key.moveUp": "KeyI", "key.undo": "Ctrl+KeyZ", "pad.rotate": "b16" })).toBe(true);
     expect(good({ "key.pickBlock": "none" })).toBe(true);
+    // v0.7: the capstone is bindable on both (12).
+    expect(good({ "key.capstone": "KeyV", "pad.capstone": "b2" })).toBe(true);
   });
   test("an unknown action, the menu's own inputs or odd values are refused", () => {
     expect(good({ "key.menu": "KeyM" })).toBe(false);

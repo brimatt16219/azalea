@@ -10,6 +10,8 @@ import {
   countFor,
   driftPiece,
   glintBurst,
+  callingRing,
+  CALLING_RING,
   glintTravel,
   hash01,
   rainDrop,
@@ -180,5 +182,16 @@ describe("a sprinkler's spray (docs/24-milestone-v0.3-spec.md, 10)", () => {
       return -1;
     };
     expect(moment(1)).not.toBe(moment(2));
+  });
+});
+
+describe("a calling's ring (v0.7, 10.4, D-246)", () => {
+  test("glints go all the way round, every one lifting off the ground, the same for one seed", () => {
+    const ring = callingRing(7, 50);
+    expect(ring).toHaveLength(CALLING_RING.count);
+    for (const { vy } of ring) expect(vy).toBeLessThan(0);
+    expect(ring.some(({ vx }) => vx < -10) && ring.some(({ vx }) => vx > 10)).toBe(true);
+    expect(callingRing(7, 50)).toEqual(ring);
+    expect(callingRing(8, 50)).not.toEqual(ring);
   });
 });

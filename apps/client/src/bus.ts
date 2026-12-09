@@ -116,6 +116,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:jobPick": { cell: Cell };
   /** The player used a sign or a mirror (v0.4, calls 26 and 27). The UI opens it. */
   "world:sign": { cell: Cell };
+  /** The player used a Calling Stone (v0.7, 11.1). The UI opens the callings. */
+  "world:callingStone": { cell: Cell };
   "world:duct": { cell: Cell };
   "world:signal": { cell: Cell };
   "world:mirror": { cell: Cell };

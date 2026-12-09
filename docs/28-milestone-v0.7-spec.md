@@ -505,7 +505,7 @@ Wisteria Reach uses the zone restart of D-116 and the region sky of D-192.
 | Use a capstone | C, or the HUD button | The capstone button | Y held 400 ms (a tap still opens the bag, as View for build mode, D-091) |
 | Load the Phial Sling | Use on a well | Tap a well | A on a well |
 
-One new bindable action, `capstone` (protocol bump), in play mode only.
+One new bindable action, `capstone` (protocol 86), in play mode only: C on a keyboard; on a pad the bag's button held, unless the player gives it a button of its own (D-246).
 
 ## 13. Acceptance tests
 
@@ -586,7 +586,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | # | Stage | PR | Contains | Passes |
 |---|---|---|---|---|
 | 0 | A Callings | Content and sim | `CallingDef`, the eight callings, ranks, XP, perks, capstones, tools, the stones awake, the Callings chapter, the Arcana skill | 298 to 303 |
-| 1 | | Client | The Calling Stone screen, the HUD's calling and capstone, the tools' uses on screen | |
+| 1 | | Client | The Calling Stone screen, the HUD's calling and capstone, the tools' uses on screen (1a: the screen, the HUD, the `capstone` action and the moments; 1b: the tools, the compass and the carts perk, D-246) | |
 | 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, sprites | |
 | 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival | 304 to 309, 314 |
 | 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens | |
@@ -638,5 +638,7 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.gale_longbow@compass` | the Compass bow | a skysilver-tipped bow with a small compass set in the grip |
 | `item.bloom_staff@crook` | the Rancher's crook | a shepherd's crook of pale wood, wool wound under the hook |
 | `item.reed_bow@herding` | the Herding sling | a wool and linen sling with a bell on its cord |
+| `fx.calling_awaken` (not in the atlas yet) | the creature shockwave at our feet, scaled up, with two rings of engine glints (row 1a, D-246) | the set piece of 10.3, baked from pixelfx in the calling's own color |
+| `fx.capstone_burst` (not in the atlas yet) | the same shockwave and glint rings (row 1a, D-246) | the set piece of 10.3, one bake recolored per calling |
 | `item.stone_hammer@mallet` | the Mason's mallet | a squat wooden mallet banded with stone |
 | (none yet) `fx.calling_awaken` | the set piece when a stone takes a first calling | pixelfx bake, recolored per calling (10.3) |

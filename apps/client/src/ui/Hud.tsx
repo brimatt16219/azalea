@@ -26,6 +26,7 @@ import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
 import { hasDungeonMap } from "./dungeonNotes";
 import { EddyBar } from "./EddyScreens";
+import { CallingBadge } from "./CallingScreen";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -532,7 +533,10 @@ export function Hud() {
         <VoyageBar />
         <CraftGame />
         <BuildBar side={false} />
-        <WeaponBars />
+        <div className="flex flex-wrap items-end justify-center gap-1">
+          <CallingBadge />
+          <WeaponBars />
+        </div>
         <Hotbar />
       </div>
     </div>

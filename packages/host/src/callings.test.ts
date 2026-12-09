@@ -96,4 +96,24 @@ describe("callings over messages", () => {
     expect(rig.block(3, 2, 9)).toBe("block.cobblestone");
     expect(a.has("item.plank_stairs")).toBe(1);
   });
+
+  test("a new day tells a character their capstone is ready again (v0.7, 11.1)", async () => {
+    const rig = await Rig.of([BIG_LAWN], [{ def: "te.calling_stone", at: [2, 1, 9] }], {
+      a: { at: [2.5, 2.5] },
+    });
+    await rig.allowDevTools();
+    const a = await rig.join("a");
+    expect(a.send("dev", { do: "kit", kit: "callings" })).toBeUndefined();
+    expect(a.send("calling", { ...STONE, calling: "calling.wayfarer" })).toBeUndefined();
+    expect(a.send("capstone", {})).toBeUndefined();
+    const ready = () =>
+      a
+        .got("callings")
+        .at(-1)
+        ?.ranks.find((one) => one.calling === "calling.wayfarer")?.capstoneReady;
+    expect(ready()).toBe(false);
+    rig.host.setHour(25.99);
+    rig.runUntil(() => ready() === true, 4000);
+    expect(ready()).toBe(true);
+  });
 });

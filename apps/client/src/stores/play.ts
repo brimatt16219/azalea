@@ -29,6 +29,7 @@ import type {
   SkyView,
   VoyageView,
   EddyView,
+  Callings,
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
@@ -58,6 +59,7 @@ import {
 } from "../net/WorldMirror";
 import { haptic } from "../haptics";
 import { landmarkName, placeName } from "../ui/chart";
+import { callingMoments } from "../ui/callings";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { attackCooldownMs } from "../ui/weapons";
 import { heartsFrom, sceneLines } from "../game/friends";
@@ -178,6 +180,8 @@ export type PlayPanel =
   | { kind: "chart"; boat: boolean }
   /** The Helm (D-192): where home is, its voyage, and a heading to set. */
   | { kind: "helm"; cell: Cell }
+  /** A Calling Stone (v0.7, 11.1): the eight callings, and Choose. */
+  | { kind: "callingStone"; cell: Cell }
   /** A station on home's rails, to name it (v0.6, 11.1). */
   | { kind: "railStation"; cell: Cell }
   /** A Spark engine's schedule (v0.6, 11.1). */
@@ -613,6 +617,10 @@ export interface PlayState {
   /** Our pet and the pup's bag (v0.4, call 24), and whether the bag is open. */
   pet: Pet | null;
   petOpen: boolean;
+  /** Our callings (v0.7, 5.1): the one active and each with its rank. */
+  callings: Callings;
+  /** Takes up a calling at the Calling Stone we have open (6.1). */
+  chooseCalling(calling: string): void;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
   down: { untilMs: number; totalMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
@@ -722,6 +730,7 @@ const rest = {
   owner: false,
   pet: null,
   petOpen: false,
+  callings: { active: null, ranks: [] },
   down: null,
   weaponReady: {},
   modifiers: [],
@@ -1194,6 +1203,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           filter: mirror.filter,
           owner: mirror.owner,
           pet: mirror.pet,
+          callings: mirror.callings,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
           tick: next.snapshot()?.tick ?? 0,
@@ -1217,6 +1227,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   filter: mirror.filter,
                   owner: mirror.owner,
                   pet: mirror.pet,
+                  callings: mirror.callings,
                   petOpen: false,
                   down: null,
                   weaponReady: {},
@@ -1284,6 +1295,36 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "callings": {
+                const before = get().callings;
+                set({ callings: mirror.callings });
+                for (const moment of callingMoments(before, mirror.callings, change.rankUp)) {
+                  const def = lookups.calling(moment.calling);
+                  if (!def) continue;
+                  const name = en[def.name as StringKey];
+                  if (moment.kind === "awaken") {
+                    addToast({ ...PLAIN, key: "ui.toast.callingTaken", vars: { name } });
+                  } else if (moment.kind === "rankUp") {
+                    const top = moment.rank >= balance.callings.maxRank;
+                    addToast({
+                      ...PLAIN,
+                      key: top ? "ui.toast.callingTop" : "ui.toast.callingRank",
+                      vars: { name, rank: moment.rank, title: en[def.title as StringKey] },
+                    });
+                    haptic("light");
+                  } else {
+                    addToast({
+                      ...PLAIN,
+                      key:
+                        moment.kind === "capstone"
+                          ? "ui.toast.capstoneUsed"
+                          : "ui.toast.capstoneReady",
+                      vars: { name: en[def.capstone.name as StringKey] },
+                    });
+                  }
+                }
+                return;
+              }
               case "filter":
                 set({ filter: mirror.filter });
                 get().toast(mirror.filter ? "ui.toast.filterOn" : "ui.toast.filterOff");
@@ -2525,6 +2566,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       boatOp(op) {
         if (!link) return;
         link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });
+      },
+      chooseCalling(calling) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "callingStone") return;
+        link.send({
+          type: "calling",
+          payload: { seq: link.nextSeq(), ...panel.cell, calling: calling as never },
+        });
       },
       eddyOp(op) {
         if (!link) return;

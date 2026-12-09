@@ -40,6 +40,8 @@ export const KEY_ACTIONS = [
   // The view turned a quarter either way (issue #233)
   "turnLeft",
   "turnRight",
+  // v0.7: the active calling's capstone (12)
+  "capstone",
 ] as const;
 
 /**
@@ -70,6 +72,8 @@ export const PAD_ACTIONS = [
   // The view turned a quarter either way (issue #233)
   "turnLeft",
   "turnRight",
+  // v0.7: the active calling's capstone; by default the bag's button held (12)
+  "capstone",
 ] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];

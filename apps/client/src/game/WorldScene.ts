@@ -6,6 +6,7 @@ import {
   PLAYER_ACTIONS,
   codeOf,
   lineOf,
+  type Callings,
   type PublicTileEntity,
   type RejectReason,
 } from "@azalea/protocol";
@@ -25,6 +26,7 @@ import {
 } from "@azalea/sim";
 import Phaser from "phaser";
 import { encodeShot } from "../bugReports/screenshot";
+import { CAPSTONES_AT, callingMoments, type CallingMoment } from "../ui/callings";
 import { gameBus, type BossView, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
@@ -75,6 +77,7 @@ import {
   wiresOf,
 } from "./wires";
 import {
+  capstoneCell,
   footLayer,
   pickAt,
   pickInFront,
@@ -113,6 +116,7 @@ import {
   driftPiece,
   SPRAY,
   glintBurst,
+  callingRing,
   glintTravel,
   sprayArc,
   sprayDue,
@@ -202,6 +206,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:mirror",
   "world:draughts",
   "world:helm",
+  "world:callingStone",
   "world:railStation",
   "world:blueprintBox",
   "world:blueprintPlace",
@@ -615,6 +620,8 @@ export class WorldScene extends Phaser.Scene {
   private patternGhostsDrawn: string | null = null;
   /** The connector a wire is being strung from (v0.6, 6.2). */
   private wireFrom: { x: number; y: number; z: number } | null = null;
+  /** Our callings as last drawn, for the moments a change brings (v0.7, 10.4). */
+  private callingsSeen: Callings = { active: null, ranks: [] };
   /** Whether the network overlay is on (11.1). */
   private overlay = false;
   /** Wires, the spool's reach and the overlay, drawn over the world. */
@@ -828,6 +835,7 @@ export class WorldScene extends Phaser.Scene {
         this.voyageTrack = null;
       });
     }
+    this.callingsSeen = mirror.callings;
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
     const snapshot = this.link.snapshot();
@@ -1146,6 +1154,14 @@ export class WorldScene extends Phaser.Scene {
         }
         return;
 
+      case "callings": {
+        const before = this.callingsSeen;
+        this.callingsSeen = this.link.mirror.callings;
+        for (const moment of callingMoments(before, this.callingsSeen, change.rankUp)) {
+          this.callingMoment(moment);
+        }
+        return;
+      }
       case "almanac":
         // A capstone done: the Azalea is ready.
         this.syncAzaleas();
@@ -2960,6 +2976,39 @@ export class WorldScene extends Phaser.Scene {
     this.playEffect("fx.puff", px, py, undefined, undefined, effectDepth(body.y, body.h));
   }
 
+  /**
+   * A calling's moment around our own feet (v0.7, 10.3, D-246): engine glints
+   * in a ring and the shockwave, standing in for the calling set pieces until
+   * they are baked. With less motion asked for, only the still shockwave.
+   */
+  private callingMoment(moment: CallingMoment): void {
+    const body = this.prediction?.body;
+    if (!body) return;
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    const big =
+      moment.kind === "awaken" ||
+      moment.kind === "capstone" ||
+      (moment.kind === "rankUp" && moment.rank >= balance.callings.maxRank);
+    if (moment.kind !== "ready") {
+      this.playEffect("fx.shock", px, py - TILE / 2)?.setScale(burstScale(big ? 2 : 1));
+    }
+    if (!swayAllowed() || !this.textures.get(ATLAS).has(`${GLINT}#0`)) return;
+    const seed = Math.round(this.frameAtMs);
+    const speeds = moment.kind === "ready" ? [30] : big ? [48, 80] : [56];
+    for (const speed of speeds) {
+      for (const { vx, vy } of callingRing(seed + speed, speed)) {
+        const at = { px, py: py - TILE / 2 };
+        const image = this.add.image(at.px, at.py, ATLAS, `${GLINT}#0`).setDepth(1e6 - 2);
+        this.effects.push({
+          image,
+          sprite: GLINT,
+          startMs: this.frameAtMs,
+          fly: { ...at, vx, vy },
+        });
+      }
+    }
+  }
+
   /** A few glints fly out from where something was picked up (D-064). */
   private glint(px: number, py: number, seed: number): void {
     if (!this.textures.get(ATLAS).has(`${GLINT}#0`)) return;
@@ -3855,6 +3904,26 @@ export class WorldScene extends Phaser.Scene {
     return length < 0.01 ? facing : { dx: dx / length, dy: dy / length };
   }
 
+  /**
+   * The active calling's capstone (v0.7, 6.1). Overdrive and Raise act on
+   * the cell aimed at: the piece standing on a top, or the cell picked. The
+   * host decides the rest, and says so if there is nothing to work on.
+   */
+  private useCapstone(): void {
+    const { mirror } = this.link;
+    const def = mirror.callings.active ? lookups.calling(mirror.callings.active) : undefined;
+    if (!def) {
+      this.say("locked");
+      return;
+    }
+    const pick = CAPSTONES_AT.has(def.capstone.kind) ? this.pick() : null;
+    const at = pick ? capstoneCell(mirror, pick) : null;
+    this.link.send({
+      type: "capstone",
+      payload: { seq: this.link.nextSeq(), ...(at ? { at } : {}) },
+    });
+  }
+
   private onAction(action: InputAction): void {
     if (this.photo) return;
     if (action.type === "turnView") {
@@ -3869,6 +3938,10 @@ export class WorldScene extends Phaser.Scene {
       }
       this.hub.setCombat({ drawn: !fight.drawn });
       this.link.send({ type: "draw", payload: { on: !fight.drawn } });
+      return;
+    }
+    if (action.type === "capstone") {
+      this.useCapstone();
       return;
     }
     if (action.type === "overlay") {
@@ -3998,6 +4071,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "boat":
         this.link.send({ type: "boat", payload: { seq, op: "board", ...use.action.cell } });
+        return;
+      case "callingStone":
+        this.emit("world:callingStone", { cell: use.action.cell });
         return;
       case "eddy":
         this.emit("world:eddy", {});
