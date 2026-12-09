@@ -10,6 +10,11 @@ const SPAWN = { at: [2.5, 4.5] as const };
 const lookups = gameLookups(content);
 
 describe("dev tools", () => {
+  test("every preset has an id of its own", () => {
+    const ids = DEV_KITS.map((kit) => kit.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   test("every preset names things, quests and weather that exist", () => {
     for (const kit of DEV_KITS) {
       for (const stack of kit.items) expect(lookups.item(stack.item), stack.item).toBeDefined();

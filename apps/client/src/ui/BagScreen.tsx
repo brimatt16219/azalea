@@ -7,6 +7,7 @@ import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
 import { Button } from "./controls";
+import { CardRow, firstCard } from "./CardRow";
 import { CatchesTab } from "./CatchesTab";
 import { CookbookTab } from "./CookbookTab";
 import { FightTab } from "./FightTab";
@@ -45,6 +46,8 @@ export function BagScreen() {
   const close = usePlay((state) => state.close);
   const useItem = usePlay((state) => state.useItem);
   const lookUp = usePlay((state) => state.lookUp);
+  const backpackCards = usePlay((state) => state.backpackCards);
+  const card = usePlay((state) => state.card);
   const [tab, setTab] = useState<
     "things" | "fight" | "cookbook" | "catches" | "skills" | "villagers" | "merit"
   >("things");
@@ -129,6 +132,14 @@ export function BagScreen() {
           <p className="text-ink-2">{t("ui.bag.pickHint")}</p>
         )}
       </div>
+
+      <CardRow
+        title="ui.bag.backpackCards"
+        cards={backpackCards}
+        canPut={firstCard(inventory, "backpack") >= 0}
+        onPut={() => card("backpack", true, firstCard(inventory, "backpack"))}
+        onTake={(slot) => card("backpack", false, slot)}
+      />
 
       <h2 className="mt-4 text-lg font-bold">{t("ui.bag.recipes")}</h2>
       <CraftList station="hand" />

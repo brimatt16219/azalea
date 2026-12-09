@@ -133,6 +133,16 @@ describe("the ore ladder (test 269)", () => {
     }
   });
 
+  test("a machine at rest on a network with nothing to give shows no Spark", () => {
+    const alone = grid([["te.pulverizer", 1, 1]]);
+    expect(alone.entity(1, 1, Z)?.state.spark?.share).toBe(0);
+    const fed = grid([
+      ["te.t_spark20", 0, 1],
+      ["te.pulverizer", 1, 1],
+    ]);
+    expect(fed.entity(1, 1, Z)?.state.spark?.share).toBe(1);
+  });
+
   test("a washer with no water waits", () => {
     const world = grid([
       ["te.t_spark2000", 0, 1],

@@ -384,7 +384,8 @@ function apply(draft: Draft, zone: ZoneDraft, one: Solved): void {
   let rate = 0;
   const carried = Math.min(demand, cap);
   if (supply >= demand) {
-    share = demand > 0 ? carried / demand : 1;
+    // With nothing to give and nothing stored, a machine at rest waits too, and says so.
+    share = demand > 0 ? carried / demand : supply > 0 || held > 0 ? 1 : 0;
     rate = held < capacity ? Math.max(0, Math.min(supply, cap) - carried) : 0;
   } else if (held > 0) {
     share = demand > 0 ? carried / demand : 1;
