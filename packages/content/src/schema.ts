@@ -278,6 +278,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
     range: z.number().positive(),
     /** The block a seed grows in a socket's gap: a leaf pad that stays (row 7b). */
     pad: BlockIdSchema,
+    /** The sprite of what it throws, drawing only; the round seed when left out (issue #245). */
+    shot: z.string().optional(),
   }),
   /**
    * Used up when placed: its structure goes up at once, into empty cells only,
@@ -2249,6 +2251,8 @@ export const AttackDefSchema = z.strictObject({
   radius: z.number().positive().optional(),
   /** A status it leaves on what it hits, or a shove. */
   effect: z.union([StatusIdSchema, z.enum(["knockback", "pull"])]).optional(),
+  /** What a summon shoots, drawing only: a sprite that flies to each hit (issue #242). */
+  shot: z.string().optional(),
 });
 export type AttackDef = z.infer<typeof AttackDefSchema>;
 

@@ -6,6 +6,11 @@ All notable changes to Azalea are recorded here, one section per release.
 
 - The view turns: see the island from any of its four sides with Comma and Period, RB on a pad, the Turn button on touch or the View section of the world menu, which also says where north is. The turn is kept on your device, and the minimap stays north up.
 
+## Unreleased
+
+- The Seed Sling throws a round, spinning seed, and seeds, flames and bolts now fly behind walls, roofs and leaves instead of over them.
+- The Sprout Staff's turret flower shoots a puff of pollen at what it hits and bobs as it fires.
+
 ## v0.5 Gale
 
 - Gale can be finished alone, and one player was scripted from the second petal to the third: a sieve line on a windmill, a piston, the sky-boat to the Ancient Ruins (explored whole, Fennick freed), Dune Atoll and Frost Spire (Tansy freed), home sailed through three skies, and the Gale Roost to the Squall Matron with Assist off. A weapon or an accessory you wear now counts as held for the Almanac, so "A wind in hand" completes with the blade already equipped (it used to wait until you took it off).

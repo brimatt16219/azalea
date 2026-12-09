@@ -6,7 +6,7 @@ import {
   barFill,
   lastingLook,
   orbitSpots,
-  summonPulse,
+  turretRecoil,
   weaponPose,
   burstScale,
   calmSpots,
@@ -174,9 +174,12 @@ describe("weapons in hand and what stays (issues #170 and #181)", () => {
     expect(orbitSpots(4, 16, 300, true)).toEqual(spots);
   });
 
-  test("a summoned flower squashes when it fires", () => {
-    expect(summonPulse(10, 500)).toBeLessThan(1);
-    expect(summonPulse(300, 500)).toBe(1);
-    expect(summonPulse(10, 500, true)).toBe(1);
+  test("a summoned flower opens up as it shoots, sinks back, then settles (issue #242)", () => {
+    expect(turretRecoil(10)).toBeGreaterThan(1);
+    expect(turretRecoil(120)).toBeLessThan(1);
+    expect(turretRecoil(400)).toBe(1);
+    // Never shot yet, and still for less motion.
+    expect(turretRecoil(-5)).toBe(1);
+    expect(turretRecoil(10, true)).toBe(1);
   });
 });

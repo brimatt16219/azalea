@@ -355,8 +355,19 @@ function emitHit(
   at: { x: number; y: number },
   crit = false,
   heal = false,
+  from?: { x: number; y: number },
 ): void {
-  draft.out.push({ type: "hit", zoneId: zone.id, target, amount, crit, heal, x: at.x, y: at.y });
+  draft.out.push({
+    type: "hit",
+    zoneId: zone.id,
+    target,
+    amount,
+    crit,
+    heal,
+    x: at.x,
+    y: at.y,
+    ...(from ? { from: { x: from.x, y: from.y } } : {}),
+  });
 }
 
 function withStatus(statuses: readonly HeldStatus[], held: HeldStatus): HeldStatus[] {
@@ -371,7 +382,7 @@ function hitCreature(
   target: Creature,
   numbers: AttackNumbers,
   attack: AttackDef,
-  options: { fromAbove?: boolean } = {},
+  options: { fromAbove?: boolean; source?: { x: number; y: number } } = {},
 ): void {
   const found = creatureById(zone, target.id);
   const def = found ? draft.lookups.creature(found.def) : undefined;
@@ -399,7 +410,16 @@ function hitCreature(
   };
   next = applyEffect(draft, zone, next, attack.effect, by);
   updateCreature(zone, next);
-  emitHit(draft, zone, { kind: "creature", id: found.id }, amount, next, crit);
+  emitHit(
+    draft,
+    zone,
+    { kind: "creature", id: found.id },
+    amount,
+    next,
+    crit,
+    false,
+    options.source,
+  );
 }
 
 /** The cells under a creature's footprint, on the layer its feet stand on. */
@@ -950,7 +970,9 @@ function lastingTick(draft: Draft, zone: ZoneDraft): void {
       .sort((a, b) => dist(one.x, one.y, a.x, a.y) - dist(one.x, one.y, b.x, b.y) || a.id - b.id);
     // A summon picks one creature at a time; a zone and an orbit touch everything in them.
     for (const target of one.pattern === "summon" ? inside.slice(0, 1) : inside) {
-      hitCreature(draft, zone, owner, target, numbers, attack);
+      // A summon shoots from where it stands, and says so (issue #242).
+      const source = one.pattern === "summon" ? { x: one.x, y: one.y } : undefined;
+      hitCreature(draft, zone, owner, target, numbers, attack, source ? { source } : {});
     }
   }
 }

@@ -1746,6 +1746,8 @@ export type GameEvent =
       readonly heal: boolean;
       readonly x: number;
       readonly y: number;
+      /** Where what hit stands, for a summon that shoots (issue #242). */
+      readonly from?: { readonly x: number; readonly y: number };
     }
   /** A creature winds up an attack: it lands at `landsAtTick` (6.8). */
   | {
