@@ -98,6 +98,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   no_sails: "refuse.noSails",
   pin_limit: "refuse.pinLimit",
   wrong_tier: "refuse.wrongTier",
+  card_full: "refuse.cardFull",
+  wrong_card: "refuse.wrongCard",
   left: "error.generic",
   lost: "error.offline",
 };

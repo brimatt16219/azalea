@@ -207,6 +207,10 @@ export interface TileEntityState {
    * at that speed, a generator is 1 while it gives. Found again on every change.
    */
   readonly spark?: { readonly share: number };
+  /** Upgrade cards in a machine (v0.6, 6.3), a slot each. */
+  readonly cards?: readonly (ItemStack | null)[];
+  /** A machine's sides, north, east, south and west (call 21); left out, the default from its facing. */
+  readonly sides?: readonly ("in" | "out" | "both" | "off")[];
   /** A wire connector: the connectors its wires run to (6.2), at most four. */
   readonly wires?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
   /** A contraption base: its glue and its move (v0.5, 6.3). */
@@ -347,6 +351,8 @@ function freshState(def: TileEntityDef): TileEntityState {
       };
     } else if (component.kind === "tank") {
       state = { ...state, tank: { fluid: null, mb: 0 } };
+    } else if (component.kind === "cardSlots") {
+      state = { ...state, cards: empty(component.slots) };
     } else if (component.kind === "generator") {
       state = { ...state, generator: { nextAtTick: null } };
     } else if (component.kind === "helperSlot") {

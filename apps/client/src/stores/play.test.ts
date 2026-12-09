@@ -611,6 +611,8 @@ describe("the recipe lookup (11.1)", () => {
     expect(waysToGet("item.gravel").filter((way) => way.kind !== "reward")).toEqual([
       // The auto-hammer of v0.5 (5.2).
       { kind: "recipe", recipe: recipe("recipe.hammer_cobblestone") },
+      // The pulverizer of v0.6 (5.3).
+      { kind: "recipe", recipe: recipe("recipe.pulverize_cobblestone") },
       { kind: "drop", from: "block.cobblestone", sure: true, tool: "hammer" },
     ]);
     // A spring makes stone by itself, and a bucket is filled from a tank.
@@ -626,7 +628,7 @@ describe("the recipe lookup (11.1)", () => {
       waysToGet("item.cobblestone_x1").map((way) =>
         way.kind === "recipe" ? way.recipe.id : way.kind,
       ),
-    ).toEqual(["recipe.compress_cobblestone_x1"]);
+    ).toEqual(["recipe.compress_cobblestone_x1", "recipe.compressor_cobblestone_x1"]);
     // A chest gives itself back when it is broken, which is no way to come by one.
     expect(kinds("item.wood_chest")).toEqual(["recipe"]);
   });
@@ -641,6 +643,9 @@ describe("the recipe lookup (11.1)", () => {
       { kind: "recipe", recipe: recipe("recipe.stone_spring") },
       { kind: "pours", entity: "te.rain_barrel" },
       { kind: "pours", entity: "te.trough" },
+      // The washer and the mixer of v0.6 (5.3).
+      { kind: "pours", entity: "te.washer" },
+      { kind: "pours", entity: "te.mixer" },
     ]);
     expect(tagName("fuel")).toBe("something to burn");
     // A recipe that hands a bucket back empty is listed like any other, and made from full buckets.

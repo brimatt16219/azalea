@@ -2,6 +2,7 @@ import type { ComponentDef } from "@azalea/content";
 import { SIM_TICK_RATE } from "../context";
 import { cellKey } from "../world/grid";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
+import { cardSpark } from "./cards";
 import type { Draft, ZoneDraft } from "./draft";
 import { hourNow, inHours } from "./fields";
 import { addStack, takeFromSlot } from "./inventory";
@@ -239,7 +240,8 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
       cap = Math.min(cap, draft.balance.spark.tierCap[node.tier - 1] ?? Infinity);
     }
     if (node.role === "consumer" && entity.state.processor?.recipe != null) {
-      demand += node.rate ?? 0;
+      // Speed cards ask more, efficiency cards less (v0.6, 6.3).
+      demand += (node.rate ?? 0) * cardSpark(draft, entity);
     }
     if (node.role === "storage") stores.push({ entity, capacity: node.capacity ?? 0 });
     if (node.drive === "fuel") stirlings.push(entity);

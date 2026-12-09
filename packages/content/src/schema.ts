@@ -682,6 +682,23 @@ export const ItemDefSchema = z.strictObject({
   /** Uses before the item turns into `emptyItem` (a filled bucket). Stored on the stack. */
   charges: z.strictObject({ max: count, emptyItem: ItemIdSchema }).optional(),
   use: ItemUseSchema.optional(),
+  /** An upgrade card (v0.6, call 20 and 45): what it does, and what it goes in. */
+  card: z
+    .strictObject({
+      kind: z.enum([
+        "speed",
+        "efficiency",
+        "capacity",
+        "magnet",
+        "restock",
+        "feeding",
+        "compacting",
+        "sorting",
+        "filter",
+      ]),
+      fits: z.array(z.enum(["machine", "chest", "backpack"])).min(1),
+    })
+    .optional(),
   /**
    * The fluid a filled bucket carries. Each charge pours `balance.fluids.chargeMb`
    * into a tank that accepts it, and the last one leaves `charges.emptyItem`.
@@ -928,6 +945,13 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
     needsHeat: count.optional(),
     /** Works only with a water block on one of its four sides (a fan, D-154). */
     needsWater: z.literal(true).optional(),
+    /** Works this many times as fast as its recipes say (the electric sieve, v0.6). */
+    speed: z.number().positive().optional(),
+    /**
+     * Each of its four sides is set to take, give, both or neither for a funnel
+     * or duct (v0.6, call 21), from the way it was placed.
+     */
+    sides: z.literal(true).optional(),
   }),
   /** Holds one fluid at a time, in millibuckets. */
   z.strictObject({
@@ -1065,6 +1089,15 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("zipline") }),
   /** Tells the weather ahead (5.2): standing anywhere, it rolls the forecast. */
   z.strictObject({ kind: z.literal("weatherVane") }),
+  /**
+   * Upgrade card slots (v0.6, call 20 and 45): cards of a kind that fits
+   * `fits` go in through the piece's screen, up to `slots` of every kind together.
+   */
+  z.strictObject({
+    kind: z.literal("cardSlots"),
+    slots: z.number().int().min(1).max(4),
+    fits: z.enum(["machine", "chest"]),
+  }),
   /** Sets the home island's heading on the chart (5.11). */
   z.strictObject({ kind: z.literal("helm") }),
   /** A mast: the sails joined to it count toward the home island's sail area (5.11). */

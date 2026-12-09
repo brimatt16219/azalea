@@ -48,3 +48,49 @@ describe("wires (test 265)", () => {
     expect(a.send("wire", { from: at(1), to: at(5) })).toBe("wrong_tier");
   });
 });
+
+describe("cards and sides (tests 270, 271)", () => {
+  test("a card goes in by the machine move, sides are set by message, and both are synced and saved", async () => {
+    const rig = await Rig.of([LAWN], [{ def: "te.pulverizer", at: [2, 2, Z] }], {
+      a: { at: [2.5, 3.5], items: stacks("item.speed_card", 2) },
+    });
+    const a = await rig.join("a");
+    expect(
+      a.send("machineMove", {
+        ...at(2),
+        from: { c: "inv", slot: 0 },
+        to: { c: "cards", slot: -1 },
+        count: 1,
+      }),
+    ).toBeUndefined();
+    expect(a.send("sides", { ...at(2), sides: ["off", "out", "in", "both"] })).toBeUndefined();
+    rig.run(1);
+    const machine = rig.entity(2, 2, Z);
+    expect(machine?.state.cards?.[0]).toEqual({ item: "item.speed_card", count: 1 });
+    expect(machine && publicEntity(machine).state.sides).toEqual(["off", "out", "in", "both"]);
+    expect(machine && publicEntity(machine).state.cards?.[0]?.item).toBe("item.speed_card");
+
+    await rig.restart();
+    expect(rig.entity(2, 2, Z)?.state.sides).toEqual(["off", "out", "in", "both"]);
+    expect(rig.entity(2, 2, Z)?.state.cards?.[0]?.count).toBe(1);
+    const again = await rig.join("a");
+    expect(
+      again.send("machineMove", {
+        ...at(2),
+        from: { c: "inv", slot: 0 },
+        to: { c: "cards", slot: -1 },
+        count: 1,
+      }),
+    ).toBeUndefined();
+    expect(
+      again.send("machineMove", {
+        ...at(2),
+        from: { c: "cards", slot: 0 },
+        to: { c: "inv", slot: -1 },
+        count: 2,
+      }),
+    ).toBeUndefined();
+    rig.run(1);
+    expect(rig.entity(2, 2, Z)?.state.cards?.[0] ?? null).toBeNull();
+  });
+});

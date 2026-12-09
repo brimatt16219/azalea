@@ -6,6 +6,7 @@ import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { sells } from "./economy";
 import { addStack, type Slots } from "./inventory";
+import { sideAllows } from "./cards";
 import { machineAt, machineTakes, startMachine } from "./machines";
 import { addXp, statOf } from "./skills";
 import { isDynamo, solveSparkAround } from "./spark";
@@ -593,10 +594,21 @@ function chestAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
   return entity;
 }
 
-/** What a funnel puts into the chest or machine in front of it: what did not fit comes back. */
-function insertInto(draft: Draft, zone: ZoneDraft, cell: Cell, stack: ItemStack): ItemStack | null {
+/**
+ * What a funnel puts into the chest or machine in front of it, through the
+ * machine's `side` it touches: what did not fit comes back.
+ */
+function insertInto(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+  stack: ItemStack,
+  side: Facing,
+): ItemStack | null {
   const machine = machineAt(zone, cell);
   if (machine) {
+    // A side set to give or to nothing takes nothing in (v0.6, call 21).
+    if (!sideAllows(machine.entity, machine.def, side, "in")) return stack;
     if (!machineTakes(draft, machine, stack.item)) return stack;
     const added = addStack(machine.state.in, stack, draft.lookups.item);
     if (added.left === stack.count) return stack;
@@ -655,7 +667,8 @@ function passOn(draft: Draft, zone: ZoneDraft, cell: Cell, stack: ItemStack): It
     return stack;
   }
   if (hasComponent(zone, entity, "funnel") && !funnelTakesOut(zone, entity)) {
-    return insertInto(draft, zone, ahead(cell, facingOf(entity)), stack);
+    const facing = facingOf(entity);
+    return insertInto(draft, zone, ahead(cell, facing), stack, BACK[facing]);
   }
   return stack;
 }
@@ -677,10 +690,15 @@ export function beltStep(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   zone.schedule({ atTick: zone.after(wait), key: beltKey(cell), kind: "belt", ...cell });
 }
 
-/** The first stack a funnel can take from behind it: a machine's output, or a chest's slots. */
-function takeFrom(draft: Draft, zone: ZoneDraft, cell: Cell): ItemStack | undefined {
+/**
+ * The first stack a funnel can take from behind it, through the machine's
+ * `side` it touches: a machine's output, or a chest's slots.
+ */
+function takeFrom(draft: Draft, zone: ZoneDraft, cell: Cell, side: Facing): ItemStack | undefined {
   const machine = machineAt(zone, cell);
   if (machine) {
+    // Output leaves only by an `out` or `both` side (v0.6, call 21).
+    if (!sideAllows(machine.entity, machine.def, side, "out")) return undefined;
     const index = machine.state.out.findIndex((stack) => stack !== null);
     const stack = machine.state.out[index];
     if (!stack) return undefined;
@@ -730,7 +748,7 @@ export function funnelStep(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const belt = beltWithRoom(draft, zone, ahead(cell, facing));
   let moved = false;
   if (belt) {
-    const stack = takeFrom(draft, zone, ahead(cell, BACK[facing]));
+    const stack = takeFrom(draft, zone, ahead(cell, BACK[facing]), facing);
     if (stack) {
       onto(draft, zone, zone.entity(belt.x, belt.y, belt.z) ?? belt, stack);
       moved = true;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
 import { sparkItems } from "./defs/spark";
+import { sparkMachineItems } from "./defs/sparkMachines";
 import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
@@ -69,6 +70,7 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...worksItems,
     // Spark waits for the third (v0.6).
     ...sparkItems,
+    ...sparkMachineItems,
     ...skyItems,
     // Sailing waits for the second Blooming too (v0.5, 5.11).
     ...sailingItems,
@@ -475,9 +477,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
     checkReachability({ ...content, ...over });
 
   test("there are two fluids, and they are measured in charges of a bucket", () => {
-    // The molten metals of v0.3 are the Foundry's.
+    // The molten metals of v0.3 are the Foundry's, and brine is the chemical bath's (v0.6).
     const plain = fluids.filter((fluid) => !("molten" in fluid));
-    expect(plain.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma"]);
+    expect(plain.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma", "fluid.brine"]);
     expect(balance.fluids.bucketMb).toBe(4 * balance.fluids.chargeMb);
     expect(recipe("recipe.clay")?.fluidIn).toEqual({ fluid: "fluid.water", mb: 250 });
     expect(recipe("recipe.magma")?.fluidOut).toEqual({ fluid: "fluid.magma", mb: 250 });

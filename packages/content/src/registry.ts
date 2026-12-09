@@ -11,7 +11,7 @@ import { cookRecipes } from "./defs/kitchen";
 import { plotFeatures } from "./defs/plots";
 import { podOutcomes } from "./defs/pods";
 import { quests } from "./defs/quests";
-import { recipes } from "./defs/recipes";
+import { recipes as recipeDefs } from "./defs/recipes";
 import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { blooms, villagers } from "./defs/villagers";
@@ -71,6 +71,12 @@ import type {
 import { en } from "./strings/en";
 
 /**
+ * Every recipe, as the shape they share: with some 700 of them, their literal
+ * types are too many for TypeScript to read a field that only some carry.
+ */
+export const recipes: readonly RecipeDef[] = recipeDefs;
+
+/**
  * Every shipped definition, by family. Add definitions with the defineX
  * helpers in `defs/` so the id unions below pick them up.
  */
@@ -89,7 +95,6 @@ export {
   plotFeatures,
   podOutcomes,
   quests,
-  recipes,
   seasons,
   skills,
   species,
@@ -122,7 +127,7 @@ export {
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
 blocks satisfies readonly BlockDef[];
 items satisfies readonly ItemDef[];
-recipes satisfies readonly RecipeDef[];
+recipeDefs satisfies readonly RecipeDef[];
 tileEntities satisfies readonly TileEntityDef[];
 species satisfies readonly SpeciesDef[];
 structures satisfies readonly StructureDef[];
@@ -166,7 +171,7 @@ eddies satisfies readonly EddyDef[];
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
 export type ItemId = (typeof items)[number]["id"];
-export type RecipeId = (typeof recipes)[number]["id"];
+export type RecipeId = (typeof recipeDefs)[number]["id"];
 export type TileEntityId = (typeof tileEntities)[number]["id"];
 export type SpeciesId = (typeof species)[number]["id"];
 export type StructureId = (typeof structures)[number]["id"];

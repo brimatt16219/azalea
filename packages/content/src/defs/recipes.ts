@@ -17,6 +17,7 @@ import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
+import { sparkMachineRecipes } from "./sparkMachines";
 import { sailingRecipes } from "./sailing";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
@@ -431,6 +432,8 @@ export const recipes = [
   ]),
   sieving("recipe.sieve_sand_iron", "item.sand", "item.iron_mesh", [
     roll("pebble", 0.3),
+    // Salt (v0.6, 5.3), for brine.
+    roll("salt", balance.sieve.salt),
     ...SAND_SEEDS,
     roll("bluebell_seeds", 0.075),
     roll("dew_bug", 0.075),
@@ -468,6 +471,7 @@ export const recipes = [
   ]),
   sieving("recipe.sieve_sand_skysilver", "item.sand", "item.skysilver_mesh", [
     roll("pebble", 0.3),
+    roll("salt", balance.sieve.salt * 1.5),
     ...SAND_SEEDS,
     roll("bluebell_seeds", 0.09),
     roll("dew_bug", 0.09),
@@ -849,6 +853,7 @@ export const recipes = [
   ...festivalRecipes,
   ...torqueRecipes,
   ...sparkRecipes,
+  ...sparkMachineRecipes,
   ...sailingRecipes,
   ...worksRecipes,
   ...skyRecipes,

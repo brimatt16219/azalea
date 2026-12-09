@@ -21,6 +21,7 @@ import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
+import { sparkMachineTileEntities } from "./sparkMachines";
 import { sailingTileEntities } from "./sailing";
 import { islandCropEntities, islandCropItems } from "./islandCrops";
 import type { LootTable } from "../schema";
@@ -564,6 +565,7 @@ export const tileEntities = [
   ...ranchTileEntities,
   ...torqueTileEntities,
   ...sparkTileEntities,
+  ...sparkMachineTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
   ...worksTileEntities,
