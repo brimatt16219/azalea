@@ -1369,11 +1369,27 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
       },
     });
     expect(state().inDungeon).toBe(true);
-    state().showBoss({ def: "creature.great_puffbun", health: 200 });
+    state().showBoss({ id: "c1", def: "creature.great_puffbun", health: 200 });
     const shown = state().boss;
-    state().showBoss({ def: "creature.great_puffbun", health: 200 });
+    state().showBoss({ id: "c1", def: "creature.great_puffbun", health: 200 });
     // The same numbers again change nothing, so the HUD does not redraw each patch.
     expect(state().boss).toBe(shown);
+    // A shield cut further is news for the bar (the Overseer's pylons, D-224).
+    state().showBoss({
+      id: "c2",
+      def: "creature.overseer",
+      health: 255,
+      shield: { cut: 0, down: 2 },
+    });
+    const shielded = state().boss;
+    state().showBoss({
+      id: "c2",
+      def: "creature.overseer",
+      health: 255,
+      shield: { cut: 1, down: 2 },
+    });
+    expect(state().boss).not.toBe(shielded);
+    expect(state().boss?.shield?.cut).toBe(1);
     state().showBoss(null);
     expect(state().boss).toBeNull();
   });

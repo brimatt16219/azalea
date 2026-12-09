@@ -29,6 +29,8 @@ const TICK_MS = 1000 / SIM_TICK_RATE;
 const OVERLAY = 1e6 - 3;
 const BAR_W = 12;
 const SHADOW = "ui.shadow.m";
+/** The bubble round a shielded boss: the shield weapon's own ring. */
+const GUARD = "fx.shield_ring";
 const NUMBER_FONT = '"Pixelify Sans Variable", monospace';
 
 interface CreatureView {
@@ -72,6 +74,9 @@ export class CreatureLayer {
   private calm = new Map<string, Phaser.GameObjects.Image>();
   /** Rings around everyone who is down, so a friend can find them (6.8). */
   private downRings: Phaser.GameObjects.Graphics | null = null;
+  /** The creature whose shield is up (the Overseer while its pylons hold, D-224), and its bubble. */
+  private guarded: string | null = null;
+  private guard: Phaser.GameObjects.Image | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -242,7 +247,13 @@ export class CreatureLayer {
     }
   }
 
+  /** Shows a bubble round a creature whose shield is up, or none. */
+  shield(id: string | null): void {
+    this.guarded = id;
+  }
+
   draw(nowMs: number, timeMs: number): void {
+    this.drawGuard(nowMs);
     for (const view of this.views.values()) {
       const at = view.track.at(nowMs);
       const { px, py } = worldToPixel(at.x, at.y, at.h);
@@ -345,7 +356,31 @@ export class CreatureLayer {
     return null;
   }
 
+  private drawGuard(nowMs: number): void {
+    const view = this.guarded ? this.views.get(this.guarded) : undefined;
+    const hidden = view ? CREATURE_ACTIONS[view.latest.action] === "hidden" : true;
+    if (!view || hidden || !this.scene.textures.get(this.atlas).has(GUARD)) {
+      this.guard?.setVisible(false);
+      return;
+    }
+    this.guard ??= this.scene.add.image(0, 0, this.atlas, GUARD).setOrigin(0.5, 0.5);
+    const at = view.track.at(nowMs);
+    const { px, py } = worldToPixel(at.x, at.y, at.h);
+    const height = view.image.visible ? view.image.displayHeight : TILE;
+    const size = Math.max(view.image.displayWidth, height) + 8;
+    // A slow pulse, held still when less motion is asked for.
+    const pulse = swayAllowed() ? 0.55 + 0.2 * Math.sin(nowMs / 300) : 0.65;
+    this.guard
+      .setVisible(true)
+      .setPosition(Math.round(px), Math.round(py - height / 2))
+      .setScale(size / this.guard.width)
+      .setAlpha(pulse)
+      .setDepth(entityDepth(at.y, at.h) + 0.01);
+  }
+
   destroy(): void {
+    this.guard?.destroy();
+    this.guard = null;
     for (const view of this.views.values()) this.forget(view);
     this.views.clear();
     for (const ring of this.rings) ring.graphics.destroy();
@@ -357,4 +392,11 @@ export class CreatureLayer {
     this.downRings?.destroy();
     this.downRings = null;
   }
+}
+
+/** Whether things may move for show: not for anyone who asked their system for less motion. */
+function swayAllowed(): boolean {
+  return (
+    typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

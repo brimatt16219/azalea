@@ -24,7 +24,7 @@ import {
 } from "@azalea/sim";
 import Phaser from "phaser";
 import { encodeShot } from "../bugReports/screenshot";
-import { gameBus, type GameEvents, type Head } from "../bus";
+import { gameBus, type BossView, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
 import {
@@ -141,6 +141,8 @@ import {
 import { pieceFrame, subFrame } from "./edges";
 import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
+import { buildCells } from "./buildCells";
+import { patternGhost } from "./patternGhost";
 import { captiveSpots } from "./captives";
 import { buriedSpots, digCell } from "./treasure";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
@@ -154,7 +156,15 @@ import {
   type PhotoFrame,
 } from "./photo";
 import { RISE, riseAt } from "./rising";
-import { cellToView, pointToView, turnBy, turnValue, valueToWorld, type Turn } from "./view";
+import {
+  cellToView,
+  pointToView,
+  pointToWorld,
+  turnBy,
+  turnValue,
+  valueToWorld,
+  type Turn,
+} from "./view";
 import { predictionToView, viewLink } from "./viewLink";
 import { onViewTurn, setViewTurn, viewTurn } from "../settings";
 import { VoyageLayer } from "./voyage";
@@ -373,6 +383,10 @@ interface EffectView {
 }
 
 const HOLD_MS = 4000;
+/** How far from a shielded boss its pieces are counted, in tiles (the Overseer's pylons). */
+const SHIELD_TILES = 16;
+/** How near a multiblock's controller its missing cells show, in tiles (D-223). */
+const PATTERN_TILES = 10;
 /** How far in front of a fighter a swing is drawn, in world pixels. */
 const SWING_REACH_PX = 10;
 const BOLT = "fx.bolt";
@@ -592,6 +606,12 @@ export class WorldScene extends Phaser.Scene {
   /** The ghosts last drawn, and the marks of the cells they still need. */
   private ghostsDrawn: unknown = null;
   private ghostMarks: Phaser.GameObjects.Image[] = [];
+  /** The cells of a dungeon we may build in (D-224), marked while something placeable is held. */
+  private buildCellMarks: Phaser.GameObjects.Image[] = [];
+  private buildCellsDrawn: string | null = null;
+  /** A multiblock's missing cells beside its controller, near us (D-223), and what they were drawn for. */
+  private patternGhostMarks: Phaser.GameObjects.Image[] = [];
+  private patternGhostsDrawn: string | null = null;
   /** The connector a wire is being strung from (v0.6, 6.2). */
   private wireFrom: { x: number; y: number; z: number } | null = null;
   /** Whether the network overlay is on (11.1). */
@@ -1073,6 +1093,8 @@ export class WorldScene extends Phaser.Scene {
     switch (change.kind) {
       case "chunk":
         this.rebuildChunk(change.cx, change.cy);
+        this.buildCellsDrawn = null;
+        this.patternGhostsDrawn = null;
         this.prediction?.settle(this.link.mirror.view);
         return;
       case "plotRaised":
@@ -1087,6 +1109,7 @@ export class WorldScene extends Phaser.Scene {
         }
         // The host re-seats a body when the ground under it changes. So do we.
         this.prediction?.settle(this.link.mirror.view);
+        this.patternGhostsDrawn = null;
         return;
       case "reject":
         // Whatever we were breaking, the host is not having it.
@@ -1105,6 +1128,7 @@ export class WorldScene extends Phaser.Scene {
         }
         this.syncBeams();
         this.wireList = null;
+        this.patternGhostsDrawn = null;
         return;
       case "flags":
         // A trapped villager freed goes home.
@@ -1136,6 +1160,7 @@ export class WorldScene extends Phaser.Scene {
           calmSpots(this.link.mirror.dungeon).map((spot) => this.pointInView(spot)),
         );
         this.syncBeams();
+        this.buildCellsDrawn = null;
         return;
       case "fight": {
         this.fightEffect(change.message);
@@ -1426,8 +1451,9 @@ export class WorldScene extends Phaser.Scene {
     this.syncVillagers(snapshot.villagers, now);
     this.creatures?.sync(snapshot.creatures, now);
     this.critters?.sync(crittersOf(snapshot.animals ?? [], snapshot.players), now);
-    const boss = this.creatures?.boss();
-    this.emit("world:boss", { boss: boss ? { def: boss.def, health: boss.health } : null });
+    const boss = this.bossView();
+    this.emit("world:boss", { boss });
+    this.creatures?.shield(boss?.shield && boss.shield.cut < boss.shield.down ? boss.id : null);
 
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
     for (const [id, view] of this.drops) {
@@ -1815,6 +1841,25 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
+  /**
+   * The boss of the fight, with how many of the pieces that shield it are cut
+   * (the Overseer's pylons, D-224), counted from their looks near it.
+   */
+  private bossView(): BossView | null {
+    const boss = this.creatures?.boss();
+    if (!boss) return null;
+    const shield = lookups.creature(boss.def)?.shield;
+    if (!shield) return { id: boss.id, def: boss.def, health: boss.health };
+    let cut = 0;
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      const def = lookups.tileEntityDef(entity.def);
+      const role = def?.components.find((one) => one.kind === "fixture")?.role;
+      if (role !== shield.role || entity.state.fixture?.look !== "off") continue;
+      if (Math.hypot(entity.x + 0.5 - boss.x, entity.y + 0.5 - boss.y) <= SHIELD_TILES) cut++;
+    }
+    return { id: boss.id, def: boss.def, health: boss.health, shield: { cut, down: shield.down } };
+  }
+
   private slung(shot: SlingShot): void {
     // A sling may name its own shot in content (issue #245): read from what the shooter holds.
     const holder =
@@ -1823,19 +1868,33 @@ export class WorldScene extends Phaser.Scene {
         : [...this.others.values()].find((one) => one.latest.profileId === shot.profileId)?.latest;
     const use = holder?.held ? lookups.item(holder.held)?.use : undefined;
     const own = use?.kind === "sling" ? use.shot : undefined;
+    // The Charge Glove throws a spark (D-224), and what it powers flashes.
+    const charge = use?.kind === "sling" && use.charge === true;
     const sprite =
       shot.tool === "lantern"
         ? GLINT
         : own && this.textures.get(ATLAS).has(firstFrame(own))
           ? own
-          : SEED_SPRITE;
+          : charge
+            ? BOLT
+            : SEED_SPRITE;
+    const sparked =
+      shot.hit === "powered" ||
+      shot.hit === "pylon" ||
+      shot.hit === "stunned" ||
+      shot.hit === "machine";
+    // Our own glove at home lends a machine Spark for a little while (D-224): say so.
+    if (shot.hit === "machine" && shot.profileId === this.self?.latest.profileId) {
+      this.emit("world:toast", { key: "ui.glove.machine", vars: {} });
+    }
     if (!this.textures.get(ATLAS).has(firstFrame(sprite))) return;
     const from = this.groundPoint(shot.x, shot.y);
     const to = this.groundPoint(shot.tx, shot.ty);
     const flightMs = (1000 * Math.hypot(shot.tx - shot.x, shot.ty - shot.y)) / SEED_SPEED;
     const image = this.add
       .image(from.px, from.py - TILE / 2, ATLAS, firstFrame(sprite))
-      .setDepth(from.depth);
+      .setDepth(from.depth)
+      .setRotation(charge ? Math.atan2(to.py - from.py, to.px - from.px) : 0);
     this.effects.push({
       image,
       sprite,
@@ -1848,7 +1907,8 @@ export class WorldScene extends Phaser.Scene {
         ty: to.py - TILE / 2,
         flightMs,
         over: { x: shot.x, y: shot.y, tx: shot.tx, ty: shot.ty },
-        spin: true,
+        spin: !charge,
+        ...(sparked ? { lands: "fx.shock", depth: to.depth } : {}),
       },
     });
   }
@@ -3752,6 +3812,8 @@ export class WorldScene extends Phaser.Scene {
 
     this.buildFrame(build, use);
     this.drawGhosts();
+    this.drawBuildCells();
+    this.drawPatternGhosts();
 
     // The words: only when they changed.
     const prompt = use && !use.reject ? use.prompt : null;
@@ -4116,6 +4178,70 @@ export class WorldScene extends Phaser.Scene {
     this.ghostsDrawn = ghosts;
     const cells = mirror.zoneId === HOME_ZONE ? ghosts.flatMap((ghost) => ghost.missing) : [];
     this.showMarks(this.ghostMarks, cells, "ui.build.mark@ghost", 1e6 - 3);
+  }
+
+  /**
+   * On an island with works (the Silent Foundry, D-224), the cells we may
+   * build in, marked on their floor while a block or a piece is in hand.
+   */
+  private drawBuildCells(): void {
+    const { mirror } = this.rawLink;
+    const held = mirror.inventory[mirror.selected]?.item;
+    const def = held ? lookups.item(held) : undefined;
+    const placeable = def?.places !== undefined;
+    const key = placeable && mirror.dungeon ? `${mirror.dungeon.zoneId}` : "";
+    if (key === this.buildCellsDrawn) return;
+    this.buildCellsDrawn = key;
+    const cells = key
+      ? buildCells(mirror.dungeon).map((cell) => {
+          let z = ZONE_LAYERS - 1;
+          while (z > 0 && !lookups.blockTable.defOf(blockAt(mirror.grid, cell.x, cell.y, z))?.solid)
+            z--;
+          const [x, y] = this.cellInView([cell.x, cell.y]);
+          return { x, y, z };
+        })
+      : [];
+    this.showMarks(this.buildCellMarks, cells, "ui.build.mark", 1e6 - 3);
+  }
+
+  /**
+   * A multiblock that does not stand yet shows the cells it still needs, in
+   * the turn that stands most nearly, while we are within `PATTERN_TILES` of
+   * its controller (D-223). Worked out in the world, then turned to the view.
+   */
+  private drawPatternGhosts(): void {
+    const self = this.self?.latest;
+    const { mirror } = this.rawLink;
+    const here = self ? `${Math.floor(self.x)},${Math.floor(self.y)}` : "";
+    if (here === this.patternGhostsDrawn) return;
+    this.patternGhostsDrawn = here;
+    const cells: Cell[] = [];
+    // Our own spot is in the view; the controllers are in the world.
+    const me = self ? pointToWorld(self.x, self.y, this.turn) : null;
+    for (const entity of me ? mirror.tileEntities.values() : []) {
+      if (entity.state.formed || entity.state.foundry?.formed) continue;
+      const def = lookups.tileEntityDef(entity.def);
+      const controller = def?.components.find((one) => one.kind === "multiblockController");
+      const pattern = controller ? lookups.pattern(controller.pattern) : undefined;
+      if (!pattern || !me) continue;
+      if (Math.hypot(entity.x + 0.5 - me[0], entity.y + 0.5 - me[1]) > PATTERN_TILES) continue;
+      const missing = patternGhost(pattern, entity, (x, y, z) => {
+        const block = lookups.blockTable.defOf(blockAt(mirror.grid, x, y, z));
+        const there = mirror.tileEntities.get(cellKey(x, y, z));
+        const thereDef = there ? lookups.tileEntityDef(there.def) : undefined;
+        return {
+          block: block?.id,
+          blockTags: block?.tags,
+          entity: there?.def,
+          entityTags: thereDef?.tags,
+        };
+      });
+      for (const cell of missing) {
+        const [x, y] = this.cellInView([cell.x, cell.y]);
+        cells.push({ x, y, z: cell.z });
+      }
+    }
+    this.showMarks(this.patternGhostMarks, cells, "ui.build.mark@ghost", 1e6 - 3);
   }
 
   /** The cell on layer `z` under the aim: a pointer anywhere, or what a stick or the front picks. */

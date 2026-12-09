@@ -263,6 +263,13 @@ function BossBar() {
       >
         <div className="h-full bg-warm-2" style={{ width: `${share}%` }} />
       </div>
+      {boss.shield && (
+        <span className="text-center text-sm">
+          {boss.shield.cut >= boss.shield.down
+            ? t("ui.boss.open")
+            : t("ui.boss.shielded", { cut: boss.shield.cut, down: boss.shield.down })}
+        </span>
+      )}
     </div>
   );
 }
