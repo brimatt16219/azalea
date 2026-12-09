@@ -315,6 +315,11 @@ export interface TileEntityState {
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
   /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
   readonly foundry?: FoundryState;
+  /**
+   * Any other multiblock's controller while its pattern stands (v0.6, 5.6):
+   * the turn it stands in. Absent while it does not.
+   */
+  readonly formed?: { readonly rotation: number };
   /** A Foundry faucet: whether it pours. */
   readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */

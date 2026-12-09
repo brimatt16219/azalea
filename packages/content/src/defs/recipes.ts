@@ -17,6 +17,7 @@ import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
+import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
 import { signalRecipes } from "./signals";
@@ -859,6 +860,7 @@ export const recipes = [
   ...festivalRecipes,
   ...torqueRecipes,
   ...sparkRecipes,
+  ...bigWorksRecipes,
   ...sparkMachineRecipes,
   ...logisticsRecipes,
   ...signalRecipes,

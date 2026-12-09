@@ -7056,6 +7056,12 @@
         "metal_2": "ink_2",
         "metal_3": "metal_2",
         "metal_4": "metal_3"
+      },
+      "heart": {
+        "metal_2": "petal_3",
+        "metal_3": "petal_4",
+        "metal_4": "petal_5",
+        "stone_1": "petal_2"
       }
     }
   },
@@ -7070,6 +7076,12 @@
       "steel": {
         "metal_2": "ink_2",
         "metal_3": "metal_2"
+      },
+      "heart": {
+        "ink_1": "petal_1",
+        "metal_2": "petal_3",
+        "metal_3": "petal_4",
+        "stone_1": "petal_2"
       }
     }
   },
@@ -8243,6 +8255,18 @@
         "warm_2": "water_2",
         "warm_3": "water_3",
         "warm_4": "water_4"
+      },
+      "turbine": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3"
+      },
+      "storm": {
+        "warm_1": "water_1",
+        "warm_2": "sky_1",
+        "warm_3": "sky_2",
+        "warm_4": "sky_3"
       }
     }
   },
@@ -8254,6 +8278,19 @@
         "warm_4": "water_4",
         "warm_5": "sky_4",
         "glow_2": "sky_3"
+      },
+      "turbine": {
+        "warm_2": "ink_2",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3",
+        "warm_5": "metal_4"
+      },
+      "storm": {
+        "warm_2": "sky_1",
+        "warm_3": "sky_2",
+        "warm_4": "sky_3",
+        "warm_5": "sky_4",
+        "glow_2": "petal_4"
       }
     }
   },
@@ -8422,6 +8459,64 @@
         "warm_3": "water_2",
         "warm_4": "water_3",
         "warm_5": "water_4"
+      }
+    }
+  },
+  "te.shaft.idle": {
+    "variants": {
+      "steel": {
+        "skin_1": "ink_1",
+        "skin_2": "ink_2",
+        "skin_3": "metal_2",
+        "skin_4": "metal_3"
+      }
+    }
+  },
+  "te.shaft.working": {
+    "variants": {
+      "steel": {
+        "skin_1": "ink_1",
+        "skin_2": "ink_2",
+        "skin_3": "metal_2",
+        "skin_4": "metal_3"
+      }
+    }
+  },
+  "te.stirling.idle": {
+    "variants": {
+      "firebox": {
+        "metal_1": "wood_1",
+        "metal_2": "soil_2",
+        "metal_3": "soil_3",
+        "metal_4": "soil_4"
+      }
+    }
+  },
+  "te.stirling.working": {
+    "variants": {
+      "firebox": {
+        "metal_1": "wood_1",
+        "metal_2": "soil_2",
+        "metal_3": "soil_3",
+        "metal_4": "soil_4"
+      }
+    }
+  },
+  "block.foundry_brick.top": {
+    "variants": {
+      "skysilver": {
+        "soil_2": "sky_1",
+        "soil_3": "sky_2",
+        "soil_4": "sky_3"
+      }
+    }
+  },
+  "block.foundry_brick.front": {
+    "variants": {
+      "skysilver": {
+        "soil_1": "water_1",
+        "soil_2": "sky_1",
+        "soil_3": "sky_2"
       }
     }
   },

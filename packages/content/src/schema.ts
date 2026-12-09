@@ -1061,7 +1061,9 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * joined to it (rate per sail, times wind and height), or water beside it.
      * Always on when absent.
      */
-    drive: z.enum(["crank", "sails", "water", "torque", "fuel", "sun"]).optional(),
+    drive: z
+      .enum(["crank", "sails", "water", "torque", "fuel", "sun", "steam", "storm"])
+      .optional(),
     /**
      * A Spark cable's or wire connector's tier (v0.6, call 13): the network's
      * throughput is capped by the lowest tier in it.

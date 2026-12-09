@@ -191,8 +191,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   }
   // Windmills turn with the new day's wind (6.1).
   solveAllTorque(draft, (node) => node.drive === "sails");
-  // Solar panels see the new day's weather (v0.6, 6.1).
-  solveAllSpark(draft, (node) => node.drive === "sun");
+  // Solar panels and the Storm Engine see the new day's weather (v0.6, 6.1, 5.6).
+  solveAllSpark(draft, (node) => node.drive === "sun" || node.drive === "storm");
   // Sprinklers, seasons and fruit, at 6:00 (v0.3, 6.4).
   fieldsMorning(draft);
   // The crates sell, and the dip starts again (6.9).

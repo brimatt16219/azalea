@@ -9,6 +9,7 @@ import {
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, chargesOf, takeFromSlot, withSlot, type Slots } from "./inventory";
 import { startMachine } from "./machines";
+import { solveSparkAround } from "./spark";
 import { conditionHolds } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -155,15 +156,28 @@ export function alloyed(draft: Draft, tank: readonly FluidAmount[]): FluidAmount
 
 // Forming
 
+/** How far a pattern's cells reach from its controller, in any direction and turn. */
+const reachMemo = new WeakMap<PatternDef, number>();
+function reachOf(pattern: PatternDef): number {
+  const known = reachMemo.get(pattern);
+  if (known !== undefined) return known;
+  const reach = Math.max(
+    ...pattern.cells.map((one) => Math.max(Math.abs(one.dx), Math.abs(one.dy), Math.abs(one.dz))),
+  );
+  reachMemo.set(pattern, reach);
+  return reach;
+}
+
 /** Looks again at every multiblock near a cell that changed in this step. */
 export function checkForming(draft: Draft): void {
-  const range = draft.balance.foundry.formRange;
   for (const zone of draft.touchedZones()) {
     if (zone.reshaped.length === 0) continue;
     const changed = zone.reshaped.splice(0);
     for (const entity of [...zone.tileEntities.values()]) {
       const controller = componentOf(zone.entityDef(entity), "multiblockController");
       if (!controller) continue;
+      const pattern = draft.lookups.pattern(controller.pattern);
+      const range = Math.max(draft.balance.foundry.formRange, pattern ? reachOf(pattern) : 0);
       const near = changed.some(
         (cell) =>
           Math.abs(cell.x - entity.x) <= range &&
@@ -177,8 +191,12 @@ export function checkForming(draft: Draft): void {
 
 function reform(draft: Draft, zone: ZoneDraft, entity: TileEntity, patternId: string): void {
   const pattern = draft.lookups.pattern(patternId);
+  if (!pattern) return;
   const foundry = foundryAt(zone, entity);
-  if (!pattern || !foundry) return;
+  if (!foundry) {
+    reformOther(draft, zone, entity, pattern);
+    return;
+  }
   const rotation = standingTurn(zone, pattern, entity);
   const formed = rotation !== null;
   const { state } = foundry;
@@ -204,6 +222,28 @@ function reform(draft: Draft, zone: ZoneDraft, entity: TileEntity, patternId: st
   if (formed !== state.formed) {
     draft.out.push({ type: "formed", zoneId: zone.id, x, y, z, formed });
   }
+}
+
+/**
+ * Any multiblock but the Foundry (v0.6, 5.6): its controller keeps the turn
+ * it stands in, and a Spark generator among them is solved again.
+ */
+function reformOther(draft: Draft, zone: ZoneDraft, entity: TileEntity, pattern: PatternDef): void {
+  const rotation = standingTurn(zone, pattern, entity);
+  const was = entity.state.formed;
+  if (rotation === (was?.rotation ?? null)) return;
+  const { formed: _old, ...rest } = entity.state;
+  void _old;
+  zone.putEntity({
+    ...entity,
+    state: rotation === null ? rest : { ...rest, formed: { rotation } },
+  });
+  const { x, y, z } = entity;
+  if (rotation !== null && !was) draft.count("formed", pattern.id);
+  if ((rotation !== null) !== (was !== undefined)) {
+    draft.out.push({ type: "formed", zoneId: zone.id, x, y, z, formed: rotation !== null });
+  }
+  solveSparkAround(draft, zone, [entity]);
 }
 
 /** The formed Foundry a ring cell (a drain or a faucet) belongs to. */

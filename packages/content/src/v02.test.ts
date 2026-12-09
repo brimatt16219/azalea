@@ -4,6 +4,7 @@ import { sparkItems } from "./defs/spark";
 import { sparkMachineItems } from "./defs/sparkMachines";
 import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
+import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
@@ -71,6 +72,7 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     // Spark waits for the third (v0.6).
     ...sparkItems,
     ...sparkMachineItems,
+    ...bigWorksItems,
     ...skyItems,
     // Sailing waits for the second Blooming too (v0.5, 5.11).
     ...sailingItems,

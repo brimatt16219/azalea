@@ -9,6 +9,7 @@ import { roostBlocks } from "./galeRoost";
 import { frostBlocks } from "./frostSpire";
 import { duneBlocks } from "./duneAtoll";
 import { hollowBlocks } from "./mushroomHollow";
+import { bigWorksBlocks } from "./bigWorks";
 import { foundryBlocks } from "./foundry";
 import { sparkMachineBlocks } from "./sparkMachines";
 import { worksBlocks } from "./works";
@@ -434,6 +435,7 @@ export const blocks = [
   ...compressed("sand", 0.6, "shovel"),
   ...compressed("dust", 0.5, "shovel"),
   ...foundryBlocks,
+  ...bigWorksBlocks,
   ...sparkMachineBlocks,
   ...dungeonBlocks,
   ...mosswoodBlocks,
