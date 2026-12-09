@@ -25,6 +25,7 @@ import { standsOnPole, stringWire } from "./spark";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
+import { swapBlock, turnPiece } from "./callingTools";
 import { useCapstone } from "./capstones";
 import { chooseCalling, devCallings, masonPlaced } from "./callings";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
@@ -770,6 +771,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return glue(draft, player, zone, cell);
     case "pull":
       return pull(draft, player, zone, cell);
+    case "turn":
+      return turnPiece(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       if (isValve(zone, here)) return toggleValve(draft, zone, cell);
@@ -1530,6 +1533,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return chooseCalling(draft, player, zone, action);
     case "capstone":
       return useCapstone(draft, player, action);
+    case "swap":
+      return swapBlock(draft, player, zone, action);
     case "petName":
       return namePet(draft, player, action.name);
     case "petOpen":

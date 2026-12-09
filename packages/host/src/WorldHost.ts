@@ -2484,6 +2484,12 @@ export class WorldHost {
         act({ type: "place", profileId, ...rest, facing }, seq);
         return;
       }
+      case "swap": {
+        const { seq, facing: turned, ...rest } = message.payload;
+        const facing = turned ?? BLOCK_FACING[this.metas.get(profileId)?.facing ?? "down"];
+        act({ type: "swap", profileId, ...rest, facing }, seq);
+        return;
+      }
       case "buildLine": {
         const { seq, facing: turned, ...rest } = message.payload;
         const meta = this.metas.get(profileId);

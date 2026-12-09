@@ -1482,6 +1482,8 @@ export const balance = {
     /** The Mason: one calling XP for this many blocks placed at home, up to `masonCap` a day. */
     masonBlocks: 4,
     masonCap: 400,
+    /** The trowel: a build stroke of up to this many cells is laid from afar (D-245). */
+    trowelCells: 32,
     /** Capstones (6.1, D-244). */
     capstone: {
       /** Overdrive: the machines of a network run this many times as fast, for `overdriveHours`. */

@@ -138,6 +138,44 @@ function setAnimal(draft: Draft, animal: Animal): void {
 }
 
 /**
+ * The Rancher's shepherd's bell (v0.7, 5.1, D-245): rung in a barn, every
+ * product waiting there comes into the bag, as a pick up each. What does not
+ * fit stays on its animal.
+ */
+export function ringBell(draft: Draft, player: Player, zone: ZoneDraft): Outcome {
+  const feet = {
+    x: Math.floor(player.body.x),
+    y: Math.floor(player.body.y),
+    z: Math.floor(player.body.h / 2),
+  };
+  const barn = barnAt(draft, zone, feet);
+  if (!barn) return "wrong_target";
+  const herd = animalsOf(draft, zone.id, barn.feeder)
+    .filter((one) => one.ready)
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (herd.length === 0) return "wrong_target";
+  let now = player;
+  let taken = 0;
+  for (const animal of herd) {
+    if (!animal.ready) continue;
+    const product = finerProduct(draft, now, animal.ready);
+    const added = addStacks(now.inventory, [product], draft.lookups.item);
+    if (added.left.length > 0) continue;
+    now = { ...now, inventory: added.slots };
+    draft.setPlayer(now);
+    draft.out.push({ type: "pickup", profileId: player.profileId, item: product.item, count: 1 });
+    draft.tally("animal_products");
+    husbandry(draft, now, draft.balance.skillXp.product);
+    now = draft.player(player.profileId) ?? now;
+    setAnimal(draft, { ...animal, ready: null });
+    taken++;
+  }
+  if (taken === 0) return "inventory_full";
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
+/**
  * The Rancher's fine products (v0.7, 5.1): a product picked up now and then
  * gains a star, up to three. The dice are rolled only for a character with the perk.
  */

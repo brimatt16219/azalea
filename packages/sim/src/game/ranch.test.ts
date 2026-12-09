@@ -261,6 +261,28 @@ describe("feeding, petting and products (5.9, acceptance 179)", () => {
   });
 });
 
+describe("the Rancher's bell (v0.7, 5.1, acceptance 302)", () => {
+  test("302: rung in a barn, it takes every product waiting there into the bag", () => {
+    const world = barn({ held: [basket("clucker", 2), { item: "item.shepherds_bell", count: 1 }] });
+    placeAt(world, 8, 2);
+    placeAt(world, 8, 3);
+    const ring = () => world.act("ada", { type: "useItem", slot: 1 });
+    expect(ring()).toBe("wrong_target");
+    const egg: ItemStack = { item: "item.egg", count: 1, inst: { stars: 1 } };
+    world.state = {
+      ...world.state,
+      animals: Object.fromEntries(animals(world).map((one) => [one.id, { ...one, ready: egg }])),
+    };
+    expect(ring()).toBeUndefined();
+    expect(world.has("ada", "item.egg")).toBe(2);
+    expect(animals(world).every((one) => one.ready === null)).toBe(true);
+    expect(world.state.counters["animal_products"]).toBe(2);
+    // Out on the lawn there is no barn to ring in.
+    world.patch("ada", { body: { ...world.player("ada").body, x: 2.5, y: 8.5 } });
+    expect(ring()).toBe("wrong_target");
+  });
+});
+
 describe("the animals job (6.7)", () => {
   test("chores: products into the chest, the feeder topped up, one animal petted", () => {
     const world = barn({ held: [basket("clucker", 2)] });

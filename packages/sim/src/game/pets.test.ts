@@ -125,6 +125,26 @@ describe("the pup, the kitten (5.9)", () => {
   });
 });
 
+describe("the Rancher's keen noses (v0.7, 5.1)", () => {
+  test("a kitten brings one more of what it found, with no roll of its own", () => {
+    const counts = [false, true].map((keen) => {
+      const world = lawn();
+      adopt(world, "pet.kitten");
+      if (keen) {
+        world.patch("ada", {
+          callings: { active: "calling.rancher", ranks: { "calling.rancher": { rank: 6, xp: 0 } } },
+        });
+      }
+      world.step({ type: "setClock", day: world.state.clock.day, tickOfDay: DAY - 1 });
+      world.tick(1);
+      const found = of(world, "petFound")[0];
+      return { item: found?.item, count: found?.count ?? 0 };
+    });
+    expect(counts[1]?.item).toBe(counts[0]?.item);
+    expect(counts[1]?.count).toBe((counts[0]?.count ?? 0) + 1);
+  });
+});
+
 describe("dungeons (5.9)", () => {
   test("a pet waits at the gangplank, the firefly comes along", () => {
     for (const [pet, along] of [

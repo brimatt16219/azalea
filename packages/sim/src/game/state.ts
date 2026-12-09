@@ -1239,7 +1239,9 @@ export type InteractVerb =
   /** Throws the grappling hook at a block and is pulled to it (5.8). */
   | "grapple"
   /** Digs up a buried chest with a shovel in hand (D-186). */
-  | "dig";
+  | "dig"
+  /** Turns a piece or a block a quarter with the Engineer's wrench (v0.7, 5.1). */
+  | "turn";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1296,6 +1298,13 @@ export type GameAction =
        * any of them is in reach. The host keeps them.
        */
       readonly reachFrom?: readonly Pick<Body, "x" | "y" | "h">[];
+    } & Cell)
+  /** Swaps the block in a cell for the held one, with the Mason's trowel (v0.7, 5.1). */
+  | ({
+      readonly type: "swap";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly facing?: BlockFacing;
     } & Cell)
   /** Places the held block along a line, or over a rectangle on one layer (6.12). */
   | {

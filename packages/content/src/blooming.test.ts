@@ -249,6 +249,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
             r.id === "recipe.ivy_stiletto" ||
+            // The Rancher's weapons are made of wool, which animals give after the second (D-245).
+            r.id === "recipe.ranchers_crook" ||
+            r.id === "recipe.herding_sling" ||
             // Storm Reef docks after Gale's voyages, which wait for the second Blooming (D-197).
             roostRecipes.some((one) => one.id === r.id) ||
             // So does stormglass, which the Storm Engine's coils, heart and rod are made of (D-223).

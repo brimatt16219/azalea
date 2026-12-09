@@ -451,7 +451,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     else if ("crafted" in condition) checkItem(`${path}.crafted`, condition.crafted);
     else if ("placed" in condition) checkPlaceable(`${path}.placed`, condition.placed);
     else if ("skill" in condition) checkSkill(`${path}.skill`, condition.skill);
-    else if ("festival" in condition && !festivals.some((one) => one.id === condition.festival)) {
+    else if ("calling" in condition && !callings.some((one) => one.id === condition.calling)) {
+      report("dangling_ref", `${path}.calling`, `"${condition.calling}" is not a calling`);
+    } else if ("festival" in condition && !festivals.some((one) => one.id === condition.festival)) {
       report("dangling_ref", `${path}.festival`, `"${condition.festival}" is not a festival`);
     }
     // Flags, seasons, weather, villagers, codex sets and creatures are

@@ -1,5 +1,6 @@
 import { cellKey } from "../world/grid";
 import { place } from "./actions";
+import { trowelReaches } from "./callingTools";
 import type { Draft, ZoneDraft } from "./draft";
 import type { Cell, GameAction, GameReject, Placement, Player } from "./state";
 
@@ -60,6 +61,10 @@ export function buildLine(draft: Draft, player: Player, zone: ZoneDraft, a: Buil
   const item = player.inventory[a.slot]?.item;
   if (!item || !draft.lookups.item(item)?.places) return "wrong_target";
 
+  // The Mason's trowel (v0.7, 5.1, D-245): a stroke of up to 32 that starts in
+  // reach lays every cell, however far, with the same rules as a place.
+  const far = trowelReaches(draft, player, cells);
+
   let placed = 0;
   const skipped: (Cell & { reason: GameReject })[] = [];
   for (const cell of cells) {
@@ -73,14 +78,20 @@ export function buildLine(draft: Draft, player: Player, zone: ZoneDraft, a: Buil
       skipped.push({ ...cell, reason: "missing_items" });
       continue;
     }
-    const reason = place(draft, now, zone, {
-      type: "place",
-      profileId: player.profileId,
-      slot,
-      ...cell,
-      ...(a.facing ? { facing: a.facing } : {}),
-      ...(a.reachFrom ? { reachFrom: a.reachFrom } : {}),
-    });
+    const reason = place(
+      draft,
+      now,
+      zone,
+      {
+        type: "place",
+        profileId: player.profileId,
+        slot,
+        ...cell,
+        ...(a.facing ? { facing: a.facing } : {}),
+        ...(a.reachFrom ? { reachFrom: a.reachFrom } : {}),
+      },
+      !far,
+    );
     if (reason) skipped.push({ ...cell, reason });
     else placed += 1;
   }

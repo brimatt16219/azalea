@@ -744,6 +744,8 @@ export const InteractVerbSchema = z.enum([
   "grapple",
   // v0.5 stage D: a buried chest dug up with a shovel (D-186)
   "dig",
+  // v0.7 stage A: a piece turned with the Engineer's wrench (5.1)
+  "turn",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -1117,6 +1119,8 @@ export const clientMessages = {
   breakCancel: z.strictObject({}),
   /** `facing`: the way a rotating block (stairs) faces, as build mode turned it. Else the character's. */
   place: z.strictObject({ seq, slot, ...cell, facing: BlockFacingSchema.optional() }),
+  /** Swaps the block in a cell for the one in `slot`, with the Mason's trowel (v0.7, 5.1). */
+  swap: z.strictObject({ seq, slot, ...cell, facing: BlockFacingSchema.optional() }),
   /**
    * A line, or a rectangle on one layer, of the block in `slot` (6.12). The
    * host checks each cell as a place and reports what it skipped.
@@ -1531,6 +1535,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   breakStart: "action",
   breakCancel: "action",
   place: "action",
+  swap: "action",
   buildLine: "build",
   undoPlace: "action",
   interact: "action",

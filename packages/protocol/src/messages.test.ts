@@ -32,6 +32,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   breakStart: { seq: 1, ...cell },
   breakCancel: {},
   place: { seq: 1, slot: 35, ...cell },
+  swap: { seq: 1, slot: 35, ...cell, facing: "e" },
   interact: { seq: 1, verb: "till", ...cell },
   containerClose: {},
   craft: { seq: 1, recipeId: "recipe.planks", count: 99 },
@@ -125,9 +126,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 81 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 82 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(81);
+    expect(types).toHaveLength(82);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -1042,8 +1043,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 84", () => {
-  expect(PROTOCOL_VERSION).toBe(84);
+test("the protocol is at version 85", () => {
+  expect(PROTOCOL_VERSION).toBe(85);
 });
 
 describe("bindings (12)", () => {

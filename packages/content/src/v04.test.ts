@@ -257,7 +257,9 @@ describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)",
       // The Gale weapons of v0.5 (5.9) are made there too, from the second Blooming.
       .filter((item) => !items.find((one) => one.id === item)?.tags.includes("gale_weapon"))
       // So are the Spark weapons of v0.6 (D-227), once a charger stands.
-      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("spark"));
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("spark"))
+      // And the calling weapons of v0.7, from a calling's rank (D-245).
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("calling_weapon"));
     expect(made.sort()).toEqual([
       "item.bloom_staff",
       "item.reed_bow",
