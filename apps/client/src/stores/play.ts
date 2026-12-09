@@ -146,6 +146,8 @@ export type PlayPanel =
   | { kind: "board"; cell: Cell; tab: BoardTab }
   /** A sign to read and write (call 26). */
   | { kind: "sign"; cell: Cell }
+  /** A filter duct or an extractor: its list and priority (v0.6, 11.1). */
+  | { kind: "duct"; cell: Cell }
   /** A mirror: skin, eyes, hair, outfit and a dye (call 27). */
   | { kind: "mirror"; cell: Cell }
   /** A pet basket's choice, or our pet to name (call 24): `slot` is the basket, null once adopted. */
@@ -245,6 +247,14 @@ export interface PlayState {
   /** The open chest's cards and filter list (v0.6, call 45). */
   containerCards: readonly (ItemStack | null)[];
   containerFilter: { readonly items: readonly string[]; readonly allow: boolean } | null;
+  /** A mechanical crafter's set recipe, when the open container is one (v0.6, 5.3). */
+  containerRecipe: string | null;
+  /** The open duct end's list, priority and stacks on their way (v0.6, 11.1). */
+  duct: {
+    readonly filter: { readonly items: readonly string[]; readonly allow: boolean } | null;
+    readonly priority: number;
+    readonly transit: number;
+  } | null;
   /** The worn backpack's cards (v0.6, call 45). */
   backpackCards: readonly (ItemStack | null)[];
   activity: Activity | null;
@@ -467,6 +477,11 @@ export interface PlayState {
   card(where: "chest" | "backpack", put: boolean, slot: number): void;
   /** Sets the open chest's filter list. */
   chestFilter(items: readonly string[], allow: boolean): void;
+  /** Sets the open duct end's list or priority (v0.6, 6.4). */
+  ductFilter(items: readonly string[], allow: boolean): void;
+  ductPriority(priority: number): void;
+  /** Sets the open mechanical crafter's recipe, or clears it (5.3). */
+  crafterRecipe(recipeId: string | null): void;
   /** Sets the open machine's four sides, north, east, south and west (call 21). */
   setMachineSides(sides: readonly SideMode[]): void;
   /** Moves a whole stack between the bag and the open machine. */
@@ -496,6 +511,8 @@ export interface PlayState {
   setLook(look: Appearance): void;
   /** A sign's lines as everyone sees them (call 26). */
   signLines(cell: Cell): readonly string[];
+  /** The tile entity standing at a cell, by its def id. */
+  tileEntityAt(cell: Cell): string | undefined;
   /** Writes a sign in reach. The host cleans and filters the lines. */
   writeSign(cell: Cell, lines: readonly string[]): void;
   /** Takes a pet from the basket in a bag slot, for good (call 24). */
@@ -608,6 +625,8 @@ const rest = {
   machineFacing: null,
   containerCards: [],
   containerFilter: null,
+  containerRecipe: null,
+  duct: null,
   backpackCards: [],
   activity: null,
   activityFromTick: 0,
@@ -1018,7 +1037,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         cell ? mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.state : undefined;
       const machine = at(get().machine);
       const chest = at(mirror.container);
+      const { panel } = get();
+      const duct = panel?.kind === "duct" ? at(panel.cell) : undefined;
       set({
+        containerRecipe: chest?.craftRecipe ?? null,
+        duct: duct
+          ? {
+              filter: duct.filter ?? null,
+              priority: duct.priority ?? 0,
+              transit: duct.transit ?? 0,
+            }
+          : null,
         machineCards: machine?.cards ?? [],
         machineSides: machine?.sides ?? null,
         machineFacing: machine?.facing ?? null,
@@ -1854,6 +1883,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       open(panel) {
         if (!get().active) return;
         set({ panel });
+        if (panel.kind === "duct") syncCards();
         if (panel.kind === "draughts") set({ draughts: readDraughts() });
         if (panel.kind === "helm" && link) {
           // The Helm asks the host how much sail home has (D-192).
@@ -2141,6 +2171,31 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const cell = chest ? { x: chest.x, y: chest.y, z: chest.z } : {};
         link.send({ type: "card", payload: { seq: link.nextSeq(), put, slot, ...cell } });
       },
+      ductFilter(items, allow) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "duct") return;
+        link.send({
+          type: "filter",
+          payload: { seq: link.nextSeq(), ...panel.cell, items: [...items], allow },
+        });
+      },
+      ductPriority(priority) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "duct") return;
+        link.send({
+          type: "ductPriority",
+          payload: { seq: link.nextSeq(), ...panel.cell, priority },
+        });
+      },
+      crafterRecipe(recipeId) {
+        const chest = get().container;
+        if (!link || !chest) return;
+        const { x, y, z } = chest;
+        link.send({
+          type: "crafterSet",
+          payload: { seq: link.nextSeq(), x, y, z, recipeId },
+        });
+      },
       chestFilter(items, allow) {
         const chest = get().container;
         if (!link || !chest) return;
@@ -2257,6 +2312,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         set({
           panel: { kind: "lookup", item, back: panel?.kind === "lookup" ? panel.back : panel },
         });
+      },
+      tileEntityAt(cell) {
+        return link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def;
       },
       signLines(cell) {
         return (

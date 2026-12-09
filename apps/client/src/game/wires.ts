@@ -111,3 +111,41 @@ export function overlayTone(share: number | undefined): "leaf_3" | "warm_4" | "p
 export function pieceShare(state: PublicTileEntity["state"]): number | undefined {
   return state.spark?.share ?? state.torque?.share;
 }
+
+/**
+ * How the overlay marks a piece of the item or fluid lines (v0.6, 11.1):
+ * ducts in sky blue, lit green while an extractor sends something, pipes
+ * and what they join in water blue, and a shut valve in pink. The note is
+ * what the aim tells of it: a priority, the stacks on the way, a tank's fill.
+ */
+export function flowMark(
+  def: Pick<TileEntityDef, "components"> | undefined,
+  state: PublicTileEntity["state"],
+):
+  | {
+      tone: "sky_3" | "leaf_3" | "water_3" | "petal_2";
+      note:
+        | { key: "ui.overlay.duct"; vars: { priority: number } }
+        | { key: "ui.overlay.transit"; vars: { n: number } }
+        | { key: "ui.overlay.fluid"; vars: { mb: number } }
+        | null;
+    }
+  | undefined {
+  const kinds = new Set(def?.components.map((one) => one.kind) ?? []);
+  if (kinds.has("extractor")) {
+    const n = state.transit ?? 0;
+    return { tone: n > 0 ? "leaf_3" : "sky_3", note: { key: "ui.overlay.transit", vars: { n } } };
+  }
+  if (kinds.has("duct")) {
+    return {
+      tone: "sky_3",
+      note: { key: "ui.overlay.duct", vars: { priority: state.priority ?? 0 } },
+    };
+  }
+  if (kinds.has("pipe")) return { tone: state.valveShut ? "petal_2" : "water_3", note: null };
+  if (kinds.has("pump")) return { tone: state.pumping ? "leaf_3" : "water_3", note: null };
+  if (kinds.has("tank") && state.tank) {
+    return { tone: "water_3", note: { key: "ui.overlay.fluid", vars: { mb: state.tank.mb } } };
+  }
+  return undefined;
+}

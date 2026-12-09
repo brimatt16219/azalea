@@ -1,3 +1,4 @@
+import { DuctScreen } from "./DuctScreen";
 import { CartScreen } from "./CartScreens";
 import { usePlay } from "../services";
 import { AlmanacScreen } from "./AlmanacScreen";
@@ -82,6 +83,8 @@ export function PlayOverlay() {
       return <FetchScreen />;
     case "sign":
       return <SignScreen />;
+    case "duct":
+      return <DuctScreen />;
     case "mirror":
       return <MirrorScreen />;
     case "pet":

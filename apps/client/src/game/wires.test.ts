@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import {
+  flowMark,
   networkOf,
   overlayTone,
   pieceShare,
@@ -53,5 +54,28 @@ describe("wires on screen (D-212)", () => {
     expect(overlayTone(0.5)).toBe("warm_4");
     expect(overlayTone(0)).toBe("petal_2");
     expect(pieceShare({ torque: { share: 1 }, spark: { share: 0.5 } })).toBe(0.5);
+  });
+});
+
+describe("item and fluid lines on the overlay (v0.6, 11.1)", () => {
+  const def = (id: string) => lookups.tileEntityDef(id);
+
+  test("ducts show their priority, an extractor what it sends, a tank its fill", () => {
+    expect(flowMark(def("te.item_duct"), { priority: 2 })).toEqual({
+      tone: "sky_3",
+      note: { key: "ui.overlay.duct", vars: { priority: 2 } },
+    });
+    expect(flowMark(def("te.extractor"), { transit: 1 })?.tone).toBe("leaf_3");
+    expect(flowMark(def("te.extractor"), {})?.tone).toBe("sky_3");
+    expect(
+      flowMark(def("te.fluid_tank"), { tank: { fluid: "fluid.water", mb: 4000 } })?.note,
+    ).toEqual({ key: "ui.overlay.fluid", vars: { mb: 4000 } });
+  });
+
+  test("a shut valve is pink, a filling pump green, and a chest is no line at all", () => {
+    expect(flowMark(def("te.valve"), { valveShut: true })?.tone).toBe("petal_2");
+    expect(flowMark(def("te.valve"), {})?.tone).toBe("water_3");
+    expect(flowMark(def("te.pump"), { pumping: true })?.tone).toBe("leaf_3");
+    expect(flowMark(def("te.wood_chest"), {})).toBeUndefined();
   });
 });

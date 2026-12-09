@@ -879,3 +879,21 @@ describe("animal baskets (5.9, D-137)", () => {
     });
   });
 });
+
+describe("item and fluid lines in the aim (v0.6, row 9)", () => {
+  test("a duct and an extractor open their screen, a valve opens and shuts", () => {
+    for (const def of ["te.item_duct", "te.filter_duct", "te.extractor"]) {
+      expect(resolve(world(standing(def)), actor(), GRASS).use).toMatchObject({
+        action: { kind: "duct", cell: { x: 3, y: 3, z: 9 } },
+        prompt: { key: "ui.prompt.duct" },
+      });
+    }
+    expect(resolve(world(standing("te.valve")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "toggle" },
+      prompt: { key: "ui.prompt.valveShut" },
+    });
+    expect(
+      resolve(world(standing("te.valve", { valveShut: true })), actor(), GRASS).use?.prompt,
+    ).toEqual({ key: "ui.prompt.valveOpen" });
+  });
+});

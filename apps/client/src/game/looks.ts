@@ -90,6 +90,9 @@ export function tileEntityLook(
     sprite = looks[level] ?? sprite;
   }
   if (state.foundry?.working) sprite = looks["working"] ?? sprite;
+  // A shut valve, and a pump while it fills (v0.6, 6.4).
+  if (state.valveShut) sprite = looks["shut"] ?? sprite;
+  if (state.pumping) sprite = looks["working"] ?? sprite;
   if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
   // A sky-boat dock shows the boat waiting at it (5.5).
   if (state.boats) sprite = looks["boat"] ?? sprite;

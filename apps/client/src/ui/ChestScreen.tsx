@@ -9,6 +9,7 @@ import type { SlotRef } from "../stores/play";
 import { bagOrder } from "./bagOrder";
 import { CardRow, firstCard } from "./CardRow";
 import { crateEstimate } from "./crate";
+import { CrafterRecipe } from "./DuctScreen";
 import { Button } from "./controls";
 import { ItemSlot } from "./ItemSlot";
 import { Sheet } from "./Sheet";
@@ -100,6 +101,7 @@ export function ChestScreen({
           onTake={(slot) => putCard("chest", false, slot)}
         />
       )}
+      {!bag && componentOf(entityDef, "arm")?.does === "craft" && <CrafterRecipe />}
       {!bag && cards.some((card) => card && lookups.item(card.item)?.card?.kind === "filter") && (
         <FilterEditor filter={filter} held={inventory[selected]?.item ?? null} onSet={setFilter} />
       )}
@@ -142,7 +144,7 @@ export function ChestScreen({
 }
 
 /** A filter card's list (call 45): what the chest allows from funnels and ducts, or refuses. */
-function FilterEditor({
+export function FilterEditor({
   filter,
   held,
   onSet,
