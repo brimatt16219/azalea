@@ -23,6 +23,7 @@ import {
   setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
+import { encodeShot } from "../bugReports/screenshot";
 import { gameBus, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
@@ -868,6 +869,14 @@ export class WorldScene extends Phaser.Scene {
         this.photoAt = { px: midPoint.x, py: midPoint.y };
       }),
       this.listen("ui:photoTake", ({ filter, frame }) => this.takePhoto(filter, frame)),
+      // A bug report's screenshot (issue 241): the world as drawn, the menus are not in it.
+      this.listen("ui:bugShot", () =>
+        this.game.renderer.snapshot((shot) =>
+          gameBus.emit("world:bugShot", {
+            png: shot instanceof HTMLImageElement ? encodeShot(shot) : null,
+          }),
+        ),
+      ),
     );
     const drag = (pointer: Phaser.Input.Pointer) => this.dragPhoto(pointer);
     this.input.on("pointermove", drag);

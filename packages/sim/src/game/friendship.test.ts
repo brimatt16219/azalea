@@ -2,6 +2,8 @@ import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import {
   BIG_LAWN,
+  calendarDay,
+  defs,
   HOME,
   house,
   stacks,
@@ -101,8 +103,12 @@ describe("talk, gifts and hearts (6.1, acceptance 144 and 145)", () => {
     expect(said?.line).toMatch(/^villager\.fern\.gift_loved\./);
     expect(world.state.counters["loved_gift"]).toBe(1);
 
-    // Spring 12 is Fern's birthday.
-    const birthday = withFern("item.strawberry", 1, { day: 12 });
+    // Fern's birthday, from her definition.
+    const fern = defs.villager(FERN);
+    if (!fern) throw new Error("no Fern");
+    const birthday = withFern("item.strawberry", 1, {
+      day: calendarDay(fern.birthday.season, fern.birthday.day),
+    });
     birthday.act("ada", GIFT);
     expect(points(birthday)).toBe(rules.talk + rules.gift.loved * rules.birthdayMul);
     expect(points(birthday)).toBe(260);

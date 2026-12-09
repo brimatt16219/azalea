@@ -1,4 +1,4 @@
-import { en, type QuestDef, type RecipeDef } from "@azalea/content";
+import { balance, en, type QuestDef, type RecipeDef } from "@azalea/content";
 import {
   INVENTORY_SLOTS,
   PLAYER_ACTIONS,
@@ -922,8 +922,10 @@ describe("the recipe lookup (11.1)", () => {
       expect(canSleepAt(14 * 60 - 1)).toBe(false);
       expect(canSleepAt(14 * 60)).toBe(true);
       expect(seasonOfDay(1)?.id).toBe("season.spring");
-      expect(seasonOfDay(29)?.id).toBe("season.summer");
-      expect(seasonOfDay(4 * 28 + 1)?.id).toBe("season.spring");
+      const season = balance.time.daysPerSeason;
+      expect(seasonOfDay(season)?.id).toBe("season.spring");
+      expect(seasonOfDay(season + 1)?.id).toBe("season.summer");
+      expect(seasonOfDay(4 * season + 1)?.id).toBe("season.spring");
     });
   });
 });

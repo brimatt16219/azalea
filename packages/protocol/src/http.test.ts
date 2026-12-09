@@ -1,5 +1,7 @@
+import { balance } from "@azalea/content";
 import { expect, test } from "vitest";
 import {
+  BugReportRequestSchema,
   DisplayNameSchema,
   InviteCodeSchema,
   RejectReasonSchema,
@@ -30,4 +32,23 @@ test("display names are trimmed and 2 to 16 characters", () => {
   expect(DisplayNameSchema.parse("  Ada  ")).toBe("Ada");
   expect(DisplayNameSchema.safeParse(" A ").success).toBe(false);
   expect(DisplayNameSchema.safeParse("A".repeat(17)).success).toBe(false);
+});
+
+test("a bug report is a text, a category, a context and maybe a PNG, nothing else", () => {
+  const good = { text: " It floats ", category: "visual", context: { day: 3, zoneId: "home" } };
+  expect(BugReportRequestSchema.parse(good).text).toBe("It floats");
+  expect(BugReportRequestSchema.safeParse({ ...good, screenshot: "iVBORw0KGgo=" }).success).toBe(
+    true,
+  );
+  for (const bad of [
+    { ...good, text: "  " },
+    { ...good, text: "a".repeat(balance.bugReports.textMax + 1) },
+    { ...good, category: "spam" },
+    { ...good, context: { email: "a@b.test" } },
+    { ...good, accountId: "x" },
+    { ...good, screenshot: "data:image/png;base64,AAAA" },
+    { ...good, context: { errors: Array(balance.bugReports.consoleErrors + 1).fill("e") } },
+  ]) {
+    expect(BugReportRequestSchema.safeParse(bad).success).toBe(false);
+  }
 });

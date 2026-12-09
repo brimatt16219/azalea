@@ -425,7 +425,7 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {
     const tally = byId("villager.tally");
     expect(tally.arrival).toContainEqual({ villagers: balance.treasurer.arriveAt });
-    expect(tally.birthday).toEqual({ season: "season.autumn", day: 27 });
+    expect(tally.birthday).toEqual({ season: "season.autumn", day: 13 });
     const ledger = content.weapons.find((one) => one.id === tally.weapon);
     expect(ledger?.class).toBe("staff");
     expect(ledger?.attacks[0]?.pattern).toBe("orbit");
@@ -646,8 +646,8 @@ describe("v0.4 stage F content, festivals and the second Blooming's neighbors (5
     // v0.5 adds the Fishing Derby and the Kite and Cloud Fair (D-198).
     const festivals = [content.festivals[0], content.festivals[1]] as const;
     expect(festivals.map((one) => [one.id, one.season, one.day, one.opensWith])).toEqual([
-      ["festival.sprout_day", "season.spring", 7, "bloom.1"],
-      ["festival.harvest_fair", "season.autumn", 14, "bloom.2"],
+      ["festival.sprout_day", "season.spring", 4, "bloom.1"],
+      ["festival.harvest_fair", "season.autumn", 7, "bloom.2"],
     ]);
     expect(festivals[0]?.games.map((game) => [game.kind, game.at])).toEqual([["seed_hunt", 12]]);
     expect(festivals[1]?.games.map((game) => [game.kind, game.at, game.judge])).toEqual([
@@ -673,7 +673,7 @@ describe("v0.4 stage F content, festivals and the second Blooming's neighbors (5
 
   test("the caravan docks on its days with six trades in tiers by the island rating", () => {
     const [caravan] = content.caravans;
-    expect(caravan?.days).toEqual([3, 10, 17, 24]);
+    expect(caravan?.days).toEqual([3, 10]);
     expect(caravan?.weather).toBe("weather.windy");
     expect(caravan?.stock).toBe(6);
     const wares = tradeList.filter((r) => r.station === caravan?.station);

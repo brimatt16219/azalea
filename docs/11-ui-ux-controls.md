@@ -56,6 +56,7 @@ A recipe list of 10 or more has a search box (every word must be in the name of 
 - **Recipe lookup everywhere** (JEI style): pressing the lookup action on any item shows how to make it and what it is used in. Generated from content data.
 - Machine UIs share one frame: inputs, outputs, progress, energy, side configuration, upgrade slots.
 - Network overlay: a toggle that tints tiles by network (Torque, Spark, items, Nectar) and shows supply versus demand.
+- **Report a bug**, in the world menu and on the title screen: a text box, a category (looks wrong, controls, a quest, a crash, something else) and, in a world, a screenshot of the island as it was when the screen opened, which can be left out. The device, the build and where in the game the player was go with it by themselves. It says "Thanks, we got it" once sent, and a report written offline waits on the device and goes once it can (D-300).
 
 ## Onboarding
 

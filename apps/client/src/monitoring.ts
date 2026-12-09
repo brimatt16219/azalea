@@ -28,6 +28,11 @@ export function startMonitoring(env: Record<string, string | boolean | undefined
   return true;
 }
 
+/** The id of the last error sent to Sentry, for a bug report to point at (D-300). */
+export function lastSentryEventId(): string | undefined {
+  return Sentry.lastEventId();
+}
+
 const report = Sentry.reactErrorHandler();
 type ReportInfo = Parameters<typeof report>[1];
 const onReactError = (error: unknown, info: { componentStack?: string | undefined }) =>

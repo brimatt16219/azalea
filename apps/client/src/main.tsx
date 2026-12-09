@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { watchErrors } from "./bugReports/consoleErrors";
 import { createGame } from "./game/createGame";
 import { createWorldRuntime } from "./game/worldRuntime";
 import { startGamepad } from "./input/gamepad";
@@ -13,6 +14,8 @@ import "./styles/index.css";
 
 // First, so that anything that goes wrong while starting is reported.
 startMonitoring(import.meta.env);
+// The last few errors go with a bug report (issue 241).
+watchErrors();
 
 const gameParent = document.getElementById("game");
 const uiRoot = document.getElementById("root");

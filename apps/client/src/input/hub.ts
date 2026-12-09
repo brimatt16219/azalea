@@ -79,6 +79,11 @@ interface Held {
 }
 
 const REST: Held = { dx: 0, dy: 0, leap: false, primary: false };
+/** What opens a screen, and so closes it again while one is open (issue #248). */
+export function isToggle(action: InputAction): boolean {
+  return action.type === "openBag" || action.type === "openAlmanac" || action.type === "menu";
+}
+
 const sign = (value: number): -1 | 0 | 1 => (value < 0 ? -1 : value > 0 ? 1 : 0);
 
 /**
@@ -105,6 +110,11 @@ export interface InputHub {
   press(device: Device, action: InputAction): void;
 
   onAction(listener: (action: InputAction) => void): () => void;
+  /**
+   * A press of what opens a screen, made while a screen is open (issue #248):
+   * the same key closes it. Only `openBag`, `openAlmanac` and `menu` come here.
+   */
+  onToggle(listener: (action: InputAction) => void): () => void;
   onDevice(listener: (device: Device) => void): () => void;
 
   /** Build mode, read by the scene and shown by the toolbar. Breaking is off while it is on. */
@@ -129,6 +139,7 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
   let device = first;
   let enabled = false;
   const actionListeners = new Set<(action: InputAction) => void>();
+  const toggleListeners = new Set<(action: InputAction) => void>();
   const deviceListeners = new Set<(device: Device) => void>();
   const buildListeners = new Set<(state: BuildState) => void>();
   let build: BuildState = { on: false, tool: "single", facing: "s" };
@@ -184,8 +195,17 @@ export function createInputHub(first: Device = "keyboard"): InputHub {
     },
     press(from, action) {
       used(from);
-      if (!enabled) return;
+      if (!enabled) {
+        if (isToggle(action)) for (const listener of [...toggleListeners]) listener(action);
+        return;
+      }
       for (const listener of [...actionListeners]) listener(action);
+    },
+    onToggle(listener) {
+      toggleListeners.add(listener);
+      return () => {
+        toggleListeners.delete(listener);
+      };
     },
 
     onAction(listener) {

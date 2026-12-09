@@ -1,5 +1,5 @@
 import { balance, content } from "@azalea/content";
-import { BIG_LAWN, World } from "@azalea/sim/testing";
+import { BIG_LAWN, World, festivalDay } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
 
@@ -75,7 +75,8 @@ describe("the sky caravan over messages (acceptance 193)", () => {
 
 describe("a festival over messages (6.12)", () => {
   test("Sprout Day begins at 6:00 for everyone and the hunt's pods count as they are found", async () => {
-    const rig = await island(6, DAY - 3);
+    // The evening before Sprout Day.
+    const rig = await island(festivalDay("festival.sprout_day") - 1, DAY - 3);
     const a = await rig.join("a");
     rig.run(5);
     expect(a.got("festival").slice(-1)[0]?.festival?.id).toBe("festival.sprout_day");

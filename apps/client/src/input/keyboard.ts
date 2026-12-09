@@ -1,6 +1,6 @@
 import type { HeldInput } from "../game/prediction";
 import { actionAt, keyInput, pressOf, resolve, type BindAction } from "./bindings";
-import type { InputAction, InputHub } from "./hub";
+import { isToggle, type InputAction, type InputHub } from "./hub";
 
 /**
  * What the player is holding down right now, whatever device it came from.
@@ -67,16 +67,26 @@ export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLEle
     action !== null && (action in MOVES || action === "leap" || action === "primary");
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!hub.enabled || isTyping(event.target)) return;
-    if (event.altKey) return;
-    // Escape always opens the menu, so a remap can always be undone.
+    if (isTyping(event.target) || event.altKey) return;
+    // Escape always opens the menu, so a remap can always be undone. With a screen
+    // open the screen hears it itself and steps back (a quest goes back to the graph).
     if (event.code === "Escape" && !event.ctrlKey && !event.metaKey) {
+      if (!hub.enabled) return;
       if (!event.repeat) hub.press("keyboard", { type: "menu" });
       event.preventDefault();
       return;
     }
     const chord = event.ctrlKey || event.metaKey;
     const action = actionOf(keyInput(event));
+    if (!hub.enabled) {
+      // With a screen open, only the key that opens it does anything: it closes it (issue #248).
+      const toggle = pressOf(action);
+      if (toggle && isToggle(toggle)) {
+        event.preventDefault();
+        if (!event.repeat) hub.press("keyboard", toggle);
+      }
+      return;
+    }
     if (!chord && holds(action)) {
       down.add(event.code);
       sync();
