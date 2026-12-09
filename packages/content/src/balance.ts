@@ -1036,6 +1036,12 @@ export const balance = {
         // Spark (v0.6, 5.2): steel is iron folded with charcoal, alloy copper with spark dust.
         "item.steel_ingot": 80,
         "item.conductive_alloy": 45,
+        // Florabinding (v0.7, 5.3): what the Purifying Daisy and a pool turn.
+        "item.livingwood": 6,
+        "item.livingstone": 4,
+        "item.nectar_glass": 12,
+        "item.nectar_copper": 30,
+        "item.bloomsteel_ingot": 120,
         "item.spark_dust": 8,
         "item.copper_cable": 8,
         "item.iron_cable": 22,
@@ -1499,5 +1505,51 @@ export const balance = {
       /** Raise: chests within this many tiles of the ghost give what it needs. */
       raiseTiles: 16,
     },
+  },
+  /**
+   * Florabinding (v0.7, 5.3, D-234): Nectar a second, or a job, by flower;
+   * spreaders, pools and what pools and the Runic Table turn.
+   */
+  nectar: {
+    /** Nectar a second each generating flower gives at full, before crowding. */
+    rate: { dayblossom: 2, nightshadeLily: 2, raindrinker: 3, windchimeIris: 2, emberpetal: 8 },
+    /** The hours a Dayblossom works (the Nightshade Lily works the rest), out of rain. */
+    dayHours: [7, 19] as readonly [number, number],
+    /** A Sweet Tooth eats a dish in this long, for this much a star, a fifth for one among its last `eatenMemory`. */
+    sweetToothSec: 20,
+    sweetToothPerStar: 300,
+    sweetToothRepeat: 0.2,
+    eatenMemory: 10,
+    /** A Thunderbell gives this much at each game hour of rain, times `thunderStormMul` in the Storm Belt. */
+    thunderbell: 400,
+    thunderStormMul: 2,
+    /** A crowded flower's output is divided by the flowers of its kind within this many tiles, itself included. */
+    crowdTiles: 2,
+    /** A generating flower binds to the nearest spreader or pool within this many tiles. */
+    bindTiles: 6,
+    /** What a generating flower holds of its own, so a sunset does not stop a farm at once. */
+    flowerStore: 1000,
+    /** Spreaders: Nectar a second each carries, and how far it may be bound. */
+    spreader: { copper: { rate: 40, span: 12 }, bloomsteel: { rate: 160, span: 16 } },
+    /** What each pool holds. */
+    pool: { stone: 10_000, living: 100_000 },
+    /** A functional flower working by job goes every this many seconds at a full share. */
+    flowerSec: 4,
+    /** Functional flowers: radius, and Nectar a job or a second. */
+    tiller: { radius: 3, cost: 10 },
+    lotus: { radius: 3, perSec: 1 },
+    hyacinth: { radius: 3, perSec: 3, growthMul: 1.25 },
+    harvester: { radius: 3, cost: 40 },
+    magnet: { radius: 5, cost: 2 },
+    feeder: { cost: 30 },
+    lantern: { radius: 5, perSec: 0.5 },
+    /** The Purifying Daisy turns one block beside it this often. */
+    purifySec: 30,
+    /** What a pool takes to turn an item (5.3). */
+    poolCost: { bloomsteel: 3000, nectarGlass: 500, nectarCopper: 1000 },
+    /** What the Runic Table takes for a rune, from a pool bound to it. */
+    runeCost: 5000,
+    /** Bloomsteel tools mend this much a second from a pool this close, at this much Nectar each. */
+    mend: { perSec: 1, poolTiles: 12, cost: 5 },
   },
 } as const;

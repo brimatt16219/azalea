@@ -2173,4 +2173,86 @@ export const quests = [
       icon: "ui.skill.farming@calling",
     }),
   ),
+  // v0.7 stage B (5.13): the Florabinding half of "Florabinding and Brewing". Brewing,
+  // the ritual and the Verdant Conclave join with their rows.
+  defineQuest(
+    canopy("florabinding", "a_magic_flower", {
+      objectives: [{ standing: "generating", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "crop.buttercup.bloom@dayblossom",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "first_nectar", {
+      needs: ["a_magic_flower"],
+      objectives: [{ count: "nectar_made", atLeast: 1000 }],
+      items: { "item.glass": 4 },
+      icon: "crop.bluebell.bloom@nightshadelily",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_spreader_bound", {
+      needs: ["first_nectar"],
+      objectives: [{ count: "nectar_bound", atLeast: 1 }],
+      items: { "item.copper_ingot": 4 },
+      icon: "te.garden_lantern.idle@spreader",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_pool", {
+      needs: ["first_nectar"],
+      objectives: [{ standing: "te.stone_pool", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.fountain.idle@pool",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_helping_flower", {
+      needs: ["a_spreader_bound"],
+      objectives: [{ standing: "functional", atLeast: 1 }],
+      items: { "item.bone_meal": 8 },
+      icon: "crop.bluebell.bloom@wateringlotus",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "the_purifying_daisy", {
+      needs: ["a_magic_flower"],
+      objectives: [{ count: "purified", atLeast: 1 }],
+      items: { "item.heartwood_log": 8 },
+      icon: "crop.daisy.bloom@purifyingdaisy",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "bloomsteel", {
+      needs: ["a_pool"],
+      objectives: [{ have: { item: "item.bloomsteel_ingot" }, count: 1 }],
+      items: { "item.iron_ingot": 4 },
+      icon: "item.ingot@bloomsteel",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "the_runic_table", {
+      needs: ["the_purifying_daisy"],
+      objectives: [{ standing: "te.runic_table", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.grafting_bench.idle@runic",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_rune", {
+      needs: ["the_runic_table", "a_pool"],
+      objectives: [{ have: { tag: "rune" }, count: 1 }],
+      items: { "item.livingstone": 8 },
+      icon: "item.ember_crystal@runespring",
+    }),
+  ),
+  // A flower-powered farm: Harvest Daisies with no Torque or Spark piece within 16 tiles.
+  defineQuest(
+    canopy("florabinding", "a_flower_farm", {
+      needs: ["a_helping_flower"],
+      objectives: [{ count: "daisy_harvests", atLeast: 50 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "crop.daisy.bloom@harvestdaisy",
+    }),
+  ),
 ] as const;

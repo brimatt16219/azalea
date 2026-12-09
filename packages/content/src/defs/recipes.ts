@@ -17,6 +17,7 @@ import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
+import { florabindingRecipes, WILDFLOWER_NAMES } from "./florabinding";
 import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
@@ -108,6 +109,22 @@ function trade<const Who extends string, const Gives extends string>(
     ...(deal.requires ? { requires: deal.requires } : {}),
     ...(deal.hearts ? { hearts: deal.hearts } : {}),
   });
+}
+
+/**
+ * The flowers of every type Juniper has seeds for from 4 hearts (5.2): one of
+ * each type that is not a wildflower of her own, the first species of it.
+ */
+const JUNIPER_SEEDS: string[] = [];
+{
+  const types = new Set<string>();
+  for (const one of species) {
+    if (one.kind !== "flower" || types.has(one.type)) continue;
+    const name = one.id.slice("species.".length);
+    if ((WILDFLOWER_NAMES as readonly string[]).includes(name)) continue;
+    types.add(one.type);
+    JUNIPER_SEEDS.push(name);
+  }
 }
 
 /**
@@ -839,6 +856,21 @@ export const recipes = [
     hearts: 1,
   }),
   trade("nell", "feeding_card", { out: ["item.feeding_card", 1], pels: 220, perDay: 1, hearts: 6 }),
+  // v0.7 stage B (5.2, D-248): Juniper sells the seeds of the four new wildflowers
+  // from the first day, and of every other type from 4 hearts. Her bottles,
+  // reagents, cauldron and shelves join with Brewing.
+  ...WILDFLOWER_NAMES.map((name) =>
+    trade("juniper", `${name}_seeds`, { out: [`item.${name}_seeds`, 2], pels: 40, perDay: 4 }),
+  ),
+  ...JUNIPER_SEEDS.map((name) =>
+    trade("juniper", `${name}_seeds`, {
+      out: [`item.${name}_seeds`, 2],
+      pels: 30,
+      perDay: 4,
+      hearts: 4,
+    }),
+  ),
+  trade("juniper", "tending_wand", { out: ["item.tending_wand", 1], pels: 60, perDay: 1 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
@@ -878,6 +910,7 @@ export const recipes = [
   ...signalRecipes,
   ...railRecipes,
   ...sailingRecipes,
+  ...florabindingRecipes,
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,

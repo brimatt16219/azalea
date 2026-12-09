@@ -218,4 +218,16 @@ export const chainSteps = [
     { hearts: 3, objectives: [standing("te.filter_duct", 4)], items: { "item.satchel_fine": 1 } },
     { hearts: 4, objectives: [counted("ducted", 5000)], items: { "item.satchel_fine": 2 } },
   ]),
+  // Juniper's chapter is Canopy's magic side (v0.7, 5.2): a garden that tends itself.
+  ...chain("juniper", [
+    { hearts: 0, objectives: [standing("te.dayblossom", 2)], items: { "item.rimebell_seeds": 4 } },
+    { hearts: 2, objectives: [counted("nectar_made", 5000)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [standing("te.harvest_daisy")], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's herbarium, the flowers the Tender pressed in Wisteria Reach.
+    {
+      hearts: 4,
+      objectives: [counted("purified", 16)],
+      items: { "item.tender_herbarium": 1 },
+    },
+  ]),
 ] as const;

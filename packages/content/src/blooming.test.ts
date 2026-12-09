@@ -147,8 +147,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(recipes.filter((recipe) => recipe.dailyLimit !== undefined)).toEqual(trades);
     // Every villager buys something, and every flower has a buyer.
     expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
-    // Six wildflowers, five of the islands (v0.5, D-191, D-193) and the Silent Foundry's (v0.6, 5.8).
-    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(12);
+    // Six wildflowers, five of the islands (v0.5, D-191, D-193) and the Silent Foundry's (v0.6, 5.8),
+    // and the four wildflowers of the types no flower had (v0.7, D-248).
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(16);
   });
 
   test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {
@@ -255,7 +256,15 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             // Storm Reef docks after Gale's voyages, which wait for the second Blooming (D-197).
             roostRecipes.some((one) => one.id === r.id) ||
             // So does stormglass, which the Storm Engine's coils, heart and rod are made of (D-223).
-            r.inputs.some((one) => "item" in one.ref && one.ref.item === "item.stormglass"),
+            r.inputs.some((one) => "item" in one.ref && one.ref.item === "item.stormglass") ||
+            // The four wildflowers of v0.7 come from Juniper, after the third (D-248).
+            r.inputs.some((one) =>
+              "item" in one.ref
+                ? ["item.rimebell", "item.windwisp"].includes(one.ref.item)
+                : ["flower_frost", "flower_storm", "flower_shadow", "flower_zephyr"].includes(
+                    one.ref.tag,
+                  ),
+            ),
         )
         .map((r) => r.id),
     );

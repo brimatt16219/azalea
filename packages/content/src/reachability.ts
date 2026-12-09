@@ -167,6 +167,16 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       tileEntitiesById.get(id)?.components.some((c) => c.kind === "callingStone"),
     );
 
+  const nectarMade = (): boolean =>
+    [...worldTileEntities].some((id) =>
+      tileEntitiesById
+        .get(id)
+        ?.components.some(
+          (c) =>
+            c.kind === "networkNode" && c.network === "network.nectar" && c.role === "producer",
+        ),
+    );
+
   const heatInWorld = (): number => {
     let most = 0;
     for (const id of worldTileEntities) {
@@ -464,6 +474,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           for (const entry of component.table?.entries ?? []) add(haveItems, entry.item);
         }
         if (component.kind === "tank" && component.rain) add(fluids, component.rain.fluid);
+        // A Purifying Daisy turns the blocks beside it (D-248).
+        if (component.kind === "purifier") {
+          for (const turn of component.turns) {
+            if (worldBlocks.has(turn.from)) add(worldBlocks, turn.into);
+          }
+        }
         if (component.kind === "accumulator") {
           if (Object.keys(component.values).some((item) => haveItems.has(item))) {
             add(haveItems, component.output.item);
@@ -605,6 +621,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       // A price in Pels needs a way to earn them.
       if (recipe.pels !== undefined && !earning()) continue;
       if (recipe.fluidIn && !fluids.has(recipe.fluidIn.fluid)) continue;
+      // Nectar comes from a magic flower that makes it (D-248).
+      if (recipe.nectar !== undefined && !nectarMade()) continue;
       add(doneRecipes, recipe.id);
       if (recipe.fluidOut) add(fluids, recipe.fluidOut.fluid);
       for (const output of recipe.outputs) add(haveItems, output.item);

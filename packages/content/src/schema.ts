@@ -365,6 +365,12 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * in, the trowel lays a line or a fill of blocks, the compass, carried,
    * points to what is left to find on an island (D-247).
    */
+  /**
+   * The Tending Wand (v0.7, 5.3): used on a spreader, then on a pool, a
+   * spreader or a flower that uses Nectar within the spreader's span in a
+   * clear line, it binds the spreader to it. Never used up.
+   */
+  z.strictObject({ kind: z.literal("wand") }),
   z.strictObject({
     kind: z.literal("calling_tool"),
     tool: z.enum(["wrench", "bell", "knife", "trowel", "compass"]),
@@ -375,7 +381,8 @@ export type ItemUse = z.infer<typeof ItemUseSchema>;
 /** Something that glows: how far in tiles, and in which of the two light colors (D-049). */
 const lightShape = {
   value: z.number().int().min(1).max(15),
-  color: z.enum(["warm", "glow"]),
+  /** Magic may also light with the petal, sky and water ramps (v0.7, D-242). */
+  color: z.enum(["warm", "glow", "petal", "sky", "water"]),
 };
 export const LightSchema = z.strictObject(lightShape);
 export type Light = z.infer<typeof LightSchema>;
@@ -914,6 +921,12 @@ export const RecipeDefSchema = z
      * character (docs/25-milestone-v0.4-spec.md, 5.2 and 6.4a).
      */
     hearts: z.number().int().min(1).max(10).optional(),
+    /**
+     * Nectar taken as well as the inputs (v0.7, 5.3): from the pool itself
+     * for a pool recipe, from a pool bound to the station otherwise (the
+     * Runic Table).
+     */
+    nectar: count.optional(),
   })
   .refine(
     (recipe) =>
@@ -1142,7 +1155,24 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * Always on when absent.
      */
     drive: z
-      .enum(["crank", "sails", "water", "torque", "fuel", "sun", "steam", "storm"])
+      .enum([
+        "crank",
+        "sails",
+        "water",
+        "torque",
+        "fuel",
+        "sun",
+        "steam",
+        "storm",
+        // Magic flowers on Nectar (v0.7, 5.3): by day, by night, in rain, by
+        // the day's wind, eating a dish, and at each hour of rain.
+        "day",
+        "night",
+        "rain",
+        "wind",
+        "dish",
+        "thunder",
+      ])
       .optional(),
     /**
      * A Spark cable's or wire connector's tier (v0.6, call 13): the network's
@@ -1254,6 +1284,33 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("helm") }),
   /** A Calling Stone (v0.7, 5.1): a calling is chosen at it. */
   z.strictObject({ kind: z.literal("callingStone") }),
+  /**
+   * A magic flower (v0.7, 5.3, D-234): a tile entity on the Nectar network.
+   * A crowded generating flower shares its output with every flower of its
+   * kind within `nectar.crowdTiles`. A functional flower does its `effect`
+   * on the cells within `radius`, by job (paying `cost` Nectar a job, every
+   * `nectar.flowerSec` at a full share) or by the second (its consumer rate).
+   */
+  z.strictObject({
+    kind: z.literal("magicFlower"),
+    crowded: z.literal(true).optional(),
+    effect: z.enum(["till", "water", "grow", "harvest", "magnet", "feed", "light"]).optional(),
+    radius: z.number().int().positive().optional(),
+    /** Nectar a job takes (a crop harvested, a drop pulled, a tile tilled, an animal fed). */
+    cost: z.number().positive().optional(),
+    /** How the effect is paid: by the job, or by the second while its share is above 0. */
+    per: z.enum(["job", "second"]).optional(),
+  }),
+  /**
+   * The Purifying Daisy (v0.7, 5.3): every `everySec` it turns the first
+   * block beside it on its layer that one of `turns` names, north, east,
+   * south, then west, never one a player stands on. It needs no Nectar.
+   */
+  z.strictObject({
+    kind: z.literal("purifier"),
+    everySec: z.number().positive(),
+    turns: z.array(z.strictObject({ from: BlockIdSchema, into: BlockIdSchema })).min(1),
+  }),
   /** A mast: the sails joined to it count toward the home island's sail area (5.11). */
   z.strictObject({ kind: z.literal("mast") }),
   /**
@@ -1695,6 +1752,13 @@ export const COUNTER_KINDS = [
   "torque_runs",
   /** A Spark generator that started running, by tile entity (v0.6, 5.1). */
   "spark_runs",
+  /** Nectar made by magic flowers, in all (v0.7, 5.3). */
+  "nectar_made",
+  /** A spreader bound with the Tending Wand, by what it was bound to (v0.7, 6.2). */
+  "nectar_bound",
+  /** A block the Purifying Daisy turned, by what it became (v0.7, 6.3). */
+  "purified",
+  "daisy_harvests",
   /** Items an item duct delivered, by item (v0.6, 6.4). */
   "ducted",
   /** Notes note blocks played (v0.6, 5.5). */

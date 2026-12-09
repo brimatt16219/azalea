@@ -44,6 +44,17 @@ for (const grown of species) {
   }
 }
 
+/**
+ * A flower's type as a tag, `flower_<type>`, by the species that gives it
+ * (D-248), so a recipe at the Petal Apothecary can ask for "2 solar".
+ */
+const FLOWER_TYPE = new Map<string, string>();
+for (const grown of species) {
+  if (grown.kind !== "flower") continue;
+  const first = grown.harvest.rolls[0]?.item;
+  if (first && !FLOWER_TYPE.has(first)) FLOWER_TYPE.set(first, grown.type);
+}
+
 const EXPLICIT: Readonly<Record<string, number>> = rules.items;
 
 /** What the first harvest of a crop or flower sells for (Fern prices seeds from it). */
@@ -67,7 +78,7 @@ function basePrice(item: Pick<ItemDef, "id" | "food" | "sellPrice" | "tags">): n
 }
 
 /**
- * Gives every item its sell price, keeping each definition's literal type.
+ * Gives every item its sell price (and a flower its type tag), keeping each definition's literal type.
  * A named dish is priced from its needs, which may be any other priced item.
  */
 export function priced<const T extends readonly ItemDef[]>(
@@ -91,6 +102,8 @@ export function priced<const T extends readonly ItemDef[]>(
   );
   return list.map((item) => {
     const price = dishPrices.get(item.id) ?? basePrice(item);
-    return price === undefined ? item : { ...item, sellPrice: price };
+    const type = FLOWER_TYPE.get(item.id);
+    const typed = type ? { ...item, tags: [...item.tags, `flower_${type}`] } : item;
+    return price === undefined ? typed : { ...typed, sellPrice: price };
   }) as unknown as { readonly [K in keyof T]: T[K] & { readonly sellPrice?: number } };
 }

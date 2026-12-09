@@ -12,6 +12,7 @@ import { duneBlocks } from "./duneAtoll";
 import { hollowBlocks } from "./mushroomHollow";
 import { bigWorksBlocks } from "./bigWorks";
 import { foundryBlocks } from "./foundry";
+import { florabindingBlocks } from "./florabinding";
 import { sparkMachineBlocks } from "./sparkMachines";
 import { worksBlocks } from "./works";
 import { skyBlocks } from "./sky";
@@ -443,6 +444,7 @@ export const blocks = [
   ...hollowBlocks,
   ...duneBlocks,
   ...ruinsBlocks,
+  ...florabindingBlocks,
   ...frostBlocks,
   ...emberBlocks,
   ...roostBlocks,

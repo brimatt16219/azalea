@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { checkReachability, content } from "./index";
+import type { ItemDef, TileEntityDef } from "./schema";
 
 /**
  * v0.7 content (docs/28-milestone-v0.7-spec.md). Stage A, the callings
@@ -51,5 +52,158 @@ describe("v0.7 stage A content, callings", () => {
     expect(content.skills.map((one) => one.id).at(-1)).toBe("skill.arcana");
     expect(content.skills).toHaveLength(12);
     expect(balance.callings).toMatchObject({ xpBase: 150, xpPower: 1.4, maxRank: 10 });
+  });
+});
+
+/**
+ * Stage B, Florabinding (5.3, D-234, D-242, D-248): the content of row 2.
+ * Its rules (the Nectar network, crowding, functional flowers, pool recipes,
+ * the Purifying Daisy, Juniper's arrival) are row 3's, acceptance 304 to 309
+ * and 314.
+ */
+describe("v0.7 stage B content, Florabinding", () => {
+  const allTes: readonly TileEntityDef[] = content.tileEntities;
+  const allItems: readonly ItemDef[] = content.items;
+  const tes = new Map(allTes.map((one) => [one.id, one]));
+  const items = new Map(allItems.map((one) => [one.id, one]));
+  const nodeOf = (id: string) =>
+    tes.get(id)?.components.find((c) => c.kind === "networkNode" && c.network === "network.nectar");
+
+  test("fifteen magic flowers, made at the Petal Apothecary from flowers by type", () => {
+    const flowers = allTes.filter((one) => one.tags.includes("magic_flower"));
+    expect(flowers).toHaveLength(15);
+    const generating = flowers.filter((one) => one.tags.includes("generating"));
+    const functional = flowers.filter((one) => one.tags.includes("functional"));
+    expect(generating).toHaveLength(7);
+    expect(functional).toHaveLength(7);
+    for (const flower of flowers) {
+      const made = content.recipes.find((r) =>
+        r.outputs.some((o) => o.item === `item.${flower.id.slice(3)}`),
+      );
+      expect(made?.station, flower.id).toBe("station.apothecary");
+      expect(made?.requires, flower.id).toEqual({ flag: "bloom.3" });
+      // Every petal is asked for by its type, never by a species (5.3).
+      const types = made?.inputs.filter(
+        (one) => "tag" in one.ref && one.ref.tag.startsWith("flower_"),
+      );
+      expect(
+        types?.reduce((sum, one) => sum + one.count, 0),
+        flower.id,
+      ).toBe(3);
+      expect(flower.blocksMovement, flower.id).toBe(false);
+    }
+    // A generating flower takes a seed (a dish for the Sweet Tooth); a functional one nothing more.
+    for (const flower of generating) {
+      const made = content.recipes.find((r) => r.id === `recipe.${flower.id.slice(3)}`);
+      expect(made?.inputs).toHaveLength(3);
+    }
+    expect(nodeOf("te.dayblossom")).toMatchObject({ role: "producer", rate: 2, drive: "day" });
+    expect(nodeOf("te.emberpetal")).toMatchObject({ rate: 8, drive: "fuel" });
+    // The four that crowd (D-234).
+    const crowded = flowers.filter((one) =>
+      one.components.some((c) => c.kind === "magicFlower" && c.crowded === true),
+    );
+    expect(crowded.map((one) => one.id).sort()).toEqual([
+      "te.dayblossom",
+      "te.nightshade_lily",
+      "te.raindrinker",
+      "te.windchime_iris",
+    ]);
+    // The Purifying Daisy needs no Nectar.
+    expect(nodeOf("te.purifying_daisy")).toBeUndefined();
+  });
+
+  test("every flower of the island has a type tag, and the four new types have a wildflower", () => {
+    for (const item of allItems.filter((one) => one.tags.includes("flower"))) {
+      expect(
+        item.tags.some((tag) => tag.startsWith("flower_")),
+        item.id,
+      ).toBe(true);
+    }
+    for (const type of ["frost", "storm", "shadow", "zephyr"]) {
+      expect(
+        allItems.some((one) => one.tags.includes(`flower_${type}`)),
+        type,
+      ).toBe(true);
+    }
+  });
+
+  test("spreaders, pools and the Runic Table: caps, spans and sizes from balance", () => {
+    expect(nodeOf("te.copper_spreader")).toMatchObject({ role: "conduit", rate: 40, span: 12 });
+    expect(nodeOf("te.bloomsteel_spreader")).toMatchObject({
+      role: "conduit",
+      rate: 160,
+      span: 16,
+    });
+    expect(nodeOf("te.stone_pool")).toMatchObject({ role: "storage", capacity: 10_000 });
+    expect(nodeOf("te.living_pool")).toMatchObject({ role: "storage", capacity: 100_000 });
+    const pool = content.recipes.filter((r) => r.station === "station.nectar_pool");
+    expect(pool.map((r) => [r.inputs[0]?.ref, r.outputs[0]?.item, r.nectar])).toEqual([
+      [{ item: "item.iron_ingot" }, "item.bloomsteel_ingot", balance.nectar.poolCost.bloomsteel],
+      [{ item: "item.glass" }, "item.nectar_glass", 500],
+      [{ item: "item.copper_ingot" }, "item.nectar_copper", 1000],
+    ]);
+    const runes = content.recipes.filter((r) => r.station === "station.runic_table");
+    expect(runes).toHaveLength(8);
+    for (const rune of runes) expect(rune.nectar).toBe(5000);
+    expect(items.get("item.tending_wand")?.use).toEqual({ kind: "wand" });
+  });
+
+  test("magic glows: every magic piece declares a light, and may light in petal, sky or water (D-242)", () => {
+    const magic = allTes.filter(
+      (one) => one.tags.includes("magic_flower") || one.tags.includes("magic"),
+    );
+    expect(magic.length).toBe(21);
+    const colors = new Set<string>();
+    for (const piece of magic) {
+      const light = piece.components.find((c) => c.kind === "light");
+      expect(light, piece.id).toBeDefined();
+      if (light?.kind === "light") colors.add(light.color);
+    }
+    expect([...colors].sort()).toEqual(["glow", "petal", "sky", "warm", "water"]);
+  });
+
+  test("livingwood, livingstone and bloomsteel are tier 6, and the Purifying Daisy makes the first two", () => {
+    const tiers = new Map(content.materials.map((one) => [one.id, one.tier]));
+    expect(tiers.get("material.bloomsteel")).toBe(6);
+    expect(tiers.get("material.livingwood")).toBe(6);
+    const daisy = tes.get("te.purifying_daisy")?.components.find((c) => c.kind === "purifier");
+    expect(daisy).toEqual({
+      kind: "purifier",
+      everySec: 30,
+      turns: [
+        { from: "block.heartwood_log", into: "block.livingwood" },
+        { from: "block.cobblestone", into: "block.livingstone" },
+      ],
+    });
+    for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer", "sickle", "rod"]) {
+      expect(items.get(`item.bloomsteel_${kind}`)?.tool?.parts.head, kind).toBe(
+        "material.bloomsteel",
+      );
+    }
+  });
+
+  test("everything of Florabinding is reachable, and Juniper comes once a flower has made Nectar", () => {
+    const reach = checkReachability(content);
+    const flora = allItems.filter(
+      (one) =>
+        one.tags.includes("magic_flower") ||
+        one.tags.includes("magic") ||
+        one.tags.includes("rune") ||
+        one.tags.includes("living") ||
+        one.id.startsWith("item.bloomsteel_"),
+    );
+    expect(flora.length).toBeGreaterThan(40);
+    for (const item of flora) expect(reach.unreachableItems, item.id).not.toContain(item.id);
+    const chapter = content.quests.filter((q) => q.chapter === "florabinding");
+    expect(chapter).toHaveLength(10);
+    for (const quest of chapter) expect(reach.unreachableQuests, quest.id).not.toContain(quest.id);
+    const juniper = content.villagers.find((one) => one.id === "villager.juniper");
+    expect(juniper?.arrival).toEqual([{ flag: "bloom.3" }, { count: "nectar_made", atLeast: 1 }]);
+    // She sells the four new wildflowers' seeds from her first day, every other type from 4 hearts.
+    const shop = content.recipes.filter((r) => r.station === "station.villager.juniper");
+    const seeds = shop.filter((r) => r.outputs[0]?.item.endsWith("_seeds"));
+    expect(seeds.filter((r) => r.hearts === undefined)).toHaveLength(4);
+    expect(seeds.filter((r) => r.hearts === 4).length).toBe(8);
   });
 });

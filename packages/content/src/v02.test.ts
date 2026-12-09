@@ -7,6 +7,7 @@ import { skyItems } from "./defs/sky";
 import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { silentItems } from "./defs/silentFoundry";
+import { florabindingItems, WILDFLOWER_NAMES } from "./defs/florabinding";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
 import { defineItem, defineQuest, defineSkill } from "./define";
@@ -74,6 +75,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...sparkItems,
     ...sparkMachineItems,
     ...bigWorksItems,
+    // So does Florabinding (v0.7, D-248).
+    ...florabindingItems,
     ...skyItems,
     // Sailing waits for the second Blooming too (v0.5, 5.11).
     ...sailingItems,
@@ -988,8 +991,9 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
         (name) => `species.${name}`,
       ),
     );
+    // The four wildflowers of v0.7 come last (D-248).
     expect(kinds.filter((s) => s.kind === "flower").map((s) => s.id)).toEqual(
-      FLOWERS.map((name) => `species.${name}`),
+      [...FLOWERS, ...WILDFLOWER_NAMES].map((name) => `species.${name}`),
     );
   });
 

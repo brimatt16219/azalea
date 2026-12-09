@@ -55,10 +55,16 @@ export function hexOf({ r, g, b }: Rgb): number {
   return (part(r) << 16) | (part(g) << 8) | part(b);
 }
 
-/** The two colors a light can have (D-049). */
+/**
+ * The colors a light can have (D-049). Magic may also light in the petal, sky
+ * and water ramps (D-242), each its ramp's light tone made a little brighter.
+ */
 export const LIGHT_COLORS: Record<Light["color"], Rgb> = {
   warm: { r: 1, g: 0.74, b: 0.42 },
   glow: { r: 0.6, g: 0.92, b: 1 },
+  petal: { r: 1, g: 0.62, b: 0.86 },
+  sky: { r: 0.68, g: 0.85, b: 1 },
+  water: { r: 0.45, g: 0.78, b: 1 },
 };
 
 /** The light a tile entity gives right now, if any. */
