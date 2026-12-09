@@ -124,6 +124,8 @@ export const balance = {
     workSec: 1.5,
     /** Skysilver in dust through an iron mesh in the Storm Belt (v0.5, D-194); half again through skysilver. */
     stormSkysilver: 0.06,
+    /** Spark dust in dust through an iron mesh (v0.6, 5.3); half again through skysilver. */
+    sparkDust: 0.05,
   },
   // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
   furnace: {
@@ -983,6 +985,13 @@ export const balance = {
         "item.bronze_sheet": 50,
         "item.iron_sheet": 66,
         "item.copper_gear": 16,
+        // Spark (v0.6, 5.2): steel is iron folded with charcoal, alloy copper with spark dust.
+        "item.steel_ingot": 80,
+        "item.conductive_alloy": 45,
+        "item.spark_dust": 8,
+        "item.copper_cable": 8,
+        "item.iron_cable": 22,
+        "item.skysilver_cable": 50,
         "item.silk": 8,
         "item.clay": 2,
         "item.brick": 4,
@@ -1003,6 +1012,32 @@ export const balance = {
     },
   },
   // v0.5 stage A, Torque (docs/26-milestone-v0.5-spec.md, 5.2 and 5.15).
+  /** Spark, the second network of engine 4 (docs/27-milestone-v0.6-spec.md, 5.2, 6.1). */
+  spark: {
+    /** SP each generator gives at full: a dynamo from 16 TU, a stirling while burning, a panel in clear daylight. */
+    source: { dynamo: 32, stirling: 40, solar: 16 },
+    /** TU a dynamo draws from the Torque beside it. */
+    dynamoTu: 16,
+    /** A solar panel's share by the weather, and how much more the Trade Winds give. */
+    solarCloud: 0.5,
+    solarRegion: { region: "region.trade_winds", mul: 1.25 },
+    /** Seconds a stirling burns one of each fuel; anything else with the fuel tag burns `burnSec`. */
+    burn: { "item.ember_coal": 40, "item.charcoal": 30, "item.heartwood_log": 10 } as Record<
+      string,
+      number
+    >,
+    burnSec: 20,
+    /** SP a second each tier of cable or wire carries (call 14). */
+    tierCap: [256, 1024, 4096],
+    /** Tiles a wire from each tier's connector reaches. */
+    span: [12, 16, 24],
+    /** Wires one connector holds. */
+    wiresPerConnector: 4,
+    /** SP-seconds each capacitor holds, by tier. */
+    capacitor: [20_000, 80_000, 320_000],
+    /** Steel and conductive alloy folded by hand at the anvil, before the alloy smelter (D-210). */
+    handAlloySec: 8,
+  },
   torque: {
     /** A sieve on Torque that finishes with nobody this many tiles near counts as unattended (5.13). */
     unattendedTiles: 16,

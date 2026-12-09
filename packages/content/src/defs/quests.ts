@@ -50,6 +50,19 @@ function gale<const Key extends string>(chapter: string, key: Key, node: Node) {
   };
 }
 
+/** A quest of the Canopy tab (docs/27-milestone-v0.6-spec.md, 5.11): it opens with the third Blooming. */
+function canopy<const Key extends string>(chapter: string, key: Key, node: Node) {
+  return {
+    ...sprout(chapter, key, { ...node, needs: [] }),
+    id: `quest.canopy.${key}` as const,
+    tab: "canopy",
+    name: `quest.canopy.${key}.name`,
+    text: `quest.canopy.${key}.text`,
+    needs: (node.needs ?? []).map((need) => `quest.canopy.${need}`),
+    opensWith: "bloom.3",
+  };
+}
+
 /** A quest of the Sprout tab. Its name and text follow its id. */
 function sprout<const Key extends string>(chapter: string, key: Key, node: Node) {
   return {
@@ -1926,6 +1939,76 @@ export const quests = [
       items: { "item.satchel_rare": 1, "item.mystery_pod": 2 },
       pos: [6, 21],
       icon: "item.poppy",
+    }),
+  ),
+  // The Canopy tab (v0.6, 5.11), the Spark chapter's first half: a dynamo to a stored night.
+  defineQuest(
+    canopy("spark", "a_spark_of_power", {
+      objectives: [standing("te.dynamo")],
+      items: { "item.copper_cable": 8 },
+      pos: [0, 0],
+      icon: "te.dynamo.idle",
+      guide: ["item.dynamo", "item.conductive_alloy", "item.spark_dust"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "along_the_cable", {
+      needs: ["a_spark_of_power"],
+      objectives: [standing("te.copper_cable", 8)],
+      items: { "item.copper_connector": 2 },
+      pos: [1, 0],
+      icon: "te.cable",
+      guide: ["item.copper_cable"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "over_the_rooftops", {
+      needs: ["along_the_cable"],
+      objectives: [standing("te.wood_pole", 2), { count: "wires", atLeast: 1 }],
+      items: { "item.copper_spool": 2 },
+      pos: [2, 0],
+      icon: "te.pole",
+      guide: ["item.wood_pole", "item.copper_connector", "item.copper_spool"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "a_jar_of_lightning", {
+      needs: ["along_the_cable"],
+      objectives: [standing("te.copper_capacitor")],
+      items: { "item.spark_dust": 4 },
+      pos: [2, 1],
+      icon: "te.capacitor",
+      guide: ["item.copper_capacitor"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "folded_steel", {
+      needs: ["a_spark_of_power"],
+      objectives: [{ count: "crafted:item.steel_ingot", atLeast: 4 }],
+      items: { "item.iron_ingot": 4 },
+      pos: [1, 1],
+      icon: "item.ingot@steel",
+      guide: ["item.steel_ingot"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "fire_and_flywheel", {
+      needs: ["folded_steel"],
+      objectives: [standing("te.stirling")],
+      items: { "item.charcoal": 8 },
+      pos: [2, 2],
+      icon: "te.stirling.idle",
+      guide: ["item.stirling"],
+    }),
+  ),
+  defineQuest(
+    canopy("spark", "sunny_side_up", {
+      needs: ["folded_steel"],
+      objectives: [standing("te.solar_panel", 2)],
+      items: { "item.glass": 4 },
+      pos: [3, 2],
+      icon: "te.solar_panel.idle",
+      guide: ["item.solar_panel"],
     }),
   ),
 ] as const;

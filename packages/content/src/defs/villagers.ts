@@ -69,6 +69,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   marlow: "signal_flare",
   fennick: "prospectors_pick",
   tansy: "glass_wand",
+  volt: "arc_rod",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -551,6 +552,31 @@ export const villagers = [
       { kind: "bring", refs: [tag("flower")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "plaza" },
+  }),
+  // v0.6 (5.1): Volt arrives once a Spark generator has run, after the third Blooming.
+  villager("volt", {
+    jobs: ["machine"],
+    look: { hair: "tuft", outfit: "volt" },
+    arrival: [{ flag: "bloom.3" }, { count: "spark_runs", atLeast: 1 }],
+    buys: { refs: [{ tag: "ingot" }, item("spark_dust"), item("copper_cable")], perDay: 20 },
+    birthday: ["summer", 24],
+    loved: [item("conductive_alloy"), item("skysilver_ingot"), item("pear_cooler")],
+    liked: [tag("ingot"), tag("spark"), item("glass")],
+    disliked: [item("hay")],
+    favoriteDishes: ["item.pear_cooler"],
+    friends: ["villager.ember", "villager.tansy"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
+      { kind: "bring", refs: [item("spark_dust")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
   }),
 ] as const;
 

@@ -270,7 +270,13 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
           out.item.startsWith("item.") &&
           (galeWeapon(out.item) || out.item === "item.skysilver_ring"),
       );
+    // Steel and conductive alloy folded by hand wait for the third (v0.6, D-210).
+    const spark = (r: (typeof forge)[number]) => r.id.endsWith("_by_hand");
     for (const r of forge) {
+      if (spark(r)) {
+        expect(r.requires, r.id).toEqual({ flag: "bloom.3" });
+        continue;
+      }
       expect(r.requires, r.id).toEqual({ flag: gale(r) ? "bloom.2" : "bloom.1" });
     }
   });

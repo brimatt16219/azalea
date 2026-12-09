@@ -16,6 +16,7 @@ import { MUSHROOMS, cropsIn, fieldsRecipes } from "./fields";
 import { forgeRecipes, oreRoll } from "./forge";
 import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
+import { sparkRecipes } from "./spark";
 import { sailingRecipes } from "./sailing";
 import { worksRecipes } from "./works";
 import { skyRecipes } from "./sky";
@@ -442,6 +443,8 @@ export const recipes = [
     roll("clay", 0.3),
     oreRoll("iron", 0.1),
     stormDust(balance.sieve.stormSkysilver),
+    // Spark dust (v0.6, 5.3), for conductive alloy and capacitors.
+    roll("spark_dust", balance.sieve.sparkDust),
     roll("ember_crystal", 0.015),
     ...SPORES,
   ]),
@@ -477,6 +480,7 @@ export const recipes = [
     roll("clay", 0.35),
     oreRoll("iron", 0.12),
     stormDust(balance.sieve.stormSkysilver * 1.5),
+    roll("spark_dust", balance.sieve.sparkDust * 1.5),
     roll("ember_crystal", 0.02),
     ...SPORES,
   ]),
@@ -799,6 +803,19 @@ export const recipes = [
     trade("tansy", `glass_${color}`, { out: [`item.glass_${color}`, 4], pels: 40, perDay: 8 }),
   ),
   trade("tansy", "lantern", { out: ["item.lantern", 1], pels: 80, perDay: 2, hearts: 1 }),
+  // Volt (v0.6, 5.1): cables, connectors, spools and capacitors. Upgrade cards join with stage B.
+  trade("volt", "copper_cable", { out: ["item.copper_cable", 8], pels: 60, perDay: 8 }),
+  trade("volt", "copper_connector", { out: ["item.copper_connector", 2], pels: 50, perDay: 4 }),
+  trade("volt", "copper_spool", { out: ["item.copper_spool", 1], pels: 60, perDay: 4 }),
+  trade("volt", "spark_dust", { out: ["item.spark_dust", 4], pels: 80, perDay: 4 }),
+  trade("volt", "copper_capacitor", {
+    out: ["item.copper_capacitor", 1],
+    pels: 300,
+    perDay: 1,
+    hearts: 1,
+  }),
+  trade("volt", "iron_cable", { out: ["item.iron_cable", 8], pels: 160, perDay: 4, hearts: 1 }),
+  trade("volt", "iron_spool", { out: ["item.iron_spool", 1], pels: 140, perDay: 2, hearts: 6 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
@@ -831,6 +848,7 @@ export const recipes = [
   ...ranchRecipes,
   ...festivalRecipes,
   ...torqueRecipes,
+  ...sparkRecipes,
   ...sailingRecipes,
   ...worksRecipes,
   ...skyRecipes,

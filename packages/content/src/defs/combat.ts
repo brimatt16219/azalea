@@ -257,6 +257,12 @@ const signatureWeapons = [
     villager: "villager.tansy",
     attacks: [{ pattern: "chain", power: 0.9, count: 3, radius: 3, cooldownSec: 1.6 }],
   }),
+  // Volt, the Sparkwright (v0.6, 5.1): an arc that jumps from one creature to the next.
+  weapon("arc_rod", {
+    class: "staff",
+    villager: "villager.volt",
+    attacks: [{ pattern: "chain", power: 1, count: 4, radius: 3, effect: "status.dazzled" }],
+  }),
 ] as const;
 
 /**

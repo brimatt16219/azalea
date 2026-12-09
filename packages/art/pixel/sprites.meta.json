@@ -217,6 +217,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -410,6 +419,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -603,6 +621,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -796,6 +823,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -989,6 +1025,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -1182,6 +1227,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -1375,6 +1429,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -1568,6 +1631,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -1761,6 +1833,15 @@
         "soil_1": "water_1",
         "soil_2": "water_2",
         "soil_3": "water_3"
+      },
+      "volt": {
+        "leaf_1": "warm_3",
+        "leaf_2": "warm_4",
+        "leaf_3": "glow_1",
+        "leaf_4": "glow_2",
+        "soil_1": "metal_1",
+        "soil_2": "metal_2",
+        "soil_3": "metal_3"
       }
     }
   },
@@ -2203,6 +2284,20 @@
         "warm_3": "sky_2",
         "warm_4": "sky_3",
         "warm_5": "sky_4"
+      },
+      "steel": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "ink_3",
+        "warm_4": "metal_4",
+        "warm_5": "metal_5"
+      },
+      "alloy": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_2",
+        "warm_3": "warm_3",
+        "warm_4": "warm_4",
+        "warm_5": "glow_2"
       }
     }
   },
@@ -2231,6 +2326,12 @@
         "warm_2": "sky_1",
         "warm_3": "sky_2",
         "warm_4": "sky_3"
+      },
+      "steel": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "ink_3",
+        "warm_4": "metal_4"
       }
     }
   },
@@ -6691,6 +6792,15 @@
       "treasure": {
         "grass_3": "warm_1",
         "grass_4": "warm_2"
+      },
+      "schematic": {
+        "skin_6": "water_2",
+        "skin_5": "water_1",
+        "skin_4": "water_1",
+        "grass_3": "sky_3",
+        "grass_4": "sky_4",
+        "warm_2": "glow_2",
+        "wood_1": "water_1"
       }
     }
   },
@@ -7117,6 +7227,91 @@
         "stone_3": "grass_3",
         "stone_4": "grass_4",
         "stone_5": "grass_5"
+      }
+    }
+  },
+  "te.cable": {
+    "variants": {
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3",
+        "warm_5": "metal_4"
+      },
+      "skysilver": {
+        "warm_1": "water_1",
+        "warm_2": "sky_1",
+        "warm_3": "sky_2",
+        "warm_4": "sky_3",
+        "warm_5": "sky_4"
+      }
+    }
+  },
+  "te.connector": {
+    "variants": {
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2"
+      },
+      "skysilver": {
+        "warm_1": "water_1",
+        "warm_2": "sky_1",
+        "warm_3": "sky_2"
+      }
+    }
+  },
+  "te.capacitor": {
+    "variants": {
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3"
+      },
+      "skysilver": {
+        "warm_1": "water_1",
+        "warm_2": "sky_1",
+        "warm_3": "sky_2",
+        "warm_4": "sky_3"
+      }
+    }
+  },
+  "item.spool": {
+    "variants": {
+      "iron": {
+        "warm_1": "ink_1",
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "warm_4": "metal_3"
+      },
+      "skysilver": {
+        "warm_1": "water_1",
+        "warm_2": "sky_1",
+        "warm_3": "sky_2",
+        "warm_4": "sky_3"
+      }
+    }
+  },
+  "te.pole": {
+    "variants": {
+      "steel": {
+        "wood_1": "metal_1",
+        "wood_2": "metal_2",
+        "wood_3": "metal_3",
+        "wood_4": "metal_4",
+        "wood_5": "metal_5"
+      }
+    }
+  },
+  "te.transformer": {
+    "variants": {
+      "high": {
+        "warm_2": "stone_1",
+        "warm_3": "metal_2",
+        "stone_2": "sky_1",
+        "stone_3": "sky_2"
       }
     }
   }
