@@ -909,3 +909,61 @@ describe("the combat mode (D-151, 209 and 210)", () => {
     expect(world.act("a", { type: "draw", on: true })).toBe("not_allowed");
   });
 });
+
+describe("Spark gear and shocks (5.9)", () => {
+  const lucky: Rng = { ...steady, chance: () => true };
+  const shockedOf = (world: World, id: number) =>
+    creaturesOf(world)
+      .find((one) => one.id === id)
+      ?.statuses.some((held) => held.id === "status.shocked") ?? false;
+
+  test("the copper coil ring leaves a creature it hits shocked, when its chance comes up", () => {
+    const ringed = armed(arena({ rng: lucky }), "a", "item.t_slash");
+    ringed.patch("a", { accessories: [own("item.copper_coil_ring"), null, null] });
+    const id = spawn(ringed, DUMMY, 0.5, 1.5);
+    ringed.tick(2);
+    expect(shockedOf(ringed, id)).toBe(true);
+
+    // Without the ring, the same lucky hit shocks nothing.
+    const bare = armed(arena({ rng: lucky }), "a", "item.t_slash");
+    const other = spawn(bare, DUMMY, 0.5, 1.5);
+    bare.tick(2);
+    expect(shockedOf(bare, other)).toBe(false);
+  });
+
+  test("a shocked creature waits half as long again before its next attack", () => {
+    const readyAfter = (shocked: boolean): number => {
+      const world = arena();
+      world.join("a", 0.5, 0.5).patch("a", { health: 1000 });
+      const id = spawn(world, "creature.puffbun", 0.5, 2.5);
+      if (shocked) {
+        const zone = world.state.zones[HOME];
+        const combat = zone?.combat;
+        if (!zone || !combat) throw new Error("no fight");
+        const held = { id: "status.shocked", sinceTick: 0, untilTick: 100_000 };
+        world.state = {
+          ...world.state,
+          zones: {
+            ...world.state.zones,
+            [HOME]: {
+              ...zone,
+              combat: {
+                ...combat,
+                creatures: combat.creatures.map((one) =>
+                  one.id === id ? { ...one, statuses: [held] } : one,
+                ),
+              },
+            },
+          },
+        };
+      }
+      world.events = [];
+      world.ticksUntil(() => world.events.some((event) => event.type === "telegraph"));
+      const creature = creaturesOf(world).find((one) => one.id === id);
+      return Math.max(...Object.values(creature?.ready ?? {}).map(Number)) - world.state.tick;
+    };
+    const plain = readyAfter(false);
+    const slower = readyAfter(true);
+    expect(slower).toBeGreaterThan(plain);
+  });
+});

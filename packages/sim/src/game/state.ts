@@ -856,6 +856,8 @@ export interface Player {
   readonly borrowed?: string;
   /** The tick the Charge Glove last powered a machine at home (6.11). Never saved. */
   readonly gloveAt?: number;
+  /** Throws of the glove that powered a machine since `gloveAt` (the battery belt, 5.9). Never saved. */
+  readonly gloveShots?: number;
   /** Health points, `hpPerHeart` a heart. Food heals them, nothing lowers them yet (D-087). */
   readonly health: number;
   readonly maxHearts: number;

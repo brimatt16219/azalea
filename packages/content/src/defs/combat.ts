@@ -340,6 +340,38 @@ const galeWeapons = [
   }),
 ] as const;
 
+/** Made with Spark (v0.6, 5.9): once a charger stands, each takes a capacitor. */
+const sparkWeapons = [
+  // A bolt that runs straight through a line of creatures and leaves them shocked.
+  weapon("arc_caster", {
+    class: "bow",
+    attacks: [
+      {
+        pattern: "line",
+        power: 1.1,
+        range: 7,
+        pierce: true,
+        cooldownSec: 1.4,
+        effect: "status.shocked",
+      },
+    ],
+  }),
+  // A crackling ring on the ground: whatever stands in it is shocked.
+  weapon("tesla_coil", {
+    class: "staff",
+    attacks: [
+      {
+        pattern: "zone",
+        power: 0.55,
+        cooldownSec: 4,
+        sec: 3,
+        radius: 1.75,
+        effect: "status.shocked",
+      },
+    ],
+  }),
+] as const;
+
 export const weapons = [
   ...playerWeapons,
   ...signatureWeapons,
@@ -353,6 +385,7 @@ export const weapons = [
   ...emberWeapons,
   ...roostWeapons,
   ...silentWeapons,
+  ...sparkWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */
@@ -417,6 +450,43 @@ export const combatItems = [
     tags: ["accessory"] as string[],
     accessory: { effects: [{ stat: "attackCooldown", op: "mul", value: 0.9 }] },
   }),
+  // Made with Spark (5.9): two weapons, a belt that lets the Charge Glove throw twice
+  // before its wait, and a ring that now and then leaves a creature shocked.
+  ...(
+    [
+      ["arc_caster", "item.gale_longbow@arc"],
+      ["tesla_coil", "item.bloom_staff@tesla"],
+    ] as const
+  ).map(([name, sprite]) =>
+    defineItem({
+      id: `item.${name}`,
+      name: `item.${name}.name`,
+      description: `item.${name}.desc`,
+      maxStack: 1,
+      sprite,
+      tags: ["weapon", "spark"] as string[],
+      weapon: `weapon.${name}`,
+      instanceSchema: "weapon",
+    }),
+  ),
+  defineItem({
+    id: "item.battery_belt",
+    name: "item.battery_belt.name",
+    description: "item.battery_belt.desc",
+    maxStack: 1,
+    sprite: "item.feather_sash@battery",
+    tags: ["accessory"] as string[],
+    accessory: { effects: [{ stat: "gloveThrows", op: "add", value: 1 }] },
+  }),
+  defineItem({
+    id: "item.copper_coil_ring",
+    name: "item.copper_coil_ring.name",
+    description: "item.copper_coil_ring.desc",
+    maxStack: 1,
+    sprite: "item.thistle_ring@coil",
+    tags: ["accessory"] as string[],
+    accessory: { effects: [{ stat: "shockOnHit", op: "add", value: 0.1 }] },
+  }),
 ] as const;
 
 const GALE = { flag: "bloom.2" } as const;
@@ -465,6 +535,49 @@ export const combatRecipes = [
       timeSec: 4,
       xp: SMITHING(6),
       requires: GALE,
+    }),
+  ),
+  // Made with Spark (5.9): at the Tool Bench once a charger stands, the belt and ring at the workbench.
+  ...(
+    [
+      [
+        "arc_caster",
+        "station.tool_bench",
+        [
+          input("item.copper_capacitor", 1),
+          input("item.steel_ingot", 2),
+          input("item.copper_cable", 4),
+        ],
+      ],
+      [
+        "tesla_coil",
+        "station.tool_bench",
+        [
+          input("item.copper_capacitor", 1),
+          input("item.conductive_alloy", 3),
+          input("item.heartwood_log", 1),
+        ],
+      ],
+      [
+        "battery_belt",
+        "station.workbench",
+        [input("item.copper_capacitor", 2), input("item.linen", 2), input("item.steel_ingot", 1)],
+      ],
+      [
+        "copper_coil_ring",
+        "station.workbench",
+        [input("item.copper_cable", 6), input("item.conductive_alloy", 1)],
+      ],
+    ] as const
+  ).map(([name, station, inputs]) =>
+    defineRecipe({
+      id: `recipe.${name}`,
+      station,
+      inputs: [...inputs],
+      outputs: [{ item: `item.${name}`, count: 1 }],
+      timeSec: 4,
+      xp: SMITHING(8),
+      requires: { placed: "te.charger", count: 1 },
     }),
   ),
   defineRecipe({

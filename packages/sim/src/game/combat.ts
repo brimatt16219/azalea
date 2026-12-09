@@ -414,6 +414,11 @@ function hitCreature(
     lastHitBy: by.credit,
   };
   next = applyEffect(draft, zone, next, attack.effect, by);
+  // The copper coil ring (5.9): now and then a hit leaves it shocked. Rolled only for a wearer.
+  const shock = by.player ? statOf(draft, by.player, ["shockOnHit"]).add : 0;
+  if (shock > 0 && draft.rng.chance(Math.min(1, shock))) {
+    next = applyEffect(draft, zone, next, "status.shocked", by);
+  }
   updateCreature(zone, next);
   emitHit(
     draft,
@@ -1129,8 +1134,12 @@ function startAttack(
   const landsAtTick = draft.tick + windup;
   const self = SELF_KINDS.includes(attack.kind);
   const spot = self ? { x: creature.x, y: creature.y } : { x: target.x, y: target.y };
+  // Shocked, it is slower to go again (status.shocked, 5.9).
+  const slower = statusEffects(draft, creature.statuses, "attackCooldown").mul;
   const ready = attacks.map((_, at) =>
-    at === index ? landsAtTick + ticks(attack.cooldownSec) : (creature.ready[at] ?? draft.tick),
+    at === index
+      ? landsAtTick + ticks(attack.cooldownSec * slower)
+      : (creature.ready[at] ?? draft.tick),
   );
   // A sweep shows every spot it will cross, the plates lighting in a row (D-184).
   const shown = attack.kind === "sweep" ? sweepSpots(creature, spot, attack) : [spot];

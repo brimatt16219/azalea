@@ -5357,6 +5357,22 @@ export const en = {
   "weapon.twin_skysilver_knives.desc": "Two quick knives.",
   "item.skysilver_ring.name": "Skysilver ring",
   "item.skysilver_ring.desc": "Every weapon you carry attacks a little sooner.",
+  "item.arc_caster.name": "Arc caster",
+  "item.arc_caster.desc":
+    "A copper bow that looses a bolt of Spark through a whole row of creatures.",
+  "weapon.arc_caster.name": "Arc caster",
+  "weapon.arc_caster.desc":
+    "A bolt that runs straight through a line of creatures and leaves them shocked.",
+  "item.tesla_coil.name": "Tesla coil",
+  "item.tesla_coil.desc":
+    "A staff topped with a humming coil. It lays a crackling ring on the ground.",
+  "weapon.tesla_coil.name": "Tesla coil",
+  "weapon.tesla_coil.desc": "A ring of Spark on the ground. Whatever stands in it is shocked.",
+  "item.battery_belt.name": "Battery belt",
+  "item.battery_belt.desc":
+    "Spare charge on your hip: the Charge Glove throws twice before it rests.",
+  "item.copper_coil_ring.name": "Copper coil ring",
+  "item.copper_coil_ring.desc": "Now and then a hit leaves a creature shocked.",
   "quest.gale.sky_bright.name": "Sky Bright",
   "quest.gale.sky_bright.text":
     "Mine skysilver on Frost Spire with an iron pickaxe, melt it in the Foundry and make a skysilver tool.",
@@ -5442,6 +5458,20 @@ export const en = {
   "quest.canopy.hold_that_thought.text": "A latch remembers what it was told.",
   "quest.canopy.tick_tock.name": "Tick tock",
   "quest.canopy.tick_tock.text": "A timer, for things that should happen now and then.",
+  "quest.canopy.salt_and_water.name": "Salt and water",
+  "quest.canopy.salt_and_water.text": "Stir salt into the mixer's water and make your first brine.",
+  "quest.canopy.draw_it_up.name": "Draw it up",
+  "quest.canopy.draw_it_up.text":
+    "Save something you built as a blueprint, to build again or share.",
+  "quest.canopy.by_the_book.name": "By the book",
+  "quest.canopy.by_the_book.text": "Lay out a blueprint's ghost and fill every cell of it.",
+  "quest.canopy.on_time.name": "On time",
+  "quest.canopy.on_time.text": "Give a Spark engine a schedule and watch it stop at its stations.",
+  "quest.canopy.a_ride_to_work.name": "A ride to work",
+  "quest.canopy.a_ride_to_work.text": "A villager hops on a train on their way across the island.",
+  "quest.canopy.the_ore_line.name": "The ore line",
+  "quest.canopy.the_ore_line.text":
+    "Build an ore line that runs itself: a washer or a chemical bath behind a machine switch, with a sensor and a gate deciding when it works. Ladder 100 chunks while nobody is within 16 tiles.",
   "quest.canopy.a_spark_of_power.name": "A spark of power",
   "quest.canopy.a_spark_of_power.text": "Set a dynamo beside a turning shaft.",
   "quest.canopy.along_the_cable.name": "Along the cable",

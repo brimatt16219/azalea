@@ -652,6 +652,10 @@ export const StatIdSchema = z.enum([
   "resist.shocked",
   // v0.5 combat (5.9): one more creature a chain jumps to (the storm feather).
   "chainCount",
+  /** v0.6 Spark weapons (5.9): throws of the Charge Glove before its wait (the battery belt). */
+  "gloveThrows",
+  /** The chance a hit leaves a creature shocked (the copper coil ring, 5.9). */
+  "shockOnHit",
   /** How long a character's shields hold (the ruin seal, a multiplier, D-184). */
   "shieldTime",
   /** Tiles a character glides over a gap past an edge (the Gust Cloak, D-195). */
@@ -1791,6 +1795,10 @@ export const COUNTER_KINDS = [
   "freed",
   // v0.5 stage F (5.13, D-195): what an auto-sieve made with nobody within 16 tiles, by machine.
   "unattended_sieved",
+  // v0.6 (5.11, the Logistics chapter): a Spark engine stopping at a station on its schedule,
+  // and chunks laddered by the washer or the bath, run by logic with nobody near, by machine.
+  "train_stops",
+  "laddered",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 

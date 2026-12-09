@@ -2074,4 +2074,54 @@ export const quests = [
       guide: ["item.timer_gate", "item.counter_gate", "item.pulse_gate"],
     }),
   ),
+  defineQuest(
+    canopy("logistics", "salt_and_water", {
+      needs: ["pipe_dreams"],
+      objectives: [{ count: "torque_runs:te.mixer", atLeast: 1 }],
+      items: { "item.salt": 4 },
+      icon: "te.rain_barrel.full@mixer",
+      guide: ["item.mixer", "item.salt"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "draw_it_up", {
+      objectives: [{ count: "blueprints_saved", atLeast: 1 }],
+      items: { "item.glass": 2 },
+      icon: "ui.build.icon.rect@blueprint",
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "by_the_book", {
+      needs: ["draw_it_up"],
+      objectives: [{ count: "blueprints_filled", atLeast: 1 }],
+      items: { "item.copper_gear": 2 },
+      icon: "ui.build.icon.rect@blueprint",
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "on_time", {
+      objectives: [{ count: "train_stops", atLeast: 3 }],
+      items: { "item.copper_cable": 8 },
+      icon: "te.cart_engine.ew@spark",
+      guide: ["item.spark_engine_cart", "item.station", "item.charging_station"],
+    }),
+  ),
+  defineQuest(
+    canopy("logistics", "a_ride_to_work", {
+      needs: ["on_time"],
+      objectives: [{ count: "rides", atLeast: 1 }],
+      items: { "item.rider_cart": 1 },
+      icon: "te.cart_rider.ew",
+    }),
+  ),
+  // The chapter's capstone (5.11): an ore line laddering 100 chunks by itself, run by logic.
+  defineQuest(
+    canopy("logistics", "the_ore_line", {
+      needs: ["a_little_logic", "from_the_deep"],
+      objectives: [{ count: "laddered", atLeast: 100 }],
+      items: { "item.copper_capacitor": 2 },
+      icon: "te.funnel.s@and_gate",
+      guide: ["item.washer", "item.chemical_bath", "item.machine_switch"],
+    }),
+  ),
 ] as const;
