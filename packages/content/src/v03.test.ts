@@ -399,9 +399,11 @@ describe("v0.3 stage A content, the Foundry (5.1 to 5.5, 6.2)", () => {
   });
 
   test("iron and bronze come only out of the Foundry", () => {
+    // The cauldron's copper to iron waits for Canopy, long after a Foundry (v0.7, 5.4).
     const without = checkReachability({
       ...content,
       tileEntities: tileEntities.filter((te) => te.id !== "te.foundry"),
+      recipes: content.recipes.filter((r) => r.id !== "recipe.brew_copper_to_iron"),
     });
     for (const id of ["item.iron_ingot", "item.bronze_ingot", "item.iron_pickaxe"]) {
       expect(without.unreachableItems).toContain(id);

@@ -116,13 +116,19 @@ function VitalsLine() {
 }
 
 /** The sprite for a food buff: the dish it came from, or a plain dish for a flavor's buff. */
-function buffSprite(id: string, from: "meal" | "drink" | "feast" | "eddy" | undefined): string {
+function buffSprite(
+  id: string,
+  from: "meal" | "drink" | "feast" | "eddy" | "potion" | "elixir" | undefined,
+): string {
   // An Eddy boon shows its own icon (5.10).
   const boon = eddies.flatMap((one) => one.boons).find((one) => one.modifier === id);
   if (boon) return boon.icon;
   const dish = /^modifier\.dish\.(.+)$/.exec(id)?.[1];
   if (dish) return `item.${dish}`;
   if (id === balance.feast.modifier) return "te.dining_table.idle";
+  // A potion or an elixir shows its own bottle (v0.7, 5.4).
+  const brew = /^modifier\.(.+)$/.exec(id)?.[1];
+  if ((from === "potion" || from === "elixir") && brew) return `item.${brew}`;
   return from === "drink" ? "item.dish.glass" : "item.plain_soup";
 }
 

@@ -230,6 +230,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     if (caravan && worldTileEntities.has(caravan.dock)) return true;
     for (const id of worldTileEntities) {
       for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        // A cauldron brews over any fire (v0.7, 5.4).
+        if (c.kind === "cauldron" && c.station === station && heatInWorld() > 0) return true;
         if (c.kind !== "processor" || c.station !== station) continue;
         if ((c.needsHeat ?? 0) <= heatInWorld()) return true;
       }
@@ -627,6 +629,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (recipe.fluidOut) add(fluids, recipe.fluidOut.fluid);
       for (const output of recipe.outputs) add(haveItems, output.item);
       if (recipe.loot) addLoot(recipe.loot);
+    }
+
+    // A brew that matches nothing gives the cauldron's cloudy brew (v0.7, call 37).
+    for (const id of worldTileEntities) {
+      for (const c of tileEntitiesById.get(id)?.components ?? []) {
+        if (c.kind === "cauldron" && heatInWorld() > 0) add(haveItems, c.cloudy);
+      }
     }
 
     const cooks = cookingStations();

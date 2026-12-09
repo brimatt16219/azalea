@@ -2173,8 +2173,8 @@ export const quests = [
       icon: "ui.skill.farming@calling",
     }),
   ),
-  // v0.7 stage B (5.13): the Florabinding half of "Florabinding and Brewing". Brewing,
-  // the ritual and the Verdant Conclave join with their rows.
+  // v0.7 stage B (5.13): the Florabinding half of "Florabinding and Brewing". The
+  // Brewing half follows, and the ritual and the Verdant Conclave join with row 5b.
   defineQuest(
     canopy("florabinding", "a_magic_flower", {
       objectives: [{ standing: "generating", atLeast: 1 }],
@@ -2253,6 +2253,55 @@ export const quests = [
       objectives: [{ count: "daisy_harvests", atLeast: 50 }],
       items: { "item.satchel_rare": 1 },
       icon: "crop.daisy.bloom@harvestdaisy",
+    }),
+  ),
+  // v0.7 stage C (5.13): the Brewing half. The ritual and the Verdant Conclave join with row 5b.
+  defineQuest(
+    canopy("florabinding", "the_essence_press", {
+      needs: ["a_magic_flower"],
+      objectives: [{ standing: "te.essence_press", atLeast: 1 }],
+      items: { "item.bottle": 6 },
+      icon: "te.press.idle@essence",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_first_brew", {
+      needs: ["the_essence_press"],
+      objectives: [{ count: "brewed", atLeast: 1 }],
+      items: { "item.sugar": 4, "item.salt": 4 },
+      icon: "te.pot.idle@cauldron",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_hint_followed", {
+      needs: ["a_first_brew"],
+      objectives: [{ count: "hint_brewed", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.poison_flask@cloudy",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "a_splash_tonic", {
+      needs: ["a_first_brew"],
+      objectives: [{ count: "splashed", atLeast: 1 }],
+      items: { "item.glow_moss": 4 },
+      icon: "item.poison_flask@mending",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "an_elixir", {
+      needs: ["a_hint_followed"],
+      objectives: [{ count: "elixirs", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.poison_flask@hearty",
+    }),
+  ),
+  defineQuest(
+    canopy("florabinding", "the_eclipse_tonic", {
+      needs: ["an_elixir"],
+      objectives: [{ count: "eclipse", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.poison_flask@eclipse",
     }),
   ),
 ] as const;

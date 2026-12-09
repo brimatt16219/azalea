@@ -26,6 +26,7 @@ import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { sparkItems } from "./spark";
 import { florabindingItems } from "./florabinding";
+import { brewingItems } from "./brewing";
 import { bigWorksItems } from "./bigWorks";
 import { sparkMachineItems } from "./sparkMachines";
 import { logisticsItems } from "./logistics";
@@ -364,4 +365,5 @@ export const items = priced([
   ...eddyItems,
   ...callingTools,
   ...florabindingItems,
+  ...brewingItems,
 ] as const);

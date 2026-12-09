@@ -554,6 +554,9 @@ export const services = [
   // Marlow reads the wind and sings for a quicker voyage of home (5.1, D-190).
   service("marlow", "read_wind", 3, 0, 3),
   service("marlow", "sailing_song", 6, 120, 1),
+  // v0.7 (5.2, D-252): Juniper reads a brew nobody has made, and presses flowers by hand.
+  service("juniper", "read_brew", 3, 0, 1),
+  service("juniper", "press", 6, 40, 1),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

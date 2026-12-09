@@ -13,6 +13,7 @@ import {
   graftable,
   movableSites,
   taggedSlots,
+  brewBases,
   seedsInSeason,
   serviceAsk,
   servicesOf,
@@ -181,6 +182,26 @@ function ServiceControls({ def }: { def: ServiceDef }) {
                 />
               ) : null;
             })}
+          </div>
+        </>
+      );
+    }
+    case "base": {
+      const bases = brewBases(inventory);
+      if (bases.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noBases")}</p>;
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.base")}</p>
+          <div className={row}>
+            {bases.map((item) => (
+              <Pick
+                key={item}
+                item={item}
+                label={itemName(item)}
+                onPick={() => useService(def.id, { item })}
+              />
+            ))}
           </div>
         </>
       );

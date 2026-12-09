@@ -42,6 +42,7 @@ import {
 import { inBounds } from "../world/zone";
 import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
+import { brewing, cauldronAt, stir } from "./brewing";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -771,6 +772,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       // An engine cart is wound by hand (5.4).
       const cranked = crankCart(draft, zone, cell);
       if (cranked !== "none") return cranked;
+      // A cauldron is stirred (v0.7, 6.4).
+      if (cauldronAt(zone, cell)) return stir(draft, player, zone, cell);
       // A hand crank is turned (v0.5, 5.2); a station is worked.
       if (torqueNode(zone, here)?.drive === "crank") {
         return turnCrank(draft, player, zone, cell);
@@ -1231,6 +1234,8 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
   if (usesChest && !pupBag && (!chest || !chestSlots)) return "not_allowed";
   // Nothing goes into a pot while it cooks (6.7).
   if (a.to.c === "container" && (chest?.state.cooking?.doneAtTick ?? null) !== null) return "busy";
+  // Nothing goes in or out of a cauldron while it is stirred (v0.7, 6.4).
+  if (usesChest && player.open && brewing(zone, player.open)) return "busy";
   // A shipping crate keeps each stack its owner's (6.9).
   if (usesChest && chest && sells(zone, chest)) {
     return crateMove(draft, player, zone, chest, a.from, a.to, a.count);

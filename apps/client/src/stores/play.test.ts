@@ -698,6 +698,8 @@ describe("the recipe lookup (11.1)", () => {
       "recipe.sieve_dirt_iron",
       "recipe.sieve_gravel_skysilver",
       "recipe.sieve_dirt_skysilver",
+      // A transmutation in the cauldron (v0.7, 5.4).
+      "recipe.brew_gravel_to_flint",
       "satchel",
       "reward",
       // The Hearth tab's Tool Bench quest.
@@ -735,7 +737,10 @@ describe("the recipe lookup (11.1)", () => {
     expect(
       usesOf("item.charcoal").flatMap((use) => (use.kind === "recipe" ? use.recipe.id : [])),
     ).toEqual(expect.arrayContaining(["recipe.brick", "recipe.glass", "recipe.torch"]));
-    expect(usesOf("item.wood_bucket_water")).toEqual([
+    // Every brew on water takes a bucket too (v0.7, 5.4); those are left out here.
+    const notBrews = (uses: ReturnType<typeof usesOf>) =>
+      uses.filter((use) => use.kind !== "recipe" || !use.recipe.brew);
+    expect(notBrews(usesOf("item.wood_bucket_water"))).toEqual([
       { kind: "recipe", recipe: recipe("recipe.stone_spring") },
       // The Petal Apothecary is a basin with a bucket of water in it (v0.7, 5.3).
       { kind: "recipe", recipe: recipe("recipe.petal_apothecary") },

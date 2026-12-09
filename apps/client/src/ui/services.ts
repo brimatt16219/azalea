@@ -36,8 +36,10 @@ export type ServiceAsk =
   | "relic"
   /** A stack of glass from the bag (Tansy frames it, D-189). */
   | "glass"
-  /** A flower from the bag (Tansy keeps it in glass, D-189). */
-  | "flower";
+  /** A flower from the bag (Tansy keeps it in glass, D-189; Juniper presses it). */
+  | "flower"
+  /** A brew's base from the bag (Juniper reads a brew of it, v0.7, 5.2). */
+  | "base";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -59,7 +61,21 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   read_wind: "ask",
   spar: "ask",
   sailing_song: "ask",
+  read_brew: "base",
+  press: "flower",
 };
+
+/** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */
+export function brewBases(inventory: readonly (ItemStack | null)[]): string[] {
+  const items = inventory.flatMap((stack) => {
+    const def = stack ? lookups.item(stack.item) : undefined;
+    const base =
+      def &&
+      (def.tags.includes("bucket_water") || def.id === "item.milk" || def.id === "item.flower_tea");
+    return base && stack ? [stack.item] : [];
+  });
+  return [...new Set(items)];
+}
 
 /** Bag slots holding something with a tag: a relic for Fennick, glass or a flower for Tansy. */
 export function taggedSlots(inventory: readonly (ItemStack | null)[], tag: string): number[] {

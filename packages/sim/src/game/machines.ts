@@ -166,6 +166,28 @@ function withoutStars<T extends { readonly stars?: Stars }>(state: T): Omit<T, "
   return rest;
 }
 
+function withoutBonus<T extends { readonly bonus?: number }>(state: T): Omit<T, "bonus"> {
+  const { bonus, ...rest } = state;
+  void bonus;
+  return rest;
+}
+
+/** A recipe's `mutated` more of its output when a mutated flower goes in (v0.7, 5.4). */
+function mutatedBonus(recipe: RecipeDef, slots: Slots): { bonus?: number } {
+  if (!recipe.mutated) return {};
+  const mutated = slots.some(
+    (stack) => stack?.inst && "mutation" in stack.inst && stack.inst.mutation,
+  );
+  return mutated ? { bonus: recipe.mutated } : {};
+}
+
+/** Adds a bonus to the first stack made. */
+function withBonus(stacks: ItemStack[], bonus: number): ItemStack[] {
+  if (bonus <= 0 || !stacks[0]) return stacks;
+  const [first, ...rest] = stacks;
+  return [{ ...first, count: first.count + bonus }, ...rest];
+}
+
 /**
  * The stars a recipe carries from what goes in to what comes out: when one
  * of its inputs names an item with quality and an output has quality too,
@@ -292,11 +314,12 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
       processor: {
-        ...withoutStars(machine.state),
+        ...withoutBonus(withoutStars(machine.state)),
         in: found.slots,
         recipe: found.recipe.id,
         doneAtTick,
         ...starsOf(carriedStars(draft, found.recipe, machine.state.in)),
+        ...mutatedBonus(found.recipe, machine.state.in),
         ...(torque ? { left: Math.max(1, Math.round(sec * SIM_TICK_RATE)) } : {}),
       },
     },
@@ -331,7 +354,10 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   let tank = machine.entity.state.tank;
   if (recipe) {
     const made = [
-      ...withStars(draft, craftOutputs(draft, recipe, 1, true), machine.state.stars),
+      ...withBonus(
+        withStars(draft, craftOutputs(draft, recipe, 1, true), machine.state.stars),
+        machine.state.bonus ?? 0,
+      ),
       ...(recipe.loot ? zone.roll(recipe.loot, recipe.id) : []),
     ];
     const added = addStacks(out, made, draft.lookups.item);

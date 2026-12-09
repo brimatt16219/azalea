@@ -173,6 +173,8 @@ export const RejectReasonSchema = z.enum([
   "capstone_used",
   // v0.7 Florabinding
   "no_nectar",
+  // v0.7 Brewing
+  "already_known",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -423,6 +425,36 @@ export const OwnBlueprintSchema = z.strictObject({
 export type OwnBlueprint = z.infer<typeof OwnBlueprintSchema>;
 
 /** A ghost as clients see it: its box, and the cells it still needs with what goes in each. */
+/** A mark on one reagent of a brew (call 10, D-235). */
+export const BrewMarkSchema = z.enum(["right", "moved", "none"]);
+/** Whether a brew wanted the stirs it had, more or fewer. */
+export const BrewStirsSchema = z.enum(["right", "more", "fewer"]);
+
+/** A cauldron's last try (v0.7, 6.4). */
+export const BrewTrySchema = z.strictObject({
+  made: RecipeIdSchema.nullable(),
+  slots: z.array(ItemIdSchema).max(4),
+  marks: z.array(BrewMarkSchema).max(4),
+  stirs: BrewStirsSchema,
+});
+
+/** The world's brew book (v0.7, 6.4, D-235): the brews known and the best hint toward each other. */
+export const BrewBookSchema = z.strictObject({
+  known: z.array(RecipeIdSchema).max(64),
+  hints: z
+    .array(
+      z.strictObject({
+        recipe: RecipeIdSchema,
+        base: ItemIdSchema,
+        slots: z.array(z.union([ItemIdSchema, z.literal("")])).max(4),
+        marks: z.array(BrewMarkSchema).max(4),
+        stirs: BrewStirsSchema,
+      }),
+    )
+    .max(64),
+});
+export type BrewBookView = z.infer<typeof BrewBookSchema>;
+
 export const GhostViewSchema = z.strictObject({
   id: z.number().int().min(1),
   name: z.string().min(1).max(64),
@@ -796,7 +828,7 @@ export const HeldModifierSchema = z.strictObject({
   id: ModifierIdSchema,
   untilTick: tick,
   /** A buff from food: a new meal replaces the meal's, a drink the drink's, a feast the feast's. */
-  from: z.enum(["meal", "drink", "feast", "eddy"]).optional(),
+  from: z.enum(["meal", "drink", "feast", "eddy", "potion", "elixir"]).optional(),
 });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
@@ -974,6 +1006,16 @@ export const PublicTileEntitySchema = z.strictObject({
      */
     nectar: z
       .strictObject({ share: z.number().min(0).max(1), gives: z.number().min(0).optional() })
+      .optional(),
+    /**
+     * A cauldron (v0.7, 6.4): its stirs while it brews, and its last try,
+     * what it made (null for cloudy) and the marks of each reagent.
+     */
+    brew: z
+      .strictObject({
+        stirs: z.number().int().min(0).max(balance.brewing.maxStirs),
+        last: BrewTrySchema.optional(),
+      })
       .optional(),
     /** A spreader's target, set with the Tending Wand. */
     bound: z.strictObject(cell).optional(),
@@ -2302,6 +2344,8 @@ export const serverMessages = {
   blueprints: z.strictObject({
     list: z.array(OwnBlueprintSchema).max(balance.blueprints.perCharacter),
   }),
+  /** The world's brew book, to everyone, on joining and when it changes (v0.7, 6.4). */
+  brewBook: BrewBookSchema,
   /** The world's ghosts, to everyone, on joining and when one or what it needs changes. */
   ghosts: z.strictObject({ list: z.array(GhostViewSchema).max(balance.blueprints.ghosts) }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */

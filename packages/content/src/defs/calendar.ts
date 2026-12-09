@@ -1,5 +1,6 @@
 import { kitchenModifiers } from "./kitchen";
 import { callingModifiers } from "./callings";
+import { brewingModifiers } from "./brewing";
 import { townModifiers } from "./town";
 import { frostModifiers } from "./frostSpire";
 import { eddyModifiers } from "./eddy";
@@ -35,6 +36,7 @@ export const modifiers = [
   ...kitchenModifiers,
   ...townModifiers,
   ...callingModifiers,
+  ...brewingModifiers,
   ...frostModifiers,
   ...eddyModifiers,
   ...festivalModifiers,

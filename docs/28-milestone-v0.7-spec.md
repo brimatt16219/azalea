@@ -591,7 +591,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, the four wildflowers, the chapter's Florabinding quests, sprites (D-248) | |
 | 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival (3a: the network, generating flowers, spreaders, pools, the daisy, Juniper, D-249; 3b: functional flowers, mutations, mending, the pollen brush, D-250) | 304 to 309, 314 |
 | 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens, the pollen brush (D-251) | |
-| 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave | 310 to 313 |
+| 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave (5a: the press, essences, reagents, the cauldron, brews, the brew book, Juniper's services and the chapter's Brewing quests, D-252; 5b: the ritual circle, its rituals, the Verdant Conclave, the Font key and the ritual quests) | 310 to 313 |
 | 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects | |
 | 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
 | 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen | |
@@ -657,6 +657,11 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.chart@herbarium` | the Tender's herbarium | a thick book of pressed flowers tied with ribbon |
 | `char.outfit.*@juniper` | Juniper | the apothecary's own outfit: an apron of pockets with sprigs in them |
 | `fx.glint@nectar`, `@ash`, `@sun`, `@dew`, `@chime` (row 4) | the petal mote, grey mote, sun spark, dew drop and wind chime of 10.4 | each its own 1 to 4 pixel particle of a few frames: a petal, a grey fleck, a spark, a falling drop, a ringing chime |
+| `item.poison_flask@essence<type>` for the twelve essences | the essences (row 5a) | a small stoppered vial per flower type, its liquid in the type's own ramp, one drawing ramp swapped |
+| `item.poison_flask@<brew>` for the twenty brews, `@bottle` and `@cloudy` | potions, splash tonics, elixirs, the Eclipse Tonic, the empty bottle and the cloudy brew (row 5a) | a round potion bottle, a squat splash flask with a wick and a tall elixir phial, each recolored per brew; a clear empty bottle; a murky grey brew |
+| `te.press.idle@essence` and `.working@essence` | the essence press (row 5a) | a small wooden screw press with a glass dish under its spout, dripping essence when working |
+| `te.pot.idle@cauldron` | the cauldron (row 5a) | an iron cauldron on three feet, a glowing brew and a stirring paddle, with a stirring look of 2 frames |
+| `item.dust@ash`, `item.dust@glowmoss` | ash and glow moss (row 5a) | a grey heap of ash and a tuft of moss with glowing tips |
 | `fx.nectar_bloom` (not in the atlas yet) | the creature shockwave and a ring of petal glints when a pool brims over (row 4, D-251) | the set piece of 10.3, baked from pixelfx in `petal`, `leaf`, `glow` |
 | the magic flowers' working looks (row 4) | a working flower is shown by its light, its breath and its particles alone | the second look of 2 frames each flower has in 10.7, its heart lit |
 | the pools' fill looks (row 4) | a pool's fill is told when it is aimed at, and its light goes out when it is empty | the 3 frame fill look of 10.7 |

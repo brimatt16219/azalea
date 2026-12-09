@@ -10,6 +10,7 @@ import { addStacks, canMerge, makeStacks } from "./inventory";
 import { freshTool } from "./tools";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
 import type {
+  BrewBook,
   Cart,
   BreakProgress,
   Clock,
@@ -819,6 +820,10 @@ export class Draft {
   pins: GameState["pins"];
   /** Blueprints placed as ghosts (v0.6, 6.7). */
   ghosts: readonly Ghost[];
+  /** The world's brew book (v0.7, 3.1). */
+  brewBook: BrewBook;
+  /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
+  eclipseDay: number | undefined;
   /** The tick being worked out. Only a catch-up moves it within a step. */
   tick: number;
   /** While a catch-up runs: the tick it ends at. */
@@ -884,6 +889,8 @@ export class Draft {
     this.drifting = base.drifting;
     this.pins = base.pins;
     this.ghosts = base.ghosts ?? [];
+    this.brewBook = base.brewBook ?? { known: [], hints: [] };
+    this.eclipseDay = base.eclipseDay;
   }
 
   /** Ticks of a catch-up still to come: how much later a waiting timer must start. */
@@ -1098,6 +1105,10 @@ export class Draft {
       drifting: this.drifting,
       pins: this.pins,
       ...(this.ghosts.length > 0 ? { ghosts: this.ghosts } : {}),
+      ...(this.brewBook.known.length > 0 || this.brewBook.hints.length > 0
+        ? { brewBook: this.brewBook }
+        : {}),
+      ...(this.eclipseDay !== undefined ? { eclipseDay: this.eclipseDay } : {}),
     };
   }
 }

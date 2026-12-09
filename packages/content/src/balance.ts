@@ -1042,6 +1042,21 @@ export const balance = {
         "item.nectar_glass": 12,
         "item.nectar_copper": 30,
         "item.bloomsteel_ingot": 120,
+        // Brewing (v0.7, 5.4): a cloudy brew sells for a little (call 37).
+        "item.cloudy_brew": 5,
+        "item.bottle": 2,
+        "item.essence_blaze": 10,
+        "item.essence_tide": 10,
+        "item.essence_grove": 10,
+        "item.essence_frost": 10,
+        "item.essence_storm": 10,
+        "item.essence_lunar": 10,
+        "item.essence_solar": 10,
+        "item.essence_fairy": 10,
+        "item.essence_shadow": 10,
+        "item.essence_arcane": 10,
+        "item.essence_stellar": 10,
+        "item.essence_zephyr": 10,
         "item.spark_dust": 8,
         "item.copper_cable": 8,
         "item.iron_cable": 22,
@@ -1559,5 +1574,40 @@ export const balance = {
     mutation: { goldenMul: 1.5, moonlitMul: 0.5, giantRadiusMul: 2 },
     /** A flower brushed with the pollen brush rolls its mutation with this many more percent points (5.1). */
     brushLuck: 10,
+  },
+  /**
+   * Brewing (v0.7, 5.4, D-235, D-252): the cauldron, its brews and the
+   * Essence Press.
+   */
+  brewing: {
+    /** Empty bottles a bottled brew takes, and the brews it gives (a cloudy one too). */
+    bottles: 3,
+    /** The most stirs a brew takes. */
+    maxStirs: 5,
+    /** A brew finishes this long after its last stir. */
+    settleSec: 2,
+    /** What a cloudy brew heals. */
+    cloudyHeal: 20,
+    /** How long a potion lasts. */
+    potionSec: 180,
+    /** A splash tonic reaches everyone and every crop within this many tiles of where it lands. */
+    splashTiles: 3,
+    /** A Calm potion slows the creatures this close to its drinker. */
+    calmTiles: 6,
+    /** The Eclipse Tonic is drunk this close to the Azalea, and once in this many days. */
+    azaleaTiles: 4,
+    eclipseDays: 7,
+    /** Arcana XP for a brew, and for a cloudy one. */
+    xp: 12,
+    cloudyXp: 4,
+  },
+  /** The Essence Press (5.4): one flower to essences of its type, more with a mutation. */
+  press: {
+    sec: 6,
+    essences: 2,
+    /** More for a flower that carries a mutation. */
+    mutated: 1,
+    /** Juniper presses up to this many flowers at once (5.2). */
+    serviceMost: 8,
   },
 } as const;
