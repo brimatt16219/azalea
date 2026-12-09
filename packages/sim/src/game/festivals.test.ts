@@ -1,6 +1,6 @@
 import { balance, content, type RecipeDef } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, house, World } from "../testing/game";
+import { BIG_LAWN, festivalDay, house, World } from "../testing/game";
 import type { ItemStack } from "../world/tileEntities";
 import { Draft } from "./draft";
 import { caravanMorning, rateIsland } from "./festivals";
@@ -16,8 +16,8 @@ import { VILLAGER_MOOD, goalOf } from "./villagers";
 const Z = 9;
 const { ticksPerHour, hoursPerDay, dayStartHour, daysPerSeason } = balance.time;
 const DAY = hoursPerDay * ticksPerHour;
-const SPROUT_DAY = 7;
-const HARVEST_FAIR = 2 * daysPerSeason + 14;
+const SPROUT_DAY = festivalDay("festival.sprout_day");
+const HARVEST_FAIR = festivalDay("festival.harvest_fair");
 const DOCK = { x: 2, y: 6, z: Z } as const;
 
 const of = <T extends GameEvent["type"]>(world: World, type: T) =>

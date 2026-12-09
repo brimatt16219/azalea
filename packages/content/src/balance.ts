@@ -359,7 +359,7 @@ export const balance = {
     hoursPerDay: 20,
     dayStartHour: 6,
     nightStartHour: 20,
-    daysPerSeason: 28,
+    daysPerSeason: 14,
     /** How long a night without sleep is felt. */
     woozyHours: 2,
     woozy: "modifier.woozy",
@@ -813,7 +813,7 @@ export const balance = {
     rivalMax: 2,
   },
   /** The sky caravan (5.4): its days of each season and its hours, and how many trades it brings. */
-  caravan: { days: [3, 10, 17, 24], from: 9, to: 18, stock: 6 },
+  caravan: { days: [3, 10], from: 9, to: 18, stock: 6 },
   /** Petal Draughts (6.13): a 6 by 6 board, 6 pieces each, a draw after 10 moves with no capture. */
   draughts: { size: 6, pieces: 6, drawMoves: 10, depth: 2 },
   /** The island rating (6.14): the weight of each part, out of 5 stars. */

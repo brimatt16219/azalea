@@ -1,6 +1,6 @@
 import { GROUND_Z, balance, content } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, HOME, World, defs, house } from "../testing/game";
+import { BIG_LAWN, HOME, World, defs, festivalDay, house } from "../testing/game";
 import { breakTargetAt } from "./actions";
 import { objectivesHold } from "./almanac";
 import { weaponSlotsOpen } from "./combat";
@@ -15,11 +15,11 @@ import type { GameEvent, ZoneState } from "./state";
  * 253, D-198).
  */
 
-const { ticksPerHour, hoursPerDay, dayStartHour, daysPerSeason } = balance.time;
+const { ticksPerHour, hoursPerDay, dayStartHour } = balance.time;
 const DAY = hoursPerDay * ticksPerHour;
 const AZALEA = { x: 2, y: 3, z: GROUND_Z + 1 } as const;
-const DERBY_DAY = daysPerSeason + 10;
-const KITE_DAY = 21;
+const DERBY_DAY = festivalDay("festival.fishing_derby");
+const KITE_DAY = festivalDay("festival.kite_fair");
 
 const of = <T extends GameEvent["type"]>(world: World, type: T) =>
   world.events.filter((event): event is Extract<GameEvent, { type: T }> => event.type === type);

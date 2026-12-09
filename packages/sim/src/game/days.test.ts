@@ -12,6 +12,9 @@ import type { GameEvent, InteractVerb, ScheduledEvent } from "./state";
 const DAY = balance.time.hoursPerDay * balance.time.ticksPerHour;
 const HOUR = balance.time.ticksPerHour;
 const WOOZY = balance.time.woozy;
+/** Days in a season, and the first day of each season of the first year. */
+const SEASON = balance.time.daysPerSeason;
+const [SUMMER, AUTUMN, WINTER] = [1, 2, 3].map((n) => 1 + n * SEASON) as [number, number, number];
 const one = (item: string, count = 1): ItemStack => ({ item, count });
 const interact = (verb: InteractVerb, x: number, y: number, z = 9) => ({
   type: "interact" as const,
@@ -79,9 +82,9 @@ describe("the clock (3.2 and 6.1, acceptance test 56)", () => {
     ]);
   });
 
-  test("the season changes after 28 days, and comes round again after four", () => {
+  test("the season changes after daysPerSeason days, and comes round again after four", () => {
     const seasons: string[] = [];
-    for (const day of [28, 56, 84, 112]) {
+    for (const day of [1, 2, 3, 4].map((n) => n * SEASON)) {
       const world = World.of([LAWN], [], { day, hour: 25.99 });
       world.tick(Math.max(1, DAY - world.state.clock.tickOfDay));
       expect(world.state.clock.day).toBe(day + 1);
@@ -126,7 +129,12 @@ describe("the clock (3.2 and 6.1, acceptance test 56)", () => {
     expect(day.act("a", craft)).toBe("locked");
     const dry = World.of([LAWN], [], { content, hour: 21 }).join("a", 1.5, 1.5);
     expect(dry.act("a", craft)).toBe("locked");
-    const summer = World.of([LAWN], [], { content, hour: 21, weather: "weather.rain", day: 29 });
+    const summer = World.of([LAWN], [], {
+      content,
+      hour: 21,
+      weather: "weather.rain",
+      day: SUMMER,
+    });
     expect(summer.join("a", 1.5, 1.5).act("a", craft)).toBe("locked");
     const right = World.of([LAWN], [], { content, hour: 21, weather: "weather.rain" });
     expect(right.join("a", 1.5, 1.5).act("a", craft)).toBeUndefined();
@@ -143,10 +151,10 @@ describe("the clock (3.2 and 6.1, acceptance test 56)", () => {
     };
     expect(growAt(1)).toEqual([2400, 3840]);
     // A turnip rests in summer and winter (v0.3, 3.2): only the tree's timer runs.
-    expect(growAt(29)).toEqual([4800]);
+    expect(growAt(SUMMER)).toEqual([4800]);
     // The sugar beet likes winter: a stage of 180 seconds takes a quarter longer.
-    expect(growAt(57, "item.sugar_beet_seeds")).toEqual([3600, 4800]);
-    expect(growAt(85, "item.sugar_beet_seeds")).toEqual([4800, 4800]);
+    expect(growAt(AUTUMN, "item.sugar_beet_seeds")).toEqual([3600, 4800]);
+    expect(growAt(WINTER, "item.sugar_beet_seeds")).toEqual([4800, 4800]);
   });
 });
 

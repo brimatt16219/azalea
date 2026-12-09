@@ -3877,7 +3877,7 @@ export const en = {
   "quest.life.a_splash_of_color.name": "A splash of color",
   "quest.life.a_splash_of_color.text": "Dye 3 pieces or outfits.",
   "quest.life.harvest_fair.name": "The Harvest Fair",
-  "quest.life.harvest_fair.text": "Take part in the Harvest Fair on autumn 14.",
+  "quest.life.harvest_fair.text": "Take part in the Harvest Fair on autumn 7.",
   "quest.life.blue_ribbon.name": "Blue ribbon",
   "quest.life.blue_ribbon.text": "Win a game at the Harvest Fair.",
   // v0.5 stage A, Torque.
@@ -6090,10 +6090,10 @@ export const en = {
   "te.lightning_rod.name": "Lightning rod",
   "festival.fishing_derby.name": "The Fishing Derby",
   "festival.fishing_derby.text":
-    "Summer 10. At 13:00 everyone has five minutes to land the biggest, finest fish. Coral judges.",
+    "Summer 5. At 13:00 everyone has five minutes to land the biggest, finest fish. Coral judges.",
   "festival.kite_fair.name": "The Kite and Cloud Fair",
   "festival.kite_fair.text":
-    "Spring 21. At 14:00, fly a loaned glider through the cloud rings around the plaza. Atlas judges.",
+    "Spring 11. At 14:00, fly a loaned glider through the cloud rings around the plaza. Atlas judges.",
   "modifier.kite_glider.name": "Loaned glider",
   "item.cloud_ring.name": "Cloud ring",
   "item.cloud_ring.desc":
