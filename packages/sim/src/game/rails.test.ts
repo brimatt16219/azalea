@@ -1,12 +1,15 @@
 import { balance, type Facing } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { HOME, World } from "../testing/game";
+import { HOME, house, World } from "../testing/game";
 import type { Box } from "../testing/zones";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { blockFrom, pathTo } from "./rails";
 import { trackView } from "./carts";
 import { Draft } from "./draft";
-import type { Cart, Stop } from "./state";
+import type { Cart, Stop, Villager } from "./state";
+import { VILLAGER_MOOD } from "./villagers";
+
+const FERN = "villager.fern";
 
 /**
  * v0.6 stage E, rails on home (docs/27-milestone-v0.6-spec.md, 5.7, 6.8,
@@ -268,5 +271,85 @@ describe("Spark engines on a schedule (6.8)", () => {
     expect(
       pathTo(view, { cell: { x: 3, y: 4, z: Z }, from: "w" }, { x: 9, y: 9, z: Z }, 64),
     ).toBeNull();
+  });
+});
+
+describe("Villagers riding (6.9)", () => {
+  test("286: a villager whose way home is 40 tiles along a line walks to a station, rides and walks on", () => {
+    const home = house({ at: [14, -20] });
+    // A long loop south of the house: stations at the west end and below the house.
+    const pieces = loop(-20, -14, 22, -10, [
+      ["te.station", -17, -14, "e"],
+      ["te.station", 15, -14, "e"],
+    ]);
+    const made = World.of(
+      [{ block: "block.grass", from: [-22, -22, 8], to: [25, 0, 8] }, ...home.boxes],
+      [...home.entities, ...pieces.map(([def, x, y]) => ({ def, at: [x, y, Z] as const }))],
+      { hour: 7 },
+    );
+    made.state = {
+      ...made.state,
+      blooms: 3,
+      flags: { "bloom.1": true, "bloom.2": true, "bloom.3": true },
+    };
+    for (const [, x, y, way] of pieces) if (way) setState(made, x, y, { facing: way });
+    made.step({ type: "refresh" });
+    const engine: Cart = {
+      id: 1,
+      item: "item.spark_engine_cart",
+      x: -18,
+      y: -14,
+      z: Z,
+      from: "w",
+      t: 0.5,
+      speed: 0,
+      wind: 0,
+      behind: 2,
+      slots: [],
+      riders: [],
+      throttle: 0,
+      charge: balance.rails.battery,
+      schedule: [stop(-17, -14, "seconds", 3), stop(15, -14, "seconds", 3)],
+      stop: 0,
+    };
+    const rider: Cart = { ...engine, id: 2, item: "item.rider_cart", x: -19, behind: null };
+    delete (rider as { charge?: number }).charge;
+    delete (rider as { schedule?: unknown }).schedule;
+    delete (rider as { stop?: number }).stop;
+    made.state = {
+      ...made.state,
+      zones: {
+        ...made.state.zones,
+        [HOME]: { ...made.zone, carts: [engine, rider], nextCartId: 3 },
+      },
+    };
+    const fern: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: -17.5, y: -8.5, h: 18 },
+      goal: "home",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    made.state = { ...made.state, villagers: { [FERN]: fern } };
+    const fernNow = () => made.state.villagers[FERN] as Villager;
+
+    let rode = false;
+    made.ticksUntil(() => {
+      const v = fernNow();
+      if (v.ride?.cart === 2) {
+        rode = true;
+        expect(cart(made, 2).riders).toContain(FERN);
+      }
+      return v.path?.length === 0 && Math.floor(v.pos.x) === 15 && Math.floor(v.pos.y) === -18;
+    }, 3000);
+    expect(rode).toBe(true);
+    expect(made.state.counters[`rides:${FERN}`]).toBe(1);
+    expect(cart(made, 2).riders).toEqual([]);
+    // Nobody took a shortcut, and they are home on their own schedule.
+    expect(made.events.filter((event) => event.type === "puff")).toEqual([]);
+    expect(fernNow().goal).toBe("home");
   });
 });

@@ -394,6 +394,25 @@ export interface Villager {
   readonly job: Job | null;
   /** Tally's thanks kept for each character, in Pels with fractions (5.18). Empty for everyone else. */
   readonly purse: Readonly<Record<string, number>>;
+  /** A train they are taking toward their goal (v0.6, 6.9). Never saved. */
+  readonly ride?: VillagerRide;
+  /** The goal they already rode toward (or stopped waiting for), so they walk the rest. Never saved. */
+  readonly rode?: VillagerGoal;
+}
+
+/** A villager's ride (6.9): the line, where they board and get off, the seat they hold. */
+export interface VillagerRide {
+  /** The id of the Spark engine whose schedule is the line. */
+  readonly line: number;
+  readonly at: Cell;
+  readonly to: Cell;
+  /** Where they wait beside the first station, and stand beside the second. */
+  readonly board: PathStep;
+  readonly off: PathStep;
+  /** The cart they sit in, once aboard. */
+  readonly cart?: number;
+  /** The tick they began to wait. */
+  readonly since: number;
 }
 
 /** A character's pet (5.9): its kind, the name it was given (empty for none) and the pup's bag. */

@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 import type { SyncCart } from "./transport";
 import { Rig } from "./testing/rig";
 import { publicEntity } from "./WorldHost";
+import { worldStateOf } from "./save";
 
 /**
  * v0.5 stage B, carts through real messages (docs/26-milestone-v0.5-spec.md,
@@ -226,5 +227,40 @@ describe("Spark engines over messages (v0.6, 5.7)", () => {
     await rig.restart();
     expect(rig.zone.carts?.[0]?.schedule).toEqual([stop]);
     expect(rig.entity(12, 0, Z)?.state.stationName).toBe("Mill");
+  });
+});
+
+describe("Villagers riding, saved (v0.6, 3.3)", () => {
+  test("a villager saved mid-ride is set down beside the station they were heading for", () => {
+    const game = railway();
+    const ride = {
+      line: 1,
+      at: { x: 2, y: 0, z: Z },
+      to: { x: 12, y: 0, z: Z },
+      board: { x: 2, y: 1, h: 18 },
+      off: { x: 12, y: 1, h: 18 },
+      cart: 2,
+      since: 0,
+    };
+    const fern = {
+      arrivedOnDay: 1,
+      home: null,
+      pos: { x: 6.2, y: 0.5, h: 18 },
+      goal: "home" as const,
+      facing: "down" as const,
+      path: [],
+      asleep: false,
+      happiness: 50,
+      fedDay: 0,
+      giftedWeek: -1,
+      scene: null,
+      companionOf: null,
+      restsUntilDay: 0,
+      job: null,
+      purse: {},
+      ride,
+    };
+    const saved = worldStateOf({ ...game, villagers: { "villager.fern": fern } }, 1, 1);
+    expect(saved.villagers["villager.fern"]?.pos).toEqual({ x: 12.5, y: 1.5, h: 18 });
   });
 });

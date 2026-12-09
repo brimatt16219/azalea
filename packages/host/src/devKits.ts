@@ -380,6 +380,27 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "rails",
+    label: "Canopy: stations and Spark engines",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // A loop's worth of track, stations, a charging station on solar, a Spark engine and riders (v0.6, 5.7).
+    items: [
+      { item: "item.track_straight", count: 64 },
+      { item: "item.track_curve", count: 8 },
+      { item: "item.track_junction", count: 2 },
+      { item: "item.station", count: 3 },
+      { item: "item.charging_station", count: 1 },
+      { item: "item.solar_panel", count: 4 },
+      { item: "item.rail_signal", count: 4 },
+      { item: "item.station_driver", count: 1 },
+      { item: "item.spark_engine_cart", count: 1 },
+      { item: "item.rider_cart", count: 2 },
+      { item: "item.cargo_cart", count: 1 },
+      { item: "item.funnel", count: 2 },
+      { item: "item.wood_chest", count: 2 },
+    ],
+  },
+  {
     id: "eddy",
     label: "Gale: the Eddy docks",
     flags: ["bloom.1", "bloom.2"],

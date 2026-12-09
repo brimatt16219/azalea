@@ -1738,6 +1738,8 @@ export const COUNTER_KINDS = [
   "contraption_moves",
   /** A tile a cart travelled with a player aboard, by the cart's item. */
   "cart_tiles",
+  /** A villager boarding a train on their way, by villager (v0.6, 6.9). */
+  "rides",
   /** A tile an engine travelled with three carts or more coupled behind it. */
   "train_tiles",
   /** A cart that ran over a booster. */
