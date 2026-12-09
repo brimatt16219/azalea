@@ -123,7 +123,10 @@ export function padPress(
  * mode LB takes back, RB turns and the right stick picks (D-091). While a menu is open the focus
  * navigation from M0 has the pad instead.
  */
-export function startGamepad(hub: InputHub): () => void {
+export function startGamepad(
+  hub: InputHub,
+  capstoneReady: () => boolean = () => false,
+): () => void {
   let frame = 0;
   let before = new Set<number>();
   let boundFrom = hub.bindings();
@@ -173,11 +176,16 @@ export function startGamepad(hub: InputHub): () => void {
     }
     const viewed = view.step(now.view, performance.now());
     if (viewed) hub.press("gamepad", viewed);
-    const bagged = bag.step(now.bag, performance.now());
-    if (bagged) hub.press("gamepad", bagged);
+    // Only while a capstone is ready is the bag's button two in one: otherwise a press opens the
+    // bag at once, as it always did, and a slow frame can never turn a tap into a hold.
+    const holds = capstoneReady();
+    if (holds) {
+      const bagged = bag.step(now.bag, performance.now());
+      if (bagged) hub.press("gamepad", bagged);
+    } else bag.hush();
     const building = hub.build().on;
     for (const index of fresh) {
-      const action = padPress(resolved, index, building, true);
+      const action = padPress(resolved, index, building, holds);
       if (!action) continue;
       // Whoever presses a pad button wants the aim of the pad, not of a mouse left lying.
       if (hub.device() !== "gamepad" && !aiming) hub.point("gamepad", { kind: "front" });
