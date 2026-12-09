@@ -1038,8 +1038,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("light"),
     ...lightShape,
-    /** Lit only while its processor works (a kiln). Always lit when absent. */
-    when: z.literal("working").optional(),
+    /**
+     * Lit only while its processor works (a kiln), or while its signal is on
+     * (a lamp, v0.6 5.5). Always lit when absent.
+     */
+    when: z.enum(["working", "signal"]).optional(),
   }),
   z.strictObject({
     kind: z.literal("networkNode"),

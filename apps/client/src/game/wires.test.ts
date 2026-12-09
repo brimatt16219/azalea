@@ -79,3 +79,14 @@ describe("item and fluid lines on the overlay (v0.6, 11.1)", () => {
     expect(flowMark(def("te.wood_chest"), {})).toBeUndefined();
   });
 });
+
+describe("signals on the overlay (v0.6, 11.1)", () => {
+  test("a signal piece shows its value, green while on", () => {
+    const def = lookups.tileEntityDef("te.and_gate");
+    expect(flowMark(def, { signal: 15 })).toEqual({
+      tone: "leaf_3",
+      note: { key: "ui.overlay.signal", vars: { n: 15 } },
+    });
+    expect(flowMark(def, {})?.tone).toBe("sky_3");
+  });
+});

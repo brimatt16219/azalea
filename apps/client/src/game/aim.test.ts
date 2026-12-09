@@ -897,3 +897,34 @@ describe("item and fluid lines in the aim (v0.6, row 9)", () => {
     ).toEqual({ key: "ui.prompt.valveOpen" });
   });
 });
+
+describe("signal pieces in the aim (v0.6, row 11)", () => {
+  test("a lever flips, a button presses, a gate with settings opens them, wire says nothing", () => {
+    expect(resolve(world(standing("te.lever")), actor(), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "toggle" },
+      prompt: { key: "ui.prompt.leverOn" },
+    });
+    expect(
+      resolve(world(standing("te.lever", { signal: 15 })), actor(), GRASS).use?.prompt,
+    ).toEqual({ key: "ui.prompt.leverOff" });
+    expect(resolve(world(standing("te.button")), actor(), GRASS).use?.prompt).toEqual({
+      key: "ui.prompt.button",
+    });
+    for (const def of ["te.timer_gate", "te.clock_sensor", "te.note_block"]) {
+      expect(resolve(world(standing(def)), actor(), GRASS).use).toMatchObject({
+        action: { kind: "signal", cell: { x: 3, y: 3, z: 9 } },
+        prompt: { key: "ui.prompt.signal" },
+      });
+    }
+    expect(resolve(world(standing("te.signal_wire")), actor(), GRASS).use).toBeNull();
+  });
+
+  test("the probe in hand reads any signal piece", () => {
+    expect(
+      resolve(world(standing("te.signal_wire")), actor(stack("item.probe")), GRASS).use,
+    ).toMatchObject({
+      action: { kind: "probe", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.probe" },
+    });
+  });
+});

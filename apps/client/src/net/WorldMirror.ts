@@ -50,6 +50,9 @@ import {
 } from "@azalea/sim";
 
 /** The lookups every client module shares: block numbers and every definition by id. */
+/** The probe's reading of a signal network (v0.6, 5.5). */
+export type ProbedView = Extract<ServerMessage, { type: "probed" }>["payload"]["pieces"];
+
 export const lookups: GameLookups = gameLookups(content);
 
 export interface CellRef {
@@ -159,6 +162,8 @@ export type MirrorChange =
   | { kind: "aboard" }
   /** The Helm we looked at, with home's sail area (D-192). */
   | { kind: "helm"; x: number; y: number; z: number; sails: number }
+  /** What the probe read, for us (v0.6, 5.5). */
+  | { kind: "probed"; pieces: ProbedView }
   /** A voyage set off with us, or its view changed (6.5). */
   | { kind: "voyage" }
   /** Our Eddy run changed (5.10), or ended for us with the wave it reached. */
@@ -889,6 +894,9 @@ export function createWorldMirror(): WorldMirror {
         return;
       case "helm":
         emit({ kind: "helm", ...message.payload });
+        return;
+      case "probed":
+        emit({ kind: "probed", pieces: message.payload.pieces });
         return;
       case "dungeon":
         // Only the dungeon we stand in: news of one we just left is stale.

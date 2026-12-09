@@ -93,6 +93,8 @@ export function tileEntityLook(
   // A shut valve, and a pump while it fills (v0.6, 6.4).
   if (state.valveShut) sprite = looks["shut"] ?? sprite;
   if (state.pumping) sprite = looks["working"] ?? sprite;
+  // A signal piece that is on: a lever flipped, a lamp lit (5.5).
+  if (state.signal && state.signal > 0) sprite = looks["on"] ?? sprite;
   if (state.door?.open || state.faucet?.open) sprite = looks["open"] ?? sprite;
   // A sky-boat dock shows the boat waiting at it (5.5).
   if (state.boats) sprite = looks["boat"] ?? sprite;

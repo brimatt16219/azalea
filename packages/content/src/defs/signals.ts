@@ -3,6 +3,7 @@
  * wire, sensors, gates and actuators. Every look is a ramp swap of a piece
  * already drawn. A gate faces the way its output goes.
  */
+import { balance } from "../balance";
 import { defineItem, defineRecipe, defineTileEntity } from "../define";
 import type { ComponentDef } from "../schema";
 
@@ -195,7 +196,20 @@ export const signalTileEntities = PIECES.map((piece) =>
     footprint: [1, 1],
     blocksMovement: piece.solid === true,
     breakable: breakable(`item.${piece.name}`),
-    components: [{ kind: "signal", ...piece.signal }],
+    components: [
+      { kind: "signal", ...piece.signal },
+      // A lamp lights while its input is on (5.5).
+      ...(piece.signal.acts === "lamp"
+        ? [
+            {
+              kind: "light" as const,
+              value: balance.signals.lampRadius,
+              color: "warm" as const,
+              when: "signal" as const,
+            },
+          ]
+        : []),
+    ],
     sprite: piece.sprite,
     ...(piece.looks ? { looks: piece.looks } : {}),
     ...(piece.faces ? { faces: true } : {}),

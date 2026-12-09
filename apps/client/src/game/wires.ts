@@ -128,6 +128,7 @@ export function flowMark(
         | { key: "ui.overlay.duct"; vars: { priority: number } }
         | { key: "ui.overlay.transit"; vars: { n: number } }
         | { key: "ui.overlay.fluid"; vars: { mb: number } }
+        | { key: "ui.overlay.signal"; vars: { n: number } }
         | null;
     }
   | undefined {
@@ -144,6 +145,11 @@ export function flowMark(
   }
   if (kinds.has("pipe")) return { tone: state.valveShut ? "petal_2" : "water_3", note: null };
   if (kinds.has("pump")) return { tone: state.pumping ? "leaf_3" : "water_3", note: null };
+  // A signal piece shows its value from the last pass (v0.6, 5.5).
+  if (kinds.has("signal")) {
+    const n = state.signal ?? 0;
+    return { tone: n > 0 ? "leaf_3" : "sky_3", note: { key: "ui.overlay.signal", vars: { n } } };
+  }
   if (kinds.has("tank") && state.tank) {
     return { tone: "water_3", note: { key: "ui.overlay.fluid", vars: { mb: state.tank.mb } } };
   }

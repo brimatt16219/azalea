@@ -1,4 +1,12 @@
-import { balance, content, en, recipes, type RecipeDef, type StringKey } from "@azalea/content";
+import {
+  balance,
+  content,
+  en,
+  recipes,
+  type RecipeDef,
+  type StringKey,
+  type TileEntityDef,
+} from "@azalea/content";
 import type { InteractVerb, ItemStack, PublicTileEntity, RejectReason } from "@azalea/protocol";
 import {
   ZONE_LAYERS,
@@ -249,6 +257,10 @@ export type UseAction =
   | { kind: "sign" | "mirror"; cell: Cell }
   /** A duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
+  /** A sensor's, gate's or note block's settings (v0.6, 11.1). */
+  | { kind: "signal"; cell: Cell }
+  /** The probe in hand on a signal piece: its network's values (5.5). */
+  | { kind: "probe"; cell: Cell }
   /** A game table, to sit at and play Petal Draughts (6.13). */
   | { kind: "draughts"; cell: Cell }
   /** Opens the Helm, to sail home to another region (5.11). */
@@ -829,6 +841,40 @@ function useTarget(
               vars: { name: nameOf(state.helper.id) },
             })
           : null;
+      // Signal pieces (v0.6, 5.5): the probe reads them, a lever or button
+      // is worked by hand, and a piece with settings opens them.
+      const signal = componentOf(def, "signal");
+      if (signal) {
+        if (item?.use?.kind === "probe") {
+          return {
+            action: { kind: "probe" as const, cell },
+            ...at,
+            reject: reach(cell),
+            prompt: { key: "ui.prompt.probe" },
+          };
+        }
+        if (signal.reads === "lever" || signal.reads === "button") {
+          const on = (state.signal ?? 0) > 0;
+          return interact("toggle", {
+            key:
+              signal.reads === "button"
+                ? "ui.prompt.button"
+                : on
+                  ? "ui.prompt.leverOff"
+                  : "ui.prompt.leverOn",
+          });
+        }
+        if (signalSettings(signal).length > 0) {
+          return {
+            action: { kind: "signal" as const, cell },
+            ...at,
+            reject: reach(cell),
+            prompt: { key: "ui.prompt.signal" },
+          };
+        }
+        // A valve is still turned by hand; other pieces have nothing to do.
+        if (!componentOf(def, "pipe")) return null;
+      }
       if (state.door) {
         // A door will not close on anyone.
         const inTheWay =
@@ -1444,4 +1490,18 @@ export function resolveTarget(
     use,
     note: noteFor(world, lookups, actor, pick, use),
   };
+}
+
+/** The settings a signal piece has a row for (v0.6, 5.5, 11.1). */
+export function signalSettings(
+  signal: Extract<TileEntityDef["components"][number], { kind: "signal" }>,
+): readonly ("mode" | "period" | "target" | "item" | "hours" | "weather" | "note")[] {
+  if (signal.gate === "compare") return ["mode"];
+  if (signal.gate === "timer") return ["period"];
+  if (signal.gate === "counter") return ["target"];
+  if (signal.reads === "items") return ["item"];
+  if (signal.reads === "clock") return ["hours"];
+  if (signal.reads === "weather") return ["weather"];
+  if (signal.acts === "note") return ["note"];
+  return [];
 }

@@ -3657,6 +3657,15 @@ export class WorldScene extends Phaser.Scene {
       case "duct":
         gameBus.emit("world:duct", { cell: use.action.cell });
         return;
+      case "signal":
+        gameBus.emit("world:signal", { cell: use.action.cell });
+        return;
+      case "probe":
+        this.link.send({
+          type: "probe",
+          payload: { seq: this.link.nextSeq(), ...use.action.cell },
+        });
+        return;
       case "mirror":
         gameBus.emit("world:mirror", { cell: use.action.cell });
         return;
