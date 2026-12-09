@@ -63,6 +63,7 @@ The owner chose (2026-12-09): all eight callings in v0.7, calling XP to the acti
 | 41 | Weapon slots | **No new slot** (D-071: after the fourth Blooming). 16 calling weapons, five from Wisteria Reach, three made with magic, and the signature weapons of Juniper, Quill and Wick | |
 | 42 | Festivals | **None new in v0.7.** Lantern Night, Hollow Eve, Frostlight and Starfall wait for later milestones (section 17) | |
 | 43 | What waits | Golemcraft and familiars (v0.9), Heartcraft, Stargazing and Spellweaving (v0.9), the Alchemy Bench's attunement and mutation vials (v0.8, with genetics), Thaumium wands and foci (v0.9, Spellweaving), the Nectar Dynamo (v0.9) | |
+| 44 | Visual design | **Polish is part of done for this milestone.** Each school has its color, magic carries light (with the `petal`, `sky` and `water` ramps too), Wisteria Reach's three rings get new drawings with 3 or 4 top variants and seeded scatter decor, and eleven set pieces are baked from pixelfx (section 10) | D-242 |
 
 ## 2. Scope
 
@@ -393,9 +394,84 @@ The Nectar network on change; functional flowers' and rituals' events; the cauld
 
 No new tables. Save version stays 6 unless a migration is needed. The brew book, buds, callings and research are optional fields of the world and the character.
 
-## 10. Art checklist
+## 10. Visual design and art
 
-Drawn in Dotquill in the PR that adds their content: the 15 magic flowers (each with a working look of 2 frames; several as ramp swaps of one drawing per kind), the Petal Apothecary, spreaders (copper and bloomsteel as ramp swaps), pools with a fill look, the Tending Wand, the Runic Table and 8 runes (one drawing, ramp swaps), livingwood and livingstone block sets (ramp swaps of logs, planks and stone), bloomsteel and thaumium ingots, nuggets and blocks (ramp swaps), the Essence Press, 12 essences (one drawing, ramp swaps), the cauldron with a bubbling look, bottles for potions, tonics and elixirs (two drawings, ramp swaps), the Lens of Inquiry and the scrying lens, the Research Desk, 12 aspect icons (UI), phials (one drawing, ramp swaps per aspect), jars with a fill look, the Alembic, the ritual altar and pedestals, candles, the Enchanting Lectern, bookshelves and essence shelves, the enchanted page, armor (one drawing per slot, ramp swaps per material, travel boots drawn), six gems (one drawing, ramp swaps), the rarity borders (UI), 8 calling tools, 16 calling weapons (as ramp swaps and moved parts of existing weapons where they can be), 8 mantles (ramp swaps of outfits), the Calling Stones' awake looks; Wisteria Reach's blocks (wisteria wood, geode, glow moss, the library and the spire floors and walls as looks), its crops and three flowers, three fish, four relics, eight creatures, the Bookwyrm, the Unraveled (up to 48 by 48, D-096), the Phial Sling, the aspect lock and well, the beam looks; Juniper, Quill and Wick; five weapons and three accessories of the island and three made with magic. Set pieces from pixelfx (baked by hand, D-064): the bud opening, an infusion completing, the Unraveled unravelling. Engine particles: Nectar bursts along each binding (the client, from the binding and its flow), bubbles at a cauldron, motes at a working flower, sparkles at a ritual, the wobbles.
+v0.7 is the milestone where the game turns magical, and it has to look it. Magic is the reward for everything before it, so every school, every ritual and the whole of Wisteria Reach should read at a glance as something new: light that glows where nothing glowed before, surfaces with names you can point at, and moments that make a player stop and watch. Visual polish is part of done for this milestone, not a pass after it (call 44, D-242). Every rule below stays drawing only: nothing in the rules reads a light, a particle or a set piece (rule 2), and the palette stays locked (D-040).
+
+### 10.1 The look of magic
+
+- **Each school has a color of its own, drawn from the ramps that exist**, so a player can tell what kind of magic is at work from across the island: Florabinding is `petal` and `leaf` with a `glow` heart, brewing is `water` and `sky` with `glow` bubbles, Aspectry is each aspect's own ramp on an `ink` ground (the six primals: `warm` fire, `water`, `stone` earth, `sky` air, `glow` order, `ink` and `petal` flux), and enchanting is `glow` and `sky`. Rituals take the color of the school of their recipe.
+- **Magic glows, so it carries light.** Every magic flower, spreader, pool, cauldron, altar, lectern, essence shelf, phial jar and calling tool declares a light (D-063). Magic light may take the `petal`, `sky` and `water` ramps as well as `glow` and `warm` (D-242), so a Nightshade Lily lights the night violet and a pool lights it a cool blue. A working piece breathes: its light radius swells and settles by a tile over about 3 s, out of step with its neighbors (a hash of its cell), so a field of flowers shimmers rather than blinks.
+- **Glow is drawn, not only lit.** Glowing parts of a sprite (flower hearts, runes, phial liquid, gems, the Calling Stones awake) are drawn in the top two tones of their ramp and stay that bright under the night tint, so they read on a phone with lighting turned down.
+- **Every working thing shows that it works.** A flower that gives Nectar, a cauldron that is brewing, an altar mid-ritual and a lectern with offers each have a second look or frames, particles and a light change, never a number alone.
+
+### 10.2 Texture and variety
+
+The art direction's rule that a surface has texture you can name (chapter 12) is held to more strictly here, because Wisteria Reach is a whole island of new ground.
+
+- **Every natural block has 3 or 4 top variants** (`topVariants`), not 2: wisteria grass, moonmoss, petal litter, geode floor, crystal floor, glow moss. Built blocks of the library and the spire have 2, with one rare look (a cracked tile, a carved rune) at 1 in 12.
+- **Each of the island's three rings has its own textures, ground, light and particles**, so walking in from the dock is a walk from the familiar to the strange:
+
+| Ring | Ground and walls | Decor (scatter) | Light | Air |
+|---|---|---|---|---|
+| The library garden (dock and middle) | Mossy flagstone, clipped hedge, wisteria grass, bookshelf walls with spines in 4 looks | Fallen pages, reading benches, stone lamps, trellis of hanging wisteria, potted herbs | Warm lamps (`warm`), soft gold | Drifting wisteria petals, a page that turns in a gust |
+| The fairy wood | Moonmoss, petal litter, twisted wisteria trunks, toadstool rings | Glowcaps in 3 sizes, ferns, hollow logs, lantern flowers, ring stones | Cool violet and blue pools under the canopy (`petal`, `sky`), dim by day | Fireflies, motes that rise, spores |
+| The crystal spire | Geode floor, crystal floor, faceted walls in `sky` and `petal`, runed bands | Crystal clusters in 4 looks, floating shards, star charts, broken orreries | Bright cold light from crystals (`glow`, `sky`), sharp | Glints that wink on facets, slow orbiting shards |
+
+- **The dungeon's floors differ too**: the Archive of Petals is pressed flowers and parchment, warm and dusty; the Distillery is copper, glass and colored liquids behind glass, lit from below; the Knot is ink-dark with threads of every aspect color running through its walls, its rooms brighter the nearer the Unraveled.
+- **Scatter decor is placed by the map's seed**, never by hand on every cell: a map names each room's decor set and density, and the zone builder picks cells and looks by a hash, so a room never shows the same tuft twice in a row. Decor never blocks a cell a player needs (the validator walks the map with the decor placed).
+- **New drawings come before ramp swaps here.** D-138 and D-181 built islands mostly from ramp swaps, which was right for islands that echo home. Wisteria Reach is the game's first magical place, so its ground, trees, crystals, landmarks, creatures and set dressing are new Dotquill drawings, and ramp swaps are kept for the variants inside a family (the crystal colors, the bookshelf spines, the glowcap sizes).
+
+### 10.3 Set pieces (pixelfx)
+
+Baked by hand with `pnpm fx:bake` from the pinned pixelfx commit, onto the locked palette, and committed (D-064). Each is chosen from pixelfx's catalog in the row that adds its content and recolored to its school; where nothing in the catalog fits, it is drawn in Dotquill frame by frame instead. Each is listed in `tools/fx-bake/src/effects.ts` and in `assets/CREDITS.md`.
+
+| Set piece | When it plays | Color |
+|---|---|---|
+| `fx.calling_awaken` | A Calling Stone takes a first calling, and a calling reaches rank 10 (with its mantle) | the calling's own |
+| `fx.capstone_burst` | A calling's capstone is used | the calling's own, one recolor per calling of one bake |
+| `fx.nectar_bloom` | A pool fills for the first time, and the Verdant Conclave makes an ingot | `petal`, `leaf`, `glow` |
+| `fx.brew_done` | A cauldron brew completes (a matched brew; a cloudy one is a puff of particles) | `water`, `sky`, `glow` |
+| `fx.ritual_rise` | A ritual begins: a ring of light rises from the circle | its school's |
+| `fx.infusion_done` | An infusion completes | `glow`, `ink`, the aspects' |
+| `fx.enchant_take` | An enchant goes onto an item at the lectern | `glow`, `sky` |
+| `fx.research_solved` | A Research Desk entry is solved | the entry's aspects |
+| `fx.bookwyrm_rise` | The Bookwyrm's entrance, out of a storm of pages | `wood`, `warm`, `ink` |
+| `fx.unravel` | The Unraveled unravelling into threads, then calming | every aspect's |
+| `fx.bud_open` | Canopy's first bud opening at the Azalea | `petal`, `glow`, `leaf` |
+
+A set piece is at most 96 by 96 (the bud and the Unraveled up to 128 by 128) and 12 frames a second. Set pieces sit on the effects atlas page (10.6). A set piece that plays for one player plays for everyone in view of it.
+
+### 10.4 Engine particles and motion
+
+Small effects stay engine particles of 1 to 4 pixel Dotquill sprites from the palette (D-064), driven by what the client already knows, with no rule or protocol change beyond what 7 lists.
+
+- **Nectar** flows along each binding as a stream of petal motes, more and faster with the flow, from the binding and its share (D-234); a spreader puffs a ring as it sends, a pool ripples as it fills, and a binding at no share shows a few slow grey motes.
+- **Flowers** at work each have their own small effect: sun sparks over a Dayblossom, dew drops falling from a Raindrinker, chimes of light on a Windchime Iris in wind, a moth or two round a Nightshade Lily, seeds hopping into the chest from a Harvest Daisy, a water arc from a Watering Lotus.
+- **Brewing**: bubbles in the brew's color that rise faster with each stir, steam, a swirl on each stir, and on a miss a grey puff with the slot marks.
+- **Aspects**: scanning sends the thing's aspects up as their icons, one by one; phials glint; a jar's fill sloshes when it changes.
+- **Rituals and infusion**: motes drift from each pedestal to the altar while a ritual runs, in the colors of their items; the wobbles of instability are small harmless sparks, a pedestal that rattles a pixel and a flicker of the light, more of them as instability rises.
+- **Enchanted items** carry a slow glint across their icon in the bag and in hand, in the color of their strongest enchant's family; rarity borders shimmer for wondrous only.
+- **Calling tools** each leave a trail of their color when used, and the active calling's icon glows softly on the HUD when its capstone is ready.
+- **Wisteria Reach** has ambient particles per ring (10.2), and its creatures carry a light or a trail of their own where they are magical (the wisps, the ink sprites).
+
+### 10.5 Lighting
+
+- Wisteria Reach's fairy wood and its dungeon are the first places where the dark is part of the look, not a puzzle: the light map is darker there by day (a zone `ambient`, drawing only, like the region sky of D-192), so glowing flowers, glowcaps and crystals carry the scene.
+- Bloom (D-063) is turned up a step for magic light, so a crystal or a pool has a soft halo on the pixel grid.
+- A ritual or an infusion lights its whole circle while it runs; a set piece lights what is round it for its length.
+
+### 10.6 Budgets and comfort
+
+- **Reduced motion** (D-117): set pieces play their first, middle and last frames only, particles stop drifting and light stops breathing. Lighting on low keeps the glow drawn into sprites (10.1), so nothing magical turns flat.
+- **Effects take a second atlas page if they need it**, which art:build splits by category (`fx` on its own page). The world must stay under 60 draw calls at 1920x1080 with a ritual, a flower farm and the Unraveled's fight on screen, and at 60 fps on a mid-range phone (section 14).
+- **Particles are capped** at 400 on screen, the oldest going first, and a phone takes half.
+
+### 10.7 Checklist
+
+Drawn in Dotquill in the PR that adds their content: the 15 magic flowers (each with a working look of 2 frames and a glowing heart; ramp swaps only between colors of one kind), the Petal Apothecary, spreaders (copper and bloomsteel as ramp swaps), pools with a fill look of 3 frames, the Tending Wand, the Runic Table and 8 runes (one drawing, ramp swaps), livingwood and livingstone block sets with 3 top variants each, bloomsteel and thaumium ingots, nuggets and blocks (ramp swaps), the Essence Press, 12 essences (one drawing, ramp swaps), the cauldron with a bubbling look, bottles for potions, tonics and elixirs (two drawings, ramp swaps), the Lens of Inquiry and the scrying lens, the Research Desk, 12 aspect icons (UI), phials (one drawing, ramp swaps per aspect), jars with a fill look, the Alembic, the ritual altar and pedestals with an awake look, candles with a flame of 3 frames, the Enchanting Lectern with an open book of 2 frames, bookshelves and essence shelves, the enchanted page, armor (one drawing per slot, ramp swaps per material, travel boots drawn), six gems (one drawing, ramp swaps), the rarity borders (UI), 8 calling tools, 16 calling weapons (as ramp swaps and moved parts of existing weapons where they can be), 8 mantles (ramp swaps of outfits), the Calling Stones' awake looks; Wisteria Reach (new drawings, 10.2): the three rings' ground, walls and decor sets, wisteria trees in 3 shapes, crystal clusters, its crops and three flowers, three fish, four relics, eight creatures, the Bookwyrm, the Unraveled (up to 48 by 48, D-096), the Phial Sling, the aspect lock and well, the beam looks, the landmarks; Juniper, Quill and Wick; five weapons and three accessories of the island and three made with magic. Particle sprites: petal mote, sun spark, dew drop, bubble, steam wisp, glint, ink thread, page, shard (each 1 to 4 pixels, a few frames). Set pieces: section 10.3.
+
+Every new sprite goes through the `azalea-pixel-art` skill and its self-review, and the owner reviews each ring of Wisteria Reach and each set piece in a preview (`pnpm art:preview`) before its row is merged.
 
 ## 11. Client
 
@@ -487,6 +563,7 @@ Numbered after v0.6's 297. S: sim unit test. H: host integration test. C: conten
 331. S: the Thaum Core's infusion needs the Loose Thread and the verdant ingot, and the Aspectry chapter's capstone counts it with the Unraveled soothed.
 332. S: the first bud opens at the 6:00 after four Canopy chapter capstones are claimed, once.
 333. S: the scripted solo run goes on from both v0.6 capstones: a flower farm of 50 Harvest Daisy harvests, a brew from a hint, the Verdant Conclave, thaumium by infusion, an enchant, three callings switched and a capstone used, Wisteria Reach explored with Wick freed and the Unraveled soothed with Assist off, the Thaum Core and the first bud.
+334. C: every magic piece, calling tool and glowing block of Wisteria Reach declares a light; every natural block of the island has 3 or 4 top variants; every room of the island names a decor set, and its map can still be finished with the decor placed; every set piece of 10.3 is in the atlas.
 
 ## 14. Performance checks
 
@@ -494,6 +571,7 @@ Numbered after v0.6's 297. S: sim unit test. H: host integration test. C: conten
 - 60 functional flowers working keep the tick under budget and add no per-tick work between their events.
 - `checkPuzzle` on a full grid and `lecternOffers` each run in under 0.2 ms.
 - An infusion with the most wobbles adds under 0.5 ms to its tick.
+- The draw calls stay under 60 at 1920x1080 and a mid-range phone holds 60 fps with a ritual, a flower farm and the Unraveled's fight on screen (10.6).
 - Building Wisteria Reach's zone (about 55 areas and rooms) takes under 10 ms.
 - The load island gains a flower farm (40 magic flowers, 8 spreaders, a pool, 6 functional flowers over a field of 40 crops) and a ritual circle that runs an infusion every game hour.
 
@@ -517,13 +595,13 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 11 | F Wisteria Reach | Island and dungeon | The surface, landmarks, camps, champions, resources, the three floors, its pieces, the Bookwyrm, the Phial Sling, Wick, the Unraveled, weapons and accessories, the Wisteria chapter | 326 to 329 |
 | 12 | | Client | Its pieces, the strands and the boss bar, the sling's shots | |
 | 13 | G Capstones | Capstones and the bud | The Florabinding and Aspectry chapters' capstones, the Thaum Core, the bud | 330 to 332 |
-| 14 | Wrap-up | | Load checks, the solo run from both v0.6 capstones, balance pass, changelog | 333, section 14 |
+| 14 | Wrap-up | | Load checks, the solo run from both v0.6 capstones, balance pass, changelog, the owner's visual review of each ring and set piece | 333, 334, section 14 |
 
 Rows will split when they are built, as in v0.4 to v0.6; the island is likely two or three PRs and Aspectry two. About 25 to 30 PRs in all.
 
 ## 16. Definition of done
 
-All acceptance tests pass in CI. The solo check (the scripted run from both v0.6 capstones) and a playtest succeed on the live site and on the Android test build, solo and with four players, one of them in a local world with the network off. `CHANGELOG.md` and the decisions log are updated. The v0.8 hardening pass is opened.
+All acceptance tests pass in CI. The owner has reviewed every ring of Wisteria Reach and every set piece in preview and in play (10.7). The solo check (the scripted run from both v0.6 capstones) and a playtest succeed on the live site and on the Android test build, solo and with four players, one of them in a local world with the network off. `CHANGELOG.md` and the decisions log are updated. The v0.8 hardening pass is opened.
 
 ## 17. Open after this spec
 
