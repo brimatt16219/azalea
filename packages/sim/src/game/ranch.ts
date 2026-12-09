@@ -327,6 +327,31 @@ export function animalsMorning(draft: Draft): void {
   }
 }
 
+/**
+ * The Feeding Fern at 6:00 (v0.7, 5.3): every animal of the barn the fern
+ * stands in that has not eaten today is fed, as `feed` does, while `pay`
+ * (its Nectar for one animal) holds. How many were fed.
+ */
+export function feedBarnFrom(
+  draft: Draft,
+  zone: ZoneDraft,
+  from: Cell,
+  pay: () => boolean,
+): number {
+  const barn = barnAt(draft, zone, from);
+  if (!barn) return 0;
+  const day = draft.clock.day;
+  let fed = 0;
+  const animals = animalsOf(draft, zone.id, barn.feeder).sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (const animal of animals) {
+    if (animal.fedDay === day) continue;
+    if (!pay()) break;
+    setAnimal(draft, { ...animal, fedDay: day });
+    fed++;
+  }
+  return fed;
+}
+
 /** True on a clear day in the pen hours, when animals may go out to a fenced pen (5.9). */
 function penTime(draft: Draft): boolean {
   const [from, to] = draft.balance.animals.penHours;

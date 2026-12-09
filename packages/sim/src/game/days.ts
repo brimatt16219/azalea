@@ -21,7 +21,7 @@ import { petsMorning } from "./pets";
 import { rainFall, weatherMachines } from "./machines";
 import { seasonOf } from "./skills";
 import { solveAllSpark } from "./spark";
-import { solveAllNectar, thunderHour } from "./nectar";
+import { fernMorning, solveAllNectar, thunderHour } from "./nectar";
 import { solveAllTorque, windFor } from "./torque";
 import { HOME_ZONE } from "@azalea/content";
 import type { CatchUpSummary, Cell, Player } from "./state";
@@ -211,6 +211,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   morningHelpers(draft);
   // Barn animals: products, affection and breakfast (5.9).
   animalsMorning(draft);
+  // The Feeding Fern feeds whoever did not eat from the feeder (v0.7, 6.3).
+  fernMorning(draft);
   petsMorning(draft);
   // A full project opens, and the notice board's orders close and post (5.4, 5.6).
   openProjects(draft);

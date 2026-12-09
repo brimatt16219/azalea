@@ -796,6 +796,8 @@ export type Activity =
       readonly recipe: string;
       readonly count: number;
       readonly endsAtTick: number;
+      /** A magic flower made of petals that all carry one mutation keeps it (v0.7, 5.3). */
+      readonly mutation?: string;
     }
   | { readonly kind: "fill"; readonly slot: number; readonly endsAtTick: number }
   /** Working a station by hand (a sieve). What went in is already spent. */
@@ -1248,7 +1250,9 @@ export type InteractVerb =
   /** Digs up a buried chest with a shovel in hand (D-186). */
   | "dig"
   /** Turns a piece or a block a quarter with the Engineer's wrench (v0.7, 5.1). */
-  | "turn";
+  | "turn"
+  /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
+  | "brush";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {

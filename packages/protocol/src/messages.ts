@@ -621,6 +621,8 @@ export const ActivitySchema = z.discriminatedUnion("kind", [
     recipe: RecipeIdSchema,
     count,
     endsAtTick: tick,
+    /** A magic flower made of petals that all carry one mutation keeps it (v0.7, 5.3). */
+    mutation: z.string().max(64).optional(),
   }),
   z.strictObject({ kind: z.literal("fill"), slot, endsAtTick: tick }),
   /** A turn at a station worked by hand (the sieve). */
@@ -748,6 +750,8 @@ export const InteractVerbSchema = z.enum([
   "dig",
   // v0.7 stage A: a piece turned with the Engineer's wrench (5.1)
   "turn",
+  // v0.7 stage B: a flower brushed with the pollen brush (5.1)
+  "brush",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -893,6 +897,7 @@ export const PublicTileEntitySchema = z.strictObject({
         fed: z.boolean().optional(),
         loam: SeasonIdSchema.optional(),
         parched: z.boolean().optional(),
+        brushed: z.boolean().optional(),
       })
       .optional(),
     /** A machine: what it holds goes only to whoever has it open. */

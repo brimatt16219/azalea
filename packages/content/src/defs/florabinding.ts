@@ -400,6 +400,8 @@ const magicFlowerEntities = MAGIC_FLOWER_NAMES.map((name) => {
     // A flower is walked through, as a crop is.
     blocksMovement: false,
     breakable: lifted(`item.${name}`),
+    // A flower made of mutated petals keeps the mutation, and gives it back when lifted (5.3).
+    keepsItem: true,
     components: [...flower.components, { kind: "light", ...flower.light }],
     sprite: flowerLook(name),
     tags: ["magic_flower", ...flower.tags],

@@ -1,7 +1,7 @@
 import type { ComponentDef, TileEntityDef } from "@azalea/content";
 import { SIM_TICK_RATE } from "../context";
 import { cellKey } from "../world/grid";
-import type { TileEntity } from "../world/tileEntities";
+import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { hourNow, inHours } from "./fields";
 import { takeFromSlot } from "./inventory";
@@ -9,6 +9,12 @@ import { reaches } from "./skills";
 import { placeOf, regionOf } from "./sky";
 import type { Cell, GameReject, Player } from "./state";
 import { windOf } from "./torque";
+import { flowerOf, flowerRadius, keptMutation, withinFlower, workingFlowers } from "./flowers";
+import { harvestCropInto } from "./growing";
+import { addStacks } from "./inventory";
+import { feedBarnFrom } from "./ranch";
+import { toolOf, toolStats } from "./tools";
+import { chestAt } from "./torque";
 
 /**
  * Nectar, the network of Florabinding (docs/28-milestone-v0.7-spec.md, 4, 5.3,
@@ -32,7 +38,6 @@ import { windOf } from "./torque";
 export const NECTAR = "network.nectar";
 
 type NodeDef = Extract<ComponentDef, { kind: "networkNode" }>;
-type FlowerDef = Extract<ComponentDef, { kind: "magicFlower" }>;
 type Outcome = GameReject | undefined;
 
 const keyOf = (prefix: string, cell: Cell) => `${prefix}:${cell.x},${cell.y},${cell.z}`;
@@ -40,6 +45,7 @@ const burnKey = (cell: Cell) => keyOf("nburn", cell);
 const eatKey = (cell: Cell) => keyOf("neat", cell);
 const purifyKey = (cell: Cell) => keyOf("purify", cell);
 const netKey = (cell: Cell) => keyOf("nstore", cell);
+const jobKey = (cell: Cell) => keyOf("nflower", cell);
 const cellOf = (entity: TileEntity): Cell => ({ x: entity.x, y: entity.y, z: entity.z });
 
 const nodeOfDef = new WeakMap<object, NodeDef | null>();
@@ -61,9 +67,6 @@ export function nectarNodeOf(def: TileEntityDef | undefined): NodeDef | undefine
 export function nectarNode(zone: ZoneDraft, entity: TileEntity | undefined): NodeDef | undefined {
   return entity ? nectarNodeOf(zone.entityDef(entity)) : undefined;
 }
-
-const flowerOf = (zone: ZoneDraft, entity: TileEntity): FlowerDef | undefined =>
-  componentOf(zone.entityDef(entity), "magicFlower");
 
 /** A spreader or a pool: what a flower binds to. */
 const isTarget = (node: NodeDef | undefined) =>
@@ -165,6 +168,7 @@ function networkAt(draft: Draft, zone: ZoneDraft, cell: Cell): Piece[] | undefin
 
 /** True when the weather of a zone is rain: a Dayblossom and a Nightshade Lily rest. */
 const raining = (draft: Draft) => draft.weather.today === "weather.rain";
+const CLEAR = "weather.clear";
 
 /** Flowers of the same kind within `crowdTiles`, itself included (D-234). */
 function crowdOf(zone: ZoneDraft, pieces: readonly Piece[], flower: Piece, tiles: number): number {
@@ -188,15 +192,29 @@ function crowdOf(zone: ZoneDraft, pieces: readonly Piece[], flower: Piece, tiles
 
 /** What a generating flower gives now, in Nectar a second, before crowding. */
 function plainOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity, node: NodeDef): number {
+  return baseOutput(draft, zone, entity, node) * goldenMul(draft, entity);
+}
+
+/** A golden flower makes more (5.3). */
+const goldenMul = (draft: Draft, entity: TileEntity) =>
+  keptMutation(entity) === "mutation.golden" ? draft.balance.nectar.mutation.goldenMul : 1;
+
+function baseOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity, node: NodeDef): number {
   const rules = draft.balance.nectar;
   const rate = node.rate ?? 0;
   const day = inHours(hourNow(draft), rules.dayHours);
+  const mutation = keptMutation(entity);
   switch (node.drive) {
+    // A moonlit Dayblossom works by night too, at a part.
     case "day":
-      return day && !raining(draft) ? rate : 0;
+      if (raining(draft)) return 0;
+      if (day) return rate;
+      return mutation === "mutation.moonlit" ? rate * rules.mutation.moonlitMul : 0;
     case "night":
       return !day && !raining(draft) ? rate : 0;
+    // A frozen Raindrinker drinks snow too: any weather but clear.
     case "rain":
+      if (mutation === "mutation.frozen") return draft.weather.today !== CLEAR ? rate : 0;
       return raining(draft) ? rate : 0;
     case "wind":
       return rate * (draft.balance.torque.windMul[windOf(draft, draft.balance)] ?? 1);
@@ -249,7 +267,7 @@ function eatDish(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const stars = stack.inst && "dish" in stack.inst ? stack.inst.dish.stars : 0;
   const eaten = entity.state.eaten ?? [];
   const repeat = eaten.includes(stack.item) ? rules.sweetToothRepeat : 1;
-  const amount = rules.sweetToothPerStar * Math.max(1, stars) * repeat;
+  const amount = rules.sweetToothPerStar * Math.max(1, stars) * repeat * goldenMul(draft, entity);
   zone.putEntity(
     {
       ...entity,
@@ -458,6 +476,22 @@ function solveOne(
     if (!sameNectar(entity.state.nectar, nectar)) {
       zone.putEntity({ ...entity, state: { ...entity.state, nectar } });
     }
+    // A job flower with a share goes about its job (6.3); the Feeding Fern waits for 6:00.
+    const flower = flowerOf(zone, entity);
+    if (
+      listed.node.role === "consumer" &&
+      flower?.per === "job" &&
+      flower.effect !== "feed" &&
+      share > 0 &&
+      !zone.hasEvent(jobKey(listed.cell))
+    ) {
+      zone.schedule({
+        atTick: zone.after(rules.flowerSec / share),
+        key: jobKey(listed.cell),
+        kind: "nectar",
+        ...listed.cell,
+      });
+    }
   }
 
   function piece(entity: TileEntity): Piece {
@@ -578,7 +612,14 @@ export function thunderHour(draft: Draft): void {
     if (bells.length === 0) continue;
     const stormy = regionOf(draft, placeOf(zone)) === draft.balance.stormEngine.region;
     for (const bell of bells) {
-      addNectar(draft, zone, bell.cell, rules.thunderbell * (stormy ? rules.thunderStormMul : 1));
+      const entity = zone.entityAt(bell.key);
+      const golden = entity ? goldenMul(draft, entity) : 1;
+      addNectar(
+        draft,
+        zone,
+        bell.cell,
+        rules.thunderbell * (stormy ? rules.thunderStormMul : 1) * golden,
+      );
     }
     solveNectar(draft, zone);
   }
@@ -588,6 +629,10 @@ export function thunderHour(draft: Draft): void {
 export function nectarEvent(draft: Draft, zone: ZoneDraft, cell: Cell, key: string): void {
   if (key.startsWith("purify:")) {
     purify(draft, zone, cell);
+    return;
+  }
+  if (key.startsWith("nflower:")) {
+    flowerJob(draft, zone, cell);
     return;
   }
   if (key.startsWith("nstore:")) {
@@ -760,3 +805,230 @@ function purify(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     ...cellOf(entity),
   });
 }
+
+// Functional flowers at work (5.3, 6.3, D-250)
+
+/** The chest beside a flower that its job fills: never a crate, the lost and found or a flower. */
+function chestBeside(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
+  for (const [dx, dy] of SIDES) {
+    const chest = chestAt(zone, { x: cell.x + dx, y: cell.y + dy, z: cell.z });
+    if (chest && !nectarNode(zone, chest)) return chest;
+  }
+  return undefined;
+}
+
+/** Puts stacks into the chest beside a flower, all or nothing. */
+function storeBeside(draft: Draft, zone: ZoneDraft, cell: Cell, stacks: ItemStack[]): boolean {
+  const chest = chestBeside(zone, cell);
+  const slots = chest?.state.container?.slots;
+  if (!chest || !slots) return false;
+  const added = addStacks(slots, stacks, draft.lookups.item);
+  if (added.left.length > 0) return false;
+  zone.putEntity(
+    {
+      ...chest,
+      state: { ...chest.state, container: { ...chest.state.container, slots: added.slots } },
+    },
+    "container",
+  );
+  return true;
+}
+
+/** The cells of a flower's reach on its layer, nearest first, then in the zone's order. */
+function cellsAround(cell: Cell, radius: number): Cell[] {
+  const cells: Cell[] = [];
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx !== 0 || dy !== 0) cells.push({ x: cell.x + dx, y: cell.y + dy, z: cell.z });
+    }
+  }
+  const far = (at: Cell) => Math.hypot(at.x - cell.x, at.y - cell.y);
+  return cells.sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x);
+}
+
+/** A Harvest Daisy takes the nearest ripe crop whose loot fits its chest, at the plain odds. */
+function harvestJob(draft: Draft, zone: ZoneDraft, entity: TileEntity, radius: number): number {
+  const cell = cellOf(entity);
+  for (const at of cellsAround(cell, radius)) {
+    const crop = zone.entity(at.x, at.y, at.z);
+    if (!crop?.state.growable || !zone.entityLoot(crop).ripe) continue;
+    if (harvestCropInto(draft, zone, at, (stacks) => storeBeside(draft, zone, cell, stacks))) {
+      draft.count("daisy_harvests", entity.def);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/** A Magnet Marigold pulls the drops in reach that fit its chest, up to what it can pay for. */
+function magnetJob(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  radius: number,
+  most: number,
+): number {
+  const cx = entity.x + 0.5;
+  const cy = entity.y + 0.5;
+  const taken = new Set<number>();
+  for (const drop of zone.drops) {
+    if (taken.size >= most) break;
+    // A drop rolled for one player, or one just dropped by a player, stays for them.
+    if (drop.for !== undefined || (drop.heldFrom && drop.heldFrom.untilTick > draft.tick)) continue;
+    if (Math.hypot(drop.x - cx, drop.y - cy) > radius) continue;
+    if (Math.abs(drop.h / 2 - entity.z) > 2) continue;
+    if (storeBeside(draft, zone, cellOf(entity), [drop.stack])) taken.add(drop.id);
+  }
+  if (taken.size > 0) zone.setDrops(zone.drops.filter((drop) => !taken.has(drop.id)));
+  return taken.size;
+}
+
+/** A Tiller Tulip tills again the first farmland in its reach that settled back to dirt. */
+function tillJob(draft: Draft, zone: ZoneDraft, entity: TileEntity): number {
+  const settled = entity.state.settled ?? [];
+  let done = 0;
+  const left = settled.filter((ground) => {
+    if (done > 0) return true;
+    const hoe = zone.blockDef(ground.x, ground.y, ground.z)?.becomes?.hoe;
+    if (!hoe || !zone.isEmpty(ground.x, ground.y, ground.z + 1)) return false;
+    zone.setBlock(ground.x, ground.y, ground.z, hoe);
+    done = 1;
+    return false;
+  });
+  if (left.length !== settled.length) {
+    const now = zone.entity(entity.x, entity.y, entity.z) ?? entity;
+    zone.putEntity({ ...now, state: { ...now.state, settled: left } });
+  }
+  return done;
+}
+
+/** A job flower's turn (6.3): its job, paid from its network, then the next turn. */
+function flowerJob(draft: Draft, zone: ZoneDraft, cell: Cell): void {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const flower = flowerOf(zone, entity);
+  if (!entity || !flower || flower.per !== "job") return;
+  const share = entity.state.nectar?.share ?? 0;
+  // With no share it waits: the next solve with a share sets its turn again.
+  if (share <= 0) return;
+  const cost = flower.cost ?? 0;
+  const can = cost > 0 ? Math.floor((nectarHeld(draft, zone, cell) + 1e-9) / cost) : Infinity;
+  if (can > 0) {
+    const radius = flowerRadius(draft, entity, flower);
+    const done =
+      flower.effect === "harvest"
+        ? harvestJob(draft, zone, entity, radius)
+        : flower.effect === "magnet"
+          ? magnetJob(draft, zone, entity, radius, can)
+          : flower.effect === "till"
+            ? tillJob(draft, zone, entity)
+            : 0;
+    if (done > 0 && cost > 0) drawNectar(draft, zone, cell, cost * done);
+  }
+  const now = zone.entity(cell.x, cell.y, cell.z);
+  const next = now?.state.nectar?.share ?? 0;
+  if (now && next > 0) {
+    zone.schedule({
+      atTick: zone.after(draft.balance.nectar.flowerSec / next),
+      key: jobKey(cell),
+      kind: "nectar",
+      ...cell,
+    });
+  }
+}
+
+/**
+ * Idle farmland in a Tiller Tulip's reach (6.3): a tulip that can pay for a
+ * tile keeps it from settling. When none can, it settles, and every tulip in
+ * reach notes it, to till it again once it can. True when it was kept.
+ */
+export function tillerKeeps(draft: Draft, zone: ZoneDraft, ground: Cell): boolean {
+  const above = { x: ground.x, y: ground.y, z: ground.z + 1 };
+  const near = workingFlowers(draft, zone, "till").filter((one) => withinFlower(one, above));
+  if (near.length === 0) return false;
+  for (const { entity } of near) {
+    const cost = flowerOf(zone, entity)?.cost ?? 0;
+    if (drawNectar(draft, zone, cellOf(entity), cost)) return true;
+  }
+  for (const { entity } of near) {
+    const now = zone.entity(entity.x, entity.y, entity.z) ?? entity;
+    const settled = now.state.settled ?? [];
+    if (settled.some((one) => one.x === ground.x && one.y === ground.y && one.z === ground.z))
+      continue;
+    zone.putEntity({ ...now, state: { ...now.state, settled: [...settled, { ...ground }] } });
+  }
+  return false;
+}
+
+/** 6:00: every Feeding Fern at work feeds the animals of its barn that have not eaten (5.3). */
+export function fernMorning(draft: Draft): void {
+  for (const zoneId of draft.liveZoneIds()) {
+    const zone = draft.zone(zoneId);
+    if (!zone) continue;
+    for (const { entity } of workingFlowers(draft, zone, "feed")) {
+      const cell = cellOf(entity);
+      const cost = flowerOf(zone, entity)?.cost ?? 0;
+      const fed = feedBarnFrom(draft, zone, cell, () => drawNectar(draft, zone, cell, cost));
+      if (fed > 0) draft.count("fern_fed", entity.def, fed);
+    }
+  }
+}
+
+// Bloomsteel mending (5.3)
+
+/**
+ * Once a second, the bloomsteel tools in a bag mend from the nearest pool
+ * within `mend.poolTiles` of their character, `mend.cost` a point, as much as
+ * the pool can pay.
+ */
+export function mendBloomsteel(draft: Draft): void {
+  if (draft.tick % SIM_TICK_RATE !== 0) return;
+  const rules = draft.balance.nectar.mend;
+  const toolRules = draft.balance.tools;
+  for (const player of draft.sortedPlayers()) {
+    const zone = draft.zone(player.zoneId);
+    if (!zone || zone.pausedAt !== undefined) continue;
+    const worn: number[] = [];
+    player.inventory.forEach((stack, slot) => {
+      const tool = toolOf(draft.lookups, toolRules, stack);
+      if (tool?.parts.head !== BLOOMSTEEL) return;
+      if (tool.durability < toolStats(draft.lookups, toolRules, tool).maxDurability)
+        worn.push(slot);
+    });
+    if (worn.length === 0) continue;
+    const pools = piecesOf(zone).filter(
+      (piece) =>
+        piece.node.role === "storage" &&
+        Math.hypot(piece.cell.x + 0.5 - player.body.x, piece.cell.y + 0.5 - player.body.y) <=
+          rules.poolTiles,
+    );
+    if (pools.length === 0) continue;
+    const pool = pools.sort(
+      (a, b) =>
+        Math.hypot(a.cell.x + 0.5 - player.body.x, a.cell.y + 0.5 - player.body.y) -
+        Math.hypot(b.cell.x + 0.5 - player.body.x, b.cell.y + 0.5 - player.body.y),
+    )[0] as Piece;
+    const can = Math.floor(
+      (nectarHeld(draft, zone, pool.cell) + 1e-9) / (rules.cost * rules.perSec),
+    );
+    const mended = worn.slice(0, can);
+    if (
+      mended.length === 0 ||
+      !drawNectar(draft, zone, pool.cell, mended.length * rules.cost * rules.perSec)
+    ) {
+      continue;
+    }
+    const inventory = player.inventory.slice();
+    for (const slot of mended) {
+      const stack = inventory[slot];
+      const tool = toolOf(draft.lookups, toolRules, stack);
+      if (!stack || !tool) continue;
+      const max = toolStats(draft.lookups, toolRules, tool).maxDurability;
+      const durability = Math.min(max, tool.durability + rules.perSec);
+      inventory[slot] = { ...stack, inst: { tool: { ...tool, durability } } };
+    }
+    draft.setPlayer({ ...player, inventory });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+  }
+}
+
+const BLOOMSTEEL = "material.bloomsteel";
