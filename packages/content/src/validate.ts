@@ -586,7 +586,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     for (const sprite of blockSprites(block)) {
       checkSprite(`${path}.${/\.top\.\d+$/.test(sprite) ? "topVariants" : "sprite"}`, sprite);
     }
-    if (block.rotates && block.faces?.front) {
+    // Stairs are the exception: the client cuts their one front by facing (issue #244).
+    if (block.rotates && block.faces?.front && block.shape !== "stairs") {
       report("schema", `${path}.faces.front`, "a block that rotates has a front for each facing");
     }
     if ((block.shape === "ladder" || block.shape === "fence") && block.solid && block.walkableTop) {

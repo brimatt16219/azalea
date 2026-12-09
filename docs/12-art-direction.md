@@ -26,7 +26,7 @@ No paid generators. Sources live in the repo as palette-indexed files and are co
 | Asset | Size |
 |---|---|
 | Tile top face | 16x16 |
-| Tile front face | 16x12 (16x6 for a slab or stairs), since D-066 |
+| Tile front face | 16x12 (16x6 for a slab; stairs use their material's front, D-305), since D-066 |
 | Items and icons | 16x16 |
 | Small tile entities (sieve, barrel, crop) | 16x16 or 16x24 (may overlap the tile behind) |
 | Large tile entities and multiblock parts | Multiples of 16 |
