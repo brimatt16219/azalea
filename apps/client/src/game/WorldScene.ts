@@ -23,7 +23,7 @@ import {
   setBlocks,
 } from "@azalea/sim";
 import Phaser from "phaser";
-import { gameBus, type Head } from "../bus";
+import { gameBus, type GameEvents, type Head } from "../bus";
 import { ATLAS } from "./atlas";
 import { rejectKey } from "../errors";
 import {
@@ -151,6 +151,9 @@ import {
   type PhotoFrame,
 } from "./photo";
 import { RISE, riseAt } from "./rising";
+import { cellToView, pointToView, turnBy, turnValue, valueToWorld, type Turn } from "./view";
+import { predictionToView, viewLink } from "./viewLink";
+import { onViewTurn, setViewTurn, viewTurn } from "../settings";
 import { VoyageLayer } from "./voyage";
 import {
   LAYER,
@@ -174,6 +177,22 @@ import {
 } from "./strips";
 
 export const WORLD_SCENE = "world";
+
+/** Events between the scene and the screens that name a place in the world (issue #233). */
+const PLACED_EVENTS = new Set<keyof GameEvents>([
+  "world:moved",
+  "world:station",
+  "world:board",
+  "world:jobPick",
+  "world:sign",
+  "world:mirror",
+  "world:draughts",
+  "world:helm",
+  "world:moveSite",
+  "world:pod",
+  "world:puff",
+  "dev:effect",
+]);
 
 /** The mark on a glued cell while glue is in hand (5.3). */
 const GLUE_MARK = "ui.glue";
@@ -425,7 +444,12 @@ const config = moveConfig(balance);
  * world arrives through the mirror.
  */
 export class WorldScene extends Phaser.Scene {
+  /** What the scene sees: the world turned into view space (issue #233). */
   private link!: WorldLink;
+  /** The link as the world has it, for what must stay in the world: our own body's movement. */
+  private rawLink!: WorldLink;
+  /** How many quarters the view is turned, clockwise (issue #233). */
+  private turn: Turn = 0;
   private hub!: InputHub;
   private debug = false;
 
@@ -450,6 +474,8 @@ export class WorldScene extends Phaser.Scene {
   >();
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
+  /** The same prediction as the world has it: where our body really is (issue #233). */
+  private worldPrediction: Prediction | null = null;
   private backlogMs = 0;
   private facing: (typeof FACINGS)[number] = "down";
   /** The station we are working at ourselves, if any. */
@@ -595,13 +621,58 @@ export class WorldScene extends Phaser.Scene {
     super(WORLD_SCENE);
   }
 
+  /** Tells the screens something. A place in it goes back to the world first (issue #233). */
+  private emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]): void {
+    gameBus.emit(type, PLACED_EVENTS.has(type) ? valueToWorld(payload, this.turn) : payload);
+  }
+
+  /** Hears the screens. A place in what they say is turned into view space (issue #233). */
+  private listen<K extends keyof GameEvents>(
+    type: K,
+    handler: (payload: GameEvents[K]) => void,
+  ): () => void {
+    return gameBus.on(type, (payload) =>
+      handler(PLACED_EVENTS.has(type) ? turnValue(payload, this.turn) : payload),
+    );
+  }
+
+  /** Turns the view a quarter either way: the scene starts again, seeing the world from its new side. */
+  private turnView(way: 1 | -1): void {
+    setViewTurn(turnBy(this.turn, way));
+  }
+
+  /** The view's turn changed (here or in the menu): start again from the new side. */
+  private onTurn(turn: Turn): void {
+    if (turn === this.turn || this.leaving) return;
+    this.leaving = true;
+    this.scene.restart({ ...this.startData, arrived: false });
+  }
+
+  /** Our own body in the world, not turned. */
+  private rawPrediction(): { x: number; y: number } | null {
+    return this.worldPrediction?.body ?? null;
+  }
+
+  /** A cell of the world, where view space has it. */
+  private cellInView([x, y]: readonly [number, number]): [number, number] {
+    return cellToView(x, y, this.turn);
+  }
+
+  /** A point of the world, where view space has it. */
+  private pointInView<T extends { x: number; y: number }>(spot: T): T {
+    const [x, y] = pointToView(spot.x, spot.y, this.turn);
+    return { ...spot, x, y };
+  }
+
   init(data: WorldSceneData): void {
     this.startData = data;
     this.placeTold = null;
     this.leaving = false;
     this.dodgeAsked = false;
     this.floorTold = null;
-    this.link = data.link;
+    this.rawLink = data.link;
+    this.turn = viewTurn();
+    this.link = viewLink(data.link, this.turn);
     this.hub = data.input;
     this.target = null;
     this.breaking = null;
@@ -635,6 +706,7 @@ export class WorldScene extends Phaser.Scene {
     this.rideTold = "";
     this.self = null;
     this.prediction = null;
+    this.worldPrediction = null;
     this.backlogMs = 0;
     this.faded = [];
     this.fadedAt = "";
@@ -654,9 +726,9 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => {
       creatures.destroy();
       this.creatures = null;
-      gameBus.emit("world:boss", { boss: null });
+      this.emit("world:boss", { boss: null });
     });
-    creatures.showCalm(calmSpots(mirror.dungeon));
+    creatures.showCalm(calmSpots(mirror.dungeon).map((spot) => this.pointInView(spot)));
     const beams = this.add.graphics().setDepth(1e6 - 3);
     this.beams = beams;
     this.cleanups.push(() => {
@@ -696,7 +768,7 @@ export class WorldScene extends Phaser.Scene {
       this.carts = null;
       this.seat = null;
       this.train = null;
-      gameBus.emit("world:ride", { ride: null });
+      this.emit("world:ride", { ride: null });
     });
     const voyage = mirror.voyage;
     if (voyage && voyage.zoneId === mirror.zoneId) {
@@ -752,11 +824,12 @@ export class WorldScene extends Phaser.Scene {
     );
     this.lightBlend.active = false;
     // The sky goes back to day when the world is put away.
-    this.cleanups.push(() => gameBus.emit("world:light", { ambient: 0xffffff, lights: 0 }));
+    this.cleanups.push(() => this.emit("world:light", { ambient: 0xffffff, lights: 0 }));
     this.cleanups.push(onLightingLevel(() => this.reshade()));
+    this.cleanups.push(onViewTurn((turn) => this.onTurn(turn)));
     this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
-    this.cleanups.push(() => gameBus.emit("world:prompt", { prompt: null, note: null }));
-    this.cleanups.push(() => gameBus.emit("world:aim", { aim: null }));
+    this.cleanups.push(() => this.emit("world:prompt", { prompt: null, note: null }));
+    this.cleanups.push(() => this.emit("world:aim", { aim: null }));
     this.cleanups.push(() => {
       this.effects = [];
       this.rainDrops = [];
@@ -768,18 +841,18 @@ export class WorldScene extends Phaser.Scene {
       this.risingCells.clear();
     });
     this.cleanups.push(
-      gameBus.on("ui:placing", ({ project }) => {
+      this.listen("ui:placing", ({ project }) => {
         this.placing = project;
       }),
-      gameBus.on("ui:assigning", ({ assigning }) => {
+      this.listen("ui:assigning", ({ assigning }) => {
         this.assigning = assigning;
       }),
-      gameBus.on("ui:photo", ({ on }) => {
+      this.listen("ui:photo", ({ on }) => {
         this.photo = on;
         const { midPoint } = this.cameras.main;
         this.photoAt = { px: midPoint.x, py: midPoint.y };
       }),
-      gameBus.on("ui:photoTake", ({ filter, frame }) => this.takePhoto(filter, frame)),
+      this.listen("ui:photoTake", ({ filter, frame }) => this.takePhoto(filter, frame)),
     );
     const drag = (pointer: Phaser.Input.Pointer) => this.dragPhoto(pointer);
     this.input.on("pointermove", drag);
@@ -787,7 +860,7 @@ export class WorldScene extends Phaser.Scene {
     if (import.meta.env.DEV) {
       // The anchor of an effect is the ground it stands on: the middle of the top of the cell.
       this.cleanups.push(
-        gameBus.on("dev:effect", ({ sprite, x, y, z, hold }) =>
+        this.listen("dev:effect", ({ sprite, x, y, z, hold }) =>
           this.playEffect(sprite, (x + 0.5) * TILE, topPy(y, z) + TILE / 2, hold),
         ),
       );
@@ -795,11 +868,13 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => {
       this.halos = [];
     });
-    this.cleanups.push(gameBus.on("world:pod", ({ outcome, x, y }) => this.podShow(outcome, x, y)));
+    this.cleanups.push(
+      this.listen("world:pod", ({ outcome, x, y }) => this.podShow(outcome, x, y)),
+    );
     // A villager took a shortcut: a puff of dust where they come out, on the ground there.
-    this.cleanups.push(gameBus.on("world:puff", ({ x, y }) => this.puff(x, y)));
+    this.cleanups.push(this.listen("world:puff", ({ x, y }) => this.puff(x, y)));
     // At 6:00 every sprinkler waters its tiles (6.4): the ones in view show it.
-    this.cleanups.push(gameBus.on("world:morning", () => this.sprinklers(() => true)));
+    this.cleanups.push(this.listen("world:morning", () => this.sprinklers(() => true)));
 
     this.layout();
     if (this.startData.arrived) this.cameras.main.fadeIn(ZONE_FADE_IN_MS, 0, 0, 0);
@@ -835,7 +910,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawWires();
     if (!this.seat && this.rideTold !== "") {
       this.rideTold = "";
-      gameBus.emit("world:ride", { ride: null });
+      this.emit("world:ride", { ride: null });
     }
     this.markDown(timeMs);
     this.drawLines(timeMs);
@@ -854,7 +929,7 @@ export class WorldScene extends Phaser.Scene {
       this.statsAtMs = timeMs;
       let faces = 0;
       for (const strip of this.strips.values()) faces += strip.faces.length;
-      gameBus.emit("world:stats", {
+      this.emit("world:stats", {
         fps: Math.round(this.game.loop.actualFps),
         drawCalls: this.drawCalls,
         faces,
@@ -1018,7 +1093,9 @@ export class WorldScene extends Phaser.Scene {
         this.slung(change.shot);
         return;
       case "dungeon":
-        this.creatures?.showCalm(calmSpots(this.link.mirror.dungeon));
+        this.creatures?.showCalm(
+          calmSpots(this.link.mirror.dungeon).map((spot) => this.pointInView(spot)),
+        );
         this.syncBeams();
         return;
       case "fight": {
@@ -1311,7 +1388,7 @@ export class WorldScene extends Phaser.Scene {
     this.creatures?.sync(snapshot.creatures, now);
     this.critters?.sync(crittersOf(snapshot.animals ?? [], snapshot.players), now);
     const boss = this.creatures?.boss();
-    gameBus.emit("world:boss", { boss: boss ? { def: boss.def, health: boss.health } : null });
+    this.emit("world:boss", { boss: boss ? { def: boss.def, health: boss.health } : null });
 
     const drops = new Set(snapshot.drops.map((drop) => drop.id));
     for (const [id, view] of this.drops) {
@@ -1346,7 +1423,12 @@ export class WorldScene extends Phaser.Scene {
     };
     if (!this.self || !this.prediction) {
       this.self = { view: new CharacterView(this, ATLAS), latest: player };
-      this.prediction = createPrediction(host, config);
+      this.worldPrediction = createPrediction(valueToWorld(host, this.turn), config);
+      this.prediction = predictionToView(
+        this.worldPrediction,
+        () => this.rawLink.mirror.view,
+        this.turn,
+      );
       this.facing = FACINGS[player.facing] ?? "down";
       return;
     }
@@ -1464,7 +1546,7 @@ export class WorldScene extends Phaser.Scene {
     const told = JSON.stringify(ride);
     if (told !== this.rideTold) {
       this.rideTold = told;
-      gameBus.emit("world:ride", { ride });
+      this.emit("world:ride", { ride });
     }
   }
 
@@ -1487,17 +1569,19 @@ export class WorldScene extends Phaser.Scene {
   private tellPlace(): void {
     if (!this.prediction) return;
     const { mirror } = this.link;
-    const floor = mirror.dungeon ? floorIndexAt(this.prediction.body.x) : null;
+    // Floors lie side by side along the world's x (D-109), whichever way the view is turned.
+    const worldX = this.rawPrediction()?.x ?? this.prediction.body.x;
+    const floor = mirror.dungeon ? floorIndexAt(worldX) : null;
     if (floor !== this.floorTold) {
       this.floorTold = floor;
-      gameBus.emit("world:floor", { index: floor });
+      this.emit("world:floor", { index: floor });
     }
-    const place = placeAt(mirror.zoneId, mirror.dungeon?.dungeon ?? null, this.prediction.body.x);
+    const place = placeAt(mirror.zoneId, mirror.dungeon?.dungeon ?? null, worldX);
     if (place === this.placeTold) return;
     // The first place of a session is where the world opened: nothing to announce.
     const first = this.placeTold === null && !this.startData.arrived;
     this.placeTold = place;
-    if (place && !first) gameBus.emit("world:place", { key: place });
+    if (place && !first) this.emit("world:place", { key: place });
   }
 
   /** Draws the light of every sun window in the dungeon we are in, as the statues aim it. */
@@ -1505,7 +1589,8 @@ export class WorldScene extends Phaser.Scene {
     const graphics = this.beams;
     if (!graphics) return;
     graphics.clear();
-    const { mirror } = this.link;
+    // The light is traced in the world, where the dungeon's map lays its windows, then turned.
+    const { mirror } = this.rawLink;
     const lines = beamLines(
       mirror.dungeon,
       (x, y, z) => mirror.tileEntities.get(cellKey(x, y, z)),
@@ -1513,7 +1598,8 @@ export class WorldScene extends Phaser.Scene {
     );
     for (const line of lines) {
       if (line.length < 2) continue;
-      const points = line.map(([x, y]) => {
+      const points = line.map((cell) => {
+        const [x, y] = this.cellInView([cell[0], cell[1]]);
         const at = this.groundPoint(x + 0.5, y + 0.5);
         return { x: at.px, y: at.py - TILE * 0.75 };
       });
@@ -1623,7 +1709,9 @@ export class WorldScene extends Phaser.Scene {
   /** Where something buried is marked for us in this zone (D-186). */
   private buriedHere(): [number, number][] {
     const { mirror } = this.link;
-    return buriedSpots(mirror.skyChart, mirror.zoneId, this.homeDig);
+    return buriedSpots(this.rawLink.mirror.skyChart, mirror.zoneId, this.homeDig).map((cell) =>
+      this.cellInView(cell),
+    );
   }
 
   /** An X over every buried chest marked for us, drawn with the beams. */
@@ -1652,7 +1740,7 @@ export class WorldScene extends Phaser.Scene {
   /** Trapped villagers of the dungeon we are in, dozing until they are freed (D-152). */
   private syncCaptives(): void {
     const { mirror } = this.link;
-    const spots = captiveSpots(mirror.dungeon, mirror.flags);
+    const spots = captiveSpots(mirror.dungeon, mirror.flags).map((spot) => this.pointInView(spot));
     const seen = new Set<string>();
     for (const spot of spots) {
       seen.add(spot.villager);
@@ -1766,7 +1854,7 @@ export class WorldScene extends Phaser.Scene {
       );
       if (message) {
         this.link.send(message);
-        gameBus.emit("world:moved", { x: this.prediction.body.x, y: this.prediction.body.y });
+        this.emit("world:moved", { x: this.prediction.body.x, y: this.prediction.body.y });
       }
     }
   }
@@ -1938,7 +2026,9 @@ export class WorldScene extends Phaser.Scene {
     const seen = new Set<string>();
     const { grid } = this.link.mirror;
     for (const player of this.link.snapshot()?.players ?? []) {
-      const line = lineOf(player.line);
+      const packed = lineOf(player.line);
+      const turned = packed && this.cellInView([packed.x, packed.y]);
+      const line = packed && turned && { ...packed, x: turned[0], y: turned[1] };
       if (!line) continue;
       seen.add(player.profileId);
       let view = this.bobbers.get(player.profileId);
@@ -2016,7 +2106,7 @@ export class WorldScene extends Phaser.Scene {
         ...(player?.maxHearts !== undefined ? { maxHearts: player.maxHearts } : {}),
       };
     }
-    gameBus.emit("world:heads", { heads });
+    this.emit("world:heads", { heads });
   }
 
   /** Where the villagers are drawn now, for aiming at them. */
@@ -2325,7 +2415,7 @@ export class WorldScene extends Phaser.Scene {
     const told = `${ambient},${lights}`;
     if (told === this.lightTold) return;
     this.lightTold = told;
-    gameBus.emit("world:light", { ambient, lights });
+    this.emit("world:light", { ambient, lights });
   }
 
   private drawDrops(timeMs: number): void {
@@ -2838,16 +2928,19 @@ export class WorldScene extends Phaser.Scene {
 
   /** A plot rose: what changes inside it (and its paths) in the next moment is its new ground. */
   private startRise(px: number, py: number): void {
-    const { bounds } = this.link.mirror;
+    // Plots are counted in the world's own grid, then the window is turned.
+    const { bounds } = this.rawLink.mirror;
     if (!bounds) return;
     const { size } = balance.plots;
     const { x, y } = plotOrigin(balance.plots, bounds, px, py);
     // The paths reach into the neighbors, so the window does too. Only new cells rise.
+    const [ax, ay] = this.cellInView([x - size, y - size]);
+    const [bx, by] = this.cellInView([x + 2 * size - 1, y + 2 * size - 1]);
     this.riseWindow = {
-      x0: x - size,
-      y0: y - size,
-      x1: x + 2 * size - 1,
-      y1: y + 2 * size - 1,
+      x0: Math.min(ax, bx),
+      y0: Math.min(ay, by),
+      x1: Math.max(ax, bx),
+      y1: Math.max(ay, by),
       untilMs: this.frameAtMs + RISE.windowMs,
     };
   }
@@ -3520,7 +3613,7 @@ export class WorldScene extends Phaser.Scene {
     const told = aimed ? `${aimed.z},${aimed.z - this.ground}` : "";
     if (told !== this.aimTold) {
       this.aimTold = told;
-      gameBus.emit("world:aim", {
+      this.emit("world:aim", {
         aim: aimed ? { layer: aimed.z + 1, rise: aimed.z - this.ground } : null,
       });
     }
@@ -3534,7 +3627,7 @@ export class WorldScene extends Phaser.Scene {
     const promptKey = prompt || note || front ? JSON.stringify([prompt, note, front]) : "";
     if (promptKey !== this.promptKey) {
       this.promptKey = promptKey;
-      gameBus.emit("world:prompt", { prompt, note, front });
+      this.emit("world:prompt", { prompt, note, front });
     }
   }
 
@@ -3563,10 +3656,14 @@ export class WorldScene extends Phaser.Scene {
 
   private onAction(action: InputAction): void {
     if (this.photo) return;
+    if (action.type === "turnView") {
+      this.turnView(action.way);
+      return;
+    }
     if (action.type === "draw") {
       const fight = this.hub.combat();
       if (!fight.manual) {
-        gameBus.emit("world:toast", { key: "ui.combat.autoOn", vars: {} });
+        this.emit("world:toast", { key: "ui.combat.autoOn", vars: {} });
         return;
       }
       this.hub.setCombat({ drawn: !fight.drawn });
@@ -3575,7 +3672,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (action.type === "overlay") {
       this.overlay = !this.overlay;
-      gameBus.emit("world:toast", {
+      this.emit("world:toast", {
         key: this.overlay ? "ui.overlay.on" : "ui.overlay.off",
         vars: {},
       });
@@ -3590,7 +3687,7 @@ export class WorldScene extends Phaser.Scene {
       const next = this.layerShift + (action.type === "layerUp" ? 1 : -1);
       this.layerShift = Math.max(-3, Math.min(3, next));
       const ground = this.prediction ? footLayer(this.prediction.body.h) : 0;
-      gameBus.emit("world:toast", {
+      this.emit("world:toast", {
         key: "ui.toast.layer",
         vars: { layer: ground + this.layerShift + 1 },
       });
@@ -3643,16 +3740,16 @@ export class WorldScene extends Phaser.Scene {
         if (use.action.verb === "harvest") haptic("light");
         return;
       case "station":
-        gameBus.emit("world:station", { cell: use.action.cell, station: use.action.station });
+        this.emit("world:station", { cell: use.action.cell, station: use.action.station });
         return;
       case "board":
-        gameBus.emit("world:board", { cell: use.action.cell });
+        this.emit("world:board", { cell: use.action.cell });
         return;
       case "jobPick":
-        gameBus.emit("world:jobPick", { cell: use.action.cell });
+        this.emit("world:jobPick", { cell: use.action.cell });
         return;
       case "sign":
-        gameBus.emit("world:sign", { cell: use.action.cell });
+        this.emit("world:sign", { cell: use.action.cell });
         return;
       case "duct":
         gameBus.emit("world:duct", { cell: use.action.cell });
@@ -3667,19 +3764,19 @@ export class WorldScene extends Phaser.Scene {
         });
         return;
       case "mirror":
-        gameBus.emit("world:mirror", { cell: use.action.cell });
+        this.emit("world:mirror", { cell: use.action.cell });
         return;
       case "draughts":
-        gameBus.emit("world:draughts", { cell: use.action.cell });
+        this.emit("world:draughts", { cell: use.action.cell });
         return;
       case "helm":
-        gameBus.emit("world:helm", { cell: use.action.cell });
+        this.emit("world:helm", { cell: use.action.cell });
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;
         if (project && this.link.mirror.projects[project]) {
           // A site already set out is being moved by Linden's service (5.17).
-          gameBus.emit("world:moveSite", { cell, rotation });
+          this.emit("world:moveSite", { cell, rotation });
         } else if (project) {
           this.link.send({ type: "projectPlace", payload: { seq, project, rotation, ...cell } });
         } else if (slot !== null) {
@@ -3693,13 +3790,13 @@ export class WorldScene extends Phaser.Scene {
       case "cart":
         if (use.action.op === "leave") {
           this.link.send({ type: "cart", payload: { seq, op: "leave" } });
-        } else gameBus.emit("world:cart", { cart: use.action.cart });
+        } else this.emit("world:cart", { cart: use.action.cart });
         return;
       case "boat":
         this.link.send({ type: "boat", payload: { seq, op: "board", ...use.action.cell } });
         return;
       case "eddy":
-        gameBus.emit("world:eddy", {});
+        this.emit("world:eddy", {});
         return;
       case "wire": {
         const { from, cell } = use.action;
@@ -3840,7 +3937,7 @@ export class WorldScene extends Phaser.Scene {
 
   private setPending(stroke: { from: Cell; to: Cell; tool: "line" | "rect" } | null): void {
     this.pendingStroke = stroke;
-    gameBus.emit("world:stroke", {
+    this.emit("world:stroke", {
       cells: stroke ? strokePreview(stroke.from, stroke.to, stroke.tool).length : null,
     });
   }
@@ -3855,7 +3952,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (found.facing) this.hub.setBuild({ facing: found.facing });
-    gameBus.emit("world:picked", { item: found.item });
+    this.emit("world:picked", { item: found.item });
   }
 
   /** Puts one mark on each cell, from a pool that grows as needed and never shrinks. */
@@ -3913,7 +4010,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private say(reason: RejectReason): void {
-    gameBus.emit("world:toast", { key: rejectKey(reason), vars: {} });
+    this.emit("world:toast", { key: rejectKey(reason), vars: {} });
   }
 
   // Camera
@@ -3993,7 +4090,7 @@ export class WorldScene extends Phaser.Scene {
       const picture = context.getImageData(inset.side, inset.side, shot.width, shot.height);
       filterPixels(picture.data, filter);
       context.putImageData(picture, inset.side, inset.side);
-      gameBus.emit("world:photo", {
+      this.emit("world:photo", {
         url: canvas.toDataURL("image/png"),
         name: photoName(day, new Date()),
       });

@@ -48,6 +48,8 @@ const KEY_DEFAULTS: Record<KeyAction, readonly string[]> = {
   dodge: ["Space"],
   draw: ["KeyF"],
   overlay: ["KeyN"],
+  turnLeft: ["Comma"],
+  turnRight: ["Period"],
 };
 
 /** Standard mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Start, 10 LS, 11 RS, 12 to 15 the d-pad. */
@@ -69,6 +71,9 @@ const PAD_DEFAULTS: Record<PadAction, readonly string[]> = {
   dodge: ["b1"],
   draw: ["b6"],
   overlay: ["b10"],
+  // RB turns blocks in build mode, and the view while playing. Turning right four times goes round.
+  turnLeft: [],
+  turnRight: ["b5"],
 };
 
 const CONTEXT: Partial<Record<BindAction, Context>> = {
@@ -76,6 +81,8 @@ const CONTEXT: Partial<Record<BindAction, Context>> = {
   lookUp: "play",
   dodge: "play",
   draw: "play",
+  turnLeft: "play",
+  turnRight: "play",
   undo: "build",
   rotate: "build",
   pickBlock: "build",
@@ -222,6 +229,8 @@ const PRESSES: Partial<Record<BindAction, InputAction>> = {
   dodge: { type: "dodge" },
   draw: { type: "draw" },
   overlay: { type: "overlay" },
+  turnLeft: { type: "turnView", way: -1 },
+  turnRight: { type: "turnView", way: 1 },
 };
 
 export function pressOf(action: BindAction | null): InputAction | null {

@@ -37,6 +37,9 @@ export const KEY_ACTIONS = [
   "draw",
   // v0.6: the network overlay (11.1, D-212)
   "overlay",
+  // The view turned a quarter either way (issue #233)
+  "turnLeft",
+  "turnRight",
 ] as const;
 
 /**
@@ -64,6 +67,9 @@ export const PAD_ACTIONS = [
   "draw",
   // v0.6: the network overlay (11.1, D-212)
   "overlay",
+  // The view turned a quarter either way (issue #233)
+  "turnLeft",
+  "turnRight",
 ] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];

@@ -167,3 +167,24 @@ export function lastBindings(): Readonly<Record<string, string>> {
 export function keepBindings(bindings: Readonly<Record<string, string>>): void {
   deviceBindings.set(bindings, JSON.stringify(bindings));
 }
+
+/**
+ * How many quarters the view is turned, clockwise (issue #233). Each player's
+ * own, kept on this device. The world itself never turns.
+ */
+const viewTurnSetting = deviceSetting<0 | 1 | 2 | 3>("azalea.viewTurn", 0, (stored) => {
+  const turn = Number(stored);
+  return turn === 0 || turn === 1 || turn === 2 || turn === 3 ? turn : null;
+});
+
+export function viewTurn(): 0 | 1 | 2 | 3 {
+  return viewTurnSetting.get();
+}
+
+export function setViewTurn(next: 0 | 1 | 2 | 3): void {
+  viewTurnSetting.set(next, String(next));
+}
+
+export function onViewTurn(listener: (turn: 0 | 1 | 2 | 3) => void): () => void {
+  return viewTurnSetting.on(listener);
+}

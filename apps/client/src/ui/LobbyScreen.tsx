@@ -7,9 +7,12 @@ import {
   setHapticsOn,
   setLightingLevel,
   setTouchHand,
+  setViewTurn,
   touchHand,
+  viewTurn,
   type TouchHand,
 } from "../settings";
+import { turnBy } from "../game/view";
 import {
   config,
   useLobby,
@@ -207,6 +210,24 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
             onClick={() => setCombatMode(mode)}
           >
             {t(`ui.menu.combat.${mode}`)}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.view")}</h2>
+      <p className="text-sm opacity-80">{t(`ui.menu.view.north.${viewTurn()}`)}</p>
+      <div className="mt-2 flex gap-2">
+        {([-1, 1] as const).map((way) => (
+          <Button
+            key={way}
+            quiet
+            className="flex-1"
+            onClick={() => {
+              setMenuOpen(false);
+              setViewTurn(turnBy(viewTurn(), way));
+            }}
+          >
+            {t(way < 0 ? "ui.controls.action.turnLeft" : "ui.controls.action.turnRight")}
           </Button>
         ))}
       </div>

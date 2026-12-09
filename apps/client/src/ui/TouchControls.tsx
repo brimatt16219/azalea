@@ -142,7 +142,10 @@ export function TouchControls() {
             {t(drawn ? "ui.hud.sheathe" : "ui.hud.draw")}
           </RoundButton>
         ) : (
-          <span />
+          // Turns the view a quarter; four presses go all the way round (issue #233).
+          <RoundButton label="ui.hud.turn" onPress={press({ type: "turnView", way: 1 })}>
+            {t("ui.hud.turn")}
+          </RoundButton>
         )}
         {inDungeon ? (
           <RoundButton label="ui.hud.dodge" onPress={press({ type: "dodge" })}>
