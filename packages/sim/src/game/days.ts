@@ -280,7 +280,10 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
     if (player.modifiers.length === 0 && !player.activity) continue;
     draft.setPlayer({
       ...player,
-      modifiers: player.modifiers.map((held) => ({ ...held, untilTick: held.untilTick + count })),
+      // An elixir is for good, so it is never pushed past the largest tick (v0.7, 5.4).
+      modifiers: player.modifiers.map((held) =>
+        held.from === "elixir" ? held : { ...held, untilTick: held.untilTick + count },
+      ),
       activity: player.activity
         ? { ...player.activity, endsAtTick: player.activity.endsAtTick + count }
         : null,

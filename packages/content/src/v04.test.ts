@@ -428,11 +428,14 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       "villager.odette",
       "villager.tansy",
       "villager.marlow",
+      // Juniper presses by hand in Canopy (v0.7, 5.2).
+      "villager.juniper",
       "villager.fennick",
     ]);
     expect(at(0)).toEqual(["villager.tally"]);
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
-    expect(new Set(at(3)).size).toBe(12);
+    // And Juniper's reading of a brew in Canopy (v0.7, 5.2).
+    expect(new Set(at(3)).size).toBe(13);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

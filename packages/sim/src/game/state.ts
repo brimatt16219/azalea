@@ -78,6 +78,33 @@ export interface GameState {
   readonly pins: readonly MapPin[];
   /** Blueprints placed as ghosts on home (v0.6, 6.7). Missing: none. */
   readonly ghosts?: readonly Ghost[];
+  /** Brews anyone has made, and the hints kept (v0.7, 3.1, call 36). Missing: none yet. */
+  readonly brewBook?: BrewBook;
+  /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
+  readonly eclipseDay?: number;
+}
+
+/** How a reagent of a cloudy brew sat against the recipe it was nearest (call 10). */
+export type BrewMark = "right" | "moved" | "none";
+
+/**
+ * A cloudy try, kept in the brew book (v0.7, 6.4, D-252): its base, its
+ * reagents in order with a mark for each, and whether the recipe it was
+ * nearest takes more stirs, fewer or as many. One is kept for each recipe
+ * nobody has made, the one with the most right; Juniper's reading of a brew
+ * adds to it.
+ */
+export interface BrewHint {
+  readonly recipe: string;
+  readonly base: string;
+  readonly slots: readonly string[];
+  readonly marks: readonly BrewMark[];
+  readonly stirs: "right" | "more" | "fewer";
+}
+
+export interface BrewBook {
+  readonly known: readonly string[];
+  readonly hints: readonly BrewHint[];
 }
 
 /** What a `pin` action does. */
@@ -524,7 +551,7 @@ export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
   /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
-  readonly from?: "meal" | "drink" | "feast" | "eddy";
+  readonly from?: "meal" | "drink" | "feast" | "eddy" | "potion" | "elixir";
 }
 
 /**
@@ -755,7 +782,9 @@ export type EventKind =
    * A Nectar network looks again (v0.7, 6.2): its stores full or empty, an
    * Emberpetal's fuel burnt, a Sweet Tooth's dish eaten; or a Purifying Daisy's turn.
    */
-  | "nectar";
+  | "nectar"
+  /** A cauldron's brew settles, 2 s after its last stir (v0.7, 6.4). */
+  | "brew";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1850,7 +1879,9 @@ export type GameReject =
   /** A pool, or the network of the pool beside a Runic Table, holds too little Nectar (v0.7, 7.4). */
   | "no_nectar"
   /** A capstone already used today (6.1). */
-  | "capstone_used";
+  | "capstone_used"
+  /** An elixir of a kind this character has drunk (v0.7, 6.4). */
+  | "already_known";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2315,6 +2346,7 @@ export type GameEvent =
   | { readonly type: "pins" }
   /** The world's ghosts changed, or one was filled (v0.6, 6.7). */
   | { readonly type: "ghosts" }
+  | { readonly type: "brewBook" }
   /** A character's own blueprint list changed. */
   | { readonly type: "blueprints"; readonly profileId: string }
   /** A character's own pins changed. */

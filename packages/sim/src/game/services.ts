@@ -1,4 +1,5 @@
 import { fillForecast } from "./days";
+import { pressByHand, readBrew } from "./brewing";
 import { HOME_ZONE, type ServiceDef } from "@azalea/content";
 import type { ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -200,6 +201,16 @@ function runService(
       draft.sky = { ...draft.sky, song: true };
       tell([]);
       return undefined;
+    case "read_brew": {
+      // Juniper reads one reagent of a brew nobody has made (v0.7, 5.2).
+      const read = use.item ? readBrew(draft, use.item) : undefined;
+      if (!read) return "wrong_target";
+      // Which slot and brew it is goes to everyone in the brew book.
+      tell([read.item]);
+      return undefined;
+    }
+    case "press":
+      return pressByHand(draft, player, use.slot);
     case "dig": {
       const spot = buryAtHome(draft, player);
       if (!spot) return "wrong_target";

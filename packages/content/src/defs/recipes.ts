@@ -18,6 +18,7 @@ import { foundryRecipes } from "./foundry";
 import { torqueRecipes } from "./torque";
 import { sparkRecipes } from "./spark";
 import { florabindingRecipes, WILDFLOWER_NAMES } from "./florabinding";
+import { brewingRecipes } from "./brewing";
 import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
@@ -871,6 +872,14 @@ export const recipes = [
     }),
   ),
   trade("juniper", "tending_wand", { out: ["item.tending_wand", 1], pels: 60, perDay: 1 }),
+  // v0.7 stage C (5.2, D-252): her bottles, reagents, cauldron and press.
+  trade("juniper", "bottle", { out: ["item.bottle", 3], pels: 15, perDay: 6 }),
+  trade("juniper", "salt", { out: ["item.salt", 4], pels: 20, perDay: 4 }),
+  trade("juniper", "sugar", { out: ["item.sugar", 4], pels: 20, perDay: 4 }),
+  trade("juniper", "ash", { out: ["item.ash", 4], pels: 20, perDay: 4 }),
+  trade("juniper", "glow_moss", { out: ["item.glow_moss", 2], pels: 40, perDay: 4, hearts: 1 }),
+  trade("juniper", "cauldron", { out: ["item.cauldron", 1], pels: 400, perDay: 1 }),
+  trade("juniper", "essence_press", { out: ["item.essence_press", 1], pels: 500, perDay: 1 }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
@@ -911,6 +920,7 @@ export const recipes = [
   ...railRecipes,
   ...sailingRecipes,
   ...florabindingRecipes,
+  ...brewingRecipes,
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,

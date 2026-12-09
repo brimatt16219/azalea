@@ -257,6 +257,23 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             roostRecipes.some((one) => one.id === r.id) ||
             // So does stormglass, which the Storm Engine's coils, heart and rod are made of (D-223).
             r.inputs.some((one) => "item" in one.ref && one.ref.item === "item.stormglass") ||
+            // Brews that ask for Juniper's reagents or her wildflowers' essences, or for
+            // the Silent Foundry's soldering lily or milk (v0.7, 5.4, D-252).
+            r.inputs.some(
+              (one) =>
+                "item" in one.ref &&
+                [
+                  "item.ash",
+                  "item.glow_moss",
+                  "item.essence_frost",
+                  "item.essence_storm",
+                  "item.essence_shadow",
+                  "item.essence_zephyr",
+                  "item.soldering_lily",
+                  // Milk is a shop's until there are animals, after the second.
+                  "item.milk",
+                ].includes(one.ref.item),
+            ) ||
             // The four wildflowers of v0.7 come from Juniper, after the third (D-248).
             r.inputs.some((one) =>
               "item" in one.ref

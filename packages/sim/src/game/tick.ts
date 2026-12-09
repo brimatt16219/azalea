@@ -25,6 +25,7 @@ import { animalsTick } from "./ranch";
 import { petsTick } from "./pets";
 import { LEAVES_TAG, componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { foundryContents, holdsMetal } from "./foundry";
+import { brewDone } from "./brewing";
 import { growCrop, growFlower, planterDone, reap, ripen, tendedOf } from "./growing";
 import { nap } from "./helpers";
 import { addStack, hasRoomFor } from "./inventory";
@@ -347,6 +348,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return sparkEvent(draft, zone, cell, event.key);
     case "nectar":
       return nectarEvent(draft, zone, cell, event.key);
+    case "brew":
+      return brewDone(draft, zone, cell);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":

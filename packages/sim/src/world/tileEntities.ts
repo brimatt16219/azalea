@@ -337,6 +337,8 @@ export interface TileEntityState {
      * the last change of share. While it runs, its done event says the rest.
      */
     readonly left?: number;
+    /** More of the first output, for a mutated flower pressed (v0.7, 5.4). */
+    readonly bonus?: number;
   };
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
   /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
@@ -346,6 +348,21 @@ export interface TileEntityState {
    * the turn it stands in. Absent while it does not.
    */
   readonly formed?: { readonly rotation: number };
+  /**
+   * A cauldron (v0.7, 5.4, D-252): the stirs of the brew under way and who
+   * stirred last (absent at rest), and what its last brew came to: a recipe
+   * made, or a cloudy try's marks.
+   */
+  readonly brew?: {
+    readonly stirs: number;
+    readonly by: string | null;
+    readonly last?: {
+      readonly made: string | null;
+      readonly slots: readonly string[];
+      readonly marks: readonly ("right" | "moved" | "none")[];
+      readonly stirs: "right" | "more" | "fewer";
+    };
+  };
   /** A Foundry faucet: whether it pours. */
   readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */

@@ -1117,6 +1117,18 @@ function assisted(draft: Draft, def: CreatureDef): boolean {
   return draft.assist && def.behavior === "boss";
 }
 
+/** The greatest calm of a player standing near a creature (v0.7, 5.4, D-252). */
+function calmNear(draft: Draft, zone: ZoneDraft, creature: Creature): number {
+  const reach = draft.balance.brewing.calmTiles;
+  let calm = 0;
+  for (const player of draft.sortedPlayers(zone.id)) {
+    if (player.combat.down) continue;
+    if (Math.hypot(player.body.x - creature.x, player.body.y - creature.y) > reach) continue;
+    calm = Math.max(calm, statOf(draft, player, ["calm"]).add);
+  }
+  return calm;
+}
+
 function startAttack(
   draft: Draft,
   zone: ZoneDraft,
@@ -1135,7 +1147,10 @@ function startAttack(
   const self = SELF_KINDS.includes(attack.kind);
   const spot = self ? { x: creature.x, y: creature.y } : { x: target.x, y: target.y };
   // Shocked, it is slower to go again (status.shocked, 5.9).
-  const slower = statusEffects(draft, creature.statuses, "attackCooldown").mul;
+  // A calming draught near it slows it too (v0.7, 5.4).
+  const slower =
+    statusEffects(draft, creature.statuses, "attackCooldown").mul *
+    (1 + calmNear(draft, zone, creature));
   const ready = attacks.map((_, at) =>
     at === index
       ? landsAtTick + ticks(attack.cooldownSec * slower)

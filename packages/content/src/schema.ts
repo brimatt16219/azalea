@@ -221,6 +221,21 @@ export type Facing = (typeof FACINGS)[number];
 
 /** What a tool-like item does when used with the secondary action. */
 export const ItemUseSchema = z.discriminatedUnion("kind", [
+  /**
+   * A brew of the cauldron (v0.7, 5.4, D-252), used up when drunk or thrown.
+   * A potion holds `modifier` for `balance.brewing.potionSec`, an elixir for
+   * good (each kind once a character), a splash tonic acts within
+   * `balance.brewing.splashTiles` (heals, grows crops a stage, clears
+   * statuses), a cloudy brew heals, and the Eclipse Tonic grows home a day.
+   */
+  z.strictObject({
+    kind: z.literal("brew"),
+    brew: z.enum(["potion", "elixir", "splash", "cloudy", "eclipse"]),
+    modifier: ModifierIdSchema.optional(),
+    heal: count.optional(),
+    grow: z.literal(true).optional(),
+    clears: z.array(StatusIdSchema).optional(),
+  }),
   /** Turns the block into its `becomes.hoe` block. */
   z.strictObject({ kind: z.literal("till") }),
   /** Aimed at open sky, turns into another item after a moment (an empty bucket fills). */
@@ -738,6 +753,8 @@ export const StatIdSchema = z.enum([
   "breakPlaced",
   /** Comfort a house kit set down adds to its room (the Mason). */
   "kitComfort",
+  /** Creatures this close to its holder attack slower by this share (a Calm potion, v0.7, 5.4). */
+  "calm",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -927,6 +944,17 @@ export const RecipeDefSchema = z
      * Runic Table).
      */
     nectar: count.optional(),
+    /**
+     * A cauldron brew (v0.7, 5.4, D-252): its first input is the base, the
+     * rest the reagents in their slots' order, stirred this many times. A
+     * bottled brew takes `balance.brewing.bottles` empty bottles; a
+     * transmutation (`bottled: false`) takes none.
+     */
+    brew: z
+      .strictObject({ stirs: z.number().int().min(1).max(5), bottled: z.boolean().optional() })
+      .optional(),
+    /** This many more of its first output when an input carries a mutation (the Essence Press). */
+    mutated: count.optional(),
   })
   .refine(
     (recipe) =>
@@ -1313,6 +1341,12 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   }),
   /** A mast: the sails joined to it count toward the home island's sail area (5.11). */
   z.strictObject({ kind: z.literal("mast") }),
+  /**
+   * A cauldron (v0.7, 5.4): its `container` holds a base, four reagents in
+   * order, the empty bottles and what it made. Stirred over heat, it brews
+   * the recipes of its station, or `cloudy` when none matches.
+   */
+  z.strictObject({ kind: z.literal("cauldron"), station: StationIdSchema, cloudy: ItemIdSchema }),
   /**
    * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
    * used on it waits there, and up to `riders` board it for a voyage.
@@ -1759,6 +1793,16 @@ export const COUNTER_KINDS = [
   /** A block the Purifying Daisy turned, by what it became (v0.7, 6.3). */
   "purified",
   "daisy_harvests",
+  /** A cauldron brew that matched, by recipe; a cloudy one; one that followed a hint (v0.7, 6.4). */
+  "brewed",
+  "cloudy",
+  "hint_brewed",
+  /** An elixir drunk, by item; a splash tonic thrown; the Eclipse Tonic drunk (v0.7, 5.4). */
+  "elixirs",
+  "splashed",
+  "eclipse",
+  /** Essences pressed, by item (v0.7, 5.4). */
+  "pressed",
   /** Items an item duct delivered, by item (v0.6, 6.4). */
   "ducted",
   /** Notes note blocks played (v0.6, 5.5). */
@@ -3021,6 +3065,10 @@ export const SERVICE_KINDS = [
   "keepsake",
   "read_wind",
   "sailing_song",
+  /** Juniper tells one reagent of a brew of a base nobody has made (v0.7, 5.2). */
+  "read_brew",
+  /** Juniper presses flowers into essences, no press needed (v0.7, 5.2). */
+  "press",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

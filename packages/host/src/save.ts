@@ -191,6 +191,10 @@ export interface WorldState extends WorldRest {
   readonly pins?: GameState["pins"];
   /** Blueprints placed as ghosts (v0.6, 6.7). Missing: none. */
   readonly ghosts?: GameState["ghosts"];
+  /** The world's brew book (v0.7, 6.4). Missing: nothing brewed yet. */
+  readonly brewBook?: GameState["brewBook"];
+  /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
+  readonly eclipseDay?: number;
 }
 
 /** What v0.3 saved: everything but the parts v0.4 adds. */
@@ -416,6 +420,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     drifting,
     pins,
     ghosts,
+    brewBook,
+    eclipseDay,
   } = save.state;
   // A villager comes back where they were, and plans their walk again.
   const villagers: Record<string, Villager> = {};
@@ -487,6 +493,8 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     drifting: drifting ?? EMPTY_WORLD.drifting,
     pins: pins ?? EMPTY_WORLD.pins,
     ...(ghosts?.length ? { ghosts } : {}),
+    ...(brewBook ? { brewBook } : {}),
+    ...(eclipseDay !== undefined ? { eclipseDay } : {}),
   };
 }
 
@@ -551,6 +559,8 @@ export function worldStateOf(
     drifting: game.drifting,
     pins: game.pins,
     ...(game.ghosts?.length ? { ghosts: game.ghosts } : {}),
+    ...(game.brewBook ? { brewBook: game.brewBook } : {}),
+    ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),
     ...rest,
     villagers: Object.fromEntries(
       Object.entries(game.villagers).map(([id, villager]) => [

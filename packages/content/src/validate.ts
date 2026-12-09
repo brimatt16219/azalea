@@ -386,7 +386,9 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const blockTags = new Set(blocks.flatMap((b) => b.tags));
   const machineStations = new Set(
     tileEntities.flatMap((te) =>
-      te.components.flatMap((c) => (c.kind === "processor" ? [c.station] : [])),
+      te.components.flatMap((c) =>
+        c.kind === "processor" || c.kind === "cauldron" ? [c.station] : [],
+      ),
     ),
   );
   // Shops: a villager's station, or the caravan's (5.4). Trades with Pels live only there.
@@ -1046,6 +1048,48 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       }
     }
   }
+  // Brews (v0.7, 5.4, D-252): a brew's modifier exists, a cauldron's recipes are
+  // brews of a base and 1 to 4 reagents, and no two brews ask for the same thing.
+  for (const item of items) {
+    if (item.use?.kind !== "brew") continue;
+    const path = `items[${item.id}].use`;
+    if (item.use.modifier) checkModifiers(`${path}.modifier`, [item.use.modifier]);
+    const needs = item.use.brew === "potion" || item.use.brew === "elixir";
+    if (needs !== (item.use.modifier !== undefined)) {
+      report("schema", path, "a potion or an elixir holds a modifier, and nothing else does");
+    }
+  }
+  const cauldronStations = new Set(
+    tileEntities.flatMap((te) =>
+      te.components.flatMap((c) => (c.kind === "cauldron" ? [c.station] : [])),
+    ),
+  );
+  const brewKeys = new Map<string, string>();
+  for (const recipe of recipes) {
+    const path = `recipes[${recipe.id}]`;
+    const atCauldron = cauldronStations.has(recipe.station);
+    if (atCauldron !== (recipe.brew !== undefined)) {
+      report(
+        "schema",
+        `${path}.brew`,
+        "a recipe at a cauldron is a brew, and a brew is at a cauldron",
+      );
+      continue;
+    }
+    if (!recipe.brew) continue;
+    if (recipe.inputs.length < 2 || recipe.inputs.length > 5) {
+      report("schema", `${path}.inputs`, "a brew is a base and 1 to 4 reagents");
+    }
+    const key = [
+      recipe.station,
+      ...recipe.inputs.map((one) => ("item" in one.ref ? one.ref.item : `#${one.ref.tag}`)),
+      recipe.brew.stirs,
+    ].join("|");
+    const other = brewKeys.get(key);
+    if (other) report("schema", `${path}.inputs`, `brews the same as ${other}`);
+    brewKeys.set(key, recipe.id);
+  }
+
   if (seasons.length > 0 && weathers.length === 0) {
     report("dangling_ref", "weathers", "a calendar with seasons needs at least one weather");
   }

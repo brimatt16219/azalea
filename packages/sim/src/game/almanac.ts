@@ -1,4 +1,5 @@
 import { ringBell } from "./ranch";
+import { useBrew } from "./brewing";
 import { wearBackpack } from "./storage";
 import { lanternShot } from "./lantern";
 import { slingShot } from "./sling";
@@ -453,6 +454,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   const held = player.inventory[slot];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
   if (use?.kind === "backpack") return wearBackpack(draft, player, slot);
+  // A brew is drunk or thrown (v0.7, 5.4).
+  if (use?.kind === "brew") return useBrew(draft, player, slot);
   const zone = draft.zone(player.zoneId);
   // The Seed Sling fires (5.12).
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);

@@ -610,6 +610,18 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   pins: { mine: [] },
   blueprint: { code: "ABCDEFGH", name: "Mill" },
   blueprints: { list: [{ code: "ABCDEFGH", name: "Mill" }] },
+  brewBook: {
+    known: ["recipe.brew_potion_swiftness"],
+    hints: [
+      {
+        recipe: "recipe.brew_potion_lucky",
+        base: "item.wood_bucket_water",
+        slots: ["item.sugar", "", "item.essence_stellar"],
+        marks: ["moved", "none", "right"],
+        stirs: "more",
+      },
+    ],
+  },
   ghosts: {
     list: [
       {
@@ -1008,8 +1020,9 @@ describe("refusal reasons (7.4)", () => {
       "same",
       "capstone_used",
       "no_nectar",
+      "already_known",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(88);
+    expect(RejectReasonSchema.options).toHaveLength(89);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1046,8 +1059,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 90", () => {
-  expect(PROTOCOL_VERSION).toBe(90);
+test("the protocol is at version 91", () => {
+  expect(PROTOCOL_VERSION).toBe(91);
 });
 
 describe("bindings (12)", () => {

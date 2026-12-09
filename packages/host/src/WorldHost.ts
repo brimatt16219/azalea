@@ -43,6 +43,7 @@ import {
   type RejectReason,
   type ServerMessage,
   type Vitals,
+  type BrewBookView,
   type GhostView,
   packStatuses,
 } from "@azalea/protocol";
@@ -665,6 +666,22 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
             },
           }
         : {}),
+      ...(entity.state.brew
+        ? {
+            brew: {
+              stirs: entity.state.brew.stirs,
+              ...(entity.state.brew.last
+                ? {
+                    last: {
+                      ...entity.state.brew.last,
+                      slots: [...entity.state.brew.last.slots],
+                      marks: [...entity.state.brew.last.marks],
+                    },
+                  }
+                : {}),
+            },
+          }
+        : {}),
       ...(entity.state.bound
         ? { bound: { x: entity.state.bound.x, y: entity.state.bound.y, z: entity.state.bound.z } }
         : {}),
@@ -1104,6 +1121,11 @@ export class WorldHost {
         ...(away ? { away } : {}),
       },
     });
+    // The world's brew book (v0.7, 6.4).
+    this.options.transport.send(request.sessionId, {
+      type: "brewBook",
+      payload: this.brewBookView(),
+    });
     // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
     this.options.transport.send(request.sessionId, {
       type: "ghosts",
@@ -1364,6 +1386,19 @@ export class WorldHost {
     for (const sessionId of this.sessions.keys()) this.options.transport.send(sessionId, message);
   }
 
+  /** The world's brew book as clients see it (v0.7, 6.4). */
+  private brewBookView(): BrewBookView {
+    const book = this.game.brewBook ?? { known: [], hints: [] };
+    return {
+      known: [...book.known],
+      hints: book.hints.map((hint) => ({
+        ...hint,
+        slots: [...hint.slots],
+        marks: [...hint.marks],
+      })),
+    };
+  }
+
   /** The world's ghosts as clients see them, with the cells each still needs (v0.6, 6.7). */
   private ghostsView(): GhostView[] {
     return (this.game.ghosts ?? []).map((ghost) => {
@@ -1479,6 +1514,7 @@ export class WorldHost {
     let ordersChanged = false;
     let pinsChanged = false;
     let ghostsChanged = false;
+    let brewBookChanged = false;
     /** Characters whose own blueprint list changed. */
     const ownBlueprints = new Set<string>();
     /** Characters whose own pins changed. */
@@ -1928,6 +1964,9 @@ export class WorldHost {
         case "ghosts":
           ghostsChanged = true;
           break;
+        case "brewBook":
+          brewBookChanged = true;
+          break;
         case "blueprints":
           ownBlueprints.add(event.profileId);
           break;
@@ -2317,6 +2356,7 @@ export class WorldHost {
     if (pinsChanged)
       this.broadcast({ type: "pins", payload: { shared: pinsView(this.game.pins) } });
     if (ghostsChanged) this.broadcast({ type: "ghosts", payload: { list: this.ghostsView() } });
+    if (brewBookChanged) this.broadcast({ type: "brewBook", payload: this.brewBookView() });
     for (const profileId of ownBlueprints) {
       const player = this.game.players.get(profileId);
       if (!player) continue;

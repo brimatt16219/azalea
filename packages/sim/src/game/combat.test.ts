@@ -966,4 +966,21 @@ describe("Spark gear and shocks (5.9)", () => {
     const slower = readyAfter(true);
     expect(slower).toBeGreaterThan(plain);
   });
+  test("a creature near a player holding the calming draught waits longer to attack again (v0.7, 5.4)", () => {
+    const readyAfter = (calm: boolean): number => {
+      const world = arena();
+      world.join("a", 0.5, 0.5).patch("a", { health: 1000 });
+      if (calm) {
+        world.patch("a", {
+          modifiers: [{ id: "modifier.potion_calm", untilTick: 1_000_000, from: "potion" }],
+        });
+      }
+      const id = spawn(world, "creature.puffbun", 0.5, 2.5);
+      world.events = [];
+      world.ticksUntil(() => world.events.some((event) => event.type === "telegraph"));
+      const creature = creaturesOf(world).find((one) => one.id === id);
+      return Math.max(...Object.values(creature?.ready ?? {}).map(Number)) - world.state.tick;
+    };
+    expect(readyAfter(true)).toBeGreaterThan(readyAfter(false));
+  });
 });

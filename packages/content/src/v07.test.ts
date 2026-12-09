@@ -153,7 +153,8 @@ describe("v0.7 stage B content, Florabinding", () => {
     const magic = allTes.filter(
       (one) => one.tags.includes("magic_flower") || one.tags.includes("magic"),
     );
-    expect(magic.length).toBe(21);
+    // With the cauldron and the press of stage C (5.4).
+    expect(magic.length).toBe(23);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");
@@ -196,7 +197,8 @@ describe("v0.7 stage B content, Florabinding", () => {
     expect(flora.length).toBeGreaterThan(40);
     for (const item of flora) expect(reach.unreachableItems, item.id).not.toContain(item.id);
     const chapter = content.quests.filter((q) => q.chapter === "florabinding");
-    expect(chapter).toHaveLength(10);
+    // Ten of Florabinding, and six of Brewing so far (5.13).
+    expect(chapter).toHaveLength(16);
     for (const quest of chapter) expect(reach.unreachableQuests, quest.id).not.toContain(quest.id);
     const juniper = content.villagers.find((one) => one.id === "villager.juniper");
     expect(juniper?.arrival).toEqual([{ flag: "bloom.3" }, { count: "nectar_made", atLeast: 1 }]);

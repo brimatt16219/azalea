@@ -608,6 +608,32 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "brewing",
+    label: "Canopy: a cauldron, a press and reagents",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // Juniper's pieces and enough to try a few brews (v0.7, 5.4, D-252).
+    items: [
+      { item: "item.cauldron", count: 1 },
+      { item: "item.essence_press", count: 1 },
+      { item: "item.campfire", count: 1 },
+      { item: "item.bottle", count: 24 },
+      { item: "item.wood_bucket_water", count: 2 },
+      { item: "item.milk", count: 4 },
+      { item: "item.sugar", count: 8 },
+      { item: "item.salt", count: 8 },
+      { item: "item.ash", count: 8 },
+      { item: "item.glow_moss", count: 8 },
+      { item: "item.essence_zephyr", count: 6 },
+      { item: "item.essence_fairy", count: 6 },
+      { item: "item.essence_stellar", count: 6 },
+      { item: "item.essence_lunar", count: 6 },
+      { item: "item.essence_solar", count: 6 },
+      { item: "item.essence_shadow", count: 6 },
+      { item: "item.windwisp", count: 8 },
+      { item: "item.eclipse_tonic", count: 1 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).
