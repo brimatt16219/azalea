@@ -139,7 +139,7 @@ At rank 10 a calling gives a title (shown under the name tag, chosen in the ward
 
 | Villager | Role | Arrives when | Signature weapon | Sells | Services (3 and 6 hearts) |
 |---|---|---|---|---|---|
-| Juniper | Apothecary | A magic flower has made Nectar (`count: nectar_made`) | Herb flask (staff, `lob`, poisons) | Bottles, reagents (salt, sugar, ash, glow moss), cauldron, essence shelves, flower seeds of every type at 4 hearts | **Read a brew** (tells one slot of the nearest unknown recipe of a base, once a day); **press anything** (turns up to 8 flowers into essences at the counter, no press needed) |
+| Juniper | Apothecary | A magic flower has made Nectar (`count: nectar_made`) | Herb flask (staff, `lob`, poisons) | The seeds of the four new wildflowers (rimebell, stormwort, duskpetal, windwisp) from the first day, the Tending Wand; flower seeds of every other type at 4 hearts; bottles, reagents (salt, sugar, ash, glow moss), cauldron and essence shelves with Brewing (D-248) | **Read a brew** (tells one slot of the nearest unknown recipe of a base, once a day); **press anything** (turns up to 8 flowers into essences at the counter, no press needed) |
 | Quill | Scholar | A character has scanned 10 different things (`count: scanned`) | Inkquill (dagger, `line`) | Paper, ink, the Research Desk, bookshelves, jars, a Lens upgrade at 4 hearts | **A hint** (places one correct hex of a research puzzle, once a day); **trade points** (two research points of one aspect for one of another) |
 
 Each has a story chapter for Canopy's magic side (four steps, the last with a scene and a keepsake telling how the Tender studied flowers and aspects in Wisteria Reach, D-101), likes and dislikes, a schedule and a birthday. Quill's arrival opens Wisteria Reach (D-225's `opens`).
@@ -172,7 +172,7 @@ Each has a story chapter for Canopy's magic side (four steps, the last with a sc
 | Lantern Lily | 2 stellar, 1 lunar | Functional, per second | 0.5/s; a light of 5, which counts as light in dark rooms (D-142) |
 | Purifying Daisy | 1 of each of grove, tide, solar | No Nectar | Turns one log or stone block on its layer beside it into livingwood or livingstone every 30 s |
 
-"2 solar" is two flowers of the solar type (any species of it). A flower made from petals that all carry one mutation keeps it (call 34). **Crowding:** a crowded flower's output is divided by the number of flowers of its kind within 2 tiles, itself included. **Spreaders** (copper: 40/s, 12 tiles; bloomsteel: 160/s, 16 tiles) are bound with the **Tending Wand** (use on the spreader, then on the target), in a clear line between them at their height (the rule of wires, D-205 call 15). **Pools:** the stone pool (10,000) and the living pool (livingstone, 100,000). A pool with an item put in by `activate` turns it if a **pool recipe** fits: an iron ingot to a **bloomsteel ingot** (3,000), glass to **nectar glass** (500), a copper ingot to **nectar copper** (1,000, for the copper spreader).
+"2 solar" is two flowers of the solar type (any species of it), asked for by the tag `flower_solar` that every flower of the type carries. No flower had the frost, storm, shadow or zephyr type, so four wildflowers come with Florabinding: **rimebell** (frost), **stormwort** (storm), **duskpetal** (shadow) and **windwisp** (zephyr), grown like the six of v0.2 from Juniper's seeds (D-248). A flower made from petals that all carry one mutation keeps it (call 34). **Crowding:** a crowded flower's output is divided by the number of flowers of its kind within 2 tiles, itself included. **Spreaders** (copper: 40/s, 12 tiles; bloomsteel: 160/s, 16 tiles) are bound with the **Tending Wand** (use on the spreader, then on the target), in a clear line between them at their height (the rule of wires, D-205 call 15). **Pools:** the stone pool (10,000) and the living pool (livingstone, 100,000). A pool with an item put in by `activate` turns it if a **pool recipe** fits: an iron ingot to a **bloomsteel ingot** (3,000), glass to **nectar glass** (500), a copper ingot to **nectar copper** (1,000, for the copper spreader).
 
 **The Runic Table** makes 8 runes (spring, summer, autumn, winter, flame, water, air, stone) from their materials and 5,000 Nectar from a pool bound to it; runes are inputs of rituals and of the lectern's high enchants.
 
@@ -587,7 +587,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 |---|---|---|---|---|
 | 0 | A Callings | Content and sim | `CallingDef`, the eight callings, ranks, XP, perks, capstones, tools, the stones awake, the Callings chapter, the Arcana skill | 298 to 303 |
 | 1 | | Client | The Calling Stone screen, the HUD's calling and capstone, the tools' uses on screen (1a: the screen, the HUD, the `capstone` action and the moments; 1b: the tools, the compass and the carts perk, D-246, D-247) | |
-| 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, sprites | |
+| 2 | B Florabinding | Content | Magic flowers, the apothecary, spreaders, pools, the wand, runes, livingwood, livingstone, bloomsteel, Juniper, the four wildflowers, the chapter's Florabinding quests, sprites (D-248) | |
 | 3 | | Sim and host | The Nectar network, bindings, crowding, functional flowers, pool recipes, the Purifying Daisy, Juniper's arrival | 304 to 309, 314 |
 | 4 | | Client | Bursts drawn, the wand, the Nectar overlay, the flowers' screens | |
 | 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave | 310 to 313 |
@@ -642,3 +642,16 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `fx.capstone_burst` (not in the atlas yet) | the same shockwave and glint rings (row 1a, D-246) | the set piece of 10.3, one bake recolored per calling |
 | `item.stone_hammer@mallet` | the Mason's mallet | a squat wooden mallet banded with stone |
 | (none yet) `fx.calling_awaken` | the set piece when a stone takes a first calling | pixelfx bake, recolored per calling (10.3) |
+| `crop.<flower>.bloom@<name>` for the 15 magic flowers (`@dayblossom`, `@nightshadelily`, `@raindrinker`, `@windchimeiris`, `@emberpetal`, `@sweettooth`, `@thunderbell`, `@tillertulip`, `@wateringlotus`, `@growthhyacinth`, `@harvestdaisy`, `@magnetmarigold`, `@feedingfern`, `@lanternlily`, `@purifyingdaisy`) | the 15 magic flowers, as items and pieces | each its own flower with a glowing heart in the top tones of its ramp and a working look of 2 frames (10.1) |
+| `item.<flower>@<name>`, `item.<flower>_seeds@<name>` and `crop.<flower>.bloom@<name>` for rimebell, stormwort, duskpetal and windwisp | the four new wildflowers (D-248) | a frost-pale bell, a grey storm cup, a dark dusk poppy and a sky-blue windblown daisy, each with its seeds |
+| `te.birdbath.idle@apothecary` | the Petal Apothecary | a stone basin brimming with petal-pink water, a few petals floating |
+| `te.garden_lantern.idle@spreader` and `@bloomspreader` | the copper and bloomsteel spreaders | a small flower-cup on a stand that sends bursts, copper and bloomsteel as ramp swaps of one drawing |
+| `te.fountain.idle@pool` and `@livingpool` | the stone and living pools | a round pool of Nectar with a fill look of 3 frames, in cobblestone and in livingstone |
+| `item.bloom_staff@wand` | the Tending Wand | a slim livingwood wand with a petal bud at the tip |
+| `te.grafting_bench.idle@runic` | the Runic Table | a livingwood table with a carved livingstone slab and a glowing chisel |
+| `item.ember_crystal@rune<rune>` for the eight runes | the eight runes | one carved livingstone rune drawing, ramp swapped per rune |
+| `block.heartwood_log.top@livingwood` (and `.front`), `block.heartwood_planks.top@livingwood`, `block.cobblestone.top@livingstone`, `block.bricks.top@livingstone` and their items | livingwood and livingstone block sets | pale green-grained wood and smooth pale stone, each with 3 top variants (10.2), with slabs and stairs |
+| `item.ingot@bloomsteel`, `item.nugget@bloomsteel`, `item.metal_block@bloomsteel`, `block.iron_block.top@bloomsteel`, the `@bloomsteel` parts and `item.stone_<tool>@bloomsteel`, `item.part.handle@livingwood` | bloomsteel and its tools | ramp swaps are what the spec asks for here; the block may want a vine worked into its face |
+| `item.glass@nectar`, `item.ingot@nectarcopper` | nectar glass and nectar copper | ramp swaps, with a glint in the top tone |
+| `item.chart@herbarium` | the Tender's herbarium | a thick book of pressed flowers tied with ribbon |
+| `char.outfit.*@juniper` | Juniper | the apothecary's own outfit: an apron of pockets with sprigs in them |

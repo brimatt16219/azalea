@@ -2,6 +2,7 @@ import { defineSpecies, defineStructure } from "../define";
 import type { FLOWER_TYPES, RARITIES } from "../schema";
 import { fieldsSpecies, fieldsStructures } from "./fields";
 import { islandSpecies } from "./islandCrops";
+import { wildflowerSpecies } from "./florabinding";
 import { townStructures } from "./town";
 
 const LOG = "block.heartwood_log";
@@ -197,4 +198,5 @@ export const species = [
   ...fieldsSpecies,
   // v0.5, the islands' crops and flowers (D-191).
   ...islandSpecies,
+  ...wildflowerSpecies,
 ] as const;

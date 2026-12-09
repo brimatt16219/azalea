@@ -125,6 +125,39 @@ export const materials = [
     repair: "item.skysilver_ingot",
     variant: "skysilver",
   }),
+  // Bloomsteel and livingwood (v0.7, 5.3, D-248): iron steeped in a Nectar
+  // pool, and a log turned by the Purifying Daisy. Tier 6, forged, never cast.
+  defineMaterial({
+    id: "material.bloomsteel",
+    name: "material.bloomsteel.name",
+    tier: 6,
+    head: { speed: 7.5, durability: 1800 },
+    handle: { durabilityMul: 1.35 },
+    binding: { durability: 280 },
+    trait: {
+      name: "trait.blooming.name",
+      effects: [
+        { stat: "toolWear", op: "mul", value: 0.8 },
+        { stat: "breakSpeed", op: "mul", value: 1.05 },
+      ],
+    },
+    repair: "item.bloomsteel_ingot",
+    variant: "bloomsteel",
+  }),
+  defineMaterial({
+    id: "material.livingwood",
+    name: "material.livingwood.name",
+    tier: 6,
+    head: { speed: 4, durability: 600 },
+    handle: { durabilityMul: 1.5 },
+    binding: { durability: 120 },
+    trait: {
+      name: "trait.rooted.name",
+      effects: [{ stat: "luck", op: "add", value: 2 }],
+    },
+    repair: "item.livingwood_planks",
+    variant: "livingwood",
+  }),
 ] as const;
 
 /**

@@ -72,6 +72,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   volt: "arc_rod",
   cog: "gearwheel",
   nell: "rivet_driver",
+  juniper: "herb_flask",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -628,6 +629,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("copper_gear")], count: [3, 6] },
       { kind: "bring", refs: [item("tenders_brass")], count: [1, 3] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // v0.7 stage B (5.2): Juniper the apothecary arrives once a magic flower has made Nectar.
+  villager("juniper", {
+    jobs: ["field"],
+    look: { hair: "bun", outfit: "juniper" },
+    arrival: [{ flag: "bloom.3" }, { count: "nectar_made", atLeast: 1 }],
+    buys: { refs: [{ tag: "flower" }, item("livingwood"), item("nectar_glass")], perDay: 20 },
+    birthday: ["spring", 6],
+    loved: [item("nightshade_lily"), item("rimebell"), item("flower_tea")],
+    liked: [tag("flower"), tag("magic_flower"), item("clover")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.fern", "villager.wren"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("flower")], count: [4, 8] },
+      { kind: "bring", refs: [item("livingwood")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

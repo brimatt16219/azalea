@@ -278,8 +278,11 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       );
     // Steel and conductive alloy folded by hand wait for the third (v0.6, D-210).
     // So do the furnace's rungs of the ore ladder (v0.6, D-213).
+    // Bloomsteel's parts too (v0.7, D-248).
     const spark = (r: (typeof forge)[number]) =>
-      r.id.endsWith("_by_hand") || /_(clean_grit|crystal)$/.test(r.id);
+      r.id.endsWith("_by_hand") ||
+      /_(clean_grit|crystal)$/.test(r.id) ||
+      r.id.startsWith("recipe.forge_bloomsteel_");
     // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
       // The calling weapons wait for a calling's rank, which needs the third (v0.7, D-245).
@@ -302,8 +305,11 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
     // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of five.
-    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2);
+    // Bloomsteel adds its seven and a binding, livingwood a handle (v0.7, D-248).
+    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2 + 7 + 2);
     for (const material of materials) {
+      // Livingwood is a handle only.
+      if (material.id === "material.livingwood") continue;
       for (const kind of ["axe", "pickaxe", "shovel", "hoe", "hammer"]) {
         const name = material.id.slice("material.".length);
         const head = item(`item.${name}_${kind}_head`);

@@ -28,7 +28,8 @@
     "sail",
     "volt",
     "cog",
-    "nell"
+    "nell",
+    "juniper"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

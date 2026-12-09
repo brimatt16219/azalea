@@ -277,6 +277,12 @@ const signatureWeapons = [
     villager: "villager.nell",
     attacks: [{ pattern: "shot", power: 0.7, count: 2, target: "nearest" }],
   }),
+  // Juniper, the apothecary (v0.7, 5.2): a flask of herbs that bursts into a poisoning cloud.
+  weapon("herb_flask", {
+    class: "staff",
+    villager: "villager.juniper",
+    attacks: [{ pattern: "lob", power: 0.8, radius: 1.5, effect: "status.poisoned" }],
+  }),
 ] as const;
 
 /**

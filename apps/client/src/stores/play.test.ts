@@ -737,6 +737,8 @@ describe("the recipe lookup (11.1)", () => {
     ).toEqual(expect.arrayContaining(["recipe.brick", "recipe.glass", "recipe.torch"]));
     expect(usesOf("item.wood_bucket_water")).toEqual([
       { kind: "recipe", recipe: recipe("recipe.stone_spring") },
+      // The Petal Apothecary is a basin with a bucket of water in it (v0.7, 5.3).
+      { kind: "recipe", recipe: recipe("recipe.petal_apothecary") },
       { kind: "pours", entity: "te.rain_barrel" },
       { kind: "pours", entity: "te.trough" },
       // The Steam Turbine's boiler inlet (5.6).

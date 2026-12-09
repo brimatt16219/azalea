@@ -21,6 +21,7 @@ import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
 import { sparkTileEntities } from "./spark";
+import { florabindingTileEntities, WILDFLOWER_NAMES } from "./florabinding";
 import { bigWorksTileEntities } from "./bigWorks";
 import { foundryPieces } from "./silentFoundry";
 import { sparkMachineTileEntities } from "./sparkMachines";
@@ -215,6 +216,13 @@ export const tileEntities = [
           ...Object.fromEntries([...FRUITS, ...MUSHROOMS].map((name) => [`item.${name}`, 2])),
           ...Object.fromEntries(
             FLOWERS.flatMap((name) => [
+              [`item.${name}_seeds`, 1],
+              [`item.${name}`, 2],
+            ]),
+          ),
+          // The four wildflowers of v0.7 (D-248).
+          ...Object.fromEntries(
+            WILDFLOWER_NAMES.flatMap((name) => [
               [`item.${name}_seeds`, 1],
               [`item.${name}`, 2],
             ]),
@@ -578,6 +586,7 @@ export const tileEntities = [
   ...railTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
+  ...florabindingTileEntities,
   ...worksTileEntities,
   ...skyTileEntities,
   ...eddyTileEntities,

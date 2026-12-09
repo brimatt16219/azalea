@@ -25,6 +25,7 @@ import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { sparkItems } from "./spark";
+import { florabindingItems } from "./florabinding";
 import { bigWorksItems } from "./bigWorks";
 import { sparkMachineItems } from "./sparkMachines";
 import { logisticsItems } from "./logistics";
@@ -362,4 +363,5 @@ export const items = priced([
   ...skyItems,
   ...eddyItems,
   ...callingTools,
+  ...florabindingItems,
 ] as const);
