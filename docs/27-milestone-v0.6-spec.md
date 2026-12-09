@@ -306,7 +306,7 @@ The Spark network is solved on change, as Torque (D-155): a piece placed or brok
 
 ### 6.3 Machines, cards and sides
 
-A card goes into a machine's or container's card slots through its screen. Speed `x1.5` speed and `x2` Spark, efficiency `x0.7` Spark, capacity: input and output slots `x2`. Cards stack by kind up to 3 in all. The ore ladder's machines take one chunk and give their yield in grit, clean grit or crystals. Sides are set in the machine's screen; a duct or funnel on an `off` side does nothing there.
+A card goes into a machine's or container's card slots through its screen. Speed `x1.5` speed and `x2` Spark, efficiency `x0.7` Spark, capacity: input and output slots `x2` for one card, once more for each card after it (D-213). Cards stack by kind up to 3 in all. Unset, a machine gives out on the side it was placed facing and takes in on the other three (D-213). The ore ladder's machines take one chunk and give their yield in grit, clean grit or crystals. Sides are set in the machine's screen; a duct or funnel on an `off` side does nothing there.
 
 ### 6.4 Ducts, pipes and tanks
 

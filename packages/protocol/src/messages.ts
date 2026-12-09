@@ -158,6 +158,9 @@ export const RejectReasonSchema = z.enum([
   // v0.6
   "pin_limit",
   "wrong_tier",
+  // v0.6 stage B, Ore and cards
+  "card_full",
+  "wrong_card",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -638,7 +641,7 @@ export const InteractVerbSchema = z.enum([
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
-const machineSide = z.enum(["inv", "in", "out"]);
+const machineSide = z.enum(["inv", "in", "out", "cards"]);
 export const MachineSlotSchema = z.strictObject({ c: machineSide, slot });
 export const MachineTargetSchema = z.strictObject({
   c: machineSide,
@@ -845,6 +848,16 @@ export const PublicTileEntitySchema = z.strictObject({
     spark: z.strictObject({ share: z.number().min(0).max(1) }).optional(),
     /** A connector's wires: the connectors they run to (6.2). */
     wires: z.array(z.strictObject(cell)).max(balance.spark.wiresPerConnector).optional(),
+    /** A machine's upgrade cards (v0.6, 6.3). */
+    cards: z
+      .array(z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) }).nullable())
+      .max(4)
+      .optional(),
+    /** A machine's sides as set, north, east, south and west (call 21). */
+    sides: z
+      .array(z.enum(["in", "out", "both", "off"]))
+      .length(4)
+      .optional(),
     /**
      * A contraption base (v0.5, 6.3): its glued cells, how far it is out, and a
      * move under way with what it lifted, for the client to draw sliding.
@@ -1056,6 +1069,12 @@ export const clientMessages = {
   }),
   /** A wire strung between two connectors with the spool in hand, or cut (v0.6, 6.2). */
   wire: z.strictObject({ seq, from: CellSchema, to: CellSchema }),
+  /** Sets a machine's four sides, north, east, south and west (v0.6, call 21). */
+  sides: z.strictObject({
+    seq,
+    ...cell,
+    sides: z.array(z.enum(["in", "out", "both", "off"])).length(4),
+  }),
   /** Look at a land plot that has not risen: the answer is its `plotOffer`. */
   plotLook: z.strictObject({ seq, px: plotIndex, py: plotIndex }),
   /** Raise a plot with one of its offered features, for the Land Seed in `slot`. */
@@ -1279,6 +1298,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   claimQuest: "action",
   pinQuest: "action",
   wire: "action",
+  sides: "action",
   claimAll: "action",
   pinQuests: "action",
   pin: "action",

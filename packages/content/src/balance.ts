@@ -126,6 +126,8 @@ export const balance = {
     stormSkysilver: 0.06,
     /** Spark dust in dust through an iron mesh (v0.6, 5.3); half again through skysilver. */
     sparkDust: 0.05,
+    /** Salt in sand through an iron mesh (v0.6, 5.3); half again through skysilver. */
+    salt: 0.08,
   },
   // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
   furnace: {
@@ -1044,7 +1046,52 @@ export const balance = {
     capacitor: [20_000, 80_000, 320_000],
     /** Steel and conductive alloy folded by hand at the anvil, before the alloy smelter (D-210). */
     handAlloySec: 8,
+    /** SP each Spark machine draws while it runs (5.3). */
+    sink: {
+      pulverizer: 20,
+      electricFurnace: 16,
+      alloySmelter: 32,
+      washer: 24,
+      chemicalBath: 48,
+      centrifuge: 24,
+      compressor: 16,
+      electricSieve: 24,
+      charger: 32,
+    },
+    /** Seconds for one job of each Spark machine, at full share. */
+    sec: {
+      pulverize: 5,
+      alloy: 8,
+      wash: 6,
+      bath: 8,
+      spin: 4,
+      compress: 2,
+      charge: 10,
+    },
+    /** How much faster the electric furnace smelts than a furnace, and the electric sieve sieves than the auto-sieve. */
+    furnaceSpeed: 1.5,
+    sieveSpeed: 4,
+    /** Fluid a washer and a chemical bath take a job, and what their tanks hold. */
+    washMb: 500,
+    bathMb: 250,
+    tankMb: 4000,
+    /** Spark dust the centrifuge spins out of dust (5.3). */
+    centrifugeSparkDust: 0.1,
   },
+  /** The ore ladder (v0.6, call 18): what one chunk gives at each step. */
+  ladder: { pulverizer: 2, washer: 3, chemicalBath: 4 },
+  /** Upgrade cards (v0.6, call 20 and 45). */
+  cards: {
+    /** A speed card: this much faster, and this much more Spark, each. */
+    speed: 1.5,
+    speedSpark: 2,
+    /** An efficiency card: this much of the Spark, each. */
+    efficiency: 0.7,
+    /** Cards a machine holds, of every kind together. */
+    perMachine: 3,
+  },
+  /** The mixer (v0.6, 5.3): water and salt make brine, by Torque. */
+  mixer: { tu: 16, sec: 6, brineMb: 1000, tankMb: 4000 },
   torque: {
     /** A sieve on Torque that finishes with nobody this many tiles near counts as unattended (5.13). */
     unattendedTiles: 16,

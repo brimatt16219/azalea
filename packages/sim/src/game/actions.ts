@@ -1,3 +1,4 @@
+import { setSides } from "./cards";
 import { helmLook, setHeading } from "./sailing";
 import {
   cartAction,
@@ -1490,6 +1491,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return pin(draft, player, action.op);
     case "wire":
       return stringWire(draft, player, zone, action.from, action.to);
+    case "sides":
+      if (!reaches(draft, player, action)) return "too_far";
+      return setSides(zone, action, action.sides);
     case "plotLook":
       return plotLook(draft, player, action.px, action.py);
     case "plotRaise":

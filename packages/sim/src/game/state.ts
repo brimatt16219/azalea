@@ -1171,12 +1171,16 @@ export interface EquipSlot {
 
 /** One side of a move at a machine: the player's own slots, or the machine's in or out slots. */
 export interface MachineSlotRef {
-  readonly c: "inv" | "in" | "out";
+  /** `cards`: its upgrade card slots (v0.6, 6.3). */
+  readonly c: "inv" | "in" | "out" | "cards";
   /** -1 on the `to` side means "wherever it fits". */
   readonly slot: number;
 }
 
 export type BlockFacing = "n" | "e" | "s" | "w";
+
+/** What a machine's side does for a funnel or duct (v0.6, call 21). */
+export type SideMode = "in" | "out" | "both" | "off";
 
 /** Everything that can happen to a world. Player intents carry who asked. */
 export type GameAction =
@@ -1402,6 +1406,15 @@ export type GameAction =
       readonly from: Cell;
       readonly to: Cell;
     }
+  /** Sets a machine's sides, north, east, south and west (v0.6, call 21). */
+  | {
+      readonly type: "sides";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly sides: readonly SideMode[];
+    }
   /** Adds, renames or takes off a pin on the map, a character's own or the world's (v0.6, call 44). */
   | {
       readonly type: "pin";
@@ -1600,6 +1613,10 @@ export type GameReject =
   | "no_sails"
   // v0.6 stage A, Spark
   | "wrong_tier"
+  /** A machine or chest with every card slot taken (v0.6, 6.3). */
+  | "card_full"
+  /** Not a card, or a card that does not go in this (v0.6, 6.3). */
+  | "wrong_card"
   /** Too many pins already, a character's own or the world's (v0.6, call 44). */
   | "pin_limit";
 

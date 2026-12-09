@@ -1,5 +1,6 @@
 import { defineFluid } from "../define";
 import { foundryFluids } from "./foundry";
+import { sparkMachineFluids } from "./sparkMachines";
 
 /**
  * Fluids (docs/23-milestone-v0.2-spec.md, section 4, D-054). They live in
@@ -19,4 +20,5 @@ export const fluids = [
     gauge: "warm-2",
   }),
   ...foundryFluids,
+  ...sparkMachineFluids,
 ] as const;

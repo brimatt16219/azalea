@@ -27,6 +27,7 @@ import {
   withSlot,
   type Slots,
 } from "./inventory";
+import { cardMove, cardSpeed } from "./cards";
 import { feedFromFaucets, foundryDone, startFoundry } from "./foundry";
 import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import { onSpark, solveAllSpark, solveSparkAround } from "./spark";
@@ -137,9 +138,11 @@ function fit(draft: Draft, machine: Machine): { recipe: RecipeDef; slots: Slots 
     const { fluidIn, fluidOut } = recipe;
     if (fluidIn && (tank.fluid !== fluidIn.fluid || tank.mb < fluidIn.mb)) continue;
     if (fluidOut) {
+      // What is left once the job takes its fluid: a mixer turns all its water to brine (v0.6).
+      const leftMb = tank.mb - (fluidIn?.mb ?? 0);
       if (!tankDef?.accepts.includes(fluidOut.fluid)) continue;
-      if (tank.mb > 0 && tank.fluid !== fluidOut.fluid) continue;
-      if (tank.mb + fluidOut.mb > tankDef.capacityMb) continue;
+      if (leftMb > 0 && tank.fluid !== fluidOut.fluid) continue;
+      if (leftMb + fluidOut.mb > tankDef.capacityMb) continue;
     }
     // Everything it could make must have somewhere to go.
     const made = craftOutputs(draft, recipe, 1, false);
@@ -259,7 +262,12 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   if (!found) return;
 
   const { x, y, z } = machine.entity;
-  const sec = found.recipe.timeSec / helperSpeed(draft, machine.entity);
+  // A processor's own speed (the electric sieve) and its speed cards (v0.6, 6.3).
+  const sec =
+    found.recipe.timeSec /
+    helperSpeed(draft, machine.entity) /
+    (machine.processor.speed ?? 1) /
+    cardSpeed(draft, machine.entity);
   // A machine on Torque waits for its share: the network sets its finish (6.1).
   // A machine on Spark the same, from its Spark network (v0.6, 6.1).
   const spark = onSpark(zone, machine.entity);
@@ -401,6 +409,17 @@ export function machineMove(
   cell: Cell,
   move: { from: MachineSlotRef; to: MachineSlotRef; count: number },
 ): Outcome {
+  // A card goes in and out of its own slots (v0.6, 6.3).
+  if (move.from.c === "cards" || move.to.c === "cards") {
+    const done = cardMove(draft, player, zone, cell, move, (bag) =>
+      setInventory(draft, player, bag),
+    );
+    if (done === undefined) {
+      if (onSpark(zone, zone.entity(cell.x, cell.y, cell.z))) solveSparkAround(draft, zone, [cell]);
+      startMachine(draft, zone, cell);
+    }
+    return done;
+  }
   const machine = machineAt(zone, cell);
   if (!machine) return "wrong_target";
   const { from: a, to: b, count } = move;

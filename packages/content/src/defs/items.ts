@@ -24,6 +24,7 @@ import { hollowItems } from "./mushroomHollow";
 import { festivalItems } from "./festivals";
 import { torqueItems } from "./torque";
 import { sparkItems } from "./spark";
+import { sparkMachineItems } from "./sparkMachines";
 import { sailingItems } from "./sailing";
 import { islandCropItems } from "./islandCrops";
 import { worksItems } from "./works";
@@ -186,6 +187,7 @@ export const items = priced([
       "fluid.molten_bronze": "item.clay_bucket_molten_bronze",
       "fluid.molten_iron": "item.clay_bucket_molten_iron",
       "fluid.molten_skysilver": "item.clay_bucket_molten_skysilver",
+      "fluid.brine": "item.clay_bucket_brine",
     },
   }),
   defineItem({
@@ -342,6 +344,7 @@ export const items = priced([
   ...ranchItems,
   ...torqueItems,
   ...sparkItems,
+  ...sparkMachineItems,
   ...sailingItems,
   ...islandCropItems,
   ...worksItems,
