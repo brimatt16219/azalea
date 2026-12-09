@@ -184,4 +184,16 @@ export const chainSteps = [
     { hearts: 3, objectives: [counted("framed", 16)], items: { "item.satchel_fine": 1 } },
     { hearts: 4, objectives: [counted("keepsakes", 4)], items: { "item.satchel_fine": 1 } },
   ]),
+  // Volt's chapter is Canopy's tech side (v0.6, 5.1): Spark from a dynamo to a stored night.
+  ...chain("volt", [
+    { hearts: 0, objectives: [standing("te.dynamo")], items: { "item.copper_cable": 8 } },
+    { hearts: 2, objectives: [counted("wires", 3)], items: { "item.copper_spool": 2 } },
+    { hearts: 3, objectives: [standing("te.solar_panel", 4)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's schematic, a keepsake of how the first gardens were tended.
+    {
+      hearts: 4,
+      objectives: [counted("spark_stored", 20000)],
+      items: { "item.tender_schematic": 1 },
+    },
+  ]),
 ] as const;

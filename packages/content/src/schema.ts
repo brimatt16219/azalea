@@ -330,6 +330,11 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    */
   z.strictObject({ kind: z.literal("grapple"), range: z.number().positive() }),
   /**
+   * A wire spool (v0.6, 6.2): used on a connector of its tier, then on
+   * another within the tier's span, it strings a wire between them.
+   */
+  z.strictObject({ kind: z.literal("spool"), tier: z.number().int().min(1).max(3) }),
+  /**
    * A chart of a sky region (5.5): read, it sets the world's flag
    * `charted.<region>`, so the islands of that region not yet found show as
    * shapes in the clouds.
@@ -1021,7 +1026,16 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * joined to it (rate per sail, times wind and height), or water beside it.
      * Always on when absent.
      */
-    drive: z.enum(["crank", "sails", "water"]).optional(),
+    drive: z.enum(["crank", "sails", "water", "torque", "fuel", "sun"]).optional(),
+    /**
+     * A Spark cable's or wire connector's tier (v0.6, call 13): the network's
+     * throughput is capped by the lowest tier in it.
+     */
+    tier: z.number().int().min(1).max(3).optional(),
+    /** A wire connector: how far a wire from it may reach, in tiles (call 14). */
+    span: z.number().int().positive().optional(),
+    /** A transformer: the two tiers it joins, passing up to the lower cap (call 14). */
+    joins: z.tuple([z.number().int().min(1).max(3), z.number().int().min(1).max(3)]).optional(),
   }),
   /**
    * A belt (6.2): items ride it the way it faces, up to `slots` on a tile.
@@ -1483,6 +1497,12 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 export const COUNTER_KINDS = [
   /** A job a machine on Torque finished, by tile entity (v0.5, 6.1). */
   "torque_runs",
+  /** A Spark generator that started running, by tile entity (v0.6, 5.1). */
+  "spark_runs",
+  /** A wire strung between two connectors (v0.6, 6.2). */
+  "wires",
+  /** Spark-seconds stored into capacitors, the most at once (v0.6, 5.1). */
+  "spark_stored",
   "crafted",
   "harvested",
   "grown",

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
+import { sparkItems } from "./defs/spark";
 import { sailingItems } from "./defs/sailing";
 import { skyItems } from "./defs/sky";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
@@ -66,6 +67,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     // Torque waits for the second Blooming (v0.5).
     ...torqueItems,
     ...worksItems,
+    // Spark waits for the third (v0.6).
+    ...sparkItems,
     ...skyItems,
     // Sailing waits for the second Blooming too (v0.5, 5.11).
     ...sailingItems,

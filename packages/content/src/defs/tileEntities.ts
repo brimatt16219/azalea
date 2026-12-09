@@ -20,6 +20,7 @@ import { hollowTileEntities } from "./mushroomHollow";
 import { festivalTileEntities } from "./festivals";
 import { foundryTileEntities } from "./foundry";
 import { torqueTileEntities } from "./torque";
+import { sparkTileEntities } from "./spark";
 import { sailingTileEntities } from "./sailing";
 import { islandCropEntities, islandCropItems } from "./islandCrops";
 import type { LootTable } from "../schema";
@@ -562,6 +563,7 @@ export const tileEntities = [
   ...homeTileEntities,
   ...ranchTileEntities,
   ...torqueTileEntities,
+  ...sparkTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
   ...worksTileEntities,

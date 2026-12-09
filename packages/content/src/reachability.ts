@@ -22,6 +22,7 @@ import type {
   TileEntityDef,
   ToolModifierDef,
   VillagerDef,
+  ChainStepDef,
   LicenseDef,
   ProjectDef,
   AnimalDef,
@@ -50,6 +51,8 @@ export interface ReachabilityInput {
   plotFeatures?: readonly PlotFeatureDef[];
   podOutcomes?: readonly PodOutcomeDef[];
   villagers?: readonly VillagerDef[];
+  /** Villagers' story steps: their rewards count once the villager can arrive (D-101). */
+  chainSteps?: readonly ChainStepDef[];
   blooms?: readonly BloomDef[];
   toolModifiers?: readonly ToolModifierDef[];
   fluids?: readonly FluidDef[];
@@ -629,6 +632,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       add(doneQuests, quest.id);
       for (const reward of quest.rewards.items ?? []) add(haveItems, reward.item);
       for (const flag of quest.rewards.flags ?? []) add(flags, flag);
+    }
+
+    // A villager's story step gives its rewards once the villager can arrive and its asks can hold.
+    for (const step of input.chainSteps ?? []) {
+      if (!arriving().some((one) => one.id === step.villager)) continue;
+      if (!step.objectives.every(possible)) continue;
+      for (const reward of step.rewards.items ?? []) add(haveItems, reward.item);
     }
 
     // A dungeon island (D-106), once it has docked: its chests, and what its

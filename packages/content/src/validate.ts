@@ -2089,6 +2089,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       plotFeatures,
       podOutcomes,
       villagers,
+      chainSteps,
       blooms,
       toolModifiers,
       fluids,
