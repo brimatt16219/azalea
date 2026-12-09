@@ -191,6 +191,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:mirror",
   "world:draughts",
   "world:helm",
+  "world:railStation",
   "world:moveSite",
   "world:pod",
   "world:puff",
@@ -3888,6 +3889,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "helm":
         this.emit("world:helm", { cell: use.action.cell });
+        return;
+      case "railStation":
+        this.emit("world:railStation", { cell: use.action.cell });
         return;
       case "structure": {
         const { cell, rotation, slot, project } = use.action;

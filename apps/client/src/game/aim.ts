@@ -265,6 +265,8 @@ export type UseAction =
   | { kind: "draughts"; cell: Cell }
   /** Opens the Helm, to sail home to another region (5.11). */
   | { kind: "helm"; cell: Cell }
+  /** A station on home's rails, to name it (v0.6, 11.1). */
+  | { kind: "railStation"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
   | { kind: "cast"; cell: Cell }
   /**
@@ -754,12 +756,30 @@ function useTarget(
         return interact("work", { key: "ui.prompt.crank" }, actor.busy ? "busy" : null);
       }
       if (componentOf(def, "handle")) return interact("pull", { key: "ui.prompt.pull" });
+      // A cart in hand is set down on any track piece; the host checks the rest (5.4).
+      if (componentOf(def, "track") && item?.use?.kind === "cart" && actor.held) {
+        return {
+          action: { kind: "place" as const, cell },
+          ...at,
+          reject: actor.busy ? "busy" : reach(cell),
+          prompt: { key: "ui.prompt.setDown", vars: { name: nameOf(actor.held.item) } },
+        };
+      }
       if (componentOf(def, "track")?.shape === "junction") {
         return interact("activate", {
           key: state.branch ? "ui.prompt.switchStraight" : "ui.prompt.switchBranch",
         });
       }
       if (componentOf(def, "zipline")) return interact("ride", { key: "ui.prompt.zipline" });
+      // A station opens its sign, unless a cart in hand is set down on it (v0.6, 11.1).
+      if (componentOf(def, "track")?.shape === "station") {
+        return {
+          action: { kind: "railStation" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.station" },
+        };
+      }
       // The Helm (5.11): its screen sets home's heading.
       if (componentOf(def, "helm")) {
         return {

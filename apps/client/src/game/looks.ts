@@ -84,6 +84,8 @@ export function tileEntityLook(
   if (state.planter) sprite = looks[state.planter.ready ? "ready" : "growing"] ?? sprite;
   if (state.generator && state.generator.count > 0) sprite = looks["full"] ?? sprite;
   if (state.upkeep?.napping) sprite = looks["napping"] ?? sprite;
+  // A rail signal with a cart in its block (v0.6, 11.1).
+  if (state.red) sprite = looks["red"] ?? sprite;
   if (state.accumulator) {
     const { units, working, hasOutput } = state.accumulator;
     if (hasOutput) sprite = looks["ready"] ?? sprite;

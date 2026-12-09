@@ -1,5 +1,6 @@
 import { balance, content, en, type JobKind, type StringKey } from "@azalea/content";
 import type {
+  SyncedStop,
   Activity,
   Appearance,
   Pet,
@@ -174,7 +175,21 @@ export type PlayPanel =
    */
   | { kind: "chart"; boat: boolean }
   /** The Helm (D-192): where home is, its voyage, and a heading to set. */
-  | { kind: "helm"; cell: Cell };
+  | { kind: "helm"; cell: Cell }
+  /** A station on home's rails, to name it (v0.6, 11.1). */
+  | { kind: "railStation"; cell: Cell }
+  /** A Spark engine's schedule (v0.6, 11.1). */
+  | { kind: "schedule"; cart: number };
+
+/** A station on the rails of the zone we stand in (v0.6, 5.7). */
+export interface RailStation {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Empty when nobody has named it. */
+  readonly name: string;
+  readonly charging: boolean;
+}
 
 /** A look chosen at the mirror (call 27): what the `wardrobe` message carries. */
 export type Wardrobe = Omit<
@@ -424,6 +439,12 @@ export interface PlayState {
   setRide(ride: RideView | null): void;
   /** Does something with a cart: board, leave, couple, uncouple or push (5.4). */
   cartOp(op: CartPayload): void;
+  /** The stations of the zone we stand in, with their names (v0.6, 5.7). */
+  railStations(): RailStation[];
+  /** Names the open station. */
+  nameStation(name: string): void;
+  /** Sets a Spark engine's stops. */
+  setSchedule(cart: number, stops: readonly SyncedStop[]): void;
   /** The sky chart, the voyage we are on and the boat we sit in (5.5 to 5.7). */
   skyChart: SkyView;
   voyage: VoyageView | null;
@@ -2466,6 +2487,47 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       cartOp(op) {
         if (!link) return;
         link.send({ type: "cart", payload: { seq: link.nextSeq(), ...op } as CartMessage });
+      },
+      railStations() {
+        if (!link) return [];
+        const list: RailStation[] = [];
+        for (const entity of link.mirror.tileEntities.values()) {
+          const track = componentOf(lookups.tileEntityDef(entity.def), "track");
+          if (track?.shape !== "station") continue;
+          list.push({
+            x: entity.x,
+            y: entity.y,
+            z: entity.z,
+            name: entity.state.stationName ?? "",
+            charging: entity.def === "te.charging_station",
+          });
+        }
+        return list.sort((a, b) => a.y - b.y || a.x - b.x);
+      },
+      nameStation(name) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "railStation") return;
+        link.send({
+          type: "stationName",
+          payload: { seq: link.nextSeq(), ...panel.cell, name },
+        });
+      },
+      setSchedule(cart, stops) {
+        if (!link) return;
+        link.send({
+          type: "schedule",
+          payload: {
+            seq: link.nextSeq(),
+            cart,
+            stops: stops.map(({ x, y, z, wait, n }) => ({
+              x,
+              y,
+              z,
+              wait,
+              ...(n !== undefined ? { n } : {}),
+            })),
+          },
+        });
       },
       cartVerb(verb, cell) {
         if (!link) return;

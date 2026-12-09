@@ -176,6 +176,44 @@ export function blockFrom(
   return cells;
 }
 
+/**
+ * Lights every rail signal of a zone (v0.6, 11.1): red while a cart stands in
+ * a block the signal starts, either way along its track, green otherwise. A
+ * signal's state changes only when it turns, so nothing is synced while
+ * trains run through green.
+ */
+export function lightSignals(zone: ZoneDraft, view: TrackView, most: number): void {
+  const signals = [...zone.tileEntities.values()].filter((entity) =>
+    componentOf(zone.entityDef(entity), "railSignal"),
+  );
+  if (signals.length === 0) return;
+  const signalled = signalledCells(zone);
+  const held = new Set(zone.carts.map(keyOf));
+  for (const signal of signals) {
+    let red = false;
+    for (const [dx, dy] of Object.values(STEP)) {
+      if (red) break;
+      const cell = { x: signal.x + dx, y: signal.y + dy, z: signal.z };
+      const track = view.track(cell.x, cell.y, cell.z);
+      if (!track) continue;
+      for (const from of Object.keys(STEP) as Facing[]) {
+        if (exitOf(track, from) === null) continue;
+        const block = blockFrom(view, { cell, from }, signalled, most);
+        if ([...block].some((key) => held.has(key))) {
+          red = true;
+          break;
+        }
+      }
+    }
+    if ((signal.state.red === true) !== red) {
+      const rest = Object.fromEntries(
+        Object.entries(signal.state).filter(([key]) => key !== "red"),
+      ) as TileEntity["state"];
+      zone.putEntity({ ...signal, state: red ? { ...rest, red: true } : rest });
+    }
+  }
+}
+
 /** True when a stop's wait is over (5.7). */
 function waitDone(draft: Draft, zone: ZoneDraft, train: readonly Cart[], stop: Stop): boolean {
   const head = train[0];

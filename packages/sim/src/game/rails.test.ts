@@ -207,6 +207,28 @@ describe("Spark engines on a schedule (6.8)", () => {
     expect((w.state.counters["train_stops"] ?? 0) - before).toBeGreaterThanOrEqual(4);
   });
 
+  test("a rail signal shows red while a cart stands in a block it starts, and green once it is gone", () => {
+    const w = world(
+      loop(2, 2, 14, 10, [
+        ["te.rail_signal", 4, 1],
+        ["te.rail_signal", 12, 11],
+      ]),
+    );
+    const red = (x: number, y: number) => w.entity(x, y, Z)?.state.red === true;
+    w.tick(1);
+    expect(red(4, 1)).toBe(false);
+    // A cart set down on the top run sits in the block the first signal starts.
+    setDown(w, [["item.hand_cart", 6, 2]]);
+    w.tick(1);
+    expect(red(4, 1)).toBe(true);
+    // Both blocks of a loop with two signals touch the cart's: the other turns too.
+    expect(red(12, 11)).toBe(true);
+    w.patch("a", { body: { ...w.player("a").body, x: 6.5, y: 3.5 } });
+    expect(w.act("a", { type: "interact", verb: "collect", x: 6, y: 2, z: Z })).toBeUndefined();
+    expect(red(4, 1)).toBe(false);
+    expect(red(12, 11)).toBe(false);
+  });
+
   test("285: an engine with no charge waits, and goes on once charged at a charging station", () => {
     const pieces = loop(2, 2, 14, 10, [
       ["te.charging_station", 6, 2, "e"],
