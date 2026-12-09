@@ -1,3 +1,4 @@
+import { armStep } from "./arms";
 import { backpackHas, compact, feedFromBackpack } from "./cards";
 import { eat } from "./vitals";
 import { jobEvent } from "./jobs";
@@ -344,6 +345,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return ductStep(draft, zone, cell, event.key);
     case "pump":
       return pumpStep(draft, zone, cell);
+    case "arm":
+      return armStep(draft, zone, cell);
     case "contraption":
       return contraptionEvent(draft, zone, cell);
     case "nap":

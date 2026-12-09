@@ -862,6 +862,8 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** A duct end's priority (v0.6, 6.4); left out, 0. */
     priority: z.number().int().min(-3).max(3).optional(),
+    /** A mechanical crafter's set recipe (5.3). */
+    craftRecipe: RecipeIdSchema.optional(),
     /** A valve that is shut, and a pump that is filling (6.4). */
     valveShut: z.literal(true).optional(),
     pumping: z.literal(true).optional(),
@@ -1115,6 +1117,8 @@ export const clientMessages = {
     items: z.array(ItemIdSchema).max(balance.cards.filterItems),
     allow: z.boolean(),
   }),
+  /** Sets a mechanical crafter's recipe, or clears it with null (v0.6, 5.3). */
+  crafterSet: z.strictObject({ seq, ...cell, recipeId: RecipeIdSchema.nullable() }),
   /** Sets a duct end's priority, -3 to 3 (v0.6, 6.4). */
   ductPriority: z.strictObject({
     seq,
@@ -1356,6 +1360,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   wire: "action",
   sides: "action",
   ductPriority: "action",
+  crafterSet: "action",
   card: "action",
   filter: "action",
   claimAll: "action",

@@ -73,6 +73,7 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "extract",
   "duct",
   "pump",
+  "arm",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

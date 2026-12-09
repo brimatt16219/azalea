@@ -1,3 +1,4 @@
+import { startArm } from "./arms";
 import type { Facing } from "@azalea/content";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -313,6 +314,7 @@ export function settleLogistics(draft: Draft): void {
   for (const zone of draft.touchedZones()) {
     for (const cell of zone.reshaped) {
       const entity = zone.entity(cell.x, cell.y, cell.z);
+      if (entity) startArm(draft, zone, entity);
       if (!entity || !isExtractor(zone, entity) || zone.hasEvent(extractKey(cell))) continue;
       zone.schedule({
         atTick: zone.after(draft.balance.logistics.extractSec),
@@ -353,6 +355,7 @@ export function refreshLogistics(draft: Draft): void {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
     for (const entity of [...zone.tileEntities.values()]) {
+      startArm(draft, zone, entity);
       if (!isExtractor(zone, entity)) continue;
       const cell = cellOf(entity);
       if (!zone.hasEvent(extractKey(cell))) {

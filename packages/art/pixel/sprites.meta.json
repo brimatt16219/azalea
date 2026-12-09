@@ -7539,6 +7539,14 @@
         "metal_2": "warm_3",
         "skin_1": "water_1",
         "skin_2": "sky_1"
+      },
+      "harvester": {
+        "stone_1": "grass_1",
+        "stone_2": "grass_2",
+        "stone_3": "grass_3",
+        "stone_4": "grass_4",
+        "skin_1": "warm_1",
+        "skin_2": "warm_2"
       }
     }
   },
@@ -7549,6 +7557,12 @@
         "stone_2": "ink_2",
         "stone_3": "ink_3",
         "stone_4": "metal_3"
+      },
+      "deployer": {
+        "stone_1": "leaf_1",
+        "stone_2": "leaf_2",
+        "stone_3": "leaf_3",
+        "stone_4": "leaf_4"
       }
     }
   },
@@ -7603,6 +7617,14 @@
         "metal_2": "warm_3",
         "skin_1": "water_1",
         "skin_2": "sky_1"
+      },
+      "harvester": {
+        "stone_1": "grass_1",
+        "stone_2": "grass_2",
+        "stone_3": "grass_3",
+        "stone_4": "grass_4",
+        "skin_1": "warm_1",
+        "skin_2": "warm_2"
       }
     }
   },
@@ -7613,6 +7635,12 @@
         "stone_2": "ink_2",
         "stone_3": "ink_3",
         "stone_4": "metal_3"
+      },
+      "deployer": {
+        "stone_1": "leaf_1",
+        "stone_2": "leaf_2",
+        "stone_3": "leaf_3",
+        "stone_4": "leaf_4"
       }
     }
   },
@@ -7937,6 +7965,18 @@
         "warm_4": "water_4",
         "warm_5": "sky_4",
         "glow_2": "sky_3"
+      }
+    }
+  },
+  "te.workbench.idle": {
+    "variants": {
+      "crafter": {
+        "wood_1": "metal_1",
+        "wood_3": "metal_3",
+        "wood_4": "metal_4",
+        "wood_5": "metal_5",
+        "metal_2": "warm_2",
+        "metal_3": "warm_3"
       }
     }
   }

@@ -5434,6 +5434,18 @@ export const en = {
   "item.pump.desc":
     "Set beside water, it fills its pipes with 500 mb a second on Spark. The water never runs out.",
   "te.pump.name": "Pump",
+  "item.deployer.name": "Deployer",
+  "item.deployer.desc":
+    "On Torque, it uses what is in its slot on the cell it faces: plants a seed, feeds a crop bone meal.",
+  "te.deployer.name": "Deployer",
+  "item.harvester_arm.name": "Harvester arm",
+  "item.harvester_arm.desc":
+    "On Torque, it harvests the ripe crops in a line of 5 it faces into the chest behind it.",
+  "te.harvester_arm.name": "Harvester arm",
+  "item.mech_crafter.name": "Mechanical crafter",
+  "item.mech_crafter.desc":
+    "On Torque, it crafts the workbench recipe you set from the chests beside it.",
+  "te.mech_crafter.name": "Mechanical crafter",
   "item.extractor.name": "Extractor",
   "item.extractor.desc":
     "Faces a chest or a machine and pulls a stack every 2 seconds into the ducts beside it.",

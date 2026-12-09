@@ -1110,7 +1110,24 @@ export const balance = {
     /** Water blocks a waterwheel needs beside it. */
     waterwheelWater: 2,
     /** What each machine draws while it runs. */
-    sink: { autoSieve: 8, autoHammer: 8, press: 16, crusher: 16, saw: 8, fan: 4 },
+    sink: {
+      autoSieve: 8,
+      autoHammer: 8,
+      press: 16,
+      crusher: 16,
+      saw: 8,
+      fan: 4,
+      // The arms of v0.6 (5.3).
+      deployer: 8,
+      harvester: 8,
+      crafter: 16,
+    },
+    /** An arm works this often at a full share (v0.6, 5.3); a crafter by its recipe, no faster. */
+    armSec: 2,
+    /** A harvester arm's line of cells. */
+    harvesterReach: 5,
+    /** A mechanical crafter's output slots. */
+    crafterSlots: 9,
     /** A flywheel holds this many TU-seconds. */
     flywheel: 2400,
     /** A windmill's output by the day's wind. */

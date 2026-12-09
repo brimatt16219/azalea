@@ -1084,6 +1084,17 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * fluid of every tank beside them. A `valve` passes only while it is open.
    */
   z.strictObject({ kind: z.literal("pipe"), valve: z.literal(true).optional() }),
+  /**
+   * A Torque arm (v0.6, 5.3): a deployer uses what is in its slot on the cell
+   * it faces, a harvester arm harvests the ripe crops in a line of `reach`
+   * cells it faces into the chest behind it, a mechanical crafter crafts its
+   * set workbench recipe from the chests beside it.
+   */
+  z.strictObject({
+    kind: z.literal("arm"),
+    does: z.enum(["deploy", "harvest", "craft"]),
+    reach: z.number().int().positive().optional(),
+  }),
   /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
   z.strictObject({ kind: z.literal("pump"), mbPerSec: count }),
   /**
@@ -1552,6 +1563,8 @@ export const COUNTER_KINDS = [
   "spark_runs",
   /** Items an item duct delivered, by item (v0.6, 6.4). */
   "ducted",
+  /** Crops a harvester arm took, by arm (v0.6, 5.3). */
+  "arm_harvests",
   /** Water pumps put into their pipes, by fluid (6.4). */
   "pumped",
   /** A wire strung between two connectors (v0.6, 6.2). */

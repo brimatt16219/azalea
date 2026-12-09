@@ -61,6 +61,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   wire: { seq: 6, from: { x: 1, y: 2, z: 9 }, to: { x: 13, y: 2, z: 9 } },
   sides: { seq: 7, ...cell, sides: ["in", "out", "both", "off"] },
   ductPriority: { seq: 7, ...cell, priority: -2 },
+  crafterSet: { seq: 7, ...cell, recipeId: "recipe.planks" },
   card: { seq: 8, put: true, slot: 12 },
   filter: { seq: 9, ...cell, items: ["item.cobblestone"], allow: true },
   sleepVote: { stayUp: true },
@@ -114,9 +115,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 68 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 69 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(70);
+    expect(types).toHaveLength(71);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });

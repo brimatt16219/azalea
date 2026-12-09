@@ -1,3 +1,4 @@
+import { isArm } from "./arms";
 import { intoCart, stoppedCargo } from "./carts";
 import type { ComponentDef, Facing } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
@@ -352,7 +353,9 @@ function solveNetwork(draft: Draft, zone: ZoneDraft, members: readonly TileEntit
         entity.state.contraption?.moving !== undefined ||
         entity.state.winding === true ||
         // A dynamo always draws: its Spark follows the share it gets (v0.6, 6.1).
-        isDynamo(zone, entity);
+        isDynamo(zone, entity) ||
+        // So does an arm: it works at the share it gets (v0.6, 5.3).
+        isArm(zone, entity);
       if (working) demand += node.rate ?? 0;
     } else if (node.role === "storage") {
       stores.push({ entity, capacity: node.capacity ?? 0 });

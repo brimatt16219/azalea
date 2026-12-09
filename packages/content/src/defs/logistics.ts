@@ -34,8 +34,52 @@ function flat<const Name extends string>(name: Name, component: ComponentDef, sp
 }
 
 const L = balance.logistics;
+const T = balance.torque;
+
+/** A Torque arm (5.3): a consumer that always draws while its network turns. */
+function arm<const Name extends string>(
+  name: Name,
+  does: "deploy" | "harvest" | "craft",
+  rate: number,
+  more: { sprite: string; working: string; faces?: true; slots: number; reach?: number },
+) {
+  return defineTileEntity({
+    id: `te.${name}`,
+    name: `te.${name}.name`,
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { ...breakable(`item.${name}`), requiresEmpty: true },
+    components: [
+      { kind: "networkNode", network: "network.torque", role: "consumer", rate },
+      ...(more.slots > 0 ? [{ kind: "container" as const, slots: more.slots }] : []),
+      { kind: "arm", does, ...(more.reach ? { reach: more.reach } : {}) },
+    ],
+    ...(more.faces ? { faces: true } : {}),
+    sprite: more.sprite,
+    looks: { working: more.working },
+    tags: [...TAGS, "torque"],
+  });
+}
 
 export const logisticsTileEntities = [
+  arm("deployer", "deploy", T.sink.deployer, {
+    sprite: "te.press.idle@deployer",
+    working: "te.press.working@deployer",
+    faces: true,
+    slots: 1,
+  }),
+  arm("harvester_arm", "harvest", T.sink.harvester, {
+    sprite: "te.auto_hammer.idle@harvester",
+    working: "te.auto_hammer.working@harvester",
+    faces: true,
+    slots: 0,
+    reach: T.harvesterReach,
+  }),
+  arm("mech_crafter", "craft", T.sink.crafter, {
+    sprite: "te.workbench.idle@crafter",
+    working: "te.workbench.idle@crafter",
+    slots: T.crafterSlots,
+  }),
   flat("fluid_pipe", { kind: "pipe" }, "te.cable@pipe"),
   defineTileEntity({
     id: "te.valve",
@@ -94,6 +138,9 @@ export const logisticsTileEntities = [
 ] as const;
 
 const PLACED = [
+  ["deployer", "te.press.idle@deployer"],
+  ["harvester_arm", "te.auto_hammer.idle@harvester"],
+  ["mech_crafter", "te.workbench.idle@crafter"],
   ["fluid_pipe", "te.cable@pipe"],
   ["valve", "te.cable@valve"],
   ["fluid_tank", "te.capacitor@tank"],
@@ -183,6 +230,33 @@ export const logisticsRecipes = [
       ["item.fluid_pipe", 1],
     ],
     "item.pump",
+  ),
+  workbench(
+    "recipe.deployer",
+    [
+      ["item.steel_ingot", 2],
+      ["item.copper_gear", 2],
+      ["item.funnel", 1],
+    ],
+    "item.deployer",
+  ),
+  workbench(
+    "recipe.harvester_arm",
+    [
+      ["item.steel_ingot", 2],
+      ["item.copper_gear", 2],
+      ["item.iron_ingot", 1],
+    ],
+    "item.harvester_arm",
+  ),
+  workbench(
+    "recipe.mech_crafter",
+    [
+      ["item.steel_ingot", 4],
+      ["item.copper_gear", 4],
+      ["item.conductive_alloy", 1],
+    ],
+    "item.mech_crafter",
   ),
   workbench(
     "recipe.extractor",

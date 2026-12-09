@@ -698,7 +698,9 @@ export type EventKind =
   /** A stack in a duct arrives, or tries again (6.4). */
   | "duct"
   /** A pump puts its next water into its pipes (6.4). */
-  | "pump";
+  | "pump"
+  /** A deployer, harvester arm or mechanical crafter works (v0.6, 5.3). */
+  | "arm";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1436,6 +1438,15 @@ export type GameAction =
       readonly z: number;
       readonly items: readonly string[];
       readonly allow: boolean;
+    }
+  /** Sets a mechanical crafter's recipe, or clears it with null (v0.6, 5.3). */
+  | {
+      readonly type: "crafterSet";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly recipeId: string | null;
     }
   /** Sets a duct end's priority, -3 to 3 (v0.6, 6.4). */
   | {

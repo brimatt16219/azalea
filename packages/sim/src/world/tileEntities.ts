@@ -228,6 +228,8 @@ export interface TileEntityState {
   /** An extractor's next transit id, and its turn among equal targets. */
   readonly nextTransit?: number;
   readonly turn?: number;
+  /** A mechanical crafter's set recipe (v0.6, 5.3). */
+  readonly craftRecipe?: string;
   /** A valve that is shut (6.4); left out, open. */
   readonly valveShut?: boolean;
   /** A pump with room to fill on its network: it asks Spark while it is (6.4). */

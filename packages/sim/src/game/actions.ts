@@ -1,3 +1,4 @@
+import { setCrafterRecipe } from "./arms";
 import { setDuctPriority } from "./logistics";
 import { isValve, joinsTwoFluids, toggleValve, waterNear } from "./fluids";
 import { containerCard, setChestFilter, setSides, sorted } from "./cards";
@@ -1543,6 +1544,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       if (!reaches(draft, player, cell)) return "too_far";
       return containerCard(draft, player, zone, action.put, action.slot, cell);
     }
+    case "crafterSet":
+      if (!reaches(draft, player, action)) return "too_far";
+      return setCrafterRecipe(draft, player, zone, action, action.recipeId);
     case "ductPriority":
       if (!reaches(draft, player, action)) return "too_far";
       return setDuctPriority(zone, action, action.priority, draft.balance.logistics.priority);
