@@ -35,7 +35,8 @@ export const CHAR_GUIDE = {
     "juniper",
     "quill",
     "wick",
-    "sorrel"
+    "sorrel",
+    "clover"
   ],
   "hairStyles": [
     "tuft",

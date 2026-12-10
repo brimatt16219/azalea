@@ -79,6 +79,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   copy_note: "known",
   lift_enchant: "enchanted",
   read_crop: "field",
+  read_bee: "ask",
+  calm_hive: "chest",
   cross_hint: "ask",
 };
 

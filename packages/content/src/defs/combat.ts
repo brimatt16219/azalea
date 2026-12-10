@@ -302,6 +302,12 @@ const signatureWeapons = [
     villager: "villager.sorrel",
     attacks: [{ pattern: "thrust", power: 1 }],
   }),
+  // Clover, the beekeeper (v0.8, 5.14): a hive staff whose bees fight beside her.
+  weapon("hive_staff", {
+    class: "staff",
+    villager: "villager.clover",
+    attacks: [{ pattern: "summon", power: 0.6, cooldownSec: 9, sec: 7, count: 1 }],
+  }),
 ] as const;
 
 /**

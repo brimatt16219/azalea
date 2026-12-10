@@ -1137,8 +1137,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 104", () => {
-  expect(PROTOCOL_VERSION).toBe(104);
+test("the protocol is at version 105", () => {
+  expect(PROTOCOL_VERSION).toBe(105);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

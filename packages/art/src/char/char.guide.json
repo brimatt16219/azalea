@@ -32,7 +32,8 @@
     "juniper",
     "quill",
     "wick",
-    "sorrel"
+    "sorrel",
+    "clover"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

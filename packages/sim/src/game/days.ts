@@ -1,3 +1,4 @@
+import { hivesMorning } from "./bees";
 import { budsMorning } from "./buds";
 import { sailMorning } from "./sailing";
 import { gentleRainHour, ritualsMorning } from "./rituals";
@@ -238,6 +239,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   villagersDay(draft);
   // Canopy's bud opens once enough of its chapters are closed (v0.7, 6.10).
   budsMorning(draft);
+  // Wild hives grow back where they were scooped (v0.8, 5.3).
+  hivesMorning(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
   draft.almanacDirty = true;
 }

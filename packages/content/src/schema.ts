@@ -1970,6 +1970,15 @@ export const COUNTER_KINDS = [
   "bred_trait",
   /** A seed stack read at the Analyzer, by item (v0.8, 5.1). */
   "analyzed",
+  /** A wild hive scooped, by bee species (v0.8, 5.3). */
+  "hives_scooped",
+  /** A queen made in an apiary, by species. */
+  "queens",
+  /** A cycle a queen worked, by species. */
+  "bee_cycles",
+  /** A bee born in an apiary, by species, and a bee of a species the island had not bred. */
+  "bees_bred",
+  "bee_mutations",
   /** A cauldron brew that matched, by recipe; a cloudy one; one that followed a hint (v0.7, 6.4). */
   "brewed",
   "rituals",
@@ -3349,6 +3358,8 @@ export const SERVICE_KINDS = [
   "read_crop",
   /** Sorrel names one cross the island has not made yet (v0.8, 5.14). */
   "cross_hint",
+  "read_bee",
+  "calm_hive",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

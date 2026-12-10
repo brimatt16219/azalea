@@ -76,6 +76,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   quill: "inkquill",
   wick: "candle_staff",
   sorrel: "grafting_knife",
+  clover: "hive_staff",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -738,6 +739,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [tag("seed")], count: [6, 12] },
       { kind: "bring", refs: [item("bone_meal")], count: [4, 8] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // Clover the beekeeper arrives once a wild hive has been scooped (5.14).
+  villager("clover", {
+    jobs: ["field"],
+    look: { hair: "bob", outfit: "clover" },
+    arrival: [{ flag: "bloom.3" }, { count: "hives_scooped", atLeast: 1 }],
+    buys: { refs: [tag("comb"), tag("flower")], perDay: 30 },
+    birthday: ["spring", 6],
+    loved: [item("honey"), item("dawn_poppy"), item("pumpkin_pie")],
+    liked: [tag("flower"), tag("comb"), item("beeswax")],
+    disliked: [item("charcoal")],
+    favoriteDishes: ["item.pumpkin_pie"],
+    friends: ["villager.sorrel", "villager.fern"],
+    schedule: [
+      { from: 6, to: 10, at: "work" },
+      { from: 10, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 20, at: "work" },
+      { from: 20, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("flower")], count: [6, 12] },
+      { kind: "bring", refs: [item("heartwood_planks")], count: [8, 16] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

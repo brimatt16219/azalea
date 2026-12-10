@@ -86,6 +86,7 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "rite",
   // Crop sticks breed through banked time like the crops beside them (v0.8, 6.1).
   "sticks",
+  "hive",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -875,6 +876,8 @@ export class Draft {
   eclipseDay: number | undefined;
   /** Canopy buds opened (v0.7, 6.10). */
   buds: number;
+  /** The day each wild hive was last scooped (v0.8, 5.3). */
+  wildHives: Readonly<Record<string, number>>;
   gentleRain: GentleRain | undefined;
   seasonAreas: readonly SeasonArea[];
   /** The tick being worked out. Only a catch-up moves it within a step. */
@@ -945,6 +948,7 @@ export class Draft {
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
     this.eclipseDay = base.eclipseDay;
     this.buds = base.buds ?? 0;
+    this.wildHives = base.wildHives ?? {};
     this.gentleRain = base.gentleRain;
     this.seasonAreas = base.seasonAreas ?? [];
   }
@@ -1166,6 +1170,7 @@ export class Draft {
         : {}),
       ...(this.eclipseDay !== undefined ? { eclipseDay: this.eclipseDay } : {}),
       ...(this.buds > 0 ? { buds: this.buds } : {}),
+      ...(Object.keys(this.wildHives).length > 0 ? { wildHives: this.wildHives } : {}),
       ...(this.gentleRain ? { gentleRain: this.gentleRain } : {}),
       ...(this.seasonAreas.length > 0 ? { seasonAreas: this.seasonAreas } : {}),
     };

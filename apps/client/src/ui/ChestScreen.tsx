@@ -102,6 +102,7 @@ export function ChestScreen({
         />
       )}
       {!bag && componentOf(entityDef, "arm")?.does === "craft" && <CrafterRecipe />}
+      {!bag && entityDef?.tags.includes("apiary") && <HiveStatus />}
       {!bag && cards.some((card) => card && lookups.item(card.item)?.card?.kind === "filter") && (
         <FilterEditor filter={filter} held={inventory[selected]?.item ?? null} onSet={setFilter} />
       )}
@@ -192,5 +193,30 @@ export function FilterEditor({
         {t(items.length === 0 ? "ui.filter.empty" : "ui.filter.hint")}
       </p>
     </section>
+  );
+}
+
+/**
+ * An apiary's slots and its queen (v0.8, 5.3, 11.1): the first slot is the
+ * princess or queen, the second the drone, then the frames and the combs.
+ */
+function HiveStatus() {
+  const hive = usePlay((state) => state.containerHive);
+  const frames = usePlay((state) => (state.containerDef === "te.bee_house" ? 0 : 3));
+  const species = hive ? t(`${hive.species}.name` as StringKey) : "";
+  return (
+    <div className="mt-2 text-ink-2" role="status">
+      <p>{t(frames > 0 ? "ui.hive.slots" : "ui.hive.slotsHouse")}</p>
+      {hive && (
+        <p className="font-bold text-ink-1">
+          {hive.working
+            ? t("ui.hive.working", { species, n: hive.cycles })
+            : t("ui.hive.waiting", {
+                species,
+                why: t(`ui.hive.why.${hive.why ?? "no_flower"}` as StringKey),
+              })}
+        </p>
+      )}
+    </div>
   );
 }

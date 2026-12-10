@@ -1,3 +1,4 @@
+import { beeRecipes } from "./bees";
 import { resourceRecipes } from "./resourceCrops";
 import { geneticsRecipes } from "./genetics";
 import { magicGearRecipes } from "./magicGear";
@@ -907,6 +908,12 @@ export const recipes = [
     hearts: 2,
   }),
   trade("sorrel", "bone_meal", { out: ["item.bone_meal", 4], pels: 30, perDay: 4, hearts: 1 }),
+  // Clover (v0.8, 5.14): the scoop, bee houses, apiaries, frames and the hand centrifuge.
+  trade("clover", "bee_scoop", { out: ["item.bee_scoop", 1], pels: 80, perDay: 2 }),
+  trade("clover", "bee_house", { out: ["item.bee_house", 1], pels: 120, perDay: 2 }),
+  trade("clover", "apiary", { out: ["item.apiary", 1], pels: 350, perDay: 2, hearts: 2 }),
+  trade("clover", "frame_plain", { out: ["item.frame_plain", 2], pels: 60, perDay: 4 }),
+  trade("clover", "hand_centrifuge", { out: ["item.hand_centrifuge", 1], pels: 300, perDay: 1 }),
   // Quill (v0.7, 5.2): paper, ink and the Research Desk; jars join in row 7b, bookshelves in row 9.
   trade("quill", "paper", { out: ["item.paper", 4], pels: 12, perDay: 8 }),
   trade("quill", "ink", { out: ["item.ink", 2], pels: 20, perDay: 6 }),
@@ -946,6 +953,7 @@ export const recipes = [
   ...fieldsRecipes,
   ...geneticsRecipes,
   ...resourceRecipes,
+  ...beeRecipes,
   ...kitchenRecipes,
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,

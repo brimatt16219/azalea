@@ -1,3 +1,4 @@
+import { beeItems } from "./bees";
 import { resourceItems } from "./resourceCrops";
 import { geneticsItems } from "./genetics";
 import { magicGearItems } from "./magicGear";
@@ -391,6 +392,7 @@ export const items = priced([
   ...islandCropItems,
   ...geneticsItems,
   ...resourceItems,
+  ...beeItems,
   ...worksItems,
   ...skyItems,
   ...eddyItems,

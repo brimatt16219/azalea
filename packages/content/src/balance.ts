@@ -1754,6 +1754,24 @@ export const balance = {
     wardSec: 1,
   },
   /** Crop genetics (v0.8, 5.1, D-276). */
+  /** Bees (v0.8, 5.3, D-275, D-292). */
+  bees: {
+    /** Seconds of one queen's cycle at normal speed. */
+    cycleSec: 30,
+    /** Drones a queen leaves, one more with a proven frame. */
+    drones: 2,
+    /** Tiles round an apiary a queen looks for her flowers. */
+    flowerTiles: 5,
+    /** Extra combs a frame gives (plain and proven). */
+    framePlain: 0.5,
+    frameProven: 0.25,
+    /** How much a mutation frame raises mutation chances. */
+    frameMutation: 2,
+    /** Days a scooped wild hive takes to grow back. */
+    hiveDays: 7,
+    /** Flowers within 4 tiles of a cell where the meadow hive may appear at home. */
+    meadowFlowers: 6,
+  },
   breeding: {
     /** Crop sticks look at their neighbors this often: one growth day. */
     checkSec: 120,

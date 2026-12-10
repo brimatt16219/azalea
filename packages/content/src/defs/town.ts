@@ -561,6 +561,8 @@ export const services = [
   service("juniper", "press", 6, 40, 1),
   service("sorrel", "read_crop", 3, 0, 5),
   service("sorrel", "cross_hint", 6, 0, 1),
+  service("clover", "read_bee", 3, 0, 5),
+  service("clover", "calm_hive", 6, 20, 3),
   // v0.7 (5.2, D-255): Quill places a right hex of a puzzle, and trades research points.
   service("quill", "research_hint", 3, 0, 1),
   service("quill", "trade_points", 6, 20, 3),

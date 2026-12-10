@@ -587,8 +587,20 @@ function publicContraption(state: ContraptionState) {
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
-  const { helper, upkeep, foundry, faucet, cooking, drawer, fixture, cafe, sign, dye, draughts } =
-    entity.state;
+  const {
+    helper,
+    upkeep,
+    foundry,
+    faucet,
+    cooking,
+    drawer,
+    fixture,
+    cafe,
+    sign,
+    dye,
+    draughts,
+    hive,
+  } = entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
   const { priority, transit, valveShut, pumping, craftRecipe, signal, signalSet, played } =
@@ -665,6 +677,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Who wrote a sign stays on the host.
       ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
       ...(dye ? { dye } : {}),
+      ...(hive ? { hive: { ...hive, cycles: Math.max(0, hive.cycles) } } : {}),
       // Torque (v0.5): the way a belt faces, its share, a flywheel's fill and what a belt carries.
       ...(facing ? { facing } : {}),
       ...(branch ? { branch } : {}),
@@ -2135,6 +2148,14 @@ export class WorldHost {
           this.toZone(zone, {
             type: "event",
             payload: { kind: "wobble", data: { x, y, z, kind } },
+          });
+          break;
+        }
+        case "hive": {
+          const { zoneId, x, y, z, done } = event;
+          this.toZone(zoneId, {
+            type: "event",
+            payload: { kind: "hive", data: { x, y, z, done } },
           });
           break;
         }

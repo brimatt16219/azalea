@@ -710,6 +710,8 @@ describe("the recipe lookup (11.1)", () => {
     ]);
     // (Hearth quests give gravel too.)
     expect(waysToGet("item.gravel").filter((way) => way.kind !== "reward")).toEqual([
+      // A rocky bee's comb spun at the hand centrifuge (v0.8, 5.3).
+      { kind: "recipe", recipe: recipe("recipe.spin_rocky") },
       // The auto-hammer of v0.5 (5.2).
       { kind: "recipe", recipe: recipe("recipe.hammer_cobblestone") },
       // The pulverizer of v0.6 (5.3).

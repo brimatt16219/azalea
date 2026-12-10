@@ -1,3 +1,4 @@
+import { BEE_GENES, activeAllele } from "@azalea/content";
 import type { GearRarity, StringKey } from "@azalea/content";
 import type { GearSchema, ItemStack } from "@azalea/protocol";
 import type { z } from "zod";
@@ -70,6 +71,22 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
       `${t("ui.genome.growth")} ${genome.growth}, ${t("ui.genome.yield")} ${genome.yield}, ${t("ui.genome.hardiness")} ${genome.hardiness}`,
     );
     for (const trait of genome.traits) lines.push(named(`trait.${trait}.name`, trait));
+    return lines;
+  }
+  // A bee (v0.8, 5.3): its species always, its genes once read.
+  if (stack.inst && "bee" in stack.inst) {
+    const bee = stack.inst.bee;
+    const species = activeAllele(bee.genes, "species");
+    lines.push(t("ui.bee.species", { species: named(`${species}.name`, species) }));
+    if (bee.cycles !== undefined) lines.push(t("ui.bee.cycles", { n: bee.cycles }));
+    if (!bee.known) return [...lines, t("ui.bee.unknown")];
+    for (const gene of BEE_GENES) {
+      if (gene === "species") continue;
+      const value = activeAllele(bee.genes, gene);
+      lines.push(
+        `${t(`ui.bee.gene.${gene}` as StringKey)}: ${named(`ui.bee.allele.${value}`, value)}`,
+      );
+    }
     return lines;
   }
   const armor = lookups.item(stack.item)?.armor;

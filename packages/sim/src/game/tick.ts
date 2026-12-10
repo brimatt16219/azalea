@@ -1,3 +1,4 @@
+import { hiveEvent, scoopHive } from "./bees";
 import { sticksEvent } from "./genetics";
 import { signalsStep } from "./signals";
 import { armStep } from "./arms";
@@ -358,6 +359,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return riteEvent(draft, zone, cell);
     case "ward":
       return wardEvent(draft, zone, cell);
+    case "hive":
+      return hiveEvent(draft, zone, cell);
     case "sticks":
       return sticksEvent(draft, zone, cell);
     case "belt":
@@ -451,6 +454,10 @@ function completeBreak(
     held.push(...cutWires(draft, zone, entity));
     // A dock gives back the boats in it (5.5).
     held.push(...dockContents(draft, entity));
+    // A wild hive gives its princess and drone to a scoop (v0.8, 5.3).
+    for (const breaker of breakers) {
+      if (scoopHive(draft, draft.player(breaker.profileId) ?? breaker, zone, entity)) break;
+    }
     zone.removeEntity(cell.x, cell.y, cell.z);
     for (const stack of held) {
       const left = keepSafe(draft, zone, stack);

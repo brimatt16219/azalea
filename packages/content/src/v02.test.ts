@@ -1,3 +1,4 @@
+import { beeItems, beeRecipes } from "./defs/bees";
 import { geneticsItems, geneticsSpecies } from "./defs/genetics";
 import { resourceItems } from "./defs/resourceCrops";
 import { describe, expect, test } from "vitest";
@@ -672,7 +673,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
     const crossedItems = new Set(
       geneticsSpecies.flatMap((one) => one.harvest.rolls.map((roll) => roll.item)),
     );
-    const v08Items = new Set([...geneticsItems, ...resourceItems].map((one) => one.id));
+    const v08Items = new Set(
+      [...geneticsItems, ...resourceItems, ...beeItems, ...beeRecipes].map((one) => one.id),
+    );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
     // The trades wait for the first Blooming, whose capstone asks for a stone spring.
     // Everything of the Forge and the Foundry waits for the Blooming, so it is out of reach too.
