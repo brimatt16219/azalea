@@ -9,7 +9,14 @@ import { reaches } from "./skills";
 import { placeOf, regionOf } from "./sky";
 import type { Cell, GameReject, Player } from "./state";
 import { windOf } from "./torque";
-import { flowerOf, flowerRadius, keptMutation, withinFlower, workingFlowers } from "./flowers";
+import {
+  flowerOf,
+  flowerRadius,
+  keptMutation,
+  withinFlower,
+  workingFlowers,
+  type FlowerDef,
+} from "./flowers";
 import { harvestCropInto } from "./growing";
 import { addStacks } from "./inventory";
 import { feedBarnFrom } from "./ranch";
@@ -93,8 +100,15 @@ function piecesOf(zone: ZoneDraft): Piece[] {
       pieces.push({ key: cellKey(entity.x, entity.y, entity.z), cell: cellOf(entity), node });
   }
   pieces.sort((a, b) => a.cell.y - b.cell.y || a.cell.x - b.cell.x || a.cell.z - b.cell.z);
-  piecesFound.set(zone, { shapes: zone.entityShapes, pieces });
-  return pieces;
+  // A crop harvested or a chest placed changes the zone's shapes but not its
+  // Nectar pieces: the same list is kept, so the networks found from it are too.
+  const same =
+    known !== undefined &&
+    known.pieces.length === pieces.length &&
+    known.pieces.every((one, i) => one.key === pieces[i]?.key && one.node === pieces[i]?.node);
+  const kept = same ? known.pieces : pieces;
+  piecesFound.set(zone, { shapes: zone.entityShapes, pieces: kept });
+  return kept;
 }
 
 const distance = (a: Cell, b: Cell) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -117,8 +131,35 @@ function bindingOf(draft: Draft, pieces: readonly Piece[], flower: Piece): Piece
   return best;
 }
 
+/**
+ * A zone's networks, by piece, kept while its Nectar pieces stay the same and
+ * no spreader is bound again: a draft lives one step (or one
+ * catch-up), so this never outlives what it was worked out from (as Spark's,
+ * D-199). Each job flower's turn reads its network a few times.
+ */
+const networksFound = new WeakMap<
+  ZoneDraft,
+  { pieces: Piece[]; nets: Piece[][]; byKey: Map<string, Piece[]>; crowd: Map<string, number> }
+>();
+
+function networksKept(draft: Draft, zone: ZoneDraft) {
+  const pieces = piecesOf(zone);
+  const known = networksFound.get(zone);
+  if (known && known.pieces === pieces) return known;
+  const nets = findNetworks(draft, zone);
+  const byKey = new Map<string, Piece[]>();
+  for (const net of nets) for (const piece of net) byKey.set(piece.key, net);
+  const kept = { pieces, nets, byKey, crowd: new Map<string, number>() };
+  networksFound.set(zone, kept);
+  return kept;
+}
+
 /** Every network of a zone, each its pieces in the zone's order. */
 function networksOf(draft: Draft, zone: ZoneDraft): Piece[][] {
+  return networksKept(draft, zone).nets;
+}
+
+function findNetworks(draft: Draft, zone: ZoneDraft): Piece[][] {
   const pieces = piecesOf(zone);
   const index = new Map(pieces.map((piece, i) => [piece.key, i]));
   const parent = pieces.map((_, i) => i);
@@ -160,8 +201,7 @@ function networksOf(draft: Draft, zone: ZoneDraft): Piece[][] {
 
 /** The network a cell's piece is on, or none. */
 function networkAt(draft: Draft, zone: ZoneDraft, cell: Cell): Piece[] | undefined {
-  const key = cellKey(cell.x, cell.y, cell.z);
-  return networksOf(draft, zone).find((net) => net.some((piece) => piece.key === key));
+  return networksKept(draft, zone).byKey.get(cellKey(cell.x, cell.y, cell.z));
 }
 
 // What each flower gives (5.3)
@@ -296,12 +336,24 @@ interface Store {
 }
 
 /** What a store holds now: read from when its network's event says it is full or empty. */
-function storedNow(draft: Draft, zone: ZoneDraft, entity: TileEntity, capacity: number): number {
+function storedNow(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  capacity: number,
+  dueOf?: Map<string, number | undefined>,
+): number {
   const store = entity.state.store;
   if (!store) return 0;
   const clamp = (value: number) => Math.min(capacity, Math.max(0, value));
   if (store.rate === 0 || !store.net) return clamp(store.stored);
-  const due = zone.eventTick(store.net);
+  // A network's stores share one event: looked up once for all of them (the queue is a list).
+  let due: number | undefined;
+  if (dueOf?.has(store.net)) due = dueOf.get(store.net);
+  else {
+    due = zone.eventTick(store.net);
+    dueOf?.set(store.net, due);
+  }
   if (due === undefined) return clamp(store.stored);
   const sec = Math.max(0, due - draft.tick) / SIM_TICK_RATE;
   return clamp(store.rate > 0 ? capacity - store.rate * sec : -store.rate * sec);
@@ -323,7 +375,11 @@ function storesOf(draft: Draft, zone: ZoneDraft, net: readonly Piece[]): Store[]
 
 /** The Nectar a network holds now, in all. */
 function heldOf(draft: Draft, zone: ZoneDraft, stores: readonly Store[]): number {
-  return stores.reduce((sum, one) => sum + storedNow(draft, zone, one.entity, one.capacity), 0);
+  const dueOf = new Map<string, number | undefined>();
+  return stores.reduce(
+    (sum, one) => sum + storedNow(draft, zone, one.entity, one.capacity, dueOf),
+    0,
+  );
 }
 
 /**
@@ -355,9 +411,13 @@ export function solveNectar(draft: Draft, zone: ZoneDraft): void {
   // network that split reads the one event its halves shared.
   const nets = networksOf(draft, zone);
   const heldAt = new Map<string, number>();
+  const dueOf = new Map<string, number | undefined>();
   for (const net of nets) {
     for (const { entity, capacity } of storesOf(draft, zone, net)) {
-      heldAt.set(cellKey(entity.x, entity.y, entity.z), storedNow(draft, zone, entity, capacity));
+      heldAt.set(
+        cellKey(entity.x, entity.y, entity.z),
+        storedNow(draft, zone, entity, capacity, dueOf),
+      );
     }
   }
   const used = new Set<string>();
@@ -415,7 +475,14 @@ function solveOne(
     if (!entity) continue;
     let rate = plainOutput(draft, zone, entity, piece.node);
     if (rate > 0 && flowerOf(zone, entity)?.crowded) {
-      rate /= crowdOf(zone, piecesOf(zone), piece, rules.crowdTiles);
+      // Crowding reads only where flowers stand, so it is kept with the networks.
+      const crowd = networksKept(draft, zone).crowd;
+      let count = crowd.get(piece.key);
+      if (count === undefined) {
+        count = crowdOf(zone, piecesOf(zone), piece, rules.crowdTiles);
+        crowd.set(piece.key, count);
+      }
+      rate /= count;
     }
     gives.set(piece.key, rate);
     supply += rate;
@@ -574,7 +641,16 @@ export function drawNectar(draft: Draft, zone: ZoneDraft, cell: Cell, amount: nu
   const held = heldOf(draft, zone, stores);
   if (held + 1e-9 < amount) return false;
   setHeld(draft, zone, stores, held - amount);
-  solveNectar(draft, zone);
+  // Only the network paid from changed: the rest of the zone stays as solved (D-271).
+  const heldAt = new Map<string, number>();
+  const dueOf = new Map<string, number | undefined>();
+  for (const { entity, capacity } of storesOf(draft, zone, net)) {
+    heldAt.set(
+      cellKey(entity.x, entity.y, entity.z),
+      storedNow(draft, zone, entity, capacity, dueOf),
+    );
+  }
+  solveOne(draft, zone, net, new Set<string>(), heldAt);
   return true;
 }
 
@@ -719,12 +795,14 @@ export function bindSpreader(
     const { bound: gone, ...state } = spreader.state;
     void gone;
     zone.putEntity({ ...spreader, state });
+    networksFound.delete(zone);
     solveNectar(draft, zone);
     return undefined;
   }
   if (distance(from, to) > (node.span ?? 0)) return "too_far";
   if (!clearLine(zone, from, to)) return "no_line";
   zone.putEntity({ ...spreader, state: { ...spreader.state, bound: { ...to } } });
+  networksFound.delete(zone);
   draft.count("nectar_bound", target.def);
   solveNectar(draft, zone);
   return undefined;
@@ -842,14 +920,25 @@ function storeBeside(draft: Draft, zone: ZoneDraft, cell: Cell, stacks: ItemStac
 
 /** The cells of a flower's reach on its layer, nearest first, then in the zone's order. */
 function cellsAround(cell: Cell, radius: number): Cell[] {
-  const cells: Cell[] = [];
+  return offsetsAround(radius).map(([dx, dy]) => ({ x: cell.x + dx, y: cell.y + dy, z: cell.z }));
+}
+
+/** The steps of a reach, nearest first: the same for every flower of a radius, so kept. */
+const offsetsKept = new Map<number, (readonly [number, number])[]>();
+
+function offsetsAround(radius: number): (readonly [number, number])[] {
+  const known = offsetsKept.get(radius);
+  if (known) return known;
+  const offsets: (readonly [number, number])[] = [];
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
-      if (dx !== 0 || dy !== 0) cells.push({ x: cell.x + dx, y: cell.y + dy, z: cell.z });
+      if (dx !== 0 || dy !== 0) offsets.push([dx, dy]);
     }
   }
-  const far = (at: Cell) => Math.hypot(at.x - cell.x, at.y - cell.y);
-  return cells.sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x);
+  const far = ([dx, dy]: readonly [number, number]) => Math.hypot(dx, dy);
+  offsets.sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]);
+  offsetsKept.set(radius, offsets);
+  return offsets;
 }
 
 /** Whether a Torque or Spark piece stands within `tiles` of a cell, on any layer. */
@@ -926,6 +1015,20 @@ function tillJob(draft: Draft, zone: ZoneDraft, entity: TileEntity): number {
   return done;
 }
 
+/** Whether a job flower has anything in reach to do: a ripe crop, a drop, settled farmland. */
+function hasWork(draft: Draft, zone: ZoneDraft, entity: TileEntity, flower: FlowerDef): boolean {
+  const radius = flowerRadius(draft, entity, flower);
+  if (flower.effect === "harvest") {
+    return cellsAround(cellOf(entity), radius).some((at) => {
+      const crop = zone.entity(at.x, at.y, at.z);
+      return crop?.state.growable !== undefined && zone.entityLoot(crop).ripe;
+    });
+  }
+  if (flower.effect === "magnet") return zone.drops.length > 0;
+  if (flower.effect === "till") return (entity.state.settled ?? []).length > 0;
+  return false;
+}
+
 /** A job flower's turn (6.3): its job, paid from its network, then the next turn. */
 function flowerJob(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const entity = zone.entity(cell.x, cell.y, cell.z);
@@ -935,7 +1038,12 @@ function flowerJob(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   // With no share it waits: the next solve with a share sets its turn again.
   if (share <= 0) return;
   const cost = flower.cost ?? 0;
-  const can = cost > 0 ? Math.floor((nectarHeld(draft, zone, cell) + 1e-9) / cost) : Infinity;
+  // With nothing to do in reach, the job needs no look at what the network holds.
+  const can = !hasWork(draft, zone, entity, flower)
+    ? 0
+    : cost > 0
+      ? Math.floor((nectarHeld(draft, zone, cell) + 1e-9) / cost)
+      : Infinity;
   if (can > 0) {
     const radius = flowerRadius(draft, entity, flower);
     const done =

@@ -1,6 +1,13 @@
 import { balance, type Light, type TileEntityDef } from "@azalea/content";
 import type { PublicTileEntity } from "@azalea/protocol";
-import { ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
+import {
+  CHUNK_SIZE,
+  ZONE_LAYERS,
+  blockAt,
+  chunkKey,
+  type BlockTable,
+  type Grid,
+} from "@azalea/sim";
 import { TILE, faceAt, worldToPixel } from "./strips";
 import { nectarWorking } from "./nectar";
 
@@ -67,6 +74,40 @@ export const LIGHT_COLORS: Record<Light["color"], Rgb> = {
   sky: { r: 0.68, g: 0.85, b: 1 },
   water: { r: 0.45, g: 0.78, b: 1 },
 };
+
+/** A glowing block's light at its cell (glow moss, a geode, v0.7 10.1). */
+export interface BlockLight extends Light {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/**
+ * Every glowing block of one chunk (10.1, test 334): drawing only, worked out
+ * again when the chunk changes. A glowing block under another block gives no
+ * light, since nothing would see it.
+ */
+export function blockLightsIn(grid: Grid, table: BlockTable, cx: number, cy: number): BlockLight[] {
+  const chunk = grid.chunks.get(chunkKey(cx, cy));
+  if (!chunk) return [];
+  const out: BlockLight[] = [];
+  const glows = new Map<number, Light | null>();
+  chunk.cells.forEach((number, index) => {
+    if (number === 0) return;
+    let light = glows.get(number);
+    if (light === undefined) {
+      light = table.defOf(number)?.light ?? null;
+      glows.set(number, light);
+    }
+    if (!light) return;
+    const x = cx * CHUNK_SIZE + (index % CHUNK_SIZE);
+    const y = cy * CHUNK_SIZE + (Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE);
+    const z = Math.floor(index / (CHUNK_SIZE * CHUNK_SIZE));
+    if (z + 1 < ZONE_LAYERS && blockAt(grid, x, y, z + 1) !== 0) return;
+    out.push({ x, y, z, value: light.value, color: light.color });
+  });
+  return out;
+}
 
 /** The light a tile entity gives right now, if any. */
 export function lightOf(

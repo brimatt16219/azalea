@@ -330,12 +330,34 @@ export class ZoneDraft {
   schedule(given: ScheduledEvent): void {
     const wait = LIVE_EVENTS.has(given.kind) ? 0 : this.draft.owed;
     const event = wait > 0 ? { ...given, atTick: given.atTick + wait } : given;
-    const next = this.events.filter((other) => other.key !== event.key);
+    const keyed = this.keyed();
+    const next = keyed.has(event.key)
+      ? this.events.filter((other) => other.key !== event.key)
+      : this.events.slice();
     let index = next.length;
     while (index > 0 && (next[index - 1]?.atTick ?? 0) > event.atTick) index--;
     next.splice(index, 0, event);
+    keyed.set(event.key, event);
     this.events = next;
+    this.keyedFor = next;
     this.dirty = true;
+  }
+
+  /**
+   * The events by key, kept beside the queue while only `schedule`, `cancel`
+   * and `takeDueEvent` change it, and made again from the queue otherwise, so a
+   * look for one key is not a walk of every timer in the zone (v0.7, D-271).
+   */
+  private keyedMap = new Map<string, ScheduledEvent>();
+  private keyedFor: readonly ScheduledEvent[] | null = null;
+  private keyed(): Map<string, ScheduledEvent> {
+    if (this.keyedFor !== this.events) {
+      const map = new Map<string, ScheduledEvent>();
+      for (const event of this.events) if (!map.has(event.key)) map.set(event.key, event);
+      this.keyedMap = map;
+      this.keyedFor = this.events;
+    }
+    return this.keyedMap;
   }
 
   /** Takes out every timer of one cell, to be put back elsewhere with `putEvents`. */
@@ -363,20 +385,28 @@ export class ZoneDraft {
   }
 
   cancel(key: string): void {
-    if (!this.hasEvent(key)) return;
+    const keyed = this.keyed();
+    if (!keyed.has(key)) return;
+    keyed.delete(key);
     this.events = this.events.filter((event) => event.key !== key);
+    this.keyedFor = this.events;
     this.dirty = true;
   }
 
   hasEvent(key: string): boolean {
-    return this.events.some((event) => event.key === key);
+    return this.keyed().has(key);
   }
 
   /** Removes and returns the next event that is due, if there is one. */
   takeDueEvent(): ScheduledEvent | undefined {
     const first = this.events[0];
     if (!first || first.atTick > this.draft.tick) return undefined;
+    const keyed = this.keyed();
     this.events = this.events.slice(1);
+    if (keyed.get(first.key) === first) {
+      keyed.delete(first.key);
+      this.keyedFor = this.events;
+    }
     this.dirty = true;
     return first;
   }
@@ -478,7 +508,7 @@ export class ZoneDraft {
 
   /** When an event is due, if it is scheduled. */
   eventTick(key: string): number | undefined {
-    return this.events.find((event) => event.key === key)?.atTick;
+    return this.keyed().get(key)?.atTick;
   }
 
   private scheduleLeafChecks(x: number, y: number, z: number): void {
@@ -772,7 +802,12 @@ export class ZoneDraft {
     const index = this.events.findIndex((event) => LIVE_EVENTS.has(event.kind));
     const found = this.events[index];
     if (!found || found.atTick > tick) return undefined;
+    const keyed = this.keyed();
     this.events = this.events.filter((_, at) => at !== index);
+    if (keyed.get(found.key) === found) {
+      keyed.delete(found.key);
+      this.keyedFor = this.events;
+    }
     this.dirty = true;
     return found;
   }
