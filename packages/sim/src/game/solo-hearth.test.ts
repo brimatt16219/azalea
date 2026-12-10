@@ -3963,6 +3963,66 @@ function cropRound(me: Hearth): void {
 }
 
 /**
+ * The Overgrown Ark, which Sorrel opens, played by the scripted delver with
+ * Assist off: to the Seed Warden, then with the Bellows (pollen at the seed
+ * locks, smoke at the comb wards) until Hollis is free and the Hive Mother
+ * soothed.
+ */
+function overgrownArk(me: Hearth): void {
+  soups(me, 30);
+  const island = content.islands.find((one) => one.id === "island.overgrown_ark");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error("no Overgrown Ark");
+  const kit = [
+    "item.grappling_hook",
+    "item.ember_lantern",
+    "item.iron_pickaxe",
+    "item.cobblestone",
+  ];
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, island.id);
+  expect(me.world.state.assist).toBe(false);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    lantern: "item.ember_lantern",
+    island,
+    hook: "item.grappling_hook",
+    // Seeds and odds and ends make room in a full bag for what a room gives.
+    spare: (item: string) =>
+      defs.item(item)?.tags.includes("seed") === true ||
+      ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket"].includes(item),
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, { ...base, sling: dungeon.item });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(
+    () => soothed(dungeon.keeper) && me.world.state.flags["freed.villager.hollis"] === true,
+    4000,
+  );
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  sailHome(me);
+  me.tidy();
+  me.claimAll();
+  for (const id of [
+    "the_overgrown_ark",
+    "into_the_vaults",
+    "the_seed_warden",
+    "hollis_wakes",
+    "the_hive_mother",
+  ]) {
+    me.expectDone(`quest.canopy.${id}`);
+  }
+}
+
+/**
  * Life (v0.8 spec, acceptance 365), played on from the first bud: wild hives
  * scooped at home and on three islands and bred in bee houses and apiaries,
  * a clucker line bred to every stat at the top and a rare coat, turnips and
@@ -3977,6 +4037,7 @@ function v08(me: Hearth): void {
   lifeApiaries(me);
   lifeCrops(me);
   for (let day = 0; day < 8; day++) lifeDay(me);
+  overgrownArk(me);
   // The Almanac asks to hold each tier's essence: from the chests into the bag.
   for (const name of RESOURCE_LINE.map((line) => line.name)) me.pull(`item.${name}_essence`);
   for (let i = 0; i < 6; i++) {
@@ -4093,7 +4154,6 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     expect(world.state.counters["perfect_animals"]).toBeGreaterThanOrEqual(1);
     expect(world.state.counters["rare_coats"]).toBeGreaterThanOrEqual(1);
     expect(world.state.counters["crossed"]).toBeGreaterThanOrEqual(1);
-    expect(world.state.counters["aged"] ?? 0).toBeGreaterThanOrEqual(0);
     for (const id of [
       "a_wild_hive",
       "a_queen",
@@ -4105,6 +4165,10 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     ]) {
       expect(me.done(`quest.canopy.${id}`), id).toBe(true);
     }
+    // The Overgrown Ark with Assist off: Hollis freed and the Hive Mother soothed.
+    expect(world.state.flags["freed.villager.hollis"]).toBe(true);
+    expect(world.state.counters["soothed:creature.hive_mother"]).toBe(1);
+    expect(world.state.assist).toBe(false);
     expect(world.state.clock.day - lifeDay0).toBeLessThanOrEqual(3 * balance.time.daysPerSeason);
   }, 900_000);
 });
