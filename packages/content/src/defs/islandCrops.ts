@@ -120,6 +120,30 @@ const CROPS = {
     look: "cogbean",
     food: { group: "veg", flavors: { savory: 2 }, heal: 10 },
   },
+  // Wisteria Reach's ink berry (v0.7, 5.9): dark berries that stain the fingers blue.
+  ink_berry: {
+    region: "region.home_skies",
+    seasons: [SUMMER, AUTUMN],
+    days: 6,
+    regrowDays: 3,
+    produce: [2, 3],
+    seeds: [1, 1, 0.5],
+    base: "strawberry",
+    look: "inkberry",
+    food: { group: "fruit", flavors: { sweet: 2, earthy: 1 }, heal: 14 },
+  },
+  // Its prism pea: pods that catch the light in every color.
+  prism_pea: {
+    region: "region.home_skies",
+    seasons: [SPRING, SUMMER],
+    days: 4,
+    regrowDays: 2,
+    produce: [2, 4],
+    seeds: [1, 1, 0.5],
+    base: "bean",
+    look: "prismpea",
+    food: { group: "veg", flavors: { fresh: 2, sweet: 1 }, heal: 10 },
+  },
 } as const satisfies Record<string, IslandCrop>;
 
 type CropName = keyof typeof CROPS;
@@ -177,6 +201,28 @@ const FLOWERS = {
     rarity: "uncommon",
     base: "bluebell",
     look: "solderlily",
+  },
+  // Wisteria Reach's three (v0.7, 5.9): a moonbell, a shadowcap and an arcanum.
+  moonbell: {
+    region: "region.home_skies",
+    type: "stellar",
+    rarity: "uncommon",
+    base: "bluebell",
+    look: "moonbell",
+  },
+  shadowcap: {
+    region: "region.home_skies",
+    type: "shadow",
+    rarity: "uncommon",
+    base: "poppy",
+    look: "shadowcap",
+  },
+  arcanum: {
+    region: "region.home_skies",
+    type: "arcane",
+    rarity: "rare",
+    base: "daisy",
+    look: "arcanum",
   },
 } as const satisfies Record<string, IslandFlower>;
 

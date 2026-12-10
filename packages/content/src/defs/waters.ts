@@ -323,6 +323,36 @@ const FISH = {
     sprite: "item.fish_ray@gearcrab",
     flavors: { savory: 3 },
   },
+  // Wisteria Reach's (v0.7, 5.9): the Reading Pond's koi, and two of the sky round the spire.
+  lilac_koi: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.wisteria_reach",
+    sprite: "item.fish@lilackoi",
+    flavors: { fresh: 2, sweet: 1 },
+  },
+  ink_eel: {
+    where: "cloud",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.wisteria_reach",
+    sprite: "item.fish_long@inkeel",
+    flavors: { savory: 2, earthy: 1 },
+  },
+  prism_trout: {
+    where: "cloud",
+    seasons: ALL,
+    weather: "weather.rain",
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.wisteria_reach",
+    sprite: "item.fish@prismtrout",
+    flavors: { fresh: 3 },
+  },
   // Each outer region's own sky fish (5.11): home must sail there, or a boat must land there.
   breezefin: {
     where: "cloud",

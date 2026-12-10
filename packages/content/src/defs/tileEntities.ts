@@ -29,6 +29,7 @@ import { ritualTileEntities } from "./rituals";
 import { aspectryTileEntities } from "./aspectry";
 import { bigWorksTileEntities } from "./bigWorks";
 import { foundryPieces } from "./silentFoundry";
+import { reachPieces } from "./wisteriaReach";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
 import { signalTileEntities } from "./signals";
@@ -585,6 +586,7 @@ export const tileEntities = [
   ...sparkTileEntities,
   ...bigWorksTileEntities,
   ...foundryPieces,
+  ...reachPieces,
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
   ...signalTileEntities,

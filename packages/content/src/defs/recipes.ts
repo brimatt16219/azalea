@@ -123,11 +123,15 @@ function trade<const Who extends string, const Gives extends string>(
  */
 const JUNIPER_SEEDS: string[] = [];
 {
-  const types = new Set<string>();
+  const wild = (one: (typeof species)[number]) =>
+    (WILDFLOWER_NAMES as readonly string[]).includes(one.id.slice("species.".length));
+  // A wildflower's type is hers from the first day, so no other species of it.
+  const types = new Set<string>(
+    species.flatMap((one) => (one.kind === "flower" && wild(one) ? [one.type] : [])),
+  );
   for (const one of species) {
     if (one.kind !== "flower" || types.has(one.type)) continue;
     const name = one.id.slice("species.".length);
-    if ((WILDFLOWER_NAMES as readonly string[]).includes(name)) continue;
     types.add(one.type);
     JUNIPER_SEEDS.push(name);
   }
@@ -892,6 +896,11 @@ export const recipes = [
   trade("quill", "paper", { out: ["item.paper", 4], pels: 12, perDay: 8 }),
   trade("quill", "ink", { out: ["item.ink", 2], pels: 20, perDay: 6 }),
   trade("quill", "research_desk", { out: ["item.research_desk", 1], pels: 300, perDay: 1 }),
+  // v0.7 stage F (5.2): Wick the chandler, freed from the Distillery, sells candles and books.
+  trade("wick", "candle", { out: ["item.candle", 2], pels: 30, perDay: 6 }),
+  trade("wick", "paper", { out: ["item.paper", 4], pels: 12, perDay: 8 }),
+  trade("wick", "ink", { out: ["item.ink", 2], pels: 20, perDay: 6 }),
+  trade("wick", "bookshelf", { out: ["item.bookshelf", 1], pels: 120, perDay: 2, hearts: 1 }),
   trade("quill", "lens_of_inquiry", {
     out: ["item.lens_of_inquiry", 1],
     pels: 250,

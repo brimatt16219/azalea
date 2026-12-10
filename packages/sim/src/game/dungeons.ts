@@ -446,6 +446,85 @@ function warmVents(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
   }
 }
 
+// Wisteria Reach (v0.7, 5.10)
+
+/** The legend column a piece of a room stands in: its aspect, or the reagent it gives. */
+function columnAt(room: PlacedRoom, cell: Cell) {
+  const char = room.def.rows[cell.y - room.y]?.[cell.x - room.x];
+  const column = char === undefined ? undefined : columnOf(room.def, char);
+  return typeof column === "object" ? column : undefined;
+}
+
+/** The phial of an aspect: `aspect.stone` is held as `item.phial_stone`. */
+function phialOf(aspect: string): string {
+  return `item.phial_${aspect.slice("aspect.".length)}`;
+}
+
+/**
+ * An aspect lock opens with a phial of its aspect in hand (5.10, test 326). A
+ * dungeon's locks take nothing, so a phial is never spent on a puzzle. A shot
+ * of the Phial Sling, and a compound's two parents, come with the sling.
+ */
+function openAspectLock(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  const aspect = columnAt(room, entity)?.aspect;
+  if (!fixture || !aspect || fixture.look === "open") return "not_allowed";
+  if (player.inventory[player.selected]?.item !== phialOf(aspect)) return "wrong_target";
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look: "open" } } });
+  checkPuzzle(draft, zone, room);
+  return undefined;
+}
+
+/**
+ * An aspect well gives a phial of its aspect to an empty hand, once a
+ * character (5.10), so a lock can always be opened by hand.
+ */
+function drawFromWell(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  const aspect = columnAt(room, entity)?.aspect;
+  if (!fixture || !aspect) return "not_allowed";
+  if (player.inventory[player.selected]) return "wrong_target";
+  const opened = fixture.opened ?? [];
+  if (opened.includes(player.profileId)) return "already_claimed";
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, opened: [...opened, player.profileId] } },
+  });
+  hand(draft, zone, player, [{ item: phialOf(aspect), count: 1 }]);
+  return undefined;
+}
+
+/**
+ * A brew settled in a cauldron of a brew room: its own recipe solves the
+ * room (5.10, test 327), and with it frees whoever dozes there.
+ */
+export function brewedInRoom(draft: Draft, zone: ZoneDraft, cell: Cell, recipe: string): void {
+  const found = dungeonOf(draft, zone);
+  const room = found ? roomAt(found.rooms, cell.x, cell.y) : undefined;
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const fixture = entity?.state.fixture;
+  if (!room || !entity || !fixture || room.def.puzzle?.kind !== "brew") return;
+  if (room.def.puzzle.recipe !== recipe || fixtureRole(draft.lookups, entity.def) !== "brew")
+    return;
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, look: "brewed" } },
+  });
+  checkPuzzle(draft, zone, room);
+}
+
 // The Silent Foundry (v0.6, 6.11, D-224)
 
 /** Whether a power socket has power: Spark reaches it, or a glove hit is still warm. */
@@ -815,6 +894,8 @@ const PIECE_ROLES: readonly string[] = [
   "gust_door",
   "socket_power",
   "logic_door",
+  "aspect_lock",
+  "brew",
 ];
 
 /** What each piece shows when it is done. */
@@ -832,6 +913,8 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   gust_door: "open",
   socket_power: "powered",
   logic_door: "open",
+  aspect_lock: "open",
+  brew: "brewed",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -977,7 +1060,8 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
       (one.role !== "cool_vent" || kind === "cool") &&
       (one.role !== "gust_door" || kind === "gust") &&
       (one.role !== "socket_power" || kind === "power") &&
-      (one.role !== "logic_door" || kind === "logic"),
+      (one.role !== "logic_door" || kind === "logic") &&
+      (one.role !== "brew" || kind === "brew"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1340,6 +1424,17 @@ export function useFixture(
       return bounce(draft, player, zone, cell);
     case "cool_vent":
       return coolVent(draft, zone, player, room, entity);
+    case "aspect_lock":
+      return openAspectLock(draft, zone, player, room, entity);
+    case "jar_source":
+      return drawFromWell(draft, zone, player, room, entity);
+    case "reagent": {
+      // A reagent shelf gives one of its reagent each time, endlessly (5.10).
+      const gives = columnAt(room, cell)?.gives;
+      if (!gives) return "not_allowed";
+      hand(draft, zone, player, [{ item: gives, count: 1 }]);
+      return undefined;
+    }
     case "mural": {
       const fragment = room.def.mural;
       if (fragment === undefined || fixture.look === "found") return "not_allowed";

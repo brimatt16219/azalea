@@ -30,7 +30,8 @@
     "cog",
     "nell",
     "juniper",
-    "quill"
+    "quill",
+    "wick"
   ],
   "hairStyles": ["tuft", "bob", "tail", "bun", "crop", "cap", "braid"],
   "anims": {

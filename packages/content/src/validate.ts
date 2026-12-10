@@ -1385,6 +1385,60 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     for (const [char, column] of Object.entries(room.legend)) {
       for (const block of column.blocks ?? []) checkBlock(`${path}.legend[${char}]`, block);
       if (column.te !== undefined) checkTileEntity(`${path}.legend[${char}]`, column.te);
+      // An aspect lock or well names its aspect, a reagent shelf what it gives (5.10).
+      const role = column.te === undefined ? undefined : roleOf(column.te);
+      const named = role === "aspect_lock" || role === "jar_source";
+      if (named !== (column.aspect !== undefined)) {
+        report(
+          "schema",
+          `${path}.legend[${char}]`,
+          "an aspect lock or well, and only one, names an aspect",
+        );
+      }
+      if (column.aspect !== undefined && !aspects.some((one) => one.id === column.aspect)) {
+        report(
+          "dangling_ref",
+          `${path}.legend[${char}]`,
+          `aspect "${column.aspect}" is not defined`,
+        );
+      }
+      if ((role === "reagent") !== (column.gives !== undefined)) {
+        report("schema", `${path}.legend[${char}]`, "a reagent shelf, and only one, gives an item");
+      }
+      if (column.gives !== undefined) checkItem(`${path}.legend[${char}]`, column.gives);
+    }
+    // A brew room's recipe is a brew of its cauldron, and its shelves hold all it takes (5.10).
+    if ((room.puzzle?.kind === "brew") !== (room.puzzle?.recipe !== undefined)) {
+      report("schema", `${path}.puzzle`, "a brew puzzle names its recipe, and only a brew puzzle");
+    }
+    if (room.puzzle?.kind === "brew" && room.puzzle.recipe !== undefined) {
+      const recipe = recipes.find((one) => one.id === room.puzzle?.recipe);
+      const cells = room.rows.flatMap((row) => [...row]).map((char) => room.legend[char]);
+      const cauldron = cells
+        .map((column) => (column?.te === undefined ? undefined : fixturesById.get(column.te)))
+        .find((te) => te?.components.some((c) => c.kind === "fixture" && c.role === "brew"));
+      const station = cauldron?.components.find((c) => c.kind === "cauldron");
+      if (!recipe || !recipe.brew) {
+        report("dangling_ref", `${path}.puzzle.recipe`, "is not a brew");
+      } else if (station?.kind !== "cauldron" || station.station !== recipe.station) {
+        report("schema", `${path}.puzzle.recipe`, "is not brewed in the room's cauldron");
+      } else {
+        const shelves = cells.flatMap((column) => (column?.gives ? [column.gives] : []));
+        const has = (ref: (typeof recipe.inputs)[number]["ref"]) =>
+          shelves.some((id) =>
+            "item" in ref
+              ? ref.item === id
+              : (items.find((one) => one.id === id)?.tags ?? []).includes(ref.tag),
+          );
+        for (const input of recipe.inputs) {
+          if (!has(input.ref)) {
+            report("unsolvable", `${path}.puzzle.recipe`, "a reagent it takes is on no shelf");
+          }
+        }
+        if (recipe.brew.bottled !== false && !has({ tag: "bottle" })) {
+          report("unsolvable", `${path}.puzzle.recipe`, "it fills bottles and no shelf has them");
+        }
+      }
     }
     for (const spawn of [...(room.spawns ?? []), ...(room.waves ?? []).flat()]) {
       if (!creatureIds.has(spawn.creature)) {
@@ -1505,6 +1559,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       blocksMovement: (te) => fixturesById.get(te)?.blocksMovement === true,
       slippery: (block) => blocks.some((one) => one.id === block && one.slippery === true),
       glide: glideOf(items.find((one) => one.id === dungeon.item)),
+      parents: (aspect) => {
+        const parents = aspects.find((one) => one.id === aspect)?.parents;
+        return parents?.length === 2 ? parents : undefined;
+      },
       ...(ofIsland
         ? {
             isDock: (te: string) =>

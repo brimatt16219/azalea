@@ -1995,6 +1995,83 @@ export const quests = [
       icon: "item.great_puffbun_trophy@overseer",
     }),
   ),
+  // The Wisteria Reach chapter (v0.7, 5.13): Atlas's survey of the Tender's study garden.
+  defineQuest(
+    canopy("wisteria", "the_study_garden", {
+      objectives: [{ count: "landmark:island.wisteria_reach", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.chart",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "reach_landmarks", {
+      needs: ["the_study_garden"],
+      objectives: [{ count: "landmark:island.wisteria_reach", atLeast: 5 }],
+      items: { "item.tenders_ink": 2 },
+      icon: "te.light_crystal.idle@bloomdoorlit",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "reach_camps", {
+      needs: ["the_study_garden"],
+      objectives: [
+        { count: "camp:room.reach_inkmother_camp", atLeast: 1 },
+        { count: "camp:room.reach_thornking_camp", atLeast: 1 },
+        { count: "camp:room.reach_shardback_camp", atLeast: 1 },
+      ],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.thistle_knives@quill",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "reach_relics", {
+      needs: ["reach_landmarks"],
+      objectives: [{ count: "relic:island.wisteria_reach", atLeast: 4 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.glass_lens@cracked",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "into_the_archive", {
+      needs: ["the_study_garden"],
+      objectives: [{ count: "entered:room.arc_landing", atLeast: 1 }],
+      items: { "item.paper": 8 },
+      icon: "te.burrow_stairs.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "the_bookwyrm", {
+      needs: ["into_the_archive"],
+      objectives: [{ count: "soothed:creature.bookwyrm", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.seed_sling@phial",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "reach_mapped", {
+      needs: ["into_the_archive"],
+      objectives: [{ count: "mapFound:dungeon.reach_study", atLeast: 1 }],
+      items: { "item.ink": 4 },
+      icon: "item.burrow_map@wisteria",
+    }),
+  ),
+  defineQuest(
+    canopy("wisteria", "wick_wakes", {
+      needs: ["the_bookwyrm"],
+      objectives: [{ count: "freed:villager.wick", atLeast: 1 }],
+      items: { "item.candle": 4 },
+      icon: "te.pot.idle@cauldron",
+    }),
+  ),
+  // The chapter's last quest: the Unraveled soothed, and the Loose Thread for the Thaum Core.
+  defineQuest(
+    canopy("wisteria", "the_unraveled", {
+      needs: ["the_bookwyrm"],
+      objectives: [{ count: "soothed:creature.unraveled", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.great_puffbun_trophy@unraveled",
+    }),
+  ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
   defineQuest(
     canopy("logistics", "duct_work", {

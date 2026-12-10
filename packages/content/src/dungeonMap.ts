@@ -39,6 +39,11 @@ export interface MapLookups {
    * once the item is held.
    */
   glide?: number;
+  /**
+   * The two parents of a compound aspect (v0.7, 5.10): a lock of a compound
+   * also opens to its parents shot together, which takes the dungeon item.
+   */
+  parents?: (aspect: string) => readonly [string, string] | undefined;
 }
 
 export interface MapProblem {
@@ -265,6 +270,8 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       gust: "gust_door",
       power: "socket_power",
       logic: "logic_door",
+      aspect: "aspect_lock",
+      brew: "brew",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -288,6 +295,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
     // A power or logic room hands out what a player lays in its build cells (D-224).
     if ((kind === "power" || kind === "logic") && (given === 0 || !room.build?.length)) {
       report(`${path}.puzzle`, `a ${kind} puzzle gives its pieces and has cells to build in`);
+    }
+    if (kind === "aspect") {
+      for (const problem of aspectProblems(room, look)) report(`${path}.puzzle`, problem);
     }
     if (kind === "bridge") {
       const need = bridgeCost(room, look);
@@ -468,6 +478,52 @@ export function beamSolvable(room: RoomDef, look: MapLookups): boolean {
     if (crystals.every(([x, y]) => lit.has(`${x},${y}`))) return true;
   }
   return false;
+}
+
+/** The aspect of each aspect lock and aspect well of a room, by role (v0.7, 5.10). */
+function aspectsOf(room: RoomDef, look: MapLookups, role: FixtureRole): string[] {
+  const out: string[] = [];
+  room.rows.forEach((row, y) =>
+    [...row].forEach((_, x) => {
+      const te = teAt(room, x, y);
+      if (te === undefined || look.role(te) !== role) return;
+      const char = room.rows[y]?.[x];
+      const column = char === undefined ? undefined : room.legend[char];
+      out.push(column?.aspect ?? "");
+    }),
+  );
+  return out;
+}
+
+/**
+ * Every aspect lock of a room has its way open in the room (5.10): a well of
+ * its own aspect, or wells of both parents of a compound (shot together, which
+ * takes the dungeon item). Every lock and well names its aspect.
+ */
+function aspectProblems(room: RoomDef, look: MapLookups): string[] {
+  const problems: string[] = [];
+  const wells = new Set(aspectsOf(room, look, "jar_source"));
+  if (wells.has("")) problems.push("an aspect well names no aspect");
+  for (const lock of aspectsOf(room, look, "aspect_lock")) {
+    if (lock === "") {
+      problems.push("an aspect lock names no aspect");
+      continue;
+    }
+    const parents = look.parents?.(lock);
+    if (!wells.has(lock) && !(parents && parents.every((one) => wells.has(one)))) {
+      problems.push(`no well of ${lock} or of both its parents`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Whether every aspect lock of a room opens without the dungeon item: each
+ * has a well of its own aspect, so a phial from it opens it by hand.
+ */
+export function aspectByHand(room: RoomDef, look: MapLookups): boolean {
+  const wells = new Set(aspectsOf(room, look, "jar_source"));
+  return aspectsOf(room, look, "aspect_lock").every((one) => wells.has(one));
 }
 
 /**
@@ -801,6 +857,8 @@ export function walkDungeon(dungeon: DungeonDef, look: MapLookups): WalkResult {
     if (!puzzle) return false;
     if (ITEM_PUZZLES.includes(puzzle.kind)) return hasItem;
     if (puzzle.kind === "braziers") return hasItem || (puzzle.gives?.length ?? 0) > 0;
+    const def = placed.get(id)?.def;
+    if (puzzle.kind === "aspect" && def) return hasItem || aspectByHand(def, look);
     return true;
   };
   const collected = new Set<string>();

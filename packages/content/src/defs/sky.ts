@@ -10,6 +10,7 @@ import {
 import { ancientRuins } from "./ancientRuins";
 import { emberCrag } from "./emberCrag";
 import { silentFoundry } from "./silentFoundry";
+import { wisteriaReach } from "./wisteriaReach";
 import { frostSpire } from "./frostSpire";
 import { duneAtoll } from "./duneAtoll";
 import { mushroomHollow } from "./mushroomHollow";
@@ -123,6 +124,7 @@ export const islands = [
   frostSpire,
   emberCrag,
   silentFoundry,
+  wisteriaReach,
 ] as const;
 
 // Drifting islands (5.7): small, seeded, and never built on.

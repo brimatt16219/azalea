@@ -148,8 +148,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     // Every villager buys something, and every flower has a buyer.
     expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
     // Six wildflowers, five of the islands (v0.5, D-191, D-193) and the Silent Foundry's (v0.6, 5.8),
-    // and the four wildflowers of the types no flower had (v0.7, D-248).
-    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(16);
+    // the four wildflowers of the types no flower had (v0.7, D-248) and Wisteria Reach's three (D-233).
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(19);
   });
 
   test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {

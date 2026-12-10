@@ -33,7 +33,8 @@ export const CHAR_GUIDE = {
     "cog",
     "nell",
     "juniper",
-    "quill"
+    "quill",
+    "wick"
   ],
   "hairStyles": [
     "tuft",

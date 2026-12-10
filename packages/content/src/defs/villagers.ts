@@ -74,6 +74,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   nell: "rivet_driver",
   juniper: "herb_flask",
   quill: "inkquill",
+  wick: "candle_staff",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -676,6 +677,32 @@ export const villagers = [
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
       { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("paper")], count: [4, 8] },
+      { kind: "bring", refs: [item("glow_moss")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // A rescued villager (v0.7, 5.2, D-152): Wick dozed in a bell jar in Wisteria
+  // Reach's Distillery until the waking draught was brewed, and comes home on that flag.
+  villager("wick", {
+    jobs: ["machine"],
+    look: { hair: "tail", outfit: "wick" },
+    arrival: [{ flag: "freed.villager.wick" }],
+    buys: { refs: [tag("relic"), item("tenders_ink")], perDay: 20 },
+    birthday: ["winter", 3],
+    loved: [item("candle"), item("tenders_ink"), item("flower_tea")],
+    liked: [item("paper"), item("ink"), tag("magic_flower")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.quill", "villager.juniper"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
