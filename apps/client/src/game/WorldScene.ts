@@ -2046,6 +2046,19 @@ export class WorldScene extends Phaser.Scene {
         this.strokeWire(graphics, sagPoints(at, to, tiles), numColor(tone), 0.6);
       }
     }
+    // Districts (v0.8, 5.8): in build mode or with the overlay on, each banner's radius,
+    // brighter by its level, and faint while it has not formed.
+    if (this.overlay || this.hub.build().on) {
+      const radius = balance.districts.radius * TILE;
+      for (const district of mirror.districts) {
+        const px = (district.x + 0.5) * TILE;
+        const py = floorPy(district.y, district.z) - LAYER;
+        const tone = district.level === 0 ? "ink_3" : district.level === 1 ? "glow_1" : "glow_3";
+        graphics.lineStyle(1, numColor(tone), district.level === 0 ? 0.4 : 0.8);
+        graphics.strokeCircle(px, py, radius);
+        if (district.level > 1) graphics.strokeCircle(px, py, radius - 2);
+      }
+    }
     if (!this.overlay) return;
     for (const entity of mirror.tileEntities.values()) {
       const def = lookups.tileEntityDef(entity.def);
