@@ -1,7 +1,8 @@
 import { HOME_ZONE, type JobKind, type VillagerDef } from "@azalea/content";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
-import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
+import { Draft, componentOf, ticks, type GameContext, type ZoneDraft } from "./draft";
+
 import { sells } from "./economy";
 import { drawFishWith, fishPlaceAt } from "./fishing";
 import { growCrop, harvestCropInto, startGrowth } from "./growing";
@@ -10,7 +11,11 @@ import { machineAt, machineTakes, startMachine } from "./machines";
 import { festivalNow } from "./festivals";
 import { barnChores } from "./ranch";
 import { speciesOfItem } from "./services";
-import type { Cell, GameReject, Job, Villager } from "./state";
+import type { Cell, GameReject, GameState, Job, Player, Villager } from "./state";
+import { districtBonus, districtLevelAt } from "./districts";
+import { roomComfort } from "./home";
+import { keepSafe } from "./tick";
+import type { DistrictKind } from "@azalea/content";
 
 /**
  * Villager jobs (docs/25-milestone-v0.4-spec.md, 6.7): the job board gives a
@@ -81,7 +86,7 @@ export function assignJob(
   if (!home) return "not_allowed";
   if (a.kind === null) {
     home.cancel(jobKey(a.villager));
-    setJob(draft, a.villager, villager, null);
+    setJob(draft, a.villager, giveBackTool(draft, home, villager, null), null);
     return undefined;
   }
   if (!OPEN_KINDS.has(a.kind)) return "locked";
@@ -100,7 +105,7 @@ export function assignJob(
       return "already_claimed";
     }
   }
-  setJob(draft, a.villager, villager, {
+  setJob(draft, a.villager, giveBackTool(draft, home, villager, a.kind), {
     kind: a.kind,
     site: { ...site },
     chest: { ...chest },
@@ -120,12 +125,130 @@ function setJob(draft: Draft, id: string, villager: Villager, job: Job | null): 
   draft.out.push({ type: "villagerJob", villager: id });
 }
 
-/** Ticks between a villager's steps: the step time over their work rate (6.2). */
-function stepTicks(draft: Draft, villager: Villager, kind: JobKind): number {
+/**
+ * Ticks between a villager's steps: the step time over their work rate (6.2),
+ * each job level past the first a tenth faster (v0.8, call 35), and machine
+ * and workshop work faster in a workshop district (5.8).
+ */
+function stepTicks(draft: Draft, villager: Villager, kind: JobKind, id?: string): number {
   const rules = draft.balance.jobs;
   const [low, high] = draft.balance.happiness.workRate;
   const rate = low + ((high - low) * Math.max(0, Math.min(100, villager.happiness))) / 100;
-  return Math.max(1, ticks((kind === "fish" ? rules.fishSec : rules.stepSec) / rate));
+  const level = id ? jobLevel(draft, id) : 1;
+  const home = draft.zone(HOME_ZONE);
+  const site = villager.job?.site;
+  const district =
+    home && site && (kind === "machine" || kind === "workshop")
+      ? 1 + districtBonus(draft, home, "workshop", site)
+      : 1;
+  const speed = rate * (1 + rules.levelSpeed * (level - 1)) * district;
+  return Math.max(1, ticks((kind === "fish" ? rules.fishSec : rules.stepSec) / speed));
+}
+
+// Job levels (v0.8, call 35)
+
+/** The level a villager's steps alone reach: 1, then 2 to 5 at the steps in balance. */
+function stepLevel(draft: Draft, steps: number): number {
+  return 1 + draft.balance.jobs.levels.filter((at) => steps >= at).length;
+}
+
+/**
+ * A villager's job level, 1 to 5: from their steps, held at 3 until the
+ * tool level 4 asks for is given, and at 4 until their home is comfortable
+ * enough and stands in a district of the job's kind.
+ */
+export function jobLevel(draft: Draft, id: string): number {
+  const villager = draft.villagers[id];
+  const job = villager?.job;
+  if (!villager || !job) return 1;
+  const rules = draft.balance.jobs;
+  let level = stepLevel(draft, villager.work?.steps ?? 0);
+  if (level >= 4 && villager.work?.tool?.item !== rules.tools[job.kind]) level = 3;
+  if (level >= 5) {
+    const home = draft.zone(HOME_ZONE);
+    const kind = rules.districtOf[job.kind] as DistrictKind | undefined;
+    const ok =
+      home !== undefined &&
+      villager.home !== null &&
+      kind !== undefined &&
+      roomComfort(draft, home, villager.home) >= rules.homeComfort &&
+      districtLevelAt(draft, home, kind, villager.home) > 0;
+    if (!ok) level = 4;
+  }
+  return level;
+}
+
+/** Each working villager's job level, steps and the tool asked, for the host to send. */
+export function jobLevels(
+  state: GameState,
+  ctx: GameContext,
+): Record<string, { level: number; steps: number; asks: string | null }> {
+  const draft = new Draft(state, ctx, state.tick);
+  const out: Record<string, { level: number; steps: number; asks: string | null }> = {};
+  for (const [id, villager] of Object.entries(state.villagers)) {
+    if (!villager.job) continue;
+    out[id] = {
+      level: jobLevel(draft, id),
+      steps: villager.work?.steps ?? 0,
+      asks: toolAsked(draft, id) ?? null,
+    };
+  }
+  return out;
+}
+
+/** The tool a villager's job asks for now, if it waits on one. */
+export function toolAsked(draft: Draft, id: string): string | undefined {
+  const villager = draft.villagers[id];
+  const job = villager?.job;
+  if (!villager || !job) return undefined;
+  const tool = draft.balance.jobs.tools[job.kind];
+  if (stepLevel(draft, villager.work?.steps ?? 0) < 4) return undefined;
+  return villager.work?.tool?.item === tool ? undefined : tool;
+}
+
+/** A tool kept for a job of another kind goes back to the lost and found. */
+function giveBackTool(
+  draft: Draft,
+  home: ZoneDraft,
+  villager: Villager,
+  kind: JobKind | null,
+): Villager {
+  const tool = villager.work?.tool;
+  if (!tool || (kind !== null && draft.balance.jobs.tools[kind] === tool.item)) return villager;
+  const lost = keepSafe(draft, home, tool);
+  if (lost > 0)
+    home.spawnDrops([{ ...tool, count: lost }], home.spawn.x, home.spawn.y, home.spawn.h);
+  return { ...villager, work: { steps: villager.work?.steps ?? 0 } };
+}
+
+/**
+ * `jobGive` (call 35): hands a villager the tool their job's level 4 asks
+ * for, from a bag slot, through the job board as a job is given (D-297).
+ * The villager keeps it until the job changes kind.
+ */
+export function giveJobTool(draft: Draft, player: Player, id: string, slot: number): Outcome {
+  const villager = draft.villagers[id];
+  if (!villager?.job) return "wrong_target";
+  const asked = toolAsked(draft, id);
+  if (!asked) {
+    return villager.work?.tool ? "already_claimed" : "not_ready";
+  }
+  const stack = player.inventory[slot];
+  if (stack?.item !== asked) return "wrong_target";
+  const taken = takeFromSlot(player.inventory, slot, 1);
+  if (!taken) return "missing_items";
+  draft.setPlayer({ ...player, inventory: taken.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  setVillagerWork(draft, id, { steps: villager.work?.steps ?? 0, tool: taken.taken });
+  draft.count("job_tools", asked);
+  return undefined;
+}
+
+function setVillagerWork(draft: Draft, id: string, work: Villager["work"]): void {
+  const villager = draft.villagers[id];
+  if (!villager) return;
+  draft.villagers = { ...draft.villagers, [id]: { ...villager, ...(work ? { work } : {}) } };
+  draft.out.push({ type: "villagerJob", villager: id });
 }
 
 /**
@@ -176,12 +299,22 @@ export function jobEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   const away = Math.hypot(villager.pos.x - (job.site.x + 0.5), villager.pos.y - (job.site.y + 0.5));
   if (draft.catchUpEnd !== null || away <= near) {
     const waiting = step(draft, zone, job);
+    // A step worked counts toward the job's level (v0.8, call 35).
+    if (waiting === null) {
+      const before = jobLevel(draft, id);
+      const worked = draft.villagers[id];
+      if (worked) {
+        setVillagerWork(draft, id, { ...worked.work, steps: (worked.work?.steps ?? 0) + 1 });
+        const after = jobLevel(draft, id);
+        if (after > before) draft.count("job_level", String(after));
+      }
+    }
     const now = draft.villagers[id];
     if (now && now.job && now.job.waiting !== waiting) {
       setJob(draft, id, now, { ...now.job, waiting });
     }
   }
-  const wait = stepTicks(draft, villager, job.kind);
+  const wait = stepTicks(draft, villager, job.kind, id);
   const end = (block.to - dayStartHour) * ticksPerHour;
   // Banked time stops at the end of the block; live, the next event finds the block over.
   if (draft.catchUpEnd !== null && tickOfDay + wait > end) {

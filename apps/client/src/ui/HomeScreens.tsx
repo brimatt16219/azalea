@@ -1,5 +1,5 @@
 import { CHAR_GUIDE } from "@azalea/art";
-import { balance, type StringKey } from "@azalea/content";
+import { DISTRICT_KINDS, balance, type StringKey } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf } from "@azalea/protocol";
 import { useState } from "react";
 import { characterPose, type CharacterLook } from "../game/looks";
@@ -225,5 +225,62 @@ export function FilterSetting() {
         </div>
       )}
     </>
+  );
+}
+
+/** A district banner (v0.8, 5.8): pick what kind of district it plants, and see how it stands. */
+export function BannerScreen() {
+  const panel = usePlay((state) => state.panel);
+  const close = usePlay((state) => state.close);
+  const banner = usePlay((state) => state.banner);
+  const districts = usePlay((state) => state.districts);
+  const cell = panel?.kind === "banner" ? panel.cell : null;
+  if (!cell) return null;
+  const here = districts.find((one) => one.x === cell.x && one.y === cell.y && one.z === cell.z);
+  const levels = balance.districts.levels;
+  return (
+    <Sheet title={t("ui.banner.title")} onClose={close}>
+      {here && (
+        <p className="mt-2 text-ink-2">
+          {t(`district.${here.kind}.name` as StringKey)}:{" "}
+          {here.level > 0
+            ? t("ui.banner.points", { points: here.points, level: here.level })
+            : t("ui.banner.forming", {
+                points: here.points,
+                left: (levels[0] ?? 0) - here.points,
+              })}
+        </p>
+      )}
+      <p className="mt-2 text-ink-2">{t("ui.banner.pick")}</p>
+      <div className="mt-2 flex flex-col gap-2">
+        {DISTRICT_KINDS.map((kind) => (
+          <Button
+            key={kind}
+            quiet
+            active={here?.kind === kind}
+            onClick={() => {
+              banner(cell, kind);
+              close();
+            }}
+          >
+            <span className="flex flex-col items-start">
+              <span>{t(`district.${kind}.name` as StringKey)}</span>
+              <span className="text-ink-2">{t(`district.${kind}.desc` as StringKey)}</span>
+            </span>
+          </Button>
+        ))}
+        {here && (
+          <Button
+            quiet
+            onClick={() => {
+              banner(cell, null);
+              close();
+            }}
+          >
+            {t("ui.banner.none")}
+          </Button>
+        )}
+      </div>
+    </Sheet>
   );
 }

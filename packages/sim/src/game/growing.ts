@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import type { LootTable, SpeciesDef } from "@azalea/content";
 import { inSeasonArea } from "./rituals";
 import { forEachBlock } from "../world/grid";
@@ -103,7 +104,9 @@ function stageSecOf(
   const genome = at ? zone.entity(at.x, at.y, at.z)?.state.growable?.genome : undefined;
   // Rich farmland under it (v0.8, 5.6, call 34).
   const rich = at && richUnder(zone, at) ? draft.balance.richSoil.growth : 1;
-  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring / rich;
+  // A farm district around it (v0.8, 5.8).
+  const farm = at ? 1 + districtBonus(draft, zone, "farm", at) : 1;
+  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring / rich / farm;
 }
 
 /** Whether the block under a crop is rich farmland (v0.8, 5.6). */

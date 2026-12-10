@@ -355,12 +355,39 @@ describe("villager jobs over messages", () => {
       chest: { x: 3, y: 5, z: LAWN + 1 },
     };
     expect(a.send("jobAssign", job)).toBeUndefined();
-    expect(b.got("jobs").slice(-1)[0]?.list).toEqual([{ ...job, waiting: null }]);
+    expect(b.got("jobs").slice(-1)[0]?.list).toEqual([
+      { ...job, waiting: null, level: 1, steps: 0, asks: null },
+    ]);
     await rig.runSaving(1);
     await rig.restart();
     const again = await rig.join("a");
-    expect(again.got("welcome")[0]?.jobs).toEqual([{ ...job, waiting: null }]);
+    expect(again.got("welcome")[0]?.jobs).toEqual([
+      { ...job, waiting: null, level: 1, steps: 0, asks: null },
+    ]);
     expect(again.send("jobAssign", { villager: "villager.fern", kind: null })).toBeUndefined();
     expect(again.got("jobs").slice(-1)[0]?.list).toEqual([]);
+  });
+});
+
+describe("districts over messages (v0.8, 5.8)", () => {
+  test("a banner set sends home's districts to everyone, and the welcome has them", async () => {
+    const world = World.of(
+      [BIG_LAWN, { block: "block.farmland", from: [-2, -2, LAWN], to: [2, 2, LAWN] }],
+      [{ def: "te.district_banner", at: [0, 0, LAWN + 1] }],
+      { hour: 9 },
+    );
+    const rig = await Rig.ofGame(world.state, {
+      a: { at: [1.5, 1.5] },
+      b: { at: [2.5, 1.5] },
+    });
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    expect(a.got("welcome")[0]?.districts).toEqual([]);
+    expect(a.send("banner", { x: 0, y: 0, z: LAWN + 1, kind: "farm" })).toBeUndefined();
+    expect(b.got("districts").slice(-1)[0]?.list).toEqual([
+      { x: 0, y: 0, z: LAWN + 1, kind: "farm", points: 25, level: 2 },
+    ]);
+    const c = await rig.join("a");
+    expect(c.got("welcome")[0]?.districts[0]).toMatchObject({ kind: "farm", level: 2 });
   });
 });

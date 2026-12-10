@@ -117,6 +117,8 @@ export function tileEntityLook(
   if (state.boats) sprite = looks["boat"] ?? sprite;
   // A dungeon piece names its look: a chest opened, a mural stone found (6.9).
   if (state.fixture?.look) sprite = looks[state.fixture.look] ?? sprite;
+  // A district banner shows its kind's colors (v0.8, 5.8).
+  if (state.banner) sprite = looks[state.banner] ?? sprite;
   // A dyed piece wears its dye's look (5.10), when one is drawn.
   if (state.dye) {
     const dyed = mutationLook(sprite, state.dye);

@@ -276,6 +276,8 @@ export type UseAction =
   | { kind: "jobPick"; cell: Cell }
   /** A sign to read and write, a mirror to change our look (v0.4, calls 26 and 27). */
   | { kind: "sign" | "mirror"; cell: Cell }
+  /** A district banner, to pick its kind (v0.8, 5.8). */
+  | { kind: "banner"; cell: Cell }
   /** A duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
   /** A sensor's, gate's or note block's settings (v0.6, 11.1). */
@@ -846,6 +848,14 @@ function useTarget(
           ...at,
           reject: reach(cell),
           prompt: { key: "ui.prompt.draughts" },
+        };
+      }
+      if (def.tags.includes("district_banner")) {
+        return {
+          action: { kind: "banner" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.banner" },
         };
       }
       const home = def.components.find((one) => one.kind === "sign" || one.kind === "mirror");

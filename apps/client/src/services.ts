@@ -269,6 +269,7 @@ gameBus.on("world:station", ({ cell, station }) =>
 gameBus.on("world:board", ({ cell }) => play().open({ kind: "board", cell, tab: "requests" }));
 gameBus.on("world:jobPick", ({ cell }) => play().pickJobCell(cell));
 gameBus.on("world:sign", ({ cell }) => play().open({ kind: "sign", cell }));
+gameBus.on("world:banner", ({ cell }) => play().open({ kind: "banner", cell }));
 gameBus.on("world:duct", ({ cell }) => play().open({ kind: "duct", cell }));
 gameBus.on("world:signal", ({ cell }) => play().open({ kind: "signal", cell }));
 gameBus.on("world:photo", (taken) => play().setPhoto({ taken }));

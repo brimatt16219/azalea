@@ -386,6 +386,8 @@ export interface TileEntityState {
   readonly sign?: { readonly lines: readonly string[]; readonly by: string | null };
   /** The dye a dye-able piece wears, by its look (5.10). */
   readonly dye?: string;
+  /** A district banner's kind (v0.8, 5.8). Missing: no district yet. */
+  readonly banner?: string;
   /** A game of Petal Draughts at a game table (6.13). Never saved. */
   readonly draughts?: DraughtsGame;
   /** Who set it down, for a piece that belongs to one character (a grange display box, 5.14). */

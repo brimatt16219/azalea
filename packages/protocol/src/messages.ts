@@ -8,6 +8,7 @@ import {
   SceneIdSchema,
   CookNeedSchema,
   PrepSchema,
+  DISTRICT_KINDS,
   CookRecipeIdSchema,
   FishIdSchema,
   FluidIdSchema,
@@ -781,7 +782,22 @@ export const VillagerJobSchema = z.strictObject({
   site: CellSchema,
   chest: CellSchema,
   waiting: z.enum(["full", "empty"]).nullable(),
+  /** v0.8 (call 35): the job's level, its steps, and the tool level 4 waits for. */
+  level: z.number().int().min(1).max(5),
+  steps: z.number().int().min(0),
+  asks: ItemIdSchema.nullable(),
 });
+
+/** A district as it stands (v0.8, 5.8): its banner, kind, points and level (0 while not formed). */
+export const DistrictSchema = z.strictObject({
+  x: z.number().int(),
+  y: z.number().int(),
+  z: z.number().int(),
+  kind: z.enum(DISTRICT_KINDS),
+  points: z.number().int().min(0),
+  level: z.number().int().min(0).max(3),
+});
+export type DistrictView = z.infer<typeof DistrictSchema>;
 export type VillagerJob = z.infer<typeof VillagerJobSchema>;
 
 export const ActivitySchema = z.discriminatedUnion("kind", [
@@ -1132,6 +1148,8 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** The dye a piece wears (5.10). */
     dye: dyeLook.optional(),
+    /** A district banner's kind (v0.8, 5.8). */
+    banner: z.enum(DISTRICT_KINDS).optional(),
     /** A game of Petal Draughts at a game table (6.13). */
     draughts: DraughtsSchema.optional(),
     /** The way a belt, a funnel or a splitter faces (v0.5, 6.2). */
@@ -1730,6 +1748,10 @@ export const clientMessages = {
   ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
+  /** Gives a villager the tool their job's level 4 asks for (v0.8, call 35). */
+  jobGive: z.strictObject({ seq, villager: VillagerIdSchema, slot }),
+  /** Sets the kind a district banner plants, or none (v0.8, 5.8). */
+  banner: z.strictObject({ seq, ...CellSchema.shape, kind: z.enum(DISTRICT_KINDS).nullable() }),
   /** Names a recipe mastered at three stars; an empty name clears it (v0.8, 5.6). */
   signature: z.strictObject({
     seq,
@@ -1887,6 +1909,8 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   eddy: "action",
   petAdopt: "action",
   signature: "action",
+  jobGive: "action",
+  banner: "action",
   calling: "action",
   enchant: "action",
   socket: "action",
@@ -2248,6 +2272,8 @@ export const serverMessages = {
     research: ResearchSchema,
     /** The character's cooking mastery (v0.8, 5.6). */
     mastery: MasterySchema,
+    /** Home's districts (v0.8, 5.8). */
+    districts: z.array(DistrictSchema).max(64),
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
     /** The villagers' jobs (6.7). */
@@ -2586,6 +2612,8 @@ export const serverMessages = {
   research: ResearchSchema,
   /** Our cooking mastery, to us alone, when a star comes or a name changes (v0.8, 5.6). */
   mastery: MasterySchema,
+  /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
+  districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
   researchPuzzle: z.strictObject({
     entry: ResearchIdSchema,
