@@ -323,14 +323,18 @@ function ServiceControls({ def }: { def: ServiceDef }) {
       );
     }
     case "weapon":
-    case "head": {
-      const found = workables(ask === "weapon" ? "temper" : "rework", weapons, inventory, def);
+    case "head":
+    case "gemmed": {
+      const kind = ask === "weapon" ? "temper" : ask === "head" ? "rework" : "unset";
+      const found = workables(kind, weapons, inventory, def);
       if (found.length === 0) {
-        return (
-          <p className="mt-1 text-sm text-ink-2">
-            {t(ask === "weapon" ? "ui.services.noWeapons" : "ui.services.noHeads")}
-          </p>
-        );
+        const none =
+          ask === "weapon"
+            ? "ui.services.noWeapons"
+            : ask === "head"
+              ? "ui.services.noHeads"
+              : "ui.services.noGems";
+        return <p className="mt-1 text-sm text-ink-2">{t(none)}</p>;
       }
       return (
         <div className={row}>

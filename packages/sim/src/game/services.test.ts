@@ -473,3 +473,35 @@ describe("Greta (v0.5, 5.1, D-194)", () => {
     expect(serve(world, "service.greta.temper", { slot: 0 })).toBe("not_allowed");
   });
 });
+
+describe("Odette's unset and gear kept by her services (v0.7, 5.11, acceptance 325)", () => {
+  test("325: unset gives every gem back for her Pels, and tempering keeps a weapon's gear", () => {
+    const set: ItemStack = {
+      item: "item.twig_blade",
+      count: 1,
+      inst: {
+        weapon: { stars: 0, temper: 0 },
+        gear: {
+          rarity: "rare",
+          sockets: ["item.ruby"],
+          enchants: [{ id: "enchant.mighty", level: 1 }],
+        },
+      },
+    };
+    const world = townWith([ODETTE], 3, [set]);
+    expect(serve(world, "service.odette.unset", { slot: 0 })).toBeUndefined();
+    expect(world.has("ada", "item.ruby")).toBe(1);
+    expect(world.player("ada").inventory[0]?.inst?.gear?.sockets).toEqual([null]);
+    expect(world.player("ada").pels).toBe(5000 - balance.rarity.unsetPels);
+    // Nothing left to take out: refused, and nothing is paid.
+    expect(serve(world, "service.odette.unset", { slot: 0 })).toBe("missing_items");
+    expect(world.player("ada").pels).toBe(5000 - balance.rarity.unsetPels);
+    const [ingot, count] = balance.temper.ingots[0] ?? [];
+    if (!ingot || !count) throw new Error("no first level");
+    world.patch("ada", { inventory: [set, ...stacks(ingot, count)] });
+    expect(serve(world, "service.odette.temper", { slot: 0 })).toBeUndefined();
+    expect(world.player("ada").inventory[0]?.inst?.gear?.enchants).toEqual([
+      { id: "enchant.mighty", level: 1 },
+    ]);
+  });
+});

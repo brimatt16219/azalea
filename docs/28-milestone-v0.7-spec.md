@@ -306,7 +306,7 @@ A weapon or an accessory given by a loot roll (a chest, a champion, a boss, a cr
 | Light step | `stepUp` +0.25 |
 | Chiming | The weapon chimes a note when it fires (a look and a sound) |
 
-**Gems** (each one stat): ruby (`attackPower` +4 percent), sapphire (`attackCooldown` -4 percent), amethyst (`regen` 0.3 in a fight zone), emerald (`luck` +1), topaz (`light` +1), opal (`moveSpeed` +3 percent). From geode blocks, sieving gravel with an iron or skysilver mesh (0.5 or 1 percent), and dungeon chests on Wisteria Reach. `socket` sets a gem from the bag into a free socket. Odette's service **unset** (20 Pels) gives a gem back.
+**Gems** (each one stat): ruby (`attackPower` +4 percent), sapphire (`attackCooldown` -4 percent), amethyst (`regen` 0.3 in a fight zone), emerald (`luck` +1), topaz (`light` +1), opal (`moveSpeed` +3 percent). From geode blocks, sieving gravel with an iron or skysilver mesh (0.5 or 1 percent), and dungeon chests on Wisteria Reach. `socket` sets a gem from the bag into a free socket. Odette's service **unset** (20 Pels) gives every gem of a piece back (D-260). A rarity is rolled from a seed of the loot's source and the character, never the world's dice, and a common roll is kept on the stack so nothing rolls twice.
 
 ### 5.12 Weapons made with magic
 
@@ -698,3 +698,4 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.flower_crown@<material>` for wool, copper, iron, skysilver, bloomsteel and thaumium | the six hats (row 9a) | one cap drawing, recolored per material by ramp swap (5.8) |
 | `item.moth_silk_wrap@<material>` for the six materials | the six coats (row 9a) | one coat drawing, recolored per material by ramp swap |
 | `item.cloud_boots@<material>` for the six materials (thaumium's is the travel boots) | the six pairs of boots (row 9a) | one boots drawing, recolored per material; the travel boots with a little wing at the heel |
+| `item.ember_crystal@<gem>` for ruby, sapphire, amethyst, emerald, topaz and opal | the six gems (row 9b) | one faceted gem drawing with a glint in the top tone, recolored per gem by ramp swap |

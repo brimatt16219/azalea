@@ -1833,6 +1833,12 @@ export class WorldHost {
           });
           break;
         }
+        case "socketed":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "socketed",
+            payload: { item: event.item, gem: event.gem },
+          });
+          break;
         case "rituals": {
           const { x, y, z, list } = event;
           this.send(this.sessionOf.get(event.profileId), {
@@ -2972,6 +2978,11 @@ export class WorldHost {
       case "enchant": {
         const { seq, ...rest } = message.payload;
         act({ type: "enchant", profileId, ...rest }, seq);
+        return;
+      }
+      case "socket": {
+        const { seq, slot, at } = message.payload;
+        act({ type: "socket", profileId, slot, at }, seq);
         return;
       }
       case "research": {

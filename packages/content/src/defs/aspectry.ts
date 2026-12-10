@@ -164,6 +164,8 @@ export const aspectsByTag: AspectTable = {
   rune: give(["order", 1], ["dream", 1], ["light", 1]),
   dye: give(["change", 1], ["light", 1]),
   relic: give(["order", 1], ["dream", 2]),
+  // v0.7 (5.11): a gem is stone that holds light.
+  gem: give(["stone", 1], ["light", 2], ["order", 1]),
   trophy: give(["dream", 2], ["life", 1]),
   keepsake: give(["dream", 2]),
   map: give(["dream", 1], ["air", 1]),

@@ -43,7 +43,9 @@ export type ServiceAsk =
   /** An entry of the Field Journal not yet known (Quill's hint, v0.7, 5.1). */
   | "entry"
   /** Two aspects, one to give points of and one to get (Quill's trade, v0.7, 5.1). */
-  | "trade";
+  | "trade"
+  /** Gear with a gem in a socket (Odette's unset, v0.7, 5.11). */
+  | "gemmed";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -69,6 +71,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   sailing_song: "ask",
   read_brew: "base",
   press: "flower",
+  unset: "gemmed",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */
@@ -162,7 +165,7 @@ function weaponOf(stack: ItemStack): { stars: number; temper: number } | undefin
  * service takes: Greta's skysilver, D-194) or rework (below three stars).
  */
 export function workables(
-  kind: "temper" | "rework",
+  kind: "temper" | "rework" | "unset",
   weapons: readonly (ItemStack | null)[],
   inventory: readonly (ItemStack | null)[],
   def?: ServiceDef,
@@ -175,6 +178,12 @@ export function workables(
   const look = (stack: ItemStack | null, at: HeldAt) => {
     if (!stack) return;
     const weapon = weaponOf(stack);
+    if (kind === "unset") {
+      const inst = stack.inst;
+      const sockets = inst && "gear" in inst ? (inst.gear?.sockets ?? []) : [];
+      if (sockets.some((gem) => gem !== null)) found.push({ at, stack });
+      return;
+    }
     if (kind === "temper") {
       const tags = lookups.item(stack.item)?.tags ?? [];
       if (own?.only && !tags.includes(own.only)) return;

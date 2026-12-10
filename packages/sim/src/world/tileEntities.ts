@@ -39,6 +39,11 @@ export interface HeldEnchant {
 /** What gear carries of its own (v0.7, 5.7 and 5.11). */
 export interface GearInstance {
   readonly enchants?: readonly HeldEnchant[];
+  /** Found gear's rarity, quirks and sockets (5.11, D-239). Absent: never rolled (made or bought). */
+  readonly rarity?: "common" | "fine" | "rare" | "wondrous";
+  readonly quirks?: readonly string[];
+  /** A gem id in each socket, or null where it is free. */
+  readonly sockets?: readonly (string | null)[];
 }
 
 /** A weapon's own numbers (v0.4, 5.11): stars from the hammer and Odette's tempering. */

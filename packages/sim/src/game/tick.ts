@@ -38,6 +38,7 @@ import { ductStep, extractStep, transitContents } from "./logistics";
 import { pumpStep } from "./fluids";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
+import { quirkMagnet } from "./gear";
 import { addXp, breakSpeedOf, chanceOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
@@ -614,9 +615,11 @@ function drops(draft: Draft, zone: ZoneDraft): void {
       if (Math.abs(player.body.h - drop.h) > heightWindow) continue;
       const distance = Math.hypot(player.body.x - drop.x, player.body.y - drop.y);
       // A magnet card in the backpack pulls from farther (v0.6, call 45).
-      const radius = backpackHas(draft, player, "magnet")
+      const carded = backpackHas(draft, player, "magnet")
         ? Math.max(rules.magnetRadius, draft.balance.cards.magnetTiles)
         : rules.magnetRadius;
+      // A Hoarder quirk on worn gear pulls from farther too (v0.7, 5.11).
+      const radius = Math.max(carded, quirkMagnet(draft, player));
       if (distance > radius || distance >= nearestDistance) continue;
       if (!hasRoomFor(player.inventory, drop.stack, draft.lookups.item)) continue;
       nearest = player;

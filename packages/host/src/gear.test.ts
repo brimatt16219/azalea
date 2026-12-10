@@ -97,4 +97,34 @@ describe("the lectern and armor by message (D-259)", () => {
     const back = await rig.join("a");
     expect(back.got("welcome").at(-1)?.character.armor).toEqual([one("item.iron_hat"), null, null]);
   });
+
+  test("325: a gem set by message is synced and kept", async () => {
+    const rig = await studyRig();
+    const a = await rig.join("a");
+    const sword = {
+      item: "item.twig_blade",
+      count: 1,
+      inst: { gear: { rarity: "rare" as const, sockets: [null] } },
+    };
+    rig.patchGame((game) => {
+      const player = game.players.get("a");
+      if (!player) return game;
+      const players = new Map(game.players);
+      players.set("a", {
+        ...player,
+        weapons: [sword, null, null],
+        inventory: [one("item.ruby"), ...player.inventory.slice(1)],
+      });
+      return { ...game, players };
+    });
+    expect(a.send("socket", { slot: 0, at: { c: "weapon", slot: 0 } })).toBeUndefined();
+    rig.run(1);
+    expect(a.got("socketed").at(-1)).toEqual({ item: "item.twig_blade", gem: "item.ruby" });
+    expect(a.send("socket", { slot: 0, at: { c: "weapon", slot: 0 } })).toBe("wrong_target");
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("welcome").at(-1)?.character.weapons[0]?.inst).toEqual({
+      gear: { rarity: "rare", sockets: ["item.ruby"] },
+    });
+  });
 });

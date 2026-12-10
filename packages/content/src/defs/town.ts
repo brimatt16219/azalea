@@ -517,6 +517,8 @@ export const services = [
     },
   },
   service("odette", "rework", 6, 150, 3),
+  // v0.7 (5.11, D-239): gems come back out at Odette's anvil, never broken.
+  service("odette", "unset", 3, balance.rarity.unsetPels, 5),
   service("hazel", "recipe_of_day", 3, 100),
   service("coral", "fish_of_day", 3, 0),
   // Posy dyes an outfit or a piece with a dye of her own (D-135).

@@ -49,6 +49,7 @@ type Roll = {
   requires?: { flag: string } | { region: string };
 };
 /** A loot roll: `chance` of between `min` and `max` of an item. */
+const GEM_KEYS = ["ruby", "sapphire", "amethyst", "emerald", "topaz", "opal"] as const;
 const roll = (item: string, chance: number, min = 1, max = min): Roll => ({
   item: `item.${item}`,
   min,
@@ -454,6 +455,8 @@ export const recipes = [
     oreRoll("copper", 0.22),
     oreRoll("tin", 0.11),
     oreRoll("iron", 0.1),
+    // Gems (v0.7, 5.11), one chance shared by the six.
+    ...GEM_KEYS.map((gem) => roll(gem, balance.sieve.gemIron / GEM_KEYS.length)),
   ]),
   sieving("recipe.sieve_sand_iron", "item.sand", "item.iron_mesh", [
     roll("pebble", 0.3),
@@ -493,6 +496,7 @@ export const recipes = [
     oreRoll("copper", 0.27),
     oreRoll("tin", 0.14),
     oreRoll("iron", 0.12),
+    ...GEM_KEYS.map((gem) => roll(gem, balance.sieve.gemSkysilver / GEM_KEYS.length)),
   ]),
   sieving("recipe.sieve_sand_skysilver", "item.sand", "item.skysilver_mesh", [
     roll("pebble", 0.3),

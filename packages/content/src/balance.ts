@@ -145,6 +145,9 @@ export const balance = {
     sparkDust: 0.05,
     /** Salt in sand through an iron mesh (v0.6, 5.3); half again through skysilver. */
     salt: 0.08,
+    /** A gem from gravel through an iron or a skysilver mesh (v0.7, 5.11), shared by the six. */
+    gemIron: 0.005,
+    gemSkysilver: 0.01,
   },
   // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
   furnace: {
@@ -980,6 +983,8 @@ export const balance = {
       mushroom: 30,
       /** A relic of an island's set, whatever the island (5.6). */
       relic: 250,
+      /** A gem (v0.7, 5.11). */
+      gem: 120,
       /** A glass keepsake Tansy blew from a flower (D-189). */
       keepsake: 90,
       flower: { common: 20, uncommon: 40 },
@@ -1695,6 +1700,14 @@ export const balance = {
     xpPerLevel: 25,
   },
   /** Armor (v0.7, 5.8, D-240). */
+  /** Found gear (v0.7, 5.11, D-239): rarity weights, what each step gives, and Odette's unset. */
+  rarity: {
+    /** Common, fine, rare, wondrous, out of 100; a point of luck moves one from common to wondrous. */
+    weights: [55, 30, 12, 3],
+    quirks: [0, 1, 1, 2],
+    sockets: [0, 0, 1, 2],
+    unsetPels: 20,
+  },
   armor: {
     slots: 3,
     /** Skysilver: `moveSpeed` this share more a piece. */

@@ -9,6 +9,7 @@ import type {
   PetDef,
   CallingDef,
   EnchantDef,
+  QuirkDef,
   FishDef,
   LicenseDef,
   ServiceDef,
@@ -75,6 +76,7 @@ export interface GameContent {
   readonly callings?: readonly CallingDef[];
   /** Enchants (v0.7, 5.7). */
   readonly enchants?: readonly EnchantDef[];
+  readonly quirks?: readonly QuirkDef[];
   readonly festivals?: readonly FestivalDef[];
   readonly caravans?: readonly CaravanDef[];
   readonly regions?: readonly SkyRegionDef[];
@@ -147,6 +149,9 @@ export interface GameLookups extends ZoneLookups {
   /** The enchants (v0.7, 5.7), in the order they are defined. */
   readonly enchants: readonly EnchantDef[];
   enchant(id: string): EnchantDef | undefined;
+  /** The quirks of found gear (v0.7, 5.11). */
+  readonly quirks: readonly QuirkDef[];
+  quirk(id: string): QuirkDef | undefined;
   /** Festivals and the sky caravan (5.4, 5.14). */
   readonly festivals: readonly FestivalDef[];
   readonly caravans: readonly CaravanDef[];
@@ -310,6 +315,8 @@ export function gameLookups(content: GameContent): GameLookups {
     calling: (id) => (content.callings ?? []).find((def) => def.id === id),
     enchants: content.enchants ?? [],
     enchant: (id) => (content.enchants ?? []).find((def) => def.id === id),
+    quirks: content.quirks ?? [],
+    quirk: (id) => (content.quirks ?? []).find((def) => def.id === id),
     festivals: content.festivals ?? [],
     caravans: content.caravans ?? [],
     regions: content.regions ?? [],

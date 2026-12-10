@@ -1818,6 +1818,13 @@ export type GameAction =
       readonly profileId: string;
       readonly offer?: number | undefined;
     } & Cell)
+  /** Sets a gem from the bag into a free socket of gear worn or carried (v0.7, 6.7). */
+  | {
+      readonly type: "socket";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly at: EquipSlot;
+    }
   /** Takes up a calling at a Calling Stone (v0.7, 6.1). */
   | ({ readonly type: "calling"; readonly profileId: string; readonly calling: string } & Cell)
   /** Uses the active calling's capstone, with a cell for those that act on one (v0.7, 6.1). */
@@ -1973,7 +1980,8 @@ export type GameReject =
   /** A research layout that does not join every end (v0.7, 6.5). */
   | "wrong"
   /** An item that already holds three enchants (v0.7, 6.7). */
-  | "enchant_full";
+  | "enchant_full"
+  | "no_socket";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2510,6 +2518,13 @@ export type GameEvent =
       readonly item: string;
       readonly enchant: string;
       readonly level: number;
+    }
+  /** A gem set into a socket (v0.7, 5.11), to whoever set it. */
+  | {
+      readonly type: "socketed";
+      readonly profileId: string;
+      readonly item: string;
+      readonly gem: string;
     }
   /** A character's research changed (v0.7, 5.6): sent to them alone. */
   | { readonly type: "research"; readonly profileId: string }

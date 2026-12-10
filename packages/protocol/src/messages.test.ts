@@ -111,6 +111,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
   calling: { seq: 19, ...cell, calling: "calling.mason" },
   enchant: { seq: 19, ...cell, offer: 0 },
+  socket: { seq: 19, slot: 2, at: { c: "weapon", slot: 0 } },
   research: {
     seq: 20,
     ...cell,
@@ -135,9 +136,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 86 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 87 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(86);
+    expect(types).toHaveLength(87);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -750,6 +751,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     ],
   },
   enchanted: { item: "item.twig_blade", enchant: "enchant.mighty", level: 1 },
+  socketed: { item: "item.twig_blade", gem: "item.ruby" },
   rituals: {
     x: 6,
     y: 4,
@@ -1079,8 +1081,9 @@ describe("refusal reasons (7.4)", () => {
       "no_points",
       "wrong",
       "enchant_full",
+      "no_socket",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(92);
+    expect(RejectReasonSchema.options).toHaveLength(93);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1117,8 +1120,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 97", () => {
-  expect(PROTOCOL_VERSION).toBe(97);
+test("the protocol is at version 98", () => {
+  expect(PROTOCOL_VERSION).toBe(98);
 });
 
 describe("bindings (12)", () => {

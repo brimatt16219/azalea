@@ -8,13 +8,14 @@ import {
   type Offer,
   type Shelves,
 } from "@azalea/content";
-import type { HeldEnchant, ItemInstance, ItemStack } from "../world/tileEntities";
+import type { GearInstance, HeldEnchant, ItemInstance, ItemStack } from "../world/tileEntities";
+import { createRng, hashText } from "../rng";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
-import { countWhere, takeWhere } from "./inventory";
+import { countWhere, takeFromSlot, takeWhere } from "./inventory";
 import { drawNectar, nectarHeld } from "./nectar";
 import { poolsOf } from "./rituals";
 import { addXp, reaches, statOf } from "./skills";
-import type { Cell, GameReject, Player } from "./state";
+import type { Cell, EquipSlot, GameReject, Player } from "./state";
 
 /**
  * Gear (docs/28-milestone-v0.7-spec.md, 5.7, 5.8 and 6.7, D-238, D-240,
@@ -37,8 +38,13 @@ export function enchantsOf(stack: ItemStack | null | undefined): readonly HeldEn
 
 /** A stack with its enchants replaced, keeping everything else it carries. */
 export function withEnchants(stack: ItemStack, enchants: readonly HeldEnchant[]): ItemStack {
+  return withGear(stack, { enchants });
+}
+
+/** A stack with some of what its gear carries replaced, keeping the rest. */
+export function withGear(stack: ItemStack, change: Partial<GearInstance>): ItemStack {
   const inst = stack.inst;
-  const gear = { ...(inst?.gear ?? {}), enchants };
+  const gear = { ...(inst?.gear ?? {}), ...change };
   const next: ItemInstance = inst ? { ...inst, gear } : { gear };
   return { ...stack, inst: next };
 }
@@ -64,10 +70,138 @@ export function gearEffects(draft: Draft, player: Player): Effect[] {
   }
   const worn = [...player.weapons, ...player.accessories, ...(player.armor ?? [])];
   const inHand = player.inventory[player.selected];
+  const home = player.zoneId === HOME_ZONE;
   for (const stack of [...worn, inHand]) {
-    for (const held of enchantsOf(stack)) effects.push(...enchantEffects(draft, held));
+    const gear = stack?.inst?.gear;
+    if (!gear) continue;
+    for (const held of gear.enchants ?? []) effects.push(...enchantEffects(draft, held));
+    // Quirks and gems (5.11): a homebody's quirk counts only at home.
+    for (const id of gear.quirks ?? []) {
+      const quirk = draft.lookups.quirk(id);
+      if (quirk && (!quirk.home || home)) effects.push(...(quirk.effects ?? []));
+    }
+    for (const gem of gear.sockets ?? []) {
+      if (gem) effects.push(...(draft.lookups.item(gem)?.gem?.effects ?? []));
+    }
   }
   return effects;
+}
+
+/** How far drops fly to a character from their quirks (Hoarder, 5.11), 0 for none. */
+export function quirkMagnet(draft: Draft, player: Player): number {
+  let most = 0;
+  for (const stack of [...player.weapons, ...player.accessories]) {
+    for (const id of stack?.inst?.gear?.quirks ?? []) {
+      most = Math.max(most, draft.lookups.quirk(id)?.magnet ?? 0);
+    }
+  }
+  return most;
+}
+
+/**
+ * Found gear (5.11, D-239): a weapon or an accessory a loot roll gives rolls
+ * its rarity, quirks and sockets from its own seed, so a chest gives a
+ * character the same every time and no other roll moves. Each point of luck
+ * moves one from common to wondrous. Anything else, and anything already
+ * rolled, is left as it is.
+ */
+export function foundGear(
+  draft: Draft,
+  player: Player | undefined,
+  stacks: readonly ItemStack[],
+  seed: string,
+): ItemStack[] {
+  const rules = draft.balance.rarity;
+  const luck = player ? Math.max(0, Math.round(statOf(draft, player, ["luck"]).add)) : 0;
+  return stacks.map((stack, index) => {
+    const def = draft.lookups.item(stack.item);
+    const kind = def?.weapon ? "weapon" : def?.accessory ? "accessory" : undefined;
+    if (!kind || stack.inst?.gear?.rarity) return stack;
+    const random = createRng(hashText(`${seed}:rarity:${index}:${stack.item}`));
+    const shift = Math.min(luck, rules.weights[0] ?? 0);
+    const weights = rules.weights.map((weight, at) =>
+      at === 0 ? weight - shift : at === rules.weights.length - 1 ? weight + shift : weight,
+    );
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = random.next() * total;
+    let step = 0;
+    for (; step < weights.length - 1; step++) {
+      roll -= weights[step] ?? 0;
+      if (roll < 0) break;
+    }
+    const pool = draft.lookups.quirks.filter((quirk) => quirk.fits.includes(kind));
+    const quirks: string[] = [];
+    for (let n = 0; n < (rules.quirks[step] ?? 0) && pool.length > 0; n++) {
+      const [picked] = pool.splice(Math.floor(random.next() * pool.length), 1);
+      if (picked) quirks.push(picked.id);
+    }
+    const sockets = Array.from({ length: rules.sockets[step] ?? 0 }, () => null);
+    const rarity = (["common", "fine", "rare", "wondrous"] as const)[step];
+    return withGear(stack, {
+      ...(rarity ? { rarity } : {}),
+      ...(quirks.length > 0 ? { quirks } : {}),
+      ...(sockets.length > 0 ? { sockets } : {}),
+    });
+  });
+}
+
+/**
+ * `socket` (6.7): a gem from the bag into the first free socket of a piece of
+ * gear the character wears or carries. Refused `no_socket` with none free.
+ */
+export function setGem(draft: Draft, player: Player, gemSlot: number, at: EquipSlot): Outcome {
+  const gem = player.inventory[gemSlot];
+  if (!gem || !draft.lookups.item(gem.item)?.gem) return "wrong_target";
+  const list = slotList(player, at.c);
+  const stack = list?.[at.slot];
+  if (!list || !stack || (at.c === "inv" && at.slot === gemSlot)) return "wrong_target";
+  const sockets = stack.inst?.gear?.sockets ?? [];
+  const free = sockets.indexOf(null);
+  if (free < 0) return "no_socket";
+  const next = withGear(stack, { sockets: sockets.map((one, i) => (i === free ? gem.item : one)) });
+  const taken = takeFromSlot(player.inventory, gemSlot, 1);
+  if (!taken) return "missing_items";
+  let after: Player = { ...player, inventory: taken.slots };
+  after = withListSlot(after, at.c, at.slot, next);
+  draft.setPlayer(after);
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.out.push({
+    type: "socketed",
+    profileId: player.profileId,
+    item: stack.item,
+    gem: gem.item,
+  });
+  return undefined;
+}
+
+/** Odette's unset (5.11): every gem out of a piece of gear, back to the bag. */
+export function unsetGems(stack: ItemStack): { stack: ItemStack; gems: ItemStack[] } | undefined {
+  const sockets = stack.inst?.gear?.sockets ?? [];
+  const gems = sockets.filter((one): one is string => one !== null);
+  if (gems.length === 0) return undefined;
+  return {
+    stack: withGear(stack, { sockets: sockets.map(() => null) }),
+    gems: gems.map((item) => ({ item, count: 1 })),
+  };
+}
+
+type ListName = EquipSlot["c"];
+
+function slotList(player: Player, c: ListName): readonly (ItemStack | null)[] | undefined {
+  if (c === "inv") return player.inventory;
+  if (c === "weapon") return player.weapons;
+  if (c === "accessory") return player.accessories;
+  if (c === "armor") return player.armor;
+  return undefined;
+}
+
+function withListSlot(player: Player, c: ListName, slot: number, stack: ItemStack): Player {
+  const put = (list: readonly (ItemStack | null)[]) =>
+    list.map((one, i) => (i === slot ? stack : one));
+  if (c === "inv") return { ...player, inventory: put(player.inventory) };
+  if (c === "weapon") return { ...player, weapons: put(player.weapons) };
+  if (c === "accessory") return { ...player, accessories: put(player.accessories) };
+  return { ...player, armor: put(player.armor) };
 }
 
 /** The lectern standing in a cell. */

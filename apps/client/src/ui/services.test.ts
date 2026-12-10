@@ -14,9 +14,9 @@ import {
 const at = { x: 0, y: 0, z: 8, rotation: 0, mul: 1, given: {}, full: false };
 
 describe("the services in the dialogue (5.17)", () => {
-  test("Odette offers tempering, then reworking, fewest hearts first", () => {
+  test("Odette offers tempering, unsetting gems, then reworking, fewest hearts first", () => {
     const kinds = servicesOf("villager.odette").map((def) => def.kind);
-    expect(kinds).toEqual(["temper", "rework"]);
+    expect(kinds).toEqual(["temper", "unset", "rework"]);
     expect(servicesOf("villager.nobody")).toEqual([]);
   });
 

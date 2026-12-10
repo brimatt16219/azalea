@@ -45,7 +45,7 @@ import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { brewing, cauldronAt, stir } from "./brewing";
 import { askRituals, beginRitual, tellRituals } from "./rituals";
-import { ARMOR_SLOTS, enchant, tellLectern } from "./gear";
+import { ARMOR_SLOTS, enchant, setGem, tellLectern } from "./gear";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -1627,6 +1627,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "enchant":
       if (!isCell(action)) return "wrong_target";
       return enchant(draft, player, zone, action, action.offer);
+    case "socket":
+      return setGem(draft, player, action.slot, action.at);
     case "capstone":
       return useCapstone(draft, player, action);
     case "research":

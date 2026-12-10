@@ -1,3 +1,4 @@
+import { foundGear } from "./gear";
 import type {
   AttackDef,
   CreatureAttackDef,
@@ -1947,13 +1948,16 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
     for (const player of near) {
       addXp(draft, player.profileId, def.xp);
       creaturePels(draft, player.profileId, pels, def.behavior !== "boss");
-      for (const stack of zone.roll(def.drops, creature.def)) {
+      // Found gear rolls its rarity per character (5.11, D-239).
+      const seed = `${zone.id}:${creature.id}:${player.profileId}:${draft.tick}`;
+      for (const stack of foundGear(draft, player, zone.roll(def.drops, creature.def), seed)) {
         zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
       }
       // A champion's rare drop comes once to each character (5.6, D-176).
       if (def.champion && !draft.counters[`champion:${creature.def}:${player.profileId}`]) {
         draft.count("champion", `${creature.def}:${player.profileId}`);
-        for (const stack of def.champion.gives) {
+        const seed = `${zone.id}:champion:${creature.def}:${player.profileId}`;
+        for (const stack of foundGear(draft, player, def.champion.gives, seed)) {
           zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
         }
         draft.out.push({
