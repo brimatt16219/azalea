@@ -27,6 +27,8 @@ export type ItemInstance = (
   | { readonly gear: GearInstance }
   /** A machine the Engineer's wrench picked up whole (v0.7, 5.1, D-262). */
   | { readonly machine: MachineInstance }
+  /** An enchanted page: the enchant Wick lifted off a piece (v0.7, 5.7, D-267). */
+  | { readonly page: HeldEnchant }
   /** The Phial Sling, loaded with an aspect (v0.7, 5.10). */
   | { readonly loaded: string }
 ) & {

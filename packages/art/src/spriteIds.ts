@@ -1626,6 +1626,7 @@ export const SPRITES = {
   "item.chart@herbarium": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.chart@note": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.chart@notebook": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
+  "item.chart@page": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.chart@schematic": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.chart@treasure": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },
   "item.cherry": { atlas: "atlas", size: [16, 16], anchor: [8, 8], frames: 1, frameMs: 0 },

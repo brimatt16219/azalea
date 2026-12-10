@@ -2,6 +2,8 @@ import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { BIG_LAWN, house, stacks, World, type House } from "../testing/game";
 import { fishOfDay, seedsInSeason } from "./services";
+import { enchantsOf, withEnchants } from "./gear";
+import { statOf } from "./skills";
 import { Draft } from "./draft";
 import type { ItemStack } from "../world/tileEntities";
 import type { GameEvent, Villager } from "./state";
@@ -503,5 +505,52 @@ describe("Odette's unset and gear kept by her services (v0.7, 5.11, acceptance 3
     expect(world.player("ada").inventory[0]?.inst?.gear?.enchants).toEqual([
       { id: "enchant.mighty", level: 1 },
     ]);
+  });
+});
+
+describe("Wick's services (v0.7, 5.1, D-267, acceptance 322)", () => {
+  const WICK = "villager.wick";
+  const mighty = { id: "enchant.mighty", level: 2 };
+  const keen = { id: "enchant.keen", level: 1 };
+
+  test("322: Wick lifts one enchant of a piece onto a page, for 80 Pels, once a day", () => {
+    const world = townWith([WICK], 4, [withEnchants(blade(), [mighty, keen])]);
+    expect(serve(world, "service.wick.lift_enchant", { slot: 0 })).toBe("wrong_target");
+    expect(serve(world, "service.wick.lift_enchant", { slot: 0, enchant: "enchant.quick" })).toBe(
+      "missing_items",
+    );
+    expect(world.player("ada").pels).toBe(5000);
+    expect(
+      serve(world, "service.wick.lift_enchant", { slot: 0, enchant: "enchant.mighty" }),
+    ).toBeUndefined();
+    expect(enchantsOf(world.player("ada").inventory[0])).toEqual([keen]);
+    const page = world.player("ada").inventory.find((one) => one?.item === "item.enchanted_page");
+    expect(page?.inst).toEqual({ page: mighty });
+    expect(world.player("ada").pels).toBe(5000 - 80);
+    // A page held counts for nothing: it is not gear.
+    const slot = world.player("ada").inventory.indexOf(page ?? null);
+    world.patch("ada", { selected: slot });
+    const draft = new Draft(world.state, world.ctx, world.state.tick);
+    expect(statOf(draft, world.player("ada"), ["attackPower"]).add).toBe(0);
+    expect(serve(world, "service.wick.lift_enchant", { slot: 0, enchant: "enchant.keen" })).toBe(
+      "sold_out",
+    );
+  });
+
+  test("Wick binds a Shared Note of an entry we know, with no paper or ink, for 40 Pels", () => {
+    const world = townWith([WICK], 3);
+    expect(serve(world, "service.wick.copy_note", { entry: "research.first_steps" })).toBe(
+      "locked",
+    );
+    world.patch("ada", {
+      research: { points: {}, known: ["research.first_steps"], scanned: [] },
+    });
+    expect(
+      serve(world, "service.wick.copy_note", { entry: "research.first_steps" }),
+    ).toBeUndefined();
+    const note = world.player("ada").inventory.find((one) => one?.item === "item.shared_note");
+    expect(note?.inst).toEqual({ note: "research.first_steps" });
+    expect(world.player("ada").pels).toBe(5000 - 40);
+    expect(serve(world, "service.wick.lift_enchant", { slot: 0, enchant: "x" })).toBe("few_hearts");
   });
 });

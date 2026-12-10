@@ -192,19 +192,32 @@ function noteItem(draft: Draft): string | undefined {
   return draft.lookups.items.find((item) => item.use?.kind === "note")?.id;
 }
 
-/** Copies a known entry into a Shared Note for its paper and ink (6.5). */
-function copyNote(draft: Draft, player: Player, entry: ResearchDef): Outcome {
+/**
+ * Copies a known entry into a Shared Note for its paper and ink (6.5), or,
+ * `bound` by Wick for Pels (5.1, D-267), for nothing from the bag.
+ */
+function copyNote(draft: Draft, player: Player, entry: ResearchDef, bound = false): Outcome {
   const item = noteItem(draft);
   if (!item) return "not_allowed";
-  const { paper, ink } = draft.balance.research.note;
-  const afterPaper = takeWhere(player.inventory, (id) => id === "item.paper", paper);
-  const afterInk = afterPaper && takeWhere(afterPaper, (id) => id === "item.ink", ink);
-  if (!afterInk) return "missing_items";
-  draft.setPlayer({ ...player, inventory: afterInk });
-  draft.out.push({ type: "inventory", profileId: player.profileId });
+  if (!bound) {
+    const { paper, ink } = draft.balance.research.note;
+    const afterPaper = takeWhere(player.inventory, (id) => id === "item.paper", paper);
+    const afterInk = afterPaper && takeWhere(afterPaper, (id) => id === "item.ink", ink);
+    if (!afterInk) return "missing_items";
+    draft.setPlayer({ ...player, inventory: afterInk });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+  }
   draft.give(player.profileId, [{ item, count: 1, inst: { note: entry.id } }]);
   draft.count("notes_copied", entry.id);
   return undefined;
+}
+
+/** Wick binds a Shared Note of an entry the character knows (5.1, D-267). */
+export function bindNote(draft: Draft, player: Player, entryId: string | undefined): Outcome {
+  const entry = entryId ? draft.lookups.research(entryId) : undefined;
+  if (!entry) return "wrong_target";
+  if (!(player.research?.known ?? []).includes(entry.id)) return "locked";
+  return copyNote(draft, player, entry, true);
 }
 
 /**

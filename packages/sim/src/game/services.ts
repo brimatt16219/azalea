@@ -1,9 +1,9 @@
-import { researchHint, tradePoints } from "./research";
+import { bindNote, researchHint, tradePoints } from "./research";
 import { fillForecast } from "./days";
 import { pressByHand, readBrew } from "./brewing";
 import { HOME_ZONE, type ServiceDef } from "@azalea/content";
 import type { GearInstance, ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
-import { unsetGems } from "./gear";
+import { liftEnchant, unsetGems } from "./gear";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { credit, sells, unitPrice } from "./economy";
 import { inSeason } from "./fields";
@@ -171,6 +171,10 @@ function runService(
       return rework(draft, player, use);
     case "unset":
       return unset(draft, player, use);
+    case "copy_note":
+      return bindNote(draft, player, use.entry);
+    case "lift_enchant":
+      return lift(draft, player, use);
     case "recipe_of_day": {
       const dish = dishOfDay(draft, player);
       if (!dish) return "wrong_target";
@@ -463,6 +467,20 @@ function unset(draft: Draft, player: Player, use: ServiceUse): Outcome {
   if (!out) return "missing_items";
   draft.setPlayer(put(out.stack));
   draft.give(player.profileId, out.gems);
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
+/** Wick lifts an enchant of a piece brought onto a page (5.1, D-267). */
+function lift(draft: Draft, player: Player, use: ServiceUse): Outcome {
+  const found = heldThing(player, use);
+  const page = draft.lookups.items.find((item) => item.tags.includes("enchanted_page"))?.id;
+  if (!found || !page || !use.enchant) return "wrong_target";
+  const [stack, put] = found;
+  const out = liftEnchant(stack, use.enchant, page);
+  if (!out) return "missing_items";
+  draft.setPlayer(put(out.stack));
+  draft.give(player.profileId, [out.page]);
   draft.out.push({ type: "inventory", profileId: player.profileId });
   return undefined;
 }

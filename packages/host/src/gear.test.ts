@@ -83,6 +83,36 @@ describe("the lectern and armor by message (D-259)", () => {
     ]);
   });
 
+  test("322: an enchanted page is kept through a restart and put on by message", async () => {
+    const rig = await studyRig();
+    await rig.join("a");
+    const page = {
+      item: "item.enchanted_page",
+      count: 1,
+      inst: { page: { id: "enchant.keen", level: 2 } },
+    };
+    rig.patchGame((game) => {
+      const player = game.players.get("a");
+      if (!player) return game;
+      const players = new Map(game.players);
+      players.set("a", { ...player, inventory: [page, ...player.inventory.slice(1)] });
+      return { ...game, players };
+    });
+    await rig.runSaving(5);
+    await rig.restart();
+    const a = await rig.join("a");
+    expect(a.player.inventory[0]).toEqual(page);
+    expect(a.send("enchant", { ...LECTERN, page: 0 })).toBeUndefined();
+    rig.run(1);
+    expect(a.got("enchanted").at(-1)).toEqual({
+      item: "item.twig_blade",
+      enchant: "enchant.keen",
+      level: 2,
+    });
+    const sword = rig.entity(LECTERN.x, LECTERN.y, Z)?.state.container?.slots[0];
+    expect(sword?.inst?.gear?.enchants).toEqual([{ id: "enchant.keen", level: 2 }]);
+  });
+
   test("323: armor put on by message is synced, welcomed and kept", async () => {
     const rig = await studyRig();
     const a = await rig.join("a");

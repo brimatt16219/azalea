@@ -45,7 +45,11 @@ export type ServiceAsk =
   /** Two aspects, one to give points of and one to get (Quill's trade, v0.7, 5.1). */
   | "trade"
   /** Gear with a gem in a socket (Odette's unset, v0.7, 5.11). */
-  | "gemmed";
+  | "gemmed"
+  /** An entry of the Field Journal we know (Wick binds a note of it, D-267). */
+  | "known"
+  /** Gear with an enchant, then the enchant (Wick lifts it onto a page, D-267). */
+  | "enchanted";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -72,6 +76,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   read_brew: "base",
   press: "flower",
   unset: "gemmed",
+  copy_note: "known",
+  lift_enchant: "enchanted",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */
@@ -199,6 +205,22 @@ export function workables(
     if (tool ? tool.quality < most : weapon ? weapon.stars < most : false) {
       found.push({ at, stack });
     }
+  };
+  weapons.forEach((stack, slot) => look(stack, { weaponSlot: slot }));
+  inventory.forEach((stack, slot) => look(stack, { slot }));
+  return found;
+}
+
+/** Gear in a weapon slot or the bag with an enchant to lift (D-267), and its enchants. */
+export function enchantedGear(
+  weapons: readonly (ItemStack | null)[],
+  inventory: readonly (ItemStack | null)[],
+): { at: HeldAt; stack: ItemStack; enchants: { id: string; level: number }[] }[] {
+  const found: { at: HeldAt; stack: ItemStack; enchants: { id: string; level: number }[] }[] = [];
+  const look = (stack: ItemStack | null, at: HeldAt) => {
+    const inst = stack?.inst;
+    const enchants = inst && "gear" in inst ? (inst.gear?.enchants ?? []) : [];
+    if (stack && enchants.length > 0) found.push({ at, stack, enchants: [...enchants] });
   };
   weapons.forEach((stack, slot) => look(stack, { weaponSlot: slot }));
   inventory.forEach((stack, slot) => look(stack, { slot }));

@@ -442,8 +442,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
     ]);
     expect(at(0)).toEqual(["villager.tally"]);
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
-    // And Juniper's reading of a brew and Quill's hint in Canopy (v0.7, 5.2, 5.6).
-    expect(new Set(at(3)).size).toBe(14);
+    // And Juniper's reading of a brew, Quill's hint and Wick's note in Canopy (v0.7, 5.2, 5.6, D-267).
+    expect(new Set(at(3)).size).toBe(15);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

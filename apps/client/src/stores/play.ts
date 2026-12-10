@@ -704,6 +704,8 @@ export interface PlayState {
   lectern: LecternOffers | null;
   /** Takes an offer at the open lectern (6.7). */
   enchant(offer: number): void;
+  /** Puts the enchanted page in a bag slot on what rests on the open lectern (D-267). */
+  putPage(slot: number): void;
   /** The villager who came along with us, if one did (call 40). */
   companion: string | null;
   /** Assist mode, a world setting anyone may change (D-112). */
@@ -2522,6 +2524,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link || !open) return;
         const { x, y, z } = open;
         link.send({ type: "enchant", payload: { seq: link.nextSeq(), x, y, z, offer } });
+      },
+      putPage(slot) {
+        const open = get().container;
+        if (!link || !open) return;
+        const { x, y, z } = open;
+        link.send({ type: "enchant", payload: { seq: link.nextSeq(), x, y, z, page: slot } });
       },
       socket(slot, at) {
         if (!link) return;

@@ -335,6 +335,10 @@ const plainInstances = [
   z.strictObject({ note: ResearchIdSchema }),
   // v0.7 (5.10): the Phial Sling, loaded with an aspect.
   z.strictObject({ loaded: AspectIdSchema }),
+  // v0.7 (5.7, D-267): an enchanted page, the enchant Wick lifted off.
+  z.strictObject({
+    page: z.strictObject({ id: EnchantIdSchema, level: z.number().int().min(1).max(3) }),
+  }),
   // v0.7 (5.7, 5.8): armor or an accessory with enchants.
   z.strictObject({ gear: GearSchema }),
 ] as const;
@@ -1544,6 +1548,8 @@ export const clientMessages = {
     entry: ResearchIdSchema.optional(),
     /** Two aspects, for Quill's trade of points (v0.7, 5.1). */
     trade: z.strictObject({ from: AspectIdSchema, to: AspectIdSchema }).optional(),
+    /** An enchant of the piece brought, for Wick to lift onto a page (v0.7, 5.1). */
+    enchant: EnchantIdSchema.optional(),
   }),
   /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
   jobAssign: z.strictObject({
@@ -1681,7 +1687,13 @@ export const clientMessages = {
    * At an Enchanting Lectern (v0.7, 6.7): with no offer, asks for its
    * `lectern` offers; with one, takes that offer for the item resting on it.
    */
-  enchant: z.strictObject({ seq, ...cell, offer: z.number().int().min(0).max(7).optional() }),
+  enchant: z.strictObject({
+    seq,
+    ...cell,
+    offer: z.number().int().min(0).max(7).optional(),
+    /** A bag slot holding an enchanted page, put on the item resting there (D-267). */
+    page: slot.optional(),
+  }),
   /** Sets a gem from the bag (`slot`) into a free socket of gear worn or carried (v0.7, 6.7). */
   socket: z.strictObject({ seq, slot, at: EquipSlotSchema }),
   /** Uses the active calling's capstone, at a cell for overdrive and raise (v0.7, 6.1). */

@@ -318,6 +318,8 @@ export interface ServiceUse {
   readonly entry?: string | undefined;
   /** Two aspects, for Quill's trade of points (v0.7, 5.1). */
   readonly trade?: { readonly from: string; readonly to: string } | undefined;
+  /** An enchant of the piece brought, for Wick to lift (v0.7, 5.1). */
+  readonly enchant?: string | undefined;
 }
 
 export interface ProjectState {
@@ -1834,6 +1836,8 @@ export type GameAction =
       readonly type: "enchant";
       readonly profileId: string;
       readonly offer?: number | undefined;
+      /** A bag slot holding an enchanted page to put on instead (D-267). */
+      readonly page?: number | undefined;
     } & Cell)
   /** Sets a gem from the bag into a free socket of gear worn or carried (v0.7, 6.7). */
   | {

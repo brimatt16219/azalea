@@ -27,6 +27,7 @@ export function LecternScreen() {
   const inventory = usePlay((state) => state.inventory);
   const move = usePlay((state) => state.move);
   const enchant = usePlay((state) => state.enchant);
+  const putPage = usePlay((state) => state.putPage);
   const close = usePlay((state) => state.close);
   if (!container) return null;
   const resting = container.slots[0] ?? null;
@@ -36,6 +37,11 @@ export function LecternScreen() {
   const held = (resting?.inst && "gear" in resting.inst ? resting.inst.gear?.enchants : []) ?? [];
   const full = held.length >= 3;
   // Only gear takes an enchant: tools, weapons, armor and accessories.
+  // Enchanted pages Wick lifted, each put on as it is (D-267).
+  const pages = bagOrder(inventory.length).flatMap((slot) => {
+    const inst = inventory[slot]?.inst;
+    return inst && "page" in inst ? [{ slot, page: inst.page }] : [];
+  });
   const bag = bagOrder(inventory.length).filter((slot) => {
     const stack = inventory[slot];
     return stack ? gearKindsOf(lookups.item(stack.item)).length > 0 : false;
@@ -115,6 +121,19 @@ export function LecternScreen() {
           );
         })}
       </ul>
+
+      {resting && !full && pages.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {pages.map(({ slot, page }) => (
+            <li key={slot} className={`${frame} flex flex-wrap items-center gap-3 px-2 py-1`}>
+              <p className="min-w-0 flex-1 font-bold">
+                {t("ui.lectern.page", { name: enchantLabel(page.id, page.level) })}
+              </p>
+              <Button onClick={() => putPage(slot)}>{t("ui.lectern.putPage")}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2 className="mt-4 text-lg font-bold">{t("ui.lectern.yours")}</h2>
       {bag.length === 0 ? (

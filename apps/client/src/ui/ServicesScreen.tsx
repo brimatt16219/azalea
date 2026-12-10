@@ -14,6 +14,7 @@ import {
   movableSites,
   taggedSlots,
   brewBases,
+  enchantedGear,
   seedsInSeason,
   serviceAsk,
   servicesOf,
@@ -22,6 +23,7 @@ import {
 } from "./services";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
+import { enchantLabel } from "./gear";
 import { nameOf } from "./TalkScreen";
 import { ASPECT_ORDER, aspectName, journalRows, phialOf } from "./research";
 
@@ -224,6 +226,49 @@ function ServiceControls({ def }: { def: ServiceDef }) {
               </Button>
             ))}
           </div>
+        </>
+      );
+    }
+    case "known": {
+      // Wick binds a Shared Note of an entry we know (D-267).
+      const known = journalRows(research).filter((row) => row.state === "known");
+      if (known.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noKnown")}</p>;
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.known")}</p>
+          <div className={row}>
+            {known.map(({ def: entry }) => (
+              <Button key={entry.id} quiet onClick={() => useService(def.id, { entry: entry.id })}>
+                {t(entry.name as StringKey)}
+              </Button>
+            ))}
+          </div>
+        </>
+      );
+    }
+    case "enchanted": {
+      // Wick lifts one enchant of a piece onto a page (D-267).
+      const found = enchantedGear(weapons, inventory);
+      if (found.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noEnchants")}</p>;
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.lift")}</p>
+          {found.map(({ at, stack, enchants }) => (
+            <div key={"weaponSlot" in at ? `w${at.weaponSlot}` : `b${at.slot}`} className={row}>
+              <Sprite id={stack.item} scale={2} />
+              {enchants.map((one) => (
+                <Button
+                  key={one.id}
+                  quiet
+                  onClick={() => useService(def.id, { ...at, enchant: one.id })}
+                >
+                  {enchantLabel(one.id, one.level)}
+                </Button>
+              ))}
+            </div>
+          ))}
         </>
       );
     }
