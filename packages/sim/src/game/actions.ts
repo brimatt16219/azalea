@@ -1637,7 +1637,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return chooseCalling(draft, player, zone, action);
     case "enchant":
       if (!isCell(action)) return "wrong_target";
-      return enchant(draft, player, zone, action, action.offer);
+      return enchant(draft, player, zone, action, action.offer, action.page);
     case "socket":
       return setGem(draft, player, action.slot, action.at);
     case "capstone":

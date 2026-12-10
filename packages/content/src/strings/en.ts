@@ -2898,6 +2898,10 @@ export const en = {
   "ui.desk.hexHint": "Hex {where}: empty, Quill suggests {aspect}",
   "ui.desk.hexFree": "Hex {where}: empty",
   "ui.services.entry": "Which entry should Quill look at?",
+  "ui.services.known": "Which entry should Wick bind?",
+  "ui.services.noKnown": "Wick can only bind what you have studied.",
+  "ui.services.lift": "Which enchant should Wick lift onto a page?",
+  "ui.services.noEnchants": "Nothing you carry holds an enchant.",
   "ui.services.noEntries": "You have no entry to study just now.",
   "ui.services.tradeGive": "Give {price} points of:",
   "ui.services.tradeWant": "For one point of:",
@@ -6726,6 +6730,12 @@ export const en = {
   "rarity.wondrous": "Wondrous",
   "service.unset.name": "Unset gems",
   "service.unset.text": "Odette takes the gems out of a piece of gear and gives them back.",
+  "service.copy_note.name": "Bind a note",
+  "service.copy_note.text":
+    "Wick binds a Shared Note of an entry you know. The paper and ink are on the house.",
+  "service.lift_enchant.name": "Lift an enchant",
+  "service.lift_enchant.text":
+    "Wick lifts one enchant off a piece onto a page. The lectern puts it on another.",
   "refuse.noSocket": "There is no free socket on that.",
   "ui.toast.socketed": "The gem settles into its socket.",
   "ui.gear.enchant": "{name} {level}",
@@ -7447,6 +7457,9 @@ export const en = {
   "item.shared_note.name": "Shared Note",
   "item.shared_note.desc":
     "A page from someone's Field Journal. Read it to learn what they learned.",
+  "item.enchanted_page.name": "Enchanted page",
+  "item.enchanted_page.desc":
+    "An enchant pressed between the lines. Rest a piece on a lectern to give it this one.",
   "item.tender_notebook.name": "The Tender's notebook",
   "item.tender_notebook.desc":
     "Margins full of little hexes. The Tender read every leaf of Wisteria Reach for what it was made of.",
@@ -7688,6 +7701,8 @@ export const en = {
   "ui.lectern.cost": "{count} {name} (you have {have})",
   "ui.lectern.nectar": "{nectar} Nectar from the pools nearby",
   "ui.lectern.take": "Enchant",
+  "ui.lectern.page": "A page of {name}",
+  "ui.lectern.putPage": "Put it on",
   "ui.lectern.yours": "Gear in your bag",
   "ui.lectern.noGear": "No tools, weapons, armor or accessories in your bag.",
   "item.thaumium_binding.name": "Thaumium binding",

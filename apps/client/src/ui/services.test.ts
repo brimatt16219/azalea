@@ -2,6 +2,7 @@ import { balance, content } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { lookups } from "../net/WorldMirror";
 import {
+  enchantedGear,
   graftable,
   movableSites,
   seedsInSeason,
@@ -97,5 +98,23 @@ describe("the services in the dialogue (5.17)", () => {
         "project.town_hearth": { ...at, done: true },
       }),
     ).toEqual(["project.bakery"]);
+  });
+});
+
+describe("Wick's services (D-267)", () => {
+  test("Wick binds a known entry and lifts an enchant of a piece we carry", () => {
+    expect(servicesOf("villager.wick").map((def) => serviceAsk(def))).toEqual([
+      "known",
+      "enchanted",
+    ]);
+    const sword = {
+      item: "item.twig_blade",
+      count: 1,
+      inst: { gear: { enchants: [{ id: "enchant.keen", level: 1 }] } },
+    };
+    const found = enchantedGear([sword, null, null], [null, { item: "item.dirt", count: 1 }]);
+    expect(found).toEqual([
+      { at: { weaponSlot: 0 }, stack: sword, enchants: [{ id: "enchant.keen", level: 1 }] },
+    ]);
   });
 });

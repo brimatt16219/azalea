@@ -8541,6 +8541,10 @@
   },
   "item.chart": {
     "variants": {
+      "page": {
+        "grass_3": "glow_2",
+        "grass_4": "glow_3"
+      },
       "treasure": {
         "grass_3": "warm_1",
         "grass_4": "warm_2"

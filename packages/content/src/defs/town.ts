@@ -562,6 +562,9 @@ export const services = [
   // v0.7 (5.2, D-255): Quill places a right hex of a puzzle, and trades research points.
   service("quill", "research_hint", 3, 0, 1),
   service("quill", "trade_points", 6, 20, 3),
+  // v0.7 (5.1, D-267): Wick binds a Shared Note and lifts an enchant onto a page.
+  service("wick", "copy_note", 3, 40, 3),
+  service("wick", "lift_enchant", 4, 80, 1),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

@@ -631,6 +631,19 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (arriving().some((villager) => villager.id === service.villager))
         add(haveItems, makes.item);
     }
+    // Wick's page (D-267), once Wick can arrive and the lectern has put an enchant on something.
+    for (const service of input.services ?? []) {
+      if (service.kind !== "lift_enchant") continue;
+      if (!arriving().some((villager) => villager.id === service.villager)) continue;
+      const lectern = input.items.some((item) => {
+        const placed = item.places ? tileEntitiesById.get(item.places) : undefined;
+        return haveItems.has(item.id) && placed?.components.some((c) => c.kind === "lectern");
+      });
+      if (!lectern) continue;
+      for (const item of input.items) {
+        if (item.tags.includes("enchanted_page")) add(haveItems, item.id);
+      }
+    }
 
     for (const recipe of input.recipes) {
       if (doneRecipes.has(recipe.id)) continue;

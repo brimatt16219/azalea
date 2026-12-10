@@ -578,6 +578,12 @@ export const aspectryItems = [
     instanceSchema: "note",
     use: { kind: "note" },
   }),
+  // Wick lifts an enchant onto one; the lectern puts it on another piece (5.7, D-267).
+  defineItem({
+    ...basic("item.enchanted_page", "item.chart@page", ["magic", "enchanted_page"]),
+    maxStack: 1,
+    instanceSchema: "page",
+  }),
   defineItem({ ...basic("item.alembic", "te.kiln.idle@alembic", ["magic"]), places: "te.alembic" }),
   defineItem({
     ...basic("item.aspect_jar", "te.crucible.empty@jar", ["magic"]),

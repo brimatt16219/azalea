@@ -1,5 +1,6 @@
 import {
   HOME_ZONE,
+  enchantFits,
   gearKindsOf,
   lecternOffers,
   lecternSeed,
@@ -319,10 +320,12 @@ export function enchant(
   zone: ZoneDraft,
   cell: Cell,
   offer: number | undefined,
+  page?: number,
 ): Outcome {
   const lectern = lecternAt(zone, cell);
   if (!lectern) return "wrong_target";
   if (!reaches(draft, player, cell)) return "too_far";
+  if (page !== undefined) return putPage(draft, player, zone, cell, page);
   if (offer === undefined) {
     tellLectern(draft, player, zone, cell);
     return undefined;
@@ -381,6 +384,73 @@ export function enchant(
   );
   tellLectern(draft, next, zone, cell);
   return undefined;
+}
+
+/** The enchant an enchanted page carries (D-267). */
+export function pageOf(stack: ItemStack | null | undefined): HeldEnchant | undefined {
+  const inst = stack?.inst;
+  return inst && "page" in inst ? inst.page : undefined;
+}
+
+/**
+ * An enchanted page put on the item resting on a lectern (5.7, D-267): its
+ * enchant goes on as it was, for nothing but the page, if the item takes it,
+ * has room and does not already hold it. The character's seed stays where it
+ * was, since nothing was drawn.
+ */
+function putPage(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell, slot: number): Outcome {
+  const lectern = lecternAt(zone, cell);
+  const stack = lectern?.state.container?.slots[0];
+  if (!lectern || !stack) return "missing_items";
+  const held = pageOf(player.inventory[slot]);
+  const def = held ? draft.lookups.enchant(held.id) : undefined;
+  if (!held || !def) return "wrong_target";
+  const enchants = enchantsOf(stack);
+  if (enchants.length >= draft.balance.lectern.most) return "enchant_full";
+  if (!enchantFits(def, draft.lookups.item(stack.item))) return "wrong_target";
+  if (enchants.some((one) => one.id === held.id)) return "already_known";
+  const taken = takeFromSlot(player.inventory, slot, 1);
+  if (!taken) return "missing_items";
+  zone.putEntity(
+    {
+      ...lectern,
+      state: { ...lectern.state, container: { slots: [withEnchants(stack, [...enchants, held])] } },
+    },
+    "container",
+  );
+  draft.setPlayer({ ...player, inventory: taken.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.out.push({
+    type: "enchanted",
+    profileId: player.profileId,
+    item: stack.item,
+    enchant: held.id,
+    level: held.level,
+  });
+  draft.count("pages_used", held.id);
+  tellLectern(draft, draft.player(player.profileId) ?? player, zone, cell);
+  return undefined;
+}
+
+/**
+ * Wick lifts one enchant off a piece onto a page (5.1, D-267): the piece
+ * keeps the rest, and the page carries the enchant at its level.
+ */
+export function liftEnchant(
+  stack: ItemStack,
+  enchant: string,
+  pageItem: string,
+): { stack: ItemStack; page: ItemStack } | undefined {
+  const enchants = enchantsOf(stack);
+  const held = enchants.find((one) => one.id === enchant);
+  if (!held) return undefined;
+  return {
+    stack: withEnchants(
+      stack,
+      enchants.filter((one) => one !== held),
+    ),
+    page: { item: pageItem, count: 1, inst: { page: held } },
+  };
 }
 
 /**

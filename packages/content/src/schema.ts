@@ -942,7 +942,7 @@ export const ItemDefSchema = z.strictObject({
    * mutation) on produce, fish and flowers, or a cooked dish's numbers.
    */
   instanceSchema: z
-    .enum(["tool", "quality", "dish", "genome", "spell", "echo", "weapon", "note", "none"])
+    .enum(["tool", "quality", "dish", "genome", "spell", "echo", "weapon", "note", "page", "none"])
     .optional(),
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
@@ -3246,6 +3246,10 @@ export const SERVICE_KINDS = [
   "trade_points",
   /** Odette takes the gems out of a piece of gear and gives them back (v0.7, 5.11). */
   "unset",
+  /** Wick binds a Shared Note of an entry the character knows (v0.7, 5.1, D-267). */
+  "copy_note",
+  /** Wick lifts an enchant off a piece onto an enchanted page (v0.7, 5.1, D-267). */
+  "lift_enchant",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

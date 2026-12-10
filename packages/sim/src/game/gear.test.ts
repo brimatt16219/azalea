@@ -442,3 +442,50 @@ describe("the gear made with magic (row 9c, D-261)", () => {
     }
   });
 });
+
+describe("an enchanted page at the lectern (D-267, acceptance 322)", () => {
+  const page = (id: string, level = 1): ItemStack => ({
+    item: "item.enchanted_page",
+    count: 1,
+    inst: { page: { id, level } },
+  });
+  const putPage = (world: World, slot: number) =>
+    world.act("a", { type: "enchant", ...LECTERN, page: slot });
+
+  test("322: the page's enchant goes on the item resting there, for nothing but the page", () => {
+    const world = study();
+    world.patch("a", {
+      inventory: [page("enchant.mighty", 2), ...world.player("a").inventory.slice(1)],
+    });
+    expect(putPage(world, 0)).toBe("missing_items");
+    lay(world, LECTERN, one("item.stone_axe"));
+    expect(putPage(world, 0)).toBe("wrong_target");
+    lay(world, LECTERN, withEnchants(one(SWORD), [{ id: "enchant.mighty", level: 1 }]));
+    expect(putPage(world, 0)).toBe("already_known");
+    lay(world, LECTERN, one(SWORD));
+    const seed = world.player("a").enchantSeed ?? 0;
+    expect(putPage(world, 0)).toBeUndefined();
+    expect(enchantsOf(world.entity(LECTERN.x, LECTERN.y, Z)?.state.container?.slots[0])).toEqual([
+      { id: "enchant.mighty", level: 2 },
+    ]);
+    expect(world.player("a").inventory[0]).toBeNull();
+    expect(world.player("a").enchantSeed ?? 0).toBe(seed);
+    expect(world.state.counters["pages_used"]).toBe(1);
+  });
+
+  test("322: a full item refuses a page too, and the page is kept", () => {
+    const world = study();
+    const three = content.enchants.filter((e) => e.fits.includes("weapon")).slice(0, 3);
+    lay(
+      world,
+      LECTERN,
+      withEnchants(
+        one(SWORD),
+        three.map((e) => ({ id: e.id, level: 1 })),
+      ),
+    );
+    world.patch("a", { inventory: [page("enchant.far"), ...world.player("a").inventory.slice(1)] });
+    expect(putPage(world, 0)).toBe("enchant_full");
+    expect(world.player("a").inventory[0]?.item).toBe("item.enchanted_page");
+  });
+});
