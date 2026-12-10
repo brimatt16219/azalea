@@ -20,6 +20,8 @@ import {
   restOf,
   roomCleared,
   roomPieces,
+  shotOpens,
+  wellAspects,
 } from "./dungeons";
 import { credit } from "./economy";
 import { canSee } from "./light";
@@ -309,6 +311,7 @@ export function spawnCreature(
     dizzyMul: 1,
     opening: null,
     ...(mul !== 1 ? { mul } : {}),
+    ...(def.strands ? { strands: weave(draft, zone, def.strands.count, room) } : {}),
   };
   zone.setCombat({
     ...zone.combat,
@@ -331,6 +334,9 @@ export function restCreatures(zone: ZoneDraft): void {
     creatures: zone.combat.creatures.map((creature) => {
       const one = { ...creature };
       delete one.hideAtTick;
+      delete one.strandParts;
+      // Its strands wind up again (5.10).
+      if (one.strands) one.strands = one.strands.map((strand) => ({ ...strand, undone: false }));
       return {
         ...one,
         ...one.home,
@@ -1255,6 +1261,90 @@ export function throwInto(
   return true;
 }
 
+// Strands and phial shots (the Unraveled, thread wisps, crystal mites, v0.7, 5.10)
+
+/**
+ * New strands, each an aspect drawn with the world's dice from the aspects of
+ * the room's wells and the compounds of two of them, or from the six primal
+ * aspects where the room has no wells.
+ */
+function weave(
+  draft: Draft,
+  zone: ZoneDraft,
+  count: number,
+  room: string | null,
+): { aspect: string; undone: boolean }[] {
+  const wells = room ? wellAspects(draft, zone, room) : [];
+  const base = new Set(
+    wells.length > 0
+      ? wells
+      : draft.lookups.aspects.filter((one) => one.parents.length === 0).map((one) => one.id),
+  );
+  const compounds = draft.lookups.aspects
+    .filter((one) => one.parents.length === 2 && one.parents.every((parent) => base.has(parent)))
+    .map((one) => one.id);
+  const pool = [...new Set([...base, ...compounds])].sort();
+  if (pool.length === 0) return [];
+  return Array.from({ length: count }, () => ({
+    aspect: pool[draft.rng.int(0, pool.length - 1)] ?? pool[0] ?? "",
+    undone: false,
+  }));
+}
+
+/**
+ * A Phial Sling shot of an aspect lands on a creature (5.10): a crystal mite
+ * cracks open, and a strand of that aspect (or of a compound whose other
+ * parent was shot within 4 s) unravels. With every strand unravelled a thread
+ * wisp is soothed at once and the Unraveled sits dizzy. Null when it shrugs
+ * the shot off.
+ */
+export function phialHit(
+  draft: Draft,
+  zone: ZoneDraft,
+  creatureId: number,
+  aspect: string,
+  by: string,
+): "strand" | "cracked" | null {
+  let creature = creatureById(zone, creatureId);
+  const def = creature ? draft.lookups.creature(creature.def) : undefined;
+  if (!creature || !def || creature.health <= 0) return null;
+  let hit: "strand" | "cracked" | null = null;
+  if (def.shotDizzySec !== undefined) {
+    creature = makeDizzy(draft, zone, creature, def.shotDizzySec, 1);
+    hit = "cracked";
+  }
+  const strands = creature.strands;
+  if (!def.strands || !strands) return hit;
+  const parts = creature.strandParts ?? [];
+  let kept = parts;
+  let at = -1;
+  for (const [i, strand] of strands.entries()) {
+    if (strand.undone) continue;
+    const shot = shotOpens(draft, strand.aspect, aspect, parts);
+    if (shot.opens) {
+      at = i;
+      kept = shot.parts;
+      break;
+    }
+    kept = shot.parts;
+  }
+  if (at < 0) {
+    updateCreature(zone, { ...creature, strandParts: kept });
+    return hit;
+  }
+  const next = strands.map((one, i) => (i === at ? { ...one, undone: true } : one));
+  creature = { ...creature, strands: next, strandParts: kept };
+  updateCreature(zone, creature);
+  if (next.every((one) => one.undone)) {
+    if (def.strands.soothes) {
+      updateCreature(zone, { ...creature, health: 0, lastHitBy: by });
+    } else {
+      makeDizzy(draft, zone, creature, def.strands.dizzySec ?? 1, def.strands.dizzyMul ?? 1);
+    }
+  }
+  return "strand";
+}
+
 /**
  * A Charge Glove throw at a creature (6.11): one tagged `machine` sits
  * stunned for `stunSec`, taking hits `stunMul` times. Returns false for
@@ -1573,6 +1663,11 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   let creature = start;
   // Sitting dizzy: it does nothing at all.
   if (creature.dizzyUntilTick > draft.tick) return;
+  // With every strand unravelled and the dizzy spell over, it weaves new ones (5.10).
+  if (def.strands && !def.strands.soothes && creature.strands?.every((one) => one.undone)) {
+    creature = { ...creature, strands: weave(draft, zone, def.strands.count, creature.room) };
+    updateCreature(zone, creature);
+  }
   if (def.hides && hideTick(draft, zone, creature, def, def.hides)) return;
   if (def.dives && diveTick(draft, zone, creature, def, def.dives)) return;
   // An assembly arm holds while a signal reaches the cell it stands on (6.11).
@@ -1840,6 +1935,30 @@ export function burnCap(draft: Draft, zone: ZoneDraft, x: number, y: number): bo
       zone.putEntity({ ...cap, state: { ...cap.state, fixture: { ...fixture, look: "burnt" } } });
     }
     updateCreature(zone, { ...creature, hiding: { ...hiding, burnt: [...hiding.burnt, key] } });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * A bell rung in the room of a boss that hides in bells (the Bookwyrm, 5.9):
+ * it comes out where the bell was rung, dizzy if that is the bell it hid in.
+ * False when nobody hides among that room's bells.
+ */
+export function ringOut(draft: Draft, zone: ZoneDraft, x: number, y: number): boolean {
+  for (const creature of zone.combat.creatures) {
+    const hiding = creature.hiding;
+    const hides = hiding ? draft.lookups.creature(creature.def)?.hides : undefined;
+    if (!hiding || !hides || hides.in !== "bell" || creature.health <= 0 || !creature.room) {
+      continue;
+    }
+    const bells = roomPieces(draft, zone, creature.room, hides.in);
+    if (!bells.some((one) => one.x === x && one.y === y)) continue;
+    const own = hiding.cap.x === x && hiding.cap.y === y;
+    const out = comeOut(draft, zone, creature, hides);
+    const moved = { ...out, x: x + 0.5, y: y + 0.5 };
+    updateCreature(zone, moved);
+    if (own) makeDizzy(draft, zone, moved, hides.dizzySec, hides.dizzyMul);
     return true;
   }
   return false;

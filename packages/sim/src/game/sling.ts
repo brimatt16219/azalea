@@ -1,12 +1,19 @@
 import { thriftySpares } from "./gear";
-import { addStack } from "./inventory";
+import { addStack, takeFromSlot } from "./inventory";
 import { place } from "./actions";
 import { SIM_TICK_RATE } from "../context";
-import { stunMachine, throwInto } from "./combat";
+import { hidden, phialHit, ringOut, stunMachine, throwInto } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
-import { chargePiece, checkPuzzle, fixtureRoleOf, growPad, roomOfCell } from "./dungeons";
+import {
+  chargePiece,
+  checkPuzzle,
+  fixtureRoleOf,
+  growPad,
+  roomOfCell,
+  shootLock,
+} from "./dungeons";
 import { chargeMachine } from "./spark";
-import { pick } from "./growing";
+import { growCrop, pick, showerAt } from "./growing";
 import { statOf } from "./skills";
 import type { GameReject, Player, SlingHit } from "./state";
 
@@ -43,8 +50,11 @@ export function slingShot(
   player: Player,
   zone: ZoneDraft,
   item: string,
-  use: { range: number; pad: string; charge?: true | undefined },
+  use: { range: number; pad: string; charge?: true | undefined; phial?: true | undefined },
 ): GameReject | undefined {
+  // The Phial Sling shoots the aspect it is loaded with (v0.7, 5.10).
+  const aspect = use.phial ? loadedAspect(draft, player, zone, item) : undefined;
+  if (use.phial && aspect === undefined) return "missing";
   // At home the glove waits between throws (6.11).
   const wait = draft.balance.foundryIsland.gloveWaitSec * SIM_TICK_RATE;
   // The battery belt (5.9) gives a throw more before the wait begins.
@@ -67,13 +77,18 @@ export function slingShot(
     tx = body.x + dx * travelled;
     ty = body.y + dy * travelled;
     // A creature in the way: a Keeper's open mouth takes the seed, anything else shrugs it off.
+    // One hiding in a bell or a cap is not in the way: the shot goes on to what it hides in.
     const creature = zone.combat.creatures.find(
       (one) =>
-        one.health > 0 && Math.abs(one.h - body.h) < 2 && Math.hypot(one.x - tx, one.y - ty) <= HIT,
+        one.health > 0 &&
+        !hidden(one) &&
+        Math.abs(one.h - body.h) < 2 &&
+        Math.hypot(one.x - tx, one.y - ty) <= HIT,
     );
     if (creature) {
       if (throwInto(draft, zone, creature.id, item)) hit = "creature";
       else if (use.charge && stunMachine(draft, zone, creature.id)) hit = "stunned";
+      else if (aspect) hit = phialHit(draft, zone, creature.id, aspect, player.profileId);
       break;
     }
     const x = Math.floor(tx);
@@ -87,6 +102,8 @@ export function slingShot(
     const role = entity ? fixtureRoleOf(draft, entity.def) : undefined;
     if (entity && fixture && role) {
       if (role === "bell" && fixture.look !== "rung") {
+        // A boss hiding among the bells comes out where one is rung (the Bookwyrm, 5.9).
+        ringOut(draft, zone, x, y);
         zone.putEntity({
           ...entity,
           state: { ...entity.state, fixture: { ...fixture, look: "rung" } },
@@ -111,6 +128,8 @@ export function slingShot(
         const look = plugged ? null : "plugged";
         zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
         hit = plugged ? "unplug" : "vent";
+      } else if (role === "aspect_lock" && aspect && shootLock(draft, zone, entity, aspect)) {
+        hit = "lock";
       } else if (use.charge && chargePiece(draft, zone, entity)) {
         hit = role === "pylon" ? "pylon" : "powered";
       } else if (entity.state.door && fixture.lock === "item" && !entity.state.door.open) {
@@ -133,7 +152,14 @@ export function slingShot(
       hit = "machine";
       break;
     }
-    if (!zone.dungeon) {
+    if (!zone.dungeon && aspect) {
+      // At home a phial does what its aspect does, where it lands (5.10).
+      const did = phialAtHome(draft, zone, aspect, x, y, ground);
+      if (did) {
+        hit = did;
+        break;
+      }
+    } else if (!zone.dungeon) {
       // At home: ripe fruit hanging over the line, then empty farmland.
       if (knockFruit(draft, player, zone, x, y, ground)) {
         hit = "fruit";
@@ -149,11 +175,14 @@ export function slingShot(
     if (entity && zone.entityDef(entity)?.blocksMovement && !entity.state.door?.open) break;
   }
 
+  // At home a phial shot that did something spends a phial (5.10).
+  if (aspect && !zone.dungeon && hit !== null) spendPhial(draft, player.profileId, aspect);
   draft.out.push({
     type: "slung",
     zoneId: zone.id,
     profileId: player.profileId,
-    tool: "sling",
+    tool: aspect ? "phial" : "sling",
+    ...(aspect ? { aspect } : {}),
     x: body.x,
     y: body.y,
     tx,
@@ -210,4 +239,108 @@ function plantSeed(
     if (back.left === 0) draft.setPlayer({ ...now, inventory: back.slots });
   }
   return true;
+}
+
+/** A phial of an aspect: `aspect.stone` is held as `item.phial_stone`. */
+function phialOf(aspect: string): string {
+  return `item.phial_${aspect.slice("aspect.".length)}`;
+}
+
+/**
+ * The aspect the Phial Sling shoots (5.10): what it was loaded with. In a
+ * dungeon that never runs out. At home it needs a phial of it in the bag, and
+ * a sling not yet loaded takes the aspect of the first phial in the bag.
+ */
+function loadedAspect(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  item: string,
+): string | undefined {
+  const held = player.inventory.find((one) => one?.item === item);
+  const inst = held?.inst;
+  const loaded = inst && "loaded" in inst ? inst.loaded : undefined;
+  if (zone.dungeon) return loaded;
+  const phials = player.inventory.flatMap((one) =>
+    one && draft.lookups.item(one.item)?.tags.includes("phial") ? [one.item] : [],
+  );
+  if (loaded) return phials.includes(phialOf(loaded)) ? loaded : undefined;
+  const first = draft.lookups.aspects.find((one) => phials.includes(phialOf(one.id)));
+  return first?.id;
+}
+
+/** Takes one phial of an aspect from the bag, unless a Thrifty roll spares it. */
+function spendPhial(draft: Draft, profileId: string, aspect: string): void {
+  const player = draft.player(profileId);
+  if (!player || thriftySpares(draft, player)) return;
+  const slot = player.inventory.findIndex((one) => one?.item === phialOf(aspect));
+  const taken = slot >= 0 ? takeFromSlot(player.inventory, slot, 1) : undefined;
+  if (!taken) return;
+  draft.setPlayer({ ...player, inventory: taken.slots });
+  draft.out.push({ type: "inventory", profileId });
+}
+
+/**
+ * A phial at home, on the cell it passes (5.10): Growth grows a crop there a
+ * stage (each crop once a day), Water waters the farmland round it. Other
+ * aspects do nothing at home and fly on.
+ */
+function phialAtHome(
+  draft: Draft,
+  zone: ZoneDraft,
+  aspect: string,
+  x: number,
+  y: number,
+  ground: number,
+): "grew" | "watered" | null {
+  if (aspect === "aspect.growth") {
+    const key = `phial_grew:${zone.id}:${x},${y},${ground + 1}`;
+    if ((draft.daily[key] ?? 0) > 0) return null;
+    if (!showerAt(draft, zone, { x, y, z: ground + 1 })) return null;
+    draft.daily = { ...draft.daily, [key]: 1 };
+    return "grew";
+  }
+  if (aspect === "aspect.water") {
+    // It lands on the first farmland it passes, and waters round it.
+    if (!zone.blockDef(x, y, ground)?.tags.includes("farmland")) return null;
+    const r = draft.balance.phialSling.waterRadius;
+    let any = false;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const target = zone.blockDef(x + dx, y + dy, ground)?.becomes?.water;
+        if (!target) continue;
+        zone.setBlock(x + dx, y + dy, ground, target);
+        // A crop that was waiting for water drinks at once.
+        const above = zone.entity(x + dx, y + dy, ground + 1);
+        if (above?.state.growable?.thirsty) growCrop(draft, zone, above);
+        any = true;
+      }
+    }
+    return any ? "watered" : null;
+  }
+  return null;
+}
+
+/**
+ * At home the Phial Sling in hand is loaded from a jar of phials (5.10): it
+ * takes the jar's aspect and leaves the phials where they are; each shot then
+ * spends one from the bag. Null when the hand holds no Phial Sling.
+ */
+export function loadFromJar(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: { x: number; y: number; z: number },
+): GameReject | undefined | null {
+  const held = player.inventory[player.selected];
+  const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (!held || use?.kind !== "sling" || !use.phial) return null;
+  const jar = zone.entity(cell.x, cell.y, cell.z)?.state.jar;
+  const aspect = jar && jar.count > 0 ? jar.aspect : undefined;
+  if (!aspect || !draft.lookups.aspect(aspect)) return "missing";
+  const inventory = [...player.inventory];
+  inventory[player.selected] = { ...held, inst: { loaded: aspect } };
+  draft.setPlayer({ ...player, inventory });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
 }

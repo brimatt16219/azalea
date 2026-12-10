@@ -738,6 +738,12 @@ export type SlingHit =
   | "pylon"
   | "stunned"
   | "machine"
+  // The Phial Sling (v0.7, 5.10): a lock, a strand, a crystal cracked; at home a crop grown, farmland watered.
+  | "lock"
+  | "strand"
+  | "cracked"
+  | "grew"
+  | "watered"
   | null;
 
 export interface DungeonState {
@@ -1149,6 +1155,13 @@ export interface Creature {
   readonly diving?: { readonly at: { readonly x: number; readonly y: number } } | null;
   /** When it next dives; unset until it first has a foe. */
   readonly diveAtTick?: number;
+  /**
+   * Strands of escaped aspects (the Unraveled and a thread wisp, v0.7, 5.10):
+   * each shows an aspect and is unravelled by a Phial Sling shot of it.
+   */
+  readonly strands?: readonly { readonly aspect: string; readonly undone: boolean }[];
+  /** Phial shots that landed on it lately, each aspect with its tick, for a compound's two parents. */
+  readonly strandParts?: readonly { readonly aspect: string; readonly atTick: number }[];
 }
 
 /**
@@ -2197,8 +2210,10 @@ export type GameEvent =
    */
   | {
       readonly type: "slung";
-      /** What flew: a seed from the sling, or the lantern's flame. */
-      readonly tool: "sling" | "lantern";
+      /** What flew: a seed from the sling, the lantern's flame, or a phial of an aspect. */
+      readonly tool: "sling" | "lantern" | "phial";
+      /** The aspect a phial shot carried (v0.7, 5.10). */
+      readonly aspect?: string;
       readonly zoneId: string;
       readonly profileId: string;
       readonly x: number;

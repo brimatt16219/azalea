@@ -152,6 +152,8 @@ export const CreatureState = schema(
     health: t.uint8(),
     /** The statuses on it, each `id@untilTick`, joined by commas. */
     statuses: t.string(),
+    /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
+    strands: t.string(),
   },
   "CreatureState",
 );

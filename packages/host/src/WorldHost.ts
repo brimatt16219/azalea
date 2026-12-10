@@ -3507,6 +3507,9 @@ export class WorldHost {
           ),
           health: Math.ceil((255 * creature.health) / Math.max(1, creature.maxHealth)),
           statuses: packStatuses(creature.statuses),
+          strands: (creature.strands ?? [])
+            .map((one) => `${one.undone ? "~" : ""}${one.aspect}`)
+            .join(","),
         });
       }
     }

@@ -119,6 +119,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       action,
       health,
       ...statusFields(creature.statuses),
+      ...(creature.strands ? { strands: creature.strands } : {}),
     });
   });
   zone.animals.forEach((animal, id) => {

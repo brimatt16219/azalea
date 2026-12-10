@@ -127,6 +127,7 @@ import { donate, fillOrder, placeProject } from "./projects";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, villagerAt } from "./villagers";
 import { payThanks, useService } from "./services";
 import { assignJob } from "./jobs";
+import { loadFromJar } from "./sling";
 
 /** The tag of a grange display box, which belongs to whoever set it down (5.14). */
 const DISPLAY_TAG = "display_box";
@@ -880,7 +881,12 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       if (isJar(zone, cell)) return jarStore(draft, player, zone, cell);
       return drawerStore(draft, player, zone, cell);
     case "take":
-      if (isJar(zone, cell)) return jarTake(draft, player, zone, cell);
+      if (isJar(zone, cell)) {
+        // The Phial Sling in hand loads from the jar instead (5.10).
+        const loaded = loadFromJar(draft, player, zone, cell);
+        if (loaded !== null) return loaded;
+        return jarTake(draft, player, zone, cell);
+      }
       return drawerTake(draft, player, zone, cell);
     case "travel":
       return travel(draft, player, zone, cell);

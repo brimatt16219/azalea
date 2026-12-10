@@ -1531,6 +1531,22 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         const charge = [...(def?.attacks ?? []), ...(def?.phases ?? []).flatMap((p) => p.attacks)]
           .map((attack) => attack.stuckOn)
           .find((one) => one !== undefined);
+        // Strands that leave a boss dizzy are drawn from its room's wells (5.10).
+        if (room && def?.strands && def.strands.soothes !== true) {
+          const wells = room.rows
+            .flatMap((row) => [...row])
+            .filter((char) => {
+              const te = room.legend[char];
+              return te?.te !== undefined && roleOf(te.te) === "jar_source";
+            }).length;
+          if (wells === 0) {
+            report(
+              "schema",
+              `rooms[${room.id}]`,
+              `${spawn.creature} needs aspect wells in its room`,
+            );
+          }
+        }
         const role = def?.hides?.in ?? def?.dives?.under ?? charge;
         if (!role || !room) continue;
         const pieces = room.rows

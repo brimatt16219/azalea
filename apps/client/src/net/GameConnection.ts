@@ -114,6 +114,8 @@ export interface SyncedCreature {
   statuses: readonly string[];
   /** The tick each of `statuses` wears off at, in the same order (issue #182). */
   statusEnds?: readonly number[];
+  /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
+  strands?: string;
 }
 
 /** A barn animal on our island (v0.4, 5.9). */

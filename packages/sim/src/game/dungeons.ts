@@ -482,8 +482,9 @@ function openAspectLock(
 }
 
 /**
- * An aspect well gives a phial of its aspect to an empty hand, once a
- * character (5.10), so a lock can always be opened by hand.
+ * An aspect well loads the Phial Sling in hand with its aspect, or gives a
+ * phial of it to an empty hand, once a character (5.10), so a lock can always
+ * be opened by hand.
  */
 function drawFromWell(
   draft: Draft,
@@ -495,7 +496,17 @@ function drawFromWell(
   const fixture = entity.state.fixture;
   const aspect = columnAt(room, entity)?.aspect;
   if (!fixture || !aspect) return "not_allowed";
-  if (player.inventory[player.selected]) return "wrong_target";
+  const held = player.inventory[player.selected];
+  if (held && draft.lookups.item(held.item)?.use?.kind === "sling") {
+    const use = draft.lookups.item(held.item)?.use;
+    if (use?.kind !== "sling" || !use.phial) return "wrong_target";
+    const inventory = [...player.inventory];
+    inventory[player.selected] = { ...held, inst: { loaded: aspect } };
+    draft.setPlayer({ ...player, inventory });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+    return undefined;
+  }
+  if (held) return "wrong_target";
   const opened = fixture.opened ?? [];
   if (opened.includes(player.profileId)) return "already_claimed";
   zone.putEntity({
@@ -504,6 +515,73 @@ function drawFromWell(
   });
   hand(draft, zone, player, [{ item: phialOf(aspect), count: 1 }]);
   return undefined;
+}
+
+/** The aspects of a room's wells, in cell order (the Unraveled's strands are drawn from them). */
+export function wellAspects(draft: Draft, zone: ZoneDraft, roomId: string): string[] {
+  const room = dungeonOf(draft, zone)?.rooms.find((one) => one.def.id === roomId);
+  if (!room) return [];
+  return roomPieces(draft, zone, roomId, "jar_source").flatMap((well) => {
+    const aspect = columnAt(room, well)?.aspect;
+    return aspect ? [aspect] : [];
+  });
+}
+
+/**
+ * Whether a Phial Sling shot of `aspect` opens this: a strand or a lock of
+ * that aspect, or of a compound whose other parent was shot within
+ * `balance.phialSling.partsSec` (5.10). Returns the shots still counting
+ * with this one, and whether they open it.
+ */
+export function shotOpens(
+  draft: Draft,
+  want: string,
+  aspect: string,
+  parts: readonly { readonly aspect: string; readonly atTick: number }[],
+): { opens: boolean; parts: { aspect: string; atTick: number }[] } {
+  const since = draft.tick - ticks(draft.balance.phialSling.partsSec);
+  const earlier = parts.filter((one) => one.atTick >= since);
+  const recent = [...earlier, { aspect, atTick: draft.tick }];
+  // Its own aspect opens it, and the shots before still count for the rest.
+  if (want === aspect) return { opens: true, parts: earlier };
+  const parents = draft.lookups.aspect(want)?.parents ?? [];
+  const opens =
+    parents.length === 2 && parents.every((one) => recent.some((part) => part.aspect === one));
+  if (!opens) return { opens, parts: recent };
+  // A compound uses up one shot of each parent.
+  const left = [...recent];
+  for (const parent of parents)
+    left.splice(
+      left.findIndex((one) => one.aspect === parent),
+      1,
+    );
+  return { opens, parts: left };
+}
+
+/**
+ * A Phial Sling shot of an aspect on an aspect lock (5.10, test 326): its own
+ * aspect opens it, and a compound's opens to its two parents shot within 4 s.
+ * True when the shot did anything (the lock keeps the shot for its pair).
+ */
+export function shootLock(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  aspect: string,
+): boolean {
+  const fixture = entity.state.fixture;
+  const room = roomOfCell(draft, zone, entity.x, entity.y);
+  const want = room ? columnAt(room, entity)?.aspect : undefined;
+  if (!fixture || !room || !want || fixture.look === "open") return false;
+  const shot = shotOpens(draft, want, aspect, fixture.parts ?? []);
+  const { parts, ...rest } = fixture;
+  void parts;
+  const next = shot.opens
+    ? { ...rest, look: "open" }
+    : { ...rest, ...(shot.parts.length > 0 ? { parts: shot.parts } : {}) };
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: next } });
+  if (shot.opens) checkPuzzle(draft, zone, room);
+  return true;
 }
 
 /**

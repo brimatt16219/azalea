@@ -313,6 +313,12 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
      * pylon, stuns a creature tagged `machine` and, at home, powers a machine.
      */
     charge: z.literal(true).optional(),
+    /**
+     * The Phial Sling (v0.7, 5.10): loaded with an aspect at a well (or at home
+     * from a jar or a phial in the bag), it shoots that aspect. In a dungeon a
+     * loaded aspect never runs out; at home each shot spends a phial.
+     */
+    phial: z.literal(true).optional(),
   }),
   /**
    * Used up when placed: its structure goes up at once, into empty cells only,
@@ -2813,6 +2819,30 @@ export const CreatureDefSchema = z.strictObject({
    * exactly 1 health, and cutting it gives no XP, drops or count.
    */
   brittle: z.literal(true).optional(),
+  /**
+   * Strands of escaped aspects (the Unraveled, 5.10): `count` strands, each an
+   * aspect drawn with the world's dice from the wells of its room and their
+   * compounds. A Phial Sling shot of a strand's aspect, or of its two parents
+   * within `balance.phialSling.partsSec`, unravels it; with every strand unravelled it sits dizzy
+   * for `dizzySec` (hits times `dizzyMul`), then weaves new ones. With `soothes`
+   * (a thread wisp) the last strand unravelled soothes it at once instead.
+   */
+  strands: z
+    .strictObject({
+      count: z.number().int().min(1).max(4),
+      dizzySec: z.number().positive().optional(),
+      dizzyMul: z.number().gt(1).optional(),
+      soothes: z.literal(true).optional(),
+    })
+    .refine(
+      (one) => one.soothes === true || (one.dizzySec !== undefined && one.dizzyMul !== undefined),
+      {
+        message: "strands that do not soothe leave it dizzy: give dizzySec and dizzyMul",
+      },
+    )
+    .optional(),
+  /** A Phial Sling shot of any aspect leaves it dizzy this long (a crystal mite's armor falls away). */
+  shotDizzySec: z.number().positive().optional(),
   /** Given one of these, it calms and stops fighting for the run (a puffbun and a turnip). */
   calmedBy: z.array(ItemRefSchema).optional(),
   phases: z
