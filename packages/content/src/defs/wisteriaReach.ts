@@ -521,8 +521,10 @@ export const reachWeapons = [
 const dungeonBlock = <const Name extends string>(
   name: Name,
   faces: { top: string; front: string },
+  topVariants?: 2 | 3 | 4,
 ) =>
   defineBlock({
+    ...(topVariants ? { topVariants } : {}),
     id: `block.${name}`,
     name: `block.${name}.name`,
     hardness: 0,
@@ -544,6 +546,17 @@ export const reachBlocks = [
     top: "block.meadow_turf.top@reach",
     front: "block.grass.front@reach",
   }),
+  // The fairy wood's moonmoss and the spire's geode floor, each with three looks (10.2, D-269).
+  dungeonBlock(
+    "reach_moss",
+    { top: "block.grass.top@moonmoss", front: "block.grass.front@hollow" },
+    3,
+  ),
+  dungeonBlock(
+    "reach_geode",
+    { top: "block.grass.top@geode", front: "block.standing_stone.front@reach" },
+    3,
+  ),
   dungeonBlock("reach_rock", {
     top: "block.standing_stone.top@reach",
     front: "block.standing_stone.front@reach",
@@ -807,7 +820,7 @@ const legend: RoomDef["legend"] = {
  * both sides. The surface first, then the Archive of Petals, the Distillery
  * and the Knot.
  */
-export const reachRooms = [
+const drawnRooms = [
   defineRoom({
     id: "room.reach_shard_fields",
     name: "room.reach_shard_fields.name",
@@ -2323,6 +2336,96 @@ export const reachRooms = [
   }),
 ] as const;
 
+/** The library garden at the dock and the middle (10.2): soft lawn, pages and wisteria. */
+const GARDEN: Pick<RoomDef, "look"> = {
+  look: {
+    air: "petals",
+    decor: {
+      sprites: [
+        "item.linen@paper",
+        "crop.bluebell.bloom@moonbell",
+        "crop.clover.bloom@feedingfern",
+      ],
+      density: 0.06,
+    },
+  },
+};
+/** The fairy wood round it: moonmoss, dim by day, glowcaps and fireflies. */
+const WOOD: Pick<RoomDef, "ground" | "look"> = {
+  ground: "block.reach_moss",
+  look: {
+    dim: 0.35,
+    air: "fireflies",
+    decor: {
+      sprites: [
+        "crop.poppy.bloom@shadowcap",
+        "crop.bluebell.bloom@lanternlily",
+        "crop.clover.bloom@feedingfern",
+      ],
+      density: 0.08,
+    },
+  },
+};
+/** The crystal spire at the far end: geode floor and crystal clusters that wink. */
+const SPIRE: Pick<RoomDef, "ground" | "look"> = {
+  ground: "block.reach_geode",
+  look: {
+    air: "glints",
+    decor: {
+      sprites: [
+        "item.ember_crystal@spire",
+        "item.ember_crystal@amethyst",
+        "item.ember_crystal@sapphire",
+        "item.ember_crystal@opal",
+      ],
+      density: 0.06,
+    },
+  },
+};
+const WOOD_ROOMS = [
+  "lantern_grove",
+  "moss_steps",
+  "mushroom_rings",
+  "thornking_camp",
+  "witchs_hollow",
+  "inkmother_camp",
+  "bramble_walk",
+];
+const SPIRE_ROOMS = [
+  "shard_fields",
+  "spire_crown",
+  "geode_cut",
+  "floating_rocks",
+  "spire_stair",
+  "shardback_camp",
+  "crystal_rim",
+];
+
+/**
+ * How each room looks (10.2, 10.5, D-269), drawing only: the three rings of
+ * the surface, then the floors below, the Archive warm and dusty, the
+ * Distillery lit from below and the Knot ink-dark, brighter near the Unraveled.
+ */
+function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
+  const name = id.slice("room.".length);
+  if (name.startsWith("reach_")) {
+    const place = name.slice("reach_".length);
+    if (WOOD_ROOMS.includes(place)) return WOOD;
+    if (SPIRE_ROOMS.includes(place)) return SPIRE;
+    return GARDEN;
+  }
+  if (name.startsWith("arc_")) {
+    return {
+      look: { dim: 0.25, air: "pages", decor: { sprites: ["item.linen@paper"], density: 0.05 } },
+    };
+  }
+  if (name.startsWith("dis_")) return { look: { dim: 0.35, air: "glints" } };
+  const dim = name === "knot_unraveled" ? 0.3 : name === "knot_door" ? 0.4 : 0.5;
+  return { look: { dim, air: "threads" } };
+}
+
+export const reachRooms = drawnRooms.map((room) => ({ ...room, ...lookOfRoom(room.id) }));
+
 export const reachMural = defineMural({
   id: "mural.wisteria_reach",
   name: "mural.wisteria_reach.name",
@@ -2464,6 +2567,8 @@ export const wisteriaReach = defineIsland({
   name: "island.wisteria_reach.name",
   text: "island.wisteria_reach.text",
   region: "region.home_skies",
+  // A wisteria dusk over the island, whatever the Home Skies show (10.2, D-269).
+  sky: "petal",
   chart: [0.34, 0.62],
   dungeon: "dungeon.reach_study",
   opens: "villager.quill",

@@ -607,3 +607,23 @@ describe("a shot of Light and the phial belt at home (5.10, D-268)", () => {
     expect(shoot(far)).toBe("missing");
   });
 });
+
+describe("a room lays its own ground (10.2, D-269)", () => {
+  test("the fairy wood is moonmoss, the spire geode floor and the garden the floor's turf", () => {
+    const world = reach(0, 0);
+    const grid = zoneOf(world).grid;
+    const groundOf = (id: string) => {
+      const [x, y] = first(room(id), ".");
+      return defs.blockTable.idOf(blockAt(grid, x, y, GROUND_Z));
+    };
+    expect(groundOf("room.reach_lantern_grove")).toBe("block.reach_moss");
+    expect(groundOf("room.reach_shard_fields")).toBe("block.reach_geode");
+    expect(groundOf("room.reach_arrival_lawn")).toBe("block.reach_turf");
+    // A wall's foot is the room's ground too.
+    const wall = cellsOf(room("room.reach_lantern_grove"), "#")[0];
+    if (wall)
+      expect(defs.blockTable.idOf(blockAt(grid, wall[0], wall[1], GROUND_Z))).toBe(
+        "block.reach_moss",
+      );
+  });
+});

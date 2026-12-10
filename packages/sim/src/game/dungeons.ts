@@ -147,7 +147,9 @@ export function buildDungeonZone(
   for (const room of rooms) {
     const floor = dungeon.floors[room.floorIndex];
     if (!floor) continue;
-    const ground = block(floor.ground);
+    // A room may lay its own ground (Wisteria Reach's rings, D-269).
+    const groundId = room.def.ground ?? floor.ground;
+    const ground = block(groundId);
     const wall = block(floor.wall);
     room.def.rows.forEach((row, ry) => {
       [...row].forEach((char, rx) => {
@@ -163,7 +165,7 @@ export function buildDungeonZone(
           }
           return;
         }
-        const stack = column.blocks ?? [floor.ground];
+        const stack = column.blocks ?? [groundId];
         stack.forEach((id, i) => changes.push({ x, y, z: GROUND_Z + i, block: block(id) }));
         if (column.te && stack.length > 0) {
           pieces.push({ te: column.te, x, y, z: GROUND_Z + stack.length, room });
@@ -698,7 +700,7 @@ function shiftSand(draft: Draft, zone: ZoneDraft, dungeon: DungeonDef, room: Pla
   const phase = draft.tick % period;
   const low = phase >= up;
   const look = low ? "low" : phase >= up - ticks(rules.shiftWarnSec) ? "sinking" : null;
-  const ground = dungeon.floors[room.floorIndex]?.ground;
+  const ground = room.def.ground ?? dungeon.floors[room.floorIndex]?.ground;
   if (!ground) return;
   for (const entity of roomPieces(draft, zone, room.def.id, "shifting")) {
     const fixture = entity.state.fixture;

@@ -30,6 +30,8 @@ const REGION_TONES: Readonly<Record<string, readonly [string, string, string, st
   warm: ["glow_1", "glow_2", "glow_3", "sky_4"],
   water: ["water_3", "water_4", "sky_3", "sky_4"],
   stone: ["stone_2", "stone_3", "stone_4", "stone_5"],
+  // Wisteria Reach's dusk (v0.7, 10.2, D-269): violet overhead, pale pink at the horizon.
+  petal: ["petal_2", "petal_3", "petal_4", "petal_5"],
 };
 
 const SKY_TONES = ["sky_1", "sky_2", "sky_3", "sky_4"];
