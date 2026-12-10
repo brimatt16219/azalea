@@ -6,7 +6,7 @@ import { hourNow, rollStars } from "./fields";
 import { addStacks, takeFromSlot } from "./inventory";
 import { fillRoom } from "./rooms";
 import { addXp, chanceOf, reaches, statOf } from "./skills";
-import type { Animal, Cell, GameReject, Player } from "./state";
+import type { Animal, AnimalGenes, Cell, GameReject, Player } from "./state";
 
 /**
  * Barn animals (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11, acceptance 179
@@ -27,6 +27,14 @@ const SIDES = [
 ] as const;
 
 const key = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
+
+const PLAIN_GENES: AnimalGenes = { yield: 1, speed: 1, temperament: 1, coat: 0 };
+/** An animal's genes, all 1 and the plain coat when it has none (v0.8, call 29). */
+export const genesOf = (animal: Pick<Animal, "genes">): AnimalGenes => animal.genes ?? PLAIN_GENES;
+
+/** Young until the morning its `youngUntil` comes (5.4). */
+export const isYoung = (animal: Pick<Animal, "youngUntil">, day: number): boolean =>
+  animal.youngUntil !== undefined && animal.youngUntil > day;
 
 /** The barn around a cell: its feeder and trough, or undefined when the room is not one. */
 export function barnAt(
@@ -110,6 +118,13 @@ export function placeAnimal(
       ready: null,
       moveAt: draft.tick + draft.balance.animals.stepTicks[0],
       out: null,
+      // A new animal from a basket: stats of 1 to 2 and the plain coat (5.4).
+      genes: {
+        yield: draft.rng.int(1, draft.balance.animals.startMax),
+        speed: draft.rng.int(1, draft.balance.animals.startMax),
+        temperament: draft.rng.int(1, draft.balance.animals.startMax),
+        coat: 0,
+      },
     },
   };
   draft.out.push({ type: "animals", zoneId: zone.id });
@@ -240,7 +255,23 @@ export function feedAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: 
   if (!animal || !def) return "wrong_target";
   if (!reaches(draft, player, animalCell(animal))) return "too_far";
   const held = player.inventory[player.selected];
-  if (!held || !feeds(draft, def, held.item)) return "missing_items";
+  // Its love item marks it loved today (v0.8, 5.4).
+  const loves =
+    held !== null &&
+    held !== undefined &&
+    ("item" in def.love
+      ? def.love.item === held.item
+      : draft.lookups.item(held.item)?.tags.includes(def.love.tag) === true);
+  if (loves && animal.lovedDay !== draft.clock.day) {
+    const taken = takeFromSlot(player.inventory, player.selected, 1);
+    if (!taken) return "missing_items";
+    draft.setPlayer({ ...player, inventory: taken.slots });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+    setAnimal(draft, { ...animal, lovedDay: draft.clock.day });
+    draft.tally("loved");
+    return undefined;
+  }
+  if (!held || !feeds(draft, def, held.item)) return loves ? "already_claimed" : "missing_items";
   if (animal.fedDay === draft.clock.day) return "not_hungry";
   const taken = takeFromSlot(player.inventory, player.selected, 1);
   if (!taken) return "missing_items";
@@ -305,10 +336,18 @@ export function animalsMorning(draft: Draft): void {
     const zone = draft.zone(listed.zoneId);
     if (!def || !zone) continue;
     let animal = listed;
+    const genes = genesOf(animal);
     const fedYesterday = animal.fedDay === day - 1;
-    if (fedYesterday && !animal.ready && day - animal.madeDay >= def.everyDays) {
+    // Speed takes a day off a product of two days or more at its top (call 29).
+    const every =
+      def.everyDays >= 2 && genes.speed >= rules.fastSpeed ? def.everyDays - 1 : def.everyDays;
+    const young = isYoung(animal, day);
+    if (fedYesterday && !young && !animal.ready && day - animal.madeDay >= every) {
       const stars = productStars(draft, animal.affection);
-      const product: ItemStack = { item: def.product, count: 1, inst: { stars } };
+      // Yield gives a chance of a second one.
+      const second =
+        genes.yield > 1 && draft.rng.chance(((genes.yield - 1) * rules.yieldPer) / 100);
+      const product: ItemStack = { item: def.product, count: second ? 2 : 1, inst: { stars } };
       animal = { ...animal, ready: product, madeDay: day };
     }
     // The Rancher's Golden morning (v0.7, 6.1): a product with three stars,
@@ -316,15 +355,120 @@ export function animalsMorning(draft: Draft): void {
     if (animal.golden) {
       const stars = draft.balance.callings.capstone.goldenStars as Stars;
       const ready = animal.ready ?? { item: def.product, count: 1 };
-      animal = { ...withoutGolden(animal), ready: { ...ready, inst: { stars } }, madeDay: day };
+      animal = {
+        ...withoutGolden(animal),
+        ready: { ...ready, inst: { stars } },
+        madeDay: day,
+        // And its next baby gets one more on every stat (v0.8, call 44).
+        sureTrait: true,
+      };
     }
     if (animal.pettedDay === day - 1) {
-      const gain = Math.round(rules.affectionPerPet * (animal.pettedMul ?? 1));
+      // Temperament makes each pat count for more (call 29).
+      const temper = 1 + (genes.temperament - 1) * rules.temperamentPer;
+      const gain = Math.round(rules.affectionPerPet * (animal.pettedMul ?? 1) * temper);
       animal = { ...animal, affection: Math.min(100, animal.affection + gain) };
     }
     if (eatFromFeeder(draft, zone, animal, def)) animal = { ...animal, fedDay: day };
     if (animal !== listed) setAnimal(draft, animal);
   }
+  breedLoved(draft);
+}
+
+/**
+ * Babies at 6:00 (5.4, 6.3, acceptance 347): two animals of a kind in one
+ * barn, both given their love item yesterday, grown, and neither a parent
+ * within `breedDays`, have a baby while the barn has room. Pairs go in the
+ * order of their ids.
+ */
+function breedLoved(draft: Draft): void {
+  const day = draft.clock.day;
+  const rules = draft.balance.animals;
+  const barns = new Map<string, Animal[]>();
+  for (const animal of Object.values(draft.animals).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const at = `${animal.zoneId}|${key(animal.barn)}`;
+    barns.set(at, [...(barns.get(at) ?? []), animal]);
+  }
+  for (const living of barns.values()) {
+    let room = rules.barnMax - living.length;
+    const ready = living.filter(
+      (one) =>
+        one.lovedDay === day - 1 &&
+        !isYoung(one, day) &&
+        (one.bredDay === undefined || day - one.bredDay >= rules.breedDays),
+    );
+    const byKind = new Map<string, Animal[]>();
+    for (const one of ready) byKind.set(one.def, [...(byKind.get(one.def) ?? []), one]);
+    for (const [kind, parents] of byKind) {
+      const def = draft.lookups.animal(kind);
+      if (!def) continue;
+      for (let i = 0; i + 1 < parents.length && room > 0; i += 2) {
+        const a = parents[i];
+        const b = parents[i + 1];
+        if (!a || !b) break;
+        const baby = babyOf(draft, def, a, b);
+        draft.animals = {
+          ...draft.animals,
+          [baby.id]: baby,
+          [a.id]: { ...withoutSure(a), bredDay: day },
+          [b.id]: { ...withoutSure(b), bredDay: day },
+        };
+        draft.out.push({ type: "animals", zoneId: baby.zoneId });
+        draft.count("animals_bred", def.id);
+        const coat = def.coats[genesOf(baby).coat]?.sprite ?? def.sprite;
+        draft.count("coats", coat);
+        room--;
+      }
+    }
+  }
+}
+
+function withoutSure(animal: Animal): Animal {
+  const next: { -readonly [K in keyof Animal]: Animal[K] } = { ...animal };
+  delete next.sureTrait;
+  return next;
+}
+
+/** A baby's genes (call 29): each stat from one parent or the other, one up at `geneUp`. */
+function babyOf(draft: Draft, def: AnimalDef, a: Animal, b: Animal): Animal {
+  const rules = draft.balance.animals;
+  const ga = genesOf(a);
+  const gb = genesOf(b);
+  const sure = a.sureTrait || b.sureTrait ? 1 : 0;
+  const stat = (name: "yield" | "speed" | "temperament") => {
+    const from = draft.rng.chance(0.5) ? ga[name] : gb[name];
+    const up = draft.rng.chance(rules.geneUp / 100) ? 1 : 0;
+    return Math.min(5, from + up + sure);
+  };
+  const genes: AnimalGenes = {
+    yield: stat("yield"),
+    speed: stat("speed"),
+    temperament: stat("temperament"),
+    // A coat from a parent, or one of the two rare coats.
+    coat: draft.rng.chance(rules.rareCoat / 100)
+      ? def.coats.length - 2 + (draft.rng.chance(0.5) ? 1 : 0)
+      : draft.rng.chance(0.5)
+        ? ga.coat
+        : gb.coat,
+  };
+  const day = draft.clock.day;
+  const id = `animal.${draft.tick}.${Object.keys(draft.animals).length}`;
+  return {
+    id,
+    def: def.id,
+    zoneId: a.zoneId,
+    barn: a.barn,
+    pos: a.pos,
+    affection: 0,
+    fedDay: 0,
+    pettedDay: 0,
+    madeDay: day,
+    ready: null,
+    moveAt: draft.tick + rules.stepTicks[0],
+    out: null,
+    genes,
+    youngUntil: day + rules.youngDays,
+  };
 }
 
 /**

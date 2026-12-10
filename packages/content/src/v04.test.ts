@@ -624,6 +624,8 @@ describe("v0.4 stage E content, the Ranch (docs/25-milestone-v0.4-spec.md, 5.9)"
       ["animal.clucker", 400, "item.egg", 1],
       ["animal.woolie", 800, "item.wool", 3],
       ["animal.moo_ffin", 1200, "item.milk", 1],
+      // v0.8 (5.4): the truffle snuffler.
+      ["animal.truffle_snuffler", 1500, "item.truffle", 2],
     ]);
     for (const animal of content.animals) {
       const basket = items.find(
@@ -730,7 +732,8 @@ describe("v0.4 stage F content, festivals and the second Blooming's neighbors (5
         (r) => r.station === `station.villager.${who}` && r.outputs[0]?.item.endsWith("_basket"),
       );
     expect(basket("fern")).toEqual([]);
-    expect(basket("thatch")).toHaveLength(3);
+    // With the truffle snuffler's from v0.8 (5.4).
+    expect(basket("thatch")).toHaveLength(4);
     for (const who of ["basil", "thatch", "mabel", "thimble"]) {
       expect(chainSteps.filter((step) => step.villager === `villager.${who}`)).toHaveLength(3);
     }

@@ -107,6 +107,9 @@ const ANIMAL_FIELDS = [
   "h",
   "asleep",
   "ready",
+  "coat",
+  "young",
+  "genes",
 ] as const satisfies readonly (keyof SyncAnimal)[];
 const CART_FIELDS = [
   "item",

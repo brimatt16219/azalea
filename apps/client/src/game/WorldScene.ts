@@ -4507,7 +4507,10 @@ export class WorldScene extends Phaser.Scene {
     const cell = { x: Math.floor(found.x), y: Math.floor(found.y), z: Math.floor(found.h / 2) };
     const held = this.link.mirror.inventory[this.link.mirror.selected] ?? null;
     const name = en[def.name as StringKey] ?? def.id;
-    const feeds = held !== null && animalFeeds(def, held.item);
+    // Its love item is given with the same verb (v0.8, 5.4).
+    const loves =
+      held !== null && def.love !== undefined && animalFeeds({ feed: [def.love] }, held.item);
+    const feeds = held !== null && (loves || animalFeeds(def, held.item));
     const product = lookups.item(def.product);
     const { px, py } = worldToPixel(found.x, found.y, found.h);
     return {
@@ -4518,19 +4521,21 @@ export class WorldScene extends Phaser.Scene {
         px,
         py,
         reject: inReach(body, cell.x, cell.y, cell.z, config) ? null : "too_far",
-        prompt: feeds
-          ? {
-              key: "ui.prompt.feed",
-              vars: {
-                name: held ? (en[lookups.item(held.item)?.name as StringKey] ?? held.item) : "",
-              },
-            }
-          : animal.ready && product
+        prompt: loves
+          ? { key: "ui.prompt.love", vars: { name } }
+          : feeds
             ? {
-                key: "ui.prompt.takeFrom",
-                vars: { item: en[product.name as StringKey] ?? def.product, name },
+                key: "ui.prompt.feed",
+                vars: {
+                  name: held ? (en[lookups.item(held.item)?.name as StringKey] ?? held.item) : "",
+                },
               }
-            : { key: "ui.prompt.pet", vars: { name } },
+            : animal.ready && product
+              ? {
+                  key: "ui.prompt.takeFrom",
+                  vars: { item: en[product.name as StringKey] ?? def.product, name },
+                }
+              : { key: "ui.prompt.pet", vars: { name } },
       },
     };
   }

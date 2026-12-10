@@ -735,9 +735,27 @@ export const balance = {
   },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
   /** Barn animals and pets (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11). */
+  /** The compost heap (v0.8, 5.6, call 34): things it takes, soil it makes, game days. */
+  compost: { takes: 10, makes: 4, days: 2 },
+  /** Rich farmland (call 34): stages this much faster, and one missed watering a day forgiven. */
+  richSoil: { growth: 1.15 },
   animals: {
     /** Affection a day for an animal petted the day before (0 to 100). */
     affectionPerPet: 10,
+    /** v0.8 (5.4, call 29): days before a parent breeds again, and days a baby stays young. */
+    breedDays: 7,
+    youngDays: 3,
+    /** A new animal's stats start between 1 and this. */
+    startMax: 2,
+    /** Percent chance a baby's stat goes one up, and of a rare coat. */
+    geneUp: 20,
+    rareCoat: 3,
+    /** Percent chance of a second product for each yield point above 1. */
+    yieldPer: 10,
+    /** How much each temperament point above 1 adds to the affection a pat gives. */
+    temperamentPer: 0.1,
+    /** At this speed an animal of two days or more makes its product a day sooner. */
+    fastSpeed: 5,
     /** Animals a barn holds. */
     barnMax: 8,
     /** Chance in percent of 1 to 4 stars for a product at 0 affection; affection moves it toward the top. */
@@ -1040,6 +1058,9 @@ export const balance = {
         "item.butter": 35,
         // The ranch (5.9).
         "item.wool": 30,
+        // v0.8 (5.4, 5.6): the snuffler's truffles and the compost heap's soil.
+        "item.truffle": 120,
+        "item.rich_soil": 8,
         "item.hay": 2,
         "item.copper_ingot": 25,
         "item.tin_ingot": 30,

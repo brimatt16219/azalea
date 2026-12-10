@@ -123,8 +123,8 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
     });
   });
   zone.animals.forEach((animal, id) => {
-    const { def, x, y, h, asleep, ready } = animal;
-    snapshot.animals?.push({ id, def, x, y, h, asleep, ready });
+    const { def, x, y, h, asleep, ready, coat, young, genes } = animal;
+    snapshot.animals?.push({ id, def, x, y, h, asleep, ready, coat, young, genes });
   });
   zone.carts.forEach((cart, id) => {
     const { item, x, y, h, cx, cy, cz, t, speed, wind, throttle } = cart;

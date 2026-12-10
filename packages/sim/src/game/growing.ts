@@ -101,7 +101,14 @@ function stageSecOf(
   const ring = at ? gardenMul(draft, zone, at) : 1;
   // Its genome's growth (v0.8, 5.1, call 24).
   const genome = at ? zone.entity(at.x, at.y, at.z)?.state.growable?.genome : undefined;
-  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring;
+  // Rich farmland under it (v0.8, 5.6, call 34).
+  const rich = at && richUnder(zone, at) ? draft.balance.richSoil.growth : 1;
+  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring / rich;
+}
+
+/** Whether the block under a crop is rich farmland (v0.8, 5.6). */
+function richUnder(zone: ZoneDraft, at: Cell): boolean {
+  return zone.blockDef(at.x, at.y, at.z - 1)?.tags.includes("rich") === true;
 }
 
 /** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */
@@ -115,6 +122,7 @@ function grownState(state: GrowableState, stage: number, thirsty: boolean): Grow
     ...(state.genome ? { genome: state.genome } : {}),
     ...(state.charmed ? { charmed: true } : {}),
     ...(state.brushed ? { brushed: true } : {}),
+    ...(state.forgave !== undefined ? { forgave: state.forgave } : {}),
   };
 }
 
@@ -204,14 +212,23 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   // A hardy crop sometimes grows its stage dry all the same (call 24).
   const hardChance = !watered && !dry ? hardinessChance(draft, state.genome) : 0;
   const hardy = hardChance > 0 && draft.rng.chance(hardChance);
-  if (species.needsWater && !dry && !watered && !hardy) {
+  // Rich farmland forgives one missed watering a day (call 34).
+  const forgives =
+    species.needsWater &&
+    !dry &&
+    !watered &&
+    !hardy &&
+    richUnder(zone, entity) &&
+    state.forgave !== draft.clock.day;
+  if (species.needsWater && !dry && !watered && !hardy && !forgives) {
     if (!state.thirsty)
       putGrowable(zone, entity, { ...grownState(state, state.stage, true), parched: true });
     return;
   }
 
   const stage = state.stage + 1;
-  putGrowable(zone, entity, grownState(state, stage, false));
+  const kept = forgives ? { ...state, forgave: draft.clock.day } : state;
+  putGrowable(zone, entity, grownState(kept, stage, false));
   draft.note("grown", species.id);
   if (glass) draft.count("greenhouse", species.id);
   if (species.needsWater && dry && !watered) zone.setBlock(x, y, z - 1, dry);

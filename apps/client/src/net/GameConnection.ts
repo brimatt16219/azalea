@@ -129,6 +129,10 @@ export interface SyncedAnimal {
   asleep: boolean;
   /** A product waits on it. */
   ready: boolean;
+  /** Its coat, an index into its def's coats; young while it grows; yield, speed and temperament (v0.8, 5.4). */
+  coat: number;
+  young: boolean;
+  genes: string;
 }
 
 /** A cart on track in our zone (v0.5, 5.4). */

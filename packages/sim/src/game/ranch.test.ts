@@ -200,9 +200,11 @@ describe("feeding, petting and products (5.9, acceptance 179)", () => {
   test("179: petting once a day raises affection the next morning, and picks up the product", () => {
     const world = barn({ feed: [hay(9)] });
     placeAt(world, 8, 2);
+    // Plain genes, so its temperament adds nothing (v0.8, call 29).
+    const plain = { yield: 1, speed: 1, temperament: 1, coat: 0 };
     world.state = {
       ...world.state,
-      animals: { [only(world).id]: { ...only(world), moveAt: 1e9 } },
+      animals: { [only(world).id]: { ...only(world), moveAt: 1e9, genes: plain } },
     };
     const pet = () => world.act("ada", { type: "interact", verb: "pet", x: 8, y: 2, z: Z });
     expect(pet()).toBeUndefined();
@@ -382,5 +384,108 @@ describe("the Feeding Fern (v0.7, 5.3)", () => {
     expect(world.state.counters["fern_fed"]).toBe(1);
     const pool = world.state.zones["home"]?.tileEntities.get(`9,1,${Z}`);
     expect(pool?.state.store?.stored).toBeCloseTo(100 - balance.nectar.feeder.cost, 5);
+  });
+});
+
+describe("love and babies (v0.8, 5.4, acceptance 347)", () => {
+  const wheat = (count: number): ItemStack => ({ item: "item.wheat", count });
+
+  /** Two cluckers in the barn, kept still where a hand reaches them. */
+  function pair(seed = 1): World {
+    const world = barn({ feed: [hay(30)], held: [basket("clucker", 2), wheat(10)], seed });
+    placeAt(world, 8, 2);
+    placeAt(world, 9, 2);
+    still(world);
+    return world;
+  }
+  const still = (world: World) => {
+    const kept: Record<string, Animal> = {};
+    for (const one of animals(world)) {
+      const x = one.pos.x < 9 ? 8.5 : 9.5;
+      kept[one.id] = { ...one, pos: { ...one.pos, x, y: 2.5 }, moveAt: 1e9 };
+    }
+    world.state = { ...world.state, animals: kept };
+  };
+  const love = (world: World, x: number) => {
+    world.patch("ada", { selected: 1 });
+    return world.act("ada", { type: "interact", verb: "feed", x, y: 2, z: Z });
+  };
+
+  test("a new animal has stats of 1 to 2 and the plain coat", () => {
+    const world = pair();
+    for (const one of animals(world)) {
+      for (const stat of [one.genes?.yield, one.genes?.speed, one.genes?.temperament]) {
+        expect(stat).toBeGreaterThanOrEqual(1);
+        expect(stat).toBeLessThanOrEqual(balance.animals.startMax);
+      }
+      expect(one.genes?.coat).toBe(0);
+    }
+  });
+
+  test("347: two loved animals of a kind have a baby at 6:00 with genes from both, and the cooldown holds", () => {
+    const world = pair();
+    expect(love(world, 8)).toBeUndefined();
+    expect(love(world, 8)).toBe("already_claimed");
+    expect(love(world, 9)).toBeUndefined();
+    const parents = animals(world);
+    nextMorning(world);
+    const baby = animals(world).find((one) => !parents.some((p) => p.id === one.id));
+    expect(baby).toBeDefined();
+    if (!baby?.genes) throw new Error("no baby");
+    const [a, b] = parents.map((one) => one.genes);
+    for (const stat of ["yield", "speed", "temperament"] as const) {
+      const low = Math.min(a?.[stat] ?? 1, b?.[stat] ?? 1);
+      const high = Math.max(a?.[stat] ?? 1, b?.[stat] ?? 1);
+      expect(baby.genes[stat]).toBeGreaterThanOrEqual(low);
+      expect(baby.genes[stat]).toBeLessThanOrEqual(Math.min(5, high + 1));
+    }
+    expect(baby.youngUntil).toBe(world.state.clock.day + balance.animals.youngDays);
+    expect(world.state.counters["animals_bred:animal.clucker"]).toBe(1);
+    // Loved again the next day, they wait out the cooldown.
+    still(world);
+    love(world, 8);
+    love(world, 9);
+    nextMorning(world);
+    expect(animals(world)).toHaveLength(3);
+  });
+
+  test("one loved animal alone has no baby, and a young one makes no product", () => {
+    const world = pair();
+    love(world, 8);
+    nextMorning(world);
+    expect(animals(world)).toHaveLength(2);
+    const [first] = animals(world);
+    if (!first) throw new Error("none");
+    world.state = {
+      ...world.state,
+      animals: {
+        ...world.state.animals,
+        [first.id]: {
+          ...first,
+          youngUntil: world.state.clock.day + 2,
+          fedDay: world.state.clock.day,
+        },
+      },
+    };
+    nextMorning(world);
+    expect(world.state.animals[first.id]?.ready).toBeNull();
+  });
+
+  test("a golden morning gives the next baby one more on every stat", () => {
+    const world = pair();
+    const plain = { yield: 1, speed: 1, temperament: 1, coat: 0 };
+    world.state = {
+      ...world.state,
+      animals: Object.fromEntries(
+        animals(world).map((one) => [one.id, { ...one, genes: plain, golden: true as const }]),
+      ),
+    };
+    love(world, 8);
+    love(world, 9);
+    nextMorning(world);
+    const baby = animals(world).find((one) => one.youngUntil !== undefined);
+    for (const stat of ["yield", "speed", "temperament"] as const) {
+      expect(baby?.genes?.[stat]).toBeGreaterThanOrEqual(2);
+    }
   });
 });

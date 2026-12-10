@@ -508,3 +508,39 @@ describe("mushroom logs (6.6, acceptance test 114)", () => {
     expect(world.act("a", interact("convert", 3, 1))).toBe("wrong_target");
   });
 });
+
+describe("rich farmland (v0.8, 5.6, call 34, acceptance 351)", () => {
+  const RICH_WET: Box = { block: "block.rich_farmland_wet", from: [2, 1, 8] };
+  const RICH_DRY: Box = { block: "block.rich_farmland", from: [2, 1, 8] };
+  const DRY: Box = { block: "block.farmland", from: [2, 1, 8] };
+
+  test("351: a crop on rich farmland grows its stages 15 percent faster", () => {
+    const world = World.of([LAWN, RICH_WET], [], { day: SPRING });
+    world.join("a", 1.5, 1.5, stacks("item.turnip_seeds"));
+    expect(world.act("a", place(0, 2, 1))).toBeUndefined();
+    const at = growEvent(world, 2, 1)?.atTick ?? 0;
+    expect(at - world.state.tick).toBe(Math.ceil(TURNIP_STAGE / balance.richSoil.growth));
+  });
+
+  test("351: rich farmland forgives one missed watering a day, plain farmland none", () => {
+    const run = (ground: Box) => {
+      const world = World.of([LAWN, ground], [], { day: SPRING, weather: "weather.clear" });
+      world.join("a", 1.5, 1.5, stacks("item.turnip_seeds"));
+      world.act("a", place(0, 2, 1));
+      world.tick(TURNIP_STAGE * 3);
+      return growable(world, 2, 1);
+    };
+    // Dry plain farmland: thirsty at the first step.
+    expect(run(DRY)).toMatchObject({ stage: 1, thirsty: true });
+    // Dry rich farmland: one stage grown that day, then thirsty.
+    const rich = run(RICH_DRY);
+    expect(rich).toMatchObject({ stage: 2, thirsty: true });
+    expect(rich?.forgave).toBe(SPRING);
+  });
+
+  test("tilled rich soil is rich farmland, and it never settles back to dirt", () => {
+    const tilled = defs.blockDef("block.rich_soil")?.becomes?.hoe;
+    expect(tilled).toBe("block.rich_farmland");
+    expect(defs.blockDef("block.rich_farmland")?.becomes?.idle).toBeUndefined();
+  });
+});

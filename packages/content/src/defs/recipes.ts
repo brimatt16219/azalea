@@ -782,6 +782,8 @@ export const recipes = [
       out: [`item.${name}_basket`, 1],
       pels: animal.price,
       perDay: 1,
+      // The truffle snuffler waits for a friend of Thatch's (v0.8, 5.4).
+      ...(animal.id === "animal.truffle_snuffler" ? { hearts: 4 } : {}),
     });
   }),
   trade("thatch", "hay", { out: ["item.hay", 1], pels: 5, perDay: 32 }),
@@ -907,6 +909,7 @@ export const recipes = [
     perDay: 1,
     hearts: 2,
   }),
+  trade("sorrel", "rich_soil", { out: ["item.rich_soil", 4], pels: 40, perDay: 4, hearts: 4 }),
   trade("sorrel", "bone_meal", { out: ["item.bone_meal", 4], pels: 30, perDay: 4, hearts: 1 }),
   // Clover (v0.8, 5.14): the scoop, bee houses, apiaries, frames and the hand centrifuge.
   trade("clover", "bee_scoop", { out: ["item.bee_scoop", 1], pels: 80, perDay: 2 }),

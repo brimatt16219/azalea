@@ -102,6 +102,11 @@ export const AnimalState = schema(
     asleep: t.boolean(),
     /** True while a product waits on it. */
     ready: t.boolean(),
+    /** Its coat, an index into its def's coats (v0.8, 5.4). */
+    coat: t.int8(),
+    young: t.boolean(),
+    /** Yield, speed and temperament joined by commas. */
+    genes: t.string(),
   },
   "AnimalState",
 );

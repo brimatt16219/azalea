@@ -83,6 +83,10 @@ export interface SyncAnimal {
   readonly h: number;
   readonly asleep: boolean;
   readonly ready: boolean;
+  /** Its coat (an index into its def's coats), whether it is young, and its stats as "yield,speed,temperament" (v0.8, 5.4). */
+  readonly coat: number;
+  readonly young: boolean;
+  readonly genes: string;
 }
 
 /** A cart as every player in its zone sees it (v0.5, 5.4, D-160). */

@@ -153,6 +153,8 @@ export interface GrowableState {
   readonly genome?: Genome;
   /** An Heirloom Charm is on it: a child it parents takes the higher parent's stats (5.1). */
   readonly charmed?: boolean;
+  /** The day rich farmland last forgave it a missed watering (v0.8, 5.6, call 34). */
+  readonly forgave?: number;
 }
 
 /**
