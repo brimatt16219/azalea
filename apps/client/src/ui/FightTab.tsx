@@ -6,6 +6,8 @@ import { usePlay } from "../services";
 import type { EquipSlot } from "../stores/play";
 import { Button } from "./controls";
 import { ItemSlot } from "./ItemSlot";
+import { ARMOR_SLOTS, armorSlotOf, defenseOf, gearLines } from "./gear";
+import { stackLabel } from "./quality";
 import { lookups } from "../net/WorldMirror";
 import { Portrait } from "./TalkScreen";
 import {
@@ -35,6 +37,7 @@ export function FightTab() {
   const inventory = usePlay((state) => state.inventory);
   const weapons = usePlay((state) => state.weapons);
   const accessories = usePlay((state) => state.accessories);
+  const armor = usePlay((state) => state.armor);
   const blooms = usePlay((state) => state.blooms);
   const friendship = usePlay((state) => state.friendship);
   const companion = usePlay((state) => state.companion);
@@ -48,12 +51,16 @@ export function FightTab() {
   const openWeapons = weaponSlotsOpen(blooms);
   const openAccessories = balance.combat.accessorySlots;
   const bagWeapons = inventory.flatMap((stack, slot) =>
-    isWeapon(stack) || isAccessory(stack) ? [slot] : [],
+    isWeapon(stack) || isAccessory(stack) || armorSlotOf(stack) >= 0 ? [slot] : [],
+  );
+  // What we wear, each piece with its rarity, enchants, quirks and sockets (11.1, D-263).
+  const worn = [...weapons, ...accessories, ...armor].filter(
+    (stack): stack is NonNullable<typeof stack> => stack !== null,
   );
   const friends = companionChoices(friendship);
 
   /** A slot of our own picked: back to the bag. A bag thing picked: into its slot. */
-  const takeOff = (c: "weapon" | "accessory", slot: number) => {
+  const takeOff = (c: "weapon" | "accessory" | "armor", slot: number) => {
     const to = freeBagSlot(inventory);
     if (to < 0) return;
     equip({ c, slot }, { c: "inv", slot: to });
@@ -66,12 +73,15 @@ export function FightTab() {
     } else if (isAccessory(stack)) {
       const to = picked?.c === "accessory" ? picked.slot : slotFor(accessories, openAccessories);
       equip({ c: "inv", slot }, { c: "accessory", slot: to });
+    } else if (armorSlotOf(stack) >= 0) {
+      // Armor has one slot of its kind: a hat goes on the head (5.8).
+      equip({ c: "inv", slot }, { c: "armor", slot: armorSlotOf(stack) });
     }
     setPicked(null);
   };
 
   const slotRow = (
-    c: "weapon" | "accessory",
+    c: "weapon" | "accessory" | "armor",
     slots: readonly (typeof weapons)[number][],
     count: number,
     open: number,
@@ -87,7 +97,7 @@ export function FightTab() {
           );
         }
         const stack = slots[slot] ?? null;
-        return (
+        const slotItem = (
           <ItemSlot
             key={slot}
             index={slot + 1}
@@ -101,6 +111,16 @@ export function FightTab() {
             onLookUp={lookUp}
           />
         );
+        // An armor slot says which piece it takes (5.8).
+        const kind = c === "armor" ? ARMOR_SLOTS[slot] : undefined;
+        return kind ? (
+          <div key={slot} className="flex flex-col items-center">
+            {slotItem}
+            <span className="text-sm text-ink-2">{t(`ui.fight.slot.${kind}`)}</span>
+          </div>
+        ) : (
+          slotItem
+        );
       })}
     </div>
   );
@@ -113,6 +133,30 @@ export function FightTab() {
 
       <h2 className="mt-3 text-lg font-bold">{t("ui.fight.accessories")}</h2>
       {slotRow("accessory", accessories, openAccessories, openAccessories)}
+
+      <h2 className="mt-3 text-lg font-bold">{t("ui.fight.armor")}</h2>
+      <p className="text-sm text-ink-2">{t("ui.fight.armorHint")}</p>
+      {slotRow("armor", armor, ARMOR_SLOTS.length, ARMOR_SLOTS.length)}
+      <p className="mt-1 font-bold">{t("ui.fight.defense", { n: defenseOf(armor) })}</p>
+
+      {worn.length > 0 && (
+        <>
+          <h2 className="mt-3 text-lg font-bold">{t("ui.fight.worn")}</h2>
+          <ul className="mt-1 flex flex-col gap-1">
+            {worn.map((stack, index) => {
+              const lines = gearLines(stack);
+              return (
+                <li key={`${stack.item}:${index}`} className="text-sm break-words">
+                  <span className="font-bold">{stackLabel(stack)}</span>
+                  {lines.length > 0 && (
+                    <span className="text-ink-2">{` · ${lines.join(" · ")}`}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
 
       <h2 className="mt-3 text-lg font-bold">{t("ui.fight.inBag")}</h2>
       {bagWeapons.length === 0 ? (

@@ -196,7 +196,10 @@ export type MirrorChange =
   /** A waystone woke or a landmark was first reached on the island we are on (5.6). */
   | { kind: "islandNews"; news: Extract<ServerMessage, { type: "islandNews" }>["payload"] }
   /** A villager's service was done for us, with what it names (5.17). */
-  | { kind: "service"; service: string; items: readonly string[] };
+  | { kind: "service"; service: string; items: readonly string[] }
+  /** A gem went into a socket, or an enchant onto a thing, for us (v0.7, 5.7, 5.11). */
+  | { kind: "socketed"; item: string; gem: string }
+  | { kind: "enchanted"; item: string; enchant: string; level: number };
 
 /** The fight messages, drawn by the scene as they come (v0.4, 7.2). */
 export type FightMessage = Extract<
@@ -1070,6 +1073,12 @@ export function createWorldMirror(): WorldMirror {
         if (message.payload.profileId !== me) return;
         appearance = message.payload.appearance;
         emit({ kind: "appearance" });
+        return;
+      case "socketed":
+        emit({ kind: "socketed", ...message.payload });
+        return;
+      case "enchanted":
+        emit({ kind: "enchanted", ...message.payload });
         return;
       case "pong":
         return;

@@ -76,6 +76,7 @@ import { callingMoments } from "../ui/callings";
 import { newlyKnown, newlyScanned, pressHex, scanGives, thingName } from "../ui/research";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { attackCooldownMs } from "../ui/weapons";
+import { enchantLabel } from "../ui/gear";
 import { heartsFrom, sceneLines } from "../game/friends";
 import { easyMinigames, keepBindings, lastBindings, setEasyMinigames } from "../settings";
 
@@ -691,6 +692,10 @@ export interface PlayState {
   /** Weapon slots (three, open or not) and accessory slots (D-071, 7.1). */
   weapons: readonly (ItemStack | null)[];
   accessories: readonly (ItemStack | null)[];
+  /** Armor: hat, top and boots (v0.7, 5.8). */
+  armor: readonly (ItemStack | null)[];
+  /** Sets a gem from the bag into a free socket of gear worn or carried (v0.7, 6.7). */
+  socket(slot: number, at: EquipSlot): void;
   /** The villager who came along with us, if one did (call 40). */
   companion: string | null;
   /** Assist mode, a world setting anyone may change (D-112). */
@@ -809,6 +814,7 @@ const rest = {
   boss: null,
   weapons: [],
   accessories: [],
+  armor: [],
   companion: null,
   assist: false,
   filter: true,
@@ -1328,6 +1334,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           dungeon: mirror.dungeon,
           weapons: mirror.weapons,
           accessories: mirror.accessories,
+          armor: mirror.armor,
           companion: mirror.companion,
           assist: mirror.assist,
           filter: mirror.filter,
@@ -1355,6 +1362,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   dungeon: mirror.dungeon,
                   weapons: mirror.weapons,
                   accessories: mirror.accessories,
+                  armor: mirror.armor,
                   companion: mirror.companion,
                   assist: mirror.assist,
                   filter: mirror.filter,
@@ -1407,7 +1415,11 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "inventory":
                 bagChanged(get().inventory, mirror.inventory);
                 sync();
-                set({ weapons: mirror.weapons, accessories: mirror.accessories });
+                set({
+                  weapons: mirror.weapons,
+                  accessories: mirror.accessories,
+                  armor: mirror.armor,
+                });
                 return;
               case "companion": {
                 const was = get().companion;
@@ -1881,6 +1893,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "service":
                 serviceDone(change.service, change.items);
                 return;
+              case "socketed":
+                haptic("light");
+                get().toast("ui.toast.socketed");
+                return;
+              case "enchanted": {
+                haptic("strong");
+                get().toast("ui.toast.enchanted", {
+                  name: enchantLabel(change.enchant, change.level),
+                });
+                return;
+              }
               case "probed":
                 set({ panel: { kind: "probe", pieces: change.pieces } });
                 return;
@@ -2480,6 +2503,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       equip(from, to) {
         if (!link) return;
         link.send({ type: "equip", payload: { seq: link.nextSeq(), from, to } });
+      },
+      socket(slot, at) {
+        if (!link) return;
+        link.send({ type: "socket", payload: { seq: link.nextSeq(), slot, at } });
       },
       invite(villager) {
         if (!link) return;

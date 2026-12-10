@@ -11067,5 +11067,24 @@
         "wood_5": "petal_5"
       }
     }
+  },
+  "ui.hotbar_highlight": {
+    "variants": {
+      "fine": {
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4"
+      },
+      "rare": {
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4"
+      },
+      "wondrous": {
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3"
+      }
+    }
   }
 }
