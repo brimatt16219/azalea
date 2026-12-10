@@ -1,3 +1,4 @@
+import { markSeeds } from "./genetics";
 import type { Ghost } from "./blueprints";
 import type { BlockDef, ComponentDef, CookNeed, LootTable, TileEntityDef } from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
@@ -83,6 +84,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   // A cauldron's brew settles and a ritual runs on (v0.7, 6.4, 6.6).
   "brew",
   "rite",
+  // Crop sticks breed through banked time like the crops beside them (v0.8, 6.1).
+  "sticks",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -631,7 +634,13 @@ export class ZoneDraft {
    * placed from (a craft's stars) goes back on that item (D-132).
    */
   entityDrops(entity: TileEntity, loot: { table: LootTable; source: string }): ItemStack[] {
-    const stacks = this.roll(loot.table, loot.source);
+    // A plant broken gives back its seeds with its genome (v0.8, 5.1).
+    const stacks = markSeeds(
+      this.draft,
+      this.roll(loot.table, loot.source),
+      loot.source,
+      entity.state.growable?.genome,
+    );
     const kept = entity.state.kept;
     if (!kept) return stacks;
     const own = this.entityDef(entity)?.breakable?.drops.rolls[0]?.item;

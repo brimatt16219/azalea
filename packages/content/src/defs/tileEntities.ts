@@ -1,3 +1,5 @@
+import { resourceEntities, resourceItems } from "./resourceCrops";
+import { geneticsEntities, geneticsItems } from "./genetics";
 import { magicGearTileEntities } from "./magicGear";
 import { gearTileEntities } from "./gear";
 import { craftsTileEntities } from "./crafts";
@@ -236,6 +238,12 @@ export const tileEntities = [
           // The islands' crops and flowers (v0.5, D-191).
           ...Object.fromEntries(
             islandCropItems.map((item) => [item.id, item.tags.includes("seed") ? 1 : 2]),
+          ),
+          // The crossed crops and flowers (v0.8, 5.1).
+          ...Object.fromEntries(
+            [...geneticsItems, ...resourceItems]
+              .filter((item) => item.tags.includes("seed") || item.tags.includes("flower"))
+              .map((item) => [item.id, item.tags.includes("seed") ? 1 : 2]),
           ),
         },
         threshold: 8,
@@ -595,6 +603,8 @@ export const tileEntities = [
   ...railTileEntities,
   ...sailingTileEntities,
   ...islandCropEntities,
+  ...geneticsEntities,
+  ...resourceEntities,
   ...florabindingTileEntities,
   ...brewingTileEntities,
   ...ritualTileEntities,

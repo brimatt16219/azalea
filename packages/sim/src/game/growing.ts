@@ -1,7 +1,7 @@
 import type { LootTable, SpeciesDef } from "@azalea/content";
 import { inSeasonArea } from "./rituals";
 import { forEachBlock } from "../world/grid";
-import type { GrowableState, ItemStack, TileEntity } from "../world/tileEntities";
+import type { Genome, GrowableState, ItemStack, Stars, TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import {
   UNTENDED,
@@ -18,6 +18,31 @@ import {
   type Tended,
 } from "./fields";
 import { hyacinthMul } from "./flowers";
+import {
+  frostHardyNow,
+  growthMul,
+  hardinessChance,
+  hasTrait,
+  markSeeds,
+  spendVials,
+  vialsNear,
+  yieldChance,
+} from "./genetics";
+
+/** The vials near a harvest, and gilded leaning toward golden (v0.8, 5.1, call 26). */
+function harvestVials(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+  genome: Genome | undefined,
+): Record<string, number> {
+  const points = vialsNear(draft, zone, cell);
+  if (hasTrait(genome, "gilded")) {
+    points["mutation.golden"] =
+      (points["mutation.golden"] ?? 0) + draft.balance.breeding.gildedPoints;
+  }
+  return points;
+}
 import { gardenMul } from "./gear";
 import { takeFromSlot, type Slots } from "./inventory";
 import { addXp, chanceOf, seasonOf, worldStat } from "./skills";
@@ -74,7 +99,9 @@ function stageSecOf(
   const flower = at ? hyacinthMul(draft, zone, at) : 1;
   // A ring of the garden worn near it (5.11, D-261).
   const ring = at ? gardenMul(draft, zone, at) : 1;
-  return sec / pace / feed / flower / ring;
+  // Its genome's growth (v0.8, 5.1, call 24).
+  const genome = at ? zone.entity(at.x, at.y, at.z)?.state.growable?.genome : undefined;
+  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring;
 }
 
 /** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */
@@ -85,6 +112,9 @@ function grownState(state: GrowableState, stage: number, thirsty: boolean): Grow
     ...(state.fed ? { fed: true } : {}),
     ...(state.loam !== undefined ? { loam: state.loam } : {}),
     ...(state.parched ? { parched: true } : {}),
+    ...(state.genome ? { genome: state.genome } : {}),
+    ...(state.charmed ? { charmed: true } : {}),
+    ...(state.brushed ? { brushed: true } : {}),
   };
 }
 
@@ -160,13 +190,21 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
   // Only somewhere roofed can be a greenhouse: open sky saves the room fill.
   const glass = !sky && inGreenhouse(draft, zone, entity);
   // The Rite of Seasons makes every season hold round its altar (v0.7, 5.5).
-  if (!glass && !inSeason(draft, species) && !inSeasonArea(draft, zone.id, entity)) {
+  const frostHardy = frostHardyNow(draft, species, state.genome);
+  if (!glass && !frostHardy && !inSeason(draft, species) && !inSeasonArea(draft, zone.id, entity)) {
     rest(zone, entity, ticks(stageSecOf(draft, zone, species, state.fed)));
     return;
   }
-  const watered = (draft.raining && sky) || sprinkled(zone, entity, draft);
+  const watered =
+    (draft.raining && sky) ||
+    sprinkled(zone, entity, draft) ||
+    // Deep roots never thirst (v0.8, call 26).
+    hasTrait(state.genome, "deep_roots");
   const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
-  if (species.needsWater && !dry && !watered) {
+  // A hardy crop sometimes grows its stage dry all the same (call 24).
+  const hardChance = !watered && !dry ? hardinessChance(draft, state.genome) : 0;
+  const hardy = hardChance > 0 && draft.rng.chance(hardChance);
+  if (species.needsWater && !dry && !watered && !hardy) {
     if (!state.thirsty)
       putGrowable(zone, entity, { ...grownState(state, state.stage, true), parched: true });
     return;
@@ -204,6 +242,14 @@ export function growFlower(draft: Draft, zone: ZoneDraft, entity: TileEntity): v
   draft.note("grown", species.id);
 }
 
+/** How long a crop takes to ripen again: quick regrow takes a quarter off (v0.8, call 26). */
+function regrowOf(draft: Draft, species: CropSpecies, state: GrowableState | undefined): number {
+  const sec = species.regrowSec ?? species.stageSec;
+  return hasTrait(state?.genome, "quick_regrow")
+    ? sec * (1 - draft.balance.breeding.quickRegrow)
+    : sec;
+}
+
 /** What was done to a crop's tile, as its stars see it. Loam counts only in the season it went down in. */
 export function tendedOf(draft: Draft, state: GrowableState | undefined): Tended {
   if (!state) return UNTENDED;
@@ -225,9 +271,11 @@ export function reap(
   zone: ZoneDraft,
   loot: { table: LootTable; source: string },
   profileId: string,
-  at?: { cell: Cell; tended: Tended; brushed?: boolean },
+  at?: { cell: Cell; tended: Tended; brushed?: boolean; genome?: Genome | undefined },
 ): void {
   let stacks = zone.roll(loot.table, loot.source);
+  const genome = at?.genome;
+  const rules = draft.balance.breeding;
   const picker = draft.player(profileId);
   const main = loot.table.rolls[0]?.item;
   const species = draft.lookups.species(loot.source);
@@ -241,10 +289,23 @@ export function reap(
       )
     : 0;
   if (main && bonus > 0 && draft.rng.chance(bonus)) stacks.push(...draft.stacksOf(main, 1));
+  // Its genome's yield, and a twin harvest now and then (v0.8, call 24, 26).
+  if (genome) {
+    const more = yieldChance(draft, genome);
+    if (main && more > 0 && draft.rng.chance(more)) stacks.push(...draft.stacksOf(main, 1));
+    if (hasTrait(genome, "twin_harvest") && draft.rng.chance(rules.twinHarvest)) {
+      stacks.push(...zone.roll(loot.table, loot.source));
+    }
+  }
   if (species?.kind === "crop" || species?.kind === "flower") {
     const tended = at?.tended ?? UNTENDED;
     const qualityBonus = species.kind === "crop" ? (species.qualityBonus ?? 0) : 0;
-    const stars = rollStars(draft, starOdds(draft, picker, qualityBonus, tended));
+    const rolled = rollStars(draft, starOdds(draft, picker, qualityBonus, tended));
+    // Sweet lends a star now and then (call 26).
+    const stars =
+      rolled < 3 && hasTrait(genome, "sweet") && draft.rng.chance(rules.sweetStar)
+        ? ((rolled + 1) as Stars)
+        : rolled;
     const mutation = at
       ? rollMutation(draft, {
           zone,
@@ -253,8 +314,10 @@ export function reap(
           fed: tended.fed,
           // A flower brushed with the pollen brush (v0.7, 5.1).
           luck: luckOf(draft, picker) + (at.brushed ? draft.balance.nectar.brushLuck : 0),
+          vials: harvestVials(draft, zone, at.cell, genome),
         })
       : undefined;
+    if (at) spendVials(draft, zone, at.cell);
     stacks = markHarvest(draft, stacks, stars, mutation);
     const season = seasonOf(draft);
     if (season) draft.count("harvested_in", season.id);
@@ -265,7 +328,7 @@ export function reap(
       if (item) draft.out.push({ type: "mutation", profileId, item, mutation: mutation.id });
     }
   }
-  draft.give(profileId, stacks);
+  draft.give(profileId, markSeeds(draft, stacks, loot.source, genome));
   draft.count("harvested", loot.source);
   draft.see("harvested", loot.source);
   if (species?.kind === "crop" || flower) {
@@ -304,9 +367,13 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
   if (species?.kind === "flower") {
     if ((entity.state.growable?.stage ?? 1) < BLOOM) return "wrong_target";
     const brushed = entity.state.growable?.brushed === true;
+    const genome = entity.state.growable?.genome;
     const sprout = {
       ...entity,
-      state: { ...entity.state, growable: { stage: 1, thirsty: false } },
+      state: {
+        ...entity.state,
+        growable: { stage: 1, thirsty: false, ...(genome ? { genome } : {}) },
+      },
     };
     zone.putEntity(sprout);
     startGrowth(draft, zone, sprout);
@@ -314,6 +381,7 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
       cell,
       tended: UNTENDED,
       brushed,
+      genome,
     });
     return undefined;
   }
@@ -326,19 +394,23 @@ export function harvest(draft: Draft, player: Player, zone: ZoneDraft, cell: Cel
     const again = putGrowable(
       zone,
       entity,
-      grownState({ ...state, fed: false, parched: false }, species.stages - 1, false),
+      grownState(
+        { ...state, fed: false, parched: false, brushed: false },
+        species.stages - 1,
+        false,
+      ),
     );
     scheduleCrop(
       draft,
       zone,
       again,
       species,
-      stageSecOf(draft, zone, species, false, species.regrowSec, entity),
+      stageSecOf(draft, zone, species, false, regrowOf(draft, species, state), entity),
     );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
   }
-  reap(draft, zone, loot, player.profileId, { cell, tended });
+  reap(draft, zone, loot, player.profileId, { cell, tended, genome: state?.genome });
   return undefined;
 }
 
@@ -360,9 +432,9 @@ export function harvestCropInto(
   if (species?.kind !== "crop") return false;
   const loot = zone.entityLoot(entity);
   if (!loot.ripe) return false;
-  const stacks = zone.roll(loot.table, loot.source);
-  if (!store(stacks)) return false;
   const state = entity.state.growable;
+  const stacks = markSeeds(draft, zone.roll(loot.table, loot.source), loot.source, state?.genome);
+  if (!store(stacks)) return false;
   if (species.regrowSec !== undefined && state) {
     const again = putGrowable(
       zone,
@@ -374,7 +446,7 @@ export function harvestCropInto(
       zone,
       again,
       species,
-      stageSecOf(draft, zone, species, false, species.regrowSec, entity),
+      stageSecOf(draft, zone, species, false, regrowOf(draft, species, state), entity),
     );
   } else {
     zone.removeEntity(cell.x, cell.y, cell.z);
@@ -486,7 +558,9 @@ export function brush(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell)
   if (use?.kind !== "calling_tool" || use.tool !== "brush") return "missing";
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const state = entity?.state.growable;
-  if (!entity || !state || speciesOf(draft, zone, entity)?.kind !== "flower") return "wrong_target";
+  // A crop is brushed too, to guide its crossbreeds (v0.8, call 44).
+  const kind = entity ? speciesOf(draft, zone, entity)?.kind : undefined;
+  if (!entity || !state || (kind !== "flower" && kind !== "crop")) return "wrong_target";
   if (state.brushed) return "already_claimed";
   putGrowable(zone, entity, { ...state, brushed: true });
   draft.count("brushed", entity.def);

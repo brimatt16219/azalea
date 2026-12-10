@@ -31,6 +31,8 @@ export type ItemInstance = (
   | { readonly page: HeldEnchant }
   /** The Phial Sling, loaded with an aspect (v0.7, 5.10). */
   | { readonly loaded: string }
+  /** A seed's genes (v0.8, 5.1). */
+  | { readonly genome: Genome }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -89,6 +91,8 @@ export interface ToolInstance {
   readonly modifiers: readonly { readonly id: string; readonly level: number }[];
   /** Waterings left in a can. */
   readonly water?: number | undefined;
+  /** The flower type an essence attuned it to at the Alchemy Bench (v0.8, 5.1). */
+  readonly attuned?: string | undefined;
 }
 
 /** A dish's numbers, worked out once when it is cooked. */
@@ -144,6 +148,23 @@ export interface GrowableState {
   readonly parched?: boolean;
   /** A flower brushed with the pollen brush rolls its mutation with more points when picked (v0.7, 5.1). */
   readonly brushed?: boolean;
+  /** What the plant carries (v0.8, 5.1): none is the plain genome. */
+  readonly genome?: Genome;
+  /** An Heirloom Charm is on it: a child it parents takes the higher parent's stats (5.1). */
+  readonly charmed?: boolean;
+}
+
+/**
+ * A seed's or a crop's genes (v0.8, 5.1, call 24): growth, yield and
+ * hardiness from 1 to 10 and up to two traits. `known` once the Analyzer has
+ * read it. A seed or crop with no genome has the plain one (1, 1, 1, known).
+ */
+export interface Genome {
+  readonly growth: number;
+  readonly yield: number;
+  readonly hardiness: number;
+  readonly traits: readonly string[];
+  readonly known?: boolean;
 }
 
 /** The far end of a link: a zone and the spot a player arrives at, feet in half layers. */

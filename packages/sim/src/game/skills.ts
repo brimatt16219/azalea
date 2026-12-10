@@ -1,3 +1,4 @@
+import { attunedEffect } from "./genetics";
 import { gearEffects } from "./gear";
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
 import { callingXpForSkill, perkEffects } from "./callings";
@@ -207,6 +208,9 @@ export function statOf(
   // What the held item gives while it is held (the glider, D-197).
   const inHand = player.inventory[player.selected];
   if (inHand) effects.push(...(draft.lookups.item(inHand.item)?.held?.effects ?? []));
+  // A tool attuned at the Alchemy Bench (v0.8, 5.1).
+  const attuned = attunedEffect(draft, inHand);
+  if (attuned) effects.push(attuned as (typeof effects)[number]);
   // The active calling's perks, each from its rank (v0.7, 5.1).
   effects.push(...perkEffects(draft.lookups, player.callings));
   // Armor worn and the enchants of what is worn or in hand (v0.7, 5.7, 5.8).

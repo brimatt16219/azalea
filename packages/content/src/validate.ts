@@ -958,6 +958,19 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     } else {
       checkLoot(`${path}.harvest`, grown.harvest);
       if (grown.kind === "crop") checkLoot(`${path}.unripeDrops`, grown.unripeDrops);
+      // A cross is two grown species that are not the result (v0.8, 5.1).
+      (grown.crosses ?? []).forEach((cross, i) => {
+        for (const parent of [cross.a, cross.b]) {
+          const of = species.find((s) => s.id === parent);
+          if (!of) {
+            report("dangling_ref", `${path}.crosses[${i}]`, `species "${parent}" is not defined`);
+          } else if (of.kind === "tree" || parent === grown.id) {
+            report("schema", `${path}.crosses[${i}]`, `"${parent}" cannot be a parent of it`);
+          }
+        }
+        if (cross.a === cross.b) report("schema", `${path}.crosses[${i}]`, "needs two species");
+        checkCondition(`${path}.crosses[${i}].condition`, cross.condition);
+      });
     }
   }
 

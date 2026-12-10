@@ -75,6 +75,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   juniper: "herb_flask",
   quill: "inkquill",
   wick: "candle_staff",
+  sorrel: "grafting_knife",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -707,6 +708,36 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
       { kind: "bring", refs: [item("glow_moss")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // v0.8 stage A (5.14, D-277): Sorrel the agronomist arrives once the first
+  // bud is open and the island has harvested eight kinds of crop.
+  villager("sorrel", {
+    jobs: ["field"],
+    look: { hair: "braid", outfit: "sorrel" },
+    arrival: [
+      { flag: "bloom.3" },
+      { count: "buds", atLeast: 1 },
+      { distinct: "harvested", atLeast: 8 },
+    ],
+    buys: { refs: [tag("crop"), tag("flower")], perDay: 30 },
+    birthday: ["summer", 9],
+    loved: [item("honey_carrot"), item("sky_radish"), item("pumpkin_pie")],
+    liked: [tag("seed"), tag("crop"), item("bone_meal")],
+    disliked: [item("cobblestone")],
+    favoriteDishes: ["item.pumpkin_pie"],
+    friends: ["villager.fern", "villager.juniper"],
+    schedule: [
+      { from: 6, to: 9, at: "work" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 20, at: "work" },
+      { from: 20, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("seed")], count: [6, 12] },
+      { kind: "bring", refs: [item("bone_meal")], count: [4, 8] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

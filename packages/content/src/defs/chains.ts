@@ -230,6 +230,14 @@ export const chainSteps = [
       items: { "item.tender_herbarium": 1 },
     },
   ]),
+  // Sorrel's chapter is Canopy's farming side (v0.8, 5.14): seeds that get better.
+  ...chain("sorrel", [
+    { hearts: 0, objectives: [standing("te.crop_sticks", 2)], items: { "item.crop_sticks": 4 } },
+    { hearts: 2, objectives: [counted("bred", 5)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("crossed", 1)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's seed book: what the first gardener kept, line by line.
+    { hearts: 4, objectives: [counted("analyzed", 10)], items: { "item.tender_seedbook": 1 } },
+  ]),
   // Quill's chapter is Aspectry (v0.7, 5.2): what a thing is made of, written down.
   ...chain("quill", [
     { hearts: 0, objectives: [counted("scanned", 20)], items: { "item.paper": 8 } },

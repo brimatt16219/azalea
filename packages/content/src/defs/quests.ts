@@ -66,6 +66,14 @@ function canopy<const Key extends string>(chapter: string, key: Key, node: Node)
   };
 }
 
+/** A quest that also sets flags when it completes. */
+function withFlags<const Q extends { rewards: { items: { item: string; count: number }[] } }>(
+  quest: Q,
+  flags: string[],
+): Q & { rewards: Q["rewards"] & { flags: string[] } } {
+  return { ...quest, rewards: { ...quest.rewards, flags } };
+}
+
 /** A quest of the Sprout tab. Its name and text follow its id. */
 function sprout<const Key extends string>(chapter: string, key: Key, node: Node) {
   return {
@@ -2635,12 +2643,16 @@ export const quests = [
     }),
   ),
   // Canopy's first bud (6.10, D-241, D-270): the radiant satchel, claimed by each member once.
+  // Its flag opens the v0.8 Life work that waits for the bud (crop sticks, Sorrel).
   defineQuest(
-    canopy("bud", "the_first_bud", {
-      needs: ["heart_of_the_storm", "the_ore_line", "the_verdant_conclave", "the_thaum_core"],
-      objectives: [{ count: "buds", atLeast: 1 }],
-      items: { "item.satchel_radiant": 1 },
-      icon: "te.azalea.petal3@bud",
-    }),
+    withFlags(
+      canopy("bud", "the_first_bud", {
+        needs: ["heart_of_the_storm", "the_ore_line", "the_verdant_conclave", "the_thaum_core"],
+        objectives: [{ count: "buds", atLeast: 1 }],
+        items: { "item.satchel_radiant": 1 },
+        icon: "te.azalea.petal3@bud",
+      }),
+      ["bud.1"],
+    ),
   ),
 ] as const;

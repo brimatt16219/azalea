@@ -455,9 +455,9 @@ export const balance = {
     /**
      * How many villagers can live in a world during each Bloom, by Blooms done
      * (chapter 10, D-094): 4 in Sprout (arrivals wait for its petal), 12 in
-     * Hearth, 20 after its Blooming.
+     * Hearth, 20 after its Blooming, 32 in Canopy (v0.8, D-277).
      */
-    cap: [4, 12, 20, 28, 32],
+    cap: [4, 12, 20, 32, 32],
     /** Their spot in the plaza is a free cell this close to the Azalea. */
     plazaRadius: 5,
     /** Tiles a second. */
@@ -1752,5 +1752,56 @@ export const balance = {
     /** The warded door opens for a player this close, and looks again this often to shut (D-262). */
     wardTiles: 1.5,
     wardSec: 1,
+  },
+  /** Crop genetics (v0.8, 5.1, D-276). */
+  breeding: {
+    /** Crop sticks look at their neighbors this often: one growth day. */
+    checkSec: 120,
+    /** The chance a pair of ripe parents sprouts a child at a look. */
+    sproutChance: 0.25,
+    /** Each stat of a child goes up by one at this chance, up to `maxStat`. */
+    upChance: 0.3,
+    maxStat: 10,
+    /** Each trait of a parent passes at this chance; a new one rolls at `newTrait`. */
+    traitChance: 0.5,
+    newTrait: 0.02,
+    maxTraits: 2,
+    /** Each growth point past 1 takes this share off a stage. */
+    growthStep: 0.03,
+    /** Each yield point past 1 adds this chance of one more of the main produce. */
+    yieldStep: 0.06,
+    /** Each hardiness point past 1 adds this chance that a thirsty crop grows anyway. */
+    hardinessStep: 0.08,
+    /** Traits (call 26). */
+    twinHarvest: 0.1,
+    gildedPoints: 5,
+    quickRegrow: 0.25,
+    sweetStar: 0.15,
+    luminous: 2,
+    /** The Florist's pollen brush on a parent (v0.8, call 44). */
+    brushUp: 0.2,
+    brushCross: 1.5,
+  },
+  /** Mutation vials, Heirloom Charms and attunement (v0.8, 5.1, D-283). */
+  alchemy: {
+    /** A vial adds this many percent points to its mutation for a crop harvested near it. */
+    vialPoints: 15,
+    vialCharges: 20,
+    vialTiles: 2,
+    /** What a tool attuned with an essence of each type does while held (5.1). */
+    attune: {
+      blaze: { stat: "breakSpeed", op: "mul", value: 1.05 },
+      tide: { stat: "fishingBite", op: "mul", value: 0.9 },
+      grove: { stat: "cropYield", op: "add", value: 0.05 },
+      frost: { stat: "resist.chilled", op: "add", value: 0.5 },
+      storm: { stat: "shockOnHit", op: "add", value: 0.05 },
+      lunar: { stat: "light", op: "add", value: 1 },
+      solar: { stat: "workSpeed", op: "mul", value: 1.05 },
+      fairy: { stat: "luck", op: "add", value: 1 },
+      shadow: { stat: "critChance", op: "add", value: 0.03 },
+      arcane: { stat: "toolWear", op: "mul", value: 0.9 },
+      stellar: { stat: "fishingSize", op: "add", value: 0.05 },
+      zephyr: { stat: "voyageSpeed", op: "mul", value: 1.05 },
+    },
   },
 } as const;

@@ -2138,6 +2138,14 @@ export class WorldHost {
           });
           break;
         }
+        case "bred": {
+          const { zoneId, x, y, z, species, crossed } = event;
+          this.toZone(zoneId, {
+            type: "event",
+            payload: { kind: "bred", data: { x, y, z, species, crossed } },
+          });
+          break;
+        }
         case "bloom":
           this.broadcast({
             type: "event",

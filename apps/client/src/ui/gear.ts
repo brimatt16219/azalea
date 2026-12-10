@@ -62,6 +62,16 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
   const gear = gearOf(stack);
   if (!stack) return [];
   const lines: string[] = [];
+  // A seed's genome (v0.8, 5.1): its stats once an Analyzer has read them.
+  if (stack.inst && "genome" in stack.inst) {
+    const genome = stack.inst.genome;
+    if (!genome.known) return [t("ui.genome.unknown")];
+    lines.push(
+      `${t("ui.genome.growth")} ${genome.growth}, ${t("ui.genome.yield")} ${genome.yield}, ${t("ui.genome.hardiness")} ${genome.hardiness}`,
+    );
+    for (const trait of genome.traits) lines.push(named(`trait.${trait}.name`, trait));
+    return lines;
+  }
   const armor = lookups.item(stack.item)?.armor;
   if (armor && armor.defense > 0) lines.push(t("ui.gear.defense", { n: armor.defense }));
   if (!gear) return lines;

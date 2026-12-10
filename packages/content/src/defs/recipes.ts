@@ -1,3 +1,5 @@
+import { resourceRecipes } from "./resourceCrops";
+import { geneticsRecipes } from "./genetics";
 import { magicGearRecipes } from "./magicGear";
 import { gearRecipes } from "./gear";
 import { roostRecipes } from "./galeRoost";
@@ -143,6 +145,8 @@ const JUNIPER_SEEDS: string[] = [];
  */
 const FERN_SEEDS = species.flatMap((one) => {
   if (one.kind === "crop" && "region" in one) return [];
+  // A crossed crop is bred, and a resource crop is infused (v0.8, 5.1, 5.2): Fern sells neither.
+  if (one.kind === "crop" && ("crosses" in one || one.id.startsWith("species.res_"))) return [];
   const seed = one.kind === "crop" ? one.unripeDrops?.rolls[0]?.item : undefined;
   const harvest = one.kind === "crop" ? one.harvest.rolls[0]?.item : undefined;
   if (!seed || !harvest || one.kind !== "crop") return [];
@@ -892,6 +896,17 @@ export const recipes = [
   trade("juniper", "glow_moss", { out: ["item.glow_moss", 2], pels: 40, perDay: 4, hearts: 1 }),
   trade("juniper", "cauldron", { out: ["item.cauldron", 1], pels: 400, perDay: 1 }),
   trade("juniper", "essence_press", { out: ["item.essence_press", 1], pels: 500, perDay: 1 }),
+  // Sorrel (v0.8, 5.14): crop sticks and the Analyzer.
+  trade("sorrel", "crop_sticks", { out: ["item.crop_sticks", 4], pels: 30, perDay: 4 }),
+  trade("sorrel", "analyzer", { out: ["item.analyzer", 1], pels: 300, perDay: 1 }),
+  trade("sorrel", "base_seed", { out: ["item.base_seed", 4], pels: 60, perDay: 4 }),
+  trade("sorrel", "seed_infuser", {
+    out: ["item.seed_infuser", 1],
+    pels: 400,
+    perDay: 1,
+    hearts: 2,
+  }),
+  trade("sorrel", "bone_meal", { out: ["item.bone_meal", 4], pels: 30, perDay: 4, hearts: 1 }),
   // Quill (v0.7, 5.2): paper, ink and the Research Desk; jars join in row 7b, bookshelves in row 9.
   trade("quill", "paper", { out: ["item.paper", 4], pels: 12, perDay: 8 }),
   trade("quill", "ink", { out: ["item.ink", 2], pels: 20, perDay: 6 }),
@@ -929,6 +944,8 @@ export const recipes = [
   ...foundryRecipes,
   // v0.3 stage B, Fields in Season.
   ...fieldsRecipes,
+  ...geneticsRecipes,
+  ...resourceRecipes,
   ...kitchenRecipes,
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,

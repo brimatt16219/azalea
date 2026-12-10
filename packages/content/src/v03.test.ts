@@ -1,3 +1,4 @@
+import { geneticsSpecies } from "./defs/genetics";
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
 import { NAMED_DISHES } from "./defs/kitchen";
@@ -459,7 +460,10 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
       expect(planted.length, season.id).toBeGreaterThan(0);
     }
     // Winter has the sugar beet, and anything in a greenhouse; Frost Spire's two come in v0.5 (D-191).
-    const winter = crops.filter((crop) => crop.seasons?.includes("season.winter"));
+    // Resource crops grow in every season (v0.8, 5.2).
+    const winter = crops.filter(
+      (crop) => crop.seasons?.includes("season.winter") && !crop.id.startsWith("species.res_"),
+    );
     expect(winter.map((crop) => crop.id)).toEqual([
       "species.sugar_beet",
       "species.snow_pea",
@@ -473,8 +477,14 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
     const day = balance.farming.growthDaySec;
     const pumpkin = crop("pumpkin");
     expect(pumpkin?.kind === "crop" && pumpkin.stages * pumpkin.stageSec).toBe(9 * day);
+    // The crossed and resource crops of v0.8 (5.1, 5.2) are listed apart.
     const regrows = grown.flatMap((one) =>
-      one.kind === "crop" && one.regrowSec !== undefined ? [one.id] : [],
+      one.kind === "crop" &&
+      one.regrowSec !== undefined &&
+      !geneticsSpecies.some((bred) => bred.id === one.id) &&
+      !one.id.startsWith("species.res_")
+        ? [one.id]
+        : [],
     );
     // And four of the islands' crops (v0.5, D-191, D-193).
     expect(regrows).toEqual([

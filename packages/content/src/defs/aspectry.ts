@@ -98,6 +98,10 @@ export const aspectsByTag: AspectTable = {
   log: give(["growth", 2], ["life", 1]),
   plant: give(["growth", 2]),
   seed: give(["growth", 1], ["life", 1]),
+  // A resource crop's essence (v0.8, 5.2), a vial and a charm (5.1).
+  resource_essence: give(["growth", 1], ["order", 1]),
+  vial: give(["water", 1], ["growth", 1]),
+  charm: give(["life", 1], ["order", 1]),
   crop: give(["growth", 1], ["life", 2]),
   fruit: give(["life", 2], ["water", 1]),
   berry: give(["life", 1], ["water", 1]),

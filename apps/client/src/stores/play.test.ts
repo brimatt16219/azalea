@@ -673,7 +673,9 @@ describe("the recipe lookup (11.1)", () => {
       from: "block.heartwood_leaves",
       sure: false,
     });
+    // Dirt essence makes dirt at the workbench (v0.8, 5.2).
     expect(kinds("item.dirt")).toEqual([
+      "recipe",
       "drop",
       "drop",
       "drop",

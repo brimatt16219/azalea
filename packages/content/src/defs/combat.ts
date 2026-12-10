@@ -296,6 +296,12 @@ const signatureWeapons = [
     villager: "villager.wick",
     attacks: [{ pattern: "zone", power: 0.8, radius: 1.5, sec: 3, effect: "status.singed" }],
   }),
+  // Sorrel, the agronomist (v0.8, 5.14): a grafting knife, quick and careful.
+  weapon("grafting_knife", {
+    class: "dagger",
+    villager: "villager.sorrel",
+    attacks: [{ pattern: "thrust", power: 1 }],
+  }),
 ] as const;
 
 /**

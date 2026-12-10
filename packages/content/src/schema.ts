@@ -266,6 +266,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("pour") }),
   /** Used up on a growing thing: a crop grows a stage, a flower blooms (bone meal). */
   z.strictObject({ kind: z.literal("fertilize") }),
+  /** Used up on a crop: a child it parents takes the higher parent's stats (v0.8, 5.1). */
+  z.strictObject({ kind: z.literal("charm") }),
   /** Used up when opened: one pod outcome happens, picked by weight (a mystery pod). */
   z.strictObject({ kind: z.literal("pod") }),
   /** Opens the plot picker, and is used up when a land plot is raised (a Land Seed). */
@@ -1678,6 +1680,38 @@ export const FLOWER_TYPES = [
 ] as const;
 export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "prismatic"] as const;
 
+/**
+ * The traits a crop's genome may carry, two at most (v0.8, 5.1, call 26).
+ * Frost-hardy grows outdoors in winter, twin harvest gives a second harvest
+ * now and then, luminous glows, gilded leans toward golden, deep roots never
+ * thirst, quick regrow ripens again sooner, sweet lends a star, sturdy counts
+ * its hardiness twice.
+ */
+export const TRAITS = [
+  "frost_hardy",
+  "twin_harvest",
+  "luminous",
+  "gilded",
+  "deep_roots",
+  "quick_regrow",
+  "sweet",
+  "sturdy",
+] as const;
+export const TraitSchema = z.enum(TRAITS);
+export type Trait = z.infer<typeof TraitSchema>;
+
+/**
+ * A cross (v0.8, 5.1, D-276): crop sticks between ripe `a` and `b` may sprout
+ * the species that names it, at `chance`, while `condition` holds.
+ */
+export const CrossSchema = z.strictObject({
+  a: SpeciesIdSchema,
+  b: SpeciesIdSchema,
+  chance: z.number().gt(0).max(1),
+  condition: ConditionSchema.optional(),
+});
+export type Cross = z.infer<typeof CrossSchema>;
+
 /** The seasons something grows in. Out of them it rests: no growth, never death (D-078). */
 const seasonList = z.array(SeasonIdSchema).min(1);
 
@@ -1720,6 +1754,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     xp: XpSchema.optional(),
     /** An island's crop grows `sky.regionGrowth` faster in this region (v0.5, 5.11). */
     region: SkyRegionIdSchema.optional(),
+    /** Pairs that sprout it on crop sticks (v0.8, 5.1). */
+    crosses: z.array(CrossSchema).min(1).optional(),
   }),
   /**
    * A flower grows in one step and never needs water. Picking it in bloom
@@ -1737,6 +1773,8 @@ export const SpeciesDefSchema = z.discriminatedUnion("kind", [
     xp: XpSchema.optional(),
     /** An island's flower blooms `sky.regionGrowth` faster in this region (v0.5, 5.11). */
     region: SkyRegionIdSchema.optional(),
+    /** Pairs that sprout it on crop sticks (v0.8, 5.1). */
+    crosses: z.array(CrossSchema).min(1).optional(),
   }),
 ]);
 export type SpeciesDef = z.infer<typeof SpeciesDefSchema>;
@@ -1925,6 +1963,13 @@ export const COUNTER_KINDS = [
   /** A block the Purifying Daisy turned, by what it became (v0.7, 6.3). */
   "purified",
   "daisy_harvests",
+  /** A child crop sticks sprouted, by species; one that crossed into a new species (v0.8, 6.1). */
+  "bred",
+  "crossed",
+  "bred_stat",
+  "bred_trait",
+  /** A seed stack read at the Analyzer, by item (v0.8, 5.1). */
+  "analyzed",
   /** A cauldron brew that matched, by recipe; a cloudy one; one that followed a hint (v0.7, 6.4). */
   "brewed",
   "rituals",
@@ -3300,6 +3345,10 @@ export const SERVICE_KINDS = [
   "copy_note",
   /** Wick lifts an enchant off a piece onto an enchanted page (v0.7, 5.1, D-267). */
   "lift_enchant",
+  /** Sorrel reads a planted crop's genome (v0.8, 5.14). */
+  "read_crop",
+  /** Sorrel names one cross the island has not made yet (v0.8, 5.14). */
+  "cross_hint",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

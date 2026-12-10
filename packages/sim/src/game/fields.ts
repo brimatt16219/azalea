@@ -1,3 +1,4 @@
+import { frostHardyNow } from "./genetics";
 import type { MutationDef, SpeciesDef } from "@azalea/content";
 import type { Grid } from "../world/grid";
 import type { ItemStack, Stars, TileEntities, TileEntity } from "../world/tileEntities";
@@ -85,7 +86,11 @@ export function growsNow(
   entity: TileEntity,
   species: SpeciesDef,
 ): boolean {
-  return inSeason(draft, species) || inGreenhouse(draft, zone, entity);
+  return (
+    inSeason(draft, species) ||
+    frostHardyNow(draft, species, entity.state.growable?.genome) ||
+    inGreenhouse(draft, zone, entity)
+  );
 }
 
 // Sprinklers (6.4)
@@ -218,6 +223,8 @@ export interface HarvestAt {
   readonly fed: boolean;
   /** The picker's luck, in percent points. */
   readonly luck: number;
+  /** Points the mutation vials near the harvest add, by mutation (v0.8, 5.1). */
+  readonly vials?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -225,6 +232,12 @@ export interface HarvestAt {
  * times each boost that applies, and luck added to anything above 0.
  */
 export function mutationChance(draft: Draft, def: MutationDef, at: HarvestAt): number {
+  // A mutation vial nearby adds its points whatever the weather (v0.8, 5.1).
+  const vial = (at.vials?.[def.id] ?? 0) / 100;
+  return plainChance(draft, def, at) + vial;
+}
+
+function plainChance(draft: Draft, def: MutationDef, at: HarvestAt): number {
   if (def.weather !== undefined && draft.weather.today !== def.weather) return 0;
   const season = seasonOf(draft)?.id;
   if (def.seasons && (!season || !def.seasons.includes(season))) return 0;

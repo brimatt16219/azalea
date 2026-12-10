@@ -1,3 +1,4 @@
+import { RESOURCE_NAMES } from "./defs/resourceCrops";
 import { roostRecipes } from "./defs/galeRoost";
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
@@ -149,7 +150,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
     // Six wildflowers, five of the islands (v0.5, D-191, D-193) and the Silent Foundry's (v0.6, 5.8),
     // the four wildflowers of the types no flower had (v0.7, D-248) and Wisteria Reach's three (D-233).
-    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(19);
+    // And the two flowers crossed on crop sticks (v0.8, 5.1).
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(21);
   });
 
   test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {
@@ -250,6 +252,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
               r.station !== "station.villager.tansy") ||
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
+            // Resource crops wait for Sorrel's base seeds, after the third Blooming (v0.8, 5.2).
+            r.id.startsWith("recipe.infuse_") ||
+            RESOURCE_NAMES.some((name) => r.id === `recipe.essence_${name}`) ||
             r.id === "recipe.ivy_stiletto" ||
             // The Rancher's weapons are made of wool, which animals give after the second (D-245).
             r.id === "recipe.ranchers_crook" ||
