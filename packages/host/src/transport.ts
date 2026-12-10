@@ -70,6 +70,8 @@ export interface SyncCreature {
   readonly health: number;
   /** Status ids joined by commas. */
   readonly statuses: string;
+  /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
+  readonly strands: string;
 }
 
 /** A barn animal as every player in its zone sees it (v0.4, 5.9). */

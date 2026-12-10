@@ -112,6 +112,9 @@ export const reachCreatures = [
     drops: drop("item.pebble", 0.4),
     xp: COMBAT(7),
     sprite: "creature.shellbug@crystal",
+    // Armored, unless a Phial Sling shot has just cracked it open (5.9).
+    armor: { mul: 0.25, unlessDizzy: true },
+    shotDizzySec: 4,
     tags: ["reach", "crystal"],
   }),
   // A loose thread of an escaped aspect (5.9): a shot of its aspect soothes it (row 11b).
@@ -128,6 +131,8 @@ export const reachCreatures = [
     drops: drop("item.silk", 0.3),
     xp: COMBAT(6),
     sprite: "creature.gust_sprite@thread",
+    // It shows an aspect, and a shot of it soothes it at once (5.9).
+    strands: { count: 1, soothes: true },
     tags: ["reach", "aspect"],
   }),
   defineCreature({
@@ -370,6 +375,9 @@ export const reachCreatures = [
         ],
       },
     ],
+    // Its three strands (5.10): unravel them with the Phial Sling and it opens up.
+    strands: { count: 3, dizzySec: 6, dizzyMul: 1.5 },
+    armor: { mul: 0.5, unlessDizzy: true },
     drops: { rolls: [] },
     soothed: {
       gives: [
@@ -459,7 +467,7 @@ export const reachItems = [
     maxStack: 1,
     sprite: "item.seed_sling@phial",
     tags: ["tool", "dungeon_item"] as string[],
-    use: { kind: "sling", range: 9, pad: "block.leaf_pad" },
+    use: { kind: "sling", range: 9, pad: "block.leaf_pad", phial: true },
   }),
   item("unraveled_trophy", ["trophy"], 1),
   // The Loose Thread (call 27): the Thaum Core asks for it.
@@ -2298,7 +2306,7 @@ export const reachRooms = [
     legend,
     rows: [
       "###############",
-      "#.............#",
+      "#.s....w....f.#",
       "#.............#",
       "#.............#",
       "#.............#",
@@ -2306,7 +2314,7 @@ export const reachRooms = [
       "#.............#",
       "#.............#",
       "#.............#",
-      "#.............#",
+      "#.a....i....d.#",
       "###############",
     ],
     doors: [{ side: "w", at: 5, lock: "keeper" }],

@@ -189,6 +189,12 @@ export const balance = {
     gloveHomeSec: 10,
     gloveWaitSec: 30,
   },
+  /**
+   * The Phial Sling (v0.7, 5.10): a compound's two parents count together when
+   * shot within `partsSec`. At home a Growth shot grows a crop a stage (a crop
+   * once a day) and a Water shot waters farmland within `waterRadius`.
+   */
+  phialSling: { partsSec: 4, waterRadius: 1 },
   /** The Storm Engine (v0.6, 5.6): SP always, doubled in rain and in the Storm Belt. */
   stormEngine: { sp: 1024, stormMul: 2, region: "region.storm_belt" },
   /** The Foundry (D-077, spec 6.2). */

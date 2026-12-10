@@ -333,6 +333,8 @@ const plainInstances = [
   }),
   // v0.7 (5.6): a Shared Note's entry.
   z.strictObject({ note: ResearchIdSchema }),
+  // v0.7 (5.10): the Phial Sling, loaded with an aspect.
+  z.strictObject({ loaded: AspectIdSchema }),
   // v0.7 (5.7, 5.8): armor or an accessory with enchants.
   z.strictObject({ gear: GearSchema }),
 ] as const;
@@ -2327,8 +2329,9 @@ export const serverMessages = {
    */
   slung: z.strictObject({
     profileId: id,
-    /** A seed from the sling, or the Ember Lantern's flame (D-142). */
-    tool: z.enum(["sling", "lantern"]),
+    /** A seed from the sling, the Ember Lantern's flame (D-142), or a phial of an aspect (v0.7, 5.10). */
+    tool: z.enum(["sling", "lantern", "phial"]),
+    aspect: AspectIdSchema.optional(),
     x: coord,
     y: coord,
     tx: coord,
@@ -2353,6 +2356,11 @@ export const serverMessages = {
         "pylon",
         "stunned",
         "machine",
+        "lock",
+        "strand",
+        "cracked",
+        "grew",
+        "watered",
       ])
       .nullable(),
   }),

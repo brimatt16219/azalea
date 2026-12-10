@@ -27,6 +27,8 @@ export type ItemInstance = (
   | { readonly gear: GearInstance }
   /** A machine the Engineer's wrench picked up whole (v0.7, 5.1, D-262). */
   | { readonly machine: MachineInstance }
+  /** The Phial Sling, loaded with an aspect (v0.7, 5.10). */
+  | { readonly loaded: string }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -460,6 +462,8 @@ export interface TileEntityState {
     readonly wave?: number;
     /** A chest: the characters who have opened it, each once (v0.6, call 43). */
     readonly opened?: readonly string[];
+    /** An aspect lock: the Phial Sling shots that landed on it lately, for a compound's two parents (v0.7, 5.10). */
+    readonly parts?: readonly { readonly aspect: string; readonly atTick: number }[];
   };
   /** The tiny helper living in this thing's slot, or null for an empty slot. */
   readonly helper?: { readonly id: string } | null;
