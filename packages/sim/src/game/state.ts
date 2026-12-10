@@ -511,6 +511,22 @@ export interface Animal {
   readonly moveAt: number;
   /** Out in its pen: the barn cell it hopped out from, to go back to. Null inside. */
   readonly out: Cell | null;
+  /** Its genes (v0.8, 5.4, call 29); none reads as all 1 and the plain coat. */
+  readonly genes?: AnimalGenes;
+  /** The day it was given its love item, the day it last had a baby, and until when it is young. */
+  readonly lovedDay?: number;
+  readonly bredDay?: number;
+  readonly youngUntil?: number;
+  /** The Rancher's Golden morning: its next baby gets one more on every stat (v0.8, call 44). */
+  readonly sureTrait?: true;
+}
+
+/** An animal's genes (call 29): three stats of 1 to 5 and its coat, an index into its def's coats. */
+export interface AnimalGenes {
+  readonly yield: number;
+  readonly speed: number;
+  readonly temperament: number;
+  readonly coat: number;
 }
 
 /** A heart scene under way: whose, which, the step it is on and when that step ends. */

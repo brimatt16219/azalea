@@ -10,6 +10,9 @@ const animal = (over: Partial<SyncedAnimal> = {}): SyncedAnimal => ({
   y: 4.5,
   h: 18,
   asleep: false,
+  coat: 0,
+  young: false,
+  genes: "1,1,1",
   ready: false,
   ...over,
 });

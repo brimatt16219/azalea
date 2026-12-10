@@ -23,6 +23,13 @@ export const ANIMALS = [
     price: 400,
     sprite: "creature.clucker",
     sleep: "creature.clucker_sleep",
+    love: { item: "item.wheat" },
+    coats: [
+      { sprite: "creature.clucker", sleep: "creature.clucker_sleep" },
+      { sprite: "creature.clucker@brown", sleep: "creature.clucker_sleep@brown" },
+      { sprite: "creature.clucker@gold", sleep: "creature.clucker_sleep@gold" },
+      { sprite: "creature.clucker@sky", sleep: "creature.clucker_sleep@sky" },
+    ],
   },
   {
     id: "animal.woolie",
@@ -33,6 +40,13 @@ export const ANIMALS = [
     price: 800,
     sprite: "creature.woolie",
     sleep: "creature.woolie_sleep",
+    love: { item: "item.clover" },
+    coats: [
+      { sprite: "creature.woolie", sleep: "creature.woolie_sleep" },
+      { sprite: "creature.woolie@brown", sleep: "creature.woolie_sleep@brown" },
+      { sprite: "creature.woolie@rime", sleep: "creature.woolie_sleep@rime" },
+      { sprite: "creature.woolie@rose", sleep: "creature.woolie_sleep@rose" },
+    ],
   },
   {
     id: "animal.moo_ffin",
@@ -43,6 +57,37 @@ export const ANIMALS = [
     price: 1200,
     sprite: "creature.moo_ffin",
     sleep: "creature.moo_ffin_sleep",
+    love: { item: "item.apple" },
+    coats: [
+      { sprite: "creature.moo_ffin", sleep: "creature.moo_ffin_sleep" },
+      { sprite: "creature.moo_ffin@choc", sleep: "creature.moo_ffin_sleep@choc" },
+      { sprite: "creature.moo_ffin@mint", sleep: "creature.moo_ffin_sleep@mint" },
+      { sprite: "creature.moo_ffin@gold", sleep: "creature.moo_ffin_sleep@gold" },
+    ],
+  },
+  // v0.8 (5.4): truffles every 2 days, from Thatch at 4 hearts.
+  {
+    id: "animal.truffle_snuffler",
+    name: "animal.truffle_snuffler.name",
+    product: "item.truffle",
+    everyDays: 2,
+    feed: [{ item: "item.hay" }, { tag: "mushroom" }],
+    price: 1500,
+    sprite: "creature.moo_ffin@snuffler",
+    sleep: "creature.moo_ffin_sleep@snuffler",
+    love: { item: "item.cherry" },
+    coats: [
+      { sprite: "creature.moo_ffin@snuffler", sleep: "creature.moo_ffin_sleep@snuffler" },
+      {
+        sprite: "creature.moo_ffin@snuffler_brown",
+        sleep: "creature.moo_ffin_sleep@snuffler_brown",
+      },
+      {
+        sprite: "creature.moo_ffin@snuffler_night",
+        sleep: "creature.moo_ffin_sleep@snuffler_night",
+      },
+      { sprite: "creature.moo_ffin@snuffler_gold", sleep: "creature.moo_ffin_sleep@snuffler_gold" },
+    ],
   },
 ] as const satisfies readonly AnimalDef[];
 
@@ -115,6 +160,19 @@ function entity<const Id extends string>(
 }
 
 export const ranchTileEntities = [
+  // Ten things to compost ripen in two game days into rich soil (v0.8, 5.6, call 34).
+  defineTileEntity({
+    id: "te.compost_heap",
+    name: "te.compost_heap.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: breaks("item.compost_heap", true),
+    components: [
+      { kind: "processor", station: "station.compost_heap", auto: { inSlots: 1, outSlots: 1 } },
+    ],
+    sprite: "te.feeder.idle@compost",
+    tags: ["farm"],
+  }),
   entity("churn", {
     components: [
       { kind: "processor", station: "station.churn", auto: { inSlots: 1, outSlots: 1 } },
@@ -161,6 +219,15 @@ export const ranchItems = [
   ...PIECES.map((id) => item(id, `te.${id}.idle`, { places: `te.${id}` })),
   item("hay", "item.hay", { tags: ["feed"] }),
   item("wool", "item.wool", { tags: ["ranch"], hasQuality: true }),
+  // A rare ingredient the truffle snuffler finds (v0.8, 5.4).
+  item("truffle", "item.button_cap@truffle", {
+    tags: ["ingredient", "ranch"],
+    hasQuality: true,
+    food: { group: "fungus", flavors: { savory: 2, earthy: 3 }, heal: 16 },
+  }),
+  // The compost heap's rich soil (v0.8, 5.6, call 34).
+  item("rich_soil", "item.dirt@rich", { maxStack: 99, places: "block.rich_soil" }),
+  item("compost_heap", "te.feeder.idle@compost", { places: "te.compost_heap" }),
   // An animal in a basket, bought from the shop (5.9).
   ...ANIMALS.map((animal) =>
     item(`${animal.id.slice("animal.".length)}_basket`, animal.sprite, {
@@ -189,7 +256,32 @@ const workbench = <const Id extends string>(
     requires: AFTER_SECOND,
   });
 
+const COMPOST_SEC = balance.compost.days * balance.time.hoursPerDay * 60;
+const AFTER_BUD = { flag: "bud.1" } as const;
+
 export const ranchRecipes = [
+  defineRecipe({
+    id: "recipe.compost_heap",
+    station: "station.workbench",
+    inputs: [
+      { ref: { item: PLANK }, count: 6 },
+      { ref: { item: "item.dirt" }, count: 4 },
+    ],
+    outputs: [{ item: "item.compost_heap", count: 1 }],
+    timeSec: 2,
+    requires: AFTER_BUD,
+  }),
+  // What rots well: plants (crops, flowers, leaves), seeds and feed.
+  ...(["plant", "seed", "feed"] as const).map((tag) =>
+    defineRecipe({
+      id: `recipe.compost_${tag}`,
+      station: "station.compost_heap",
+      inputs: [{ ref: { tag }, count: balance.compost.takes }],
+      outputs: [{ item: "item.rich_soil", count: balance.compost.makes }],
+      timeSec: COMPOST_SEC,
+      requires: AFTER_BUD,
+    }),
+  ),
   workbench("churn", [
     [PLANK, 6],
     ["item.copper_ingot", 1],

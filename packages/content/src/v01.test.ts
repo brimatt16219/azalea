@@ -193,7 +193,10 @@ describe("reachability sources added for v0.1", () => {
     const result = checkReachability({
       ...base(),
       blocks: blocks.map((block) =>
-        block.id === "block.grass" || block.id === "block.dirt" ? { ...block, becomes: {} } : block,
+        // Rich soil tills too (v0.8, 5.6).
+        ["block.grass", "block.dirt", "block.rich_soil"].includes(block.id)
+          ? { ...block, becomes: {} }
+          : block,
       ),
     });
     // No hoe target means no farmland, so seeds can never be planted.

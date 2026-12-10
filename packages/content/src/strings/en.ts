@@ -8482,6 +8482,26 @@ export const en = {
   "ui.hive.why.rain": "it is raining.",
   "ui.hive.why.climate": "this sky is not her climate.",
   "ui.hive.why.full": "there is no room for what she makes.",
+  "animal.truffle_snuffler.name": "Truffle Snuffler",
+  "item.truffle_snuffler_basket.name": "Truffle Snuffler in a Basket",
+  "item.truffle_snuffler_basket.desc":
+    "Use it in a barn and it moves in. Snuffles up a truffle every two days.",
+  "item.truffle.name": "Truffle",
+  "item.truffle.desc": "A rare, earthy find. Cooks love it.",
+  "item.rich_soil.name": "Rich Soil",
+  "item.rich_soil.desc": "Dark and crumbly. Till it for farmland that never settles back to dirt.",
+  "item.compost_heap.name": "Compost Heap",
+  "item.compost_heap.desc": "Ten plants, seeds or feed ripen into four rich soil in two days.",
+  "te.compost_heap.name": "Compost Heap",
+  "block.rich_soil.name": "Rich Soil",
+  "block.rich_farmland.name": "Rich Farmland",
+  "block.rich_farmland_wet.name": "Wet Rich Farmland",
+  "ui.animal.genes": "Yield {yield}, speed {speed}, temperament {temperament}",
+  "ui.animal.young": "Still little. No product yet.",
+  "ui.animal.loved": "Loved today.",
+  "ui.prompt.love": "Show {name} some love",
+  "ui.tag.plant": "any plant",
+  "ui.tag.feed": "any feed",
 } as const;
 
 export type StringKey = keyof typeof en;

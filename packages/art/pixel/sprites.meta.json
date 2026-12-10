@@ -2419,7 +2419,14 @@
     ]
   },
   "block.dirt.top": {
-    "edges": "rough"
+    "edges": "rough",
+    "variants": {
+      "rich": {
+        "soil_2": "wood_1",
+        "soil_3": "wood_2",
+        "soil_4": "wood_3"
+      }
+    }
   },
   "block.sand.top": {
     "edges": "rough"
@@ -3979,6 +3986,13 @@
         "wood_5": "metal_5",
         "skin_5": "warm_3",
         "skin_6": "warm_4"
+      },
+      "truffle": {
+        "wood_1": "ink_1",
+        "wood_2": "ink_2",
+        "wood_3": "ink_3",
+        "wood_4": "soil_3",
+        "wood_5": "soil_4"
       }
     },
     "looks": [
@@ -6247,6 +6261,12 @@
         "stone_2": "warm_1",
         "stone_3": "warm_2",
         "stone_4": "warm_3"
+      },
+      "rich": {
+        "soil_1": "ink_1",
+        "soil_2": "wood_1",
+        "soil_3": "wood_2",
+        "soil_4": "wood_3"
       }
     }
   },
@@ -9082,6 +9102,18 @@
         "skin_1": "stone_1",
         "ink_2": "water_2",
         "ink_3": "water_3"
+      },
+      "brown": {
+        "skin_1": "wood_1",
+        "skin_4": "wood_3",
+        "skin_5": "wood_4",
+        "skin_6": "wood_5"
+      },
+      "rose": {
+        "skin_1": "petal_1",
+        "skin_4": "petal_3",
+        "skin_5": "petal_4",
+        "skin_6": "petal_5"
       }
     }
   },
@@ -9921,6 +9953,24 @@
         "warm_1": "glow_1",
         "warm_2": "glow_2",
         "warm_4": "glow_3"
+      },
+      "brown": {
+        "metal_1": "wood_1",
+        "metal_3": "wood_3",
+        "metal_4": "wood_4",
+        "metal_5": "wood_5"
+      },
+      "gold": {
+        "metal_1": "wood_1",
+        "metal_3": "glow_1",
+        "metal_4": "glow_2",
+        "metal_5": "glow_3"
+      },
+      "sky": {
+        "metal_1": "water_1",
+        "metal_3": "sky_1",
+        "metal_4": "sky_2",
+        "metal_5": "sky_3"
       }
     }
   },
@@ -12523,6 +12573,196 @@
         "wood_1": "soil_1",
         "wood_3": "soil_3",
         "wood_4": "soil_4"
+      }
+    }
+  },
+  "creature.clucker_sleep": {
+    "variants": {
+      "brown": {
+        "metal_1": "wood_1",
+        "metal_3": "wood_3",
+        "metal_4": "wood_4",
+        "metal_5": "wood_5",
+        "metal_2": "wood_2"
+      },
+      "gold": {
+        "metal_1": "wood_1",
+        "metal_3": "glow_1",
+        "metal_4": "glow_2",
+        "metal_5": "glow_3",
+        "metal_2": "wood_4"
+      },
+      "sky": {
+        "metal_1": "water_1",
+        "metal_3": "sky_1",
+        "metal_4": "sky_2",
+        "metal_5": "sky_3",
+        "metal_2": "water_2"
+      }
+    }
+  },
+  "creature.woolie_sleep": {
+    "variants": {
+      "brown": {
+        "skin_1": "wood_1",
+        "skin_4": "wood_3",
+        "skin_5": "wood_4",
+        "skin_6": "wood_5"
+      },
+      "rose": {
+        "skin_1": "petal_1",
+        "skin_4": "petal_3",
+        "skin_5": "petal_4",
+        "skin_6": "petal_5"
+      },
+      "rime": {
+        "skin_4": "sky_3",
+        "skin_5": "sky_4",
+        "skin_6": "metal_5",
+        "skin_1": "water_1"
+      }
+    }
+  },
+  "creature.moo_ffin": {
+    "variants": {
+      "choc": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_2",
+        "skin_3": "wood_3",
+        "skin_4": "wood_4",
+        "skin_5": "wood_5"
+      },
+      "mint": {
+        "skin_1": "water_1",
+        "skin_2": "water_2",
+        "skin_3": "water_3",
+        "skin_4": "water_4",
+        "skin_5": "sky_3"
+      },
+      "gold": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_3",
+        "skin_3": "glow_1",
+        "skin_4": "glow_2",
+        "skin_5": "glow_3"
+      },
+      "snuffler": {
+        "skin_1": "petal_1",
+        "skin_2": "petal_2",
+        "skin_3": "petal_3",
+        "skin_4": "petal_4",
+        "skin_5": "petal_5"
+      },
+      "snuffler_night": {
+        "skin_1": "ink_1",
+        "skin_2": "ink_2",
+        "skin_3": "ink_3",
+        "skin_4": "stone_3",
+        "skin_5": "stone_4"
+      },
+      "snuffler_brown": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_2",
+        "skin_3": "wood_3",
+        "skin_4": "wood_4",
+        "skin_5": "wood_5"
+      },
+      "snuffler_gold": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_3",
+        "skin_3": "glow_1",
+        "skin_4": "glow_2",
+        "skin_5": "glow_3"
+      }
+    }
+  },
+  "creature.moo_ffin_sleep": {
+    "variants": {
+      "choc": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_2",
+        "skin_3": "wood_3",
+        "skin_4": "wood_4",
+        "skin_5": "wood_5"
+      },
+      "mint": {
+        "skin_1": "water_1",
+        "skin_2": "water_2",
+        "skin_3": "water_3",
+        "skin_4": "water_4",
+        "skin_5": "sky_3"
+      },
+      "gold": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_3",
+        "skin_3": "glow_1",
+        "skin_4": "glow_2",
+        "skin_5": "glow_3"
+      },
+      "snuffler": {
+        "skin_1": "petal_1",
+        "skin_2": "petal_2",
+        "skin_3": "petal_3",
+        "skin_4": "petal_4",
+        "skin_5": "petal_5"
+      },
+      "snuffler_night": {
+        "skin_1": "ink_1",
+        "skin_2": "ink_2",
+        "skin_3": "ink_3",
+        "skin_4": "stone_3",
+        "skin_5": "stone_4"
+      },
+      "snuffler_brown": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_2",
+        "skin_3": "wood_3",
+        "skin_4": "wood_4",
+        "skin_5": "wood_5"
+      },
+      "snuffler_gold": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_3",
+        "skin_3": "glow_1",
+        "skin_4": "glow_2",
+        "skin_5": "glow_3"
+      }
+    }
+  },
+  "item.dirt": {
+    "variants": {
+      "rich": {
+        "soil_1": "ink_1",
+        "soil_2": "wood_1",
+        "soil_3": "wood_2",
+        "soil_4": "wood_3"
+      }
+    }
+  },
+  "block.farmland.top": {
+    "variants": {
+      "rich": {
+        "soil_2": "wood_1",
+        "soil_3": "wood_2",
+        "soil_4": "wood_3"
+      }
+    }
+  },
+  "block.farmland_wet.top": {
+    "variants": {
+      "rich": {
+        "soil_1": "ink_1",
+        "soil_2": "wood_1",
+        "soil_3": "wood_2"
+      }
+    }
+  },
+  "te.feeder.idle": {
+    "variants": {
+      "compost": {
+        "warm_3": "soil_2",
+        "warm_4": "soil_3",
+        "warm_5": "soil_4"
       }
     }
   }

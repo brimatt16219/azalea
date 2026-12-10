@@ -89,6 +89,7 @@ import {
   callingsOf,
   researchOf,
   xpToRank,
+  isYoung,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
 import { cartRecords } from "./cartSync";
@@ -3565,6 +3566,11 @@ export class WorldHost {
         h: animal.pos.h,
         asleep,
         ready: animal.ready !== null,
+        coat: animal.genes?.coat ?? 0,
+        young: isYoung(animal, clock.day),
+        genes: animal.genes
+          ? `${animal.genes.yield},${animal.genes.speed},${animal.genes.temperament}`
+          : "1,1,1",
       });
     }
     // Carts on track, with what a driver's prediction runs from (v0.5, 5.4, D-199).

@@ -3429,6 +3429,10 @@ export const AnimalDefSchema = z.strictObject({
   sprite: SpriteRefSchema,
   /** Drawn while it sleeps at night. */
   sleep: SpriteRefSchema,
+  /** Fed this, it is loved today: two loved of a kind in a barn have a baby (v0.8, 5.4). */
+  love: ItemRefSchema,
+  /** Its coats, each with its sleeping look; the first is plain and the last two rare (v0.8, 5.4). */
+  coats: z.array(z.strictObject({ sprite: SpriteRefSchema, sleep: SpriteRefSchema })).min(3),
 });
 export type AnimalDef = z.infer<typeof AnimalDefSchema>;
 

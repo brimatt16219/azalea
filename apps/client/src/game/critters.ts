@@ -23,6 +23,8 @@ export interface Critter {
   h: number;
   /** An item sprite floating over it: a product waiting to be picked up. */
   mark: string | null;
+  /** A young animal is drawn smaller (v0.8, 5.4). */
+  scale?: number;
 }
 
 const SHADOW = "ui.shadow.s";
@@ -33,6 +35,8 @@ const HOP_MS = 280;
 const WALKING = 0.002;
 /** The product mark bobs gently over the animal. */
 const MARK_BOB_MS = 900;
+/** A young animal is drawn at this size until it grows up. */
+const YOUNG_SCALE = 0.75;
 
 /** The critters a patch shows: the zone's barn animals and every player's pet that is out. */
 export function crittersOf(
@@ -44,10 +48,13 @@ export function crittersOf(
     const def = lookups.animal(animal.def);
     if (!def) continue;
     const product = animal.ready ? lookups.item(def.product)?.sprite : undefined;
+    // Its coat (v0.8, 5.4), the plain look when the index is past the list.
+    const coat = def.coats?.[animal.coat ?? 0] ?? { sprite: def.sprite, sleep: def.sleep };
     out.push({
       id: `animal:${animal.id}`,
-      sprite: def.sprite,
-      sleep: animal.asleep ? (def.sleep ?? null) : null,
+      sprite: coat.sprite,
+      sleep: animal.asleep ? (coat.sleep ?? null) : null,
+      ...(animal.young ? { scale: YOUNG_SCALE } : {}),
       x: animal.x,
       y: animal.y,
       h: animal.h,
@@ -180,6 +187,8 @@ export class CritterLayer {
       const frame = sleep && this.has(sleep) ? sleep : sprite;
       if (view.image.frame.name !== frame && this.has(frame)) view.image.setFrame(frame);
       view.image.setVisible(this.has(frame));
+      const scale = view.latest.scale ?? 1;
+      if (view.image.scaleX !== scale) view.image.setScale(scale);
       const { px, py } = worldToPixel(at.x, at.y, at.h);
       const depth = entityDepth(at.y, at.h);
       const lift = critterLift(walking, sleep !== null, timeMs, view.seed);

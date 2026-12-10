@@ -210,6 +210,7 @@ export const aspectsByTag: AspectTable = {
  */
 export const aspectsById: AspectTable = {
   "item.dirt": give(["stone", 1], ["growth", 1]),
+  "item.rich_soil": give(["stone", 1], ["growth", 2]),
   "item.grass": give(["growth", 2]),
   "item.gravel": give(["stone", 2]),
   "item.sand": give(["stone", 1], ["air", 1]),
