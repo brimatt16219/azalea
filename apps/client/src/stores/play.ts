@@ -1,4 +1,12 @@
-import { balance, content, en, type JobKind, type StringKey } from "@azalea/content";
+import {
+  balance,
+  content,
+  en,
+  type Hex,
+  type JobKind,
+  type Placement,
+  type StringKey,
+} from "@azalea/content";
 import type {
   SyncedStop,
   GhostView,
@@ -31,6 +39,7 @@ import type {
   VoyageView,
   EddyView,
   Callings,
+  Research,
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
@@ -53,6 +62,7 @@ import {
   type Friendship,
   type KitchenOffer,
   type RitualsOffer,
+  type ResearchPuzzle,
   type LineNews,
   type MinigameNews,
   type OpenContainer,
@@ -63,6 +73,7 @@ import {
 import { haptic } from "../haptics";
 import { landmarkName, placeName } from "../ui/chart";
 import { callingMoments } from "../ui/callings";
+import { newlyKnown, newlyScanned, pressHex, scanGives, thingName } from "../ui/research";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { attackCooldownMs } from "../ui/weapons";
 import { heartsFrom, sceneLines } from "../game/friends";
@@ -201,7 +212,18 @@ export type PlayPanel =
    */
   | { kind: "altar"; cell: Cell; far: boolean }
   /** The altars of the zone, to ask one from afar with the Font key (D-254). */
-  | { kind: "altars" };
+  | { kind: "altars" }
+  /**
+   * A Research Desk (v0.7, 11.1): the Field Journal, or one entry's puzzle
+   * with the aspect picked and the hexes placed so far (D-257).
+   */
+  | {
+      kind: "desk";
+      cell: Cell;
+      entry: string | null;
+      aspect: string | null;
+      placements: readonly Placement[];
+    };
 
 /** Which screen a container opens as: a kitchen station, a cauldron, an altar or a chest. */
 export function containerScreen(
@@ -501,6 +523,26 @@ export interface PlayState {
   stir(): void;
   /** Begins a ritual at an altar, or with none named asks what its rituals lack (6.6, D-254). */
   ritual(cell: Cell, ritual?: string): void;
+  /** Our research (v0.7, 5.6): points by aspect, entries known, things scanned. */
+  research: Research;
+  /** The last puzzle the host made for us (v0.7, 6.5). */
+  puzzle: ResearchPuzzle | null;
+  /** Quill's hints by entry: one hex of a layout that solves it (5.1). */
+  hints: Readonly<Record<string, Placement>>;
+  /** At the open desk: an entry's puzzle asked for, or back to the journal with null. */
+  deskEntry(entry: string | null): void;
+  /** At the open desk: the aspect the next hex takes. */
+  deskAspect(aspect: string | null): void;
+  /** At the open desk: a hex pressed, which takes the aspect picked or is taken back. */
+  deskPress(hex: Hex): void;
+  /** At the open desk: the last hex placed taken back. False when there was none. */
+  deskTakeBack(): boolean;
+  /** At the open desk: every hex taken back. */
+  deskClear(): void;
+  /** At the open desk: the layout sent to be checked and paid for. */
+  deskSolve(): void;
+  /** At the open desk: a known entry copied into a Shared Note. */
+  copyNote(entry: string): void;
   /** The blueprint in hand, placed as a ghost by the next click in build mode. */
   blueprintHeld: HeldBlueprint | null;
   saveBlueprint(height: number, name: string): void;
@@ -811,6 +853,9 @@ const rest = {
   brewBook: { known: [], hints: [] },
   rituals: null,
   pieceState: null,
+  research: { points: {}, known: [], scanned: [] },
+  puzzle: null,
+  hints: {},
   altars: [],
   blueprintHeld: null,
   festival: null,
@@ -1289,6 +1334,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           owner: mirror.owner,
           pet: mirror.pet,
           callings: mirror.callings,
+          research: mirror.research,
+          puzzle: mirror.researchPuzzle,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
           tick: next.snapshot()?.tick ?? 0,
@@ -1314,6 +1361,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   owner: mirror.owner,
                   pet: mirror.pet,
                   callings: mirror.callings,
+                  research: mirror.research,
+                  puzzle: null,
                   petOpen: false,
                   down: null,
                   weaponReady: {},
@@ -1381,6 +1430,38 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "research": {
+                const before = get().research;
+                const after = mirror.research;
+                set({ research: after });
+                const per = balance.research.pointsPerAspect;
+                for (const id of newlyScanned(before, after)) {
+                  const points = scanGives(id, per).reduce((sum, one) => sum + one.amount, 0);
+                  get().toast("ui.toast.scanned", { name: thingName(id), points });
+                }
+                for (const id of newlyKnown(before, after)) {
+                  const name = lookups.research(id)?.name as StringKey | undefined;
+                  get().toast("ui.toast.researched", { name: name ? en[name] : id });
+                  haptic("light");
+                  // The puzzle solved goes back to the journal.
+                  const { panel } = get();
+                  if (panel?.kind === "desk" && panel.entry === id) {
+                    set({ panel: { ...panel, entry: null, aspect: null, placements: [] } });
+                  }
+                }
+                return;
+              }
+              case "researchPuzzle": {
+                const told = mirror.researchPuzzle;
+                if (!told) return;
+                set({ puzzle: told });
+                if (told.hint) {
+                  set({ hints: { ...get().hints, [told.entry]: told.hint } });
+                  const name = lookups.research(told.entry)?.name as StringKey | undefined;
+                  get().toast("ui.toast.hint", { name: name ? en[name] : told.entry });
+                }
+                return;
+              }
               case "callings": {
                 const before = get().callings;
                 set({ callings: mirror.callings });
@@ -2521,6 +2602,55 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link) return;
         const payload = { seq: link.nextSeq(), ...cell, ...(ritual ? { ritual } : {}) };
         link.send({ type: "ritual", payload });
+      },
+      deskEntry(entry) {
+        const { panel } = get();
+        if (panel?.kind !== "desk") return;
+        set({ panel: { ...panel, entry, aspect: null, placements: [] } });
+        if (!link || !entry) return;
+        link.send({ type: "research", payload: { seq: link.nextSeq(), ...panel.cell, entry } });
+      },
+      deskAspect(aspect) {
+        const { panel } = get();
+        if (panel?.kind === "desk") set({ panel: { ...panel, aspect } });
+      },
+      deskPress(hex) {
+        const { panel, puzzle } = get();
+        if (panel?.kind !== "desk" || !puzzle || puzzle.entry !== panel.entry) return;
+        set({
+          panel: { ...panel, placements: pressHex(puzzle, panel.placements, hex, panel.aspect) },
+        });
+      },
+      deskTakeBack() {
+        const { panel } = get();
+        if (panel?.kind !== "desk" || panel.placements.length === 0) return false;
+        set({ panel: { ...panel, placements: panel.placements.slice(0, -1) } });
+        return true;
+      },
+      deskClear() {
+        const { panel } = get();
+        if (panel?.kind === "desk") set({ panel: { ...panel, placements: [] } });
+      },
+      deskSolve() {
+        const { panel } = get();
+        if (!link || panel?.kind !== "desk" || !panel.entry) return;
+        link.send({
+          type: "research",
+          payload: {
+            seq: link.nextSeq(),
+            ...panel.cell,
+            entry: panel.entry,
+            placements: panel.placements.map((one) => ({ q: one.q, r: one.r, aspect: one.aspect })),
+          },
+        });
+      },
+      copyNote(entry) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "desk") return;
+        link.send({
+          type: "research",
+          payload: { seq: link.nextSeq(), ...panel.cell, entry, note: true },
+        });
       },
       kitchenCook(recipeId) {
         const { container } = get();

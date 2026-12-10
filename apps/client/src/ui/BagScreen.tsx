@@ -29,6 +29,7 @@ function useLabel(kind: string | undefined) {
   if (kind === "sling") return "ui.prompt.sling";
   if (kind === "lantern") return "ui.prompt.lantern";
   if (kind === "treasure_map") return "ui.bag.readMap";
+  if (kind === "note") return "ui.bag.readNote";
   return "ui.bag.open";
 }
 
@@ -96,6 +97,7 @@ export function BagScreen() {
               "sling",
               "lantern",
               "treasure_map",
+              "note",
             ].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
               <Button
                 onClick={() => {

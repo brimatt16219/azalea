@@ -1,4 +1,4 @@
-import type { ServiceDef, StringKey } from "@azalea/content";
+import { balance, type ServiceDef, type StringKey } from "@azalea/content";
 import type { ItemStack } from "@azalea/protocol";
 import { useState } from "react";
 import { heartsFrom } from "../game/friends";
@@ -23,6 +23,7 @@ import {
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 import { nameOf } from "./TalkScreen";
+import { ASPECT_ORDER, aspectName, journalRows, phialOf } from "./research";
 
 /** A thing to pick: its sprite and its name, as one button. */
 function Pick({
@@ -109,6 +110,8 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const day = usePlay((state) => state.sky.day);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [dye, setDye] = useState<string | null>(null);
+  const research = usePlay((state) => state.research);
+  const [tradeFrom, setTradeFrom] = useState<string | null>(null);
   const row = "mt-2 flex flex-wrap items-center gap-2";
   const ask = serviceAsk(def);
 
@@ -203,6 +206,59 @@ function ServiceControls({ def }: { def: ServiceDef }) {
               />
             ))}
           </div>
+        </>
+      );
+    }
+    case "entry": {
+      // Quill's hint (v0.7, 5.1): one hex of an entry we could study now.
+      const open = journalRows(research).filter((row) => row.state === "open");
+      if (open.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noEntries")}</p>;
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.entry")}</p>
+          <div className={row}>
+            {open.map(({ def: entry }) => (
+              <Button key={entry.id} quiet onClick={() => useService(def.id, { entry: entry.id })}>
+                {t(entry.name as StringKey)}
+              </Button>
+            ))}
+          </div>
+        </>
+      );
+    }
+    case "trade": {
+      // Quill's trade (v0.7, 5.1): points of one aspect for one of another.
+      const price = balance.research.tradeFrom;
+      const can = ASPECT_ORDER.filter((id) => (research.points[id] ?? 0) >= price);
+      if (can.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noTrade", { price })}</p>;
+      const from = tradeFrom && can.includes(tradeFrom) ? tradeFrom : null;
+      const aspectPick = (aspect: string, onPick: () => void, active = false) => (
+        <Pick
+          key={aspect}
+          item={phialOf(aspect) ?? aspect}
+          label={`${aspectName(aspect)} ${research.points[aspect] ?? 0}`}
+          active={active}
+          onPick={onPick}
+        />
+      );
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.services.tradeGive", { price })}</p>
+          <div className={row}>
+            {can.map((aspect) => aspectPick(aspect, () => setTradeFrom(aspect), from === aspect))}
+          </div>
+          {from && (
+            <>
+              <p className="mt-2 text-sm">{t("ui.services.tradeWant")}</p>
+              <div className={row}>
+                {ASPECT_ORDER.filter((aspect) => aspect !== from).map((aspect) =>
+                  aspectPick(aspect, () => useService(def.id, { trade: { from, to: aspect } })),
+                )}
+              </div>
+            </>
+          )}
         </>
       );
     }

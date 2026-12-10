@@ -4,6 +4,7 @@ import type {
   Appearance,
   Pet,
   Callings,
+  Research,
   AwaySummary,
   CaravanView,
   FestivalPlace,
@@ -162,6 +163,10 @@ export type MirrorChange =
   | { kind: "brewBook" }
   /** An altar told its rituals and what each lacks (v0.7, 6.6). */
   | { kind: "rituals" }
+  /** Our research changed: points, entries known, things scanned (v0.7, 5.6). */
+  | { kind: "research" }
+  /** An entry's puzzle came, perhaps with Quill's hint (v0.7, 6.5). */
+  | { kind: "researchPuzzle" }
   | { kind: "jobs" }
   /** Today's festival began, moved on or ended (6.12). */
   | { kind: "festival" }
@@ -217,6 +222,8 @@ export type MinigameNews = Extract<ServerMessage, { type: "minigame" }>["payload
 export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
 /** An altar's rituals and what each lacks, as it last told them (v0.7, 6.6). */
 export type RitualsOffer = Extract<ServerMessage, { type: "rituals" }>["payload"];
+/** A research entry's puzzle as the host made it, with Quill's hint (v0.7, 6.5). */
+export type ResearchPuzzle = Extract<ServerMessage, { type: "researchPuzzle" }>["payload"];
 
 /** What a kitchen can make at a station: each known recipe and what it lacks (6.7). */
 export type KitchenOffer = Extract<ServerMessage, { type: "kitchen" }>["payload"];
@@ -340,6 +347,10 @@ export interface WorldMirror {
   readonly petOpen: boolean;
   /** Our callings (v0.7, 5.1): the one active and each with its rank. */
   readonly callings: Callings;
+  /** Our research (v0.7, 5.6): points by aspect, entries known, things scanned. */
+  readonly research: Research;
+  /** The last puzzle the host made for us (v0.7, 6.5). */
+  readonly researchPuzzle: ResearchPuzzle | null;
   /** The community projects placed, by project id (5.6). */
   readonly projects: Readonly<Record<string, ProjectState>>;
   /** The orders on the notice board (5.4). */
@@ -439,6 +450,8 @@ export function createWorldMirror(): WorldMirror {
   let pet: Pet | null = null;
   let petOpen = false;
   let callings: Callings = { active: null, ranks: [] };
+  let research: Research = { points: {}, known: [], scanned: [] };
+  let researchPuzzle: ResearchPuzzle | null = null;
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
   let pins: { shared: readonly MapPin[]; mine: readonly MapPin[] } = { shared: [], mine: [] };
@@ -562,6 +575,8 @@ export function createWorldMirror(): WorldMirror {
         pet = payload.pet;
         petOpen = false;
         callings = payload.callings;
+        research = payload.research;
+        researchPuzzle = null;
         projects = payload.projects;
         orders = payload.orders;
         pins = { shared: payload.pins.shared ?? [], mine: payload.pins.mine ?? [] };
@@ -932,6 +947,14 @@ export function createWorldMirror(): WorldMirror {
         rituals = message.payload;
         emit({ kind: "rituals" });
         return;
+      case "research":
+        research = message.payload;
+        emit({ kind: "research" });
+        return;
+      case "researchPuzzle":
+        researchPuzzle = message.payload;
+        emit({ kind: "researchPuzzle" });
+        return;
       case "blueprint":
         emit({ kind: "blueprint", code: message.payload.code, name: message.payload.name });
         return;
@@ -1183,6 +1206,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get callings() {
       return callings;
+    },
+    get research() {
+      return research;
+    },
+    get researchPuzzle() {
+      return researchPuzzle;
     },
     get projects() {
       return projects;

@@ -230,6 +230,12 @@ export interface Actor {
   wireFrom?: Cell | null;
   /** The spreader the Tending Wand picked first, to bind to the next piece (v0.7, 6.2). */
   bindFrom?: Cell | null;
+  /** What we have scanned with a lens, by def id (v0.7, 5.6). */
+  scanned?: readonly string[];
+  /** The entries of the Field Journal we know (v0.7, 5.6): the lens upgrades read further. */
+  known?: readonly string[];
+  /** A creature or a drop standing on a cell, which a lens reads before the cell (D-255). */
+  standingOn?: (x: number, y: number) => string | undefined;
 }
 
 /** One ground cell under a structure's ghost: free to build on or not. */
@@ -301,7 +307,9 @@ export type UseAction =
   /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
   | { kind: "wire"; from: Cell | null; cell: Cell }
   /** The Tending Wand's spreader (`from` null), or the target it is bound to or freed from (v0.7, 6.2). */
-  | { kind: "bind"; from: Cell | null; cell: Cell };
+  | { kind: "bind"; from: Cell | null; cell: Cell }
+  /** A Research Desk (v0.7, 11.1): the Field Journal and its puzzles. */
+  | { kind: "desk"; cell: Cell };
 
 export interface Target {
   /** What the primary action would break, if anything is there. */
@@ -706,6 +714,11 @@ function useTarget(
   // The grappling hook is thrown at the block we point at, past the hand (5.8).
   if (item?.use?.kind === "grapple")
     return grappleTarget(world, lookups, actor, pick, item.use.range);
+  // A lens reads the thing pointed at, past the hand (v0.7, 5.6, D-255).
+  if (item?.use?.kind === "lens") {
+    const scanned = lensTarget(world, lookups, actor, pick, item.use.reach);
+    if (scanned) return scanned;
+  }
   // A spool strings a wire from one connector to another (v0.6, 6.2).
   if (item?.use?.kind === "spool")
     return spoolTarget(world, lookups, actor, pick, item.use.tier, reach);
@@ -753,6 +766,15 @@ function useTarget(
         return held ? interact("donate", { key: "ui.prompt.donate" }) : null;
       }
       if (componentOf(def, "locker")) return interact("open", { key: "ui.prompt.locker" });
+      // A Research Desk (v0.7, 11.1) opens the Field Journal.
+      if (def.tags.includes("research_desk")) {
+        return {
+          action: { kind: "desk" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.desk" },
+        };
+      }
       // A Calling Stone (v0.7, 11.1) opens the callings.
       if (componentOf(def, "callingStone")) {
         return {
@@ -1482,6 +1504,71 @@ function grappleTarget(
     reject: far ? "too_far" : actor.busy ? "busy" : null,
     prompt: { key: "ui.prompt.grapple" },
   };
+}
+
+/** The entry that makes a lens read further, and the one that shows what a thing distills to. */
+const LENS_UPGRADES = "research.lens_upgrades";
+const LENS_DISTILLING = "research.lens_distilling";
+
+/**
+ * A lens in hand (v0.7, 5.6, D-255): what it would read at the cell pointed
+ * at, as the host reads it (a creature or a drop standing there, a piece, then
+ * the block), measured from the body as the grappling hook is. Null when
+ * there is nothing with aspects there, so the hand still opens a chest.
+ */
+function lensTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  lensReach: number,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const above: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  const onTop =
+    pick.kind === "top" ? world.tileEntities.get(cellKey(above.x, above.y, above.z)) : undefined;
+  const cell: Cell = onTop ? above : { x: pick.x, y: pick.y, z: pick.z };
+  const entity = onTop ?? world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const id =
+    actor.standingOn?.(cell.x, cell.y) ??
+    entity?.def ??
+    lookups.blockTable.defOf(blockAt(world.grid, cell.x, cell.y, cell.z))?.id;
+  if (!id) return null;
+  const aspects = lookups.aspectsOf(id);
+  if (aspects.length === 0) return null;
+  const known = actor.known ?? [];
+  const reach = lensReach + (known.includes(LENS_UPGRADES) ? balance.research.upgradeReach : 0);
+  const { body } = actor;
+  const flat = Math.hypot(cell.x + 0.5 - body.x, cell.y + 0.5 - body.y);
+  const far = flat > reach + 0.5 || Math.abs(cell.z - Math.floor(body.h / 2)) > reach;
+  const vars = { name: thingName(lookups, id), aspects: aspectList(lookups, aspects) };
+  const phials = aspects.reduce((sum, one) => sum + one.amount, 0);
+  const still = known.includes(LENS_DISTILLING);
+  return {
+    action: { kind: "interact", verb: "scan", cell },
+    ...drawnAt(cell, pick.kind === "top" && onTop !== undefined),
+    reject: far ? "too_far" : (actor.scanned ?? []).includes(id) ? "already_known" : null,
+    prompt: still
+      ? { key: "ui.prompt.scanStill", vars: { ...vars, phials } }
+      : { key: "ui.prompt.scan", vars },
+  };
+}
+
+/** The name of anything a lens reads. */
+function thingName(lookups: GameLookups, id: string): string {
+  const def =
+    lookups.item(id) ?? lookups.tileEntityDef(id) ?? lookups.blockDef(id) ?? lookups.creature(id);
+  return def ? (en[def.name as StringKey] ?? id) : id;
+}
+
+/** "Flame 2, Air 1". */
+function aspectList(lookups: GameLookups, list: readonly { aspect: string; amount: number }[]) {
+  return list
+    .map((one) => {
+      const name = lookups.aspect(one.aspect)?.name;
+      return `${name ? (en[name as StringKey] ?? one.aspect) : one.aspect} ${one.amount}`;
+    })
+    .join(", ");
 }
 
 /**

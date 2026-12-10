@@ -598,7 +598,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 5 | C Brewing and rituals | Content and sim | The press, essences, the cauldron, brews, the brew book, the ritual circle and its rituals, the Verdant Conclave (5a: the press, essences, reagents, the cauldron, brews, the brew book, Juniper's services and the chapter's Brewing quests, D-252; 5b: the ritual circle, its rituals, the Verdant Conclave, the Font key and the ritual quests, D-253; the Rite of Mending waits for Order phials in row 7) | 310 to 313 |
 | 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects (one PR, D-254: the cauldron and its brew book tab, the altar and the Font key's list, drinking and throwing, the brewing and ritual moments as engine particles; the wobbles come with infusion's client, row 8) | |
 | 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
-| 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen | |
+| 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen (8a: the scan and its prompt, the Research Desk and its puzzle, the Field Journal, Shared Notes and Quill's services, D-257; 8b: jars, the Alembic, infusion on the altar screen with its instability, the wobbles and a brew used from the bag) | |
 | 9 | E Gear | Content and sim | The lectern, shelves, enchants, armor, rarity, quirks, gems, sockets, the weapons made with magic, the calling weapons | 321 to 325 |
 | 10 | | Client | The lectern screen, the armor slots, rarity borders, sockets | |
 | 11 | F Wisteria Reach | Island and dungeon | The surface, landmarks, camps, champions, resources, the three floors, its pieces, the Bookwyrm, the Phial Sling, Wick, the Unraveled, weapons and accessories, the Wisteria chapter | 326 to 329 |
@@ -684,10 +684,11 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.chart@note` | the Shared Note (row 7a) | a folded page with a few hexes sketched on it, tied with string |
 | `item.chart@notebook` | the Tender's notebook (row 7a) | a worn notebook with hexes in its margins and a pressed flower between the pages |
 | `char.outfit.*@quill` | Quill | the scholar's own outfit: an ink-stained coat with a pocket of quills |
-| `fx.research_solved` (not in the atlas yet) | nothing yet: the screen is row 8 | the set piece of 10.3, in the entry's aspects |
+| `fx.research_solved` (not in the atlas yet) | the creature shockwave at the desk with a ring of `fx.glint` (row 8a, D-257) | the set piece of 10.3, in the entry's aspects |
 | `te.kiln.idle@alembic`, `te.kiln.working@alembic` and its item | the Alembic (row 7b) | a copper still on a little stand, a bulb and a coiled glass neck dripping into a phial |
 | `te.crucible.empty@jar` and its item | the aspect jar (row 7b) | a stout glass jar with a cork, its fill shown in the aspect's ramp |
 | `te.torch.idle@candle` and its item | the candle (row 7b) | a short cream candle in a brass dish |
 | `item.poison_flask@phial<aspect>` (12) | the phials (row 7b; Craft's stand-in is in `skin`, since its own `wood` is the cork's) | a small stoppered phial per aspect, its liquid in the aspect's ramp |
 | `item.ingot@thaumium` | the thaumium ingot (row 7b) | an ingot with a faint violet sheen and a rune scratched in it |
+| `ui.aspect.<aspect>` (not in the atlas yet) | each aspect's phial, `item.poison_flask@phial<aspect>`, on the puzzle, the scan and the journal (row 8a, D-257) | a 10 by 10 icon per aspect in its ramp: a stone, a drop, a flame, a feather, a spark, a shadow, a leaf, a sprout, a gear, a grain, a hand tool, a heart |
 | `fx.wobble` (not in the atlas yet) | nothing yet: the wobble is row 8 | sparks, a floating hat and a puff for a daisy, as engine particles |

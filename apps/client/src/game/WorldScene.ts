@@ -7,6 +7,7 @@ import {
   codeOf,
   lineOf,
   type Callings,
+  type Research,
   type PublicTileEntity,
   type RejectReason,
 } from "@azalea/protocol";
@@ -98,6 +99,7 @@ import {
   type NectarPiece,
 } from "./nectar";
 import { isSplash, ritualName } from "../ui/brewing";
+import { aspectSprite, newlyKnown, newlyScanned } from "../ui/research";
 import {
   RITUAL_MOTE_FLIGHT_MS,
   RITUAL_MOTE_MS,
@@ -248,6 +250,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:draughts",
   "world:helm",
   "world:callingStone",
+  "world:desk",
   "world:railStation",
   "world:blueprintBox",
   "world:blueprintPlace",
@@ -471,6 +474,8 @@ const ROLL_PUFF_MS = 70;
 const SPRAY_CHECK_MS = 250;
 /** The bubbles and steam of a brew (10.4): the dew and ash glints stand in until it has its own. */
 const BUBBLE = "fx.glint@dew";
+/** How far apart a scan's aspects rise, one after another (10.4). */
+const SCAN_RISE_MS = 260;
 const STEAM = "fx.glint@ash";
 /** How far above the floor a sprinkler's head is, where its drops leave from. */
 const SPRAY_HEAD_PX = 10;
@@ -668,6 +673,11 @@ export class WorldScene extends Phaser.Scene {
   private wireFrom: { x: number; y: number; z: number } | null = null;
   /** Our callings as last drawn, for the moments a change brings (v0.7, 10.4). */
   private callingsSeen: Callings = { active: null, ranks: [] };
+  /** Our research as last seen, to tell a new scan or entry (v0.7, 10.4). */
+  private researchSeen: Research = { points: {}, known: [], scanned: [] };
+  /** The cell our lens last read, and the Research Desk we last opened. */
+  private scanAt: Cell | null = null;
+  private deskAt: Cell | null = null;
   /** The spreader the Tending Wand picked first (v0.7, 6.2). */
   private bindFrom: { x: number; y: number; z: number } | null = null;
   /** The Nectar pieces and bindings of the zone, worked out again when a tile entity changes. */
@@ -904,6 +914,7 @@ export class WorldScene extends Phaser.Scene {
       });
     }
     this.callingsSeen = mirror.callings;
+    this.researchSeen = mirror.research;
     this.cleanups.push(mirror.onChange((change) => this.onMirrorChange(change)));
     this.cleanups.push(this.link.onSnapshot((snapshot) => this.onSnapshot(snapshot)));
     const snapshot = this.link.snapshot();
@@ -1234,6 +1245,14 @@ export class WorldScene extends Phaser.Scene {
         }
         return;
 
+      case "research": {
+        const before = this.researchSeen;
+        const after = this.link.mirror.research;
+        this.researchSeen = after;
+        for (const id of newlyScanned(before, after)) this.scanned(id);
+        if (newlyKnown(before, after).length > 0) this.researchSolved();
+        return;
+      }
       case "callings": {
         const before = this.callingsSeen;
         this.callingsSeen = this.link.mirror.callings;
@@ -1481,6 +1500,49 @@ export class WorldScene extends Phaser.Scene {
       undefined,
       seconds * 1000,
     );
+  }
+
+  /** A creature or a drop on a cell, which a lens reads before the cell itself (D-255). */
+  private standingOn(x: number, y: number): string | undefined {
+    const snapshot = this.link.snapshot();
+    if (!snapshot) return undefined;
+    const on = (one: { x: number; y: number }) =>
+      Math.floor(one.x) === x && Math.floor(one.y) === y;
+    return snapshot.creatures.find(on)?.def ?? snapshot.drops.find(on)?.item;
+  }
+
+  /**
+   * A thing we scanned (10.4): its aspects rise from it as their icons, one
+   * by one. With less motion asked for, the toast says it alone.
+   */
+  private scanned(id: string): void {
+    const at = this.scanAt;
+    this.scanAt = null;
+    if (!at) return;
+    const px = (at.x + 0.5) * TILE;
+    const py = topPy(at.y, at.z);
+    lookups.aspectsOf(id).forEach((one, i) => {
+      this.time.delayedCall(i * SCAN_RISE_MS, () =>
+        this.riseFrom(aspectSprite(one.aspect), px, py, 1, 1400),
+      );
+    });
+  }
+
+  /**
+   * An entry of the Field Journal learned (10.3): until `fx.research_solved` is
+   * baked, a shockwave over the desk with a ring of glints in its place.
+   */
+  private researchSolved(): void {
+    const desk = this.deskAt;
+    const body = this.prediction?.body;
+    const { px, py } = desk
+      ? { px: (desk.x + 0.5) * TILE, py: topPy(desk.y, desk.z) }
+      : body
+        ? worldToPixel(body.x, body.y, body.h)
+        : { px: 0, py: 0 };
+    if (!desk && !body) return;
+    this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
+    this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
   }
 
   /** A petal opened: the Azalea shows it, and the sky lights up for a moment. */
@@ -3953,6 +4015,9 @@ export class WorldScene extends Phaser.Scene {
       wireFrom: this.spoolTier() === null ? null : this.wireFrom,
       bindFrom: this.holdsWand() ? this.bindFrom : null,
       knife: carriesTool(mirror.inventory, "knife"),
+      scanned: mirror.research.scanned,
+      known: mirror.research.known,
+      standingOn: (x, y) => this.standingOn(x, y),
     };
     const resolveAt = (at: Pick) =>
       resolveTarget(mirror, lookups, config, balance.tools, actor, at, this.layerShift);
@@ -4530,6 +4595,8 @@ export class WorldScene extends Phaser.Scene {
           type: "interact",
           payload: { seq, verb: use.action.verb, ...use.action.cell },
         });
+        // Where a lens read, so its aspects rise from there when the host says (10.4).
+        if (use.action.verb === "scan") this.scanAt = use.action.cell;
         // A little buzz on a harvest (chapter 11), where the device has one.
         if (use.action.verb === "harvest") haptic("light");
         return;
@@ -4594,6 +4661,10 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "callingStone":
         this.emit("world:callingStone", { cell: use.action.cell });
+        return;
+      case "desk":
+        this.deskAt = use.action.cell;
+        this.emit("world:desk", { cell: use.action.cell });
         return;
       case "eddy":
         this.emit("world:eddy", {});

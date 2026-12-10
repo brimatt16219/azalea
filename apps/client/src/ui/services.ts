@@ -39,7 +39,11 @@ export type ServiceAsk =
   /** A flower from the bag (Tansy keeps it in glass, D-189; Juniper presses it). */
   | "flower"
   /** A brew's base from the bag (Juniper reads a brew of it, v0.7, 5.2). */
-  | "base";
+  | "base"
+  /** An entry of the Field Journal not yet known (Quill's hint, v0.7, 5.1). */
+  | "entry"
+  /** Two aspects, one to give points of and one to get (Quill's trade, v0.7, 5.1). */
+  | "trade";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -56,9 +60,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   dye: "dye",
   appraise: "relic",
   dig: "ask",
-  // Quill's hint and trade wait for the research screen (v0.7 row 8).
-  research_hint: "ask",
-  trade_points: "ask",
+  research_hint: "entry",
+  trade_points: "trade",
   frame_window: "glass",
   keepsake: "flower",
   read_wind: "ask",

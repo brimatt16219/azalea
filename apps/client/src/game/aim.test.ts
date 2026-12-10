@@ -1056,3 +1056,42 @@ describe("Florabinding in the aim (v0.7, row 4)", () => {
     expect(resolve(world(crop), brush, GRASS).use?.action).not.toMatchObject({ verb: "brush" });
   });
 });
+
+describe("the lens and the Research Desk (v0.7, 11.1, 12, D-257)", () => {
+  const lens = actor(stack("item.lens_of_inquiry"));
+  test("the lens scans the grass top it points at, with its aspects, past the hand", () => {
+    const use = resolve(world(), lens, GRASS).use;
+    expect(use?.action).toEqual({ kind: "interact", verb: "scan", cell: { x: 3, y: 3, z: 8 } });
+    expect(use?.reject).toBeNull();
+    expect(use?.prompt.key).toBe("ui.prompt.scan");
+    expect(String(use?.prompt.vars?.["aspects"])).toMatch(/\d/);
+  });
+  test("a piece standing on the top is read before the block, and a creature before both", () => {
+    const desk = standing("te.research_desk");
+    expect(resolve(world(desk), lens, GRASS).use?.action).toMatchObject({
+      verb: "scan",
+      cell: { x: 3, y: 3, z: 9 },
+    });
+    const withCreature = { ...lens, standingOn: () => "creature.moss_mite" };
+    const use = resolve(world(), withCreature, GRASS).use;
+    expect(use?.prompt.vars?.["name"]).not.toBe("Grass");
+  });
+  test("a thing scanned already says so, and too far is too far", () => {
+    const grass = resolve(world(), lens, GRASS).use;
+    const id = "block.grass";
+    const again = resolve(world(), { ...lens, scanned: [id] }, GRASS).use;
+    expect(grass?.reject).toBeNull();
+    expect(again?.reject).toBe("already_known");
+    const far = { ...lens, body: { x: 30.5, y: 30.5, h: 18 } };
+    expect(resolve(world(), far, GRASS).use?.reject).toBe("too_far");
+  });
+  test("with the lens's still entry known it says how many phials a thing stills to", () => {
+    const use = resolve(world(), { ...lens, known: ["research.lens_distilling"] }, GRASS).use;
+    expect(use?.prompt.key).toBe("ui.prompt.scanStill");
+    expect(Number(use?.prompt.vars?.["phials"])).toBeGreaterThan(0);
+  });
+  test("a Research Desk opens the Field Journal", () => {
+    const use = resolve(world(standing("te.research_desk")), actor(), GRASS).use;
+    expect(use?.action).toEqual({ kind: "desk", cell: { x: 3, y: 3, z: 9 } });
+  });
+});

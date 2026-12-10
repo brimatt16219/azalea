@@ -118,6 +118,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:sign": { cell: Cell };
   /** The player used a Calling Stone (v0.7, 11.1). The UI opens the callings. */
   "world:callingStone": { cell: Cell };
+  /** A Research Desk (v0.7, 11.1): the Field Journal and its puzzles. */
+  "world:desk": { cell: Cell };
   "world:duct": { cell: Cell };
   "world:signal": { cell: Cell };
   "world:mirror": { cell: Cell };
