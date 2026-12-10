@@ -128,3 +128,42 @@ describe("the lectern and armor by message (D-259)", () => {
     });
   });
 });
+
+describe("the wrench's pick-up by message (row 9d, D-262)", () => {
+  test("9d: a kiln lifted with the wrench comes into the bag with its slots, synced and kept", async () => {
+    const world = World.of(
+      [{ block: "block.grass", from: [0, 0, 8], to: [8, 6, 8] }],
+      [{ def: "te.kiln", at: [3, 2, Z] }],
+    );
+    const home = world.state.zones["home"];
+    const kiln = home?.tileEntities.get(`3,2,${Z}`);
+    if (!home || !kiln?.state.processor) throw new Error("no kiln");
+    const tileEntities = new Map(home.tileEntities).set(`3,2,${Z}`, {
+      ...kiln,
+      state: {
+        ...kiln.state,
+        processor: { ...kiln.state.processor, in: [one("item.clay", 5), null] },
+      },
+    });
+    const rig = await Rig.ofGame(
+      { ...world.state, zones: { ...world.state.zones, home: { ...home, tileEntities } } },
+      { a: { at: [2.5, 3.5], items: [one("item.wrench")] } },
+    );
+    const a = await rig.join("a");
+    expect(a.send("interact", { seq: 1, verb: "lift", x: 3, y: 2, z: Z })).toBeUndefined();
+    rig.run(1);
+    expect(rig.entity(3, 2, Z)).toBeUndefined();
+    const lifted = a
+      .got("inventoryDelta")
+      .flatMap((one) => one.slots)
+      .find((one) => one.stack?.item === "item.kiln")?.stack;
+    expect(lifted?.inst).toEqual({ machine: { in: [one("item.clay", 5), null], out: [null] } });
+    await rig.restart();
+    const back = await rig.join("a");
+    const kept = back
+      .got("welcome")
+      .at(-1)
+      ?.character.inventory.find((s) => s?.item === "item.kiln");
+    expect(kept?.inst).toEqual(lifted?.inst);
+  });
+});

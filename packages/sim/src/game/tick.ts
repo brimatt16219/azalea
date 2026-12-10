@@ -39,6 +39,7 @@ import { pumpStep } from "./fluids";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
 import { quirkMagnet } from "./gear";
+import { hungryLooks, hungryTakes, wardEvent, wardTick } from "./magicPieces";
 import { addXp, breakSpeedOf, chanceOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
@@ -354,6 +355,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return brewDone(draft, zone, cell);
     case "rite":
       return riteEvent(draft, zone, cell);
+    case "ward":
+      return wardEvent(draft, zone, cell);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":
@@ -592,6 +595,7 @@ function drops(draft: Draft, zone: ZoneDraft): void {
   const heightWindow = draft.config.reach * 2;
   let changed = false;
   const next: Drop[] = [];
+  const hungry = hungryLooks(draft);
 
   for (const original of zone.drops) {
     if (draft.tick >= original.despawnAtTick) {
@@ -657,6 +661,13 @@ function drops(draft: Draft, zone: ZoneDraft): void {
       const ground = sameColumn ? drop.h : zone.surface(x, y, drop.h, 2);
       if (ground !== null) drop = { ...drop, x, y, h: ground };
     }
+    // A hungry chest takes in what no player is pulling (v0.7, 5.6, D-262).
+    if (!nearest && hungry) {
+      const left = hungryTakes(draft, zone, drop);
+      if (left !== drop) changed = true;
+      if (!left) continue;
+      drop = left;
+    }
     if (drop !== original) changed = true;
     next.push(drop);
   }
@@ -718,6 +729,8 @@ export function runTick(draft: Draft): void {
   combatTick(draft);
   // An Eddy run's wave clock, after the fight so a wave cleared this tick ends now (5.10).
   eddyTick(draft);
+  // Warded doors open for players walking up (v0.7, 5.6, D-262).
+  wardTick(draft);
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);

@@ -29,7 +29,7 @@ export function carries(draft: Draft, player: Player, tool: Tool): boolean {
 }
 
 /** True when the item in hand is a calling tool of a kind. */
-function holding(draft: Draft, player: Player, tool: Tool): boolean {
+export function holding(draft: Draft, player: Player, tool: Tool): boolean {
   const held = player.inventory[player.selected];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
   return use?.kind === "calling_tool" && use.tool === tool;

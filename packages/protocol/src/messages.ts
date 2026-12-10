@@ -279,58 +279,93 @@ export const GearSchema = z.strictObject({
 });
 const gear = GearSchema.optional();
 
+/** A stack inside a machine the wrench picked up: any stack but another machine. */
+const innerStack = (inst: z.ZodType) =>
+  z.strictObject({
+    item: ItemIdSchema,
+    count: z.number().int().min(1).max(999),
+    inst: inst.optional(),
+  });
+
+const plainInstances = [
+  z.strictObject({ durability: z.number().int().min(0), gear }),
+  z.strictObject({ charges: z.number().int().min(0) }),
+  // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1)
+  z.strictObject({
+    tool: z.strictObject({
+      kind: z.string().min(1),
+      parts: z.strictObject({
+        head: z.string().min(1),
+        handle: z.string().min(1),
+        binding: z.string().min(1),
+      }),
+      quality: z.number().int().min(0).max(3),
+      durability: z.number().int().min(0),
+      xp: z.number().int().min(0),
+      level: z.number().int().min(1),
+      modifiers: z
+        .array(z.strictObject({ id: z.string().min(1), level: z.number().int().min(1) }))
+        .readonly(),
+      water: z.number().int().min(0).optional(),
+    }),
+    gear,
+  }),
+  z.strictObject({ stars, mutation: z.string().min(1).optional() }),
+  // v0.4 (5.11): a weapon's stars from the hammer and Odette's tempering.
+  z.strictObject({
+    weapon: z.strictObject({
+      stars,
+      temper: z.number().int().min(0).max(balance.temper.maxLevel),
+    }),
+    gear,
+  }),
+  z.strictObject({
+    dish: z.strictObject({
+      stars,
+      /** Health it heals when eaten (D-087). */
+      heal: z.number().min(0),
+      buffs: z
+        .array(z.strictObject({ modifier: z.string().min(1), sec: z.number().positive() }))
+        .readonly(),
+      /** A plain dish: the items it is named after, strongest first. */
+      from: z.array(ItemIdSchema).max(2).readonly().optional(),
+    }),
+  }),
+  // v0.7 (5.6): a Shared Note's entry.
+  z.strictObject({ note: ResearchIdSchema }),
+  // v0.7 (5.7, 5.8): armor or an accessory with enchants.
+  z.strictObject({ gear: GearSchema }),
+] as const;
+
+/** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
+const machineSlots = z
+  .array(innerStack(z.union(plainInstances)).nullable())
+  .max(64)
+  .readonly()
+  .optional();
+
 export const ItemStackSchema = z.strictObject({
   item: ItemIdSchema,
   count: z.number().int().min(1).max(999),
   inst: z
     .union([
-      z.strictObject({ durability: z.number().int().min(0), gear }),
-      z.strictObject({ charges: z.number().int().min(0) }),
-      // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1)
+      ...plainInstances,
       z.strictObject({
-        tool: z.strictObject({
-          kind: z.string().min(1),
-          parts: z.strictObject({
-            head: z.string().min(1),
-            handle: z.string().min(1),
-            binding: z.string().min(1),
-          }),
-          quality: z.number().int().min(0).max(3),
-          durability: z.number().int().min(0),
-          xp: z.number().int().min(0),
-          level: z.number().int().min(1),
-          modifiers: z
-            .array(z.strictObject({ id: z.string().min(1), level: z.number().int().min(1) }))
-            .readonly(),
-          water: z.number().int().min(0).optional(),
-        }),
-        gear,
-      }),
-      z.strictObject({ stars, mutation: z.string().min(1).optional() }),
-      // v0.4 (5.11): a weapon's stars from the hammer and Odette's tempering.
-      z.strictObject({
-        weapon: z.strictObject({
-          stars,
-          temper: z.number().int().min(0).max(balance.temper.maxLevel),
-        }),
-        gear,
-      }),
-      z.strictObject({
-        dish: z.strictObject({
-          stars,
-          /** Health it heals when eaten (D-087). */
-          heal: z.number().min(0),
-          buffs: z
-            .array(z.strictObject({ modifier: z.string().min(1), sec: z.number().positive() }))
-            .readonly(),
-          /** A plain dish: the items it is named after, strongest first. */
-          from: z.array(ItemIdSchema).max(2).readonly().optional(),
+        machine: z.strictObject({
+          in: machineSlots,
+          out: machineSlots,
+          cards: machineSlots,
+          sides: z
+            .array(z.enum(["in", "out", "both", "off"]))
+            .max(4)
+            .readonly()
+            .optional(),
+          tank: z
+            .strictObject({ fluid: z.string().min(1).nullable(), mb: z.number().int().min(0) })
+            .optional(),
+          facing: z.enum(["n", "e", "s", "w"]).optional(),
         }),
       }),
-      // v0.7 (5.6): a Shared Note's entry.
-      z.strictObject({ note: ResearchIdSchema }),
-      // v0.7 (5.7, 5.8): armor or an accessory with enchants.
-      z.strictObject({ gear: GearSchema }),
     ])
     .optional(),
 });
@@ -834,6 +869,8 @@ export const InteractVerbSchema = z.enum([
   "brush",
   // v0.7 stage D: a thing scanned with a lens (5.6)
   "scan",
+  // v0.7 stage E: a machine picked up whole with the Engineer's wrench (5.1, D-262)
+  "lift",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
