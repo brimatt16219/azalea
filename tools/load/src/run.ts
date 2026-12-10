@@ -9,13 +9,16 @@ import {
 import { ZONE_LAYERS, blockAt, chunkCoord, createRng, gameLookups, type Rng } from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
 import {
+  ISLAND_ALTAR,
   ISLAND_JOBS,
   JOBS,
   botCharacter,
   fullIsland,
+  magicWork,
   sparkBaseWork,
   type IslandCounts,
   type Job,
+  type MagicWork,
   type SparkBaseWork,
 } from "./island";
 
@@ -68,6 +71,8 @@ export interface LoadReport {
   trainTiles: number;
   /** What the v0.6 Spark base did, when the island was the full one. */
   sparkBase: SparkBaseWork | null;
+  /** What the v0.7 flower farm and ritual circle did, when the island was the full one. */
+  magic: MagicWork | null;
 }
 
 /**
@@ -318,6 +323,8 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   const at = (cell: readonly [number, number]) => ({ x: cell[0], y: cell[1], z: GROUND + 1 });
   const fishZ = GROUND;
 
+  /** When the cooking bot last began a ritual: the first goes in at once. */
+  let lastRite = -balance.time.ticksPerHour;
   /** One step of a bot's job, on its own turn. */
   const work = (bot: Bot) => {
     const player = host.state.players.get(bot.profileId);
@@ -355,6 +362,17 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
       return;
     }
     if (bot.job === "cook") {
+      // Every game hour it begins thaumium at the ritual circle (v0.7 spec, 14).
+      if (host.state.tick - lastRite >= balance.time.ticksPerHour) {
+        lastRite = host.state.tick;
+        host.handleMessage(
+          bot.sessionId,
+          "ritual",
+          { seq: ++bot.seq, ...at(ISLAND_ALTAR), ritual: "recipe.ritual_thaumium" },
+          now,
+        );
+        return;
+      }
       // Eats a soup it has, takes out one that is done, or starts one from the pantry.
       const soup = slotOf(bot, "item.turnip_soup");
       if (soup >= 0) {
@@ -565,6 +583,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     if (tick % 20 === 0) await host.settled();
   }
   const sparkBase = full ? sparkBaseWork(host.state) : null;
+  const magic = full ? magicWork(host.state) : null;
   await host.stop();
 
   // A banked hour: the whole island catches up 72,000 ticks at once (14).
@@ -605,6 +624,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     bankedHourMs,
     trainTiles,
     sparkBase,
+    magic,
   };
 }
 

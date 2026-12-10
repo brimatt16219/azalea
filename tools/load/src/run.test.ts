@@ -5,6 +5,7 @@ import { fastestOf, overBudget, runLoad } from "./run";
 import { runV04Checks, v04OverBudget } from "./v04";
 import { runV05Checks, v05OverBudget } from "./v05";
 import { runV06Checks, v06OverBudget } from "./v06";
+import { runV07Checks, v07OverBudget } from "./v07";
 
 describe("the load script (14)", () => {
   test("bots really play: they break, place, and the world saves", async () => {
@@ -31,6 +32,16 @@ describe("the load script (14)", () => {
     expect(report.sparkBase?.ducted).toBeGreaterThan(0);
     expect(report.sparkBase?.stops).toBeGreaterThan(0);
     expect(report.sparkBase?.lit).toBe(balance.signals.max);
+    // The v0.7 flower farm and circle (spec 14): the daisies harvest and an infusion runs each hour.
+    expect(report.island).toMatchObject({
+      magicFlowers: 40,
+      spreaders: 8,
+      functional: 6,
+      altars: 1,
+    });
+    expect(report.magic?.share).toBe(1);
+    expect(report.magic?.harvests).toBeGreaterThan(0);
+    expect(report.magic?.infusions).toBe(2);
     // The two trains go round their loop the whole run, kept going by its boosters.
     expect(report.trainTiles).toBeGreaterThan(8 * 4 * 60);
     // The v0.4 dungeon (spec 14): four bots fight a full zone of creatures all run.
@@ -105,6 +116,22 @@ describe("the load script (14)", () => {
     ).toHaveLength(4);
   }, 120_000);
 
+  test("the v0.7 scenes run whole and each does its work", () => {
+    let now = 0;
+    const v07 = runV07Checks(() => (now += 0.01));
+    expect(v07.did.share).toBe(1);
+    expect(v07.did.harvested).toBeGreaterThan(0);
+    expect(v07.did.solved).toBe(true);
+    expect(v07.did.offers).toBe(balance.lectern.offers);
+    expect(v07.did.wobbles).toBeGreaterThan(0);
+    expect(v07.did.infused).toBe(3);
+    expect(v07.reachRooms).toBeGreaterThanOrEqual(50);
+    expect(v07OverBudget(v07)).toEqual([]);
+    expect(
+      v07OverBudget({ ...v07, nectarMs: 2, puzzleMs: 1, infusionMs: 1, reachMs: 12 }),
+    ).toHaveLength(4);
+  }, 120_000);
+
   test("the timed passes run whole, and a kitchen and a greenhouse are kept once found", () => {
     // Every clock read moves on by a tenth of a millisecond, so this is about what ran, not speed.
     let now = 0;
@@ -133,6 +160,7 @@ describe("the load script (14)", () => {
       bankedHourMs: 250,
       trainTiles: 0,
       sparkBase: null,
+      magic: null,
       times: new Float64Array(100),
     };
     expect(overBudget(report)).toHaveLength(5);

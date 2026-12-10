@@ -5,6 +5,7 @@ import {
   FRONT_SHADE,
   faceTint,
   ambientAt,
+  blockLightsIn,
   darkness,
   depthTint,
   floodLight,
@@ -76,6 +77,26 @@ describe("lights", () => {
     const firing = { processor: { working: true, hasOutput: false } };
     expect(lightOf(def("te.kiln"), idle)).toBeNull();
     expect(lightOf(def("te.kiln"), firing)).not.toBeNull();
+  });
+});
+
+describe("glowing blocks (v0.7, 10.1, test 334)", () => {
+  test("glow moss and a geode light their cell, unless a block lies over them", () => {
+    const n = (id: string) => lookups.blockTable.numberOf(id);
+    const grid = setBlocks(EMPTY_GRID, [
+      { x: 3, y: 4, z: 8, block: n("block.glow_moss_patch") },
+      { x: -2, y: 1, z: 8, block: n("block.geode") },
+      { x: 5, y: 5, z: 8, block: n("block.geode") },
+      { x: 5, y: 5, z: 9, block: n("block.dirt") },
+      { x: 6, y: 6, z: 8, block: n("block.dirt") },
+    ]);
+    expect(blockLightsIn(grid, lookups.blockTable, 0, 0)).toEqual([
+      { x: 3, y: 4, z: 8, value: 2, color: "glow" },
+    ]);
+    expect(blockLightsIn(grid, lookups.blockTable, -1, 0)).toEqual([
+      { x: -2, y: 1, z: 8, value: 1, color: "sky" },
+    ]);
+    expect(blockLightsIn(grid, lookups.blockTable, 4, 4)).toEqual([]);
   });
 });
 

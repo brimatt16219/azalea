@@ -152,6 +152,7 @@ import { lightingLevel, onLightingLevel } from "../settings";
 import {
   LIGHT_COLORS,
   ambientAt,
+  blockLightsIn,
   darkness,
   faceTint,
   hexOf,
@@ -623,6 +624,8 @@ export class WorldScene extends Phaser.Scene {
   private lightBlend!: Phaser.Filters.Blend;
   /** Lights that stand in the world. Worked out again when a tile entity changes. */
   private fixedLights: LightSpot[] | null = null;
+  /** The glowing blocks of each chunk (10.1), found when the chunk is built. */
+  private blockLights = new Map<string, LightSpot[]>();
   /** What each cafe guest ordered, by table cell, and the tables each bell has guests at (5.7). */
   private orders = new Map<string, string>();
   private bellTables = new Map<string, string[]>();
@@ -859,6 +862,7 @@ export class WorldScene extends Phaser.Scene {
     this.strips = new Map();
     this.faded = [];
     this.fixedLights = null;
+    this.blockLights = new Map();
     this.bindFrom = null;
     this.nectar = null;
     this.nectarMotes = [];
@@ -1171,6 +1175,13 @@ export class WorldScene extends Phaser.Scene {
     // The row north of the chunk may have gained or lost front faces.
     this.rebuildStrip(cx, rows.from - 1);
     this.syncEntitiesIn(cx, cy);
+    const glowing = blockLightsIn(this.link.mirror.grid, lookups.blockTable, cx, cy).map(
+      (light) => ({ ...worldToPixel(light.x + 0.5, light.y + 0.5, 2 * (light.z + 1)), ...light }),
+    );
+    if (glowing.length > 0 || this.blockLights.has(`${cx},${cy}`)) {
+      this.blockLights.set(`${cx},${cy}`, glowing);
+      this.fixedLights = null;
+    }
   }
 
   /**
@@ -3382,6 +3393,7 @@ export class WorldScene extends Phaser.Scene {
           ...(nectarNodeOf(def) || def?.tags.includes("magic") ? { breathe: true } : {}),
         });
       }
+      for (const glowing of this.blockLights.values()) this.fixedLights.push(...glowing);
     }
     const spots = [...this.fixedLights];
     // A torch in hand lights the way.

@@ -53,6 +53,11 @@ export interface IslandCounts {
   extractors: number;
   signals: number;
   scheduled: number;
+  /** The v0.7 flower farm and ritual circle: generating flowers, spreaders, functional flowers, altars. */
+  magicFlowers: number;
+  spreaders: number;
+  functional: number;
+  altars: number;
   crops: number;
   nets: number;
   villagers: number;
@@ -181,6 +186,70 @@ const V6 = {
     { x0: 3, x1: 18, y0: 1, y1: 5 },
   ],
 } as const;
+
+/**
+ * The v0.7 flower farm and ritual circle (v0.7 spec, 14): six functional
+ * flowers south of the field of 40 crops (three Harvest Daisies with a chest
+ * each, a Watering Lotus, a Growth Hyacinth and a Tiller Tulip), a row of 8
+ * spreaders chained to a stone pool, and 40 Dayblossoms and Nightshade
+ * Lilies two rows south of them; and east of them an altar with iron on it and jars of Craft and Change, where
+ * the cooking bot begins thaumium every game hour. The field starts ripe.
+ */
+const V7 = {
+  functional: [
+    [-16, "te.harvest_daisy"],
+    [-13, "te.watering_lotus"],
+    [-10, "te.growth_hyacinth"],
+    [-7, "te.harvest_daisy"],
+    [-4, "te.tiller_tulip"],
+    [-1, "te.harvest_daisy"],
+  ],
+  functionalY: 15,
+  spreaderY: 17,
+  /** Spreaders bound one to the next toward the pool, from each end. */
+  spreaders: [-18, -16, -14, -12, -6, -4, -2, 0],
+  pool: [-9, 17],
+  generators: { from: -18, to: 1, rows: [19, 20] },
+  altar: [4, 18],
+  jars: [
+    [3, 16, "aspect.craft"],
+    [4, 16, "aspect.change"],
+  ],
+} as const;
+
+/** The flower farm and the ritual circle, and what each spreader is bound to. */
+function magicCorner(): { entities: Entity[]; bound: Map<string, readonly [number, number]> } {
+  const entities: Entity[] = [];
+  const bound = new Map<string, readonly [number, number]>();
+  for (const [x, def] of V7.functional) {
+    entities.push({ def, at: [x, V7.functionalY, ON] });
+    if (def === "te.harvest_daisy")
+      entities.push({ def: "te.wood_chest", at: [x, V7.functionalY + 1, ON] });
+  }
+  const [px, py] = V7.pool;
+  entities.push({ def: "te.stone_pool", at: [px, py, ON] });
+  for (const x of V7.spreaders) {
+    entities.push({ def: "te.copper_spreader", at: [x, V7.spreaderY, ON] });
+    // Toward the pool: the next spreader on the way, or the pool itself.
+    const step = x < px ? 2 : -2;
+    const next = x + step;
+    const to = (V7.spreaders as readonly number[]).includes(next) ? next : px;
+    bound.set(`${x},${V7.spreaderY},${ON}`, [to, V7.spreaderY]);
+  }
+  const { generators } = V7;
+  for (const y of generators.rows) {
+    for (let x = generators.from; x <= generators.to; x++) {
+      const def = (x + y) % 2 === 0 ? "te.dayblossom" : "te.nightshade_lily";
+      entities.push({ def, at: [x, y, ON] });
+    }
+  }
+  entities.push({ def: "te.ritual_altar", at: [V7.altar[0], V7.altar[1], ON] });
+  for (const [x, y] of V7.jars) entities.push({ def: "te.aspect_jar", at: [x, y, ON] });
+  return { entities, bound };
+}
+
+/** The ritual circle's altar, where the cooking bot begins thaumium. */
+export const ISLAND_ALTAR = V7.altar;
 
 /** A loop going round clockwise with a station on each long side, piece by piece (D-157). */
 function stationLoop(loop: (typeof V6.loops)[number]): { def: string; at: Cell; facing: Way }[] {
@@ -503,6 +572,9 @@ export function fullIsland(seed: number): {
   const base = sparkBase();
   boxes.push(...base.boxes);
   entities.push(...base.entities);
+  // The v0.7 flower farm and ritual circle.
+  const magic = magicCorner();
+  entities.push(...magic.entities);
 
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
@@ -557,6 +629,7 @@ export function fullIsland(seed: number): {
     if (entity) stocked.set(key, { ...entity, state: { ...entity.state, facing } });
   }
   stockSparkBase(stocked);
+  stockMagic(stocked, magic.bound);
   patch(V3.table[0], V3.table[1], (entity) =>
     entity.state.processor
       ? {
@@ -630,6 +703,10 @@ export function fullIsland(seed: number): {
       extractors: V6.ducts.count,
       signals: 2 + (V6.signals.to - V6.signals.from) + (V6.signals.to - V6.signals.lamp),
       scheduled: V6.loops.length,
+      magicFlowers: (V7.generators.to - V7.generators.from + 1) * V7.generators.rows.length,
+      spreaders: V7.spreaders.length,
+      functional: V7.functional.length,
+      altars: 1,
       crops,
       nets,
       villagers: Object.keys(villagers).length,
@@ -680,6 +757,40 @@ function stockSparkBase(entities: Map<string, TileEntity>): void {
     });
   }
   state(V6.signals.from, V6.signals.y, { signal: { value: 0, mem: 1 } });
+}
+
+/**
+ * The flower farm and circle set going: each spreader bound toward the pool,
+ * the pool full, iron on the altar and the jars full of Craft and Change.
+ */
+function stockMagic(
+  entities: Map<string, TileEntity>,
+  bound: ReadonlyMap<string, readonly [number, number]>,
+): void {
+  const set = (x: number, y: number, more: Partial<TileEntity["state"]>) => {
+    const key = `${x},${y},${ON}`;
+    const entity = entities.get(key);
+    if (!entity) throw new Error(`nothing at ${key}`);
+    entities.set(key, { ...entity, state: { ...entity.state, ...more } });
+  };
+  for (const [key, [x, y]] of bound) {
+    const [sx, sy] = key.split(",").map(Number) as [number, number];
+    set(sx, sy, { bound: { x, y, z: ON } });
+  }
+  set(V7.pool[0], V7.pool[1], { store: { stored: balance.nectar.pool.stone, rate: 0 } });
+  set(V7.altar[0], V7.altar[1], {
+    container: { slots: [{ item: "item.iron_ingot", count: 64 }] },
+  });
+  for (const [x, y, aspect] of V7.jars) set(x, y, { jar: { aspect, count: 256 } });
+  // The field is ripe, so the daisies have work from the start.
+  for (const [key, entity] of entities) {
+    const species = content.species.find((one) => `te.crop_${one.id.slice(8)}` === entity.def);
+    if (species?.kind !== "crop" || !entity.state.growable) continue;
+    entities.set(key, {
+      ...entity,
+      state: { ...entity.state, growable: { ...entity.state.growable, stage: species.stages } },
+    });
+  }
 }
 
 /** A machine that works by itself, filled with what its first all-item recipe needs, many times over. */
@@ -752,10 +863,46 @@ export function botCharacter(profileId: string, job: Job, jobs: Jobs, index = 0)
     selected: 0,
     activity: null,
     cookbook: ["item.turnip_soup"],
+    // The cook also begins thaumium at the ritual circle every game hour (v0.7 spec, 14).
+    ...(job === "cook"
+      ? {
+          research: {
+            points: {},
+            known: ["research.first_steps", "research.infusion", "research.thaumium"],
+            scanned: [],
+          },
+        }
+      : {}),
   };
 }
 
 /** What the Spark base did over a run, so a base that stood still is called out (v0.6 spec, 14). */
+/** What the flower farm and the circle did over a run (v0.7 spec, 14). */
+export interface MagicWork {
+  /** What the Harvest Daisies took, infusions done, and the farm's share. */
+  harvests: number;
+  infusions: number;
+  share: number;
+}
+
+export function magicWork(state: GameState): MagicWork {
+  const zone = state.zones[HOME_ZONE];
+  const [dx] = V7.functional[0];
+  const daisy = zone?.tileEntities.get(`${dx},${V7.functionalY},${ON}`);
+  // What the daisies put in their chests (the Torque line is near, so the farm's own count stays still).
+  let harvests = 0;
+  for (const [x, def] of V7.functional) {
+    if (def !== "te.harvest_daisy") continue;
+    const chest = zone?.tileEntities.get(`${x},${V7.functionalY + 1},${ON}`);
+    for (const stack of chest?.state.container?.slots ?? []) harvests += stack?.count ?? 0;
+  }
+  return {
+    harvests,
+    infusions: state.counters["infusions"] ?? 0,
+    share: daisy?.state.nectar?.share ?? 0,
+  };
+}
+
 export interface SparkBaseWork {
   /** Things the Spark machines made and still hold. */
   made: number;

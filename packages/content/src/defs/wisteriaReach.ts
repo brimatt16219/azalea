@@ -541,11 +541,9 @@ const dungeonBlock = <const Name extends string>(
   });
 
 export const reachBlocks = [
-  // The surface: soft lawn over pale stone, and walls of the spire's rock.
-  dungeonBlock("reach_turf", {
-    top: "block.meadow_turf.top@reach",
-    front: "block.grass.front@reach",
-  }),
+  // The surface: soft lawn over pale stone, with three looks as every natural ground of
+  // the island has (10.2, test 334), and walls of the spire's rock.
+  dungeonBlock("reach_turf", { top: "block.grass.top@reach", front: "block.grass.front@reach" }, 3),
   // The fairy wood's moonmoss and the spire's geode floor, each with three looks (10.2, D-269).
   dungeonBlock(
     "reach_moss",
@@ -633,6 +631,7 @@ export const reachBlocks = [
     },
     xp: { skill: "skill.mining", amount: 10 },
     sprite: "block.geode",
+    light: { value: 1, color: "sky" },
     faces: { top: "block.copper_ore.top@geode", front: "block.copper_ore.front@geode" },
     tags: ["stone", "ore"],
   }),
@@ -668,6 +667,8 @@ export const reachBlocks = [
     drops: { rolls: [{ item: "item.glow_moss", min: 1, max: 2, chance: 1 }] },
     xp: { skill: "skill.foraging", amount: 2 },
     sprite: "block.glow_moss_patch",
+    // Every glowing block of the Reach declares a light (10.1, test 334).
+    light: { value: 2, color: "glow" },
     faces: {
       top: "block.meadow_turf.top@glowmoss",
       front: "block.grass.front@glowmoss",
@@ -2419,9 +2420,28 @@ function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
       look: { dim: 0.25, air: "pages", decor: { sprites: ["item.linen@paper"], density: 0.05 } },
     };
   }
-  if (name.startsWith("dis_")) return { look: { dim: 0.35, air: "glints" } };
+  // Every room of the island names a decor set (test 334): bottles and spilt
+  // brews in the Distillery, loose threads in the Knot.
+  if (name.startsWith("dis_")) {
+    return {
+      look: {
+        dim: 0.35,
+        air: "glints",
+        decor: {
+          sprites: [
+            "item.poison_flask@bottle",
+            "item.poison_flask@cloudy",
+            "item.poison_flask@essencesolar",
+          ],
+          density: 0.05,
+        },
+      },
+    };
+  }
   const dim = name === "knot_unraveled" ? 0.3 : name === "knot_door" ? 0.4 : 0.5;
-  return { look: { dim, air: "threads" } };
+  return {
+    look: { dim, air: "threads", decor: { sprites: ["item.silk@loose"], density: 0.05 } },
+  };
 }
 
 export const reachRooms = drawnRooms.map((room) => ({ ...room, ...lookOfRoom(room.id) }));

@@ -3,6 +3,7 @@ import { BUDGET, fastestOf, overBudget, runLoad, type LoadReport } from "./run";
 import { V04_BUDGET, runV04Checks, v04OverBudget } from "./v04";
 import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
 import { V06_BUDGET, runV06Checks, v06OverBudget } from "./v06";
+import { V07_BUDGET, runV07Checks, v07OverBudget } from "./v07";
 
 /**
  * The load script of the v0.1 spec (14): 8 bots walking, breaking and placing
@@ -30,6 +31,13 @@ import { V06_BUDGET, runV06Checks, v06OverBudget } from "./v06";
  * trains (v0.6 spec, 14), and the v0.6 scenes follow: a Spark network of 300
  * pieces solved, a signal pass of 200 pieces, 40 extractors, 4 scheduled
  * trains with villagers riding and the Silent Foundry built.
+ *
+ * And it has a flower farm (40 generating flowers, 8 spreaders, a pool and 6
+ * functional flowers over the field) and a ritual circle where thaumium is
+ * infused every game hour (v0.7 spec, 14), and the v0.7 scenes follow: a
+ * Nectar network of 100 flowers and 20 spreaders solved, 60 functional
+ * flowers at work, the research puzzle and the lectern's offers, the Thaum
+ * Core's infusion and Wisteria Reach built.
  *
  *   pnpm load                 the full run
  *   pnpm load --seconds 60    a shorter one
@@ -83,6 +91,14 @@ if (report.island) {
   if (report.sparkBase) {
     const { made, ducted, stops, lit } = report.sparkBase;
     console.log(`it did: ${made} made, ${ducted} ducted, ${stops} stops, the lamp at ${lit}`);
+  }
+  const { magicFlowers, spreaders, functional, altars } = report.island;
+  console.log(
+    `flower farm: ${magicFlowers} generating flowers, ${spreaders} spreaders, ${functional} functional, ${altars} altar`,
+  );
+  if (report.magic) {
+    const { harvests, infusions, share } = report.magic;
+    console.log(`it did: ${harvests} harvested by daisies, ${infusions} infusions, share ${share}`);
   }
   const { shipped, cooked, eaten, casts, caught } = report.jobs;
   console.log(
@@ -175,15 +191,43 @@ console.log(
     ` (budget ${V06_BUDGET.foundryMs} ms)`,
 );
 
+const v07 = runV07Checks(() => performance.now());
+const scene7 = (name: string, times: { meanMs: number; worstMs: number }) =>
+  console.log(
+    `${name}: tick mean ${times.meanMs.toFixed(3)} ms, worst ${times.worstMs.toFixed(3)} ms` +
+      ` (budget ${V07_BUDGET.meanTickMs} ms and ${V07_BUDGET.worstTickMs} ms)`,
+  );
+console.log(
+  `a Nectar network of 100 flowers and 20 spreaders solved in ${v07.nectarMs.toFixed(2)} ms` +
+    ` (budget ${V07_BUDGET.nectarMs} ms)`,
+);
+scene7(`60 functional flowers (${v07.did.harvested} harvested)`, v07.flowers);
+console.log(
+  `checkPuzzle on a full grid ${v07.puzzleMs.toFixed(3)} ms, lecternOffers ${v07.offersMs.toFixed(3)} ms` +
+    ` (budget ${V07_BUDGET.puzzleMs} ms each)`,
+);
+console.log(
+  `the Thaum Core's infusion (${v07.did.wobbles} wobbles): worst tick ${v07.infusionMs.toFixed(3)} ms` +
+    ` (budget ${V07_BUDGET.infusionMs} ms)`,
+);
+console.log(
+  `Wisteria Reach (${v07.reachRooms} areas and rooms) built in ${v07.reachMs.toFixed(2)} ms` +
+    ` (budget ${V07_BUDGET.reachMs} ms)`,
+);
+
 const problems = [
   ...overBudget(report),
   ...passOverBudget(pass),
   ...v04OverBudget(v04),
   ...v05OverBudget(v05),
   ...v06OverBudget(v06),
+  ...v07OverBudget(v07),
 ];
 if (report.sparkBase && (report.sparkBase.made === 0 || report.sparkBase.stops === 0)) {
   problems.push("the Spark base stood still (nothing made or no train stopped)");
+}
+if (report.magic && (report.magic.harvests === 0 || report.magic.infusions === 0)) {
+  problems.push("the flower farm or the ritual circle stood still (no harvest or no infusion)");
 }
 for (const problem of problems) console.error(`over budget: ${problem}`);
 if (problems.length > 0) process.exit(1);

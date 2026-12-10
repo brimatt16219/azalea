@@ -555,7 +555,8 @@ export const BlockDefSchema = z.strictObject({
     .optional(),
   /** A tile entity that may grow on top by itself over time (tall grass on grass). */
   sprouts: TileEntityIdSchema.optional(),
-  light: z.number().int().min(0).max(15).optional(),
+  /** It glows (glow moss, a geode of Wisteria Reach, v0.7 10.1): drawing only, as any light. */
+  light: LightSchema.optional(),
   /** Light passes through it, though it is a full block (glass). Drawing only. */
   clear: z.boolean().optional(),
   supportsCrop: z.boolean().optional(),
