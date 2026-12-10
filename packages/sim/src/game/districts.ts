@@ -93,7 +93,8 @@ function pointsAround(draft: Draft, zone: ZoneDraft, banner: Cell, kind: Distric
 
 /** Every district of a zone, formed or not. */
 export function districtsOf(draft: Draft, zone: ZoneDraft): readonly District[] {
-  const key = [zone.entityShapes, zone.grid, draft.villagers, zone.tileEntities];
+  // What stands, never what a piece holds: a machine's work must not cost a recount (14).
+  const key = [zone.entityShapes, zone.grid, draft.villagers];
   const kept = zone.districtsKept;
   if (kept && kept.key.every((one, i) => one === key[i])) return kept.list as District[];
   const list = banners(zone).map((banner) => {
