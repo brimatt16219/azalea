@@ -132,7 +132,8 @@ describe("the museum (acceptance 358)", () => {
     expect(world.state.museum).toEqual(["item.turnip"]);
     expect(world.entity(PEDESTAL.x, PEDESTAL.y, Z)?.state.display?.item).toBe("item.turnip");
     expect(world.has("ada", "item.turnip")).toBe(1);
-    expect(world.state.counters["donated:garden"]).toBe(1);
+    expect(world.state.counters["exhibited:garden"]).toBe(1);
+    expect(world.state.counters["donated"]).toBeUndefined();
     // One of each thing: a second turnip is refused, and a fish is not the garden's.
     expect(world.act("ada", donate(OTHER))).toBe("museum_has");
     world.patch("ada", { selected: 1 });

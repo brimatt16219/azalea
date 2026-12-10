@@ -1918,6 +1918,11 @@ export const balance = {
     frameProven: 0.25,
     /** How much a mutation frame raises mutation chances. */
     frameMutation: 2,
+    /**
+     * The first bee of a mutated kind is sure by this child of its pair (D-313): two
+     * broods of a queen.
+     */
+    mutationPity: 6,
     /** Days a scooped wild hive takes to grow back. */
     hiveDays: 7,
     /** Flowers within 4 tiles of a cell where the meadow hive may appear at home. */

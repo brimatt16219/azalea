@@ -3,11 +3,14 @@ import {
   activeAllele,
   balance,
   content,
+  DISPLAYS,
   makePuzzle,
+  museum,
   quests as questDefs,
   solvePuzzle,
 } from "@azalea/content";
 import { Draft } from "./draft";
+import { trendOn } from "./cafe";
 import { completionOf } from "./sky";
 import { findRoom } from "./rooms";
 import { villagerCap } from "./villagers";
@@ -3551,6 +3554,39 @@ function bagBees(me: Hearth): BagBee[] {
   });
 }
 
+/** Every bee the island holds, in the bag and the chests (the slot is the bag's, or -1). */
+function islandBees(me: Hearth): BagBee[] {
+  const chested = me.chests().flatMap(([x, y]) =>
+    me.slots(x, y).flatMap((stack) => {
+      const bee = stack?.inst && "bee" in stack.inst ? stack.inst.bee : undefined;
+      return bee ? [{ slot: -1, role: bee.role, species: activeAllele(bee.genes, "species") }] : [];
+    }),
+  );
+  return [...bagBees(me), ...chested];
+}
+
+/** One bee of a role and species from the chests into the bag, unless the bag has one. */
+function fetchBee(me: Hearth, role: "princess" | "drone", species: string): void {
+  if (beeSlot(me, role, species) >= 0) return;
+  if (!me.world.player(ME).inventory.includes(null)) me.tidy();
+  for (const [x, y] of me.chests()) {
+    const slot = me.slots(x, y).findIndex((stack) => {
+      const bee = stack?.inst && "bee" in stack.inst ? stack.inst.bee : undefined;
+      return bee?.role === role && activeAllele(bee.genes, "species") === species;
+    });
+    if (slot < 0) continue;
+    me.use("open", x, y, ON);
+    me.do({
+      type: "moveItem",
+      from: { c: "container", slot },
+      to: { c: "inv", slot: -1 },
+      count: 1,
+    });
+    me.do({ type: "containerClose" });
+    return;
+  }
+}
+
 /** The first slot of a hive's combs and offspring. */
 const hiveOut = (me: Hearth, [x, y]: Cell2) =>
   me.world.entity(x, y, ON)?.def === "te.bee_house" ? 2 : 5;
@@ -3561,11 +3597,17 @@ const hiveOut = (me: Hearth, [x, y]: Cell2) =>
  * princess and a drone of her own line). In the Storm Belt only an iron queen
  * works, with a frost drone, for the skysilver bee.
  */
-function beeKeeping(me: Hearth): void {
+function beeKeeping(
+  me: Hearth,
+  picker?: (me: Hearth, bees: BagBee[]) => [string, string] | undefined,
+): void {
   const hives = LIFE.hives.filter(([x, y]) => me.world.entity(x, y, ON));
   me.tidy();
-  me.pull("item.princess");
-  me.pull("item.drone");
+  // With a picker the offspring come out first: the island's drones would fill the bag.
+  if (!picker) {
+    me.pull("item.princess");
+    me.pull("item.drone");
+  }
   for (const at of hives) {
     const [x, y] = at;
     const out = hiveOut(me, at);
@@ -3596,15 +3638,29 @@ function beeKeeping(me: Hearth): void {
     if (count === 0) continue;
     me.craft(`recipe.spin_${stack.item.slice("item.comb_".length)}`, count, LIFE.centrifuge);
   }
-  me.pull("item.princess");
-  me.pull("item.drone");
+  // With a picker, the frames go in first: a bag full of drones would put the bees away again.
+  if (picker) for (const at of hives) frameUp(me, at);
+  if (!picker) {
+    me.pull("item.princess");
+    me.pull("item.drone");
+  }
   const storm = me.world.state.sky.region === "region.storm_belt";
   // Apiaries first: their mutation frames make the rare pairs worth more there.
   const apiary = ([x, y]: Cell2) => me.world.entity(x, y, ON)?.def === "te.apiary";
   for (const at of [...hives.filter(apiary), ...hives.filter((at) => !apiary(at))]) {
     const [x, y] = at;
-    frameUp(me, at);
+    if (!picker) frameUp(me, at);
     if (me.slots(x, y)[0]) continue;
+    if (picker) {
+      // The island's bees, in the bag and the chests; the two picked are fetched as needed.
+      const picked = picker(me, islandBees(me));
+      if (picked) {
+        fetchBee(me, "princess", picked[0]);
+        fetchBee(me, "drone", picked[1]);
+        pairUp(me, at, picked[0], picked[1]);
+      }
+      continue;
+    }
     const bees = bagBees(me);
     const princess = (species: string) =>
       bees.find((one) => one.role === "princess" && one.species === species);
@@ -4029,6 +4085,697 @@ function overgrownArk(me: Hearth): void {
  * potatoes crossed on crop sticks, and the resource crops infused up their
  * four tiers to skysilver essence.
  */
+/**
+ * The Life tab's town (v0.8 spec, 5.7 to 5.10): a shelf north of the Life
+ * works with three cottages, the cafe, a cannery workshop, the caravan dock
+ * and two compost heaps for villagers' jobs; the museum and its relics wing
+ * stand over the sky west of it, as projects do.
+ */
+const TOWN = {
+  shelf: { x0: 9, x1: 48, y0: -42, y1: -27 },
+  cottages: [
+    [9, -41],
+    [16, -41],
+    [23, -41],
+  ] as readonly Cell2[],
+  cafe: [30, -41] as Cell2,
+  cannery: [38, -41] as Cell2,
+  dock: [22, -31] as Cell2,
+  stalls: [
+    [25, -31],
+    [27, -31],
+  ] as readonly Cell2[],
+  heaps: [
+    [42, -31],
+    [45, -31],
+  ] as readonly Cell2[],
+  heapChests: [
+    [42, -29],
+    [45, -29],
+  ] as readonly Cell2[],
+  museum: [-2, -41] as Cell2,
+  wing: [-2, -33] as Cell2,
+} as const;
+
+/** The cafe's pieces, from the corner of its kit. */
+function cafeCells([ox, oy]: Cell2) {
+  return {
+    fridge: [ox + 1, oy + 1] as Cell2,
+    grill: [ox + 2, oy + 1] as Cell2,
+    fire: [ox + 3, oy + 1] as Cell2,
+    counter: [ox + 5, oy + 1] as Cell2,
+    bell: [ox + 5, oy + 3] as Cell2,
+    tables: [
+      [ox + 1, oy + 4],
+      [ox + 5, oy + 4],
+    ] as readonly Cell2[],
+    chairs: [
+      [ox + 1, oy + 5],
+      [ox + 5, oy + 5],
+    ] as readonly Cell2[],
+  };
+}
+
+/** The cannery's pieces, from the corner of its kit. */
+function canneryCells([ox, oy]: Cell2) {
+  return {
+    jars: [
+      [ox + 1, oy + 1],
+      [ox + 2, oy + 1],
+    ] as readonly Cell2[],
+    board: [ox + 4, oy + 1] as Cell2,
+    sign: [ox + 5, oy + 1] as Cell2,
+    chest: [ox + 1, oy + 4] as Cell2,
+  };
+}
+
+/** A kit's room set down on the ground, its corner at a cell. */
+function kitRoom(me: Hearth, [ox, oy]: Cell2): void {
+  me.tidy();
+  given(me, "item.kit_cottage", 1);
+  standIn(me, ox + 1, oy + 1);
+  me.do({
+    type: "kitPlace",
+    slot: me.slotOf("item.kit_cottage"),
+    rotation: 0,
+    x: ox,
+    y: oy,
+    z: GROUND,
+  });
+}
+
+/** The nearest free ground to a cell, spiralling out. */
+function freeNear(me: Hearth, x: number, y: number): Cell2 {
+  for (let r = 0; r <= 8; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (freeGround(me, x + dx, y + dy)) return [x + dx, y + dy];
+      }
+    }
+  }
+  throw new Error(`no free ground near ${x},${y}`);
+}
+
+/** A district banner of a kind on free ground near a cell (5.8). */
+function banner(me: Hearth, kind: string, x: number, y: number): void {
+  const [bx, by] = freeNear(me, x, y);
+  make(me, "recipe.district_banner", 1, SPOT.workbench);
+  setDown(me, "item.district_banner", bx, by);
+  me.do({ type: "banner", x: bx, y: by, z: ON, kind });
+}
+
+/** Villagers whose work block covers the cafe's morning, in the rain too when asked. */
+function morningWorkers(me: Hearth, rain: boolean): string[] {
+  return Object.keys(me.world.state.villagers).filter((id) =>
+    defs
+      .villager(id)
+      ?.schedule.some(
+        (block) =>
+          block.at === "work" &&
+          (!rain || block.rain === "work") &&
+          block.from <= 9 &&
+          block.to >= 12,
+      ),
+  );
+}
+
+const TOWN_STAFF = { level: ["", ""], server: "", cook: "" };
+
+/** The town laid out, the Life tab's verbs started, and the cask filled. */
+function lifeTown(me: Hearth): void {
+  dirtShelf(me, TOWN.shelf);
+  cottages(me, TOWN.cottages);
+  // The cafe: a kit's room with a fridge, a grill by a campfire, a counter, a bell and two tables.
+  kitRoom(me, TOWN.cafe);
+  const cafe = cafeCells(TOWN.cafe);
+  ensure(me, "item.pantry", 1);
+  make(me, "recipe.fridge", 1, SPOT.workbench);
+  make(me, "recipe.grill", 1, SPOT.workbench);
+  make(me, "recipe.campfire", 1, SPOT.workbench);
+  make(me, "recipe.cafe_counter", 1, SPOT.workbench);
+  make(me, "recipe.cafe_bell", 1, SPOT.workbench);
+  make(me, "recipe.cafe_table", 2, SPOT.workbench);
+  make(me, "recipe.cafe_chair", 2, SPOT.workbench);
+  setDown(me, "item.fridge", ...cafe.fridge);
+  setDown(me, "item.grill", ...cafe.grill);
+  setDown(me, "item.campfire", ...cafe.fire);
+  setDown(me, "item.cafe_counter", ...cafe.counter);
+  setDown(me, "item.cafe_bell", ...cafe.bell);
+  cafe.tables.forEach((at) => setDown(me, "item.cafe_table", ...at));
+  cafe.chairs.forEach((at) => setDown(me, "item.cafe_chair", ...at));
+  me.claimAll();
+  me.expectDone("quest.canopy.a_new_station");
+  // The soup the run has cooked 160 times is mastered: it gets a name.
+  const mastered = Object.entries(me.world.player(ME).mastery ?? {}).find(
+    ([, cooks]) => cooks >= 60,
+  );
+  if (!mastered) throw new Error("no recipe mastered");
+  me.claimAll();
+  me.do({ type: "signature", recipe: mastered[0], name: "Island Soup" });
+  me.claimAll();
+  me.expectDone("quest.canopy.a_signature_dish");
+  // The cafe permit, with the Merit the run has earned.
+  me.do({ type: "licenseBuy", license: "license.cafe" });
+
+  // The cannery: two preserves jars, a cutting board and a workshop sign.
+  kitRoom(me, TOWN.cannery);
+  const cannery = canneryCells(TOWN.cannery);
+  make(me, "recipe.preserves_jar", 2, SPOT.workbench);
+  make(me, "recipe.cutting_board", 1, SPOT.workbench);
+  make(me, "recipe.workshop_sign", 1, SPOT.workbench);
+  make(me, "recipe.wood_chest", 1, SPOT.workbench);
+  cannery.jars.forEach((at) => setDown(me, "item.preserves_jar", ...at));
+  setDown(me, "item.cutting_board", ...cannery.board);
+  setDown(me, "item.workshop_sign", ...cannery.sign);
+  me.do({ type: "workshopSign", x: cannery.sign[0], y: cannery.sign[1], z: ON, kind: "cannery" });
+  setDown(me, "item.wood_chest", ...cannery.chest);
+  me.pull("item.snow_pea");
+  into(me, cannery.chest, "item.snow_pea", 64, 0);
+  // Pickles in every jar, for Brie: she comes once the island has made ten goods.
+  for (const at of [...LIFE.jars, ...cannery.jars]) feedMachine(me, at, "item.snow_pea", 1);
+
+  // Market pieces: the caravan dock the Rootcellar gave, and two stalls.
+  setDown(me, "item.caravan_dock", ...TOWN.dock);
+  make(me, "recipe.market_stall", TOWN.stalls.length, SPOT.workbench);
+  TOWN.stalls.forEach((at) => setDown(me, "item.market_stall", ...at));
+
+  // Two compost heaps with a chest each, for villagers' jobs to grow into.
+  make(me, "recipe.compost_heap", TOWN.heaps.length, SPOT.workbench);
+  TOWN.heaps.forEach((at, i) => {
+    setDown(me, "item.compost_heap", ...at);
+    make(me, "recipe.wood_chest", 1, SPOT.workbench);
+    setDown(me, "item.wood_chest", ...(TOWN.heapChests[i] ?? at));
+    ensure(me, "item.snow_pea", 64);
+    for (let fed = 0; fed < 64;) {
+      const count = Math.min(
+        64 - fed,
+        me.world.player(ME).inventory[me.slotOf("item.snow_pea")]?.count ?? 0,
+      );
+      feedMachine(me, at, "item.snow_pea", count);
+      fed += count;
+    }
+  });
+  // Staff who work the cafe's morning in the rain too, and two others whose jobs grow.
+  const rainy = morningWorkers(me, true);
+  TOWN_STAFF.server = rainy[0] ?? "";
+  TOWN_STAFF.cook = rainy[1] ?? "";
+  TOWN_STAFF.level = morningWorkers(me, false)
+    .filter((id) => !rainy.slice(0, 2).includes(id))
+    .slice(0, 2);
+  TOWN_STAFF.level.forEach((villager, i) => {
+    const [x, y] = TOWN.heaps[i] ?? [0, 0];
+    const [cx, cy] = TOWN.heapChests[i] ?? [0, 0];
+    me.do({
+      type: "jobAssign",
+      villager,
+      kind: "machine",
+      site: { x, y, z: ON },
+      chest: { x: cx, y: cy, z: ON },
+    });
+  });
+  const bell = { x: cafe.bell[0], y: cafe.bell[1], z: ON };
+  const fridge = { x: cafe.fridge[0], y: cafe.fridge[1], z: ON };
+  me.do({
+    type: "jobAssign",
+    villager: TOWN_STAFF.server,
+    kind: "cafe",
+    role: "server",
+    site: bell,
+    chest: fridge,
+  });
+  me.do({
+    type: "jobAssign",
+    villager: TOWN_STAFF.cook,
+    kind: "cafe",
+    role: "cook",
+    site: bell,
+    chest: fridge,
+  });
+
+  // The keg's wine goes into the cask to age.
+  me.goNear(...LIFE.keg);
+  me.do({
+    type: "machineMove",
+    x: LIFE.keg[0],
+    y: LIFE.keg[1],
+    z: ON,
+    from: { c: "out", slot: 0 },
+    to: { c: "inv", slot: -1 },
+    count: 1,
+  });
+  feedMachine(me, LIFE.cask, "item.wine", 1);
+
+  // Two moo-ffins and a truffle snuffler join the second barn (Thatch's baskets, handed over).
+  const [bx, by] = LIFE.barns[1] ?? [0, 0];
+  for (const basket of [
+    "item.moo_ffin_basket",
+    "item.moo_ffin_basket",
+    "item.truffle_snuffler_basket",
+  ]) {
+    ensure(me, basket, 1);
+    const spots = [0, 1, 2, 3, 4, 5].map(
+      (i) => [bx + 2 + (i % 3), by + 3 + Math.floor(i / 3)] as Cell2,
+    );
+    const placed = spots.some(([x, y]) => {
+      me.goNear(x, y);
+      return !me.world.act(ME, { type: "place", slot: me.slotOf(basket), x, y, z: ON });
+    });
+    if (!placed) throw new Error("no room in the barn");
+  }
+
+  // Six districts, each with its banner.
+  banner(me, "market", 29, -32);
+  banner(me, "workshop", 43, -33);
+  banner(me, "farm", 39, -18);
+  banner(me, "harbor", 12, -7);
+  banner(me, "residential", -5, 31);
+  banner(me, "arcane", 3, 38);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_district");
+}
+
+/** Where Brie's cheese press stands, by the cannery. */
+const PRESS: Cell2 = [39, -29];
+
+/** Plays on to an hour of today. */
+function untilHour(me: Hearth, hour: number): void {
+  const at = (hour - balance.time.dayStartHour) * HOUR_TICKS;
+  me.world.ticksUntil(() => me.world.state.clock.tickOfDay >= at, DAY_TICKS);
+}
+
+/** The villagers given a job of a kind. */
+const jobbed = (me: Hearth, kind: string): string[] =>
+  Object.entries(me.world.state.villagers)
+    .filter(([, one]) => one.job?.kind === kind)
+    .map(([id]) => id);
+
+/** A morning at the barns with no breeding: troughs and feeders, a pat each, Golden morning. */
+function townRanch(me: Hearth): void {
+  for (const [ox, oy] of LIFE.barns) {
+    fillTrough(me, [ox + 1, oy + 1]);
+    const hay = me
+      .slots(ox + 5, oy + 1)
+      .reduce((sum, stack) => sum + (stack?.item === "item.hay" ? stack.count : 0), 0);
+    if (hay < 16) stock(me, [ox + 5, oy + 1], "item.hay", 32 - hay);
+  }
+  for (const animal of herd(me)) {
+    const [x, y] = [Math.floor(animal.pos.x), Math.floor(animal.pos.y)];
+    me.hold(null);
+    me.goNear(x, y);
+    me.world.act(ME, { type: "interact", verb: "pet", x, y, z: ON });
+  }
+  if (me.world.player(ME).callings?.active === "calling.rancher") {
+    me.world.act(ME, { type: "capstone" });
+  }
+}
+
+/** A talk with Fennick, his story's next step and an old gear he loves, twice a week. */
+function befriendFennick(me: Hearth): void {
+  const id = "villager.fennick";
+  talkTo(me, id);
+  me.world.act(ME, { type: "claimChain", villager: id });
+  ensure(me, "item.old_gear", 1);
+  const villager = me.world.state.villagers[id];
+  if (!villager) return;
+  const [x, y] = [Math.floor(villager.pos.x), Math.floor(villager.pos.y)];
+  me.hold("item.old_gear");
+  me.goNear(x, y);
+  me.world.act(ME, { type: "interact", verb: "gift", x, y, z: ON });
+  me.hold(null);
+}
+
+/** Takes what a machine made into the bag. */
+function machineOut(me: Hearth, [x, y]: Cell2): void {
+  const out = me.world.entity(x, y, ON)?.state.processor?.out ?? [];
+  out.forEach((stack, slot) => {
+    if (!stack) return;
+    me.goNear(x, y);
+    me.world.act(ME, {
+      type: "machineMove",
+      x,
+      y,
+      z: ON,
+      from: { c: "out", slot },
+      to: { c: "inv", slot: -1 },
+      count: stack.count,
+    });
+  });
+}
+
+/** A day in the town: the barns, Fennick, the goods, the workshop, the museum and the bees. */
+function townDay(me: Hearth): void {
+  untilHour(me, 7);
+  townRanch(me);
+  befriendFennick(me);
+  me.pull("item.truffle");
+  beeKeeping(me, ironLine);
+  // With iron princesses in hand, home sails for the Storm Belt and its skysilver bee.
+  const sky = me.world.state.sky;
+  if (
+    !me.world.state.counters["bees_bred:bee.skysilver"] &&
+    sky.region !== "region.storm_belt" &&
+    !sky.voyage &&
+    princesses(me, "bee.iron") >= IRON_PRINCESSES &&
+    LIFE.hives.every(([x, y]) => !me.slots(x, y)[0])
+  ) {
+    me.goNear(...WORKS.helm);
+    me.do({
+      type: "heading",
+      x: WORKS.helm[0],
+      y: WORKS.helm[1],
+      z: ON,
+      region: "region.storm_belt",
+    });
+  }
+  me.claimAll();
+  me.tidy();
+  // Brie's cheese press, and the three-star milk of Golden morning pressed into cheese.
+  const press = me.world.entity(...PRESS, ON);
+  if (!press && me.world.state.villagers["villager.brie"]) {
+    if (
+      me.world.act(ME, {
+        type: "craft",
+        recipeId: "recipe.trade.brie.cheese_press",
+        count: 1,
+        villager: "villager.brie",
+      })
+    ) {
+      ensure(me, "item.cheese_press", 1);
+    }
+    setDown(me, "item.cheese_press", ...PRESS);
+  }
+  if (me.world.entity(...PRESS, ON)) {
+    machineOut(me, PRESS);
+    me.pull("item.milk");
+    const idle = !me.world.entity(...PRESS, ON)?.state.processor?.recipe;
+    if (idle && me.count("item.milk") > 0) feedMachine(me, PRESS, "item.milk", 1);
+  }
+  // Fennick appraises a relic at three hearts, and the museum is proposed.
+  const fennick = me.world.player(ME).friendship["villager.fennick"]?.points ?? 0;
+  if (!me.world.state.counters["appraised"] && fennick >= 3 * balance.villagers.pointsPerHeart) {
+    me.pull("item.relic_spring_stone");
+    const one = me.world.state.villagers["villager.fennick"];
+    if (one) me.goNear(Math.floor(one.pos.x), Math.floor(one.pos.y));
+    me.do({
+      type: "service",
+      service: "service.fennick.appraise",
+      slot: me.slotOf("item.relic_spring_stone"),
+    });
+  }
+  if (me.world.state.counters["appraised"] && !me.world.state.flags["project.museum"]) {
+    project(me, "project.museum", TOWN.museum);
+  }
+  if (me.world.state.flags["project.museum"] && !me.world.state.flags["project.museum_relics"]) {
+    project(me, "project.museum_relics", TOWN.wing);
+  }
+  if (me.world.state.flags["project.museum_relics"] && !me.world.state.counters["museum_sets"]) {
+    museumDisplays(me);
+  }
+  // The cafe: its fridge stocked the day before a caravan day the run can cook the trend for,
+  // and its bell rung on the day, until a critic has come.
+  const day = me.world.state.clock.day;
+  if (!me.world.state.counters["critics"]) {
+    const fridge = me.slots(...cafeCells(TOWN.cafe).fridge);
+    const trend = trendOn(defs, day) ?? "";
+    if (
+      me.world.state.caravan?.day === day &&
+      fridge.some((stack) => stack && isTrendDish(stack.item, trend))
+    ) {
+      ringCafe(me);
+    } else if (caravanDay(day + 1) && canCook(me, trendOn(defs, day + 1) ?? "")) {
+      stockCafe(me, trendOn(defs, day + 1) ?? "");
+    }
+  }
+  me.tidy();
+  // The preserves jars, emptied and filled again with snow peas.
+  const cannery = canneryCells(TOWN.cannery);
+  for (const at of [...LIFE.jars, ...cannery.jars]) {
+    machineOut(me, at);
+    const busy = me.world.entity(...at, ON)?.state.processor;
+    if (!busy?.recipe && !busy?.in.some((one) => one)) feedMachine(me, at, "item.snow_pea", 1);
+  }
+  // The cannery's chest kept in snow peas for its pickles.
+  const peas = me
+    .slots(...cannery.chest)
+    .reduce((sum, stack) => sum + (stack?.item === "item.snow_pea" ? stack.count : 0), 0);
+  if (peas < 32) stock(me, cannery.chest, "item.snow_pea", 64 - peas);
+  // A villager whose job has reached level 3 moves to the cannery, which writes its ledger at 6:00.
+  for (const id of jobbed(me, "machine")) {
+    if ((me.world.state.villagers[id]?.work?.steps ?? 0) < (balance.jobs.levels[1] ?? 0)) continue;
+    if (jobbed(me, "workshop").length > 0) break;
+    me.do({
+      type: "jobAssign",
+      villager: id,
+      kind: "workshop",
+      site: { x: cannery.sign[0], y: cannery.sign[1], z: ON },
+      chest: { x: cannery.chest[0], y: cannery.chest[1], z: ON },
+    });
+  }
+  me.tidy();
+  // The hives again in the afternoon and the evening: short-lived queens finish within hours.
+  for (const hour of [14, 20]) {
+    untilHour(me, hour);
+    beeKeeping(me, ironLine);
+    me.tidy();
+  }
+  me.claimAll();
+  dawn(me);
+}
+
+/** Iron princesses wanted before home sails for the Storm Belt. */
+const IRON_PRINCESSES = 2;
+
+/** The princesses of a species the island holds, in the bag and the chests. */
+function princesses(me: Hearth, species: string): number {
+  const stacks = [
+    ...me.world.player(ME).inventory,
+    ...me.chests().flatMap(([x, y]) => me.slots(x, y)),
+  ];
+  return stacks.reduce((sum, stack) => {
+    const bee = stack?.inst && "bee" in stack.inst ? stack.inst.bee : undefined;
+    return bee?.role === "princess" && activeAllele(bee.genes, "species") === species
+      ? sum + (stack?.count ?? 0)
+      : sum;
+  }, 0);
+}
+
+/** What the island makes for the cafe: three-star eggs, milk and cheese (Golden morning), and honey. */
+const ISLAND_GOODS: readonly string[] = ["item.egg", "item.milk", "item.cheese", "item.honey"];
+
+/** The drink bar and the dessert bench, set down beside the cafe when a trend first asks for them. */
+const SWEETS = { bar: [33, -33] as Cell2, bench: [35, -33] as Cell2 };
+
+/**
+ * The trend dishes the run can cook at two stars or more: the island's goods
+ * with a plain ingredient at most for each.
+ */
+const TREND_DISHES: Readonly<
+  Record<string, { at: Cell2; station?: string; items: readonly string[] }>
+> = {
+  "station.grill": { at: cafeCells(TOWN.cafe).grill, items: ["item.cheese", "item.flour"] },
+  "station.drink_bar": { at: SWEETS.bar, station: "drink_bar", items: ["item.milk", "item.honey"] },
+  "station.dessert_bench": {
+    at: SWEETS.bench,
+    station: "dessert_bench",
+    items: ["item.cheese", "item.sugar", "item.egg"],
+  },
+  "station.skillet": { at: AT.skillet, items: ["item.egg", "item.egg", "item.onion"] },
+  "station.mixing_bowl": { at: AT.bowl, items: ["item.egg", "item.potato"] },
+  "group.veg": { at: AT.bowl, items: ["item.egg", "item.potato"] },
+  "station.oven": { at: AT.oven, items: ["item.egg", "item.milk", "item.sugar"] },
+};
+
+/** Every dish in the bag goes into a container. */
+function dishesInto(me: Hearth, [x, y]: Cell2): void {
+  me.use("open", x, y, ON);
+  me.world.player(ME).inventory.forEach((stack, slot) => {
+    if (!stack?.inst || !("dish" in stack.inst)) return;
+    me.do({
+      type: "moveItem",
+      from: { c: "inv", slot },
+      to: { c: "container", slot: -1 },
+      count: stack.count,
+    });
+  });
+  me.do({ type: "containerClose" });
+}
+
+/** True on a day of the season the sky caravan comes. */
+const caravanDay = (day: number): boolean =>
+  (balance.caravan.days as readonly number[]).includes(
+    ((day - 1) % balance.time.daysPerSeason) + 1,
+  );
+
+/** True for a dish of a named recipe in a week's trend: made at its station, or of its food group. */
+const isTrendDish = (dish: string, trend: string): boolean =>
+  defs.cookRecipes.some(
+    (recipe) =>
+      recipe.dish === dish &&
+      (recipe.station === trend ||
+        recipe.needs.some((need) => "group" in need && `group.${need.group}` === trend)),
+  );
+
+/** True when the island holds the three-star things for three of a trend's dishes. */
+function canCook(me: Hearth, trend: string): boolean {
+  const dish = TREND_DISHES[trend];
+  return (
+    dish !== undefined &&
+    dish.items.every(
+      (item) =>
+        !ISLAND_GOODS.includes(item) ||
+        me.total(item) >= 3 * dish.items.filter((one) => one === item).length,
+    )
+  );
+}
+
+/**
+ * The cafe's fridge stocked the day before a caravan day: three of the
+ * week's trend dish and plain three-star egg dishes from four stations.
+ */
+function stockCafe(me: Hearth, trend: string): void {
+  const dish = TREND_DISHES[trend];
+  if (!dish) throw new Error(`no dish for ${trend}`);
+  for (const item of dish.items) {
+    // Plain stocks (flour, sugar, onions) are Hazel's and Fern's; the rest is the island's.
+    if (!ISLAND_GOODS.includes(item)) ensure(me, item, 3);
+    else me.pull(item);
+  }
+  if (dish.station && !me.world.entity(...dish.at, ON)) {
+    make(me, `recipe.${dish.station}`, 1, SPOT.workbench);
+    setDown(me, `item.${dish.station}`, ...dish.at);
+  }
+  // Each dish into the fridge as it is made, before the next cook tidies the bag.
+  const fridge = cafeCells(TOWN.cafe).fridge;
+  for (let i = 0; i < 3; i++) {
+    me.cook(dish.at, dish.items);
+    dishesInto(me, fridge);
+  }
+  for (const at of [AT.pot, AT.oven, AT.bowl, AT.skillet]) {
+    for (let i = 0; i < 2; i++) {
+      me.cook(at, ["item.egg"]);
+      dishesInto(me, fridge);
+    }
+  }
+}
+
+/**
+ * A caravan day at the cafe: the bell rung through the staff's morning. The
+ * server serves from the fridge; a critic comes for the trend dish once the
+ * rating is 4.
+ */
+function ringCafe(me: Hearth): void {
+  untilHour(me, 8.5);
+  const [bx, by] = cafeCells(TOWN.cafe).bell;
+  const bell = () => me.world.entity(bx, by, ON)?.state.cafe;
+  while (me.world.state.clock.tickOfDay < (11.5 - balance.time.dayStartHour) * HOUR_TICKS) {
+    me.goNear(bx, by);
+    me.do({ type: "interact", verb: "ring", x: bx, y: by, z: ON });
+    const until = bell()?.openUntil ?? me.world.state.tick;
+    me.world.ticksUntil(() => me.world.state.tick > until + 20, DAY_TICKS);
+  }
+}
+
+/**
+ * The museum's displays: the smallest set of the open wings whose things the
+ * island holds, each on a display made at the workbench and set down in a row
+ * south of the museum, then garden things until ten are shown.
+ */
+function museumDisplays(me: Hearth): void {
+  const open = (wing: string) =>
+    me.world.state.flags[DISPLAYS[wing as keyof typeof DISPLAYS].flag] === true;
+  const set = museum.sets
+    .filter((one) => open(one.wing) && one.items.every((item) => me.total(item) > 0))
+    .sort((a, b) => a.items.length - b.items.length)[0];
+  if (!set) throw new Error("no museum set the island can show");
+  const garden = [...museum.wingOf.entries()]
+    .filter(([item, wing]) => wing === "garden" && !set.items.includes(item) && me.total(item) > 0)
+    .map(([item]) => item);
+  const shown = [...set.items, ...garden].slice(0, Math.max(set.items.length, 10));
+  shown.forEach((item, i) => {
+    const wing = museum.wingOf.get(item) as keyof typeof DISPLAYS;
+    const piece = DISPLAYS[wing].piece;
+    const [x, y] = freeNear(me, 10 + (i % 10), -28);
+    make(me, `recipe.${piece}`, 1, SPOT.workbench);
+    setDown(me, `item.${piece}`, x, y);
+    me.pull(item);
+    me.hold(item);
+    me.goNear(x, y);
+    me.do({ type: "interact", verb: "donate", x, y, z: ON });
+  });
+  me.hold(null);
+}
+
+/** The mutation pairs on the way to the iron bee, the nearest to it first (5.3). */
+const IRON_PAIRS: readonly (readonly [string, string])[] = [
+  ["bee.copper", "bee.diligent"],
+  ["bee.cultivated", "bee.common"],
+  ["bee.rocky", "bee.cultivated"],
+  ["bee.common", "bee.meadow"],
+];
+
+/**
+ * The hives' pairs on the way to the skysilver bee: a mutation pair in either
+ * order, else a princess with a drone of her own line. Iron and frost
+ * princesses wait for the Storm Belt, where only an iron queen with a frost
+ * drone is given.
+ */
+function ironLine(me: Hearth, bees: BagBee[]): [string, string] | undefined {
+  const has = (role: string, species: string) =>
+    bees.some((one) => one.role === role && one.species === species);
+  if (me.world.state.sky.region === "region.storm_belt") {
+    return has("princess", "bee.iron") && has("drone", "bee.frost")
+      ? ["bee.iron", "bee.frost"]
+      : undefined;
+  }
+  // With the iron princesses in hand the hives rest, so every queen has finished before home sails:
+  // a queen of a temperate kind would only wait in the Storm Belt.
+  if (
+    !me.world.state.counters["bees_bred:bee.skysilver"] &&
+    princesses(me, "bee.iron") >= IRON_PRINCESSES
+  ) {
+    return undefined;
+  }
+  for (const [a, b] of IRON_PAIRS) {
+    if (has("princess", a) && has("drone", b)) return [a, b];
+    if (has("princess", b) && has("drone", a)) return [b, a];
+  }
+  const spare = bees.find(
+    (one) =>
+      one.role === "princess" &&
+      !["bee.iron", "bee.frost", "bee.copper", "bee.diligent", "bee.rocky"].includes(one.species) &&
+      has("drone", one.species),
+  );
+  return spare ? [spare.species, spare.species] : undefined;
+}
+
+/** The most days the town and the skysilver bee may take after the Ark: three seasons. */
+const TOWN_DAYS = 3 * balance.time.daysPerSeason;
+
+/** The capstones and the set the town days play toward. */
+const TOWN_GOALS = ["a_five_star_town", "a_museum_set", "the_perfect_herd"];
+
+/**
+ * The town after the Ark: the shelf, the cafe, the cannery and the banners, then
+ * days in the town until the Culinary and Husbandry capstones and a museum set
+ * are done, and the royal comb from the Hive Mother held up for the Almanac.
+ */
+function v08Town(me: Hearth): void {
+  lifeTown(me);
+  for (
+    let day = 0;
+    day < TOWN_DAYS && !TOWN_GOALS.every((id) => me.done(`quest.canopy.${id}`));
+    day++
+  ) {
+    townDay(me);
+  }
+  me.pull("item.royal_comb");
+  for (let i = 0; i < 3; i++) {
+    me.world.tick(1);
+    me.claimAll();
+  }
+}
+
 function v08(me: Hearth): void {
   lifeArrivals(me);
   lifeWorks(me);
@@ -4170,5 +4917,41 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
     expect(world.state.counters["soothed:creature.hive_mother"]).toBe(1);
     expect(world.state.assist).toBe(false);
     expect(world.state.clock.day - lifeDay0).toBeLessThanOrEqual(3 * balance.time.daysPerSeason);
-  }, 900_000);
+
+    // The town (acceptance 365): an aged good, a signature dish, a workshop's ledger, six
+    // districts, the cafe staffed to five stars with a critic, the museum with a set shown
+    // whole, then the skysilver bee in the Storm Belt and the royal comb (D-313).
+    const townDay0 = world.state.clock.day;
+    v08Town(me);
+    expect(world.state.counters["cafe_rating"]).toBe(5);
+    expect(world.state.counters["critics"]).toBeGreaterThanOrEqual(1);
+    for (const kind of ["farm", "workshop", "arcane", "market", "harbor", "residential"]) {
+      expect(world.state.counters[`district:${kind}`], kind).toBeGreaterThanOrEqual(1);
+    }
+    expect(world.state.counters["ledgers"]).toBeGreaterThanOrEqual(1);
+    expect(world.state.counters["museum_sets"]).toBeGreaterThanOrEqual(1);
+    expect(world.state.counters["bees_bred:bee.skysilver"]).toBeGreaterThanOrEqual(1);
+    for (const id of [
+      "an_aged_good",
+      "a_mastery_star",
+      "a_signature_dish",
+      "a_job_level",
+      "a_workshop",
+      "the_cafe_staffed",
+      "a_critic",
+      "a_district",
+      "a_five_star_town",
+      "the_museum",
+      "ten_donations",
+      "a_wing",
+      "a_museum_set",
+      "a_truffle",
+      "an_iron_bee",
+      "the_perfect_herd",
+      "the_royal_comb",
+    ]) {
+      expect(me.done(`quest.canopy.${id}`), id).toBe(true);
+    }
+    expect(world.state.clock.day - townDay0).toBeLessThanOrEqual(TOWN_DAYS);
+  }, 1_500_000);
 });

@@ -347,4 +347,54 @@ describe("the skysilver bee can be bred (D-313)", () => {
     const sky = breedBees(iron.genes, pure("frost"), sure, { region: "region.storm_belt" });
     expect(sky.genes.species).toEqual(["bee.skysilver", "bee.skysilver"]);
   });
+
+  test("the first bee of a mutated kind is sure by the mutationPity-th child of its pair (D-313)", () => {
+    // An iron princess is one brood: frost is dominant, so her own princess is a frost bee and
+    // cannot work in the Storm Belt. Bad luck there must not cost brood after brood.
+    const never = { next: () => 0.99 };
+    const missed = breedBees(pure("iron"), pure("frost"), never, { region: "region.storm_belt" });
+    expect(missed.mutated).toBe(false);
+    expect(missed.tried).toBe("bee.skysilver");
+    const sure = breedBees(pure("iron"), pure("frost"), never, {
+      region: "region.storm_belt",
+      sure: (result) => result === "bee.skysilver",
+    });
+    expect(sure.genes.species).toEqual(["bee.skysilver", "bee.skysilver"]);
+    expect(sure.tried).toBeUndefined();
+    // A pair that cannot turn here tries nothing.
+    expect(breedBees(pure("iron"), pure("frost"), never).tried).toBeUndefined();
+
+    // In an apiary with unlucky dice: two broods of three bring the sixth child.
+    const brood = balance.bees.drones + 1;
+    expect(2 * brood).toBe(balance.bees.mutationPity);
+    const w = World.of(
+      [GROUND],
+      [{ def: "te.apiary", at: [APIARY.x, APIARY.y, APIARY.z] }, DAISY],
+      { balance: quick, hour: 7, rng: unlucky },
+    );
+    w.state = {
+      ...w.state,
+      sky: { ...w.state.sky, region: "region.storm_belt" },
+      weather: { ...w.state.weather, today: "weather.clear" },
+    };
+    const iron = pure("iron");
+    w.join("a", 2.5, 4.5, [
+      { item: "item.princess", count: 1, inst: { bee: { role: "princess", genes: iron } } },
+      { item: "item.drone", count: 1, inst: { bee: { role: "drone", genes: pure("frost") } } },
+      { item: "item.princess", count: 1, inst: { bee: { role: "princess", genes: iron } } },
+      { item: "item.drone", count: 1, inst: { bee: { role: "drone", genes: pure("frost") } } },
+    ]);
+    // Her brood stays in the apiary, so the bag's next princess is the second iron one.
+    for (let n = 0; n < 2; n++) {
+      put(w, "item.princess", 0);
+      put(w, "item.drone", 1);
+      w.ticksUntil(() => queen(w) === undefined, 20 * 60 * 20);
+      if (n === 0) {
+        expect(w.state.counters["bee_tries:bee.skysilver"]).toBe(brood);
+        expect(w.state.counters["bees_bred:bee.skysilver"]).toBeUndefined();
+      }
+    }
+    expect(w.state.counters["bees_bred:bee.skysilver"]).toBe(1);
+    expect(w.state.counters["bee_tries:bee.skysilver"]).toBe(2 * brood - 1);
+  });
 });

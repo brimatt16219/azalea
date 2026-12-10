@@ -122,10 +122,12 @@ export function assignJob(
   if (!chestAt(home, chest)) return "wrong_target";
   const rules = draft.balance.jobs;
   if (Math.hypot(chest.x - site.x, chest.y - site.y) > rules.chestTiles) return "too_far";
-  // One villager to a site.
+  // One villager to a site, and at a cafe's bell one to each role (v0.8, call 38).
+  const role = a.kind === "cafe" ? (a.role ?? "server") : undefined;
   for (const [id, other] of Object.entries(draft.villagers)) {
     const job = other.job;
     if (id === a.villager || !job) continue;
+    if (role && job.kind === "cafe" && (job.role ?? "server") !== role) continue;
     if (job.site.x === site.x && job.site.y === site.y && job.site.z === site.z) {
       return "already_claimed";
     }

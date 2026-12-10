@@ -230,8 +230,14 @@ export function hiveEvent(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     const dice = { next: () => draft.rng.next() };
     const born: ItemStack[] = [];
     const drones = rules.drones + (has("frame_proven") ? 1 : 0);
+    // The first bee of a mutated kind is sure by the `mutationPity`th child of its pair that
+    // could have turned and did not, so bad luck never holds a line back (D-313).
+    const sure = (result: string) =>
+      !draft.counters[`bees_bred:${result}`] &&
+      (draft.counters[`bee_tries:${result}`] ?? 0) + 1 >= rules.mutationPity;
     for (let n = 0; n <= drones; n++) {
-      const child = breedBees(queen.genes, mate, dice, options);
+      const child = breedBees(queen.genes, mate, dice, { ...options, sure });
+      if (child.tried) draft.count("bee_tries", child.tried);
       const role = n === 0 ? "princess" : "drone";
       born.push({
         item: role === "princess" ? PRINCESS : DRONE,

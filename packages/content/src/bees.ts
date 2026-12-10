@@ -316,14 +316,21 @@ export interface BeeDice {
 /**
  * One offspring of a queen and her mate (5.3): one allele per gene from each,
  * then each mutation of the two species that holds may turn it (both of its
- * species and tolerance alleles), at its chance times `mutationMul`.
+ * species and tolerance alleles), at its chance times `mutationMul`. A result
+ * that `sure` names turns it whatever the roll, which is still taken, so no
+ * other roll moves (the pity of D-313). `tried` names the mutation that could
+ * have turned it and did not.
  */
 export function breedBees(
   queen: BeeGenes,
   mate: BeeGenes,
   dice: BeeDice,
-  options: { region?: string | undefined; mutationMul?: number } = {},
-): { genes: BeeGenes; mutated: boolean } {
+  options: {
+    region?: string | undefined;
+    mutationMul?: number;
+    sure?: (result: string) => boolean;
+  } = {},
+): { genes: BeeGenes; mutated: boolean; tried?: string } {
   const child = {} as Record<BeeGene, readonly [string, string]>;
   for (const gene of BEE_GENES) {
     const fromQueen = queen[gene][dice.next() < 0.5 ? 0 : 1];
@@ -331,12 +338,14 @@ export function breedBees(
     child[gene] = [fromQueen, fromMate];
   }
   let mutated = false;
+  let tried: string | undefined;
   const a = activeAllele(queen, "species");
   const b = activeAllele(mate, "species");
   for (const mutation of BEE_MUTATIONS) {
     const pair = (mutation.a === a && mutation.b === b) || (mutation.a === b && mutation.b === a);
     if (!pair || (mutation.region !== undefined && mutation.region !== options.region)) continue;
-    if (dice.next() < mutation.chance * (options.mutationMul ?? 1)) {
+    const rolled = dice.next() < mutation.chance * (options.mutationMul ?? 1);
+    if (rolled || options.sure?.(mutation.result)) {
       const result = beeSpecies(mutation.result);
       if (result) {
         const pure = pureBee(result);
@@ -348,6 +357,7 @@ export function breedBees(
       }
       break;
     }
+    tried = mutation.result;
   }
-  return { genes: child, mutated };
+  return { genes: child, mutated, ...(tried && !mutated ? { tried } : {}) };
 }
