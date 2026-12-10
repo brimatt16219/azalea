@@ -120,6 +120,7 @@ import {
 import { isBlueprintCode, type Storage } from "./storage";
 import type {
   SyncAnimal,
+  SyncBug,
   SyncCreature,
   SyncDrop,
   SyncPlayer,
@@ -2134,6 +2135,12 @@ export class WorldHost {
           });
           break;
         }
+        case "bug":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "bug",
+            payload: { bug: event.bug, caught: event.caught },
+          });
+          break;
         case "museum":
           this.broadcast({
             type: "museum",
@@ -3726,10 +3733,24 @@ export class WorldHost {
     }
     // Carts on track, with what a driver's prediction runs from (v0.5, 5.4, D-199).
     const carts = cartRecords(this.game.zones, LOOKUPS);
+    // Bugs out near players (v0.8, 5.11), placed to a tenth of a tile.
+    const bugs = new Map<string, SyncBug>();
+    for (const zoneId of Object.keys(this.game.zones).sort()) {
+      for (const bug of this.game.zones[zoneId]?.bugs ?? []) {
+        bugs.set(`${zoneId}:${bug.id}`, {
+          zoneId,
+          def: bug.def,
+          x: Math.round(bug.x * 10) / 10,
+          y: Math.round(bug.y * 10) / 10,
+          h: bug.h,
+        });
+      }
+    }
     this.options.transport.sync({
       creatures,
       animals,
       carts,
+      bugs,
       tick: this.game.tick,
       day: clock.day,
       minute: Math.floor((clock.tickOfDay * 60) / balance.time.ticksPerHour),

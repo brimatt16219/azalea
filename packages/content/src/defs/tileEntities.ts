@@ -1,3 +1,4 @@
+import { decorTileEntities } from "./decor";
 import { districtTileEntities } from "./districts";
 import { workshopTileEntities } from "./workshops";
 import { museumTileEntities } from "./museum";
@@ -615,6 +616,7 @@ export const tileEntities = [
   ...districtTileEntities,
   ...workshopTileEntities,
   ...museumTileEntities,
+  ...decorTileEntities,
   ...florabindingTileEntities,
   ...brewingTileEntities,
   ...ritualTileEntities,

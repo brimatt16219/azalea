@@ -161,6 +161,15 @@ export interface SyncedCart {
   why?: string;
 }
 
+/** A bug out in our zone (v0.8, 5.11). */
+export interface SyncedBug {
+  id: string;
+  def: string;
+  x: number;
+  y: number;
+  h: number;
+}
+
 /** Everything every player sees, as of one patch from the host. */
 export interface RoomSnapshot {
   tick: number;
@@ -172,6 +181,8 @@ export interface RoomSnapshot {
   animals?: SyncedAnimal[];
   /** Carts in our zone. Missing where there are none to tell of. */
   carts?: SyncedCart[];
+  /** Bugs in our zone. Missing where there are none to tell of. */
+  bugs?: SyncedBug[];
   sky: Sky;
 }
 

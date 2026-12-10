@@ -734,6 +734,30 @@ export const balance = {
     } as Readonly<Record<string, string>>,
   },
   /** v0.8 districts (call 37, D-278): a banner's reach, its levels and their bonuses, banners apart. */
+  /** Bugs (v0.8, 5.11, call 41). */
+  bugs: {
+    /** Seconds between a zone's tries at bringing bugs out. */
+    spawnSec: 10,
+    /** Bugs near one player at most. */
+    perPlayer: 12,
+    /** How near a player bugs come out, and count as near them, in tiles. */
+    radius: 10,
+    /** Columns tried a spawn. */
+    tries: 6,
+    /** How long a bug stays out, low and high, in seconds. */
+    lifeSec: [60, 120] as const,
+    /** The net's reach, in tiles. */
+    reach: 2,
+    /** How far a bug hops from a missed swing, in tiles. */
+    missHop: 3,
+    /** Each point of skittishness takes this off the catch chance; each Foraging level adds the next. */
+    skittishStep: 0.15,
+    foragingStep: 0.01,
+    /** How often each rarity comes out, by weight. */
+    weights: { common: 60, uncommon: 25, rare: 12, legendary: 3 },
+    /** Foraging XP a catch gives, by rarity. */
+    xp: { common: 6, uncommon: 10, rare: 18, legendary: 40 },
+  },
   /** Workshops (v0.8, 5.7, call 36). */
   workshops: {
     /** A storehouse's slots. */
@@ -1041,6 +1065,15 @@ export const balance = {
     },
     /** What a line brings up instead of a fish, now and then (5.7). */
     junk: ["item.twig", "item.leaves", "item.pebble", "item.turnip_seeds"],
+    /** The void's finds in place of junk (v0.8, 5.12), by weight, and how often a cast finds one. */
+    voidFinds: [
+      { item: "item.relic_fragment", weight: 60 },
+      { item: "item.bottled_note", weight: 35 },
+      { item: "item.old_trinket", weight: 5 },
+    ],
+    voidFindChance: 0.25,
+    /** Relic fragments the Archivist puts back together into one relic. */
+    fragmentsPerRelic: 3,
   },
   /** Chests, drawers and the backpack (6.11). */
   storage: {

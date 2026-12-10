@@ -7,6 +7,7 @@ import {
   type SyncView,
   type SyncVillager,
   type SyncAnimal,
+  type SyncBug,
   type SyncCart,
   type Transport,
 } from "@azalea/host";
@@ -14,6 +15,7 @@ import { closeCodeForReject } from "@azalea/protocol";
 import {
   CreatureState,
   AnimalState,
+  BugState,
   CartState,
   DropState,
   MemberState,
@@ -111,6 +113,7 @@ const ANIMAL_FIELDS = [
   "young",
   "genes",
 ] as const satisfies readonly (keyof SyncAnimal)[];
+const BUG_FIELDS = ["def", "x", "y", "h"] as const satisfies readonly (keyof SyncBug)[];
 const CART_FIELDS = [
   "item",
   "x",
@@ -295,6 +298,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
             villagers: new Map(),
             creatures: new Map(),
             animals: new Map(),
+            bugs: new Map(),
             carts: new Map(),
           };
           byZone.set(zoneId, found);
@@ -311,6 +315,9 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         group(creature.zoneId).creatures.set(String(creature.id), creature);
       }
       for (const [key, animal] of view.animals) group(animal.zoneId).animals.set(key, animal);
+      for (const [key, bug] of view.bugs) {
+        group(bug.zoneId).bugs.set(key.slice(bug.zoneId.length + 1), bug);
+      }
       // A cart is known by its id in its zone, as the cart message names it.
       for (const [key, cart] of view.carts) {
         group(cart.zoneId).carts.set(key.slice(cart.zoneId.length + 1), cart);
@@ -329,6 +336,7 @@ export function createWorldRoom(deps: WorldRoomDeps) {
         mirror(zone.creatures, grouped.creatures, () => new CreatureState(), CREATURE_FIELDS);
         mirror(zone.animals, grouped.animals, () => new AnimalState(), ANIMAL_FIELDS);
         mirror(zone.carts, grouped.carts, () => new CartState(), CART_FIELDS);
+        mirror(zone.bugs, grouped.bugs, () => new BugState(), BUG_FIELDS);
       }
 
       for (const [sessionId, client] of this.sockets) {
@@ -363,6 +371,7 @@ interface Grouped {
   creatures: Map<string, SyncCreature>;
   animals: Map<string, SyncAnimal>;
   carts: Map<string, SyncCart>;
+  bugs: Map<string, SyncBug>;
 }
 
 /** A Schema map that can be read and written by key, as `MapSchema` is. */

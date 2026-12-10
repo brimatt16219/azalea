@@ -15,6 +15,7 @@ export * from "./lectern";
 export * from "./bees";
 export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
+export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";
 export { WORKSHOPS, WORKSHOP_KINDS, WORKSHOP_LINES } from "./defs/workshops";

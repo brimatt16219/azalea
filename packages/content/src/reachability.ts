@@ -1,3 +1,4 @@
+import { balance } from "./balance";
 import { BEE_MUTATIONS, WILD_HIVES } from "./bees";
 import type {
   BloomDef,
@@ -373,6 +374,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           of !== "bugs" || [...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug"))
         );
       }
+      // A bug caught needs the net (v0.8, 5.11).
+      if (kind === "bugs_caught") {
+        return [...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug_net"));
+      }
       // Bees need a hive scooped first (v0.8, 5.3).
       if (BEE_COUNTERS.has(kind ?? "")) return beesReached.size > 0;
       if (kind === "entered" && of !== undefined) return enterable.has(of);
@@ -716,6 +721,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
     }
 
+    // Bugs (v0.8, 5.11), once a bug net can be had.
+    if ([...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug_net"))) {
+      for (const item of input.items) if (item.tags.includes("bug")) add(haveItems, item.id);
+    }
+
     for (const recipe of input.recipes) {
       if (doneRecipes.has(recipe.id)) continue;
       if (!stationAvailable(recipe.station)) continue;
@@ -757,8 +767,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
 
     // Fishing (6.8): a rod cast off the island's edge, or into water that stands.
     if (holdsTool("rod")) {
+      if ([...haveItems].some((id) => itemsById.get(id)?.tags.includes("void_lure"))) {
+        for (const find of balance.fishing.voidFinds) add(haveItems, find.item);
+      }
       const pond = worldHasTag(["water"]);
       for (const one of input.fish ?? []) {
+        // The void bites at night off the edge with a void lure in the bag (v0.8, 5.12).
+        const lure = [...haveItems].some((id) => itemsById.get(id)?.tags.includes("void_lure"));
+        if (lure && one.where.includes("void")) add(haveItems, one.item);
         if (one.where.includes("cloud") || (pond && one.where.includes("pond"))) {
           add(haveItems, one.item);
         }

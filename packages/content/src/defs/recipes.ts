@@ -1,6 +1,8 @@
+import { decorRecipes } from "./decor";
 import { districtRecipes } from "./districts";
 import { workshopRecipes } from "./workshops";
 import { museumRecipes } from "./museum";
+import { bugRecipes } from "./bugs";
 import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { resourceRecipes } from "./resourceCrops";
@@ -767,6 +769,7 @@ export const recipes = [
   ),
   trade("coral", "bait", { out: ["item.bait", 1], pels: 8, perDay: 20 }),
   trade("coral", "twine_net", { out: ["item.twine_net", 1], pels: 60, perDay: 2, hearts: 1 }),
+  trade("coral", "void_lure", { out: ["item.void_lure", 1], pels: 600, perDay: 1, hearts: 4 }),
   trade("posy", "clay", { out: ["item.clay", 1], pels: 5, perDay: 32 }),
   trade("posy", "flax_seeds", { out: ["item.flax_seeds", 1], pels: 15, perDay: 8, hearts: 1 }),
   trade("linden", "glass", { out: ["item.glass", 1], pels: 12, perDay: 16 }),
@@ -922,6 +925,10 @@ export const recipes = [
   trade("clover", "frame_plain", { out: ["item.frame_plain", 2], pels: 60, perDay: 4 }),
   // Brie the artisan (v0.8, 5.14): hoops and the presses and the smoker.
   trade("brie", "hoop", { out: ["item.hoop", 2], pels: 30, perDay: 8 }),
+  // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
+  trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
+  trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),
+  trade("archivist", "void_lure", { out: ["item.void_lure", 1], pels: 600, perDay: 1, hearts: 4 }),
   trade("brie", "cheese_press", { out: ["item.cheese_press", 1], pels: 400, perDay: 1 }),
   trade("brie", "oil_press", { out: ["item.oil_press", 1], pels: 350, perDay: 1, hearts: 1 }),
   trade("brie", "smoker", { out: ["item.smoker", 1], pels: 300, perDay: 1, hearts: 2 }),
@@ -970,6 +977,8 @@ export const recipes = [
   ...districtRecipes,
   ...workshopRecipes,
   ...museumRecipes,
+  ...bugRecipes,
+  ...decorRecipes,
   ...kitchenRecipes,
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,

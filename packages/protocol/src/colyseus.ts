@@ -112,6 +112,18 @@ export const AnimalState = schema(
 );
 export type AnimalState = SchemaType<typeof AnimalState>;
 
+/** A bug out in a zone (v0.8, 5.11): what it is and where it sits. */
+export const BugState = schema(
+  {
+    def: t.string(),
+    x: t.float32(),
+    y: t.float32(),
+    h: t.int8(),
+  },
+  "BugState",
+);
+export type BugState = SchemaType<typeof BugState>;
+
 /** A cart on track (v0.5, 5.4, D-160): what it is, where it is drawn, how fast it runs and who rides. */
 export const CartState = schema(
   {
@@ -195,6 +207,8 @@ export const ZoneSyncState = schema(
     animals: t.map(AnimalState),
     /** Keyed by cart id (v0.5, 5.4). */
     carts: t.map(CartState),
+    /** Keyed by bug id (v0.8, 5.11). */
+    bugs: t.map(BugState),
   },
   "ZoneSyncState",
 );

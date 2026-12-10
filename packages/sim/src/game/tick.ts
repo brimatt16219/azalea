@@ -1,3 +1,4 @@
+import { bugsTick } from "./bugs";
 import { hiveEvent, scoopHive } from "./bees";
 import { sticksEvent } from "./genetics";
 import { signalsStep } from "./signals";
@@ -741,6 +742,8 @@ export function runTick(draft: Draft): void {
   eddyTick(draft);
   // Warded doors open for players walking up (v0.7, 5.6, D-262).
   wardTick(draft);
+  // Bugs come out near players and go when their time is up (v0.8, 5.11).
+  bugsTick(draft);
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (zone) drops(draft, zone);

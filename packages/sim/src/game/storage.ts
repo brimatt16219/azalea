@@ -72,9 +72,10 @@ function probe(item: string, inst: ItemStack["inst"]): ItemStack {
   return inst ? { item, count: 1, inst } : { item, count: 1 };
 }
 
-/** How many of an item a drawer holds at most: its stacks of that item. */
-function capacity(draft: Draft, stacks: number, itemId: string): number {
-  return stacks * (draft.lookups.item(itemId)?.maxStack ?? 1);
+/** How many of an item a drawer holds at most: its stacks of that item, or fewer for small decor. */
+function capacity(draft: Draft, stacks: number, itemId: string, most?: number): number {
+  const full = stacks * (draft.lookups.item(itemId)?.maxStack ?? 1);
+  return most === undefined ? full : Math.min(full, most);
 }
 
 /** The drawer at a cell with its state, whole. */
@@ -85,7 +86,13 @@ function drawerAt(zone: ZoneDraft, cell: Cell) {
   if (!found || !def || !component) return undefined;
   const entity = completeTileEntity(def, found);
   const state = entity.state.drawer ?? { item: null, count: 0 };
-  return { entity, state, stacks: component.stacks };
+  return {
+    entity,
+    state,
+    stacks: component.stacks,
+    most: component.most,
+    accepts: component.accepts,
+  };
 }
 
 /**
@@ -96,11 +103,15 @@ function drawerAt(zone: ZoneDraft, cell: Cell) {
 export function drawerStore(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const drawer = drawerAt(zone, cell);
   if (!drawer) return "wrong_target";
-  const { entity, stacks } = drawer;
+  const { entity, stacks, most, accepts } = drawer;
   let { item, count, inst } = drawer.state;
   const held = player.inventory[player.selected];
   if (!held) return "missing_items";
   if (singular(held)) return "drawer_other";
+  // A bug cage takes bugs, and nothing else (v0.8, 5.13).
+  if (accepts !== undefined && !draft.lookups.item(held.item)?.tags.includes(accepts)) {
+    return "wrong_target";
+  }
   if (item !== null && !canMerge(held, probe(item, inst))) return "drawer_other";
   const fromSlots = [player.selected];
   player.inventory.forEach((stack, slot) => {
@@ -115,7 +126,7 @@ export function drawerStore(draft: Draft, player: Player, zone: ZoneDraft, cell:
       item = stack.item;
       inst = stack.inst;
     }
-    const room = capacity(draft, stacks, item) - count;
+    const room = capacity(draft, stacks, item, most) - count;
     const moved = Math.min(room, stack.count);
     if (moved <= 0) break;
     const taken = takeFromSlot(inventory, slot, moved);

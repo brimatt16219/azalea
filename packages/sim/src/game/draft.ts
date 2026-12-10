@@ -14,6 +14,7 @@ import type {
   BrewBook,
   GentleRain,
   SeasonArea,
+  Bug,
   Cart,
   BreakProgress,
   Clock,
@@ -137,6 +138,9 @@ export class ZoneDraft {
   /** Carts on its track (5.4). Set with `setCarts`. */
   carts: readonly Cart[];
   nextCartId: number;
+  /** Bugs out near its players (v0.8, 5.11). Set with `setBugs`. */
+  bugs: readonly Bug[];
+  nextBugId: number;
   /** Winders turning an engine right now, by cell key. */
   winding: ReadonlySet<string>;
   /** A voyage's boat, for a voyage zone (v0.5, 6.5). Set with `setVoyage`. */
@@ -181,6 +185,8 @@ export class ZoneDraft {
     this.dungeon = base.dungeon;
     this.carts = base.carts ?? [];
     this.nextCartId = base.nextCartId ?? 1;
+    this.bugs = base.bugs ?? [];
+    this.nextBugId = base.nextBugId ?? 1;
     this.winding = new Set(base.winding ?? []);
     this.voyage = base.voyage;
     this.eddy = base.eddy;
@@ -204,6 +210,8 @@ export class ZoneDraft {
       ...(this.dungeon ? { dungeon: this.dungeon } : {}),
       ...(this.carts.length > 0 ? { carts: this.carts } : {}),
       ...(this.nextCartId > 1 ? { nextCartId: this.nextCartId } : {}),
+      ...(this.bugs.length > 0 ? { bugs: this.bugs } : {}),
+      ...(this.nextBugId > 1 ? { nextBugId: this.nextBugId } : {}),
       ...(this.winding.size > 0 ? { winding: [...this.winding] } : {}),
       ...(this.base.island ? { island: this.base.island } : {}),
       ...(this.base.drift ? { drift: this.base.drift } : {}),
@@ -234,6 +242,11 @@ export class ZoneDraft {
 
   setCarts(carts: readonly Cart[]): void {
     this.carts = carts;
+    this.dirty = true;
+  }
+
+  setBugs(bugs: readonly Bug[]): void {
+    this.bugs = bugs;
     this.dirty = true;
   }
 

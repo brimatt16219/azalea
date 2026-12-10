@@ -4,7 +4,7 @@ import { beeOf, calmHive, readBee } from "./bees";
 import { bindNote, researchHint, tradePoints } from "./research";
 import { fillForecast } from "./days";
 import { pressByHand, readBrew } from "./brewing";
-import { HOME_ZONE, type ServiceDef } from "@azalea/content";
+import { HOME_ZONE, museum, type ServiceDef } from "@azalea/content";
 import type { GearInstance, ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
 import { liftEnchant, unsetGems } from "./gear";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -12,7 +12,7 @@ import { credit, sells, unitPrice } from "./economy";
 import { inSeason } from "./fields";
 import { statsOf } from "./genetics";
 import { heartsOf } from "./friendship";
-import { takeFromSlot, withSlot } from "./inventory";
+import { takeFromSlot, takeWhere, withSlot } from "./inventory";
 import { plotRaiseWith } from "./plots";
 import { moveProject } from "./projects";
 import { addXp, itemMatcher, reaches, seasonOf } from "./skills";
@@ -264,6 +264,36 @@ function runService(
       if (!aging?.ages) tell([held.item, "none"]);
       else if (stars >= aging.ages.upTo) tell([held.item, "top"]);
       else tell([held.item, String((aging.ages.upTo - stars) * aging.ages.everyDays)]);
+      return undefined;
+    }
+    case "appraise_set": {
+      // The Archivist names the museum set nearest whole and what it still lacks (v0.8, 5.14).
+      const shown = new Set(draft.museum ?? []);
+      const open = museum.sets
+        .map((set) => ({ set, lacks: set.items.filter((one) => !shown.has(one)) }))
+        .filter((one) => one.lacks.length > 0 && one.lacks.length < one.set.items.length)
+        .sort((a, b) => a.lacks.length - b.lacks.length || (a.set.id < b.set.id ? -1 : 1))[0];
+      if (!open) return "wrong_target";
+      tell([open.set.id, ...open.lacks]);
+      return undefined;
+    }
+    case "restore_relic": {
+      // Three fragments from the void become a relic the museum does not show yet (5.12).
+      const fragments = draft.balance.fishing.fragmentsPerRelic;
+      const isFragment = (id: string) => id === "item.relic_fragment";
+      const slots = takeWhere(player.inventory, isFragment, fragments);
+      if (!slots) return "missing";
+      const shown = new Set(draft.museum ?? []);
+      const relics = museum.sets.filter((set) => set.wing === "relics").flatMap((set) => set.items);
+      const unseen = relics.filter((one) => !shown.has(one));
+      const pool = unseen.length > 0 ? unseen : relics;
+      const relic = pool[draft.rng.int(0, pool.length - 1)];
+      if (!relic) return "wrong_target";
+      draft.setPlayer({ ...player, inventory: slots });
+      draft.out.push({ type: "inventory", profileId: player.profileId });
+      draft.give(player.profileId, [{ item: relic, count: 1 }]);
+      draft.count("relics_restored", relic);
+      tell([relic]);
       return undefined;
     }
     case "calm_hive": {

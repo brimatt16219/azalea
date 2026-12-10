@@ -1,6 +1,6 @@
-import { balance } from "@azalea/content";
+import { BUGS, balance } from "@azalea/content";
 import type Phaser from "phaser";
-import type { SyncedAnimal, SyncedPlayer } from "../net/GameConnection";
+import type { SyncedAnimal, SyncedBug, SyncedPlayer } from "../net/GameConnection";
 import { lookups } from "../net/WorldMirror";
 import { createTrack, type Track } from "./interpolation";
 import { entityDepth, worldToPixel } from "./strips";
@@ -28,6 +28,8 @@ export interface Critter {
 }
 
 const SHADOW = "ui.shadow.s";
+/** A bug is drawn at this size of its item sprite. */
+const BUG_SCALE = 0.6;
 /** A hop while it moves: how high and how long. */
 const HOP_PX = 2;
 const HOP_MS = 280;
@@ -42,8 +44,24 @@ const YOUNG_SCALE = 0.75;
 export function crittersOf(
   animals: readonly SyncedAnimal[],
   players: readonly SyncedPlayer[],
+  bugs: readonly SyncedBug[] = [],
 ): Critter[] {
   const out: Critter[] = [];
+  // Bugs out near players (v0.8, 5.11), drawn small and moved by the engine like animals.
+  for (const bug of bugs) {
+    const def = BUGS.find((one) => one.id === bug.def);
+    if (!def) continue;
+    out.push({
+      id: `bug:${bug.id}`,
+      sprite: def.sprite,
+      sleep: null,
+      scale: BUG_SCALE,
+      x: bug.x,
+      y: bug.y,
+      h: bug.h,
+      mark: null,
+    });
+  }
   for (const animal of animals) {
     const def = lookups.animal(animal.def);
     if (!def) continue;
@@ -228,6 +246,25 @@ export class CritterLayer {
     if (!best) return null;
     const { critter, x: ax, y: ay, h } = best;
     return { critter, x: ax, y: ay, h };
+  }
+
+  /** The bug nearest a cell, within a tile and a half of its middle (v0.8, 5.11). */
+  bugAt(
+    x: number,
+    y: number,
+    nowMs: number,
+  ): { id: string; x: number; y: number; h: number } | null {
+    let best: { id: string; x: number; y: number; h: number; far: number } | null = null;
+    for (const view of this.views.values()) {
+      if (!view.latest.id.startsWith("bug:")) continue;
+      const at = view.track.at(nowMs);
+      const far = Math.hypot(at.x - (x + 0.5), at.y - (y + 0.5));
+      if (far <= 1.5 && (!best || far < best.far))
+        best = { id: view.latest.id.slice(4), ...at, far };
+    }
+    if (!best) return null;
+    const { id, x: bx, y: by, h } = best;
+    return { id, x: bx, y: by, h };
   }
 
   destroy(): void {

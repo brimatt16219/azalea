@@ -1,3 +1,4 @@
+import { catchBug } from "./bugs";
 import { museumDonate, museumTake } from "./museum";
 import { setWorkshopSign } from "./workshops";
 import { beeOf, queenHeld, readBee, wakeApiary } from "./bees";
@@ -886,6 +887,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return serve(draft, player, zone, cell);
     case "clear":
       return clearTable(draft, player, zone, cell);
+    case "catch":
+      return catchBug(draft, player, zone, cell);
     case "fertilize":
       return fertilize(draft, player, zone, cell);
     case "enrich":

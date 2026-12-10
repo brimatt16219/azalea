@@ -399,8 +399,11 @@ export interface Payout {
   readonly merit?: number;
 }
 
-/** Where a line lands: a pond (water) or the clouds past the island's edge (6.8). */
-export type FishPlace = "pond" | "cloud";
+/**
+ * Where a line lands: a pond (water) or the clouds past the island's edge
+ * (6.8), or the void past it at night with a void lure (v0.8, 5.12).
+ */
+export type FishPlace = "pond" | "cloud" | "void";
 
 /**
  * A line in the water (6.8). Never saved: leaving, moving away or putting
@@ -666,6 +669,9 @@ export interface ZoneState {
   /** Carts on the zone's track (5.4, D-160). Saved, riders excepted. */
   readonly carts?: readonly Cart[];
   readonly nextCartId?: number;
+  /** Bugs out near its players (v0.8, 5.11). Never saved, gone when it freezes. */
+  readonly bugs?: readonly Bug[];
+  readonly nextBugId?: number;
   /** Winders turning an engine right now, by cell key: they draw Torque while they wind. */
   readonly winding?: readonly string[];
   /** The biome island this zone is (v0.5, 3.2). */
@@ -1250,6 +1256,16 @@ export interface Lasting {
   readonly nextHitTick: number;
 }
 
+/** A bug out in a zone (v0.8, 5.11): its def, where it sits and when it goes. */
+export interface Bug {
+  readonly id: number;
+  readonly def: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+  readonly untilTick: number;
+}
+
 /** A zone's fight: its creatures and what weapons left in it. Absent: none. */
 export interface ZoneCombat {
   readonly creatures: readonly Creature[];
@@ -1388,6 +1404,8 @@ export type InteractVerb =
   | "dig"
   /** Clears a cafe table's plates (v0.8, 5.9). */
   | "clear"
+  /** Swings the bug net at a bug (v0.8, 5.11). */
+  | "catch"
   /** Turns a piece or a block a quarter with the Engineer's wrench (v0.7, 5.1). */
   | "turn"
   /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
@@ -2689,6 +2707,13 @@ export type GameEvent =
   /** Home's districts may have changed (v0.8, 6.5). */
   | { readonly type: "districts" }
   /** A character found codex entries, and sets whole with what they paid (v0.8, 5.10). */
+  | {
+      /** A swing of the bug net (v0.8, 5.11): caught, or the bug hopped away. */
+      readonly type: "bug";
+      readonly profileId: string;
+      readonly bug: string;
+      readonly caught: boolean;
+    }
   | {
       readonly type: "codex";
       readonly profileId: string;

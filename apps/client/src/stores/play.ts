@@ -1,4 +1,5 @@
 import {
+  BUGS,
   balance,
   codex,
   content,
@@ -1094,6 +1095,32 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
         return;
       }
+      if (def.kind === "appraise_set") {
+        // The Archivist names a museum set and what it lacks (v0.8, 5.14).
+        const [setId, ...lacks] = items;
+        const set = museum.sets.find((one) => one.id === setId);
+        const nameOf = (id: string) => en[(lookups.item(id)?.name ?? "") as StringKey] ?? id;
+        addToast({
+          key: set ? "ui.toast.appraiseSet" : "ui.toast.appraiseNone",
+          vars: {
+            set: set ? (en[set.name as StringKey] ?? set.id) : "",
+            items: lacks.map(nameOf).join(", "),
+          },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
+      if (def.kind === "restore_relic") {
+        const [relic] = items;
+        addToast({
+          key: "ui.toast.restoredRelic",
+          vars: { item: en[(lookups.item(relic ?? "")?.name ?? "") as StringKey] ?? relic ?? "" },
+          item: relic ?? null,
+          count: relic ? 1 : 0,
+        });
+        return;
+      }
       if (def.kind === "taste") {
         const [item, days] = items;
         const name = en[(lookups.item(item ?? "")?.name ?? "") as StringKey] ?? item ?? "";
@@ -1979,6 +2006,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     pels,
                   });
                 }
+                return;
+              }
+              case "bug": {
+                const def = BUGS.find((one) => one.id === change.bug);
+                const item = def ? lookups.item(def.item) : undefined;
+                const name = item ? en[item.name as StringKey] : change.bug;
+                get().toast(change.caught ? "ui.toast.bugCaught" : "ui.toast.bugMissed", { name });
                 return;
               }
               case "museum": {

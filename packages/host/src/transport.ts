@@ -89,6 +89,15 @@ export interface SyncAnimal {
   readonly genes: string;
 }
 
+/** A bug as every player in its zone sees it (v0.8, 5.11). */
+export interface SyncBug {
+  readonly zoneId: string;
+  readonly def: string;
+  readonly x: number;
+  readonly y: number;
+  readonly h: number;
+}
+
 /** A cart as every player in its zone sees it (v0.5, 5.4, D-160). */
 export interface SyncCart {
   readonly zoneId: string;
@@ -161,6 +170,8 @@ export interface SyncView {
   readonly animals: ReadonlyMap<string, SyncAnimal>;
   /** Keyed by `zoneId:id` (v0.5, 5.4). */
   readonly carts: ReadonlyMap<string, SyncCart>;
+  /** Keyed by `zoneId:id` (v0.8, 5.11). */
+  readonly bugs: ReadonlyMap<string, SyncBug>;
 }
 
 /**

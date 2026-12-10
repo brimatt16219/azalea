@@ -940,6 +940,8 @@ export const InteractVerbSchema = z.enum([
   "dig",
   /** Clears a cafe table's plates (v0.8, 5.9). */
   "clear",
+  /** Swings the bug net at a bug (v0.8, 5.11). */
+  "catch",
   // v0.7 stage A: a piece turned with the Engineer's wrench (5.1)
   "turn",
   // v0.7 stage B: a flower brushed with the pollen brush (5.1)
@@ -2699,6 +2701,8 @@ export const serverMessages = {
     sets: z.array(z.string().max(64)).max(200),
     pels: z.number().int().min(0),
   }),
+  /** A swing of our bug net, to us alone (v0.8, 5.11): caught, or the bug hopped away. */
+  bug: z.strictObject({ bug: z.string().max(64), caught: z.boolean() }),
   /** Everything the museum shows, to everyone, on joining and when it changes (5.10). */
   museum: z.strictObject({
     items: z.array(ItemIdSchema).max(2000),

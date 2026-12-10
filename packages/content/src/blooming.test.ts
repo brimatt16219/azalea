@@ -252,7 +252,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             // Fennick and Tansy are freed on an island, not by a Blooming (D-152).
             (r.dailyLimit !== undefined &&
               r.station !== "station.villager.fennick" &&
-              r.station !== "station.villager.tansy") ||
+              r.station !== "station.villager.tansy" &&
+              // The Archivist comes with the museum, after Fennick appraises a relic (v0.8, 5.14).
+              r.station !== "station.villager.archivist") ||
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
             // Resource crops wait for Sorrel's base seeds, after the third Blooming (v0.8, 5.2).
