@@ -3687,7 +3687,8 @@ export const en = {
   "quest.canopy.a_truffle.name": "Snuffled out",
   "quest.canopy.a_truffle.text": "Find a truffle with a truffle snuffler.",
   "quest.canopy.the_perfect_herd.name": "The perfect herd",
-  "quest.canopy.the_perfect_herd.text": "Raise an animal with every stat at the top, and breed a skysilver bee.",
+  "quest.canopy.the_perfect_herd.text":
+    "Raise an animal with every stat at the top, and breed a skysilver bee.",
   "quest.canopy.crop_sticks.name": "Crop sticks",
   "quest.canopy.crop_sticks.text": "Set up crop sticks between two ripe crops.",
   "quest.canopy.a_child.name": "A child crop",
@@ -3709,7 +3710,8 @@ export const en = {
   "quest.canopy.a_tier_3_crop.name": "Iron in the furrows",
   "quest.canopy.a_tier_3_crop.text": "Grow a tier 3 resource crop and gather its essence.",
   "quest.canopy.a_skysilver_harvest.name": "A skysilver harvest",
-  "quest.canopy.a_skysilver_harvest.text": "Grow a tier 4 resource crop and gather its skysilver essence.",
+  "quest.canopy.a_skysilver_harvest.text":
+    "Grow a tier 4 resource crop and gather its skysilver essence.",
   "quest.canopy.a_keg.name": "A keg",
   "quest.canopy.a_keg.text": "Set up a keg.",
   "quest.canopy.an_aged_good.name": "Worth the wait",
