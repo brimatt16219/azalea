@@ -47,7 +47,7 @@ export function museumDonate(
   const display = { item: held.item, ...(held.inst ? { inst: held.inst } : {}) };
   zone.putEntity({ ...entity, state: { ...entity.state, display } });
   draft.museum = [...draft.museum, held.item];
-  draft.count("donated", wing);
+  draft.count("exhibited", wing);
 
   // A set shown whole gives the world its reward, once.
   const shown = new Set(draft.museum);

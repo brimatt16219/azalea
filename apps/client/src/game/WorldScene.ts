@@ -4599,8 +4599,10 @@ export class WorldScene extends Phaser.Scene {
     const { px, py } = worldToPixel(found.x, found.y, found.h);
     // Its genes show on the animal itself (v0.8, 5.4, D-288).
     const [yieldGene = 1, speed = 1, temperament = 1] = animal.genes.split(",").map(Number);
+    const reach = inReach(body, cell.x, cell.y, cell.z, config) ? null : "too_far";
     return {
-      break: null,
+      // With an empty hand the break button lifts it back into its basket, as it is (D-313).
+      break: held ? null : { cell, what: def.id, px, py, reject: reach, seconds: 0, lift: true },
       note: animal.young
         ? { key: "ui.animal.young" }
         : { key: "ui.animal.genes", vars: { yield: yieldGene, speed, temperament } },

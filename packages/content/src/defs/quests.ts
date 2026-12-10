@@ -3024,7 +3024,7 @@ export const quests = [
   defineQuest(
     canopy("collections", "ten_donations", {
       needs: ["the_museum"],
-      objectives: [{ count: "donated", atLeast: 10 }],
+      objectives: [{ count: "exhibited", atLeast: 10 }],
       items: { "item.satchel_common": 1 },
       icon: "te.display_box.idle@museum_pedestal",
     }),

@@ -1,5 +1,5 @@
 import type { AnimalDef } from "@azalea/content";
-import type { ItemStack, Stars, TileEntity } from "../world/tileEntities";
+import type { CarriedAnimal, ItemStack, Stars, TileEntity } from "../world/tileEntities";
 import type { Draft, ZoneDraft } from "./draft";
 import { componentOf } from "./draft";
 import { hourNow, rollStars } from "./fields";
@@ -98,6 +98,8 @@ export function placeAnimal(
   if (animalsOf(draft, zone.id, barn.feeder).length >= draft.balance.animals.barnMax) {
     return "barn_full";
   }
+  const carried = player.inventory[slot]?.inst;
+  const kept = carried && "animal" in carried ? carried.animal : undefined;
   const taken = takeFromSlot(player.inventory, slot, 1);
   if (!taken) return "missing_items";
   draft.setPlayer({ ...player, inventory: taken.slots });
@@ -111,7 +113,7 @@ export function placeAnimal(
       zoneId: zone.id,
       barn: barn.feeder,
       pos: { x: cell.x + 0.5, y: cell.y + 0.5, h: 2 * cell.z },
-      affection: 0,
+      affection: kept?.affection ?? 0,
       fedDay: 0,
       pettedDay: 0,
       madeDay: draft.clock.day,
@@ -119,17 +121,59 @@ export function placeAnimal(
       moveAt: draft.tick + draft.balance.animals.stepTicks[0],
       out: null,
       // A new animal from a basket: stats of 1 to 2 and the plain coat (5.4).
-      genes: {
-        yield: draft.rng.int(1, draft.balance.animals.startMax),
-        speed: draft.rng.int(1, draft.balance.animals.startMax),
-        temperament: draft.rng.int(1, draft.balance.animals.startMax),
-        coat: 0,
-      },
+      // One lifted back into its basket keeps its own (D-313).
+      genes: kept
+        ? { yield: kept.yield, speed: kept.speed, temperament: kept.temperament, coat: kept.coat }
+        : {
+            yield: draft.rng.int(1, draft.balance.animals.startMax),
+            speed: draft.rng.int(1, draft.balance.animals.startMax),
+            temperament: draft.rng.int(1, draft.balance.animals.startMax),
+            coat: 0,
+          },
     },
   };
   draft.out.push({ type: "animals", zoneId: zone.id });
   draft.tally("animals");
   return undefined;
+}
+
+/**
+ * An animal lifted back into its basket with an empty hand (D-313): its genes
+ * and affection go with it, and set down in a barn it moves in as it was. A
+ * barn is never left full of animals that cannot be moved.
+ */
+export function liftAnimal(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
+  const animal = animalNear(draft, zone.id, cell);
+  if (!animal) return "wrong_target";
+  if (!reaches(draft, player, animalCell(animal))) return "too_far";
+  const basket = draft.lookups.item(`item.${animal.def.slice("animal.".length)}_basket`);
+  if (basket?.use?.kind !== "animal" || basket.use.animal !== animal.def) return "not_allowed";
+  const genes = genesOf(animal);
+  const carried: CarriedAnimal = {
+    yield: genes.yield,
+    speed: genes.speed,
+    temperament: genes.temperament,
+    coat: genes.coat,
+    affection: animal.affection,
+  };
+  const added = addStacks(
+    player.inventory,
+    [{ item: basket.id, count: 1, inst: { animal: carried } }],
+    draft.lookups.item,
+  );
+  if (added.left.length > 0) return "inventory_full";
+  draft.setPlayer({ ...player, inventory: added.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.animals = Object.fromEntries(
+    Object.entries(draft.animals).filter(([id]) => id !== animal.id),
+  );
+  draft.out.push({ type: "animals", zoneId: zone.id });
+  return undefined;
+}
+
+/** Whether an animal stands at a cell (D-313). */
+export function animalAt(draft: Draft, zoneId: string, cell: Cell): boolean {
+  return animalNear(draft, zoneId, cell) !== undefined;
 }
 
 /** The animal standing at a cell, or the nearest one within a tile of its middle. */
@@ -452,12 +496,16 @@ function babyOf(draft: Draft, def: AnimalDef, a: Animal, b: Animal): Animal {
     yield: stat("yield"),
     speed: stat("speed"),
     temperament: stat("temperament"),
-    // A coat from a parent, or one of the two rare coats.
-    coat: draft.rng.chance(rules.rareCoat / 100)
-      ? def.coats.length - 2 + (draft.rng.chance(0.5) ? 1 : 0)
-      : draft.rng.chance(0.5)
-        ? ga.coat
-        : gb.coat,
+    // A coat from a parent, or one of the two rare coats. The first rare coat of a
+    // kind is sure by its `rareCoatPity`th baby, so bad luck never holds it back (D-313).
+    coat:
+      draft.rng.chance(rules.rareCoat / 100) ||
+      (!draft.counters[`rare_coats:${def.id}`] &&
+        (draft.counters[`animals_bred:${def.id}`] ?? 0) + 1 >= rules.rareCoatPity)
+        ? def.coats.length - 2 + (draft.rng.chance(0.5) ? 1 : 0)
+        : draft.rng.chance(0.5)
+          ? ga.coat
+          : gb.coat,
   };
   const day = draft.clock.day;
   const id = `animal.${draft.tick}.${Object.keys(draft.animals).length}`;

@@ -867,6 +867,8 @@ export const balance = {
     /** Percent chance a baby's stat goes one up, and of a rare coat. */
     geneUp: 20,
     rareCoat: 3,
+    /** The first rare coat of a kind is sure by this baby of that kind (D-313). */
+    rareCoatPity: 12,
     /** Percent chance of a second product for each yield point above 1. */
     yieldPer: 10,
     /** How much each temperament point above 1 adds to the affection a pat gives. */
@@ -1916,6 +1918,11 @@ export const balance = {
     frameProven: 0.25,
     /** How much a mutation frame raises mutation chances. */
     frameMutation: 2,
+    /**
+     * The first bee of a mutated kind is sure by this child of its pair (D-313): two
+     * broods of a queen.
+     */
+    mutationPity: 6,
     /** Days a scooped wild hive takes to grow back. */
     hiveDays: 7,
     /** Flowers within 4 tiles of a cell where the meadow hive may appear at home. */

@@ -43,7 +43,7 @@ import { adoptPet, namePet, openPetBag } from "./pets";
 import { holding as holdsCallingTool, swapBlock, turnPiece } from "./callingTools";
 import { useCapstone } from "./capstones";
 import { chooseCalling, devCallings, masonPlaced } from "./callings";
-import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
+import { animalAt, feedAnimal, liftAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, dodging, stepMovement } from "../movement";
 import { liftMachine, restoreMachine } from "./magicPieces";
@@ -847,6 +847,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "turn":
       return turnPiece(draft, player, zone, cell);
     case "lift":
+      // With an empty hand, an animal goes back into its basket as it was (D-313).
+      if (!player.inventory[player.selected] && animalAt(draft, zone.id, cell)) {
+        return liftAnimal(draft, player, zone, cell);
+      }
       return liftMachine(draft, player, zone, cell, holdsCallingTool(draft, player, "wrench"));
     case "brush":
       return brush(draft, player, zone, cell);

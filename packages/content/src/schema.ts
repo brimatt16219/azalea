@@ -2007,8 +2007,8 @@ export const COUNTER_KINDS = [
   "relics_restored",
   /** Codex sets found whole, by any member (5.10). */
   "codex_sets",
-  /** Things donated to the museum, and by wing (5.10). */
-  "donated",
+  /** Things shown in the museum, and by wing (5.10, D-313: apart from project donations). */
+  "exhibited",
   /** Museum sets shown whole, and by set (5.10). */
   "museum_sets",
   /** A Canopy bud opened at the Azalea (v0.7, 6.10). */

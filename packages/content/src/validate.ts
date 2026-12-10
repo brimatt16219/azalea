@@ -534,7 +534,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         ((kind === "bees_bred" || kind === "queens") && /^bee\.[a-z_]+$/.test(of)) ||
         ((kind === "district" || kind === "banners" || kind === "ledgers") &&
           /^[a-z]+$/.test(of)) ||
-        (kind === "donated" && (MUSEUM_WINGS as readonly string[]).includes(of)) ||
+        (kind === "exhibited" && (MUSEUM_WINGS as readonly string[]).includes(of)) ||
         ((kind === "callings_chosen" || kind === "capstones") &&
           callings.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);

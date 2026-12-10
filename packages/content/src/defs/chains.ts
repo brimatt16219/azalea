@@ -248,7 +248,7 @@ export const chainSteps = [
   ]),
   // The Archivist's chapter is the museum (v0.8, 5.14): the island's story, set out to be seen.
   ...chain("archivist", [
-    { hearts: 0, objectives: [counted("donated", 10)], items: { "item.paper": 8 } },
+    { hearts: 0, objectives: [counted("exhibited", 10)], items: { "item.paper": 8 } },
     { hearts: 2, objectives: [counted("fished_at:void", 3)], items: { "item.satchel_common": 2 } },
     { hearts: 3, objectives: [counted("relics_restored", 1)], items: { "item.satchel_fine": 1 } },
     // The last step ends on the Tender's catalogue, the list of what the Ark carried.

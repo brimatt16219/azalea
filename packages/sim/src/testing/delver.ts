@@ -886,11 +886,112 @@ export class Delver {
           if (this.brewHere(room, reach, puzzle.recipe ?? "")) return true;
           break;
         }
+        case "pollen": {
+          if (this.pollenLocks(room, reach)) return true;
+          break;
+        }
+        case "honey": {
+          if (this.honeyDoors(room, reach)) return true;
+          break;
+        }
+        case "cross": {
+          if (this.growCross(room, reach)) return true;
+          break;
+        }
         default:
           break;
       }
     }
     return false;
+  }
+
+  /**
+   * A pollen room of the Ark (5.15): the Bellows loaded at a bloom of a
+   * lock's species and puffed at it, or, for a crossed species, at a bloom
+   * of each of its parents in turn.
+   */
+  private pollenLocks(room: PlacedRoom, reach: Map<string, Cell>): boolean {
+    const sling = this.options.sling;
+    if (!sling) return false;
+    const inRoom = (piece: TileEntity) => this.roomOf(piece.x, piece.y) === room;
+    const blooms = this.piecesInReach(reach, ["pollen_source"]).filter(inRoom);
+    const bloomOf = (species: string) =>
+      blooms.find((one) => this.column(room, one)?.species === species);
+    for (const lock of this.piecesInReach(reach, ["cross_lock"]).filter(inRoom)) {
+      if (lock.state.fixture?.look === "open") continue;
+      const want = this.column(room, lock)?.species;
+      if (!want) continue;
+      const own = bloomOf(want);
+      const species = defs.species(want);
+      const crosses = species && "crosses" in species ? (species.crosses ?? []) : [];
+      const parents = crosses.find((cross) => bloomOf(cross.a) && bloomOf(cross.b));
+      const loads = own ? [want] : parents ? [parents.a, parents.b] : [];
+      let puffed = 0;
+      for (const species of loads) {
+        const bloom = bloomOf(species);
+        const at = bloom && this.besideIn(reach, bloom.x, bloom.y);
+        if (!bloom || !at || !this.hold(sling)) break;
+        this.standAt(at);
+        if (this.activate(bloom.x, bloom.y) !== undefined) break;
+        if (this.shoot(sling, lock.x, lock.y)) puffed += 1;
+      }
+      if (puffed > 0) {
+        this.tick();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** A honey room of the Ark (5.15): one honey from its tap, held to every honey door. */
+  private honeyDoors(room: PlacedRoom, reach: Map<string, Cell>): boolean {
+    const inRoom = (piece: TileEntity) => this.roomOf(piece.x, piece.y) === room;
+    const doors = this.piecesInReach(reach, ["honey_door"])
+      .filter(inRoom)
+      .filter((one) => !one.state.door?.open);
+    if (doors.length === 0) return false;
+    if (!this.me.inventory.some((one) => one?.item === "item.honey")) {
+      const tap = this.piecesInReach(reach, ["honey_tap"]).find(inRoom);
+      const at = tap && this.besideIn(reach, tap.x, tap.y);
+      if (!tap || !at || !this.emptyHand()) return false;
+      this.standAt(at);
+      this.activate(tap.x, tap.y);
+    }
+    for (const door of doors) {
+      const spot = this.besideIn(reach, door.x, door.y);
+      if (!spot || !this.hold("item.honey")) continue;
+      this.standAt(spot);
+      if (this.activate(door.x, door.y) === undefined) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A cross room of the Ark (5.15): a seed of each parent of the room's
+   * cross from its shelves, put in the old crop sticks, which sprout it.
+   */
+  private growCross(room: PlacedRoom, reach: Map<string, Cell>): boolean {
+    const inRoom = (piece: TileEntity) => this.roomOf(piece.x, piece.y) === room;
+    const sticks = this.piecesInReach(reach, ["cross"]).find(inRoom);
+    const spot = sticks && this.besideIn(reach, sticks.x, sticks.y);
+    if (!sticks || !spot || sticks.state.fixture?.look) return false;
+    let put = 0;
+    for (const shelf of this.piecesInReach(reach, ["reagent"]).filter(inRoom)) {
+      const seed = this.column(room, shelf)?.gives;
+      const at = this.besideIn(reach, shelf.x, shelf.y);
+      if (!seed || !at) continue;
+      if (!this.me.inventory.some((one) => one?.item === seed)) {
+        if (!this.emptyHand()) return false;
+        this.standAt(at);
+        this.activate(shelf.x, shelf.y);
+      }
+      if (!this.hold(seed)) continue;
+      this.standAt(spot);
+      if (this.activate(sticks.x, sticks.y) === undefined) put += 1;
+    }
+    if (put === 0) return false;
+    this.tick(20 * 8);
+    return true;
   }
 
   /** What a piece of a room's map names: its aspect (a well, a lock) or what it gives (a shelf). */
@@ -1146,7 +1247,22 @@ export class Delver {
     const off = pieces.filter((one) => one.state.fixture?.look === "off").length;
     if (off >= shield.down) return;
     const next = pieces.find((one) => one.state.fixture?.look !== "off");
-    if (next) this.shoot(this.options.sling, next.x, next.y);
+    if (!next) return;
+    // The Hive Mother's wards are quieted by smoke, loaded at a smoker in her room (5.15).
+    const smoker = [...this.zone().tileEntities.values()].find(
+      (one) => this.role(one) === "smoker" && this.roomOf(one.x, one.y)?.def.id === boss.room,
+    );
+    if (smoker) {
+      const at = this.besideIn(this.reach(), smoker.x, smoker.y);
+      const stack = this.me.inventory.find((one) => one?.item === this.options.sling);
+      const loaded = stack?.inst && "loaded" in stack.inst ? stack.inst.loaded : undefined;
+      if (loaded !== "smoke") {
+        if (!at || !this.hold(this.options.sling)) return;
+        this.standAt(at);
+        if (this.activate(smoker.x, smoker.y) !== undefined) return;
+      }
+    }
+    this.shoot(this.options.sling, next.x, next.y);
   }
 
   /** How often a piece has been turned, so a puzzle with no answer here is not turned forever. */

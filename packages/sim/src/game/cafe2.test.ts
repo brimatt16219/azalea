@@ -173,6 +173,24 @@ describe("staff (acceptance 355)", () => {
     world.ticksUntil(() => (cafeOf(world)?.plates ?? []).length === 0, 2 * PER_HOUR);
   });
 
+  test("355: one cafe takes a server and a cook, one of each (D-313)", () => {
+    const world = cafeWorld(undefined, 9);
+    const staff = (villager: string, role: "server" | "cook") =>
+      world.act("ada", {
+        type: "jobAssign",
+        villager,
+        kind: "cafe",
+        role,
+        site: BELL,
+        chest: FRIDGE,
+      });
+    expect(staff(FERN, "server")).toBeUndefined();
+    expect(staff(BRAM, "server")).toBe("already_claimed");
+    expect(staff(BRAM, "cook")).toBeUndefined();
+    expect(world.state.villagers[BRAM]?.job?.role).toBe("cook");
+    expect(world.state.villagers[FERN]?.job?.role).toBe("server");
+  });
+
   test("355: a staffed cook cooks a menu dish when it runs out", () => {
     const world = cafeWorld(undefined, 9);
     const egg = { item: "item.egg", count: 4 };
