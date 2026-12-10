@@ -93,7 +93,8 @@ function pointsAround(draft: Draft, zone: ZoneDraft, banner: Cell, kind: Distric
 
 /** Every district of a zone, formed or not. */
 export function districtsOf(draft: Draft, zone: ZoneDraft): readonly District[] {
-  const key = [zone.entityShapes, zone.grid, draft.villagers, zone.tileEntities];
+  // What stands, never what a piece holds: a machine's work must not cost a recount (14).
+  const key = [zone.entityShapes, zone.grid, draft.villagers];
   const kept = zone.districtsKept;
   if (kept && kept.key.every((one, i) => one === key[i])) return kept.list as District[];
   const list = banners(zone).map((banner) => {
@@ -178,6 +179,12 @@ export function settleDistricts(draft: Draft): void {
   for (const zone of draft.touchedZones()) {
     if (zone.id === HOME_ZONE && (zone.edited.size > 0 || zone.reshaped.length > 0)) {
       draft.out.push({ type: "districts" });
+      // The highest level each kind of district has reached, for the Almanac (v0.8, 5.17).
+      for (const district of districtsOf(draft, zone)) {
+        const key = `district:${district.kind}`;
+        const best = draft.counters[key] ?? 0;
+        if (district.level > best) draft.tally(key, district.level - best);
+      }
       return;
     }
   }

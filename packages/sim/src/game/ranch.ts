@@ -417,6 +417,14 @@ function breedLoved(draft: Draft): void {
         draft.count("animals_bred", def.id);
         const coat = def.coats[genesOf(baby).coat]?.sprite ?? def.sprite;
         draft.count("coats", coat);
+        // The last two coats are the rare ones (5.4).
+        if (genesOf(baby).coat >= def.coats.length - 2) draft.count("rare_coats", def.id);
+        // A baby with every stat at the top (v0.8, the Husbandry capstone).
+        const genes = genesOf(baby);
+        const top = draft.balance.animals.maxStat;
+        if (genes.yield >= top && genes.speed >= top && genes.temperament >= top) {
+          draft.count("perfect_animals", def.id);
+        }
         room--;
       }
     }
@@ -438,7 +446,7 @@ function babyOf(draft: Draft, def: AnimalDef, a: Animal, b: Animal): Animal {
   const stat = (name: "yield" | "speed" | "temperament") => {
     const from = draft.rng.chance(0.5) ? ga[name] : gb[name];
     const up = draft.rng.chance(rules.geneUp / 100) ? 1 : 0;
-    return Math.min(5, from + up + sure);
+    return Math.min(draft.balance.animals.maxStat, from + up + sure);
   };
   const genes: AnimalGenes = {
     yield: stat("yield"),

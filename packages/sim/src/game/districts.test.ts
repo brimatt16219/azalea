@@ -36,6 +36,19 @@ function field(side: number, apart = 0): World {
 }
 
 describe("districts (acceptance 354)", () => {
+  test("the districts kept in a step follow a banner's kind, not a machine's work", () => {
+    const world = field(5);
+    world.act("ada", { type: "banner", ...BANNER, kind: "farm" });
+    const draft = draftOf(world);
+    const home = draft.zone("home");
+    if (!home) throw new Error("no home");
+    expect(districtsOf(draft, home).map((one) => one.kind)).toEqual(["farm"]);
+    const banner = home.entity(BANNER.x, BANNER.y, BANNER.z);
+    if (!banner) throw new Error("no banner");
+    home.putEntity({ ...banner, state: { ...banner.state, banner: "market" } });
+    expect(districtsOf(draft, home).map((one) => one.kind)).toEqual(["market"]);
+  });
+
   test("354: a banner forms a district from the points within its radius", () => {
     const world = field(5);
     expect(world.act("ada", { type: "banner", ...BANNER, kind: "unknown" })).toBe("wrong_target");
@@ -51,6 +64,9 @@ describe("districts (acceptance 354)", () => {
     expect(districtBonus(draft, home, "farm", { x: 3, y: 3 })).toBeCloseTo(0.1);
     expect(districtBonus(draft, home, "farm", { x: balance.districts.radius + 2, y: 0 })).toBe(0);
     expect(districtBonus(draft, home, "workshop", { x: 0, y: 0 })).toBe(0);
+    // The Almanac reads the highest level a kind reached, and a banner planted (5.17).
+    expect(world.state.counters["district:farm"]).toBe(2);
+    expect(world.state.counters["banners:farm"]).toBe(1);
   });
 
   test("354: too few points forms nothing, and a banner of a kind keeps its distance", () => {

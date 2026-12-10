@@ -413,6 +413,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           );
         return stands("helm") && stands("mast");
       }
+      // A district of a kind forms round a banner of that kind (v0.8, 5.8).
+      if (kind === "district" || kind === "banners") {
+        return [...worldTileEntities].some((id) =>
+          tileEntitiesById.get(id)?.tags.includes("district_banner"),
+        );
+      }
       if (of === undefined) return true;
       // Meeting, talking to or befriending a villager needs them on the island.
       if (of.startsWith("villager.")) return arriving().some((one) => one.id === of);
