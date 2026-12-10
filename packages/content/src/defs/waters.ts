@@ -326,6 +326,25 @@ const FISH = {
     flavors: { savory: 3 },
   },
   // Wisteria Reach's (v0.7, 5.9): the Reading Pond's koi, and two of the sky round the spire.
+  // The Overgrown Ark's (v0.8, 5.15): two of the hold pond.
+  hold_carp: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "common",
+    difficulty: 2,
+    island: "island.overgrown_ark",
+    sprite: "item.fish@holdcarp",
+    flavors: { fresh: 2, savory: 1 },
+  },
+  honey_minnow: {
+    where: "pond",
+    seasons: ALL,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.overgrown_ark",
+    sprite: "item.fish@honeyminnow",
+    flavors: { sweet: 2, fresh: 1 },
+  },
   lilac_koi: {
     where: "pond",
     seasons: ALL,

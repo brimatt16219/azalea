@@ -104,7 +104,7 @@ describe("matching (6.7, acceptance test 116)", () => {
     const draft = draftOf(World.of([LAWN]));
     const recipes = draft.lookups.cookRecipesAt;
     const all = defs.items.length > 0 ? World.of([LAWN]).ctx.content.cookRecipes : [];
-    expect(all?.length).toBe(64);
+    expect(all?.length).toBe(69);
     for (const recipe of all ?? []) {
       const mix = ingredients(
         draft,

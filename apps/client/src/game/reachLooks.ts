@@ -58,6 +58,12 @@ export interface PieceMark {
   readonly sprite: string;
 }
 
+/** The sprite of what a species gives when picked: its crop or flower item. */
+function cropSprite(species: string): string | undefined {
+  const name = species.slice("species.".length);
+  return (lookups.item(`item.${name}`) ?? lookups.item(`item.${name}_seeds`))?.sprite;
+}
+
 /**
  * The marks of the dungeon we are in (5.10): over each aspect lock and well its
  * aspect's phial, over each reagent shelf what it gives, read from the map's
@@ -83,6 +89,14 @@ export function pieceMarks(view: DungeonView | null): PieceMark[] {
         } else if (role.role === "reagent" && column.gives) {
           const sprite = lookups.item(column.gives)?.sprite;
           if (sprite) out.push({ kind: "shelf", ...at, sprite });
+        } else if (
+          (role.role === "cross_lock" || role.role === "pollen_source") &&
+          column.species
+        ) {
+          // The Ark's seed locks and pollen blooms show their crop (v0.8, 5.15).
+          const sprite = cropSprite(column.species);
+          const kind = role.role === "cross_lock" ? "lock" : "well";
+          if (sprite) out.push({ kind, ...at, sprite });
         }
       }),
     );

@@ -10,7 +10,7 @@ import { liftEnchant, unsetGems } from "./gear";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { credit, sells, unitPrice } from "./economy";
 import { inSeason } from "./fields";
-import { statsOf } from "./genetics";
+import { charm, genomeOf, statsOf } from "./genetics";
 import { heartsOf } from "./friendship";
 import { takeFromSlot, takeWhere, withSlot } from "./inventory";
 import { plotRaiseWith } from "./plots";
@@ -231,6 +231,10 @@ function runService(
       return readCrop(draft, zone, use, tell);
     case "cross_hint":
       return crossHint(draft, tell);
+    case "read_stack":
+      return readStack(draft, player, tell);
+    case "keep_seed":
+      return keepSeed(draft, player, zone, use);
     case "read_bee": {
       // Clover reads the bee in hand and tells its active genes (v0.8, 5.14).
       const bee = beeOf(player.inventory[player.selected]);
@@ -669,6 +673,52 @@ function readCrop(
     ...genome.traits,
   ]);
   return undefined;
+}
+
+/**
+ * Hollis reads the seeds in hand (v0.8, 5.14): their genome, told as Sorrel
+ * tells a crop's, and known from then on as the Analyzer leaves it. Plain
+ * seeds read as plain.
+ */
+function readStack(
+  draft: Draft,
+  player: Player,
+  tell: (items: readonly string[]) => void,
+): Outcome {
+  const held = player.inventory[player.selected];
+  const def = held ? draft.lookups.item(held.item) : undefined;
+  const te = def?.places ? draft.lookups.tileEntityDef(def.places) : undefined;
+  const species = componentOf(te, "growable")?.species;
+  if (!held || !def?.tags.includes("seed") || !species) return "missing";
+  const genome = genomeOf(held);
+  if (genome && !genome.known) {
+    const inventory = player.inventory.slice();
+    inventory[player.selected] = { ...held, inst: { genome: { ...genome, known: true } } };
+    draft.setPlayer({ ...player, inventory });
+    draft.out.push({ type: "inventory", profileId: player.profileId });
+  }
+  const stats = statsOf(genome);
+  tell([
+    species,
+    String(stats.growth),
+    String(stats.yield),
+    String(stats.hardiness),
+    ...stats.traits,
+  ]);
+  return undefined;
+}
+
+/**
+ * Hollis keeps a crop's line (v0.8, 5.14): an Heirloom Charm from the bag on
+ * the crop at the cell, as the player would put it on by hand.
+ */
+function keepSeed(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceUse): Outcome {
+  if (!use.cell) return "missing";
+  const slot = player.inventory.findIndex(
+    (stack) => stack !== null && draft.lookups.item(stack.item)?.use?.kind === "charm",
+  );
+  if (slot < 0) return "missing";
+  return charm(draft, { ...player, selected: slot }, zone, use.cell);
 }
 
 /**

@@ -79,6 +79,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // v0.8 Genetics, Bees and the Ranch (5.14).
       "villager.sorrel",
       "villager.clover",
+      // Rescued from the Overgrown Ark's Hive Halls (v0.8, 5.15).
+      "villager.hollis",
       // The Archivist comes with the museum (v0.8, 5.14).
       "villager.archivist",
       "villager.brie",
@@ -460,11 +462,13 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       "villager.archivist",
       "villager.fennick",
     ]);
-    expect(at(0)).toEqual(["villager.tally"]);
+    // Hollis reads seeds for anyone (v0.8, 5.14).
+    expect(at(0)).toEqual(["villager.tally", "villager.hollis"]);
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
     // And Juniper's reading of a brew, Quill's hint and Wick's note in Canopy (v0.7, 5.2, 5.6, D-267).
     // Sorrel's reading of a crop and the Archivist's appraisal in v0.8 (5.14).
-    expect(new Set(at(3)).size).toBe(19);
+    // And Hollis's keeping of a seed (v0.8, 5.14).
+    expect(new Set(at(3)).size).toBe(20);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {
@@ -494,7 +498,7 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
 describe("v0.4 stage D content, Hospitality (docs/25-milestone-v0.4-spec.md, 5.7, 5.8, 5.13)", () => {
   test("the cookbook reaches 34 named recipes, the eight new ones made of eggs and dairy", () => {
     // And the thirty of v0.8 (5.6).
-    expect(content.cookRecipes).toHaveLength(64);
+    expect(content.cookRecipes).toHaveLength(69);
     const dairy = new Set(["item.egg", "item.milk", "item.butter"]);
     const fresh = [
       "omelette",

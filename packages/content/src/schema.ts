@@ -321,6 +321,14 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
      * loaded aspect never runs out; at home each shot spends a phial.
      */
     phial: z.literal(true).optional(),
+    /**
+     * The Bellows (v0.8, 5.15, D-312): loaded with a species' pollen at a
+     * pollen bloom, or with smoke at a smoker, it puffs that load. A cross
+     * lock opens to its species' pollen, or to both its parents' within the
+     * Phial Sling's 4 s; smoke quiets a comb ward. In a dungeon a load never
+     * runs out. At home it is a Seed Sling.
+     */
+    bellows: z.literal(true).optional(),
   }),
   /**
    * Used up when placed: its structure goes up at once, into empty cells only,
@@ -1156,6 +1164,21 @@ export const FIXTURE_ROLES = [
   "jar_source",
   "reagent",
   "brew",
+  /**
+   * The Overgrown Ark (v0.8, 5.15, D-312): a cross lock opens to the Bellows
+   * puffing its species' pollen (or its two parents' within 4 s); a pollen
+   * bloom loads the Bellows with its species; a honey door opens to honey in
+   * hand and takes nothing; a honey tap gives one honey a character; a comb
+   * ward shields the Hive Mother until the Bellows' smoke quiets it; a smoker
+   * loads the Bellows with smoke; crop sticks grow a cross room's cross.
+   */
+  "cross_lock",
+  "pollen_source",
+  "honey_door",
+  "honey_tap",
+  "comb_ward",
+  "smoker",
+  "cross",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -1528,7 +1551,7 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("furniture"),
     comfort: z.number().int().min(0).max(3),
-    set: z.enum(["rustic", "garden", "cafe", "cloud"]).optional(),
+    set: z.enum(["rustic", "garden", "cafe", "cloud", "ark"]).optional(),
     dye: z.literal(true).optional(),
   }),
   /**
@@ -3116,10 +3139,16 @@ export const PUZZLE_KINDS = [
   "aspect",
   // The room's recipe brewed in its cauldron, from the reagents on its shelves (5.10).
   "brew",
+  // Every cross lock open at once, by the Bellows' pollen (the Overgrown Ark, 5.15).
+  "pollen",
+  // Every honey door open at once, by honey from the room's tap (5.15).
+  "honey",
+  // The room's cross sprouted in its crop sticks, from the parents on its shelves (5.15).
+  "cross",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
-export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents", "moss"];
+export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents", "moss", "pollen"];
 
 /** The air that drifts in a room (v0.7, 10.2): engine particles, drawing only. */
 export const ROOM_AIRS = ["petals", "fireflies", "glints", "pages", "threads"] as const;
@@ -3146,6 +3175,8 @@ export const RoomColumnSchema = z.strictObject({
   aspect: AspectIdSchema.optional(),
   /** What a reagent shelf gives, one at a time (v0.7, 5.10). */
   gives: ItemIdSchema.optional(),
+  /** The species of a cross lock or a pollen bloom (v0.8, 5.15). */
+  species: SpeciesIdSchema.optional(),
 });
 export type RoomColumn = z.infer<typeof RoomColumnSchema>;
 
@@ -3217,6 +3248,8 @@ export const RoomDefSchema = z.strictObject({
       holdSec: z.number().positive().optional(),
       /** A brew room's recipe, brewed in its cauldron (v0.7, 5.10). */
       recipe: RecipeIdSchema.optional(),
+      /** A cross room's cross, grown in its crop sticks (v0.8, 5.15). */
+      species: SpeciesIdSchema.optional(),
     })
     .optional(),
   /**
@@ -3270,6 +3303,8 @@ export const RoomDefSchema = z.strictObject({
       at: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
       /** They doze under a glass bell jar, drawn over them (Wick, v0.7, 5.9). Drawing only. */
       jar: z.literal(true).optional(),
+      /** They doze in a sealed seed pod, drawn over them (Hollis, v0.8, 5.15). Drawing only. */
+      pod: z.literal(true).optional(),
     })
     .optional(),
 });
@@ -3421,6 +3456,10 @@ export const SERVICE_KINDS = [
   "appraise_set",
   /** The Archivist turns three relic fragments into a relic (v0.8, 5.12). */
   "restore_relic",
+  /** Hollis reads the seeds in hand, and they stay known (v0.8, 5.14). */
+  "read_stack",
+  /** Hollis keeps a planted crop's line with an Heirloom Charm from the bag (v0.8, 5.14). */
+  "keep_seed",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

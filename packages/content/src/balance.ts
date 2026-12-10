@@ -196,6 +196,8 @@ export const balance = {
    * shot leaves a lamp of `lampLight` where it lands, until 6:00 (D-268).
    */
   phialSling: { partsSec: 4, waterRadius: 1, lampLight: 4 },
+  /** The Overgrown Ark (v0.8, 5.15): smoke quiets a comb ward this long; old crop sticks sprout a cross this long after both seeds. */
+  ark: { wardSec: 12, crossSec: 6 },
   /** The Storm Engine (v0.6, 5.6): SP always, doubled in rain and in the Storm Belt. */
   stormEngine: { sp: 1024, stormMul: 2, region: "region.storm_belt" },
   /** The Foundry (D-077, spec 6.2). */

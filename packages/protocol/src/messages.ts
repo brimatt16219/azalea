@@ -374,8 +374,9 @@ const plainInstances = [
   }),
   // v0.7 (5.6): a Shared Note's entry.
   z.strictObject({ note: ResearchIdSchema }),
-  // v0.7 (5.10): the Phial Sling, loaded with an aspect.
-  z.strictObject({ loaded: AspectIdSchema }),
+  // v0.7 (5.10): the Phial Sling, loaded with an aspect. The Bellows (v0.8, 5.15) holds a
+  // species' pollen or smoke.
+  z.strictObject({ loaded: z.union([AspectIdSchema, SpeciesIdSchema, z.literal("smoke")]) }),
   // v0.8 (5.1): a seed's genes.
   z.strictObject({ genome: GenomeSchema }),
   z.strictObject({ bee: BeeSchema }),
@@ -2509,9 +2510,11 @@ export const serverMessages = {
    */
   slung: z.strictObject({
     profileId: id,
-    /** A seed from the sling, the Ember Lantern's flame (D-142), or a phial of an aspect (v0.7, 5.10). */
-    tool: z.enum(["sling", "lantern", "phial"]),
+    /** A seed from the sling, the Ember Lantern's flame (D-142), a phial of an aspect (v0.7, 5.10), or a puff of the Bellows (v0.8, 5.15). */
+    tool: z.enum(["sling", "lantern", "phial", "bellows"]),
     aspect: AspectIdSchema.optional(),
+    /** What a puff of the Bellows carried: a species' pollen, or smoke. */
+    load: z.union([SpeciesIdSchema, z.literal("smoke")]).optional(),
     x: coord,
     y: coord,
     tx: coord,
@@ -2542,6 +2545,8 @@ export const serverMessages = {
         "grew",
         "watered",
         "lamp",
+        "pollen",
+        "smoke",
       ])
       .nullable(),
   }),

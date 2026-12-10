@@ -16,6 +16,7 @@ export const TREASURE_ISLANDS = [
   "ember_crag",
   "silent_foundry",
   "wisteria_reach",
+  "overgrown_ark",
 ] as const;
 
 export const treasureItems = [

@@ -44,6 +44,14 @@ export interface MapLookups {
    * also opens to its parents shot together, which takes the dungeon item.
    */
   parents?: (aspect: string) => readonly [string, string] | undefined;
+  /**
+   * The parent pairs a species is crossed from (v0.8, 5.15): a cross lock of
+   * it also opens to both parents' pollen, and a cross room grows it from
+   * their seeds.
+   */
+  crosses?: (species: string) => readonly (readonly [string, string])[];
+  /** The seed item a species grows from (a cross room's shelves give its parents'). */
+  seedOf?: (species: string) => string | undefined;
 }
 
 export interface MapProblem {
@@ -272,6 +280,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       logic: "logic_door",
       aspect: "aspect_lock",
       brew: "brew",
+      pollen: "cross_lock",
+      honey: "honey_door",
+      cross: "cross",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -298,6 +309,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
     }
     if (kind === "aspect") {
       for (const problem of aspectProblems(room, look)) report(`${path}.puzzle`, problem);
+    }
+    if (kind === "pollen" || kind === "honey" || kind === "cross") {
+      for (const problem of arkProblems(room, look)) report(`${path}.puzzle`, problem);
     }
     if (kind === "bridge") {
       const need = bridgeCost(room, look);
@@ -513,6 +527,76 @@ function aspectProblems(room: RoomDef, look: MapLookups): string[] {
     if (!wells.has(lock) && !(parents && parents.every((one) => wells.has(one)))) {
       problems.push(`no well of ${lock} or of both its parents`);
     }
+  }
+  return problems;
+}
+
+/** The species of each piece of a role in a room, from its legend column (v0.8, 5.15). */
+function speciesOf(room: RoomDef, look: MapLookups, role: FixtureRole): string[] {
+  const out: string[] = [];
+  room.rows.forEach((row, y) =>
+    [...row].forEach((_, x) => {
+      const te = teAt(room, x, y);
+      if (te === undefined || look.role(te) !== role) return;
+      const char = room.rows[y]?.[x];
+      out.push((char === undefined ? undefined : room.legend[char])?.species ?? "");
+    }),
+  );
+  return out;
+}
+
+/**
+ * The Overgrown Ark's puzzles (v0.8, 5.15) have their way open in the room:
+ * every cross lock a pollen bloom of its species or of both parents of one of
+ * its crosses; a honey room a tap; a cross room its crop sticks, a cross it
+ * names, and shelves giving the seeds of both parents of that cross.
+ */
+function arkProblems(room: RoomDef, look: MapLookups): string[] {
+  const problems: string[] = [];
+  const kind = room.puzzle?.kind;
+  if (kind === "pollen") {
+    const blooms = new Set(speciesOf(room, look, "pollen_source"));
+    if (blooms.has("")) problems.push("a pollen bloom names no species");
+    for (const lock of speciesOf(room, look, "cross_lock")) {
+      if (lock === "") {
+        problems.push("a cross lock names no species");
+        continue;
+      }
+      const pairs = look.crosses?.(lock) ?? [];
+      if (!blooms.has(lock) && !pairs.some((pair) => pair.every((one) => blooms.has(one)))) {
+        problems.push(`no pollen bloom of ${lock} or of both parents of a cross of it`);
+      }
+    }
+  }
+  if (kind === "honey" && piecesOf(room, look, "honey_tap").length === 0) {
+    problems.push("a honey puzzle needs a honey tap");
+  }
+  if (kind === "cross") {
+    const species = room.puzzle?.species;
+    if (!species) {
+      problems.push("a cross puzzle names the species it grows");
+      return problems;
+    }
+    if (piecesOf(room, look, "cross").length !== 1) {
+      problems.push("a cross puzzle needs exactly one crop sticks");
+    }
+    const shelves = new Set<string>();
+    room.rows.forEach((row, y) =>
+      [...row].forEach((_, x) => {
+        const te = teAt(room, x, y);
+        if (te === undefined || look.role(te) !== "reagent") return;
+        const gives = room.legend[room.rows[y]?.[x] ?? ""]?.gives;
+        if (gives) shelves.add(gives);
+      }),
+    );
+    const pairs = look.crosses?.(species) ?? [];
+    const seeded = pairs.some((pair) =>
+      pair.every((one) => {
+        const seed = look.seedOf?.(one);
+        return seed !== undefined && shelves.has(seed);
+      }),
+    );
+    if (!seeded) problems.push(`no shelves give the seeds of both parents of ${species}`);
   }
   return problems;
 }

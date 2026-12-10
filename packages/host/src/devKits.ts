@@ -554,6 +554,20 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "ark",
+    label: "Canopy: a boat for the Overgrown Ark",
+    flags: ["bloom.1", "bloom.2", "bloom.3", "opened.island.overgrown_ark"],
+    // The Overgrown Ark charted as if Sorrel had come, with a dock and a boat (v0.8, 5.15).
+    quests: [],
+    items: [
+      { item: "item.sky_dock", count: 1 },
+      { item: "item.sky_boat", count: 1 },
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.honey", count: 2 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
     id: "roost",
     label: "Gale: the Gale Roost docks",
     flags: ["bloom.1", "bloom.2"],

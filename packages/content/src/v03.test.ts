@@ -35,6 +35,8 @@ const hearth: readonly QuestDef[] = quests.filter((quest) => quest.tab === "hear
 const item = (id: string) => allItems.find((i) => i.id === id);
 const recipe = (id: string) => allRecipes.find((r) => r.id === id);
 const galeWeapon = (id: string) => item(id)?.tags.includes("gale_weapon") === true;
+/** The Overgrown Ark's crops that regrow (v0.8, 5.15): all but sky rice. */
+const ARK_REGROWS = ["species.tea_leaf", "species.cocoa", "species.vanilla", "species.olive"];
 
 function codes(raw: RawContent): string[] {
   return validateContent(raw).issues.map((issue) => `${issue.code} ${issue.path}`);
@@ -499,6 +501,8 @@ describe("v0.3 stage B content, the Fields (5.1 to 5.5, 5.9, 5.13)", () => {
       "species.cog_bean",
       "species.ink_berry",
       "species.prism_pea",
+      // And the Overgrown Ark's (v0.8, 5.15).
+      ...ARK_REGROWS,
     ]);
   });
 
@@ -631,7 +635,8 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     expect(reach.unreachableQuests).toEqual([]);
     // The 26 of 5.6, the four fish dishes included since stage D, and the
     // eight of eggs and dairy from v0.4 stage D, and the thirty of v0.8 (5.6).
-    expect(allCook).toHaveLength(64);
+    // And the Overgrown Ark's five (v0.8, 5.15).
+    expect(allCook).toHaveLength(69);
     expect(allCook.map((one) => one.dish)).toEqual(NAMED_DISHES.map((dish) => `item.${dish}`));
   });
 
@@ -657,7 +662,7 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
       expect(station?.kind === "cooking" && item(station.plain)?.dish, name).toBeTruthy();
     }
     // 34 named and 4 plain, then v0.8's 30 named and 5 plain (5.6).
-    expect(allItems.filter((one) => one.dish)).toHaveLength(73);
+    expect(allItems.filter((one) => one.dish)).toHaveLength(78);
   });
 
   test("every dish has a buff named after it, and the three drinks say so", () => {
@@ -669,7 +674,7 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     const drinks = allItems.filter((one) => one.dish?.drink).map((one) => one.id);
     // The drink bar's six and its house tea joined in v0.8 (5.6).
     expect(drinks.slice(0, 3)).toEqual(["item.flower_tea", "item.berry_juice", "item.pear_cooler"]);
-    expect(drinks).toHaveLength(10);
+    expect(drinks).toHaveLength(11);
   });
 
   test("every ingredient is food, and the quern grinds flour and sugar", () => {
@@ -731,7 +736,8 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
     // Fifteen of v0.3, three off Mushroom Hollow (v0.5, D-182), three of Dune Atoll (D-183), and three of Frost Spire (D-187),
     // one of each outer region (D-190), three of Ember Crag (D-193) and three of the Silent Foundry (v0.6, 5.8).
     // And three of Wisteria Reach (v0.7, 5.9), and eight of the void (v0.8, 5.12).
-    expect(allFish).toHaveLength(44);
+    // And the Overgrown Ark's two (v0.8, 5.15).
+    expect(allFish).toHaveLength(46);
     for (const one of allFish) {
       const fishItem = item(one.item);
       expect(fishItem?.food?.group, one.id).toBe("fish");

@@ -88,6 +88,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   cross_hint: "ask",
   appraise_set: "ask",
   restore_relic: "ask",
+  read_stack: "ask",
+  keep_seed: "field",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

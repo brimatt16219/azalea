@@ -15,6 +15,8 @@ export interface CaptiveSpot {
   readonly y: number;
   /** Under a glass bell jar (Wick). */
   readonly jar: boolean;
+  /** In a sealed seed pod (Hollis, v0.8). */
+  readonly pod: boolean;
 }
 
 export function captiveSpots(view: DungeonView | null, flags: readonly string[]): CaptiveSpot[] {
@@ -30,6 +32,7 @@ export function captiveSpots(view: DungeonView | null, flags: readonly string[])
       x: placed.x + rx + 0.5,
       y: placed.y + ry + 0.5,
       jar: captive.jar === true,
+      pod: captive.pod === true,
     });
   }
   return out;
