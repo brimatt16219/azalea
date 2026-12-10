@@ -2714,9 +2714,50 @@ export const quests = [
     }),
   ),
   defineQuest(
+    canopy("husbandry", "a_rare_coat", {
+      needs: ["a_baby_animal"],
+      objectives: [{ count: "rare_coats", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.milk",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "the_cafe_staffed", {
+      needs: ["a_job_level"],
+      objectives: [{ count: "cafe_staff", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_critic", {
+      needs: ["the_cafe_staffed"],
+      objectives: [{ count: "critics", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "a_wing", {
+      needs: ["the_museum"],
+      objectives: [
+        {
+          any: [
+            { project: "project.museum_fish" },
+            { project: "project.museum_bugs" },
+            { project: "project.museum_relics" },
+            { project: "project.museum_crafts" },
+          ],
+        },
+      ],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.display_box.idle@museum_pedestal",
+    }),
+  ),
+  defineQuest(
     canopy("husbandry", "the_perfect_herd", {
       capstone: true,
-      needs: ["an_iron_bee", "a_truffle"],
+      needs: ["an_iron_bee", "a_truffle", "a_rare_coat"],
       objectives: [
         { count: "perfect_animals", atLeast: 1 },
         { count: "bees_bred:bee.skysilver", atLeast: 1 },
@@ -2881,7 +2922,7 @@ export const quests = [
   defineQuest(
     canopy("culinary", "a_five_star_town", {
       capstone: true,
-      needs: ["an_aged_good", "a_signature_dish", "a_workshop", "a_district"],
+      needs: ["an_aged_good", "a_signature_dish", "a_workshop", "a_district", "a_critic"],
       objectives: [
         { count: "cafe_rating", atLeast: 5 },
         { count: "district:farm", atLeast: 1 },

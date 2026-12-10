@@ -137,6 +137,8 @@ export function assignJob(
     waiting: null,
     ...(a.kind === "cafe" ? { role: a.role ?? "server" } : {}),
   });
+  // A cafe with staff, for the Almanac (v0.8, 5.17).
+  if (a.kind === "cafe") draft.count("cafe_staff", a.role ?? "server");
   home.schedule({
     atTick: draft.tick + stepTicks(draft, villager, a.kind),
     key: jobKey(a.villager),

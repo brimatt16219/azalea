@@ -417,6 +417,8 @@ function breedLoved(draft: Draft): void {
         draft.count("animals_bred", def.id);
         const coat = def.coats[genesOf(baby).coat]?.sprite ?? def.sprite;
         draft.count("coats", coat);
+        // The last two coats are the rare ones (5.4).
+        if (genesOf(baby).coat >= def.coats.length - 2) draft.count("rare_coats", def.id);
         // A baby with every stat at the top (v0.8, the Husbandry capstone).
         const genes = genesOf(baby);
         const top = draft.balance.animals.maxStat;
