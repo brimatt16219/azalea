@@ -630,8 +630,8 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
     expect(reach.unreachableItems).toEqual([]);
     expect(reach.unreachableQuests).toEqual([]);
     // The 26 of 5.6, the four fish dishes included since stage D, and the
-    // eight of eggs and dairy from v0.4 stage D.
-    expect(allCook).toHaveLength(34);
+    // eight of eggs and dairy from v0.4 stage D, and the thirty of v0.8 (5.6).
+    expect(allCook).toHaveLength(64);
     expect(allCook.map((one) => one.dish)).toEqual(NAMED_DISHES.map((dish) => `item.${dish}`));
   });
 
@@ -656,7 +656,8 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
       expect(station?.kind === "cooking" && station.needsHeat === true, name).toBe(heat);
       expect(station?.kind === "cooking" && item(station.plain)?.dish, name).toBeTruthy();
     }
-    expect(allItems.filter((one) => one.dish)).toHaveLength(38);
+    // 34 named and 4 plain, then v0.8's 30 named and 5 plain (5.6).
+    expect(allItems.filter((one) => one.dish)).toHaveLength(73);
   });
 
   test("every dish has a buff named after it, and the three drinks say so", () => {
@@ -666,7 +667,9 @@ describe("v0.3 stage C content, the Kitchen (5.2, 5.3, 5.5, 5.6, 5.9)", () => {
       expect(one.buffs[0]?.sec).toBe(balance.cooking.buffSec);
     }
     const drinks = allItems.filter((one) => one.dish?.drink).map((one) => one.id);
-    expect(drinks).toEqual(["item.flower_tea", "item.berry_juice", "item.pear_cooler"]);
+    // The drink bar's six and its house tea joined in v0.8 (5.6).
+    expect(drinks.slice(0, 3)).toEqual(["item.flower_tea", "item.berry_juice", "item.pear_cooler"]);
+    expect(drinks).toHaveLength(10);
   });
 
   test("every ingredient is food, and the quern grinds flour and sugar", () => {

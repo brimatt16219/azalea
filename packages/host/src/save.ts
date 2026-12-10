@@ -297,6 +297,9 @@ export interface CharacterV3 {
   readonly callings?: CallingsState;
   /** v0.7: research points, entries known and things scanned (5.6). Absent is none. */
   readonly research?: ResearchState;
+  /** v0.8: cooks of each named recipe and signature names (5.6). Absent is none. */
+  readonly mastery?: Readonly<Record<string, number>>;
+  readonly signatures?: Readonly<Record<string, string>>;
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */

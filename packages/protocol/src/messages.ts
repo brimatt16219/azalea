@@ -7,6 +7,7 @@ import {
   REQUEST_KINDS,
   SceneIdSchema,
   CookNeedSchema,
+  PrepSchema,
   CookRecipeIdSchema,
   FishIdSchema,
   FluidIdSchema,
@@ -339,7 +340,12 @@ const plainInstances = [
     }),
     gear,
   }),
-  z.strictObject({ stars, mutation: z.string().min(1).optional() }),
+  z.strictObject({
+    stars,
+    mutation: z.string().min(1).optional(),
+    /** Sliced or minced at the cutting board (v0.8, call 33). */
+    prep: PrepSchema.optional(),
+  }),
   // v0.4 (5.11): a weapon's stars from the hammer and Odette's tempering.
   z.strictObject({
     weapon: z.strictObject({
@@ -358,6 +364,8 @@ const plainInstances = [
         .readonly(),
       /** A plain dish: the items it is named after, strongest first. */
       from: z.array(ItemIdSchema).max(2).readonly().optional(),
+      /** The cook's signature name for a mastered recipe (v0.8, 5.6). */
+      signature: z.string().min(1).max(balance.cooking.signatureChars).optional(),
     }),
   }),
   // v0.7 (5.6): a Shared Note's entry.
@@ -462,6 +470,12 @@ export const HexSchema = z.strictObject({
 export const HexPlacementSchema = HexSchema.extend({ aspect: AspectIdSchema });
 
 /** A character's research (v0.7, 5.6): points by aspect, entries known, things scanned. */
+/** A character's cooking mastery (v0.8, 5.6): cooks of each named recipe and the signature names. */
+export const MasterySchema = z.strictObject({
+  cooks: z.record(CookRecipeIdSchema, z.number().int().min(0)),
+  signatures: z.record(CookRecipeIdSchema, z.string().min(1).max(balance.cooking.signatureChars)),
+});
+
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
   known: z.array(ResearchIdSchema).max(64),
@@ -954,7 +968,7 @@ export const HeldModifierSchema = z.strictObject({
   id: ModifierIdSchema,
   untilTick: tick,
   /** A buff from food: a new meal replaces the meal's, a drink the drink's, a feast the feast's. */
-  from: z.enum(["meal", "drink", "feast", "eddy", "potion", "elixir"]).optional(),
+  from: z.enum(["meal", "drink", "dessert", "feast", "eddy", "potion", "elixir"]).optional(),
 });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
@@ -1714,6 +1728,12 @@ export const clientMessages = {
   ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
+  /** Names a recipe mastered at three stars; an empty name clears it (v0.8, 5.6). */
+  signature: z.strictObject({
+    seq,
+    recipe: CookRecipeIdSchema,
+    name: z.string().max(balance.cooking.signatureChars * 2),
+  }),
   /**
    * At a Research Desk (v0.7, 6.5): an entry's puzzle asked for, solved with
    * placements, or copied into a Shared Note with `note`.
@@ -1864,6 +1884,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   helm: "action",
   eddy: "action",
   petAdopt: "action",
+  signature: "action",
   calling: "action",
   enchant: "action",
   socket: "action",
@@ -2223,6 +2244,8 @@ export const serverMessages = {
     callings: CallingsSchema,
     /** The character's research (v0.7, 5.6). */
     research: ResearchSchema,
+    /** The character's cooking mastery (v0.8, 5.6). */
+    mastery: MasterySchema,
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
     /** The villagers' jobs (6.7). */
@@ -2559,6 +2582,8 @@ export const serverMessages = {
   }),
   /** Our research, to us alone, when it changes (v0.7, 5.6). */
   research: ResearchSchema,
+  /** Our cooking mastery, to us alone, when a star comes or a name changes (v0.8, 5.6). */
+  mastery: MasterySchema,
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
   researchPuzzle: z.strictObject({
     entry: ResearchIdSchema,

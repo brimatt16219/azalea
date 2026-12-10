@@ -32,14 +32,56 @@ const STATIONS = {
   skillet: { sec: cooking.skilletSec, heat: true, plain: "plain_fry" },
   oven: { sec: cooking.ovenSec, heat: true, plain: "plain_bake" },
   mixing_bowl: { sec: cooking.bowlSec, heat: false, plain: "plain_salad" },
-} as const;
+  // v0.8 (5.6): five more stations, ramp swaps of the first four.
+  grill: {
+    sec: cooking.grillSec,
+    heat: true,
+    plain: "grilled_plate",
+    sprite: "te.skillet.idle@grill",
+  },
+  smokehouse: {
+    sec: cooking.smokeSec,
+    heat: true,
+    plain: "smoked_bites",
+    sprite: "te.oven.idle@smoke",
+  },
+  steamer: {
+    sec: cooking.steamSec,
+    heat: true,
+    plain: "steamed_bun",
+    sprite: "te.pot.idle@steamer",
+  },
+  dessert_bench: {
+    sec: cooking.dessertSec,
+    heat: false,
+    plain: "plain_sweet",
+    sprite: "te.counter.idle@dessert",
+  },
+  drink_bar: {
+    sec: cooking.barSec,
+    heat: false,
+    plain: "house_tea",
+    sprite: "te.counter.idle@bar",
+  },
+} as const satisfies Record<string, { sec: number; heat: boolean; plain: string; sprite?: string }>;
+/** A station's drawing: its own, or the ramp swap it names (v0.8). */
+const stationSprite = (name: CookStation): string => {
+  const station = STATIONS[name];
+  return "sprite" in station ? station.sprite : `te.${name}.idle`;
+};
 export type CookStation = keyof typeof STATIONS;
 const STATION_NAMES = Object.keys(STATIONS) as CookStation[];
 
 // Dishes (5.6)
 
-type Need =
-  { item: string } | { group: "veg" | "fruit" | "fungus" | "flower" | "fish" } | { tag: string };
+type Prepped = { prep?: "sliced" | "minced" };
+type Need = (
+  { item: string } | { group: "veg" | "fruit" | "fungus" | "flower" | "fish" } | { tag: string }
+) &
+  Prepped;
+/** A need for an ingredient made ready at the cutting board (v0.8, call 33). */
+const sliced = (need: Need): Need => ({ ...need, prep: "sliced" });
+const minced = (need: Need): Need => ({ ...need, prep: "minced" });
 type Effect = readonly [StatId, "add" | "mul", number];
 
 interface DishSpec {
@@ -49,6 +91,8 @@ interface DishSpec {
   /** Its drawing: a ramp swap of one of the dish shapes. */
   sprite: string;
   drink?: true;
+  /** A dessert holds its buffs beside a meal's and a drink's (v0.8, 5.6). */
+  dessert?: true;
 }
 
 const item = (name: string): Need => ({ item: `item.${name}` });
@@ -295,6 +339,200 @@ const DISHES = {
     buff: [["moveSpeed", "mul", 1.1]],
     sprite: "item.dish.salad",
   },
+  // v0.8 (docs/29-milestone-v0.8-spec.md, 5.6): the grill, the smokehouse, the steamer,
+  // the dessert bench and the drink bar, with honey, cheese, oil and the other goods.
+  grilled_fish: {
+    station: "grill",
+    needs: [FISH, item("oil")],
+    buff: [["attackPower", "mul", 1.05]],
+    sprite: "item.dish.plate@grilledfish",
+  },
+  grilled_vegetables: {
+    station: "grill",
+    needs: [VEG, VEG, item("oil")],
+    buff: [["moveSpeed", "mul", 1.1]],
+    sprite: "item.dish.plate@grilledveg",
+  },
+  cheese_toast: {
+    station: "grill",
+    needs: [item("cheese"), item("flour")],
+    buff: [["defense", "add", 2]],
+    sprite: "item.dish.bread@toast",
+  },
+  garden_skewers: {
+    station: "grill",
+    needs: [sliced(VEG), FUNGUS, item("oil")],
+    buff: [["workSpeed", "mul", 1.08]],
+    sprite: "item.dish.plate@skewer",
+  },
+  truffle_toast: {
+    station: "grill",
+    needs: [item("truffle"), item("butter"), item("flour")],
+    buff: [["luck", "add", 4]],
+    sprite: "item.dish.bread@truffle",
+  },
+  honey_carrots: {
+    station: "grill",
+    needs: [item("carrot"), item("honey")],
+    buff: [["cropYield", "add", 0.05]],
+    sprite: "item.dish.plate@glazed",
+  },
+  ploughman_plate: {
+    station: "grill",
+    needs: [item("pickles"), item("cheese"), item("flour")],
+    buff: [["workSpeed", "mul", 1.1]],
+    sprite: "item.dish.bread@ploughman",
+  },
+  smoked_fish_plate: {
+    station: "smokehouse",
+    needs: [item("smoked_fish"), VEG],
+    buff: [["fishingSize", "add", 0.1]],
+    sprite: "item.dish.plate@smoked",
+  },
+  smoked_cheese: {
+    station: "smokehouse",
+    needs: [item("cheese"), sliced(item("onion"))],
+    buff: [["defense", "add", 2]],
+    sprite: "item.dish.bread@smokedcheese",
+  },
+  smoked_mushrooms: {
+    station: "smokehouse",
+    needs: [FUNGUS, FUNGUS, item("oil")],
+    buff: [["luck", "add", 3]],
+    sprite: "item.dish.soup@smokedmush",
+  },
+  smoky_chowder: {
+    station: "smokehouse",
+    needs: [item("smoked_fish"), MILK, item("potato")],
+    buff: [["fishingBite", "mul", 0.9]],
+    sprite: "item.dish.soup@smoky",
+  },
+  smoked_peppers: {
+    station: "smokehouse",
+    needs: [item("pepper"), item("pepper"), item("oil")],
+    buff: [["attackCooldown", "mul", 0.95]],
+    sprite: "item.dish.plate@peppers",
+  },
+  steamed_fish: {
+    station: "steamer",
+    needs: [FISH, item("onion")],
+    buff: [["regen", "add", 1]],
+    sprite: "item.dish.plate@steamed",
+  },
+  veggie_dumplings: {
+    station: "steamer",
+    needs: [item("flour"), minced(VEG), VEG],
+    buff: [["workSpeed", "mul", 1.08]],
+    sprite: "item.dish.bread@dumpling",
+  },
+  egg_cups: {
+    station: "steamer",
+    needs: [EGG, MILK, item("sugar")],
+    buff: [["maxHealth", "add", 10]],
+    sprite: "item.dish.pie@eggcup",
+  },
+  steamed_greens: {
+    station: "steamer",
+    needs: [VEG, VEG, WATER],
+    buff: [["moveSpeed", "mul", 1.08]],
+    sprite: "item.dish.salad@steamed",
+  },
+  fish_buns: {
+    station: "steamer",
+    needs: [minced(FISH), item("flour"), item("onion")],
+    buff: [["fishingSize", "add", 0.1]],
+    sprite: "item.dish.bread@bun",
+  },
+  truffle_omelette: {
+    station: "steamer",
+    needs: [item("truffle"), EGG, EGG],
+    buff: [["luck", "add", 5]],
+    sprite: "item.dish.plate@truffleomelette",
+  },
+  jam_tart: {
+    station: "dessert_bench",
+    needs: [item("jam"), item("flour"), item("butter")],
+    buff: [["luck", "add", 3]],
+    sprite: "item.dish.pie@jam",
+    dessert: true,
+  },
+  honey_cake: {
+    station: "dessert_bench",
+    needs: [item("honey"), item("flour"), EGG],
+    buff: [["workSpeed", "mul", 1.1]],
+    sprite: "item.dish.pie@honeycake",
+    dessert: true,
+  },
+  cheesecake: {
+    station: "dessert_bench",
+    needs: [item("cheese"), item("sugar"), EGG],
+    buff: [["maxHealth", "add", 20]],
+    sprite: "item.dish.pie@cheesecake",
+    dessert: true,
+  },
+  fruit_parfait: {
+    station: "dessert_bench",
+    needs: [FRUIT, MILK, item("honey")],
+    buff: [["moveSpeed", "mul", 1.1]],
+    sprite: "item.dish.salad@parfait",
+    dessert: true,
+  },
+  berry_crumble: {
+    station: "dessert_bench",
+    needs: [BERRY, item("flour"), item("butter")],
+    buff: [["cropYield", "add", 0.05]],
+    sprite: "item.dish.pie@crumble",
+    dessert: true,
+  },
+  candied_petals: {
+    station: "dessert_bench",
+    needs: [FLOWER, item("sugar")],
+    buff: [["luck", "add", 2]],
+    sprite: "item.dish.salad@candied",
+    dessert: true,
+  },
+  mead_punch: {
+    station: "drink_bar",
+    needs: [item("mead"), FRUIT],
+    buff: [["luck", "add", 4]],
+    sprite: "item.dish.glass@punch",
+    drink: true,
+  },
+  mulled_wine: {
+    station: "drink_bar",
+    needs: [item("wine"), item("apple")],
+    buff: [["defense", "add", 2]],
+    sprite: "item.dish.glass@mulled",
+    drink: true,
+  },
+  juice_spritz: {
+    station: "drink_bar",
+    needs: [item("juice"), FRUIT, WATER],
+    buff: [["moveSpeed", "mul", 1.08]],
+    sprite: "item.dish.glass@spritz",
+    drink: true,
+  },
+  honey_milk: {
+    station: "drink_bar",
+    needs: [MILK, item("honey")],
+    buff: [["regen", "add", 1]],
+    sprite: "item.dish.tea@honeymilk",
+    drink: true,
+  },
+  garden_tonic: {
+    station: "drink_bar",
+    needs: [VEG, FLOWER, WATER],
+    buff: [["workSpeed", "mul", 1.08]],
+    sprite: "item.dish.tea@tonic",
+    drink: true,
+  },
+  berry_fizz: {
+    station: "drink_bar",
+    needs: [BERRY, item("sugar"), WATER],
+    buff: [["attackPower", "mul", 1.05]],
+    sprite: "item.dish.glass@berryade",
+    drink: true,
+  },
 } as const satisfies Record<string, DishSpec>;
 
 export type NamedDish = keyof typeof DISHES;
@@ -306,7 +544,17 @@ const PLAIN = {
   plain_fry: "item.dish.plate@plain",
   plain_bake: "item.dish.bread@plain",
   plain_salad: "item.dish.salad@plain",
+  // v0.8 (5.6): a plain dish for each new station; the bench's is a sweet, the bar's a tea.
+  grilled_plate: "item.dish.plate@grilledplain",
+  smoked_bites: "item.dish.plate@smokedplain",
+  steamed_bun: "item.dish.bread@steamedplain",
+  plain_sweet: "item.dish.pie@plainsweet",
+  house_tea: "item.dish.tea@house",
 } as const;
+const PLAIN_KIND: Partial<Record<keyof typeof PLAIN, "drink" | "dessert">> = {
+  plain_sweet: "dessert",
+  house_tea: "drink",
+};
 const PLAIN_NAMES = Object.keys(PLAIN) as (keyof typeof PLAIN)[];
 
 /** The one buff of a plain dish, from the strongest flavor in the mix (6.7). */
@@ -352,7 +600,7 @@ export const cookRecipes = NAMED_DISHES.map((dish) => {
   });
 });
 
-const dishItem = (id: string, sprite: string, drink: boolean) =>
+const dishItem = (id: string, sprite: string, kind: "drink" | "dessert" | undefined) =>
   defineItem({
     id: `item.${id}`,
     name: `item.${id}.name`,
@@ -361,7 +609,7 @@ const dishItem = (id: string, sprite: string, drink: boolean) =>
     maxStack: 16,
     tags: tagged("dish"),
     instanceSchema: "dish",
-    dish: drink ? { drink: true } : {},
+    dish: kind === "drink" ? { drink: true } : kind === "dessert" ? { dessert: true } : {},
   });
 
 /**
@@ -403,7 +651,7 @@ const piece = (id: string, sprite: string, components: ComponentDef[]) =>
 export const kitchenTileEntities = [
   ...STATION_NAMES.map((name) => {
     const station = STATIONS[name];
-    return piece(name, `te.${name}.idle`, [
+    return piece(name, stationSprite(name), [
       {
         kind: "cooking",
         station: `station.${name}`,
@@ -424,6 +672,17 @@ export const kitchenTileEntities = [
     components: [{ kind: "processor", station: "station.quern" }],
     sprite: "te.quern.idle",
     tags: [],
+  }),
+  // v0.8 (5.6, call 33): a board to slice on, with a knife in the bag. It joins no kitchen.
+  defineTileEntity({
+    id: "te.cutting_board",
+    name: "te.cutting_board.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "any", minTier: 0, drops: one("item.cutting_board") },
+    components: [],
+    sprite: "te.counter.idle@board",
+    tags: tagged("cutting_board"),
   }),
   piece("pantry", "te.pantry.idle", [{ kind: "container", slots: 18 }]),
   piece("counter", "te.counter.idle", [{ kind: "container", slots: 9 }]),
@@ -477,7 +736,20 @@ const simple = (id: string, sprite: string, tags: string[]) => ({
 });
 
 export const kitchenItems = [
-  ...PLACED.map((id) => defineItem({ ...simple(id, `te.${id}.idle`, []), places: `te.${id}` })),
+  ...PLACED.map((id) =>
+    defineItem({
+      ...simple(id, id in STATIONS ? stationSprite(id as CookStation) : `te.${id}.idle`, []),
+      places: `te.${id}`,
+    }),
+  ),
+  defineItem({
+    ...simple("cutting_board", "te.counter.idle@board", []),
+    places: "te.cutting_board",
+  }),
+  defineItem({
+    ...simple("kitchen_knife", "item.stone_sickle@paring", tagged("knife")),
+    maxStack: 1,
+  }),
   defineItem({ ...simple("flour", "item.flour", tagged("ingredient")), food: FOOD.flour }),
   defineItem({ ...simple("sugar", "item.flour@sugar", tagged("ingredient")), food: FOOD.sugar }),
   defineItem({
@@ -494,9 +766,9 @@ export const kitchenItems = [
   ),
   ...NAMED_DISHES.map((dish) => {
     const spec: DishSpec = DISHES[dish];
-    return dishItem(dish, spec.sprite, spec.drink === true);
+    return dishItem(dish, spec.sprite, spec.drink ? "drink" : spec.dessert ? "dessert" : undefined);
   }),
-  ...PLAIN_NAMES.map((dish) => dishItem(dish, PLAIN[dish], false)),
+  ...PLAIN_NAMES.map((dish) => dishItem(dish, PLAIN[dish], PLAIN_KIND[dish])),
 ];
 
 // Recipes (5.5)
@@ -547,6 +819,63 @@ export const kitchenRecipes = [
     "item.fridge",
   ),
   workbench("recipe.dining_table", [["item.heartwood_planks", 6]], "item.dining_table"),
+  // v0.8 (5.6): the five new stations and the cutting board, after the first bud.
+  ...(
+    [
+      [
+        "grill",
+        [
+          ["item.iron_ingot", 2],
+          ["item.cobblestone", 4],
+        ],
+      ],
+      [
+        "smokehouse",
+        [
+          ["item.brick", 8],
+          ["item.heartwood_planks", 4],
+        ],
+      ],
+      [
+        "steamer",
+        [
+          ["item.copper_ingot", 2],
+          ["item.heartwood_planks", 4],
+        ],
+      ],
+      [
+        "dessert_bench",
+        [
+          ["item.heartwood_planks", 6],
+          ["item.glass", 2],
+        ],
+      ],
+      [
+        "drink_bar",
+        [
+          ["item.heartwood_planks", 6],
+          ["item.copper_ingot", 2],
+        ],
+      ],
+      ["cutting_board", [["item.heartwood_planks", 2]]],
+      [
+        "kitchen_knife",
+        [
+          ["item.iron_ingot", 1],
+          ["item.twig", 1],
+        ],
+      ],
+    ] as const
+  ).map(([id, inputs]) =>
+    defineRecipe({
+      id: `recipe.${id}`,
+      station: "station.workbench",
+      inputs: inputs.map(([one, count]) => input(one, count)),
+      outputs: [{ item: `item.${id}`, count: 1 }],
+      timeSec: 2,
+      requires: { flag: "bud.1" },
+    }),
+  ),
   ...(
     [
       [

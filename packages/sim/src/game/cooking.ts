@@ -1,5 +1,6 @@
 import type { CookNeed, CookRecipeDef, Flavor, Food, TileEntityDef } from "@azalea/content";
 import { cellKey } from "../world/grid";
+import { filterText } from "./home";
 import type {
   ItemInstance,
   ItemStack,
@@ -58,6 +59,10 @@ type StackLike = { readonly item: string; readonly inst?: object | undefined };
 const starsOf = (stack: StackLike): Stars =>
   stack.inst !== undefined && "stars" in stack.inst ? (stack.inst.stars as Stars) : 0;
 
+/** How a stack was made ready at the cutting board, if it was (v0.8, call 33). */
+export const prepOf = (stack: StackLike): string | undefined =>
+  stack.inst !== undefined && "prep" in stack.inst ? (stack.inst.prep as string) : undefined;
+
 /** An item as an ingredient, if it is food. A cooked dish is not. */
 export function ingredientOf(draft: CookLookups, stack: StackLike): Ingredient | undefined {
   const food = draft.lookups.item(stack.item)?.food;
@@ -68,9 +73,16 @@ export function ingredientOf(draft: CookLookups, stack: StackLike): Ingredient |
 }
 
 /** True when an item fills a need: the item itself, any food of a group, or anything tagged. */
-export function fillsNeed(draft: CookLookups, need: CookNeed, item: string): boolean {
+export function fillsNeed(
+  draft: CookLookups,
+  need: CookNeed,
+  item: string,
+  prep?: string,
+): boolean {
   const def = draft.lookups.item(item);
   if (!def?.food) return false;
+  // A need for a prepped ingredient takes only one prepped that way (v0.8, call 33).
+  if (need.prep !== undefined && need.prep !== prep) return false;
   if ("item" in need) return item === need.item;
   if ("group" in need) return def.food.group === need.group;
   return def.tags.includes(need.tag);
@@ -85,6 +97,7 @@ export function matchNeeds(
   draft: CookLookups,
   needs: readonly CookNeed[],
   items: readonly string[],
+  preps: readonly (string | undefined)[] = [],
 ): number[] | null {
   const used = new Array<boolean>(items.length).fill(false);
   const picked: number[] = [];
@@ -93,7 +106,7 @@ export function matchNeeds(
     if (!need) return true;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (used[i] || item === undefined || !fillsNeed(draft, need, item)) continue;
+      if (used[i] || item === undefined || !fillsNeed(draft, need, item, preps[i])) continue;
       used[i] = true;
       picked[at] = i;
       if (place(at + 1)) return true;
@@ -145,10 +158,11 @@ export function bestRecipe(
   ingredients: readonly Ingredient[],
 ): { recipe: CookRecipeDef; picked: number[] } | undefined {
   const items = ingredients.map((one) => one.stack.item);
+  const preps = ingredients.map((one) => prepOf(one.stack));
   let best: { recipe: CookRecipeDef; picked: number[] } | undefined;
   for (const recipe of draft.lookups.cookRecipesAt(station)) {
     if (best && recipe.needs.length <= best.recipe.needs.length) continue;
-    const picked = matchNeeds(draft, recipe.needs, items);
+    const picked = matchNeeds(draft, recipe.needs, items, preps);
     if (picked) best = { recipe, picked };
   }
   return best;
@@ -183,10 +197,13 @@ export function planDish(
     const filled = ingredients.filter((_, i) => picked.includes(i));
     const extras = ingredients.filter((_, i) => !picked.includes(i));
     const base = healOf(filled) * recipe.healMul + healOf(extras) * rules.extraIngredientHeal;
+    const signature = player.signatures?.[recipe.id];
     const dish = {
       stars,
       heal: Math.round(base * healScale),
       buffs: recipe.buffs.map((buff) => ({ modifier: buff.modifier, sec: buff.sec * secScale })),
+      // The cook's own name for a mastered recipe, shown on the cafe's menu (v0.8, 5.6).
+      ...(signature ? { signature } : {}),
     };
     return { dish: { item: recipe.dish, count: 1, inst: { dish } }, recipe };
   }
@@ -366,15 +383,36 @@ function begin(
   ingredients: readonly Ingredient[],
   slots: Slots,
 ): GameReject | undefined {
-  const plan = planDish(draft, player, station.cooking, ingredients);
+  const planned = planDish(draft, player, station.cooking, ingredients);
+  // Mastery (v0.8, 5.6): each star takes a tenth off the time and gives a
+  // chance of a second portion, rolled only for a cook with a star.
+  const recipeId = planned.recipe?.id;
+  const stars = recipeId ? masteryStars(draft, player, recipeId) : 0;
+  const second = stars > 0 && draft.rng.chance(stars * draft.balance.cooking.masterySecond) ? 2 : 1;
+  const plan = { ...planned, dish: { ...planned.dish, count: second } };
   // The dish lands in the station's slots: there must be room beside what is left.
   if (addStack(slots, plan.dish, draft.lookups.item).left > 0) return "inventory_full";
 
   const dish = plan.dish.item;
   draft.count("cooked", dish);
   const discovered = !player.cookbook.includes(dish);
+  const mastery = recipeId
+    ? { ...player.mastery, [recipeId]: (player.mastery?.[recipeId] ?? 0) + 1 }
+    : player.mastery;
+  if (recipeId) {
+    const before = stars;
+    const after = starsFor(draft, mastery?.[recipeId] ?? 0);
+    if (after > before)
+      draft.out.push({ type: "mastery", profileId: player.profileId, recipe: recipeId });
+  }
+  if (discovered || recipeId) {
+    draft.setPlayer({
+      ...player,
+      cookbook: discovered ? [...player.cookbook, dish] : player.cookbook,
+      ...(mastery ? { mastery } : {}),
+    });
+  }
   if (discovered) {
-    draft.setPlayer({ ...player, cookbook: [...player.cookbook, dish] });
     // The world's count is the union of every cookbook.
     if ((draft.counters[`discovered:${dish}`] ?? 0) === 0) draft.count("discovered", dish);
   }
@@ -391,7 +429,9 @@ function begin(
     put(zone, entity, addStack(slots, plan.dish, draft.lookups.item).slots, null, null);
     return undefined;
   }
-  const doneAtTick = zone.after(station.cooking.sec);
+  const doneAtTick = zone.after(
+    station.cooking.sec * Math.max(0, 1 - stars * draft.balance.cooking.masteryTime),
+  );
   put(zone, entity, slots, plan.dish, doneAtTick);
   zone.schedule({ atTick: doneAtTick, key: cookKey(entity), kind: "cookDone", ...cellOf(entity) });
   return undefined;
@@ -504,7 +544,7 @@ function gather(
     pieces.forEach((piece, p) => {
       (piece.state.container?.slots ?? []).forEach((stack, slot) => {
         if (!stack || (left[p]?.[slot] ?? 0) < 1 || !ingredientOf(draft, stack)) return;
-        if (!fillsNeed(draft, need, stack.item)) return;
+        if (!fillsNeed(draft, need, stack.item, prepOf(stack))) return;
         const stars = starsOf(stack);
         if (!best || stars < best.stars) best = { piece: p, slot, stars };
       });
@@ -596,4 +636,85 @@ export function kitchenOffer(
 export function tellKitchen(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): void {
   const can = kitchenOffer(draft, player, zone, cell);
   if (can) draft.out.push({ type: "kitchen", profileId: player.profileId, ...cell, can });
+}
+
+// Mastery and signatures (v0.8, 5.6)
+
+/** Mastery stars for a count of cooks: one for each of 10, 30 and 60. */
+export function starsFor(draft: { readonly balance: Draft["balance"] }, cooks: number): number {
+  return draft.balance.cooking.masteryCooks.filter((at) => cooks >= at).length;
+}
+
+/** A character's mastery stars for a named recipe. */
+export function masteryStars(draft: Draft, player: Player, recipe: string): number {
+  return starsFor(draft, player.mastery?.[recipe] ?? 0);
+}
+
+/**
+ * `signature`: names a recipe the cook has mastered to three stars, cut to
+ * 24 letters and filtered while the world's filter is on. An empty name clears it.
+ */
+export function setSignature(
+  draft: Draft,
+  player: Player,
+  recipe: string,
+  name: string,
+): GameReject | undefined {
+  if (!draft.lookups.cookRecipe(recipe)) return "wrong_target";
+  const rules = draft.balance.cooking;
+  if (masteryStars(draft, player, recipe) < rules.masteryCooks.length) return "locked";
+  const cut = name.trim().slice(0, rules.signatureChars);
+  const named = draft.filter ? filterText(cut) : cut;
+  const signatures = Object.fromEntries([
+    ...Object.entries(player.signatures ?? {}).filter(([id]) => id !== recipe),
+    ...(named.length > 0 ? [[recipe, named]] : []),
+  ]);
+  draft.setPlayer({ ...player, signatures });
+  draft.out.push({ type: "mastery", profileId: player.profileId, recipe });
+  return undefined;
+}
+
+// Prep (v0.8, call 33)
+
+/** True when a character carries a knife: a kitchen knife, or the Chef's. */
+function hasKnife(draft: Draft, player: Player): boolean {
+  return (
+    carries(draft, player, "knife") ||
+    player.inventory.some(
+      (stack) => stack && draft.lookups.item(stack.item)?.tags.includes("knife"),
+    )
+  );
+}
+
+/**
+ * `work` at a cutting board with a knife in the bag: one of the ingredient in
+ * hand is sliced, gaining a star (up to 3); a sliced one is minced, keeping
+ * its stars. Only food with stars can be prepped, never a dish.
+ */
+export function prepIngredient(draft: Draft, player: Player, cell: Cell): GameReject | undefined {
+  if (!reaches(draft, player, cell)) return "too_far";
+  if (!hasKnife(draft, player)) return "missing";
+  const slot = player.selected;
+  const stack = player.inventory[slot];
+  const def = stack ? draft.lookups.item(stack.item) : undefined;
+  if (!stack || !def?.food || !def.hasQuality || (stack.inst && "dish" in stack.inst)) {
+    return "wrong_target";
+  }
+  const was = prepOf(stack);
+  if (was === "minced") return "already_known";
+  const inst = stack.inst && "stars" in stack.inst ? stack.inst : { stars: 0 as Stars };
+  const stars = (was === "sliced" ? inst.stars : Math.min(3, inst.stars + 1)) as Stars;
+  const prepped: ItemStack = {
+    item: stack.item,
+    count: 1,
+    inst: { ...inst, stars, prep: was === "sliced" ? "minced" : "sliced" },
+  };
+  const slots = [...player.inventory];
+  slots[slot] = stack.count <= 1 ? null : { ...stack, count: stack.count - 1 };
+  const added = addStack(slots, prepped, draft.lookups.item);
+  if (added.left > 0) return "inventory_full";
+  draft.setPlayer({ ...player, inventory: added.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.count("prepped", stack.item);
+  return undefined;
 }

@@ -483,7 +483,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
 
 describe("v0.4 stage D content, Hospitality (docs/25-milestone-v0.4-spec.md, 5.7, 5.8, 5.13)", () => {
   test("the cookbook reaches 34 named recipes, the eight new ones made of eggs and dairy", () => {
-    expect(content.cookRecipes).toHaveLength(34);
+    // And the thirty of v0.8 (5.6).
+    expect(content.cookRecipes).toHaveLength(64);
     const dairy = new Set(["item.egg", "item.milk", "item.butter"]);
     const fresh = [
       "omelette",

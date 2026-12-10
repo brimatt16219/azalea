@@ -21,13 +21,21 @@ const PLANK = "item.heartwood_planks";
 
 /** The goods, their sprites (ramp swaps), sell prices and what eating one does. */
 const GOODS = {
-  wine: { sprite: "item.poison_flask@wine", price: a.prices.wine, food: undefined },
+  wine: {
+    sprite: "item.poison_flask@wine",
+    price: a.prices.wine,
+    food: { group: "fruit", flavors: { sweet: 1, fresh: 1 }, heal: 6, drink: true },
+  },
   juice: {
     sprite: "item.dish.glass@juice",
     price: a.prices.juice,
     food: { group: "veg", flavors: { fresh: 2 }, heal: 12 },
   },
-  mead: { sprite: "item.poison_flask@mead", price: a.prices.mead, food: undefined },
+  mead: {
+    sprite: "item.poison_flask@mead",
+    price: a.prices.mead,
+    food: { group: "sweet", flavors: { sweet: 2 }, heal: 8, drink: true },
+  },
   jam: {
     sprite: "item.honey@jam",
     price: a.prices.jam,
@@ -43,7 +51,11 @@ const GOODS = {
     price: a.prices.cheese,
     food: { group: "dairy", flavors: { savory: 2 }, heal: 16 },
   },
-  oil: { sprite: "item.honey@oil", price: a.prices.oil, food: undefined },
+  oil: {
+    sprite: "item.honey@oil",
+    price: a.prices.oil,
+    food: { group: "grain", flavors: { savory: 1 }, heal: 2 },
+  },
   smoked_fish: {
     sprite: "item.fish@smoked",
     price: a.prices.smoked_fish,

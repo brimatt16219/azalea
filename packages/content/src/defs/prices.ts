@@ -24,6 +24,12 @@ const PLAIN_DISHES = new Set([
   "item.plain_fry",
   "item.plain_bake",
   "item.plain_salad",
+  // v0.8 (5.6).
+  "item.grilled_plate",
+  "item.smoked_bites",
+  "item.steamed_bun",
+  "item.plain_sweet",
+  "item.house_tea",
 ]);
 
 /** What a crop or flower is worth, by the item its harvest gives first. */

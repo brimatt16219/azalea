@@ -70,6 +70,8 @@ const goods = [
     maxStack: 64,
     tags: tagged("sweet", "honey"),
     sellPrice: 20,
+    // v0.8 (5.6): honey cooks into cakes, glazes and drinks.
+    food: { group: "sweet", flavors: { sweet: 3 }, heal: 6 },
   }),
   defineItem({
     id: "item.beeswax",

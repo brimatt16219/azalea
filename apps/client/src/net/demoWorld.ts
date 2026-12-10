@@ -179,6 +179,7 @@ export function createDemoWorld(): DemoWorld {
       pet: null,
       callings: { active: null, ranks: [] },
       research: { points: {}, known: [], scanned: [] },
+      mastery: { cooks: {}, signatures: {} },
       projects: {},
       jobs: [],
       orders: [],

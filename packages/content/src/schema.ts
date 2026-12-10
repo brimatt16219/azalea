@@ -934,7 +934,9 @@ export const ItemDefSchema = z.strictObject({
     })
     .optional(),
   /** A cooked dish (6.7): its healing, stars and buffs are on the stack. A drink's buff sits beside a meal's. */
-  dish: z.strictObject({ drink: z.literal(true).optional() }).optional(),
+  dish: z
+    .strictObject({ drink: z.literal(true).optional(), dessert: z.literal(true).optional() })
+    .optional(),
   /** A dye (5.10): the look of the "dye" look set it gives a dye-able piece. */
   dye: z
     .string()
@@ -2600,10 +2602,14 @@ export const mutationLook = (sprite: string, variant: string): string =>
   sprite.includes("@") ? `${sprite}_${variant}` : `${sprite}@${variant}`;
 
 /** One thing a cooking recipe needs: an item, any food of a group, or anything with a tag. */
+/** How an ingredient was made ready at the cutting board (v0.8, call 33). */
+export const PrepSchema = z.enum(["sliced", "minced"]);
+export type Prep = z.infer<typeof PrepSchema>;
+
 export const CookNeedSchema = z.union([
-  z.strictObject({ item: ItemIdSchema }),
-  z.strictObject({ group: FoodGroupSchema }),
-  z.strictObject({ tag: TagSchema }),
+  z.strictObject({ item: ItemIdSchema, prep: PrepSchema.optional() }),
+  z.strictObject({ group: FoodGroupSchema, prep: PrepSchema.optional() }),
+  z.strictObject({ tag: TagSchema, prep: PrepSchema.optional() }),
 ]);
 export type CookNeed = z.infer<typeof CookNeedSchema>;
 

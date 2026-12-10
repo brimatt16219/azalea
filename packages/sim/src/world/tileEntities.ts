@@ -18,7 +18,12 @@ export type ItemInstance = (
   | { readonly durability: number }
   | { readonly charges: number }
   | { readonly tool: ToolInstance }
-  | { readonly stars: Stars; readonly mutation?: string }
+  | {
+      readonly stars: Stars;
+      readonly mutation?: string;
+      /** Sliced or minced at the cutting board (v0.8, call 33). */
+      readonly prep?: "sliced" | "minced";
+    }
   | { readonly dish: DishInstance }
   | { readonly weapon: WeaponInstance }
   /** A Shared Note: the research entry it teaches (v0.7, 5.6). */
