@@ -86,6 +86,25 @@ describe("a matching brew (acceptance 311)", () => {
     expect(world.events.some((event) => event.type === "brewBook")).toBe(true);
   });
 
+  test("a brew is Florabinding: the Florist earns its Arcana (D-272)", () => {
+    const world = cauldron();
+    world.patch("a", {
+      callings: { active: "calling.florist", ranks: { "calling.florist": { rank: 1, xp: 0 } } },
+    });
+    fill(world, [
+      bucket(),
+      essence("zephyr"),
+      one("item.sugar"),
+      null,
+      null,
+      one("item.bottle", 4),
+    ]);
+    stir(world);
+    stir(world);
+    settle(world);
+    expect(world.player("a").callings?.ranks["calling.florist"]?.xp).toBe(brewing.xp);
+  });
+
   test("311: a stir needs a fire, a base, a reagent, the bottles and an empty output", () => {
     const cold = cauldron(false);
     fill(cold, [bucket(), essence("zephyr"), null, null, null, one("item.bottle", 3)]);

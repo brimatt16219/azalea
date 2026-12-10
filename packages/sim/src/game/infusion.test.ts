@@ -203,6 +203,21 @@ describe("infusion (acceptance 318)", () => {
     expect(arcanaXp(world)).toBe(want);
   });
 
+  test("an infusion is Aspectry's ritual: the Arcanist earns it all, the Heartwright none (D-272)", () => {
+    for (const [calling, earns] of [
+      ["calling.arcanist", true],
+      ["calling.heartwright", false],
+    ] as const) {
+      const world = circle();
+      world.patch("a", { callings: { active: calling, ranks: { [calling]: { rank: 1, xp: 0 } } } });
+      readyThaumium(world);
+      expect(begin(world, THAUMIUM)).toBeUndefined();
+      world.tick(SEC * 40);
+      const want = balance.ritual.infusionXp + balance.ritual.perInstabilityXp * 2;
+      expect(world.player("a").callings?.ranks[calling]?.xp).toBe(earns ? want : 0);
+    }
+  });
+
   test("318: instability follows mirrored pairs, candles and Arcana, and is never below 0", () => {
     const pairs = circle();
     readyThaumium(pairs);

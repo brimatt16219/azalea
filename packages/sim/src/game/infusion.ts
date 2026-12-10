@@ -331,5 +331,5 @@ export function mendTools(draft: Draft, profileId: string): void {
 export function infusionXp(draft: Draft, profileId: string, instability: number): void {
   const rules = draft.balance.ritual;
   const amount = Math.round(rules.perInstabilityXp * instability);
-  if (amount > 0) addXp(draft, profileId, { skill: ARCANA, amount });
+  if (amount > 0) addXp(draft, profileId, { skill: ARCANA, amount }, 1, "aspectry");
 }
