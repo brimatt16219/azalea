@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import { jobStand } from "./jobs";
 import { cartKind, cartSpot, trackView, trainFrom } from "./carts";
 import { isSparkEngine, isStation } from "./rails";
@@ -217,6 +218,8 @@ export function happinessOf(draft: Draft, zone: ZoneDraft, def: VillagerDef): nu
   }
   if (villager.giftedWeek === weekOf(day)) happiness += rules.giftThisWeek;
   if (villager.job && def.jobs?.includes(villager.job.kind)) happiness += rules.likedJob;
+  // A home in a residential district: +5, 10 or 15 (v0.8, 5.8).
+  if (villager.home) happiness += 100 * districtBonus(draft, zone, "residential", villager.home);
   return Math.max(0, Math.min(100, happiness));
 }
 

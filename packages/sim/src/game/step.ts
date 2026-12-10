@@ -1,3 +1,4 @@
+import { settleDistricts } from "./districts";
 import { settleGhosts } from "./blueprints";
 import { refreshSignals, settleSignals } from "./signals";
 import { restock } from "./cards";
@@ -348,6 +349,8 @@ function settled(draft: Draft): GameResult {
   settleSpark(draft);
   // And Nectar: a flower or spreader placed or broken, a fuel or a dish put in (v0.7, 6.2).
   settleNectar(draft);
+  // Home's districts, when a piece, a block or a home changed (v0.8, 6.5).
+  settleDistricts(draft);
   settleLogistics(draft);
   settleFluids(draft);
   settleSignals(draft);

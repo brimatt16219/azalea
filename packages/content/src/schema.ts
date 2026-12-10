@@ -2317,7 +2317,7 @@ const scheduleHour = z.number().int().min(6).max(26);
  * The jobs a villager can be given on the job board (6.7). Animals and the
  * cafe open with their systems; until then assigning one is refused.
  */
-export const JOB_KINDS = ["field", "machine", "fish", "animals", "cafe"] as const;
+export const JOB_KINDS = ["field", "machine", "fish", "animals", "cafe", "workshop"] as const;
 export const JobKindSchema = z.enum(JOB_KINDS);
 export type JobKind = z.infer<typeof JobKindSchema>;
 

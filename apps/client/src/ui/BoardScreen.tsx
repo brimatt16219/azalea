@@ -23,6 +23,8 @@ function JobsTab() {
   const friendship = usePlay((state) => state.friendship);
   const assignJob = usePlay((state) => state.assignJob);
   const endJob = usePlay((state) => state.endJob);
+  const jobGive = usePlay((state) => state.jobGive);
+  const inventory = usePlay((state) => state.inventory);
   const known = [...new Set([...Object.keys(friendship), ...jobs.map((job) => job.villager)])];
   const villagers = content.villagers.filter((def) => known.includes(def.id));
   if (villagers.length === 0) return <p className="mt-3 text-ink-2">{t("ui.board.noJobs")}</p>;
@@ -42,6 +44,9 @@ function JobsTab() {
                         job: t(`ui.board.job.${job.kind}`),
                       })
                     : t("ui.board.job.none")}
+                  {job &&
+                    ` ${t("ui.job.level", { level: job.level })}, ${t("ui.job.steps", { steps: job.steps })}.`}
+                  {job?.asks && ` ${t("ui.job.asks", { item: itemName(job.asks) })}`}
                   {likes.length > 0 &&
                     ` ${t("ui.board.job.likes", {
                       jobs: likes.map((kind) => t(`ui.board.job.${kind}`)).join(", "),
@@ -58,6 +63,16 @@ function JobsTab() {
                   {t(`ui.board.job.${kind}`)}
                 </Button>
               ))}
+              {job?.asks && inventory.some((stack) => stack?.item === job.asks) && (
+                <Button
+                  onClick={() => {
+                    const slot = inventory.findIndex((stack) => stack?.item === job.asks);
+                    if (slot >= 0) jobGive(def.id, slot);
+                  }}
+                >
+                  {t("ui.job.give", { item: itemName(job.asks) })}
+                </Button>
+              )}
               {job && (
                 <Button quiet onClick={() => endJob(def.id)}>
                   {t("ui.board.job.end")}

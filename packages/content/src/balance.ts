@@ -704,7 +704,46 @@ export const balance = {
     merit: 5,
   },
   /** Villager jobs (6.7): a step this often at work rate 1, fish this often, farmland this close to the site. */
-  jobs: { stepSec: 6, fishSec: 90, range: 4, chestTiles: 8, nearSite: 3 },
+  jobs: {
+    stepSec: 6,
+    fishSec: 90,
+    range: 4,
+    chestTiles: 8,
+    nearSite: 3,
+    /** v0.8 (call 35): steps to levels 2 to 5, and each level works this much faster. */
+    levels: [60, 200, 450, 900] as readonly number[],
+    levelSpeed: 0.1,
+    /** Level 4 asks for its kind's tool, given once; level 5 a home this comfortable in its district. */
+    tools: {
+      field: "item.copper_hoe",
+      machine: "item.copper_hammer",
+      fish: "item.copper_rod",
+      animals: "item.shepherds_bell",
+      cafe: "item.kitchen_knife",
+      workshop: "item.copper_hammer",
+    } as Readonly<Record<string, string>>,
+    homeComfort: 10,
+    /** The district each job's level 5 needs its villager's home in. */
+    districtOf: {
+      field: "farm",
+      machine: "workshop",
+      fish: "harbor",
+      animals: "farm",
+      cafe: "market",
+      workshop: "workshop",
+    } as Readonly<Record<string, string>>,
+  },
+  /** v0.8 districts (call 37, D-278): a banner's reach, its levels and their bonuses, banners apart. */
+  districts: {
+    radius: 12,
+    levels: [10, 25, 50] as readonly number[],
+    bonus: [0, 0.05, 0.1, 0.15] as readonly number[],
+    apart: 24,
+    /** Crate prices go up by this much a level (5.8). */
+    crate: [0, 0.02, 0.04, 0.06] as readonly number[],
+    /** And the caravan brings this many more offers. */
+    caravan: [0, 1, 1, 2] as readonly number[],
+  },
   /** Orders on the notice board (5.4). */
   orders: { max: 4, count: [5, 40], days: [3, 7], priceMul: 2, merit: 15 },
   /** Merit (5.5): three daily milestones a character, a bonus for all three. */

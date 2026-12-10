@@ -1,3 +1,4 @@
+import { districtLevelAt } from "./districts";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { addStack, canMerge, takeFromSlot, withSlot, type Slots } from "./inventory";
@@ -111,7 +112,10 @@ export function payoutMorning(draft: Draft): void {
         const owner = owners[i];
         const unit = stack ? unitPrice(draft, stack) : undefined;
         if (!stack || !owner || unit === undefined) continue;
-        const pels = stackPels(unit, stack.count, dipOf(draft, stack.item));
+        // A market district round the crate pays 2, 4 or 6 percent more (v0.8, 5.8).
+        const market =
+          draft.balance.districts.crate[districtLevelAt(draft, zone, "market", crate)] ?? 0;
+        const pels = stackPels(unit * (1 + market), stack.count, dipOf(draft, stack.item));
         draft.sold = { ...draft.sold, [stack.item]: (draft.sold[stack.item] ?? 0) + 1 };
         draft.count("sold", stack.item, stack.count);
         left = withSlot(left, i, null);

@@ -1,3 +1,5 @@
+import { districtLevelAt } from "./districts";
+import type { TileEntity } from "../world/tileEntities";
 import { HOME_ZONE, type FestivalDef, type RecipeDef } from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import type { ItemStack } from "../world/tileEntities";
@@ -502,10 +504,22 @@ export function ratingMorning(draft: Draft): void {
 
 /** True when the caravan's dock stands on the home island. */
 function dockStands(draft: Draft, dock: string): boolean {
+  return dockOf(draft, dock) !== undefined;
+}
+
+function dockOf(draft: Draft, dock: string): TileEntity | undefined {
   const zone = draft.zone(HOME_ZONE);
-  if (!zone) return false;
-  for (const entity of zone.tileEntities.values()) if (entity.def === dock) return true;
-  return false;
+  if (!zone) return undefined;
+  for (const entity of zone.tileEntities.values()) if (entity.def === dock) return entity;
+  return undefined;
+}
+
+/** More offers from a market district round the dock (v0.8, 5.8). */
+function marketOffers(draft: Draft, dock: string): number {
+  const zone = draft.zone(HOME_ZONE);
+  const at = dockOf(draft, dock);
+  if (!zone || !at) return 0;
+  return draft.balance.districts.caravan[districtLevelAt(draft, zone, "market", at)] ?? 0;
 }
 
 /**
@@ -526,7 +540,7 @@ export function caravanMorning(draft: Draft): void {
       .filter((one) => !one.requires || conditionHolds(draft, one.requires))
       .map((one) => ({ id: one.id, at: hashOf(`${def.id}:${draft.clock.day}:${one.id}`) }))
       .sort((a, b) => a.at - b.at)
-      .slice(0, def.stock)
+      .slice(0, def.stock + marketOffers(draft, def.dock))
       .map((one) => one.id)
       .sort();
     draft.caravan = { id: def.id, day: draft.clock.day, trades };

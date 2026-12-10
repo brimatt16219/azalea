@@ -13224,6 +13224,52 @@
         "stone_3": "wood_3",
         "stone_4": "wood_4",
         "stone_5": "wood_5"
+      },
+      "stall": {
+        "stone_1": "warm_1",
+        "stone_2": "warm_2",
+        "stone_3": "warm_3",
+        "stone_4": "warm_4",
+        "stone_5": "warm_5"
+      }
+    }
+  },
+  "te.sign.idle": {
+    "variants": {
+      "banner": {
+        "wood_1": "petal_1",
+        "wood_3": "petal_3",
+        "wood_5": "petal_5"
+      },
+      "banner_market": {
+        "wood_1": "warm_1",
+        "wood_3": "warm_3",
+        "wood_5": "warm_5"
+      },
+      "banner_workshop": {
+        "wood_1": "metal_1",
+        "wood_3": "metal_3",
+        "wood_5": "metal_5"
+      },
+      "banner_arcane": {
+        "wood_1": "sky_1",
+        "wood_3": "sky_3",
+        "wood_5": "sky_4"
+      },
+      "banner_farm": {
+        "wood_1": "leaf_1",
+        "wood_3": "leaf_3",
+        "wood_5": "leaf_4"
+      },
+      "banner_harbor": {
+        "wood_1": "water_1",
+        "wood_3": "water_3",
+        "wood_5": "water_4"
+      },
+      "banner_residential": {
+        "wood_1": "grass_1",
+        "wood_3": "grass_3",
+        "wood_5": "grass_5"
       }
     }
   }

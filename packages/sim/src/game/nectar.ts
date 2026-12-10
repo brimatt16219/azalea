@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import type { ComponentDef, TileEntityDef } from "@azalea/content";
 import { SIM_TICK_RATE } from "../context";
 import { cellKey } from "../world/grid";
@@ -232,7 +233,9 @@ function crowdOf(zone: ZoneDraft, pieces: readonly Piece[], flower: Piece, tiles
 
 /** What a generating flower gives now, in Nectar a second, before crowding. */
 function plainOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity, node: NodeDef): number {
-  return baseOutput(draft, zone, entity, node) * goldenMul(draft, entity);
+  // An arcane district round it makes 5, 10 or 15 percent more (v0.8, 5.8).
+  const arcane = 1 + districtBonus(draft, zone, "arcane", entity);
+  return baseOutput(draft, zone, entity, node) * goldenMul(draft, entity) * arcane;
 }
 
 /** A golden flower makes more (5.3). */

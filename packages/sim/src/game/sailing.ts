@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import { HOME_ZONE } from "@azalea/content";
 import type { Balance } from "../context";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -25,7 +26,11 @@ export function sailArea(draft: Draft): number {
       area += sailsOf(home, { x: entity.x, y: entity.y, z: entity.z });
     }
   }
-  return area;
+  // A Helm inside a harbor district sails 5, 10 or 15 percent quicker (v0.8, 5.8). Speed goes
+  // with the root of the sail area, so the bonus is read as that much more sail.
+  const helm = [...home.tileEntities.values()].find((entity) => entity.def === "te.helm");
+  const harbor = helm ? districtBonus(draft, home, "harbor", helm) : 0;
+  return area * (1 + harbor) ** 2;
 }
 
 /**

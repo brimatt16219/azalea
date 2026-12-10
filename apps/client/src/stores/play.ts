@@ -6,6 +6,8 @@ import {
   type JobKind,
   type Placement,
   type StringKey,
+  type DistrictKind,
+  type VillagerId,
 } from "@azalea/content";
 import type {
   SyncedStop,
@@ -41,6 +43,7 @@ import type {
   Callings,
   Research,
   Mastery,
+  DistrictView,
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
@@ -176,6 +179,8 @@ export type PlayPanel =
   | { kind: "board"; cell: Cell; tab: BoardTab }
   /** A sign to read and write (call 26). */
   | { kind: "sign"; cell: Cell }
+  /** A district banner's kind (v0.8, 5.8). */
+  | { kind: "banner"; cell: Cell }
   /** A filter duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
   /** A signal piece's settings (v0.6, 11.1). */
@@ -542,6 +547,12 @@ export interface PlayState {
   mastery: Mastery;
   /** Names a recipe mastered at three stars; an empty name clears it (5.6). */
   signature(recipe: string, name: string): void;
+  /** Home's districts (v0.8, 5.8). */
+  districts: readonly DistrictView[];
+  /** Sets the kind a district banner plants, or none (5.8). */
+  banner(cell: Cell, kind: DistrictKind | null): void;
+  /** Gives a villager the tool their job's level 4 asks for, from a bag slot (call 35). */
+  jobGive(villager: VillagerId, slot: number): void;
   /** Our research (v0.7, 5.6): points by aspect, entries known, things scanned. */
   research: Research;
   /** The last puzzle the host made for us (v0.7, 6.5). */
@@ -888,6 +899,7 @@ const rest = {
   pieceState: null,
   research: { points: {}, known: [], scanned: [] },
   mastery: { cooks: {}, signatures: {} },
+  districts: [],
   puzzle: null,
   hints: {},
   altars: [],
@@ -1443,6 +1455,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           callings: mirror.callings,
           research: mirror.research,
           mastery: mirror.mastery,
+          districts: mirror.districts,
           puzzle: mirror.researchPuzzle,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -1472,6 +1485,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   callings: mirror.callings,
                   research: mirror.research,
                   mastery: mirror.mastery,
+                  districts: mirror.districts,
                   puzzle: null,
                   petOpen: false,
                   down: null,
@@ -1558,6 +1572,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     ? (lookups.item(dish)?.name as StringKey | undefined)
                     : undefined;
                   get().toast("ui.toast.mastery", { name: key ? en[key] : recipe, stars: now });
+                }
+                return;
+              }
+              case "districts": {
+                set({ districts: mirror.districts });
+                for (const line of districtNews(change.before, mirror.districts)) {
+                  const name = en[`district.${line.kind}.name` as StringKey];
+                  get().toast(line.formed ? "ui.toast.districtFormed" : "ui.toast.districtLevel", {
+                    name,
+                    level: line.level,
+                  });
                 }
                 return;
               }
@@ -2777,6 +2802,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const { x, y, z } = container;
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "work", x, y, z } });
       },
+      banner(cell, kind) {
+        if (!link) return;
+        link.send({ type: "banner", payload: { seq: link.nextSeq(), ...cell, kind } });
+      },
+      jobGive(villager, slot) {
+        if (!link) return;
+        link.send({ type: "jobGive", payload: { seq: link.nextSeq(), villager, slot } });
+      },
       signature(recipe, name) {
         if (!link) return;
         link.send({ type: "signature", payload: { seq: link.nextSeq(), recipe, name } });
@@ -3139,4 +3172,20 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
     };
   });
+}
+
+/** The districts that formed or rose a level between two lists (v0.8, 5.8). */
+export function districtNews(
+  before: readonly DistrictView[],
+  after: readonly DistrictView[],
+): { kind: DistrictKind; level: number; formed: boolean }[] {
+  const out: { kind: DistrictKind; level: number; formed: boolean }[] = [];
+  for (const one of after) {
+    const was = before.find(
+      (b) => b.x === one.x && b.y === one.y && b.z === one.z && b.kind === one.kind,
+    );
+    const old = was?.level ?? 0;
+    if (one.level > old) out.push({ kind: one.kind, level: one.level, formed: old === 0 });
+  }
+  return out;
 }

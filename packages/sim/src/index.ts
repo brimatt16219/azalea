@@ -79,3 +79,6 @@ export * from "./game/compass";
 export * from "./game/blueprints";
 export { isSparkEngine, isStation } from "./game/rails";
 export { genesOf, isYoung } from "./game/ranch";
+export { districtsOf, districtsView, districtBonus, districtLevelAt } from "./game/districts";
+export type { District } from "./game/districts";
+export { jobLevel, jobLevels, toolAsked } from "./game/jobs";

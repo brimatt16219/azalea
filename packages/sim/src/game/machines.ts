@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import { settleFluidsAround } from "./fluids";
 import type {
   ComponentDef,
@@ -358,7 +359,9 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     base /
     helperSpeed(draft, machine.entity) /
     (machine.processor.speed ?? 1) /
-    cardSpeed(draft, machine.entity);
+    cardSpeed(draft, machine.entity) /
+    // A workshop district around it (v0.8, 5.8).
+    (1 + districtBonus(draft, zone, "workshop", machine.entity));
   // A machine on Torque waits for its share: the network sets its finish (6.1).
   // A machine on Spark the same, from its Spark network (v0.6, 6.1).
   const spark = onSpark(zone, machine.entity);

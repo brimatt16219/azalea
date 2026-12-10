@@ -105,6 +105,8 @@ export interface VillagerState {
   readonly purse?: Readonly<Record<string, number>>;
   /** Their job from the job board (v0.4, 6.7). Missing: none. */
   readonly job?: Job | null;
+  /** Job steps and the tool given for level 4 (v0.8, call 35). Missing: none. */
+  readonly work?: Villager["work"];
 }
 
 /**
@@ -463,6 +465,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
       giftedWeek: saved.giftedWeek ?? VILLAGER_MOOD.giftedWeek,
       purse: saved.purse ?? VILLAGER_MOOD.purse,
       job: saved.job ?? null,
+      ...(saved.work ? { work: saved.work } : {}),
     };
   }
   const lookups = gameLookups(values.content);
@@ -613,6 +616,7 @@ export function worldStateOf(
           giftedWeek: villager.giftedWeek,
           ...(Object.keys(villager.purse).length > 0 ? { purse: villager.purse } : {}),
           ...(villager.job ? { job: villager.job } : {}),
+          ...(villager.work ? { work: villager.work } : {}),
         },
       ]),
     ),

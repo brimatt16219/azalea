@@ -13,3 +13,5 @@ export { en, type StringKey } from "./strings/en";
 export { FILTER_WORDS } from "./filter";
 export * from "./lectern";
 export * from "./bees";
+export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
+export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

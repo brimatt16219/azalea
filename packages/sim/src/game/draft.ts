@@ -158,6 +158,8 @@ export class ZoneDraft {
    * members) can be kept until it changes.
    */
   entityShapes = 0;
+  /** The zone's districts, kept while no piece, block or home changes (v0.8, 6.5). */
+  districtsKept: { readonly key: unknown[]; readonly list: unknown } | undefined;
   /** Every cell whose block or tile entity changed in this step, for the undo lists (6.12). */
   readonly edited = new Set<string>();
 

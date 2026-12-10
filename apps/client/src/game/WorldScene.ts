@@ -272,6 +272,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:jobPick",
   "world:sign",
   "world:mirror",
+  "world:banner",
   "world:draughts",
   "world:helm",
   "world:callingStone",
@@ -5074,6 +5075,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "mirror":
         this.emit("world:mirror", { cell: use.action.cell });
+        return;
+      case "banner":
+        this.emit("world:banner", { cell: use.action.cell });
         return;
       case "draughts":
         this.emit("world:draughts", { cell: use.action.cell });

@@ -110,6 +110,8 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   wardrobe: { seq: 18, ...cell, skin: 4, eyes: 2, hair: 1, outfit: 0, dye: "blue" },
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
   signature: { seq: 20, recipe: "cook.honey_cake", name: "Nana's cake" },
+  jobGive: { seq: 21, villager: "villager.fern", slot: 3 },
+  banner: { seq: 22, x: 4, y: 5, z: 9, kind: "farm" },
   calling: { seq: 19, ...cell, calling: "calling.mason" },
   enchant: { seq: 19, ...cell, offer: 0 },
   socket: { seq: 19, slot: 2, at: { c: "weapon", slot: 0 } },
@@ -137,9 +139,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 88 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 90 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(88);
+    expect(types).toHaveLength(90);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -427,6 +429,7 @@ const welcome = {
   callings: { active: null, ranks: [] },
   research: { points: {}, known: [], scanned: [] },
   mastery: { cooks: { "cook.honey_cake": 60 }, signatures: { "cook.honey_cake": "Nana's cake" } },
+  districts: [],
   projects: {
     "project.town_hearth": {
       x: 7,
@@ -493,6 +496,9 @@ const welcome = {
       site: { x: 5, y: 5, z: 8 },
       chest: { x: 3, y: 5, z: 9 },
       waiting: null,
+      level: 3,
+      steps: 210,
+      asks: null,
     },
   ],
 };
@@ -630,6 +636,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     scanned: ["block.grass"],
   },
   mastery: { cooks: { "cook.jam_tart": 10 }, signatures: {} },
+  districts: { list: [{ x: 4, y: 5, z: 9, kind: "farm", points: 49, level: 2 }] },
   researchPuzzle: {
     entry: "research.first_steps",
     radius: 3,
@@ -1140,8 +1147,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 106", () => {
-  expect(PROTOCOL_VERSION).toBe(106);
+test("the protocol is at version 107", () => {
+  expect(PROTOCOL_VERSION).toBe(107);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

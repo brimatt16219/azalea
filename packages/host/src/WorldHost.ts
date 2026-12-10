@@ -1,5 +1,7 @@
 import {
   HOME_ZONE,
+  DISTRICT_KINDS,
+  type DistrictKind,
   balance,
   content,
   type CookNeed,
@@ -36,6 +38,7 @@ import {
   type Order,
   type MapPin,
   type VillagerJob,
+  type DistrictView,
   type ProjectState as ProjectStateView,
   type AwaySummary,
   type PlayerPresence,
@@ -57,6 +60,8 @@ import {
   chunkKey,
   createPlayer,
   createRng,
+  districtsView,
+  jobLevels,
   filterText,
   ghostMissing,
   readBlueprint,
@@ -302,12 +307,25 @@ function projectsView(projects: GameState["projects"]): Record<string, ProjectSt
 }
 
 /** The villagers' jobs as the protocol sends them (6.7). */
-function jobsView(villagers: GameState["villagers"]): VillagerJob[] {
+function jobsView(game: GameState, rng: Rng): VillagerJob[] {
   const list: VillagerJob[] = [];
-  for (const [id, villager] of Object.entries(villagers)) {
+  // Levels, steps and the tool asked for (v0.8, call 35).
+  const levels = jobLevels(game, { rng, content, balance });
+  for (const [id, villager] of Object.entries(game.villagers)) {
     if (!villager.job || !isVillager(id)) continue;
     const { kind, site, chest, waiting } = villager.job;
-    list.push({ villager: id, kind, site: { ...site }, chest: { ...chest }, waiting });
+    const level = levels[id] ?? { level: 1, steps: 0, asks: null };
+    const asks = level.asks && LOOKUPS.item(level.asks) ? (level.asks as ItemId) : null;
+    list.push({
+      villager: id,
+      kind,
+      site: { ...site },
+      chest: { ...chest },
+      waiting,
+      level: level.level,
+      steps: level.steps,
+      asks,
+    });
   }
   return list.sort((a, b) => (a.villager < b.villager ? -1 : 1));
 }
@@ -594,6 +612,9 @@ function publicContraption(state: ContraptionState) {
   };
 }
 
+const isDistrictKind = (kind: string): kind is DistrictKind =>
+  (DISTRICT_KINDS as readonly string[]).includes(kind);
+
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
@@ -610,6 +631,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     dye,
     draughts,
     hive,
+    banner,
   } = entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
@@ -687,6 +709,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       // Who wrote a sign stays on the host.
       ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
       ...(dye ? { dye } : {}),
+      ...(banner && isDistrictKind(banner) ? { banner } : {}),
       ...(hive ? { hive: { ...hive, cycles: Math.max(0, hive.cycles) } } : {}),
       // Torque (v0.5): the way a belt faces, its share, a flywheel's fill and what a belt carries.
       ...(facing ? { facing } : {}),
@@ -848,6 +871,13 @@ export class WorldHost {
   private readonly sessions = new Map<string, Session>();
   /** The session playing each character. A character with none is waiting out a disconnect. */
   private readonly sessionOf = new Map<string, string>();
+  /** The districts last sent, to send them again only when they change (v0.8, 5.8). */
+  private districtsSent = "";
+
+  /** Home's districts as the protocol sends them. */
+  private districtsNow(): DistrictView[] {
+    return districtsView(this.game, { rng: this.rng, content, balance }).map((one) => ({ ...one }));
+  }
   /** What the last refused step said a kitchen lacks, sent beside a `missing` refusal. */
   private missing: readonly CookNeed[] | undefined;
   private readonly metas = new Map<string, CharacterMeta>();
@@ -1162,7 +1192,8 @@ export class WorldHost {
         research: researchView(player),
         mastery: masteryView(player),
         projects: projectsView(this.game.projects),
-        jobs: jobsView(this.game.villagers),
+        jobs: jobsView(this.game, this.rng),
+        districts: this.districtsNow(),
         orders: ordersView(this.game.orders),
         pins: { shared: pinsView(this.game.pins), mine: pinsView(player.mapPins) },
         festival: festivalView(this.game.festival),
@@ -1596,6 +1627,7 @@ export class WorldHost {
     /** Characters whose research changed (v0.7, 5.6). */
     const researchChanged = new Set<string>();
     const masteryChanged = new Set<string>();
+    let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
     let projectOpened: string | null = null;
@@ -2042,6 +2074,9 @@ export class WorldHost {
           break;
         case "mastery":
           masteryChanged.add(event.profileId);
+          break;
+        case "districts":
+          districtsMaybe = true;
           break;
         case "research":
           researchChanged.add(event.profileId);
@@ -2520,7 +2555,7 @@ export class WorldHost {
       });
     }
     if (jobsChanged) {
-      this.broadcast({ type: "jobs", payload: { list: jobsView(this.game.villagers) } });
+      this.broadcast({ type: "jobs", payload: { list: jobsView(this.game, this.rng) } });
     }
     if (ordersChanged) {
       this.broadcast({ type: "orders", payload: { list: ordersView(this.game.orders) } });
@@ -2567,6 +2602,14 @@ export class WorldHost {
       if (json !== this.sentSkyJson) {
         this.sentSkyJson = json;
         this.broadcast({ type: "sky", payload: view });
+      }
+    }
+    if (districtsMaybe) {
+      const list = this.districtsNow();
+      const text = JSON.stringify(list);
+      if (text !== this.districtsSent) {
+        this.districtsSent = text;
+        this.broadcast({ type: "districts", payload: { list } });
       }
     }
     for (const profileId of masteryChanged) {
@@ -3024,6 +3067,16 @@ export class WorldHost {
         const { seq, on } = message.payload;
         if (!this.metas.get(profileId)?.owner) return this.refuse(sessionId, "not_owner", seq);
         act({ type: "setFilter", profileId, on }, seq);
+        return;
+      }
+      case "jobGive": {
+        const { seq, villager, slot } = message.payload;
+        act({ type: "jobGive", profileId, villager, slot }, seq);
+        return;
+      }
+      case "banner": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "banner", profileId, ...rest }, seq);
         return;
       }
       case "signature": {

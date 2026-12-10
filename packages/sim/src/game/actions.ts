@@ -57,6 +57,7 @@ import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./alma
 import { brewing, cauldronAt, stir } from "./brewing";
 import { askRituals, beginRitual, tellRituals } from "./rituals";
 import { ARMOR_SLOTS, enchant, setGem, tellLectern } from "./gear";
+import { setBanner } from "./districts";
 import { cook, kitchenCook, prepIngredient, setSignature, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -136,7 +137,7 @@ import { claimChain, playScene, talk, tradePrice } from "./friendship";
 import { donate, fillOrder, placeProject } from "./projects";
 import { VILLAGER_STATION, checkTrade, countTrade, startBloom, villagerAt } from "./villagers";
 import { payThanks, useService } from "./services";
-import { assignJob } from "./jobs";
+import { assignJob, giveJobTool } from "./jobs";
 import { loadFromJar } from "./sling";
 
 /** The tag of a grange display box, which belongs to whoever set it down (5.14). */
@@ -1678,6 +1679,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return adoptPet(draft, player, action.slot, action.pet);
     case "signature":
       return setSignature(draft, player, action.recipe, action.name);
+    case "jobGive":
+      return giveJobTool(draft, player, action.villager, action.slot);
+    case "banner":
+      return setBanner(draft, player, zone, action, action.kind);
     case "calling":
       if (!isCell(action)) return "wrong_target";
       return chooseCalling(draft, player, zone, action);

@@ -1,3 +1,4 @@
+import { districtBonus } from "./districts";
 import { derbyCaught } from "./festivals";
 import { fishOfDayBonus } from "./services";
 import { ZONE_LAYERS, type FishDef } from "@azalea/content";
@@ -184,7 +185,10 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
     (stack) => stack !== null && draft.lookups.item(stack.item)?.tags.includes("bait"),
   );
   const [low, high] = rules.biteSec;
-  const sec = (low + draft.rng.next() * (high - low)) * factorOf(draft, player, "fishingBite");
+  // A harbor district at the line's spot bites sooner (v0.8, 5.8).
+  const harbor = 1 - districtBonus(draft, zone, "harbor", cell);
+  const sec =
+    (low + draft.rng.next() * (high - low)) * factorOf(draft, player, "fishingBite") * harbor;
   const fishing: FishingState = {
     state: "waiting",
     at: cell,

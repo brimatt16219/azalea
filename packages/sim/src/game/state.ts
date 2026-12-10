@@ -456,6 +456,11 @@ export interface Villager {
   readonly restsUntilDay: number;
   /** Their job from the job board (6.7), or null. */
   readonly job: Job | null;
+  /**
+   * v0.8 (call 35): job steps worked, which level the job, and the tool given
+   * for level 4 (kept until the job changes kind). Missing: none yet.
+   */
+  readonly work?: { readonly steps: number; readonly tool?: ItemStack };
   /** Tally's thanks kept for each character, in Pels with fractions (5.18). Empty for everyone else. */
   readonly purse: Readonly<Record<string, number>>;
   /** A train they are taking toward their goal (v0.6, 6.9). Never saved. */
@@ -1518,6 +1523,19 @@ export type GameAction =
       readonly pet: string;
     }
   | { readonly type: "petName"; readonly profileId: string; readonly name: string }
+  /** Gives a villager the tool their job's level 4 asks for, from a bag slot (v0.8, call 35). */
+  | {
+      readonly type: "jobGive";
+      readonly profileId: string;
+      readonly villager: string;
+      readonly slot: number;
+    }
+  /** Sets the kind a district banner plants, or none (v0.8, 5.8). */
+  | ({
+      readonly type: "banner";
+      readonly profileId: string;
+      readonly kind: string | null;
+    } & Cell)
   /** Names a recipe mastered at three stars, or clears its name (v0.8, 5.6). */
   | {
       readonly type: "signature";
@@ -2646,6 +2664,8 @@ export type GameEvent =
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
   /** A dish went into a character's food journal for the first time (6.1). */
   | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
+  /** Home's districts may have changed (v0.8, 6.5). */
+  | { readonly type: "districts" }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */
