@@ -4,7 +4,15 @@ import { checkReachability, content, thingAspects } from "./index";
 import { aspectsLinked } from "./aspects";
 import { checkPuzzle, makePuzzle, solvePuzzle } from "./research";
 import { layoutOf, walkDungeon } from "./dungeonMap";
-import type { AspectDef, BlockDef, ItemDef, RoomDef, TileEntityDef } from "./schema";
+import {
+  blockSprites,
+  topVariant,
+  type AspectDef,
+  type BlockDef,
+  type ItemDef,
+  type RoomDef,
+  type TileEntityDef,
+} from "./schema";
 
 /**
  * v0.7 content (docs/28-milestone-v0.7-spec.md). Stage A, the callings
@@ -334,5 +342,33 @@ describe("v0.7 stage F content, Wisteria Reach (5.9, 5.10, D-233)", () => {
     expect(wick?.captive?.villager).toBe("villager.wick");
     const villager = content.villagers.find((one) => one.id === "villager.wick");
     expect(villager?.arrival).toEqual([{ flag: "freed.villager.wick" }]);
+  });
+});
+
+describe("Wisteria Reach's look (10.2, 10.5, D-269)", () => {
+  test("a top that is a ramp swap names its looks after the drawing it swaps", () => {
+    expect(topVariant("block.grass.top", 1)).toBe("block.grass.top");
+    expect(topVariant("block.grass.top", 3)).toBe("block.grass.top.3");
+    expect(topVariant("block.grass.top@moonmoss", 2)).toBe("block.grass.top.2@moonmoss");
+    const moss = content.blocks.find((one) => one.id === "block.reach_moss") as BlockDef;
+    expect(blockSprites(moss).slice(0, 3)).toEqual([
+      "block.grass.top@moonmoss",
+      "block.grass.top.2@moonmoss",
+      "block.grass.top.3@moonmoss",
+    ]);
+  });
+
+  test("the three rings and the floors below each have their look, and the island its sky", () => {
+    const rooms = new Map((content.rooms as readonly RoomDef[]).map((one) => [one.id, one]));
+    expect(rooms.get("room.reach_lantern_grove")?.ground).toBe("block.reach_moss");
+    expect(rooms.get("room.reach_lantern_grove")?.look?.dim).toBeGreaterThan(0);
+    expect(rooms.get("room.reach_shard_fields")?.ground).toBe("block.reach_geode");
+    expect(rooms.get("room.reach_arrival_lawn")?.ground).toBeUndefined();
+    expect(rooms.get("room.reach_arrival_lawn")?.look?.air).toBe("petals");
+    for (const [id, room] of rooms) {
+      if (/^room\.(reach|arc|dis|knot)_/.test(id)) expect(room.look, id).toBeDefined();
+    }
+    const reach = content.islands.find((one) => one.id === "island.wisteria_reach");
+    expect(reach && "sky" in reach ? reach.sky : undefined).toBe("petal");
   });
 });

@@ -1,4 +1,4 @@
-import { edgeSprites, edgesOf, type BlockDef, type Facing } from "@azalea/content";
+import { edgeSprites, edgesOf, topVariant, type BlockDef, type Facing } from "@azalea/content";
 import { CHUNK_SIZE, ZONE_LAYERS, blockAt, type BlockTable, type Grid } from "@azalea/sim";
 import {
   QUARTERS,
@@ -150,7 +150,7 @@ function lookOf(def: BlockDef): Pick<Face, "alpha" | "sway"> {
 function topFrameOf(def: BlockDef, x: number, y: number, z: number) {
   const name = def.faces?.top ?? `${def.sprite}.top`;
   const variant = def.topVariants ? cellHash(x, y, z) % def.topVariants : 0;
-  const sprite = variant === 0 ? name : `${name}.${variant + 1}`;
+  const sprite = topVariant(name, variant + 1);
   const frame = frameAt(sprite, 0);
   return { frame, anim: frame === sprite ? undefined : sprite };
 }

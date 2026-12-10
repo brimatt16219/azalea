@@ -1,6 +1,14 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
-import { HOME_ZONE, balance, content, en, type ItemDef, type StringKey } from "@azalea/content";
+import {
+  HOME_ZONE,
+  balance,
+  content,
+  en,
+  type IslandDef,
+  type ItemDef,
+  type StringKey,
+} from "@azalea/content";
 import {
   CREATURE_ACTIONS,
   FACINGS,
@@ -52,7 +60,7 @@ import {
 import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { seasonOfDay } from "../ui/days";
 import { skyBands } from "./sky";
-import { regionOfZone } from "../ui/chart";
+import { placeOfZone, regionOfZone } from "../ui/chart";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
 import {
@@ -196,7 +204,17 @@ import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers
 import { buildCells } from "./buildCells";
 import { patternGhost } from "./patternGhost";
 import { captiveSpots } from "./captives";
-import { parseStrands, pieceMarks, type PieceMark } from "./reachLooks";
+import {
+  AIR_MOTES,
+  airMote,
+  decorOf,
+  dimmed,
+  parseStrands,
+  pieceMarks,
+  roomLookAt,
+  type Decor,
+  type PieceMark,
+} from "./reachLooks";
 import type { CreatureMoment } from "./creatures";
 import { buriedSpots, digCell } from "./treasure";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
@@ -582,6 +600,11 @@ export class WorldScene extends Phaser.Scene {
   >();
   /** The aspect or reagent over each lock, well and shelf of the Reach (D-268). */
   private reachMarks: { mark: PieceMark; image: Phaser.GameObjects.Image }[] = [];
+  /** The scatter of the room's decor (10.2, D-269), and when it last looked at what stands there. */
+  private decor: { decor: Decor; image: Phaser.GameObjects.Image }[] = [];
+  private decorCheckedAtMs = -1e9;
+  /** The motes of the air of the room we stand in (10.2). */
+  private airMotes: Phaser.GameObjects.Image[] = [];
   /** When the bells a boss hides in last rustled. */
   private rustledAtMs = -1e9;
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
@@ -898,6 +921,13 @@ export class WorldScene extends Phaser.Scene {
       for (const one of this.reachMarks) one.image.destroy();
       this.reachMarks = [];
     });
+    this.syncDecor();
+    this.cleanups.push(() => {
+      for (const one of this.decor) one.image.destroy();
+      this.decor = [];
+      for (const mote of this.airMotes) mote.destroy();
+      this.airMotes = [];
+    });
     const wireLayer = this.add.graphics().setDepth(1e6 - 2);
     this.wireLayer = wireLayer;
     this.cleanups.push(() => {
@@ -1083,6 +1113,8 @@ export class WorldScene extends Phaser.Scene {
     this.drawCaptives(timeMs);
     this.drawReachMarks(timeMs);
     this.rustleBells(timeMs);
+    this.drawDecor(timeMs);
+    this.drawAir(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
     this.critters?.draw(this.time.now, timeMs);
     this.carts?.draw(this.trackNow(), this.time.now);
@@ -1318,6 +1350,7 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "dungeon":
         if (this.reachMarks.length === 0) this.syncReachMarks();
+        if (this.decor.length === 0) this.syncDecor();
         this.creatures?.showCalm(
           calmSpots(this.link.mirror.dungeon).map((spot) => this.pointInView(spot)),
         );
@@ -2632,6 +2665,89 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** An atlas frame of a sprite: itself, or its first frame when it has several. */
+  private frameOf(sprite: string): string | null {
+    const textures = this.textures.get(ATLAS);
+    if (textures.has(sprite)) return sprite;
+    return textures.has(`${sprite}#0`) ? `${sprite}#0` : null;
+  }
+
+  /** The decor of the dungeon's rooms (10.2, D-269), placed by the map's hash. */
+  private syncDecor(): void {
+    for (const one of this.decor) one.image.destroy();
+    this.decor = [];
+    for (const decor of decorOf(this.rawLink.mirror.dungeon?.dungeon ?? null)) {
+      const frame = this.frameOf(decor.sprite);
+      if (!frame) continue;
+      const image = this.add.image(0, 0, ATLAS, frame).setOrigin(0.5, 1).setVisible(false);
+      this.decor.push({ decor, image });
+    }
+    this.decorCheckedAtMs = -1e9;
+  }
+
+  /**
+   * Each decor sits on its ground, a few pixels off the middle of its cell,
+   * and hides while anything stands in its cell or its ground is gone. Looked
+   * at twice a second: chunks arrive and blocks change, but decor never moves.
+   */
+  private drawDecor(timeMs: number): void {
+    if (this.decor.length === 0 || timeMs - this.decorCheckedAtMs < 500) return;
+    this.decorCheckedAtMs = timeMs;
+    const { grid, tileEntities } = this.rawLink.mirror;
+    for (const { decor, image } of this.decor) {
+      const open =
+        blockAt(grid, decor.x, decor.y, PIECE_Z - 1) !== 0 &&
+        blockAt(grid, decor.x, decor.y, PIECE_Z) === 0 &&
+        !tileEntities.has(cellKey(decor.x, decor.y, PIECE_Z));
+      if (!open) {
+        image.setVisible(false);
+        continue;
+      }
+      const [x, y] = this.cellInView([decor.x, decor.y]);
+      const at = this.groundPoint(x + 0.5, y + 0.5);
+      image
+        .setVisible(true)
+        .setPosition(Math.round(at.px + decor.dx), Math.round(at.py + decor.dy))
+        .setDepth(at.depth - 0.01);
+    }
+  }
+
+  /** The look of the room we stand in, in a dungeon or on an island (D-269). */
+  private roomLookHere() {
+    if (!this.prediction) return undefined;
+    const body = this.rawPrediction() ?? this.prediction.body;
+    return roomLookAt(this.rawLink.mirror.dungeon?.dungeon ?? null, body.x, body.y);
+  }
+
+  /**
+   * The air of the room we stand in (10.2): a few motes over the view, each
+   * worked out from the time alone, none with less motion asked for.
+   */
+  private drawAir(timeMs: number): void {
+    const air = swayAllowed() ? this.roomLookHere()?.air : undefined;
+    const count = air ? (lightingLevel() === "full" ? AIR_MOTES.full : AIR_MOTES.low) : 0;
+    const rect = this.viewRect();
+    for (let i = 0; i < Math.max(count, this.airMotes.length); i++) {
+      if (i >= count || !air) {
+        this.airMotes[i]?.setVisible(false);
+        continue;
+      }
+      const mote = airMote(air, i, timeMs, rect);
+      const frame = this.frameOf(mote.sprite);
+      if (!frame) continue;
+      let image = this.airMotes[i];
+      if (!image) {
+        image = this.add.image(0, 0, ATLAS, frame).setDepth(1e6 - 3);
+        this.airMotes[i] = image;
+      }
+      image
+        .setFrame(frame)
+        .setVisible(true)
+        .setPosition(Math.round(mote.px), Math.round(mote.py))
+        .setAlpha(mote.alpha);
+    }
+  }
+
   /**
    * While a boss hides in its bells (the Bookwyrm, 5.9), the bells near it
    * rustle a page now and then, so a player sees where to ring (D-268).
@@ -3290,7 +3406,8 @@ export class WorldScene extends Phaser.Scene {
   private drawLight(timeMs: number): void {
     const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
     const raining = lookups.weather(sky.weather)?.wetsFarmland === true;
-    const ambient = ambientAt(sky.minute, raining);
+    // A room may be darker by day: the fairy wood and the Reach's floors (10.5, D-269).
+    const ambient = dimmed(ambientAt(sky.minute, raining), this.roomLookHere()?.dim ?? 0);
     const dark = darkness(ambient);
     this.shadowLook = shadowAt(sky.minute);
     for (const view of this.entities.values()) view.shadow?.setAlpha(this.shadowLook.alpha);
@@ -3376,12 +3493,14 @@ export class WorldScene extends Phaser.Scene {
         this.halos[i] = halo;
       }
       const flicker = 1 + 0.06 * Math.sin(timeMs / 140 + spot.px * 1.1 + spot.py * 0.9);
+      // Magic light blooms a step more, a soft halo round a crystal or a pool (10.5, D-269).
+      const magic = spot.breathe === true;
       halo
         .setVisible(true)
         .setPosition(spot.px, spot.py)
         .setTint(hexOf(LIGHT_COLORS[spot.color]))
-        .setAlpha(Math.min(0.55, dark * 1.1) * flicker)
-        .setScale(((1.5 + spot.value * 0.25) * TILE) / GLOW_SIZE);
+        .setAlpha(Math.min(magic ? 0.7 : 0.55, dark * (magic ? 1.4 : 1.1)) * flicker)
+        .setScale((((magic ? 2 : 1.5) + spot.value * 0.25) * TILE) / GLOW_SIZE);
     });
     for (let i = spots.length; i < this.halos.length; i++) this.halos[i]?.setVisible(false);
   }
@@ -3931,7 +4050,13 @@ export class WorldScene extends Phaser.Scene {
   private drawSky(): void {
     const { mirror } = this.link;
     const region = regionOfZone(mirror.zoneId, mirror.skyChart);
-    const ramp = content.regions.find((one) => one.id === region)?.sky ?? "sky";
+    // An island may have a sky of its own over its region's (Wisteria Reach, D-269).
+    const place = placeOfZone(mirror.zoneId);
+    const island =
+      place?.kind === "island"
+        ? (content.islands as readonly IslandDef[]).find((one) => one.id === place.id)
+        : undefined;
+    const ramp = island?.sky ?? content.regions.find((one) => one.id === region)?.sky ?? "sky";
     const bands = skyBands(mirror.blooms, ramp);
     if (bands.length === 0) {
       this.skyLayer?.setVisible(false);

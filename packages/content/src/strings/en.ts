@@ -7825,6 +7825,8 @@ export const en = {
   "block.reach_hedge.name": "Wisteria hedge",
   "block.reach_rock.name": "Spire rock",
   "block.reach_turf.name": "Reach turf",
+  "block.reach_moss.name": "Moonmoss",
+  "block.reach_geode.name": "Geode floor",
   "block.tenders_ink_ore.name": "Ink stone",
   "block.wisteria_log.name": "Wisteria log",
   "chain.wick.1.name": "Wick: a note to wake to",

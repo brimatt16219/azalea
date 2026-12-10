@@ -627,7 +627,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     const path = `blocks[${block.id}]`;
     checkString(`${path}.name`, block.name);
     for (const sprite of blockSprites(block)) {
-      checkSprite(`${path}.${/\.top\.\d+$/.test(sprite) ? "topVariants" : "sprite"}`, sprite);
+      checkSprite(`${path}.${/\.top\.\d+(@|$)/.test(sprite) ? "topVariants" : "sprite"}`, sprite);
     }
     // Stairs are the exception: the client cuts their one front by facing (issue #244).
     if (block.rotates && block.faces?.front && block.shape !== "stairs") {
@@ -1454,6 +1454,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       if (chest.loot) checkLoot(`${path}.chests`, chest.loot);
     }
     for (const one of room.puzzle?.gives ?? []) checkItem(`${path}.puzzle.gives`, one.item);
+    // Its own ground and its look (D-269).
+    if (room.ground !== undefined) checkBlock(`${path}.ground`, room.ground);
+    room.look?.decor?.sprites.forEach((sprite, i) =>
+      checkSprite(`${path}.look.decor.sprites[${i}]`, sprite),
+    );
     // A trapped villager is freed by the room's puzzle and comes on its flag (D-152).
     if (room.captive) {
       const who = villagers.find((one) => one.id === room.captive?.villager);

@@ -30,3 +30,12 @@ describe("the sky behind the islands (call 35)", () => {
     expect(skyBands(2, "metal")).toEqual(skyBands(2));
   });
 });
+
+describe("Wisteria Reach's own sky (v0.7, 10.2, D-269)", () => {
+  test("a petal sky lays a violet base and fades to pale pink at the horizon", () => {
+    expect(skyBands(1, "petal")).toEqual([
+      { from: 0, to: 1, color: "petal_3" },
+      { from: 0.66, to: 1, color: "petal_4" },
+    ]);
+  });
+});

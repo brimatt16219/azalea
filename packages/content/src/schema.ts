@@ -563,6 +563,14 @@ export const BlockDefSchema = z.strictObject({
 });
 export type BlockDef = z.infer<typeof BlockDefSchema>;
 
+/** The sprite of a top's look `look` (1 is the top itself). */
+export function topVariant(top: string, look: number): string {
+  if (look <= 1) return top;
+  // A top that is a ramp swap takes the look of the drawing it swaps: `a.top.2@b` (D-269).
+  const at = top.indexOf("@");
+  return at < 0 ? `${top}.${look}` : `${top.slice(0, at)}.${look}${top.slice(at)}`;
+}
+
 /**
  * Every sprite a block is drawn with, by shape:
  * - a ladder is a flat thing on a side of its cell: `<sprite>.n`, `.e`, `.s`, `.w`
@@ -578,7 +586,7 @@ export function blockSprites(block: BlockDef): string[] {
   }
   const top = block.faces?.top ?? `${block.sprite}.top`;
   const sprites = [top];
-  for (let look = 2; look <= (block.topVariants ?? 1); look++) sprites.push(`${top}.${look}`);
+  for (let look = 2; look <= (block.topVariants ?? 1); look++) sprites.push(topVariant(top, look));
   if (block.rotates && !block.faces?.front) {
     sprites.push(...FACINGS.map((facing) => `${block.sprite}.front.${facing}`));
   } else {
@@ -2995,6 +3003,10 @@ export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
 export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents", "moss"];
 
+/** The air that drifts in a room (v0.7, 10.2): engine particles, drawing only. */
+export const ROOM_AIRS = ["petals", "fireflies", "glints", "pages", "threads"] as const;
+export type RoomAir = (typeof ROOM_AIRS)[number];
+
 const roomCell = z.tuple([z.number().int().min(0), z.number().int().min(0)]);
 const given = z.strictObject({ item: ItemIdSchema, count: z.number().int().min(1) });
 
@@ -3101,6 +3113,30 @@ export const RoomDefSchema = z.strictObject({
    * what lights it from inside (a brazier lit, a glowmoth, a lantern held).
    */
   dark: z.literal(true).optional(),
+  /**
+   * The room's own ground, in place of its floor's, under every `.` and wall
+   * (Wisteria Reach's rings, v0.7, 10.2). A shifting piece's ground comes back as it.
+   */
+  ground: BlockIdSchema.optional(),
+  /**
+   * How the room looks, drawing only (v0.7, 10.2 and 10.5, D-269): how much
+   * darker the light is by day (0 to 0.7), the air that drifts in it, and
+   * small sprites scattered over its open ground by a hash of the cell, never
+   * where a piece stands or a player needs to see (they never block anything).
+   */
+  look: z
+    .strictObject({
+      dim: z.number().min(0).max(0.7).optional(),
+      air: z.enum(ROOM_AIRS).optional(),
+      decor: z
+        .strictObject({
+          sprites: z.array(SpriteRefSchema).min(1).max(6),
+          /** The share of open ground cells that show one. */
+          density: z.number().positive().max(0.3),
+        })
+        .optional(),
+    })
+    .optional(),
   /** A hidden room an island counts as a secret when someone first walks in (v0.5, 5.6). */
   secret: z.literal(true).optional(),
   /** A creature camp an island counts once its creatures are soothed (5.6). */
@@ -3646,6 +3682,8 @@ export const IslandDefSchema = z.strictObject({
   dungeon: DungeonIdSchema,
   /** A villager who must live on the island before a boat can find it (the Silent Foundry, D-224). */
   opens: VillagerIdSchema.optional(),
+  /** The ramp of its own sky, over its region's (Wisteria Reach's dusk, v0.7, 10.2). Drawing only. */
+  sky: z.enum(SKY_RAMPS).optional(),
   /** The columns anyone may build on, corner to corner inclusive (call 27). */
   outpost: z.strictObject({ from: z.tuple([cell, cell]), to: z.tuple([cell, cell]) }),
   /**
