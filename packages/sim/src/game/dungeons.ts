@@ -28,7 +28,7 @@ import { foundGear } from "./gear";
 import { spawnCreature } from "./combat";
 import { bounce } from "./traversal";
 import { ruleEvents } from "./tick";
-import { ticks, type Draft, type ZoneDraft } from "./draft";
+import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { addXp } from "./skills";
 import { islandBossSoothed, wakeWaystone } from "./sky";
 import { addStacks, takeFromSlot } from "./inventory";
@@ -200,8 +200,9 @@ export function buildDungeonZone(
           : "puzzle";
         state = { ...state, door: { open: lock === null }, fixture: { look: null, lock } };
       }
-      // A bramble wall stands shut until a weapon cuts it (row 7c).
-      if (role === "bramble") state = { ...state, door: { open: false } };
+      // A bramble wall stands shut until a weapon cuts it (row 7c), a honey door until honey
+      // softens it (v0.8, 5.15).
+      if (role === "bramble" || role === "honey_door") state = { ...state, door: { open: false } };
       const link = role === "link" ? linkOf(piece.room, piece.x, piece.y) : undefined;
       if (link) {
         const other = (linkEnds.get(link.pair) ?? []).find((end) => end !== piece);
@@ -329,6 +330,7 @@ export function dungeonTick(draft: Draft): void {
       powerSockets(draft, zone, room);
       logicDoors(draft, zone, room);
       restorePylons(draft, zone, room);
+      sproutCrosses(draft, zone, room);
       pressPlates(draft, zone, room);
       checkPuzzle(draft, zone, room);
       growBrambles(draft, zone, room);
@@ -605,6 +607,160 @@ export function brewedInRoom(draft: Draft, zone: ZoneDraft, cell: Cell, recipe: 
   checkPuzzle(draft, zone, room);
 }
 
+// The Overgrown Ark (v0.8, 5.15, D-312)
+
+/** The species a cross is made from: the two parents its def names. */
+function crossParents(draft: Draft, species: string): string[] {
+  const def = draft.lookups.species(species);
+  const cross = def && "crosses" in def ? def.crosses?.[0] : undefined;
+  return cross ? [cross.a, cross.b] : [];
+}
+
+/** The species a seed item plants, if it is a seed. */
+function seedSpecies(draft: Draft, item: string): string | undefined {
+  const def = draft.lookups.item(item);
+  const te = def?.places ? draft.lookups.tileEntityDef(def.places) : undefined;
+  return te ? componentOf(te, "growable")?.species : undefined;
+}
+
+/**
+ * A puff of pollen from the Bellows on a seed lock (5.15, test 361): its own
+ * species opens it, and a crossed species opens once both its parents' pollen
+ * has reached it, in either order. A lock keeps the pollen it was given until
+ * it opens, so nobody has to hurry between blooms. True when the puff did anything.
+ */
+export function pollinateLock(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  species: string,
+): boolean {
+  const fixture = entity.state.fixture;
+  const room = roomOfCell(draft, zone, entity.x, entity.y);
+  const want = room ? columnAt(room, entity)?.species : undefined;
+  if (!fixture || !room || !want || fixture.look === "open") return false;
+  const parents = crossParents(draft, want);
+  if (species !== want && !parents.includes(species)) return false;
+  const given = fixture.parts ?? [];
+  const parts = given.some((one) => one.aspect === species)
+    ? given
+    : [...given, { aspect: species, atTick: draft.tick }];
+  const opens =
+    species === want ||
+    (parents.length === 2 && parents.every((one) => parts.some((part) => part.aspect === one)));
+  const { parts: was, ...rest } = fixture;
+  void was;
+  const next = opens ? { ...rest, look: "open" } : { ...rest, parts };
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: next } });
+  if (opens) checkPuzzle(draft, zone, room);
+  return true;
+}
+
+/** Smoke from the Bellows quiets a comb ward for `ark.wardSec` (5.15, test 362). */
+export function smokeWard(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  const fixture = entity.state.fixture;
+  if (!fixture || fixture.look === "off") return false;
+  if (fixtureRole(draft.lookups, entity.def) !== "comb_ward") return false;
+  const until = draft.tick + ticks(draft.balance.ark.wardSec);
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, look: "off", until } },
+  });
+  return true;
+}
+
+/** The Bellows in hand takes a load: a species' pollen or smoke (5.15). */
+function loadBellows(draft: Draft, player: Player, load: string): GameReject | undefined {
+  const held = player.inventory[player.selected];
+  const use = held ? draft.lookups.item(held.item)?.use : undefined;
+  if (!held || use?.kind !== "sling" || !use.bellows) return "wrong_target";
+  const inventory = [...player.inventory];
+  inventory[player.selected] = { ...held, inst: { loaded: load } };
+  draft.setPlayer({ ...player, inventory });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
+/** A honey door softens to honey in hand and stays open (5.15). The honey is kept. */
+function softenHoneyDoor(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  if (!fixture || entity.state.door?.open) return "not_allowed";
+  if (player.inventory[player.selected]?.item !== "item.honey") return "wrong_target";
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, door: { open: true }, fixture: { ...fixture, look: "open" } },
+  });
+  checkPuzzle(draft, zone, room);
+  return undefined;
+}
+
+/** A honey tap gives one honey to each character (5.15), so a honey door can always be opened. */
+function drawHoney(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  if (!fixture) return "not_allowed";
+  const opened = fixture.opened ?? [];
+  if (opened.includes(player.profileId)) return "already_claimed";
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, opened: [...opened, player.profileId] } },
+  });
+  hand(draft, zone, player, [{ item: "item.honey", count: 1 }]);
+  return undefined;
+}
+
+/**
+ * Old crop sticks in a cross room (5.15): a seed of each of the room's
+ * cross's two parents is set in them, by hand, and nothing is used up. With
+ * both set the cross grows, and sprouts `ark.crossSec` later.
+ */
+function sowCross(
+  draft: Draft,
+  zone: ZoneDraft,
+  player: Player,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  const want = room.def.puzzle?.kind === "cross" ? room.def.puzzle.species : undefined;
+  if (!fixture || !want || fixture.look !== null) return "not_allowed";
+  const parents = crossParents(draft, want);
+  const held = player.inventory[player.selected];
+  const species = held ? seedSpecies(draft, held.item) : undefined;
+  if (!species || !parents.includes(species)) return "wrong_target";
+  const sown = fixture.parts ?? [];
+  if (sown.some((one) => one.aspect === species)) return "already_claimed";
+  const parts = [...sown, { aspect: species, atTick: draft.tick }];
+  const both = parents.every((one) => parts.some((part) => part.aspect === one));
+  const next = both
+    ? { ...fixture, parts, look: "growing", until: draft.tick + ticks(draft.balance.ark.crossSec) }
+    : { ...fixture, parts };
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: next } });
+  return undefined;
+}
+
+/** A growing cross sprouts when its time is up, and its room is looked at. */
+function sproutCrosses(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  for (const sticks of piecesOfRole(draft, zone, room, "cross")) {
+    const fixture = sticks.state.fixture;
+    if (fixture?.look !== "growing" || (fixture.until ?? 0) > draft.tick) continue;
+    zone.putEntity({
+      ...sticks,
+      state: { ...sticks.state, fixture: { ...fixture, look: "sprouted" } },
+    });
+  }
+}
+
 // The Silent Foundry (v0.6, 6.11, D-224)
 
 /** Whether a power socket has power: Spark reaches it, or a glove hit is still warm. */
@@ -640,9 +796,16 @@ function logicDoors(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
   }
 }
 
-/** A pylon the Charge Glove cut comes back on when its time is up. */
+/**
+ * A pylon the Charge Glove cut comes back on when its time is up, and a comb
+ * ward the Bellows' smoke quieted wakes again (v0.8, 5.15).
+ */
 function restorePylons(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
-  for (const pylon of piecesOfRole(draft, zone, room, "pylon")) {
+  const pieces = [
+    ...piecesOfRole(draft, zone, room, "pylon"),
+    ...piecesOfRole(draft, zone, room, "comb_ward"),
+  ];
+  for (const pylon of pieces) {
     const fixture = pylon.state.fixture;
     if (fixture?.look !== "off" || (fixture.until ?? 0) > draft.tick) continue;
     const { until, ...rest } = fixture;
@@ -976,6 +1139,9 @@ const PIECE_ROLES: readonly string[] = [
   "logic_door",
   "aspect_lock",
   "brew",
+  "cross_lock",
+  "honey_door",
+  "cross",
 ];
 
 /** What each piece shows when it is done. */
@@ -995,6 +1161,9 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   logic_door: "open",
   aspect_lock: "open",
   brew: "brewed",
+  cross_lock: "open",
+  honey_door: "open",
+  cross: "sprouted",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -1141,7 +1310,10 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
       (one.role !== "gust_door" || kind === "gust") &&
       (one.role !== "socket_power" || kind === "power") &&
       (one.role !== "logic_door" || kind === "logic") &&
-      (one.role !== "brew" || kind === "brew"),
+      (one.role !== "brew" || kind === "brew") &&
+      (one.role !== "cross_lock" || kind === "pollen") &&
+      (one.role !== "honey_door" || kind === "honey") &&
+      (one.role !== "cross" || kind === "cross"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1508,6 +1680,18 @@ export function useFixture(
       return openAspectLock(draft, zone, player, room, entity);
     case "jar_source":
       return drawFromWell(draft, zone, player, room, entity);
+    case "pollen_source": {
+      const species = columnAt(room, cell)?.species;
+      return species ? loadBellows(draft, player, species) : "not_allowed";
+    }
+    case "smoker":
+      return loadBellows(draft, player, "smoke");
+    case "honey_door":
+      return softenHoneyDoor(draft, zone, player, room, entity);
+    case "honey_tap":
+      return drawHoney(draft, zone, player, entity);
+    case "cross":
+      return sowCross(draft, zone, player, room, entity);
     case "reagent": {
       // A reagent shelf gives one of its reagent each time, endlessly (5.10).
       const gives = columnAt(room, cell)?.gives;

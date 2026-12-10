@@ -10,7 +10,7 @@ import type { BlockDef, ComponentDef, ItemDef, RecipeDef, TileEntityDef } from "
 
 const AFTER_BLOOM = { flag: "bloom.1" } as const;
 
-type FurnitureSet = "rustic" | "garden" | "cafe" | "cloud";
+type FurnitureSet = "rustic" | "garden" | "cafe" | "cloud" | "ark";
 type Input = readonly [string, number];
 
 interface Piece {
@@ -28,6 +28,8 @@ interface Piece {
   /** What it is made of. Pickaxe work when it is stone or metal. */
   readonly stone?: boolean;
   readonly recipe: readonly Input[];
+  /** Its look when it is a ramp swap of another piece (the Ark's set, v0.8, 5.13). */
+  readonly sprite?: string;
 }
 
 const PLANK = "item.heartwood_planks";
@@ -370,6 +372,70 @@ const PIECES = [
       ["item.clover", 2],
     ],
   },
+  // The Ark (v0.8, 5.13, 5.15): arkwood and green glass, the Tender's ship furniture.
+  {
+    id: "ark_bench",
+    set: "ark",
+    comfort: 2,
+    seat: true,
+    sprite: "te.rustic_bench.idle@ark",
+    recipe: [["item.arkwood_planks", 5]],
+  },
+  {
+    id: "ark_table",
+    set: "ark",
+    comfort: 2,
+    sprite: "te.rustic_table.idle@ark",
+    recipe: [
+      ["item.arkwood_planks", 6],
+      ["item.green_glass", 1],
+    ],
+  },
+  {
+    id: "ark_bed",
+    set: "ark",
+    comfort: 2,
+    more: [{ kind: "bed" }],
+    sprite: "te.bed.idle@ark",
+    recipe: [
+      ["item.arkwood_planks", 6],
+      ["item.linen", 3],
+    ],
+  },
+  {
+    id: "ark_shelf",
+    set: "ark",
+    comfort: 2,
+    slots: 9,
+    sprite: "te.rustic_shelf.idle@ark",
+    recipe: [
+      ["item.arkwood_planks", 6],
+      ["item.green_glass", 2],
+    ],
+  },
+  {
+    id: "ark_lamp",
+    set: "ark",
+    comfort: 2,
+    light: 5,
+    sprite: "te.rustic_lamp.idle@greenglass",
+    recipe: [
+      ["item.green_glass", 2],
+      ["item.arkwood_planks", 1],
+      ["item.torch", 1],
+    ],
+  },
+  {
+    id: "ark_rug",
+    set: "ark",
+    comfort: 2,
+    flat: true,
+    sprite: "te.rag_rug.idle@ark",
+    recipe: [
+      ["item.linen", 2],
+      ["item.arkwood_planks", 1],
+    ],
+  },
   // Everything else a home and a yard want (5.10, plus). No set, no comfort for fences.
   { id: "wood_fence", comfort: 0, recipe: [[PLANK, 2]] },
   { id: "picket_fence", comfort: 0, recipe: [[PLANK, 2]] },
@@ -452,7 +518,7 @@ function pieceEntity<const Id extends string>(
       ...(piece.slots ? { requiresEmpty: true } : {}),
     },
     components: componentsOf(piece),
-    sprite: `te.${piece.id}.idle`,
+    sprite: piece.sprite ?? `te.${piece.id}.idle`,
     tags: ["furniture", ...(piece.set ? [`set.${piece.set}`] : [])],
   });
 }
@@ -505,7 +571,10 @@ function item<const Id extends string>(id: Id, sprite: string, more: Partial<Ite
 
 export const homeItems = [
   ...PIECES.map((piece) =>
-    item(piece.id, `te.${piece.id}.idle`, { tags: ["furniture"], places: `te.${piece.id}` }),
+    item(piece.id, (piece as Piece).sprite ?? `te.${piece.id}.idle`, {
+      tags: ["furniture"],
+      places: `te.${piece.id}`,
+    }),
   ),
   ...PATHS.map((path) => item(path, `item.${path}`, { places: `block.${path}` })),
   ...DYES.map(([, look]) => item(`dye_${look}`, `item.dye@${look}`, { tags: ["dye"], dye: look })),

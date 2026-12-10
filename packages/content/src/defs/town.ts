@@ -636,6 +636,9 @@ export const services = [
   service("wick", "lift_enchant", 4, 80, 1),
   service("archivist", "appraise_set", 3, 0, 5),
   service("archivist", "restore_relic", 6, 60, 2),
+  // Hollis reads a stack of seeds for free and keeps a crop's line with a charm (v0.8, 5.14).
+  service("hollis", "read_stack", 0, 0, 5),
+  service("hollis", "keep_seed", 3, 40, 2),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

@@ -600,6 +600,8 @@ export class WorldScene extends Phaser.Scene {
       y: number;
       /** The glass bell jar drawn over them (Wick), until a drawing stands in (D-268). */
       jar: Phaser.GameObjects.Graphics | null;
+      /** Whether that cover is a sealed seed pod (Hollis, v0.8) rather than a jar. */
+      pod: boolean;
     }
   >();
   /** The aspect or reagent over each lock, well and shelf of the Reach (D-268). */
@@ -2633,7 +2635,8 @@ export class WorldScene extends Phaser.Scene {
         look: villagerLook(spot.villager),
         x: spot.x,
         y: spot.y,
-        jar: spot.jar ? this.add.graphics() : null,
+        jar: spot.jar || spot.pod ? this.add.graphics() : null,
+        pod: spot.pod,
       });
     }
     for (const [id, captive] of this.captives) {
@@ -2645,11 +2648,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private drawCaptives(timeMs: number): void {
-    for (const { view, look, x, y, jar } of this.captives.values()) {
+    for (const { view, look, x, y, jar, pod } of this.captives.values()) {
       // Feet on a dungeon floor (D-109).
       const h = 18;
       const { px, py } = this.snap(worldToPixel(x, y, h));
-      if (jar) this.drawBellJar(jar, px, py, entityDepth(y, h) + 0.01, timeMs);
+      if (jar && pod) this.drawSeedPod(jar, px, py, entityDepth(y, h) + 0.01, timeMs);
+      else if (jar) this.drawBellJar(jar, px, py, entityDepth(y, h) + 0.01, timeMs);
       view.tuck(frameAt("ui.mark.zzz", timeMs));
       view.draw(
         characterPose(look, 0, codeOf(PLAYER_ACTIONS, "idle"), timeMs),
@@ -2691,6 +2695,32 @@ export class WorldScene extends Phaser.Scene {
     if (slide >= 0 && slide < py - top - 8) {
       jar.fillStyle(numColor("glow_3"), 0.8).fillRect(px - half + 3, top + 5 + slide, 1, 3);
     }
+  }
+
+  /**
+   * A sealed seed pod round a dozing captive (Hollis, v0.8, 5.15): a husk in
+   * the leaf ramp, open enough to see who sleeps inside, that swells a pixel
+   * as it breathes. With less motion asked for, it holds still.
+   */
+  private drawSeedPod(
+    pod: Phaser.GameObjects.Graphics,
+    px: number,
+    py: number,
+    depth: number,
+    timeMs: number,
+  ): void {
+    const breathe = swayAllowed() ? Math.round((Math.sin(timeMs / 900) + 1) / 2) : 0;
+    const half = 10 + breathe;
+    const top = py - 32 - breathe;
+    pod.clear().setDepth(depth);
+    pod.fillStyle(numColor("leaf_2"), 0.22).fillRect(px - half, top + 6, 2 * half, py - top - 6);
+    pod.lineStyle(2, numColor("leaf_1"), 0.9);
+    pod.lineBetween(px - half, top + 8, px - half, py - 2);
+    pod.lineBetween(px + half, top + 8, px + half, py - 2);
+    pod.lineBetween(px - half + 2, top + 5, px - 2, top);
+    pod.lineBetween(px + half - 2, top + 5, px + 2, top);
+    pod.fillStyle(numColor("leaf_3"), 1).fillRect(px - 1, top - 3, 2, 3);
+    pod.fillStyle(numColor("soil_2"), 1).fillRect(px - half - 1, py - 2, 2 * half + 2, 3);
   }
 
   /** The marks over the Reach's locks, wells and shelves, made once a zone (D-268). */
@@ -2887,16 +2917,21 @@ export class WorldScene extends Phaser.Scene {
     const charge = use?.kind === "sling" && use.charge === true;
     // A phial flies as its aspect's own phial (v0.7, 5.10).
     const phial = shot.tool === "phial" && shot.aspect ? aspectSprite(shot.aspect) : undefined;
+    // The Bellows (v0.8, 5.15) puffs pollen, or smoke, at what it opens.
     const sprite =
       shot.tool === "lantern"
         ? GLINT
-        : phial && this.textures.get(ATLAS).has(firstFrame(phial))
-          ? phial
-          : own && this.textures.get(ATLAS).has(firstFrame(own))
-            ? own
-            : charge
-              ? BOLT
-              : SEED_SPRITE;
+        : shot.tool === "bellows" && shot.load
+          ? shot.load === "smoke"
+            ? STEAM
+            : POLLEN
+          : phial && this.textures.get(ATLAS).has(firstFrame(phial))
+            ? phial
+            : own && this.textures.get(ATLAS).has(firstFrame(own))
+              ? own
+              : charge
+                ? BOLT
+                : SEED_SPRITE;
     const sparked =
       shot.hit === "powered" ||
       shot.hit === "pylon" ||
@@ -2906,7 +2941,9 @@ export class WorldScene extends Phaser.Scene {
       shot.hit === "lock" ||
       shot.hit === "strand" ||
       shot.hit === "cracked" ||
-      shot.hit === "lamp";
+      shot.hit === "lamp" ||
+      shot.hit === "pollen" ||
+      shot.hit === "smoke";
     if (shot.hit === "lamp" && shot.profileId === this.self?.latest.profileId) {
       this.emit("world:toast", { key: "ui.phial.lamp", vars: {} });
     }

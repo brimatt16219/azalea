@@ -7,6 +7,7 @@ import { ruinsWeapons } from "./ancientRuins";
 import { emberWeapons } from "./emberCrag";
 import { silentStatuses, silentWeapons } from "./silentFoundry";
 import { reachWeapons } from "./wisteriaReach";
+import { arkWeapons } from "./overgrownArk";
 import { frostWeapons } from "./frostSpire";
 import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
@@ -314,6 +315,12 @@ const signatureWeapons = [
     villager: "villager.archivist",
     attacks: [{ pattern: "orbit", power: 0.7, count: 3, sec: 6, cooldownSec: 8 }],
   }),
+  // Hollis, the Tender's seed-keeper (v0.8, 5.14): a sling of hard seeds, one at a time.
+  weapon("seedkeepers_sling", {
+    class: "bow",
+    villager: "villager.hollis",
+    attacks: [{ pattern: "shot", power: 1 }],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",
@@ -537,6 +544,7 @@ export const weapons = [
   ...silentWeapons,
   ...sparkWeapons,
   ...reachWeapons,
+  ...arkWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

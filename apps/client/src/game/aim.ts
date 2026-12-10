@@ -1041,6 +1041,27 @@ function useTarget(
           case "reagent":
             // A shelf gives one of its reagent, every time (5.10).
             return interact("activate", { key: "ui.prompt.reagent" });
+          case "pollen_source":
+          case "smoker":
+            // The Ark (v0.8, 5.15): a pollen bloom or a smoker loads the Bellows in hand.
+            return item?.use?.kind === "sling" && item.use.bellows
+              ? interact("activate", {
+                  key: piece.role === "smoker" ? "ui.prompt.loadSmoke" : "ui.prompt.loadPollen",
+                })
+              : null;
+          case "honey_door":
+            // Honey in hand softens a honey door, and is kept.
+            return !state.door?.open && held?.item === "item.honey"
+              ? interact("activate", { key: "ui.prompt.softenHoney" })
+              : null;
+          case "honey_tap":
+            // A tap gives an empty hand one honey, once a character.
+            return held ? null : interact("activate", { key: "ui.prompt.drawHoney" });
+          case "cross":
+            // A seed in hand is set in the old crop sticks; the host says which seeds fit.
+            return look === null && held && lookups.item(held.item)?.tags.includes("seed")
+              ? interact("activate", { key: "ui.prompt.sowCross" })
+              : null;
           default:
             // Bells, sockets, vents and pods answer the Sling, brambles a weapon.
             return null;

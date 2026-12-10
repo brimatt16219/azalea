@@ -79,6 +79,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   clover: "hive_staff",
   brie: "rolling_pin",
   archivist: "lantern_of_pages",
+  hollis: "seedkeepers_sling",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -766,6 +767,32 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [tag("flower")], count: [6, 12] },
       { kind: "bring", refs: [item("heartwood_planks")], count: [8, 16] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // A rescued villager (v0.8, 5.14, D-152): Hollis, the Tender's seed-keeper,
+  // slept in a sealed seed pod in the Ark's Hive Halls until its cross sprouted.
+  villager("hollis", {
+    jobs: ["field"],
+    look: { hair: "braid", outfit: "hollis" },
+    arrival: [{ flag: "freed.villager.hollis" }],
+    buys: { refs: [tag("crop"), item("honey")], perDay: 30 },
+    birthday: ["autumn", 4],
+    loved: [item("royal_jelly"), item("honey_carrot"), item("tea_leaf")],
+    liked: [tag("seed"), tag("flower"), item("honey")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.pumpkin_pie"],
+    friends: ["villager.sorrel", "villager.clover"],
+    schedule: [
+      { from: 6, to: 10, at: "work" },
+      { from: 10, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 20, at: "work" },
+      { from: 20, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("seed")], count: [6, 12] },
+      { kind: "bring", refs: [item("honey")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

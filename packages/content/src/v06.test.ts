@@ -90,6 +90,8 @@ describe("v0.6 stage A content, Spark (docs/27-milestone-v0.6-spec.md, 5.2, D-20
           "aspectry",
           "wisteria",
           "bud",
+          // The Overgrown Ark (v0.8, 5.17).
+          "ark",
         ],
         quest.id,
       ).toContain(quest.chapter);

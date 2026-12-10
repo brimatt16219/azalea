@@ -1420,10 +1420,37 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
           `aspect "${column.aspect}" is not defined`,
         );
       }
+      // A cross lock or a pollen bloom names its species (v0.8, 5.15).
+      const crossing = role === "cross_lock" || role === "pollen_source";
+      if (crossing !== (column.species !== undefined)) {
+        report(
+          "schema",
+          `${path}.legend[${char}]`,
+          "a cross lock or pollen bloom, and only one, names a species",
+        );
+      }
+      if (column.species !== undefined && !speciesIds.has(column.species)) {
+        report(
+          "dangling_ref",
+          `${path}.legend[${char}]`,
+          `species "${column.species}" is not defined`,
+        );
+      }
       if ((role === "reagent") !== (column.gives !== undefined)) {
         report("schema", `${path}.legend[${char}]`, "a reagent shelf, and only one, gives an item");
       }
       if (column.gives !== undefined) checkItem(`${path}.legend[${char}]`, column.gives);
+    }
+    // A cross room names the species it grows, and only a cross room does (v0.8, 5.15).
+    if ((room.puzzle?.kind === "cross") !== (room.puzzle?.species !== undefined)) {
+      report(
+        "schema",
+        `${path}.puzzle`,
+        "a cross puzzle names its species, and only a cross puzzle",
+      );
+    }
+    if (room.puzzle?.species !== undefined && !speciesIds.has(room.puzzle.species)) {
+      report("dangling_ref", `${path}.puzzle.species`, `"${room.puzzle.species}" is not defined`);
     }
     // A brew room's recipe is a brew of its cauldron, and its shelves hold all it takes (5.10).
     if ((room.puzzle?.kind === "brew") !== (room.puzzle?.recipe !== undefined)) {
@@ -1602,6 +1629,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         const parents = aspects.find((one) => one.id === aspect)?.parents;
         return parents?.length === 2 ? parents : undefined;
       },
+      crosses: (id) => {
+        const grown = species.find((one) => one.id === id);
+        const crosses = grown && grown.kind !== "tree" ? (grown.crosses ?? []) : [];
+        return crosses.map((one) => [one.a, one.b] as const);
+      },
+      seedOf: (id) =>
+        items.find((item) => {
+          const te = item.places ? fixturesById.get(item.places) : undefined;
+          return te?.components.some((c) => c.kind === "growable" && c.species === id) === true;
+        })?.id,
       ...(ofIsland
         ? {
             isDock: (te: string) =>
