@@ -167,6 +167,8 @@ export type MirrorChange =
   | { kind: "codex"; sets: readonly string[]; pels: number }
   /** What the museum shows changed, and the sets made whole (5.10). */
   | { kind: "museum"; sets: readonly string[] }
+  /** A swing of our bug net (v0.8, 5.11). */
+  | { kind: "bug"; bug: string; caught: boolean }
   /** An altar told its rituals and what each lacks (v0.7, 6.6). */
   | { kind: "rituals" }
   /** A lectern told its offers (v0.7, 5.7). */
@@ -991,6 +993,9 @@ export function createWorldMirror(): WorldMirror {
       case "codex":
         codex = message.payload.entries;
         emit({ kind: "codex", sets: message.payload.sets, pels: message.payload.pels });
+        return;
+      case "bug":
+        emit({ kind: "bug", bug: message.payload.bug, caught: message.payload.caught });
         return;
       case "museum":
         museum = message.payload.items;

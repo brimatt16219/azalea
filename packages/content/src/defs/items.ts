@@ -1,6 +1,7 @@
 import { districtItems } from "./districts";
 import { workshopItems } from "./workshops";
 import { museumItems } from "./museum";
+import { bugItems } from "./bugs";
 import { artisanItems } from "./artisan";
 import { beeItems } from "./bees";
 import { resourceItems } from "./resourceCrops";
@@ -401,6 +402,7 @@ export const items = priced([
   ...districtItems,
   ...workshopItems,
   ...museumItems,
+  ...bugItems,
   ...worksItems,
   ...skyItems,
   ...eddyItems,

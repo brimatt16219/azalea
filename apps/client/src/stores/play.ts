@@ -1,4 +1,5 @@
 import {
+  BUGS,
   balance,
   codex,
   content,
@@ -1979,6 +1980,13 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     pels,
                   });
                 }
+                return;
+              }
+              case "bug": {
+                const def = BUGS.find((one) => one.id === change.bug);
+                const item = def ? lookups.item(def.item) : undefined;
+                const name = item ? en[item.name as StringKey] : change.bug;
+                get().toast(change.caught ? "ui.toast.bugCaught" : "ui.toast.bugMissed", { name });
                 return;
               }
               case "museum": {

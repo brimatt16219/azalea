@@ -523,6 +523,12 @@ export const projects = [
     piece: "te.museum_tank",
     icon: "te.display_box.idle@museum_tank",
   }),
+  project("museum_bugs", {
+    needs: { "item.brick": 40, "item.glass": 16, "item.linen": 10 },
+    requires: [{ project: "project.museum" }, { count: "codex25:bugs", atLeast: 1 }],
+    piece: "te.museum_case",
+    icon: "te.display_box.idle@museum_case",
+  }),
   project("museum_relics", {
     needs: { "item.brick": 40, "item.glass": 16, "item.copper_ingot": 10 },
     requires: [{ project: "project.museum" }, { count: "codex25:relics", atLeast: 1 }],

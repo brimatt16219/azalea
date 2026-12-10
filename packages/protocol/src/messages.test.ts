@@ -658,6 +658,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   blueprint: { code: "ABCDEFGH", name: "Mill" },
   blueprints: { list: [{ code: "ABCDEFGH", name: "Mill" }] },
   codex: { entries: ["item.pond_minnow", "mutation.golden"], sets: ["fish.pond"], pels: 120 },
+  bug: { bug: "bug.ladybug", caught: true },
   museum: { items: ["item.turnip"], sets: [] },
   brewBook: {
     known: ["recipe.brew_potion_swiftness"],
@@ -1151,8 +1152,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 110", () => {
-  expect(PROTOCOL_VERSION).toBe(110);
+test("the protocol is at version 111", () => {
+  expect(PROTOCOL_VERSION).toBe(111);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

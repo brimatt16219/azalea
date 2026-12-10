@@ -1954,6 +1954,7 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 export const COUNTER_KINDS = [
   /** A codex section a quarter found by any member, by section (v0.8, 5.10). */
   "codex25",
+  "bugs_caught",
   /** Codex sets found whole, by any member (5.10). */
   "codex_sets",
   /** Things donated to the museum, and by wing (5.10). */

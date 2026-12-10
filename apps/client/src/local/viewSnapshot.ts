@@ -86,6 +86,13 @@ export function snapshotOfView(view: SyncView, sessionId: string): RoomSnapshot 
       ...statusFields(creature.statuses),
       ...(creature.strands ? { strands: creature.strands } : {}),
     })),
+    bugs: here(view.bugs).map(([key, { def, x, y, h }]) => ({
+      id: String(key).slice(String(key).lastIndexOf(":") + 1),
+      def,
+      x,
+      y,
+      h,
+    })),
     animals: here(view.animals).map(
       ([id, { def, x, y, h, asleep, ready, coat, young, genes }]) => ({
         id: String(id),

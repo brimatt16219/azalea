@@ -1,6 +1,7 @@
 import { districtRecipes } from "./districts";
 import { workshopRecipes } from "./workshops";
 import { museumRecipes } from "./museum";
+import { bugRecipes } from "./bugs";
 import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { resourceRecipes } from "./resourceCrops";
@@ -970,6 +971,7 @@ export const recipes = [
   ...districtRecipes,
   ...workshopRecipes,
   ...museumRecipes,
+  ...bugRecipes,
   ...kitchenRecipes,
   // v0.3 stage D, Waters and Pels.
   ...watersRecipes,

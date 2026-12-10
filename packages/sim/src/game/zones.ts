@@ -1,3 +1,4 @@
+import { releaseBugs } from "./bugs";
 import { releaseCompanion, restCreatures } from "./combat";
 import { throughShortcut } from "./dungeons";
 import { HOME_ZONE } from "@azalea/content";
@@ -39,6 +40,8 @@ export function freezeIfEmpty(draft: Draft, zoneId: string): void {
   zone.dirty = true;
   // Creatures of rooms not cleared heal and go home (D-095).
   restCreatures(zone);
+  // Bugs are never kept (v0.8, 5.11).
+  releaseBugs(zone);
 }
 
 /** Wakes a frozen zone for someone who walks in: its timers wait out the time it was frozen. */

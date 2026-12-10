@@ -373,6 +373,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           of !== "bugs" || [...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug"))
         );
       }
+      // A bug caught needs the net (v0.8, 5.11).
+      if (kind === "bugs_caught") {
+        return [...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug_net"));
+      }
       // Bees need a hive scooped first (v0.8, 5.3).
       if (BEE_COUNTERS.has(kind ?? "")) return beesReached.size > 0;
       if (kind === "entered" && of !== undefined) return enterable.has(of);
@@ -714,6 +718,11 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           }
         }
       }
+    }
+
+    // Bugs (v0.8, 5.11), once a bug net can be had.
+    if ([...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug_net"))) {
+      for (const item of input.items) if (item.tags.includes("bug")) add(haveItems, item.id);
     }
 
     for (const recipe of input.recipes) {

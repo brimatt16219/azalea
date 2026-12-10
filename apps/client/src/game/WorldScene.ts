@@ -1,6 +1,7 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
 import {
+  BUGS,
   HOME_ZONE,
   balance,
   content,
@@ -1740,7 +1741,10 @@ export class WorldScene extends Phaser.Scene {
 
     this.syncVillagers(snapshot.villagers, now);
     this.creatures?.sync(snapshot.creatures, now);
-    this.critters?.sync(crittersOf(snapshot.animals ?? [], snapshot.players), now);
+    this.critters?.sync(
+      crittersOf(snapshot.animals ?? [], snapshot.players, snapshot.bugs ?? []),
+      now,
+    );
     const boss = this.bossView();
     this.emit("world:boss", { boss });
     this.creatures?.shield(boss?.shield && boss.shield.cut < boss.shield.down ? boss.id : null);
@@ -4487,7 +4491,13 @@ export class WorldScene extends Phaser.Scene {
       };
     }
     const villager = this.villagerAimed(pick);
-    if (!villager) return this.animalAimed(pick, body, this.cartAimed(pick, body, target));
+    if (!villager) {
+      return this.bugAimed(
+        pick,
+        body,
+        this.animalAimed(pick, body, this.cartAimed(pick, body, target)),
+      );
+    }
     const cell = villagerCell(villager);
     if (!inReach(body, cell.x, cell.y, cell.z, config)) return target;
     const def = villagerDef(villager.id);
@@ -4562,6 +4572,40 @@ export class WorldScene extends Phaser.Scene {
                   vars: { item: en[product.name as StringKey] ?? def.product, name },
                 }
               : { key: "ui.prompt.pet", vars: { name } },
+      },
+    };
+  }
+
+  /** A bug near the aim, with the bug net in hand (v0.8, 5.11): the use button swings at it. */
+  private bugAimed(
+    pick: Pick,
+    body: { x: number; y: number; h: number },
+    target: Target | null,
+  ): Target | null {
+    if (!this.critters || pick.kind === "sky") return target;
+    const held = this.link.mirror.inventory[this.link.mirror.selected] ?? null;
+    if (!held || !lookups.item(held.item)?.tags.includes("bug_net")) return target;
+    const y = pick.kind === "front" ? pick.y + 1 : pick.y;
+    const found = this.critters.bugAt(pick.x, y, this.time.now);
+    if (!found) return target;
+    const bug = this.link.snapshot()?.bugs?.find((one) => one.id === found.id);
+    const def = bug ? BUGS.find((one) => one.id === bug.def) : undefined;
+    if (!def) return target;
+    const cell = { x: Math.floor(found.x), y: Math.floor(found.y), z: Math.floor(found.h / 2) };
+    const { px, py } = worldToPixel(found.x, found.y, found.h);
+    const far = Math.hypot(found.x - body.x, found.y - body.y) > balance.bugs.reach + 0.5;
+    return {
+      break: null,
+      note: null,
+      use: {
+        action: { kind: "interact", verb: "catch", cell },
+        px,
+        py,
+        reject: far ? "too_far" : null,
+        prompt: {
+          key: "ui.prompt.catch",
+          vars: { name: en[lookups.item(def.item)?.name as StringKey] ?? def.item },
+        },
       },
     };
   }
