@@ -17,6 +17,8 @@ import { ItemSlot } from "./ItemSlot";
 import { PetSection } from "./PetScreens";
 import { MeritTab } from "./MeritTab";
 import { stackLabel } from "./quality";
+import { gearLines, isGem, socketables, type Socketable } from "./gear";
+import type { EquipSlot } from "../stores/play";
 import { Sheet } from "./Sheet";
 import { SkillsTab } from "./SkillsTab";
 import { VillagersTab } from "./VillagersTab";
@@ -51,6 +53,10 @@ export function BagScreen() {
   const lookUp = usePlay((state) => state.lookUp);
   const backpackCards = usePlay((state) => state.backpackCards);
   const card = usePlay((state) => state.card);
+  const weapons = usePlay((state) => state.weapons);
+  const accessories = usePlay((state) => state.accessories);
+  const armor = usePlay((state) => state.armor);
+  const socket = usePlay((state) => state.socket);
   const [tab, setTab] = useState<
     "things" | "fight" | "cookbook" | "catches" | "skills" | "villagers" | "merit"
   >("things");
@@ -87,6 +93,12 @@ export function BagScreen() {
             <p className="min-w-0 flex-1 break-words">
               <span className="font-bold">{stackLabel(pickedStack)}</span>{" "}
               <span className="text-ink-2">{itemDescription(pickedStack.item)}</span>
+              {/* Found gear: its rarity, enchants, quirks and sockets (11.1, D-263). */}
+              {gearLines(pickedStack).map((line) => (
+                <span key={line} className="block text-sm">
+                  {line}
+                </span>
+              ))}
             </p>
             {[
               "open",
@@ -151,6 +163,17 @@ export function BagScreen() {
           <p className="text-ink-2">{t("ui.bag.pickHint")}</p>
         )}
       </div>
+
+      {/* A gem picked goes into a free socket of a piece worn or carried (5.11, 11.1). */}
+      {pickedStack && picked !== null && isGem(pickedStack) && (
+        <GemSockets
+          found={socketables({ weapons, accessories, armor, inventory }, picked)}
+          onSet={(at) => {
+            socket(picked, at);
+            if (pickedStack.count <= 1) setPicked(null);
+          }}
+        />
+      )}
 
       <CardRow
         title="ui.bag.backpackCards"
@@ -217,5 +240,32 @@ export function BagScreen() {
         things
       )}
     </Sheet>
+  );
+}
+
+/** The pieces a picked gem can go into, each a button that sets it (5.11, D-263). */
+function GemSockets({
+  found,
+  onSet,
+}: {
+  found: readonly Socketable[];
+  onSet: (at: EquipSlot) => void;
+}) {
+  if (found.length === 0) return <p className="mt-1 text-sm text-ink-2">{t("ui.bag.noSocket")}</p>;
+  return (
+    <div className="mt-1">
+      <p className="text-sm">{t("ui.bag.setGem")}</p>
+      <div className="mt-1 flex flex-wrap gap-1">
+        {found.map(({ at, stack }, index) => (
+          <ItemSlot
+            key={`${at.c}:${at.slot}`}
+            index={index + 1}
+            scale={2}
+            stack={stack}
+            onPick={() => onSet(at)}
+          />
+        ))}
+      </div>
+    </div>
   );
 }

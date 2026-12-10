@@ -129,3 +129,31 @@ textarea {
     animation: none;
   }
 }
+
+/*
+ * An enchanted thing carries a slow glint across its icon (v0.7, 10.4):
+ * it steps from one corner to the other in whole pixels, then rests.
+ */
+@keyframes glint-slow {
+  0% {
+    visibility: visible;
+    transform: translate(0, 0);
+  }
+  40% {
+    visibility: visible;
+    transform: translate(200%, -200%);
+  }
+  41%,
+  100% {
+    visibility: hidden;
+    transform: translate(200%, -200%);
+  }
+}
+.glint-slow {
+  animation: glint-slow 3.2s steps(8, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glint-slow {
+    animation: none;
+  }
+}

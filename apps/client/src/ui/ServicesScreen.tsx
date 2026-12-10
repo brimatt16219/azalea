@@ -342,7 +342,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
             <Pick
               key={"weaponSlot" in at ? `w${at.weaponSlot}` : `b${at.slot}`}
               item={stack.item}
-              label={workLabel(stack, ingots)}
+              label={ask === "gemmed" ? unsetLabel(stack) : workLabel(stack, ingots)}
               onPick={() => useService(def.id, at)}
             />
           ))}
@@ -392,6 +392,14 @@ function ServiceControls({ def }: { def: ServiceDef }) {
 }
 
 /** A thing for Odette, with what the next temper asks: "Twig blade (3 Copper ingot)". */
+/** A piece Odette can unset, with the gems that come out of it (D-260, D-263). */
+function unsetLabel(stack: ItemStack): string {
+  const inst = stack.inst;
+  const sockets = inst && "gear" in inst ? (inst.gear?.sockets ?? []) : [];
+  const gems = sockets.filter((gem): gem is string => gem !== null).map(itemName);
+  return t("ui.services.unsetLabel", { name: stackLabel(stack), gems: gems.join(", ") });
+}
+
 function workLabel(stack: ItemStack, ingots?: readonly (readonly [string, number])[]): string {
   const name = stackLabel(stack);
   const [first, ...more] = ingots ?? [];

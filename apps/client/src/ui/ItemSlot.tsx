@@ -4,6 +4,7 @@ import { toolOf, toolStats } from "@azalea/sim";
 import { useRef } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
+import { gearLines, isEnchanted, rarityFrame, shimmers } from "./gear";
 import { isGiant, qualityOf, stackLabel, stackSprite, twinkles } from "./quality";
 import { Sprite, useAtlas } from "./sprites";
 
@@ -66,15 +67,19 @@ export function ItemSlot({
   const picture = stack && atlas && !(look in atlas.frames) ? stack.item : look;
   const worn = stack ? condition(stack) : null;
   const charges = stack?.inst && "charges" in stack.inst ? stack.inst.charges : null;
+  // Found gear says its rarity, enchants, quirks and sockets (11.1, D-263).
+  const lines = stack ? gearLines(stack) : [];
+  const named = stack ? [stackLabel(stack, quality), ...lines].join(", ") : "";
   const label = stack
-    ? t("ui.hud.slotHolding", { slot: index, count: stack.count, name: stackLabel(stack, quality) })
+    ? t("ui.hud.slotHolding", { slot: index, count: stack.count, name: named })
     : t("ui.hud.slot", { slot: index });
+  const frame = rarityFrame(stack);
   return (
     <button
       type="button"
       aria-label={label}
       aria-pressed={chosen}
-      title={stack ? stackLabel(stack, quality) : undefined}
+      title={stack ? [stackLabel(stack, quality), ...lines].join("\n") : undefined}
       data-item={stack?.item}
       onPointerDown={() => {
         rest();
@@ -103,6 +108,22 @@ export function ItemSlot({
       )}
       {quality.stars > 0 && (
         <Sprite id={`ui.quality.${quality.stars}`} scale={scale} className="absolute" />
+      )}
+      {frame && (
+        <Sprite
+          id={frame}
+          scale={scale}
+          className={`absolute ${shimmers(stack) ? "twinkle" : ""}`}
+        />
+      )}
+      {/* An enchanted thing carries a slow glint across its icon (10.4). */}
+      {isEnchanted(stack) && (
+        <Sprite
+          id="fx.glint"
+          scale={scale}
+          className="glint-slow absolute"
+          style={{ bottom: 4 * scale, left: 4 * scale }}
+        />
       )}
       {twinkles(quality) && (
         <Sprite
