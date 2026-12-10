@@ -1622,6 +1622,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "districts": {
                 set({ districts: mirror.districts });
                 for (const line of districtNews(change.before, mirror.districts)) {
+                  gameBus.emit("world:moment", { x: line.x, y: line.y, z: line.z, ring: "glow" });
                   const name = en[`district.${line.kind}.name` as StringKey];
                   get().toast(line.formed ? "ui.toast.districtFormed" : "ui.toast.districtLevel", {
                     name,
@@ -2395,6 +2396,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 }
                 // Crop sticks sprouted (v0.8, 6.1): a new species is worth a line.
                 if (event.kind === "bred" && event.data.crossed) {
+                  const { x, y, z } = event.data;
+                  gameBus.emit("world:moment", { x, y, z, ring: "petal" });
                   const species = lookups.species(event.data.species);
                   const produce =
                     species && species.kind !== "tree" ? species.harvest.rolls[0]?.item : undefined;
@@ -3272,14 +3275,30 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
 export function districtNews(
   before: readonly DistrictView[],
   after: readonly DistrictView[],
-): { kind: DistrictKind; level: number; formed: boolean }[] {
-  const out: { kind: DistrictKind; level: number; formed: boolean }[] = [];
+): { kind: DistrictKind; level: number; formed: boolean; x: number; y: number; z: number }[] {
+  const out: {
+    kind: DistrictKind;
+    level: number;
+    formed: boolean;
+    x: number;
+    y: number;
+    z: number;
+  }[] = [];
   for (const one of after) {
     const was = before.find(
       (b) => b.x === one.x && b.y === one.y && b.z === one.z && b.kind === one.kind,
     );
     const old = was?.level ?? 0;
-    if (one.level > old) out.push({ kind: one.kind, level: one.level, formed: old === 0 });
+    if (one.level > old) {
+      out.push({
+        kind: one.kind,
+        level: one.level,
+        formed: old === 0,
+        x: one.x,
+        y: one.y,
+        z: one.z,
+      });
+    }
   }
   return out;
 }
