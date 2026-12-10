@@ -2473,6 +2473,14 @@ const GLADE: Pick<RoomDef, "ground" | "look"> = {
   },
 };
 
+/** The open deck round the dock, the helm and the hatch: coils of rope and a stray pot. */
+const DECK: Pick<RoomDef, "look"> = {
+  look: {
+    air: "petals",
+    decor: { sprites: ["item.rope", "item.twig", "item.clay_pot"], density: 0.04 },
+  },
+};
+
 /** Below decks (10.2): dimmer and warmer, the comb darker the deeper it goes. */
 const VAULTS: Pick<RoomDef, "look"> = {
   look: {
@@ -2531,8 +2539,8 @@ function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
     if (HOTHOUSE_ROOMS.includes(place)) return HOTHOUSE;
     if (MEADOW_ROOMS.includes(place)) return MEADOW;
     if (GLADE_ROOMS.includes(place)) return GLADE;
-    // The deck round the dock, the helm and the hatch keeps its planks.
-    return {};
+    // The deck round the dock, the helm and the hatch keeps its planks, with a little left lying about.
+    return DECK;
   }
   if (name.startsWith("sv_")) return VAULTS;
   if (name.startsWith("hive_")) return HALLS;

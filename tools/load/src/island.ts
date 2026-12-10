@@ -3,6 +3,7 @@ import type { CharacterState } from "@azalea/host";
 import {
   VILLAGER_MOOD,
   NEW_CHARACTER,
+  beeStack,
   blockAt,
   gameLookups,
   openDungeon,
@@ -11,6 +12,7 @@ import {
   type ItemStack,
   type Cart,
   type TileEntity,
+  type ScheduledEvent,
   type Villager,
 } from "@azalea/sim";
 import { World, house, type House } from "@azalea/sim/testing";
@@ -63,6 +65,10 @@ export interface IslandCounts {
   villagers: number;
   kitchen: number;
   sprinklers: number;
+  /** The v0.8 corner: working apiaries, crop sticks, workshops at work and the farm district. */
+  apiaries: number;
+  sticks: number;
+  workshops: number;
 }
 
 type Cell = readonly [number, number];
@@ -478,6 +484,102 @@ function fightSpots(state: GameState): { zoneId: string; spots: Fight[] } {
  * homes with their villagers, and the first Blooming done. The bots arrive in
  * the middle of it, at the zone's spawn.
  */
+// The v0.8 corner (14): an apiary row, a crop stick field, two workshops and a farm district.
+
+const V8 = {
+  /** Ten apiaries along the middle of the island, a daisy behind each. */
+  apiaries: { y: -5, xs: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22] },
+  /** Ten crop sticks between two rows of ripe turnips, on farmland east of the north homes. */
+  sticks: { y: -8, from: 12, to: 21 },
+  /** Two canneries in the west of the middle band, worked by Fern and Bram. */
+  shops: [-20, -12],
+  shopY: -6,
+  workers: ["villager.fern", "villager.bram"],
+  /** A farm banner by the farm. */
+  banner: [-8, 11],
+} as const;
+
+/** A queen that lives the whole load: the meadow bee, mated to its own kind. */
+function loadQueen(): ItemStack {
+  const princess = beeStack("bee.meadow", "princess");
+  const bee = princess?.inst && "bee" in princess.inst ? princess.inst.bee : undefined;
+  if (!bee) throw new Error("no meadow bee");
+  return {
+    item: "item.queen",
+    count: 1,
+    inst: { bee: { role: "queen", genes: bee.genes, mate: bee.genes, cycles: 10_000 } },
+  };
+}
+
+function lifeCorner(): { boxes: Box[]; entities: Entity[] } {
+  const boxes: Box[] = [];
+  const entities: Entity[] = [];
+  for (const x of V8.apiaries.xs) {
+    entities.push({ def: "te.apiary", at: [x, V8.apiaries.y, ON] });
+    entities.push({ def: "te.flower_daisy", at: [x, V8.apiaries.y - 1, ON] });
+  }
+  const { sticks } = V8;
+  boxes.push({
+    block: "block.farmland",
+    from: [sticks.from, sticks.y - 1, GROUND],
+    to: [sticks.to, sticks.y + 1, GROUND],
+  });
+  for (let x = sticks.from; x <= sticks.to; x++) {
+    entities.push({ def: "te.crop_sticks", at: [x, sticks.y, ON] });
+    entities.push({ def: "te.crop_turnip", at: [x, sticks.y - 1, ON] });
+    entities.push({ def: "te.crop_turnip", at: [x, sticks.y + 1, ON] });
+  }
+  for (const ox of V8.shops) {
+    const shop = house({ at: [ox, V8.shopY], width: 6, without: ["torch"] });
+    boxes.push(...shop.boxes);
+    entities.push(
+      ...shop.entities,
+      { def: "te.workshop_sign", at: [ox + 3, V8.shopY + 1, ON] },
+      { def: "te.preserves_jar", at: [ox + 4, V8.shopY + 1, ON] },
+      { def: "te.preserves_jar", at: [ox + 5, V8.shopY + 1, ON] },
+      { def: "te.cutting_board", at: [ox + 6, V8.shopY + 1, ON] },
+      { def: "te.wood_chest", at: [ox + 1, V8.shopY + 3, ON] },
+    );
+  }
+  entities.push({ def: "te.district_banner", at: [V8.banner[0], V8.banner[1], ON] });
+  return { boxes, entities };
+}
+
+/** The v0.8 corner set going: queens in the apiaries, ripe turnips, the signs, the banner and turnips to can. */
+function stockLife(entities: Map<string, TileEntity>): ScheduledEvent[] {
+  const events: ScheduledEvent[] = [];
+  const turnip = content.species.find((one) => one.id === "species.turnip");
+  const stages = turnip?.kind === "crop" ? turnip.stages : 4;
+  const queen = loadQueen();
+  for (const [key, entity] of entities) {
+    const { x, y, z } = entity;
+    if (entity.def === "te.apiary") {
+      const size = entity.state.container?.slots.length ?? 12;
+      const slots: (ItemStack | null)[] = Array<ItemStack | null>(size).fill(null);
+      slots[0] = queen;
+      entities.set(key, { ...entity, state: { ...entity.state, container: { slots } } });
+      events.push({ atTick: 20, key: `hive:${x},${y},${z}`, kind: "hive", x, y, z });
+    } else if (entity.def === "te.crop_turnip" && y !== V8.sticks.y && x >= V8.sticks.from) {
+      entities.set(key, {
+        ...entity,
+        state: { ...entity.state, growable: { stage: stages, thirsty: false } },
+      });
+    } else if (entity.def === "te.crop_sticks") {
+      events.push({ atTick: 40, key: `sticks:${x},${y},${z}`, kind: "sticks", x, y, z });
+    } else if (entity.def === "te.workshop_sign") {
+      entities.set(key, { ...entity, state: { ...entity.state, workshop: { kind: "cannery" } } });
+    } else if (entity.def === "te.district_banner") {
+      entities.set(key, { ...entity, state: { ...entity.state, banner: "farm" } });
+    } else if (entity.def === "te.wood_chest" && y === V8.shopY + 3) {
+      const slots = (entity.state.container?.slots ?? []).map((_, i) =>
+        i < 12 ? { item: "item.turnip", count: 64 } : null,
+      );
+      entities.set(key, { ...entity, state: { ...entity.state, container: { slots } } });
+    }
+  }
+  return events;
+}
+
 export function fullIsland(seed: number): {
   state: GameState;
   counts: IslandCounts;
@@ -575,6 +677,10 @@ export function fullIsland(seed: number): {
   // The v0.7 flower farm and ritual circle.
   const magic = magicCorner();
   entities.push(...magic.entities);
+  // The v0.8 corner.
+  const life = lifeCorner();
+  boxes.push(...life.boxes);
+  entities.push(...life.entities);
 
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
@@ -630,6 +736,7 @@ export function fullIsland(seed: number): {
   }
   stockSparkBase(stocked);
   stockMagic(stocked, magic.bound);
+  const lifeEvents = stockLife(stocked);
   patch(V3.table[0], V3.table[1], (entity) =>
     entity.state.processor
       ? {
@@ -666,6 +773,23 @@ export function fullIsland(seed: number): {
       ...VILLAGER_MOOD,
     };
   });
+  // Fern and Bram can turnips in the two workshops, at the level that works one (5.7).
+  V8.workers.forEach((id, i) => {
+    const villager = villagers[id];
+    const ox = V8.shops[i];
+    if (!villager || ox === undefined) return;
+    villagers[id] = {
+      ...villager,
+      work: { steps: balance.jobs.levels[1] ?? 200 },
+      job: {
+        kind: "workshop",
+        site: { x: ox + 3, y: V8.shopY + 1, z: ON },
+        chest: { x: ox + 1, y: V8.shopY + 3, z: ON },
+        waiting: null,
+      },
+    };
+    lifeEvents.push({ atTick: 60, key: `job:${id}`, kind: "job", villager: id });
+  });
 
   const island: GameState = {
     ...world.state,
@@ -674,6 +798,7 @@ export function fullIsland(seed: number): {
       [zoneId]: {
         ...zone,
         tileEntities: stocked,
+        events: [...zone.events, ...lifeEvents].sort((a, b) => a.atTick - b.atTick),
         carts: [...loopTrains(), ...scheduledTrains(9)],
         nextCartId: 9 + V6.loops.length * 4,
       },
@@ -712,6 +837,9 @@ export function fullIsland(seed: number): {
       villagers: Object.keys(villagers).length,
       kitchen: V3.kitchen.length,
       sprinklers: V3.sprinklers.length,
+      apiaries: V8.apiaries.xs.length,
+      sticks: V8.sticks.to - V8.sticks.from + 1,
+      workshops: V8.shops.length,
     },
   };
 }
@@ -878,6 +1006,19 @@ export function botCharacter(profileId: string, job: Job, jobs: Jobs, index = 0)
 
 /** What the Spark base did over a run, so a base that stood still is called out (v0.6 spec, 14). */
 /** What the flower farm and the circle did over a run (v0.7 spec, 14). */
+/** What the v0.8 corner did over the load: cycles the queens worked and what the workshops canned. */
+export interface LifeWork {
+  cycles: number;
+  canned: number;
+}
+
+export function lifeWork(state: GameState): LifeWork {
+  return {
+    cycles: state.counters["bee_cycles"] ?? 0,
+    canned: state.counters["workshop_made"] ?? 0,
+  };
+}
+
 export interface MagicWork {
   /** What the Harvest Daisies took, infusions done, and the farm's share. */
   harvests: number;

@@ -52,6 +52,31 @@ function isChest(zone: ZoneDraft, entity: TileEntity): boolean {
 }
 
 /** The room round a workshop sign, by its kind. */
+/**
+ * A sign's room fill, kept on the zone draft while no piece comes, goes or
+ * changes kind and no block is written: a workshop steps often, and its walls
+ * seldom move (v0.8, 14). Only cells are kept, so what pieces hold is read fresh.
+ */
+const fillsKept = new WeakMap<
+  ZoneDraft,
+  { shapes: number; grid: unknown; fills: Map<string, ReturnType<typeof fillRoom>> }
+>();
+
+function keptFill(draft: Draft, zone: ZoneDraft, sign: TileEntity): ReturnType<typeof fillRoom> {
+  let kept = fillsKept.get(zone);
+  if (!kept || kept.shapes !== zone.entityShapes || kept.grid !== zone.grid) {
+    kept = { shapes: zone.entityShapes, grid: zone.grid, fills: new Map() };
+    fillsKept.set(zone, kept);
+  }
+  const key = `${sign.x},${sign.y},${sign.z}`;
+  let fill = kept.fills.get(key);
+  if (!fill) {
+    fill = fillRoom(draft, zone, sign);
+    kept.fills.set(key, fill);
+  }
+  return fill;
+}
+
 export function workshopRoom(
   draft: Draft,
   zone: ZoneDraft,
@@ -60,7 +85,7 @@ export function workshopRoom(
   const kind = sign.state.workshop?.kind;
   if (!isWorkshopKind(kind)) return undefined;
   const def = WORKSHOPS[kind];
-  const fill = fillRoom(draft, zone, sign);
+  const fill = keptFill(draft, zone, sign);
   const pieces: TileEntity[] = [];
   const seen = new Set<string>();
   for (const tile of fill.tiles) {

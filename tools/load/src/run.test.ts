@@ -6,6 +6,7 @@ import { runV04Checks, v04OverBudget } from "./v04";
 import { runV05Checks, v05OverBudget } from "./v05";
 import { runV06Checks, v06OverBudget } from "./v06";
 import { runV07Checks, v07OverBudget } from "./v07";
+import { V08_SCENES, runV08Checks, v08OverBudget } from "./v08";
 
 describe("the load script (14)", () => {
   test("bots really play: they break, place, and the world saves", async () => {
@@ -132,6 +133,19 @@ describe("the load script (14)", () => {
     ).toHaveLength(4);
   }, 120_000);
 
+  test("the v0.8 scenes run whole and each does its work", () => {
+    let now = 0;
+    const v08 = runV08Checks(() => (now += 0.001));
+    expect(v08.did.queens).toBe(V08_SCENES.APIARIES);
+    expect(v08.did.cycles).toBeGreaterThan(0);
+    expect(v08.did.bugsSeen).toBeGreaterThan(0);
+    expect(v08.did.mostBugs).toBeLessThanOrEqual(balance.bugs.perPlayer);
+    expect(v08.did.points).toBeGreaterThanOrEqual(400);
+    expect(v08.did.made).toBeGreaterThan(0);
+    expect(v08OverBudget(v08)).toEqual([]);
+    expect(v08OverBudget({ ...v08, districtsMs: 2, hivesBankedMs: 300 })).toHaveLength(2);
+  }, 240_000);
+
   test("the timed passes run whole, and a kitchen and a greenhouse are kept once found", () => {
     // Every clock read moves on by a tenth of a millisecond, so this is about what ran, not speed.
     let now = 0;
@@ -161,6 +175,7 @@ describe("the load script (14)", () => {
       trainTiles: 0,
       sparkBase: null,
       magic: null,
+      life: null,
       times: new Float64Array(100),
     };
     expect(overBudget(report)).toHaveLength(5);

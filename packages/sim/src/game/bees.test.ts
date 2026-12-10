@@ -86,6 +86,23 @@ function put(w: World, item: string, slot: number): void {
 const slots = (w: World) => w.entity(APIARY.x, APIARY.y, APIARY.z)?.state.container?.slots ?? [];
 const queen = (w: World) => beeOf(slots(w)[0]);
 
+describe("an apiary wakes on refresh (v0.8, 5.3)", () => {
+  test("a queen whose cycle is not on the queue takes up her work when the world refreshes", () => {
+    const w = world();
+    put(w, "item.princess", 0);
+    put(w, "item.drone", 1);
+    expect(queen(w)?.role).toBe("queen");
+    // As if the world were loaded from a save that kept no events.
+    const zone = w.state.zones["home"];
+    if (!zone) throw new Error("no home");
+    w.state = { ...w.state, zones: { ...w.state.zones, home: { ...zone, events: [] } } };
+    const cycles = queen(w)?.cycles ?? 0;
+    w.step({ type: "refresh" });
+    w.tick(balance.bees.cycleSec * 20 * 4);
+    expect(queen(w)?.cycles ?? 0).toBeLessThan(cycles);
+  });
+});
+
 describe("queens (342)", () => {
   test("a princess and a drone become a queen who works only while her flower grows near", () => {
     const w = world({ flower: false });

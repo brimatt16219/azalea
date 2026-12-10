@@ -96,6 +96,11 @@ export interface GameEvents extends Record<string, unknown> {
   /** A mystery pod opened here, in world tiles. */
   "world:pod": { outcome: string; x: number; y: number };
   "world:puff": { x: number; y: number };
+  /**
+   * A v0.8 moment at a cell (10.3): a cross sprouted or a district formed or
+   * levelled. Until its set piece is baked, a shockwave and glints stand in.
+   */
+  "world:moment": { x: number; y: number; z: number; ring: "petal" | "glow" };
   /** We came into a new place (home, or a floor of a dungeon): its name shows for a while (7.2). */
   "world:place": { key: StringKey };
   /** The boss of the fight we are in (its def and health out of 255), or none. */

@@ -14,10 +14,12 @@ import {
   JOBS,
   botCharacter,
   fullIsland,
+  lifeWork,
   magicWork,
   sparkBaseWork,
   type IslandCounts,
   type Job,
+  type LifeWork,
   type MagicWork,
   type SparkBaseWork,
 } from "./island";
@@ -73,6 +75,8 @@ export interface LoadReport {
   sparkBase: SparkBaseWork | null;
   /** What the v0.7 flower farm and ritual circle did, when the island was the full one. */
   magic: MagicWork | null;
+  /** The v0.8 corner: queen cycles and workshop goods over the run (full island only). */
+  life: LifeWork | null;
 }
 
 /**
@@ -585,6 +589,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
   }
   const sparkBase = full ? sparkBaseWork(host.state) : null;
   const magic = full ? magicWork(host.state) : null;
+  const life = full ? lifeWork(host.state) : null;
   await host.stop();
 
   // A banked hour: the whole island catches up 72,000 ticks at once (14).
@@ -626,6 +631,7 @@ export async function runLoad(options: LoadOptions): Promise<LoadReport> {
     trainTiles,
     sparkBase,
     magic,
+    life,
   };
 }
 

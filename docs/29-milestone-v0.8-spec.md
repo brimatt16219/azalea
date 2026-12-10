@@ -492,3 +492,16 @@ All acceptance tests pass in CI. The owner has reviewed every ring of the Ark an
 - Where the festivals not yet built go: Lantern Night, Hollow Eve, Frostlight and Starfall, and the small events (bake-off, building bee, market day).
 - Whether villagers should have pairwise friendships and shared scenes (chapter 10's slice of life) in v0.9 or a later polish milestone.
 - The v0.7 art still waiting for Dotquill and pixelfx (v0.7 spec, section 17) is drawn alongside v0.8, in its own PRs.
+
+### Art waiting for pixelfx
+
+pixelfx was not at hand while these rows were built (a bake needs a pixelfx checkout by hand, D-064), so the six set pieces of 10.3 are not baked yet. Each takes its id when it is baked, and the client plays it in place of what stands in today.
+
+| Set piece | What stands in now | What the bake should be |
+|---|---|---|
+| `fx.species_bred` (not in the atlas yet) | the creature shockwave over the crop sticks with a ring of petal glints, and a toast | a sprout bursting up from the sticks in leaf and petal |
+| `fx.queen_crowned` (not in the atlas yet) | the apiary screen shows the queen | a small golden crown rising over the apiary with circling bees |
+| `fx.workshop_open` (not in the atlas yet) | the ledger shows on the sign | the sign's ledger opening with warm sparks |
+| `fx.district_formed` (not in the atlas yet) | the creature shockwave over the banner with a ring of glow glints, and a toast | a banner unfurling with a ring of light in its district's color |
+| `fx.museum_set` (not in the atlas yet) | a toast | a ring of glints rising from the displays of the set |
+| `fx.hive_mother_calm` (not in the atlas yet) | the Keeper's soothing, as every Keeper's | honey light settling over the Hive Mother as she calms |
