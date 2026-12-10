@@ -2112,10 +2112,11 @@ export const COUNTER_KINDS = [
   "train_stops",
   "laddered",
   // v0.7 stage D (5.6): a thing a character scanned for the first time, by its def;
-  // an entry researched and a Shared Note read, by entry.
+  // an entry researched, a Shared Note read and one copied (D-272), by entry.
   "scanned",
   "researched",
   "notes_read",
+  "notes_copied",
   // Row 7b (D-256): phials put in jars, by aspect; infusions finished, by
   // ritual; and an infusion's wobbles, by kind.
   "jarred",

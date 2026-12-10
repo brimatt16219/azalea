@@ -115,7 +115,13 @@ export function scan(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell):
   const points = { ...state.points };
   for (const one of aspects) points[one.aspect] = (points[one.aspect] ?? 0) + one.amount * per;
   setResearch(draft, player, { ...state, points, scanned: [...state.scanned, id] });
-  addXp(draft, player.profileId, { skill: ARCANA, amount: draft.balance.research.scanXp });
+  addXp(
+    draft,
+    player.profileId,
+    { skill: ARCANA, amount: draft.balance.research.scanXp },
+    1,
+    "aspectry",
+  );
   draft.count("scanned", id);
   return undefined;
 }
@@ -178,7 +184,13 @@ export function research(
   const points = { ...state.points };
   for (const [aspect, n] of Object.entries(cost)) points[aspect] = (points[aspect] ?? 0) - n;
   learn(draft, player, { ...state, points }, entry.id);
-  addXp(draft, player.profileId, { skill: ARCANA, amount: draft.balance.research.entryXp });
+  addXp(
+    draft,
+    player.profileId,
+    { skill: ARCANA, amount: draft.balance.research.entryXp },
+    1,
+    "aspectry",
+  );
   draft.count("researched", entry.id);
   return undefined;
 }

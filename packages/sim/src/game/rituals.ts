@@ -340,7 +340,8 @@ function finishRitual(
   if (recipe?.ritual?.effect) doEffect(draft, zone, cell, recipe.ritual.effect, by);
   draft.count("rituals", recipeId);
   if (instability !== undefined) draft.count("infusions", recipeId);
-  if (by) addXp(draft, by, recipe?.xp, 1, "ritual");
+  // An infusion is Aspectry's ritual (D-237): the Arcanist earns it, the Heartwright the rest (D-272).
+  if (by) addXp(draft, by, recipe?.xp, 1, instability !== undefined ? "aspectry" : "ritual");
   if (by && instability !== undefined) infusionXp(draft, by, instability);
 }
 

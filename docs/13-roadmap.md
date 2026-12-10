@@ -126,6 +126,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - Wisteria Reach, a magic island in three rings with a dungeon of three floors, the Unraveled and Wick to rescue. Juniper and Quill (D-233). Canopy's first bud (D-241).
 - Spec: `28-milestone-v0.7-spec.md`.
 - **Done when:** a flower-powered farm runs without Torque or Spark, a player has completed an infusion, and a solo player has switched between three callings.
+- **Built** (all rows, PRs #273 to #306): the scripted solo run plays it from both v0.6 capstones to the first bud in 5 game days (D-272). Waiting on the owner: the visual review, the playtests and the phone check (spec section 16), and the drawings and set pieces still standing in as ramp swaps and engine particles (spec section 17).
 
 ### v0.8 Living Things
 

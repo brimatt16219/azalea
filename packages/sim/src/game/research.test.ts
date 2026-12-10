@@ -251,3 +251,27 @@ describe("Quill's services (5.1)", () => {
     expect(told?.type === "researchPuzzle" && told.hint).toBeTruthy();
   });
 });
+
+describe("Arcana for the callings that earn it (D-272)", () => {
+  const ARCANIST = "calling.arcanist";
+  const HEARTWRIGHT = "calling.heartwright";
+  const callingXp = (world: World, calling: string) =>
+    world.player("ada").callings?.ranks[calling]?.xp ?? 0;
+  const active = (world: World, calling: string) =>
+    world.patch("ada", { callings: { active: calling, ranks: { [calling]: { rank: 1, xp: 0 } } } });
+
+  test("a scan and an entry are Aspectry: the Arcanist earns them", () => {
+    const world = atDesk();
+    active(world, ARCANIST);
+    expect(scanAt(world, 4, 1, 9)).toBeUndefined();
+    expect(callingXp(world, ARCANIST)).toBe(balance.research.scanXp);
+  });
+
+  test("the Heartwright, who earns Arcana from rituals, earns nothing from a scan", () => {
+    const world = atDesk();
+    active(world, HEARTWRIGHT);
+    expect(scanAt(world, 4, 1, 9)).toBeUndefined();
+    expect(callingXp(world, HEARTWRIGHT)).toBe(0);
+    expect(world.player("ada").skills["skill.arcana"]?.xp).toBe(balance.research.scanXp);
+  });
+});

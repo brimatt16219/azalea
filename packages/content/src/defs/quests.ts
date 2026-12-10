@@ -2548,7 +2548,7 @@ export const quests = [
   defineQuest(
     canopy("aspectry", "a_shared_note", {
       needs: ["an_entry_researched"],
-      objectives: [{ count: "notes_read", atLeast: 1 }],
+      objectives: [{ count: "notes_copied", atLeast: 1 }],
       items: { "item.paper": 8 },
       icon: "item.chart@note",
     }),

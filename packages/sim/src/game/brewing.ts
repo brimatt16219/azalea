@@ -288,7 +288,13 @@ export function brewDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   // A brew room's own recipe solves it (5.10).
   if (recipe) brewedInRoom(draft, zone, entity, recipe.id);
   if (state.by) {
-    addXp(draft, state.by, { skill: ARCANA, amount: recipe ? rules.xp : rules.cloudyXp });
+    addXp(
+      draft,
+      state.by,
+      { skill: ARCANA, amount: recipe ? rules.xp : rules.cloudyXp },
+      1,
+      "florabinding",
+    );
   }
 }
 

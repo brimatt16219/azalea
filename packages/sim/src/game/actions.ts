@@ -131,6 +131,12 @@ import { loadFromJar } from "./sling";
 
 /** The tag of a grange display box, which belongs to whoever set it down (5.14). */
 const DISPLAY_TAG = "display_box";
+/** Florabinding's stations: Arcana made at them is the Florist's (v0.7, 5.1, D-272). */
+const FLORABINDING_STATIONS = new Set([
+  "station.apothecary",
+  "station.nectar_pool",
+  "station.runic_table",
+]);
 
 export { craftOutputs };
 export { growCrop, reap } from "./growing";
@@ -968,7 +974,13 @@ export function deliverCraft(
     : made;
   draft.give(profileId, stacks);
   for (const stack of stacks) draft.count("crafted", stack.item, stack.count);
-  addXp(draft, profileId, recipe.xp, count);
+  addXp(
+    draft,
+    profileId,
+    recipe.xp,
+    count,
+    FLORABINDING_STATIONS.has(recipe.station) ? "florabinding" : undefined,
+  );
 }
 
 /**

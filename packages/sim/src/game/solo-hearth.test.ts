@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { balance, content, quests as questDefs } from "@azalea/content";
+import { balance, content, makePuzzle, quests as questDefs, solvePuzzle } from "@azalea/content";
 import { Draft } from "./draft";
 import { completionOf } from "./sky";
 import { findRoom } from "./rooms";
@@ -46,6 +46,8 @@ const AT = {
     [10, -8],
     [9, -9],
     [10, -9],
+    // On the magic shelf laid south of the cottages (v0.7).
+    ...[31, 32, 33, 34, 35, 36].flatMap((y) => [[11, y] as const, [12, y] as const]),
   ],
   crush: [7, -1],
   springs: [
@@ -2070,6 +2072,10 @@ function silentFoundry(me: Hearth): void {
     lantern: "item.ember_lantern",
     island,
     hook: "item.grappling_hook",
+    // Seeds and odds and ends make room in a full bag for a phial or a reagent.
+    spare: (item: string) =>
+      defs.item(item)?.tags.includes("seed") === true ||
+      ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket"].includes(item),
   };
   const first = new Delver(me.world, ME, dungeon, base);
   first.run(() => soothed(dungeon.miniBoss));
@@ -2284,6 +2290,16 @@ function train(me: Hearth): void {
   me.expectDone("quest.canopy.on_time");
 }
 
+/** Takes up a calling at the nearest Calling Stone (v0.7, 5.1). */
+function takeCalling(me: Hearth, calling: string): void {
+  const stone = [...me.world.zone.tileEntities.values()].find(
+    (one) => one.def === "te.calling_stone",
+  );
+  if (!stone) throw new Error("no Calling Stone");
+  me.goNear(stone.x, stone.y);
+  me.do({ type: "calling", calling, x: stone.x, y: stone.y, z: stone.z });
+}
+
 /** From the third petal (v0.6 spec, acceptance 297). */
 function canopy(me: Hearth): void {
   // Planks for the chests the Canopy's finds fill (the island's trees are cut by now).
@@ -2294,6 +2310,874 @@ function canopy(me: Hearth): void {
   logisticsWorks(me);
   oreLine(me);
   train(me);
+}
+
+// v0.7, First Magic (docs/28-milestone-v0.7-spec.md, acceptance 333).
+
+/**
+ * Where the magic goes: a dirt shelf laid south of the third row of cottages,
+ * far from every Torque and Spark piece. The flower farm is in its west part,
+ * the ritual circle with its two living pools and their Dayblossoms in its
+ * east part, and the workshops (apothecary, press, cauldron, desk, alembic)
+ * along its south edge.
+ */
+const MAGIC = {
+  shelf: { x0: -20, x1: 12, y0: 31, y1: 47 },
+  /** The Harvest Daisy, its chest, its two lotuses and its field of 7 by 7. */
+  daisy: [-14, 37],
+  daisyChest: [-13, 37],
+  lotuses: [
+    [-14, 36],
+    [-14, 38],
+  ],
+  farmPool: [-14, 42],
+  farmBlossoms: [
+    [-17, 44],
+    [-11, 44],
+    [-14, 45],
+  ],
+  spreader: [-17, 41],
+  /** Purifying Daisies, each with four cells round it for cobblestone and logs. */
+  purifiers: [
+    [-7, 33],
+    [-7, 37],
+    [-7, 41],
+    [-4, 33],
+  ],
+  altar: [3, 38],
+  pools: [
+    [-1, 38],
+    [7, 38],
+  ],
+  pedestals: [
+    [2, 36],
+    [4, 36],
+    [2, 40],
+    [4, 40],
+  ],
+  blossoms: [
+    [-4, 35],
+    [-4, 38],
+    [-4, 41],
+    [-1, 35],
+    [-1, 41],
+    [-1, 32],
+    [-1, 44],
+    [10, 35],
+    [10, 38],
+    [10, 41],
+    [7, 35],
+    [7, 41],
+    [7, 32],
+    [7, 44],
+  ],
+  /** Twelve jars, six north and six south of the altar, all within 6 tiles. */
+  jars: [33, 43].flatMap((y) => [0, 1, 2, 3, 4, 5].map((x) => [x, y] as const)),
+  runicTable: [-2, 42],
+  lectern: [9, 43],
+  apothecary: [-6, 46],
+  press: [-4, 46],
+  cauldron: [-2, 46],
+  cauldronFire: [-2, 47],
+  desk: [6, 46],
+  alembic: [9, 46],
+  alembicFire: [9, 47],
+  /** Where the player waits while the flowers work. */
+  away: [-6, 44],
+} as const;
+
+/** Three more homes, for Juniper, Quill and Wick. */
+const MAGIC_COTTAGES: readonly Cell2[] = [
+  [7, 24],
+  [14, 24],
+  [21, 24],
+];
+
+/** A flower of each of the twelve types, for the apothecary, the press and the runes. */
+const FLOWER_OF: Record<string, string> = {
+  solar: "item.daisy",
+  grove: "item.clover",
+  tide: "item.bluebell",
+  blaze: "item.poppy",
+  fairy: "item.marigold",
+  lunar: "item.moon_lily",
+  arcane: "item.arcanum",
+  stellar: "item.moonbell",
+  shadow: "item.duskpetal",
+  frost: "item.rimebell",
+  storm: "item.stormwort",
+  zephyr: "item.windwisp",
+};
+
+/** The 3 by 3 under the altar, which the Verdant Conclave asks to be livingstone. */
+const underAltar = (x: number, y: number) =>
+  Math.abs(x - MAGIC.altar[0]) <= 1 && Math.abs(y - MAGIC.altar[1]) <= 1;
+
+/** A dirt shelf, laid like the cobblestone ones: a cell at a time beside ground already laid. */
+function dirtShelf(me: Hearth, box: { x0: number; x1: number; y0: number; y1: number }): void {
+  const beside = (x: number, y: number) =>
+    [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+    ].some(([dx, dy]) => me.top(x + (dx ?? 0), y + (dy ?? 0)) !== null);
+  for (let laid = true; laid;) {
+    laid = false;
+    for (let y = box.y0; y <= box.y1; y++) {
+      for (let x = box.x0; x <= box.x1; x++) {
+        if (me.top(x, y) !== null || !beside(x, y) || underAltar(x, y)) continue;
+        ensure(me, "item.dirt", 1);
+        me.place("item.dirt", x, y, GROUND);
+        laid = true;
+      }
+    }
+  }
+}
+
+/** Makes a recipe at a station whose inputs may be tags: one item of each tag is fetched. */
+function makeWith(
+  me: Hearth,
+  recipeId: string,
+  count: number,
+  at: Cell2,
+  tags: Record<string, string>,
+): void {
+  for (const input of defs.recipe(recipeId)?.inputs ?? []) {
+    if (!("tag" in input.ref)) continue;
+    const item = tags[input.ref.tag];
+    if (!item) throw new Error(`no item for #${input.ref.tag}`);
+    ensure(me, item, input.count * count);
+  }
+  make(me, recipeId, count, at);
+}
+
+/** Florist first: the flowers are where v0.7 begins. */
+function magicBegins(me: Hearth): void {
+  // Planks for chests and pieces, as in the Canopy (the island's trees are cut by now).
+  given(me, "item.heartwood_planks", 64);
+  takeCalling(me, "calling.florist");
+  me.claimAll();
+  me.expectDone("quest.canopy.the_stones_wake");
+  me.expectDone("quest.canopy.a_calling");
+  dirtShelf(me, MAGIC.shelf);
+}
+
+/** Flowers of every type, as a garden of the island's own would give them (handed over). */
+function flowers(me: Hearth, each: number): void {
+  for (const item of Object.values(FLOWER_OF)) {
+    if (me.total(item) < each) given(me, item, each - me.total(item));
+  }
+}
+
+const TAGS: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(FLOWER_OF).map(([type, item]) => [`flower_${type}`, item])),
+  seed: "item.turnip_seeds",
+  bucket_water: "item.wood_bucket_water",
+};
+
+/** A piece made at a station and set down at a cell. */
+function stand(me: Hearth, recipe: string, at: Cell2, station: Cell2 = SPOT.workbench): void {
+  const item = defs.recipe(recipe)?.outputs[0]?.item;
+  if (!item) throw new Error(`no ${recipe}`);
+  if (me.count(item) === 0 && me.pull(item) === 0) makeWith(me, recipe, 1, station, TAGS);
+  setDown(me, item, ...at);
+}
+
+/**
+ * The Florabinding chapter's first steps: the apothecary, a Dayblossom field
+ * round a stone pool, the Harvest Daisy's farm with its lotuses, a spreader
+ * bound with the wand, and the Purifying Daisies, each with cobblestone round it.
+ */
+function florabinding(me: Hearth): void {
+  flowers(me, 24);
+  ensure(me, "item.wood_bucket_water", 1);
+  stand(me, "recipe.petal_apothecary", MAGIC.apothecary);
+  const A = MAGIC.apothecary;
+  for (const at of MAGIC.farmBlossoms) stand(me, "recipe.dayblossom", at, A);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_magic_flower");
+  stand(me, "recipe.stone_pool", MAGIC.farmPool);
+  // A few minutes in the sun fill the pool's first thousand.
+  me.goNear(...MAGIC.away);
+  me.world.ticksUntil(() => (me.world.state.counters["nectar_made"] ?? 0) >= 2500, 20 * 60 * 10);
+  me.claimAll();
+  me.expectDone("quest.canopy.first_nectar");
+  me.expectDone("quest.canopy.a_pool");
+  // Nectar copper at the pool, a spreader, and the wand that binds it to the pool.
+  make(me, "recipe.pool_nectar_copper", 2, MAGIC.farmPool);
+  makeWith(me, "recipe.tending_wand", 1, SPOT.workbench, TAGS);
+  stand(me, "recipe.copper_spreader", MAGIC.spreader);
+  me.hold("item.tending_wand");
+  me.goNear(...MAGIC.spreader);
+  me.do({ type: "bind", from: cellAt(MAGIC.spreader), to: cellAt(MAGIC.farmPool) });
+  me.claimAll();
+  me.expectDone("quest.canopy.a_spreader_bound");
+}
+
+/**
+ * The flower farm (acceptance 330): a Harvest Daisy in the middle of a 7 by 7
+ * field of snow peas, which regrow, two Watering Lotuses and a chest; nothing
+ * on Torque or Spark within 16 tiles. The player is away while it works.
+ */
+function flowerFarm(me: Hearth): void {
+  const A = MAGIC.apothecary;
+  stand(me, "recipe.harvest_daisy", MAGIC.daisy, A);
+  for (const at of MAGIC.lotuses) stand(me, "recipe.watering_lotus", at, A);
+  ensure(me, "item.copper_chest", 1);
+  setDown(me, "item.copper_chest", ...MAGIC.daisyChest);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_helping_flower");
+  const [dx, dy] = MAGIC.daisy;
+  const field: Cell2[] = [];
+  for (let y = dy - 3; y <= dy + 3; y++) {
+    for (let x = dx - 3; x <= dx + 3; x++) {
+      if (!me.world.entity(x, y, ON)) field.push([x, y]);
+    }
+  }
+  ensure(me, "item.wood_hoe", 1);
+  given(me, "item.snow_pea_seeds", field.length);
+  for (const [x, y] of field) {
+    me.hold("item.wood_hoe");
+    me.use("till", x, y, GROUND);
+    me.place("item.snow_pea_seeds", x, y, ON);
+  }
+  me.goNear(...MAGIC.away);
+  const harvests = () => me.world.state.counters["daisy_harvests"] ?? 0;
+  FARM_RUN.sec = me.world.ticksUntil(() => harvests() >= 50, 20 * 60 * 60) / 20;
+  me.claimAll();
+  me.expectDone("quest.canopy.a_flower_farm");
+}
+
+const FARM_RUN = { sec: 0 };
+
+/** Juniper and Quill's homes, and Juniper, who comes once the island has made Nectar. */
+function magicNeighbors(me: Hearth): void {
+  cottages(me, MAGIC_COTTAGES);
+  dawn(me);
+  expect(me.world.state.villagers["villager.juniper"]?.home).toBeTruthy();
+}
+
+/**
+ * Livingstone and livingwood from the Purifying Daisies: cobblestone and logs
+ * set round each, turned one a daisy every 30 s, broken and set again.
+ */
+function purify(me: Hearth, stone: number, wood: number): void {
+  const A = MAGIC.apothecary;
+  for (const at of MAGIC.purifiers) {
+    if (!me.world.entity(at[0], at[1], ON)) stand(me, "recipe.purifying_daisy", at, A);
+  }
+  ensure(me, "item.iron_pickaxe", 1);
+  ensure(me, "item.stone_axe", 1);
+  const sides = MAGIC.purifiers.flatMap(([x, y]) =>
+    [
+      [x, y - 1],
+      [x + 1, y],
+      [x, y + 1],
+      [x - 1, y],
+    ].map(([cx, cy]) => [cx ?? 0, cy ?? 0] as const),
+  );
+  for (
+    let round = 0;
+    me.total("item.livingstone") < stone || me.total("item.livingwood") < wood;
+    round++
+  ) {
+    if (round > 10) throw new Error("the daisies turned too little");
+    const logs = Math.max(0, wood - me.total("item.livingwood"));
+    sides.forEach(([x, y], i) => {
+      const block = i < logs ? "item.heartwood_log" : "item.cobblestone";
+      ensure(me, block, 1);
+      me.place(block, x, y, ON);
+    });
+    me.goNear(...MAGIC.away);
+    me.world.tick(20 * 30 * 4 + 20);
+    for (const [x, y] of sides) {
+      const block = me.world.block(x, y, ON);
+      me.breakAt(
+        x,
+        y,
+        ON,
+        block === "block.livingwood" || block === "block.heartwood_log"
+          ? "item.stone_axe"
+          : "item.iron_pickaxe",
+      );
+    }
+  }
+  me.claimAll();
+  me.expectDone("quest.canopy.the_purifying_daisy");
+}
+
+/** What a Nectar store holds now, counted on from when it was read. */
+function nectarIn(me: Hearth, [x, y]: Cell2): number {
+  const store = me.world.entity(x, y, ON)?.state.store;
+  if (!store) return 0;
+  const tick = me.world.state.tick;
+  return store.stored + (store.rate * (tick - (store.at ?? tick))) / 20;
+}
+
+/** Waits at noon in banked time (an hour at a time) until a pool holds enough. */
+function fill(me: Hearth, pool: Cell2, amount: number): void {
+  for (let hours = 0; nectarIn(me, pool) < amount; hours++) {
+    if (hours > 12)
+      throw new Error(`the pool at ${pool} filled to ${nectarIn(me, pool)} of ${amount}`);
+    me.goNear(...MAGIC.away);
+    me.world.catchUp(HOUR_TICKS * 60);
+    NECTAR_WAIT.hours += 1;
+  }
+}
+
+const NECTAR_WAIT = { hours: 0 };
+
+/** Puts a stack (or part of one) from the bag into a slot of a container at a cell. */
+function into(me: Hearth, [x, y]: Cell2, item: string, count: number, slot: number): void {
+  ensure(me, item, count);
+  me.use("open", x, y, ON);
+  me.do({
+    type: "moveItem",
+    from: { c: "inv", slot: me.slotOf(item) },
+    to: { c: "container", slot },
+    count,
+  });
+  me.do({ type: "containerClose" });
+}
+
+/** Takes everything out of a container at a cell. */
+function emptyOut(me: Hearth, [x, y]: Cell2): void {
+  me.use("open", x, y, ON);
+  me.slots(x, y).forEach((stack, slot) => {
+    if (stack)
+      me.do({
+        type: "moveItem",
+        from: { c: "container", slot },
+        to: { c: "inv", slot: -1 },
+        count: stack.count,
+      });
+  });
+  me.do({ type: "containerClose" });
+}
+
+/** Presses flowers into essences: as many of each type's flower as it takes, then collected. */
+function press(me: Hearth, types: Readonly<Record<string, number>>): void {
+  const [x, y] = MAGIC.press;
+  for (const [type, essences] of Object.entries(types)) {
+    const flower = FLOWER_OF[type] ?? "";
+    const n = Math.ceil((essences - me.total(`item.essence_${type}`)) / balance.press.essences);
+    if (n <= 0) continue;
+    ensure(me, flower, n);
+    me.tidy(new Set([...KEEP, flower]));
+    // Only `n` go in: the rest of the stack is set aside in the bag first.
+    const inventory = me.world.player(ME).inventory;
+    const slot = me.slotOf(flower);
+    const extra = (inventory[slot]?.count ?? 0) - n;
+    if (extra > 0) {
+      const free = inventory.findIndex((stack, i) => stack === null && i > slot);
+      if (free < 0) throw new Error("no room to set flowers aside");
+      me.do({
+        type: "moveItem",
+        from: { c: "inv", slot },
+        to: { c: "inv", slot: free },
+        count: extra,
+      });
+    }
+    putIn(me, flower, x, y, 1);
+    const idle = () => {
+      const processor = me.world.entity(x, y, ON)?.state.processor;
+      return !processor?.recipe && (processor?.in ?? []).every((stack) => stack === null);
+    };
+    me.world.ticksUntil(idle, 20 * (balance.press.sec * n + 10));
+    me.use("collect", x, y, ON);
+  }
+}
+
+/** A flower tea, cooked at the kitchen's pot from a flower and a cup of water. */
+function flowerTea(me: Hearth): void {
+  me.craft("recipe.water_cup", 1, AT.sink);
+  expect(me.cook(AT.pot, ["item.daisy", "item.water_cup"])).toBe("item.flower_tea");
+}
+
+/** Fills the cauldron (base, reagents in order, three bottles), stirs it and takes what it made. */
+function brew(
+  me: Hearth,
+  base: string,
+  reagents: readonly string[],
+  stirs: number,
+): string | undefined {
+  const at = MAGIC.cauldron;
+  if (base === "item.wood_bucket_water") {
+    if (me.count(base) === 0) me.pull("item.wood_bucket");
+    me.water();
+  } else if (base === "item.flower_tea" && me.count(base) === 0) flowerTea(me);
+  into(me, at, base, 1, 0);
+  reagents.forEach((item, i) => into(me, at, item, 1, i + 1));
+  if (me.total("item.bottle") < 3) make(me, "recipe.bottle", 1, SPOT.workbench);
+  into(me, at, "item.bottle", 3, 5);
+  for (let i = 0; i < stirs; i++) {
+    me.goNear(...at);
+    me.do({ type: "interact", verb: "work", x: at[0], y: at[1], z: ON });
+  }
+  me.world.tick(20 * balance.brewing.settleSec + 2);
+  const made = me.slots(...at)[6]?.item;
+  emptyOut(me, at);
+  return made;
+}
+
+/**
+ * Brewing: the Essence Press, the cauldron on a campfire, a first try that
+ * comes out cloudy and leaves a hint, the brew that follows it, a splash
+ * tonic thrown on the farm, an elixir drunk, and the Eclipse Tonic at the Azalea.
+ */
+function brewing(me: Hearth): void {
+  stand(me, "recipe.essence_press", MAGIC.press);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_essence_press");
+  press(me, { stellar: 4, grove: 6, tide: 4, solar: 6, fairy: 4, lunar: 2, shadow: 2 });
+  stand(me, "recipe.cauldron", MAGIC.cauldron);
+  stand(me, "recipe.campfire", MAGIC.cauldronFire);
+  ensure(me, "item.glow_moss", 2);
+  ensure(me, "item.ash", 2);
+  // The glow potion's reagents in the wrong order: cloudy, and the book marks both as moved.
+  const water = "item.wood_bucket_water";
+  expect(brew(me, water, ["item.essence_stellar", "item.glow_moss"], 1)).toBe("item.cloudy_brew");
+  const hint = me.world.state.brewBook?.hints.find(
+    (one) => one.recipe === "recipe.brew_potion_glow",
+  );
+  expect(hint?.marks).toEqual(["moved", "moved"]);
+  // Swapped as the marks say, it comes out right.
+  expect(brew(me, water, ["item.glow_moss", "item.essence_stellar"], 1)).toBe("item.potion_glow");
+  me.claimAll();
+  me.claimAll();
+  me.expectDone("quest.canopy.a_first_brew");
+  me.expectDone("quest.canopy.a_hint_followed");
+  // A splash tonic of growth over the farm, an elixir, then the Eclipse Tonic.
+  const tea = "item.flower_tea";
+  const growth = ["item.essence_grove", "item.essence_tide", "item.ash"];
+  expect(brew(me, tea, growth, 3)).toBe("item.splash_growth");
+  me.goNear(...MAGIC.daisy);
+  me.do({ type: "useItem", slot: me.slotOf("item.splash_growth") });
+  const green = [
+    "item.essence_grove",
+    "item.essence_tide",
+    "item.essence_solar",
+    "item.essence_fairy",
+  ];
+  expect(brew(me, water, green, 5)).toBe("item.elixir_green");
+  me.do({ type: "useItem", slot: me.slotOf("item.elixir_green") });
+  me.claimAll();
+  me.claimAll();
+  me.expectDone("quest.canopy.a_splash_tonic");
+  me.expectDone("quest.canopy.an_elixir");
+  const eclipse = [
+    "item.essence_lunar",
+    "item.essence_solar",
+    "item.essence_shadow",
+    "item.essence_stellar",
+  ];
+  expect(brew(me, tea, eclipse, 5)).toBe("item.eclipse_tonic");
+  me.goNear(...AZALEA);
+  me.do({ type: "useItem", slot: me.slotOf("item.eclipse_tonic") });
+  me.claimAll();
+  me.expectDone("quest.canopy.the_eclipse_tonic");
+}
+
+/** The altar on its livingstone, four pedestals, and the Rite of Blossoming over the farm. */
+function rituals(me: Hearth): void {
+  const [ax, ay] = MAGIC.altar;
+  for (let y = ay - 1; y <= ay + 1; y++) {
+    for (let x = ax - 1; x <= ax + 1; x++) {
+      if (me.top(x, y) === null) {
+        ensure(me, "item.livingstone", 1);
+        me.place("item.livingstone", x, y, GROUND);
+      }
+    }
+  }
+  make(me, "recipe.rune_stone", 1, MAGIC.runicTable);
+  stand(me, "recipe.ritual_altar", MAGIC.altar, MAGIC.runicTable);
+  for (const at of MAGIC.pedestals) stand(me, "recipe.pedestal", at, MAGIC.runicTable);
+  press(me, { grove: 8, solar: 8, fairy: 6 });
+  ensure(me, "item.bone_meal", 4);
+  into(me, MAGIC.altar, "item.essence_grove", 1, 0);
+  const [p1, p2, p3] = MAGIC.pedestals;
+  into(me, p1 ?? [0, 0], "item.bone_meal", 4, 0);
+  into(me, p2 ?? [0, 0], "item.essence_solar", 1, 0);
+  into(me, p3 ?? [0, 0], "item.essence_fairy", 1, 0);
+  fill(me, MAGIC.pools[0], 20_000);
+  me.goNear(ax, ay);
+  me.do({ type: "ritual", x: ax, y: ay, z: ON, ritual: "recipe.ritual_blossoming" });
+  me.world.ticksUntil(() => me.world.entity(ax, ay, ON)?.state.ritual === undefined, 20 * 120);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_ritual");
+}
+
+/**
+ * The circle's two living pools, each with its own Dayblossoms, and the
+ * Runic Table between them; nectar glass and bloomsteel from the farm's pool.
+ */
+function circle(me: Hearth): void {
+  purify(me, 49, 6);
+  ensure(me, "item.glass", 6);
+  fill(me, MAGIC.farmPool, 3000);
+  make(me, "recipe.pool_nectar_glass", 5, MAGIC.farmPool);
+  fill(me, MAGIC.farmPool, 3500);
+  make(me, "recipe.pool_bloomsteel", 1, MAGIC.farmPool);
+  me.claimAll();
+  me.expectDone("quest.canopy.bloomsteel");
+  make(me, "recipe.livingwood_planks", 3, SPOT.workbench);
+  for (const at of MAGIC.pools) stand(me, "recipe.living_pool", at);
+  for (const at of MAGIC.blossoms) stand(me, "recipe.dayblossom", at, MAGIC.apothecary);
+  stand(me, "recipe.runic_table", MAGIC.runicTable);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_runic_table");
+  fill(me, MAGIC.pools[0], 6000);
+  make(me, "recipe.compress_cobblestone_x1", 9, SPOT.workbench);
+  make(me, "recipe.compress_cobblestone_x2", 1, SPOT.workbench);
+  make(me, "recipe.rune_stone", 1, MAGIC.runicTable);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_rune");
+}
+
+/** Every kind of piece and block at home the lens has not read, each read once from beside it. */
+function scanAll(me: Hearth): void {
+  const seen = new Set(me.world.player(ME).research?.scanned ?? []);
+  const cells = new Map<string, readonly [number, number, number]>();
+  for (const entity of me.world.zone.tileEntities.values()) {
+    if (!cells.has(entity.def)) cells.set(entity.def, [entity.x, entity.y, entity.z]);
+  }
+  for (let y = -46; y <= 49; y++) {
+    for (let x = -46; x <= 49; x++) {
+      const top = me.top(x, y);
+      const id = top === null ? undefined : me.world.block(x, y, top);
+      if (id && !cells.has(id)) cells.set(id, [x, y, top ?? 0]);
+    }
+  }
+  for (const [id, [x, y, z]] of cells) {
+    if (seen.has(id)) continue;
+    me.hold("item.lens_of_inquiry");
+    try {
+      me.goNear(x, y);
+    } catch {
+      continue;
+    }
+    me.world.act(ME, { type: "interact", verb: "scan", x, y, z });
+  }
+}
+
+/** The Arcanist takes up the Lens: everything at home is scanned, and Quill comes. */
+function aspectry(me: Hearth): void {
+  takeCalling(me, "calling.arcanist");
+  ensure(me, "item.livingwood", 1);
+  make(me, "recipe.glass_lens", 1, SPOT.workbench);
+  make(me, "recipe.lens_of_inquiry", 1, SPOT.workbench);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_change_of_hats");
+  me.expectDone("quest.canopy.the_lens_of_inquiry");
+  scanAll(me);
+  me.claimAll();
+  me.expectDone("quest.canopy.ten_things_scanned");
+  dawn(me);
+  expect(me.world.state.villagers["villager.quill"]?.home).toBeTruthy();
+}
+
+const ASPECTS = new Map(content.aspects.map((one) => [one.id, one]));
+
+/** An entry researched at the desk: its puzzle, as the host makes it, solved and placed. */
+function research(me: Hearth, entryId: string): void {
+  const entry = content.research.find((one) => one.id === entryId);
+  if (!entry) throw new Error(`no ${entryId}`);
+  const [x, y] = MAGIC.desk;
+  me.goNear(x, y);
+  me.do({ type: "research", entry: entryId, x, y, z: ON });
+  const puzzle = makePuzzle(entry, ME, ASPECTS, balance.research);
+  const placements = solvePuzzle(puzzle, ASPECTS);
+  if (!placements) throw new Error(`no layout solves ${entryId}`);
+  me.do({ type: "research", entry: entryId, placements, x, y, z: ON });
+}
+
+/** Distills things in the Alembic and stores every phial in the jar of its aspect. */
+function distill(me: Hearth, items: readonly string[]): void {
+  const [x, y] = MAGIC.alembic;
+  for (const item of items) {
+    putIn(me, item, x, y, 1);
+    const idle = () => {
+      const processor = me.world.entity(x, y, ON)?.state.processor;
+      return !processor?.recipe && (processor?.in ?? []).every((stack) => stack === null);
+    };
+    me.world.ticksUntil(idle, 20 * 120);
+    me.use("collect", x, y, ON);
+  }
+  for (const stack of [...me.world.player(ME).inventory]) {
+    if (!stack?.item.startsWith("item.phial_")) continue;
+    const aspect = `aspect.${stack.item.slice("item.phial_".length)}`;
+    const jars = MAGIC.jars.map(([jx, jy]) => ({
+      at: [jx, jy] as const,
+      jar: me.world.entity(jx, jy, ON)?.state.jar,
+    }));
+    const jar =
+      jars.find((one) => one.jar?.aspect === aspect) ?? jars.find((one) => !one.jar?.aspect);
+    if (!jar) throw new Error(`no jar for ${aspect}`);
+    while (me.count(stack.item) > 0) {
+      me.hold(stack.item);
+      me.use("store", jar.at[0], jar.at[1], ON);
+    }
+  }
+}
+
+/** What the jars hold of an aspect. */
+function jarred(me: Hearth, aspect: string): number {
+  return MAGIC.jars.reduce((sum, [x, y]) => {
+    const jar = me.world.entity(x, y, ON)?.state.jar;
+    return sum + (jar?.aspect === aspect ? jar.count : 0);
+  }, 0);
+}
+
+/** An infusion at the altar: its catalyst on the altar, its phials from the jars, until it is done. */
+function infuse(
+  me: Hearth,
+  ritual: string,
+  catalyst: string,
+  onPedestals: readonly string[] = [],
+): string | undefined {
+  const [ax, ay] = MAGIC.altar;
+  into(me, MAGIC.altar, catalyst, 1, 0);
+  onPedestals.forEach((item, i) => into(me, MAGIC.pedestals[i] ?? MAGIC.altar, item, 1, 0));
+  me.goNear(ax, ay);
+  me.do({ type: "ritual", x: ax, y: ay, z: ON, ritual });
+  me.world.ticksUntil(() => me.world.entity(ax, ay, ON)?.state.ritual === undefined, 20 * 600);
+  const made = me.slots(ax, ay)[0]?.item;
+  emptyOut(me, MAGIC.altar);
+  return made;
+}
+
+/**
+ * The desk and four entries (First Steps, Infusion, Thaumium, Enchanting), a
+ * Shared Note, the Alembic and twelve jars filled from twig blades distilled,
+ * and thaumium by infusion.
+ */
+function infusion(me: Hearth): void {
+  make(me, "recipe.glass_lens", 1, SPOT.workbench);
+  make(me, "recipe.paper", 2, SPOT.workbench);
+  stand(me, "recipe.research_desk", MAGIC.desk);
+  for (const entry of ["first_steps", "infusion", "thaumium", "enchanting"])
+    research(me, `research.${entry}`);
+  me.claimAll();
+  me.expectDone("quest.canopy.an_entry_researched");
+  // A Shared Note of First Steps, for a friend.
+  make(me, "recipe.ink", 1, SPOT.workbench);
+  me.goNear(...MAGIC.desk);
+  me.do({ type: "research", entry: "research.first_steps", note: true, ...cellAt(MAGIC.desk) });
+  me.claimAll();
+  me.expectDone("quest.canopy.a_shared_note");
+  stand(me, "recipe.alembic", MAGIC.alembic);
+  stand(me, "recipe.campfire", MAGIC.alembicFire);
+  for (const at of MAGIC.jars) stand(me, "recipe.aspect_jar", at);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_alembic");
+  // Twig blades give Craft and Change: eight for two ingots of thaumium.
+  make(me, "recipe.twig_blade", 8, AT.toolBench);
+  distill(
+    me,
+    Array.from({ length: 8 }, () => "item.twig_blade"),
+  );
+  me.claimAll();
+  me.expectDone("quest.canopy.a_jar_of_phials");
+  for (let i = 0; i < 2; i++) {
+    expect(infuse(me, "recipe.ritual_thaumium", "item.iron_ingot")).toBe("item.thaumium_ingot");
+  }
+  me.claimAll();
+  me.claimAll();
+  me.expectDone("quest.canopy.an_infusion");
+  me.expectDone("quest.canopy.thaumium");
+}
+
+/** The lectern by the second pool, and an enchant on a twig blade. */
+function lectern(me: Hearth): void {
+  fill(me, MAGIC.pools[1], 4000);
+  make(me, "recipe.pool_bloomsteel", 1, MAGIC.pools[1]);
+  make(me, "recipe.livingwood_planks", 1, SPOT.workbench);
+  make(me, "recipe.paper", 2, SPOT.workbench);
+  stand(me, "recipe.enchanting_lectern", MAGIC.lectern, MAGIC.runicTable);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_enchanting_lectern");
+  make(me, "recipe.twig_blade", 1, AT.toolBench);
+  into(me, MAGIC.lectern, "item.twig_blade", 1, 0);
+  const [x, y] = MAGIC.lectern;
+  me.goNear(x, y);
+  me.world.events = [];
+  me.do({ type: "enchant", x, y, z: ON });
+  const told = me.world.events.filter((event) => event.type === "lectern").at(-1);
+  if (told?.type !== "lectern") throw new Error("the lectern said nothing");
+  const offer = told.offers[0];
+  if (!offer) throw new Error("the lectern offered nothing");
+  const type = offer.essence.slice("item.essence_".length);
+  press(me, { [type]: offer.essences });
+  if (offer.rune) make(me, `recipe.${offer.rune.slice("item.".length)}`, 1, MAGIC.runicTable);
+  fill(me, MAGIC.pools[1], offer.nectar);
+  me.goNear(x, y);
+  me.do({ type: "enchant", offer: 0, x, y, z: ON });
+  emptyOut(me, MAGIC.lectern);
+  me.claimAll();
+  me.expectDone("quest.canopy.an_enchant");
+}
+
+/**
+ * The Verdant Conclave as a Heartwright: an essence of every type pressed and
+ * blended at the Runic Table, a bloomsteel and a skysilver ingot, and both
+ * living pools filled to 200,000 by their Dayblossoms while away.
+ */
+function conclave(me: Hearth): void {
+  takeCalling(me, "calling.heartwright");
+  me.claimAll();
+  me.expectDone("quest.canopy.three_hats");
+  press(me, Object.fromEntries(Object.keys(FLOWER_OF).map((type) => [type, 1])));
+  fill(me, MAGIC.pools[0], 10_000);
+  make(me, "recipe.verdant_blend", 1, MAGIC.runicTable);
+  fill(me, MAGIC.pools[1], 3000);
+  make(me, "recipe.pool_bloomsteel", 1, MAGIC.pools[1]);
+  ensure(me, "item.skysilver_ingot", 1);
+  const held = () => MAGIC.pools.reduce((sum, pool) => sum + nectarIn(me, pool), 0);
+  const before = NECTAR_WAIT.hours;
+  for (let hours = 0; held() < 200_000; hours++) {
+    if (hours > 12) throw new Error(`the circle's pools hold ${held()} of 200,000`);
+    me.goNear(...MAGIC.away);
+    me.world.catchUp(HOUR_TICKS * 60);
+    NECTAR_WAIT.hours += 1;
+  }
+  CONCLAVE.hours = NECTAR_WAIT.hours - before;
+  const made = infuse(me, "recipe.ritual_verdant_conclave", "item.bloomsteel_ingot", [
+    "item.skysilver_ingot",
+    "item.verdant_blend",
+  ]);
+  expect(made).toBe("item.verdant_ingot");
+  me.claimAll();
+  me.expectDone("quest.canopy.the_verdant_conclave");
+}
+
+const CONCLAVE = { hours: 0 };
+
+/**
+ * Wisteria Reach, which Quill opens, played by the scripted delver with
+ * Assist off: to the Bookwyrm, then with the Phial Sling until Wick is free
+ * and the Unraveled soothed.
+ */
+function wisteria(me: Hearth): void {
+  soups(me, 30);
+  const island = content.islands.find((one) => one.id === "island.wisteria_reach");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error("no Wisteria Reach");
+  const kit = [
+    "item.grappling_hook",
+    "item.ember_lantern",
+    "item.iron_pickaxe",
+    "item.cobblestone",
+  ];
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, island.id);
+  expect(me.world.state.assist).toBe(false);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    lantern: "item.ember_lantern",
+    island,
+    hook: "item.grappling_hook",
+    // Seeds and odds and ends make room in a full bag for a phial or a reagent.
+    spare: (item: string) =>
+      defs.item(item)?.tags.includes("seed") === true ||
+      ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket"].includes(item),
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, { ...base, sling: dungeon.item });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(
+    () => soothed(dungeon.keeper) && me.world.state.flags["freed.villager.wick"] === true,
+    4000,
+  );
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  sailHome(me);
+  me.claimAll();
+  for (const id of ["the_study_garden", "into_the_archive", "the_bookwyrm", "wick_wakes"]) {
+    me.expectDone(`quest.canopy.${id}`);
+  }
+}
+
+/** The callings' ranks as the run earned them, before the Arcanist's is handed over (D-272). */
+const EARNED: Record<string, { rank: number; xp: number }> = {};
+
+/**
+ * The Thaum Core as an Arcanist at rank 8 with Steady hands: a phial of every
+ * aspect distilled into the jars, the Unraveled's Loose Thread, the Tender's
+ * ink and the verdant ingot on the pedestals. Then the first bud at dawn.
+ */
+function thaumCore(me: Hearth): void {
+  takeCalling(me, "calling.arcanist");
+  const callings = me.world.player(ME).callings;
+  for (const [id, one] of Object.entries(callings?.ranks ?? {}))
+    EARNED[id] = { rank: one.rank, xp: one.xp };
+  // The Arcanist's rank 8 is handed over: the run earns ranks 3 to 5, not 8 (D-272).
+  if (callings) {
+    const ranks = { ...callings.ranks, "calling.arcanist": { rank: 8, xp: 0 } };
+    me.world.patch(ME, { callings: { ...callings, ranks } });
+  }
+  me.do({ type: "capstone" });
+  me.claimAll();
+  me.expectDone("quest.canopy.a_capstone");
+  expect(me.world.player(ME).callings?.steady).toBe(true);
+  // A phial of every aspect: sand, the Tender's ink, bone meal, ink, iron and a glow potion.
+  const things = [
+    "item.sand",
+    "item.tenders_ink",
+    "item.bone_meal",
+    "item.ink",
+    "item.iron_ingot",
+    "item.potion_glow",
+  ];
+  for (const item of things) ensure(me, item, 1);
+  ensure(me, "item.tenders_ink", 2);
+  distill(me, things);
+  for (const aspect of content.aspects) expect(jarred(me, aspect.id)).toBeGreaterThan(0);
+  const made = infuse(me, "recipe.ritual_thaum_core", "item.thaumium_ingot", [
+    "item.loose_thread",
+    "item.tenders_ink",
+    "item.verdant_ingot",
+  ]);
+  expect(made).toBe("item.thaum_core");
+  expect(me.world.player(ME).callings?.steady).toBeUndefined();
+  me.claimAll();
+  me.expectDone("quest.canopy.the_unraveled");
+  me.expectDone("quest.canopy.the_thaum_core");
+  dawn(me);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_first_bud");
+}
+
+/**
+ * First Magic (v0.7 spec, acceptance 333), played on from both v0.6 capstones:
+ * a flower farm, brews, rituals and the Verdant Conclave, Aspectry to
+ * thaumium and an enchant, three callings and a capstone, Wisteria Reach to
+ * Wick and the Unraveled with Assist off, the Thaum Core and the first bud.
+ */
+function v07(me: Hearth): void {
+  for (const stage of [
+    magicBegins,
+    florabinding,
+    flowerFarm,
+    magicNeighbors,
+    circle,
+    brewing,
+    rituals,
+    aspectry,
+    infusion,
+    lectern,
+    conclave,
+    wisteria,
+    thaumCore,
+  ])
+    stage(me);
 }
 
 describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
@@ -2369,5 +3253,29 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
       expect(me.done(`quest.canopy.${id}`), id).toBe(true);
     }
     expect(world.state.clock.day - canopyDay).toBeLessThanOrEqual(balance.time.daysPerSeason);
-  }, 300_000);
+
+    // First Magic (v0.7 spec, acceptance 333): the flower farm, a brew from a hint, the
+    // Verdant Conclave, thaumium, an enchant, three callings and Steady hands, Wisteria
+    // Reach with Wick freed and the Unraveled soothed with Assist off, the Thaum Core and
+    // the first bud. Stocks are handed over as before, and the Arcanist's rank 8 (D-272).
+    const magicDay = world.state.clock.day;
+    v07(me);
+    expect(FARM_RUN.sec).toBeGreaterThan(0);
+    expect(world.state.counters["daisy_harvests"]).toBeGreaterThanOrEqual(50);
+    expect(world.state.counters["hint_brewed"]).toBeGreaterThanOrEqual(1);
+    expect(world.state.counters["rituals:recipe.ritual_verdant_conclave"]).toBe(1);
+    expect(world.state.counters["infusions:recipe.ritual_thaumium"]).toBe(2);
+    expect(world.state.counters["enchants"]).toBeGreaterThanOrEqual(1);
+    expect(world.state.counters["callings_tried:3"]).toBe(1);
+    expect(world.state.counters["capstones"]).toBeGreaterThanOrEqual(1);
+    expect(world.state.flags["freed.villager.wick"]).toBe(true);
+    expect(world.state.assist).toBe(false);
+    // The callings were earned by their own work until the hand-over: the Arcanist to rank 3
+    // by its scans, entries, infusions and enchant, the Florist to rank 2 (D-272).
+    expect(EARNED["calling.arcanist"]?.rank).toBeGreaterThanOrEqual(3);
+    expect(EARNED["calling.florist"]?.rank).toBeGreaterThanOrEqual(2);
+    expect(world.state.counters["buds"]).toBe(1);
+    expect(me.done("quest.canopy.the_first_bud")).toBe(true);
+    expect(world.state.clock.day - magicDay).toBeLessThanOrEqual(balance.time.daysPerSeason);
+  }, 600_000);
 });

@@ -2,6 +2,7 @@ import {
   BEAM_WAYS,
   GROUND_Z,
   balance,
+  columnOf,
   statueWay,
   traceBeam,
   type BeamCell,
@@ -73,6 +74,8 @@ interface DelverOptions {
   island?: IslandDef;
   /** The grappling hook (v0.5, 5.8): over a wall to a chest walled in, and back out. */
   hook?: string;
+  /** What may be set down when the bag is full and a hand must be empty (v0.7). None when left out. */
+  spare?: (item: string) => boolean;
 }
 
 type Cell = readonly [number, number];
@@ -104,6 +107,7 @@ export class Delver {
       glide: options.glide ?? 0,
       island: options.island ?? (undefined as unknown as IslandDef),
       hook: options.hook ?? "",
+      spare: options.spare ?? (() => false),
     };
   }
 
@@ -842,11 +846,172 @@ export class Delver {
           }
           break;
         }
+        case "aspect": {
+          if (this.openLocks(room, reach)) return true;
+          break;
+        }
+        case "brew": {
+          if (this.brewHere(room, reach, puzzle.recipe ?? "")) return true;
+          break;
+        }
         default:
           break;
       }
     }
     return false;
+  }
+
+  /** What a piece of a room's map names: its aspect (a well, a lock) or what it gives (a shelf). */
+  private column(room: PlacedRoom, piece: TileEntity) {
+    const char = room.def.rows[piece.y - room.y]?.[piece.x - room.x];
+    const column = char === undefined ? undefined : columnOf(room.def, char);
+    return typeof column === "object" ? column : undefined;
+  }
+
+  /** Keeps a few slots free for what a room hands out, by setting down what the run can spare. */
+  private makeRoom(): void {
+    const free = () => this.me.inventory.filter((stack) => stack === null).length;
+    while (free() < 3) {
+      const slot = this.me.inventory.findIndex(
+        (stack) => !!stack && this.options.spare(stack.item),
+      );
+      if (slot < 0) return;
+      if (this.act({ type: "dropItem", slot, count: this.me.inventory[slot]?.count ?? 0 })) return;
+    }
+  }
+
+  /** An empty hand: the first empty slot of the bag, selected. */
+  private emptyHand(): boolean {
+    let slot = this.me.inventory.findIndex((stack) => stack === null);
+    if (slot < 0) {
+      // A full bag: set down a stack the run can spare (it goes to the lost and found in time).
+      slot = this.me.inventory.findIndex((stack) => !!stack && this.options.spare(stack.item));
+      if (slot < 0) return false;
+      this.act({ type: "dropItem", slot, count: this.me.inventory[slot]?.count ?? 0 });
+    }
+    this.world.patch(this.who, { selected: slot });
+    return true;
+  }
+
+  /**
+   * An aspect room (5.10): a lock of a well's aspect is opened by hand with
+   * the phial the well gives; a compound's lock by two shots of the Phial
+   * Sling, loaded at the wells of its parents.
+   */
+  private openLocks(room: PlacedRoom, reach: Map<string, Cell>): boolean {
+    const inRoom = (piece: TileEntity) => this.roomOf(piece.x, piece.y) === room;
+    const wells = this.piecesInReach(reach, ["jar_source"]).filter(inRoom);
+    const wellOf = (aspect: string) =>
+      wells.find((one) => this.column(room, one)?.aspect === aspect);
+    for (const lock of this.piecesInReach(reach, ["aspect_lock"]).filter(inRoom)) {
+      if (lock.state.fixture?.look === "open") continue;
+      const want = this.column(room, lock)?.aspect;
+      if (!want) continue;
+      const phial = `item.phial_${want.slice("aspect.".length)}`;
+      const well = wellOf(want);
+      const spot = this.besideIn(reach, lock.x, lock.y);
+      if (well && spot && !this.me.inventory.some((one) => one?.item === phial)) {
+        const at = this.besideIn(reach, well.x, well.y);
+        if (at && this.emptyHand()) {
+          this.standAt(at);
+          this.activate(well.x, well.y);
+        }
+      }
+      if (spot && this.hold(phial)) {
+        this.standAt(spot);
+        if (this.activate(lock.x, lock.y) === undefined) return true;
+      }
+      // A compound: a shot of each parent, loaded at its well, close together.
+      const parents = defs.aspect(want)?.parents ?? [];
+      const sling = this.options.sling;
+      if (parents.length !== 2 || !sling) continue;
+      let shot = 0;
+      for (const parent of parents) {
+        const source = wellOf(parent);
+        const at = source && this.besideIn(reach, source.x, source.y);
+        if (!source || !at || !this.hold(sling)) break;
+        this.standAt(at);
+        if (this.activate(source.x, source.y) !== undefined) break;
+        if (this.shoot(sling, lock.x, lock.y)) shot += 1;
+      }
+      if (shot > 0) {
+        this.tick();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A brew room (5.10): the room's recipe brewed in its cauldron from what
+   * its shelves give (the base, each reagent in its order, three bottles),
+   * stirred as it asks, and what it made taken out.
+   */
+  private brewHere(room: PlacedRoom, reach: Map<string, Cell>, recipeId: string): boolean {
+    const recipe = defs.recipe(recipeId);
+    const inRoom = (piece: TileEntity) => this.roomOf(piece.x, piece.y) === room;
+    const cauldron = this.piecesInReach(reach, ["brew"]).find(inRoom);
+    if (!recipe?.brew || !cauldron || cauldron.state.fixture?.look === "brewed") return false;
+    const shelves = this.piecesInReach(reach, ["reagent"]).filter(inRoom);
+    const gives = (shelf: TileEntity) => this.column(room, shelf)?.gives ?? "";
+    const shelfFor = (ref: { item?: string; tag?: string }) =>
+      shelves.find((shelf) =>
+        ref.item
+          ? gives(shelf) === ref.item
+          : defs.item(gives(shelf))?.tags.includes(ref.tag ?? ""),
+      );
+    const wanted: { shelf: TileEntity; count: number }[] = [];
+    for (const input of recipe.inputs) {
+      const shelf = shelfFor(input.ref as { item?: string; tag?: string });
+      if (!shelf) return false;
+      wanted.push({ shelf, count: input.count });
+    }
+    const bottles = shelfFor({ item: "item.bottle" });
+    if (!bottles) return false;
+    wanted.push({ shelf: bottles, count: 3 });
+    // Take each from its shelf, a reagent at a time.
+    for (const { shelf, count } of wanted) {
+      const at = this.besideIn(reach, shelf.x, shelf.y);
+      if (!at || !this.emptyHand()) return false;
+      this.standAt(at);
+      for (let i = 0; i < count; i++) this.activate(shelf.x, shelf.y);
+    }
+    const spot = this.besideIn(reach, cauldron.x, cauldron.y);
+    if (!spot) return false;
+    this.standAt(spot);
+    const put = (item: string, slot: number, count: number) => {
+      const from = this.me.inventory.findIndex((stack) => stack?.item === item);
+      if (from < 0) return;
+      this.act({
+        type: "moveItem",
+        from: { c: "inv", slot: from },
+        to: { c: "container", slot },
+        count,
+      });
+    };
+    this.act({ type: "interact", verb: "open", x: cauldron.x, y: cauldron.y, z: Z });
+    wanted.forEach(({ shelf, count }, i) =>
+      put(gives(shelf), i === wanted.length - 1 ? 5 : i, count),
+    );
+    this.act({ type: "containerClose" });
+    for (let i = 0; i < recipe.brew.stirs; i++) {
+      this.act({ type: "interact", verb: "work", x: cauldron.x, y: cauldron.y, z: Z });
+    }
+    this.tick(20 * balance.brewing.settleSec + 2);
+    // What it made (and anything left) back into the bag.
+    this.act({ type: "interact", verb: "open", x: cauldron.x, y: cauldron.y, z: Z });
+    const slots = this.entity(cauldron.x, cauldron.y)?.state.container?.slots ?? [];
+    slots.forEach((stack, slot) => {
+      if (stack)
+        this.act({
+          type: "moveItem",
+          from: { c: "container", slot },
+          to: { c: "inv", slot: -1 },
+          count: stack.count,
+        });
+    });
+    this.act({ type: "containerClose" });
+    return true;
   }
 
   /**
@@ -1313,6 +1478,7 @@ export class Delver {
         this.updraft();
         this.pylons();
       });
+      this.makeRoom();
       const reach = this.reach();
       const did =
         this.visitRooms(reach) ||
