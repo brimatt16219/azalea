@@ -8,7 +8,7 @@ Villagers combine Terraria housing, Stardew friendship, colony jobs, daily sched
 
 - Each villager has an **arrival condition** (a list of Almanac objectives, all of which must hold) and needs a free valid home (see rooms in the world chapter).
 - When the condition is met and a home exists, the villager arrives the next morning. Each Blooming brings a wave.
-- Villager cap by Bloom: 4, 12, 20, 28, 32.
+- Villager cap by Bloom: 4, 12, 20, 32, 32 (Canopy's rose from 28 to 32, D-277).
 
 ### Roster (32 at v1.0, one or more for every system)
 
@@ -92,7 +92,7 @@ Per villager, from home comfort, preferred neighbors and district, a job they li
 ## Town districts (Canopy)
 
 - Grouping related buildings and villager homes forms a **district**: market, workshop, arcane, farm, harbor, residential.
-- A district forms when enough qualifying buildings and decor sit within a radius. It gains a level (1 to 3) from size and decor.
+- A district is planted with a **district banner** of its kind (D-278): it forms when enough qualifying buildings and decor sit within the banner's radius. It gains a level (1 to 3) from size and decor.
 - Bonuses: market (prices, caravan stock), workshop (machine and job speed), arcane (magic resource regeneration), farm (growth, quality), harbor (sailing speed, fishing), residential (happiness).
 - Districts get their own ambient sound and banner style, so the island reads like a town.
 

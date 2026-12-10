@@ -114,7 +114,7 @@ The game must be 100 percent completable by a single player.
 | Magic | Heartcraft | Vitality font tiers, tablets, rituals, charms, Kindred Shrines | Tier 5 font |
 | Magic | Stargazing and Spellweaving | Constellations, attunement, glyph spells, familiars | Attunement and a tier 3 focus |
 | Life | Husbandry and Apiary | Animals, pets, bees, genetics | A perfect-trait animal and a tier 4 bee |
-| Life | Agronomy | Crossbreeding, seed stats, resource crops, greenhouse | A tier 5 resource crop |
+| Life | Agronomy | Crossbreeding, seed stats, resource crops, greenhouse | A tier 4 resource crop, with a tier 5 quest after it from v0.11 (D-284) |
 | Life | Culinary, Artisan and Town | Master cooking, artisan chains, **villager workshops**, **town districts** | A five-star cafe and a district of each kind |
 | Adventure | Far Islands | Remaining biome islands and bosses, delves, archaeology | Three biome bosses |
 | Adventure | Underside and Realms | The Underside, three realms, **realm weaving** | Realm wardens and one woven realm |
