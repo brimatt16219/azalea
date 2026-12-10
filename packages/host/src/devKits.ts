@@ -24,6 +24,8 @@ export interface DevKit {
   readonly region?: string;
   /** Callings straight to a rank, with their tools; the Calling Stones stand and wake (v0.7). */
   readonly callings?: { readonly callings: readonly string[]; readonly rank: number };
+  /** Field Journal entries known at once, with what they need (v0.7 row 7b). */
+  readonly research?: readonly string[];
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
@@ -594,6 +596,27 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.daisy", count: 4 },
       { item: "item.turnip", count: 4 },
       { item: "item.charcoal", count: 4 },
+    ],
+  },
+  {
+    id: "infusion",
+    label: "Canopy: the Alembic, jars and infusion",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    research: ["research.thaumium", "research.mending", "research.stabilizers"],
+    // An infusion circle, its jars and candles, the Alembic over a fire, and phials (v0.7, 8).
+    items: [
+      { item: "item.ritual_altar", count: 1 },
+      { item: "item.pedestal", count: 4 },
+      { item: "item.aspect_jar", count: 3 },
+      { item: "item.candle", count: 3 },
+      { item: "item.alembic", count: 1 },
+      { item: "item.campfire", count: 1 },
+      { item: "item.iron_ingot", count: 4 },
+      { item: "item.phial_craft", count: 16 },
+      { item: "item.phial_change", count: 16 },
+      { item: "item.phial_order", count: 16 },
+      { item: "item.cobblestone", count: 8 },
+      { item: "item.heartwood_log", count: 8 },
     ],
   },
   {

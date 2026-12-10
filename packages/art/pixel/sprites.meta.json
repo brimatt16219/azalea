@@ -2702,6 +2702,13 @@
         "warm_3": "leaf_3",
         "warm_4": "leaf_4",
         "warm_5": "glow_2"
+      },
+      "thaumium": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3",
+        "warm_4": "petal_4",
+        "warm_5": "petal_5"
       }
     }
   },
@@ -8685,6 +8692,78 @@
         "petal_2": "ink_1",
         "petal_3": "ink_2",
         "petal_4": "ink_3"
+      },
+      "phialstone": {
+        "petal_1": "stone_1",
+        "petal_2": "stone_2",
+        "petal_3": "stone_3",
+        "petal_4": "stone_4"
+      },
+      "phialwater": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4"
+      },
+      "phialflame": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4"
+      },
+      "phialair": {
+        "petal_1": "sky_1",
+        "petal_2": "sky_2",
+        "petal_3": "sky_3",
+        "petal_4": "sky_4"
+      },
+      "phiallight": {
+        "petal_1": "glow_1",
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3"
+      },
+      "phialshade": {
+        "petal_1": "ink_1",
+        "petal_2": "ink_1",
+        "petal_3": "ink_2",
+        "petal_4": "ink_3"
+      },
+      "phialgrowth": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4"
+      },
+      "phiallife": {
+        "petal_1": "grass_1",
+        "petal_2": "grass_2",
+        "petal_3": "grass_3",
+        "petal_4": "grass_4"
+      },
+      "phialorder": {
+        "petal_1": "metal_1",
+        "petal_2": "metal_2",
+        "petal_3": "metal_3",
+        "petal_4": "metal_4"
+      },
+      "phialchange": {
+        "petal_1": "soil_1",
+        "petal_2": "soil_2",
+        "petal_3": "soil_3",
+        "petal_4": "soil_4"
+      },
+      "phialcraft": {
+        "petal_1": "skin_2",
+        "petal_2": "skin_3",
+        "petal_3": "skin_4",
+        "petal_4": "skin_5"
+      },
+      "phialdream": {
+        "petal_1": "petal_2",
+        "petal_2": "petal_3",
+        "petal_3": "petal_4",
+        "petal_4": "petal_5"
       }
     }
   },
@@ -9175,6 +9254,12 @@
         "stone_2": "soil_2",
         "stone_3": "soil_3",
         "stone_4": "soil_4"
+      },
+      "alembic": {
+        "stone_1": "metal_1",
+        "stone_2": "metal_2",
+        "stone_3": "metal_3",
+        "stone_4": "metal_4"
       }
     }
   },
@@ -9204,6 +9289,12 @@
         "warm_3": "warm_4",
         "warm_4": "warm_5",
         "warm_5": "glow_3"
+      },
+      "alembic": {
+        "stone_1": "metal_1",
+        "stone_2": "metal_2",
+        "stone_3": "metal_3",
+        "stone_4": "metal_4"
       }
     }
   },
@@ -10485,6 +10576,26 @@
         "skin_4": "stone_4",
         "skin_5": "sky_3",
         "skin_6": "sky_4"
+      }
+    }
+  },
+  "te.crucible.empty": {
+    "variants": {
+      "jar": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "water_3",
+        "warm_4": "water_4"
+      }
+    }
+  },
+  "te.torch.idle": {
+    "variants": {
+      "candle": {
+        "wood_1": "skin_3",
+        "wood_2": "skin_4",
+        "wood_3": "skin_5",
+        "wood_4": "skin_6"
       }
     }
   }

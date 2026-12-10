@@ -1049,6 +1049,15 @@ export const PublicTileEntitySchema = z.strictObject({
         recipe: RecipeIdSchema,
         left: z.number().int().min(0),
         paused: z.boolean(),
+        /** An infusion's instability, 0 to 10 (row 7b, D-256). */
+        instability: z.number().min(0).max(10).optional(),
+      })
+      .optional(),
+    /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */
+    jar: z
+      .strictObject({
+        aspect: AspectIdSchema,
+        count: z.number().int().min(1).max(balance.alembic.jar),
       })
       .optional(),
     /** A spreader's target, set with the Tending Wand. */
@@ -1827,6 +1836,17 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("ritual"),
     data: z.strictObject({ ...cell, seconds: z.number().positive() }),
+  }),
+  /**
+   * An infusion wobbled (v0.7, 5.6, D-256), to the altar's zone: harmless
+   * sparks, two pedestals swapped, a hat lifted, a daisy or a little longer.
+   */
+  z.strictObject({
+    kind: z.literal("wobble"),
+    data: z.strictObject({
+      ...cell,
+      kind: z.enum(["sparks", "swap", "hat", "flower", "longer"]),
+    }),
   }),
   /** The Blooming: the Azalea opened a petal. */
   z.strictObject({

@@ -1787,6 +1787,12 @@ export type GameAction =
       readonly callings: readonly string[];
       readonly rank: number;
     }
+  /** Dev tools only: Field Journal entries known straight away (v0.7 row 7b, section 8). */
+  | {
+      readonly type: "devResearch";
+      readonly profileId: string;
+      readonly entries: readonly string[];
+    }
   /**
    * At a Research Desk (v0.7, 6.5): asks for an entry's puzzle, solves it with
    * placements, or copies a known entry into a Shared Note.
@@ -2417,6 +2423,18 @@ export type GameEvent =
   /** The world's ghosts changed, or one was filled (v0.6, 6.7). */
   | { readonly type: "ghosts" }
   | { readonly type: "brewBook" }
+  /**
+   * An infusion wobbled (v0.7, 5.6, D-256): sparks, two pedestals swapped, a
+   * borrowed hat, a flower sprung up or a little longer. Never a loss.
+   */
+  | {
+      readonly type: "wobble";
+      readonly zone: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      readonly kind: "sparks" | "swap" | "hat" | "flower" | "longer";
+    }
   /** The rituals of an altar and what each lacks, to whoever opened it or asked (v0.7, 6.6). */
   | {
       readonly type: "rituals";

@@ -35,6 +35,7 @@ import type {
   IslandDef,
   ZoneTemplateDef,
 } from "./schema";
+import { deriveAspects, type AspectTable, type AspectsById } from "./aspects";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
 export const TOOL_BENCH = "station.tool_bench";
@@ -50,6 +51,9 @@ const CALLING_COUNTERS = new Set([
 const MAGMA = "fluid.magma";
 
 export interface ReachabilityInput {
+  /** What gives which aspects, so an Alembic's phials can be followed (v0.7, 5.6, D-256). */
+  aspectsByTag?: AspectTable;
+  aspectsById?: AspectTable;
   blocks: readonly BlockDef[];
   items: readonly ItemDef[];
   recipes: readonly RecipeDef[];
@@ -148,6 +152,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
   const itemsById = new Map(input.items.map((item) => [item.id, item]));
   const blocksById = new Map(input.blocks.map((block) => [block.id, block]));
   const tileEntitiesById = new Map(input.tileEntities.map((te) => [te.id, te]));
+  let thingAspectsOf: AspectsById | undefined;
   const speciesById = new Map((input.species ?? []).map((s) => [s.id, s]));
   const structuresById = new Map((input.structures ?? []).map((s) => [s.id, s]));
 
@@ -805,6 +810,35 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     );
     if (deskStands && haveItems.has("item.paper") && haveItems.has("item.ink")) {
       for (const item of input.items) if (item.use?.kind === "note") add(haveItems, item.id);
+    }
+
+    // An Alembic over a fire turns what a player holds into its aspects' phials (v0.7, 5.6).
+    const alembicStands = [...worldTileEntities].some((id) =>
+      tileEntitiesById
+        .get(id)
+        ?.components.some((one) => one.kind === "processor" && one.distills === true),
+    );
+    if (alembicStands && input.aspectsByTag) {
+      thingAspectsOf ??= deriveAspects({
+        items: input.items,
+        recipes: input.recipes,
+        blocks: input.blocks,
+        tileEntities: input.tileEntities,
+        creatures: input.creatures ?? [],
+        byTag: input.aspectsByTag,
+        ...(input.aspectsById ? { byId: input.aspectsById } : {}),
+      });
+      const phials = new Map<string, string>();
+      for (const item of input.items) {
+        const own = item.aspects?.[0];
+        if (item.tags.includes("phial") && own) phials.set(own.aspect, item.id);
+      }
+      for (const id of [...haveItems]) {
+        for (const one of thingAspectsOf.get(id) ?? []) {
+          const phial = phials.get(one.aspect);
+          if (phial) add(haveItems, phial);
+        }
+      }
     }
 
     // A calling chosen at a Calling Stone gives its tool (v0.7, 5.1).

@@ -202,7 +202,7 @@ Each has a story chapter for Canopy's magic side (four steps, the last with a sc
 |---|---|
 | Florabinding | Rite of Blossoming (every flower within 8 blooms a stage, 20,000), Rite of Gentle Rain (rain at home until 18:00 today, 30,000, once a day), Rite of Seasons (an area of 9 by 9 round the altar counts as every season for crops for 3 days, 40,000), the Verdant Conclave (5.3) |
 | Aspectry | Every infusion (5.6) |
-| Shared | Rite of Mending (every tool and weapon in the bag back to full, 8,000 Nectar and 8 Order phials) |
+| Shared | Rite of Mending (every tool in the bag back to full, 8,000 Nectar and 8 Order phials) |
 
 ### 5.6 Aspectry
 
@@ -231,6 +231,8 @@ How the rules read (row 7a, D-255): a thing's aspects come from its own `aspects
 | And more | Aspect lamps, a phial belt (an accessory: the Phial Sling draws from it), nectar glass windows, a jar label, the scrying lens's mantle |
 
 **The Alembic** (an auto processor with `heat`): one item to its aspects as phials in 4 s, into its output; phials stack to 64. A **jar** holds 256 phials of one aspect (set by the first phial in). **Infusion** is a ritual with `instability`: `instability = recipe - mirrored pairs (each pair of pedestals opposite each other across the altar both holding something, -1) - candles within 4 (-1 each, up to 3)`, then times `(1 - 0.01 x Arcana level)`, at least 0. Each second of the infusion, with chance `instability x 4` percent, a wobble from the list (call 17) happens, drawn with the world's dice.
+
+How the rules read (row 7b, D-256): the Alembic is a processor that `distills`. It takes the first thing in its input that carries aspects and is not a phial, one at a time, under its station's one recipe (`recipe.distill`), and gives a phial per aspect point once there is room for them all; a funnel or a hand puts in only what it can distill. A phial is the item tagged `phial` whose own aspect is its one aspect. A jar (`jar` component, `store` and `take` as a drawer) keeps up to 256 phials of the aspect it was given first, forgets it when empty, gives back a stack of 64 at most, refuses another aspect with `drawer_other` and cannot be broken while it holds any. An infusion's phials are counted in the jars within `jarTiles` (6) on the altar's layer, and a phial short is listed as a lack by its item. Instability is set as it begins: the recipe's, less each mirrored pair and each candle within `candleTiles` (4, at most `candlesMost` 3), times `1 + instability` (Arcana's passive, an added stat) and the product of what multiplies it (the Steady elixir), at least 0. **Steady hands** makes it 0 and is used up only by an infusion that would have had some. A wobble is drawn with the world's dice from five kinds (sparks, swap, hat, flower, longer): a swap trades the things on two pedestals of the circle, a flower is a daisy planted on bare grass within `flowerTiles` (6) one layer under the altar's, and longer adds `wobbleSec` (2 s); sparks and the hat are drawn by the client. Every wobble goes to the zone as an `event` of kind `wobble` and counts `wobbles`. A finished infusion counts `infusions` and gives its recipe's Arcana XP (30) plus `perInstabilityXp` (5) a point. **The Rite of Mending mends every tool in the bag of whoever began it**: weapons have no wear, so the "and weapon" of 5.5 has nothing to act on. Thaumium is the infusion `recipe.ritual_thaumium` (an iron ingot on the altar, 4 Craft and 4 Change, instability 2). The chapter gains the Alembic, a jar of 16 phials, an infusion and thaumium. Ducts and funnels into a jar, the Arcanist's extra phial, thaumium tools and armor, travel boots, the hungry chest, the warded door and the Thaum Core come with later rows.
 
 ### 5.7 Enchanting
 
@@ -683,3 +685,9 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.chart@notebook` | the Tender's notebook (row 7a) | a worn notebook with hexes in its margins and a pressed flower between the pages |
 | `char.outfit.*@quill` | Quill | the scholar's own outfit: an ink-stained coat with a pocket of quills |
 | `fx.research_solved` (not in the atlas yet) | nothing yet: the screen is row 8 | the set piece of 10.3, in the entry's aspects |
+| `te.kiln.idle@alembic`, `te.kiln.working@alembic` and its item | the Alembic (row 7b) | a copper still on a little stand, a bulb and a coiled glass neck dripping into a phial |
+| `te.crucible.empty@jar` and its item | the aspect jar (row 7b) | a stout glass jar with a cork, its fill shown in the aspect's ramp |
+| `te.torch.idle@candle` and its item | the candle (row 7b) | a short cream candle in a brass dish |
+| `item.poison_flask@phial<aspect>` (12) | the phials (row 7b; Craft's stand-in is in `skin`, since its own `wood` is the cork's) | a small stoppered phial per aspect, its liquid in the aspect's ramp |
+| `item.ingot@thaumium` | the thaumium ingot (row 7b) | an ingot with a faint violet sheen and a rune scratched in it |
+| `fx.wobble` (not in the atlas yet) | nothing yet: the wobble is row 8 | sparks, a floating hat and a puff for a daisy, as engine particles |

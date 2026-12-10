@@ -985,18 +985,25 @@ export const RecipeDefSchema = z
      */
     ritual: z
       .strictObject({
-        effect: z.enum(["blossoming", "gentle_rain", "seasons"]).optional(),
+        effect: z.enum(["blossoming", "gentle_rain", "seasons", "mending"]).optional(),
         livingstone: z.literal(true).optional(),
         livingPool: z.literal(true).optional(),
+        /** Phials taken from the jars near the altar (v0.7, 5.6): an infusion. */
+        phials: z.array(z.strictObject({ aspect: AspectIdSchema, amount: count })).optional(),
+        /** An infusion's instability before the circle steadies it, 0 to 10 (5.6, D-237). */
+        instability: z.number().int().min(0).max(10).optional(),
       })
       .optional(),
+    /** Times the Alembic's distilling: what it makes is the item's aspects as phials (D-256). */
+    distill: z.literal(true).optional(),
   })
   .refine(
     (recipe) =>
       recipe.outputs.length > 0 ||
       (recipe.loot?.rolls.length ?? 0) > 0 ||
       recipe.fluidOut !== undefined ||
-      recipe.ritual?.effect !== undefined,
+      recipe.ritual?.effect !== undefined ||
+      recipe.distill === true,
     { message: "a recipe must give something: outputs, loot, a fluid or a ritual's effect" },
   )
   .refine((recipe) => !recipe.quality || recipe.minigame !== undefined, {
@@ -1117,6 +1124,11 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
      * or duct (v0.6, call 21), from the way it was placed.
      */
     sides: z.literal(true).optional(),
+    /**
+     * Distills one item at a time into phials of its aspects, one phial an
+     * aspect point (the Alembic, v0.7, 5.6, D-256). Its recipe only times it.
+     */
+    distills: z.literal(true).optional(),
   }),
   /** Holds one fluid at a time, in millibuckets. */
   z.strictObject({
@@ -1391,6 +1403,10 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("altar"), station: StationIdSchema }),
   /** A pedestal of a ritual circle: one slot, read by the altars near it. */
   z.strictObject({ kind: z.literal("pedestal") }),
+  /** A jar of phials (v0.7, 5.6): up to `capacity` of one aspect, set by the first put in. */
+  z.strictObject({ kind: z.literal("jar"), capacity: count }),
+  /** A candle that steadies an infusion within `ritual.candleTiles` of its altar (v0.7, 5.6). */
+  z.strictObject({ kind: z.literal("candle") }),
   /**
    * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
    * used on it waits there, and up to `riders` board it for a voyage.
@@ -2028,6 +2044,11 @@ export const COUNTER_KINDS = [
   "scanned",
   "researched",
   "notes_read",
+  // Row 7b (D-256): phials put in jars, by aspect; infusions finished, by
+  // ritual; and an infusion's wobbles, by kind.
+  "jarred",
+  "infusions",
+  "wobbles",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 

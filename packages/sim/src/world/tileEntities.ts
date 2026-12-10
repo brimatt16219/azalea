@@ -341,6 +341,8 @@ export interface TileEntityState {
     readonly left?: number;
     /** More of the first output, for a mutated flower pressed (v0.7, 5.4). */
     readonly bonus?: number;
+    /** What an Alembic is distilling into phials (v0.7, 5.6, D-256). */
+    readonly distilling?: string;
   };
   readonly tank?: { readonly fluid: string | null; readonly mb: number };
   /** A Foundry (docs/24-milestone-v0.3-spec.md, 6.2). */
@@ -376,7 +378,11 @@ export interface TileEntityState {
     readonly pedestals: readonly { readonly x: number; readonly y: number; readonly z: number }[];
     readonly paused: boolean;
     readonly by: string | null;
+    /** An infusion's instability, worked out as it began (v0.7, 5.6, D-256). */
+    readonly instability?: number;
   };
+  /** An aspect jar (v0.7, 5.6, D-256): the aspect it keeps and how many phials. */
+  readonly jar?: { readonly aspect: string; readonly count: number };
   /** A Foundry faucet: whether it pours. */
   readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */

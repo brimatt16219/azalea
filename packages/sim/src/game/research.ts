@@ -258,3 +258,19 @@ export function tradePoints(
   setResearch(draft, player, { ...state, points });
   return undefined;
 }
+
+/** Dev tools only (section 8): entries known at once, with what they need. */
+export function devResearch(draft: Draft, player: Player, entries: readonly string[]): Outcome {
+  if (entries.some((id) => !draft.lookups.research(id))) return "wrong_target";
+  const state = researchOf(player);
+  const known = [...state.known];
+  const learn = (id: string) => {
+    if (known.includes(id)) return;
+    for (const need of draft.lookups.research(id)?.needs ?? []) learn(need);
+    known.push(id);
+  };
+  for (const id of entries) learn(id);
+  draft.setPlayer({ ...player, research: { ...state, known } });
+  draft.out.push({ type: "research", profileId: player.profileId });
+  return undefined;
+}

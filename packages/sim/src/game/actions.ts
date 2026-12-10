@@ -1,4 +1,4 @@
-import { research, scan } from "./research";
+import { devResearch, research, scan } from "./research";
 import { forgetBlueprint, keepBlueprint, placeGhost, removeGhost } from "./blueprints";
 import { nameStation, setSchedule } from "./rails";
 import { flipSignal, isFlippable, probe, setSignal } from "./signals";
@@ -114,6 +114,7 @@ import {
 } from "./skills";
 import { buildLine, remember, undoPlace } from "./building";
 import { drawerStore, drawerTake, upgradeChest } from "./storage";
+import { isJar, jarStore, jarTake } from "./infusion";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
 import { inviteCompanion, landGlide, setAssist, weaponSlotsOpen } from "./combat";
@@ -198,6 +199,8 @@ export function holdsSomething(entity: TileEntity): boolean {
     (planter ?? null) !== null ||
     (cooking?.dish ?? null) !== null ||
     (drawer?.count ?? 0) > 0 ||
+    // A jar's phials (v0.7, 5.6).
+    (entity.state.jar?.count ?? 0) > 0 ||
     // An altar mid-ritual keeps its circle's things (v0.7, 6.6).
     entity.state.ritual !== undefined
   );
@@ -866,8 +869,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "upgrade":
       return upgradeChest(draft, player, zone, cell);
     case "store":
+      if (isJar(zone, cell)) return jarStore(draft, player, zone, cell);
       return drawerStore(draft, player, zone, cell);
     case "take":
+      if (isJar(zone, cell)) return jarTake(draft, player, zone, cell);
       return drawerTake(draft, player, zone, cell);
     case "travel":
       return travel(draft, player, zone, cell);
@@ -1736,5 +1741,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return undefined;
     case "devCallings":
       return devCallings(draft, player, action.callings, action.rank);
+    case "devResearch":
+      return devResearch(draft, player, action.entries);
   }
 }

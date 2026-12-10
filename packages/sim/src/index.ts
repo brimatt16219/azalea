@@ -25,6 +25,7 @@ export { buildIslandZone, completionOf, type Completion } from "./game/sky";
 export { EDDY_RUN, depthCap, maxDepth } from "./game/eddy";
 export { callingsOf, highestRank, perkEffects, rankOf, xpToRank } from "./game/callings";
 export { aspectMap, entryOpen, puzzleOf, researchCost, researchOf } from "./game/research";
+export { aspectOfPhial, distillable, instabilityOf, mirroredPairs, phialOf } from "./game/infusion";
 export {
   advanceTrain,
   cartSpot,

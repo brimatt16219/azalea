@@ -2322,7 +2322,7 @@ export const quests = [
       icon: "item.ingot@verdant",
     }),
   ),
-  // v0.7 stage D (5.13): the Aspectry chapter. The Alembic, jars, infusion and thaumium follow in row 7b.
+  // v0.7 stage D (5.13): the Aspectry chapter, from the lens to thaumium.
   defineQuest(
     canopy("aspectry", "the_lens_of_inquiry", {
       objectives: [have("item.lens_of_inquiry")],
@@ -2352,6 +2352,39 @@ export const quests = [
       objectives: [{ count: "notes_read", atLeast: 1 }],
       items: { "item.paper": 8 },
       icon: "item.chart@note",
+    }),
+  ),
+  // Row 7b (D-256): the Alembic, a jar of phials, an infusion and thaumium.
+  defineQuest(
+    canopy("aspectry", "the_alembic", {
+      needs: ["an_entry_researched"],
+      objectives: [standing("te.alembic")],
+      items: { "item.bottle": 8 },
+      icon: "te.kiln.idle@alembic",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_jar_of_phials", {
+      needs: ["the_alembic"],
+      objectives: [{ count: "jarred", atLeast: 16 }],
+      items: { "item.candle": 3 },
+      icon: "te.crucible.empty@jar",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "an_infusion", {
+      needs: ["a_jar_of_phials"],
+      objectives: [{ count: "infusions", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.birdbath.idle@altar",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "thaumium", {
+      needs: ["an_infusion"],
+      objectives: [have("item.thaumium_ingot")],
+      items: { "item.iron_ingot": 4 },
+      icon: "item.ingot@thaumium",
     }),
   ),
 ] as const;

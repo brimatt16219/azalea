@@ -9,6 +9,7 @@ import {
   type VillagerId,
   type ItemId,
   type WeatherId,
+  type AspectId,
 } from "@azalea/content";
 import {
   CREATURE_ACTIONS,
@@ -712,8 +713,15 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
               recipe: entity.state.ritual.recipe,
               left: Math.ceil(Math.max(0, entity.state.ritual.left) / SIM_TICK_RATE),
               paused: entity.state.ritual.paused,
+              ...(entity.state.ritual.instability !== undefined
+                ? { instability: entity.state.ritual.instability }
+                : {}),
             },
           }
+        : {}),
+      // An aspect jar (v0.7, 5.6).
+      ...(entity.state.jar && entity.state.jar.count > 0
+        ? { jar: { aspect: entity.state.jar.aspect as AspectId, count: entity.state.jar.count } }
         : {}),
       ...(entity.state.bound
         ? { bound: { x: entity.state.bound.x, y: entity.state.bound.y, z: entity.state.bound.z } }
@@ -940,6 +948,7 @@ export class WorldHost {
         if (kit.region !== undefined) this.apply({ type: "setRegion", region: kit.region });
         if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
         if (kit.callings) act({ type: "devCallings", profileId, ...kit.callings });
+        if (kit.research) act({ type: "devResearch", profileId, entries: kit.research });
         return;
       }
       case "give":
@@ -2083,6 +2092,14 @@ export class WorldHost {
             },
           });
           break;
+        case "wobble": {
+          const { zone, x, y, z, kind } = event;
+          this.toZone(zone, {
+            type: "event",
+            payload: { kind: "wobble", data: { x, y, z, kind } },
+          });
+          break;
+        }
         case "bloom":
           this.broadcast({
             type: "event",
