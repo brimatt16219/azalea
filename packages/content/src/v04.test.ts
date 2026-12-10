@@ -268,7 +268,9 @@ describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)",
       // So are the Spark weapons of v0.6 (D-227), once a charger stands.
       .filter((item) => !items.find((one) => one.id === item)?.tags.includes("spark"))
       // And the calling weapons of v0.7, from a calling's rank (D-245).
-      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("calling_weapon"));
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("calling_weapon"))
+      // And the weapons made with magic (v0.7, D-261).
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("magic"));
     expect(made.sort()).toEqual([
       "item.bloom_staff",
       "item.reed_bow",

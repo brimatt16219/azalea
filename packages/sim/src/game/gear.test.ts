@@ -15,6 +15,7 @@ import { Draft } from "./draft";
 import {
   enchantsOf,
   foundGear,
+  gardenMul,
   quirkMagnet,
   shelvesOf,
   thriftySpares,
@@ -386,5 +387,58 @@ describe("rarity, quirks and gems (acceptance 324, 325)", () => {
     expect(unset?.gems).toEqual([one("item.ruby")]);
     expect(unset?.stack.inst?.gear?.sockets).toEqual([null]);
     expect(unsetGems(one(SWORD))).toBeUndefined();
+  });
+});
+
+describe("the gear made with magic (row 9c, D-261)", () => {
+  test("9c: a ring of the garden hurries crops within 4 tiles of its wearer, read from what the nearest wearer has on", () => {
+    const world = study();
+    const near = { x: 7, y: 7, z: Z };
+    const far = { x: 13, y: 0, z: Z };
+    const mul = (cell: At) => {
+      const draft = new Draft(world.state, world.ctx, world.state.tick);
+      const zone = draft.zone(HOME);
+      if (!zone) throw new Error("no home");
+      return gardenMul(draft, zone, cell);
+    };
+    expect(mul(near)).toBe(1);
+    world.patch("a", { accessories: [one("item.ring_of_the_garden"), null, null] });
+    expect(mul(near)).toBeCloseTo(1 + balance.gear.gardenRing);
+    expect(mul(far)).toBe(1);
+  });
+
+  test("9c: thaumium parts make a tier 7 tool at the Tool Bench, with a livingwood handle", () => {
+    const tool = content.items.find((item) => item.id === "item.thaumium_pickaxe");
+    expect(tool && "tool" in tool ? tool.tool?.parts : undefined).toEqual({
+      head: "material.thaumium",
+      handle: "material.livingwood",
+      binding: "material.thaumium",
+    });
+    expect(content.materials.find((m) => m.id === "material.thaumium")?.tier).toBe(7);
+    const world = World.of([GROUND], [{ def: "te.tool_bench", at: [3, 3, Z] as const }]).join(
+      "a",
+      3.5,
+      4.5,
+      [
+        one("item.thaumium_pickaxe_head"),
+        one("item.livingwood_handle"),
+        one("item.thaumium_binding"),
+      ],
+    );
+    expect(
+      world.act("a", { type: "toolBuild", x: 3, y: 3, z: Z, head: 0, handle: 1, binding: 2 }),
+    ).toBeUndefined();
+    expect(world.has("a", "item.thaumium_pickaxe")).toBe(1);
+  });
+
+  test("324: the weapons made with magic and the calling weapons are crafted, so they never roll", () => {
+    for (const id of ["item.bloomsteel_blade", "item.nectar_bow", "item.thaumium_focus"]) {
+      const item = content.items.find((one) => one.id === id);
+      expect(item && "weapon" in item ? item.weapon : undefined, id).toBeDefined();
+      expect(
+        content.recipes.some((recipe) => recipe.outputs.some((out) => out.item === id)),
+        id,
+      ).toBe(true);
+    }
   });
 });

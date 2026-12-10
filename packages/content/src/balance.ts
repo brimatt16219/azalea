@@ -1699,7 +1699,6 @@ export const balance = {
     /** Arcana XP a level enchanted (6.9). */
     xpPerLevel: 25,
   },
-  /** Armor (v0.7, 5.8, D-240). */
   /** Found gear (v0.7, 5.11, D-239): rarity weights, what each step gives, and Odette's unset. */
   rarity: {
     /** Common, fine, rare, wondrous, out of 100; a point of luck moves one from common to wondrous. */
@@ -1708,6 +1707,7 @@ export const balance = {
     sockets: [0, 0, 1, 2],
     unsetPels: 20,
   },
+  /** Armor (v0.7, 5.8, D-240). */
   armor: {
     slots: 3,
     /** Skysilver: `moveSpeed` this share more a piece. */
@@ -1716,5 +1716,17 @@ export const balance = {
     bloomRegenPerPiece: 0.1,
     /** The travel boots: `moveSpeed` this share more. */
     travelBoots: 0.06,
+  },
+  /** The gear made with magic (v0.7, 5.11, D-261). */
+  gear: {
+    /** The phial belt: a share of shots and throws at home that spend nothing. */
+    phialBelt: 0.1,
+    /** The ring of the garden: crops this close to the wearer grow this share faster. */
+    gardenRing: 0.05,
+    gardenTiles: 4,
+    /** Nectar the Nectar bow takes at the Runic Table. */
+    nectarBow: 5_000,
+    /** Nectar the Heartwright's two weapons take at the circle (rank 3, rank 7). */
+    heartwrightNectar: [20_000, 40_000],
   },
 } as const;

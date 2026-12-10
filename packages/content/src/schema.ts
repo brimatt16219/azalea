@@ -773,6 +773,8 @@ export const StatIdSchema = z.enum([
   // a chance a shot or a throw at home spends nothing (Thrifty).
   "extraDrop",
   "thrifty",
+  /** Crops near the wearer grow faster by this share, read when a stage is scheduled (the ring of the garden, v0.7, 5.11). */
+  "gardenGrowth",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 

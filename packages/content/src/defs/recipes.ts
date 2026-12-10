@@ -1,3 +1,4 @@
+import { magicGearRecipes } from "./magicGear";
 import { gearRecipes } from "./gear";
 import { roostRecipes } from "./galeRoost";
 import { combatRecipes } from "./combat";
@@ -940,6 +941,7 @@ export const recipes = [
   ...brewingRecipes,
   ...ritualRecipes,
   ...gearRecipes,
+  ...magicGearRecipes,
   ...aspectryRecipes,
   ...infusionRecipes,
   ...worksRecipes,
