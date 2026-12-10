@@ -10,6 +10,7 @@ import { FONT_KEY, isSplash } from "./brewing";
 import { Button } from "./controls";
 import { CardRow, firstCard } from "./CardRow";
 import { CatchesTab } from "./CatchesTab";
+import { CodexTab } from "./CodexTab";
 import { CookbookTab } from "./CookbookTab";
 import { FightTab } from "./FightTab";
 import { CraftList, itemDescription } from "./CraftList";
@@ -58,7 +59,7 @@ export function BagScreen() {
   const armor = usePlay((state) => state.armor);
   const socket = usePlay((state) => state.socket);
   const [tab, setTab] = useState<
-    "things" | "fight" | "cookbook" | "catches" | "skills" | "villagers" | "merit"
+    "things" | "fight" | "cookbook" | "catches" | "codex" | "skills" | "villagers" | "merit"
   >("things");
   const [picked, setPicked] = useState<number | null>(null);
   const pickedStack = picked === null ? null : (inventory[picked] ?? null);
@@ -216,13 +217,22 @@ export function BagScreen() {
   return (
     <Sheet title={t("ui.bag.title")} onClose={close} wallet>
       <div className="mt-3 flex flex-wrap gap-2">
-        {(["things", "fight", "cookbook", "catches", "skills", "villagers", "merit"] as const).map(
-          (id) => (
-            <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
-              {t(`ui.bag.tab.${id}`)}
-            </Button>
-          ),
-        )}
+        {(
+          [
+            "things",
+            "fight",
+            "cookbook",
+            "catches",
+            "codex",
+            "skills",
+            "villagers",
+            "merit",
+          ] as const
+        ).map((id) => (
+          <Button key={id} quiet active={tab === id} onClick={() => setTab(id)}>
+            {t(`ui.bag.tab.${id}`)}
+          </Button>
+        ))}
       </div>
       {tab === "fight" ? (
         <FightTab />
@@ -234,6 +244,8 @@ export function BagScreen() {
         <SkillsTab />
       ) : tab === "cookbook" ? (
         <CookbookTab />
+      ) : tab === "codex" ? (
+        <CodexTab />
       ) : tab === "catches" ? (
         <CatchesTab />
       ) : (

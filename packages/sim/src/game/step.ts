@@ -1,3 +1,4 @@
+import { settleCodex } from "./codex";
 import { settleDistricts } from "./districts";
 import { settleGhosts } from "./blueprints";
 import { refreshSignals, settleSignals } from "./signals";
@@ -360,6 +361,8 @@ function settled(draft: Draft): GameResult {
   // Merit's milestones count what the step changed, and a new day draws them (5.5).
   // First, so a quest about Merit sees what this step earned.
   settleMerit(draft);
+  // What each character held or met this step opens their codex (v0.8, 5.10).
+  settleCodex(draft);
   settleAlmanac(draft);
   return { state: draft.finish(), events: draft.out };
 }

@@ -1,3 +1,4 @@
+import { museumDonate, museumTake } from "./museum";
 import { setWorkshopSign } from "./workshops";
 import { beeOf, queenHeld, readBee, wakeApiary } from "./bees";
 import {
@@ -222,6 +223,8 @@ export function holdsSomething(entity: TileEntity): boolean {
     (drawer?.count ?? 0) > 0 ||
     // A jar's phials (v0.7, 5.6).
     (entity.state.jar?.count ?? 0) > 0 ||
+    // A museum display's thing (v0.8, 5.10): taken back out first.
+    entity.state.display !== undefined ||
     // An altar mid-ritual keeps its circle's things (v0.7, 6.6).
     entity.state.ritual !== undefined
   );
@@ -909,8 +912,11 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     }
     case "gift":
       return talk(draft, player, zone, cell, true);
-    case "donate":
-      return donate(draft, player, cell);
+    case "donate": {
+      // A museum display takes one thing of its wing (v0.8, 5.10).
+      const shown = museumDonate(draft, player, zone, cell);
+      return shown !== null ? shown : donate(draft, player, cell);
+    }
     case "fill_order":
       return fillOrder(draft, player, zone, cell);
     case "bloom":
@@ -922,7 +928,9 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "store":
       if (isJar(zone, cell)) return jarStore(draft, player, zone, cell);
       return drawerStore(draft, player, zone, cell);
-    case "take":
+    case "take": {
+      const shown = museumTake(draft, player, zone, cell);
+      if (shown !== null) return shown;
       if (isJar(zone, cell)) {
         // The Phial Sling in hand loads from the jar instead (5.10).
         const loaded = loadFromJar(draft, player, zone, cell);
@@ -930,6 +938,7 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
         return jarTake(draft, player, zone, cell);
       }
       return drawerTake(draft, player, zone, cell);
+    }
     case "travel":
       return travel(draft, player, zone, cell);
     case "activate":

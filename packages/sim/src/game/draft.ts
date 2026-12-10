@@ -874,6 +874,8 @@ export class Draft {
   ghosts: readonly Ghost[];
   /** The world's brew book (v0.7, 3.1). */
   brewBook: BrewBook;
+  /** Everything donated to the museum, by item id (v0.8, 3.1). */
+  museum: readonly string[];
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   eclipseDay: number | undefined;
   /** Canopy buds opened (v0.7, 6.10). */
@@ -948,6 +950,7 @@ export class Draft {
     this.pins = base.pins;
     this.ghosts = base.ghosts ?? [];
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
+    this.museum = base.museum ?? [];
     this.eclipseDay = base.eclipseDay;
     this.buds = base.buds ?? 0;
     this.wildHives = base.wildHives ?? {};
@@ -1056,6 +1059,11 @@ export class Draft {
 
   player(profileId: string): Player | undefined {
     return this.players.get(profileId);
+  }
+
+  /** A player as the step began, to see what it changed. */
+  playerBefore(profileId: string): Player | undefined {
+    return this.base.players.get(profileId);
   }
 
   setPlayer(player: Player): void {
@@ -1171,6 +1179,7 @@ export class Draft {
         ? { brewBook: this.brewBook }
         : {}),
       ...(this.eclipseDay !== undefined ? { eclipseDay: this.eclipseDay } : {}),
+      ...(this.museum.length > 0 ? { museum: this.museum } : {}),
       ...(this.buds > 0 ? { buds: this.buds } : {}),
       ...(Object.keys(this.wildHives).length > 0 ? { wildHives: this.wildHives } : {}),
       ...(this.gentleRain ? { gentleRain: this.gentleRain } : {}),

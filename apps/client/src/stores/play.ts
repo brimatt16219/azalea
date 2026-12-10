@@ -1,6 +1,8 @@
 import {
   balance,
+  codex,
   content,
+  museum,
   en,
   type Hex,
   type JobKind,
@@ -536,6 +538,10 @@ export interface PlayState {
   ghosts: readonly GhostView[];
   /** The world's brew book (v0.7, 6.4). */
   brewBook: BrewBookView;
+  /** Our codex entries (v0.8, 5.10). */
+  codex: readonly string[];
+  /** Everything the museum shows (5.10). */
+  museum: readonly string[];
   /** The rituals the altar last told, and what each lacks (v0.7, 6.6). */
   rituals: RitualsOffer | null;
   /** The synced state of the open cauldron or altar: its stirs and last try, its ritual. */
@@ -904,6 +910,8 @@ const rest = {
   blueprints: [],
   ghosts: [],
   brewBook: { known: [], hints: [] },
+  codex: [],
+  museum: [],
   rituals: null,
   pieceState: null,
   research: { points: {}, known: [], scanned: [] },
@@ -1961,6 +1969,28 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "ghosts":
                 set({ ghosts: mirror.ghosts });
                 return;
+              case "codex": {
+                set({ codex: mirror.codex });
+                for (const id of change.sets) {
+                  const found = codex.sets.find((one) => one.id === id);
+                  const pels = found?.pels ?? 0;
+                  get().toast("ui.toast.codexSet", {
+                    name: found ? en[found.name as StringKey] : id,
+                    pels,
+                  });
+                }
+                return;
+              }
+              case "museum": {
+                set({ museum: mirror.museum });
+                for (const id of change.sets) {
+                  const found = museum.sets.find((one) => one.id === id);
+                  get().toast("ui.toast.museumSet", {
+                    name: found ? en[found.name as StringKey] : id,
+                  });
+                }
+                return;
+              }
               case "brewBook": {
                 // A brew found for the first time, by anyone, is news (v0.7, 6.4).
                 const before = get().brewBook.known;

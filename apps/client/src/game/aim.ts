@@ -1,7 +1,10 @@
 import {
+  DISPLAYS,
+  MUSEUM_WINGS,
   balance,
   content,
   en,
+  museum,
   recipes,
   type RecipeDef,
   type StringKey,
@@ -197,6 +200,9 @@ export interface AimWorld extends BloomProgress {
   readonly grid: Grid;
   readonly tileEntities: ReadonlyMap<string, PublicTileEntity>;
   readonly bounds: ZoneBounds | null;
+  /** World flags that are set, and what the museum shows (v0.8, 5.10). */
+  readonly flags?: readonly string[];
+  readonly museum?: readonly string[];
 }
 
 export interface Actor {
@@ -1122,6 +1128,30 @@ function useTarget(
           "upgrade",
           { key: "ui.prompt.upgrade" },
           def.id === item.use.from ? null : "kit_tier",
+        );
+      }
+      // A museum display (v0.8, 5.10): a thing of its wing in hand is donated, an
+      // empty hand takes back what it shows.
+      if (def.tags.includes("display")) {
+        const wing = MUSEUM_WINGS.find((one) => def.tags.includes(`display_${one}`));
+        const shows = state.display?.item;
+        if (shows) {
+          return held
+            ? null
+            : interact("take", { key: "ui.prompt.museumTake", vars: { name: nameOf(shows) } });
+        }
+        if (!held || !wing) return null;
+        const reject = !(world.flags ?? []).includes(DISPLAYS[wing].flag)
+          ? "locked"
+          : museum.wingOf.get(held.item) !== wing
+            ? "wrong_target"
+            : (world.museum ?? []).includes(held.item)
+              ? "museum_has"
+              : null;
+        return interact(
+          "donate",
+          { key: "ui.prompt.donateMuseum", vars: { name: nameOf(held.item) } },
+          reject,
         );
       }
       // A drawer: the stack in hand goes in with every like stack, an empty hand takes one out.

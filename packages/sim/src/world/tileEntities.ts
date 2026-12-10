@@ -488,6 +488,8 @@ export interface TileEntityState {
   };
   /** An aspect jar (v0.7, 5.6, D-256): the aspect it keeps and how many phials. */
   readonly jar?: { readonly aspect: string; readonly count: number };
+  /** A museum display's one thing (v0.8, 5.10): its item id, also in the world's museum list. */
+  readonly display?: { readonly item: string; readonly inst?: ItemInstance };
   /** A Foundry faucet: whether it pours. */
   readonly faucet?: { readonly open: boolean };
   /** When the next thing appears. Null while it rests on a full buffer. */

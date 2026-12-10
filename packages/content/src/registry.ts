@@ -1,3 +1,4 @@
+import { codexOf, museumOf } from "./collections";
 import { blocks } from "./defs/blocks";
 import { chainSteps } from "./defs/chains";
 import { modifiers, seasons, weathers } from "./defs/calendar";
@@ -328,6 +329,13 @@ export const content = {
   strings: en,
   starter,
 };
+
+/** The codex and the museum, worked out from the rest of the content (v0.8, 5.10, D-308). */
+export const codex = codexOf({ items, species, fish, creatures, cookRecipes, islands, mutations });
+export const museum = museumOf(
+  { items, species, fish, creatures, cookRecipes, islands, mutations },
+  codex,
+);
 
 /** The aspects of every item, block, piece and creature that carries any (v0.7, 4, D-236). */
 export const thingAspects = deriveAspects({

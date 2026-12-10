@@ -196,6 +196,8 @@ export interface WorldState extends WorldRest {
   readonly ghosts?: GameState["ghosts"];
   /** The world's brew book (v0.7, 6.4). Missing: nothing brewed yet. */
   readonly brewBook?: GameState["brewBook"];
+  /** Everything the museum shows (v0.8, 5.10). Missing: nothing yet. */
+  readonly museum?: GameState["museum"];
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
   /** Canopy buds opened (v0.7, 6.10). Missing: none. */
@@ -302,6 +304,8 @@ export interface CharacterV3 {
   /** v0.8: cooks of each named recipe and signature names (5.6). Absent is none. */
   readonly mastery?: Readonly<Record<string, number>>;
   readonly signatures?: Readonly<Record<string, string>>;
+  /** v0.8: the codex entries found (5.10). Absent is none. */
+  readonly codex?: readonly string[];
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */
@@ -441,6 +445,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     pins,
     ghosts,
     brewBook,
+    museum,
     eclipseDay,
     buds,
     wildHives,
@@ -519,6 +524,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     pins: pins ?? EMPTY_WORLD.pins,
     ...(ghosts?.length ? { ghosts } : {}),
     ...(brewBook ? { brewBook } : {}),
+    ...(museum?.length ? { museum } : {}),
     ...(eclipseDay !== undefined ? { eclipseDay } : {}),
     ...(buds ? { buds } : {}),
     ...(wildHives ? { wildHives } : {}),
@@ -589,6 +595,7 @@ export function worldStateOf(
     pins: game.pins,
     ...(game.ghosts?.length ? { ghosts: game.ghosts } : {}),
     ...(game.brewBook ? { brewBook: game.brewBook } : {}),
+    ...(game.museum?.length ? { museum: game.museum } : {}),
     ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),
     ...(game.buds ? { buds: game.buds } : {}),
     ...(game.wildHives ? { wildHives: game.wildHives } : {}),

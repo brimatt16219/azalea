@@ -368,14 +368,16 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
   });
 
   test("five projects, the Town Hearth first, each a structure with its function piece", () => {
-    expect(content.projects.map((one) => one.id)).toEqual([
+    // The museum and its wings follow in v0.8 (5.10).
+    const town = content.projects.filter((one) => !one.id.startsWith("project.museum"));
+    expect(town.map((one) => one.id)).toEqual([
       "project.town_hearth",
       "project.bakery",
       "project.clock_tower",
       "project.bathhouse",
       "project.fishing_pier",
     ]);
-    const [hearth, ...rest] = content.projects;
+    const [hearth, ...rest] = town;
     expect(hearth?.needs).toEqual([
       { item: "item.cobblestone", count: 200 },
       { item: "item.brick", count: 60 },

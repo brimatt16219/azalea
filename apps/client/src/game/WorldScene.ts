@@ -1470,6 +1470,9 @@ export class WorldScene extends Phaser.Scene {
     // A drawer shows what it keeps lying on its top (6.11).
     const kept = entity.state.drawer?.item;
     if (kept) look.mark = lookups.item(kept)?.sprite ?? look.mark;
+    // A museum display shows its thing on top (v0.8, 5.10).
+    const shown = entity.state.display?.item;
+    if (shown) look.mark = lookups.item(shown)?.sprite ?? look.mark;
     // An aspect jar shows its aspect's phial on its lid (v0.7, 11.1, D-258).
     const jarred = entity.state.jar ? aspectSprite(entity.state.jar.aspect) : null;
     if (jarred) look.mark = jarred;

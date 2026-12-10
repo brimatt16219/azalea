@@ -189,6 +189,8 @@ export const RejectReasonSchema = z.enum([
   // v0.7 Gear
   "enchant_full",
   "no_socket",
+  // v0.8 Collections
+  "museum_has",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -1227,6 +1229,8 @@ export const PublicTileEntitySchema = z.strictObject({
         instability: z.number().min(0).max(10).optional(),
       })
       .optional(),
+    /** A museum display's thing (v0.8, 5.10). */
+    display: z.strictObject({ item: ItemIdSchema }).optional(),
     /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */
     jar: z
       .strictObject({
@@ -2686,6 +2690,21 @@ export const serverMessages = {
   }),
   /** The world's brew book, to everyone, on joining and when it changes (v0.7, 6.4). */
   brewBook: BrewBookSchema,
+  /**
+   * Our codex, to us alone, on joining and when an entry opens (v0.8, 5.10):
+   * every entry found, the sets this change made whole and the Pels they paid.
+   */
+  codex: z.strictObject({
+    entries: z.array(z.string().max(64)).max(2000),
+    sets: z.array(z.string().max(64)).max(200),
+    pels: z.number().int().min(0),
+  }),
+  /** Everything the museum shows, to everyone, on joining and when it changes (5.10). */
+  museum: z.strictObject({
+    items: z.array(ItemIdSchema).max(2000),
+    /** Museum sets this change made whole. */
+    sets: z.array(z.string().max(64)).max(100),
+  }),
   /** The world's ghosts, to everyone, on joining and when one or what it needs changes. */
   ghosts: z.strictObject({ list: z.array(GhostViewSchema).max(balance.blueprints.ghosts) }),
   /** The orders on the notice board, to everyone, when one is posted, filled or closed (5.4). */
