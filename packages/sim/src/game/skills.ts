@@ -322,5 +322,9 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("calling" in condition) {
     return (player?.callings?.ranks[condition.calling]?.rank ?? 0) >= condition.rank;
   }
+  // An entry of the character's Field Journal (v0.7, 5.6).
+  if ("research" in condition) {
+    return player?.research?.known.includes(condition.research) ?? false;
+  }
   return false;
 }

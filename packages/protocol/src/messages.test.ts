@@ -110,6 +110,12 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   wardrobe: { seq: 18, ...cell, skin: 4, eyes: 2, hair: 1, outfit: 0, dye: "blue" },
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
   calling: { seq: 19, ...cell, calling: "calling.mason" },
+  research: {
+    seq: 20,
+    ...cell,
+    entry: "research.first_steps",
+    placements: [{ q: 1, r: -1, aspect: "aspect.order" }],
+  },
   capstone: { seq: 19, at: cell },
   petName: { seq: 20, name: "Biscuit" },
   petOpen: { seq: 21 },
@@ -128,9 +134,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 84 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 85 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(84);
+    expect(types).toHaveLength(85);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -405,6 +411,7 @@ const welcome = {
   locker: [null, null],
   pet: null,
   callings: { active: null, ranks: [] },
+  research: { points: {}, known: [], scanned: [] },
   projects: {
     "project.town_hearth": {
       x: 7,
@@ -601,6 +608,21 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
     active: "calling.engineer",
     ranks: [{ calling: "calling.engineer", rank: 3, xp: 40, next: 697, capstoneReady: false }],
     rankUp: { calling: "calling.engineer", rank: 3 },
+  },
+  research: {
+    points: { "aspect.stone": 4 },
+    known: ["research.first_steps"],
+    scanned: ["block.grass"],
+  },
+  researchPuzzle: {
+    entry: "research.first_steps",
+    radius: 3,
+    ends: [
+      { q: 3, r: 0, aspect: "aspect.stone" },
+      { q: -3, r: 0, aspect: "aspect.light" },
+    ],
+    blocked: [{ q: 0, r: 1 }],
+    hint: { q: 1, r: 0, aspect: "aspect.order" },
   },
   pet: {
     pet: { species: "pet.pup", name: "Biscuit", bag: [null, { item: "item.dirt", count: 2 }] },
@@ -1028,8 +1050,10 @@ describe("refusal reasons (7.4)", () => {
       "capstone_used",
       "no_nectar",
       "already_known",
+      "no_points",
+      "wrong",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(89);
+    expect(RejectReasonSchema.options).toHaveLength(91);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1066,8 +1090,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 93", () => {
-  expect(PROTOCOL_VERSION).toBe(93);
+test("the protocol is at version 94", () => {
+  expect(PROTOCOL_VERSION).toBe(94);
 });
 
 describe("bindings (12)", () => {

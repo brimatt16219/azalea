@@ -1,5 +1,7 @@
 import type {
+  AspectDef,
   CallingDef,
+  ResearchDef,
   BloomDef,
   CookRecipeDef,
   BlockDef,
@@ -169,5 +171,11 @@ export function defineEddy<const T extends EddyDef>(def: T): T {
   return def;
 }
 export function defineCalling<const T extends CallingDef>(def: T): T {
+  return def;
+}
+export function defineAspect<const T extends AspectDef>(def: T): T {
+  return def;
+}
+export function defineResearch<const T extends ResearchDef>(def: T): T {
   return def;
 }

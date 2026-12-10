@@ -2,7 +2,13 @@ import type { z } from "zod";
 import { balance } from "./balance";
 import { cellKind, layoutOf, teAt, walkDungeon } from "./dungeonMap";
 import { checkReachability } from "./reachability";
+import { deriveAspects, type AspectTable } from "./aspects";
+import { makePuzzle, solvePuzzle } from "./research";
 import {
+  AspectDefSchema,
+  ResearchDefSchema,
+  type AspectDef,
+  type ResearchDef,
   mutationLook,
   blockSprites,
   BlockDefSchema,
@@ -164,6 +170,11 @@ export interface RawContent {
   islands?: readonly unknown[];
   eddies?: readonly unknown[];
   callings?: readonly unknown[];
+  /** Aspects, the Field Journal and where aspects come from (v0.7, 5.6). */
+  aspects?: readonly unknown[];
+  research?: readonly unknown[];
+  aspectsByTag?: AspectTable;
+  aspectsById?: AspectTable;
   strings: Readonly<Record<string, string>>;
   starter?: {
     blocks: readonly string[];
@@ -224,6 +235,8 @@ export interface ValidationResult {
     islands: number;
     eddies: number;
     callings: number;
+    aspects: number;
+    research: number;
     strings: number;
   };
 }
@@ -347,6 +360,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const islands = parseFamily<IslandDef>("islands", IslandDefSchema, raw.islands ?? []);
   const eddies = parseFamily<EddyDef>("eddies", EddyDefSchema, raw.eddies ?? []);
   const callings = parseFamily<CallingDef>("callings", CallingDefSchema, raw.callings ?? []);
+  const aspects = parseFamily<AspectDef>("aspects", AspectDefSchema, raw.aspects ?? []);
+  const research = parseFamily<ResearchDef>("research", ResearchDefSchema, raw.research ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
     "driftKinds",
     DriftKindDefSchema,
@@ -455,6 +470,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     else if ("skill" in condition) checkSkill(`${path}.skill`, condition.skill);
     else if ("calling" in condition && !callings.some((one) => one.id === condition.calling)) {
       report("dangling_ref", `${path}.calling`, `"${condition.calling}" is not a calling`);
+    } else if ("research" in condition && !research.some((one) => one.id === condition.research)) {
+      report("dangling_ref", `${path}.research`, `"${condition.research}" is not a research entry`);
     } else if ("festival" in condition && !festivals.some((one) => one.id === condition.festival)) {
       report("dangling_ref", `${path}.festival`, `"${condition.festival}" is not a festival`);
     }
@@ -1842,6 +1859,95 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
   }
 
+  // Aspectry (v0.7, 5.6, test 315): every compound's parents exist, every
+  // entry's ends and costs name aspects and its needs entries, with no loop,
+  // its puzzle can be solved for any character, and every thing a scan, the
+  // Alembic or an infusion reads carries aspects.
+  const aspectById = new Map(aspects.map((one) => [one.id, one] as const));
+  for (const one of aspects) {
+    const path = `aspects[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    one.parents.forEach((parent, i) => {
+      if (!aspectById.has(parent) || parent === one.id)
+        report("dangling_ref", `${path}.parents[${i}]`, `"${parent}" is not another aspect`);
+    });
+  }
+  const checkAspect = (path: string, id: string) => {
+    if (!aspectById.has(id)) report("dangling_ref", path, `"${id}" is not an aspect`);
+  };
+  for (const [key, table] of [
+    ["aspectsByTag", raw.aspectsByTag ?? {}],
+    ["aspectsById", raw.aspectsById ?? {}],
+  ] as const) {
+    for (const [of, parts] of Object.entries(table)) {
+      parts.forEach(([id], i) => checkAspect(`${key}[${of}][${i}]`, id));
+    }
+  }
+  const researchIds = new Set(research.map((one) => one.id));
+  for (const one of research) {
+    const path = `research[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.description`, one.description);
+    one.ends.forEach((id, i) => checkAspect(`${path}.ends[${i}]`, id));
+    one.cost.forEach((part, i) => checkAspect(`${path}.cost[${i}]`, part.aspect));
+    one.needs.forEach((id, i) => {
+      if (!researchIds.has(id))
+        report("dangling_ref", `${path}.needs[${i}]`, `"${id}" is not an entry`);
+    });
+    checkCondition(`${path}.requires`, one.requires);
+    if (one.ends.every((id) => aspectById.has(id))) {
+      for (const character of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+        const puzzle = makePuzzle(one, character, aspectById, balance.research);
+        if (!solvePuzzle(puzzle, aspectById)) {
+          report("unsolvable", `${path}.ends`, `the puzzle for "${character}" cannot be solved`);
+          break;
+        }
+      }
+    }
+  }
+  {
+    const byResearch = new Map(research.map((one) => [one.id, one]));
+    const state = new Map<string, "open" | "done">();
+    const visit = (id: string): boolean => {
+      if (state.get(id) === "done") return false;
+      if (state.get(id) === "open") return true;
+      state.set(id, "open");
+      const looped = (byResearch.get(id)?.needs ?? []).some(visit);
+      state.set(id, "done");
+      return looped;
+    };
+    for (const one of research) {
+      if (visit(one.id)) {
+        report("cycle", `research[${one.id}].needs`, "an entry needs itself");
+        break;
+      }
+    }
+  }
+  if (aspects.length > 0) {
+    const carried = deriveAspects({
+      items,
+      recipes,
+      blocks,
+      tileEntities,
+      creatures,
+      byTag: raw.aspectsByTag ?? {},
+      byId: raw.aspectsById ?? {},
+    });
+    const without = (family: string, list: readonly { id: string }[]) => {
+      for (const one of list) {
+        if (!carried.has(one.id))
+          report("schema", `${family}[${one.id}]`, "carries no aspects, so a scan cannot read it");
+      }
+    };
+    without("items", items);
+    without(
+      "blocks",
+      blocks.filter((one) => !one.unbreakable),
+    );
+    without("tileEntities", tileEntities);
+    without("creatures", creatures);
+  }
+
   for (const recipe of recipes) {
     if (recipe.quality) {
       // The stars land on the outputs, so each must be able to carry them.
@@ -2273,6 +2379,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       islands: islands.length,
       eddies: eddies.length,
       callings: callings.length,
+      aspects: aspects.length,
+      research: research.length,
       strings: Object.keys(raw.strings).length,
     },
   };

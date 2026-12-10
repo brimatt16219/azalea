@@ -38,6 +38,7 @@ import {
   type ZoneState,
   type PetState,
   type CallingsState,
+  type ResearchState,
   type Wind,
 } from "@azalea/sim";
 
@@ -290,6 +291,8 @@ export interface CharacterV3 {
   readonly pet: PetState | null;
   /** v0.7: the callings tried, their ranks and the one active (5.1). Absent is none. */
   readonly callings?: CallingsState;
+  /** v0.7: research points, entries known and things scanned (5.6). Absent is none. */
+  readonly research?: ResearchState;
 }
 
 /** A character as storage hands it back: it may be from before v0.2. */

@@ -1,3 +1,4 @@
+import { research, scan } from "./research";
 import { forgetBlueprint, keepBlueprint, placeGhost, removeGhost } from "./blueprints";
 import { nameStation, setSchedule } from "./rails";
 import { flipSignal, isFlippable, probe, setSignal } from "./signals";
@@ -747,6 +748,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
   const cell: Cell = { x: a.x, y: a.y, z: a.z };
   // The grappling hook reaches past the hand (5.8).
   if (a.verb === "grapple") return grapple(draft, player, zone, cell);
+  // A lens reads past the hand too (v0.7, 5.6).
+  if (a.verb === "scan") return scan(draft, player, zone, cell);
   // A bucket is filled from a tank, from still water, or from a column of open
   // sky, where only the distance on the ground counts.
   const here = zone.entity(cell.x, cell.y, cell.z);
@@ -1610,6 +1613,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return chooseCalling(draft, player, zone, action);
     case "capstone":
       return useCapstone(draft, player, action);
+    case "research":
+      if (!isCell(action)) return "wrong_target";
+      return research(draft, player, zone, action);
     case "swap":
       return swapBlock(draft, player, zone, action);
     case "petName":

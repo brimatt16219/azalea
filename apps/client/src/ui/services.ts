@@ -56,6 +56,9 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   dye: "dye",
   appraise: "relic",
   dig: "ask",
+  // Quill's hint and trade wait for the research screen (v0.7 row 8).
+  research_hint: "ask",
+  trade_points: "ask",
   frame_window: "glass",
   keepsake: "flower",
   read_wind: "ask",

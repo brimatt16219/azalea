@@ -24,6 +24,7 @@ export { arriveDayOf, sailArea, sailDays } from "./game/sailing";
 export { buildIslandZone, completionOf, type Completion } from "./game/sky";
 export { EDDY_RUN, depthCap, maxDepth } from "./game/eddy";
 export { callingsOf, highestRank, perkEffects, rankOf, xpToRank } from "./game/callings";
+export { aspectMap, entryOpen, puzzleOf, researchCost, researchOf } from "./game/research";
 export {
   advanceTrain,
   cartSpot,

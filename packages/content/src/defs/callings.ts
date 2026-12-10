@@ -33,7 +33,11 @@ function tool<const Id extends string>(
 export const callingTools = [
   defineItem(tool("item.wrench", "item.stone_hammer@wrench", "wrench")),
   defineItem(tool("item.pollen_brush", "item.wood_shovel@pollen_brush", "brush")),
-  defineItem(tool("item.scrying_lens", "item.glass_lens@scrying")),
+  // The Arcanist's lens scans at twice the reach of the Lens of Inquiry (5.1, 5.6).
+  defineItem({
+    ...tool("item.scrying_lens", "item.glass_lens@scrying"),
+    use: { kind: "lens", reach: balance.research.scryingReach },
+  }),
   defineItem(tool("item.font_key", "item.lantern@font_key")),
   defineItem(tool("item.shepherds_bell", "item.lantern@bell", "bell")),
   defineItem(tool("item.chefs_knife", "item.stone_sickle@knife", "knife")),

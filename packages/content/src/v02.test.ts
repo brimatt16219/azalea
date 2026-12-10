@@ -7,6 +7,7 @@ import { skyItems } from "./defs/sky";
 import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { silentItems } from "./defs/silentFoundry";
+import { aspectryItems } from "./defs/aspectry";
 import { florabindingItems, WILDFLOWER_NAMES } from "./defs/florabinding";
 import { worksItems } from "./defs/works";
 import { balance } from "./balance";
@@ -77,6 +78,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...bigWorksItems,
     // So does Florabinding (v0.7, D-248).
     ...florabindingItems,
+    // And Aspectry (v0.7, 5.6).
+    ...aspectryItems,
     ...skyItems,
     // Sailing waits for the second Blooming too (v0.5, 5.11).
     ...sailingItems,

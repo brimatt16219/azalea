@@ -109,6 +109,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   capstone_used: "refuse.capstoneUsed",
   no_nectar: "refuse.noNectar",
   already_known: "refuse.alreadyKnown",
+  no_points: "refuse.noPoints",
+  wrong: "refuse.wrong",
   left: "error.generic",
   lost: "error.offline",
 };

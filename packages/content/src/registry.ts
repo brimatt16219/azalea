@@ -25,7 +25,11 @@ import { caravans, festivals } from "./defs/festivals";
 import { driftKinds, islands, regions } from "./defs/sky";
 import { eddies } from "./defs/eddy";
 import { callings } from "./defs/callings";
+import { aspects, aspectsById, aspectsByTag, researchEntries } from "./defs/aspectry";
+import { deriveAspects } from "./aspects";
 import type {
+  AspectDef,
+  ResearchDef,
   BlockDef,
   CallingDef,
   BloomDef,
@@ -125,6 +129,10 @@ export {
   islands,
   eddies,
   callings,
+  aspects,
+  researchEntries,
+  aspectsByTag,
+  aspectsById,
 };
 
 // Checked here, once, so that a definition with a wrong shape fails typecheck.
@@ -171,6 +179,8 @@ driftKinds satisfies readonly DriftKindDef[];
 islands satisfies readonly IslandDef[];
 eddies satisfies readonly EddyDef[];
 callings satisfies readonly CallingDef[];
+aspects satisfies readonly AspectDef[];
+researchEntries satisfies readonly ResearchDef[];
 
 /** String literal unions of every shipped id. */
 export type BlockId = (typeof blocks)[number]["id"];
@@ -213,6 +223,9 @@ export type DriftKindId = (typeof driftKinds)[number]["id"];
 export type EddyId = (typeof eddies)[number]["id"];
 /** Callings (v0.7, 5.1). */
 export type CallingId = (typeof callings)[number]["id"];
+/** Aspects and the Field Journal (v0.7, 5.6). */
+export type AspectId = (typeof aspects)[number]["id"];
+export type ResearchId = (typeof researchEntries)[number]["id"];
 /** Biome islands (v0.5, 5.6). */
 export type IslandId = (typeof islands)[number]["id"];
 
@@ -296,6 +309,21 @@ export const content = {
   islands,
   eddies,
   callings,
+  aspects,
+  research: researchEntries,
+  aspectsByTag,
+  aspectsById,
   strings: en,
   starter,
 };
+
+/** The aspects of every item, block, piece and creature that carries any (v0.7, 4, D-236). */
+export const thingAspects = deriveAspects({
+  items,
+  recipes,
+  blocks,
+  tileEntities,
+  creatures,
+  byTag: aspectsByTag,
+  byId: aspectsById,
+});

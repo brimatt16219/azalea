@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { balance } from "./balance";
-import { checkReachability, content } from "./index";
-import type { ItemDef, TileEntityDef } from "./schema";
+import { checkReachability, content, thingAspects } from "./index";
+import { aspectsLinked } from "./aspects";
+import { checkPuzzle, makePuzzle, solvePuzzle } from "./research";
+import type { AspectDef, BlockDef, ItemDef, TileEntityDef } from "./schema";
 
 /**
  * v0.7 content (docs/28-milestone-v0.7-spec.md). Stage A, the callings
@@ -155,8 +157,9 @@ describe("v0.7 stage B content, Florabinding", () => {
     const magic = allTes.filter(
       (one) => one.tags.includes("magic_flower") || one.tags.includes("magic"),
     );
-    // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5).
-    expect(magic.length).toBe(25);
+    // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5),
+    // and the Research Desk (5.6).
+    expect(magic.length).toBe(26);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");
@@ -209,5 +212,66 @@ describe("v0.7 stage B content, Florabinding", () => {
     const seeds = shop.filter((r) => r.outputs[0]?.item.endsWith("_seeds"));
     expect(seeds.filter((r) => r.hearts === undefined)).toHaveLength(4);
     expect(seeds.filter((r) => r.hearts === 4).length).toBe(8);
+  });
+});
+
+describe("v0.7 stage D content, Aspectry (5.6, D-236, D-255)", () => {
+  const aspects = new Map<string, AspectDef>(content.aspects.map((one) => [one.id, one]));
+  const rules = { radius: balance.research.radius, blocked: balance.research.blocked };
+
+  test("315: twelve aspects, six primal and six compounds whose parents exist", () => {
+    expect(content.aspects).toHaveLength(12);
+    const primal = content.aspects.filter((one) => one.parents.length === 0);
+    expect(primal).toHaveLength(6);
+    for (const one of content.aspects) {
+      for (const parent of one.parents) {
+        expect(aspects.has(parent), one.id).toBe(true);
+        expect(aspectsLinked(content.aspects, one.id, parent)).toBe(true);
+      }
+    }
+  });
+
+  test("315: every item, breakable block, piece and creature has aspects", () => {
+    const things = [
+      ...content.items.map((one) => one.id),
+      ...content.blocks.filter((one) => !(one as BlockDef).unbreakable).map((one) => one.id),
+      ...content.tileEntities.map((one) => one.id),
+      ...content.creatures.map((one) => one.id),
+    ];
+    const bare = things.filter((id) => (thingAspects.get(id) ?? []).length === 0);
+    expect(bare).toEqual([]);
+    for (const [id, list] of thingAspects) {
+      for (const one of list) {
+        expect(aspects.has(one.aspect), id).toBe(true);
+        expect(one.amount, id).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test("315: every entry's puzzle is solvable, and the same for a character every time", () => {
+    for (const entry of content.research) {
+      for (const who of ["ada", "bo", "profile-123"]) {
+        const puzzle = makePuzzle(entry, who, aspects, rules);
+        expect(makePuzzle(entry, who, aspects, rules)).toEqual(puzzle);
+        const layout = solvePuzzle(puzzle, aspects);
+        expect(layout, `${entry.id} for ${who}`).toBeDefined();
+        expect(checkPuzzle(puzzle, layout ?? [], aspects)).toBe(true);
+        expect(checkPuzzle(puzzle, [], aspects)).toBe(false);
+      }
+    }
+  });
+
+  test("315: Quill arrives on things scanned, and the lens and desk are made after the third petal", () => {
+    const quill = content.villagers.find((one) => one.id === "villager.quill");
+    expect(quill?.arrival).toEqual([{ flag: "bloom.3" }, { count: "scanned", atLeast: 10 }]);
+    const items: readonly ItemDef[] = content.items;
+    const lens = items.find((one) => one.id === "item.lens_of_inquiry");
+    expect(lens?.use).toEqual({ kind: "lens", reach: balance.research.lensReach });
+    const scrying = items.find((one) => one.id === "item.scrying_lens");
+    expect(scrying?.use).toEqual({ kind: "lens", reach: balance.research.scryingReach });
+    const reach = checkReachability(content);
+    for (const id of ["item.lens_of_inquiry", "item.research_desk", "item.shared_note"]) {
+      expect(reach.unreachableItems).not.toContain(id);
+    }
   });
 });
