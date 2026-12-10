@@ -1,3 +1,5 @@
+import { activeAllele, beeTraits } from "@azalea/content";
+import { beeOf, calmHive, readBee } from "./bees";
 import { bindNote, researchHint, tradePoints } from "./research";
 import { fillForecast } from "./days";
 import { pressByHand, readBrew } from "./brewing";
@@ -228,6 +230,25 @@ function runService(
       return readCrop(draft, zone, use, tell);
     case "cross_hint":
       return crossHint(draft, tell);
+    case "read_bee": {
+      // Clover reads the bee in hand and tells its active genes (v0.8, 5.14).
+      const bee = beeOf(player.inventory[player.selected]);
+      if (!bee) return "missing";
+      const traits = beeTraits(bee.genes);
+      const read = readBee(draft, player);
+      if (read && read !== "already_known") return read;
+      tell([
+        traits.species,
+        activeAllele(bee.genes, "speed"),
+        activeAllele(bee.genes, "lifespan"),
+        traits.flower,
+      ]);
+      return undefined;
+    }
+    case "calm_hive": {
+      const cell = use.cell;
+      return cell ? calmHive(draft, player, zone, cell) : "wrong_target";
+    }
     case "dig": {
       const spot = buryAtHome(draft, player);
       if (!spot) return "wrong_target";

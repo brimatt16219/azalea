@@ -1,3 +1,4 @@
+import { beeRecipes } from "./defs/bees";
 import { RESOURCE_NAMES } from "./defs/resourceCrops";
 import { roostRecipes } from "./defs/galeRoost";
 import { describe, expect, test } from "vitest";
@@ -240,6 +241,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
 
   test("trades and the neighbors' quests can only be reached through the Blooming", () => {
     const noBloom = checkReachability({ ...content, blooms: [] });
+    const noBloomBees = new Set(noBloom.unreachableRecipes);
     // Butter is churned from milk, which only a shop sells until there are animals,
     // and the Ivy stiletto's vine and moss come from the Rootcellar (v0.5, 5.9).
     expect(noBloom.unreachableRecipes).toEqual(
@@ -254,6 +256,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             r.id === "recipe.butter" ||
             // Resource crops wait for Sorrel's base seeds, after the third Blooming (v0.8, 5.2).
             r.id.startsWith("recipe.infuse_") ||
+            // Bees come from wild hives once a scoop is made after the first bud (v0.8, 5.3).
+            (beeRecipes.some((one) => one.id === r.id) && noBloomBees.has(r.id)) ||
             RESOURCE_NAMES.some((name) => r.id === `recipe.essence_${name}`) ||
             r.id === "recipe.ivy_stiletto" ||
             // The Rancher's weapons are made of wool, which animals give after the second (D-245).

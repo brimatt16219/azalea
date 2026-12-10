@@ -296,6 +296,25 @@ const GenomeSchema = z.strictObject({
   known: z.boolean().optional(),
 });
 
+/** A bee's two alleles per gene (v0.8, 5.3). */
+const allelePair = z.tuple([z.string().min(1).max(32), z.string().min(1).max(32)]).readonly();
+const BeeGenesSchema = z.strictObject({
+  species: allelePair,
+  speed: allelePair,
+  lifespan: allelePair,
+  flower: allelePair,
+  tolerance: allelePair,
+  nocturnal: allelePair,
+  rainproof: allelePair,
+});
+const BeeSchema = z.strictObject({
+  role: z.enum(["princess", "drone", "queen"]),
+  genes: BeeGenesSchema,
+  mate: BeeGenesSchema.optional(),
+  cycles: z.number().int().min(0).max(999).optional(),
+  known: z.boolean().optional(),
+});
+
 const plainInstances = [
   z.strictObject({ durability: z.number().int().min(0), gear }),
   z.strictObject({ charges: z.number().int().min(0) }),
@@ -347,6 +366,7 @@ const plainInstances = [
   z.strictObject({ loaded: AspectIdSchema }),
   // v0.8 (5.1): a seed's genes.
   z.strictObject({ genome: GenomeSchema }),
+  z.strictObject({ bee: BeeSchema }),
   // v0.7 (5.7, D-267): an enchanted page, the enchant Wick lifted off.
   z.strictObject({
     page: z.strictObject({ id: EnchantIdSchema, level: z.number().int().min(1).max(3) }),
@@ -1038,6 +1058,15 @@ export const PublicTileEntitySchema = z.strictObject({
         brushed: z.boolean().optional(),
         genome: GenomeSchema.optional(),
         charmed: z.boolean().optional(),
+      })
+      .optional(),
+    /** An apiary's queen at work (v0.8, 5.3): her species, cycles left and why she waits. */
+    hive: z
+      .strictObject({
+        species: z.string().min(1),
+        cycles: z.number().int().min(0),
+        working: z.boolean(),
+        why: z.string().min(1).optional(),
       })
       .optional(),
     /** A machine: what it holds goes only to whoever has it open. */
@@ -1951,6 +1980,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("bred"),
     data: z.strictObject({ ...cell, species: z.string().min(1), crossed: z.boolean() }),
+  }),
+  /** A queen's life ended in an apiary and left her offspring (v0.8, 6.2). */
+  z.strictObject({
+    kind: z.literal("hive"),
+    data: z.strictObject({ ...cell, done: z.boolean() }),
   }),
   /** The Blooming: the Azalea opened a petal. */
   z.strictObject({

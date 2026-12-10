@@ -101,6 +101,15 @@ export const aspectsByTag: AspectTable = {
   // A resource crop's essence (v0.8, 5.2), a vial and a charm (5.1).
   resource_essence: give(["growth", 1], ["order", 1]),
   vial: give(["water", 1], ["growth", 1]),
+  // Bees and what they make (v0.8, 5.3).
+  bee: give(["life", 2], ["air", 1]),
+  comb: give(["life", 1], ["growth", 1]),
+  honey: give(["life", 1], ["growth", 1]),
+  wax: give(["order", 1], ["life", 1]),
+  flake: give(["stone", 1], ["order", 1]),
+  frame: give(["growth", 1], ["order", 1]),
+  scoop: give(["air", 1], ["order", 1]),
+  apiary: give(["life", 1], ["growth", 1]),
   charm: give(["life", 1], ["order", 1]),
   crop: give(["growth", 1], ["life", 2]),
   fruit: give(["life", 2], ["water", 1]),

@@ -91,6 +91,8 @@ export interface GameState {
   readonly eclipseDay?: number;
   /** Canopy buds opened at the Azalea (v0.7, 6.10, D-270). Missing: none. */
   readonly buds?: number;
+  /** The day each wild hive was last scooped, by bee species (v0.8, 5.3). */
+  readonly wildHives?: Readonly<Record<string, number>>;
   /** The Rite of Gentle Rain under way: its day and the weather it covers (v0.7, 5.5). */
   readonly gentleRain?: GentleRain;
   /** The areas of the Rite of Seasons, where every season holds for crops (v0.7, 5.5). */
@@ -830,7 +832,8 @@ export type EventKind =
   /** A warded door looks again whether to shut (v0.7, 5.6, D-262). */
   | "ward"
   /** Crop sticks look at their ripe neighbors (v0.8, 6.1). */
-  | "sticks";
+  | "sticks"
+  | "hive";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -2661,6 +2664,8 @@ export type GameEvent =
       readonly species: string;
       readonly crossed: boolean;
     } & Cell)
+  /** A queen's life ended in an apiary and left her offspring (v0.8, 6.2). */
+  | ({ readonly type: "hive"; readonly zoneId: string; readonly done: boolean } & Cell)
   /** A service was done for a character, with what it names (seeds, a dish, a fish). */
   | {
       readonly type: "service";

@@ -238,6 +238,14 @@ export const chainSteps = [
     // The last step ends on the Tender's seed book: what the first gardener kept, line by line.
     { hearts: 4, objectives: [counted("analyzed", 10)], items: { "item.tender_seedbook": 1 } },
   ]),
+  // Clover's chapter is the apiary (v0.8, 5.14): bees that breed true.
+  ...chain("clover", [
+    { hearts: 0, objectives: [counted("queens", 1)], items: { "item.frame_plain": 2 } },
+    { hearts: 2, objectives: [counted("bee_cycles", 60)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("bee_mutations", 1)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's hive journal, the bees the Tender kept on the Ark.
+    { hearts: 4, objectives: [counted("bees_bred", 20)], items: { "item.tender_hive_journal": 1 } },
+  ]),
   // Quill's chapter is Aspectry (v0.7, 5.2): what a thing is made of, written down.
   ...chain("quill", [
     { hearts: 0, objectives: [counted("scanned", 20)], items: { "item.paper": 8 } },

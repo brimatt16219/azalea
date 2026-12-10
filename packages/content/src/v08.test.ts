@@ -4,6 +4,7 @@ import { checkReachability } from "./reachability";
 import { geneticsSpecies } from "./defs/genetics";
 import { RESOURCE_NAMES, VIAL_TYPES } from "./defs/resourceCrops";
 import { balance } from "./balance";
+import { BEE_SPECIES } from "./bees";
 import type { SpeciesDef } from "./schema";
 
 const allSpecies: readonly SpeciesDef[] = content.species;
@@ -29,6 +30,10 @@ describe("v0.8 stage A content, genetics and resource crops (5.1, 5.2)", () => {
     for (const name of RESOURCE_NAMES) {
       expect(reach.unreachableItems).not.toContain(`item.${name}_seeds`);
       expect(reach.unreachableItems).not.toContain(`item.${name}_essence`);
+    }
+    // Every bee species' comb, the skysilver bee's included (5.3).
+    for (const species of BEE_SPECIES) {
+      expect(reach.unreachableItems).not.toContain(`item.comb_${species.id.slice(4)}`);
     }
     expect(reach.unreachableItems).toEqual([]);
   });

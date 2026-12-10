@@ -1,3 +1,4 @@
+import { beeEntities } from "./bees";
 import { resourceEntities, resourceItems } from "./resourceCrops";
 import { geneticsEntities, geneticsItems } from "./genetics";
 import { magicGearTileEntities } from "./magicGear";
@@ -605,6 +606,7 @@ export const tileEntities = [
   ...islandCropEntities,
   ...geneticsEntities,
   ...resourceEntities,
+  ...beeEntities,
   ...florabindingTileEntities,
   ...brewingTileEntities,
   ...ritualTileEntities,

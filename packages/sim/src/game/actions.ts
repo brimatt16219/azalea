@@ -1,3 +1,4 @@
+import { beeOf, queenHeld, readBee, wakeApiary } from "./bees";
 import {
   ANALYZER_TAG,
   STICKS_TAG,
@@ -818,7 +819,11 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       // A cauldron is stirred (v0.7, 6.4).
       if (cauldronAt(zone, cell)) return stir(draft, player, zone, cell);
       // The Analyzer reads the seeds in hand (v0.8, 5.1).
-      if (hereDef?.tags.includes(ANALYZER_TAG)) return analyze(draft, player, zone, cell);
+      if (hereDef?.tags.includes(ANALYZER_TAG)) {
+        // Bees too (D-288).
+        if (beeOf(player.inventory[player.selected])) return readBee(draft, player);
+        return analyze(draft, player, zone, cell);
+      }
       // The Alchemy Bench attunes what is in hand (v0.8, 5.1).
       if (hereDef?.tags.includes("alchemy_bench")) return attune(draft, player, zone, cell);
       // A hand crank is turned (v0.5, 5.2); a station is worked.
@@ -1697,7 +1702,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "toolModify":
       return toolModify(draft, player, zone, action);
     case "moveItem": {
+      // A working queen is calmed out by Clover, not lifted by hand (v0.8, 5.14).
+      if (queenHeld(zone, player.open, action.from)) return "busy";
       const moved = moveItem(draft, player, zone, action);
+      // A princess and a drone set in an apiary become a queen (v0.8, 5.3).
+      if (!moved && player.open) wakeApiary(draft, zone, player.open);
       // An item laid on an open lectern, or taken off, changes its offers (6.7).
       const now = draft.player(player.profileId);
       if (!moved && now?.open) tellLectern(draft, now, zone, now.open);

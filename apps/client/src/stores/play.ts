@@ -348,6 +348,13 @@ export interface PlayState {
   containerFilter: { readonly items: readonly string[]; readonly allow: boolean } | null;
   /** A mechanical crafter's set recipe, when the open container is one (v0.6, 5.3). */
   containerRecipe: string | null;
+  /** The open apiary's queen at work, and why she waits (v0.8, 5.3). */
+  containerHive: {
+    readonly species: string;
+    readonly cycles: number;
+    readonly working: boolean;
+    readonly why?: string | undefined;
+  } | null;
   /** The open duct end's list, priority and stacks on their way (v0.6, 11.1). */
   duct: {
     readonly filter: { readonly items: readonly string[]; readonly allow: boolean } | null;
@@ -799,6 +806,7 @@ const rest = {
   containerCards: [],
   containerFilter: null,
   containerRecipe: null,
+  containerHive: null,
   duct: null,
   signalPiece: null,
   backpackCards: [],
@@ -1034,6 +1042,25 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           item: null,
           count: 0,
         });
+        return;
+      }
+      if (def.kind === "read_bee") {
+        const [species, speed, life, flower] = items;
+        addToast({
+          key: "ui.toast.bee_read",
+          vars: {
+            species: en[`${species ?? ""}.name` as StringKey] ?? species ?? "",
+            speed: en[`ui.bee.allele.${speed ?? ""}` as StringKey] ?? speed ?? "",
+            life: en[`ui.bee.allele.${life ?? ""}` as StringKey] ?? life ?? "",
+            flower: flower ?? "",
+          },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
+      if (def.kind === "calm_hive") {
+        addToast({ key: "ui.toast.calmed", vars: {}, item: null, count: 0 });
         return;
       }
       if (def.kind === "cross_hint") {
@@ -1303,6 +1330,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       set({
         signalPiece: piece ? { value: piece.signal ?? 0, settings: piece.signalSet ?? {} } : null,
         containerRecipe: chest?.craftRecipe ?? null,
+        containerHive: chest?.hive ?? null,
         duct: duct
           ? {
               filter: duct.filter ?? null,

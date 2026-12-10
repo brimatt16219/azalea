@@ -198,6 +198,8 @@ export interface WorldState extends WorldRest {
   readonly eclipseDay?: number;
   /** Canopy buds opened (v0.7, 6.10). Missing: none. */
   readonly buds?: number;
+  /** The day each wild hive was last scooped (v0.8, 5.3). */
+  readonly wildHives?: GameState["wildHives"];
   /** Gentle Rain under way (v0.7, 5.5). */
   readonly gentleRain?: GameState["gentleRain"];
   /** The Rite of Seasons' areas (v0.7, 5.5). Missing: none. */
@@ -436,6 +438,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     brewBook,
     eclipseDay,
     buds,
+    wildHives,
     gentleRain,
     seasonAreas,
   } = save.state;
@@ -512,6 +515,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     ...(brewBook ? { brewBook } : {}),
     ...(eclipseDay !== undefined ? { eclipseDay } : {}),
     ...(buds ? { buds } : {}),
+    ...(wildHives ? { wildHives } : {}),
     ...(gentleRain ? { gentleRain } : {}),
     ...(seasonAreas?.length ? { seasonAreas } : {}),
   };
@@ -581,6 +585,7 @@ export function worldStateOf(
     ...(game.brewBook ? { brewBook: game.brewBook } : {}),
     ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),
     ...(game.buds ? { buds: game.buds } : {}),
+    ...(game.wildHives ? { wildHives: game.wildHives } : {}),
     ...(game.gentleRain ? { gentleRain: game.gentleRain } : {}),
     ...(game.seasonAreas?.length ? { seasonAreas: game.seasonAreas } : {}),
     ...rest,

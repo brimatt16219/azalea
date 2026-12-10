@@ -2442,9 +2442,15 @@ export class WorldScene extends Phaser.Scene {
       const seed = entity.x * 31 + entity.y * 977 + entity.z;
       const def = lookups.tileEntityDef(entity.def);
       const brushed = entity.state.growable?.brushed === true;
-      const spark = brushed ? { sprite: NECTAR_MOTE, motion: "rise" as const } : flowerSparkOf(def);
+      // Bees circle an apiary whose queen is at work (v0.8, 10.4).
+      const bees = entity.state.hive?.working === true;
+      const spark = bees
+        ? { sprite: "fx.glint", motion: "circle" as const }
+        : brushed
+          ? { sprite: NECTAR_MOTE, motion: "rise" as const }
+          : flowerSparkOf(def);
       if (!spark || !due(seed)) continue;
-      if (!brushed && !nectarWorking(def, entity.state)) continue;
+      if (!bees && !brushed && !nectarWorking(def, entity.state)) continue;
       const head = floor - TILE / 2;
       if (spark.motion === "arc") {
         // A Watering Lotus throws a drop onto a tile in its reach.

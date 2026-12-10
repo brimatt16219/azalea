@@ -1,6 +1,6 @@
 import type { DraughtsGame } from "../game/draughts";
 import type { ScheduledEvent } from "../game/state";
-import type { Facing, TileEntityDef } from "@azalea/content";
+import type { BeeGenes, Facing, TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
 /**
@@ -33,6 +33,7 @@ export type ItemInstance = (
   | { readonly loaded: string }
   /** A seed's genes (v0.8, 5.1). */
   | { readonly genome: Genome }
+  | { readonly bee: BeeInstance }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -159,6 +160,16 @@ export interface GrowableState {
  * hardiness from 1 to 10 and up to two traits. `known` once the Analyzer has
  * read it. A seed or crop with no genome has the plain one (1, 1, 1, known).
  */
+/** A bee item's genes, its role and, for a queen, her mate and cycles left (v0.8, 5.3). */
+export interface BeeInstance {
+  readonly role: "princess" | "drone" | "queen";
+  readonly genes: BeeGenes;
+  readonly mate?: BeeGenes | undefined;
+  readonly cycles?: number | undefined;
+  /** Read at an Analyzer or by Clover. */
+  readonly known?: boolean | undefined;
+}
+
 export interface Genome {
   readonly growth: number;
   readonly yield: number;
@@ -374,6 +385,13 @@ export interface TileEntityState {
   readonly owner?: string;
   /** What the item it was placed from carried (a craft's stars), given back when broken (D-132). */
   readonly kept?: ItemInstance;
+  /** An apiary's queen at work (v0.8, 5.3): her species, cycles left, and why she waits. */
+  readonly hive?: {
+    readonly species: string;
+    readonly cycles: number;
+    readonly working: boolean;
+    readonly why?: string | undefined;
+  };
   readonly container?: {
     readonly slots: readonly (ItemStack | null)[];
     /** A shipping crate's: who put each stack in, paid at 6:00 (6.9). */

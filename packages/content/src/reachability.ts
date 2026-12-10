@@ -1,3 +1,4 @@
+import { BEE_MUTATIONS, WILD_HIVES } from "./bees";
 import type {
   BloomDef,
   BlockDef,
@@ -39,6 +40,15 @@ import { deriveAspects, type AspectTable, type AspectsById } from "./aspects";
 
 /** Where whole tools are put together from a head, a handle and a binding (D-076). */
 export const TOOL_BENCH = "station.tool_bench";
+/** World counters a bee moves (v0.8, 5.3). */
+const BEE_COUNTERS = new Set([
+  "hives_scooped",
+  "queens",
+  "bee_cycles",
+  "bees_bred",
+  "bee_mutations",
+]);
+
 /** World counters a calling moves (v0.7, 5.1). */
 const CALLING_COUNTERS = new Set([
   "stones_woken",
@@ -356,6 +366,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return of === "pond" ? worldHasTag(["water"]) : true;
       }
       if (kind === "earned") return earning();
+      // Bees need a hive scooped first (v0.8, 5.3).
+      if (BEE_COUNTERS.has(kind ?? "")) return beesReached.size > 0;
       if (kind === "entered" && of !== undefined) return enterable.has(of);
       if (kind === "soothed" && of !== undefined) return soothable.has(of);
       if (kind === "freed" && of !== undefined) return flags.has(`freed.${of}`);
@@ -444,6 +456,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     return true;
   };
 
+  /** Bee species a world can come to keep, and the islands whose maps are reached (v0.8, 5.3). */
+  const beesReached = new Set<string>();
+  const reachedIslands = new Set<string>();
   let changed = true;
   const add = (set: Set<string>, id: string) => {
     if (!set.has(id)) {
@@ -516,6 +531,29 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
             addLoot(grown.harvest);
           }
         }
+      }
+    }
+
+    // Bees (v0.8, 5.3): a wild hive's species once the scoop is held where its hive
+    // appears (home once Clover can live there, an island once its map is reached), then
+    // every species its mutations reach. A bee's combs, and what they spin into.
+    if ([...haveItems].some((id) => itemsById.get(id)?.tags.includes("scoop"))) {
+      const clover = arriving().some((one) => one.id === "villager.clover");
+      for (const [species, where] of Object.entries(WILD_HIVES)) {
+        if (where === "home" ? clover : reachedIslands.has(where)) add(beesReached, species);
+      }
+    }
+    for (const mutation of BEE_MUTATIONS) {
+      if (beesReached.has(mutation.a) && beesReached.has(mutation.b)) {
+        add(beesReached, mutation.result);
+      }
+    }
+    if (beesReached.size > 0) {
+      for (const id of ["item.princess", "item.drone"]) add(haveItems, id);
+      // A queen is made in a bee house, which needs nothing a bee gives.
+      if (worldHasTag(["apiary"]) || haveItems.has("item.bee_house")) add(haveItems, "item.queen");
+      if (haveItems.has("item.queen")) {
+        for (const species of beesReached) add(haveItems, `item.comb_${species.slice(4)}`);
       }
     }
 
@@ -769,6 +807,7 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         for (const one of room.puzzle?.gives ?? []) add(haveItems, one.item);
         // An island's buried chest, once its treasure map is held (D-186).
         const island = input.islands?.find((one) => one.dungeon === dungeon.id);
+        if (island) add(reachedIslands, island.id);
         const buried = island?.treasure;
         const mapped = [...haveItems].some((id) => itemsById.get(id)?.use?.kind === "treasure_map");
         const first = room === input.rooms?.find((r) => placed.has(r.id));
