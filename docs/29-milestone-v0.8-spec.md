@@ -478,9 +478,11 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 11 | F The Overgrown Ark | Island and dungeon | The surface, the three floors, its pieces, the Seed Warden, the Bellows, Hollis, the Hive Mother, weapons, the chapter | 361 to 363 |
 | 12 | | Client | Its pieces, the Bellows' shots, the wards, the Ark's look | |
 | 13 | G Capstones | | The three chapter capstones and the Collections chapter | 364 |
-| 14 | Wrap-up | | Load checks, the solo run from the first bud, balance pass, changelog, the owner's visual review | 365, 366 |
+| 14 | Wrap-up | | Load checks, the solo run from the first bud, balance pass, changelog, the owner's visual review (14a: the performance checks of section 14 with the load island's life corner, and test 366; 14b: the solo run, which found eight gaps fixed with it, D-313; the balance pass, the changelog and the measurements, D-314) | 365, 366 |
 
 Rows will split when they are built, as in v0.4 to v0.7. About 25 to 30 PRs in all.
+
+All rows are built (PRs #309 to #323). What is left for done (section 16) is the owner's: the visual review of the Ark's rings and the set pieces, the playtests on the live site and the Android build, the load budgets and the phone check of section 14 on a quiet machine (D-314), the drawings and bakes listed in section 17, and opening the v0.9 hardening pass.
 
 ## 16. Definition of done
 
