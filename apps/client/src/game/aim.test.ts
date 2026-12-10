@@ -877,6 +877,33 @@ describe("chests and drawers (6.11)", () => {
   });
 });
 
+const AT_MUSEUM = GRASS;
+
+describe("the museum in the aim (v0.8, 5.10)", () => {
+  test("a display takes a thing of its wing, says why not, and gives back what it shows", () => {
+    const pedestal = world(standing("te.museum_pedestal"));
+    expect(resolve(pedestal, actor(stack("item.turnip")), AT_MUSEUM).use).toMatchObject({
+      action: { kind: "interact", verb: "donate" },
+      reject: "locked",
+    });
+    const open = { ...pedestal, flags: ["project.museum"] };
+    expect(resolve(open, actor(stack("item.turnip")), AT_MUSEUM).use?.reject).toBeNull();
+    expect(resolve(open, actor(stack("item.pond_minnow")), AT_MUSEUM).use?.reject).toBe(
+      "wrong_target",
+    );
+    const has = { ...open, museum: ["item.turnip"] };
+    expect(resolve(has, actor(stack("item.turnip")), AT_MUSEUM).use?.reject).toBe("museum_has");
+    const shows = {
+      ...world(standing("te.museum_pedestal", { display: { item: "item.turnip" } })),
+      flags: ["project.museum"],
+    };
+    expect(resolve(shows, actor(), AT_MUSEUM).use).toMatchObject({
+      action: { verb: "take" },
+      prompt: { key: "ui.prompt.museumTake" },
+    });
+  });
+});
+
 describe("the town in the aim (v0.4, row 11)", () => {
   test("a notice board opens its screen, a site takes what is held, a locker opens our own", () => {
     expect(resolve(world(standing("te.notice_board")), actor(), GRASS).use).toMatchObject({

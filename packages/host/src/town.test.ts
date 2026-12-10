@@ -452,3 +452,28 @@ describe("cafe staff over messages (v0.8, call 38)", () => {
     expect(a.send("interact", { verb: "clear", x: 3, y: 3, z: LAWN + 1 })).toBe("wrong_target");
   });
 });
+
+describe("the codex and the museum over messages (v0.8, 5.10)", () => {
+  test("a held thing opens our codex, and a donation is told to everyone", async () => {
+    const world = World.of([BIG_LAWN], [{ def: "te.museum_pedestal", at: [3, 3, LAWN + 1] }], {
+      hour: 9,
+    });
+    const rig = await Rig.ofGame(
+      { ...world.state, flags: { "project.museum": true } },
+      {
+        a: { at: [3.5, 4.5], items: [{ item: "item.turnip", count: 2 }] },
+        b: { at: [5.5, 4.5] },
+      },
+    );
+    const a = await rig.join("a");
+    const b = await rig.join("b");
+    rig.run(1);
+    expect(a.got("codex").at(-1)?.entries).toContain("item.turnip");
+    expect(b.got("codex").at(-1)?.entries ?? []).not.toContain("item.turnip");
+    expect(a.send("interact", { verb: "donate", x: 3, y: 3, z: LAWN + 1 })).toBeUndefined();
+    expect(b.got("museum").at(-1)?.items).toEqual(["item.turnip"]);
+    const shown = rig.entity(3, 3, LAWN + 1);
+    if (!shown) throw new Error("no pedestal");
+    expect(publicEntity(shown).state.display).toEqual({ item: "item.turnip" });
+  });
+});

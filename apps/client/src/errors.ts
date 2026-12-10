@@ -113,6 +113,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   wrong: "refuse.wrong",
   enchant_full: "refuse.enchantFull",
   no_socket: "refuse.noSocket",
+  museum_has: "refuse.museumHas",
   left: "error.generic",
   lost: "error.offline",
 };

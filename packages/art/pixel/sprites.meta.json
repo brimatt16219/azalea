@@ -9158,6 +9158,43 @@
         "water_1": "glow_1",
         "water_2": "glow_2",
         "water_3": "glow_3"
+      },
+      "museum_pedestal": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5",
+        "water_1": "grass_1",
+        "water_2": "grass_2",
+        "water_3": "grass_3"
+      },
+      "museum_tank": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      },
+      "museum_case": {
+        "water_1": "sky_1",
+        "water_2": "sky_2",
+        "water_3": "sky_3"
+      },
+      "museum_relic_case": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5",
+        "water_1": "glow_1",
+        "water_2": "glow_2",
+        "water_3": "glow_3"
+      },
+      "museum_frame": {
+        "water_1": "petal_1",
+        "water_2": "petal_2",
+        "water_3": "petal_3"
       }
     }
   },
@@ -13243,6 +13280,11 @@
         "stone_3": "warm_3",
         "stone_4": "warm_4",
         "stone_5": "warm_5"
+      },
+      "museum": {
+        "wood_1": "petal_1",
+        "wood_3": "petal_3",
+        "wood_4": "petal_4"
       }
     }
   },

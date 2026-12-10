@@ -163,6 +163,10 @@ export type MirrorChange =
   | { kind: "blueprint"; code: string; name: string }
   /** The world's brew book changed (v0.7, 6.4). */
   | { kind: "brewBook" }
+  /** Our codex: entries found, and the sets this change made whole (v0.8, 5.10). */
+  | { kind: "codex"; sets: readonly string[]; pels: number }
+  /** What the museum shows changed, and the sets made whole (5.10). */
+  | { kind: "museum"; sets: readonly string[] }
   /** An altar told its rituals and what each lacks (v0.7, 6.6). */
   | { kind: "rituals" }
   /** A lectern told its offers (v0.7, 5.7). */
@@ -383,6 +387,10 @@ export interface WorldMirror {
   readonly ghosts: readonly GhostView[];
   /** The world's brew book: the brews known and a hint toward each other (v0.7, 6.4). */
   readonly brewBook: BrewBookView;
+  /** Our codex entries (v0.8, 5.10). */
+  readonly codex: readonly string[];
+  /** Everything the museum shows (5.10). */
+  readonly museum: readonly string[];
   /** The rituals of the altar we last opened or asked about (v0.7, 6.6). */
   readonly rituals: RitualsOffer | null;
   /** Today's festival, the island rating and the caravan docked (5.4, 5.14, 6.14). */
@@ -483,6 +491,8 @@ export function createWorldMirror(): WorldMirror {
   let blueprints: readonly OwnBlueprint[] = [];
   let ghosts: readonly GhostView[] = [];
   let brewBook: BrewBookView = { known: [], hints: [] };
+  let codex: readonly string[] = [];
+  let museum: readonly string[] = [];
   let rituals: RitualsOffer | null = null;
   let festival: FestivalView | null = null;
   let rating: IslandRating = {
@@ -978,6 +988,14 @@ export function createWorldMirror(): WorldMirror {
         brewBook = message.payload;
         emit({ kind: "brewBook" });
         return;
+      case "codex":
+        codex = message.payload.entries;
+        emit({ kind: "codex", sets: message.payload.sets, pels: message.payload.pels });
+        return;
+      case "museum":
+        museum = message.payload.items;
+        emit({ kind: "museum", sets: message.payload.sets });
+        return;
       case "rituals":
         rituals = message.payload;
         emit({ kind: "rituals" });
@@ -1293,6 +1311,12 @@ export function createWorldMirror(): WorldMirror {
     },
     get brewBook() {
       return brewBook;
+    },
+    get codex() {
+      return codex;
+    },
+    get museum() {
+      return museum;
     },
     get rituals() {
       return rituals;

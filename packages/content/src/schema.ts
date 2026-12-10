@@ -794,6 +794,8 @@ export const StatIdSchema = z.enum([
   "gardenGrowth",
   /** At home the Phial Sling draws its phials from jars this close, in tiles (the phial belt, v0.7, D-268). */
   "phialDraw",
+  /** How skittish bugs are, a world stat (v0.8, 5.10): a museum bug set. */
+  "bugSkittish",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1950,6 +1952,14 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 
 /** What the world counts as it is played. A quest reads them as `kind` or `kind:id`. */
 export const COUNTER_KINDS = [
+  /** A codex section a quarter found by any member, by section (v0.8, 5.10). */
+  "codex25",
+  /** Codex sets found whole, by any member (5.10). */
+  "codex_sets",
+  /** Things donated to the museum, and by wing (5.10). */
+  "donated",
+  /** Museum sets shown whole, and by set (5.10). */
+  "museum_sets",
   /** A Canopy bud opened at the Azalea (v0.7, 6.10). */
   "buds",
   /** A Calling Stone woken by its first choice (v0.7, 5.1). */

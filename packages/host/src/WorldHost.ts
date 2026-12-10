@@ -803,6 +803,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
             },
           }
         : {}),
+      // A museum display's thing (v0.8, 5.10).
+      ...(entity.state.display ? { display: { item: entity.state.display.item as ItemId } } : {}),
       // An aspect jar (v0.7, 5.6).
       ...(entity.state.jar && entity.state.jar.count > 0
         ? { jar: { aspect: entity.state.jar.aspect as AspectId, count: entity.state.jar.count } }
@@ -1265,6 +1267,16 @@ export class WorldHost {
       type: "brewBook",
       payload: this.brewBookView(),
     });
+    // The codex and the museum (v0.8, 5.10).
+    const joined = this.game.players.get(request.profileId);
+    this.options.transport.send(request.sessionId, {
+      type: "codex",
+      payload: { entries: [...(joined?.codex ?? [])], sets: [], pels: 0 },
+    });
+    this.options.transport.send(request.sessionId, {
+      type: "museum",
+      payload: { items: [...(this.game.museum ?? [])], sets: [] },
+    });
     // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
     this.options.transport.send(request.sessionId, {
       type: "ghosts",
@@ -1458,6 +1470,7 @@ export class WorldHost {
       ...(saved.research ? { research: savedResearch(saved.research) } : {}),
       ...(saved.mastery ? { mastery: saved.mastery } : {}),
       ...(saved.signatures ? { signatures: saved.signatures } : {}),
+      ...(saved.codex?.length ? { codex: saved.codex } : {}),
     };
   }
 
@@ -1509,6 +1522,7 @@ export class WorldHost {
       ...(player.research ? { research: player.research } : {}),
       ...(player.mastery ? { mastery: player.mastery } : {}),
       ...(player.signatures ? { signatures: player.signatures } : {}),
+      ...(player.codex?.length ? { codex: player.codex } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -2107,6 +2121,24 @@ export class WorldHost {
           break;
         case "mastery":
           masteryChanged.add(event.profileId);
+          break;
+        case "codex": {
+          const player = this.game.players.get(event.profileId);
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "codex",
+            payload: {
+              entries: [...(player?.codex ?? [])],
+              sets: [...event.sets],
+              pels: event.pels,
+            },
+          });
+          break;
+        }
+        case "museum":
+          this.broadcast({
+            type: "museum",
+            payload: { items: [...(this.game.museum ?? [])], sets: [...event.sets] },
+          });
           break;
         case "districts":
           districtsMaybe = true;

@@ -90,6 +90,15 @@ function structure<const Name extends string>(name: Name, cells: Cell[], pieces:
 const cottage = room([5, 5], PLANKS, true);
 const extraRoom = room([4, 4], PLANKS);
 const bakery = room([5, 4], BRICKS, true);
+const museum = room([7, 5], BRICKS, true);
+const museumWing = room([5, 4], BRICKS, true);
+/** Each wing's display piece (v0.8, 5.10). */
+const WING_PIECE = {
+  fish: "museum_tank",
+  bugs: "museum_case",
+  relics: "museum_relic_case",
+  crafts: "museum_frame",
+} as const;
 
 export const townStructures = [
   // House kits (5.6): a cottage, an extra room and a porch.
@@ -159,6 +168,20 @@ export const townStructures = [
       ]),
     ],
     [{ dx: 1, dy: 7, dz: 1, te: "te.pier_post" }],
+  ),
+  // The museum and its four wings (v0.8, 5.10, D-280).
+  structure("museum", museum.cells, [
+    { dx: museum.door[0], dy: museum.door[1], dz: 1, te: "te.door" },
+    { dx: 4, dy: 1, dz: 1, te: "te.museum_desk" },
+    { dx: 2, dy: 2, dz: 1, te: "te.museum_pedestal" },
+    { dx: 6, dy: 2, dz: 1, te: "te.museum_pedestal" },
+  ]),
+  ...(["fish", "bugs", "relics", "crafts"] as const).map((wing) =>
+    structure(`museum_${wing}`, museumWing.cells, [
+      { dx: museumWing.door[0], dy: museumWing.door[1], dz: 1, te: "te.door" },
+      { dx: 2, dy: 1, dz: 1, te: `te.${WING_PIECE[wing]}` },
+      { dx: 4, dy: 1, dz: 1, te: `te.${WING_PIECE[wing]}` },
+    ]),
   ),
 ] as const;
 
@@ -418,6 +441,8 @@ function project<const Name extends string>(
     fluids?: { fluid: string; mb: number }[];
     requires: Objective[];
     piece: string;
+    /** When the piece is drawn as another's look. */
+    icon?: string;
   },
 ) {
   return defineProject({
@@ -430,7 +455,7 @@ function project<const Name extends string>(
     requires: def.requires,
     piece: def.piece,
     perk: `project.${name}`,
-    icon: `${def.piece}.idle`,
+    icon: def.icon ?? `${def.piece}.idle`,
   });
 }
 
@@ -477,6 +502,38 @@ export const projects = [
     needs: { "item.heartwood_planks": 120, "item.rope": 20, "item.copper_ingot": 10 },
     requires: AFTER_HEARTH,
     piece: "te.pier_post",
+  }),
+  // The museum, once a relic has been appraised, opens the garden wing (v0.8, 5.10).
+  project("museum", {
+    needs: {
+      "item.cobblestone": 150,
+      "item.brick": 60,
+      "item.glass": 20,
+      "item.heartwood_planks": 60,
+    },
+    requires: [{ count: "appraised", atLeast: 1 }],
+    piece: "te.museum_desk",
+    icon: "te.counter.idle@museum",
+  }),
+  // Each wing, once anyone's codex of its section is a quarter found.
+  project("museum_fish", {
+    needs: { "item.brick": 40, "item.glass": 30, "item.heartwood_planks": 30 },
+    fluids: [{ fluid: "fluid.water", mb: 2000 }],
+    requires: [{ project: "project.museum" }, { count: "codex25:fish", atLeast: 1 }],
+    piece: "te.museum_tank",
+    icon: "te.display_box.idle@museum_tank",
+  }),
+  project("museum_relics", {
+    needs: { "item.brick": 40, "item.glass": 16, "item.copper_ingot": 10 },
+    requires: [{ project: "project.museum" }, { count: "codex25:relics", atLeast: 1 }],
+    piece: "te.museum_relic_case",
+    icon: "te.display_box.idle@museum_relic_case",
+  }),
+  project("museum_crafts", {
+    needs: { "item.brick": 40, "item.glass": 16, "item.plate": 5 },
+    requires: [{ project: "project.museum" }, { count: "codex25:items", atLeast: 1 }],
+    piece: "te.museum_frame",
+    icon: "te.display_box.idle@museum_frame",
   }),
 ] as const;
 

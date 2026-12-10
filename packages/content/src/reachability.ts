@@ -366,6 +366,13 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return of === "pond" ? worldHasTag(["water"]) : true;
       }
       if (kind === "earned") return earning();
+      // A codex section a quarter found (v0.8, 5.10): bugs need a bug to be had; every
+      // other section starts filling as soon as things are held.
+      if (kind === "codex25") {
+        return (
+          of !== "bugs" || [...haveItems].some((id) => itemsById.get(id)?.tags.includes("bug"))
+        );
+      }
       // Bees need a hive scooped first (v0.8, 5.3).
       if (BEE_COUNTERS.has(kind ?? "")) return beesReached.size > 0;
       if (kind === "entered" && of !== undefined) return enterable.has(of);

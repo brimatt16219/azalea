@@ -1,3 +1,4 @@
+import { CODEX_SECTIONS, MUSEUM_WINGS } from "./collections";
 import type { z } from "zod";
 import { balance } from "./balance";
 import { cellKind, layoutOf, teAt, walkDungeon } from "./dungeonMap";
@@ -525,6 +526,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         ((kind === "rituals" || kind === "brewed" || kind === "hint_brewed") &&
           recipeIds.has(of)) ||
         ((kind === "calling_rank" || kind === "callings_tried") && /^[1-9][0-9]?$/.test(of)) ||
+        (kind === "codex25" && (CODEX_SECTIONS as readonly string[]).includes(of)) ||
+        (kind === "donated" && (MUSEUM_WINGS as readonly string[]).includes(of)) ||
         ((kind === "callings_chosen" || kind === "capstones") &&
           callings.some((one) => one.id === of));
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);

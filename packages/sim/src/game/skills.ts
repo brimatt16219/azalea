@@ -1,3 +1,5 @@
+import { CODEX_SECTIONS, museum, type CodexSection } from "@azalea/content";
+import { codexPercent } from "./codex";
 import { attunedEffect } from "./genetics";
 import { gearEffects } from "./gear";
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
@@ -108,6 +110,10 @@ function worldModifiers(draft: Draft): ModifierDef[] {
   const ids = [
     ...(seasonOf(draft)?.modifiers ?? []),
     ...(draft.lookups.weather(draft.weather.today)?.modifiers ?? []),
+    // A museum set shown whole lays its modifier on the world for good (v0.8, 5.10).
+    ...museum.sets.flatMap((set) =>
+      set.modifier && (draft.counters[`museum_sets:${set.id}`] ?? 0) > 0 ? [set.modifier] : [],
+    ),
   ];
   const found: ModifierDef[] = [];
   for (const id of ids) {
@@ -326,6 +332,14 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   if ("islandRating" in condition) return draft.rating.stars >= condition.islandRating;
   if ("region" in condition) return draft.sky.region === condition.region;
   // A calling's weapons need its rank, never the calling active (v0.7, D-232).
+  // A codex section, found to its percent by this character (v0.8, 5.10).
+  if ("codex" in condition) {
+    return (
+      player !== undefined &&
+      (CODEX_SECTIONS as readonly string[]).includes(condition.codex) &&
+      codexPercent(player, condition.codex as CodexSection) >= condition.percent
+    );
+  }
   if ("calling" in condition) {
     return (player?.callings?.ranks[condition.calling]?.rank ?? 0) >= condition.rank;
   }

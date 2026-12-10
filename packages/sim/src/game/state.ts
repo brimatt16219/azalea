@@ -89,6 +89,8 @@ export interface GameState {
   readonly brewBook?: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
+  /** Everything donated to the museum, by item id (v0.8, 3.1, call 40). Missing: nothing yet. */
+  readonly museum?: readonly string[];
   /** Canopy buds opened at the Azalea (v0.7, 6.10, D-270). Missing: none. */
   readonly buds?: number;
   /** The day each wild hive was last scooped, by bee species (v0.8, 5.3). */
@@ -1057,6 +1059,8 @@ export interface Player {
   readonly callings?: CallingsState;
   /** v0.8: cooks of each named recipe (5.6), saved. Absent is none. */
   readonly mastery?: Readonly<Record<string, number>>;
+  /** The codex entries this character has found (v0.8, 5.10, call 39). Missing: none yet. */
+  readonly codex?: readonly string[];
   /** v0.8: a signature name per mastered recipe (5.6), saved. Absent is none. */
   readonly signatures?: Readonly<Record<string, string>>;
   /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
@@ -1992,6 +1996,8 @@ export type GameReject =
   | "kit_tier"
   | "drawer_other"
   | "drawer_full"
+  /** The museum already shows one of these (v0.8, 5.10). */
+  | "museum_has"
   | "backpack_worn"
   | "no_pels"
   /** A stack in a crate belongs to whoever put it in (6.9). */
@@ -2682,6 +2688,23 @@ export type GameEvent =
   | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
   /** Home's districts may have changed (v0.8, 6.5). */
   | { readonly type: "districts" }
+  /** A character found codex entries, and sets whole with what they paid (v0.8, 5.10). */
+  | {
+      readonly type: "codex";
+      readonly profileId: string;
+      readonly entries: readonly string[];
+      readonly sets: readonly string[];
+      readonly pels: number;
+    }
+  /** Something went into the museum or came back out (5.10). */
+  | {
+      readonly type: "museum";
+      readonly profileId: string;
+      readonly item: string;
+      readonly donated: boolean;
+      /** Museum sets this donation made whole. */
+      readonly sets: readonly string[];
+    }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */
