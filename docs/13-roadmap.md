@@ -135,6 +135,9 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - Villager workshops chain. Town districts.
 - Codex and Museum with set rewards. Void fishing.
 - Bug catching (a net, bugs by season and weather, terrariums), the cutting board and rich soil, small decor (jars, globes, hanging signs, ropes, cages, item frames) (D-202).
+- The Alchemy Bench, mutation vials and Heirloom Charms (D-283). Resource crops of tiers 1 to 4, tier 5 in v0.11 (D-284). Full Forestry bees with cozy limits (D-275).
+- The Overgrown Ark, a life island with a dungeon of three floors, the Hive Mother and Hollis to rescue. Sorrel, Clover, Brie and the Wandering Archivist; Canopy's villager cap rises to 32 (D-274, D-277).
+- Spec: `29-milestone-v0.8-spec.md`.
 - **Done when:** a new species has been bred, a workshop runs end to end, and a district has formed.
 
 ### v0.9 Deep Magic

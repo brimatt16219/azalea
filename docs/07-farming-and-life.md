@@ -25,7 +25,7 @@ Inspired by Agricraft and Chrysanthemum's crop sticks.
   - Same species: child stats are the parents' average plus a small upward roll.
   - Different species with a defined cross: chance to produce the new species (mutation table is content: `{a, b, result, chance, condition?}`).
 - A **Seed Analyzer** reveals stats. Unanalyzed seeds show "?".
-- Weeds can appear on unattended crop sticks (cosmetic nuisance, never spreading onto real crops).
+- No weeds: crop sticks with no ripe pair simply wait (D-276).
 
 ## Resource crops
 
@@ -43,6 +43,7 @@ Inspired by Mystical Agriculture.
   - Animal genes: yield, speed, temperament, coat variant (cosmetic, rare colors).
   - Bee genes: productivity, lifespan, flower preference, climate tolerance, and species mutation by pairing (Forestry style, for example Meadow x Stone gives Copper Bee at 12 percent).
 - Breeding needs a love item per species and a cooldown. Population caps per building keep tick cost bounded.
+- Bees are full Forestry with cozy limits (D-275): a queen ages only while she works and always leaves a princess and drones, so a line never dies out.
 
 ## Cooking (a pillar system)
 
