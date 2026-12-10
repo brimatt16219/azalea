@@ -146,6 +146,7 @@ export function createDemoWorld(): DemoWorld {
         inventory: Array.from({ length: INVENTORY_SLOTS }, () => null),
         weapons: [null, null, null],
         accessories: [null, null],
+        armor: [null, null, null],
         backpackCards: [],
         selected: 0,
         appearance: { hair: 0, outfit: 0 },

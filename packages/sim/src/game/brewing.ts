@@ -1,3 +1,4 @@
+import { thriftySpares } from "./gear";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import type { ItemStack } from "../world/tileEntities";
 import { maxHealthOf } from "./combat";
@@ -412,7 +413,8 @@ function splash(draft: Draft, player: Player, slot: number, use: BrewUse): Outco
   const zone = draft.zone(player.zoneId);
   if (!zone) return "wrong_target";
   const rules = draft.balance.brewing;
-  const thrown = useUp(draft, player, slot);
+  // A Thrifty throw at home keeps the tonic (5.7).
+  const thrown = thriftySpares(draft, player) ? player : useUp(draft, player, slot);
   if (!thrown) return "missing_items";
   const { x, y } = thrown.body;
   const near = (px: number, py: number) => Math.hypot(px - x, py - y) <= rules.splashTiles;

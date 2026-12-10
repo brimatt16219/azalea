@@ -133,7 +133,7 @@ export function checkPuzzle(
 }
 
 /** A number from a text, the same each time. */
-function hashOf(text: string): number {
+export function hashOf(text: string): number {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
@@ -143,7 +143,7 @@ function hashOf(text: string): number {
 }
 
 /** A small seeded generator (mulberry32): the puzzle never rolls the world's dice. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

@@ -1,3 +1,4 @@
+import { gearEffects } from "./gear";
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
 import { callingXpForSkill, perkEffects } from "./callings";
 import { heartsOf } from "./friendship";
@@ -208,6 +209,8 @@ export function statOf(
   if (inHand) effects.push(...(draft.lookups.item(inHand.item)?.held?.effects ?? []));
   // The active calling's perks, each from its rank (v0.7, 5.1).
   effects.push(...perkEffects(draft.lookups, player.callings));
+  // Armor worn and the enchants of what is worn or in hand (v0.7, 5.7, 5.8).
+  effects.push(...gearEffects(draft, player));
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;

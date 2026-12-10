@@ -179,6 +179,7 @@ interface Session {
   /** The weapon and accessory slots as this player last heard them (v0.4, 5.11). */
   sentWeapons: readonly (ItemStack | null)[];
   sentAccessories: readonly (ItemStack | null)[];
+  sentArmor: readonly (ItemStack | null)[];
   sentCards: readonly (ItemStack | null)[];
   /** True while the thing this player has open is a machine, which has messages of its own. */
   machine: boolean;
@@ -1076,6 +1077,7 @@ export class WorldHost {
       sentInventory: player.inventory,
       sentWeapons: player.weapons,
       sentAccessories: player.accessories,
+      sentArmor: player.armor,
       sentCards: player.backpackCards ?? [],
       sentVitals: vitalsOf(player),
       machine: false,
@@ -1104,6 +1106,7 @@ export class WorldHost {
           inventory: [...player.inventory],
           weapons: [...player.weapons],
           accessories: [...player.accessories],
+          armor: [...player.armor],
           selected: player.selected,
           appearance: meta.appearance,
           activity: player.activity,
@@ -1323,6 +1326,8 @@ export class WorldHost {
       ),
       weapons: fresh.weapons.map((empty, slot) => saved.weapons[slot] ?? empty),
       accessories: fresh.accessories.map((empty, slot) => saved.accessories[slot] ?? empty),
+      armor: fresh.armor.map((empty, slot) => saved.armor?.[slot] ?? empty),
+      ...(saved.enchantSeed ? { enchantSeed: saved.enchantSeed } : {}),
       maxHearts: saved.maxHearts,
       pels: saved.pels,
       journal: saved.journal,
@@ -1407,6 +1412,8 @@ export class WorldHost {
       pet: player.pet,
       ...(player.callings ? { callings: player.callings } : {}),
       ...(player.research ? { research: player.research } : {}),
+      ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
+      ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
   }
 
@@ -1810,6 +1817,22 @@ export class WorldHost {
             payload: { kind: "dish", data: { dish: event.dish, discovered: event.discovered } },
           });
           break;
+        case "lectern": {
+          const { x, y, z, power, cap, offers } = event;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "lectern",
+            payload: { x, y, z, power, cap, offers: offers.map((offer) => ({ ...offer })) },
+          });
+          break;
+        }
+        case "enchanted": {
+          const { item, enchant, level } = event;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "enchanted",
+            payload: { item, enchant, level },
+          });
+          break;
+        }
         case "rituals": {
           const { x, y, z, list } = event;
           this.send(this.sessionOf.get(event.profileId), {
@@ -2572,11 +2595,13 @@ export class WorldHost {
           ["inv", changed(player.inventory, session.sentInventory)],
           ["weapon", changed(player.weapons, session.sentWeapons)],
           ["accessory", changed(player.accessories, session.sentAccessories)],
+          ["armor", changed(player.armor, session.sentArmor)],
           ["card", changed(player.backpackCards ?? [], session.sentCards)],
         ] as const;
         session.sentInventory = player.inventory;
         session.sentWeapons = player.weapons;
         session.sentAccessories = player.accessories;
+        session.sentArmor = player.armor;
         session.sentCards = player.backpackCards ?? [];
         for (const [container, slots] of lists) {
           if (slots.length === 0) continue;
@@ -2942,6 +2967,11 @@ export class WorldHost {
       case "calling": {
         const { seq, ...rest } = message.payload;
         act({ type: "calling", profileId, ...rest }, seq);
+        return;
+      }
+      case "enchant": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "enchant", profileId, ...rest }, seq);
         return;
       }
       case "research": {

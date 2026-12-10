@@ -45,6 +45,7 @@ import { pin } from "./pins";
 import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./almanac";
 import { brewing, cauldronAt, stir } from "./brewing";
 import { askRituals, beginRitual, tellRituals } from "./rituals";
+import { ARMOR_SLOTS, enchant, tellLectern } from "./gear";
 import { cook, kitchenCook, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
@@ -492,6 +493,8 @@ function open(draft: Draft, player: Player, zone: ZoneDraft, at: Cell): Outcome 
   tellKitchen(draft, closed, zone, cell);
   // A ritual altar says its rituals and what each lacks (v0.7, 6.6).
   tellRituals(draft, closed, zone, cell);
+  // An Enchanting Lectern says its offers for the item on it (v0.7, 6.7).
+  tellLectern(draft, closed, zone, cell);
   return undefined;
 }
 
@@ -1399,6 +1402,7 @@ function aimOf(dx: number, dy: number): Aim {
 function slotsOf(player: Player, c: EquipSlot["c"]): readonly (ItemStack | null)[] {
   if (c === "weapon") return player.weapons;
   if (c === "accessory") return player.accessories;
+  if (c === "armor") return player.armor;
   return player.inventory;
 }
 
@@ -1412,6 +1416,7 @@ function withEquipSlot(
   next[slot] = stack;
   if (c === "weapon") return { ...player, weapons: next };
   if (c === "accessory") return { ...player, accessories: next };
+  if (c === "armor") return { ...player, armor: next };
   return { ...player, inventory: next };
 }
 
@@ -1425,6 +1430,7 @@ function equip(draft: Draft, player: Player, from: EquipSlot, to: EquipSlot): Ou
     if (!Number.isInteger(ref.slot) || ref.slot < 0) return false;
     if (ref.c === "weapon") return ref.slot < weaponSlotsOpen(draft);
     if (ref.c === "accessory") return ref.slot < draft.balance.combat.accessorySlots;
+    if (ref.c === "armor") return ref.slot < draft.balance.armor.slots;
     return ref.slot < player.inventory.length;
   };
   if (!open(from) || !open(to)) return "wrong_slot";
@@ -1432,12 +1438,14 @@ function equip(draft: Draft, player: Player, from: EquipSlot, to: EquipSlot): Ou
   const moving = slotsOf(player, from.c)[from.slot] ?? null;
   const there = slotsOf(player, to.c)[to.slot] ?? null;
   if (!moving) return "not_allowed";
-  const fits = (stack: ItemStack | null, c: EquipSlot["c"]) => {
-    if (!stack || c === "inv") return true;
+  // Armor goes only in the slot of its kind: hat, top, boots (5.8).
+  const fits = (stack: ItemStack | null, ref: EquipSlot) => {
+    if (!stack || ref.c === "inv") return true;
     const def = draft.lookups.item(stack.item);
-    return c === "weapon" ? def?.weapon !== undefined : def?.accessory !== undefined;
+    if (ref.c === "armor") return def?.armor?.slot === ARMOR_SLOTS[ref.slot];
+    return ref.c === "weapon" ? def?.weapon !== undefined : def?.accessory !== undefined;
   };
-  if (!fits(moving, to.c) || !fits(there, from.c)) return "wrong_slot";
+  if (!fits(moving, to) || !fits(there, from)) return "wrong_slot";
   const next = withEquipSlot(
     withEquipSlot(player, from.c, from.slot, there),
     to.c,
@@ -1616,6 +1624,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "calling":
       if (!isCell(action)) return "wrong_target";
       return chooseCalling(draft, player, zone, action);
+    case "enchant":
+      if (!isCell(action)) return "wrong_target";
+      return enchant(draft, player, zone, action, action.offer);
     case "capstone":
       return useCapstone(draft, player, action);
     case "research":
@@ -1635,8 +1646,13 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return toolBuild(draft, player, zone, action);
     case "toolModify":
       return toolModify(draft, player, zone, action);
-    case "moveItem":
-      return moveItem(draft, player, zone, action);
+    case "moveItem": {
+      const moved = moveItem(draft, player, zone, action);
+      // An item laid on an open lectern, or taken off, changes its offers (6.7).
+      const now = draft.player(player.profileId);
+      if (!moved && now?.open) tellLectern(draft, now, zone, now.open);
+      return moved;
+    }
     case "stash":
       return stashMatching(draft, player, zone);
     case "dropItem":

@@ -72,8 +72,12 @@ export function pedestalsOf(draft: Draft, zone: ZoneDraft, altar: Cell): Cell[] 
  * altar on its layer, nearest first. A pool is a network's only store (pools
  * do not bind to each other), so their Nectar adds up.
  */
-function poolsOf(draft: Draft, zone: ZoneDraft, altar: Cell): Cell[] {
-  const reach = draft.balance.ritual.poolTiles;
+export function poolsOf(
+  draft: Draft,
+  zone: ZoneDraft,
+  altar: Cell,
+  reach = draft.balance.ritual.poolTiles,
+): Cell[] {
   const found: { cell: Cell; away: number }[] = [];
   for (const entity of zone.tileEntities.values()) {
     if (entity.z !== altar.z) continue;

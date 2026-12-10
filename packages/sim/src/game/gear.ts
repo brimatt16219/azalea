@@ -1,0 +1,245 @@
+import {
+  HOME_ZONE,
+  gearKindsOf,
+  lecternOffers,
+  lecternSeed,
+  levelCap,
+  type ModifierDef,
+  type Offer,
+  type Shelves,
+} from "@azalea/content";
+import type { HeldEnchant, ItemInstance, ItemStack } from "../world/tileEntities";
+import { componentOf, type Draft, type ZoneDraft } from "./draft";
+import { countWhere, takeWhere } from "./inventory";
+import { drawNectar, nectarHeld } from "./nectar";
+import { poolsOf } from "./rituals";
+import { addXp, reaches, statOf } from "./skills";
+import type { Cell, GameReject, Player } from "./state";
+
+/**
+ * Gear (docs/28-milestone-v0.7-spec.md, 5.7, 5.8 and 6.7, D-238, D-240,
+ * D-259): armor worn in three slots, and the Enchanting Lectern, whose
+ * shelves shape a roll it cannot be made to reroll. Enchants are effects held
+ * while their item is worn (a weapon, armor, an accessory) or held (a tool).
+ */
+
+type Outcome = GameReject | undefined;
+type Effect = ModifierDef["effects"][number];
+
+const ARCANA = "skill.arcana";
+/** The armor slots, in order (5.8). */
+export const ARMOR_SLOTS = ["hat", "top", "boots"] as const;
+
+/** The enchants on a stack, none for a plain one. */
+export function enchantsOf(stack: ItemStack | null | undefined): readonly HeldEnchant[] {
+  return stack?.inst?.gear?.enchants ?? [];
+}
+
+/** A stack with its enchants replaced, keeping everything else it carries. */
+export function withEnchants(stack: ItemStack, enchants: readonly HeldEnchant[]): ItemStack {
+  const inst = stack.inst;
+  const gear = { ...(inst?.gear ?? {}), enchants };
+  const next: ItemInstance = inst ? { ...inst, gear } : { gear };
+  return { ...stack, inst: next };
+}
+
+/** What one enchant does at a level. */
+function enchantEffects(draft: Draft, held: HeldEnchant): readonly Effect[] {
+  const def = draft.lookups.enchant(held.id);
+  const levels = def?.levels ?? [];
+  return levels[Math.min(levels.length, Math.max(1, held.level)) - 1] ?? [];
+}
+
+/**
+ * What a character's gear does (5.7, 5.8): each piece of armor's defense and
+ * effects, and the enchants of everything worn and of what is in hand.
+ */
+export function gearEffects(draft: Draft, player: Player): Effect[] {
+  const effects: Effect[] = [];
+  for (const stack of player.armor ?? []) {
+    const armor = stack ? draft.lookups.item(stack.item)?.armor : undefined;
+    if (!armor) continue;
+    if (armor.defense > 0) effects.push({ stat: "defense", op: "add", value: armor.defense });
+    effects.push(...(armor.effects ?? []));
+  }
+  const worn = [...player.weapons, ...player.accessories, ...(player.armor ?? [])];
+  const inHand = player.inventory[player.selected];
+  for (const stack of [...worn, inHand]) {
+    for (const held of enchantsOf(stack)) effects.push(...enchantEffects(draft, held));
+  }
+  return effects;
+}
+
+/** The lectern standing in a cell. */
+function lecternAt(zone: ZoneDraft, cell: Cell) {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  return entity && componentOf(zone.entityDef(entity), "lectern") ? entity : undefined;
+}
+
+/**
+ * The shelves round a lectern (5.7): every shelf within `lectern.shelfTiles`
+ * on its layer, nearest first, up to `shelvesMost`. A shelf adds power; an
+ * essence shelf holding an essence also adds weight to that essence's family.
+ */
+export function shelvesOf(draft: Draft, zone: ZoneDraft, cell: Cell): Shelves {
+  const rules = draft.balance.lectern;
+  const reach = rules.shelfTiles;
+  const found: { cell: Cell; essence: string | undefined }[] = [];
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const entity = zone.entity(cell.x + dx, cell.y + dy, cell.z);
+      const shelf = componentOf(entity ? zone.entityDef(entity) : undefined, "shelf");
+      if (!entity || !shelf || entity.x !== cell.x + dx || entity.y !== cell.y + dy) continue;
+      const held = shelf.essence ? entity.state.container?.slots[0] : undefined;
+      found.push({ cell: { x: entity.x, y: entity.y, z: entity.z }, essence: held?.item });
+    }
+  }
+  const away = (at: Cell) => Math.hypot(at.x - cell.x, at.y - cell.y);
+  const counted = found
+    .sort((a, b) => away(a.cell) - away(b.cell) || a.cell.y - b.cell.y || a.cell.x - b.cell.x)
+    .slice(0, rules.shelvesMost);
+  const weights: Record<string, number> = {};
+  for (const one of counted) {
+    const family = one.essence?.startsWith("item.essence_")
+      ? one.essence.slice("item.essence_".length)
+      : undefined;
+    if (family) weights[family] = (weights[family] ?? 0) + rules.familyWeight;
+  }
+  return { power: counted.length * rules.shelfPower, weights };
+}
+
+/** The offers of a lectern for a character, for the item resting on it (5.7). */
+export function offersAt(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+): { shelves: Shelves; offers: Offer[] } {
+  const shelves = shelvesOf(draft, zone, cell);
+  const stack = lecternAt(zone, cell)?.state.container?.slots[0];
+  const item = stack ? draft.lookups.item(stack.item) : undefined;
+  const held = enchantsOf(stack);
+  if (!stack || gearKindsOf(item).length === 0 || held.length >= draft.balance.lectern.most) {
+    return { shelves, offers: [] };
+  }
+  const rules = draft.balance.lectern;
+  // The Arcanist is offered one more (5.1).
+  const count =
+    rules.offers + Math.max(0, Math.round(statOf(draft, player, ["lecternOffers"]).add));
+  const seed = lecternSeed(player.profileId, stack.item, player.enchantSeed ?? 0, shelves);
+  const offers = lecternOffers(
+    seed,
+    item,
+    held.map((one) => one.id),
+    shelves,
+    draft.lookups.enchants,
+    rules,
+    count,
+  );
+  return { shelves, offers };
+}
+
+/** Tells a character a lectern's offers (on opening it, or when asked). */
+export function tellLectern(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): void {
+  if (!lecternAt(zone, cell)) return;
+  const { shelves, offers } = offersAt(draft, player, zone, cell);
+  draft.out.push({
+    type: "lectern",
+    profileId: player.profileId,
+    x: cell.x,
+    y: cell.y,
+    z: cell.z,
+    power: shelves.power,
+    cap: levelCap(shelves.power, draft.balance.lectern),
+    offers,
+  });
+}
+
+/**
+ * `enchant` (6.7): with no offer named, a lectern in reach says its offers.
+ * With one, the offer is worked out again from the seed (a client never
+ * chooses its own), its essences and rune are taken from the bag and its
+ * Nectar from the pools near the lectern, the enchant goes on the item
+ * resting there, and the character's seed moves on.
+ */
+export function enchant(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  offer: number | undefined,
+): Outcome {
+  const lectern = lecternAt(zone, cell);
+  if (!lectern) return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  if (offer === undefined) {
+    tellLectern(draft, player, zone, cell);
+    return undefined;
+  }
+  const stack = lectern.state.container?.slots[0];
+  if (!stack) return "missing_items";
+  const rules = draft.balance.lectern;
+  if (enchantsOf(stack).length >= rules.most) return "enchant_full";
+  const picked = offersAt(draft, player, zone, cell).offers[offer];
+  if (!picked) return "wrong_target";
+  // What it costs, all checked before anything is taken.
+  const isEssence = (id: string) => id === picked.essence;
+  const isRune = (id: string) => id === picked.rune;
+  if (countWhere(player.inventory, isEssence) < picked.essences) return "missing";
+  if (picked.rune && countWhere(player.inventory, isRune) < 1) return "missing";
+  const pools = poolsOf(draft, zone, cell, rules.poolTiles);
+  const held = pools.reduce((sum, pool) => sum + nectarHeld(draft, zone, pool), 0);
+  if (held + 1e-9 < picked.nectar) return "no_nectar";
+  let inventory = takeWhere(player.inventory, isEssence, picked.essences) ?? player.inventory;
+  if (picked.rune) inventory = takeWhere(inventory, isRune, 1) ?? inventory;
+  let owed = picked.nectar;
+  for (const pool of pools) {
+    if (owed <= 0) break;
+    const part = Math.min(owed, nectarHeld(draft, zone, pool));
+    if (part > 0 && drawNectar(draft, zone, pool, part)) owed -= part;
+  }
+  const enchants = [...enchantsOf(stack), { id: picked.enchant, level: picked.level }];
+  const now = lecternAt(zone, cell) ?? lectern;
+  zone.putEntity(
+    {
+      ...now,
+      state: {
+        ...now.state,
+        container: { slots: [withEnchants(stack, enchants)] },
+      },
+    },
+    "container",
+  );
+  const next = { ...player, inventory, enchantSeed: (player.enchantSeed ?? 0) + 1 };
+  draft.setPlayer(next);
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  draft.out.push({
+    type: "enchanted",
+    profileId: player.profileId,
+    item: stack.item,
+    enchant: picked.enchant,
+    level: picked.level,
+  });
+  draft.count("enchants", picked.enchant);
+  addXp(
+    draft,
+    player.profileId,
+    { skill: ARCANA, amount: rules.xpPerLevel * picked.level },
+    1,
+    "enchanting",
+  );
+  tellLectern(draft, next, zone, cell);
+  return undefined;
+}
+
+/**
+ * The Thrifty enchant (5.7): a shot or a throw at home spends nothing, with
+ * the chance it gives. Rolled only for a character who holds it, so no other
+ * roll moves.
+ */
+export function thriftySpares(draft: Draft, player: Player): boolean {
+  if (player.zoneId !== HOME_ZONE) return false;
+  const chance = Math.min(1, Math.max(0, statOf(draft, player, ["thrifty"]).add));
+  return chance > 0 && draft.rng.next() < chance;
+}

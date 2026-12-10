@@ -158,8 +158,9 @@ describe("v0.7 stage B content, Florabinding", () => {
       (one) => one.tags.includes("magic_flower") || one.tags.includes("magic"),
     );
     // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5),
-    // the Research Desk (5.6), and the Alembic, the aspect jar and the candle (row 7b).
-    expect(magic.length).toBe(29);
+    // the Research Desk (5.6), the Alembic, the aspect jar and the candle (row 7b),
+    // and the lectern and the essence shelf (row 9a).
+    expect(magic.length).toBe(31);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");

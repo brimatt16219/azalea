@@ -165,6 +165,7 @@ export const NEW_CHARACTER = {
   attacking: false,
   weapons: [null, null, null],
   accessories: [null, null],
+  armor: [null, null, null],
   statuses: [],
   combat: { ready: {}, fired: {}, safeUntilTick: 0, down: null },
   merit: 0,

@@ -2387,4 +2387,29 @@ export const quests = [
       icon: "item.ingot@thaumium",
     }),
   ),
+  // Row 9a (D-259): travel boots, the Enchanting Lectern and an enchant.
+  defineQuest(
+    canopy("aspectry", "travel_boots", {
+      needs: ["thaumium"],
+      objectives: [have("item.travel_boots")],
+      items: { "item.phial_air": 8 },
+      icon: "item.cloud_boots@thaumium",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "the_enchanting_lectern", {
+      needs: ["an_entry_researched"],
+      objectives: [standing("te.enchanting_lectern")],
+      items: { "item.bookshelf": 2 },
+      icon: "te.menu_board.idle@lectern",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "an_enchant", {
+      needs: ["the_enchanting_lectern"],
+      objectives: [{ count: "enchants", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.cloud_boots@iron",
+    }),
+  ),
 ] as const;

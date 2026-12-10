@@ -31,6 +31,7 @@ import {
   ServiceIdSchema,
   PetIdSchema,
   CallingIdSchema,
+  EnchantIdSchema,
   AspectIdSchema,
   ResearchIdSchema,
   JobKindSchema,
@@ -180,6 +181,8 @@ export const RejectReasonSchema = z.enum([
   // v0.7 Aspectry
   "no_points",
   "wrong",
+  // v0.7 Gear
+  "enchant_full",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -259,12 +262,22 @@ export const ZoneBoundsSchema = z.strictObject({
 
 const stars = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
 
+/** What gear carries on a stack (v0.7, 5.7): its enchants, three at most. */
+export const GearSchema = z.strictObject({
+  enchants: z
+    .array(z.strictObject({ id: EnchantIdSchema, level: z.number().int().min(1).max(3) }))
+    .max(balance.lectern.most)
+    .readonly()
+    .optional(),
+});
+const gear = GearSchema.optional();
+
 export const ItemStackSchema = z.strictObject({
   item: ItemIdSchema,
   count: z.number().int().min(1).max(999),
   inst: z
     .union([
-      z.strictObject({ durability: z.number().int().min(0) }),
+      z.strictObject({ durability: z.number().int().min(0), gear }),
       z.strictObject({ charges: z.number().int().min(0) }),
       // v0.3 (docs/24-milestone-v0.3-spec.md, 3.1)
       z.strictObject({
@@ -284,6 +297,7 @@ export const ItemStackSchema = z.strictObject({
             .readonly(),
           water: z.number().int().min(0).optional(),
         }),
+        gear,
       }),
       z.strictObject({ stars, mutation: z.string().min(1).optional() }),
       // v0.4 (5.11): a weapon's stars from the hammer and Odette's tempering.
@@ -292,6 +306,7 @@ export const ItemStackSchema = z.strictObject({
           stars,
           temper: z.number().int().min(0).max(balance.temper.maxLevel),
         }),
+        gear,
       }),
       z.strictObject({
         dish: z.strictObject({
@@ -307,6 +322,8 @@ export const ItemStackSchema = z.strictObject({
       }),
       // v0.7 (5.6): a Shared Note's entry.
       z.strictObject({ note: ResearchIdSchema }),
+      // v0.7 (5.7, 5.8): armor or an accessory with enchants.
+      z.strictObject({ gear: GearSchema }),
     ])
     .optional(),
 });
@@ -730,7 +747,7 @@ const slotSide = z.enum(["inv", "container"]);
 export const SlotRefSchema = z.strictObject({ c: slotSide, slot });
 /** A bag slot, a weapon slot or an accessory slot (v0.4, 7.1). */
 export const EquipSlotSchema = z.strictObject({
-  c: z.enum(["inv", "weapon", "accessory"]),
+  c: z.enum(["inv", "weapon", "accessory", "armor"]),
   slot,
 });
 /** On the receiving side, slot -1 means "wherever it fits". */
@@ -1614,6 +1631,11 @@ export const clientMessages = {
   }),
   /** Takes up a calling at the Calling Stone in a cell (v0.7, 6.1). */
   calling: z.strictObject({ seq, ...cell, calling: CallingIdSchema }),
+  /**
+   * At an Enchanting Lectern (v0.7, 6.7): with no offer, asks for its
+   * `lectern` offers; with one, takes that offer for the item resting on it.
+   */
+  enchant: z.strictObject({ seq, ...cell, offer: z.number().int().min(0).max(7).optional() }),
   /** Uses the active calling's capstone, at a cell for overdrive and raise (v0.7, 6.1). */
   capstone: z.strictObject({ seq, at: CellSchema.optional() }),
   /** A name for the pet. The host cleans, cuts and filters it. */
@@ -1739,6 +1761,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   eddy: "action",
   petAdopt: "action",
   calling: "action",
+  enchant: "action",
   research: "action",
   capstone: "action",
   petName: "action",
@@ -2042,6 +2065,8 @@ export const serverMessages = {
       /** Weapon slots, three of them, open or not (D-071). */
       weapons: slots.length(3),
       accessories: slots.max(4),
+      /** Armor worn: hat, top and boots (v0.7, 5.8). */
+      armor: slots.length(balance.armor.slots),
       selected: hotbarSlot,
       appearance: AppearanceSchema,
       activity: ActivitySchema.nullable(),
@@ -2304,6 +2329,8 @@ export const serverMessages = {
       z.literal("inv"),
       z.literal("weapon"),
       z.literal("accessory"),
+      // Armor worn (v0.7, 5.8).
+      z.literal("armor"),
       // The worn backpack's cards (v0.6, call 45).
       z.literal("card"),
       CellSchema,
@@ -2549,6 +2576,34 @@ export const serverMessages = {
         }),
       )
       .max(16),
+  }),
+  /**
+   * A lectern's offers, to whoever opened or asked it (v0.7, 5.7): the
+   * shelves' power, the level they allow and each enchant offered with its
+   * level and what it costs.
+   */
+  lectern: z.strictObject({
+    ...cell,
+    power: z.number().int().min(0).max(64),
+    cap: z.number().int().min(1).max(3),
+    offers: z
+      .array(
+        z.strictObject({
+          enchant: EnchantIdSchema,
+          level: z.number().int().min(1).max(3),
+          essence: ItemIdSchema,
+          essences: z.number().int().min(0).max(999),
+          nectar: z.number().min(0),
+          rune: ItemIdSchema.optional(),
+        }),
+      )
+      .max(8),
+  }),
+  /** An enchant taken at a lectern (v0.7, 5.7), to whoever took it. */
+  enchanted: z.strictObject({
+    item: ItemIdSchema,
+    enchant: EnchantIdSchema,
+    level: z.number().int().min(1).max(3),
   }),
   /** What a kitchen can make at a station, to whoever opened it: each known recipe and what it lacks. */
   kitchen: z.strictObject({

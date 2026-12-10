@@ -111,6 +111,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   already_known: "refuse.alreadyKnown",
   no_points: "refuse.noPoints",
   wrong: "refuse.wrong",
+  enchant_full: "refuse.enchantFull",
   left: "error.generic",
   lost: "error.offline",
 };

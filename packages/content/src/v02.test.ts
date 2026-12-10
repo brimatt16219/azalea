@@ -651,7 +651,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         // A cauldron brews over a fire (v0.7, 5.4).
         r?.station === "station.cauldron" ||
         // And its press and pieces are made of iron, after the Foundry.
-        ["brew", "essence", "magic", "reagent"].some(
+        // Armor is made after the third Blooming (v0.7, D-259).
+        ["armor", "brew", "essence", "magic", "reagent"].some(
           (tag) => content.items.find((one) => one.id === id)?.tags.includes(tag) === true,
         ) ||
         // The tank and the pump are made of steel, which needs a fire (v0.6, 5.4).

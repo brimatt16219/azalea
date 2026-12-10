@@ -1,3 +1,4 @@
+import { gearTileEntities } from "./gear";
 import { craftsTileEntities } from "./crafts";
 import { townTileEntities } from "./town";
 import { kitchenTileEntities } from "./kitchen";
@@ -592,6 +593,7 @@ export const tileEntities = [
   ...florabindingTileEntities,
   ...brewingTileEntities,
   ...ritualTileEntities,
+  ...gearTileEntities,
   ...aspectryTileEntities,
   ...worksTileEntities,
   ...skyTileEntities,
