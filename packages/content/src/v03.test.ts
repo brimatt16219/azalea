@@ -282,11 +282,22 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
     const spark = (r: (typeof forge)[number]) =>
       r.id.endsWith("_by_hand") ||
       /_(clean_grit|crystal)$/.test(r.id) ||
-      r.id.startsWith("recipe.forge_bloomsteel_");
+      r.id.startsWith("recipe.forge_bloomsteel_") ||
+      // And the bloomsteel blade (D-261).
+      r.id === "recipe.bloomsteel_blade";
     const armorItem = (id: string) =>
       content.items.find((one) => one.id === id)?.tags.includes("armor") === true;
     // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
+      // Thaumium's parts wait for its tools' entry of the Field Journal (v0.7, D-261).
+      if (r.id === "recipe.phial_belt") {
+        expect(r.requires, r.id).toEqual({ research: "research.phial_belt" });
+        continue;
+      }
+      if (r.id.startsWith("recipe.forge_thaumium_")) {
+        expect(r.requires, r.id).toEqual({ research: "research.thaumium_tools" });
+        continue;
+      }
       // The calling weapons wait for a calling's rank, which needs the third (v0.7, D-245).
       if (r.requires && "calling" in r.requires) continue;
       if (r.requires && "all" in r.requires && r.requires.all.some((one) => "calling" in one)) {
@@ -315,8 +326,9 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
   test("parts: a head of each material for each kind, drawn as a variant of one sprite (D-076)", () => {
     const parts = allItems.filter((i) => i.part !== undefined);
     // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of five.
-    // Bloomsteel adds its seven and a binding, livingwood a handle (v0.7, D-248).
-    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2 + 7 + 2);
+    // Bloomsteel adds its seven and a binding, livingwood a handle (v0.7, D-248),
+    // and thaumium its seven and a binding (D-261).
+    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2 + 7 + 2 + 8);
     for (const material of materials) {
       // Livingwood is a handle only.
       if (material.id === "material.livingwood") continue;

@@ -144,6 +144,24 @@ export const materials = [
     repair: "item.bloomsteel_ingot",
     variant: "bloomsteel",
   }),
+  // Thaumium (v0.7, 5.6, D-261): an infused iron, tier 7, forged at the anvil.
+  defineMaterial({
+    id: "material.thaumium",
+    name: "material.thaumium.name",
+    tier: 7,
+    head: { speed: 8.5, durability: 2000 },
+    handle: { durabilityMul: 1.4 },
+    binding: { durability: 300 },
+    trait: {
+      name: "trait.attuned.name",
+      effects: [
+        { stat: "breakSpeed", op: "mul", value: 1.05 },
+        { stat: "luck", op: "add", value: 1 },
+      ],
+    },
+    repair: "item.thaumium_ingot",
+    variant: "thaumium",
+  }),
   defineMaterial({
     id: "material.livingwood",
     name: "material.livingwood.name",

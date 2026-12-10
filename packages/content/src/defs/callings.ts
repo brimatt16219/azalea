@@ -98,7 +98,10 @@ export const callings = [
       perk("pressing", 6, "pressYield", "add", 1),
     ],
     capstone: capstone("bloom_shower"),
-    weapons: [],
+    weapons: [
+      { item: "item.thorn_rapier", rank: 3 },
+      { item: "item.bouquet_staff", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("arcanist"),
@@ -114,7 +117,10 @@ export const callings = [
       perk("insight", 6, "lecternOffers", "add", 1),
     ],
     capstone: capstone("steady_hands"),
-    weapons: [],
+    weapons: [
+      { item: "item.ink_dagger", rank: 3 },
+      { item: "item.prism_orb", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("heartwright"),
@@ -127,7 +133,10 @@ export const callings = [
       perk("mending", 6, "companionRegen", "add", 1),
     ],
     capstone: capstone("shared_heart"),
-    weapons: [],
+    weapons: [
+      { item: "item.hearth_mace", rank: 3 },
+      { item: "item.kindred_bow", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("rancher"),
@@ -156,7 +165,10 @@ export const callings = [
       perk("warm_service", 6, "cafeTips", "mul", 1.2),
     ],
     capstone: capstone("island_feast"),
-    weapons: [],
+    weapons: [
+      { item: "item.cleaver", rank: 3 },
+      { item: "item.pepper_flask", rank: 7 },
+    ],
   }),
   defineCalling({
     ...calling("wayfarer"),
@@ -186,7 +198,10 @@ export const callings = [
       perk("cozy_kits", 6, "kitComfort", "add", 1),
     ],
     capstone: capstone("raise"),
-    weapons: [{ item: "item.masons_mallet", rank: 3 }],
+    weapons: [
+      { item: "item.masons_mallet", rank: 3 },
+      { item: "item.masons_chisel", rank: 7 },
+    ],
   }),
 ] as const;
 

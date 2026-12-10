@@ -168,13 +168,43 @@ describe("calling weapons (acceptance 303)", () => {
     expect(world.has("a", "item.masons_mallet")).toBe(1);
   });
 
+  test("303: the Mason's chisel (row 9c) is made at the workbench from rank 7", () => {
+    const world = World.of([LAWN], [bench]).join("a", 1.5, 1.5, [
+      ...stacks("item.steel_ingot", 2),
+      ...stacks("item.heartwood_planks", 1),
+    ]);
+    const chisel = () =>
+      world.act("a", {
+        type: "craft",
+        recipeId: "recipe.masons_chisel",
+        count: 1,
+        station: { x: 2, y: 1, z: Z },
+      });
+    rank(world, "calling.mason", 6);
+    expect(chisel()).toBe("locked");
+    rank(world, "calling.mason", 7);
+    expect(chisel()).toBeUndefined();
+    world.ticksUntil(() => world.has("a", "item.masons_chisel") > 0, 400);
+    expect(world.has("a", "item.masons_chisel")).toBe(1);
+  });
+
   test("303: every calling weapon is a weapon item, with a rank and a calling to its recipe", () => {
     const made = content.recipes.filter((recipe) =>
       recipe.outputs.some((out) =>
         content.items.find((i) => i.id === out.item)?.tags.includes("calling_weapon"),
       ),
     );
-    expect(made).toHaveLength(7);
+    // All sixteen since row 9c (D-261), two to a calling, at ranks 3 and 7.
+    expect(made).toHaveLength(16);
+    for (const calling of content.callings) {
+      expect(
+        calling.weapons.map((one) => one.rank),
+        calling.id,
+      ).toEqual([3, 7]);
+      for (const one of calling.weapons) {
+        expect(made.some((recipe) => recipe.outputs[0]?.item === one.item)).toBe(true);
+      }
+    }
     for (const recipe of made) {
       const condition = recipe.requires;
       const calling =

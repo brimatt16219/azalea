@@ -2396,6 +2396,15 @@ export const quests = [
       icon: "item.cloud_boots@thaumium",
     }),
   ),
+  // Row 9c (D-261): a tool of thaumium.
+  defineQuest(
+    canopy("aspectry", "a_thaumium_tool", {
+      needs: ["thaumium"],
+      objectives: [{ have: { tag: "tool_thaumium" }, count: 1 }],
+      items: { "item.thaumium_ingot": 2 },
+      icon: "item.stone_pickaxe@thaumium",
+    }),
+  ),
   defineQuest(
     canopy("aspectry", "the_enchanting_lectern", {
       needs: ["an_entry_researched"],

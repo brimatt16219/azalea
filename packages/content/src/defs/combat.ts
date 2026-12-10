@@ -388,7 +388,7 @@ const sparkWeapons = [
  * The calling weapons whose stations stand (v0.7, 5.1, D-232, D-245): made
  * at the Tool Bench or the workbench once the calling has its rank, active or
  * not. The Florist's, Arcanist's, Heartwright's and Chef's, and the Mason's
- * chisel, come with row 9.
+ * chisel, came with row 9c (D-261), beside the weapons made with magic.
  */
 const callingWeapons = [
   // The Engineer: a heavy wrench of a blade, and a hammer that shocks where it lands.
@@ -422,6 +422,71 @@ const callingWeapons = [
   weapon("masons_mallet", {
     class: "sword",
     attacks: [{ pattern: "strike", power: 1.2, radius: 1.2 }],
+  }),
+  // Row 9c (D-261). The Florist: a rapier of thorns that slows, and a
+  // staff that plants a turret flower and heals the friends round it.
+  weapon("thorn_rapier", {
+    class: "sword",
+    attacks: [{ pattern: "thrust", power: 1.1, range: 2.2, effect: "status.slowed" }],
+  }),
+  weapon("bouquet_staff", {
+    class: "staff",
+    attacks: [
+      { pattern: "summon", power: 0.7, cooldownSec: 10, sec: 8, count: 1 },
+      { pattern: "heal", power: 0.8, cooldownSec: 7, radius: 3 },
+    ],
+  }),
+  // The Arcanist: an ink dagger thrown in a row, and an orb whose light jumps.
+  weapon("ink_dagger", {
+    class: "dagger",
+    attacks: [{ pattern: "line", power: 1, range: 5, count: 2 }],
+  }),
+  weapon("prism_orb", {
+    class: "staff",
+    attacks: [{ pattern: "chain", power: 1, count: 4, radius: 3, cooldownSec: 1.6 }],
+  }),
+  // The Heartwright: a mace whose warmth heals friends near, and a bow whose
+  // arrow mends the friends it passes.
+  weapon("hearth_mace", {
+    class: "sword",
+    attacks: [
+      { pattern: "aura", power: 0.9, radius: 1.8 },
+      { pattern: "heal", power: 0.6, cooldownSec: 6, radius: 2 },
+    ],
+  }),
+  weapon("kindred_bow", {
+    class: "bow",
+    attacks: [
+      { pattern: "shot", power: 1, range: 7 },
+      { pattern: "heal", power: 0.6, cooldownSec: 6, radius: 3 },
+    ],
+  }),
+  // The Chef: a cleaver, and a flask of pepper that singes where it lands.
+  weapon("cleaver", {
+    class: "sword",
+    attacks: [{ pattern: "slash", power: 1.2, range: 1.8 }],
+  }),
+  weapon("pepper_flask", {
+    class: "staff",
+    attacks: [{ pattern: "lob", power: 0.9, radius: 1.5, effect: "status.singed" }],
+  }),
+  // The Mason: a chisel that goes through.
+  weapon("masons_chisel", {
+    class: "dagger",
+    attacks: [{ pattern: "thrust", power: 1.15, range: 2.2, pierce: true }],
+  }),
+  // The weapons made with magic (5.11).
+  weapon("bloomsteel_blade", {
+    class: "sword",
+    attacks: [{ pattern: "slash", power: 1.35, range: 2 }],
+  }),
+  weapon("nectar_bow", {
+    class: "bow",
+    attacks: [{ pattern: "line", power: 1.1, range: 7, pierce: true, cooldownSec: 1.5 }],
+  }),
+  weapon("thaumium_focus", {
+    class: "staff",
+    attacks: [{ pattern: "zone", power: 0.7, cooldownSec: 4, sec: 4, radius: 2 }],
   }),
 ] as const;
 
@@ -472,6 +537,18 @@ export const combatItems = [
   callingWeaponItem("ranchers_crook", "item.bloom_staff@crook"),
   callingWeaponItem("herding_sling", "item.reed_bow@herding"),
   callingWeaponItem("masons_mallet", "item.stone_hammer@mallet"),
+  callingWeaponItem("thorn_rapier", "item.gale_cutlass@thorn"),
+  callingWeaponItem("bouquet_staff", "item.bloom_staff@bouquet"),
+  callingWeaponItem("ink_dagger", "item.ivy_stiletto@ink"),
+  callingWeaponItem("prism_orb", "item.bloom_staff@prism"),
+  callingWeaponItem("hearth_mace", "item.stone_hammer@mace"),
+  callingWeaponItem("kindred_bow", "item.gale_longbow@kindred"),
+  callingWeaponItem("cleaver", "item.gale_cutlass@cleaver"),
+  callingWeaponItem("pepper_flask", "item.poison_flask@pepper"),
+  callingWeaponItem("masons_chisel", "item.ivy_stiletto@chisel"),
+  { ...weaponItem("bloomsteel_blade", ["magic"]), sprite: "item.gale_cutlass@bloomsteel" },
+  { ...weaponItem("nectar_bow", ["magic"]), sprite: "item.gale_longbow@nectar" },
+  { ...weaponItem("thaumium_focus", ["magic"]), sprite: "item.bloom_staff@thaumium" },
   weaponItem("brambleguard"),
   weaponItem("thistle_knives"),
   weaponItem("reed_bow"),

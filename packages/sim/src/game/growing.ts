@@ -18,6 +18,7 @@ import {
   type Tended,
 } from "./fields";
 import { hyacinthMul } from "./flowers";
+import { gardenMul } from "./gear";
 import { takeFromSlot, type Slots } from "./inventory";
 import { addXp, chanceOf, seasonOf, worldStat } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
@@ -71,7 +72,9 @@ function stageSecOf(
   const pace = Math.max(0.01, worldStat(draft, "cropGrowth")) * regionRate(draft, zone, species);
   // A Growth Hyacinth at work, read when the stage is scheduled (v0.7, 6.3).
   const flower = at ? hyacinthMul(draft, zone, at) : 1;
-  return sec / pace / feed / flower;
+  // A ring of the garden worn near it (5.11, D-261).
+  const ring = at ? gardenMul(draft, zone, at) : 1;
+  return sec / pace / feed / flower / ring;
 }
 
 /** A crop's state with a new stage, keeping what was done to its tile and dropping a rest. */

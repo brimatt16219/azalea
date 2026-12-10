@@ -87,6 +87,22 @@ export function gearEffects(draft: Draft, player: Player): Effect[] {
   return effects;
 }
 
+/**
+ * How much faster a crop at a cell grows from a ring of the garden worn by a
+ * character in its zone within `gear.gardenTiles` (5.11, D-261), read when a
+ * stage is scheduled. The wearer who gives the most counts, never a sum of wearers.
+ */
+export function gardenMul(draft: Draft, zone: ZoneDraft, cell: Cell): number {
+  let most = 0;
+  const reach = draft.balance.gear.gardenTiles + 0.5;
+  for (const player of draft.sortedPlayers(zone.id)) {
+    const distance = Math.hypot(player.body.x - (cell.x + 0.5), player.body.y - (cell.y + 0.5));
+    if (distance > reach) continue;
+    most = Math.max(most, statOf(draft, player, ["gardenGrowth"]).add);
+  }
+  return 1 + most;
+}
+
 /** How far drops fly to a character from their quirks (Hoarder, 5.11), 0 for none. */
 export function quirkMagnet(draft: Draft, player: Player): number {
   let most = 0;
