@@ -4,6 +4,7 @@ import { V04_BUDGET, runV04Checks, v04OverBudget } from "./v04";
 import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
 import { V06_BUDGET, runV06Checks, v06OverBudget } from "./v06";
 import { V07_BUDGET, runV07Checks, v07OverBudget } from "./v07";
+import { V08_BUDGET, V08_SCENES, runV08Checks, v08OverBudget } from "./v08";
 
 /**
  * The load script of the v0.1 spec (14): 8 bots walking, breaking and placing
@@ -99,6 +100,11 @@ if (report.island) {
   if (report.magic) {
     const { harvests, infusions, share } = report.magic;
     console.log(`it did: ${harvests} harvested by daisies, ${infusions} infusions, share ${share}`);
+  }
+  const { apiaries, sticks, workshops } = report.island;
+  console.log(`life corner: ${apiaries} apiaries, ${sticks} crop sticks, ${workshops} workshops`);
+  if (report.life) {
+    console.log(`it did: ${report.life.cycles} queen cycles, ${report.life.canned} canned`);
   }
   const { shipped, cooked, eaten, casts, caught } = report.jobs;
   console.log(
@@ -215,6 +221,29 @@ console.log(
     ` (budget ${V07_BUDGET.reachMs} ms)`,
 );
 
+const v08 = runV08Checks(() => performance.now());
+const scene8 = (name: string, times: { meanMs: number; worstMs: number }) =>
+  console.log(
+    `${name}: tick mean ${times.meanMs.toFixed(3)} ms, worst ${times.worstMs.toFixed(3)} ms` +
+      ` (budget ${V08_BUDGET.meanTickMs} ms and ${V08_BUDGET.worstTickMs} ms)`,
+  );
+scene8(
+  `${V08_SCENES.APIARIES} apiaries (${v08.did.queens} queens) and ${V08_SCENES.STICKS} crop sticks` +
+    ` (mean budget ${V08_BUDGET.hivesMeanMs} ms)`,
+  v08.hives,
+);
+console.log(
+  `a banked hour of them: ${v08.hivesBankedMs.toFixed(1)} ms (budget ${V08_BUDGET.bankedHourMs} ms)`,
+);
+scene8(
+  `bugs with ${V08_SCENES.PLAYERS} players (at most ${v08.did.mostBugs} near one, budget ${V08_BUDGET.bugsPerPlayer})`,
+  v08.bugs,
+);
+console.log(
+  `districtsOf over ${v08.did.points} points: ${v08.districtsMs.toFixed(3)} ms (budget ${V08_BUDGET.districtsMs} ms)`,
+);
+scene8(`${V08_SCENES.WORKSHOPS} workshops (${v08.did.made} made)`, v08.workshops);
+
 const problems = [
   ...overBudget(report),
   ...passOverBudget(pass),
@@ -222,12 +251,16 @@ const problems = [
   ...v05OverBudget(v05),
   ...v06OverBudget(v06),
   ...v07OverBudget(v07),
+  ...v08OverBudget(v08),
 ];
 if (report.sparkBase && (report.sparkBase.made === 0 || report.sparkBase.stops === 0)) {
   problems.push("the Spark base stood still (nothing made or no train stopped)");
 }
 if (report.magic && (report.magic.harvests === 0 || report.magic.infusions === 0)) {
   problems.push("the flower farm or the ritual circle stood still (no harvest or no infusion)");
+}
+if (report.life && (report.life.cycles === 0 || report.life.canned === 0)) {
+  problems.push("the apiaries or the workshops stood still (no queen's cycle or nothing canned)");
 }
 for (const problem of problems) console.error(`over budget: ${problem}`);
 if (problems.length > 0) process.exit(1);

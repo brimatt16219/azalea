@@ -154,7 +154,27 @@ function zoneRegion(draft: Draft, zone: ZoneDraft): string | undefined {
 }
 
 /** A crop or flower of the type within reach (`any`: anything that grows). */
+/**
+ * What `flowerNear` found, kept per zone draft while no piece comes, goes or
+ * changes kind: it reads only which pieces stand (v0.8, 14).
+ */
+const flowersFound = new WeakMap<ZoneDraft, { shapes: number; found: Map<string, boolean> }>();
+
 function flowerNear(draft: Draft, zone: ZoneDraft, cell: Cell, type: string): boolean {
+  let known = flowersFound.get(zone);
+  if (!known || known.shapes !== zone.entityShapes) {
+    known = { shapes: zone.entityShapes, found: new Map() };
+    flowersFound.set(zone, known);
+  }
+  const key = `${cell.x},${cell.y},${cell.z}:${type}`;
+  const kept = known.found.get(key);
+  if (kept !== undefined) return kept;
+  const found = lookForFlower(draft, zone, cell, type);
+  known.found.set(key, found);
+  return found;
+}
+
+function lookForFlower(draft: Draft, zone: ZoneDraft, cell: Cell, type: string): boolean {
   const reach = draft.balance.bees.flowerTiles;
   for (let dy = -reach; dy <= reach; dy++) {
     for (let dx = -reach; dx <= reach; dx++) {

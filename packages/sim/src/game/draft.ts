@@ -1,6 +1,13 @@
 import { markSeeds } from "./genetics";
 import type { Ghost } from "./blueprints";
-import type { BlockDef, ComponentDef, CookNeed, LootTable, TileEntityDef } from "@azalea/content";
+import {
+  DISTRICTS,
+  type BlockDef,
+  type ComponentDef,
+  type CookNeed,
+  type LootTable,
+  type TileEntityDef,
+} from "@azalea/content";
 import { SIM_TICK_RATE, type Balance } from "../context";
 import { moveConfig, settleBody, type MoveConfig } from "../movement";
 import type { Rng } from "../rng";
@@ -111,6 +118,25 @@ export function componentOf<K extends ComponentDef["kind"]>(
  * things to tell clients in step with every change. The zone it was made from
  * is never touched: each change swaps in a new grid, map or list.
  */
+/** The block tags any district counts (v0.8, 5.8). */
+const DISTRICT_BLOCK_TAGS: readonly string[] = [
+  ...new Set(
+    Object.values(DISTRICTS).flatMap((one) =>
+      one.counts.flatMap((count) => ("block" in count ? [count.block] : [])),
+    ),
+  ),
+];
+
+/** What districts count of pieces, by id, tag or component (v0.8, 5.8). */
+const DISTRICT_PIECE_COUNTS = Object.values(DISTRICTS).flatMap((one) => one.counts);
+const districtPieceDefs = new WeakMap<TileEntityDef, boolean>();
+
+/** Which of the district block tags a block has, as one string to compare. */
+function districtTagsOf(def: BlockDef | undefined): string {
+  if (!def) return "";
+  return DISTRICT_BLOCK_TAGS.filter((tag) => def.tags.includes(tag)).join(",");
+}
+
 export class ZoneDraft {
   grid: Grid;
   /**
@@ -162,6 +188,13 @@ export class ZoneDraft {
    * members) can be kept until it changes.
    */
   entityShapes = 0;
+  /**
+   * Counts block writes that change which block tags a district counts (v0.8,
+   * 6.5), so farmland drying out or getting wet never recounts the districts.
+   */
+  districtBlocks = 0;
+  /** Counts pieces coming or going that a district counts, or a banner changing kind (v0.8, 6.5). */
+  districtPieces = 0;
   /** The zone's districts, kept while no piece, block or home changes (v0.8, 6.5). */
   districtsKept: { readonly key: unknown[]; readonly list: unknown } | undefined;
   /** Every cell whose block or tile entity changed in this step, for the undo lists (6.12). */
@@ -436,6 +469,13 @@ export class ZoneDraft {
   setBlocks(changes: readonly { x: number; y: number; z: number; block: string | null }[]): void {
     if (changes.length === 0) return;
     const table = this.draft.lookups.blockTable;
+    for (const c of changes) {
+      const before = districtTagsOf(this.blockDef(c.x, c.y, c.z));
+      const after = districtTagsOf(
+        c.block === null ? undefined : this.draft.lookups.blockDef(c.block),
+      );
+      if (before !== after) this.districtBlocks++;
+    }
     this.grid = setBlocks(
       this.grid,
       changes.map((c) => ({
@@ -570,6 +610,28 @@ export class ZoneDraft {
 
   // Tile entities
 
+  /** Whether any district counts this piece, a banner included (v0.8, 5.8). */
+  private countsForDistrict(entity: TileEntity | undefined): boolean {
+    const def = entity && this.entityDef(entity);
+    if (!def) return false;
+    let kept = districtPieceDefs.get(def);
+    if (kept === undefined) {
+      kept =
+        def.tags.includes("district_banner") ||
+        DISTRICT_PIECE_COUNTS.some((count) =>
+          "id" in count
+            ? count.id === def.id
+            : "tag" in count
+              ? def.tags.includes(count.tag)
+              : "component" in count
+                ? def.components.some((c) => c.kind === count.component)
+                : false,
+        );
+      districtPieceDefs.set(def, kept);
+    }
+    return kept;
+  }
+
   /**
    * Adds a tile entity or replaces the one in its cell. Changes to what a
    * container holds are reported as `container`, so the host can keep them to
@@ -581,9 +643,11 @@ export class ZoneDraft {
     if (before?.def !== entity.def) {
       this.reshaped.push({ x, y, z });
       this.entityShapes++;
+      if (this.countsForDistrict(before) || this.countsForDistrict(entity)) this.districtPieces++;
     } else if (before.state.banner !== entity.state.banner) {
       // A banner's kind is what its district is made of (v0.8, 6.5).
       this.entityShapes++;
+      this.districtPieces++;
     }
     this.edited.add(cellKey(x, y, z));
     this.writeEntity(cellKey(x, y, z), entity);
@@ -607,6 +671,7 @@ export class ZoneDraft {
     this.dirty = true;
     this.reshaped.push({ x, y, z });
     this.entityShapes++;
+    if (this.countsForDistrict(gone)) this.districtPieces++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     const key = cellKey(x, y, z);
@@ -626,11 +691,13 @@ export class ZoneDraft {
    * it (v0.5, 6.3): its helper, timers and breaking stay with whoever lifts it.
    */
   liftEntity(x: number, y: number, z: number): void {
-    if (!this.entity(x, y, z)) return;
+    const lifted = this.entity(x, y, z);
+    if (!lifted) return;
     this.writeEntity(cellKey(x, y, z), null);
     this.dirty = true;
     this.reshaped.push({ x, y, z });
     this.entityShapes++;
+    if (this.countsForDistrict(lifted)) this.districtPieces++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     this.clearBreaking(cellKey(x, y, z));

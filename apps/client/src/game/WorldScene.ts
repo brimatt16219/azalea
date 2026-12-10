@@ -285,6 +285,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:moveSite",
   "world:pod",
   "world:puff",
+  "world:moment",
   "dev:effect",
 ]);
 
@@ -1092,6 +1093,7 @@ export class WorldScene extends Phaser.Scene {
     );
     // A villager took a shortcut: a puff of dust where they come out, on the ground there.
     this.cleanups.push(this.listen("world:puff", ({ x, y }) => this.puff(x, y)));
+    this.cleanups.push(this.listen("world:moment", (moment) => this.moment(moment)));
     // At 6:00 every sprinkler waters its tiles (6.4): the ones in view show it.
     this.cleanups.push(this.listen("world:morning", () => this.sprinklers(() => true)));
 
@@ -3680,6 +3682,19 @@ export class WorldScene extends Phaser.Scene {
         });
       }
     }
+  }
+
+  /**
+   * A cross sprouted or a district formed (v0.8, 10.3): until `fx.species_bred`
+   * and `fx.district_formed` are baked, a shockwave over the cell with a ring of
+   * glints, petal for a cross and glow for a district, stands in.
+   */
+  private moment({ x, y, z, ring }: { x: number; y: number; z: number; ring: "petal" | "glow" }) {
+    const px = (x + 0.5) * TILE;
+    const py = topPy(y, z);
+    this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
+    const glint = ring === "petal" ? "fx.glint@nectar" : GLINT;
+    this.particleRing(glint, px, py - TILE / 2, Math.round(this.frameAtMs), 40);
   }
 
   private puff(x: number, y: number): void {
