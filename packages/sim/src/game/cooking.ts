@@ -402,8 +402,10 @@ function begin(
   if (recipeId) {
     const before = stars;
     const after = starsFor(draft, mastery?.[recipeId] ?? 0);
-    if (after > before)
+    if (after > before) {
       draft.out.push({ type: "mastery", profileId: player.profileId, recipe: recipeId });
+      draft.count("mastery_stars", String(after));
+    }
   }
   if (discovered || recipeId) {
     draft.setPlayer({
@@ -670,6 +672,7 @@ export function setSignature(
     ...(named.length > 0 ? [[recipe, named]] : []),
   ]);
   draft.setPlayer({ ...player, signatures });
+  if (named.length > 0) draft.count("signatures", recipe);
   draft.out.push({ type: "mastery", profileId: player.profileId, recipe });
   return undefined;
 }

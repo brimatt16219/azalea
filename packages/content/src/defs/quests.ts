@@ -2655,4 +2655,292 @@ export const quests = [
       ["bud.1"],
     ),
   ),
+  // v0.8 Life chapters of the Canopy tab (docs/29-milestone-v0.8-spec.md, 5.17, D-311): three
+  // capstones (husbandry, agronomy, culinary) and Collections, which has none.
+  defineQuest(
+    canopy("husbandry", "a_wild_hive", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "hives_scooped", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.bee_scoop",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "a_queen", {
+      needs: ["a_wild_hive"],
+      objectives: [{ count: "queens", atLeast: 1 }],
+      items: { "item.frame_plain": 2 },
+      icon: "item.queen",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "combs_spun", {
+      needs: ["a_queen"],
+      objectives: [have("item.honey", 5)],
+      items: { "item.beeswax": 4 },
+      icon: "item.honey",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "a_new_species", {
+      needs: ["a_queen"],
+      objectives: [{ count: "bee_mutations", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.princess",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "an_iron_bee", {
+      needs: ["a_new_species"],
+      objectives: [{ count: "bees_bred:bee.iron", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.drone",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "a_baby_animal", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "animals_bred", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.milk",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "a_truffle", {
+      needs: ["a_baby_animal"],
+      objectives: [have("item.truffle", 1)],
+      items: { "item.satchel_common": 1 },
+      icon: "item.button_cap@truffle",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "the_perfect_herd", {
+      capstone: true,
+      needs: ["an_iron_bee", "a_truffle"],
+      objectives: [
+        { count: "perfect_animals", atLeast: 1 },
+        { count: "bees_bred:bee.skysilver", atLeast: 1 },
+      ],
+      items: { "item.satchel_rare": 2 },
+      icon: "item.queen",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "crop_sticks", {
+      needs: ["the_first_bud"],
+      objectives: [standing("te.crop_sticks")],
+      items: { "item.satchel_common": 1 },
+      icon: "te.crop_sticks.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_child", {
+      needs: ["crop_sticks"],
+      objectives: [{ count: "bred", atLeast: 1 }],
+      items: { "item.base_seed": 4 },
+      icon: "item.turnip_seeds@baseseed",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "the_analyzer", {
+      needs: ["a_child"],
+      objectives: [{ count: "analyzed", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.analyzer.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_stat_of_5", {
+      needs: ["the_analyzer"],
+      objectives: [{ count: "bred_stat:5", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.turnip_seeds@skyradish",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_trait", {
+      needs: ["the_analyzer"],
+      objectives: [{ count: "bred_trait", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.turnip_seeds@baseseed",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_cross", {
+      needs: ["a_child"],
+      objectives: [{ count: "crossed", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.turnip@skyradish",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "rich_soil", {
+      needs: ["the_first_bud"],
+      objectives: [have("item.rich_soil", 1)],
+      items: { "item.satchel_common": 1 },
+      icon: "item.dirt@rich",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_tier_1_crop", {
+      needs: ["a_child"],
+      objectives: [have("item.wood_essence", 1)],
+      items: { "item.base_seed": 4 },
+      icon: "item.dust@reswood",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_tier_2_crop", {
+      needs: ["a_tier_1_crop"],
+      objectives: [have("item.copper_essence", 1)],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.dust@rescopper",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_tier_3_crop", {
+      needs: ["a_tier_2_crop"],
+      objectives: [have("item.iron_essence", 1)],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.dust@resiron",
+    }),
+  ),
+  defineQuest(
+    canopy("agronomy", "a_skysilver_harvest", {
+      capstone: true,
+      needs: ["a_tier_3_crop", "a_cross"],
+      objectives: [have("item.skysilver_essence", 1)],
+      items: { "item.satchel_rare": 2 },
+      icon: "item.dust@resskysilver",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_keg", {
+      needs: ["the_first_bud"],
+      objectives: [standing("te.keg")],
+      items: { "item.hoop": 2 },
+      icon: "te.rain_barrel.empty@keg",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "an_aged_good", {
+      needs: ["a_keg"],
+      objectives: [{ count: "aged", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.poison_flask@wine",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_new_station", {
+      needs: ["the_first_bud"],
+      objectives: [standing("te.grill")],
+      items: { "item.satchel_common": 1 },
+      icon: "te.skillet.idle@grill",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_mastery_star", {
+      needs: ["a_new_station"],
+      objectives: [{ count: "mastery_stars", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.butter@cheese",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_signature_dish", {
+      needs: ["a_mastery_star"],
+      objectives: [{ count: "signatures", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.butter@cheese",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_job_level", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "job_level:3", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.sign.idle@shop",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_workshop", {
+      needs: ["a_job_level"],
+      objectives: [{ count: "ledgers", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.sign.idle@shop",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_district", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "banners", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.sign.idle@banner",
+    }),
+  ),
+  defineQuest(
+    canopy("culinary", "a_five_star_town", {
+      capstone: true,
+      needs: ["an_aged_good", "a_signature_dish", "a_workshop", "a_district"],
+      objectives: [
+        { count: "cafe_rating", atLeast: 5 },
+        { count: "district:farm", atLeast: 1 },
+        { count: "district:workshop", atLeast: 1 },
+        { count: "district:arcane", atLeast: 1 },
+        { count: "district:market", atLeast: 1 },
+        { count: "district:harbor", atLeast: 1 },
+        { count: "district:residential", atLeast: 1 },
+      ],
+      items: { "item.satchel_rare": 2 },
+      icon: "te.cafe_bell.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "a_codex_set", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "codex_sets", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.dew_bug@red",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "the_museum", {
+      needs: ["a_codex_set"],
+      objectives: [{ project: "project.museum" }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.display_box.idle@museum_pedestal",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "ten_donations", {
+      needs: ["the_museum"],
+      objectives: [{ count: "donated", atLeast: 10 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.display_box.idle@museum_pedestal",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "a_museum_set", {
+      needs: ["ten_donations"],
+      objectives: [{ count: "museum_sets", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.display_box.idle@museum_pedestal",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "twenty_bugs", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "bugs_caught", atLeast: 20 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.bee_scoop@net",
+    }),
+  ),
+  defineQuest(
+    canopy("collections", "a_void_fish", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "fished_at:void", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.fish@starless",
+    }),
+  ),
 ] as const;

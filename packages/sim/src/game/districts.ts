@@ -178,6 +178,12 @@ export function settleDistricts(draft: Draft): void {
   for (const zone of draft.touchedZones()) {
     if (zone.id === HOME_ZONE && (zone.edited.size > 0 || zone.reshaped.length > 0)) {
       draft.out.push({ type: "districts" });
+      // The highest level each kind of district has reached, for the Almanac (v0.8, 5.17).
+      for (const district of districtsOf(draft, zone)) {
+        const key = `district:${district.kind}`;
+        const best = draft.counters[key] ?? 0;
+        if (district.level > best) draft.tally(key, district.level - best);
+      }
       return;
     }
   }

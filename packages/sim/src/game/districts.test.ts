@@ -51,6 +51,9 @@ describe("districts (acceptance 354)", () => {
     expect(districtBonus(draft, home, "farm", { x: 3, y: 3 })).toBeCloseTo(0.1);
     expect(districtBonus(draft, home, "farm", { x: balance.districts.radius + 2, y: 0 })).toBe(0);
     expect(districtBonus(draft, home, "workshop", { x: 0, y: 0 })).toBe(0);
+    // The Almanac reads the highest level a kind reached, and a banner planted (5.17).
+    expect(world.state.counters["district:farm"]).toBe(2);
+    expect(world.state.counters["banners:farm"]).toBe(1);
   });
 
   test("354: too few points forms nothing, and a banner of a kind keeps its distance", () => {

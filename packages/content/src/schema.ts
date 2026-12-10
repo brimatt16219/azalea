@@ -1964,6 +1964,20 @@ export const COUNTER_KINDS = [
   /** A codex section a quarter found by any member, by section (v0.8, 5.10). */
   "codex25",
   "bugs_caught",
+  // v0.8's chapters (5.17): what the Life work has done.
+  "district",
+  "mastery_stars",
+  "signatures",
+  "perfect_animals",
+  "animals_bred",
+  "coats",
+  "job_level",
+  "ledgers",
+  "banners",
+  "workshop_made",
+  "prepped",
+  "charmed",
+  "attuned",
   "relics_restored",
   /** Codex sets found whole, by any member (5.10). */
   "codex_sets",
