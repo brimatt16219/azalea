@@ -388,6 +388,13 @@ export interface TileEntityState {
   readonly dye?: string;
   /** A district banner's kind (v0.8, 5.8). Missing: no district yet. */
   readonly banner?: string;
+  /** A workshop sign's kind, its first line, today's tally and yesterday's ledger (v0.8, 5.7). */
+  readonly workshop?: {
+    readonly kind: string;
+    readonly first?: string;
+    readonly tally?: WorkshopTally;
+    readonly ledger?: WorkshopTally & { readonly day: number };
+  };
   /** A game of Petal Draughts at a game table (6.13). Never saved. */
   readonly draughts?: DraughtsGame;
   /** Who set it down, for a piece that belongs to one character (a grange display box, 5.14). */
@@ -655,4 +662,10 @@ export function withoutTileEntity(
   const next = new Map(entities);
   next.delete(key);
   return next;
+}
+
+/** What a workshop made and used, by item id (v0.8, 5.7). */
+export interface WorkshopTally {
+  readonly made: Readonly<Record<string, number>>;
+  readonly used: Readonly<Record<string, number>>;
 }

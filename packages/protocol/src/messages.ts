@@ -9,6 +9,7 @@ import {
   CookNeedSchema,
   PrepSchema,
   DISTRICT_KINDS,
+  WORKSHOP_KINDS,
   CookRecipeIdSchema,
   FishIdSchema,
   FluidIdSchema,
@@ -1150,6 +1151,20 @@ export const PublicTileEntitySchema = z.strictObject({
     dye: dyeLook.optional(),
     /** A district banner's kind (v0.8, 5.8). */
     banner: z.enum(DISTRICT_KINDS).optional(),
+    /** A workshop sign: its kind, first line and yesterday's ledger (v0.8, 5.7). */
+    workshop: z
+      .strictObject({
+        kind: z.enum(WORKSHOP_KINDS),
+        first: z.string().max(64).optional(),
+        ledger: z
+          .strictObject({
+            day: z.number().int(),
+            made: z.record(ItemIdSchema, z.number().int().min(0)),
+            used: z.record(ItemIdSchema, z.number().int().min(0)),
+          })
+          .optional(),
+      })
+      .optional(),
     /** A game of Petal Draughts at a game table (6.13). */
     draughts: DraughtsSchema.optional(),
     /** The way a belt, a funnel or a splitter faces (v0.5, 6.2). */
@@ -1628,6 +1643,8 @@ export const clientMessages = {
     trade: z.strictObject({ from: AspectIdSchema, to: AspectIdSchema }).optional(),
     /** An enchant of the piece brought, for Wick to lift onto a page (v0.7, 5.1). */
     enchant: EnchantIdSchema.optional(),
+    /** A workshop line, for Brie's set a ledger (v0.8, 5.7). */
+    line: z.string().max(64).optional(),
   }),
   /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
   jobAssign: z.strictObject({
@@ -1752,6 +1769,12 @@ export const clientMessages = {
   jobGive: z.strictObject({ seq, villager: VillagerIdSchema, slot }),
   /** Sets the kind a district banner plants, or none (v0.8, 5.8). */
   banner: z.strictObject({ seq, ...CellSchema.shape, kind: z.enum(DISTRICT_KINDS).nullable() }),
+  /** Names the kind of workshop a sign stands for, or none (v0.8, 5.7). */
+  workshopSign: z.strictObject({
+    seq,
+    ...CellSchema.shape,
+    kind: z.enum(WORKSHOP_KINDS).nullable(),
+  }),
   /** Names a recipe mastered at three stars; an empty name clears it (v0.8, 5.6). */
   signature: z.strictObject({
     seq,
@@ -1911,6 +1934,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   signature: "action",
   jobGive: "action",
   banner: "action",
+  workshopSign: "action",
   calling: "action",
   enchant: "action",
   socket: "action",

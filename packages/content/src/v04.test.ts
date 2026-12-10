@@ -446,6 +446,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       // Sorrel names a cross and Clover calms a hive in Canopy (v0.8, 5.14).
       "villager.sorrel",
       "villager.clover",
+      // Brie sets a workshop's ledger (v0.8, 5.7).
+      "villager.brie",
       // Quill trades research points in Canopy (v0.7, 5.6).
       "villager.quill",
       "villager.fennick",

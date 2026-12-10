@@ -1,3 +1,4 @@
+import { setFirstLine } from "./workshops";
 import { activeAllele, beeTraits } from "@azalea/content";
 import { beeOf, calmHive, readBee } from "./bees";
 import { bindNote, researchHint, tradePoints } from "./research";
@@ -244,6 +245,11 @@ function runService(
         traits.flower,
       ]);
       return undefined;
+    }
+    case "set_ledger": {
+      // Brie sets the line a workshop works first (v0.8, 5.7).
+      if (!use.cell || !use.line) return "missing";
+      return setFirstLine(zone, use.cell, use.line);
     }
     case "taste": {
       // Brie tastes the good in hand and says how fine it can age (v0.8, 5.14).

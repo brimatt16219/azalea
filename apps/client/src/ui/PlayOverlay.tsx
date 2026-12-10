@@ -23,7 +23,7 @@ import { BoonScreen, EddyScreen } from "./EddyScreens";
 import { CallingScreen } from "./CallingScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { PhotoBar } from "./PhotoBar";
-import { BannerScreen, MirrorScreen, SignScreen } from "./HomeScreens";
+import { BannerScreen, MirrorScreen, SignScreen, WorkshopScreen } from "./HomeScreens";
 import { PetScreen, PupBagScreen } from "./PetScreens";
 import { LookupScreen } from "./LookupScreen";
 import { PlotScreen } from "./PlotScreen";
@@ -103,6 +103,8 @@ export function PlayOverlay() {
       return <SignScreen />;
     case "banner":
       return <BannerScreen />;
+    case "workshop":
+      return <WorkshopScreen />;
     case "duct":
       return <DuctScreen />;
     case "signal":

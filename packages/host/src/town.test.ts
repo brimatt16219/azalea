@@ -3,6 +3,7 @@ import { VILLAGER_MOOD, type Villager } from "@azalea/sim";
 import { BIG_LAWN, house, stacks, World } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig, type Start } from "./testing/rig";
+import { publicEntity } from "./WorldHost";
 
 /**
  * The Town for a character over real messages (docs/25-milestone-v0.4-spec.md,
@@ -389,5 +390,19 @@ describe("districts over messages (v0.8, 5.8)", () => {
     ]);
     const c = await rig.join("a");
     expect(c.got("welcome")[0]?.districts[0]).toMatchObject({ kind: "farm", level: 2 });
+  });
+});
+
+describe("workshop signs over messages (v0.8, 5.7)", () => {
+  test("a sign's kind is set and shown to everyone", async () => {
+    const world = World.of([BIG_LAWN], [{ def: "te.workshop_sign", at: [2, 2, LAWN + 1] }], {
+      hour: 9,
+    });
+    const rig = await Rig.ofGame(world.state, { a: { at: [1.5, 1.5] } });
+    const a = await rig.join("a");
+    expect(a.send("workshopSign", { x: 2, y: 2, z: LAWN + 1, kind: "bakery" })).toBeUndefined();
+    const sign = rig.entity(2, 2, LAWN + 1);
+    if (!sign) throw new Error("no sign");
+    expect(publicEntity(sign).state.workshop).toEqual({ kind: "bakery" });
   });
 });

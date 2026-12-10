@@ -1,3 +1,4 @@
+import { setWorkshopSign } from "./workshops";
 import { beeOf, queenHeld, readBee, wakeApiary } from "./bees";
 import {
   ANALYZER_TAG,
@@ -1683,6 +1684,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return giveJobTool(draft, player, action.villager, action.slot);
     case "banner":
       return setBanner(draft, player, zone, action, action.kind);
+    case "workshopSign":
+      return setWorkshopSign(draft, player, zone, action, action.kind);
     case "calling":
       if (!isCell(action)) return "wrong_target";
       return chooseCalling(draft, player, zone, action);

@@ -278,6 +278,8 @@ export type UseAction =
   | { kind: "sign" | "mirror"; cell: Cell }
   /** A district banner, to pick its kind (v0.8, 5.8). */
   | { kind: "banner"; cell: Cell }
+  /** A workshop sign: its kind, lines and ledger (v0.8, 5.7). */
+  | { kind: "workshop"; cell: Cell }
   /** A duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
   /** A sensor's, gate's or note block's settings (v0.6, 11.1). */
@@ -493,6 +495,12 @@ function jobPickTarget(
   } else if (pick.kind === "top" && assigning.kind === "machine") {
     const thing = above(pick);
     if (thing && componentOf(thing.def, "processor")?.auto) {
+      cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
+    }
+  } else if (pick.kind === "top" && assigning.kind === "workshop") {
+    // A workshop sign with its kind set (v0.8, 5.7).
+    const thing = above(pick);
+    if (thing && thing.def.tags.includes("workshop_sign") && thing.entity.state.workshop) {
       cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
     }
   } else if (pick.kind === "top" && assigning.kind === "dye") {
@@ -848,6 +856,14 @@ function useTarget(
           ...at,
           reject: reach(cell),
           prompt: { key: "ui.prompt.draughts" },
+        };
+      }
+      if (def.tags.includes("workshop_sign")) {
+        return {
+          action: { kind: "workshop" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.workshop" },
         };
       }
       if (def.tags.includes("district_banner")) {

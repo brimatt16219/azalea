@@ -1,3 +1,4 @@
+import { workshopSiteFits, workshopStep } from "./workshops";
 import { HOME_ZONE, type JobKind, type VillagerDef } from "@azalea/content";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { inBounds } from "../world/zone";
@@ -27,7 +28,13 @@ import type { DistrictKind } from "@azalea/content";
 type Outcome = GameReject | undefined;
 
 /** The kinds that work in v0.4 so far. The cafe arrives with its staff. */
-const OPEN_KINDS: ReadonlySet<JobKind> = new Set(["field", "machine", "fish", "animals"]);
+const OPEN_KINDS: ReadonlySet<JobKind> = new Set([
+  "field",
+  "machine",
+  "fish",
+  "animals",
+  "workshop",
+]);
 
 const jobKey = (villager: string) => `job:${villager}`;
 
@@ -59,6 +66,9 @@ function siteFits(draft: Draft, zone: ZoneDraft, kind: JobKind, site: Cell): boo
       const entity = zone.entity(site.x, site.y, site.z);
       return entity !== undefined && zone.entityDef(entity)?.tags.includes("feeder") === true;
     }
+    case "workshop":
+      // A workshop sign with its kind set (v0.8, 5.7).
+      return workshopSiteFits(draft, zone, site);
     default:
       return false;
   }
@@ -90,6 +100,13 @@ export function assignJob(
     return undefined;
   }
   if (!OPEN_KINDS.has(a.kind)) return "locked";
+  // A workshop asks for a villager at job level 3 or more (v0.8, call 36).
+  if (
+    a.kind === "workshop" &&
+    stepLevel(draft, villager.work?.steps ?? 0) < draft.balance.workshops.level
+  ) {
+    return "locked";
+  }
   const { site, chest } = a;
   if (!site || !chest) return "not_allowed";
   if (!inBounds(home.bounds, site.x, site.y, site.z)) return "out_of_bounds";
@@ -298,7 +315,7 @@ export function jobEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   const near = draft.balance.jobs.nearSite;
   const away = Math.hypot(villager.pos.x - (job.site.x + 0.5), villager.pos.y - (job.site.y + 0.5));
   if (draft.catchUpEnd !== null || away <= near) {
-    const waiting = step(draft, zone, job);
+    const waiting = step(draft, zone, job, id);
     // A step worked counts toward the job's level (v0.8, call 35).
     if (waiting === null) {
       const before = jobLevel(draft, id);
@@ -324,7 +341,7 @@ export function jobEvent(draft: Draft, zone: ZoneDraft, id: string): void {
 }
 
 /** One step of a job. Returns what it waits on, or null when it could work. */
-function step(draft: Draft, zone: ZoneDraft, job: Job): Job["waiting"] {
+function step(draft: Draft, zone: ZoneDraft, job: Job, id: string): Job["waiting"] {
   const chest = chestAt(zone, job.chest);
   if (!chest) return "empty";
   switch (job.kind) {
@@ -336,6 +353,8 @@ function step(draft: Draft, zone: ZoneDraft, job: Job): Job["waiting"] {
       return fishStep(draft, zone, job, chest);
     case "animals":
       return animalsStep(draft, zone, job, chest);
+    case "workshop":
+      return workshopStep(draft, zone, job.site, jobLevel(draft, id));
     default:
       return null;
   }
@@ -493,7 +512,7 @@ function animalsStep(draft: Draft, zone: ZoneDraft, job: Job, chest: TileEntity)
 
 /** Where a villager stands for their job (6.2): beside the site. */
 export function jobStand(job: Job): Cell {
-  return job.kind === "machine" || job.kind === "animals"
+  return job.kind === "machine" || job.kind === "animals" || job.kind === "workshop"
     ? job.site
     : { ...job.site, z: job.site.z + 1 };
 }

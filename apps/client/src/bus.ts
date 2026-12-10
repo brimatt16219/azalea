@@ -128,6 +128,7 @@ export interface GameEvents extends Record<string, unknown> {
   "world:signal": { cell: Cell };
   "world:mirror": { cell: Cell };
   "world:banner": { cell: Cell };
+  "world:workshop": { cell: Cell };
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
   "world:helm": { cell: Cell };

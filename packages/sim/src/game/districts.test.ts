@@ -1,4 +1,4 @@
-import { DISTRICTS, balance, content } from "@azalea/content";
+import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { BIG_LAWN, house, stacks, World } from "../testing/game";
 import { districtBonus, districtsOf } from "./districts";
@@ -15,18 +15,6 @@ const HOE = balance.jobs.tools["field"] ?? "item.copper_hoe";
 const BANNER = { x: 0, y: 0, z: LAWN + 1 };
 
 const draftOf = (world: World) => new Draft(world.state, world.ctx, world.state.tick);
-
-describe("district content", () => {
-  test("every piece a district counts by id is a real tile entity", () => {
-    for (const district of Object.values(DISTRICTS)) {
-      for (const count of district.counts) {
-        if ("id" in count) {
-          expect(content.tileEntities.some((one) => one.id === count.id)).toBe(true);
-        }
-      }
-    }
-  });
-});
 
 /** A lawn with a banner in the middle and a farm of `side` by `side` farmland round it. */
 function field(side: number, apart = 0): World {

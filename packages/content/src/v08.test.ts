@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { content } from "./index";
+import { DISTRICTS, WORKSHOPS, content } from "./index";
 import { checkReachability } from "./reachability";
 import { geneticsSpecies } from "./defs/genetics";
 import { RESOURCE_NAMES, VIAL_TYPES } from "./defs/resourceCrops";
@@ -83,5 +83,33 @@ describe("v0.8 stage A content, genetics and resource crops (5.1, 5.2)", () => {
     expect(
       content.services.filter((one) => one.villager === "villager.sorrel").map((one) => one.kind),
     ).toEqual(["read_crop", "cross_hint"]);
+  });
+});
+
+describe("workshops and districts (5.7, 5.8)", () => {
+  test("every workshop's stations, lines and outputs are real", () => {
+    const items = new Set(content.items.map((one) => one.id));
+    const pieces = new Set(content.tileEntities.map((one) => one.id));
+    for (const shop of Object.values(WORKSHOPS)) {
+      for (const station of shop.stations)
+        for (const id of station.ids) expect(pieces).toContain(id);
+      for (const line of shop.lines) {
+        expect(items).toContain(line.output.item);
+        for (const input of line.inputs) {
+          if ("item" in input.ref) expect(items).toContain(input.ref.item);
+          else {
+            const tag = input.ref.tag;
+            expect(content.items.some((one) => one.tags.includes(tag))).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test("every piece a district counts by id is real", () => {
+    const pieces = new Set(content.tileEntities.map((one) => one.id));
+    for (const district of Object.values(DISTRICTS)) {
+      for (const count of district.counts) if ("id" in count) expect(pieces).toContain(count.id);
+    }
   });
 });
