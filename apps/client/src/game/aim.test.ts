@@ -1078,6 +1078,22 @@ describe("Florabinding in the aim (v0.7, row 4)", () => {
     expect(resolve(world(crop), brush, GRASS).use?.action).toMatchObject({ verb: "brush" });
   });
 
+  test("the cutting board slices with a knife in the bag, then minces (v0.8, call 33)", () => {
+    const board = standing("te.cutting_board", {});
+    const carrot = stack("item.carrot");
+    expect(resolve(world(board), { ...actor(carrot), slicer: true }, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "work" },
+      reject: null,
+      prompt: { key: "ui.prompt.prep" },
+    });
+    expect(resolve(world(board), actor(carrot), GRASS).use?.reject).toBe("missing");
+    const sliced = { ...carrot, inst: { stars: 1 as const, prep: "sliced" as const } };
+    expect(
+      resolve(world(board), { ...actor(sliced), slicer: true }, GRASS).use?.prompt,
+    ).toMatchObject({
+      key: "ui.prompt.mince",
+    });
+  });
   test("the Analyzer reads seeds in hand, and a charm settles on a crop once (v0.8, 5.1)", () => {
     const analyzer = standing("te.analyzer", {});
     expect(resolve(world(analyzer), actor(stack("item.turnip_seeds")), GRASS).use).toMatchObject({

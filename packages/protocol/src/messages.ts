@@ -476,6 +476,8 @@ export const MasterySchema = z.strictObject({
   signatures: z.record(CookRecipeIdSchema, z.string().min(1).max(balance.cooking.signatureChars)),
 });
 
+export type Mastery = z.infer<typeof MasterySchema>;
+
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
   known: z.array(ResearchIdSchema).max(64),

@@ -40,6 +40,7 @@ import type {
   EddyView,
   Callings,
   Research,
+  Mastery,
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
@@ -537,6 +538,10 @@ export interface PlayState {
   stir(): void;
   /** Begins a ritual at an altar, or with none named asks what its rituals lack (6.6, D-254). */
   ritual(cell: Cell, ritual?: string): void;
+  /** Our cooking mastery (v0.8, 5.6). */
+  mastery: Mastery;
+  /** Names a recipe mastered at three stars; an empty name clears it (5.6). */
+  signature(recipe: string, name: string): void;
   /** Our research (v0.7, 5.6): points by aspect, entries known, things scanned. */
   research: Research;
   /** The last puzzle the host made for us (v0.7, 6.5). */
@@ -882,6 +887,7 @@ const rest = {
   rituals: null,
   pieceState: null,
   research: { points: {}, known: [], scanned: [] },
+  mastery: { cooks: {}, signatures: {} },
   puzzle: null,
   hints: {},
   altars: [],
@@ -1436,6 +1442,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           pet: mirror.pet,
           callings: mirror.callings,
           research: mirror.research,
+          mastery: mirror.mastery,
           puzzle: mirror.researchPuzzle,
           plots: Object.fromEntries(mirror.plots),
           offers: Object.fromEntries(mirror.offers),
@@ -1464,6 +1471,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   pet: mirror.pet,
                   callings: mirror.callings,
                   research: mirror.research,
+                  mastery: mirror.mastery,
                   puzzle: null,
                   petOpen: false,
                   down: null,
@@ -1536,6 +1544,23 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "mastery": {
+                const before = get().mastery;
+                const after = mirror.mastery;
+                set({ mastery: after });
+                const starsOf = (cooks: number) =>
+                  balance.cooking.masteryCooks.filter((at) => cooks >= at).length;
+                for (const [recipe, cooks] of Object.entries(after.cooks)) {
+                  const now = starsOf(cooks);
+                  if (now <= starsOf(before.cooks[recipe] ?? 0)) continue;
+                  const dish = lookups.cookRecipe(recipe)?.dish;
+                  const key = dish
+                    ? (lookups.item(dish)?.name as StringKey | undefined)
+                    : undefined;
+                  get().toast("ui.toast.mastery", { name: key ? en[key] : recipe, stars: now });
+                }
+                return;
+              }
               case "research": {
                 const before = get().research;
                 const after = mirror.research;
@@ -2751,6 +2776,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         if (!link || !container) return;
         const { x, y, z } = container;
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "work", x, y, z } });
+      },
+      signature(recipe, name) {
+        if (!link) return;
+        link.send({ type: "signature", payload: { seq: link.nextSeq(), recipe, name } });
       },
       ritual(cell, ritual) {
         if (!link) return;
