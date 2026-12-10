@@ -1,4 +1,5 @@
-import { balance, type ServiceDef, type StringKey } from "@azalea/content";
+import { WORKSHOPS, balance, type ServiceDef, type StringKey } from "@azalea/content";
+import { lineText } from "./workshop";
 import type { ItemStack } from "@azalea/protocol";
 import { useState } from "react";
 import { heartsFrom } from "../game/friends";
@@ -113,6 +114,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [dye, setDye] = useState<string | null>(null);
   const research = usePlay((state) => state.research);
+  const workshopSigns = usePlay((state) => state.workshopSigns);
   const [tradeFrom, setTradeFrom] = useState<string | null>(null);
   const row = "mt-2 flex flex-wrap items-center gap-2";
   const ask = serviceAsk(def);
@@ -226,6 +228,32 @@ function ServiceControls({ def }: { def: ServiceDef }) {
               </Button>
             ))}
           </div>
+        </>
+      );
+    }
+    case "ledger": {
+      // Brie sets the line a workshop works first (v0.8, 5.7).
+      const signs = workshopSigns();
+      if (signs.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noWorkshops")}</p>;
+      return (
+        <>
+          <p className="mt-2 text-sm">{t("ui.service.setLedger")}</p>
+          {signs.map(({ cell, shop }) => (
+            <div key={`${cell.x},${cell.y},${cell.z}`} className={row}>
+              <span className="font-bold">{t(`workshop.${shop.kind}.name` as StringKey)}</span>
+              {WORKSHOPS[shop.kind].lines.map((line) => (
+                <Button
+                  key={line.id}
+                  quiet
+                  active={shop.first === line.id}
+                  onClick={() => useService(def.id, { cell, line: line.id })}
+                >
+                  {lineText(line)}
+                </Button>
+              ))}
+            </div>
+          ))}
         </>
       );
     }

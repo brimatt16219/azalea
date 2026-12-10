@@ -324,6 +324,8 @@ export interface ServiceUse {
   readonly trade?: { readonly from: string; readonly to: string } | undefined;
   /** An enchant of the piece brought, for Wick to lift (v0.7, 5.1). */
   readonly enchant?: string | undefined;
+  /** A workshop line, for Brie's set a ledger (v0.8, 5.7). */
+  readonly line?: string | undefined;
 }
 
 export interface ProjectState {
@@ -1530,6 +1532,12 @@ export type GameAction =
       readonly villager: string;
       readonly slot: number;
     }
+  /** Names the kind of workshop a sign stands for, or none (v0.8, 5.7). */
+  | ({
+      readonly type: "workshopSign";
+      readonly profileId: string;
+      readonly kind: string | null;
+    } & Cell)
   /** Sets the kind a district banner plants, or none (v0.8, 5.8). */
   | ({
       readonly type: "banner";

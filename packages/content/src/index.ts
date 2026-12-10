@@ -15,3 +15,5 @@ export * from "./lectern";
 export * from "./bees";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";
+export { WORKSHOPS, WORKSHOP_KINDS, WORKSHOP_LINES } from "./defs/workshops";
+export type { WorkshopDef, WorkshopKind, WorkshopLine, WorkshopStation } from "./defs/workshops";

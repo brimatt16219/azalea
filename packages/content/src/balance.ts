@@ -734,6 +734,15 @@ export const balance = {
     } as Readonly<Record<string, string>>,
   },
   /** v0.8 districts (call 37, D-278): a banner's reach, its levels and their bonuses, banners apart. */
+  /** Workshops (v0.8, 5.7, call 36). */
+  workshops: {
+    /** A storehouse's slots. */
+    storehouseSlots: 36,
+    /** The job level a villager needs to work a workshop. */
+    level: 3,
+    /** Lines kept in a ledger. */
+    ledgerLines: 12,
+  },
   districts: {
     radius: 12,
     levels: [10, 25, 50] as readonly number[],

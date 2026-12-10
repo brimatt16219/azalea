@@ -3377,6 +3377,8 @@ export const SERVICE_KINDS = [
   "read_bee",
   "calm_hive",
   "taste",
+  /** Brie sets the line a workshop works first (v0.8, 5.7). */
+  "set_ledger",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

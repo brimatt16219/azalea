@@ -112,6 +112,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   signature: { seq: 20, recipe: "cook.honey_cake", name: "Nana's cake" },
   jobGive: { seq: 21, villager: "villager.fern", slot: 3 },
   banner: { seq: 22, x: 4, y: 5, z: 9, kind: "farm" },
+  workshopSign: { seq: 23, x: 4, y: 5, z: 9, kind: "bakery" },
   calling: { seq: 19, ...cell, calling: "calling.mason" },
   enchant: { seq: 19, ...cell, offer: 0 },
   socket: { seq: 19, slot: 2, at: { c: "weapon", slot: 0 } },
@@ -139,9 +140,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 90 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 91 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(90);
+    expect(types).toHaveLength(91);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -1147,8 +1148,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 107", () => {
-  expect(PROTOCOL_VERSION).toBe(107);
+test("the protocol is at version 108", () => {
+  expect(PROTOCOL_VERSION).toBe(108);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

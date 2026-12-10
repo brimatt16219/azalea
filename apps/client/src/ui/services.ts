@@ -49,7 +49,9 @@ export type ServiceAsk =
   /** An entry of the Field Journal we know (Wick binds a note of it, D-267). */
   | "known"
   /** Gear with an enchant, then the enchant (Wick lifts it onto a page, D-267). */
-  | "enchanted";
+  | "enchanted"
+  /** A workshop sign on the island, then one of its lines (Brie's set a ledger, v0.8, 5.7). */
+  | "ledger";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -78,6 +80,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   unset: "gemmed",
   copy_note: "known",
   lift_enchant: "enchanted",
+  set_ledger: "ledger",
   read_crop: "field",
   read_bee: "ask",
   calm_hive: "chest",

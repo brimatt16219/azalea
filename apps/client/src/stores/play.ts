@@ -8,6 +8,7 @@ import {
   type StringKey,
   type DistrictKind,
   type VillagerId,
+  type WorkshopKind,
 } from "@azalea/content";
 import type {
   SyncedStop,
@@ -181,6 +182,8 @@ export type PlayPanel =
   | { kind: "sign"; cell: Cell }
   /** A district banner's kind (v0.8, 5.8). */
   | { kind: "banner"; cell: Cell }
+  /** A workshop sign (v0.8, 5.7). */
+  | { kind: "workshop"; cell: Cell }
   /** A filter duct or an extractor: its list and priority (v0.6, 11.1). */
   | { kind: "duct"; cell: Cell }
   /** A signal piece's settings (v0.6, 11.1). */
@@ -690,6 +693,10 @@ export interface PlayState {
   setLook(look: Appearance): void;
   /** A sign's lines as everyone sees them (call 26). */
   signLines(cell: Cell): readonly string[];
+  /** Every workshop sign on the island we stand on, with its state (v0.8, 5.7). */
+  workshopSigns(): { cell: Cell; shop: NonNullable<PublicTileEntity["state"]["workshop"]> }[];
+  /** Names the kind of workshop a sign stands for, or none (5.7). */
+  workshopSign(cell: Cell, kind: WorkshopKind | null): void;
   /** Sets one setting of the open signal piece (v0.6, 5.5). */
   signalSet(change: SignalChange): void;
   /** The tile entity standing at a cell, by its def id. */
@@ -2952,6 +2959,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       },
       tileEntityAt(cell) {
         return link?.mirror.tileEntities.get(cellKey(cell.x, cell.y, cell.z))?.def;
+      },
+      workshopSigns() {
+        const out: { cell: Cell; shop: NonNullable<PublicTileEntity["state"]["workshop"]> }[] = [];
+        for (const entity of link?.mirror.tileEntities.values() ?? []) {
+          const shop = entity.state.workshop;
+          if (shop) out.push({ cell: { x: entity.x, y: entity.y, z: entity.z }, shop });
+        }
+        return out;
+      },
+      workshopSign(cell, kind) {
+        if (!link) return;
+        link.send({ type: "workshopSign", payload: { seq: link.nextSeq(), ...cell, kind } });
       },
       signLines(cell) {
         return (

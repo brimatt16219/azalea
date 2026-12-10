@@ -2,6 +2,7 @@ import {
   HOME_ZONE,
   DISTRICT_KINDS,
   type DistrictKind,
+  type WorkshopKind,
   balance,
   content,
   type CookNeed,
@@ -61,6 +62,7 @@ import {
   createPlayer,
   createRng,
   districtsView,
+  isWorkshopKind,
   jobLevels,
   filterText,
   ghostMissing,
@@ -615,6 +617,30 @@ function publicContraption(state: ContraptionState) {
 const isDistrictKind = (kind: string): kind is DistrictKind =>
   (DISTRICT_KINDS as readonly string[]).includes(kind);
 
+/** Item counts the protocol can carry: known item ids only. */
+const itemCounts = (counts: Readonly<Record<string, number>>): Record<ItemId, number> =>
+  Object.fromEntries(
+    Object.entries(counts).filter(([id]) => LOOKUPS.item(id) !== undefined),
+  ) as Record<ItemId, number>;
+
+/** A workshop sign as the protocol sends it (v0.8, 5.7). */
+function workshopView(shop: NonNullable<TileEntity["state"]["workshop"]>) {
+  const kind = shop.kind as WorkshopKind;
+  return {
+    kind,
+    ...(shop.first ? { first: shop.first } : {}),
+    ...(shop.ledger
+      ? {
+          ledger: {
+            day: shop.ledger.day,
+            made: itemCounts(shop.ledger.made),
+            used: itemCounts(shop.ledger.used),
+          },
+        }
+      : {}),
+  };
+}
+
 export function publicEntity(entity: TileEntity): PublicTileEntity {
   const { accumulator, growable, processor, tank, generator, door, container, planter } =
     entity.state;
@@ -632,6 +658,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
     draughts,
     hive,
     banner,
+    workshop,
   } = entity.state;
   const { facing, branch, torque, store, belt, contraption, spark, wires, cards, sides, filter } =
     entity.state;
@@ -710,6 +737,7 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(sign ? { sign: { lines: [...sign.lines] } } : {}),
       ...(dye ? { dye } : {}),
       ...(banner && isDistrictKind(banner) ? { banner } : {}),
+      ...(workshop && isWorkshopKind(workshop.kind) ? { workshop: workshopView(workshop) } : {}),
       ...(hive ? { hive: { ...hive, cycles: Math.max(0, hive.cycles) } } : {}),
       // Torque (v0.5): the way a belt faces, its share, a flywheel's fill and what a belt carries.
       ...(facing ? { facing } : {}),
@@ -3072,6 +3100,11 @@ export class WorldHost {
       case "jobGive": {
         const { seq, villager, slot } = message.payload;
         act({ type: "jobGive", profileId, villager, slot }, seq);
+        return;
+      }
+      case "workshopSign": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "workshopSign", profileId, ...rest }, seq);
         return;
       }
       case "banner": {

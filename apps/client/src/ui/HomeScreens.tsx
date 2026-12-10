@@ -1,5 +1,11 @@
 import { CHAR_GUIDE } from "@azalea/art";
-import { DISTRICT_KINDS, balance, type StringKey } from "@azalea/content";
+import {
+  DISTRICT_KINDS,
+  WORKSHOPS,
+  WORKSHOP_KINDS,
+  balance,
+  type StringKey,
+} from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, codeOf } from "@azalea/protocol";
 import { useState } from "react";
 import { characterPose, type CharacterLook } from "../game/looks";
@@ -9,6 +15,7 @@ import type { Wardrobe } from "../stores/play";
 import { Button, TextField } from "./controls";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
+import { countsText, lineText } from "./workshop";
 
 /**
  * Home screens of v0.4 stage E (docs/25-milestone-v0.4-spec.md, 11.1): the
@@ -281,6 +288,72 @@ export function BannerScreen() {
           </Button>
         )}
       </div>
+    </Sheet>
+  );
+}
+
+/** A workshop sign (v0.8, 5.7): its kind, its lines and yesterday's ledger. */
+export function WorkshopScreen() {
+  const panel = usePlay((state) => state.panel);
+  const close = usePlay((state) => state.close);
+  const workshopSign = usePlay((state) => state.workshopSign);
+  const workshopSigns = usePlay((state) => state.workshopSigns);
+  const cell = panel?.kind === "workshop" ? panel.cell : null;
+  if (!cell) return null;
+  const shop = workshopSigns().find(
+    (one) => one.cell.x === cell.x && one.cell.y === cell.y && one.cell.z === cell.z,
+  )?.shop;
+  const def = shop ? WORKSHOPS[shop.kind] : undefined;
+  return (
+    <Sheet title={t("ui.workshop.title")} onClose={close}>
+      <p className="mt-2 text-ink-2">{t("ui.workshop.pick")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {WORKSHOP_KINDS.map((kind) => (
+          <Button
+            key={kind}
+            quiet
+            active={shop?.kind === kind}
+            onClick={() => workshopSign(cell, kind)}
+          >
+            {t(`workshop.${kind}.name` as StringKey)}
+          </Button>
+        ))}
+      </div>
+      {def && (
+        <>
+          <p className="mt-3 text-ink-2">
+            {t("ui.workshop.needs", {
+              list: def.stations
+                .map(
+                  (one) =>
+                    `${one.count} ${one.ids.map((id) => t(`${id}.name` as StringKey)).join(" / ")}`,
+                )
+                .join(", "),
+            })}
+          </p>
+          <h3 className="mt-3 font-bold">{t("ui.workshop.lines")}</h3>
+          <ul className="mt-1 flex flex-col gap-1">
+            {def.lines.map((line) => (
+              <li key={line.id} className={shop?.first === line.id ? "font-bold" : ""}>
+                {lineText(line)}
+              </li>
+            ))}
+          </ul>
+          <h3 className="mt-3 font-bold">{t("ui.workshop.ledger")}</h3>
+          {shop?.ledger ? (
+            <>
+              <p className="mt-1">
+                {t("ui.workshop.made", { list: countsText(shop.ledger.made) })}
+              </p>
+              <p className="mt-1">
+                {t("ui.workshop.used", { list: countsText(shop.ledger.used) })}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-ink-2">{t("ui.workshop.noLedger")}</p>
+          )}
+        </>
+      )}
     </Sheet>
   );
 }

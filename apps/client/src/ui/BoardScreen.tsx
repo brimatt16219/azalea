@@ -12,7 +12,7 @@ import { nameOf, requestText } from "./TalkScreen";
 
 const TABS: readonly BoardTab[] = ["requests", "orders", "projects", "jobs", "merit"];
 /** The jobs open in v0.4; animals and the cafe come with their rows (6.7). */
-const OPEN_JOBS = ["field", "machine", "fish"] as const;
+const OPEN_JOBS = ["field", "machine", "fish", "workshop"] as const;
 
 /**
  * The job board (11.1): each villager we know with their job, and a button

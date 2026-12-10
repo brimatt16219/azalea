@@ -1,3 +1,4 @@
+import { workshopsMorning } from "./workshops";
 import { hivesMorning } from "./bees";
 import { budsMorning } from "./buds";
 import { sailMorning } from "./sailing";
@@ -217,6 +218,8 @@ export function morning(draft: Draft, woozy: boolean): void {
     }
   }
   morningHelpers(draft);
+  // Each workshop's tally becomes its ledger (v0.8, 5.7).
+  workshopsMorning(draft);
   // Barn animals: products, affection and breakfast (5.9).
   animalsMorning(draft);
   // The Feeding Fern feeds whoever did not eat from the feeder (v0.7, 6.3).

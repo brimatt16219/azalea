@@ -82,3 +82,4 @@ export { genesOf, isYoung } from "./game/ranch";
 export { districtsOf, districtsView, districtBonus, districtLevelAt } from "./game/districts";
 export type { District } from "./game/districts";
 export { jobLevel, jobLevels, toolAsked } from "./game/jobs";
+export { isWorkshopKind, workshopRoom } from "./game/workshops";
