@@ -1,3 +1,4 @@
+import { researchHint, tradePoints } from "./research";
 import { fillForecast } from "./days";
 import { pressByHand, readBrew } from "./brewing";
 import { HOME_ZONE, type ServiceDef } from "@azalea/content";
@@ -153,6 +154,10 @@ function runService(
     }
     case "temper":
       return temper(draft, player, use, def);
+    case "research_hint":
+      return researchHint(draft, player, use.entry);
+    case "trade_points":
+      return tradePoints(draft, player, use.trade);
     case "spar":
       // Greta's practice bout (D-194): Combat XP, once a day.
       addXp(draft, player.profileId, {

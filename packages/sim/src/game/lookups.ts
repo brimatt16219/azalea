@@ -41,7 +41,11 @@ import type {
   CreatureDef,
   DungeonDef,
   RoomDef,
+  AspectDef,
+  AspectAmount,
+  ResearchDef,
 } from "@azalea/content";
+import { deriveAspects, type AspectTable } from "@azalea/content";
 import { createZoneLookups, type ZoneLookups } from "../world/zone";
 
 /** The content families the rules read. `typeof content` fits this. */
@@ -88,6 +92,11 @@ export interface GameContent {
   readonly weapons?: readonly WeaponDef[];
   readonly statuses?: readonly StatusDef[];
   readonly creatures?: readonly CreatureDef[];
+  /** Aspectry (v0.7, 5.6): the twelve aspects, the Field Journal and the tables aspects come from. */
+  readonly aspects?: readonly AspectDef[];
+  readonly research?: readonly ResearchDef[];
+  readonly aspectsByTag?: AspectTable;
+  readonly aspectsById?: AspectTable;
 }
 
 /** Id lookups for every family, built once per content set. */
@@ -178,6 +187,12 @@ export interface GameLookups extends ZoneLookups {
   dungeon(id: string): DungeonDef | undefined;
   /** The dungeon whose island a zone template is. */
   dungeonOf(template: string): DungeonDef | undefined;
+  /** Aspectry (v0.7, 5.6). */
+  readonly aspects: readonly AspectDef[];
+  aspect(id: string): AspectDef | undefined;
+  research(id: string): ResearchDef | undefined;
+  /** What a thing (an item, block, tile entity or creature) is made of, from tags and recipes. */
+  aspectsOf(id: string): readonly AspectAmount[];
 }
 
 const cache = new WeakMap<GameContent, GameLookups>();
@@ -241,6 +256,20 @@ export function gameLookups(content: GameContent): GameLookups {
     }
   }
 
+  let things: ReadonlyMap<string, readonly AspectAmount[]> | undefined;
+  const thingAspects = (): ReadonlyMap<string, readonly AspectAmount[]> => {
+    things ??= deriveAspects({
+      items: content.items,
+      recipes: content.recipes,
+      blocks: content.blocks,
+      tileEntities: content.tileEntities,
+      creatures: content.creatures ?? [],
+      byTag: content.aspectsByTag ?? {},
+      byId: content.aspectsById ?? {},
+    });
+    return things;
+  };
+
   const lookups: GameLookups = {
     ...createZoneLookups(content),
     item: (id) => items.get(id),
@@ -298,6 +327,10 @@ export function gameLookups(content: GameContent): GameLookups {
     mutation: (id) => mutations.get(id),
     cookRecipe: (id) => cookRecipes.get(id),
     cookRecipesAt: (station) => cookByStation.get(station) ?? [],
+    aspects: content.aspects ?? [],
+    aspect: (id) => (content.aspects ?? []).find((def) => def.id === id),
+    research: (id) => (content.research ?? []).find((def) => def.id === id),
+    aspectsOf: (id) => thingAspects().get(id) ?? [],
     fish: content.fish ?? [],
     weapon: (id) => weapons.get(id),
     status: (id) => statuses.get(id),

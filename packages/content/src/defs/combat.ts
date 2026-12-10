@@ -283,6 +283,12 @@ const signatureWeapons = [
     villager: "villager.juniper",
     attacks: [{ pattern: "lob", power: 0.8, radius: 1.5, effect: "status.poisoned" }],
   }),
+  // Quill, the scholar (v0.7, 5.2): a line of ink flicked from a quill's nib.
+  weapon("inkquill", {
+    class: "dagger",
+    villager: "villager.quill",
+    attacks: [{ pattern: "line", power: 0.9, range: 5 }],
+  }),
 ] as const;
 
 /**

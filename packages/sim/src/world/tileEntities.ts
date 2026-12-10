@@ -20,7 +20,9 @@ export type ItemInstance =
   | { readonly tool: ToolInstance }
   | { readonly stars: Stars; readonly mutation?: string }
   | { readonly dish: DishInstance }
-  | { readonly weapon: WeaponInstance };
+  | { readonly weapon: WeaponInstance }
+  /** A Shared Note: the research entry it teaches (v0.7, 5.6). */
+  | { readonly note: string };
 
 /** A weapon's own numbers (v0.4, 5.11): stars from the hammer and Odette's tempering. */
 export interface WeaponInstance {

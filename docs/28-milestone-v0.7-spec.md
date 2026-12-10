@@ -214,6 +214,8 @@ Each has a story chapter for Canopy's magic side (four steps, the last with a sc
 
 Two aspects are **linked** when one is a parent of the other. The **Lens of Inquiry** (workbench, from the third Blooming) scans with `scan` at reach 5 (10 with the scrying lens): the first scan by a character of a block, a creature or an item kind gives 2 research points per aspect point it carries, and counts `scanned`. The **Research Desk** (Quill sells it; also made) lists the Field Journal's entries; each has a point cost by aspect and a puzzle (`makePuzzle`): a hex grid of radius 3 with two or three end aspects on its rim and a few blocked hexes. Placing an aspect on a hex costs one of its points; the puzzle is solved when every end is joined to every other through placed aspects, each next to an aspect it is linked with. `research` sends the placements; a wrong layout is refused with nothing spent.
 
+How the rules read (row 7a, D-255): a thing's aspects come from its own `aspects`, else the sum of what its tags give (`aspectsByTag`, the four largest), else a short table by id (`aspectsById`), else three quarters of its first recipe's inputs (the three largest, each at least 1); a block falls back to what it drops, a piece to the item that places it, and a creature with nothing else carries Life 2. A scan reads, nearest first, a creature standing in the cell aimed at, a drop lying there, a piece, then the block, measured from the body to the cell's middle as the grappling hook is (the lens reaches past the hand). An entry costs its own points (times `researchCost`, at least 1 an aspect) plus one point of each placed hex's aspect; it opens once its `needs` are known and its condition holds (every entry waits for the third Blooming). A desk is any piece tagged `research_desk`. **Paper is made from linen** (one linen, three paper), since the island makes no other paper, and **ink from ash and a bottle**. A Shared Note copied at the desk takes one paper and one ink, and a note read is kept, so it can be handed on. The condition `{ research }` holds for a character who knows the entry. Quill's hint names one hex of a layout that solves the puzzle, sent with the puzzle; the trade takes `tradeFrom` (2) points of one aspect for one of another. The Alembic, jars, phials and infusion are row 7b.
+
 | Entries (about 24) | Unlock |
 |---|---|
 | First steps | The Alembic, jars, the ritual altar and pedestals |
@@ -673,3 +675,11 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | the magic flowers' working looks (row 4) | a working flower is shown by its light, its breath and its particles alone | the second look of 2 frames each flower has in 10.7, its heart lit |
 | the pools' fill looks (row 4) | a pool's fill is told when it is aimed at, and its light goes out when it is empty | the 3 frame fill look of 10.7 |
 | `item.plank_slab@livingwood`, `item.plank_stairs@livingwood`, `block.plank_slab.front@livingwood`, `item.cobble_slab@livingstone`, `item.cobble_stairs@livingstone`, `block.cobble_slab.front@livingstone` | livingwood and livingstone slabs and stairs (row 3a) | ramp swaps of the livingwood and livingstone drawings once those are drawn |
+| `item.glass_lens@inquiry` | the Lens of Inquiry (row 7a) | a brass-rimmed lens on a short handle, its glass tinted in `petal`, with a glint |
+| `te.grafting_bench.idle@desk` and its item | the Research Desk (row 7a) | a writing desk with an open journal of hexes, an inkpot and a lens on a stand |
+| `item.linen@paper` | paper (row 7a) | a small stack of cream sheets |
+| `item.poison_flask@ink` | ink (row 7a) | a squat inkpot with a quill in it |
+| `item.chart@note` | the Shared Note (row 7a) | a folded page with a few hexes sketched on it, tied with string |
+| `item.chart@notebook` | the Tender's notebook (row 7a) | a worn notebook with hexes in its margins and a pressed flower between the pages |
+| `char.outfit.*@quill` | Quill | the scholar's own outfit: an ink-stained coat with a pocket of quills |
+| `fx.research_solved` (not in the atlas yet) | nothing yet: the screen is row 8 | the set piece of 10.3, in the entry's aspects |

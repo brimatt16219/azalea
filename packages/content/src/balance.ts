@@ -1625,4 +1625,27 @@ export const balance = {
     /** Juniper presses up to this many flowers at once (5.2). */
     serviceMost: 8,
   },
+  /**
+   * Aspectry's research (v0.7, 5.6, D-236): what a scan gives, how far a lens
+   * reads, and the shape of an entry's puzzle.
+   */
+  research: {
+    /** Research points a first scan gives for each point of each aspect a thing carries. */
+    pointsPerAspect: 2,
+    /** A lens reads this far (the scrying lens twice as far). */
+    lensReach: 5,
+    /** Scan reach the Lens upgrades entry adds (5.6). */
+    upgradeReach: 2,
+    scryingReach: 10,
+    /** An entry's puzzle: a hex grid of this radius, with this many blocked hexes. */
+    radius: 3,
+    blocked: 4,
+    /** Arcana XP for a first scan and for an entry researched (6.9). */
+    scanXp: 5,
+    entryXp: 40,
+    /** A Shared Note is copied at the desk for one paper and one ink. */
+    note: { paper: 1, ink: 1 },
+    /** Quill's trade: this many points of one aspect for one of another (5.2). */
+    tradeFrom: 2,
+  },
 } as const;

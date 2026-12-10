@@ -1,6 +1,12 @@
 import type { BlueprintData, Ghost, OwnBlueprint } from "./blueprints";
 import type { ProbedPiece } from "./signals";
-import type { CookNeed, ItemRef, JobKind } from "@azalea/content";
+import type {
+  CookNeed,
+  ItemRef,
+  JobKind,
+  Placement as HexPlacement,
+  Puzzle,
+} from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
 import type { ItemStack, TileEntities, TileEntity } from "../world/tileEntities";
@@ -307,6 +313,10 @@ export interface ServiceUse {
     { readonly px: number; readonly py: number; readonly feature: string } | undefined;
   readonly project?: string | undefined;
   readonly rotation?: number | undefined;
+  /** A research entry, for Quill's hint (v0.7, 5.1). */
+  readonly entry?: string | undefined;
+  /** Two aspects, for Quill's trade of points (v0.7, 5.1). */
+  readonly trade?: { readonly from: string; readonly to: string } | undefined;
 }
 
 export interface ProjectState {
@@ -993,6 +1003,18 @@ export interface Player {
   readonly petOpen: boolean;
   /** v0.7: the callings tried, each with its rank, and the one active (5.1). Saved. Absent is none. */
   readonly callings?: CallingsState;
+  /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
+  readonly research?: ResearchState;
+}
+
+/** A character's research (v0.7, 5.6, 6.5). */
+export interface ResearchState {
+  /** Research points by aspect. */
+  readonly points: Readonly<Record<string, number>>;
+  /** Field Journal entries known, in the order learned. */
+  readonly known: readonly string[];
+  /** Def ids scanned with a lens, each once. */
+  readonly scanned: readonly string[];
 }
 
 /** A character's callings (v0.7, 5.1, 6.1). */
@@ -1300,7 +1322,9 @@ export type InteractVerb =
   /** Turns a piece or a block a quarter with the Engineer's wrench (v0.7, 5.1). */
   | "turn"
   /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
-  | "brush";
+  | "brush"
+  /** Scans a thing with a lens in hand, reaching past the hand (v0.7, 5.6). */
+  | "scan";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1763,6 +1787,17 @@ export type GameAction =
       readonly callings: readonly string[];
       readonly rank: number;
     }
+  /**
+   * At a Research Desk (v0.7, 6.5): asks for an entry's puzzle, solves it with
+   * placements, or copies a known entry into a Shared Note.
+   */
+  | ({
+      readonly type: "research";
+      readonly profileId: string;
+      readonly entry: string;
+      readonly placements?: readonly HexPlacement[] | undefined;
+      readonly note?: boolean | undefined;
+    } & Cell)
   /** Takes up a calling at a Calling Stone (v0.7, 6.1). */
   | ({ readonly type: "calling"; readonly profileId: string; readonly calling: string } & Cell)
   /** Uses the active calling's capstone, with a cell for those that act on one (v0.7, 6.1). */
@@ -1911,8 +1946,12 @@ export type GameReject =
   | "no_nectar"
   /** A capstone already used today (6.1). */
   | "capstone_used"
-  /** An elixir of a kind this character has drunk (v0.7, 6.4). */
-  | "already_known";
+  /** An elixir of a kind this character has drunk (v0.7, 6.4), or a thing scanned or an entry known (5.6). */
+  | "already_known"
+  /** Too few research points of an aspect (v0.7, 6.5). */
+  | "no_points"
+  /** A research layout that does not join every end (v0.7, 6.5). */
+  | "wrong";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2412,6 +2451,15 @@ export type GameEvent =
       readonly profileId: string;
       readonly milestone: string;
       readonly merit: number;
+    }
+  /** A character's research changed (v0.7, 5.6): sent to them alone. */
+  | { readonly type: "research"; readonly profileId: string }
+  /** An entry's puzzle for a character, with a hint from Quill (v0.7, 6.5). */
+  | {
+      readonly type: "researchPuzzle";
+      readonly profileId: string;
+      readonly puzzle: Puzzle;
+      readonly hint?: HexPlacement;
     }
   /** A character's callings changed (v0.7, 6.1): sent to them alone, with a rank reached. */
   | {

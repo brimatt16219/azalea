@@ -73,6 +73,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   cog: "gearwheel",
   nell: "rivet_driver",
   juniper: "herb_flask",
+  quill: "inkquill",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -654,6 +655,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [tag("flower")], count: [4, 8] },
       { kind: "bring", refs: [item("livingwood")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // v0.7 stage D (5.2): Quill the scholar arrives once 10 things have been scanned.
+  villager("quill", {
+    jobs: ["machine"],
+    look: { hair: "crop", outfit: "quill" },
+    arrival: [{ flag: "bloom.3" }, { count: "scanned", atLeast: 10 }],
+    buys: { refs: [tag("relic"), tag("keepsake")], perDay: 20 },
+    birthday: ["autumn", 4],
+    loved: [item("shared_note"), item("glow_moss"), item("cherry_tart")],
+    liked: [tag("relic"), item("paper"), item("ink")],
+    disliked: [item("dirt")],
+    favoriteDishes: ["item.cherry_tart"],
+    friends: ["villager.juniper", "villager.atlas"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("paper")], count: [4, 8] },
+      { kind: "bring", refs: [item("glow_moss")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

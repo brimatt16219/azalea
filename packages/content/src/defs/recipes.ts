@@ -20,6 +20,7 @@ import { sparkRecipes } from "./spark";
 import { florabindingRecipes, WILDFLOWER_NAMES } from "./florabinding";
 import { brewingRecipes } from "./brewing";
 import { ritualRecipes } from "./rituals";
+import { aspectryRecipes } from "./aspectry";
 import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
 import { logisticsRecipes } from "./logistics";
@@ -881,6 +882,16 @@ export const recipes = [
   trade("juniper", "glow_moss", { out: ["item.glow_moss", 2], pels: 40, perDay: 4, hearts: 1 }),
   trade("juniper", "cauldron", { out: ["item.cauldron", 1], pels: 400, perDay: 1 }),
   trade("juniper", "essence_press", { out: ["item.essence_press", 1], pels: 500, perDay: 1 }),
+  // Quill (v0.7, 5.2): paper, ink and the Research Desk; jars join in row 7b, bookshelves in row 9.
+  trade("quill", "paper", { out: ["item.paper", 4], pels: 12, perDay: 8 }),
+  trade("quill", "ink", { out: ["item.ink", 2], pels: 20, perDay: 6 }),
+  trade("quill", "research_desk", { out: ["item.research_desk", 1], pels: 300, perDay: 1 }),
+  trade("quill", "lens_of_inquiry", {
+    out: ["item.lens_of_inquiry", 1],
+    pels: 250,
+    perDay: 1,
+    hearts: 4,
+  }),
   // v0.5 stage D (5.1, 5.9): Greta the guard captain sells Gale weapons and accessories.
   trade("greta", "wind_kunai", { out: ["item.wind_kunai", 1], pels: 360, perDay: 1 }),
   trade("greta", "stormcaller", { out: ["item.stormcaller", 1], pels: 480, perDay: 1, hearts: 1 }),
@@ -923,6 +934,7 @@ export const recipes = [
   ...florabindingRecipes,
   ...brewingRecipes,
   ...ritualRecipes,
+  ...aspectryRecipes,
   ...worksRecipes,
   ...skyRecipes,
   ...eddyRecipes,

@@ -577,6 +577,26 @@ export const DEV_KITS: readonly DevKit[] = [
     items: [{ item: "item.dirt", count: 64 }],
   },
   {
+    id: "aspectry",
+    label: "Canopy: the Lens and the Research Desk",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // Things to scan, the desk to research at, and paper and ink for Shared Notes (v0.7, 8).
+    items: [
+      { item: "item.lens_of_inquiry", count: 1 },
+      { item: "item.research_desk", count: 1 },
+      { item: "item.paper", count: 8 },
+      { item: "item.ink", count: 8 },
+      { item: "item.cobblestone", count: 4 },
+      { item: "item.heartwood_log", count: 4 },
+      { item: "item.glass", count: 4 },
+      { item: "item.copper_ingot", count: 4 },
+      { item: "item.torch", count: 4 },
+      { item: "item.daisy", count: 4 },
+      { item: "item.turnip", count: 4 },
+      { item: "item.charcoal", count: 4 },
+    ],
+  },
+  {
     id: "flowers",
     label: "Canopy: magic flowers, spreaders and a pool",
     flags: ["bloom.1", "bloom.2", "bloom.3"],

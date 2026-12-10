@@ -28,6 +28,7 @@ import { sparkItems } from "./spark";
 import { florabindingItems } from "./florabinding";
 import { brewingItems } from "./brewing";
 import { ritualItems } from "./rituals";
+import { aspectryItems } from "./aspectry";
 import { bigWorksItems } from "./bigWorks";
 import { sparkMachineItems } from "./sparkMachines";
 import { logisticsItems } from "./logistics";
@@ -368,4 +369,5 @@ export const items = priced([
   ...florabindingItems,
   ...brewingItems,
   ...ritualItems,
+  ...aspectryItems,
 ] as const);

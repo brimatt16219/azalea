@@ -86,6 +86,7 @@ import {
   type SignalSettings,
   type OwnBlueprint,
   callingsOf,
+  researchOf,
   xpToRank,
 } from "@azalea/sim";
 import { migrateCharacter, migrateTileEntity, migrateWorldState } from "./migrations/index";
@@ -489,6 +490,29 @@ function callingsView(game: GameState, player: Player) {
         next: one.rank >= rules.maxRank ? 0 : xpToRank(one.rank, rules),
         capstoneReady: one.rank >= rules.capstoneRank && one.capstoneDay !== game.clock.day,
       })),
+  };
+}
+
+/** A character's research as they are told of it (v0.7, 5.6). */
+function researchView(player: Player) {
+  const state = researchOf(player);
+  return {
+    points: Object.fromEntries(
+      Object.entries(state.points).filter(([id, n]) => LOOKUPS.aspect(id) !== undefined && n > 0),
+    ),
+    known: state.known.filter((id) => LOOKUPS.research(id) !== undefined),
+    scanned: [...state.scanned],
+  };
+}
+
+/** A saved character's research, keeping only aspects and entries still in the game. */
+function savedResearch(saved: NonNullable<Player["research"]>): NonNullable<Player["research"]> {
+  return {
+    points: Object.fromEntries(
+      Object.entries(saved.points).filter(([id]) => LOOKUPS.aspect(id) !== undefined),
+    ),
+    known: saved.known.filter((id) => LOOKUPS.research(id) !== undefined),
+    scanned: [...saved.scanned],
   };
 }
 
@@ -1096,6 +1120,7 @@ export class WorldHost {
         locker: [...player.locker],
         pet: petView(player),
         callings: callingsView(this.game, player),
+        research: researchView(player),
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
@@ -1323,6 +1348,7 @@ export class WorldHost {
       // A pet that is no longer in the game is forgotten; the pup's bag keeps its size.
       pet: savedPet(saved.pet),
       ...(saved.callings ? { callings: savedCallings(saved.callings) } : {}),
+      ...(saved.research ? { research: savedResearch(saved.research) } : {}),
     };
   }
 
@@ -1371,6 +1397,7 @@ export class WorldHost {
       locker: player.locker,
       pet: player.pet,
       ...(player.callings ? { callings: player.callings } : {}),
+      ...(player.research ? { research: player.research } : {}),
     };
   }
 
@@ -1517,6 +1544,8 @@ export class WorldHost {
     const pets = new Set<string>();
     /** Characters whose callings changed, with a rank just reached (v0.7, 6.1). */
     const callingsChanged = new Map<string, { calling: string; rank: number } | null>();
+    /** Characters whose research changed (v0.7, 5.6). */
+    const researchChanged = new Set<string>();
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
     let projectOpened: string | null = null;
@@ -1933,6 +1962,21 @@ export class WorldHost {
           this.send(this.sessionOf.get(event.profileId), {
             type: "compass",
             payload: { target: event.target },
+          });
+          break;
+        case "research":
+          researchChanged.add(event.profileId);
+          break;
+        case "researchPuzzle":
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "researchPuzzle",
+            payload: {
+              entry: event.puzzle.entry,
+              radius: event.puzzle.radius,
+              ends: event.puzzle.ends.map((one) => ({ ...one })),
+              blocked: event.puzzle.blocked.map((one) => ({ q: one.q, r: one.r })),
+              hint: event.hint ? { ...event.hint } : null,
+            },
           });
           break;
         case "callings":
@@ -2419,6 +2463,11 @@ export class WorldHost {
         this.broadcast({ type: "sky", payload: view });
       }
     }
+    for (const profileId of researchChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), { type: "research", payload: researchView(player) });
+    }
     for (const [profileId, rankUp] of callingsChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -2872,6 +2921,11 @@ export class WorldHost {
       case "calling": {
         const { seq, ...rest } = message.payload;
         act({ type: "calling", profileId, ...rest }, seq);
+        return;
+      }
+      case "research": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "research", profileId, ...rest }, seq);
         return;
       }
       case "capstone": {

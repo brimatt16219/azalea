@@ -2322,4 +2322,36 @@ export const quests = [
       icon: "item.ingot@verdant",
     }),
   ),
+  // v0.7 stage D (5.13): the Aspectry chapter. The Alembic, jars, infusion and thaumium follow in row 7b.
+  defineQuest(
+    canopy("aspectry", "the_lens_of_inquiry", {
+      objectives: [have("item.lens_of_inquiry")],
+      items: { "item.paper": 6 },
+      icon: "item.glass_lens@inquiry",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "ten_things_scanned", {
+      needs: ["the_lens_of_inquiry"],
+      objectives: [{ count: "scanned", atLeast: 10 }],
+      items: { "item.ink": 4 },
+      icon: "item.glass_lens@inquiry",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "an_entry_researched", {
+      needs: ["ten_things_scanned"],
+      objectives: [{ count: "researched", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.grafting_bench.idle@desk",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_shared_note", {
+      needs: ["an_entry_researched"],
+      objectives: [{ count: "notes_read", atLeast: 1 }],
+      items: { "item.paper": 8 },
+      icon: "item.chart@note",
+    }),
+  ),
 ] as const;

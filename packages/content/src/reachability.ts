@@ -799,6 +799,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       for (const piece of bloom.stands ?? []) add(worldTileEntities, piece.te);
     }
 
+    // A Shared Note is copied at a Research Desk with paper and ink (v0.7, 5.6, D-255).
+    const deskStands = [...worldTileEntities].some((id) =>
+      tileEntitiesById.get(id)?.tags?.includes("research_desk"),
+    );
+    if (deskStands && haveItems.has("item.paper") && haveItems.has("item.ink")) {
+      for (const item of input.items) if (item.use?.kind === "note") add(haveItems, item.id);
+    }
+
     // A calling chosen at a Calling Stone gives its tool (v0.7, 5.1).
     if (callingStoneStands()) {
       for (const calling of input.callings ?? []) add(haveItems, calling.tool);

@@ -6,6 +6,8 @@ export * from "./reachability";
 export * from "./dungeonMap";
 export * from "./beam";
 export * from "./gust";
+export * from "./aspects";
+export * from "./research";
 export { balance } from "./balance";
 export { en, type StringKey } from "./strings/en";
 export { FILTER_WORDS } from "./filter";

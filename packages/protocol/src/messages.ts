@@ -31,6 +31,8 @@ import {
   ServiceIdSchema,
   PetIdSchema,
   CallingIdSchema,
+  AspectIdSchema,
+  ResearchIdSchema,
   JobKindSchema,
   MilestoneIdSchema,
   RoomIdSchema,
@@ -175,6 +177,9 @@ export const RejectReasonSchema = z.enum([
   "no_nectar",
   // v0.7 Brewing
   "already_known",
+  // v0.7 Aspectry
+  "no_points",
+  "wrong",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -300,6 +305,8 @@ export const ItemStackSchema = z.strictObject({
           from: z.array(ItemIdSchema).max(2).readonly().optional(),
         }),
       }),
+      // v0.7 (5.6): a Shared Note's entry.
+      z.strictObject({ note: ResearchIdSchema }),
     ])
     .optional(),
 });
@@ -348,6 +355,23 @@ export const CallingsSchema = z.strictObject({
     .max(16),
 });
 export type Callings = z.infer<typeof CallingsSchema>;
+
+/** A hex of a research puzzle, in axial coordinates (v0.7, 6.5). */
+export const HexSchema = z.strictObject({
+  q: z.number().int().min(-6).max(6),
+  r: z.number().int().min(-6).max(6),
+});
+/** An aspect on a hex: a puzzle's end, or one placed. */
+export const HexPlacementSchema = HexSchema.extend({ aspect: AspectIdSchema });
+
+/** A character's research (v0.7, 5.6): points by aspect, entries known, things scanned. */
+export const ResearchSchema = z.strictObject({
+  points: z.record(AspectIdSchema, z.number().int().min(0)),
+  known: z.array(ResearchIdSchema).max(64),
+  /** Def ids scanned, so the lens can say what is new. */
+  scanned: z.array(z.string().min(1).max(96)).max(4096),
+});
+export type Research = z.infer<typeof ResearchSchema>;
 
 /** A community project placed on the island (5.6): its site, how much more it asks, and what was given. */
 export const ProjectStateSchema = z.strictObject({
@@ -784,6 +808,8 @@ export const InteractVerbSchema = z.enum([
   "turn",
   // v0.7 stage B: a flower brushed with the pollen brush (5.1)
   "brush",
+  // v0.7 stage D: a thing scanned with a lens (5.6)
+  "scan",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -1442,6 +1468,10 @@ export const clientMessages = {
     plot: z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema }).optional(),
     project: ProjectIdSchema.optional(),
     rotation: z.number().int().min(0).max(3).optional(),
+    /** A research entry, for Quill's hint (v0.7, 5.1). */
+    entry: ResearchIdSchema.optional(),
+    /** Two aspects, for Quill's trade of points (v0.7, 5.1). */
+    trade: z.strictObject({ from: AspectIdSchema, to: AspectIdSchema }).optional(),
   }),
   /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
   jobAssign: z.strictObject({
@@ -1562,6 +1592,17 @@ export const clientMessages = {
   ]),
   /** Takes the pet chosen from the pet basket in `slot`, once (v0.4, call 24). */
   petAdopt: z.strictObject({ seq, slot, pet: PetIdSchema }),
+  /**
+   * At a Research Desk (v0.7, 6.5): an entry's puzzle asked for, solved with
+   * placements, or copied into a Shared Note with `note`.
+   */
+  research: z.strictObject({
+    seq,
+    ...cell,
+    entry: ResearchIdSchema,
+    placements: z.array(HexPlacementSchema).max(37).optional(),
+    note: z.literal(true).optional(),
+  }),
   /** Takes up a calling at the Calling Stone in a cell (v0.7, 6.1). */
   calling: z.strictObject({ seq, ...cell, calling: CallingIdSchema }),
   /** Uses the active calling's capstone, at a cell for overdrive and raise (v0.7, 6.1). */
@@ -1689,6 +1730,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   eddy: "action",
   petAdopt: "action",
   calling: "action",
+  research: "action",
   capstone: "action",
   petName: "action",
   petOpen: "action",
@@ -2014,6 +2056,8 @@ export const serverMessages = {
     pet: PetSchema.nullable(),
     /** The character's callings (v0.7, 5.1). */
     callings: CallingsSchema,
+    /** The character's research (v0.7, 5.6). */
+    research: ResearchSchema,
     /** The community projects placed so far (5.6). */
     projects: ProjectsSchema,
     /** The villagers' jobs (6.7). */
@@ -2336,6 +2380,16 @@ export const serverMessages = {
   /** Our callings, to us alone, when one is chosen or earns, with a rank just reached (v0.7, 6.1). */
   callings: CallingsSchema.extend({
     rankUp: z.strictObject({ calling: CallingIdSchema, rank: z.number().int().min(1) }).nullable(),
+  }),
+  /** Our research, to us alone, when it changes (v0.7, 5.6). */
+  research: ResearchSchema,
+  /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
+  researchPuzzle: z.strictObject({
+    entry: ResearchIdSchema,
+    radius: z.number().int().min(1).max(6),
+    ends: z.array(HexPlacementSchema).max(3),
+    blocked: z.array(HexSchema).max(37),
+    hint: HexPlacementSchema.nullable(),
   }),
   /** Our pet as it now is, to us alone: adopted, named, its bag changed (call 24). */
   pet: z.strictObject({ pet: PetSchema.nullable(), open: z.boolean() }),

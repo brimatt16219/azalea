@@ -1,3 +1,4 @@
+import { readNote } from "./research";
 import { ringBell } from "./ranch";
 import { useBrew } from "./brewing";
 import { wearBackpack } from "./storage";
@@ -465,6 +466,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (use?.kind === "calling_tool" && use.tool === "bell" && zone)
     return ringBell(draft, player, zone);
   if (use?.kind === "treasure_map") return readMap(draft, player, slot, use.island);
+  // A Shared Note is read, and kept (v0.7, 5.6).
+  if (use?.kind === "note") return readNote(draft, player, slot);
   // A chart of a sky region is read: its islands show in the clouds (v0.5, 5.5).
   if (use?.kind === "chart") {
     const flag = `charted.${use.region}`;

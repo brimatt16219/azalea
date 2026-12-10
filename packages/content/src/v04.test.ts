@@ -71,8 +71,9 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.cog",
       // Rescued from the Overseer's Gallery (5.8).
       "villager.nell",
-      // v0.7 Florabinding (5.2).
+      // v0.7 Florabinding (5.2) and Aspectry (5.6).
       "villager.juniper",
+      "villager.quill",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -121,6 +122,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
               "spark_runs",
               "ducted",
               "nectar_made",
+              "scanned",
             ].includes(o.count),
         ) ||
         villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed.")) ||
@@ -430,12 +432,14 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       "villager.marlow",
       // Juniper presses by hand in Canopy (v0.7, 5.2).
       "villager.juniper",
+      // Quill trades research points in Canopy (v0.7, 5.6).
+      "villager.quill",
       "villager.fennick",
     ]);
     expect(at(0)).toEqual(["villager.tally"]);
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
-    // And Juniper's reading of a brew in Canopy (v0.7, 5.2).
-    expect(new Set(at(3)).size).toBe(13);
+    // And Juniper's reading of a brew and Quill's hint in Canopy (v0.7, 5.2, 5.6).
+    expect(new Set(at(3)).size).toBe(14);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

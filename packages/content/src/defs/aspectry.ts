@@ -1,0 +1,548 @@
+import { balance } from "../balance";
+import {
+  defineAspect,
+  defineItem,
+  defineRecipe,
+  defineResearch,
+  defineTileEntity,
+} from "../define";
+import type { AspectTable } from "../aspects";
+
+/**
+ * v0.7 stage D, Aspectry (docs/28-milestone-v0.7-spec.md, 5.6, D-236,
+ * D-255): the twelve aspects, what each tag gives, the Lens of Inquiry, the
+ * Research Desk, the Field Journal's entries and the Shared Note. The
+ * Alembic, phials, jars and infusion come in row 7b. Every look is a ramp
+ * swap until Dotquill is back (spec 17).
+ */
+
+const AFTER_GALE = { flag: "bloom.3" } as const;
+
+/** Names follow the id. */
+function aspect<const Key extends string>(
+  key: Key,
+  ramp: Parameters<typeof defineAspect>[0]["ramp"],
+  parents: readonly [] | readonly [string, string] = [],
+) {
+  return defineAspect({
+    id: `aspect.${key}`,
+    name: `aspect.${key}.name`,
+    parents: (parents.length === 2 ? [`aspect.${parents[0]}`, `aspect.${parents[1]}`] : []) as
+      [] | [string, string],
+    ramp,
+  });
+}
+
+export const aspects = [
+  aspect("stone", "stone"),
+  aspect("water", "water"),
+  aspect("flame", "warm"),
+  aspect("air", "sky"),
+  aspect("light", "glow"),
+  aspect("shade", "ink"),
+  aspect("growth", "leaf", ["stone", "water"]),
+  aspect("life", "grass", ["growth", "light"]),
+  aspect("order", "metal", ["stone", "light"]),
+  aspect("change", "soil", ["flame", "air"]),
+  aspect("craft", "wood", ["order", "flame"]),
+  aspect("dream", "petal", ["shade", "air"]),
+] as const;
+
+type AspectKey =
+  | "stone"
+  | "water"
+  | "flame"
+  | "air"
+  | "light"
+  | "shade"
+  | "growth"
+  | "life"
+  | "order"
+  | "change"
+  | "craft"
+  | "dream";
+
+const give = (...parts: (readonly [AspectKey, number])[]) =>
+  parts.map(([key, amount]) => [`aspect.${key}`, amount] as const);
+
+/**
+ * What a tag gives (4, D-236): an item, block, piece or creature sums the
+ * aspects of all its tags (the four largest kept). One with no tag here
+ * takes its recipe's inputs, or what it drops.
+ */
+export const aspectsByTag: AspectTable = {
+  // The ground and what grows on it.
+  stone: give(["stone", 2]),
+  ore: give(["stone", 2], ["order", 1]),
+  metal: give(["stone", 2], ["order", 1]),
+  wood: give(["growth", 2], ["stone", 1]),
+  log: give(["growth", 2], ["life", 1]),
+  plant: give(["growth", 2]),
+  seed: give(["growth", 1], ["life", 1]),
+  crop: give(["growth", 1], ["life", 2]),
+  fruit: give(["life", 2], ["water", 1]),
+  berry: give(["life", 1], ["water", 1]),
+  flower: give(["growth", 1], ["light", 1]),
+  magic_flower: give(["growth", 2], ["light", 2], ["change", 1]),
+  leaves: give(["growth", 2], ["air", 1]),
+  resource_leaves: give(["order", 1]),
+  fruit_leaves: give(["life", 1]),
+  grass: give(["growth", 2]),
+  soil: give(["stone", 1], ["growth", 1]),
+  farmland: give(["growth", 1], ["water", 1]),
+  sand: give(["stone", 1], ["air", 1]),
+  water: give(["water", 3]),
+  wet: give(["water", 1]),
+  glass: give(["light", 2], ["stone", 1]),
+  crystal: give(["light", 2], ["order", 1]),
+  mushroom: give(["growth", 1], ["shade", 1]),
+  spore: give(["growth", 1], ["shade", 1], ["air", 1]),
+  sky: give(["air", 2]),
+  dust: give(["stone", 1], ["air", 1]),
+  salt: give(["water", 1], ["stone", 1]),
+  grit: give(["stone", 1], ["change", 1]),
+  compressed: give(["stone", 3], ["order", 1]),
+  cracked: give(["stone", 1], ["change", 1]),
+  living: give(["life", 2], ["growth", 1]),
+  dungeon: give(["stone", 2], ["shade", 1]),
+  // Food and the kitchen.
+  fish: give(["water", 2], ["life", 1]),
+  dish: give(["life", 2], ["flame", 1]),
+  ingredient: give(["life", 1]),
+  fertilizer: give(["growth", 2]),
+  feed: give(["growth", 1]),
+  bait: give(["life", 1]),
+  animal: give(["life", 3]),
+  ranch: give(["life", 1], ["growth", 1]),
+  creature_drop: give(["life", 1], ["shade", 1]),
+  // Fire and the works.
+  fuel: give(["flame", 2]),
+  ingot: give(["order", 2], ["craft", 1]),
+  nugget: give(["order", 1]),
+  sheet: give(["order", 1], ["craft", 1]),
+  gear: give(["order", 2], ["craft", 1]),
+  pattern: give(["stone", 1], ["craft", 1]),
+  cast: give(["stone", 1], ["craft", 1]),
+  pottery: give(["stone", 1], ["flame", 1], ["craft", 1]),
+  cloth: give(["craft", 1], ["growth", 1]),
+  tool: give(["craft", 2], ["order", 1]),
+  part: give(["craft", 1]),
+  mesh: give(["craft", 1], ["order", 1]),
+  weapon: give(["craft", 2], ["change", 1]),
+  accessory: give(["craft", 1], ["dream", 1]),
+  furniture: give(["craft", 2]),
+  torque: give(["change", 2], ["craft", 1]),
+  spark: give(["change", 2], ["flame", 1]),
+  signal: give(["order", 2], ["change", 1]),
+  works: give(["craft", 2], ["order", 1]),
+  logistics: give(["craft", 1], ["order", 1]),
+  rails: give(["order", 1], ["craft", 1]),
+  card: give(["order", 1], ["change", 1]),
+  // Magic, memory and travel.
+  magic: give(["dream", 1], ["light", 1]),
+  essence: give(["dream", 1], ["life", 1]),
+  brew: give(["water", 1], ["change", 1], ["life", 1]),
+  rune: give(["order", 1], ["dream", 1], ["light", 1]),
+  dye: give(["change", 1], ["light", 1]),
+  relic: give(["order", 1], ["dream", 2]),
+  trophy: give(["dream", 2], ["life", 1]),
+  keepsake: give(["dream", 2]),
+  map: give(["dream", 1], ["air", 1]),
+  treasure_map: give(["dream", 1], ["air", 1]),
+  satchel: give(["craft", 1], ["dream", 1]),
+  glider: give(["air", 3]),
+  // Creatures, by where they live.
+  meadow: give(["growth", 1], ["life", 2]),
+  champion: give(["dream", 1]),
+  mini_boss: give(["dream", 2]),
+  keeper: give(["dream", 3], ["life", 2]),
+  ruins: give(["order", 2], ["stone", 1]),
+  machine: give(["craft", 2], ["order", 1]),
+  dune: give(["stone", 1], ["air", 1], ["flame", 1]),
+  frost: give(["water", 2], ["air", 1]),
+  ember: give(["flame", 3]),
+  storm_reef: give(["air", 2], ["change", 1]),
+  mosswood: give(["growth", 2], ["shade", 1]),
+  hollow: give(["shade", 2], ["growth", 1]),
+  bramble: give(["growth", 2]),
+  light: give(["light", 2]),
+  eddy: give(["air", 2], ["change", 1]),
+};
+
+/**
+ * What a thing with no tag of its own gives, by id: the plain materials of
+ * the starter island and a few one-of-a-kind things. Everything made of
+ * these takes them through its recipe.
+ */
+export const aspectsById: AspectTable = {
+  "item.dirt": give(["stone", 1], ["growth", 1]),
+  "item.grass": give(["growth", 2]),
+  "item.gravel": give(["stone", 2]),
+  "item.sand": give(["stone", 1], ["air", 1]),
+  "item.dust": give(["air", 1], ["stone", 1]),
+  "item.pebble": give(["stone", 1]),
+  "item.flint": give(["stone", 1], ["flame", 1]),
+  "item.clay": give(["stone", 1], ["water", 1]),
+  "item.bone_meal": give(["growth", 1], ["life", 1]),
+  "item.land_seed": give(["growth", 2], ["stone", 2], ["dream", 1]),
+  "item.mystery_pod": give(["growth", 1], ["dream", 1]),
+  "item.silk_moth_cocoon": give(["life", 1], ["craft", 1]),
+  "item.silk": give(["craft", 1], ["air", 1]),
+  "item.compost_worm": give(["life", 1], ["growth", 1]),
+  "item.dew_bug": give(["life", 1], ["water", 1]),
+  "item.ember_crystal": give(["flame", 2], ["light", 1]),
+  "item.puff_nose": give(["life", 1], ["air", 1]),
+  "item.stormglass": give(["light", 2], ["air", 2], ["change", 1]),
+  "item.heap_plating": give(["order", 1], ["stone", 1]),
+  "item.overseers_cog": give(["order", 3], ["craft", 2], ["dream", 1]),
+  "item.sprout_keystone": give(["life", 3], ["dream", 3]),
+  "item.hearth_keystone": give(["life", 3], ["dream", 3]),
+  "item.gale_keystone": give(["air", 3], ["dream", 3]),
+  "item.pet_basket": give(["life", 2], ["craft", 1]),
+  "item.wrench": give(["order", 2], ["craft", 2]),
+  "item.pollen_brush": give(["growth", 2], ["life", 1]),
+  "item.scrying_lens": give(["light", 2], ["dream", 2]),
+  "item.font_key": give(["life", 2], ["dream", 2]),
+  "item.shepherds_bell": give(["life", 2], ["order", 1]),
+  "item.chefs_knife": give(["craft", 2], ["life", 1]),
+  "item.compass": give(["air", 2], ["order", 1]),
+  "item.trowel": give(["stone", 2], ["craft", 2]),
+  "item.ash": give(["flame", 1], ["stone", 1]),
+  "item.glow_moss": give(["light", 2], ["growth", 1]),
+  "item.glass_window": give(["light", 2], ["stone", 1], ["craft", 1]),
+  "item.stormglass_window": give(["light", 2], ["air", 2], ["craft", 1]),
+  "item.copper_chest": give(["craft", 2], ["order", 2]),
+  "item.iron_chest": give(["craft", 2], ["order", 3]),
+  "item.skysilver_chest": give(["craft", 2], ["order", 3], ["air", 1]),
+  "item.caravan_dock": give(["craft", 2], ["air", 2]),
+  "item.display_box": give(["craft", 2], ["light", 1]),
+  "item.kit_cottage": give(["craft", 3], ["life", 1]),
+  "item.kit_room": give(["craft", 3]),
+  "item.kit_porch": give(["craft", 2], ["growth", 1]),
+  "te.azalea": give(["life", 4], ["dream", 4], ["growth", 3]),
+  "te.project_site": give(["craft", 2]),
+  "te.communal_oven": give(["flame", 2], ["stone", 2], ["craft", 1]),
+  "te.bread_basket": give(["life", 2], ["craft", 1]),
+  "te.town_clock": give(["order", 3], ["craft", 2]),
+  "te.warm_bath": give(["water", 2], ["flame", 1]),
+  "te.pier_post": give(["growth", 1], ["craft", 1]),
+};
+
+/** Names follow the id; the puzzle's ends and the points it costs. */
+function entry<const Key extends string>(
+  key: Key,
+  ends: readonly AspectKey[],
+  cost: readonly (readonly [AspectKey, number])[],
+  needs: readonly string[] = [],
+) {
+  return defineResearch({
+    id: `research.${key}`,
+    name: `research.${key}.name`,
+    description: `research.${key}.desc`,
+    ends: ends.map((one) => `aspect.${one}`),
+    cost: cost.map(([one, amount]) => ({ aspect: `aspect.${one}`, amount })),
+    needs: needs.map((one) => `research.${one}`),
+    requires: AFTER_GALE,
+  });
+}
+
+/**
+ * The Field Journal (5.6): about twenty entries. What each opens asks for it
+ * with `{ research }`; the entries of the Alembic, infusion and thaumium open
+ * their recipes in row 7b, enchanting in row 9.
+ */
+export const researchEntries = [
+  entry(
+    "first_steps",
+    ["stone", "light"],
+    [
+      ["stone", 4],
+      ["light", 4],
+    ],
+  ),
+  entry(
+    "aspect_lore",
+    ["growth", "order"],
+    [
+      ["growth", 4],
+      ["order", 4],
+    ],
+    ["first_steps"],
+  ),
+  entry(
+    "infusion",
+    ["order", "flame"],
+    [
+      ["order", 6],
+      ["flame", 6],
+    ],
+    ["first_steps"],
+  ),
+  entry(
+    "stabilizers",
+    ["flame", "order", "light"],
+    [
+      ["flame", 6],
+      ["light", 6],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "thaumium",
+    ["craft", "change"],
+    [
+      ["craft", 8],
+      ["change", 8],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "thaumium_tools",
+    ["craft", "stone", "order"],
+    [
+      ["craft", 10],
+      ["stone", 8],
+    ],
+    ["thaumium"],
+  ),
+  entry(
+    "thaumium_armor",
+    ["stone", "craft", "light"],
+    [
+      ["stone", 10],
+      ["craft", 8],
+    ],
+    ["thaumium"],
+  ),
+  entry(
+    "travel_boots",
+    ["air", "change"],
+    [
+      ["air", 10],
+      ["change", 8],
+    ],
+    ["thaumium_armor"],
+  ),
+  entry(
+    "hungry_chest",
+    ["growth", "craft"],
+    [
+      ["craft", 8],
+      ["growth", 6],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "warded_door",
+    ["order", "shade"],
+    [
+      ["order", 8],
+      ["shade", 6],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "mending",
+    ["order", "life"],
+    [
+      ["order", 8],
+      ["life", 8],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "enchanting",
+    ["light", "dream"],
+    [
+      ["light", 8],
+      ["dream", 8],
+    ],
+    ["first_steps"],
+  ),
+  entry(
+    "essence_shelves",
+    ["growth", "light"],
+    [
+      ["growth", 8],
+      ["dream", 6],
+    ],
+    ["enchanting"],
+  ),
+  entry(
+    "lens_upgrades",
+    ["air", "light"],
+    [
+      ["air", 6],
+      ["light", 6],
+    ],
+    ["first_steps"],
+  ),
+  entry(
+    "lens_distilling",
+    ["flame", "water"],
+    [
+      ["flame", 6],
+      ["water", 6],
+    ],
+    ["lens_upgrades"],
+  ),
+  entry(
+    "aspect_lamps",
+    ["light", "flame"],
+    [
+      ["light", 6],
+      ["flame", 4],
+    ],
+    ["first_steps"],
+  ),
+  entry(
+    "phial_belt",
+    ["water", "air"],
+    [
+      ["water", 8],
+      ["air", 8],
+    ],
+    ["infusion"],
+  ),
+  entry(
+    "nectar_windows",
+    ["growth", "light"],
+    [
+      ["light", 6],
+      ["life", 4],
+    ],
+    ["aspect_lore"],
+  ),
+  entry(
+    "jar_labels",
+    ["order", "water"],
+    [
+      ["order", 4],
+      ["water", 4],
+    ],
+    ["aspect_lore"],
+  ),
+  entry(
+    "scrying_mantle",
+    ["dream", "light"],
+    [
+      ["dream", 10],
+      ["light", 8],
+    ],
+    ["lens_upgrades"],
+  ),
+  entry(
+    "thaum_core",
+    ["life", "craft", "dream"],
+    [
+      ["life", 16],
+      ["craft", 16],
+      ["dream", 16],
+    ],
+    ["thaumium", "stabilizers"],
+  ),
+] as const;
+
+function basic<const Id extends string>(id: Id, sprite: string, tags: readonly string[] = []) {
+  const key = id.slice("item.".length);
+  return {
+    id,
+    name: `item.${key}.name`,
+    description: `item.${key}.desc`,
+    maxStack: 99,
+    sprite,
+    tags: [...tags],
+  };
+}
+
+const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
+
+export const aspectryTileEntities = [
+  // The Research Desk (5.6): the Field Journal's entries are worked out here.
+  defineTileEntity({
+    id: "te.research_desk",
+    name: "te.research_desk.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "axe", minTier: 0, drops: one("item.research_desk") },
+    components: [{ kind: "light", value: 2, color: "petal" }],
+    sprite: "te.grafting_bench.idle@desk",
+    tags: ["magic", "research_desk"],
+  }),
+] as const;
+
+export const aspectryItems = [
+  defineItem({
+    ...basic("item.lens_of_inquiry", "item.glass_lens@inquiry", ["magic"]),
+    maxStack: 1,
+    light: { value: 1, color: "petal" },
+    use: { kind: "lens", reach: balance.research.lensReach },
+  }),
+  defineItem({
+    ...basic("item.research_desk", "te.grafting_bench.idle@desk", ["magic"]),
+    places: "te.research_desk",
+  }),
+  defineItem(basic("item.paper", "item.linen@paper", ["paper"])),
+  defineItem(basic("item.ink", "item.poison_flask@ink", ["reagent"])),
+  // Quill's keepsake (5.2): how the Tender read aspects in Wisteria Reach.
+  defineItem({
+    ...basic("item.tender_notebook", "item.chart@notebook", ["keepsake"]),
+    maxStack: 1,
+  }),
+  // Copied from a known entry, it teaches the entry on its stack to whoever reads it.
+  defineItem({
+    ...basic("item.shared_note", "item.chart@note", ["magic", "keepsake"]),
+    maxStack: 1,
+    instanceSchema: "note",
+    use: { kind: "note" },
+  }),
+] as const;
+
+const input = (item: string, count = 1) => ({ ref: { item }, count });
+
+const workbench = <const Id extends string>(
+  id: Id,
+  from: readonly (readonly [string, number])[],
+  makes: string,
+  count = 1,
+) =>
+  defineRecipe({
+    id,
+    station: "station.workbench",
+    inputs: from.map(([item, n]) => input(item, n)),
+    outputs: [{ item: makes, count }],
+    timeSec: 3,
+    requires: AFTER_GALE,
+  });
+
+export const aspectryRecipes = [
+  workbench(
+    "recipe.lens_of_inquiry",
+    [
+      ["item.glass_lens", 1],
+      ["item.copper_ingot", 2],
+      ["item.livingwood", 1],
+    ],
+    "item.lens_of_inquiry",
+  ),
+  workbench(
+    "recipe.research_desk",
+    [
+      ["item.heartwood_planks", 8],
+      ["item.glass_lens", 1],
+      ["item.paper", 4],
+    ],
+    "item.research_desk",
+  ),
+  // Paper is linen pressed thin (D-255): the island has no paper of its own.
+  workbench("recipe.paper", [["item.linen", 1]], "item.paper", 3),
+  workbench(
+    "recipe.ink",
+    [
+      ["item.ash", 2],
+      ["item.bottle", 1],
+    ],
+    "item.ink",
+    2,
+  ),
+] as const;

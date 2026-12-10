@@ -63,6 +63,8 @@ export const DriftKindIdSchema = idSchema("drift");
 export const IslandIdSchema = idSchema("island");
 export const EddyIdSchema = idSchema("eddy");
 export const CallingIdSchema = idSchema("calling");
+export const AspectIdSchema = idSchema("aspect");
+export const ResearchIdSchema = idSchema("research");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -112,7 +114,9 @@ export type Condition =
   /** While the home island lies in this sky region (5.11, D-190). */
   | { region: string }
   /** A character with this calling at this rank or more, active or not (v0.7, D-232). */
-  | { calling: string; rank: number };
+  | { calling: string; rank: number }
+  /** A character who knows this research entry of the Field Journal (v0.7, 5.6). */
+  | { research: string };
 
 export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -134,6 +138,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ festival: FestivalIdSchema }),
     z.strictObject({ region: SkyRegionIdSchema }),
     z.strictObject({ calling: z.string().startsWith("calling."), rank: count }),
+    z.strictObject({ research: z.string().startsWith("research.") }),
   ]),
 );
 
@@ -386,6 +391,13 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * clear line, it binds the spreader to it. Never used up.
    */
   z.strictObject({ kind: z.literal("wand") }),
+  /**
+   * A lens (v0.7, 5.6): with it in hand `scan` reads the aspects of a block,
+   * a piece, a creature or a drop within `reach` tiles.
+   */
+  z.strictObject({ kind: z.literal("lens"), reach: z.number().int().min(1).max(16) }),
+  /** A Shared Note (v0.7, 5.6): read, it teaches the entry on its stack. Never used up. */
+  z.strictObject({ kind: z.literal("note") }),
   z.strictObject({
     kind: z.literal("calling_tool"),
     tool: z.enum(["wrench", "bell", "knife", "trowel", "compass", "brush"]),
@@ -879,11 +891,19 @@ export const ItemDefSchema = z.strictObject({
   /** 0..3 stars stored on the stack. */
   hasQuality: z.boolean().optional(),
   /**
+   * Its aspects (v0.7, 5.6, D-236), when its tags and its recipe would not
+   * give the right ones. Without it they are worked out (`aspects.ts`).
+   */
+  aspects: z
+    .array(z.strictObject({ aspect: AspectIdSchema, amount: count }))
+    .min(1)
+    .optional(),
+  /**
    * What the stack's `inst` carries: a modular tool, quality stars (and a
    * mutation) on produce, fish and flowers, or a cooked dish's numbers.
    */
   instanceSchema: z
-    .enum(["tool", "quality", "dish", "genome", "spell", "echo", "weapon", "none"])
+    .enum(["tool", "quality", "dish", "genome", "spell", "echo", "weapon", "note", "none"])
     .optional(),
 });
 export type ItemDef = z.infer<typeof ItemDefSchema>;
@@ -2003,6 +2023,11 @@ export const COUNTER_KINDS = [
   // and chunks laddered by the washer or the bath, run by logic with nobody near, by machine.
   "train_stops",
   "laddered",
+  // v0.7 stage D (5.6): a thing a character scanned for the first time, by its def;
+  // an entry researched and a Shared Note read, by entry.
+  "scanned",
+  "researched",
+  "notes_read",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -3094,6 +3119,10 @@ export const SERVICE_KINDS = [
   "read_brew",
   /** Juniper presses flowers into essences, no press needed (v0.7, 5.2). */
   "press",
+  /** Quill places one right hex of an entry's puzzle (v0.7, 5.2). */
+  "research_hint",
+  /** Quill trades two research points of one aspect for one of another (v0.7, 5.2). */
+  "trade_points",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
@@ -3250,6 +3279,57 @@ export const CallingDefSchema = z
     message: "a calling earns XP from something",
   });
 export type CallingDef = z.infer<typeof CallingDefSchema>;
+
+/** The palette ramps an aspect may be drawn in (10.1). */
+export const ASPECT_RAMPS = [
+  "stone",
+  "water",
+  "warm",
+  "sky",
+  "glow",
+  "ink",
+  "leaf",
+  "grass",
+  "metal",
+  "soil",
+  "wood",
+  "petal",
+] as const;
+
+/**
+ * An aspect (v0.7, 5.6, D-236, engine 5): six primal, and six compounds of
+ * two parents each. Two aspects are linked when one is a parent of the other.
+ */
+export const AspectDefSchema = z.strictObject({
+  id: AspectIdSchema,
+  name: StringKeySchema,
+  /** None for a primal, two for a compound. */
+  parents: z.union([z.tuple([]), z.tuple([AspectIdSchema, AspectIdSchema])]),
+  ramp: z.enum(ASPECT_RAMPS),
+});
+export type AspectDef = z.infer<typeof AspectDefSchema>;
+
+export const AspectAmountSchema = z.strictObject({ aspect: AspectIdSchema, amount: count });
+export type AspectAmount = z.infer<typeof AspectAmountSchema>;
+
+/**
+ * An entry of the Field Journal (v0.7, 5.6, D-236): researched at the
+ * Research Desk by joining its `ends` in a hex puzzle made for each
+ * character (`research.ts`), for its `cost` in research points. What it
+ * opens asks for it with the condition `{ research }`.
+ */
+export const ResearchDefSchema = z.strictObject({
+  id: ResearchIdSchema,
+  name: StringKeySchema,
+  description: StringKeySchema,
+  cost: z.array(AspectAmountSchema).min(1),
+  /** The aspects on the puzzle's rim, to be joined. */
+  ends: z.array(AspectIdSchema).min(2).max(3),
+  /** Entries known first. */
+  needs: z.array(ResearchIdSchema),
+  requires: ConditionSchema.optional(),
+});
+export type ResearchDef = z.infer<typeof ResearchDefSchema>;
 
 const prize = z.strictObject({
   pels: z.number().int().min(0),

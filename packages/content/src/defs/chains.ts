@@ -230,4 +230,16 @@ export const chainSteps = [
       items: { "item.tender_herbarium": 1 },
     },
   ]),
+  // Quill's chapter is Aspectry (v0.7, 5.2): what a thing is made of, written down.
+  ...chain("quill", [
+    { hearts: 0, objectives: [counted("scanned", 20)], items: { "item.paper": 8 } },
+    { hearts: 2, objectives: [counted("researched", 2)], items: { "item.ink": 4 } },
+    { hearts: 3, objectives: [counted("notes_read", 1)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's notebook, how the Tender read aspects in Wisteria Reach.
+    {
+      hearts: 4,
+      objectives: [counted("researched", 6)],
+      items: { "item.tender_notebook": 1 },
+    },
+  ]),
 ] as const;

@@ -253,6 +253,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -482,6 +491,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -711,6 +729,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -940,6 +967,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1169,6 +1205,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1398,6 +1443,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1627,6 +1681,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1856,6 +1919,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -2085,6 +2157,15 @@
         "soil_1": "leaf_1",
         "soil_2": "leaf_2",
         "soil_3": "leaf_3"
+      },
+      "quill": {
+        "leaf_1": "sky_1",
+        "leaf_2": "sky_2",
+        "leaf_3": "sky_3",
+        "leaf_4": "sky_4",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -7555,6 +7636,12 @@
         "metal_2": "wood_2",
         "metal_3": "wood_3",
         "metal_4": "wood_4"
+      },
+      "inquiry": {
+        "metal_1": "petal_1",
+        "metal_2": "petal_2",
+        "metal_3": "petal_3",
+        "metal_4": "petal_4"
       }
     }
   },
@@ -7802,6 +7889,15 @@
         "grass_3": "petal_3",
         "grass_4": "petal_4",
         "warm_2": "leaf_3"
+      },
+      "note": {
+        "grass_3": "ink_2",
+        "grass_4": "ink_3"
+      },
+      "notebook": {
+        "grass_3": "petal_2",
+        "grass_4": "petal_3",
+        "wood_1": "soil_1"
       }
     }
   },
@@ -8583,6 +8679,12 @@
         "petal_2": "leaf_3",
         "petal_3": "glow_1",
         "petal_4": "glow_2"
+      },
+      "ink": {
+        "petal_1": "ink_1",
+        "petal_2": "ink_1",
+        "petal_3": "ink_2",
+        "petal_4": "ink_3"
       }
     }
   },
@@ -10264,6 +10366,11 @@
         "leaf_1": "petal_2",
         "leaf_2": "petal_3",
         "leaf_3": "petal_4"
+      },
+      "desk": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "ink_3"
       }
     }
   },
@@ -10368,6 +10475,16 @@
         "skin_3": "metal_2",
         "skin_4": "metal_3",
         "skin_5": "metal_4"
+      }
+    }
+  },
+  "item.linen": {
+    "variants": {
+      "paper": {
+        "skin_3": "stone_3",
+        "skin_4": "stone_4",
+        "skin_5": "sky_3",
+        "skin_6": "sky_4"
       }
     }
   }

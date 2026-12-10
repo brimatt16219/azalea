@@ -557,6 +557,9 @@ export const services = [
   // v0.7 (5.2, D-252): Juniper reads a brew nobody has made, and presses flowers by hand.
   service("juniper", "read_brew", 3, 0, 1),
   service("juniper", "press", 6, 40, 1),
+  // v0.7 (5.2, D-255): Quill places a right hex of a puzzle, and trades research points.
+  service("quill", "research_hint", 3, 0, 1),
+  service("quill", "trade_points", 6, 20, 3),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

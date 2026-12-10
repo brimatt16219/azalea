@@ -49,6 +49,7 @@ export function homeMessages(): { welcome: Welcome; chunks: ChunkMessage[] } {
       locker: [],
       pet: null,
       callings: { active: null, ranks: [] },
+      research: { points: {}, known: [], scanned: [] },
       projects: {},
       jobs: [],
       orders: [],
