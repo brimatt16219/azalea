@@ -626,6 +626,10 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
           }
         : {}),
       ...(door ? { door } : {}),
+      // A dock says how many sky-boats wait at it, so a player can sit in one (5.5).
+      ...(entity.state.dock && entity.state.dock.boats.length > 0
+        ? { boats: entity.state.dock.boats.length }
+        : {}),
       // A dungeon piece shows only its look: its lock and pair stay on the host.
       ...(fixture
         ? {

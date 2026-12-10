@@ -541,19 +541,15 @@ const dungeonBlock = <const Name extends string>(
   });
 
 export const reachBlocks = [
-  // The surface: soft lawn over pale stone, with three looks as every natural ground of
-  // the island has (10.2, test 334), and walls of the spire's rock.
-  dungeonBlock("reach_turf", { top: "block.grass.top@reach", front: "block.grass.front@reach" }, 3),
-  // The fairy wood's moonmoss and the spire's geode floor, each with three looks (10.2, D-269).
-  dungeonBlock(
-    "reach_moss",
-    { top: "block.grass.top@moonmoss", front: "block.grass.front@hollow" },
-    3,
-  ),
+  // The surface: a lawn of fallen wisteria over pale stone, and walls of the spire's rock.
+  // The garden's lawn, the fairy wood's moonmoss and the spire's geode floor are drawn
+  // for the Reach, four looks each (10.2, D-242, test 334).
+  dungeonBlock("reach_turf", { top: "block.reach_turf.top", front: "block.grass.front@reach" }, 4),
+  dungeonBlock("reach_moss", { top: "block.reach_moss.top", front: "block.grass.front@hollow" }, 4),
   dungeonBlock(
     "reach_geode",
-    { top: "block.grass.top@geode", front: "block.standing_stone.front@reach" },
-    3,
+    { top: "block.reach_geode.top", front: "block.standing_stone.front@reach" },
+    4,
   ),
   dungeonBlock("reach_rock", {
     top: "block.standing_stone.top@reach",

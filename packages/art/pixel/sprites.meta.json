@@ -5,21 +5,6 @@
         "grass_2": "warm_2",
         "grass_3": "warm_3",
         "grass_4": "warm_4"
-      },
-      "moonmoss": {
-        "grass_2": "ink_2",
-        "grass_3": "petal_1",
-        "grass_4": "petal_2"
-      },
-      "geode": {
-        "grass_2": "ink_3",
-        "grass_3": "stone_4",
-        "grass_4": "sky_3"
-      },
-      "reach": {
-        "grass_2": "petal_2",
-        "grass_3": "petal_3",
-        "grass_4": "petal_4"
       }
     },
     "edges": "rough"
@@ -30,21 +15,6 @@
         "grass_2": "warm_2",
         "grass_3": "warm_3",
         "grass_4": "warm_4"
-      },
-      "moonmoss": {
-        "grass_2": "ink_2",
-        "grass_3": "petal_1",
-        "grass_4": "petal_2"
-      },
-      "geode": {
-        "grass_2": "ink_3",
-        "grass_3": "stone_4",
-        "grass_4": "sky_3"
-      },
-      "reach": {
-        "grass_2": "petal_2",
-        "grass_3": "petal_3",
-        "grass_4": "petal_4"
       }
     }
   },
@@ -54,21 +24,6 @@
         "grass_2": "warm_2",
         "grass_3": "warm_3",
         "grass_4": "warm_4"
-      },
-      "moonmoss": {
-        "grass_2": "ink_2",
-        "grass_3": "petal_1",
-        "grass_4": "petal_2"
-      },
-      "geode": {
-        "grass_2": "ink_3",
-        "grass_3": "stone_4",
-        "grass_4": "sky_3"
-      },
-      "reach": {
-        "grass_2": "petal_2",
-        "grass_3": "petal_3",
-        "grass_4": "petal_4"
       }
     }
   },
@@ -11973,5 +11928,14 @@
         "wood_1": "petal_3"
       }
     }
+  },
+  "block.reach_turf.top": {
+    "edges": "rough"
+  },
+  "block.reach_moss.top": {
+    "edges": "rough"
+  },
+  "block.reach_geode.top": {
+    "edges": "rough"
   }
 }

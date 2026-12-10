@@ -3,6 +3,7 @@ import type { GameState } from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
+import { publicEntity } from "./WorldHost";
 
 /**
  * v0.5 stage C, the sky-boat through real messages
@@ -51,6 +52,15 @@ function boatsDocked(rig: Rig): number {
 }
 
 describe("the sky-boat on the wire (5.5, 7.1)", () => {
+  test("a dock tells everyone how many boats wait at it, so the client can offer a seat", async () => {
+    const rig = await harbor();
+    const ada = await rig.join("ada");
+    const dock = () => rig.host.state.zones[HOME_ZONE]?.tileEntities.get(`${DX},${DY},${DZ}`);
+    expect(publicEntity(dock() ?? never()).state.boats).toBeUndefined();
+    expect(ada.send("place", { slot: 0, x: DX, y: DY, z: DZ })).toBeUndefined();
+    expect(publicEntity(dock() ?? never()).state.boats).toBe(1);
+  });
+
   test("229: the welcome tells the sky; aboard, a voyage is told to those on it, then where it landed", async () => {
     const rig = await harbor();
     const ada = await rig.join("ada");
@@ -240,3 +250,7 @@ describe("sailing home on the wire (v0.5, 5.11, 6.6)", () => {
     expect(bo.got("sky").at(-1)?.voyage).toEqual({ to: "region.trade_winds", arriveDay: day + 2 });
   });
 });
+
+function never(): never {
+  throw new Error("missing");
+}

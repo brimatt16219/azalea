@@ -350,11 +350,13 @@ describe("Wisteria Reach's look (10.2, 10.5, D-269)", () => {
     expect(topVariant("block.grass.top", 1)).toBe("block.grass.top");
     expect(topVariant("block.grass.top", 3)).toBe("block.grass.top.3");
     expect(topVariant("block.grass.top@moonmoss", 2)).toBe("block.grass.top.2@moonmoss");
+    // The Reach's grounds are drawn, four looks each (D-242).
     const moss = content.blocks.find((one) => one.id === "block.reach_moss") as BlockDef;
-    expect(blockSprites(moss).slice(0, 3)).toEqual([
-      "block.grass.top@moonmoss",
-      "block.grass.top.2@moonmoss",
-      "block.grass.top.3@moonmoss",
+    expect(blockSprites(moss).slice(0, 4)).toEqual([
+      "block.reach_moss.top",
+      "block.reach_moss.top.2",
+      "block.reach_moss.top.3",
+      "block.reach_moss.top.4",
     ]);
   });
 
