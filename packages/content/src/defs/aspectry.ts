@@ -120,6 +120,7 @@ export const aspectsByTag: AspectTable = {
   resource_leaves: give(["order", 1]),
   fruit_leaves: give(["life", 1]),
   grass: give(["growth", 2]),
+  artisan: give(["craft", 1], ["life", 1]),
   soil: give(["stone", 1], ["growth", 1]),
   farmland: give(["growth", 1], ["water", 1]),
   sand: give(["stone", 1], ["air", 1]),

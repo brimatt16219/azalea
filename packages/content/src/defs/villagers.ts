@@ -77,6 +77,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   wick: "candle_staff",
   sorrel: "grafting_knife",
   clover: "hive_staff",
+  brie: "rolling_pin",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -764,6 +765,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [tag("flower")], count: [6, 12] },
       { kind: "bring", refs: [item("heartwood_planks")], count: [8, 16] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // Brie the artisan arrives once 10 artisan goods have been made (5.14).
+  villager("brie", {
+    jobs: ["machine"],
+    look: { hair: "tail", outfit: "brie" },
+    arrival: [{ flag: "bloom.3" }, { count: "artisan_goods", atLeast: 10 }],
+    buys: { refs: [tag("artisan"), tag("fruit")], perDay: 20 },
+    birthday: ["autumn", 9],
+    loved: [item("cheese"), item("wine"), item("apple_pie")],
+    liked: [tag("artisan"), tag("fruit"), item("honey")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.apple_pie"],
+    friends: ["villager.basil", "villager.clover"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("fruit")], count: [4, 8] },
+      { kind: "bring", refs: [item("milk")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

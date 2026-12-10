@@ -735,6 +735,28 @@ export const balance = {
   },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
   /** Barn animals and pets (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11). */
+  /** Artisan goods (v0.8, 5.5): game days and hours per job, sell prices, the mill and the cask. */
+  artisan: {
+    days: { wine: 2, juice: 1, mead: 2, jam: 1 },
+    hours: { cheese: 6, oil: 3, smoked: 4 },
+    /** Seeds an oil press takes for one oil. */
+    oilSeeds: 4,
+    /** The mill's job at a full Torque share, and what it draws. */
+    millSec: 20,
+    millTu: 16,
+    /** The aging cask adds a star every this many game days. */
+    ageDays: 3,
+    prices: {
+      wine: 90,
+      juice: 40,
+      mead: 100,
+      jam: 50,
+      pickles: 40,
+      cheese: 70,
+      oil: 30,
+      smoked_fish: 60,
+    },
+  },
   /** The compost heap (v0.8, 5.6, call 34): things it takes, soil it makes, game days. */
   compost: { takes: 10, makes: 4, days: 2 },
   /** Rich farmland (call 34): stages this much faster, and one missed watering a day forgiven. */

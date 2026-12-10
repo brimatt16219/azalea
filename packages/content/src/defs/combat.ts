@@ -308,6 +308,12 @@ const signatureWeapons = [
     villager: "villager.clover",
     attacks: [{ pattern: "summon", power: 0.6, cooldownSec: 9, sec: 7, count: 1 }],
   }),
+  // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
+  weapon("rolling_pin", {
+    class: "sword",
+    villager: "villager.brie",
+    attacks: [{ pattern: "slash", power: 1.1 }],
+  }),
 ] as const;
 
 /**
