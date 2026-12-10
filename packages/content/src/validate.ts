@@ -529,6 +529,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
         ((kind === "calling_rank" || kind === "callings_tried") && /^[1-9][0-9]?$/.test(of)) ||
         (kind === "codex25" && (CODEX_SECTIONS as readonly string[]).includes(of)) ||
         (kind === "bugs_caught" && BUGS.some((bug) => bug.id === of)) ||
+        ((kind === "job_level" || kind === "mastery_stars" || kind === "bred_stat") &&
+          /^[1-9]0?$/.test(of)) ||
+        ((kind === "bees_bred" || kind === "queens") && /^bee\.[a-z_]+$/.test(of)) ||
+        ((kind === "district" || kind === "banners" || kind === "ledgers") &&
+          /^[a-z]+$/.test(of)) ||
         (kind === "donated" && (MUSEUM_WINGS as readonly string[]).includes(of)) ||
         ((kind === "callings_chosen" || kind === "capstones") &&
           callings.some((one) => one.id === of));

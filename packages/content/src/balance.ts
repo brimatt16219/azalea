@@ -871,6 +871,8 @@ export const balance = {
     temperamentPer: 0.1,
     /** At this speed an animal of two days or more makes its product a day sooner. */
     fastSpeed: 5,
+    /** The highest an animal's stat goes. */
+    maxStat: 5,
     /** Animals a barn holds. */
     barnMax: 8,
     /** Chance in percent of 1 to 4 stars for a product at 0 affection; affection moves it toward the top. */

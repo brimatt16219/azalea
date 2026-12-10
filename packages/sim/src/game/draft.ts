@@ -577,8 +577,12 @@ export class ZoneDraft {
    */
   putEntity(entity: TileEntity, report: "tileEntity" | "container" = "tileEntity"): void {
     const { x, y, z } = entity;
-    if (this.entity(x, y, z)?.def !== entity.def) {
+    const before = this.entity(x, y, z);
+    if (before?.def !== entity.def) {
       this.reshaped.push({ x, y, z });
+      this.entityShapes++;
+    } else if (before.state.banner !== entity.state.banner) {
+      // A banner's kind is what its district is made of (v0.8, 6.5).
       this.entityShapes++;
     }
     this.edited.add(cellKey(x, y, z));
