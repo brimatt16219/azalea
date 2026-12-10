@@ -39,6 +39,8 @@ export type ItemInstance = (
   /** A seed's genes (v0.8, 5.1). */
   | { readonly genome: Genome }
   | { readonly bee: BeeInstance }
+  /** An animal lifted back into its basket, as it was (v0.8, D-313). */
+  | { readonly animal: CarriedAnimal }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -167,6 +169,15 @@ export interface GrowableState {
  * hardiness from 1 to 10 and up to two traits. `known` once the Analyzer has
  * read it. A seed or crop with no genome has the plain one (1, 1, 1, known).
  */
+/** An animal in its basket: its genes and how fond of people it is (D-313). */
+export interface CarriedAnimal {
+  readonly yield: number;
+  readonly speed: number;
+  readonly temperament: number;
+  readonly coat: number;
+  readonly affection: number;
+}
+
 /** A bee item's genes, its role and, for a queen, her mate and cycles left (v0.8, 5.3). */
 export interface BeeInstance {
   readonly role: "princess" | "drone" | "queen";

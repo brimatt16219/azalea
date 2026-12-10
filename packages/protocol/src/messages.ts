@@ -379,6 +379,16 @@ const plainInstances = [
   // v0.8 (5.1): a seed's genes.
   z.strictObject({ genome: GenomeSchema }),
   z.strictObject({ bee: BeeSchema }),
+  // v0.8 (D-313): an animal lifted back into its basket.
+  z.strictObject({
+    animal: z.strictObject({
+      yield: z.number().int().min(1).max(9),
+      speed: z.number().int().min(1).max(9),
+      temperament: z.number().int().min(1).max(9),
+      coat: z.number().int().min(0).max(15),
+      affection: z.number().min(0).max(100),
+    }),
+  }),
   // v0.7 (5.7, D-267): an enchanted page, the enchant Wick lifted off.
   z.strictObject({
     page: z.strictObject({ id: EnchantIdSchema, level: z.number().int().min(1).max(3) }),

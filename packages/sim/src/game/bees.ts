@@ -1,4 +1,5 @@
 import {
+  GROUND_Z,
   HOME_ZONE,
   REGION_CLIMATE,
   WILD_HIVES,
@@ -16,6 +17,7 @@ import {
   type TileEntity,
 } from "../world/tileEntities";
 import type { Draft, ZoneDraft } from "./draft";
+import { blockAt } from "../world/grid";
 import { huntCells } from "./festivals";
 import { addStacks } from "./inventory";
 import { isNight } from "./skills";
@@ -395,11 +397,19 @@ export function hivesMorning(draft: Draft): void {
 function hiveCells(draft: Draft, zone: ZoneDraft, where: string): Cell[] {
   const all = huntCells(draft, zone);
   if (where === "home") {
-    const flowers = [...zone.tileEntities.values()].filter(
-      (one) =>
-        zone.entityDef(one)?.tags.includes("flower") ||
-        zone.entityDef(one)?.components.some((c) => c.kind === "magicFlower"),
-    );
+    // A flower is a growing flower species (its piece is tagged decor, not
+    // flower, D-313) or a magic flower.
+    const isFlower = (one: TileEntity) => {
+      const def = zone.entityDef(one);
+      if (!def) return false;
+      if (def.tags.includes("flower")) return true;
+      return def.components.some(
+        (c) =>
+          c.kind === "magicFlower" ||
+          (c.kind === "growable" && draft.lookups.species(c.species)?.kind === "flower"),
+      );
+    };
+    const flowers = [...zone.tileEntities.values()].filter(isFlower);
     const need = draft.balance.bees.meadowFlowers;
     return all.filter(
       (cell) =>
@@ -409,21 +419,25 @@ function hiveCells(draft: Draft, zone: ZoneDraft, where: string): Cell[] {
   }
   const outpost = draft.lookups.island(where)?.outpost;
   if (!outpost) return all;
+  // An island's ground is its own turf, sand or moss (none of it soil): any
+  // walkable top on its ground layer with nothing standing on it or over it.
   const pad = 8;
-  return all.filter(
-    (cell) =>
-      cell.x >= outpost.from[0] - pad &&
-      cell.x <= outpost.to[0] + pad &&
-      cell.y >= outpost.from[1] - pad &&
-      cell.y <= outpost.to[1] + pad &&
+  const cells: Cell[] = [];
+  for (let y = outpost.from[1] - pad; y <= outpost.to[1] + pad; y++) {
+    for (let x = outpost.from[0] - pad; x <= outpost.to[0] + pad; x++) {
       // Never inside the outpost players build on.
-      !(
-        cell.x >= outpost.from[0] &&
-        cell.x <= outpost.to[0] &&
-        cell.y >= outpost.from[1] &&
-        cell.y <= outpost.to[1]
-      ),
-  );
+      const inOutpost =
+        x >= outpost.from[0] && x <= outpost.to[0] && y >= outpost.from[1] && y <= outpost.to[1];
+      if (inOutpost) continue;
+      const ground = blockAt(zone.grid, x, y, GROUND_Z);
+      if (ground === 0 || !draft.lookups.blockTable.defOf(ground)?.walkableTop) continue;
+      if (blockAt(zone.grid, x, y, GROUND_Z + 1) !== 0) continue;
+      if (blockAt(zone.grid, x, y, GROUND_Z + 2) !== 0) continue;
+      if (zone.entity(x, y, GROUND_Z + 1)) continue;
+      cells.push({ x, y, z: GROUND_Z + 1 });
+    }
+  }
+  return cells;
 }
 
 function hashCell(text: string): number {

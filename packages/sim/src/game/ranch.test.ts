@@ -1,6 +1,6 @@
 import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, house, World } from "../testing/game";
+import { BIG_LAWN, defs, house, World } from "../testing/game";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { Draft } from "./draft";
 import { barnChores } from "./ranch";
@@ -487,5 +487,80 @@ describe("love and babies (v0.8, 5.4, acceptance 347)", () => {
     for (const stat of ["yield", "speed", "temperament"] as const) {
       expect(baby?.genes?.[stat]).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  test("the first rare coat of a kind is sure by its rareCoatPity-th baby (D-313)", () => {
+    const world = pair();
+    const bred = balance.animals.rareCoatPity - 1;
+    world.state = {
+      ...world.state,
+      counters: { ...world.state.counters, "animals_bred:animal.clucker": bred },
+    };
+    love(world, 8);
+    love(world, 9);
+    nextMorning(world);
+    const coats = defs.animal("animal.clucker")?.coats.length ?? 0;
+    const baby = animals(world).find((one) => one.youngUntil !== undefined);
+    expect(baby?.genes?.coat).toBeGreaterThanOrEqual(coats - 2);
+    expect(world.state.counters["rare_coats:animal.clucker"]).toBe(1);
+  });
+});
+
+/** Puts a stack in the first free slot of Ada's bag. */
+function give(world: World, stack: ItemStack): void {
+  const inventory = [...world.player("ada").inventory];
+  inventory[inventory.indexOf(null)] = stack;
+  world.patch("ada", { inventory });
+}
+
+describe("an animal lifted back into its basket (D-313)", () => {
+  test("an empty hand lifts an animal into its basket with its genes, and set down again it is as it was", () => {
+    const world = barn();
+    expect(placeAt(world, 8, 2)).toBeUndefined();
+    const placed = only(world);
+    const genes = { yield: 5, speed: 4, temperament: 3, coat: 2 };
+    world.state = {
+      ...world.state,
+      animals: { [placed.id]: { ...placed, genes, affection: 40 } },
+    };
+    const lift = () => world.act("ada", { type: "interact", verb: "lift", x: 8, y: 2, z: Z });
+    // Holding something, the lift is the wrench's: nothing happens to the animal.
+    give(world, hay(1));
+    world.act("ada", { type: "selectSlot", slot: 0 });
+    expect(lift()).toBeDefined();
+    expect(animals(world)).toHaveLength(1);
+    world.act("ada", { type: "selectSlot", slot: 5 });
+    expect(lift()).toBeUndefined();
+    expect(animals(world)).toHaveLength(0);
+    const slot = world
+      .player("ada")
+      .inventory.findIndex((stack) => stack?.item === "item.clucker_basket");
+    expect(world.player("ada").inventory[slot]?.inst).toEqual({
+      animal: { ...genes, affection: 40 },
+    });
+    expect(placeAt(world, 9, 2, slot)).toBeUndefined();
+    expect(only(world)).toMatchObject({ genes, affection: 40 });
+  });
+
+  test("a full barn has room again once an animal is lifted out", () => {
+    const world = barn();
+    const basketSlot = () =>
+      world.player("ada").inventory.findIndex((stack) => stack?.item === "item.clucker_basket");
+    // The barn's free floor, round its trough and feeder.
+    const floor = [7, 8, 9, 10].flatMap((x) => [1, 2, 3].map((y) => [x, y] as const));
+    const free = floor.filter(([x, y]) => !(x === 7 && y === 3) && !(x === 10 && y === 1));
+    for (let i = 0; i < balance.animals.barnMax; i++) {
+      if (basketSlot() < 0) give(world, basket());
+      const [x, y] = free[i] ?? [0, 0];
+      expect(placeAt(world, x, y, basketSlot())).toBeUndefined();
+    }
+    give(world, basket());
+    expect(placeAt(world, 9, 3, basketSlot())).toBe("barn_full");
+    const one = animals(world)[0];
+    if (!one) throw new Error("no animal");
+    world.act("ada", { type: "selectSlot", slot: 8 });
+    const [x, y] = [Math.floor(one.pos.x), Math.floor(one.pos.y)];
+    expect(world.act("ada", { type: "interact", verb: "lift", x, y, z: Z })).toBeUndefined();
+    expect(placeAt(world, 9, 3, basketSlot())).toBeUndefined();
   });
 });

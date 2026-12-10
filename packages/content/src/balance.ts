@@ -865,6 +865,8 @@ export const balance = {
     /** Percent chance a baby's stat goes one up, and of a rare coat. */
     geneUp: 20,
     rareCoat: 3,
+    /** The first rare coat of a kind is sure by this baby of that kind (D-313). */
+    rareCoatPity: 12,
     /** Percent chance of a second product for each yield point above 1. */
     yieldPer: 10,
     /** How much each temperament point above 1 adds to the affection a pat gives. */

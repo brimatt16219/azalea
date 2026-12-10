@@ -200,13 +200,15 @@ export const BEE_SPECIES: readonly BeeSpecies[] = [
     tolerance: "none",
     product: "item.tin_flake",
   }),
+  // Tolerant of two climates, so an iron queen works in the Storm Belt, where
+  // the skysilver bee is bred (D-313).
   bee("iron", {
     dominant: false,
     climate: "temperate",
     speed: "slowest",
     lifespan: "normal",
     flower: "any",
-    tolerance: "one",
+    tolerance: "two",
     product: "item.iron_flake",
   }),
   bee("skysilver", {
@@ -314,7 +316,7 @@ export interface BeeDice {
 /**
  * One offspring of a queen and her mate (5.3): one allele per gene from each,
  * then each mutation of the two species that holds may turn it (both of its
- * species alleles), at its chance times `mutationMul`.
+ * species and tolerance alleles), at its chance times `mutationMul`.
  */
 export function breedBees(
   queen: BeeGenes,
@@ -338,8 +340,10 @@ export function breedBees(
       const result = beeSpecies(mutation.result);
       if (result) {
         const pure = pureBee(result);
-        // The mutation brings its species; the other genes stay as rolled.
+        // The mutation brings its species and the climates it bears (D-313); the
+        // other genes stay as rolled.
         child.species = pure.species;
+        child.tolerance = pure.tolerance;
         mutated = true;
       }
       break;
