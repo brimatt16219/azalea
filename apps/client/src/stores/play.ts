@@ -62,6 +62,7 @@ import {
   type Friendship,
   type KitchenOffer,
   type RitualsOffer,
+  type LecternOffers,
   type ResearchPuzzle,
   type LineNews,
   type MinigameNews,
@@ -207,6 +208,8 @@ export type PlayPanel =
   | { kind: "blueprintSave"; from: Cell; to: Cell }
   /** A cauldron (v0.7, 11.1): its base, four reagents in order, the stirs and the brew book. */
   | { kind: "cauldron" }
+  /** The Enchanting Lectern (v0.7, 11.1): the item on it, its shelves and three offers. */
+  | { kind: "lectern" }
   /**
    * A ritual altar (v0.7, 11.1): its rituals with what each lacks, and Begin.
    * `far` when asked with the Font key from out of reach, so nothing is open.
@@ -229,8 +232,9 @@ export type PlayPanel =
 /** Which screen a container opens as: a kitchen station, a cauldron, an altar or a chest. */
 export function containerScreen(
   def: Parameters<typeof componentOf>[0],
-): "cook" | "cauldron" | "altar" | "chest" {
+): "cook" | "cauldron" | "altar" | "lectern" | "chest" {
   if (componentOf(def, "cooking")) return "cook";
+  if (componentOf(def, "lectern")) return "lectern";
   if (componentOf(def, "cauldron")) return "cauldron";
   if (componentOf(def, "altar")) return "altar";
   return "chest";
@@ -696,6 +700,10 @@ export interface PlayState {
   armor: readonly (ItemStack | null)[];
   /** Sets a gem from the bag into a free socket of gear worn or carried (v0.7, 6.7). */
   socket(slot: number, at: EquipSlot): void;
+  /** The offers of the lectern we have open, as it last told them (v0.7, 5.7). */
+  lectern: LecternOffers | null;
+  /** Takes an offer at the open lectern (6.7). */
+  enchant(offer: number): void;
   /** The villager who came along with us, if one did (call 40). */
   companion: string | null;
   /** Assist mode, a world setting anyone may change (D-112). */
@@ -815,6 +823,7 @@ const rest = {
   weapons: [],
   accessories: [],
   armor: [],
+  lectern: null,
   companion: null,
   assist: false,
   filter: true,
@@ -1651,6 +1660,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   (panel?.kind === "chest" ||
                     panel?.kind === "cook" ||
                     panel?.kind === "cauldron" ||
+                    panel?.kind === "lectern" ||
                     (panel?.kind === "altar" && !panel.far))
                 ) {
                   set({ panel: null });
@@ -1892,6 +1902,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                 return;
               case "service":
                 serviceDone(change.service, change.items);
+                return;
+              case "lectern":
+                set({ lectern: change.offers });
                 return;
               case "socketed":
                 haptic("light");
@@ -2503,6 +2516,12 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       equip(from, to) {
         if (!link) return;
         link.send({ type: "equip", payload: { seq: link.nextSeq(), from, to } });
+      },
+      enchant(offer) {
+        const open = get().container;
+        if (!link || !open) return;
+        const { x, y, z } = open;
+        link.send({ type: "enchant", payload: { seq: link.nextSeq(), x, y, z, offer } });
       },
       socket(slot, at) {
         if (!link) return;

@@ -311,6 +311,9 @@ export type UseAction =
   /** A Research Desk (v0.7, 11.1): the Field Journal and its puzzles. */
   | { kind: "desk"; cell: Cell };
 
+/** The tag of a door that opens by itself for a player (v0.7, D-262). */
+const WARDED = "warded";
+
 export interface Target {
   /** What the primary action would break, if anything is there. */
   break: {
@@ -323,6 +326,11 @@ export interface Target {
     reject: RejectReason | null;
     /** How long it takes with what is in hand, alone. */
     seconds: number;
+    /**
+     * With the Engineer's wrench in hand, an auto machine is lifted whole on
+     * the press instead of broken (v0.7, 5.1, D-262, D-264).
+     */
+    lift?: true;
   } | null;
   /** What the secondary action would do, if anything. */
   use: {
@@ -643,6 +651,11 @@ function breakTarget(
   if (entity) {
     cell = above;
     what = entity.def;
+    // The wrench lifts a machine whole, what it holds and all (D-262, D-264).
+    if (liftable(lookups, actor.held, entity.def)) {
+      const lifting = inReach(actor.body, cell.x, cell.y, cell.z, config) ? null : "too_far";
+      return { cell, what, ...drawnAt(cell, true), reject: lifting, seconds: 0, lift: true };
+    }
     const breakable = lookups.tileEntityDef(entity.def)?.breakable;
     if (!breakable) reject = "not_allowed";
     // What a chest holds is not ours to know. A barrel or a machine says when it holds something.
@@ -669,6 +682,19 @@ function breakTarget(
   const factor = wants !== "any" && inHand?.kind !== wants ? rules.wrongToolFactor : 1;
   const at = entity ? drawnAt(cell, true) : { px: block.x * TILE, py: faceTop(block, pick.kind) };
   return { cell, what, ...at, reject, seconds: (hardness * factor) / power };
+}
+
+/**
+ * Whether the wrench in hand lifts this piece (D-262): an auto machine whose
+ * only drop is its own item. The host decides; a machine at work is `busy`.
+ */
+export function liftable(lookups: GameLookups, held: ItemStack | null, def: string): boolean {
+  const item = held ? lookups.item(held.item) : undefined;
+  if (item?.use?.kind !== "calling_tool" || item.use.tool !== "wrench") return false;
+  const piece = lookups.tileEntityDef(def);
+  if (!componentOf(piece, "processor")?.auto) return false;
+  const rolls = piece?.breakable?.drops.rolls ?? [];
+  return rolls.length === 1 && rolls[0]?.item !== undefined;
 }
 
 function useTarget(
@@ -978,6 +1004,8 @@ function useTarget(
         // A valve is still turned by hand; other pieces have nothing to do.
         if (!componentOf(def, "pipe")) return null;
       }
+      // A warded door is never worked by hand: it opens as we come near (D-264).
+      if (state.door && def.tags.includes(WARDED)) return null;
       if (state.door) {
         // A door will not close on anyone.
         const inTheWay =
@@ -1474,6 +1502,8 @@ function noteFor(
       const next = nextSeasonOf(lookups, crop.seasons, actor.season);
       if (next) return restLine(lookups, "ui.note.resting", next, actor.day);
     }
+    // A warded door opens by itself for whoever walks up (D-262, D-264).
+    if (def?.tags.includes(WARDED) && entity?.state.door) return { key: "ui.note.warded" };
   }
   // A seed says it would rest only where it could be planted.
   if (use?.action.kind !== "place" || use.reject !== null || !actor.season) return null;
@@ -1837,10 +1867,15 @@ export function resolveTarget(
 ): Target {
   const use =
     useTarget(world, lookups, config, actor, pick, layerShift) ?? fireTarget(lookups, actor);
+  const breaks = breakTarget(world, lookups, config, tools, actor, pick);
   return {
-    break: breakTarget(world, lookups, config, tools, actor, pick),
+    break: breaks,
     use,
-    note: noteFor(world, lookups, actor, pick, use),
+    // With the wrench, the break button lifts a machine whole: the line says so (D-264).
+    note:
+      breaks?.lift && !breaks.reject
+        ? { key: "ui.note.lift" }
+        : noteFor(world, lookups, actor, pick, use),
   };
 }
 
