@@ -14,7 +14,7 @@ export interface ItemStack {
 }
 
 /** What a stack carries of its own: wear, charges, a modular tool, quality stars or a dish's numbers. */
-export type ItemInstance =
+export type ItemInstance = (
   | { readonly durability: number }
   | { readonly charges: number }
   | { readonly tool: ToolInstance }
@@ -22,7 +22,24 @@ export type ItemInstance =
   | { readonly dish: DishInstance }
   | { readonly weapon: WeaponInstance }
   /** A Shared Note: the research entry it teaches (v0.7, 5.6). */
-  | { readonly note: string };
+  | { readonly note: string }
+  /** Gear with nothing else of its own: an accessory or armor (v0.7, 5.7). */
+  | { readonly gear: GearInstance }
+) & {
+  /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
+  readonly gear?: GearInstance;
+};
+
+/** An enchant on an item, at its level (v0.7, 5.7). */
+export interface HeldEnchant {
+  readonly id: string;
+  readonly level: number;
+}
+
+/** What gear carries of its own (v0.7, 5.7 and 5.11). */
+export interface GearInstance {
+  readonly enchants?: readonly HeldEnchant[];
+}
 
 /** A weapon's own numbers (v0.4, 5.11): stars from the hammer and Odette's tempering. */
 export interface WeaponInstance {

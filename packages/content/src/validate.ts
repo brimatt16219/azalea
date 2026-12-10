@@ -60,6 +60,8 @@ import {
   type EddyDef,
   CallingDefSchema,
   type CallingDef,
+  EnchantDefSchema,
+  type EnchantDef,
   DriftKindDefSchema,
   IslandDefSchema,
   AnimalDefSchema,
@@ -170,6 +172,8 @@ export interface RawContent {
   islands?: readonly unknown[];
   eddies?: readonly unknown[];
   callings?: readonly unknown[];
+  /** Enchants (v0.7, 5.7). */
+  enchants?: readonly unknown[];
   /** Aspects, the Field Journal and where aspects come from (v0.7, 5.6). */
   aspects?: readonly unknown[];
   research?: readonly unknown[];
@@ -235,6 +239,7 @@ export interface ValidationResult {
     islands: number;
     eddies: number;
     callings: number;
+    enchants: number;
     aspects: number;
     research: number;
     strings: number;
@@ -360,6 +365,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const islands = parseFamily<IslandDef>("islands", IslandDefSchema, raw.islands ?? []);
   const eddies = parseFamily<EddyDef>("eddies", EddyDefSchema, raw.eddies ?? []);
   const callings = parseFamily<CallingDef>("callings", CallingDefSchema, raw.callings ?? []);
+  const enchants = parseFamily<EnchantDef>("enchants", EnchantDefSchema, raw.enchants ?? []);
   const aspects = parseFamily<AspectDef>("aspects", AspectDefSchema, raw.aspects ?? []);
   const research = parseFamily<ResearchDef>("research", ResearchDefSchema, raw.research ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
@@ -1859,6 +1865,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     });
   }
 
+  // Enchants (v0.7, 5.7): every name and rune exists.
+  for (const one of enchants) {
+    const path = `enchants[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.description`, one.description);
+    checkItem(`${path}.rune`, one.rune);
+  }
+
   // Aspectry (v0.7, 5.6, test 315): every compound's parents exist, every
   // entry's ends and costs name aspects and its needs entries, with no loop,
   // its puzzle can be solved for any character, and every thing a scan, the
@@ -2381,6 +2395,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       islands: islands.length,
       eddies: eddies.length,
       callings: callings.length,
+      enchants: enchants.length,
       aspects: aspects.length,
       research: research.length,
       strings: Object.keys(raw.strings).length,

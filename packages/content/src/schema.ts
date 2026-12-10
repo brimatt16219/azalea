@@ -65,6 +65,7 @@ export const EddyIdSchema = idSchema("eddy");
 export const CallingIdSchema = idSchema("calling");
 export const AspectIdSchema = idSchema("aspect");
 export const ResearchIdSchema = idSchema("research");
+export const EnchantIdSchema = idSchema("enchant");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -767,6 +768,10 @@ export const StatIdSchema = z.enum([
   "kitComfort",
   /** Creatures this close to its holder attack slower by this share (a Calm potion, v0.7, 5.4). */
   "calm",
+  // Enchants (v0.7, 5.7): a chance of one more drop from a block broken (Plenty), and
+  // a chance a shot or a throw at home spends nothing (Thrifty).
+  "extraDrop",
+  "thrifty",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -869,6 +874,21 @@ export const ItemDefSchema = z.strictObject({
           z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
         )
         .min(1),
+    })
+    .optional(),
+  /**
+   * A piece of armor (v0.7, 5.8, D-240): worn in its slot, its defense and
+   * effects held while worn. Never drawn on the character.
+   */
+  armor: z
+    .strictObject({
+      slot: z.enum(["hat", "top", "boots"]),
+      defense: z.number().int().min(0),
+      effects: z
+        .array(
+          z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
+        )
+        .optional(),
     })
     .optional(),
   /** Effects held while it is the held item (the glider, D-197). */
@@ -1407,6 +1427,16 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("jar"), capacity: count }),
   /** A candle that steadies an infusion within `ritual.candleTiles` of its altar (v0.7, 5.6). */
   z.strictObject({ kind: z.literal("candle") }),
+  /**
+   * The Enchanting Lectern (v0.7, 5.7, D-238): its one slot holds the item
+   * to enchant, and the shelves within `lectern.shelfTiles` shape its offers.
+   */
+  z.strictObject({ kind: z.literal("lectern") }),
+  /**
+   * A shelf a lectern counts: a bookshelf, or an essence shelf whose one slot
+   * holds an essence that leans the lectern toward its family (5.7).
+   */
+  z.strictObject({ kind: z.literal("shelf"), essence: z.literal(true).optional() }),
   /**
    * A sky-boat dock (5.5), set at an island's edge facing open sky: a boat
    * used on it waits there, and up to `riders` board it for a voyage.
@@ -2049,6 +2079,8 @@ export const COUNTER_KINDS = [
   "jarred",
   "infusions",
   "wobbles",
+  // Row 9a (D-259): an enchant taken at a lectern, by enchant.
+  "enchants",
 ] as const;
 export type CounterKind = (typeof COUNTER_KINDS)[number];
 
@@ -3300,6 +3332,36 @@ export const CallingDefSchema = z
     message: "a calling earns XP from something",
   });
 export type CallingDef = z.infer<typeof CallingDefSchema>;
+
+/** The kinds of gear an enchant goes on (v0.7, 5.7): a tool, a weapon, armor, an accessory, or one kind of them. */
+export const GEAR_KINDS = [
+  "tool",
+  "weapon",
+  "armor",
+  "accessory",
+  "hat",
+  "top",
+  "boots",
+  "rod",
+  "hoe",
+  "sickle",
+] as const;
+
+/**
+ * An enchant (v0.7, 5.7, D-238): what it goes on, the essence families that
+ * lean the lectern toward it (the first is what it costs), the rune its third
+ * level asks for, and what each level does while its item is worn or held.
+ */
+export const EnchantDefSchema = z.strictObject({
+  id: EnchantIdSchema,
+  name: StringKeySchema,
+  description: StringKeySchema,
+  families: z.array(z.enum(FLOWER_TYPES)).min(1),
+  fits: z.array(z.enum(GEAR_KINDS)).min(1),
+  rune: ItemIdSchema,
+  levels: z.array(z.array(EffectSchema).min(1)).min(1).max(3),
+});
+export type EnchantDef = z.infer<typeof EnchantDefSchema>;
 
 /** The palette ramps an aspect may be drawn in (10.1). */
 export const ASPECT_RAMPS = [

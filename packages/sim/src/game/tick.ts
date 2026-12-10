@@ -38,7 +38,7 @@ import { ductStep, extractStep, transitContents } from "./logistics";
 import { pumpStep } from "./fluids";
 import { isLocker } from "./town";
 import { cookDone } from "./cooking";
-import { addXp, breakSpeedOf, reaches } from "./skills";
+import { addXp, breakSpeedOf, chanceOf, reaches } from "./skills";
 import type { Cell, Drop, Player, ScheduledEvent } from "./state";
 import { VILLAGER_STEP_TICKS, finishBloom, villagerStep } from "./villagers";
 
@@ -470,7 +470,13 @@ function completeBreak(
     return;
   }
   const table = (special && def.dropsWith?.[special as keyof typeof def.dropsWith]) || def.drops;
-  zone.spawnDrops(zone.roll(table, source), x, y, h);
+  const drops = zone.roll(table, source);
+  // The Plenty enchant: a chance of one more of what fell (v0.7, 5.7). Rolled
+  // only for a breaker who holds it, so no other roll moves.
+  const lucky = breakers[0] ? chanceOf(draft, breakers[0], "extraDrop") : 0;
+  const first = drops[0];
+  if (lucky > 0 && first && draft.rng.next() < lucky) drops.push(...draft.stacksOf(first.item, 1));
+  zone.spawnDrops(drops, x, y, h);
   teach(def.xp);
 }
 

@@ -1670,4 +1670,38 @@ export const balance = {
     /** Quill's trade: this many points of one aspect for one of another (5.2). */
     tradeFrom: 2,
   },
+  /** The Enchanting Lectern (v0.7, 5.7, D-238, D-259). */
+  lectern: {
+    /** Shelves count within this many tiles of the lectern, on its layer, up to `shelvesMost`. */
+    shelfTiles: 2,
+    shelvesMost: 15,
+    /** Power a shelf adds, and the weight an essence shelf adds to its family. */
+    shelfPower: 1,
+    familyWeight: 3,
+    /** Power from this much offers up to level II, from `levelThree` up to III. */
+    levelTwo: 5,
+    levelThree: 10,
+    offers: 3,
+    /** Essences of the enchant's family a level, and Nectar a level from the pools near it. */
+    essencesPerLevel: 2,
+    nectarPerLevel: 1000,
+    /** The pools a lectern draws from: within this many tiles, on its layer. */
+    poolTiles: 6,
+    /** A rune from this level up. */
+    runeFrom: 3,
+    /** Enchants an item holds at most. */
+    most: 3,
+    /** Arcana XP a level enchanted (6.9). */
+    xpPerLevel: 25,
+  },
+  /** Armor (v0.7, 5.8, D-240). */
+  armor: {
+    slots: 3,
+    /** Skysilver: `moveSpeed` this share more a piece. */
+    airyPerPiece: 0.02,
+    /** Bloomsteel: `regen` a piece, in a fight zone. */
+    bloomRegenPerPiece: 0.1,
+    /** The travel boots: `moveSpeed` this share more. */
+    travelBoots: 0.06,
+  },
 } as const;

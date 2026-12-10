@@ -287,6 +287,8 @@ export interface WorldMirror {
   /** The weapon slots (three, open or not) and the accessory slots (v0.4, 5.11). */
   readonly weapons: readonly (ItemStack | null)[];
   readonly accessories: readonly (ItemStack | null)[];
+  /** Armor worn: hat, top and boots (v0.7, 5.8). */
+  readonly armor: readonly (ItemStack | null)[];
   /** The worn backpack's upgrade cards (v0.6, call 45). */
   readonly backpackCards: readonly (ItemStack | null)[];
   readonly selected: number;
@@ -416,6 +418,7 @@ export function createWorldMirror(): WorldMirror {
   let inventory: (ItemStack | null)[] = [];
   let weapons: (ItemStack | null)[] = [];
   let accessories: (ItemStack | null)[] = [];
+  let armor: (ItemStack | null)[] = [];
   let backpackCards: (ItemStack | null)[] = [];
   let selected = 0;
   let appearance: Appearance | null = null;
@@ -532,6 +535,7 @@ export function createWorldMirror(): WorldMirror {
         inventory = [...payload.character.inventory];
         weapons = [...payload.character.weapons];
         accessories = [...payload.character.accessories];
+        armor = [...payload.character.armor];
         backpackCards = [...payload.character.backpackCards];
         selected = payload.character.selected;
         appearance = payload.character.appearance;
@@ -683,6 +687,11 @@ export function createWorldMirror(): WorldMirror {
           for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
           if (where === "weapon") weapons = next;
           else accessories = next;
+          emit({ kind: "inventory" });
+        } else if (where === "armor") {
+          const next = [...armor];
+          for (const { slot, stack } of slots) if (slot < next.length) next[slot] = stack;
+          armor = next;
           emit({ kind: "inventory" });
         } else if (where === "card") {
           const next = [...backpackCards];
@@ -1104,6 +1113,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get accessories() {
       return accessories;
+    },
+    get armor() {
+      return armor;
     },
     get backpackCards() {
       return backpackCards;

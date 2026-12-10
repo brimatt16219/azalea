@@ -236,7 +236,7 @@ How the rules read (row 7b, D-256): the Alembic is a processor that `distills`. 
 
 ### 5.7 Enchanting
 
-**The Enchanting Lectern** counts the **shelves** within 2 tiles of it (up to 15): a bookshelf adds 1 power, an **essence shelf** (an essence in its one slot) adds 1 power and 3 weight to its family. Power 0 to 4 offers level I, 5 to 9 up to II, 10 to 15 up to III. Holding an item that takes enchants, the lectern offers three (`lecternOffers` with the seed `character:item id:enchantSeed:shelves`), each an enchant the item does not hold and a level, at a cost of essences of its family (2 a level), 1,000 Nectar a level from a pool bound within 6, and from level III a rune. `enchant` takes one offer; the seed moves on. An item with three enchants refuses (`enchant_full`).
+**The Enchanting Lectern** counts the **shelves** within 2 tiles of it (up to 15): a bookshelf adds 1 power, an **essence shelf** (an essence in its one slot) adds 1 power and 3 weight to its family. Power 0 to 4 offers level I, 5 to 9 up to II, 10 to 15 up to III. With an item that takes enchants resting in its one slot, the lectern offers three (`lecternOffers` with the seed `character:item id:enchantSeed:shelves`), each an enchant the item does not hold and a level, at a cost of essences of its family (2 a level), 1,000 Nectar a level from the pools within 6 of it, added up as a ritual's are, and from level III a rune. `enchant` takes one offer; the seed moves on. An item with three enchants refuses (`enchant_full`).
 
 | Family (essence) | Enchants |
 |---|---|
@@ -362,7 +362,7 @@ The cauldron starts when its base slot is full, it has heat, and a player stirs 
 
 ### 6.7 Enchanting, armor, rarity and gems
 
-`enchant` with an offer index at a lectern in reach, holding the item: refused `enchant_full`, `no_nectar`, `missing`; the offers are worked out again in the sim from the seed, so the client cannot choose its own. Armor is equipped through the same moves as accessories, into `armor` slots by its `slot`. A loot roll that gives a weapon or an accessory rolls rarity, quirks and sockets with the loot's own seed (per character, D-203), so the same chest gives a character the same rarity every time. `socket` with a gem and a worn or carried item with a free socket sets it; `unset` is Odette's service.
+`enchant` with an offer index at a lectern in reach, with the item resting on it (D-259); with no offer it asks for the lectern's offers: refused `enchant_full`, `no_nectar`, `missing`; the offers are worked out again in the sim from the seed, so the client cannot choose its own. Armor is equipped through the same moves as accessories, into `armor` slots by its `slot`. A loot roll that gives a weapon or an accessory rolls rarity, quirks and sockets with the loot's own seed (per character, D-203), so the same chest gives a character the same rarity every time. `socket` with a gem and a worn or carried item with a free socket sets it; `unset` is Odette's service.
 
 ### 6.8 Wisteria Reach
 
@@ -599,7 +599,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 6 | | Client | The cauldron screen with marks, the altar screen, ritual and wobble effects (one PR, D-254: the cauldron and its brew book tab, the altar and the Font key's list, drinking and throwing, the brewing and ritual moments as engine particles; the wobbles come with infusion's client, row 8) | |
 | 7 | D Aspectry | Content and sim | Aspects, item aspects, the Lens, the desk and the puzzle, entries, Shared Notes, the Alembic, jars, infusion, thaumium, its tools, travel boots, the hungry chest, the warded door, Quill | 315 to 320 |
 | 8 | | Client | The scan, the puzzle screen, the scrying lens, jars and the alembic on screen (8a: the scan and its prompt, the Research Desk and its puzzle, the Field Journal, Shared Notes and Quill's services, D-257; 8b: jars, the Alembic, infusion on the altar screen with its instability, the wobbles and a brew used from the bag) | |
-| 9 | E Gear | Content and sim | The lectern, shelves, enchants, armor, rarity, quirks, gems, sockets, the weapons made with magic, the calling weapons | 321 to 325 |
+| 9 | E Gear | Content and sim | The lectern, shelves, enchants, armor, rarity, quirks, gems, sockets, the weapons made with magic, the calling weapons (9a: the lectern, shelves, the 18 enchants, armor, travel boots and the chapter's lectern quests, D-259; 9b: rarity, quirks, gems, sockets and Odette's unset; 9c: the calling weapons left, the weapons made with magic, thaumium tools, the hungry chest, the warded door and the wrench's pick-up; Wick's page waits for Wick in row 11) | 321 to 325 |
 | 10 | | Client | The lectern screen, the armor slots, rarity borders, sockets | |
 | 11 | F Wisteria Reach | Island and dungeon | The surface, landmarks, camps, champions, resources, the three floors, its pieces, the Bookwyrm, the Phial Sling, Wick, the Unraveled, weapons and accessories, the Wisteria chapter | 326 to 329 |
 | 12 | | Client | Its pieces, the strands and the boss bar, the sling's shots | |
@@ -692,3 +692,9 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `item.ingot@thaumium` | the thaumium ingot (row 7b) | an ingot with a faint violet sheen and a rune scratched in it |
 | `ui.aspect.<aspect>` (not in the atlas yet) | each aspect's phial, `item.poison_flask@phial<aspect>`, on the puzzle, the scan, the journal and a jar's lid (rows 8a and 8b, D-257, D-258) | a 10 by 10 icon per aspect in its ramp: a stone, a drop, a flame, a feather, a spark, a shadow, a leaf, a sprout, a gear, a grain, a hand tool, a heart |
 | `fx.wobble` (not in the atlas yet) | a ring of `fx.glint`, `fx.glint@nectar` or `fx.glint@ash` at the altar, motes round the pedestals for a swap, `fx.puff` and a rising mote over our head for a hat, `fx.puff` for a daisy (row 8b, D-258) | sparks, a floating hat and a puff for a daisy, as engine particles |
+| `te.menu_board.idle@lectern` | the Enchanting Lectern (row 9a) | a livingwood lectern with an open book whose pages glow in `glow` and `sky`, with a working look while it has offers |
+| `te.rustic_shelf.idle@books` | the bookshelf (row 9a) | a heartwood shelf packed with books of mixed spines |
+| `te.cloud_shelf.idle@essence` | the essence shelf (row 9a) | a livingwood shelf of small essence vials that shows the essence it holds |
+| `item.flower_crown@<material>` for wool, copper, iron, skysilver, bloomsteel and thaumium | the six hats (row 9a) | one cap drawing, recolored per material by ramp swap (5.8) |
+| `item.moth_silk_wrap@<material>` for the six materials | the six coats (row 9a) | one coat drawing, recolored per material by ramp swap |
+| `item.cloud_boots@<material>` for the six materials (thaumium's is the travel boots) | the six pairs of boots (row 9a) | one boots drawing, recolored per material; the travel boots with a little wing at the heel |

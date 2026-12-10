@@ -283,11 +283,21 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       r.id.endsWith("_by_hand") ||
       /_(clean_grit|crystal)$/.test(r.id) ||
       r.id.startsWith("recipe.forge_bloomsteel_");
+    const armorItem = (id: string) =>
+      content.items.find((one) => one.id === id)?.tags.includes("armor") === true;
     // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
       // The calling weapons wait for a calling's rank, which needs the third (v0.7, D-245).
       if (r.requires && "calling" in r.requires) continue;
       if (r.requires && "all" in r.requires && r.requires.all.some((one) => "calling" in one)) {
+        continue;
+      }
+      // Armor waits for the third (v0.7, D-259).
+      if (r.outputs.some((out) => out.item.startsWith("item.") && armorItem(out.item))) {
+        // Thaumium's waits for its entry of the Field Journal.
+        if (!(r.requires && "research" in r.requires)) {
+          expect(r.requires, r.id).toEqual({ flag: "bloom.3" });
+        }
         continue;
       }
       if (r.id === "recipe.arc_caster" || r.id === "recipe.tesla_coil") {

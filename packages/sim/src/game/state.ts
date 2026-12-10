@@ -4,6 +4,7 @@ import type {
   CookNeed,
   ItemRef,
   JobKind,
+  Offer,
   Placement as HexPlacement,
   Puzzle,
 } from "@azalea/content";
@@ -980,6 +981,10 @@ export interface Player {
   readonly weapons: readonly (ItemStack | null)[];
   /** Accessory slots (call 10). Saved. */
   readonly accessories: readonly (ItemStack | null)[];
+  /** Armor slots (v0.7, 5.8): hat, top, boots. Saved. Never drawn on the character (D-240). */
+  readonly armor: readonly (ItemStack | null)[];
+  /** v0.7: moves on with every enchant taken, so the lectern's offers change only then (D-238). Saved. */
+  readonly enchantSeed?: number;
   /** Statuses a hit left (5.11). Never saved. */
   readonly statuses: readonly HeldStatus[];
   /** Cooldowns, safety after a hit, and being down (6.8). Never saved. */
@@ -1337,7 +1342,7 @@ export interface Wardrobe {
 
 /** A slot a weapon or an accessory moves between: the bag, a weapon slot, an accessory slot. */
 export interface EquipSlot {
-  readonly c: "inv" | "weapon" | "accessory";
+  readonly c: "inv" | "weapon" | "accessory" | "armor";
   readonly slot: number;
 }
 
@@ -1804,6 +1809,15 @@ export type GameAction =
       readonly placements?: readonly HexPlacement[] | undefined;
       readonly note?: boolean | undefined;
     } & Cell)
+  /**
+   * Takes an offer of the Enchanting Lectern for the item on it (v0.7, 6.7),
+   * or with no offer named asks for the offers, as opening it does.
+   */
+  | ({
+      readonly type: "enchant";
+      readonly profileId: string;
+      readonly offer?: number | undefined;
+    } & Cell)
   /** Takes up a calling at a Calling Stone (v0.7, 6.1). */
   | ({ readonly type: "calling"; readonly profileId: string; readonly calling: string } & Cell)
   /** Uses the active calling's capstone, with a cell for those that act on one (v0.7, 6.1). */
@@ -1957,7 +1971,9 @@ export type GameReject =
   /** Too few research points of an aspect (v0.7, 6.5). */
   | "no_points"
   /** A research layout that does not join every end (v0.7, 6.5). */
-  | "wrong";
+  | "wrong"
+  /** An item that already holds three enchants (v0.7, 6.7). */
+  | "enchant_full";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2474,6 +2490,26 @@ export type GameEvent =
       readonly profileId: string;
       readonly milestone: string;
       readonly merit: number;
+    }
+  /** The offers of an Enchanting Lectern, to whoever opened or asked (v0.7, 6.7). */
+  | {
+      readonly type: "lectern";
+      readonly profileId: string;
+      readonly x: number;
+      readonly y: number;
+      readonly z: number;
+      /** The shelves' power and the highest level it allows. */
+      readonly power: number;
+      readonly cap: number;
+      readonly offers: readonly Offer[];
+    }
+  /** An item was enchanted (v0.7, 6.7). */
+  | {
+      readonly type: "enchanted";
+      readonly profileId: string;
+      readonly item: string;
+      readonly enchant: string;
+      readonly level: number;
     }
   /** A character's research changed (v0.7, 5.6): sent to them alone. */
   | { readonly type: "research"; readonly profileId: string }

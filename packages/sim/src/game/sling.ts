@@ -1,3 +1,5 @@
+import { thriftySpares } from "./gear";
+import { addStack } from "./inventory";
 import { place } from "./actions";
 import { SIM_TICK_RATE } from "../context";
 import { stunMachine, throwInto } from "./combat";
@@ -199,5 +201,13 @@ function plantSeed(
   });
   if (slot < 0) return false;
   const action = { type: "place", profileId: player.profileId, slot, x, y, z: ground + 1 } as const;
-  return place(draft, player, zone, action, false) === undefined;
+  const seed = player.inventory[slot];
+  if (place(draft, player, zone, action, false) !== undefined) return false;
+  // A Thrifty shot at home plants the seed and keeps it (5.7).
+  const now = draft.player(player.profileId);
+  if (seed && now && thriftySpares(draft, now)) {
+    const back = addStack(now.inventory, { ...seed, count: 1 }, draft.lookups.item);
+    if (back.left === 0) draft.setPlayer({ ...now, inventory: back.slots });
+  }
+  return true;
 }

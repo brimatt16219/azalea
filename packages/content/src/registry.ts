@@ -25,6 +25,7 @@ import { caravans, festivals } from "./defs/festivals";
 import { driftKinds, islands, regions } from "./defs/sky";
 import { eddies } from "./defs/eddy";
 import { callings } from "./defs/callings";
+import { enchants } from "./defs/gear";
 import { aspects, aspectsById, aspectsByTag, researchEntries } from "./defs/aspectry";
 import { deriveAspects } from "./aspects";
 import type {
@@ -32,6 +33,7 @@ import type {
   ResearchDef,
   BlockDef,
   CallingDef,
+  EnchantDef,
   BloomDef,
   CaravanDef,
   DriftKindDef,
@@ -129,6 +131,7 @@ export {
   islands,
   eddies,
   callings,
+  enchants,
   aspects,
   researchEntries,
   aspectsByTag,
@@ -179,6 +182,7 @@ driftKinds satisfies readonly DriftKindDef[];
 islands satisfies readonly IslandDef[];
 eddies satisfies readonly EddyDef[];
 callings satisfies readonly CallingDef[];
+enchants satisfies readonly EnchantDef[];
 aspects satisfies readonly AspectDef[];
 researchEntries satisfies readonly ResearchDef[];
 
@@ -223,6 +227,8 @@ export type DriftKindId = (typeof driftKinds)[number]["id"];
 export type EddyId = (typeof eddies)[number]["id"];
 /** Callings (v0.7, 5.1). */
 export type CallingId = (typeof callings)[number]["id"];
+/** Enchants (v0.7, 5.7). */
+export type EnchantId = (typeof enchants)[number]["id"];
 /** Aspects and the Field Journal (v0.7, 5.6). */
 export type AspectId = (typeof aspects)[number]["id"];
 export type ResearchId = (typeof researchEntries)[number]["id"];
@@ -309,6 +315,7 @@ export const content = {
   islands,
   eddies,
   callings,
+  enchants,
   aspects,
   research: researchEntries,
   aspectsByTag,
