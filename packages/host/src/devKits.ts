@@ -540,6 +540,20 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "reach",
+    label: "Canopy: a boat for Wisteria Reach",
+    flags: ["bloom.1", "bloom.2", "bloom.3", "opened.island.wisteria_reach"],
+    // Wisteria Reach charted as if Quill had come, with a dock and a boat, to look at its art (D-242).
+    quests: [],
+    items: [
+      { item: "item.sky_dock", count: 1 },
+      { item: "item.sky_boat", count: 1 },
+      { item: "item.gale_cutlass", count: 1 },
+      { item: "item.ember_lantern", count: 1 },
+      { item: "item.turnip", count: 10 },
+    ],
+  },
+  {
     id: "roost",
     label: "Gale: the Gale Roost docks",
     flags: ["bloom.1", "bloom.2"],

@@ -6,6 +6,8 @@ All notable changes to Azalea are recorded here, one section per release.
 
 - The Almanac's Sprout tab is back to its hand-made shape, with paths that branch, split and merge, and the Hearth tab is laid out by hand the same way, wider than tall. Chapters are no longer drawn in boxes: a tab not yet laid out by hand names each chapter over its quests.
 - A long press or a drag while playing no longer selects text or opens a menu, on phones above all. Text fields still type, select and paste, and invite and blueprint codes can still be copied.
+- Wisteria Reach's three grounds are drawn: a lawn of fallen wisteria in the library garden, moonmoss with petal litter and fairy rings in the wood, and a faceted geode floor in the spire, four looks each.
+- A sky-boat waiting at a dock can be sat in again: the dock now tells the client that a boat is there, so "Sit in the sky-boat" shows.
 
 ## v0.7 First Magic
 
