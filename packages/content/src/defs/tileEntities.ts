@@ -512,6 +512,8 @@ export const tileEntities = [
       petal3: "te.azalea.petal3",
       petal4: "te.azalea.petal4",
       petal5: "te.azalea.petal5",
+      // Canopy's first bud (v0.7, 6.10): the third petal with a bud beside it.
+      bud1: "te.azalea.petal3@bud",
     },
     tags: [],
   }),

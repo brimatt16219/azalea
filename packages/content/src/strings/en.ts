@@ -8096,6 +8096,21 @@ export const en = {
   "weapon.loose_thread_whip.desc": "A crack of thread that jumps between three creatures.",
   "weapon.thornkings_briar.name": "Thornking's briar",
   "weapon.thornkings_briar.desc": "A slash of thorns that slows what it cuts.",
+  // v0.7 row 13: the Thaum Core and Canopy's first bud (6.10, D-270).
+  "almanac.chapter.canopy.bud": "The First Bud",
+  "quest.canopy.the_thaum_core.name": "The Thaum Core",
+  "quest.canopy.the_thaum_core.text":
+    "Infuse the Thaum Core: thaumium on the altar, the Loose Thread, the Tender's ink and a verdant ingot on the pedestals, and a phial of every aspect. And soothe the Unraveled.",
+  "quest.canopy.the_first_bud.name": "The first bud",
+  "quest.canopy.the_first_bud.text":
+    "Close four chapters of Canopy, and at the next dawn a bud opens on the Azalea.",
+  "item.thaum_core.name": "Thaum Core",
+  "item.thaum_core.desc":
+    "Every aspect, bound in one warm knot of light. It seems to be listening.",
+  "item.satchel_radiant.name": "Radiant Satchel",
+  "item.satchel_radiant.desc": "A gift of the Azalea's bud, glowing a little at the seams.",
+  "ui.toast.bud":
+    "A bud opened on the Azalea! Plots can reach further, and a radiant satchel waits in the Almanac.",
 } as const;
 
 export type StringKey = keyof typeof en;

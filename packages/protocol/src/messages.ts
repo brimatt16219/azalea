@@ -1937,6 +1937,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("bloom"),
     data: z.strictObject({ index: z.number().int().min(1).max(5) }),
   }),
+  /** A Canopy bud opened at the Azalea (v0.7, 6.10): how many buds it has now. */
+  z.strictObject({
+    kind: z.literal("bud"),
+    data: z.strictObject({ count: z.number().int().min(1).max(12) }),
+  }),
   /** A claim of every reward took `quests`; `waiting` did not fit in the bag (issue 174). */
   z.strictObject({
     kind: z.literal("claimed"),
@@ -2200,6 +2205,8 @@ export const serverMessages = {
     weather: WeatherSchema,
     /** Petals the Azalea has opened. The plot cap follows it. */
     blooms: z.number().int().min(0).max(5),
+    /** Canopy buds opened (v0.7, 6.10). The plot cap and the Azalea's look follow it too. */
+    buds: z.number().int().min(0).max(12),
     /** Assist mode, a world setting (6.8). */
     assist: z.boolean(),
     /** The profanity filter (v0.4, call 26), and whether this player may turn it. */

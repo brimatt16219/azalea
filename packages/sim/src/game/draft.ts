@@ -829,6 +829,8 @@ export class Draft {
   brewBook: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   eclipseDay: number | undefined;
+  /** Canopy buds opened (v0.7, 6.10). */
+  buds: number;
   gentleRain: GentleRain | undefined;
   seasonAreas: readonly SeasonArea[];
   /** The tick being worked out. Only a catch-up moves it within a step. */
@@ -898,6 +900,7 @@ export class Draft {
     this.ghosts = base.ghosts ?? [];
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
     this.eclipseDay = base.eclipseDay;
+    this.buds = base.buds ?? 0;
     this.gentleRain = base.gentleRain;
     this.seasonAreas = base.seasonAreas ?? [];
   }
@@ -1118,6 +1121,7 @@ export class Draft {
         ? { brewBook: this.brewBook }
         : {}),
       ...(this.eclipseDay !== undefined ? { eclipseDay: this.eclipseDay } : {}),
+      ...(this.buds > 0 ? { buds: this.buds } : {}),
       ...(this.gentleRain ? { gentleRain: this.gentleRain } : {}),
       ...(this.seasonAreas.length > 0 ? { seasonAreas: this.seasonAreas } : {}),
     };

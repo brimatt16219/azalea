@@ -225,6 +225,28 @@ describe("the Watering Lotus and the Growth Hyacinth (test 307)", () => {
   });
 });
 
+describe("the flower-powered farm (test 330)", () => {
+  test("330: a Harvest Daisy's harvests count only with no Torque or Spark piece within 16 tiles", () => {
+    const run = (shaftX: number) => {
+      const world = farm([
+        ["te.stone_pool", 0, 2],
+        ["te.harvest_daisy", 3, 2],
+        ["te.wood_chest", 4, 2],
+        ["te.copper_cable", shaftX, 2],
+      ]);
+      fill(world, 0, 2);
+      ripe(world, 2, 2);
+      world.step({ type: "refresh" });
+      world.tick(SEC * N.flowerSec + 1);
+      // The crop is taken either way: only the count waits for a farm with no machines.
+      expect(world.entity(2, 2, Z)).toBeUndefined();
+      return world.state.counters["daisy_harvests"];
+    };
+    expect(run(3 + N.harvester.farmTiles)).toBeUndefined();
+    expect(run(4 + N.harvester.farmTiles)).toBe(1);
+  });
+});
+
 describe("a flower farm by event times (test 308)", () => {
   test("308: banked time runs a Harvest Daisy by its events, and a frozen zone counts no gap", () => {
     const world = farm([

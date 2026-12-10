@@ -61,14 +61,17 @@ export function plotsRaised(draft: Draft): number {
   return Object.values(draft.plots).filter((plot) => plot.raised).length;
 }
 
-/** How many plots a world with this many petals may have, the starter island among them. */
-export function plotCapFor(cap: readonly number[], blooms: number): number {
-  return cap[Math.min(blooms, cap.length - 1)] ?? 0;
+/**
+ * How many plots a world with this many petals may have, the starter island
+ * among them, and `extra` more for its Canopy buds (v0.7, 6.10).
+ */
+export function plotCapFor(cap: readonly number[], blooms: number, extra = 0): number {
+  return (cap[Math.min(blooms, cap.length - 1)] ?? 0) + extra;
 }
 
-/** How many plots the world may have, the starter island among them, by its petals. */
+/** How many plots the world may have, the starter island among them, by its petals and buds. */
 export function plotCap(draft: Draft): number {
-  return plotCapFor(draft.balance.plots.cap, draft.blooms);
+  return plotCapFor(draft.balance.plots.cap, draft.blooms, draft.buds * draft.balance.buds.plotCap);
 }
 
 /**

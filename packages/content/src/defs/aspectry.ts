@@ -619,6 +619,12 @@ export const aspectryItems = [
       { aspect: "aspect.stone", amount: 2 },
     ],
   }),
+  // The Thaum Core (5.6, 5.13, D-270): the Aspectry chapter's capstone, every aspect bound in one.
+  defineItem({
+    ...basic("item.thaum_core", "item.ember_crystal@thaumcore", ["magic"]),
+    maxStack: 1,
+    aspects: ASPECT_KEYS.map((key) => ({ aspect: `aspect.${key}`, amount: 2 })),
+  }),
 ] as const;
 
 const input = (item: string, count = 1) => ({ ref: { item }, count });
@@ -735,6 +741,26 @@ export const infusionRecipes = [
         ["change", 4],
       ]),
       instability: 2,
+    },
+  }),
+  // The Thaum Core (5.13, D-270): thaumium on the altar, the Loose Thread, the Tender's ink and
+  // a verdant ingot on the pedestals, and one phial of each of the twelve aspects.
+  defineRecipe({
+    id: "recipe.ritual_thaum_core",
+    station: ALTAR,
+    inputs: [
+      input("item.thaumium_ingot", 1),
+      input("item.loose_thread", 1),
+      input("item.tenders_ink", 1),
+      input("item.verdant_ingot", 1),
+    ],
+    outputs: [{ item: "item.thaum_core", count: 1 }],
+    timeSec: 20,
+    xp: { skill: "skill.arcana", amount: balance.ritual.infusionXp },
+    requires: knows("thaumium"),
+    ritual: {
+      phials: ASPECT_KEYS.map((key) => ({ aspect: `aspect.${key}`, amount: 1 })),
+      instability: 8,
     },
   }),
   // The Rite of Mending (5.5): every tool in the bag of whoever begins it is whole again.

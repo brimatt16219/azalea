@@ -200,6 +200,7 @@ export function createDemoWorld(): DemoWorld {
       clock: { day: 1, tickOfDay: 0 },
       weather: { today: "weather.clear", current: 0 },
       blooms: 0,
+      buds: 0,
       assist: false,
       filter: true,
       owner: true,

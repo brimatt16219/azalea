@@ -1388,6 +1388,7 @@ export class WorldScene extends Phaser.Scene {
         if (change.event.kind === "ritual") this.ritual(change.event.data);
         if (change.event.kind === "wobble") this.wobbled(change.event.data);
         if (change.event.kind === "bloom") this.bloomed();
+        if (change.event.kind === "bud") this.budOpened();
         return;
       case "activity": {
         // The sieve we work at shakes while we do, and rests when we stop.
@@ -1631,6 +1632,26 @@ export class WorldScene extends Phaser.Scene {
     if (!desk && !body) return;
     this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
     this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
+  }
+
+  /**
+   * Canopy's bud opened (v0.7, 6.10): the Azalea shows it. Until `fx.bud_open`
+   * is baked, a shockwave at the Azalea with a ring of glints and a ring of
+   * petal motes stands in, and the sky lights up a little, as for a petal.
+   */
+  private budOpened(): void {
+    this.syncAzaleas();
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      const def = lookups.tileEntityDef(entity.def);
+      if (!def || !isAzalea(def)) continue;
+      const px = (entity.x + 0.5) * TILE;
+      const py = topPy(entity.y, entity.z);
+      this.playEffect("fx.shock", px, py)?.setScale(burstScale(2));
+      const seed = Math.round(this.frameAtMs);
+      this.particleRing(GLINT, px, py - TILE / 2, seed, 60);
+      this.particleRing("fx.glint@nectar", px, py - TILE / 2, seed + 1, 35);
+    }
+    if (swayAllowed()) this.cameras.main.flash(500, 247, 195, 214);
   }
 
   /** A petal opened: the Azalea shows it, and the sky lights up for a moment. */

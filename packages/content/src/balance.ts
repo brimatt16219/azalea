@@ -893,6 +893,12 @@ export const balance = {
     /** How long the Blooming ritual lasts. Nothing can stop it. */
     ritualSec: 10,
   },
+  /**
+   * Canopy's buds (v0.7, 6.10, D-241, D-270): a bud opens at the 6:00 after
+   * this many of the tab's chapter capstones are done, for the first, second
+   * and third bud, and each raises the plot cap by `plotCap`.
+   */
+  buds: { chapters: [4, 8, 12], plotCap: 4 },
   /** Fishing (docs/24-milestone-v0.3-spec.md, 5.7 and 6.8). */
   fishing: {
     /** How far a line can be cast, in tiles. */
@@ -1566,7 +1572,12 @@ export const balance = {
     tiller: { radius: 3, cost: 10 },
     lotus: { radius: 3, perSec: 1 },
     hyacinth: { radius: 3, perSec: 3, growthMul: 1.25 },
-    harvester: { radius: 3, cost: 40 },
+    /**
+     * A Harvest Daisy's reach and cost a crop. Its harvests count toward the
+     * flower-powered farm only with no Torque or Spark piece within `farmTiles`
+     * (5.13, acceptance 330).
+     */
+    harvester: { radius: 3, cost: 40, farmTiles: 16 },
     magnet: { radius: 5, cost: 2 },
     feeder: { cost: 30 },
     lantern: { radius: 5, perSec: 0.5 },

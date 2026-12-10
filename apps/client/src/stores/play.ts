@@ -421,6 +421,8 @@ export interface PlayState {
   away: AwaySummary | null;
   /** Petals the Azalea has opened. */
   blooms: number;
+  /** Canopy buds opened (v0.7, 6.10): the plot cap reads it. */
+  buds: number;
   /** Our friendship with each villager we met (v0.4). */
   friendship: Readonly<Record<string, Friendship>>;
   /** Steps of each villager's story we claimed. */
@@ -854,6 +856,7 @@ const rest = {
   morning: null,
   away: null,
   blooms: 0,
+  buds: 0,
   friendship: {},
   chains: {},
   requests: [],
@@ -1212,6 +1215,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const { mirror } = link;
       set({
         blooms: mirror.blooms,
+        buds: mirror.buds,
         plots: Object.fromEntries(mirror.plots),
         offers: Object.fromEntries(mirror.offers),
       });
@@ -1319,6 +1323,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           drawn: false,
           easy: easyMinigames(),
           blooms: mirror.blooms,
+          buds: mirror.buds,
           friendship: mirror.friendship,
           chains: mirror.chains,
           requests: mirror.requests,
@@ -2201,6 +2206,10 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   // What this petal brought, when it brought something to see (D-198).
                   const news = `ui.toast.bloomNews.${mirror.blooms}`;
                   if (news in en) get().toast(news as StringKey);
+                }
+                if (event.kind === "bud") {
+                  set({ buds: mirror.buds });
+                  get().toast("ui.toast.bud");
                 }
                 if (event.kind === "levelUp") {
                   const name = lookups.skill(event.data.skill)?.name as StringKey | undefined;

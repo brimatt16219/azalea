@@ -380,6 +380,8 @@ Arcana gains XP for a brew finished (12, 4 for a cloudy one), a first scan (5), 
 
 At 6:00, when the world holds as many claimed Canopy chapter capstones as `buds.chapters[buds]` (4, 8, 12), the next bud opens: `buds` rises, every member gets a radiant satchel through the claim tray, the plot cap rises by `buds.plotCap` (4), and the Azalea's look gains a bud.
 
+How it reads (row 13, D-270): a chapter's capstone is a quest marked `capstone`, and the bud counts the Canopy tab's that the world has done, whoever claimed them. The radiant satchel is the reward of the quest `quest.canopy.the_first_bud`, which needs the four capstones and asks for one bud (`buds`, a counter kind), so each member claims it once from the Almanac. The plot cap is the Blooms' cap plus `buds x buds.plotCap`. `buds` is saved with the world, sent in the welcome, and a `bud` event (protocol 103) tells everyone it opened. The Azalea shows the bud (`bud1`) while the world works toward its fourth petal.
+
 ## 7. Network protocol (`packages/protocol`)
 
 ### 7.1 Client to server (new)
@@ -609,7 +611,7 @@ One PR each, in this order. Each stage ends with a deploy that is fun on its own
 | 10 | | Client | The lectern screen, the armor slots, rarity borders, sockets (10a: the armor slots and defense, rarity frames, the lines of enchants, quirks and sockets, setting a gem from the bag and Odette's unset naming its gems, D-263; 10b: the lectern screen, the wrench's lift on the break button, the hungry chest and the warded door on screen, D-264) | |
 | 11 | F Wisteria Reach | Island and dungeon | The surface, landmarks, camps, champions, resources, the three floors, its pieces, the Bookwyrm, the Phial Sling, Wick, the Unraveled, weapons and accessories, the Wisteria chapter (11a: the island, its dungeon, creatures, items, crops, fish, Wick and the chapter as content, the walker's aspect and brew checks, aspect wells, locks by hand, reagent shelves and the brew room that frees Wick, D-265; 11b: the Phial Sling's shots and loading, compound locks to two parents, the Bookwyrm's bells, the crystal mite and thread wisp and the Unraveled's strands, D-266; 11c: Wick's services and the enchanted page, D-267) | 326 to 329 |
 | 12 | | Client | Its pieces, the strands and the boss bar, the sling's shots (12a: the pieces' marks and prompts, the sling's loaded aspect and shots, the strands, the bells, Wick's jar, the Light shot's lamp and the phial belt, D-268; 12b: the Reach's look, its top variants, dim rings and dungeon, ambient air, scatter decor and sky, D-269) | |
-| 13 | G Capstones | Capstones and the bud | The Florabinding and Aspectry chapters' capstones, the Thaum Core, the bud | 330 to 332 |
+| 13 | G Capstones | Capstones and the bud | The Florabinding and Aspectry chapters' capstones, the Thaum Core, the bud (one PR, D-270: the `capstone` mark on quests, the Thaum Core's infusion and the Aspectry capstone, the flower-powered farm's count with no machine near, the bud at 6:00 with its quest, satchel, plot cap, Azalea look and moment, and the `thaumcore` and `bud` dev presets; ducts into jars and the loading perks wait, D-245) | 330 to 332 |
 | 14 | Wrap-up | | Load checks, the solo run from both v0.6 capstones, balance pass, changelog, the owner's visual review of each ring and set piece | 333, 334, section 14 |
 
 Rows will split when they are built, as in v0.4 to v0.6; the island is likely two or three PRs and Aspectry two. About 25 to 30 PRs in all.
@@ -738,3 +740,7 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `block.grass.top@geode` and `.2`, `.3` (row 12b) | the spire's geode floor, three looks | a faceted geode floor in `sky` and `petal`, 3 or 4 looks |
 | the Reach's decor (row 12b) | `item.linen@paper`, `crop.bluebell.bloom@moonbell` and `@lanternlily`, `crop.clover.bloom@feedingfern`, `crop.poppy.bloom@shadowcap`, `item.ember_crystal@spire`, `@amethyst`, `@sapphire`, `@opal` scattered on the ground | each ring's decor set of 10.2: fallen pages, potted herbs, glowcaps in 3 sizes, ferns, crystal clusters in 4 looks |
 | the Reach's air (row 12b) | `fx.glint` and its `@sun`, `@chime`, `@nectar`, `@dew`, `@ash` looks as petals, fireflies, glints, pages and threads | the particle sprites of 10.7: petal mote, glint, page, ink thread |
+| `item.ember_crystal@thaumcore` | the Thaum Core (row 13) | a small violet core of every aspect's light, caged in thaumium bands |
+| `item.satchel_fine@radiant` | the radiant satchel (row 13) | the satchel stitched in gold thread, glowing at its seams |
+| `te.azalea.petal3@bud` | the Azalea with Canopy's first bud (row 13) | the three-petal Azalea with one new closed bud beside the petals, its tip lit in `glow` |
+| `fx.bud_open` (not in the atlas yet) | the creature shockwave at the Azalea, scaled up, with a ring of `fx.glint` and a ring of `fx.glint@nectar` and a soft flash (row 13, D-270) | the set piece of 10.3, baked from pixelfx in `petal`, `glow`, `leaf` |

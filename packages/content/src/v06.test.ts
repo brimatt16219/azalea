@@ -81,7 +81,16 @@ describe("v0.6 stage A content, Spark (docs/27-milestone-v0.6-spec.md, 5.2, D-20
     for (const quest of canopy) {
       expect(quest.opensWith, quest.id).toBe("bloom.3");
       expect(
-        ["spark", "logistics", "foundry", "callings", "florabinding", "aspectry", "wisteria"],
+        [
+          "spark",
+          "logistics",
+          "foundry",
+          "callings",
+          "florabinding",
+          "aspectry",
+          "wisteria",
+          "bud",
+        ],
         quest.id,
       ).toContain(quest.chapter);
     }

@@ -337,6 +337,8 @@ export interface WorldMirror {
   readonly crate: CrateView | null;
   /** Petals the Azalea has opened. */
   readonly blooms: number;
+  /** Canopy buds opened (v0.7, 6.10). */
+  readonly buds: number;
   /** Our friendship with each villager we met, by villager id (v0.4). */
   readonly friendship: Readonly<Record<string, Friendship>>;
   /** Steps of each villager's story we claimed, by villager id. */
@@ -450,6 +452,7 @@ export function createWorldMirror(): WorldMirror {
   let minigame: MinigameNews | null = null;
   let crate: CrateView | null = null;
   let blooms = 0;
+  let buds = 0;
   let friendship: Readonly<Record<string, Friendship>> = {};
   let chains: Readonly<Record<string, number>> = {};
   let requests: readonly DailyRequest[] = [];
@@ -572,6 +575,7 @@ export function createWorldMirror(): WorldMirror {
         minigame = null;
         crate = null;
         blooms = payload.blooms;
+        buds = payload.buds;
         assist = payload.assist;
         filter = payload.filter;
         owner = payload.owner;
@@ -820,6 +824,7 @@ export function createWorldMirror(): WorldMirror {
           const event = message.payload;
           // A petal opened: the count every later look and quest reads.
           if (event.kind === "bloom") blooms = event.data.index;
+          if (event.kind === "bud") buds = event.data.count;
           if (event.kind === "journal" && !journal.includes(event.data.dish)) {
             journal = [...journal, event.data.dish];
             emit({ kind: "food" });
@@ -1207,6 +1212,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get blooms() {
       return blooms;
+    },
+    get buds() {
+      return buds;
     },
     get friendship() {
       return friendship;

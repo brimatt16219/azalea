@@ -728,6 +728,36 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "thaumcore",
+    label: "Canopy: the Thaum Core",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    research: ["research.thaumium"],
+    // A circle of three pedestals, a jar for each aspect and the Thaum Core's inputs (v0.7, 5.13).
+    items: [
+      { item: "item.ritual_altar", count: 1 },
+      { item: "item.pedestal", count: 3 },
+      { item: "item.aspect_jar", count: 12 },
+      { item: "item.thaumium_ingot", count: 1 },
+      { item: "item.loose_thread", count: 1 },
+      { item: "item.tenders_ink", count: 1 },
+      { item: "item.verdant_ingot", count: 1 },
+      ...content.aspects.map((aspect) => ({ item: `item.phial_${aspect.id.slice(7)}`, count: 1 })),
+    ],
+  },
+  {
+    id: "bud",
+    label: "Canopy: the first bud opens",
+    // Spark, Logistics, Florabinding and Aspectry closed, then dawn: the bud opens (v0.7, 6.10).
+    quests: [
+      "quest.canopy.heart_of_the_storm",
+      "quest.canopy.the_ore_line",
+      "quest.canopy.the_verdant_conclave",
+      "quest.canopy.the_thaum_core",
+    ],
+    dawn: true,
+    items: [{ item: "item.land_seed", count: 4 }],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

@@ -2355,6 +2355,16 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     if (takenSpots.has(spot)) report("schema", path, "another quest already sits here");
     takenSpots.add(spot);
   }
+  // A chapter is closed by one capstone at most (v0.7, 6.10): the buds count them.
+  const closed = new Set<string>();
+  for (const quest of quests) {
+    if (!quest.capstone) continue;
+    const chapter = `${quest.tab}.${quest.chapter}`;
+    if (closed.has(chapter)) {
+      report("schema", `quests[${quest.id}].capstone`, `the ${chapter} chapter has a capstone`);
+    }
+    closed.add(chapter);
+  }
   for (const quest of quests) {
     const path = `quests[${quest.id}]`;
     checkString(`${path}.name`, quest.name);

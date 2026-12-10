@@ -1,3 +1,4 @@
+import { budsMorning } from "./buds";
 import { sailMorning } from "./sailing";
 import { gentleRainHour, ritualsMorning } from "./rituals";
 import { lampsMorning } from "./sling";
@@ -235,6 +236,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   festivalsMorning(draft);
   villagersMorning(draft);
   villagersDay(draft);
+  // Canopy's bud opens once enough of its chapters are closed (v0.7, 6.10).
+  budsMorning(draft);
   draft.out.push({ type: "morning", day, season: season?.id ?? "", weather: today });
   draft.almanacDirty = true;
 }

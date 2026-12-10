@@ -329,6 +329,27 @@ export const items = priced([
       unseenSeeds: { weight: 2, count: 4 },
     },
   }),
+  // A radiant satchel (v0.7, 6.10, D-270): each member's gift when Canopy's first bud opens.
+  defineItem({
+    ...basic("item.satchel_radiant", ["satchel"]),
+    sprite: "item.satchel_fine@radiant",
+    use: {
+      kind: "open",
+      picks: 3,
+      table: {
+        entries: [
+          { item: "item.bloomsteel_ingot", min: 2, max: 2, weight: 2 },
+          { item: "item.thaumium_ingot", min: 2, max: 2, weight: 2 },
+          { item: "item.livingwood", min: 8, max: 8, weight: 2 },
+          { item: "item.nectar_glass", min: 4, max: 4, weight: 1 },
+          { item: "item.essence_solar", min: 4, max: 4, weight: 1 },
+          { item: "item.essence_lunar", min: 4, max: 4, weight: 1 },
+          { item: "item.mystery_pod", min: 3, max: 3, weight: 1 },
+        ],
+      },
+      unseenSeeds: { weight: 1, count: 4 },
+    },
+  }),
   // v0.3 stage A, the Forge.
   ...forgeItems,
   ...foundryItems,

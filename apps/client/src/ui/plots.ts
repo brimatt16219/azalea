@@ -45,13 +45,15 @@ export function plotGrid(
   plots: Readonly<Record<string, { readonly feature?: string }>>,
   blooms: number,
   grid: number = homeGrid(blooms),
+  buds = 0,
 ): { cells: PlotCell[]; count: number; cap: number } {
   const middle = Math.floor(grid / 2);
   const raised = (px: number, py: number) =>
     (px === middle && py === middle) || plots[plotKey(px, py)] !== undefined;
   // The starter island is one of the plots the cap counts.
   const count = 1 + Object.keys(plots).length;
-  const cap = plotCapFor(balance.plots.cap, blooms);
+  // Each Canopy bud lets the island reach a little further (v0.7, 6.10).
+  const cap = plotCapFor(balance.plots.cap, blooms, buds * balance.buds.plotCap);
   const cells: PlotCell[] = [];
   for (let py = 0; py < grid; py++) {
     for (let px = 0; px < grid; px++) {
