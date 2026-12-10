@@ -31,7 +31,7 @@ export function BlueprintsScreen() {
         {blueprints.map((one) => (
           <li key={one.code} className="flex flex-wrap items-center gap-2">
             <span className="grow">
-              {one.name} <span className="text-ink-2">{one.code}</span>
+              {one.name} <span className="text-ink-2 select-all">{one.code}</span>
             </span>
             <Button onClick={() => hold(one)}>{t("ui.blueprint.place")}</Button>
             <Button quiet onClick={() => forget(one.code)}>
