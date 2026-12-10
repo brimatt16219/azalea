@@ -27,12 +27,13 @@ import { bindSpreader, drawNectar, nectarHeld, nectarSource } from "./nectar";
 import { torqueNode, turnCrank } from "./torque";
 import { fillForecast } from "./days";
 import { adoptPet, namePet, openPetBag } from "./pets";
-import { swapBlock, turnPiece } from "./callingTools";
+import { holding as holdsCallingTool, swapBlock, turnPiece } from "./callingTools";
 import { useCapstone } from "./capstones";
 import { chooseCalling, devCallings, masonPlaced } from "./callings";
 import { feedAnimal, petAnimal, placeAnimal } from "./ranch";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import { bodyOverlapsCell, dodging, stepMovement } from "../movement";
+import { liftMachine, restoreMachine } from "./magicPieces";
 import { DEFAULT_FACING, ZONE_LAYERS, blockAt, facedBlockId } from "../world/grid";
 import {
   createTileEntity,
@@ -411,9 +412,11 @@ export function place(
   const kept =
     def.keepsItem && stack.inst ? { ...made, state: { ...made.state, kept: stack.inst } } : made;
   // A display box is its owner's at the grange (5.14).
-  const entity = def.tags.includes(DISPLAY_TAG)
+  const owned = def.tags.includes(DISPLAY_TAG)
     ? { ...kept, state: { ...kept.state, owner: player.profileId } }
     : kept;
+  // A machine the wrench picked up is set down as it was (v0.7, 5.1, D-262).
+  const entity = restoreMachine(owned, stack.inst);
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   settleAround(draft, zone, a);
@@ -800,6 +803,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return pull(draft, player, zone, cell);
     case "turn":
       return turnPiece(draft, player, zone, cell);
+    case "lift":
+      return liftMachine(draft, player, zone, cell, holdsCallingTool(draft, player, "wrench"));
     case "brush":
       return brush(draft, player, zone, cell);
     case "toggle":

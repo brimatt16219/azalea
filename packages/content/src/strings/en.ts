@@ -7751,6 +7751,12 @@ export const en = {
   "item.phial_belt.desc": "Worn: shots and throws at home sometimes cost nothing.",
   "item.ring_of_the_garden.name": "Ring of the garden",
   "item.ring_of_the_garden.desc": "Worn: crops within 4 tiles of you grow 5% faster.",
+  "te.hungry_chest.name": "Hungry chest",
+  "item.hungry_chest.name": "Hungry chest",
+  "item.hungry_chest.desc": "A chest that takes in what lies within 2 tiles of it.",
+  "te.warded_door.name": "Warded door",
+  "item.warded_door.name": "Warded door",
+  "item.warded_door.desc": "Opens by itself for anyone walking up, and never for a creature.",
   "material.thaumium.name": "Thaumium",
   "trait.attuned.name": "Attuned",
 } as const;

@@ -10078,6 +10078,13 @@
         "wood_3": "metal_3",
         "wood_4": "metal_4",
         "wood_5": "metal_5"
+      },
+      "warded": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
       }
     }
   },
@@ -10088,6 +10095,12 @@
         "wood_2": "metal_2",
         "wood_3": "metal_3",
         "wood_4": "metal_4"
+      },
+      "warded": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4"
       }
     }
   },
@@ -11010,6 +11023,48 @@
         "leaf_1": "stone_1",
         "leaf_3": "stone_3",
         "soil_3": "wood_1"
+      }
+    }
+  },
+  "item.door": {
+    "variants": {
+      "warded": {
+        "wood_1": "stone_1",
+        "wood_2": "stone_2",
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
+      }
+    }
+  },
+  "te.wood_chest.closed": {
+    "variants": {
+      "hungry": {
+        "wood_1": "petal_1",
+        "wood_3": "petal_3",
+        "wood_4": "petal_4",
+        "wood_5": "petal_5"
+      }
+    }
+  },
+  "te.wood_chest.open": {
+    "variants": {
+      "hungry": {
+        "wood_1": "petal_1",
+        "wood_3": "petal_3",
+        "wood_4": "petal_4",
+        "wood_5": "petal_5"
+      }
+    }
+  },
+  "item.wood_chest": {
+    "variants": {
+      "hungry": {
+        "wood_1": "petal_1",
+        "wood_2": "petal_2",
+        "wood_3": "petal_3",
+        "wood_4": "petal_4",
+        "wood_5": "petal_5"
       }
     }
   }

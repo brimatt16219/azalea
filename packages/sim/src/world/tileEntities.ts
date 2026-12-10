@@ -25,10 +25,22 @@ export type ItemInstance = (
   | { readonly note: string }
   /** Gear with nothing else of its own: an accessory or armor (v0.7, 5.7). */
   | { readonly gear: GearInstance }
+  /** A machine the Engineer's wrench picked up whole (v0.7, 5.1, D-262). */
+  | { readonly machine: MachineInstance }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
 };
+
+/** What a machine picked up with the wrench keeps, to be set down as it was (D-262). */
+export interface MachineInstance {
+  readonly in?: readonly (ItemStack | null)[];
+  readonly out?: readonly (ItemStack | null)[];
+  readonly cards?: readonly (ItemStack | null)[];
+  readonly sides?: readonly ("in" | "out" | "both" | "off")[];
+  readonly tank?: { readonly fluid: string | null; readonly mb: number };
+  readonly facing?: Facing;
+}
 
 /** An enchant on an item, at its level (v0.7, 5.7). */
 export interface HeldEnchant {

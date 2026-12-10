@@ -244,6 +244,7 @@ describe("client messages (7.1)", () => {
 
   test("an interaction is aimed at a cell, or uses the thing in a slot (v0.2, 7.1)", () => {
     expect(ok("interact", { seq: 1, verb: "use", slot: 3 })).toBe(true);
+    expect(ok("interact", { seq: 1, verb: "lift", ...cell })).toBe(true);
     expect(ok("interact", { seq: 1, verb: "use", slot: 53 })).toBe(true);
     expect(ok("interact", { seq: 1, verb: "use", slot: 54 })).toBe(false);
     expect(ok("interact", { seq: 1, verb: "use", ...cell })).toBe(false);
@@ -851,6 +852,21 @@ describe("server messages (7.2)", () => {
     expect(delta({ item: "item.turnip", count: 1, inst: { dish: { ...dish, heal: -1 } } })).toBe(
       false,
     );
+    // v0.7 (D-262): a machine picked up with the wrench keeps its slots, but never another machine.
+    const machine = {
+      in: [{ item: "item.cobblestone", count: 4 }, null],
+      out: [null],
+      sides: ["in", "out", "in", "in"],
+      facing: "e",
+    };
+    expect(delta({ item: "item.pulverizer", count: 1, inst: { machine } })).toBe(true);
+    expect(
+      delta({
+        item: "item.pulverizer",
+        count: 1,
+        inst: { machine: { in: [{ item: "item.pulverizer", count: 1, inst: { machine } }] } },
+      }),
+    ).toBe(false);
     expect(parses("inventoryDelta", { container: cell, slots: [{ slot: 17, stack: null }] })).toBe(
       true,
     );
@@ -1120,8 +1136,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 98", () => {
-  expect(PROTOCOL_VERSION).toBe(98);
+test("the protocol is at version 99", () => {
+  expect(PROTOCOL_VERSION).toBe(99);
 });
 
 describe("bindings (12)", () => {

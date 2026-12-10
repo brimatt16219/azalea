@@ -279,6 +279,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             // So do the Nectar bow's air rune and the ink dagger's ink (v0.7, D-261).
             r.id === "recipe.nectar_bow" ||
             r.id === "recipe.ink_dagger" ||
+            r.id === "recipe.warded_door" ||
             r.id === "recipe.ritual_verdant_conclave" ||
             // Wool armor is woven at the loom after the third (v0.7, D-259).
             r.id.startsWith("recipe.wool_") ||

@@ -814,7 +814,9 @@ export type EventKind =
   /** A cauldron's brew settles, 2 s after its last stir (v0.7, 6.4). */
   | "brew"
   /** A second of a ritual at its altar (v0.7, 6.6). */
-  | "rite";
+  | "rite"
+  /** A warded door looks again whether to shut (v0.7, 5.6, D-262). */
+  | "ward";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1329,7 +1331,9 @@ export type InteractVerb =
   /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
   | "brush"
   /** Scans a thing with a lens in hand, reaching past the hand (v0.7, 5.6). */
-  | "scan";
+  | "scan"
+  /** Picks a machine up whole with the Engineer's wrench (v0.7, 5.1, D-262). */
+  | "lift";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {

@@ -1,5 +1,5 @@
 import { balance } from "../balance";
-import { defineItem, defineRecipe } from "../define";
+import { defineItem, defineRecipe, defineTileEntity } from "../define";
 import type { Condition } from "../schema";
 
 /**
@@ -91,6 +91,50 @@ const thaumiumItems = [
   ),
 ];
 
+/**
+ * Two pieces of Aspectry (5.6, row 9d, D-262): a chest that takes the drops
+ * near it into itself, and a door that opens by itself for a player walking
+ * up and never for a creature.
+ */
+export const magicGearTileEntities = [
+  defineTileEntity({
+    id: "te.hungry_chest",
+    name: "te.hungry_chest.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 1.5,
+      tool: "axe",
+      minTier: 0,
+      drops: { rolls: [{ item: "item.hungry_chest", min: 1, max: 1, chance: 1 }] },
+      requiresEmpty: true,
+    },
+    components: [
+      { kind: "container", slots: balance.storage.chestWood },
+      { kind: "light", value: 1, color: "petal" },
+    ],
+    sprite: "te.wood_chest.closed@hungry",
+    looks: { open: "te.wood_chest.open@hungry" },
+    tags: ["magic", "hungry"],
+  }),
+  defineTileEntity({
+    id: "te.warded_door",
+    name: "te.warded_door.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 1.5,
+      tool: "axe",
+      minTier: 0,
+      drops: { rolls: [{ item: "item.warded_door", min: 1, max: 1, chance: 1 }] },
+    },
+    components: [{ kind: "door" }, { kind: "light", value: 1, color: "sky" }],
+    sprite: "te.door.closed@warded",
+    looks: { open: "te.door.open@warded" },
+    tags: ["magic", "warded"],
+  }),
+] as const;
+
 /** The two accessories made with magic (5.11). */
 const accessories = [
   // The Phial Sling (row 11) draws from it; until then it keeps a shot or a throw at home.
@@ -106,7 +150,18 @@ const accessories = [
   }),
 ];
 
-export const magicGearItems = [...thaumiumItems, ...accessories] as const;
+export const magicGearItems = [
+  ...thaumiumItems,
+  ...accessories,
+  defineItem({
+    ...basic("item.hungry_chest", "item.wood_chest@hungry", ["magic"]),
+    places: "te.hungry_chest",
+  }),
+  defineItem({
+    ...basic("item.warded_door", "item.door@warded", ["magic"]),
+    places: "te.warded_door",
+  }),
+] as const;
 
 export const magicGearRecipes = [
   // Thaumium's parts, hammered at the anvil once its tools are researched.
@@ -134,6 +189,25 @@ export const magicGearRecipes = [
     timeSec: 3,
     requires: knows("thaumium_tools"),
     xp: SMITHING(8),
+  }),
+  // The hungry chest and the warded door (5.6, D-262).
+  defineRecipe({
+    id: "recipe.hungry_chest",
+    station: "station.workbench",
+    inputs: [input("item.wood_chest", 1), input("item.thaumium_ingot", 1)],
+    outputs: output("item.hungry_chest"),
+    timeSec: 2,
+    requires: knows("hungry_chest"),
+    xp: ARCANA(6),
+  }),
+  defineRecipe({
+    id: "recipe.warded_door",
+    station: "station.workbench",
+    inputs: [input("item.door", 1), input("item.thaumium_ingot", 1), input("item.ink", 1)],
+    outputs: output("item.warded_door"),
+    timeSec: 2,
+    requires: knows("warded_door"),
+    xp: ARCANA(6),
   }),
   // The weapons made with magic (5.11).
   defineRecipe({

@@ -1728,5 +1728,11 @@ export const balance = {
     nectarBow: 5_000,
     /** Nectar the Heartwright's two weapons take at the circle (rank 3, rank 7). */
     heartwrightNectar: [20_000, 40_000],
+    /** The hungry chest takes drops this close into itself, looking this often (D-262). */
+    hungryTiles: 2,
+    hungryEverySec: 0.25,
+    /** The warded door opens for a player this close, and looks again this often to shut (D-262). */
+    wardTiles: 1.5,
+    wardSec: 1,
   },
 } as const;
