@@ -852,6 +852,21 @@ function cellsAround(cell: Cell, radius: number): Cell[] {
   return cells.sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x);
 }
 
+/** Whether a Torque or Spark piece stands within `tiles` of a cell, on any layer. */
+export function machineNear(zone: ZoneDraft, cell: Cell, tiles: number): boolean {
+  for (const other of zone.tileEntities.values()) {
+    if (Math.hypot(other.x - cell.x, other.y - cell.y) > tiles) continue;
+    const def = zone.entityDef(other);
+    const machine = def?.components.some(
+      (component) =>
+        component.kind === "networkNode" &&
+        (component.network === "network.torque" || component.network === "network.spark"),
+    );
+    if (machine) return true;
+  }
+  return false;
+}
+
 /** A Harvest Daisy takes the nearest ripe crop whose loot fits its chest, at the plain odds. */
 function harvestJob(draft: Draft, zone: ZoneDraft, entity: TileEntity, radius: number): number {
   const cell = cellOf(entity);
@@ -859,7 +874,10 @@ function harvestJob(draft: Draft, zone: ZoneDraft, entity: TileEntity, radius: n
     const crop = zone.entity(at.x, at.y, at.z);
     if (!crop?.state.growable || !zone.entityLoot(crop).ripe) continue;
     if (harvestCropInto(draft, zone, at, (stacks) => storeBeside(draft, zone, cell, stacks))) {
-      draft.count("daisy_harvests", entity.def);
+      // A flower-powered farm runs without machines (5.13, acceptance 330).
+      if (!machineNear(zone, cell, draft.balance.nectar.harvester.farmTiles)) {
+        draft.count("daisy_harvests", entity.def);
+      }
       return 1;
     }
   }

@@ -1156,6 +1156,7 @@ export class WorldHost {
         clock: this.game.clock,
         weather: welcomeWeather(this.game.weather),
         blooms: this.game.blooms,
+        buds: this.game.buds ?? 0,
         assist: this.game.assist,
         filter: this.game.filter,
         owner: meta.owner,
@@ -2138,6 +2139,9 @@ export class WorldHost {
             type: "event",
             payload: { kind: "bloom", data: { index: event.index } },
           });
+          break;
+        case "bud":
+          this.broadcast({ type: "event", payload: { kind: "bud", data: { count: event.count } } });
           break;
         case "zoneChanged":
           this.changedZone(event.profileId, event.from, event.to);

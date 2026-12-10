@@ -406,6 +406,7 @@ const welcome = {
   clock: { day: 3, tickOfDay: 16_800 },
   weather: { today: "weather.rain", current: 2 },
   blooms: 1,
+  buds: 0,
   assist: false,
   filter: true,
   owner: true,
@@ -1136,8 +1137,13 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 102", () => {
-  expect(PROTOCOL_VERSION).toBe(102);
+test("the protocol is at version 103", () => {
+  expect(PROTOCOL_VERSION).toBe(103);
+});
+
+test("a bud opened is an event with its count (v0.7, 6.10)", () => {
+  expect(parseServerMessage("event", { kind: "bud", data: { count: 1 } }).ok).toBe(true);
+  expect(parseServerMessage("event", { kind: "bud", data: { count: 0 } }).ok).toBe(false);
 });
 
 describe("bindings (12)", () => {

@@ -89,6 +89,8 @@ export interface GameState {
   readonly brewBook?: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
+  /** Canopy buds opened at the Azalea (v0.7, 6.10, D-270). Missing: none. */
+  readonly buds?: number;
   /** The Rite of Gentle Rain under way: its day and the weather it covers (v0.7, 5.5). */
   readonly gentleRain?: GentleRain;
   /** The areas of the Rite of Seasons, where every season holds for crops (v0.7, 5.5). */
@@ -2580,6 +2582,8 @@ export type GameEvent =
   | ({ readonly type: "ritual"; readonly seconds: number } & Cell)
   /** The Blooming: a petal opened. */
   | { readonly type: "bloom"; readonly index: number }
+  /** A Canopy bud opened at the Azalea (v0.7, 6.10): the count of buds now. */
+  | { readonly type: "bud"; readonly count: number }
   /** A character's hearts changed (v0.3, 6.1). */
   | { readonly type: "vitals"; readonly profileId: string }
   /** The food journal gave a character more hearts. */

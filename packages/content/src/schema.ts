@@ -1901,6 +1901,8 @@ export type SkillDef = z.infer<typeof SkillDefSchema>;
 
 /** What the world counts as it is played. A quest reads them as `kind` or `kind:id`. */
 export const COUNTER_KINDS = [
+  /** A Canopy bud opened at the Azalea (v0.7, 6.10). */
+  "buds",
   /** A Calling Stone woken by its first choice (v0.7, 5.1). */
   "stones_woken",
   /** A character chose a calling for the first time, by calling. */
@@ -2224,6 +2226,12 @@ export const QuestDefSchema = z.strictObject({
   icon: SpriteRefSchema,
   /** Items and recipes the quest's guide page shows. */
   guide: z.array(z.union([ItemIdSchema, RecipeIdSchema])).optional(),
+  /**
+   * The quest that closes its chapter (chapter 05). The Canopy tab's are
+   * counted for its buds (v0.7, 6.10, D-270): one opens at the 6:00 after
+   * `balance.buds.chapters` of them are done.
+   */
+  capstone: z.literal(true).optional(),
 });
 export type QuestDef = z.infer<typeof QuestDefSchema>;
 

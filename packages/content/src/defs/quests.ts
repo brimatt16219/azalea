@@ -9,6 +9,8 @@ interface Node {
   guide?: string[];
   /** Where the quest sits on its tab's graph, in grid steps, on a tab laid out by hand (D-307). */
   pos?: readonly [number, number];
+  /** It closes its chapter: the Canopy tab's are counted for its buds (v0.7, 6.10). */
+  capstone?: true;
 }
 
 /** A quest of the Hearth tab (docs/24-milestone-v0.3-spec.md, 5.9). Same shape as Sprout's. */
@@ -80,6 +82,7 @@ function sprout<const Key extends string>(chapter: string, key: Key, node: Node)
     icon: node.icon,
     ...(node.guide ? { guide: node.guide } : {}),
     ...(node.pos ? { pos: { x: node.pos[0], y: node.pos[1] } } : {}),
+    ...(node.capstone ? { capstone: true as const } : {}),
   };
 }
 
@@ -2013,6 +2016,7 @@ export const quests = [
   // The chapter's capstone (5.11).
   defineQuest(
     canopy("spark", "heart_of_the_storm", {
+      capstone: true,
       needs: ["full_steam_ahead", "a_good_soak"],
       objectives: [{ count: "formed:pattern.storm_engine", atLeast: 1 }],
       items: { "item.skysilver_capacitor": 1 },
@@ -2310,6 +2314,7 @@ export const quests = [
   // The chapter's capstone (5.11): an ore line laddering 100 chunks by itself, run by logic.
   defineQuest(
     canopy("logistics", "the_ore_line", {
+      capstone: true,
       needs: ["a_little_logic", "from_the_deep"],
       objectives: [{ count: "laddered", atLeast: 100 }],
       items: { "item.copper_capacitor": 2 },
@@ -2509,6 +2514,7 @@ export const quests = [
   // The chapter's capstone (5.3): the Verdant Conclave makes a verdant ingot.
   defineQuest(
     canopy("florabinding", "the_verdant_conclave", {
+      capstone: true,
       needs: ["a_ritual", "bloomsteel", "a_flower_farm", "the_eclipse_tonic"],
       objectives: [{ count: "rituals:recipe.ritual_verdant_conclave", atLeast: 1 }],
       items: { "item.satchel_rare": 2 },
@@ -2612,6 +2618,29 @@ export const quests = [
       objectives: [{ count: "enchants", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
       icon: "item.cloud_boots@iron",
+    }),
+  ),
+  // Row 13 (D-270): the chapter's capstone, the Thaum Core with the Unraveled soothed.
+  defineQuest(
+    canopy("aspectry", "the_thaum_core", {
+      capstone: true,
+      needs: ["thaumium"],
+      objectives: [
+        { count: "rituals:recipe.ritual_thaum_core", atLeast: 1 },
+        { count: "soothed:creature.unraveled", atLeast: 1 },
+      ],
+      items: { "item.satchel_rare": 2 },
+      icon: "item.ember_crystal@thaumcore",
+      guide: ["recipe.ritual_thaum_core", "item.loose_thread", "item.tenders_ink"],
+    }),
+  ),
+  // Canopy's first bud (6.10, D-241, D-270): the radiant satchel, claimed by each member once.
+  defineQuest(
+    canopy("bud", "the_first_bud", {
+      needs: ["heart_of_the_storm", "the_ore_line", "the_verdant_conclave", "the_thaum_core"],
+      objectives: [{ count: "buds", atLeast: 1 }],
+      items: { "item.satchel_radiant": 1 },
+      icon: "te.azalea.petal3@bud",
     }),
   ),
 ] as const;

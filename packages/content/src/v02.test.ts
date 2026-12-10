@@ -698,6 +698,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id === "item.deployer" ||
         id === "item.harvester_arm" ||
         id === "item.mech_crafter" ||
+        // The radiant satchel is the first Canopy bud's (v0.7, D-270).
+        id === "item.satchel_radiant" ||
         // Signal pieces are made of iron and spark dust, after the Foundry (v0.6, 5.5).
         signalItems.has(id) ||
         // The calling tools come from the stones the third Blooming stands (v0.7, 5.1).

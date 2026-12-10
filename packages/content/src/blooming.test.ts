@@ -189,6 +189,7 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     const azalea = tileEntities.find((te) => te.id === "te.azalea");
     expect(azalea?.sprite).toBe("te.azalea.bud");
     expect(Object.keys(azalea?.looks ?? {}).sort()).toEqual([
+      "bud1",
       "petal1",
       "petal2",
       "petal3",
@@ -281,6 +282,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
             r.id === "recipe.ink_dagger" ||
             r.id === "recipe.warded_door" ||
             r.id === "recipe.ritual_verdant_conclave" ||
+            // The Thaum Core takes a verdant ingot and the Tender's ink (v0.7, D-270).
+            r.id === "recipe.ritual_thaum_core" ||
             // Wool armor is woven at the loom after the third (v0.7, D-259).
             r.id.startsWith("recipe.wool_") ||
             // The four wildflowers of v0.7 come from Juniper, after the third (D-248).

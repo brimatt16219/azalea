@@ -6499,6 +6499,12 @@
         "petal_2": "water_2",
         "petal_3": "water_3",
         "petal_4": "water_4"
+      },
+      "radiant": {
+        "petal_1": "warm_4",
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3"
       }
     }
   },
@@ -8763,6 +8769,15 @@
         "warm_5": "sky_4",
         "glow_1": "petal_1",
         "glow_2": "petal_2"
+      },
+      "thaumcore": {
+        "warm_1": "ink_1",
+        "warm_2": "petal_1",
+        "warm_3": "petal_2",
+        "warm_4": "petal_3",
+        "warm_5": "petal_4",
+        "glow_1": "petal_5",
+        "glow_2": "glow_3"
       }
     }
   },
@@ -11934,6 +11949,13 @@
         "stone_5": "wood_5",
         "glow_1": "petal_1",
         "glow_2": "petal_2"
+      }
+    }
+  },
+  "te.azalea.petal3": {
+    "variants": {
+      "bud": {
+        "wood_1": "petal_3"
       }
     }
   }

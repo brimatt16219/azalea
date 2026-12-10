@@ -196,6 +196,8 @@ export interface WorldState extends WorldRest {
   readonly brewBook?: GameState["brewBook"];
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
   readonly eclipseDay?: number;
+  /** Canopy buds opened (v0.7, 6.10). Missing: none. */
+  readonly buds?: number;
   /** Gentle Rain under way (v0.7, 5.5). */
   readonly gentleRain?: GameState["gentleRain"];
   /** The Rite of Seasons' areas (v0.7, 5.5). Missing: none. */
@@ -433,6 +435,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     ghosts,
     brewBook,
     eclipseDay,
+    buds,
     gentleRain,
     seasonAreas,
   } = save.state;
@@ -508,6 +511,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     ...(ghosts?.length ? { ghosts } : {}),
     ...(brewBook ? { brewBook } : {}),
     ...(eclipseDay !== undefined ? { eclipseDay } : {}),
+    ...(buds ? { buds } : {}),
     ...(gentleRain ? { gentleRain } : {}),
     ...(seasonAreas?.length ? { seasonAreas } : {}),
   };
@@ -576,6 +580,7 @@ export function worldStateOf(
     ...(game.ghosts?.length ? { ghosts: game.ghosts } : {}),
     ...(game.brewBook ? { brewBook: game.brewBook } : {}),
     ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),
+    ...(game.buds ? { buds: game.buds } : {}),
     ...(game.gentleRain ? { gentleRain: game.gentleRain } : {}),
     ...(game.seasonAreas?.length ? { seasonAreas: game.seasonAreas } : {}),
     ...rest,

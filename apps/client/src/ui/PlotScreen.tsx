@@ -24,6 +24,7 @@ export function PlotScreen() {
   const plots = usePlay((state) => state.plots);
   const offers = usePlay((state) => state.offers);
   const blooms = usePlay((state) => state.blooms);
+  const buds = usePlay((state) => state.buds);
   const inventory = usePlay((state) => state.inventory);
   const close = usePlay((state) => state.close);
   const lookPlot = usePlay((state) => state.lookPlot);
@@ -32,7 +33,7 @@ export function PlotScreen() {
   if (panel?.kind !== "plots") return null;
 
   const grid = homeGrid(blooms);
-  const { cells, count, cap } = plotGrid(plots, blooms, grid);
+  const { cells, count, cap } = plotGrid(plots, blooms, grid, buds);
   const at = panel.at ? plotKey(panel.at.px, panel.at.py) : null;
   const offer = at ? offers[at] : undefined;
   const feature = picked && picked.at === at ? picked.feature : null;
