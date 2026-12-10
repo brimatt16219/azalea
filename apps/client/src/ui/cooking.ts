@@ -14,6 +14,11 @@ const LOOKS = { lookups };
 
 /** "any vegetable", "Onion": one need of a recipe, as a player reads it. */
 export function needText(need: CookNeed): string {
+  // A prepped ingredient (v0.8, call 33): "sliced Onion", "minced any fish".
+  if (need.prep) {
+    const { prep, ...plain } = need;
+    return t(`ui.food.prep.${prep}`, { what: needText(plain as CookNeed) });
+  }
   if ("item" in need) {
     const key = lookups.item(need.item)?.name;
     return key ? t(key as StringKey) : need.item;

@@ -89,6 +89,13 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
     }
     return lines;
   }
+  // A signature dish (v0.8, 5.6) and a prepped ingredient (call 33).
+  if (stack.inst && "dish" in stack.inst && stack.inst.dish.signature) {
+    lines.push(t("ui.dish.signature", { name: stack.inst.dish.signature }));
+  }
+  if (stack.inst && "prep" in stack.inst && stack.inst.prep) {
+    lines.push(t(`ui.food.prep.${stack.inst.prep}`, { what: "" }).trim());
+  }
   const armor = lookups.item(stack.item)?.armor;
   if (armor && armor.defense > 0) lines.push(t("ui.gear.defense", { n: armor.defense }));
   if (!gear) return lines;

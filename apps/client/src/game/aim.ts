@@ -224,6 +224,8 @@ export interface Actor {
   turn?: number;
   /** The Chef's knife is in the bag: a kitchen's stations answer from across its room (v0.7, 5.1). */
   knife?: boolean;
+  /** A knife of any kind is in the bag: the cutting board slices (v0.8, call 33). */
+  slicer?: boolean;
   /** Where something is buried in this zone and marked for us (D-186). */
   buried?: readonly (readonly [number, number])[];
   /** The connector a wire is being strung from, with a spool in hand (v0.6, 6.2). */
@@ -866,6 +868,16 @@ function useTarget(
         (item?.tags.includes("flower") === true || (held.inst !== undefined && "tool" in held.inst))
       ) {
         return interact("work", { key: "ui.prompt.attune" });
+      }
+      // The cutting board slices what is in hand, and minces what was sliced (v0.8, call 33).
+      if (def.tags.includes("cutting_board") && held && item?.food && item.hasQuality) {
+        const prep = held.inst !== undefined && "prep" in held.inst ? held.inst.prep : undefined;
+        const vars = { name: nameOf(held.item) };
+        return interact(
+          "work",
+          { key: prep === "sliced" ? "ui.prompt.mince" : "ui.prompt.prep", vars },
+          !actor.slicer ? "missing" : prep === "minced" ? "already_known" : null,
+        );
       }
       if (item?.use?.kind === "charm" && state.growable) {
         return interact(

@@ -127,6 +127,38 @@ export class Delver {
     return this.zone().tileEntities.get(`${x},${y},${Z}`);
   }
 
+  /** Steps onto the nearest cell that can be stood on, if the feet are over none. */
+  private offSinkingSand(): void {
+    const x = Math.floor(this.me.body.x);
+    const y = Math.floor(this.me.body.y);
+    if (this.standable(x, y)) return;
+    for (let r = 1; r <= 8; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (this.standable(x + dx, y + dy) && !this.shifting(x + dx, y + dy)) {
+            this.standAt([x + dx, y + dy]);
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  private shifting(x: number, y: number): boolean {
+    return this.role(this.entity(x, y)) === "shifting";
+  }
+
+  /** True when the zone has shifting sand, which can cut a way off for a moment. */
+  private hasShiftingSand(): boolean {
+    for (const entity of (
+      this.world.state.zones[this.dungeon.template]?.tileEntities ?? new Map()
+    ).values()) {
+      if (this.role(entity) === "shifting") return true;
+    }
+    return false;
+  }
+
   private role(entity: TileEntity | undefined): string | undefined {
     if (!entity) return undefined;
     const fixture = defs.tileEntityDef(entity.def)?.components.find((c) => c.kind === "fixture");
@@ -1468,6 +1500,7 @@ export class Delver {
    * left to do.
    */
   run(done: () => boolean, maxTurns = 2000): DelveReport {
+    let waits = 0;
     for (let turn = 0; turn < maxTurns; turn++) {
       if (done()) return this.report;
       if (this.me.zoneId !== this.dungeon.template) throw new Error("left the dungeon");
@@ -1495,6 +1528,21 @@ export class Delver {
         this.grappleGaps(reach) ||
         this.goDeeper(reach) ||
         this.goBack(reach);
+      // Shifting sand (D-183) comes back up: a player waits a breath and looks again.
+      if (!did && waits < 4 && this.hasShiftingSand()) {
+        waits += 1;
+        // Left standing where sand sank (a step the delver set down, not walked),
+        // it steps onto the nearest ground as a player would have.
+        this.offSinkingSand();
+        // Wait for the sand to rise, so a whole crossing fits before it sinks again.
+        const rules = balance.dungeon;
+        const period = Math.round(
+          (rules.shiftUpSec + rules.shiftDownSec) * (balance.time.ticksPerHour / 60),
+        );
+        this.tick(period - (this.world.state.tick % period) + 1);
+        continue;
+      }
+      if (did) waits = 0;
       if (!did) {
         const state = this.dungeonState();
         const shut = this.piecesInReach(reach, ["door", "gate", "keeperDoor", "bramble"])

@@ -3495,6 +3495,13 @@
         "stone_3": "petal_3",
         "stone_4": "petal_4",
         "stone_5": "petal_5"
+      },
+      "paring": {
+        "stone_1": "metal_1",
+        "stone_2": "metal_2",
+        "stone_3": "metal_3",
+        "stone_4": "metal_4",
+        "stone_5": "metal_5"
       }
     }
   },
@@ -4494,6 +4501,18 @@
         "skin_4": "stone_4",
         "skin_5": "stone_5",
         "skin_6": "sky_4"
+      },
+      "smokedmush": {
+        "skin_3": "wood_2",
+        "skin_4": "wood_3",
+        "skin_5": "wood_4",
+        "skin_6": "wood_5"
+      },
+      "smoky": {
+        "skin_3": "stone_2",
+        "skin_4": "stone_3",
+        "skin_5": "stone_4",
+        "skin_6": "stone_5"
       }
     }
   },
@@ -4513,6 +4532,26 @@
         "warm_1": "warm_2",
         "warm_2": "warm_4",
         "warm_3": "warm_5"
+      },
+      "punch": {
+        "warm_1": "petal_2",
+        "warm_2": "petal_3",
+        "warm_3": "petal_4"
+      },
+      "mulled": {
+        "warm_1": "ink_1",
+        "warm_2": "petal_1",
+        "warm_3": "petal_2"
+      },
+      "spritz": {
+        "warm_1": "glow_1",
+        "warm_2": "glow_2",
+        "warm_3": "glow_3"
+      },
+      "berryade": {
+        "warm_1": "petal_3",
+        "warm_2": "petal_4",
+        "warm_3": "petal_5"
       }
     }
   },
@@ -4584,6 +4623,72 @@
         "warm_3": "wood_4",
         "warm_4": "skin_5",
         "warm_5": "glow_2"
+      },
+      "grilledfish": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "water_3",
+        "warm_4": "water_4",
+        "warm_5": "sky_4"
+      },
+      "grilledveg": {
+        "warm_1": "leaf_1",
+        "warm_2": "leaf_2",
+        "warm_3": "leaf_3",
+        "warm_4": "leaf_4",
+        "warm_5": "grass_5"
+      },
+      "skewer": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_2",
+        "warm_3": "wood_3",
+        "warm_4": "grass_4",
+        "warm_5": "grass_5"
+      },
+      "glazed": {
+        "warm_3": "glow_1",
+        "warm_4": "glow_2",
+        "warm_5": "glow_3"
+      },
+      "smoked": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_2",
+        "warm_3": "wood_3",
+        "warm_4": "wood_4",
+        "warm_5": "wood_5"
+      },
+      "peppers": {
+        "warm_1": "petal_1",
+        "warm_2": "petal_2",
+        "warm_3": "petal_3",
+        "warm_4": "petal_4",
+        "warm_5": "petal_5"
+      },
+      "steamed": {
+        "warm_1": "stone_2",
+        "warm_2": "stone_3",
+        "warm_3": "stone_4",
+        "warm_4": "stone_5",
+        "warm_5": "sky_4"
+      },
+      "truffleomelette": {
+        "warm_3": "ink_3",
+        "warm_4": "glow_2",
+        "warm_5": "glow_3"
+      },
+      "grilledplain": {
+        "warm_1": "soil_1",
+        "warm_2": "soil_2",
+        "warm_3": "soil_3",
+        "warm_4": "soil_4",
+        "warm_5": "wood_5"
+      },
+      "smokedplain": {
+        "warm_1": "ink_1",
+        "warm_2": "wood_1",
+        "warm_3": "wood_2",
+        "warm_4": "wood_3",
+        "warm_5": "wood_4"
       }
     }
   },
@@ -4606,6 +4711,41 @@
         "wood_3": "warm_3",
         "wood_4": "warm_4",
         "wood_5": "glow_2"
+      },
+      "toast": {
+        "wood_3": "warm_3",
+        "wood_4": "warm_4",
+        "wood_5": "glow_2"
+      },
+      "truffle": {
+        "wood_3": "ink_2",
+        "wood_4": "ink_3",
+        "wood_5": "stone_4"
+      },
+      "smokedcheese": {
+        "wood_3": "warm_2",
+        "wood_4": "warm_3",
+        "wood_5": "warm_4"
+      },
+      "dumpling": {
+        "wood_3": "stone_4",
+        "wood_4": "stone_5",
+        "wood_5": "sky_4"
+      },
+      "bun": {
+        "wood_3": "skin_4",
+        "wood_4": "skin_5",
+        "wood_5": "skin_6"
+      },
+      "ploughman": {
+        "wood_3": "grass_3",
+        "wood_4": "grass_4",
+        "wood_5": "glow_2"
+      },
+      "steamedplain": {
+        "wood_3": "stone_3",
+        "wood_4": "stone_4",
+        "wood_5": "stone_5"
       }
     }
   },
@@ -4626,6 +4766,30 @@
       "quiche": {
         "glow_1": "grass_4",
         "glow_2": "glow_1"
+      },
+      "eggcup": {
+        "glow_1": "warm_4",
+        "glow_2": "warm_5"
+      },
+      "jam": {
+        "glow_1": "petal_2",
+        "glow_2": "petal_3"
+      },
+      "honeycake": {
+        "glow_1": "warm_3",
+        "glow_2": "glow_3"
+      },
+      "cheesecake": {
+        "glow_1": "stone_4",
+        "glow_2": "stone_5"
+      },
+      "crumble": {
+        "glow_1": "petal_1",
+        "glow_2": "petal_4"
+      },
+      "plainsweet": {
+        "glow_1": "wood_4",
+        "glow_2": "wood_5"
       }
     }
   },
@@ -4655,6 +4819,24 @@
         "grass_3": "glow_1",
         "grass_4": "glow_2",
         "grass_5": "glow_3"
+      },
+      "steamed": {
+        "grass_1": "leaf_1",
+        "grass_3": "leaf_3",
+        "grass_4": "leaf_4",
+        "grass_5": "sky_4"
+      },
+      "parfait": {
+        "grass_1": "petal_1",
+        "grass_3": "petal_3",
+        "grass_4": "petal_4",
+        "grass_5": "stone_5"
+      },
+      "candied": {
+        "grass_1": "petal_1",
+        "grass_3": "petal_2",
+        "grass_4": "petal_3",
+        "grass_5": "petal_5"
       }
     }
   },
@@ -12115,6 +12297,13 @@
         "skin_3": "metal_2",
         "skin_4": "metal_3",
         "skin_5": "metal_4"
+      },
+      "steamer": {
+        "warm_1": "wood_1",
+        "warm_2": "wood_2",
+        "warm_3": "wood_3",
+        "warm_4": "wood_4",
+        "warm_5": "wood_5"
       }
     }
   },
@@ -12974,6 +13163,67 @@
       "cheese": {
         "glow_1": "warm_4",
         "glow_2": "warm_5"
+      }
+    }
+  },
+  "item.dish.tea": {
+    "variants": {
+      "honeymilk": {
+        "petal_4": "glow_2",
+        "petal_5": "glow_3"
+      },
+      "tonic": {
+        "petal_4": "grass_3",
+        "petal_5": "grass_4"
+      },
+      "house": {
+        "petal_4": "wood_4",
+        "petal_5": "wood_5"
+      }
+    }
+  },
+  "te.skillet.idle": {
+    "variants": {
+      "grill": {
+        "metal_1": "ink_1",
+        "metal_2": "ink_2",
+        "metal_3": "ink_3"
+      }
+    }
+  },
+  "te.oven.idle": {
+    "variants": {
+      "smoke": {
+        "skin_1": "wood_1",
+        "skin_2": "wood_2",
+        "skin_3": "wood_3",
+        "skin_4": "wood_4",
+        "skin_5": "wood_5"
+      }
+    }
+  },
+  "te.counter.idle": {
+    "variants": {
+      "dessert": {
+        "stone_1": "petal_1",
+        "stone_2": "petal_2",
+        "stone_3": "petal_3",
+        "stone_4": "petal_4",
+        "stone_5": "petal_5"
+      },
+      "bar": {
+        "stone_1": "water_1",
+        "stone_2": "water_2",
+        "stone_3": "water_3",
+        "stone_4": "water_4",
+        "stone_5": "sky_4"
+      },
+      "board": {
+        "stone_1": "wood_1",
+        "stone_2": "wood_2",
+        "stone_3": "wood_3",
+        "stone_4": "wood_4",
+        "stone_5": "wood_5"
       }
     }
   }

@@ -497,6 +497,15 @@ function callingsView(game: GameState, player: Player) {
 }
 
 /** A character's research as they are told of it (v0.7, 5.6). */
+/** A character's cooking mastery as they are told of it (v0.8, 5.6). */
+function masteryView(player: Player) {
+  const known = ([id]: [string, unknown]) => LOOKUPS.cookRecipe(id) !== undefined;
+  return {
+    cooks: Object.fromEntries(Object.entries(player.mastery ?? {}).filter(known)),
+    signatures: Object.fromEntries(Object.entries(player.signatures ?? {}).filter(known)),
+  };
+}
+
 function researchView(player: Player) {
   const state = researchOf(player);
   return {
@@ -1151,6 +1160,7 @@ export class WorldHost {
         pet: petView(player),
         callings: callingsView(this.game, player),
         research: researchView(player),
+        mastery: masteryView(player),
         projects: projectsView(this.game.projects),
         jobs: jobsView(this.game.villagers),
         orders: ordersView(this.game.orders),
@@ -1382,6 +1392,8 @@ export class WorldHost {
       pet: savedPet(saved.pet),
       ...(saved.callings ? { callings: savedCallings(saved.callings) } : {}),
       ...(saved.research ? { research: savedResearch(saved.research) } : {}),
+      ...(saved.mastery ? { mastery: saved.mastery } : {}),
+      ...(saved.signatures ? { signatures: saved.signatures } : {}),
     };
   }
 
@@ -1431,6 +1443,8 @@ export class WorldHost {
       pet: player.pet,
       ...(player.callings ? { callings: player.callings } : {}),
       ...(player.research ? { research: player.research } : {}),
+      ...(player.mastery ? { mastery: player.mastery } : {}),
+      ...(player.signatures ? { signatures: player.signatures } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -1581,6 +1595,7 @@ export class WorldHost {
     const callingsChanged = new Map<string, { calling: string; rank: number } | null>();
     /** Characters whose research changed (v0.7, 5.6). */
     const researchChanged = new Set<string>();
+    const masteryChanged = new Set<string>();
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
     let projectOpened: string | null = null;
@@ -2024,6 +2039,9 @@ export class WorldHost {
             type: "compass",
             payload: { target: event.target },
           });
+          break;
+        case "mastery":
+          masteryChanged.add(event.profileId);
           break;
         case "research":
           researchChanged.add(event.profileId);
@@ -2551,6 +2569,11 @@ export class WorldHost {
         this.broadcast({ type: "sky", payload: view });
       }
     }
+    for (const profileId of masteryChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), { type: "mastery", payload: masteryView(player) });
+    }
     for (const profileId of researchChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3001,6 +3024,11 @@ export class WorldHost {
         const { seq, on } = message.payload;
         if (!this.metas.get(profileId)?.owner) return this.refuse(sessionId, "not_owner", seq);
         act({ type: "setFilter", profileId, on }, seq);
+        return;
+      }
+      case "signature": {
+        const { seq, recipe, name } = message.payload;
+        act({ type: "signature", profileId, recipe, name }, seq);
         return;
       }
       case "petAdopt": {

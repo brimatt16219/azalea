@@ -2498,9 +2498,10 @@ function florabinding(me: Hearth): void {
   me.claimAll();
   me.expectDone("quest.canopy.a_magic_flower");
   stand(me, "recipe.stone_pool", MAGIC.farmPool);
-  // A few minutes in the sun fill the pool's first thousand.
+  // A few minutes in the sun fill the pool's first thousand (after a night or a rainy day,
+  // if one falls first).
   me.goNear(...MAGIC.away);
-  me.world.ticksUntil(() => (me.world.state.counters["nectar_made"] ?? 0) >= 2500, 20 * 60 * 10);
+  me.world.ticksUntil(() => (me.world.state.counters["nectar_made"] ?? 0) >= 2500, 20 * 60 * 60);
   me.claimAll();
   me.expectDone("quest.canopy.first_nectar");
   me.expectDone("quest.canopy.a_pool");
@@ -2617,12 +2618,18 @@ function nectarIn(me: Hearth, [x, y]: Cell2): number {
 
 /** Waits at noon in banked time (an hour at a time) until a pool holds enough. */
 function fill(me: Hearth, pool: Cell2, amount: number): void {
-  for (let hours = 0; nectarIn(me, pool) < amount; hours++) {
-    if (hours > 12)
+  for (let hours = 0, still = 0; nectarIn(me, pool) < amount; hours++) {
+    if (hours > 12 + still)
       throw new Error(`the pool at ${pool} filled to ${nectarIn(me, pool)} of ${amount}`);
     me.goNear(...MAGIC.away);
+    const before = nectarIn(me, pool);
     me.world.catchUp(HOUR_TICKS * 60);
     NECTAR_WAIT.hours += 1;
+    // Banked time keeps the hour where it is: at night or in rain, play on to a sunny hour.
+    if (nectarIn(me, pool) <= before && still < 60) {
+      still += 1;
+      me.world.tick(HOUR_TICKS);
+    }
   }
 }
 

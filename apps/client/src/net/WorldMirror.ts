@@ -5,6 +5,7 @@ import type {
   Pet,
   Callings,
   Research,
+  Mastery,
   AwaySummary,
   CaravanView,
   FestivalPlace,
@@ -167,6 +168,8 @@ export type MirrorChange =
   | { kind: "lectern"; offers: LecternOffers }
   /** Our research changed: points, entries known, things scanned (v0.7, 5.6). */
   | { kind: "research" }
+  /** Our cooking mastery changed: a star or a signature name (v0.8, 5.6). */
+  | { kind: "mastery" }
   /** An entry's puzzle came, perhaps with Quill's hint (v0.7, 6.5). */
   | { kind: "researchPuzzle" }
   | { kind: "jobs" }
@@ -360,6 +363,8 @@ export interface WorldMirror {
   readonly callings: Callings;
   /** Our research (v0.7, 5.6): points by aspect, entries known, things scanned. */
   readonly research: Research;
+  /** Our cooking mastery (v0.8, 5.6): cooks per named recipe and signature names. */
+  readonly mastery: Mastery;
   /** The last puzzle the host made for us (v0.7, 6.5). */
   readonly researchPuzzle: ResearchPuzzle | null;
   /** The community projects placed, by project id (5.6). */
@@ -464,6 +469,7 @@ export function createWorldMirror(): WorldMirror {
   let petOpen = false;
   let callings: Callings = { active: null, ranks: [] };
   let research: Research = { points: {}, known: [], scanned: [] };
+  let mastery: Mastery = { cooks: {}, signatures: {} };
   let researchPuzzle: ResearchPuzzle | null = null;
   let projects: Readonly<Record<string, ProjectState>> = {};
   let orders: readonly Order[] = [];
@@ -591,6 +597,7 @@ export function createWorldMirror(): WorldMirror {
         petOpen = false;
         callings = payload.callings;
         research = payload.research;
+        mastery = payload.mastery;
         researchPuzzle = null;
         projects = payload.projects;
         orders = payload.orders;
@@ -972,6 +979,10 @@ export function createWorldMirror(): WorldMirror {
         research = message.payload;
         emit({ kind: "research" });
         return;
+      case "mastery":
+        mastery = message.payload;
+        emit({ kind: "mastery" });
+        return;
       case "researchPuzzle":
         researchPuzzle = message.payload;
         emit({ kind: "researchPuzzle" });
@@ -1242,6 +1253,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get callings() {
       return callings;
+    },
+    get mastery() {
+      return mastery;
     },
     get research() {
       return research;

@@ -296,6 +296,18 @@ export const balance = {
     skilletSec: 10,
     ovenSec: 45,
     bowlSec: 0,
+    /** v0.8 (5.6): the grill, smokehouse, steamer, dessert bench and drink bar. */
+    grillSec: 12,
+    smokeSec: 40,
+    steamSec: 25,
+    dessertSec: 15,
+    barSec: 0,
+    /** Mastery (5.6): cooks of a named recipe for each star, and what each star gives. */
+    masteryCooks: [10, 30, 60],
+    masteryTime: 0.1,
+    masterySecond: 0.05,
+    /** Letters in a signature dish's name. */
+    signatureChars: 24,
     /** The quern: wheat to flour, sugar beet to sugar. */
     quernSec: 2,
     /** A named dish heals what it needs would heal raw, times this. */

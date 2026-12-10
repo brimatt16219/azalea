@@ -601,7 +601,7 @@ export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
   /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
-  readonly from?: "meal" | "drink" | "feast" | "eddy" | "potion" | "elixir";
+  readonly from?: "meal" | "drink" | "dessert" | "feast" | "eddy" | "potion" | "elixir";
 }
 
 /**
@@ -1043,6 +1043,10 @@ export interface Player {
   readonly petOpen: boolean;
   /** v0.7: the callings tried, each with its rank, and the one active (5.1). Saved. Absent is none. */
   readonly callings?: CallingsState;
+  /** v0.8: cooks of each named recipe (5.6), saved. Absent is none. */
+  readonly mastery?: Readonly<Record<string, number>>;
+  /** v0.8: a signature name per mastered recipe (5.6), saved. Absent is none. */
+  readonly signatures?: Readonly<Record<string, string>>;
   /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
   readonly research?: ResearchState;
 }
@@ -1514,6 +1518,13 @@ export type GameAction =
       readonly pet: string;
     }
   | { readonly type: "petName"; readonly profileId: string; readonly name: string }
+  /** Names a recipe mastered at three stars, or clears its name (v0.8, 5.6). */
+  | {
+      readonly type: "signature";
+      readonly profileId: string;
+      readonly recipe: string;
+      readonly name: string;
+    }
   /** Opens the pup's bag like a chest. */
   | { readonly type: "petOpen"; readonly profileId: string }
   /** Turns the profanity filter on or off. The host lets only the world's owner (call 26). */
@@ -2635,6 +2646,8 @@ export type GameEvent =
   | ({ readonly type: "formed"; readonly zoneId: string; readonly formed: boolean } & Cell)
   /** A dish went into a character's food journal for the first time (6.1). */
   | { readonly type: "journal"; readonly profileId: string; readonly dish: string }
+  /** A character's mastery or signatures changed (v0.8, 5.6). */
+  | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */
   | {
       readonly type: "cafeOpened";

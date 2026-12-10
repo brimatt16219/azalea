@@ -57,7 +57,7 @@ import { claimAllQuests, claimQuest, pinQuest, pinQuests, useItem } from "./alma
 import { brewing, cauldronAt, stir } from "./brewing";
 import { askRituals, beginRitual, tellRituals } from "./rituals";
 import { ARMOR_SLOTS, enchant, setGem, tellLectern } from "./gear";
-import { cook, kitchenCook, tellKitchen } from "./cooking";
+import { cook, kitchenCook, prepIngredient, setSignature, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
 import { ring, serve } from "./cafe";
 import { sit, standUp } from "./hospitality";
@@ -824,6 +824,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
         if (beeOf(player.inventory[player.selected])) return readBee(draft, player);
         return analyze(draft, player, zone, cell);
       }
+      // The cutting board slices or minces what is in hand (v0.8, call 33).
+      if (hereDef?.tags.includes("cutting_board")) return prepIngredient(draft, player, cell);
       // The Alchemy Bench attunes what is in hand (v0.8, 5.1).
       if (hereDef?.tags.includes("alchemy_bench")) return attune(draft, player, zone, cell);
       // A hand crank is turned (v0.5, 5.2); a station is worked.
@@ -1674,6 +1676,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return undefined;
     case "petAdopt":
       return adoptPet(draft, player, action.slot, action.pet);
+    case "signature":
+      return setSignature(draft, player, action.recipe, action.name);
     case "calling":
       if (!isCell(action)) return "wrong_target";
       return chooseCalling(draft, player, zone, action);

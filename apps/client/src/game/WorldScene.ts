@@ -4438,6 +4438,10 @@ export class WorldScene extends Phaser.Scene {
       wireFrom: this.spoolTier() === null ? null : this.wireFrom,
       bindFrom: this.holdsWand() ? this.bindFrom : null,
       knife: carriesTool(mirror.inventory, "knife"),
+      // Any knife slices at the cutting board (v0.8, call 33).
+      slicer:
+        carriesTool(mirror.inventory, "knife") ||
+        mirror.inventory.some((stack) => stack && lookups.item(stack.item)?.tags.includes("knife")),
       scanned: mirror.research.scanned,
       known: mirror.research.known,
       standingOn: (x, y) => this.standingOn(x, y),
@@ -4513,9 +4517,13 @@ export class WorldScene extends Phaser.Scene {
     const feeds = held !== null && (loves || animalFeeds(def, held.item));
     const product = lookups.item(def.product);
     const { px, py } = worldToPixel(found.x, found.y, found.h);
+    // Its genes show on the animal itself (v0.8, 5.4, D-288).
+    const [yieldGene = 1, speed = 1, temperament = 1] = animal.genes.split(",").map(Number);
     return {
       break: null,
-      note: null,
+      note: animal.young
+        ? { key: "ui.animal.young" }
+        : { key: "ui.animal.genes", vars: { yield: yieldGene, speed, temperament } },
       use: {
         action: { kind: "interact", verb: feeds ? "feed" : "pet", cell },
         px,

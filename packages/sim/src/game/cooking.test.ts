@@ -78,6 +78,10 @@ function cookAll(world: World): ItemStack | undefined {
 }
 
 /** The first item in content that fills a need, standing for it in a mix. */
+/** One of an item, prepped at the cutting board when a need asks for it (v0.8, call 33). */
+const prepped = (item: string, prep?: "sliced" | "minced"): ItemStack =>
+  prep ? { item, count: 1, inst: { stars: 1, prep } } : one(item);
+
 function exampleOf(need: CookNeed): string {
   if ("item" in need) return need.item;
   const found = defs.items.find((item) =>
@@ -100,11 +104,11 @@ describe("matching (6.7, acceptance test 116)", () => {
     const draft = draftOf(World.of([LAWN]));
     const recipes = draft.lookups.cookRecipesAt;
     const all = defs.items.length > 0 ? World.of([LAWN]).ctx.content.cookRecipes : [];
-    expect(all?.length).toBe(34);
+    expect(all?.length).toBe(64);
     for (const recipe of all ?? []) {
       const mix = ingredients(
         draft,
-        recipe.needs.map((need) => one(exampleOf(need))),
+        recipe.needs.map((need) => prepped(exampleOf(need), need.prep)),
       );
       expect(bestRecipe(draft, recipe.station, mix)?.recipe.id, recipe.id).toBe(recipe.id);
       expect(recipes(recipe.station)).toContain(recipe);
@@ -483,5 +487,111 @@ describe("cooking in a kitchen (6.7)", () => {
         can: [{ recipeId: "cook.turnip_soup", missing: [{ item: "item.water_cup" }] }],
       },
     ]);
+  });
+});
+
+describe("cooking v2 (v0.8, 5.6, 349 and 350)", () => {
+  const dishStack = (item: string, modifier: string): ItemStack => ({
+    item,
+    count: 1,
+    inst: { dish: { stars: 0, heal: 0, buffs: [{ modifier, sec: 60 }] } },
+  });
+
+  test("350: a meal, a drink and a dessert hold their buffs at once", () => {
+    const world = World.of([LAWN]).join("a", 1.5, 1.5);
+    world.patch("a", {
+      inventory: [
+        dishStack("item.honey_carrots", "modifier.dish.honey_carrots"),
+        dishStack("item.berry_fizz", "modifier.dish.berry_fizz"),
+        dishStack("item.honey_cake", "modifier.dish.honey_cake"),
+        dishStack("item.jam_tart", "modifier.dish.jam_tart"),
+        ...new Array<null>(32).fill(null),
+      ],
+    });
+    for (const slot of [0, 1, 2]) {
+      expect(world.act("a", { type: "useItem", slot })).toBeUndefined();
+    }
+    const held = () => world.player("a").modifiers.map((one) => [one.id, one.from]);
+    expect(held()).toEqual([
+      ["modifier.dish.honey_carrots", "meal"],
+      ["modifier.dish.berry_fizz", "drink"],
+      ["modifier.dish.honey_cake", "dessert"],
+    ]);
+    // A second dessert takes the first one's place, and leaves the meal and drink.
+    expect(world.act("a", { type: "useItem", slot: 3 })).toBeUndefined();
+    expect(held()).toEqual([
+      ["modifier.dish.honey_carrots", "meal"],
+      ["modifier.dish.berry_fizz", "drink"],
+      ["modifier.dish.jam_tart", "dessert"],
+    ]);
+  });
+
+  test("349: mastery stars come at 10, 30 and 60 cooks and shorten the time", () => {
+    const tart = [one("item.jam"), one("item.flour"), one("item.butter")];
+    const timeAt = (cooks: number) => {
+      const world = station("dessert_bench", tart);
+      world.patch("a", { mastery: { "cook.jam_tart": cooks } });
+      const start = world.state.tick;
+      expect(world.act("a", { type: "cook", ...AT })).toBeUndefined();
+      const done = world.entity(2, 1, 9)?.state.cooking?.doneAtTick ?? 0;
+      return { ticks: done - start, world };
+    };
+    const plain = timeAt(9);
+    expect(plain.world.player("a").mastery?.["cook.jam_tart"]).toBe(10);
+    expect(timeAt(10).ticks).toBe(Math.round(plain.ticks * 0.9));
+    expect(timeAt(29).ticks).toBe(Math.round(plain.ticks * 0.9));
+    expect(timeAt(30).ticks).toBe(Math.round(plain.ticks * 0.8));
+    expect(timeAt(60).ticks).toBe(Math.round(plain.ticks * 0.7));
+    // Reaching a star says so.
+    expect(of(plain.world, "mastery")).toHaveLength(1);
+  });
+
+  test("349: a signature needs three stars, is filtered, and names the dish", () => {
+    const world = station("dessert_bench", [
+      one("item.jam"),
+      one("item.flour"),
+      one("item.butter"),
+    ]);
+    const name = (text: string) =>
+      world.act("a", { type: "signature", recipe: "cook.jam_tart", name: text });
+    world.patch("a", { mastery: { "cook.jam_tart": 59 } });
+    expect(name("Nana's tart")).toBe("locked");
+    world.patch("a", { mastery: { "cook.jam_tart": 60 } });
+    expect(name("  Nana's tart that is far too long  ")).toBeUndefined();
+    expect(world.player("a").signatures?.["cook.jam_tart"]).toBe("Nana's tart that is far ");
+    world.state = { ...world.state, filter: true };
+    expect(name("shit tart")).toBeUndefined();
+    expect(world.player("a").signatures?.["cook.jam_tart"]).not.toContain("shit");
+    expect(name("Nana's tart")).toBeUndefined();
+    const dish = cookAll(world);
+    expect(numbers(dish)).toMatchObject({ signature: "Nana's tart" });
+    // An empty name clears it.
+    expect(name("")).toBeUndefined();
+    expect(world.player("a").signatures?.["cook.jam_tart"]).toBeUndefined();
+  });
+
+  test("a cutting board slices for a star and minces with a knife in the bag", () => {
+    const world = World.of([LAWN], [piece("cutting_board")]).join("a", 1.5, 1.5);
+    const prep = () => world.act("a", { type: "interact", verb: "work", ...AT });
+    world.patch("a", { inventory: [one("item.carrot", 2, 1), ...new Array<null>(35).fill(null)] });
+    expect(prep()).toBe("missing");
+    world.patch("a", {
+      inventory: [
+        one("item.carrot", 2, 1),
+        one("item.kitchen_knife"),
+        ...new Array<null>(34).fill(null),
+      ],
+    });
+    expect(prep()).toBeUndefined();
+    const bag = () => world.player("a").inventory.filter((stack) => stack?.item === "item.carrot");
+    expect(bag()).toEqual([
+      one("item.carrot", 1, 1),
+      { item: "item.carrot", count: 1, inst: { stars: 2, prep: "sliced" } },
+    ]);
+    // Mincing a sliced one keeps its stars.
+    world.patch("a", { selected: 2 });
+    expect(prep()).toBeUndefined();
+    expect(bag()[1]).toEqual({ item: "item.carrot", count: 1, inst: { stars: 2, prep: "minced" } });
+    expect(prep()).toBe("already_known");
   });
 });
