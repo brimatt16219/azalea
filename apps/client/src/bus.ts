@@ -104,6 +104,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:morning": Record<string, never>;
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
+  /** A brew was drunk or a splash tonic thrown from the bag (v0.7, 5.4, D-258). */
+  "ui:brewUsed": { splash: boolean };
   /** The UI chose a community project to place, or stopped placing one (5.6). */
   "ui:placing": { project: string | null };
   /** A blueprint in hand to place as a ghost, or none (v0.6, 11.1). */

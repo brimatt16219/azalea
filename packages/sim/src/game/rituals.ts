@@ -31,6 +31,7 @@ import type { Cell, GameReject, Player } from "./state";
 type Outcome = GameReject | undefined;
 
 const FONT_KEY = "item.font_key";
+const SCRYING_LENS = "item.scrying_lens";
 const RAIN = "weather.rain";
 const LIVING_POOL = "te.living_pool";
 const SEC = 20;
@@ -160,9 +161,19 @@ function hourNow(draft: Draft): number {
 export function tellRituals(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): void {
   const altar = altarAt(zone, cell);
   if (!altar) return;
+  // The scrying lens shows an infusion's instability before it begins (11.1, D-258).
+  const scrying = player.inventory.some((stack) => stack?.item === SCRYING_LENS);
+  const pedestals = pedestalsOf(draft, zone, cell);
   const list = ritualsAt(draft, altar.station)
     .filter((recipe) => !recipe.requires || conditionHolds(draft, recipe.requires, player))
-    .map((recipe) => ({ ritual: recipe.id, lacks: lacksOf(draft, zone, cell, recipe) }));
+    .map((recipe) => {
+      const lacks = lacksOf(draft, zone, cell, recipe);
+      if (!scrying || (recipe.ritual?.instability ?? 0) <= 0) return { ritual: recipe.id, lacks };
+      const wild = player.callings?.steady
+        ? 0
+        : instabilityOf(draft, zone, cell, pedestals, recipe, player);
+      return { ritual: recipe.id, lacks, instability: wild };
+    });
   draft.out.push({ type: "rituals", profileId: player.profileId, ...cell, list });
 }
 
@@ -204,10 +215,13 @@ export function beginRitual(
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
   // What it lacks was told when the altar was opened; a refusal changes nothing.
   if (lacksOf(draft, zone, cell, recipe).length > 0) return "missing";
+  // An infusion's instability is read before anything is taken, so a pair of
+  // pedestals emptied by the ritual still counts as mirrored (D-258).
+  const pedestals = pedestalsOf(draft, zone, cell);
+  const wild = instabilityOf(draft, zone, cell, pedestals, recipe, player);
   // Everything is taken as it begins: the catalyst, the pedestals' share and the Nectar.
   const [catalyst, ...rest] = recipe.inputs;
   takeFrom(zone, cell, catalyst?.count ?? 0);
-  const pedestals = pedestalsOf(draft, zone, cell);
   const used: Cell[] = [];
   for (const input of rest) {
     const fits = itemMatcher(draft, input.ref);
@@ -232,7 +246,6 @@ export function beginRitual(
   }
   takePhials(draft, zone, cell, recipe);
   // An infusion's instability is set as it begins; Steady hands makes it 0 (5.6).
-  const wild = instabilityOf(draft, zone, cell, pedestals, recipe, player);
   const instability = wild > 0 && takeSteady(draft, player) ? 0 : wild;
   const now = altarAt(zone, cell)?.entity ?? altar.entity;
   zone.putEntity({

@@ -1818,7 +1818,11 @@ export class WorldHost {
               x,
               y,
               z,
-              list: list.map((one) => ({ ritual: one.ritual, lacks: [...one.lacks] })),
+              list: list.map((one) => ({
+                ritual: one.ritual,
+                lacks: [...one.lacks],
+                ...(one.instability === undefined ? {} : { instability: one.instability }),
+              })),
             },
           });
           break;

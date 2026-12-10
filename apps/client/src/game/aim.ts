@@ -716,6 +716,9 @@ function useTarget(
     return grappleTarget(world, lookups, actor, pick, item.use.range);
   // A lens reads the thing pointed at, past the hand (v0.7, 5.6, D-255).
   if (item?.use?.kind === "lens") {
+    // The scrying lens reads an infusion's instability live (11.1, D-258).
+    const scried = item.id === SCRYING_LENS ? scryTarget(world, pick, reach) : null;
+    if (scried) return scried;
     const scanned = lensTarget(world, lookups, actor, pick, item.use.reach);
     if (scanned) return scanned;
   }
@@ -1033,6 +1036,34 @@ function useTarget(
           return interact("take", {
             key: "ui.prompt.drawerTake",
             vars: { name: nameOf(holds), count },
+          });
+        }
+        return null;
+      }
+      // An aspect jar works as a drawer of phials (v0.7, 5.6, D-258): a phial in
+      // hand goes in when the jar is empty or holds its aspect, an empty hand
+      // or anything else takes a stack out.
+      const jar = componentOf(def, "jar");
+      if (jar) {
+        const kept = state.jar;
+        const phial = held && item?.tags.includes("phial") ? item.aspects?.[0]?.aspect : undefined;
+        if (phial) {
+          const other = kept !== undefined && kept.count > 0 && kept.aspect !== phial;
+          const full = (kept?.count ?? 0) >= jar.capacity;
+          return interact(
+            "store",
+            { key: "ui.prompt.putIn" },
+            other ? "drawer_other" : full ? "drawer_full" : null,
+          );
+        }
+        if (kept && kept.count > 0) {
+          const name = lookups.aspect(kept.aspect)?.name;
+          return interact("take", {
+            key: "ui.prompt.jarTake",
+            vars: {
+              name: name ? (en[name as StringKey] ?? kept.aspect) : kept.aspect,
+              count: kept.count,
+            },
           });
         }
         return null;
@@ -1507,6 +1538,7 @@ function grappleTarget(
 }
 
 /** The entry that makes a lens read further, and the one that shows what a thing distills to. */
+const SCRYING_LENS = "item.scrying_lens";
 const LENS_UPGRADES = "research.lens_upgrades";
 const LENS_DISTILLING = "research.lens_distilling";
 
@@ -1551,6 +1583,31 @@ function lensTarget(
     prompt: still
       ? { key: "ui.prompt.scanStill", vars: { ...vars, phials } }
       : { key: "ui.prompt.scan", vars },
+  };
+}
+
+/**
+ * The scrying lens on an altar whose infusion runs (11.1, D-258): its
+ * instability to one place, and the use opens the altar with its dial.
+ */
+function scryTarget(
+  world: AimWorld,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const above: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  const onTop =
+    pick.kind === "top" ? world.tileEntities.get(cellKey(above.x, above.y, above.z)) : undefined;
+  const cell: Cell = onTop ? above : { x: pick.x, y: pick.y, z: pick.z };
+  const entity = onTop ?? world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const instability = entity?.state.ritual?.instability;
+  if (instability === undefined) return null;
+  return {
+    action: { kind: "interact", verb: "open", cell },
+    ...drawnAt(cell, onTop !== undefined),
+    reject: reach(cell),
+    prompt: { key: "ui.prompt.scry", vars: { value: Math.round(instability * 10) / 10 } },
   };
 }
 

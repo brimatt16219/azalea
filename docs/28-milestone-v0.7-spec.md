@@ -358,7 +358,7 @@ The cauldron starts when its base slot is full, it has heat, and a player stirs 
 
 ### 6.6 Rituals and infusion
 
-`ritual` at an altar in reach (or anywhere in its zone with the Font key) with a ritual id: refused `missing` (with the list) if anything lacks; otherwise the inputs, phials and Nectar are taken, and one live event per second runs it to its end, rolling wobbles for an infusion. Wobbles are effects of the client except "items swap pedestals" (the pedestals' things are moved in the sim; the ritual does not care where they are), "a flower pops up" (an empty grass cell within 6 gets a common flower, the world's dice) and "2 s longer". A missing piece pauses the event and a returned one resumes it. The altar's output goes into its slot; an effect ritual acts at its end. With no ritual named, `ritual` only asks: the host answers with the `rituals` list, from an altar in reach or anywhere in the zone with the Font key, and opens and takes nothing (D-254).
+`ritual` at an altar in reach (or anywhere in its zone with the Font key) with a ritual id: refused `missing` (with the list) if anything lacks; otherwise the inputs, phials and Nectar are taken, and one live event per second runs it to its end, rolling wobbles for an infusion. Wobbles are effects of the client except "items swap pedestals" (the pedestals' things are moved in the sim; the ritual does not care where they are), "a flower pops up" (an empty grass cell within 6 gets a common flower, the world's dice) and "2 s longer". A missing piece pauses the event and a returned one resumes it. The altar's output goes into its slot; an effect ritual acts at its end. With no ritual named, `ritual` only asks: the host answers with the `rituals` list, from an altar in reach or anywhere in the zone with the Font key, and opens and takes nothing (D-254). For a character carrying the scrying lens, each infusion in the list carries its `instability` as it would begin, read before anything is taken (protocol 96, D-258).
 
 ### 6.7 Enchanting, armor, rarity and gems
 
@@ -384,7 +384,7 @@ At 6:00, when the world holds as many claimed Canopy chapter capstones as `buds.
 
 ### 7.2 Server to client (new)
 
-`research` (the puzzle of an entry on opening, made on the host from its seed so the client never needs another character's seed), `ritual` (the altar's list of rituals and what each lacks, on opening), `lectern` (the three offers), `bud` (a bud opened). The brew book's marks ride on the cauldron's view.
+`research` (the puzzle of an entry on opening, made on the host from its seed so the client never needs another character's seed), `ritual` (the altar's list of rituals and what each lacks, on opening, with an infusion's instability for a character carrying the scrying lens, D-258), `lectern` (the three offers), `bud` (a bud opened). The brew book's marks ride on the cauldron's view.
 
 ### 7.3 Synced state
 
@@ -690,5 +690,5 @@ Dotquill and pixelfx were not at hand while these rows were built, so each sprit
 | `te.torch.idle@candle` and its item | the candle (row 7b) | a short cream candle in a brass dish |
 | `item.poison_flask@phial<aspect>` (12) | the phials (row 7b; Craft's stand-in is in `skin`, since its own `wood` is the cork's) | a small stoppered phial per aspect, its liquid in the aspect's ramp |
 | `item.ingot@thaumium` | the thaumium ingot (row 7b) | an ingot with a faint violet sheen and a rune scratched in it |
-| `ui.aspect.<aspect>` (not in the atlas yet) | each aspect's phial, `item.poison_flask@phial<aspect>`, on the puzzle, the scan and the journal (row 8a, D-257) | a 10 by 10 icon per aspect in its ramp: a stone, a drop, a flame, a feather, a spark, a shadow, a leaf, a sprout, a gear, a grain, a hand tool, a heart |
-| `fx.wobble` (not in the atlas yet) | nothing yet: the wobble is row 8 | sparks, a floating hat and a puff for a daisy, as engine particles |
+| `ui.aspect.<aspect>` (not in the atlas yet) | each aspect's phial, `item.poison_flask@phial<aspect>`, on the puzzle, the scan, the journal and a jar's lid (rows 8a and 8b, D-257, D-258) | a 10 by 10 icon per aspect in its ramp: a stone, a drop, a flame, a feather, a spark, a shadow, a leaf, a sprout, a gear, a grain, a hand tool, a heart |
+| `fx.wobble` (not in the atlas yet) | a ring of `fx.glint`, `fx.glint@nectar` or `fx.glint@ash` at the altar, motes round the pedestals for a swap, `fx.puff` and a rising mote over our head for a hat, `fx.puff` for a daisy (row 8b, D-258) | sparks, a floating hat and a puff for a daisy, as engine particles |

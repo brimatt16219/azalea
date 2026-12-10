@@ -236,6 +236,40 @@ describe("infusion (acceptance 318)", () => {
     expect(rite(scholar)?.instability).toBeCloseTo(2 * (1 - 0.1), 9);
   });
 
+  test("318: the scrying lens tells an infusion's instability before it begins, as begin sets it (D-258)", () => {
+    const told = (world: World) =>
+      (
+        world.events.filter((event) => event.type === "rituals").at(-1) as
+          { list: { ritual: string; instability?: number }[] } | undefined
+      )?.list.find((one) => one.ritual === THAUMIUM);
+    const plain = circle();
+    readyThaumium(plain);
+    plain.act("a", interact("open", ALTAR));
+    expect(told(plain)).toBeDefined();
+    expect(told(plain)?.instability).toBeUndefined();
+
+    const lens = circle();
+    readyThaumium(lens);
+    lay(lens, WEST, one("item.cobblestone"));
+    lay(lens, EAST, one("item.cobblestone"));
+    lens.patch("a", {
+      inventory: [one("item.scrying_lens"), ...lens.player("a").inventory.slice(1)],
+    });
+    lens.act("a", interact("open", ALTAR));
+    expect(told(lens)?.instability).toBe(1);
+    expect(begin(lens, THAUMIUM)).toBeUndefined();
+    expect(rite(lens)?.instability).toBe(1);
+
+    const steady = circle();
+    readyThaumium(steady);
+    steady.patch("a", {
+      inventory: [one("item.scrying_lens"), ...steady.player("a").inventory.slice(1)],
+      callings: { active: null, ranks: {}, steady: true },
+    });
+    steady.act("a", interact("open", ALTAR));
+    expect(told(steady)?.instability).toBe(0);
+  });
+
   test("318: the Arcanist's Steady hands makes the next infusion 0, once", () => {
     const world = circle();
     readyThaumium(world);
