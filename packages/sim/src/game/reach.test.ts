@@ -520,3 +520,90 @@ describe("the Phial Sling at home (5.10, D-266)", () => {
     expect(countOf(world, "item.phial_water")).toBe(0);
   });
 });
+
+describe("a shot of Light and the phial belt at home (5.10, D-268)", () => {
+  const DAY = balance.time.hoursPerDay * balance.time.ticksPerHour;
+  const lawn = (bag: (ItemStack | null)[]) => World.of([LAWN]).join("ada", 0.5, 2.5, bag);
+  const shoot = (world: World) => {
+    world.patch("ada", { aim: { dx: 1, dy: 0 }, selected: 0 });
+    world.events = [];
+    return world.act("ada", { type: "useItem", slot: 0 });
+  };
+
+  test("Light leaves a lamp of 4 where it lands, spends a phial, and the lamp goes out at 6:00", () => {
+    const world = lawn([loaded("light"), { item: "item.phial_light", count: 2 }]);
+    expect(shoot(world)).toBeUndefined();
+    expect(lastHit(world)).toBe("lamp");
+    const lamps = [...world.zone.tileEntities.values()].filter(
+      (one) => one.def === "te.phial_lamp",
+    );
+    expect(lamps).toHaveLength(1);
+    expect(defs.tileEntityDef("te.phial_lamp")?.components).toContainEqual({
+      kind: "light",
+      value: 4,
+      color: "glow",
+    });
+    expect(countOf(world, "item.phial_light")).toBe(1);
+    const day = world.state.clock.day;
+    world.step({ type: "setClock", day, tickOfDay: DAY - 1 });
+    world.tick(1);
+    expect([...world.zone.tileEntities.values()].some((one) => one.def === "te.phial_lamp")).toBe(
+      false,
+    );
+  });
+
+  test("with the phial belt worn, a shot draws from the nearest jar of its aspect", () => {
+    const world = World.of(
+      [LAWN, { block: "block.farmland", from: [4, 2, 8], to: [5, 3, 8] }],
+      [{ def: "te.aspect_jar", at: [1, 4, 9] }],
+    ).join("ada", 0.5, 2.5, [loaded("water"), { item: "item.phial_water", count: 1 }]);
+    const jarAt = world.entity(1, 4, 9);
+    if (!jarAt) throw new Error("no jar");
+    const tileEntities = new Map(world.zone.tileEntities);
+    tileEntities.set("1,4,9", {
+      ...jarAt,
+      state: { ...jarAt.state, jar: { aspect: "aspect.water", count: 3 } },
+    });
+    world.state = {
+      ...world.state,
+      zones: { ...world.state.zones, home: { ...world.zone, tileEntities } },
+    };
+    world.patch("ada", { accessories: [{ item: "item.phial_belt", count: 1 }, null, null] });
+    shoot(world);
+    expect(lastHit(world)).toBe("watered");
+    expect(world.entity(1, 4, 9)?.state.jar?.count).toBe(2);
+    expect(countOf(world, "item.phial_water")).toBe(1);
+  });
+
+  test("with the belt and no phial in the bag, a jar in reach still lets it shoot; out of reach it does not", () => {
+    const setup = (jarX: number) => {
+      const world = World.of([LAWN], [{ def: "te.aspect_jar", at: [jarX, 2, 9] }]).join(
+        "ada",
+        0.5,
+        2.5,
+        [loaded("light")],
+      );
+      const jarAt = world.entity(jarX, 2, 9);
+      if (!jarAt) throw new Error("no jar");
+      const tileEntities = new Map(world.zone.tileEntities);
+      tileEntities.set(`${jarX},2,9`, {
+        ...jarAt,
+        state: { ...jarAt.state, jar: { aspect: "aspect.light", count: 1 } },
+      });
+      world.state = {
+        ...world.state,
+        zones: { ...world.state.zones, home: { ...world.zone, tileEntities } },
+      };
+      world.patch("ada", { accessories: [{ item: "item.phial_belt", count: 1 }, null, null] });
+      return world;
+    };
+    const near = setup(0);
+    near.patch("ada", { aim: { dx: 0, dy: 1 }, selected: 0 });
+    near.events = [];
+    expect(near.act("ada", { type: "useItem", slot: 0 })).toBeUndefined();
+    expect(lastHit(near)).toBe("lamp");
+    expect(near.entity(0, 2, 9)?.state.jar?.count).toBe(0);
+    const far = setup(12);
+    expect(shoot(far)).toBe("missing");
+  });
+});

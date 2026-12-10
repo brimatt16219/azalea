@@ -41,6 +41,35 @@ describe("the Phial Sling (5.10)", () => {
     expect(ada.has("item.phial_water")).toBe(1);
   });
 
+  test("a shot of Light at home: the lamp it leaves goes to everyone there as a piece (D-268)", async () => {
+    const rig = await Rig.of([LAWN], [], {
+      ada: {
+        at: [0.5, 2.5],
+        items: [
+          { item: "item.phial_sling", count: 1, inst: { loaded: "aspect.light" } },
+          { item: "item.phial_light", count: 1 },
+        ],
+      },
+      bo: { at: [1.5, 4.5] },
+    });
+    const ada = await rig.join("ada");
+    const bo = await rig.join("bo");
+    bo.send("requestChunks", { zoneId: "home", coords: [{ cx: 0, cy: 0 }] });
+    ada.walk(1, 0, 1);
+    rig.transport.clear();
+    expect(ada.send("interact", { verb: "use", slot: 0 })).toBeUndefined();
+    expect(bo.got("slung")).toEqual([
+      expect.objectContaining({ tool: "phial", aspect: "aspect.light", hit: "lamp" }),
+    ]);
+    rig.run(1);
+    const lamps = bo
+      .got("tileEntityDelta")
+      .flatMap((one) => one.changes)
+      .filter((one) => "def" in one && one.def === "te.phial_lamp");
+    expect(lamps).toHaveLength(1);
+    expect(ada.has("item.phial_light")).toBe(0);
+  });
+
   test("what a sling is loaded with survives a restart", async () => {
     const rig = await Rig.of([LAWN], [], {
       ada: {

@@ -1,5 +1,6 @@
 import { sailMorning } from "./sailing";
 import { gentleRainHour, ritualsMorning } from "./rituals";
+import { lampsMorning } from "./sling";
 import { dockEddy } from "./eddy";
 import { fillPurses } from "./services";
 import {
@@ -202,6 +203,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   fieldsMorning(draft);
   // Gentle Rain ends, and so do the Rite of Seasons' areas whose days are done (v0.7, 5.5).
   ritualsMorning(draft);
+  // The lamps shots of Light left go out (v0.7, 5.10, D-268).
+  lampsMorning(draft);
   // The crates sell, and the dip starts again (6.9).
   payoutMorning(draft);
 

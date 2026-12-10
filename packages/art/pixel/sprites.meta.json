@@ -8536,6 +8536,16 @@
         "stone_3": "wood_3",
         "stone_4": "wood_4",
         "stone_5": "wood_5"
+      },
+      "phiallamp": {
+        "water_1": "glow_1",
+        "water_2": "glow_2",
+        "water_3": "glow_3",
+        "water_4": "glow_3",
+        "stone_1": "petal_1",
+        "stone_3": "petal_2",
+        "stone_4": "petal_3",
+        "stone_5": "petal_4"
       }
     }
   },

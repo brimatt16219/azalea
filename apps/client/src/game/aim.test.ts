@@ -1162,3 +1162,32 @@ describe("jars and the scrying lens (v0.7, 11.1, D-258)", () => {
     expect(resolve(world(altar), inquiry, GRASS).use?.action).toMatchObject({ verb: "scan" });
   });
 });
+
+describe("Wisteria Reach's pieces in the aim (v0.7, row 12, D-268)", () => {
+  const sling = actor(stack("item.phial_sling"));
+  test("a well loads the Phial Sling in hand, or gives an empty hand a phial", () => {
+    const well = world(standing("te.aspect_well", { fixture: { look: null } }));
+    expect(resolve(well, sling, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "activate" },
+      prompt: { key: "ui.prompt.loadSling" },
+    });
+    expect(resolve(well, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.drawPhial" });
+    expect(resolve(well, actor(PLANKS), GRASS).use).toBeNull();
+  });
+  test("a shut lock opens to a phial in hand and to nothing else; an open one asks nothing", () => {
+    const shut = world(standing("te.aspect_lock", { fixture: { look: null } }));
+    expect(resolve(shut, actor(stack("item.phial_stone")), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "activate" },
+      prompt: { key: "ui.prompt.openLock" },
+    });
+    expect(resolve(shut, actor(), GRASS).use).toBeNull();
+    const open = world(standing("te.aspect_lock", { fixture: { look: "open" } }));
+    expect(resolve(open, actor(stack("item.phial_stone")), GRASS).use).toBeNull();
+  });
+  test("a reagent shelf gives a reagent, and a brew room's cauldron opens as a cauldron", () => {
+    const shelf = world(standing("te.reagent_shelf", { fixture: { look: null } }));
+    expect(resolve(shelf, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.reagent" });
+    const cauldron = world(standing("te.reach_cauldron", { fixture: { look: null } }));
+    expect(resolve(cauldron, actor(), GRASS).use?.action).toMatchObject({ verb: "open" });
+  });
+});

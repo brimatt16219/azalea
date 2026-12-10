@@ -192,9 +192,10 @@ export const balance = {
   /**
    * The Phial Sling (v0.7, 5.10): a compound's two parents count together when
    * shot within `partsSec`. At home a Growth shot grows a crop a stage (a crop
-   * once a day) and a Water shot waters farmland within `waterRadius`.
+   * once a day) and a Water shot waters farmland within `waterRadius`. A Light
+   * shot leaves a lamp of `lampLight` where it lands, until 6:00 (D-268).
    */
-  phialSling: { partsSec: 4, waterRadius: 1 },
+  phialSling: { partsSec: 4, waterRadius: 1, lampLight: 4 },
   /** The Storm Engine (v0.6, 5.6): SP always, doubled in rain and in the Storm Belt. */
   stormEngine: { sp: 1024, stormMul: 2, region: "region.storm_belt" },
   /** The Foundry (D-077, spec 6.2). */
@@ -1725,8 +1726,8 @@ export const balance = {
   },
   /** The gear made with magic (v0.7, 5.11, D-261). */
   gear: {
-    /** The phial belt: a share of shots and throws at home that spend nothing. */
-    phialBelt: 0.1,
+    /** The phial belt: the Phial Sling draws its phials from jars this close at home (D-268). */
+    phialBelt: 8,
     /** The ring of the garden: crops this close to the wearer grow this share faster. */
     gardenRing: 0.05,
     gardenTiles: 4,

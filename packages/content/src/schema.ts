@@ -781,6 +781,8 @@ export const StatIdSchema = z.enum([
   "thrifty",
   /** Crops near the wearer grow faster by this share, read when a stage is scheduled (the ring of the garden, v0.7, 5.11). */
   "gardenGrowth",
+  /** At home the Phial Sling draws its phials from jars this close, in tiles (the phial belt, v0.7, D-268). */
+  "phialDraw",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -3112,6 +3114,8 @@ export const RoomDefSchema = z.strictObject({
       villager: VillagerIdSchema,
       /** Where they doze until freed, in room cells (the room's middle if left out). */
       at: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+      /** They doze under a glass bell jar, drawn over them (Wick, v0.7, 5.9). Drawing only. */
+      jar: z.literal(true).optional(),
     })
     .optional(),
 });

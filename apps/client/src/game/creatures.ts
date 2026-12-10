@@ -15,7 +15,9 @@ import {
   telegraphShare,
 } from "./fightLooks";
 import { createTrack, type Track } from "./interpolation";
+import { parseStrands, strandSpot } from "./reachLooks";
 import { TILE, entityDepth, worldToPixel } from "./strips";
+import { aspectSprite } from "../ui/research";
 
 /**
  * The fight as the scene draws it (docs/25-milestone-v0.4-spec.md, 11.1,
@@ -44,7 +46,12 @@ interface CreatureView {
   hitAtMs: number;
   /** A lunge toward where its attack lands: when, and the way in pixels per unit. */
   lunge: { atMs: number; dx: number; dy: number } | null;
+  /** Its strands, each its aspect's phial turning round it (the Unraveled, a thread wisp, D-268). */
+  strands: Phaser.GameObjects.Image[];
 }
+
+/** A moment of a boss of the Reach the scene marks: one out of its hiding place, one unravelled. */
+export type CreatureMoment = "out" | "unravel";
 
 interface Ring {
   graphics: Phaser.GameObjects.Graphics;
@@ -84,6 +91,8 @@ export class CreatureLayer {
     private readonly groundAt: GroundAt,
     /** Told when a wind-up lands, for its shockwave. */
     private readonly onLand: (px: number, py: number, radiusPx: number) => void = () => {},
+    /** Told when a hiding boss comes out, or the last of a creature's strands is undone. */
+    private readonly onMoment: (moment: CreatureMoment, x: number, y: number) => void = () => {},
   ) {}
 
   /** The creatures of the latest patch: new ones appear, gone ones are taken away. */
@@ -98,6 +107,7 @@ export class CreatureLayer {
         view = made;
         this.views.set(creature.id, view);
       }
+      this.moments(view.latest, creature);
       view.latest = creature;
       view.track.push(nowMs, creature.x, creature.y, creature.h);
     }
@@ -106,6 +116,21 @@ export class CreatureLayer {
       this.forget(view);
       this.views.delete(id);
     }
+  }
+
+  /** What changed on a creature that the scene marks (the stand-ins for `fx.bookwyrm_rise` and `fx.unravel`). */
+  private moments(before: SyncedCreature, after: SyncedCreature): void {
+    if (before === after) return;
+    const wasHidden = CREATURE_ACTIONS[before.action] === "hidden";
+    const isHidden = CREATURE_ACTIONS[after.action] === "hidden";
+    if (wasHidden && !isHidden && lookups.creature(after.def)?.hides) {
+      this.onMoment("out", after.x, after.y);
+    }
+    const was = parseStrands(before.strands);
+    const now = parseStrands(after.strands);
+    const allUndone = (list: readonly { undone: boolean }[]) =>
+      list.length > 1 && list.every((one) => one.undone);
+    if (!allUndone(was) && allUndone(now)) this.onMoment("unravel", after.x, after.y);
   }
 
   private make(creature: SyncedCreature): CreatureView | null {
@@ -136,6 +161,7 @@ export class CreatureLayer {
       seed,
       hitAtMs: -1e9,
       lunge: null,
+      strands: [],
     };
   }
 
@@ -143,6 +169,7 @@ export class CreatureLayer {
     view.image.destroy();
     view.shadow?.destroy();
     view.bar.destroy();
+    for (const strand of view.strands) strand.destroy();
   }
 
   /** What a fight message shows: a number, a ring, a creature calming. Returns where a puff belongs. */
@@ -278,6 +305,8 @@ export class CreatureLayer {
         .setPosition(Math.round(px), Math.round(py))
         .setDepth(entityDepth(at.y, at.h) - 0.5);
 
+      this.drawStrands(view, px, py, hidden, at.y, at.h, timeMs);
+
       // A bar only once it has been hurt, over its head.
       view.bar.clear();
       if (view.latest.health < 255 && !hidden) {
@@ -331,6 +360,41 @@ export class CreatureLayer {
         .setPosition(Math.round(number.px), Math.round(number.py - rise.rise))
         .setAlpha(rise.alpha);
       return true;
+    });
+  }
+
+  /**
+   * Its strands turn round its middle as its aspects' phials (5.10, D-268): an
+   * undone one faint, all of them gone while it hides.
+   */
+  private drawStrands(
+    view: CreatureView,
+    px: number,
+    py: number,
+    hidden: boolean,
+    y: number,
+    h: number,
+    timeMs: number,
+  ): void {
+    const strands = parseStrands(view.latest.strands);
+    while (view.strands.length > strands.length) view.strands.pop()?.destroy();
+    const textures = this.scene.textures.get(this.atlas);
+    const height = view.image.visible ? view.image.displayHeight : TILE;
+    strands.forEach((strand, i) => {
+      const sprite = aspectSprite(strand.aspect);
+      if (!textures.has(sprite)) return;
+      let image = view.strands[i];
+      if (!image) {
+        image = this.scene.add.image(0, 0, this.atlas, sprite).setOrigin(0.5, 0.5);
+        view.strands[i] = image;
+      }
+      const spot = strandSpot(i, strands.length, timeMs + view.seed * 97, swayAllowed());
+      image
+        .setFrame(sprite)
+        .setVisible(!hidden)
+        .setPosition(Math.round(px + spot.dx), Math.round(py - height / 2 + spot.dy))
+        .setAlpha(strand.undone ? 0.3 : 1)
+        .setDepth(entityDepth(y, h) + (spot.dy > 0 ? 0.02 : -0.02));
     });
   }
 
