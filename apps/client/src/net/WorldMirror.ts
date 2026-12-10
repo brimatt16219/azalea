@@ -163,6 +163,8 @@ export type MirrorChange =
   | { kind: "brewBook" }
   /** An altar told its rituals and what each lacks (v0.7, 6.6). */
   | { kind: "rituals" }
+  /** A lectern told its offers (v0.7, 5.7). */
+  | { kind: "lectern"; offers: LecternOffers }
   /** Our research changed: points, entries known, things scanned (v0.7, 5.6). */
   | { kind: "research" }
   /** An entry's puzzle came, perhaps with Quill's hint (v0.7, 6.5). */
@@ -225,6 +227,8 @@ export type MinigameNews = Extract<ServerMessage, { type: "minigame" }>["payload
 export type CrateView = Extract<ServerMessage, { type: "crate" }>["payload"];
 /** An altar's rituals and what each lacks, as it last told them (v0.7, 6.6). */
 export type RitualsOffer = Extract<ServerMessage, { type: "rituals" }>["payload"];
+/** A lectern's offers as it last told them (v0.7, 5.7). */
+export type LecternOffers = Extract<ServerMessage, { type: "lectern" }>["payload"];
 /** A research entry's puzzle as the host made it, with Quill's hint (v0.7, 6.5). */
 export type ResearchPuzzle = Extract<ServerMessage, { type: "researchPuzzle" }>["payload"];
 
@@ -1073,6 +1077,9 @@ export function createWorldMirror(): WorldMirror {
         if (message.payload.profileId !== me) return;
         appearance = message.payload.appearance;
         emit({ kind: "appearance" });
+        return;
+      case "lectern":
+        emit({ kind: "lectern", offers: message.payload });
         return;
       case "socketed":
         emit({ kind: "socketed", ...message.payload });

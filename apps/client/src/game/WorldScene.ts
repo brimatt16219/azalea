@@ -111,6 +111,7 @@ import {
   type PieceMoment,
   type WobbleKind,
 } from "./brewFx";
+import { hungryChestNear, wardOpened } from "./gearFx";
 import {
   networkOf,
   overlayTone,
@@ -692,6 +693,8 @@ export class WorldScene extends Phaser.Scene {
   private flowerSparkMs = 0;
   /** The last synced state of each cauldron and altar, to see a stir, a brew or a ritual (D-254). */
   private pieceStates = new Map<string, PublicTileEntity["state"]>();
+  /** Whether each warded door was open when last synced, to glow as it opens (D-264). */
+  private wardsOpen = new Map<string, boolean>();
   /** When the cauldrons and altars last gave off their bubbles and motes. */
   private brewFxMs = 0;
   /** Whether the network overlay is on (11.1). */
@@ -1248,6 +1251,16 @@ export class WorldScene extends Phaser.Scene {
         }
         return;
 
+      case "enchanted": {
+        // Until `fx.enchant_take` is baked: a shockwave and a ring of glints at the lectern (D-264).
+        const lectern = this.link.mirror.container;
+        if (!lectern) return;
+        const px = (lectern.x + 0.5) * TILE;
+        const py = topPy(lectern.y, lectern.z);
+        this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
+        this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
+        return;
+      }
       case "research": {
         const before = this.researchSeen;
         const after = this.link.mirror.research;
@@ -1354,6 +1367,11 @@ export class WorldScene extends Phaser.Scene {
       this.pieceStates.set(key, entity.state);
       for (const moment of pieceMoments(before, entity.state)) this.pieceMoment(entity, moment);
     } else this.pieceStates.delete(key);
+    // A warded door lights up as it opens by itself (D-264).
+    if (entity?.state.door && def?.tags.includes("warded")) {
+      if (wardOpened(lookups, this.wardsOpen.get(key), entity)) this.wardGlow(entity);
+      this.wardsOpen.set(key, entity.state.door.open);
+    } else this.wardsOpen.delete(key);
     this.syncOrders(key, entity?.state.cafe?.guests ?? []);
     let view = this.entities.get(key);
     if (!entity || !def) {
@@ -1635,6 +1653,10 @@ export class WorldScene extends Phaser.Scene {
       if (snapshot.players.some((p) => Math.hypot(p.x - at.x, p.y - at.y) <= PICKUP_REACH)) {
         const { px, py } = worldToPixel(at.x, at.y, at.h);
         this.glint(px, py - TILE / 2, Math.round(at.x * 16 + at.y * 256));
+      } else {
+        // Gone with nobody near: a hungry chest took it in (D-264).
+        const chest = hungryChestNear(this.link.mirror.tileEntities, lookups, at);
+        if (chest) this.hungryAte(at, chest);
       }
       view.image.destroy();
       view.shadow.destroy();
@@ -2242,6 +2264,28 @@ export class WorldScene extends Phaser.Scene {
       at.y > view.top - TILE &&
       at.y < view.top + view.height + TILE;
     if (seen && look.toast) this.emit("world:toast", { key: look.toast, vars: {} });
+  }
+
+  /**
+   * A drop went into a hungry chest (5.6, D-264): it flies to the chest in a
+   * soft arc and the chest glints as it swallows. Only the glint with less
+   * motion asked for.
+   */
+  private hungryAte(from: { x: number; y: number; h: number }, chest: Cell): void {
+    const to = { x: (chest.x + 0.5) * TILE, y: topPy(chest.y, chest.z) + TILE / 2 };
+    if (swayAllowed()) {
+      const { px, py } = worldToPixel(from.x, from.y, from.h);
+      this.ritualMote({ x: px, y: py - TILE / 2 }, to);
+    }
+    this.glint(to.x, to.y, chest.x * 31 + chest.y * 17);
+  }
+
+  /** A warded door opened by itself (D-264): its ward lights in a ring of glints. */
+  private wardGlow(door: { x: number; y: number; z: number }): void {
+    const px = (door.x + 0.5) * TILE;
+    const py = topPy(door.y, door.z) + TILE / 2;
+    if (swayAllowed()) this.particleRing(GLINT, px, py, door.x * 31 + door.y * 17, 30);
+    else this.glint(px, py, door.x * 31 + door.y * 17);
   }
 
   /** One mote from a pedestal to its altar, in a soft arc. */
@@ -4421,7 +4465,19 @@ export class WorldScene extends Phaser.Scene {
     const ours = breaks !== null && (this.digging === null || this.digging === breaks.what);
     const want =
       primary && breaks && ours && !breaks.reject && key !== this.refused ? breaks : null;
-    if (want) {
+    if (want?.lift) {
+      // The wrench lifts a machine whole on the press, with nothing to hold (D-264).
+      if (this.breaking) {
+        this.link.send({ type: "breakCancel", payload: {} });
+        this.breaking = null;
+      }
+      if (!this.wasPrimary) {
+        this.link.send({
+          type: "interact",
+          payload: { seq: this.link.nextSeq(), verb: "lift", ...want.cell },
+        });
+      }
+    } else if (want) {
       this.digging = want.what;
       const now = this.breaking;
       const same =

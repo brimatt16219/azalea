@@ -9,6 +9,7 @@ import { BoardScreen } from "./BoardScreen";
 import { FetchScreen, ServicesScreen } from "./ServicesScreen";
 import { ChatBox } from "./ChatBox";
 import { ChestScreen } from "./ChestScreen";
+import { LecternScreen } from "./LecternScreen";
 import { AltarScreen, AltarsScreen, CauldronScreen } from "./BrewScreens";
 import { CookingScreen } from "./CookingScreen";
 import { AwayScreen, SleepVoteScreen } from "./DayScreens";
@@ -50,6 +51,8 @@ export function PlayOverlay() {
       return <AltarScreen />;
     case "altars":
       return <AltarsScreen />;
+    case "lectern":
+      return <LecternScreen />;
     case "machine":
       return <MachineScreen />;
     case "workbench":

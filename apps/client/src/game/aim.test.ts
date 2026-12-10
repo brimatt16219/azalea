@@ -711,6 +711,28 @@ describe("fishing (6.8)", () => {
     });
   });
 
+  test("the wrench lifts a machine whole on the break button, and only a machine (D-262, D-264)", () => {
+    const wrench = stack("item.wrench");
+    const machine = world(
+      standing("te.pulverizer", { processor: { working: false, hasOutput: true } }),
+    );
+    const lifted = resolve(machine, actor(wrench), GRASS);
+    expect(lifted.break).toMatchObject({ cell: { x: 3, y: 3, z: 9 }, lift: true, reject: null });
+    expect(lifted.note).toEqual({ key: "ui.note.lift" });
+    // Out of reach it says so, and with an empty hand the machine breaks as before.
+    const far = { x: 12.5, y: 12.5, h: 18 };
+    expect(resolve(machine, actor(wrench, far), GRASS).break?.reject).toBe("too_far");
+    expect(resolve(machine, actor(), GRASS).break?.lift).toBeUndefined();
+    // A warded door is never worked by hand, and says it opens by itself.
+    const warded = world(standing("te.warded_door", { door: { open: false } }));
+    expect(resolve(warded, actor(), GRASS).use).toBeNull();
+    expect(resolve(warded, actor(), GRASS).note).toEqual({ key: "ui.note.warded" });
+    // A chest is not a machine: the wrench breaks it like anything else.
+    expect(
+      resolve(world(standing("te.wood_chest")), actor(wrench), GRASS).break?.lift,
+    ).toBeUndefined();
+  });
+
   test("the Works answer the use button: a crank turns, a handle pulls, a switch flips, a zipline rides", () => {
     const at = { action: { kind: "interact", cell: { x: 3, y: 3, z: 9 } }, reject: null };
     expect(resolve(world(standing("te.hand_crank")), actor(), GRASS).use).toMatchObject({
