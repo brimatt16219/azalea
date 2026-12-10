@@ -32,6 +32,8 @@ import {
   PetIdSchema,
   CallingIdSchema,
   EnchantIdSchema,
+  GEAR_RARITIES,
+  QuirkIdSchema,
   AspectIdSchema,
   ResearchIdSchema,
   JobKindSchema,
@@ -183,6 +185,7 @@ export const RejectReasonSchema = z.enum([
   "wrong",
   // v0.7 Gear
   "enchant_full",
+  "no_socket",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -269,6 +272,10 @@ export const GearSchema = z.strictObject({
     .max(balance.lectern.most)
     .readonly()
     .optional(),
+  /** Found gear's rarity, quirks and sockets (5.11, D-239). */
+  rarity: z.enum(GEAR_RARITIES).optional(),
+  quirks: z.array(QuirkIdSchema).max(2).readonly().optional(),
+  sockets: z.array(ItemIdSchema.nullable()).max(2).readonly().optional(),
 });
 const gear = GearSchema.optional();
 
@@ -1636,6 +1643,8 @@ export const clientMessages = {
    * `lectern` offers; with one, takes that offer for the item resting on it.
    */
   enchant: z.strictObject({ seq, ...cell, offer: z.number().int().min(0).max(7).optional() }),
+  /** Sets a gem from the bag (`slot`) into a free socket of gear worn or carried (v0.7, 6.7). */
+  socket: z.strictObject({ seq, slot, at: EquipSlotSchema }),
   /** Uses the active calling's capstone, at a cell for overdrive and raise (v0.7, 6.1). */
   capstone: z.strictObject({ seq, at: CellSchema.optional() }),
   /** A name for the pet. The host cleans, cuts and filters it. */
@@ -1762,6 +1771,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   petAdopt: "action",
   calling: "action",
   enchant: "action",
+  socket: "action",
   research: "action",
   capstone: "action",
   petName: "action",
@@ -2605,6 +2615,8 @@ export const serverMessages = {
     enchant: EnchantIdSchema,
     level: z.number().int().min(1).max(3),
   }),
+  /** A gem set into a socket (v0.7, 5.11), to whoever set it. */
+  socketed: z.strictObject({ item: ItemIdSchema, gem: ItemIdSchema }),
   /** What a kitchen can make at a station, to whoever opened it: each known recipe and what it lacks. */
   kitchen: z.strictObject({
     ...cell,

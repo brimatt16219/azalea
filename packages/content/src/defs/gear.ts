@@ -1,5 +1,5 @@
 import { balance } from "../balance";
-import { defineEnchant, defineItem, defineRecipe, defineTileEntity } from "../define";
+import { defineEnchant, defineItem, defineQuirk, defineRecipe, defineTileEntity } from "../define";
 import type { EnchantDef, FLOWER_TYPES, GEAR_KINDS, StatId } from "../schema";
 
 /**
@@ -283,3 +283,85 @@ export const enchants = [
     0.05,
   ]),
 ] as const satisfies readonly EnchantDef[];
+
+// Rarity, quirks and gems (5.11, D-239): flavor, never power.
+
+/** The six gems, each one small stat, set in a socket of found gear. */
+const GEMS = [
+  ["ruby", { stat: "attackPower", op: "add", value: 0.04 }, "warm"],
+  ["sapphire", { stat: "attackCooldown", op: "mul", value: 0.96 }, "water"],
+  ["amethyst", { stat: "regen", op: "add", value: 0.3 }, "petal"],
+  ["emerald", { stat: "luck", op: "add", value: 1 }, "leaf"],
+  ["topaz", { stat: "light", op: "add", value: 1 }, "glow"],
+  ["opal", { stat: "moveSpeed", op: "mul", value: 1.03 }, "sky"],
+] as const;
+
+export const GEM_IDS = GEMS.map(([key]) => `item.${key}` as const);
+
+export const gemItems = GEMS.map(([key, effect]) =>
+  defineItem({
+    ...basic(`item.${key}`, `item.ember_crystal@${key}`, ["gem"]),
+    gem: { effects: [effect] },
+  }),
+);
+
+/** The quirks a found weapon or accessory may roll (5.11). */
+export const quirks = [
+  defineQuirk({
+    id: "quirk.glowing",
+    name: "quirk.glowing.name",
+    description: "quirk.glowing.desc",
+    fits: ["weapon", "accessory"],
+    effects: [{ stat: "light", op: "add", value: 1 }],
+  }),
+  defineQuirk({
+    id: "quirk.homebody",
+    name: "quirk.homebody.name",
+    description: "quirk.homebody.desc",
+    fits: ["accessory"],
+    effects: [{ stat: "moveSpeed", op: "mul", value: 1.04 }],
+    home: true,
+  }),
+  defineQuirk({
+    id: "quirk.petal_trail",
+    name: "quirk.petal_trail.name",
+    description: "quirk.petal_trail.desc",
+    fits: ["weapon", "accessory"],
+    look: "petal_trail",
+  }),
+  defineQuirk({
+    id: "quirk.fond",
+    name: "quirk.fond.name",
+    description: "quirk.fond.desc",
+    fits: ["accessory"],
+    effects: [{ stat: "friendship", op: "mul", value: 1.05 }],
+  }),
+  defineQuirk({
+    id: "quirk.hoarder",
+    name: "quirk.hoarder.name",
+    description: "quirk.hoarder.desc",
+    fits: ["weapon", "accessory"],
+    magnet: 3,
+  }),
+  defineQuirk({
+    id: "quirk.lucky_find",
+    name: "quirk.lucky_find.name",
+    description: "quirk.lucky_find.desc",
+    fits: ["weapon", "accessory"],
+    effects: [{ stat: "luck", op: "add", value: 1 }],
+  }),
+  defineQuirk({
+    id: "quirk.light_step",
+    name: "quirk.light_step.name",
+    description: "quirk.light_step.desc",
+    fits: ["accessory"],
+    effects: [{ stat: "stepUp", op: "add", value: 0.25 }],
+  }),
+  defineQuirk({
+    id: "quirk.chiming",
+    name: "quirk.chiming.name",
+    description: "quirk.chiming.desc",
+    fits: ["weapon"],
+    look: "chime",
+  }),
+] as const;

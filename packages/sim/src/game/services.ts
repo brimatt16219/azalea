@@ -2,7 +2,8 @@ import { researchHint, tradePoints } from "./research";
 import { fillForecast } from "./days";
 import { pressByHand, readBrew } from "./brewing";
 import { HOME_ZONE, type ServiceDef } from "@azalea/content";
-import type { ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
+import type { GearInstance, ItemStack, Stars, WeaponInstance } from "../world/tileEntities";
+import { unsetGems } from "./gear";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { credit, sells, unitPrice } from "./economy";
 import { inSeason } from "./fields";
@@ -168,6 +169,8 @@ function runService(
       return undefined;
     case "rework":
       return rework(draft, player, use);
+    case "unset":
+      return unset(draft, player, use);
     case "recipe_of_day": {
       const dish = dishOfDay(draft, player);
       if (!dish) return "wrong_target";
@@ -421,7 +424,10 @@ function temper(draft: Draft, player: Player, use: ServiceUse, def: ServiceDef):
   const asks = levels[level];
   if (!asks) return "not_allowed";
   const [stack, put] = found;
-  let next = put({ ...stack, inst: { weapon: { ...weapon, temper: level + 1 } } });
+  let next = put({
+    ...stack,
+    inst: { weapon: { ...weapon, temper: level + 1 }, ...gearOf(stack) },
+  });
   let inventory = next.inventory;
   for (const { item, count } of asks) {
     let left = count;
@@ -442,6 +448,25 @@ function temper(draft: Draft, player: Player, use: ServiceUse, def: ServiceDef):
   return undefined;
 }
 
+/** What gear a stack carries, kept when a service changes its other numbers (v0.7, 5.7). */
+function gearOf(stack: ItemStack): { gear?: GearInstance } {
+  const gear = stack.inst?.gear;
+  return gear ? { gear } : {};
+}
+
+/** Odette takes every gem out of a piece of gear and gives them back (v0.7, 5.11). */
+function unset(draft: Draft, player: Player, use: ServiceUse): Outcome {
+  const found = heldThing(player, use);
+  if (!found) return "wrong_target";
+  const [stack, put] = found;
+  const out = unsetGems(stack);
+  if (!out) return "missing_items";
+  draft.setPlayer(put(out.stack));
+  draft.give(player.profileId, out.gems);
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
 /** Odette reworks a tool's head (or a weapon), one star more each time, up to three. */
 function rework(draft: Draft, player: Player, use: ServiceUse): Outcome {
   const found = heldThing(player, use);
@@ -453,11 +478,14 @@ function rework(draft: Draft, player: Player, use: ServiceUse): Outcome {
   let next: Player;
   if (inst && "tool" in inst) {
     if (inst.tool.quality >= most) return "not_allowed";
-    next = put({ ...stack, inst: { tool: { ...inst.tool, quality: inst.tool.quality + 1 } } });
+    next = put({
+      ...stack,
+      inst: { tool: { ...inst.tool, quality: inst.tool.quality + 1 }, ...gearOf(stack) },
+    });
   } else if (weapon) {
     if (weapon.stars >= most) return "not_allowed";
     const stars: Stars = weapon.stars >= 2 ? 3 : weapon.stars === 1 ? 2 : 1;
-    next = put({ ...stack, inst: { weapon: { ...weapon, stars } } });
+    next = put({ ...stack, inst: { weapon: { ...weapon, stars }, ...gearOf(stack) } });
   } else {
     return "wrong_target";
   }

@@ -66,6 +66,7 @@ export function harvestPrice(itemId: string): number | undefined {
 function basePrice(item: Pick<ItemDef, "id" | "food" | "sellPrice" | "tags">): number | undefined {
   if (item.sellPrice !== undefined) return item.sellPrice;
   if (item.tags.includes("relic")) return rules.relic;
+  if (item.tags.includes("gem")) return rules.gem;
   const explicit = EXPLICIT[item.id];
   if (explicit !== undefined) return explicit;
   const grown = FROM_SPECIES.get(item.id);

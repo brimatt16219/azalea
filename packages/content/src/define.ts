@@ -2,6 +2,7 @@ import type {
   AspectDef,
   CallingDef,
   EnchantDef,
+  QuirkDef,
   ResearchDef,
   BloomDef,
   CookRecipeDef,
@@ -181,5 +182,8 @@ export function defineResearch<const T extends ResearchDef>(def: T): T {
   return def;
 }
 export function defineEnchant<const T extends EnchantDef>(def: T): T {
+  return def;
+}
+export function defineQuirk<const T extends QuirkDef>(def: T): T {
   return def;
 }

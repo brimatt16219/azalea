@@ -66,6 +66,7 @@ export const CallingIdSchema = idSchema("calling");
 export const AspectIdSchema = idSchema("aspect");
 export const ResearchIdSchema = idSchema("research");
 export const EnchantIdSchema = idSchema("enchant");
+export const QuirkIdSchema = idSchema("quirk");
 
 export const TagSchema = z.string().regex(DOTTED, "must be a lowercase dotted tag");
 export const StringKeySchema = z.string().min(1);
@@ -889,6 +890,16 @@ export const ItemDefSchema = z.strictObject({
           z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
         )
         .optional(),
+    })
+    .optional(),
+  /** A gem (v0.7, 5.11): its effects while set in a socket of gear worn or held. */
+  gem: z
+    .strictObject({
+      effects: z
+        .array(
+          z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
+        )
+        .min(1),
     })
     .optional(),
   /** Effects held while it is the held item (the glider, D-197). */
@@ -3176,6 +3187,8 @@ export const SERVICE_KINDS = [
   "research_hint",
   /** Quill trades two research points of one aspect for one of another (v0.7, 5.2). */
   "trade_points",
+  /** Odette takes the gems out of a piece of gear and gives them back (v0.7, 5.11). */
+  "unset",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 
@@ -3362,6 +3375,27 @@ export const EnchantDefSchema = z.strictObject({
   levels: z.array(z.array(EffectSchema).min(1)).min(1).max(3),
 });
 export type EnchantDef = z.infer<typeof EnchantDefSchema>;
+
+/** The rarities of found gear (v0.7, 5.11, D-239), lowest first. */
+export const GEAR_RARITIES = ["common", "fine", "rare", "wondrous"] as const;
+export type GearRarity = (typeof GEAR_RARITIES)[number];
+
+/**
+ * A quirk of found gear (v0.7, 5.11, D-239): flavor, never power. Effects
+ * (none of attack, cooldown, crit or defense), counted only at home with
+ * `home`, a magnet of drops, or a look the client draws.
+ */
+export const QuirkDefSchema = z.strictObject({
+  id: QuirkIdSchema,
+  name: StringKeySchema,
+  description: StringKeySchema,
+  fits: z.array(z.enum(["weapon", "accessory"])).min(1),
+  effects: z.array(EffectSchema).optional(),
+  home: z.literal(true).optional(),
+  magnet: z.number().positive().optional(),
+  look: z.enum(["petal_trail", "chime"]).optional(),
+});
+export type QuirkDef = z.infer<typeof QuirkDefSchema>;
 
 /** The palette ramps an aspect may be drawn in (10.1). */
 export const ASPECT_RAMPS = [

@@ -24,6 +24,7 @@ import {
 } from "../world/tileEntities";
 import { bodyAt } from "../movement";
 import { createRng, hashText } from "../rng";
+import { foundGear } from "./gear";
 import { spawnCreature } from "./combat";
 import { bounce } from "./traversal";
 import { ruleEvents } from "./tick";
@@ -1213,7 +1214,9 @@ export function useFixture(
       const items = [...(chest.items ?? [])];
       if (chest.loot) {
         const source = `${room.def.id}:chest:${cell.x},${cell.y},${cell.z}:${player.profileId}`;
-        items.push(...zone.roll(chest.loot, source, createRng(hashText(`${zone.id}:${source}`))));
+        const rolled = zone.roll(chest.loot, source, createRng(hashText(`${zone.id}:${source}`)));
+        // Found gear rolls its rarity from the chest's own seed per character (5.11, D-239).
+        items.push(...foundGear(draft, player, rolled, `${zone.id}:${source}`));
       }
       // Keys belong to the group, so only the first to open the chest finds them.
       let next = state;

@@ -1,4 +1,4 @@
-import { gearItems } from "./gear";
+import { gearItems, gemItems } from "./gear";
 import { combatItems } from "./combat";
 import { craftsItems } from "./crafts";
 import { townItems } from "./town";
@@ -371,5 +371,6 @@ export const items = priced([
   ...brewingItems,
   ...ritualItems,
   ...gearItems,
+  ...gemItems,
   ...aspectryItems,
 ] as const);

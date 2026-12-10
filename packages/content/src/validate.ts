@@ -62,6 +62,8 @@ import {
   type CallingDef,
   EnchantDefSchema,
   type EnchantDef,
+  QuirkDefSchema,
+  type QuirkDef,
   DriftKindDefSchema,
   IslandDefSchema,
   AnimalDefSchema,
@@ -174,6 +176,7 @@ export interface RawContent {
   callings?: readonly unknown[];
   /** Enchants (v0.7, 5.7). */
   enchants?: readonly unknown[];
+  quirks?: readonly unknown[];
   /** Aspects, the Field Journal and where aspects come from (v0.7, 5.6). */
   aspects?: readonly unknown[];
   research?: readonly unknown[];
@@ -240,6 +243,7 @@ export interface ValidationResult {
     eddies: number;
     callings: number;
     enchants: number;
+    quirks: number;
     aspects: number;
     research: number;
     strings: number;
@@ -366,6 +370,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   const eddies = parseFamily<EddyDef>("eddies", EddyDefSchema, raw.eddies ?? []);
   const callings = parseFamily<CallingDef>("callings", CallingDefSchema, raw.callings ?? []);
   const enchants = parseFamily<EnchantDef>("enchants", EnchantDefSchema, raw.enchants ?? []);
+  const quirks = parseFamily<QuirkDef>("quirks", QuirkDefSchema, raw.quirks ?? []);
   const aspects = parseFamily<AspectDef>("aspects", AspectDefSchema, raw.aspects ?? []);
   const research = parseFamily<ResearchDef>("research", ResearchDefSchema, raw.research ?? []);
   const driftKinds = parseFamily<DriftKindDef>(
@@ -1873,6 +1878,23 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkItem(`${path}.rune`, one.rune);
   }
 
+  // Quirks (v0.7, 5.11, D-239): flavor, never power, so no attack, cooldown,
+  // crit or defense, and something to do.
+  const POWER = ["attackPower", "attackCooldown", "critChance", "defense"];
+  for (const one of quirks) {
+    const path = `quirks[${one.id}]`;
+    checkString(`${path}.name`, one.name);
+    checkString(`${path}.description`, one.description);
+    for (const effect of one.effects ?? []) {
+      if (POWER.some((stat) => effect.stat === stat || effect.stat.startsWith(`${stat}.`))) {
+        report("schema", `${path}.effects`, `a quirk never changes ${effect.stat} (D-239)`);
+      }
+    }
+    if (!one.effects?.length && one.magnet === undefined && one.look === undefined) {
+      report("schema", path, "a quirk needs effects, a magnet or a look");
+    }
+  }
+
   // Aspectry (v0.7, 5.6, test 315): every compound's parents exist, every
   // entry's ends and costs name aspects and its needs entries, with no loop,
   // its puzzle can be solved for any character, and every thing a scan, the
@@ -2396,6 +2418,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       eddies: eddies.length,
       callings: callings.length,
       enchants: enchants.length,
+      quirks: quirks.length,
       aspects: aspects.length,
       research: research.length,
       strings: Object.keys(raw.strings).length,

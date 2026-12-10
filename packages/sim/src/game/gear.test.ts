@@ -1,10 +1,27 @@
-import { balance, content, lecternOffers, levelCap, type ItemDef } from "@azalea/content";
+import {
+  balance,
+  content,
+  lecternOffers,
+  levelCap,
+  type ItemDef,
+  type QuirkDef,
+} from "@azalea/content";
+import type { Player } from "./state";
 import { describe, expect, test } from "vitest";
 import { HOME, World } from "../testing/game";
 import type { Box } from "../testing/zones";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
 import { Draft } from "./draft";
-import { enchantsOf, shelvesOf, thriftySpares, withEnchants } from "./gear";
+import {
+  enchantsOf,
+  foundGear,
+  quirkMagnet,
+  shelvesOf,
+  thriftySpares,
+  unsetGems,
+  withEnchants,
+  withGear,
+} from "./gear";
 import { statOf } from "./skills";
 
 /**
@@ -267,5 +284,107 @@ describe("armor (acceptance 323)", () => {
     ).toBeUndefined();
     expect(world.player("a").armor[0]).toBeNull();
     expect(world.has("a", "item.iron_hat")).toBe(1);
+  });
+});
+
+describe("rarity, quirks and gems (acceptance 324, 325)", () => {
+  const draftOf = (world: World) => new Draft(world.state, world.ctx, world.state.tick);
+  const rarityOf = (stack: ItemStack | undefined) => stack?.inst?.gear?.rarity ?? "common";
+
+  test("324: a found weapon rolls the same rarity for the same character and chest, and other loot is left alone", () => {
+    const world = study();
+    const draft = draftOf(world);
+    const player = world.player("a");
+    const loot = [one(SWORD), one("item.dirt", 4), one("item.wind_charm")];
+    const first = foundGear(draft, player, loot, "chest:1:a");
+    expect(foundGear(draft, player, loot, "chest:1:a")).toEqual(first);
+    expect(first[1]).toEqual(one("item.dirt", 4));
+    // Already rolled, it never rolls again.
+    expect(foundGear(draft, player, first, "chest:2:a")).toEqual(first);
+    // Over many chests the rarities come out near 55, 30, 12 and 3 in 100.
+    const tally: Record<string, number> = {};
+    for (let n = 0; n < 2000; n++) {
+      const [sword] = foundGear(draft, player, [one(SWORD)], `chest:${n}:a`);
+      const rarity = rarityOf(sword);
+      tally[rarity] = (tally[rarity] ?? 0) + 1;
+      const gear = sword?.inst?.gear;
+      const step = ["common", "fine", "rare", "wondrous"].indexOf(rarity);
+      expect(gear?.quirks?.length ?? 0).toBe(balance.rarity.quirks[step]);
+      expect(gear?.sockets?.length ?? 0).toBe(balance.rarity.sockets[step]);
+    }
+    expect(tally["common"]).toBeGreaterThan(1000);
+    expect(tally["fine"]).toBeGreaterThan(450);
+    expect(tally["rare"]).toBeGreaterThan(150);
+    expect(tally["wondrous"]).toBeGreaterThan(20);
+  });
+
+  test("324: luck moves rolls from common to wondrous, and quirks never touch attack, cooldown, crit or defense", () => {
+    const world = study();
+    const draft = draftOf(world);
+    const lucky = world.player("a");
+    const count = (player: Player) => {
+      let wondrous = 0;
+      for (let n = 0; n < 1000; n++) {
+        const [sword] = foundGear(draft, player, [one(SWORD)], `chest:${n}:a`);
+        if (rarityOf(sword) === "wondrous") wondrous++;
+      }
+      return wondrous;
+    };
+    const plain = count(lucky);
+    world.patch("a", {
+      accessories: [
+        withGear(one("item.wind_charm"), { quirks: ["quirk.lucky_find", "quirk.lucky_find"] }),
+        null,
+      ],
+    });
+    expect(count(world.player("a"))).toBeGreaterThan(plain);
+    for (const quirk of content.quirks as readonly QuirkDef[]) {
+      for (const effect of quirk.effects ?? []) {
+        expect(["attackPower", "attackCooldown", "critChance", "defense"]).not.toContain(
+          effect.stat,
+        );
+      }
+    }
+  });
+
+  test("324: a homebody's quirk counts only at home, and a hoarder pulls drops from farther", () => {
+    const world = study();
+    const charm = withGear(one("item.wind_charm"), { quirks: ["quirk.homebody", "quirk.hoarder"] });
+    world.patch("a", { accessories: [charm, null] });
+    const draft = draftOf(world);
+    const player = world.player("a");
+    expect(statOf(draft, player, ["moveSpeed"]).mul).toBeCloseTo(1.04);
+    expect(statOf(draft, { ...player, zoneId: "elsewhere" }, ["moveSpeed"]).mul).toBeCloseTo(1);
+    expect(quirkMagnet(draft, player)).toBe(3);
+  });
+
+  test("325: a gem sets into a free socket and counts, and Odette's service gives it back", () => {
+    const world = study();
+    const sword = withGear(one(SWORD), { rarity: "rare", sockets: [null] });
+    world.patch("a", {
+      inventory: [
+        one("item.ruby", 2),
+        sword,
+        one("item.dirt"),
+        ...world.player("a").inventory.slice(3),
+      ],
+    });
+    const socket = (slot: number) =>
+      world.act("a", { type: "socket", slot: 0, at: { c: "inv", slot } });
+    expect(socket(2)).toBe("no_socket");
+    expect(socket(1)).toBeUndefined();
+    expect(world.player("a").inventory[1]?.inst?.gear?.sockets).toEqual(["item.ruby"]);
+    expect(world.has("a", "item.ruby")).toBe(1);
+    // Full now.
+    expect(socket(1)).toBe("no_socket");
+    world.patch("a", { weapons: [world.player("a").inventory[1] ?? null, null, null] });
+    const draft = draftOf(world);
+    expect(statOf(draft, world.player("a"), ["attackPower"]).add).toBeCloseTo(0.04);
+    // Odette takes it out for her Pels, and it comes back whole.
+    world.patch("a", { pels: 100 });
+    const unset = unsetGems(world.player("a").weapons[0] ?? one(SWORD));
+    expect(unset?.gems).toEqual([one("item.ruby")]);
+    expect(unset?.stack.inst?.gear?.sockets).toEqual([null]);
+    expect(unsetGems(one(SWORD))).toBeUndefined();
   });
 });

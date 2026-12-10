@@ -643,6 +643,8 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.iron_hat", count: 1 },
       { item: "item.iron_top", count: 1 },
       { item: "item.iron_boots", count: 1 },
+      { item: "item.ruby", count: 2 },
+      { item: "item.opal", count: 2 },
     ],
   },
   {

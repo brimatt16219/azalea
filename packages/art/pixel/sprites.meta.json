@@ -7999,6 +7999,50 @@
         "warm_3": "stone_3",
         "warm_4": "stone_4",
         "warm_5": "stone_5"
+      },
+      "ruby": {
+        "warm_3": "petal_3",
+        "warm_4": "petal_4",
+        "warm_5": "petal_5"
+      },
+      "sapphire": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "water_3",
+        "warm_4": "water_4",
+        "warm_5": "sky_3",
+        "glow_1": "sky_4",
+        "glow_2": "metal_5"
+      },
+      "amethyst": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "petal_2",
+        "warm_4": "petal_3",
+        "warm_5": "petal_4"
+      },
+      "emerald": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3",
+        "warm_4": "grass_4",
+        "warm_5": "grass_5"
+      },
+      "topaz": {
+        "warm_1": "warm_3",
+        "warm_2": "warm_4",
+        "warm_3": "glow_1",
+        "warm_4": "glow_2",
+        "warm_5": "glow_3"
+      },
+      "opal": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "sky_3",
+        "warm_4": "sky_4",
+        "warm_5": "glow_3",
+        "glow_1": "glow_2",
+        "glow_2": "glow_3"
       }
     }
   },
