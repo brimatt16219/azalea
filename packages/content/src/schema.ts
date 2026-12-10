@@ -2190,6 +2190,11 @@ export const QuestDefSchema = z.strictObject({
     /** Set for the world when the quest completes. */
     flags: z.array(otherId).optional(),
   }),
+  /**
+   * Where the node sits on its tab's graph, in grid steps. A tab is laid out
+   * by hand when every quest of it has one, and by itself when none has (D-307).
+   */
+  pos: z.strictObject({ x: z.number().int().min(0), y: z.number().int().min(0) }).optional(),
   icon: SpriteRefSchema,
   /** Items and recipes the quest's guide page shows. */
   guide: z.array(z.union([ItemIdSchema, RecipeIdSchema])).optional(),

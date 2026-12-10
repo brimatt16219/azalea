@@ -2,6 +2,10 @@
 
 All notable changes to Azalea are recorded here, one section per release.
 
+## Unreleased
+
+- The Almanac's Sprout tab is back to its hand-made shape, with paths that branch, split and merge, and the Hearth tab is laid out by hand the same way, wider than tall. Chapters are no longer drawn in boxes: a tab not yet laid out by hand names each chapter over its quests.
+
 ## v0.6 Spark and Signals
 
 - Spark, the second power: a dynamo turns a windmill's Torque into Spark, and stirlings, solar panels, the Steam Turbine and the Storm Engine make it too. Cables carry it along the ground, wires on poles carry it across the sky (12, 16 or 24 tiles by their metal), capacitors keep what is spare and transformers join two tiers. Press N (or click the left stick) for an overlay that colors every piece by how much power it gets. Volt the electrician comes once Spark runs.

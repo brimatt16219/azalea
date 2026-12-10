@@ -113,7 +113,7 @@ Generic additions, made before the content that uses them (rule 3). Each stage's
 
 | Where | Addition | Used by |
 |---|---|---|
-| New `QuestDef` | `{ id; tab; chapter; name; text; needs: QuestId[]; objectives: Objective[]; rewards: { items?: {item, count}[]; flags?: string[] }; icon: SpriteRef; guide?: (ItemId \| RecipeId)[] }` | Almanac |
+| New `QuestDef` | `{ id; tab; chapter; name; text; needs: QuestId[]; objectives: Objective[]; rewards: { items?: {item, count}[]; flags?: string[] }; pos?: {x, y}; icon: SpriteRef; guide?: (ItemId \| RecipeId)[] }` | Almanac |
 | New `Objective` | `{ have: ItemRef; count }`, `{ count: counterKey; atLeast }`, `{ distinct: seenKey; tag?; atLeast }`, `{ standing: BlockId \| TileEntityId \| Tag; atLeast; perPlayer?: boolean }`, `{ tiles: number }`, `{ plots: number }`, `{ flag: string }` | Quests, capstone |
 | New `SkillDef` | `{ id; name; icon; passive: { stat: StatId; perLevel: number } }` | Skills |
 | New `ModifierDef` | `{ id; name; effects: { stat: StatId; op: "add" \| "mul"; value: number }[] }`: one modifier can change several stats (woozy slows walking and breaking, D-062). Stats in v0.2: `moveSpeed`, `breakSpeed`, `breakSpeed.axe`, `breakSpeed.pickaxe`, `breakSpeed.shovel`, `cropYield`, `toolWear`, `treeGrowth`, `cropGrowth` | Skills, woozy, pods, seasons |
@@ -1001,7 +1001,7 @@ Notes from building:
 
 - **Stage A, PR 1.** The satchel's table and the reward of "First harvest" only name things that exist so far (the satchel holds twigs, fiber, turnip seeds, rope, dirt and a sapling, and the harvest gives turnip seeds). Each grows to what 5.7 and 5.9 say when its stage brings the items. CI kept `--strict-art`, so the satchel and the four skill icons were drawn in the same PR. An `any` objective was added (one of several things is enough), for "have or standing 1 sapling". Counter keys are `crafted`, `harvested`, `grown`, `caught`, `picked`, `potted` and `slept`, alone or with an id after a colon.
 - **Stage A, PR 3.** What was settled while building the screens:
-  - **The quest graph** lays itself out from what each quest needs and its chapter (D-304, which replaced the hand-placed `pos`) and joins each quest to the quests it needs with straight pieces. It scrolls inside its frame: a finger or a held mouse drags it, the arrows go to the nearest quest in that direction, and a gamepad steps through the quests in order. The quest in focus is always brought into view. A locked quest can be opened and read, and says which quest comes first.
+  - **The quest graph** places each quest at its `pos` on a tab laid out by hand (D-307), and otherwise lays itself out from what each quest needs and its chapter (D-304), and joins each quest to the quests it needs with straight pieces. It scrolls inside its frame: a finger or a held mouse drags it, the arrows go to the nearest quest in that direction, and a gamepad steps through the quests in order. The quest in focus is always brought into view. A locked quest can be opened and read, and says which quest comes first.
   - **Objectives are worded from their shape** ("Hold 4 Leaves", "1 Workbench standing on the island"), so a new quest needs no objective text of its own.
   - **The claim badge** is on the Almanac button of the HUD. On a phone that is a book button at the top, beside the menu (the bottom right is full, and the prompt line covers the bottom middle).
   - **A pinned quest on the HUD opens its page**, and the heading folds the pins away.

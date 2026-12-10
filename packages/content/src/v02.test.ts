@@ -241,6 +241,27 @@ describe("validateContent, quests and skills", () => {
     expect(validateContent(raw).issues.map((i) => i.code)).toContain("cycle");
   });
 
+  test("a tab laid out by hand needs a spot for every quest, one quest a spot (D-307)", () => {
+    const hand = withQuests([
+      quest("a", { pos: { x: 0, y: 0 } }),
+      quest("b", { needs: ["quest.test.a"], pos: { x: 1, y: 0 } }),
+    ]);
+    expect(issuesOf(hand)).toEqual([]);
+    expect(
+      issuesOf(
+        withQuests([quest("a", { pos: { x: 0, y: 0 } }), quest("b", { needs: ["quest.test.a"] })]),
+      ),
+    ).toContain("schema quests[quest.test.b].pos");
+    expect(
+      issuesOf(
+        withQuests([
+          quest("a", { pos: { x: 0, y: 0 } }),
+          quest("b", { needs: ["quest.test.a"], pos: { x: 0, y: 0 } }),
+        ]),
+      ),
+    ).toContain("schema quests[quest.test.b].pos");
+  });
+
   test("reports objectives, rewards and guides that point at nothing", () => {
     const raw = withQuests([
       quest("a", {

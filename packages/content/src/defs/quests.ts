@@ -7,6 +7,8 @@ interface Node {
   items?: Record<string, number>;
   icon: string;
   guide?: string[];
+  /** Where the quest sits on its tab's graph, in grid steps, on a tab laid out by hand (D-307). */
+  pos?: readonly [number, number];
 }
 
 /** A quest of the Hearth tab (docs/24-milestone-v0.3-spec.md, 5.9). Same shape as Sprout's. */
@@ -77,6 +79,7 @@ function sprout<const Key extends string>(chapter: string, key: Key, node: Node)
     },
     icon: node.icon,
     ...(node.guide ? { guide: node.guide } : {}),
+    ...(node.pos ? { pos: { x: node.pos[0], y: node.pos[1] } } : {}),
   };
 }
 
@@ -126,6 +129,7 @@ const HEARTH_ISLAND: Objective[] = [
 export const quests = [
   defineQuest(
     sprout("roots", "first_leaves", {
+      pos: [0, 2],
       objectives: [have("item.leaves", 4)],
       items: { "item.twig": 2 },
       icon: "item.leaves",
@@ -133,6 +137,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "next_tree", {
+      pos: [1, 1],
       needs: ["first_leaves"],
       objectives: [{ any: [have("item.sapling"), standing("te.sapling")] }],
       items: { "item.leaves": 4 },
@@ -141,6 +146,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "timber", {
+      pos: [1, 3],
       needs: ["first_leaves"],
       objectives: [have("item.heartwood_log")],
       items: { "item.heartwood_planks": 2 },
@@ -150,6 +156,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "workbench", {
+      pos: [2, 3],
       needs: ["timber"],
       objectives: [standing("te.workbench")],
       items: { "item.twig": 2 },
@@ -159,6 +166,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "wood_axe", {
+      pos: [3, 2],
       needs: ["workbench"],
       objectives: [have("item.wood_axe")],
       items: { "item.satchel_common": 1 },
@@ -168,6 +176,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "chest", {
+      pos: [3, 3],
       needs: ["workbench"],
       objectives: [standing("te.wood_chest")],
       items: { "item.rope": 2 },
@@ -177,6 +186,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "compost", {
+      pos: [3, 4],
       needs: ["workbench"],
       objectives: [standing("te.compost_barrel")],
       items: { "item.leaves": 8 },
@@ -186,6 +196,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "first_dirt", {
+      pos: [4, 4],
       needs: ["compost"],
       objectives: [have("item.dirt")],
       items: { "item.dirt": 2 },
@@ -194,6 +205,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "room_to_breathe", {
+      pos: [5, 3],
       needs: ["first_dirt"],
       objectives: [{ tiles: 40 }],
       items: { "item.satchel_common": 1 },
@@ -203,6 +215,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("roots", "first_harvest", {
+      pos: [5, 5],
       needs: ["first_dirt"],
       objectives: [{ count: "harvested:species.turnip", atLeast: 1 }],
       items: { "item.carrot_seeds": 3 },
@@ -213,6 +226,7 @@ export const quests = [
   // Stage B: Stone. Dirt through a sieve gives pebbles, and pebbles give everything else.
   defineQuest(
     sprout("stone", "sieve", {
+      pos: [6, 4],
       needs: ["first_dirt"],
       objectives: [standing("te.sieve")],
       items: { "item.string_mesh": 1, "item.dirt": 4 },
@@ -222,6 +236,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "pebbles", {
+      pos: [7, 4],
       needs: ["sieve"],
       objectives: [have("item.pebble", 8)],
       items: { "item.pebble": 4 },
@@ -231,6 +246,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "cobblestone", {
+      pos: [8, 4],
       needs: ["pebbles"],
       objectives: [crafted("item.cobblestone", 4)],
       items: { "item.wood_pickaxe": 1 },
@@ -240,6 +256,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "hammer", {
+      pos: [9, 4],
       needs: ["cobblestone"],
       objectives: [have("item.stone_hammer")],
       items: { "item.cobblestone": 2 },
@@ -249,6 +266,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "smaller", {
+      pos: [10, 4],
       needs: ["hammer"],
       objectives: [have("item.gravel"), have("item.sand"), have("item.dust")],
       items: { "item.satchel_common": 1 },
@@ -257,6 +275,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "stone_age", {
+      pos: [9, 3],
       needs: ["cobblestone"],
       objectives: [crafted("item.stone_axe"), crafted("item.stone_pickaxe")],
       items: { "item.land_seed": 1 },
@@ -266,6 +285,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("stone", "finer_mesh", {
+      pos: [11, 4],
       needs: ["smaller"],
       objectives: [have("item.flint_mesh")],
       items: { "item.flint": 4 },
@@ -277,6 +297,7 @@ export const quests = [
   // kiln makes everything that needs baking.
   defineQuest(
     sprout("water", "rain_barrel", {
+      pos: [10, 6],
       needs: ["chest"],
       objectives: [standing("te.rain_barrel")],
       items: { "item.wood_bucket": 1 },
@@ -286,6 +307,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "mud_pies", {
+      pos: [11, 6],
       needs: ["smaller", "rain_barrel"],
       objectives: [have("item.clay", 4)],
       items: { "item.dust": 4 },
@@ -295,6 +317,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "kiln", {
+      pos: [12, 6],
       needs: ["mud_pies"],
       objectives: [standing("te.kiln")],
       items: { "item.charcoal": 4 },
@@ -304,6 +327,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "bricks", {
+      pos: [13, 5],
       needs: ["kiln"],
       objectives: [crafted("item.brick", 8)],
       items: { "item.land_seed": 1 },
@@ -313,6 +337,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "crucible", {
+      pos: [13, 6],
       needs: ["kiln"],
       // The crucible only works with the fire beside it. The text says so.
       objectives: [standing("te.crucible"), standing("te.campfire")],
@@ -323,6 +348,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "magma", {
+      pos: [14, 6],
       needs: ["crucible"],
       objectives: [have("item.clay_bucket_magma")],
       items: { "item.cobblestone": 4 },
@@ -332,6 +358,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "stone_spring", {
+      pos: [15, 6],
       needs: ["magma"],
       objectives: [standing("te.stone_spring")],
       items: { "item.satchel_fine": 1 },
@@ -341,6 +368,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("water", "lantern", {
+      pos: [13, 7],
       needs: ["kiln"],
       objectives: [standing("te.lantern")],
       items: { "item.torch": 4 },
@@ -351,6 +379,7 @@ export const quests = [
   // The first quest of Days. The rest of the chapter arrives with the clock in stage C.
   defineQuest(
     sprout("days", "up_and_over", {
+      pos: [4, 1],
       needs: ["wood_axe"],
       objectives: [
         { any: [crafted("item.plank_stairs", 4), crafted("item.cobble_stairs", 4)] },
@@ -363,6 +392,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("days", "bed", {
+      pos: [6, 6],
       needs: ["first_harvest"],
       objectives: [standing("te.bed")],
       items: { "item.satchel_common": 1 },
@@ -372,6 +402,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("days", "sleep", {
+      pos: [7, 6],
       needs: ["bed"],
       objectives: [{ count: "slept", atLeast: 1 }],
       items: { "item.torch": 2 },
@@ -381,6 +412,7 @@ export const quests = [
   // Stage D: Garden. A kind counts the first time it is harvested ripe or picked in bloom.
   defineQuest(
     sprout("garden", "a_little_of_each", {
+      pos: [5, 6],
       needs: ["first_harvest"],
       objectives: [{ distinct: "harvested", atLeast: 3 }],
       items: { "item.bean_seeds": 3 },
@@ -390,6 +422,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("garden", "proper_garden", {
+      pos: [5, 7],
       needs: ["a_little_of_each"],
       objectives: [{ distinct: "harvested", atLeast: 6 }],
       items: { "item.bone_meal": 4, "item.buttercup_seeds": 2 },
@@ -400,6 +433,7 @@ export const quests = [
   // Stage D: Orchard and sky.
   defineQuest(
     sprout("orchard", "grafting_bench", {
+      pos: [11, 3],
       needs: ["finer_mesh"],
       objectives: [standing("te.grafting_bench")],
       items: { "item.sapling": 2 },
@@ -409,6 +443,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "resource_tree", {
+      pos: [12, 3],
       needs: ["grafting_bench"],
       objectives: [{ count: "grown:resource_tree", atLeast: 1 }],
       items: { "item.bonsai_pot": 1 },
@@ -418,6 +453,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "picking_season", {
+      pos: [13, 3],
       needs: ["resource_tree"],
       objectives: [{ count: "picked", atLeast: 6 }],
       items: { "item.satchel_fine": 1 },
@@ -426,6 +462,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "tiny_tree", {
+      pos: [12, 2],
       needs: ["resource_tree"],
       objectives: [{ count: "potted", atLeast: 1 }],
       items: { "item.brick": 2 },
@@ -435,6 +472,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "cast_a_net", {
+      pos: [4, 2],
       needs: ["chest"],
       objectives: [standing("te.twine_net")],
       items: { "item.rope": 4 },
@@ -444,6 +482,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "wind_brings", {
+      pos: [5, 2],
       needs: ["cast_a_net"],
       objectives: [{ count: "caught", atLeast: 10 }],
       items: { "item.mystery_pod": 1 },
@@ -452,6 +491,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "leaf_guest", {
+      pos: [1, 0],
       needs: ["next_tree"],
       objectives: [standing("te.silk_moth")],
       items: { "item.leaves": 8 },
@@ -460,6 +500,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "silk", {
+      pos: [2, 0],
       needs: ["leaf_guest"],
       objectives: [standing("te.silk_net")],
       items: { "item.satchel_fine": 1 },
@@ -469,6 +510,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "little_helpers", {
+      pos: [3, 5],
       needs: ["compost"],
       objectives: [{ helpers: 2 }],
       items: { "item.compost_worm": 1 },
@@ -479,6 +521,7 @@ export const quests = [
   // Stage D: Growing, the land.
   defineQuest(
     sprout("growing", "new_land", {
+      pos: [9, 2],
       needs: ["stone_age"],
       objectives: [{ plots: 1 }],
       items: { "item.marigold_seeds": 3 },
@@ -488,6 +531,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("growing", "wide_open", {
+      pos: [6, 3],
       needs: ["room_to_breathe"],
       objectives: [{ tiles: 100 }],
       items: { "item.land_seed": 1 },
@@ -496,6 +540,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("growing", "three_corners", {
+      pos: [10, 2],
       needs: ["new_land"],
       objectives: [{ plots: 3 }],
       items: { "item.satchel_fine": 1, "item.land_seed": 1 },
@@ -504,6 +549,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("orchard", "pack_it_tight", {
+      pos: [8, 3],
       needs: ["cobblestone"],
       objectives: [crafted("item.cobblestone_x1")],
       items: { "item.cobblestone": 9 },
@@ -515,6 +561,7 @@ export const quests = [
   // The island the first Bloom asks for (5.9): with it done, the Meadow Shelf docks at the next 6:00 (D-070).
   defineQuest(
     sprout("blooming", "island_drifts", {
+      pos: [16, 4],
       needs: ["stone_spring", "proper_garden", "three_corners", "resource_tree"],
       objectives: SPROUT_ISLAND,
       // Something to defend yourself with on the island that drifts in (D-115).
@@ -524,6 +571,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("blooming", "into_the_burrow", {
+      pos: [17, 4],
       needs: ["island_drifts"],
       objectives: [{ count: "entered:room.warren_burrow_commons", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -532,6 +580,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("blooming", "seed_sling", {
+      pos: [18, 4],
       needs: ["into_the_burrow"],
       objectives: [{ count: "soothed:creature.old_prickle", atLeast: 1 }],
       items: { "item.turnip_seeds": 5 },
@@ -540,6 +589,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("blooming", "great_puffbun", {
+      pos: [19, 4],
       needs: ["seed_sling"],
       objectives: [{ count: "soothed:creature.great_puffbun", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -548,6 +598,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("blooming", "ready_to_bloom", {
+      pos: [20, 4],
       needs: ["great_puffbun"],
       // The capstone of the first Bloom (5.9): the island still holds, and the Keeper trusts it.
       objectives: SPROUT_ISLAND,
@@ -557,6 +608,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("blooming", "first_petal", {
+      pos: [21, 4],
       needs: ["ready_to_bloom"],
       objectives: [{ flag: "bloom.1" }],
       items: { "item.satchel_fine": 1, "item.mystery_pod": 1 },
@@ -565,6 +617,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("neighbors", "home_for_a_friend", {
+      pos: [22, 4],
       needs: ["first_petal"],
       objectives: [{ any: [{ freeHomes: 1 }, { villagers: 1 }] }],
       items: { "item.door": 1, "item.torch": 2 },
@@ -574,6 +627,7 @@ export const quests = [
   ),
   defineQuest(
     sprout("neighbors", "full_house", {
+      pos: [23, 4],
       needs: ["home_for_a_friend"],
       objectives: [{ villagers: 4 }],
       items: { "item.satchel_fine": 2 },
@@ -583,6 +637,7 @@ export const quests = [
   // The Hearth tab opens with the first Blooming. v0.3 stage A: Ore and Fire.
   defineQuest(
     hearth("ore_and_fire", "a_glint", {
+      pos: [0, 3],
       objectives: [{ any: [have("item.copper_piece"), have("item.tin_piece")] }],
       items: { "item.gravel": 16 },
       icon: "item.ore_piece",
@@ -591,6 +646,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "first_chunk", {
+      pos: [1, 3],
       needs: ["a_glint"],
       objectives: [have("item.copper_chunk")],
       items: { "item.charcoal": 2 },
@@ -600,6 +656,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "furnace", {
+      pos: [2, 3],
       needs: ["first_chunk"],
       objectives: [standing("te.furnace")],
       items: { "item.charcoal": 4 },
@@ -609,6 +666,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "first_ingot", {
+      pos: [3, 3],
       needs: ["furnace"],
       objectives: [have("item.copper_ingot")],
       items: { "item.satchel_fine": 1 },
@@ -618,6 +676,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "copper_mesh", {
+      pos: [4, 2],
       needs: ["first_ingot"],
       objectives: [have("item.copper_mesh")],
       items: { "item.gravel": 16, "item.dust": 16 },
@@ -627,6 +686,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "tool_bench", {
+      pos: [2, 5],
       objectives: [standing("te.tool_bench")],
       items: { "item.flint": 4 },
       icon: "item.tool_bench",
@@ -635,6 +695,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("ore_and_fire", "copper_head", {
+      pos: [4, 5],
       needs: ["first_ingot", "tool_bench"],
       objectives: [have("item.copper_pickaxe")],
       items: { "item.satchel_fine": 1 },
@@ -645,6 +706,7 @@ export const quests = [
   // The Foundry (5.9, quests 8 to 14).
   defineQuest(
     hearth("foundry", "seared_clay", {
+      pos: [4, 4],
       needs: ["first_ingot"],
       objectives: [have("item.seared_clay")],
       items: { "item.clay": 8 },
@@ -654,6 +716,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "foundry_bricks", {
+      pos: [5, 5],
       needs: ["seared_clay"],
       objectives: [have("item.foundry_brick", 16)],
       items: { "item.charcoal": 8 },
@@ -663,6 +726,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "formed", {
+      pos: [6, 5],
       needs: ["foundry_bricks"],
       objectives: [{ count: "formed:pattern.foundry", atLeast: 1 }],
       items: { "item.foundry_faucet": 1 },
@@ -672,6 +736,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "magma_in", {
+      pos: [7, 5],
       needs: ["formed"],
       objectives: [{ count: "poured:fluid.magma", atLeast: 1 }],
       items: { "item.copper_chunk": 4 },
@@ -680,6 +745,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "first_cast", {
+      pos: [7, 6],
       needs: ["formed"],
       objectives: [{ have: { tag: "cast" }, count: 1 }],
       items: { "item.casting_table": 1 },
@@ -689,6 +755,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "bronze", {
+      pos: [8, 5],
       needs: ["magma_in"],
       objectives: [have("item.bronze_ingot")],
       items: { "item.tin_chunk": 4 },
@@ -698,6 +765,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("foundry", "iron_tool", {
+      pos: [9, 6],
       needs: ["bronze", "first_cast"],
       objectives: [{ have: { tag: "tool_iron" }, count: 1 }],
       items: { "item.glass_lens": 1 },
@@ -713,9 +781,10 @@ export const quests = [
       ["summer", { "item.tomato_seeds": 4 }, "item.tomato"],
       ["autumn", { "item.pumpkin_seeds": 2 }, "item.pumpkin"],
     ] as const
-  ).map(([season, items, icon]) =>
+  ).map(([season, items, icon], i) =>
     defineQuest(
       hearth("fields", `${season}_crop`, {
+        pos: [0, i],
         objectives: [{ count: `harvested_in:season.${season}`, atLeast: 1 }],
         items,
         icon,
@@ -724,6 +793,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("fields", "greenhouse", {
+      pos: [1, 1],
       objectives: [{ count: "greenhouse", atLeast: 1 }],
       items: { "item.sugar_beet_seeds": 4 },
       icon: "item.glass",
@@ -731,6 +801,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("fields", "sprinkler", {
+      pos: [4, 1],
       needs: ["first_ingot"],
       objectives: [standing("sprinkler")],
       items: { "item.sapling_cherry": 1 },
@@ -740,6 +811,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("fields", "three_stars", {
+      pos: [1, 0],
       needs: ["spring_crop"],
       objectives: [{ count: "stars:3", atLeast: 1 }],
       items: { "item.speed_feed": 4 },
@@ -749,6 +821,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("fields", "fruit_tree", {
+      pos: [5, 1],
       needs: ["sprinkler"],
       objectives: [{ count: "grown:fruit_tree", atLeast: 1 }],
       items: { "item.sapling_pear": 1 },
@@ -757,6 +830,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("fields", "mutation", {
+      pos: [2, 0],
       needs: ["three_stars"],
       objectives: [{ count: "mutation", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -768,6 +842,7 @@ export const quests = [
   // roadmap's done line, and it counts every member's cookbook.
   defineQuest(
     hearth("kitchen", "pot", {
+      pos: [4, 3],
       needs: ["first_ingot"],
       objectives: [standing("te.pot")],
       items: { "item.onion_seeds": 4 },
@@ -777,6 +852,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "quern", {
+      pos: [6, 1],
       objectives: [standing("te.quern")],
       items: { "item.wheat_seeds": 4 },
       icon: "te.quern.idle",
@@ -785,6 +861,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "first_dish", {
+      pos: [5, 3],
       needs: ["pot"],
       objectives: [{ count: "cooked", atLeast: 1 }],
       items: { "item.mixing_bowl": 1 },
@@ -793,6 +870,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "five_dishes", {
+      pos: [6, 3],
       needs: ["first_dish"],
       objectives: [{ count: "discovered", atLeast: 5 }],
       items: { "item.satchel_fine": 1 },
@@ -801,6 +879,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "kitchen", {
+      pos: [5, 2],
       needs: ["pot"],
       objectives: [{ count: "kitchen", atLeast: 4 }],
       items: { "item.pantry": 1 },
@@ -810,6 +889,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "ten_eaten", {
+      pos: [6, 2],
       needs: ["first_dish"],
       objectives: [{ count: "eaten", atLeast: 10 }],
       items: { "item.speed_feed": 2 },
@@ -818,6 +898,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("kitchen", "fifteen_dishes", {
+      pos: [7, 3],
       needs: ["five_dishes"],
       objectives: [{ count: "discovered", atLeast: 15 }],
       items: { "item.satchel_fine": 1 },
@@ -828,6 +909,7 @@ export const quests = [
   // so the chapter opens with it.
   defineQuest(
     hearth("waters", "rod", {
+      pos: [3, 6],
       needs: ["tool_bench"],
       objectives: [{ have: { tag: "fishing_rod" }, count: 1 }],
       items: { "item.bait": 10 },
@@ -837,6 +919,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("waters", "five_fish", {
+      pos: [4, 6],
       needs: ["rod"],
       objectives: [{ count: "fish_found", atLeast: 5 }],
       items: { "item.satchel_fine": 1 },
@@ -845,6 +928,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("waters", "cloud_catch", {
+      pos: [4, 7],
       needs: ["rod"],
       objectives: [{ count: "fished_at:cloud", atLeast: 1 }],
       items: { "item.bait": 10 },
@@ -853,6 +937,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("waters", "crate", {
+      pos: [2, 7],
       objectives: [standing("te.shipping_crate")],
       items: { "item.speed_feed": 2 },
       icon: "te.shipping_crate.idle",
@@ -861,6 +946,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("waters", "five_hundred", {
+      pos: [3, 7],
       needs: ["crate"],
       objectives: [{ count: "earned", atLeast: 500 }],
       items: { "item.drawer": 1 },
@@ -872,6 +958,7 @@ export const quests = [
   // with Merit in stage C, and the pet reward (the heart scene's) came with pets in stage E.
   defineQuest(
     hearth("neighbors", "meet_everyone", {
+      pos: [5, 8],
       objectives: [{ count: "met", atLeast: 4 }],
       items: { "item.satchel_common": 1 },
       icon: "item.daisy",
@@ -879,6 +966,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "loved_gift", {
+      pos: [6, 10],
       needs: ["meet_everyone"],
       objectives: [{ count: "loved_gift", atLeast: 1 }],
       items: { "item.speed_feed": 2 },
@@ -887,6 +975,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "two_hearts", {
+      pos: [7, 10],
       needs: ["loved_gift"],
       objectives: [{ befriended: 1, hearts: 2 }],
       items: { "item.satchel_fine": 1 },
@@ -895,6 +984,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "daily_request", {
+      pos: [6, 9],
       needs: ["meet_everyone"],
       objectives: [{ count: "requests", atLeast: 1 }],
       items: { "item.bait": 10 },
@@ -903,6 +993,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "chain_step", {
+      pos: [6, 7],
       needs: ["meet_everyone"],
       objectives: [{ count: "chain_steps", atLeast: 1 }],
       items: { "item.rich_loam": 2 },
@@ -911,6 +1002,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "heart_scene", {
+      pos: [8, 10],
       needs: ["two_hearts"],
       objectives: [{ count: "scenes", atLeast: 1 }],
       // The first pet, chosen once (call 24).
@@ -920,6 +1012,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "six_neighbors", {
+      pos: [6, 8],
       needs: ["meet_everyone"],
       objectives: [{ villagers: 6 }],
       items: { "item.bed": 1 },
@@ -928,6 +1021,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "first_merit", {
+      pos: [7, 9],
       needs: ["daily_request"],
       objectives: [{ merit: 50 }],
       items: { "item.satchel_common": 1 },
@@ -936,6 +1030,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("neighbors", "license", {
+      pos: [8, 9],
       needs: ["first_merit"],
       objectives: [{ licensed: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -946,6 +1041,7 @@ export const quests = [
   // of comfort 10 join with jobs (row 10) and furniture (stage E).
   defineQuest(
     hearth("town", "notice_board", {
+      pos: [7, 8],
       needs: ["six_neighbors"],
       objectives: [standing("te.notice_board")],
       items: { "item.heartwood_planks": 20 },
@@ -955,6 +1051,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("town", "town_hearth", {
+      pos: [8, 7],
       needs: ["notice_board"],
       objectives: [{ project: "project.town_hearth" }],
       items: { "item.satchel_fine": 1 },
@@ -963,6 +1060,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("town", "house_kit", {
+      pos: [8, 8],
       needs: ["notice_board"],
       objectives: [{ count: "kits", atLeast: 1 }],
       items: { "item.bed": 1, "item.lantern": 1 },
@@ -972,6 +1070,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("town", "three_projects", {
+      pos: [9, 7],
       needs: ["town_hearth"],
       objectives: [{ projects: 3 }],
       items: { "item.satchel_fine": 2 },
@@ -980,6 +1079,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("town", "eight_housed", {
+      pos: [9, 8],
       needs: ["house_kit"],
       objectives: [{ villagers: 8 }],
       // The dining table set of 5.13.
@@ -991,6 +1091,7 @@ export const quests = [
   // joins with the Rootcellar (row 19).
   defineQuest(
     hearth("hospitality", "first_feast", {
+      pos: [8, 3],
       needs: ["fifteen_dishes"],
       objectives: [{ count: "feasts", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -1000,6 +1101,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "fridge", {
+      pos: [8, 2],
       needs: ["fifteen_dishes"],
       objectives: [standing("te.fridge")],
       items: { "item.flour": 5, "item.sugar": 5 },
@@ -1009,6 +1111,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "twenty_eaten", {
+      pos: [9, 2],
       needs: ["first_feast"],
       objectives: [{ count: "journal", atLeast: 20 }],
       items: { "item.satchel_fine": 1 },
@@ -1017,6 +1120,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "twenty_five_dishes", {
+      pos: [9, 4],
       needs: ["first_feast"],
       objectives: [{ count: "discovered", atLeast: 25 }],
       items: { "item.satchel_fine": 2 },
@@ -1025,6 +1129,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "feast_friends", {
+      pos: [9, 1],
       needs: ["first_feast"],
       objectives: [{ count: "feast_guests", atLeast: 3 }],
       items: { "item.dining_table": 1, "item.stool": 2 },
@@ -1033,6 +1138,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "favorite_dish", {
+      pos: [9, 0],
       needs: ["first_feast"],
       objectives: [{ count: "favorite_dish", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -1043,6 +1149,7 @@ export const quests = [
   // and docks at the next 6:00 (D-070), east of the starter island.
   defineQuest(
     hearth("hospitality", "island_drifts", {
+      pos: [10, 3],
       needs: ["three_projects", "eight_housed", "twenty_five_dishes", "first_feast"],
       objectives: HEARTH_ISLAND,
       items: { "item.satchel_fine": 1, "item.torch": 4 },
@@ -1051,6 +1158,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "ready_to_bloom", {
+      pos: [16, 2],
       needs: ["old_mossback"],
       // The capstone of the second Bloom: the town still holds, and the Keeper trusts it.
       objectives: HEARTH_ISLAND,
@@ -1060,6 +1168,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("hospitality", "second_petal", {
+      pos: [17, 2],
       needs: ["ready_to_bloom"],
       objectives: [{ flag: "bloom.2" }],
       items: { "item.satchel_rare": 1, "item.mystery_pod": 2 },
@@ -1070,6 +1179,7 @@ export const quests = [
   // way through the Rootcellar to Old Mossback.
   defineQuest(
     hearth("adventure", "a_blade", {
+      pos: [10, 0],
       objectives: [crafted("item.twig_blade")],
       items: { "item.torch": 4 },
       icon: "item.twig_blade",
@@ -1083,6 +1193,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "roll", {
+      pos: [11, 1],
       needs: ["a_blade"],
       objectives: [{ count: "dodged", atLeast: 1 }],
       items: { "item.satchel_common": 1 },
@@ -1091,6 +1202,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "soothed", {
+      pos: [11, 0],
       needs: ["a_blade"],
       objectives: [{ count: "soothed", atLeast: 1 }],
       items: { "item.satchel_common": 1 },
@@ -1099,6 +1211,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "accessory", {
+      pos: [12, 0],
       needs: ["soothed"],
       objectives: [{ have: { tag: "accessory" }, count: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -1107,6 +1220,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "into_the_rootcellar", {
+      pos: [13, 2],
       needs: ["island_drifts", "roll", "accessory"],
       objectives: [{ count: "entered:room.pantry_rest", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
@@ -1115,6 +1229,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "ember_lantern", {
+      pos: [14, 2],
       needs: ["into_the_rootcellar"],
       objectives: [{ count: "soothed:creature.pantry_thief", atLeast: 1 }],
       items: { "item.charcoal": 4 },
@@ -1123,6 +1238,7 @@ export const quests = [
   ),
   defineQuest(
     hearth("adventure", "old_mossback", {
+      pos: [15, 2],
       needs: ["ember_lantern"],
       objectives: [{ count: "soothed:creature.old_mossback", atLeast: 1 }],
       items: { "item.satchel_rare": 1, "item.caravan_dock": 1 },
