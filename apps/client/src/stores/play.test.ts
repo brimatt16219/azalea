@@ -1495,3 +1495,79 @@ describe("the dungeon on the HUD (v0.4, 7.2)", () => {
     expect(state().toasts.at(-1)).toMatchObject({ key: "ui.toast.eddyEnded", vars: { wave: 2 } });
   });
 });
+
+describe("Aspectry in the play store (v0.7, 11.1, D-257)", () => {
+  const DESK = { x: 3, y: 3, z: 9 };
+  const PUZZLE: {
+    entry: string;
+    radius: number;
+    ends: { q: number; r: number; aspect: string }[];
+    blocked: { q: number; r: number }[];
+    hint: { q: number; r: number; aspect: string } | null;
+  } = {
+    entry: "research.first_steps",
+    radius: 3,
+    ends: [
+      { q: -3, r: 0, aspect: "aspect.stone" },
+      { q: 3, r: 0, aspect: "aspect.stone" },
+    ],
+    blocked: [],
+    hint: null,
+  };
+
+  test("a scan and an entry learned each say so", () => {
+    const { mirror, state } = setup();
+    mirror.apply({
+      type: "research",
+      payload: { points: { "aspect.growth": 4 }, known: [], scanned: ["block.grass"] },
+    });
+    expect(state().research.scanned).toEqual(["block.grass"]);
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.scanned");
+    mirror.apply({
+      type: "research",
+      payload: { points: {}, known: ["research.first_steps"], scanned: ["block.grass"] },
+    });
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.researched");
+  });
+
+  test("the desk asks for a puzzle, places and takes back hexes, and sends the layout", () => {
+    const { mirror, sent, state } = setup();
+    state().open({ kind: "desk", cell: DESK, entry: null, aspect: null, placements: [] });
+    state().deskEntry("research.first_steps");
+    expect(sent.at(-1)).toMatchObject({
+      type: "research",
+      payload: { ...DESK, entry: "research.first_steps" },
+    });
+    expect(sent.at(-1)?.payload).not.toHaveProperty("placements");
+    mirror.apply({ type: "researchPuzzle", payload: PUZZLE });
+    expect(state().puzzle?.entry).toBe("research.first_steps");
+    state().deskAspect("aspect.growth");
+    state().deskPress({ q: -2, r: 0 });
+    state().deskPress({ q: -1, r: 0 });
+    let panel = state().panel;
+    expect(panel?.kind === "desk" && panel.placements).toHaveLength(2);
+    expect(state().deskTakeBack()).toBe(true);
+    state().deskSolve();
+    expect(sent.at(-1)).toMatchObject({
+      type: "research",
+      payload: { entry: "research.first_steps", placements: [{ q: -2, r: 0 }] },
+    });
+    // Learned: back to the journal.
+    mirror.apply({
+      type: "research",
+      payload: { points: {}, known: ["research.first_steps"], scanned: [] },
+    });
+    panel = state().panel;
+    expect(panel?.kind === "desk" && panel.entry).toBeNull();
+    state().copyNote("research.first_steps");
+    expect(sent.at(-1)).toMatchObject({ type: "research", payload: { note: true } });
+  });
+
+  test("Quill's hint is kept for its entry and said", () => {
+    const { mirror, state } = setup();
+    const hint = { q: -2, r: 0, aspect: "aspect.growth" };
+    mirror.apply({ type: "researchPuzzle", payload: { ...PUZZLE, hint } });
+    expect(state().hints["research.first_steps"]).toEqual(hint);
+    expect(state().toasts.at(-1)?.key).toBe("ui.toast.hint");
+  });
+});

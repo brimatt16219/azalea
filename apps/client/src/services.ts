@@ -289,6 +289,9 @@ gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
 gameBus.on("world:helm", ({ cell }) => play().open({ kind: "helm", cell }));
 gameBus.on("world:callingStone", ({ cell }) => play().open({ kind: "callingStone", cell }));
+gameBus.on("world:desk", ({ cell }) =>
+  play().open({ kind: "desk", cell, entry: null, aspect: null, placements: [] }),
+);
 gameBus.on("world:railStation", ({ cell }) => play().open({ kind: "railStation", cell }));
 gameBus.on("world:blueprintPlace", ({ cell, rotation }) => play().placeBlueprint(cell, rotation));
 gameBus.on("world:blueprintBox", ({ from, to }) =>
@@ -333,7 +336,13 @@ void onBackButton((canGoBack) => {
 
 /** What the gamepad's B does in a menu: close the screen on top, else go back a page. */
 export function goBack(): void {
-  if (play().panel) play().close();
+  const panel = play().panel;
+  // At the Research Desk, B takes back the last hex, then leaves the puzzle (12).
+  if (panel?.kind === "desk" && panel.entry) {
+    if (!play().deskTakeBack()) play().deskEntry(null);
+    return;
+  }
+  if (panel) play().close();
   else if (worldViewStore.getState().menuOpen) worldViewStore.getState().setMenuOpen(false);
   else globalThis.history?.back();
 }
