@@ -90,7 +90,7 @@ describe("v0.6 stage A content, Spark (docs/27-milestone-v0.6-spec.md, 5.2, D-20
           "aspectry",
           "wisteria",
           "bud",
-          // v0.8's Life chapters (5.17).
+          // v0.8's Life chapters and the Overgrown Ark (5.17).
           "husbandry",
           "agronomy",
           "culinary",

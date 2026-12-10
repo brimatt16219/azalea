@@ -788,6 +788,9 @@ export type SlingHit =
   | "watered"
   // A shot of Light at home left a lamp (D-268).
   | "lamp"
+  // The Bellows (v0.8, 5.15): pollen on a seed lock, smoke on a comb ward.
+  | "pollen"
+  | "smoke"
   | null;
 
 export interface DungeonState {
@@ -2309,10 +2312,12 @@ export type GameEvent =
    */
   | {
       readonly type: "slung";
-      /** What flew: a seed from the sling, the lantern's flame, or a phial of an aspect. */
-      readonly tool: "sling" | "lantern" | "phial";
+      /** What flew: a seed from the sling, the lantern's flame, a phial of an aspect, a puff of the Bellows. */
+      readonly tool: "sling" | "lantern" | "phial" | "bellows";
       /** The aspect a phial shot carried (v0.7, 5.10). */
       readonly aspect?: string;
+      /** What a puff of the Bellows carried: a species' pollen, or smoke (v0.8, 5.15). */
+      readonly load?: string;
       readonly zoneId: string;
       readonly profileId: string;
       readonly x: number;

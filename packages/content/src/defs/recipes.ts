@@ -263,6 +263,14 @@ export const recipes = [
     outputs: output("item.heartwood_planks", 4),
     timeSec: 0,
   }),
+  // The Overgrown Ark's wood (v0.8, 5.15).
+  defineRecipe({
+    id: "recipe.arkwood_planks",
+    station: "hand",
+    inputs: [input("item.arkwood", 1)],
+    outputs: output("item.arkwood_planks", 4),
+    timeSec: 0,
+  }),
   defineRecipe({
     id: "recipe.twigs",
     station: "hand",
@@ -925,6 +933,25 @@ export const recipes = [
   trade("clover", "frame_plain", { out: ["item.frame_plain", 2], pels: 60, perDay: 4 }),
   // Brie the artisan (v0.8, 5.14): hoops and the presses and the smoker.
   trade("brie", "hoop", { out: ["item.hoop", 2], pels: 30, perDay: 8 }),
+  // Hollis (v0.8, 5.14): the Ark's rare seeds, Heirloom Charms and mutation vials.
+  trade("hollis", "sky_rice_seeds", { out: ["item.sky_rice_seeds", 4], pels: 40, perDay: 4 }),
+  trade("hollis", "tea_leaf_seeds", { out: ["item.tea_leaf_seeds", 4], pels: 40, perDay: 4 }),
+  trade("hollis", "cocoa_seeds", { out: ["item.cocoa_seeds", 2], pels: 80, perDay: 2, hearts: 1 }),
+  trade("hollis", "vanilla_seeds", {
+    out: ["item.vanilla_seeds", 2],
+    pels: 90,
+    perDay: 2,
+    hearts: 2,
+  }),
+  trade("hollis", "olive_seeds", { out: ["item.olive_seeds", 2], pels: 70, perDay: 2, hearts: 1 }),
+  trade("hollis", "heirloom_charm", {
+    out: ["item.heirloom_charm", 1],
+    pels: 300,
+    perDay: 1,
+    hearts: 3,
+  }),
+  trade("hollis", "vial_golden", { out: ["item.vial_golden", 1], pels: 400, perDay: 1, hearts: 4 }),
+  trade("hollis", "vial_giant", { out: ["item.vial_giant", 1], pels: 400, perDay: 1, hearts: 4 }),
   // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
   trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
   trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),

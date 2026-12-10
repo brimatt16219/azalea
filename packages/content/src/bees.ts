@@ -256,8 +256,8 @@ export const WILD_HIVES: Readonly<Record<string, string>> = {
   "bee.sandy": "island.dune_atoll",
   "bee.frost": "island.frost_spire",
   "bee.ember": "island.ember_crag",
-  // On Wisteria Reach's pools until the Overgrown Ark docks (row 11).
-  "bee.tidal": "island.wisteria_reach",
+  // On the Overgrown Ark's hold pond (v0.8, 5.15).
+  "bee.tidal": "island.overgrown_ark",
 };
 
 export const beeSpecies = (id: string): BeeSpecies | undefined =>

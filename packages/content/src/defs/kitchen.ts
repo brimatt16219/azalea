@@ -449,6 +449,33 @@ const DISHES = {
     buff: [["luck", "add", 5]],
     sprite: "item.dish.plate@truffleomelette",
   },
+  // The Overgrown Ark's crops (v0.8, 5.15, D-295): rice, tea, cocoa, vanilla and olives.
+  rice_bowl: {
+    station: "steamer",
+    needs: [item("sky_rice"), item("sky_rice"), VEG],
+    buff: [["maxHealth", "add", 10]],
+    sprite: "item.dish.soup@ricebowl",
+  },
+  olive_plate: {
+    station: "grill",
+    needs: [item("olive"), item("olive"), item("cheese")],
+    buff: [["defense", "add", 2]],
+    sprite: "item.dish.plate@olive",
+  },
+  cocoa_cake: {
+    station: "dessert_bench",
+    needs: [item("cocoa"), item("flour"), EGG],
+    buff: [["moveSpeed", "mul", 1.08]],
+    sprite: "item.dish.pie@cocoa",
+    dessert: true,
+  },
+  vanilla_custard: {
+    station: "dessert_bench",
+    needs: [item("vanilla"), MILK, item("sugar")],
+    buff: [["luck", "add", 3]],
+    sprite: "item.dish.pie@custard",
+    dessert: true,
+  },
   jam_tart: {
     station: "dessert_bench",
     needs: [item("jam"), item("flour"), item("butter")],
@@ -490,6 +517,13 @@ const DISHES = {
     buff: [["luck", "add", 2]],
     sprite: "item.dish.salad@candied",
     dessert: true,
+  },
+  green_tea: {
+    station: "drink_bar",
+    needs: [item("tea_leaf"), WATER],
+    buff: [["regen", "add", 1]],
+    sprite: "item.dish.glass@greentea",
+    drink: true,
   },
   mead_punch: {
     station: "drink_bar",

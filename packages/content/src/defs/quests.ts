@@ -2200,6 +2200,67 @@ export const quests = [
       icon: "item.great_puffbun_trophy@unraveled",
     }),
   ),
+  // The Overgrown Ark chapter (v0.8, 5.17): the Tender's greenhouse ship, found and tended.
+  defineQuest(
+    canopy("ark", "the_overgrown_ark", {
+      objectives: [{ count: "landmark:island.overgrown_ark", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.heartwood_log@arkwood",
+    }),
+  ),
+  defineQuest(
+    canopy("ark", "ark_landmarks", {
+      needs: ["the_overgrown_ark"],
+      objectives: [{ count: "landmark:island.overgrown_ark", atLeast: 4 }],
+      items: { "item.arkwood": 8 },
+      icon: "te.light_crystal.idle@bloomcrystallit",
+    }),
+  ),
+  defineQuest(
+    canopy("ark", "ark_camps", {
+      needs: ["the_overgrown_ark"],
+      objectives: [
+        { count: "camp:room.ark_boar_camp", atLeast: 1 },
+        { count: "camp:room.ark_wasp_camp", atLeast: 1 },
+        { count: "camp:room.ark_mosshorn_camp", atLeast: 1 },
+      ],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.twig_blade@tusk",
+    }),
+  ),
+  defineQuest(
+    canopy("ark", "into_the_vaults", {
+      needs: ["the_overgrown_ark"],
+      objectives: [{ count: "entered:room.sv_landing", atLeast: 1 }],
+      items: { "item.honey": 4 },
+      icon: "te.burrow_stairs.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("ark", "the_seed_warden", {
+      needs: ["into_the_vaults"],
+      objectives: [{ count: "soothed:creature.seed_warden", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.seed_sling@bellows",
+    }),
+  ),
+  defineQuest(
+    canopy("ark", "hollis_wakes", {
+      needs: ["the_seed_warden"],
+      objectives: [{ count: "freed:villager.hollis", atLeast: 1 }],
+      items: { "item.heirloom_charm": 1 },
+      icon: "te.crop_sticks.idle@arksprouted",
+    }),
+  ),
+  // The chapter's last quest: the Hive Mother soothed, and her royal comb.
+  defineQuest(
+    canopy("ark", "the_hive_mother", {
+      needs: ["the_seed_warden"],
+      objectives: [{ count: "soothed:creature.hive_mother", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.great_puffbun_trophy@royalcomb",
+    }),
+  ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
   defineQuest(
     canopy("logistics", "duct_work", {
@@ -2764,6 +2825,14 @@ export const quests = [
       ],
       items: { "item.satchel_rare": 2 },
       icon: "item.queen",
+    }),
+  ),
+  defineQuest(
+    canopy("husbandry", "the_royal_comb", {
+      needs: ["the_perfect_herd"],
+      objectives: [have("item.royal_comb")],
+      items: { "item.royal_jelly": 2 },
+      icon: "item.great_puffbun_trophy@royalcomb",
     }),
   ),
   defineQuest(

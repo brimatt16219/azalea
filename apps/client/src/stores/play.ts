@@ -1063,7 +1063,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           species && species.kind !== "tree" ? species.harvest.rolls[0]?.item : undefined;
         return en[(lookups.item(produce ?? "")?.name ?? "") as StringKey] ?? id ?? "";
       };
-      if (def.kind === "read_crop") {
+      if (def.kind === "read_crop" || def.kind === "read_stack") {
         const [species, growth, yieldStat, hardiness, ...traits] = items;
         const traitNames = traits.map((trait) => en[`trait.${trait}.name` as StringKey] ?? trait);
         addToast({

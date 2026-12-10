@@ -254,6 +254,14 @@ export const chainSteps = [
     // The last step ends on the Tender's catalogue, the list of what the Ark carried.
     { hearts: 4, objectives: [counted("museum_sets", 3)], items: { "item.tender_catalogue": 1 } },
   ]),
+  // Hollis's chapter is the Tender's seeds (v0.8, 5.14): lines kept, crossed and handed on.
+  ...chain("hollis", [
+    { hearts: 0, objectives: [counted("analyzed", 3)], items: { "item.heirloom_charm": 1 } },
+    { hearts: 2, objectives: [counted("bred", 5)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("crossed", 2)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's seed packet, the last seeds the Ark carried.
+    { hearts: 4, objectives: [counted("bred", 20)], items: { "item.tenders_seed_packet": 1 } },
+  ]),
   // Brie's chapter is the cellar (v0.8, 5.14): good things made slowly.
   ...chain("brie", [
     { hearts: 0, objectives: [counted("artisan_goods", 15)], items: { "item.hoop": 4 } },

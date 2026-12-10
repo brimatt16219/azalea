@@ -5,8 +5,7 @@ import { defineItem, defineRecipe } from "../define";
  * D-309). A bug is a short-lived thing a zone brings out near its players by
  * season, hour, weather and where it lives; the bug net catches one in
  * reach, and a caught bug is an item. Six a season at home, two in each far
- * region's sky, one on four biome islands (the Overgrown Ark's six come with
- * it, row 11). The rules are in packages/sim (bugs.ts).
+ * region's sky, one on four biome islands and six on the Overgrown Ark. The rules are in packages/sim (bugs.ts).
  */
 
 /** Where a bug is found: on a flower, a tree, water, rock, the ground, or in the air over any ground. */
@@ -309,6 +308,50 @@ const SPECS: Record<string, Spec> = {
     rarity: "rare",
     skittish: 2,
     look: `${BUTTERFLY}@leaf`,
+  },
+  // The Overgrown Ark's six (5.15, D-312): its greenhouse, meadow and glade.
+  glasswing: {
+    where: "flower",
+    island: "island.overgrown_ark",
+    rarity: "uncommon",
+    skittish: 2,
+    look: `${BUTTERFLY}@glasswing`,
+  },
+  hothouse_mantis: {
+    where: "flower",
+    island: "island.overgrown_ark",
+    rarity: "rare",
+    skittish: 2,
+    look: `${CRICKET}@mantis`,
+  },
+  honey_beetle: {
+    where: "flower",
+    island: "island.overgrown_ark",
+    rarity: "common",
+    skittish: 0,
+    look: `${BEETLE}@honey`,
+  },
+  seed_weevil: {
+    where: "ground",
+    island: "island.overgrown_ark",
+    rarity: "common",
+    skittish: 1,
+    look: `${SHELL}@weevil`,
+  },
+  hold_dragonfly: {
+    where: "water",
+    island: "island.overgrown_ark",
+    rarity: "uncommon",
+    skittish: 2,
+    look: `${DRAGONFLY}@hold`,
+  },
+  lantern_fly: {
+    where: "air",
+    island: "island.overgrown_ark",
+    time: "night",
+    rarity: "legendary",
+    skittish: 3,
+    look: `${FLIER}@lanternfly`,
   },
 };
 

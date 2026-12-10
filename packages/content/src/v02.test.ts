@@ -13,6 +13,7 @@ import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { silentItems } from "./defs/silentFoundry";
 import { reachItems } from "./defs/wisteriaReach";
+import { arkItems } from "./defs/overgrownArk";
 import { aspectryItems } from "./defs/aspectry";
 import { florabindingItems, WILDFLOWER_NAMES } from "./defs/florabinding";
 import { worksItems } from "./defs/works";
@@ -107,6 +108,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...silentItems,
     // Wisteria Reach opens with Quill, after the third Blooming (v0.7, D-233).
     ...reachItems,
+    // The Overgrown Ark opens with Sorrel, after the third Blooming (v0.8, D-312).
+    ...arkItems,
     ...[
       "lamp_pear",
       "lamp_pear_seeds",
@@ -124,6 +127,10 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
       "shadowcap_seeds",
       "arcanum",
       "arcanum_seeds",
+      ...["sky_rice", "tea_leaf", "cocoa", "vanilla", "olive"].flatMap((one) => [
+        one,
+        `${one}_seeds`,
+      ]),
     ].map((name) => ({ id: `item.${name}` })),
   ].map((item) => item.id),
 );
@@ -729,7 +736,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         // The calling tools come from the stones the third Blooming stands (v0.7, 5.1).
         content.items.find((one) => one.id === id)?.tags.includes("calling_tool") === true ||
         AFTER_BLOOM_ITEMS.has(id) ||
-        roostRecipes.some((one) => one.id === id)
+        roostRecipes.some((one) => one.id === id) ||
+        // Arkwood comes from the Overgrown Ark (v0.8, 5.15).
+        id === "recipe.arkwood_planks"
       );
     };
     const notTrades = noFire.unreachableRecipes.filter(

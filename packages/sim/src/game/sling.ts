@@ -9,8 +9,10 @@ import {
   checkPuzzle,
   fixtureRoleOf,
   growPad,
+  pollinateLock,
   roomOfCell,
   shootLock,
+  smokeWard,
 } from "./dungeons";
 import { chargeMachine } from "./spark";
 import { createTileEntity } from "../world/tileEntities";
@@ -52,11 +54,22 @@ export function slingShot(
   player: Player,
   zone: ZoneDraft,
   item: string,
-  use: { range: number; pad: string; charge?: true | undefined; phial?: true | undefined },
+  use: {
+    range: number;
+    pad: string;
+    charge?: true | undefined;
+    phial?: true | undefined;
+    bellows?: true | undefined;
+  },
 ): GameReject | undefined {
   // The Phial Sling shoots the aspect it is loaded with (v0.7, 5.10).
   const aspect = use.phial ? loadedAspect(draft, player, zone, item) : undefined;
   if (use.phial && aspect === undefined) return "missing";
+  // The Bellows puffs what it was loaded with in a dungeon (v0.8, 5.15); at home it is a seed sling.
+  const held = player.inventory[player.selected];
+  const carried =
+    held?.item === item && held.inst && "loaded" in held.inst ? held.inst.loaded : undefined;
+  const load = use.bellows && zone.dungeon ? carried : undefined;
   // At home the glove waits between throws (6.11).
   const wait = draft.balance.foundryIsland.gloveWaitSec * SIM_TICK_RATE;
   // The battery belt (5.9) gives a throw more before the wait begins.
@@ -140,6 +153,15 @@ export function slingShot(
         hit = plugged ? "unplug" : "vent";
       } else if (role === "aspect_lock" && aspect && shootLock(draft, zone, entity, aspect)) {
         hit = "lock";
+      } else if (
+        role === "cross_lock" &&
+        load &&
+        load !== "smoke" &&
+        pollinateLock(draft, zone, entity, load)
+      ) {
+        hit = "pollen";
+      } else if (role === "comb_ward" && load === "smoke" && smokeWard(draft, zone, entity)) {
+        hit = "smoke";
       } else if (use.charge && chargePiece(draft, zone, entity)) {
         hit = role === "pylon" ? "pylon" : "powered";
       } else if (entity.state.door && fixture.lock === "item" && !entity.state.door.open) {
@@ -197,8 +219,9 @@ export function slingShot(
     type: "slung",
     zoneId: zone.id,
     profileId: player.profileId,
-    tool: aspect ? "phial" : "sling",
+    tool: aspect ? "phial" : use.bellows ? "bellows" : "sling",
     ...(aspect ? { aspect } : {}),
+    ...(load ? { load } : {}),
     x: body.x,
     y: body.y,
     tx,

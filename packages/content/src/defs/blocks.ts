@@ -7,6 +7,7 @@ import { ruinsBlocks } from "./ancientRuins";
 import { emberBlocks } from "./emberCrag";
 import { silentBlocks } from "./silentFoundry";
 import { reachBlocks } from "./wisteriaReach";
+import { arkBlocks } from "./overgrownArk";
 import { roostBlocks } from "./galeRoost";
 import { frostBlocks } from "./frostSpire";
 import { duneBlocks } from "./duneAtoll";
@@ -488,6 +489,7 @@ export const blocks = [
   ...roostBlocks,
   ...silentBlocks,
   ...reachBlocks,
+  ...arkBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
   // v0.4 stage E, Home.

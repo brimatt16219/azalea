@@ -34,7 +34,7 @@ export type ItemInstance = (
   | { readonly machine: MachineInstance }
   /** An enchanted page: the enchant Wick lifted off a piece (v0.7, 5.7, D-267). */
   | { readonly page: HeldEnchant }
-  /** The Phial Sling, loaded with an aspect (v0.7, 5.10). */
+  /** The Phial Sling, loaded with an aspect (v0.7, 5.10); the Bellows with pollen or smoke (v0.8). */
   | { readonly loaded: string }
   /** A seed's genes (v0.8, 5.1). */
   | { readonly genome: Genome }

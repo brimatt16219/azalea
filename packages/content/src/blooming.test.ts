@@ -255,6 +255,21 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
               r.station !== "station.villager.tansy" &&
               // The Archivist comes with the museum, after Fennick appraises a relic (v0.8, 5.14).
               r.station !== "station.villager.archivist") ||
+            // The Overgrown Ark's wood, glass and crops wait for Sorrel, after the third (D-312).
+            r.inputs.some(
+              (one) =>
+                "item" in one.ref &&
+                [
+                  "item.arkwood",
+                  "item.arkwood_planks",
+                  "item.green_glass",
+                  "item.sky_rice",
+                  "item.tea_leaf",
+                  "item.cocoa",
+                  "item.vanilla",
+                  "item.olive",
+                ].includes(one.ref.item),
+            ) ||
             r.station === "station.eddy_shrine" ||
             r.id === "recipe.butter" ||
             // Resource crops wait for Sorrel's base seeds, after the third Blooming (v0.8, 5.2).
