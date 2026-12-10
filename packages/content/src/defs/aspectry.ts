@@ -216,6 +216,8 @@ export const aspectsById: AspectTable = {
   "item.stormglass": give(["light", 2], ["air", 2], ["change", 1]),
   "item.heap_plating": give(["order", 1], ["stone", 1]),
   "item.overseers_cog": give(["order", 3], ["craft", 2], ["dream", 1]),
+  "item.tenders_ink": give(["shade", 2], ["dream", 2], ["water", 1]),
+  "item.loose_thread": give(["change", 3], ["dream", 3], ["craft", 1]),
   "item.sprout_keystone": give(["life", 3], ["dream", 3]),
   "item.hearth_keystone": give(["life", 3], ["dream", 3]),
   "item.gale_keystone": give(["air", 3], ["dream", 3]),

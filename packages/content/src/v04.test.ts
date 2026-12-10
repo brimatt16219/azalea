@@ -74,6 +74,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // v0.7 Florabinding (5.2) and Aspectry (5.6).
       "villager.juniper",
       "villager.quill",
+      // Rescued from Wisteria Reach's Distillery (v0.7, 5.2).
+      "villager.wick",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({

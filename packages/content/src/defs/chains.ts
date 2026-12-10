@@ -242,4 +242,11 @@ export const chainSteps = [
       items: { "item.tender_notebook": 1 },
     },
   ]),
+  // Wick's chapter is the Reach's books (v0.7, 5.2): what was written, kept and passed on.
+  ...chain("wick", [
+    { hearts: 0, objectives: [counted("notes_read", 1)], items: { "item.candle": 4 } },
+    { hearts: 2, objectives: [counted("brewed", 3)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("enchants", 2)], items: { "item.satchel_fine": 1 } },
+    { hearts: 4, objectives: [counted("researched", 8)], items: { "item.satchel_fine": 2 } },
+  ]),
 ] as const;

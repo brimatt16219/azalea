@@ -3,7 +3,8 @@ import { balance } from "./balance";
 import { checkReachability, content, thingAspects } from "./index";
 import { aspectsLinked } from "./aspects";
 import { checkPuzzle, makePuzzle, solvePuzzle } from "./research";
-import type { AspectDef, BlockDef, ItemDef, TileEntityDef } from "./schema";
+import { layoutOf, walkDungeon } from "./dungeonMap";
+import type { AspectDef, BlockDef, ItemDef, RoomDef, TileEntityDef } from "./schema";
 
 /**
  * v0.7 content (docs/28-milestone-v0.7-spec.md). Stage A, the callings
@@ -159,8 +160,9 @@ describe("v0.7 stage B content, Florabinding", () => {
     );
     // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5),
     // the Research Desk (5.6), the Alembic, the aspect jar and the candle (row 7b),
-    // the lectern and the essence shelf (row 9a), and the hungry chest and the warded door (row 9d).
-    expect(magic.length).toBe(33);
+    // the lectern and the essence shelf (row 9a), the hungry chest and the warded door (row 9d),
+    // and the ten pieces of Wisteria Reach (row 11a).
+    expect(magic.length).toBe(43);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");
@@ -274,5 +276,63 @@ describe("v0.7 stage D content, Aspectry (5.6, D-236, D-255)", () => {
     for (const id of ["item.lens_of_inquiry", "item.research_desk", "item.shared_note"]) {
       expect(reach.unreachableItems).not.toContain(id);
     }
+  });
+});
+
+describe("v0.7 stage F content, Wisteria Reach (5.9, 5.10, D-233)", () => {
+  const island = content.islands.find((one) => one.id === "island.wisteria_reach");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  const room = (id: string): RoomDef | undefined =>
+    (content.rooms as readonly RoomDef[]).find((one) => one.id === id);
+  const te = (id: string) =>
+    (content.tileEntities as readonly TileEntityDef[]).find((one) => one.id === id);
+  const aspectsById = new Map(
+    (content.aspects as readonly AspectDef[]).map((one) => [one.id, one]),
+  );
+
+  test("329: walks from its dock to every area and room, Wick's included, with what it gives", () => {
+    if (!dungeon) throw new Error("no Tender's Study");
+    const walk = walkDungeon(dungeon, {
+      room,
+      role: (id) => te(id)?.components.find((c) => c.kind === "fixture")?.role,
+      blocksMovement: (id) => te(id)?.blocksMovement === true,
+      isDock: (id) => te(id)?.components.some((c) => c.kind === "dock") === true,
+      parents: (id) => {
+        const parents = aspectsById.get(id as never)?.parents;
+        return parents?.length === 2 ? parents : undefined;
+      },
+    });
+    expect(walk.problems).toEqual([]);
+    const all = dungeon.floors.flatMap((floor) => floor.rooms.map((one) => one.room));
+    expect(new Set(walk.order)).toEqual(new Set(all));
+    expect(walk.order).toContain("room.dis_wick");
+  });
+
+  test("329: 20 areas, 4 landmarks, 3 camps, 6 puzzles, a relic set and three floors", () => {
+    if (!island || !dungeon) throw new Error("no island");
+    const laid = layoutOf(dungeon, room);
+    const surface = laid.filter((one) => one.floorIndex === 0);
+    expect(surface.length).toBeGreaterThanOrEqual(20);
+    expect(island.landmarks.length).toBeGreaterThanOrEqual(4);
+    const champions = content.creatures.filter((one) => "champion" in one).map((one) => one.id);
+    const camps = surface.filter(
+      (one) => one.def.camp && one.def.spawns?.some((s) => champions.includes(s.creature as never)),
+    );
+    expect(camps.length).toBeGreaterThanOrEqual(3);
+    expect(surface.filter((one) => one.def.puzzle).length).toBeGreaterThanOrEqual(6);
+    expect(island.relics).toHaveLength(4);
+    expect(dungeon.floors.length - 1).toBe(3);
+    expect(island.region).toBe("region.home_skies");
+    expect(island.opens).toBe("villager.quill");
+    expect(dungeon.keeper).toBe("creature.unraveled");
+    expect(dungeon.miniBoss).toBe("creature.bookwyrm");
+  });
+
+  test("329: Wick dozes in a brew room and arrives on its flag", () => {
+    const wick = room("room.dis_wick");
+    expect(wick?.puzzle).toEqual({ kind: "brew", recipe: "recipe.brew_potion_waking" });
+    expect(wick?.captive?.villager).toBe("villager.wick");
+    const villager = content.villagers.find((one) => one.id === "villager.wick");
+    expect(villager?.arrival).toEqual([{ flag: "freed.villager.wick" }]);
   });
 });

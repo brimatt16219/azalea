@@ -132,6 +132,14 @@ const BREWS = {
     reagents: [E("lunar"), "item.sugar"],
     stirs: 1,
   },
+  // The waking draught (5.2): Wisteria Reach's Distillery brews it to wake Wick.
+  potion_waking: {
+    kind: "potion",
+    effects: [{ stat: "workSpeed", op: "mul", value: 1.1 }],
+    base: "water",
+    reagents: ["item.glow_moss", "item.sugar", "item.ash"],
+    stirs: 2,
+  },
   // Splash tonics: thrown, an area of 3 round where they land.
   splash_mending: {
     kind: "splash",
@@ -222,6 +230,7 @@ export const BREW_LOOKS: Readonly<Record<BrewName, string>> = {
   potion_green_thumb: "greenthumb",
   potion_angler: "angler",
   potion_calm: "calm",
+  potion_waking: "waking",
   splash_mending: "mending",
   splash_growth: "growth",
   splash_clearing: "clearing",

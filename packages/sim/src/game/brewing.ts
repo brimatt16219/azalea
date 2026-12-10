@@ -2,6 +2,7 @@ import { thriftySpares } from "./gear";
 import { HOME_ZONE, type RecipeDef } from "@azalea/content";
 import type { ItemStack } from "../world/tileEntities";
 import { maxHealthOf } from "./combat";
+import { brewedInRoom } from "./dungeons";
 import { warm } from "./cooking";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { showerAt } from "./growing";
@@ -284,6 +285,8 @@ export function brewDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   });
   // Room was kept when it began (its output empty); should that fail, nothing is lost.
   zone.spawnDrops(left, cell.x + 0.5, cell.y + 0.5, 2 * cell.z);
+  // A brew room's own recipe solves it (5.10).
+  if (recipe) brewedInRoom(draft, zone, entity, recipe.id);
   if (state.by) {
     addXp(draft, state.by, { skill: ARCANA, amount: recipe ? rules.xp : rules.cloudyXp });
   }

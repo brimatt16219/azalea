@@ -6,6 +6,7 @@ import { mosswoodWeapons } from "./mosswood";
 import { ruinsWeapons } from "./ancientRuins";
 import { emberWeapons } from "./emberCrag";
 import { silentStatuses, silentWeapons } from "./silentFoundry";
+import { reachWeapons } from "./wisteriaReach";
 import { frostWeapons } from "./frostSpire";
 import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
@@ -289,6 +290,12 @@ const signatureWeapons = [
     villager: "villager.quill",
     attacks: [{ pattern: "line", power: 0.9, range: 5 }],
   }),
+  // Wick, the chandler of Wisteria Reach (v0.7, 5.2): a candle whose flame lingers where it lands.
+  weapon("candle_staff", {
+    class: "staff",
+    villager: "villager.wick",
+    attacks: [{ pattern: "zone", power: 0.8, radius: 1.5, sec: 3, effect: "status.singed" }],
+  }),
 ] as const;
 
 /**
@@ -505,6 +512,7 @@ export const weapons = [
   ...roostWeapons,
   ...silentWeapons,
   ...sparkWeapons,
+  ...reachWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

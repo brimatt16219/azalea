@@ -1115,6 +1115,16 @@ export const FIXTURE_ROLES = [
   "socket_power",
   "logic_door",
   "pylon",
+  /**
+   * Wisteria Reach (v0.7, 5.10): an aspect lock opens to a phial of its
+   * aspect, an aspect well hands one out (or loads the Phial Sling), a
+   * reagent shelf gives one of its reagent at a time and never runs out, and
+   * a brew room's cauldron is solved by the room's recipe brewed in it.
+   */
+  "aspect_lock",
+  "jar_source",
+  "reagent",
+  "brew",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -2944,6 +2954,10 @@ export const PUZZLE_KINDS = [
   "power",
   // Every logic door opened once, by the gates a player wires to its levers (D-224).
   "logic",
+  // Every aspect lock open at once, by phials of their aspects (Wisteria Reach, 5.10).
+  "aspect",
+  // The room's recipe brewed in its cauldron, from the reagents on its shelves (5.10).
+  "brew",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
@@ -2966,6 +2980,10 @@ export const RoomColumnSchema = z.strictObject({
   te: TileEntityIdSchema.optional(),
   /** The way a piece that faces stands: a belt, a gate (v0.6, D-224). */
   facing: z.enum(["n", "e", "s", "w"]).optional(),
+  /** The aspect of an aspect lock or an aspect well (v0.7, 5.10). */
+  aspect: AspectIdSchema.optional(),
+  /** What a reagent shelf gives, one at a time (v0.7, 5.10). */
+  gives: ItemIdSchema.optional(),
 });
 export type RoomColumn = z.infer<typeof RoomColumnSchema>;
 
@@ -3035,6 +3053,8 @@ export const RoomDefSchema = z.strictObject({
       gives: z.array(given).optional(),
       /** A plate holds the doors open this long; a block on it holds them for good. */
       holdSec: z.number().positive().optional(),
+      /** A brew room's recipe, brewed in its cauldron (v0.7, 5.10). */
+      recipe: RecipeIdSchema.optional(),
     })
     .optional(),
   /**

@@ -7,6 +7,7 @@ import { skyItems } from "./defs/sky";
 import { bigWorksItems } from "./defs/bigWorks";
 import { roostItems, roostRecipes } from "./defs/galeRoost";
 import { silentItems } from "./defs/silentFoundry";
+import { reachItems } from "./defs/wisteriaReach";
 import { aspectryItems } from "./defs/aspectry";
 import { florabindingItems, WILDFLOWER_NAMES } from "./defs/florabinding";
 import { worksItems } from "./defs/works";
@@ -99,6 +100,8 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
     ...roostItems,
     // The Silent Foundry is charted once Volt arrives, with Spark (v0.6, D-224).
     ...silentItems,
+    // Wisteria Reach opens with Quill, after the third Blooming (v0.7, D-233).
+    ...reachItems,
     ...[
       "lamp_pear",
       "lamp_pear_seeds",
@@ -106,6 +109,16 @@ const AFTER_BLOOM_ITEMS: ReadonlySet<string> = new Set(
       "cog_bean_seeds",
       "soldering_lily",
       "soldering_lily_seeds",
+      "ink_berry",
+      "ink_berry_seeds",
+      "prism_pea",
+      "prism_pea_seeds",
+      "moonbell",
+      "moonbell_seeds",
+      "shadowcap",
+      "shadowcap_seeds",
+      "arcanum",
+      "arcanum_seeds",
     ].map((name) => ({ id: `item.${name}` })),
   ].map((item) => item.id),
 );
