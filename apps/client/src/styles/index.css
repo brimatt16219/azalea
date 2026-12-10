@@ -23,6 +23,29 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: none;
   font-smooth: never;
+  /*
+   * A long press or a drag while playing selects nothing and opens no callout
+   * (issue #295). Text fields and codes to copy turn selection back on.
+   */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Typing and pasting still work everywhere: iOS will not type into a field that cannot be selected. */
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Text a player may copy (an invite or blueprint code) keeps its callout too. */
+.select-all,
+.select-text {
+  -webkit-touch-callout: default;
 }
 
 /* Form controls do not inherit the font by default. */

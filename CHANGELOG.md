@@ -5,6 +5,7 @@ All notable changes to Azalea are recorded here, one section per release.
 ## Unreleased
 
 - The Almanac's Sprout tab is back to its hand-made shape, with paths that branch, split and merge, and the Hearth tab is laid out by hand the same way, wider than tall. Chapters are no longer drawn in boxes: a tab not yet laid out by hand names each chapter over its quests.
+- A long press or a drag while playing no longer selects text or opens a menu, on phones above all. Text fields still type, select and paste, and invite and blueprint codes can still be copied.
 
 ## v0.6 Spark and Signals
 

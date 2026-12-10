@@ -142,6 +142,7 @@ export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLEle
       sync();
     }
   };
+  // No menu on a right click or a long press, and no dragging the canvas away as an image.
   const onContextMenu = (event: Event) => event.preventDefault();
   const onWheel = (event: WheelEvent) => {
     if (event.deltaY === 0) return;
@@ -155,6 +156,7 @@ export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLEle
   world.addEventListener("pointerdown", onPointerDown);
   target.addEventListener("pointerup", onPointerUp);
   world.addEventListener("contextmenu", onContextMenu);
+  world.addEventListener("dragstart", onContextMenu);
   world.addEventListener("wheel", onWheel, { passive: true });
 
   return () => {
@@ -165,6 +167,7 @@ export function startKeyboardMouse(hub: InputHub, target: Window, world: HTMLEle
     world.removeEventListener("pointerdown", onPointerDown);
     target.removeEventListener("pointerup", onPointerUp);
     world.removeEventListener("contextmenu", onContextMenu);
+    world.removeEventListener("dragstart", onContextMenu);
     world.removeEventListener("wheel", onWheel);
   };
 }
