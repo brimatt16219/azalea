@@ -1,3 +1,12 @@
+import {
+  ANALYZER_TAG,
+  STICKS_TAG,
+  analyze,
+  attune,
+  charm,
+  genomeOf,
+  startSticks,
+} from "./genetics";
 import { devResearch, research, scan } from "./research";
 import { forgetBlueprint, keepBlueprint, placeGhost, removeGhost } from "./blueprints";
 import { nameStation, setSchedule } from "./rails";
@@ -423,9 +432,19 @@ export function place(
     ? { ...kept, state: { ...kept.state, owner: player.profileId } }
     : kept;
   // A machine the wrench picked up is set down as it was (v0.7, 5.1, D-262).
-  const entity = restoreMachine(owned, stack.inst);
+  const restored = restoreMachine(owned, stack.inst);
+  // A seed planted keeps its genome on the crop (v0.8, 5.1).
+  const genome = genomeOf(stack);
+  const entity =
+    genome && restored.state.growable
+      ? {
+          ...restored,
+          state: { ...restored.state, growable: { ...restored.state.growable, genome } },
+        }
+      : restored;
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
+  if (def.tags.includes(STICKS_TAG)) startSticks(draft, zone, a);
   settleAround(draft, zone, a);
   remember(draft, player.profileId, zone, a, stack.item, null);
   draft.count("placed", stack.item);
@@ -798,6 +817,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       if (cranked !== "none") return cranked;
       // A cauldron is stirred (v0.7, 6.4).
       if (cauldronAt(zone, cell)) return stir(draft, player, zone, cell);
+      // The Analyzer reads the seeds in hand (v0.8, 5.1).
+      if (hereDef?.tags.includes(ANALYZER_TAG)) return analyze(draft, player, zone, cell);
+      // The Alchemy Bench attunes what is in hand (v0.8, 5.1).
+      if (hereDef?.tags.includes("alchemy_bench")) return attune(draft, player, zone, cell);
       // A hand crank is turned (v0.5, 5.2); a station is worked.
       if (torqueNode(zone, here)?.drive === "crank") {
         return turnCrank(draft, player, zone, cell);
@@ -814,6 +837,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return liftMachine(draft, player, zone, cell, holdsCallingTool(draft, player, "wrench"));
     case "brush":
       return brush(draft, player, zone, cell);
+    case "charm":
+      return charm(draft, player, zone, cell);
     case "toggle":
       if (here?.state.faucet) return toggleFaucet(draft, zone, cell);
       if (isValve(zone, here)) return toggleValve(draft, zone, cell);

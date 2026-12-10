@@ -78,6 +78,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   unset: "gemmed",
   copy_note: "known",
   lift_enchant: "enchanted",
+  read_crop: "field",
+  cross_hint: "ask",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

@@ -1,3 +1,4 @@
+import { sticksEvent } from "./genetics";
 import { signalsStep } from "./signals";
 import { armStep } from "./arms";
 import { backpackHas, compact, feedFromBackpack } from "./cards";
@@ -357,6 +358,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return riteEvent(draft, zone, cell);
     case "ward":
       return wardEvent(draft, zone, cell);
+    case "sticks":
+      return sticksEvent(draft, zone, cell);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":

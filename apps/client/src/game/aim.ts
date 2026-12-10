@@ -855,6 +855,25 @@ function useTarget(
           prompt: { key: home.kind === "sign" ? "ui.prompt.sign" : "ui.prompt.mirror" },
         };
       }
+      // Genetics (v0.8, 5.1): the Analyzer reads the seeds in hand, the Alchemy Bench
+      // attunes flowers or a tool in hand, and a charm settles on a crop.
+      if (def.tags.includes("analyzer") && item?.tags.includes("seed")) {
+        return interact("work", { key: "ui.prompt.analyze" });
+      }
+      if (
+        def.tags.includes("alchemy_bench") &&
+        held &&
+        (item?.tags.includes("flower") === true || (held.inst !== undefined && "tool" in held.inst))
+      ) {
+        return interact("work", { key: "ui.prompt.attune" });
+      }
+      if (item?.use?.kind === "charm" && state.growable) {
+        return interact(
+          "charm",
+          { key: "ui.prompt.charm" },
+          state.growable.charmed ? "already_claimed" : null,
+        );
+      }
       // The Works (v0.5, 5.2 to 5.8): a hand crank is turned, a handle pulled, a
       // junction's switch flipped, a zipline taken from its post.
       if (componentOf(def, "networkNode")?.drive === "crank") {
@@ -1162,7 +1181,8 @@ function useTarget(
         item?.use?.kind === "calling_tool" &&
         item.use.tool === "brush" &&
         state.growable &&
-        flowerOf(lookups, def)
+        // And a crop, whose next child on crop sticks leans up (v0.8, 5.1).
+        (flowerOf(lookups, def) || cropOf(lookups, def))
       ) {
         return interact(
           "brush",

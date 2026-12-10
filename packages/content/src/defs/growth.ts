@@ -1,3 +1,5 @@
+import { resourceSpecies } from "./resourceCrops";
+import { geneticsSpecies } from "./genetics";
 import { defineSpecies, defineStructure } from "../define";
 import type { FLOWER_TYPES, RARITIES } from "../schema";
 import { fieldsSpecies, fieldsStructures } from "./fields";
@@ -198,5 +200,7 @@ export const species = [
   ...fieldsSpecies,
   // v0.5, the islands' crops and flowers (D-191).
   ...islandSpecies,
+  ...geneticsSpecies,
+  ...resourceSpecies,
   ...wildflowerSpecies,
 ] as const;

@@ -1012,6 +1012,40 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         }
         return;
       }
+      // Sorrel's readings (v0.8, 5.14): a crop's genes, or a cross to try.
+      const speciesName = (id: string | undefined): string => {
+        const species = id ? lookups.species(id) : undefined;
+        const produce =
+          species && species.kind !== "tree" ? species.harvest.rolls[0]?.item : undefined;
+        return en[(lookups.item(produce ?? "")?.name ?? "") as StringKey] ?? id ?? "";
+      };
+      if (def.kind === "read_crop") {
+        const [species, growth, yieldStat, hardiness, ...traits] = items;
+        const traitNames = traits.map((trait) => en[`trait.${trait}.name` as StringKey] ?? trait);
+        addToast({
+          key: "ui.toast.read_crop",
+          vars: {
+            name: speciesName(species),
+            growth: growth ?? "1",
+            yield: yieldStat ?? "1",
+            hardiness: hardiness ?? "1",
+            traits: traitNames.length > 0 ? `, ${traitNames.join(", ")}` : "",
+          },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
+      if (def.kind === "cross_hint") {
+        const [a, b] = items;
+        addToast({
+          key: "ui.toast.cross_hint",
+          vars: { a: speciesName(a), b: speciesName(b) },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
       const key =
         def.kind === "soil_reading"
           ? names.length > 0
@@ -2182,6 +2216,19 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                     ...PLAIN,
                     key: event.data.away ? "ui.toast.payoutAway" : "ui.toast.payout",
                     vars: { pels: event.data.pels },
+                  });
+                }
+                // Crop sticks sprouted (v0.8, 6.1): a new species is worth a line.
+                if (event.kind === "bred" && event.data.crossed) {
+                  const species = lookups.species(event.data.species);
+                  const produce =
+                    species && species.kind !== "tree" ? species.harvest.rolls[0]?.item : undefined;
+                  addToast({
+                    ...PLAIN,
+                    key: "ui.toast.crossed",
+                    vars: {
+                      name: en[(lookups.item(produce ?? "")?.name ?? "") as StringKey] ?? "",
+                    },
                   });
                 }
                 if (event.kind === "puff") {

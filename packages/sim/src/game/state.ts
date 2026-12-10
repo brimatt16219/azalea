@@ -828,7 +828,9 @@ export type EventKind =
   /** A second of a ritual at its altar (v0.7, 6.6). */
   | "rite"
   /** A warded door looks again whether to shut (v0.7, 5.6, D-262). */
-  | "ward";
+  | "ward"
+  /** Crop sticks look at their ripe neighbors (v0.8, 6.1). */
+  | "sticks";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1349,6 +1351,7 @@ export type InteractVerb =
   | "turn"
   /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
   | "brush"
+  | "charm"
   /** Scans a thing with a lens in hand, reaching past the hand (v0.7, 5.6). */
   | "scan"
   /** Picks a machine up whole with the Engineer's wrench (v0.7, 5.1, D-262). */
@@ -2651,6 +2654,13 @@ export type GameEvent =
   | ({ readonly type: "minigame"; readonly profileId: string } & { readonly news: MinigameNews })
   /** A line changed: cast, bite, reeling, caught or lost (6.8). */
   | ({ readonly type: "fishing"; readonly profileId: string } & { readonly news: FishingNews })
+  /** Crop sticks sprouted a child, crossed into a new species or not (v0.8, 6.1). */
+  | ({
+      readonly type: "bred";
+      readonly zoneId: string;
+      readonly species: string;
+      readonly crossed: boolean;
+    } & Cell)
   /** A service was done for a character, with what it names (seeds, a dish, a fish). */
   | {
       readonly type: "service";

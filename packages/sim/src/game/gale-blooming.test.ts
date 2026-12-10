@@ -91,7 +91,8 @@ describe("the third Blooming (test 251)", () => {
   test("caps rise by Blooms, no third weapon slot opens, and the Kite and Cloud Fair waits for it", () => {
     const { world } = bloomed();
     expect(balance.plots.cap[3]).toBe(24);
-    expect(balance.villagers.cap[3]).toBe(28);
+    // Canopy's cap rose to 32 in v0.8 (D-277).
+    expect(balance.villagers.cap[3]).toBe(32);
     expect(weaponSlotsOpen(draftOf(world))).toBe(2);
     expect(content.festivals.find((one) => one.id === "festival.kite_fair")?.opensWith).toBe(
       "bloom.3",

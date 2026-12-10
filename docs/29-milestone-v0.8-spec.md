@@ -132,9 +132,9 @@ Districts (worked out from the banners and the pieces around them when a piece w
 
 With more than two ripe neighbors it prefers a pair with a cross, then the pair with the highest summed stats. The child replaces the sticks as a stage-0 crop with its genome (call 25) and is unknown until analyzed. A crossed species carries its parents' average stats.
 
-**Crosses** (about 20 in v0.8): each new crop and flower of the Ark comes from a cross of two home crops or flowers as well as from the Ark's seed chests, and every flower type has one cross into a rare color look. A few examples: turnip x potato gives the **sky radish**; wheat x corn gives **amber barley**; tomato x pepper gives the **sun pepper** in summer; rimebell x moon lily gives the **frostlace** at night.
+**Crosses** (about 20 in v0.8): each new crop and flower of the Ark comes from a cross of two home crops or flowers as well as from the Ark's seed chests, and every flower type has one cross into a rare color look. A few examples: turnip x potato gives the **sky radish**; wheat x flax gives **amber barley**; tomato x pepper gives the **sun pepper** in summer; rimebell x moon lily gives the **frostlace** at night.
 
-**The Analyzer** (`te.analyzer`, an auto processor): reads one seed stack or one bee in 4 s, sets it known. Copper, glass and a lens at the workbench. Sorrel sells it.
+**The Analyzer** (`te.analyzer`): `work` with a seed stack or a bee in hand reads it at once and sets it known (D-290). Copper, glass and a lens at the workbench. Sorrel sells it.
 
 **Mutation vials** (`te.mutation_vial`, hung from a block or set on a post): 20 charges of one mutation, made at the Alchemy Bench from an essence of a matching type. A crop harvested within 2 tiles rolls that mutation with `alchemy.vialPoints` (15) more points and spends a charge.
 
@@ -150,8 +150,8 @@ A **base seed** (Sorrel, or the Ark's chests) is infused at the **Seed Infuser**
 |---|---|---|---|
 | 1 | dirt, wood, stone | 3, 2 | 16 of the block |
 | 2 | copper, tin, clay | 5, 3 | 2 ingots, or 8 clay |
-| 3 | iron, sap, honey | 7, 4 | 2 ingots, 4 sap, 4 honey |
-| 4 | skysilver, arkwood | 10, 6 | 1 ingot, 8 arkwood |
+| 3 | iron, honey (with the bees) | 7, 4 | 2 ingots, 4 honey |
+| 4 | skysilver, arkwood (with the Ark) | 10, 6 | 1 ingot, 8 arkwood |
 
 Resource crops carry genomes like any crop, so a good line grows faster and gives more.
 

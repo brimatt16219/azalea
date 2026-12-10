@@ -287,6 +287,15 @@ const innerStack = (inst: z.ZodType) =>
     inst: inst.optional(),
   });
 
+/** A seed's or a crop's genes (v0.8, 5.1). */
+const GenomeSchema = z.strictObject({
+  growth: z.number().int().min(1).max(10),
+  yield: z.number().int().min(1).max(10),
+  hardiness: z.number().int().min(1).max(10),
+  traits: z.array(z.string().min(1)).max(2).readonly(),
+  known: z.boolean().optional(),
+});
+
 const plainInstances = [
   z.strictObject({ durability: z.number().int().min(0), gear }),
   z.strictObject({ charges: z.number().int().min(0) }),
@@ -307,6 +316,7 @@ const plainInstances = [
         .array(z.strictObject({ id: z.string().min(1), level: z.number().int().min(1) }))
         .readonly(),
       water: z.number().int().min(0).optional(),
+      attuned: z.string().min(1).optional(),
     }),
     gear,
   }),
@@ -335,6 +345,8 @@ const plainInstances = [
   z.strictObject({ note: ResearchIdSchema }),
   // v0.7 (5.10): the Phial Sling, loaded with an aspect.
   z.strictObject({ loaded: AspectIdSchema }),
+  // v0.8 (5.1): a seed's genes.
+  z.strictObject({ genome: GenomeSchema }),
   // v0.7 (5.7, D-267): an enchanted page, the enchant Wick lifted off.
   z.strictObject({
     page: z.strictObject({ id: EnchantIdSchema, level: z.number().int().min(1).max(3) }),
@@ -873,6 +885,7 @@ export const InteractVerbSchema = z.enum([
   "turn",
   // v0.7 stage B: a flower brushed with the pollen brush (5.1)
   "brush",
+  "charm",
   // v0.7 stage D: a thing scanned with a lens (5.6)
   "scan",
   // v0.7 stage E: a machine picked up whole with the Engineer's wrench (5.1, D-262)
@@ -1023,6 +1036,8 @@ export const PublicTileEntitySchema = z.strictObject({
         loam: SeasonIdSchema.optional(),
         parched: z.boolean().optional(),
         brushed: z.boolean().optional(),
+        genome: GenomeSchema.optional(),
+        charmed: z.boolean().optional(),
       })
       .optional(),
     /** A machine: what it holds goes only to whoever has it open. */
@@ -1931,6 +1946,11 @@ export const GameEventSchema = z.discriminatedUnion("kind", [
       ...cell,
       kind: z.enum(["sparks", "swap", "hat", "flower", "longer"]),
     }),
+  }),
+  /** Crop sticks sprouted a child, crossed into a new species or not (v0.8, 6.1). */
+  z.strictObject({
+    kind: z.literal("bred"),
+    data: z.strictObject({ ...cell, species: z.string().min(1), crossed: z.boolean() }),
   }),
   /** The Blooming: the Azalea opened a petal. */
   z.strictObject({

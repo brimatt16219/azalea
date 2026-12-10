@@ -1,5 +1,5 @@
 import { balance } from "../balance";
-import type { FLOWER_TYPES, RARITIES } from "../schema";
+import type { Cross, FLOWER_TYPES, RARITIES } from "../schema";
 import { defineItem, defineSpecies, defineTileEntity } from "../define";
 
 /**
@@ -34,6 +34,8 @@ interface IslandCrop {
   base: "pepper" | "pumpkin" | "bean" | "strawberry";
   look: string;
   food: { group: "veg" | "fruit"; flavors: Record<string, number>; heal: number };
+  /** Home crops it is also bred from (v0.8, 5.1). */
+  crosses?: readonly Cross[];
 }
 
 const CROPS = {
@@ -47,6 +49,9 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "pepper",
     look: "cactuspear",
+    crosses: [
+      { a: "species.pepper", b: "species.strawberry", chance: 0.15, condition: { season: SUMMER } },
+    ],
     food: { group: "fruit", flavors: { sweet: 2, fresh: 1 }, heal: 14 },
   },
   // The Ruins' ivy melon: a big green melon on a creeping vine.
@@ -70,6 +75,9 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "bean",
     look: "snowpea",
+    crosses: [
+      { a: "species.bean", b: "species.onion", chance: 0.15, condition: { season: WINTER } },
+    ],
     food: { group: "veg", flavors: { fresh: 2, sweet: 1 }, heal: 10 },
   },
   // Frost Spire's frost berry: blue berries with a rime of white.
@@ -155,6 +163,8 @@ interface IslandFlower {
   rarity: (typeof RARITIES)[number];
   base: "daisy" | "bluebell" | "poppy";
   look: string;
+  /** Home flowers it is also bred from (v0.8, 5.1). */
+  crosses?: readonly Cross[];
 }
 
 const FLOWERS = {
@@ -164,6 +174,9 @@ const FLOWERS = {
     rarity: "uncommon",
     base: "bluebell",
     look: "moonlily",
+    crosses: [
+      { a: "species.bluebell", b: "species.daisy", chance: 0.15, condition: { time: "night" } },
+    ],
   },
   sun_daisy: {
     region: "region.trade_winds",
@@ -171,6 +184,9 @@ const FLOWERS = {
     rarity: "uncommon",
     base: "daisy",
     look: "sundaisy",
+    crosses: [
+      { a: "species.daisy", b: "species.buttercup", chance: 0.15, condition: { season: SUMMER } },
+    ],
   },
   temple_rose: {
     region: "region.trade_winds",
@@ -263,6 +279,7 @@ const cropSpecies = CROP_NAMES.map((name) => {
     unripeDrops: { rolls: [roll(`item.${name}_seeds`, 1, 1)] },
     xp: FARMING,
     region: crop.region,
+    ...(crop.crosses ? { crosses: [...crop.crosses] } : {}),
   });
 });
 
@@ -279,6 +296,7 @@ const flowerSpecies = FLOWER_NAMES.map((name) => {
     },
     xp: { skill: "skill.farming", amount: 5 },
     region: flower.region,
+    ...(flower.crosses ? { crosses: [...flower.crosses] } : {}),
   });
 });
 

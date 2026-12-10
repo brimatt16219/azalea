@@ -1,3 +1,5 @@
+import { geneticsItems, geneticsSpecies } from "./defs/genetics";
+import { resourceItems } from "./defs/resourceCrops";
 import { describe, expect, test } from "vitest";
 import { torqueItems } from "./defs/torque";
 import { sparkItems } from "./defs/spark";
@@ -667,6 +669,10 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         .filter((one) => one.tags.includes("signal") || one.tags.includes("rails"))
         .map((one) => one.id),
     );
+    const crossedItems = new Set(
+      geneticsSpecies.flatMap((one) => one.harvest.rolls.map((roll) => roll.item)),
+    );
+    const v08Items = new Set([...geneticsItems, ...resourceItems].map((one) => one.id));
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
     // The trades wait for the first Blooming, whose capstone asks for a stone spring.
     // Everything of the Forge and the Foundry waits for the Blooming, so it is out of reach too.
@@ -702,6 +708,10 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id === "item.satchel_radiant" ||
         // Signal pieces are made of iron and spark dust, after the Foundry (v0.6, 5.5).
         signalItems.has(id) ||
+        // Crossed crops and flowers are bred on crop sticks after the first bud (v0.8, 5.1).
+        crossedItems.has(id) ||
+        // Everything of v0.8's genetics and resource crops waits for the first bud (5.1, 5.2).
+        v08Items.has(id) ||
         // The calling tools come from the stones the third Blooming stands (v0.7, 5.1).
         content.items.find((one) => one.id === id)?.tags.includes("calling_tool") === true ||
         AFTER_BLOOM_ITEMS.has(id) ||
@@ -1033,7 +1043,10 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
   );
 
   test("four more crops and six flowers grow", () => {
-    const crops = kinds.filter((s) => s.kind === "crop").map((s) => s.id);
+    // Crossed and resource crops come with v0.8 (5.1, 5.2).
+    const v08 = (id: string) =>
+      id.startsWith("species.res_") || geneticsSpecies.some((one) => one.id === id);
+    const crops = kinds.filter((s) => s.kind === "crop" && !v08(s.id)).map((s) => s.id);
     // Seven more arrive with the Fields of v0.3.
     expect(crops).toEqual(
       ["turnip", "carrot", "potato", "bean", "flax", ...FIELD_CROPS].map(
@@ -1041,7 +1054,7 @@ describe("stage D content, the garden (docs/23-milestone-v0.2-spec.md, 5.3 to 5.
       ),
     );
     // The four wildflowers of v0.7 come last (D-248).
-    expect(kinds.filter((s) => s.kind === "flower").map((s) => s.id)).toEqual(
+    expect(kinds.filter((s) => s.kind === "flower" && !v08(s.id)).map((s) => s.id)).toEqual(
       [...FLOWERS, ...WILDFLOWER_NAMES].map((name) => `species.${name}`),
     );
   });

@@ -519,6 +519,17 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
     }
 
+    // Crop sticks between two grown parents sprout what they cross into (v0.8, 5.1).
+    if (worldHas("crop_sticks")) {
+      const grown = growing();
+      for (const result of speciesById.values()) {
+        if (result.kind === "tree" || !result.crosses) continue;
+        if (!result.crosses.some((cross) => grown.has(cross.a) && grown.has(cross.b))) continue;
+        addLoot(result.harvest);
+        if (result.kind === "crop") addLoot(result.unripeDrops);
+      }
+    }
+
     for (const id of [...haveItems]) {
       const item = itemsById.get(id);
       if (!item) continue;

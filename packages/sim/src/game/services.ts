@@ -7,6 +7,7 @@ import { liftEnchant, unsetGems } from "./gear";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { credit, sells, unitPrice } from "./economy";
 import { inSeason } from "./fields";
+import { statsOf } from "./genetics";
 import { heartsOf } from "./friendship";
 import { takeFromSlot, withSlot } from "./inventory";
 import { plotRaiseWith } from "./plots";
@@ -223,6 +224,10 @@ function runService(
     }
     case "press":
       return pressByHand(draft, player, use.slot);
+    case "read_crop":
+      return readCrop(draft, zone, use, tell);
+    case "cross_hint":
+      return crossHint(draft, tell);
     case "dig": {
       const spot = buryAtHome(draft, player);
       if (!spot) return "wrong_target";
@@ -564,4 +569,49 @@ export function payThanks(draft: Draft, player: Player): number {
   };
   credit(draft, player, pels, "thanks");
   return pels;
+}
+
+/**
+ * Sorrel reads a planted crop (v0.8, 5.14): its species, then its growth,
+ * yield and hardiness and its traits. A crop with no genome reads plain.
+ */
+function readCrop(
+  draft: Draft,
+  zone: ZoneDraft,
+  use: ServiceUse,
+  tell: (items: readonly string[]) => void,
+): Outcome {
+  const cell = use.cell;
+  const entity = cell ? zone.entity(cell.x, cell.y, cell.z) : undefined;
+  const species = entity ? componentOf(zone.entityDef(entity), "growable")?.species : undefined;
+  const grown = species ? draft.lookups.species(species) : undefined;
+  if (!entity?.state.growable || !species || !grown || grown.kind === "tree") {
+    return "wrong_target";
+  }
+  const genome = statsOf(entity.state.growable.genome);
+  tell([
+    species,
+    String(genome.growth),
+    String(genome.yield),
+    String(genome.hardiness),
+    ...genome.traits,
+  ]);
+  return undefined;
+}
+
+/**
+ * Sorrel names a cross the island has not grown yet (v0.8, 5.14): its two
+ * parents and what they make, the first by content order. With none left she
+ * says so and the use is not spent.
+ */
+function crossHint(draft: Draft, tell: (items: readonly string[]) => void): Outcome {
+  for (const species of draft.lookups.allSpecies) {
+    if (species.kind === "tree" || !species.crosses) continue;
+    if ((draft.counters[`crossed:${species.id}`] ?? 0) > 0) continue;
+    const cross = species.crosses[0];
+    if (!cross) continue;
+    tell([cross.a, cross.b, species.id]);
+    return undefined;
+  }
+  return "already_known";
 }

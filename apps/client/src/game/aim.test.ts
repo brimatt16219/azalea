@@ -1073,9 +1073,27 @@ describe("Florabinding in the aim (v0.7, row 4)", () => {
       growable: { stage: 1, thirsty: false, brushed: true },
     });
     expect(resolve(world(brushed), brush, GRASS).use?.reject).toBe("already_claimed");
-    // Not on a crop.
+    // And on a crop, for crop sticks (v0.8, 5.1).
     const crop = standing("te.crop_turnip", { growable: { stage: 1, thirsty: false } });
-    expect(resolve(world(crop), brush, GRASS).use?.action).not.toMatchObject({ verb: "brush" });
+    expect(resolve(world(crop), brush, GRASS).use?.action).toMatchObject({ verb: "brush" });
+  });
+
+  test("the Analyzer reads seeds in hand, and a charm settles on a crop once (v0.8, 5.1)", () => {
+    const analyzer = standing("te.analyzer", {});
+    expect(resolve(world(analyzer), actor(stack("item.turnip_seeds")), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "work" },
+      prompt: { key: "ui.prompt.analyze" },
+    });
+    const charm = actor(stack("item.heirloom_charm"));
+    const crop = standing("te.crop_turnip", { growable: { stage: 1, thirsty: false } });
+    expect(resolve(world(crop), charm, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "charm" },
+      reject: null,
+    });
+    const charmed = standing("te.crop_turnip", {
+      growable: { stage: 1, thirsty: false, charmed: true },
+    });
+    expect(resolve(world(charmed), charm, GRASS).use?.reject).toBe("already_claimed");
   });
 });
 

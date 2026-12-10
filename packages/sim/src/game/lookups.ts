@@ -120,6 +120,8 @@ export interface GameLookups extends ZoneLookups {
   readonly podOutcomes: readonly PodOutcomeDef[];
   /** In the order they follow each other. */
   readonly seasons: readonly SeasonDef[];
+  /** Every species, in the order they are defined (crosses, v0.8, 5.1). */
+  readonly allSpecies: readonly SpeciesDef[];
   readonly blocks: readonly BlockDef[];
   readonly items: readonly ItemDef[];
   /** What makes a block ripen faster: what the tree it grows on likes (6.6). */
@@ -296,6 +298,7 @@ export function gameLookups(content: GameContent): GameLookups {
     plotFeatures: content.plotFeatures ?? [],
     podOutcomes: content.podOutcomes ?? [],
     seasons: content.seasons ?? [],
+    allSpecies: content.species,
     blocks: content.blocks,
     items: content.items,
     likesOf: (block) => likes.get(block),
