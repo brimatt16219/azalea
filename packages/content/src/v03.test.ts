@@ -730,8 +730,8 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
   test("every fish can be caught in some place, season and hour (acceptance test 131)", () => {
     // Fifteen of v0.3, three off Mushroom Hollow (v0.5, D-182), three of Dune Atoll (D-183), and three of Frost Spire (D-187),
     // one of each outer region (D-190), three of Ember Crag (D-193) and three of the Silent Foundry (v0.6, 5.8).
-    // And three of Wisteria Reach (v0.7, 5.9).
-    expect(allFish).toHaveLength(36);
+    // And three of Wisteria Reach (v0.7, 5.9), and eight of the void (v0.8, 5.12).
+    expect(allFish).toHaveLength(44);
     for (const one of allFish) {
       const fishItem = item(one.item);
       expect(fishItem?.food?.group, one.id).toBe("fish");

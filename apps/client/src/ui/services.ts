@@ -86,6 +86,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   calm_hive: "chest",
   taste: "ask",
   cross_hint: "ask",
+  appraise_set: "ask",
+  restore_relic: "ask",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

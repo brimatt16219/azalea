@@ -1065,6 +1065,15 @@ export const balance = {
     },
     /** What a line brings up instead of a fish, now and then (5.7). */
     junk: ["item.twig", "item.leaves", "item.pebble", "item.turnip_seeds"],
+    /** The void's finds in place of junk (v0.8, 5.12), by weight, and how often a cast finds one. */
+    voidFinds: [
+      { item: "item.relic_fragment", weight: 60 },
+      { item: "item.bottled_note", weight: 35 },
+      { item: "item.old_trinket", weight: 5 },
+    ],
+    voidFindChance: 0.25,
+    /** Relic fragments the Archivist puts back together into one relic. */
+    fragmentsPerRelic: 3,
   },
   /** Chests, drawers and the backpack (6.11). */
   storage: {

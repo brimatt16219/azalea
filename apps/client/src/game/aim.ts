@@ -1161,11 +1161,14 @@ function useTarget(
         if (held && item) {
           const singular = held.inst !== undefined && !("stars" in held.inst);
           const other = singular || (holds !== null && holds !== held.item);
-          const full = holds !== null && count >= drawer.stacks * item.maxStack;
+          const most = Math.min(drawer.stacks * item.maxStack, drawer.most ?? Infinity);
+          const full = holds !== null && count >= most;
+          // A bug cage takes bugs only (v0.8, 5.13).
+          const refused = drawer.accepts !== undefined && !item.tags.includes(drawer.accepts);
           return interact(
             "store",
             { key: "ui.prompt.putIn" },
-            other ? "drawer_other" : full ? "drawer_full" : null,
+            refused ? "wrong_target" : other ? "drawer_other" : full ? "drawer_full" : null,
           );
         }
         if (holds !== null && count > 0) {

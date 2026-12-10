@@ -1,4 +1,4 @@
-import { balance } from "@azalea/content";
+import { balance, museum } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { BIG_LAWN, house, stacks, World, type House } from "../testing/game";
 import { fishOfDay, seedsInSeason } from "./services";
@@ -552,5 +552,39 @@ describe("Wick's services (v0.7, 5.1, D-267, acceptance 322)", () => {
     expect(note?.inst).toEqual({ note: "research.first_steps" });
     expect(world.player("ada").pels).toBe(5000 - 40);
     expect(serve(world, "service.wick.lift_enchant", { slot: 0, enchant: "x" })).toBe("few_hearts");
+  });
+});
+
+describe("the Wandering Archivist (v0.8, 5.14)", () => {
+  const ARCHIVIST = "villager.archivist";
+  const relicSets = () => museum.sets.filter((set) => set.wing === "relics");
+
+  test("restore a relic turns three fragments into a relic the museum does not show", () => {
+    const world = townWith([ARCHIVIST], 6, stacks("item.relic_fragment", 4));
+    const [first] = relicSets();
+    world.state = { ...world.state, museum: [...(first?.items.slice(0, 1) ?? [])] };
+    expect(serve(world, "service.archivist.restore_relic")).toBeUndefined();
+    const bag = world.player("ada").inventory;
+    expect(world.has("ada", "item.relic_fragment")).toBe(1);
+    const relic = bag.find((one) => one && one.item !== "item.relic_fragment");
+    expect(relicSets().flatMap((set) => set.items)).toContain(relic?.item);
+    expect(relic?.item).not.toBe(first?.items[0]);
+    expect(world.player("ada").pels).toBe(5000 - 60);
+    // One fragment is not enough, and nothing is taken.
+    expect(serve(world, "service.archivist.restore_relic")).toBe("missing");
+    expect(world.has("ada", "item.relic_fragment")).toBe(1);
+  });
+
+  test("appraise a set names the set nearest whole and what it lacks, and needs 3 hearts", () => {
+    const set = relicSets()[0];
+    if (!set) throw new Error("no relic set");
+    const world = townWith([ARCHIVIST], 3);
+    expect(serve(world, "service.archivist.appraise_set")).toBe("wrong_target");
+    world.state = { ...world.state, museum: set.items.slice(1) };
+    world.events = [];
+    expect(serve(world, "service.archivist.appraise_set")).toBeUndefined();
+    const told = world.events.find((one) => one.type === "service");
+    expect(told?.type === "service" && told.items).toEqual([set.id, set.items[0]]);
+    expect(serve(townWith([ARCHIVIST], 2), "service.archivist.appraise_set")).toBe("few_hearts");
   });
 });

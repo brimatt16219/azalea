@@ -308,6 +308,12 @@ const signatureWeapons = [
     villager: "villager.clover",
     attacks: [{ pattern: "summon", power: 0.6, cooldownSec: 9, sec: 7, count: 1 }],
   }),
+  // The Wandering Archivist (v0.8, 5.14): a lantern of pages that circle her.
+  weapon("lantern_of_pages", {
+    class: "staff",
+    villager: "villager.archivist",
+    attacks: [{ pattern: "orbit", power: 0.7, count: 3, sec: 6, cooldownSec: 8 }],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",

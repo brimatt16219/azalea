@@ -1,4 +1,5 @@
 import { artisanItems, artisanRecipes } from "./defs/artisan";
+import { decorItems, decorRecipes } from "./defs/decor";
 import { beeItems, beeRecipes } from "./defs/bees";
 import { geneticsItems, geneticsSpecies } from "./defs/genetics";
 import { resourceItems } from "./defs/resourceCrops";
@@ -682,6 +683,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         ...beeRecipes,
         ...artisanItems,
         ...artisanRecipes,
+        ...decorItems,
+        ...decorRecipes,
       ].map((one) => one.id),
     );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });

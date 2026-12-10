@@ -108,6 +108,18 @@ export function drawFishWith(
   return here.at(-1);
 }
 
+/** One of the void's finds, by weight (v0.8, 5.12). */
+function voidFindOf(draft: Draft): string | null {
+  const finds = draft.balance.fishing.voidFinds;
+  const total = finds.reduce((sum, find) => sum + find.weight, 0);
+  let roll = draft.rng.next() * total;
+  for (const find of finds) {
+    roll -= find.weight;
+    if (roll < 0) return find.item;
+  }
+  return finds.at(-1)?.item ?? null;
+}
+
 /** The most slack a hook or a tap is given: half the round trip allowance (D-079). */
 export function maxSlackTicks(draft: Draft): number {
   return ticks(draft.balance.minigame.rttAllowanceMs / 2000);
@@ -169,8 +181,17 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
   const rules = draft.balance.fishing;
   const distance = Math.hypot(cell.x + 0.5 - listed.body.x, cell.y + 0.5 - listed.body.y);
   if (distance > rules.castRange) return "too_far";
-  const place = fishPlaceAt(zone, cell);
-  if (!place) return "no_water";
+  const found = fishPlaceAt(zone, cell);
+  if (!found) return "no_water";
+  // With a void lure in the bag, the sky past the edge is the void at night (v0.8, 5.12).
+  const place: FishPlace =
+    found === "cloud" &&
+    inHours(hourNow(draft), [20, 4]) &&
+    listed.inventory.some(
+      (stack) => stack !== null && draft.lookups.item(stack.item)?.tags.includes("void_lure"),
+    )
+      ? "void"
+      : found;
 
   // A new cast ends the old line, and wears the rod like any tool use.
   let player = useTool(draft, listed, listed.selected);
@@ -178,9 +199,14 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
   const count = player.casts.day === day ? player.casts.count + 1 : 1;
   player = { ...player, casts: { day, count } };
 
-  const junky = count > rules.junkFreeCasts && draft.rng.chance(rules.junkChance);
+  const voidFind = place === "void" && draft.rng.chance(rules.voidFindChance);
+  const junky = voidFind || (count > rules.junkFreeCasts && draft.rng.chance(rules.junkChance));
   const fish = junky ? undefined : drawFish(draft, player, place, zone.island);
-  const junk = fish ? null : (rules.junk[draft.rng.int(0, rules.junk.length - 1)] ?? null);
+  const junk = fish
+    ? null
+    : place === "void"
+      ? voidFindOf(draft)
+      : (rules.junk[draft.rng.int(0, rules.junk.length - 1)] ?? null);
   const bait = player.inventory.some(
     (stack) => stack !== null && draft.lookups.item(stack.item)?.tags.includes("bait"),
   );

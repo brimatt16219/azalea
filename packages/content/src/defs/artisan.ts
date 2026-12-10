@@ -154,6 +154,16 @@ export const artisanItems = [
     tags: tagged("keepsake"),
     sellPrice: balance.economy.prices.keepsake,
   }),
+  // The Archivist's keepsake (5.14): the Tender's catalogue of what the Ark carried.
+  defineItem({
+    id: "item.tender_catalogue",
+    name: "item.tender_catalogue.name",
+    description: "item.tender_catalogue.desc",
+    sprite: "item.chart@catalogue",
+    maxStack: 1,
+    tags: tagged("keepsake"),
+    sellPrice: balance.economy.prices.keepsake,
+  }),
   // Brie's hoops bind kegs, jars and casks (5.5).
   defineItem({
     id: "item.hoop",

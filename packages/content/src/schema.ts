@@ -1553,7 +1553,16 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
    * Holds up to `stacks` full stacks of one item kind, set by the first one
    * put in and forgotten when it is empty (6.11). Its front shows the item.
    */
-  z.strictObject({ kind: z.literal("drawer"), stacks: count }),
+  /**
+   * Holds many of one thing (6.11). Small decor (v0.8, 5.13) holds at most
+   * `most` of it, and only things with the tag `accepts` (a bug cage, a terrarium).
+   */
+  z.strictObject({
+    kind: z.literal("drawer"),
+    stacks: count,
+    most: count.optional(),
+    accepts: z.string().max(32).optional(),
+  }),
   /**
    * A piece of a dungeon (D-106): what the rules do with it is its role. A
    * dungeon map places it; nothing else does, and it is never broken.
@@ -1955,6 +1964,7 @@ export const COUNTER_KINDS = [
   /** A codex section a quarter found by any member, by section (v0.8, 5.10). */
   "codex25",
   "bugs_caught",
+  "relics_restored",
   /** Codex sets found whole, by any member (5.10). */
   "codex_sets",
   /** Things donated to the museum, and by wing (5.10). */
@@ -2640,7 +2650,7 @@ export const CookRecipeDefSchema = z.strictObject({
 });
 export type CookRecipeDef = z.infer<typeof CookRecipeDefSchema>;
 
-export const FISH_PLACES = ["pond", "cloud"] as const;
+export const FISH_PLACES = ["pond", "cloud", "void"] as const;
 export const FishPlaceSchema = z.enum(FISH_PLACES);
 export type FishPlace = z.infer<typeof FishPlaceSchema>;
 
@@ -3390,6 +3400,10 @@ export const SERVICE_KINDS = [
   "taste",
   /** Brie sets the line a workshop works first (v0.8, 5.7). */
   "set_ledger",
+  /** The Archivist names what a museum set still lacks (v0.8, 5.14). */
+  "appraise_set",
+  /** The Archivist turns three relic fragments into a relic (v0.8, 5.12). */
+  "restore_relic",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

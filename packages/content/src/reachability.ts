@@ -1,3 +1,4 @@
+import { balance } from "./balance";
 import { BEE_MUTATIONS, WILD_HIVES } from "./bees";
 import type {
   BloomDef,
@@ -766,8 +767,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
 
     // Fishing (6.8): a rod cast off the island's edge, or into water that stands.
     if (holdsTool("rod")) {
+      if ([...haveItems].some((id) => itemsById.get(id)?.tags.includes("void_lure"))) {
+        for (const find of balance.fishing.voidFinds) add(haveItems, find.item);
+      }
       const pond = worldHasTag(["water"]);
       for (const one of input.fish ?? []) {
+        // The void bites at night off the edge with a void lure in the bag (v0.8, 5.12).
+        const lure = [...haveItems].some((id) => itemsById.get(id)?.tags.includes("void_lure"));
+        if (lure && one.where.includes("void")) add(haveItems, one.item);
         if (one.where.includes("cloud") || (pond && one.where.includes("pond"))) {
           add(haveItems, one.item);
         }

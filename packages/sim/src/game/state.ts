@@ -399,8 +399,11 @@ export interface Payout {
   readonly merit?: number;
 }
 
-/** Where a line lands: a pond (water) or the clouds past the island's edge (6.8). */
-export type FishPlace = "pond" | "cloud";
+/**
+ * Where a line lands: a pond (water) or the clouds past the island's edge
+ * (6.8), or the void past it at night with a void lure (v0.8, 5.12).
+ */
+export type FishPlace = "pond" | "cloud" | "void";
 
 /**
  * A line in the water (6.8). Never saved: leaving, moving away or putting

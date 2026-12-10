@@ -94,3 +94,28 @@ describe("bugs (acceptance 359)", () => {
     expect(missed).toBe(true);
   });
 });
+
+describe("bug cages and terrariums (v0.8, 5.11, 5.13)", () => {
+  const store = (x: number, y: number) =>
+    ({ type: "interact", verb: "store", x, y, z: 9 }) as const;
+
+  test("a terrarium keeps up to four bugs and nothing else; a bug cage keeps one", () => {
+    const world = World.of(
+      [BIG_LAWN],
+      [
+        { def: "te.terrarium", at: [5, 4, 9] },
+        { def: "te.bug_cage", at: [4, 5, 9] },
+      ],
+      { hour: 12 },
+    );
+    world.join("ada", 4.5, 4.5, [{ item: "item.pebble", count: 3 }]);
+    expect(world.act("ada", store(5, 4))).toBe("wrong_target");
+    world.patch("ada", { inventory: [{ item: "item.ladybug", count: 6 }] });
+    expect(world.act("ada", store(5, 4))).toBeUndefined();
+    expect(world.entity(5, 4, 9)?.state.drawer).toMatchObject({ item: "item.ladybug", count: 4 });
+    expect(world.has("ada", "item.ladybug")).toBe(2);
+    expect(world.act("ada", store(4, 5))).toBeUndefined();
+    expect(world.entity(4, 5, 9)?.state.drawer).toMatchObject({ count: 1 });
+    expect(world.has("ada", "item.ladybug")).toBe(1);
+  });
+});

@@ -258,3 +258,31 @@ describe("easy minigames (D-079)", () => {
     expect(easy.zone).toBeCloseTo(Math.min(0.9, plain.zone * balance.minigame.easyMul), 5);
   });
 });
+
+describe("void fishing (v0.8, 5.12, acceptance 360)", () => {
+  const LURE = "item.void_lure";
+
+  test("360: off the edge at night with a lure fishes the void, and nowhere else", () => {
+    const voidFish = defs.fish.filter((f) => (f.where as readonly string[]).includes("void"));
+    expect(voidFish).toHaveLength(8);
+    for (let seed = 1; seed <= 20; seed++) {
+      const night = pond({ hour: 22, seed }, [...stacks(ROD), ...stacks(LURE)]);
+      expect(cast(night, SKY)).toBeUndefined();
+      expect(line(night)?.place).toBe("void");
+      const fish = line(night)?.fish;
+      const junk = line(night)?.junk;
+      if (fish) expect(voidFish.map((f) => f.id)).toContain(fish);
+      else expect(balance.fishing.voidFinds.map((one) => one.item)).toContain(junk);
+    }
+    // By day, without a lure, or into a pond, the void stays shut.
+    const day = pond({ hour: 12 }, [...stacks(ROD), ...stacks(LURE)]);
+    cast(day, SKY);
+    expect(line(day)?.place).toBe("cloud");
+    const bare = pond({ hour: 22 });
+    cast(bare, SKY);
+    expect(line(bare)?.place).toBe("cloud");
+    const water = pond({ hour: 22 }, [...stacks(ROD), ...stacks(LURE)]);
+    cast(water, POND);
+    expect(line(water)?.place).toBe("pond");
+  });
+});

@@ -20,11 +20,13 @@ const ALL = [SPRING, SUMMER, AUTUMN, WINTER];
 /** Hours of the day, from the first to the second (it may pass midnight). */
 const DAY = [6, 20] as const;
 const NIGHT = [20, 2] as const;
+/** The void bites from 20:00 to 4:00 (v0.8, 5.12). */
+const VOID_HOURS = [20, 4] as const;
 
 type Rarity = "common" | "uncommon" | "rare" | "legendary";
 
 interface FishSpec {
-  where: "pond" | "cloud";
+  where: "pond" | "cloud" | "void";
   seasons: readonly string[];
   weather?: "weather.rain" | "weather.windy" | "weather.clear";
   hours?: readonly [number, number];
@@ -382,6 +384,79 @@ const FISH = {
     sprite: "item.fish_long@thunder",
     flavors: { spicy: 1, savory: 1 },
   },
+  // The void, off the edge at night with a void lure (v0.8, 5.12).
+  starless_carp: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "common",
+    difficulty: 2,
+    sprite: "item.fish@starless",
+    flavors: { savory: 1 },
+  },
+  dusk_minnow: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "common",
+    difficulty: 1,
+    sprite: "item.fish@duskvoid",
+    flavors: { fresh: 1 },
+  },
+  echo_cod: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@echo",
+    flavors: { savory: 2 },
+  },
+  hollow_eel: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish_long@hollow",
+    flavors: { savory: 1, spicy: 1 },
+  },
+  lantern_eye: {
+    where: "void",
+    seasons: [SUMMER, AUTUMN],
+    hours: VOID_HOURS,
+    rarity: "uncommon",
+    difficulty: 3,
+    sprite: "item.fish@lanterneye",
+    flavors: { fresh: 1, sweet: 1 },
+  },
+  nebula_ray: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "rare",
+    difficulty: 4,
+    sprite: "item.fish@nebula",
+    flavors: { sweet: 2 },
+  },
+  drift_angler: {
+    where: "void",
+    seasons: [WINTER, SPRING],
+    hours: VOID_HOURS,
+    rarity: "rare",
+    difficulty: 4,
+    sprite: "item.fish@angler",
+    flavors: { savory: 2 },
+  },
+  abyss_koi: {
+    where: "void",
+    seasons: ALL,
+    hours: VOID_HOURS,
+    rarity: "legendary",
+    difficulty: 5,
+    sprite: "item.fish@abyss",
+    flavors: { sweet: 1, fresh: 2 },
+  },
 } as const satisfies Record<string, FishSpec>;
 
 type FishName = keyof typeof FISH;
@@ -422,6 +497,37 @@ export const watersItems = [
       instanceSchema: "quality",
       sellPrice: balance.economy.prices.fish[spec.rarity],
     });
+  }),
+  // In the bag, a line cast off the edge from 20:00 to 4:00 fishes the void (v0.8, 5.12).
+  defineItem({
+    ...basic("item.void_lure", "item.bait@void", ["void_lure"]),
+    maxStack: 1,
+    aspects: [
+      { aspect: "aspect.shade", amount: 2 },
+      { aspect: "aspect.water", amount: 1 },
+    ],
+  }),
+  // The void's finds (5.12): fragments the Archivist restores, notes, and a rare trinket.
+  defineItem({
+    ...basic("item.relic_fragment", "item.pebble@fragment", ["void_find"]),
+    sellPrice: 40,
+    aspects: [
+      { aspect: "aspect.stone", amount: 1 },
+      { aspect: "aspect.dream", amount: 1 },
+    ],
+  }),
+  defineItem({
+    ...basic("item.bottled_note", "item.poison_flask@note", ["void_find"]),
+    sellPrice: 60,
+    aspects: [
+      { aspect: "aspect.dream", amount: 1 },
+      { aspect: "aspect.water", amount: 1 },
+    ],
+  }),
+  defineItem({
+    ...basic("item.old_trinket", "item.copper_gear@trinket", ["void_find", "keepsake"]),
+    maxStack: 1,
+    sellPrice: 400,
   }),
   // Halves the wait for a bite, and is used up only on a catch (6.8).
   defineItem(basic("item.bait", "item.bait", ["bait"])),

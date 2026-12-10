@@ -78,6 +78,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   sorrel: "grafting_knife",
   clover: "hive_staff",
   brie: "rolling_pin",
+  archivist: "lantern_of_pages",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -769,6 +770,31 @@ export const villagers = [
     scene: { lines: 5, walk: "work" },
   }),
   // Brie the artisan arrives once 10 artisan goods have been made (5.14).
+  // The Wandering Archivist, keeper of lore, arrives once the museum's first wing opens (5.14).
+  villager("archivist", {
+    jobs: ["machine"],
+    look: { hair: "bob", outfit: "archivist" },
+    arrival: [{ flag: "project.museum" }],
+    buys: { refs: [tag("relic"), tag("void_find")], perDay: 20 },
+    birthday: ["winter", 11],
+    loved: [item("old_trinket"), item("bottled_note"), item("paper")],
+    liked: [tag("relic"), tag("keepsake"), item("ink")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.fennick", "villager.quill"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 22, at: "work" },
+      { from: 22, to: 26, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("paper")], count: [4, 8] },
+      { kind: "bring", refs: [tag("relic")], count: [1, 1] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
   villager("brie", {
     jobs: ["machine"],
     look: { hair: "tail", outfit: "brie" },
