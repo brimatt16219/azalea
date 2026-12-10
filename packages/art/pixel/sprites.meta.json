@@ -13322,6 +13322,11 @@
         "wood_1": "grass_1",
         "wood_3": "grass_3",
         "wood_5": "grass_5"
+      },
+      "plaque": {
+        "wood_1": "glow_1",
+        "wood_3": "glow_2",
+        "wood_5": "glow_3"
       }
     }
   }

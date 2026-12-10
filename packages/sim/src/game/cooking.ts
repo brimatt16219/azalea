@@ -11,7 +11,7 @@ import type {
 import { carries } from "./callingTools";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import type { GameLookups } from "./lookups";
-import { addStack, type Slots } from "./inventory";
+import { addStack, addStacks, type Slots } from "./inventory";
 import { addXp, chanceOf, factorOf, reaches, skillOf } from "./skills";
 import { fillRoom } from "./rooms";
 import type { Cell, GameReject, Player } from "./state";
@@ -717,4 +717,61 @@ export function prepIngredient(draft: Draft, player: Player, cell: Cell): GameRe
   draft.out.push({ type: "inventory", profileId: player.profileId });
   draft.count("prepped", stack.item);
   return undefined;
+}
+
+/**
+ * A villager staffed as a cafe's cook (v0.8, call 38): a named recipe made at
+ * once from the kitchen's larders, plain (stars from the ingredients, no
+ * cook's skill), into a larder. False when something is missing or no larder
+ * has room.
+ */
+export function staffCook(
+  draft: Draft,
+  zone: ZoneDraft,
+  cell: Cell,
+  recipe: CookRecipeDef,
+): boolean {
+  const kitchen = kitchenAt(zone, cell);
+  const { sources, missing, pieces } = gather(draft, zone, kitchen, recipe);
+  if (missing.length > 0) return false;
+  const ingredients: Ingredient[] = [];
+  const taken = new Map<number, (ItemStack | null)[]>();
+  for (const { piece, slot } of sources) {
+    const slots = taken.get(piece) ?? [...(pieces[piece]?.state.container?.slots ?? [])];
+    const stack = slots[slot];
+    const one = stack ? ingredientOf(draft, stack) : undefined;
+    if (!stack || !one) return false;
+    ingredients.push(one);
+    slots[slot] = stack.count <= 1 ? null : { ...stack, count: stack.count - 1 };
+    taken.set(piece, slots);
+  }
+  const mean =
+    ingredients.reduce((sum, one) => sum + one.stars, 0) / Math.max(1, ingredients.length);
+  const stars = Math.min(3, Math.floor(mean)) as Stars;
+  const heal = Math.round(
+    ingredients.reduce((sum, one) => sum + one.food.heal, 0) * recipe.healMul,
+  );
+  const dish: ItemStack = {
+    item: recipe.dish,
+    count: 1,
+    inst: { dish: { stars, heal, buffs: recipe.buffs.map((buff) => ({ ...buff })) } },
+  };
+  // Into the first larder with room, after the ingredients leave.
+  let placed = false;
+  for (let index = 0; index < pieces.length && !placed; index++) {
+    const slots = taken.get(index) ?? [...(pieces[index]?.state.container?.slots ?? [])];
+    const result = addStacks(slots, [dish], draft.lookups.item);
+    if (result.left.length === 0) {
+      taken.set(index, [...result.slots]);
+      placed = true;
+    }
+  }
+  if (!placed) return false;
+  for (const [index, slots] of taken) {
+    const piece = pieces[index];
+    if (piece)
+      zone.putEntity({ ...piece, state: { ...piece.state, container: { slots } } }, "container");
+  }
+  draft.count("cooked", recipe.dish);
+  return true;
 }

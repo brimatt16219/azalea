@@ -406,3 +406,49 @@ describe("workshop signs over messages (v0.8, 5.7)", () => {
     expect(publicEntity(sign).state.workshop).toEqual({ kind: "bakery" });
   });
 });
+
+describe("cafe staff over messages (v0.8, call 38)", () => {
+  test("a cafe job keeps its role, sent to everyone", async () => {
+    const home = house({ at: [10, 0] });
+    const world = World.of(
+      [BIG_LAWN, ...home.boxes],
+      [
+        ...home.entities,
+        { def: "te.cafe_bell", at: [3, 3, LAWN + 1] },
+        { def: "te.wood_chest", at: [3, 5, LAWN + 1] },
+      ],
+      { hour: 9 },
+    );
+    const fern: Villager = {
+      arrivedOnDay: 1,
+      home: { x: home.bed[0], y: home.bed[1], z: home.bed[2] },
+      pos: { x: 4.5, y: 3.5, h: 18 },
+      goal: "work",
+      facing: "down",
+      path: null,
+      asleep: false,
+      ...VILLAGER_MOOD,
+    };
+    const rig = await Rig.ofGame(
+      {
+        ...world.state,
+        blooms: 1,
+        flags: { "bloom.1": true },
+        villagers: { "villager.fern": fern },
+      },
+      { a: { at: [2.5, 3.5] } },
+    );
+    const a = await rig.join("a");
+    expect(
+      a.send("jobAssign", {
+        villager: "villager.fern",
+        kind: "cafe",
+        role: "cook",
+        site: { x: 3, y: 3, z: LAWN + 1 },
+        chest: { x: 3, y: 5, z: LAWN + 1 },
+      }),
+    ).toBeUndefined();
+    expect(a.got("jobs").slice(-1)[0]?.list[0]).toMatchObject({ kind: "cafe", role: "cook" });
+    expect(a.send("interact", { verb: "clear", x: 3, y: 3, z: LAWN + 1 })).toBe("wrong_target");
+  });
+});

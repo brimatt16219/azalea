@@ -83,3 +83,4 @@ export { districtsOf, districtsView, districtBonus, districtLevelAt } from "./ga
 export type { District } from "./game/districts";
 export { jobLevel, jobLevels, toolAsked } from "./game/jobs";
 export { isWorkshopKind, workshopRoom } from "./game/workshops";
+export { trendOn } from "./game/cafe";

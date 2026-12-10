@@ -2,7 +2,7 @@ import { balance } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { BIG_LAWN, HOME, house, World, type House } from "../testing/game";
 import type { ItemStack, Stars, TileEntity } from "../world/tileEntities";
-import { cafeRoom, ratingOf } from "./cafe";
+import { cafeRoom, isTrend, ratingOf } from "./cafe";
 import { Draft, ticks } from "./draft";
 import { unitPrice } from "./economy";
 import type { GameEvent, Villager } from "./state";
@@ -65,6 +65,18 @@ function settle(world: World, home: House): void {
   world.state = { ...world.state, villagers: { [FERN]: fern } };
 }
 
+/** The first day of a week whose trend is not the skillet's. */
+function plainWeek(world: World): number {
+  for (let day = 1; ; day += 7) {
+    const draft = new Draft(
+      { ...world.state, clock: { ...world.state.clock, day } },
+      world.ctx,
+      world.state.tick,
+    );
+    if (!isTrend(draft, "item.omelette")) return day;
+  }
+}
+
 /** The cafe, Fern living in it, and Ada inside with the permit and what she holds. */
 function cafeWorld(options: { counter?: boolean; permit?: boolean; held?: ItemStack[] } = {}) {
   const home = house({ width: 6, without: ["stool", "torch"] });
@@ -80,6 +92,8 @@ function cafeWorld(options: { counter?: boolean; permit?: boolean; held?: ItemSt
   ];
   const world = World.of([BIG_LAWN, ...home.boxes], [...home.entities, ...pieces], { hour: 12 });
   world.state = { ...world.state, blooms: 2, flags: { "bloom.1": true, "bloom.2": true } };
+  // A week whose trend leaves the omelette at its plain price (v0.8, 5.9).
+  world.state = { ...world.state, clock: { ...world.state.clock, day: plainWeek(world) } };
   settle(world, home);
   stock(world, [dish("omelette")]);
   world.join("ada", 11.5, 2.5, options.held ?? []);

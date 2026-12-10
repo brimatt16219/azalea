@@ -3639,6 +3639,7 @@ export const SPRITES = {
   "te.sign.idle@banner_market": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.sign.idle@banner_residential": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.sign.idle@banner_workshop": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.sign.idle@plaque": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.sign.idle@shop": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.sign.idle@shop_apothecary": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.sign.idle@shop_bakery": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },

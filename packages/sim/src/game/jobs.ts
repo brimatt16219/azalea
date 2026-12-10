@@ -12,7 +12,8 @@ import { machineAt, machineTakes, startMachine } from "./machines";
 import { festivalNow } from "./festivals";
 import { barnChores } from "./ranch";
 import { speciesOfItem } from "./services";
-import type { Cell, GameReject, GameState, Job, Player, Villager } from "./state";
+import type { CafeRole, Cell, GameReject, GameState, Job, Player, Villager } from "./state";
+import { cookStep, serverStep } from "./cafe";
 import { districtBonus, districtLevelAt } from "./districts";
 import { roomComfort } from "./home";
 import { keepSafe } from "./tick";
@@ -34,6 +35,7 @@ const OPEN_KINDS: ReadonlySet<JobKind> = new Set([
   "fish",
   "animals",
   "workshop",
+  "cafe",
 ]);
 
 const jobKey = (villager: string) => `job:${villager}`;
@@ -69,6 +71,11 @@ function siteFits(draft: Draft, zone: ZoneDraft, kind: JobKind, site: Cell): boo
     case "workshop":
       // A workshop sign with its kind set (v0.8, 5.7).
       return workshopSiteFits(draft, zone, site);
+    case "cafe": {
+      // A cafe's bell (v0.8, call 38).
+      const entity = zone.entity(site.x, site.y, site.z);
+      return entity !== undefined && zone.entityDef(entity)?.tags.includes("cafe_bell") === true;
+    }
     default:
       return false;
   }
@@ -87,6 +94,7 @@ export function assignJob(
     readonly kind: JobKind | null;
     readonly site?: Cell | undefined;
     readonly chest?: Cell | undefined;
+    readonly role?: CafeRole | undefined;
   },
 ): Outcome {
   const villager = draft.villagers[a.villager];
@@ -127,6 +135,7 @@ export function assignJob(
     site: { ...site },
     chest: { ...chest },
     waiting: null,
+    ...(a.kind === "cafe" ? { role: a.role ?? "server" } : {}),
   });
   home.schedule({
     atTick: draft.tick + stepTicks(draft, villager, a.kind),
@@ -355,6 +364,10 @@ function step(draft: Draft, zone: ZoneDraft, job: Job, id: string): Job["waiting
       return animalsStep(draft, zone, job, chest);
     case "workshop":
       return workshopStep(draft, zone, job.site, jobLevel(draft, id));
+    case "cafe":
+      return job.role === "cook"
+        ? cookStep(draft, zone, job.site)
+        : serverStep(draft, zone, job.site);
     default:
       return null;
   }
@@ -512,7 +525,10 @@ function animalsStep(draft: Draft, zone: ZoneDraft, job: Job, chest: TileEntity)
 
 /** Where a villager stands for their job (6.2): beside the site. */
 export function jobStand(job: Job): Cell {
-  return job.kind === "machine" || job.kind === "animals" || job.kind === "workshop"
+  return job.kind === "machine" ||
+    job.kind === "animals" ||
+    job.kind === "workshop" ||
+    job.kind === "cafe"
     ? job.site
     : { ...job.site, z: job.site.z + 1 };
 }

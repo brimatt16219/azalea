@@ -48,7 +48,7 @@ import type {
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
-import { SIM_TICK_RATE, cellKey, componentOf, plotKey, ticks } from "@azalea/sim";
+import { SIM_TICK_RATE, cellKey, componentOf, plotKey, ticks, trendOn } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus, type BossView, type Head, type RideView } from "../bus";
 import { rejectKey } from "../errors";
@@ -297,6 +297,8 @@ export interface Assigning {
   readonly villager: string;
   readonly kind: JobKind;
   readonly site: Cell | null;
+  /** A cafe job's role (v0.8, call 38). */
+  readonly role?: "server" | "cook";
 }
 
 export interface Toast {
@@ -478,7 +480,7 @@ export interface PlayState {
   /** A job being given: its site and then its chest are picked in the world. */
   assigning: Assigning | null;
   /** Starts giving a villager a job of a kind (the screen closes), or stops with null. */
-  assignJob(job: { villager: string; kind: JobKind } | null): void;
+  assignJob(job: { villager: string; kind: JobKind; role?: "server" | "cook" } | null): void;
   /** The site, then the chest, picked in the world for the job being given. */
   pickJobCell(cell: Cell): void;
   /** Takes a villager's job away. */
@@ -2295,6 +2297,14 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                       key: "ui.toast.cafeOpened",
                       vars: { n, stars: event.data.rating },
                     });
+                    // This week's trend pays more (v0.8, 5.9).
+                    const trend = trendOn(lookups, get().sky.day);
+                    if (trend)
+                      addToast({
+                        ...PLAIN,
+                        key: "ui.cafe.trend",
+                        vars: { trend: trendName(trend) },
+                      });
                   }
                 }
                 if (event.kind === "served") {
@@ -2510,6 +2520,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             kind: assigning.kind,
             site: assigning.site,
             chest: cell,
+            ...(assigning.role ? { role: assigning.role } : {}),
           },
         });
         get().assignJob(null);
@@ -3207,4 +3218,14 @@ export function districtNews(
     if (one.level > old) out.push({ kind: one.kind, level: one.level, formed: old === 0 });
   }
   return out;
+}
+
+/** A trend by name: a station's or a food group's (v0.8, 5.9). */
+function trendName(trend: string): string {
+  if (trend.startsWith("group.")) {
+    const key = `ui.food.group.${trend.slice(6)}` as StringKey;
+    return key in en ? en[key] : trend.slice(6);
+  }
+  const key = `te.${trend.replace(/^station\./, "")}.name` as StringKey;
+  return key in en ? en[key] : trend;
 }

@@ -144,6 +144,17 @@ const SIGN_LOOKS: Readonly<Record<WorkshopKind, string>> = {
 };
 
 export const workshopTileEntities = [
+  // A critic's plaque, for a five-star cafe (v0.8, 5.9).
+  defineTileEntity({
+    id: "te.critic_plaque",
+    name: "te.critic_plaque.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "any", minTier: 0, drops: one("item.critic_plaque") },
+    components: [{ kind: "furniture", comfort: 3 }],
+    sprite: "te.sign.idle@plaque",
+    tags: tagged("furniture", "plaque"),
+  }),
   defineTileEntity({
     id: "te.workshop_sign",
     name: "te.workshop_sign.name",
@@ -176,6 +187,19 @@ export const workshopTileEntities = [
 ];
 
 export const workshopItems = [
+  defineItem({
+    id: "item.critic_plaque",
+    name: "item.critic_plaque.name",
+    description: "item.critic_plaque.desc",
+    sprite: "te.sign.idle@plaque",
+    maxStack: 1,
+    tags: tagged("decor"),
+    places: "te.critic_plaque",
+    aspects: [
+      { aspect: "aspect.craft", amount: 2 },
+      { aspect: "aspect.light", amount: 2 },
+    ],
+  }),
   defineItem({
     id: "item.workshop_sign",
     name: "item.workshop_sign.name",

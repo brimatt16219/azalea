@@ -787,6 +787,8 @@ export const VillagerJobSchema = z.strictObject({
   level: z.number().int().min(1).max(5),
   steps: z.number().int().min(0),
   asks: ItemIdSchema.nullable(),
+  /** A cafe job's role (v0.8, call 38). */
+  role: z.enum(["server", "cook"]).optional(),
 });
 
 /** A district as it stands (v0.8, 5.8): its banner, kind, points and level (0 while not formed). */
@@ -934,6 +936,8 @@ export const InteractVerbSchema = z.enum([
   "grapple",
   // v0.5 stage D: a buried chest dug up with a shovel (D-186)
   "dig",
+  /** Clears a cafe table's plates (v0.8, 5.9). */
+  "clear",
   // v0.7 stage A: a piece turned with the Engineer's wrench (5.1)
   "turn",
   // v0.7 stage B: a flower brushed with the pollen brush (5.1)
@@ -1137,8 +1141,18 @@ export const PublicTileEntitySchema = z.strictObject({
       .strictObject({
         open: z.boolean(),
         guests: z
-          .array(z.strictObject({ ...cell, villager: VillagerIdSchema, dish: ItemIdSchema }))
+          .array(
+            z.strictObject({
+              ...cell,
+              villager: VillagerIdSchema,
+              dish: ItemIdSchema,
+              /** The week's critic (v0.8, 5.9). */
+              critic: z.literal(true).optional(),
+            }),
+          )
           .max(16),
+        /** Tables holding plates until cleared (v0.8, 5.9). */
+        plates: z.array(z.strictObject(cell)).max(16).optional(),
       })
       .optional(),
     /** A sign's lines, as written (v0.4, call 26). */
@@ -1653,6 +1667,8 @@ export const clientMessages = {
     kind: JobKindSchema.nullable(),
     site: CellSchema.optional(),
     chest: CellSchema.optional(),
+    /** A cafe job's role (v0.8, call 38). */
+    role: z.enum(["server", "cook"]).optional(),
   }),
   /** Writes a sign in reach, two short lines (v0.4, call 26). The host cleans and filters them. */
   signWrite: z.strictObject({

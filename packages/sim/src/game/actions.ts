@@ -61,7 +61,7 @@ import { ARMOR_SLOTS, enchant, setGem, tellLectern } from "./gear";
 import { setBanner } from "./districts";
 import { cook, kitchenCook, prepIngredient, setSignature, tellKitchen } from "./cooking";
 import { bedAt, bedTaken, getUp, respawnOf, stayUp } from "./days";
-import { ring, serve } from "./cafe";
+import { clearTable, ring, serve } from "./cafe";
 import { sit, standUp } from "./hospitality";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { crateMove, credit, payPels, sellTo, sells, ship } from "./economy";
@@ -881,6 +881,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return ring(draft, player, zone, cell);
     case "serve":
       return serve(draft, player, zone, cell);
+    case "clear":
+      return clearTable(draft, player, zone, cell);
     case "fertilize":
       return fertilize(draft, player, zone, cell);
     case "enrich":
