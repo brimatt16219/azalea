@@ -2208,9 +2208,10 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     checkSeasons(`${path}.seasons`, mutation.seasons);
     // Everything grown or caught that carries quality (all of it food) is
     // drawn in every mutation's look. Crafts and what animals give carry
-    // stars but never mutate.
+    // stars but never mutate, nor do artisan goods (v0.8, 5.5).
     for (const item of items) {
-      if (item.hasQuality && item.food && !item.tags.includes("ranch"))
+      const never = item.tags.includes("ranch") || item.tags.includes("artisan");
+      if (item.hasQuality && item.food && !never)
         checkSprite(`${path}.variant`, mutationLook(item.sprite, mutation.variant));
     }
   }

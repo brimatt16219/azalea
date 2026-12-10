@@ -1059,6 +1059,22 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
         return;
       }
+      if (def.kind === "taste") {
+        const [item, days] = items;
+        const name = en[(lookups.item(item ?? "")?.name ?? "") as StringKey] ?? item ?? "";
+        addToast({
+          key:
+            days === "none"
+              ? "ui.toast.taste_none"
+              : days === "top"
+                ? "ui.toast.taste_top"
+                : "ui.toast.taste",
+          vars: { name, days: days ?? "" },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
       if (def.kind === "calm_hive") {
         addToast({ key: "ui.toast.calmed", vars: {}, item: null, count: 0 });
         return;

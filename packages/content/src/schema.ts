@@ -1027,6 +1027,14 @@ export const RecipeDefSchema = z
       .optional(),
     /** This many more of its first output when an input carries a mutation (the Essence Press). */
     mutated: count.optional(),
+    /** Its outputs keep the stars of the first stack it takes that has some (v0.8, 5.5). */
+    keepStars: z.boolean().optional(),
+    /**
+     * An aging cask (v0.8, 5.5, D-294): a star every `everyDays` game days up
+     * to `upTo`. The job runs until the top, its time worked out from the
+     * stars of what went in, and a good already at the top does not go in.
+     */
+    ages: z.strictObject({ everyDays: count, upTo: z.number().int().min(1).max(3) }).optional(),
     /**
      * A ritual (v0.7, 5.5, D-253): its first input is the catalyst on the
      * altar, the rest stand on the pedestals in any order, and `nectar` comes
@@ -1972,6 +1980,8 @@ export const COUNTER_KINDS = [
   "analyzed",
   /** A wild hive scooped, by bee species (v0.8, 5.3). */
   "hives_scooped",
+  "artisan_goods",
+  "aged",
   /** A queen made in an apiary, by species. */
   "queens",
   /** A cycle a queen worked, by species. */
@@ -3360,6 +3370,7 @@ export const SERVICE_KINDS = [
   "cross_hint",
   "read_bee",
   "calm_hive",
+  "taste",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

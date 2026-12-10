@@ -81,6 +81,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   read_crop: "field",
   read_bee: "ask",
   calm_hive: "chest",
+  taste: "ask",
   cross_hint: "ask",
 };
 

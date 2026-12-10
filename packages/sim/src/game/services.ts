@@ -245,6 +245,21 @@ function runService(
       ]);
       return undefined;
     }
+    case "taste": {
+      // Brie tastes the good in hand and says how fine it can age (v0.8, 5.14).
+      const held = player.inventory[player.selected];
+      if (!held) return "missing";
+      const aging = draft.lookups
+        .recipesAt("station.aging_cask")
+        .find(
+          (one) => one.ages && one.inputs.some((i) => "item" in i.ref && i.ref.item === held.item),
+        );
+      const stars = held.inst && "stars" in held.inst ? held.inst.stars : 0;
+      if (!aging?.ages) tell([held.item, "none"]);
+      else if (stars >= aging.ages.upTo) tell([held.item, "top"]);
+      else tell([held.item, String((aging.ages.upTo - stars) * aging.ages.everyDays)]);
+      return undefined;
+    }
     case "calm_hive": {
       const cell = use.cell;
       return cell ? calmHive(draft, player, zone, cell) : "wrong_target";

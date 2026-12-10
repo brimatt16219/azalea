@@ -155,6 +155,8 @@ function fit(
       if (leftMb > 0 && tank.fluid !== fluidOut.fluid) continue;
       if (leftMb + fluidOut.mb > tankDef.capacityMb) continue;
     }
+    // An aging cask takes only a good below the top (v0.8, 5.5).
+    if (recipe.ages && firstStars(machine.state.in, draft, recipe) >= recipe.ages.upTo) continue;
     // Everything it could make must have somewhere to go.
     const made = craftOutputs(draft, recipe, 1, false);
     if (addStacks(machine.state.out, made, draft.lookups.item).left.length > 0) continue;
@@ -232,6 +234,13 @@ export function carriedStars(draft: Draft, recipe: RecipeDef, slots: Slots): Sta
   if (!recipe.outputs.some((output) => draft.lookups.item(output.item)?.hasQuality)) {
     return undefined;
   }
+  // An aging cask brings a good to its top (v0.8, 5.5).
+  if (recipe.ages) return recipe.ages.upTo as Stars;
+  // An artisan good keeps the stars of what went in, whatever its kind.
+  if (recipe.keepStars) {
+    const stars = firstStars(slots, draft, recipe);
+    return stars > 0 ? (stars as Stars) : undefined;
+  }
   for (const input of recipe.inputs) {
     if (!("item" in input.ref) || !draft.lookups.item(input.ref.item)?.hasQuality) continue;
     const id = input.ref.item;
@@ -241,6 +250,16 @@ export function carriedStars(draft: Draft, recipe: RecipeDef, slots: Slots): Sta
     return undefined;
   }
   return undefined;
+}
+
+/** The stars of the first stack in the slots that a recipe's first input takes, 0 for none. */
+function firstStars(slots: Slots, draft: Draft, recipe: RecipeDef): number {
+  const first = recipe.inputs[0];
+  if (!first) return 0;
+  const matches = itemMatcher(draft, first.ref);
+  const stack = slots.find((held) => held !== null && matches(held.item));
+  const inst = stack?.inst;
+  return inst && "stars" in inst ? inst.stars : 0;
 }
 
 /** What a recipe makes, with the stars it carries put on everything that can hold them. */
@@ -327,8 +346,16 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 
   const { x, y, z } = machine.entity;
   // A processor's own speed (the electric sieve) and its speed cards (v0.6, 6.3).
+  // An aging cask's job lasts a period for each star still to come.
+  const ages = found.recipe.ages;
+  const base = ages
+    ? (ages.upTo - firstStars(machine.state.in, draft, found.recipe)) *
+      ages.everyDays *
+      draft.balance.time.hoursPerDay *
+      60
+    : found.recipe.timeSec;
   const sec =
-    found.recipe.timeSec /
+    base /
     helperSpeed(draft, machine.entity) /
     (machine.processor.speed ?? 1) /
     cardSpeed(draft, machine.entity);
@@ -405,6 +432,11 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     for (const stack of made) {
       draft.count("crafted", stack.item, stack.count);
       draft.note("made", stack.item, stack.count);
+      // Artisan goods, and those an aging cask brought to the top (v0.8, 5.5).
+      if (recipe.ages) draft.count("aged", stack.item, stack.count);
+      else if (draft.lookups.item(stack.item)?.tags.includes("artisan")) {
+        draft.count("artisan_goods", stack.item, stack.count);
+      }
     }
     // A machine on Torque has run: what Ember waits for, and the Wind chapter counts (5.1).
     if (onTorque(zone, machine.entity)) {
