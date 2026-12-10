@@ -2442,7 +2442,12 @@ export type GameEvent =
       readonly x: number;
       readonly y: number;
       readonly z: number;
-      readonly list: readonly { readonly ritual: string; readonly lacks: readonly string[] }[];
+      readonly list: readonly {
+        readonly ritual: string;
+        readonly lacks: readonly string[];
+        /** An infusion's instability as it would begin, told to a scrying lens (D-258). */
+        readonly instability?: number;
+      }[];
     }
   /** A character's own blueprint list changed. */
   | { readonly type: "blueprints"; readonly profileId: string }

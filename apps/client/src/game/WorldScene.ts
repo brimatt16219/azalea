@@ -107,7 +107,9 @@ import {
   dueEvery,
   moteArc,
   pieceMoments,
+  wobbleLook,
   type PieceMoment,
+  type WobbleKind,
 } from "./brewFx";
 import {
   networkOf,
@@ -980,6 +982,7 @@ export class WorldScene extends Phaser.Scene {
         this.blueprintSize = size;
         if (code) this.hub.setBuild({ on: true, tool: "blueprint" });
       }),
+      this.listen("ui:brewUsed", ({ splash }) => this.brewUsed(splash)),
       this.listen("ui:placing", ({ project }) => {
         this.placing = project;
       }),
@@ -1307,6 +1310,7 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "event":
         if (change.event.kind === "ritual") this.ritual(change.event.data);
+        if (change.event.kind === "wobble") this.wobbled(change.event.data);
         if (change.event.kind === "bloom") this.bloomed();
         return;
       case "activity": {
@@ -1371,6 +1375,9 @@ export class WorldScene extends Phaser.Scene {
     // A drawer shows what it keeps lying on its top (6.11).
     const kept = entity.state.drawer?.item;
     if (kept) look.mark = lookups.item(kept)?.sprite ?? look.mark;
+    // An aspect jar shows its aspect's phial on its lid (v0.7, 11.1, D-258).
+    const jarred = entity.state.jar ? aspectSprite(entity.state.jar.aspect) : null;
+    if (jarred) look.mark = jarred;
     // A cafe table shows what its guest ordered, floating over it (5.7).
     const order = this.orders.get(key);
     if (order) look.mark = lookups.item(order)?.sprite ?? look.mark;
@@ -1409,7 +1416,7 @@ export class WorldScene extends Phaser.Scene {
       view.mark.setFrame(markFrame);
     } else if (markFrame && !view.mark) {
       // What a drawer keeps lies on its top face; any other mark floats over the thing.
-      const markY = kept ? view.image.getBounds().top + DRAWER_LABEL_SINK : py - TILE - 2;
+      const markY = kept || jarred ? view.image.getBounds().top + DRAWER_LABEL_SINK : py - TILE - 2;
       view.mark = this.add
         .image(px, markY, ATLAS, markFrame)
         .setOrigin(0.5, 1)
@@ -2184,6 +2191,57 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  /**
+   * An infusion wobbled (5.6, 10.4, D-258), drawn with engine particles in
+   * place of `fx.wobble`: sparks at the altar, motes round the circle's
+   * pedestals for a swap, a wisp over our head for a hat, a puff for a
+   * daisy, and a line for what changed while the altar is in view.
+   */
+  private wobbled(data: { x: number; y: number; z: number; kind: WobbleKind }): void {
+    const at = this.nectarPoint(data);
+    const look = wobbleLook(data.kind);
+    const seed = data.x * 31 + data.y * 977 + Math.round(this.frameAtMs);
+    const ring = look.ring === "glint" ? GLINT : look.ring === "nectar" ? NECTAR_MOTE : GREY_MOTE;
+    this.particleRing(ring, at.x, at.y, seed, look.speed);
+    const { tileEntities } = this.link.mirror;
+    const reach = balance.ritual.pedestalTiles;
+    if (data.kind === "swap") {
+      // Which two swapped is not synced, so a mote goes round the circle's pedestals.
+      const pedestals: { x: number; y: number }[] = [];
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (let dx = -reach; dx <= reach; dx++) {
+          const one = tileEntities.get(cellKey(data.x + dx, data.y + dy, data.z));
+          if (one && componentOf(lookups.tileEntityDef(one.def), "pedestal")) {
+            pedestals.push(this.nectarPoint(one));
+          }
+        }
+      }
+      if (pedestals.length >= 2) {
+        pedestals.forEach((from, at) => {
+          const to = pedestals[(at + 1) % pedestals.length];
+          if (to) this.ritualMote(from, to);
+        });
+      }
+    }
+    if (data.kind === "hat") {
+      const body = this.prediction?.body;
+      const near = body && Math.hypot(body.x - data.x - 0.5, body.y - data.y - 0.5) <= reach * 2;
+      if (body && near) {
+        const { px, py } = worldToPixel(body.x, body.y, body.h);
+        this.playEffect("fx.puff", px, py - TILE * 2);
+        this.riseFrom(NECTAR_MOTE, px, py - TILE * 2, 2, 1200);
+      }
+    }
+    if (data.kind === "flower") this.playEffect("fx.puff", at.x, at.y);
+    const view = this.viewRect();
+    const seen =
+      at.x > view.left - TILE &&
+      at.x < view.left + view.width + TILE &&
+      at.y > view.top - TILE &&
+      at.y < view.top + view.height + TILE;
+    if (seen && look.toast) this.emit("world:toast", { key: look.toast, vars: {} });
   }
 
   /** One mote from a pedestal to its altar, in a soft arc. */

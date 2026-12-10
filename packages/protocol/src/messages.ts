@@ -2544,6 +2544,8 @@ export const serverMessages = {
         z.strictObject({
           ritual: RecipeIdSchema,
           lacks: z.array(z.string().min(1).max(64)).max(16),
+          /** An infusion's instability as it would begin, with the scrying lens (D-258). */
+          instability: z.number().min(0).max(10).optional(),
         }),
       )
       .max(16),

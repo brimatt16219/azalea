@@ -77,6 +77,45 @@ describe("a ritual by message (tests 310 and 313)", () => {
     expect(rig.entity(6, 4, Z)?.state.ritual).toBeUndefined();
   });
 
+  test("318: with the scrying lens the altar's list carries an infusion's instability (D-258)", async () => {
+    const rig = await Rig.ofGame(
+      {
+        ...World.of(
+          [{ block: "block.grass", from: [0, 0, 8], to: [12, 9, 8] }],
+          [
+            { def: "te.ritual_altar", at: [6, 4, Z] },
+            { def: "te.pedestal", at: [5, 4, Z] },
+            { def: "te.pedestal", at: [7, 4, Z] },
+          ],
+          { hour: 10 },
+        ).state,
+        blooms: 3,
+        flags: { "bloom.1": true, "bloom.2": true, "bloom.3": true },
+      },
+      {
+        a: {
+          at: [6.5, 2.5],
+          items: [one("item.scrying_lens")],
+          more: { research: { points: {}, known: ["research.thaumium"], scanned: [] } },
+        },
+      },
+    );
+    const a = await rig.join("a");
+    expect(a.send("ritual", { ...ALTAR })).toBeUndefined();
+    rig.run(1);
+    const thaumium = a
+      .got("rituals")
+      .at(-1)
+      ?.list.find((one) => one.ritual === "recipe.ritual_thaumium");
+    expect(thaumium?.instability).toBe(2);
+    const blossoming = a
+      .got("rituals")
+      .at(-1)
+      ?.list.find((one) => one.ritual === "recipe.ritual_blossoming");
+    expect(blossoming).toBeDefined();
+    expect(blossoming).not.toHaveProperty("instability");
+  });
+
   test("310: the Conclave begun by message is synced while it runs, saved, and makes its ingot", async () => {
     const rig = await circleRig();
     const a = await rig.join("a");

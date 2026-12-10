@@ -2671,6 +2671,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           return;
         }
         link.send({ type: "interact", payload: { seq: link.nextSeq(), verb: "use", slot } });
+        // A brew drunk or thrown from the bag shows at once, as from the hand (D-258).
+        const brew = lookups.item(stack.item)?.use;
+        if (brew?.kind === "brew") gameBus.emit("ui:brewUsed", { splash: brew.brew === "splash" });
       },
       lookPlot(px, py) {
         const { panel } = get();

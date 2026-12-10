@@ -1,5 +1,6 @@
+import { en, type StringKey } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { bubbleDue, dueEvery, moteArc, pieceMoments } from "./brewFx";
+import { bubbleDue, dueEvery, moteArc, pieceMoments, wobbleLook } from "./brewFx";
 
 const last = (made: string | null) => ({ made, slots: [], marks: [], stirs: "right" as const });
 
@@ -57,5 +58,16 @@ describe("the moments of a cauldron and an altar (10.4, D-254)", () => {
     expect(moteArc(0).along).toBe(0);
     expect(moteArc(1).along).toBe(1);
     expect(moteArc(0.5).lift).toBeGreaterThan(0);
+  });
+});
+
+describe("the wobbles of an infusion on screen (D-258)", () => {
+  test("every wobble has a look, and all but sparks say what happened", () => {
+    for (const kind of ["sparks", "swap", "hat", "flower", "longer"] as const) {
+      const look = wobbleLook(kind);
+      expect(look.speed).toBeGreaterThan(0);
+      if (kind === "sparks") expect(look.toast).toBeNull();
+      else expect(en[look.toast as StringKey]).toBeTruthy();
+    }
   });
 });

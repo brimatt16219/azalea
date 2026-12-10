@@ -23,6 +23,7 @@ import {
 } from "./brewing";
 import { Button } from "./controls";
 import { ItemSlot, itemName } from "./ItemSlot";
+import { DIAL_SEGMENTS, dialOf } from "./research";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
@@ -391,16 +392,18 @@ export function AltarScreen() {
               ? t("ui.altar.paused")
               : t("ui.altar.running", { seconds: running.left })}
           </p>
+          {running.instability !== undefined && <InstabilityDial value={running.instability} />}
         </section>
       )}
       <p className="mt-3 text-ink-2">{t("ui.altar.hint")}</p>
       {same && list.length === 0 && <p className="mt-2">{t("ui.altar.none")}</p>}
       <ul className="mt-2 flex flex-col gap-2">
-        {list.map(({ ritual, lacks }) => (
+        {list.map(({ ritual, lacks, instability }) => (
           <li key={ritual} className={`${frame} flex flex-wrap items-center gap-3 px-2 py-1`}>
             <div className="min-w-0 flex-1">
               <p className="font-bold">{ritualName(ritual)}</p>
               <p className="text-sm">{ritualText(ritual)}</p>
+              {instability !== undefined && <InstabilityDial value={instability} />}
               <p className={`text-sm ${lacks.length > 0 ? "text-ink-2" : ""}`}>
                 {lacks.length > 0
                   ? t("ui.altar.lacks", { list: lacks.map(lackText).join(", ") })
@@ -430,6 +433,36 @@ export function AltarScreen() {
         </>
       )}
     </Sheet>
+  );
+}
+
+/**
+ * An infusion's instability as a small dial of ten segments (11.1, D-258),
+ * with its value and mood in words so it reads without its colors.
+ */
+function InstabilityDial({ value }: { value: number }) {
+  const dial = dialOf(value);
+  const tone = dial.mood === "wild" ? "bg-warm-3" : "bg-petal-3";
+  const text = t("ui.altar.instability", {
+    value: dial.value,
+    mood: t(`ui.altar.mood.${dial.mood}`),
+  });
+  return (
+    <div
+      className="mt-1 flex items-center gap-2"
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={DIAL_SEGMENTS}
+      aria-valuenow={Number(dial.value)}
+      aria-label={text}
+    >
+      <div className="flex gap-[2px]" aria-hidden="true">
+        {Array.from({ length: DIAL_SEGMENTS }, (_, at) => (
+          <span key={at} className={`h-[8px] w-[6px] ${at < dial.lit ? tone : "bg-wood-2"}`} />
+        ))}
+      </div>
+      <span className="text-sm">{text}</span>
+    </div>
   );
 }
 

@@ -289,3 +289,25 @@ export function linksOf(aspect: string): string[] {
   const linked = linkedIn(ASPECTS);
   return ASPECT_ORDER.filter((other) => other !== aspect && linked(aspect, other));
 }
+
+/** How many segments the instability dial has: one a point, 0 to 10 (11.1). */
+export const DIAL_SEGMENTS = 10;
+
+export type DialMood = "calm" | "restless" | "wild";
+
+/**
+ * An infusion's instability as the altar's dial shows it (11.1, D-258): the
+ * segments lit (a part of a point lights its segment), the value to one
+ * place, and a word for the mood, so the dial reads without its colors.
+ */
+export function dialOf(instability: number): {
+  lit: number;
+  value: string;
+  mood: DialMood;
+} {
+  const clamped = Math.min(DIAL_SEGMENTS, Math.max(0, instability));
+  const lit = Math.max(0, Math.min(DIAL_SEGMENTS, Math.ceil(clamped - 1e-9)));
+  const value = (Math.round(clamped * 10) / 10).toString();
+  const mood: DialMood = clamped <= 0 ? "calm" : clamped <= 3 ? "restless" : "wild";
+  return { lit, value, mood };
+}

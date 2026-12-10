@@ -71,3 +71,31 @@ export function moteArc(t: number): { along: number; lift: number } {
   const along = Math.min(1, Math.max(0, t));
   return { along, lift: Math.sin(along * Math.PI) * 6 };
 }
+
+export type WobbleKind = "sparks" | "swap" | "hat" | "flower" | "longer";
+
+/**
+ * How a wobble of an infusion is drawn (5.6, 10.4, D-258), the stand-in for
+ * `fx.wobble`: a ring of small particles at the altar, motes round the
+ * circle's pedestals for a swap (which two swapped is not synced), a wisp
+ * over our head for a hat, and a short line for what changed (none for
+ * sparks, which are only sparks).
+ */
+export function wobbleLook(kind: WobbleKind): {
+  readonly ring: "glint" | "nectar" | "ash";
+  readonly speed: number;
+  readonly toast: `ui.toast.wobble.${Exclude<WobbleKind, "sparks">}` | null;
+} {
+  switch (kind) {
+    case "sparks":
+      return { ring: "glint", speed: 30, toast: null };
+    case "swap":
+      return { ring: "nectar", speed: 20, toast: "ui.toast.wobble.swap" };
+    case "hat":
+      return { ring: "nectar", speed: 14, toast: "ui.toast.wobble.hat" };
+    case "flower":
+      return { ring: "glint", speed: 24, toast: "ui.toast.wobble.flower" };
+    case "longer":
+      return { ring: "ash", speed: 18, toast: "ui.toast.wobble.longer" };
+  }
+}

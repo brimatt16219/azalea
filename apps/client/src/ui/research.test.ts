@@ -6,6 +6,7 @@ import {
   ASPECT_ORDER,
   aspectSprite,
   boardOf,
+  dialOf,
   entryCost,
   joinedHexes,
   journalRows,
@@ -136,5 +137,16 @@ describe("the puzzle board (v0.7, 11.1, 12)", () => {
     expect(board.hexes.find((hex) => hex.key === hexKey(hint))?.hint).toBe(hint.aspect);
     const taken = boardOf({ ...PUZZLE, hint }, [hint], 20);
     expect(taken.hexes.find((hex) => hex.key === hexKey(hint))?.hint).toBeNull();
+  });
+});
+
+describe("the instability dial (11.1, D-258)", () => {
+  test("a segment a point, a part lighting its segment, with its mood in words", () => {
+    expect(dialOf(0)).toEqual({ lit: 0, value: "0", mood: "calm" });
+    expect(dialOf(1.44)).toEqual({ lit: 2, value: "1.4", mood: "restless" });
+    expect(dialOf(3)).toMatchObject({ lit: 3, mood: "restless" });
+    expect(dialOf(7.5)).toMatchObject({ lit: 8, mood: "wild" });
+    expect(dialOf(12)).toMatchObject({ lit: 10, value: "10" });
+    expect(dialOf(-1)).toMatchObject({ lit: 0, mood: "calm" });
   });
 });

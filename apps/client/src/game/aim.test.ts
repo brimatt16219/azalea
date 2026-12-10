@@ -1095,3 +1095,48 @@ describe("the lens and the Research Desk (v0.7, 11.1, 12, D-257)", () => {
     expect(use?.action).toEqual({ kind: "desk", cell: { x: 3, y: 3, z: 9 } });
   });
 });
+
+describe("jars and the scrying lens (v0.7, 11.1, D-258)", () => {
+  const stonePhial = actor(stack("item.phial_stone", 10));
+  test("a phial goes into an empty jar or one of its aspect, never another", () => {
+    const empty = world(standing("te.aspect_jar"));
+    expect(resolve(empty, stonePhial, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "store" },
+      reject: null,
+    });
+    const stone = world(standing("te.aspect_jar", { jar: { aspect: "aspect.stone", count: 4 } }));
+    expect(resolve(stone, stonePhial, GRASS).use?.reject).toBeNull();
+    const water = world(standing("te.aspect_jar", { jar: { aspect: "aspect.water", count: 4 } }));
+    expect(resolve(water, stonePhial, GRASS).use?.reject).toBe("drawer_other");
+    const full = world(standing("te.aspect_jar", { jar: { aspect: "aspect.stone", count: 256 } }));
+    expect(resolve(full, stonePhial, GRASS).use?.reject).toBe("drawer_full");
+  });
+  test("an empty hand takes a stack of phials out, and an empty jar has nothing to give", () => {
+    const stone = world(standing("te.aspect_jar", { jar: { aspect: "aspect.stone", count: 4 } }));
+    expect(resolve(stone, actor(), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "take" },
+      prompt: { key: "ui.prompt.jarTake", vars: { count: 4 } },
+    });
+    expect(resolve(world(standing("te.aspect_jar")), actor(), GRASS).use).toBeNull();
+  });
+  test("the Alembic opens as a machine, as every auto processor does", () => {
+    const alembic = standing("te.alembic");
+    expect(resolve(world(alembic), actor(), GRASS).use?.action).toMatchObject({
+      kind: "interact",
+      verb: "open",
+    });
+  });
+  test("the scrying lens reads a running infusion's instability and opens the altar", () => {
+    const scrying = actor(stack("item.scrying_lens"));
+    const altar = standing("te.ritual_altar", {
+      ritual: { recipe: "recipe.ritual_thaumium", left: 8, paused: false, instability: 1.44 },
+    });
+    expect(resolve(world(altar), scrying, GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "open", cell: { x: 3, y: 3, z: 9 } },
+      prompt: { key: "ui.prompt.scry", vars: { value: 1.4 } },
+    });
+    // The Lens of Inquiry only scans it.
+    const inquiry = actor(stack("item.lens_of_inquiry"));
+    expect(resolve(world(altar), inquiry, GRASS).use?.action).toMatchObject({ verb: "scan" });
+  });
+});

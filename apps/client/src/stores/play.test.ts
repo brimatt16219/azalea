@@ -22,6 +22,7 @@ import { lockOf, usesOf, waysToGet } from "../ui/lookup";
 import { craftable, sortedRecipes, tagName } from "../ui/recipes";
 import { lookups } from "../net/WorldMirror";
 import { keepBindings, lastBindings } from "../settings";
+import { gameBus } from "../bus";
 import { MORNING_MS, createPlayStore } from "./play";
 
 /** What a v0.4 talk adds, when nothing was given and nothing began. */
@@ -1569,5 +1570,22 @@ describe("Aspectry in the play store (v0.7, 11.1, D-257)", () => {
     mirror.apply({ type: "researchPuzzle", payload: { ...PUZZLE, hint } });
     expect(state().hints["research.first_steps"]).toEqual(hint);
     expect(state().toasts.at(-1)?.key).toBe("ui.toast.hint");
+  });
+});
+
+describe("a brew used from the bag (D-258)", () => {
+  test("drinking or throwing from the bag tells the scene, as the use button does", () => {
+    const { give, sent, state } = setup();
+    const seen: boolean[] = [];
+    const off = gameBus.on("ui:brewUsed", ({ splash }) => seen.push(splash));
+    give(4, { item: "item.splash_mending", count: 1 });
+    give(5, { item: "item.cloudy_brew", count: 1 });
+    give(6, { item: "item.dirt", count: 1 });
+    state().useItem(4);
+    state().useItem(5);
+    state().useItem(6);
+    off();
+    expect(seen).toEqual([true, false]);
+    expect(sent.filter((one) => one.type === "interact")).toHaveLength(3);
   });
 });
