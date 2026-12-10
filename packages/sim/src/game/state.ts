@@ -288,7 +288,12 @@ export interface Job {
   readonly site: Cell;
   readonly chest: Cell;
   readonly waiting: "full" | "empty" | null;
+  /** A cafe job's role: serving guests or cooking the menu (v0.8, call 38). */
+  readonly role?: CafeRole;
 }
+
+/** What a villager staffed at a cafe does (v0.8, call 38). */
+export type CafeRole = "server" | "cook";
 
 /** Why a wallet changed (6.9, 5.4, 5.17, 5.18). */
 export type WalletReason =
@@ -1377,6 +1382,8 @@ export type InteractVerb =
   | "grapple"
   /** Digs up a buried chest with a shovel in hand (D-186). */
   | "dig"
+  /** Clears a cafe table's plates (v0.8, 5.9). */
+  | "clear"
   /** Turns a piece or a block a quarter with the Engineer's wrench (v0.7, 5.1). */
   | "turn"
   /** Brushes a flower with the Florist's pollen brush (v0.7, 5.1). */
@@ -1594,6 +1601,7 @@ export type GameAction =
       readonly kind: JobKind | null;
       readonly site?: Cell | undefined;
       readonly chest?: Cell | undefined;
+      readonly role?: CafeRole | undefined;
     }
   /** Uses a villager's service (5.17). */
   | ({ readonly type: "service"; readonly profileId: string } & ServiceUse)

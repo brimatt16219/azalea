@@ -497,6 +497,12 @@ function jobPickTarget(
     if (thing && componentOf(thing.def, "processor")?.auto) {
       cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
     }
+  } else if (pick.kind === "top" && assigning.kind === "cafe") {
+    // A cafe's bell (v0.8, call 38).
+    const thing = above(pick);
+    if (thing && thing.def.tags.includes("cafe_bell")) {
+      cell = { x: thing.entity.x, y: thing.entity.y, z: thing.entity.z };
+    }
   } else if (pick.kind === "top" && assigning.kind === "workshop") {
     // A workshop sign with its kind set (v0.8, 5.7).
     const thing = above(pick);
@@ -1327,6 +1333,11 @@ function useTarget(
           const dish = name ? en[name] : guest.dish;
           return interact("serve", { key: "ui.prompt.serve", vars: { dish } });
         }
+        // A table with plates waits to be cleared (v0.8, 5.9).
+        const plated = [...world.tileEntities.values()].some((one) =>
+          one.state.cafe?.plates?.some((p) => p.x === cell.x && p.y === cell.y && p.z === cell.z),
+        );
+        if (plated) return interact("clear", { key: "ui.prompt.clear" });
       }
 
       // A cooking station opens its own screen: its slots, the mix and the Cook button (11.4).

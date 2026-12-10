@@ -694,6 +694,21 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       }
     }
 
+    // A critic's plaque (v0.8, 5.9), once a cafe can be rung: its bell and the cafe permit's flag.
+    {
+      const bell = input.items.some((item) => {
+        const placed = item.places ? tileEntitiesById.get(item.places) : undefined;
+        return haveItems.has(item.id) && placed?.tags.includes("cafe_bell") === true;
+      });
+      if (bell) {
+        for (const item of input.items) {
+          if (item.places && tileEntitiesById.get(item.places)?.tags.includes("plaque")) {
+            add(haveItems, item.id);
+          }
+        }
+      }
+    }
+
     for (const recipe of input.recipes) {
       if (doneRecipes.has(recipe.id)) continue;
       if (!stationAvailable(recipe.station)) continue;

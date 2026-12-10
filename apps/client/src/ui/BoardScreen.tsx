@@ -13,6 +13,8 @@ import { nameOf, requestText } from "./TalkScreen";
 const TABS: readonly BoardTab[] = ["requests", "orders", "projects", "jobs", "merit"];
 /** The jobs open in v0.4; animals and the cafe come with their rows (6.7). */
 const OPEN_JOBS = ["field", "machine", "fish", "workshop"] as const;
+/** The cafe's two roles (v0.8, call 38). */
+const CAFE_ROLES = ["server", "cook"] as const;
 
 /**
  * The job board (11.1): each villager we know with their job, and a button
@@ -61,6 +63,16 @@ function JobsTab() {
                   onClick={() => assignJob({ villager: def.id, kind })}
                 >
                   {t(`ui.board.job.${kind}`)}
+                </Button>
+              ))}
+              {CAFE_ROLES.map((role) => (
+                <Button
+                  key={role}
+                  quiet
+                  active={job?.kind === "cafe" && job.role === role}
+                  onClick={() => assignJob({ villager: def.id, kind: "cafe", role })}
+                >
+                  {t(`ui.board.job.cafe.${role}`)}
                 </Button>
               ))}
               {job?.asks && inventory.some((stack) => stack?.item === job.asks) && (

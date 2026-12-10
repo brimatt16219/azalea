@@ -327,6 +327,7 @@ function jobsView(game: GameState, rng: Rng): VillagerJob[] {
       level: level.level,
       steps: level.steps,
       asks,
+      ...(villager.job.role ? { role: villager.job.role } : {}),
     });
   }
   return list.sort((a, b) => (a.villager < b.villager ? -1 : 1));
@@ -726,7 +727,11 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
                 ...guest.table,
                 villager: guest.villager,
                 dish: guest.dish,
+                ...(guest.critic ? { critic: true as const } : {}),
               })),
+              ...(cafe.plates && cafe.plates.length > 0
+                ? { plates: cafe.plates.map((one) => ({ x: one.x, y: one.y, z: one.z })) }
+                : {}),
             },
           }
         : {}),

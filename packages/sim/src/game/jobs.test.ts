@@ -108,7 +108,8 @@ describe("the job board (6.7)", () => {
     const { world } = farm(9);
     expect(assign(world, { site: { x: 0, y: 0, z: LAWN } })).toBe("wrong_target");
     expect(assign(world, { chest: { x: 5, y: 5, z: LAWN + 1 } })).toBe("wrong_target");
-    expect(assign(world, { kind: "cafe" })).toBe("locked");
+    // A cafe job works from a cafe's bell (v0.8, call 38), and farmland is not one.
+    expect(assign(world, { kind: "cafe" })).toBe("wrong_target");
     // An animals job works from a barn's feeder (5.9), and farmland is not one.
     expect(assign(world, { kind: "animals" })).toBe("wrong_target");
     expect(assign(world)).toBeUndefined();

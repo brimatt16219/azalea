@@ -792,6 +792,15 @@ export const balance = {
     quickShare: 0.5,
     wideMenu: 4,
     xp: 8,
+    /** v0.8 (5.9): a trend dish pays this much more and counts twice toward the rating. */
+    trendMul: 1.3,
+    /** The critic comes from this rating, on a caravan day, once a week. */
+    criticRating: 4,
+    /** A dish of these stars or more served to them adds `criticBump` to the rating. */
+    criticStars: 2,
+    criticBump: 0.5,
+    /** Dishes a staffed cook keeps stocked. */
+    ordered: 6,
   },
   /** What the licenses grant (5.5), read by the rules that check their flags. */
   /** Barn animals and pets (docs/25-milestone-v0.4-spec.md, 5.9 and 6.11). */

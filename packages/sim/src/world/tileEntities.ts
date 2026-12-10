@@ -200,6 +200,8 @@ export interface CafeGuest {
   readonly seat: { readonly x: number; readonly y: number; readonly z: number };
   readonly dish: string;
   readonly sinceTick: number;
+  /** The week's critic (v0.8, 5.9). */
+  readonly critic?: boolean;
 }
 
 /** A cafe, kept on its bell (v0.4, 5.7): when it closes, who waits, and the last servings. */
@@ -209,6 +211,16 @@ export interface CafeState {
   readonly guests: readonly CafeGuest[];
   /** The last servings, newest last: the dish's stars and how long the guest waited. */
   readonly servings: readonly { readonly stars: Stars; readonly waitTicks: number }[];
+  /** v0.8 (5.9): tables holding a guest's plates until cleared. */
+  readonly plates?: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+  /** Who rang it last, paid for what staff serve. */
+  readonly ringer?: string;
+  /** The week the critic last came, and whether they were served. */
+  readonly critic?: { readonly week: number; readonly served: boolean };
+  /** A half star a served critic adds until the cafe opens again. */
+  readonly bump?: number;
+  /** The dishes ordered lately, newest last, that a staffed cook keeps stocked. */
+  readonly ordered?: readonly string[];
 }
 
 /** One entry per component that keeps state (docs/20-milestone-v0.1-spec.md, 3.3). */
