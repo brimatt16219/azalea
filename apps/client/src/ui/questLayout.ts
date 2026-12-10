@@ -1,6 +1,8 @@
 /**
- * Where each quest of an Almanac tab sits on its graph, worked out from what
- * the quests need and their chapters (D-304). Nothing is placed by hand.
+ * Where each quest of an Almanac tab sits on its graph. A tab whose quests all
+ * have a `pos` is laid out by hand, with paths that branch, split and merge as
+ * their author drew them (D-307). Any other tab is worked out from what the
+ * quests need and their chapters (D-304), as below.
  *
  * Each chapter is a band. Inside a band a quest stands one column after the
  * last quest of its chapter it needs, so a chain reads left to right, and the
@@ -18,6 +20,8 @@ export interface LayoutQuest {
   id: string;
   chapter: string;
   needs: readonly string[];
+  /** Placed by hand, in grid steps. */
+  pos?: { x: number; y: number } | undefined;
 }
 
 export interface LayoutShape {
@@ -54,7 +58,10 @@ export interface QuestBand {
 
 export interface QuestLayout {
   spots: Map<string, QuestSpot>;
+  /** The chapters of a tab laid out by itself; none on a tab laid out by hand. */
   bands: QuestBand[];
+  /** Laid out by hand (D-307): lines are plain elbows and no lane is kept. */
+  byHand: boolean;
   cols: number;
   rows: number;
 }
@@ -260,7 +267,7 @@ function trial(bands: readonly Band[], width: number, most: number, shape: Layou
     shelfRows = Math.max(shelfRows, rows);
   });
   return {
-    layout: { spots, bands: placed, cols: widest, rows: shelfTop + shelfRows },
+    layout: { spots, bands: placed, byHand: false, cols: widest, rows: shelfTop + shelfRows },
     folds,
   };
 }
@@ -274,12 +281,33 @@ function cost({ layout, folds }: Trial, count: number, shape: LayoutShape): numb
   return off + 0.04 * folds + 0.6 * room;
 }
 
+/** A tab laid out by hand: each quest where its `pos` says, the top left corner at 0, 0. */
+function byHand(quests: readonly LayoutQuest[]): QuestLayout {
+  const xs = quests.map((quest) => quest.pos?.x ?? 0);
+  const ys = quests.map((quest) => quest.pos?.y ?? 0);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const spots = new Map<string, QuestSpot>();
+  quests.forEach((quest, i) => {
+    const row = (ys[i] ?? 0) - minY;
+    spots.set(quest.id, { col: (xs[i] ?? 0) - minX, row, band: 0, lane: row });
+  });
+  return {
+    spots,
+    bands: [],
+    byHand: true,
+    cols: Math.max(...xs) - minX + 1,
+    rows: Math.max(...ys) - minY + 1,
+  };
+}
+
 /** Lays out one tab's quests. The same quests in the same order always give the same layout. */
 export function layOutQuests(
   quests: readonly LayoutQuest[],
   shape: LayoutShape = DEFAULT_SHAPE,
 ): QuestLayout {
-  if (quests.length === 0) return { spots: new Map(), bands: [], cols: 0, rows: 0 };
+  if (quests.length === 0) return { spots: new Map(), bands: [], byHand: false, cols: 0, rows: 0 };
+  if (quests.every((quest) => quest.pos)) return byHand(quests);
   const bands: Band[] = chapterBands(quests).map((chapters) => ({
     chapters,
     layers: layered(chapters, quests),
@@ -324,6 +352,22 @@ export function questLine(from: Point, to: Point, lane: number, gapX: number): P
     { x: to.x - half, y: to.y },
     to,
   ];
+}
+
+/**
+ * The line of a tab laid out by hand (D-307): out of the earlier quest's
+ * right side to halfway, up or down, and into the later quest's left side.
+ * Under a quest straight below the one it needs, it is a drop between them.
+ */
+export function handLine(from: Point, to: Point): Point[] {
+  const mid = Math.round((from.x + to.x) / 2);
+  // Straight below: only the drop shows, between the two quests.
+  if (to.x <= from.x)
+    return [
+      { x: mid, y: from.y },
+      { x: mid, y: to.y },
+    ];
+  return [from, { x: mid, y: from.y }, { x: mid, y: to.y }, to];
 }
 
 /** The quest to start a tab at: the first one open, else the first waiting to be claimed, in reading order. */

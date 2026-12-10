@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   DEFAULT_SHAPE,
   firstToWorkOn,
+  handLine,
   layOutQuests,
   questLine,
   type LayoutQuest,
@@ -10,8 +11,13 @@ import {
 } from "./questLayout";
 
 const tabs = [...new Set(content.quests.map((quest) => quest.tab))];
-const questsOf = (tab: string): LayoutQuest[] =>
+/** A tab's quests as the content has them: hand-laid tabs keep their spots. */
+const asWritten = (tab: string): LayoutQuest[] =>
   content.quests.filter((quest) => quest.tab === tab);
+/** A tab's quests without their spots, so the layout of D-304 is what is tested. */
+const questsOf = (tab: string): LayoutQuest[] =>
+  asWritten(tab).map(({ id, chapter, needs }) => ({ id, chapter, needs }));
+const handTabs = tabs.filter((tab) => asWritten(tab).every((quest) => quest.pos));
 
 /** No two quests on one spot. */
 function overlaps(layout: QuestLayout): string[] {
@@ -82,8 +88,7 @@ describe("the Almanac lays itself out (D-304)", () => {
     },
   );
 
-  test("the Hearth tab is no longer a tall column", () => {
-    // Hand placed, it was 7 columns by 33 rows.
+  test("the Hearth tab laid out by itself is no longer a tall column", () => {
     const layout = layOutQuests(questsOf("hearth"));
     expect(layout.rows).toBeLessThan(20);
     expect(layout.cols).toBeGreaterThan(layout.rows);
@@ -142,7 +147,13 @@ describe("the Almanac lays itself out (D-304)", () => {
   });
 
   test("an empty tab lays out to nothing", () => {
-    expect(layOutQuests([])).toEqual({ spots: new Map(), bands: [], cols: 0, rows: 0 });
+    expect(layOutQuests([])).toEqual({
+      spots: new Map(),
+      bands: [],
+      byHand: false,
+      cols: 0,
+      rows: 0,
+    });
   });
 
   test("a line into the next column is an elbow, from farther it takes the lane", () => {
@@ -175,5 +186,86 @@ describe("the Almanac lays itself out (D-304)", () => {
     expect(firstToWorkOn(layout, (id) => states[id] ?? "", ["open", "done"])).toBe("b");
     states["b"] = "claimed";
     expect(firstToWorkOn(layout, (id) => states[id] ?? "", ["open", "done"])).toBeUndefined();
+  });
+});
+
+describe("tabs laid out by hand (D-307)", () => {
+  test("Sprout and Hearth are laid out by hand", () => {
+    expect(handTabs).toEqual(expect.arrayContaining(["sprout", "hearth"]));
+  });
+
+  test.each(handTabs)("the %s tab: every quest where its pos says, with no boxes", (tab) => {
+    const quests = asWritten(tab);
+    const layout = layOutQuests(quests);
+    expect(layout.byHand).toBe(true);
+    expect(layout.bands).toEqual([]);
+    expect(overlaps(layout)).toEqual([]);
+    const minX = Math.min(...quests.map((quest) => quest.pos?.x ?? 0));
+    const minY = Math.min(...quests.map((quest) => quest.pos?.y ?? 0));
+    for (const quest of quests) {
+      expect(layout.spots.get(quest.id)).toMatchObject({
+        col: (quest.pos?.x ?? 0) - minX,
+        row: (quest.pos?.y ?? 0) - minY,
+      });
+    }
+  });
+
+  test.each(handTabs)(
+    "the %s tab: a quest stands right of what it needs, or in its column",
+    (tab) => {
+      const quests = asWritten(tab);
+      const layout = layOutQuests(quests);
+      for (const quest of quests) {
+        const spot = layout.spots.get(quest.id);
+        for (const need of quest.needs) {
+          const at = layout.spots.get(need);
+          if (!spot || !at) continue;
+          const fine = at.col <= spot.col;
+          expect(fine, `${quest.id} needs ${need}`).toBe(true);
+        }
+      }
+    },
+  );
+
+  test("the Sprout tab is the hand-made layout from before D-304", () => {
+    const layout = layOutQuests(asWritten("sprout"));
+    const spot = (key: string) => {
+      const at = layout.spots.get(`quest.sprout.${key}`);
+      return at ? [at.col, at.row] : undefined;
+    };
+    expect(spot("first_leaves")).toEqual([0, 2]);
+    expect(spot("leaf_guest")).toEqual([1, 0]);
+    expect(spot("first_harvest")).toEqual([5, 5]);
+    expect(spot("stone_spring")).toEqual([15, 6]);
+    expect(spot("full_house")).toEqual([23, 4]);
+    expect([layout.cols, layout.rows]).toEqual([24, 8]);
+  });
+
+  test("the Hearth tab is wider than tall", () => {
+    // Hand placed before D-304, it was 7 columns by 33 rows.
+    const layout = layOutQuests(asWritten("hearth"));
+    expect(layout.cols * DEFAULT_SHAPE.stepX).toBeGreaterThan(layout.rows * DEFAULT_SHAPE.stepY);
+    expect(layout.rows).toBeLessThanOrEqual(12);
+  });
+
+  test("a tab with some spots and not others is laid out by itself", () => {
+    const quests: LayoutQuest[] = [
+      { id: "a", chapter: "c", needs: [], pos: { x: 4, y: 4 } },
+      { id: "b", chapter: "c", needs: ["a"] },
+    ];
+    expect(layOutQuests(quests).byHand).toBe(false);
+  });
+
+  test("a hand line is an elbow halfway, and only a drop in one column", () => {
+    expect(handLine({ x: 48, y: 24 }, { x: 144, y: 84 })).toEqual([
+      { x: 48, y: 24 },
+      { x: 96, y: 24 },
+      { x: 96, y: 84 },
+      { x: 144, y: 84 },
+    ]);
+    expect(handLine({ x: 48, y: 24 }, { x: 0, y: 84 })).toEqual([
+      { x: 24, y: 24 },
+      { x: 24, y: 84 },
+    ]);
   });
 });

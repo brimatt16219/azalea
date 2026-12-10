@@ -2258,6 +2258,24 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
   }
 
   const questsById = new Map(quests.map((q) => [q.id, q]));
+  // A tab is laid out by hand or by itself, never half and half (D-307).
+  const takenSpots = new Set<string>();
+  const handTabs = new Set(quests.filter((q) => q.pos).map((q) => q.tab));
+  for (const quest of quests) {
+    if (!handTabs.has(quest.tab)) continue;
+    const path = `quests[${quest.id}].pos`;
+    if (!quest.pos) {
+      report(
+        "schema",
+        path,
+        `the ${quest.tab} tab is laid out by hand, so every quest needs a pos`,
+      );
+      continue;
+    }
+    const spot = `${quest.tab}:${quest.pos.x},${quest.pos.y}`;
+    if (takenSpots.has(spot)) report("schema", path, "another quest already sits here");
+    takenSpots.add(spot);
+  }
   for (const quest of quests) {
     const path = `quests[${quest.id}]`;
     checkString(`${path}.name`, quest.name);

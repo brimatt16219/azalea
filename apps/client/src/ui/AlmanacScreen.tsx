@@ -24,7 +24,7 @@ import {
 } from "./almanac";
 import { Button } from "./controls";
 import { RecipeLine, ThingButton } from "./LookupScreen";
-import { DEFAULT_SHAPE, firstToWorkOn, layOutQuests, questLine } from "./questLayout";
+import { DEFAULT_SHAPE, firstToWorkOn, handLine, layOutQuests, questLine } from "./questLayout";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
@@ -33,8 +33,6 @@ const STEP_X = 72;
 const STEP_Y = 60;
 const NODE = 48;
 const LINE = 4;
-/** How far a chapter's backing reaches past its quests. */
-const BAND_PAD = 6;
 const LANE_ROWS = DEFAULT_SHAPE.lane;
 
 const questName = (quest: QuestDef) => t(quest.name as StringKey);
@@ -175,24 +173,22 @@ function QuestGraph({
           height: Math.max(0, layout.rows * STEP_Y - (STEP_Y - NODE)),
         }}
       >
+        {/* A tab laid out by itself names its chapters over them, with no box (D-307). */}
         {layout.bands.map((band) => (
-          <div
+          <p
             key={band.chapters.join("+")}
             aria-hidden
-            className="absolute bg-sky-2"
+            className="absolute truncate text-sm leading-tight text-ink-2"
             style={{
-              left: band.col * STEP_X - BAND_PAD,
-              top: band.row * STEP_Y - BAND_PAD,
-              width: band.cols * STEP_X - (STEP_X - NODE) + BAND_PAD * 2,
-              height: band.rows * STEP_Y - (STEP_Y - NODE) + BAND_PAD * 2,
+              left: band.col * STEP_X,
+              top: band.row * STEP_Y - 4,
+              width: band.cols * STEP_X - (STEP_X - NODE),
             }}
           >
-            <p className="truncate px-1 text-sm leading-tight text-ink-2">
-              {band.chapters
-                .map((chapter) => t(`almanac.chapter.${tab}.${chapter}` as StringKey))
-                .join(" · ")}
-            </p>
-          </div>
+            {band.chapters
+              .map((chapter) => t(`almanac.chapter.${tab}.${chapter}` as StringKey))
+              .join(" · ")}
+          </p>
         ))}
         {quests.flatMap((quest) =>
           quest.needs.map((needId) => {
@@ -201,7 +197,9 @@ function QuestGraph({
             const from = { x: at(need).left + NODE, y: at(need).top + NODE / 2 };
             const to = { x: at(quest).left, y: at(quest).top + NODE / 2 };
             const lane = Math.round(spotOf(quest).lane * STEP_Y + (LANE_ROWS * STEP_Y) / 2);
-            const corners = questLine(from, to, lane, STEP_X - NODE);
+            const corners = layout.byHand
+              ? handLine(from, to)
+              : questLine(from, to, lane, STEP_X - NODE);
             const tone = book.done.includes(need.id) ? "bg-wood-3" : "bg-ink-3";
             const half = LINE / 2;
             return (
