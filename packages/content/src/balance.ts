@@ -1616,6 +1616,28 @@ export const balance = {
     /** Rite of Seasons: a square this many tiles from the altar each way, for this many days. */
     seasonsHalf: 4,
     seasonsDays: 3,
+    // Infusion (v0.7, 5.6, D-256)
+    /** An infusion's phials come from jars within this many tiles of the altar, on its layer. */
+    jarTiles: 6,
+    /** Candles within this many tiles of the altar steady it, one each, up to `candlesMost`. */
+    candleTiles: 4,
+    candlesMost: 3,
+    /** Each second of an infusion brings a wobble with this chance per point of instability. */
+    wobblePerPoint: 0.04,
+    /** The wobble that slows an infusion adds this many seconds. */
+    wobbleSec: 2,
+    /** The wobble that grows a flower picks bare grass within this many tiles. */
+    flowerTiles: 6,
+    /** Arcana XP for an infusion: this, plus `perInstabilityXp` a point of instability. */
+    infusionXp: 30,
+    perInstabilityXp: 5,
+  },
+  /** The Alembic and jars (v0.7, 5.6, D-256). */
+  alembic: {
+    /** Seconds to distill one item. */
+    sec: 4,
+    /** Phials a jar holds, all of one aspect. */
+    jar: 256,
   },
   press: {
     sec: 6,

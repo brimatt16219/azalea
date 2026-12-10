@@ -7,16 +7,35 @@ import {
   defineTileEntity,
 } from "../define";
 import type { AspectTable } from "../aspects";
+import type { Condition } from "../schema";
 
 /**
  * v0.7 stage D, Aspectry (docs/28-milestone-v0.7-spec.md, 5.6, D-236,
  * D-255): the twelve aspects, what each tag gives, the Lens of Inquiry, the
- * Research Desk, the Field Journal's entries and the Shared Note. The
- * Alembic, phials, jars and infusion come in row 7b. Every look is a ramp
- * swap until Dotquill is back (spec 17).
+ * Research Desk, the Field Journal's entries and the Shared Note (row 7a);
+ * the Alembic, phials, jars, candles, infusion, thaumium and the Rite of
+ * Mending (row 7b, D-256). Every look is a ramp swap until Dotquill is back
+ * (spec 17).
  */
 
 const AFTER_GALE = { flag: "bloom.3" } as const;
+
+/** The twelve aspects' keys, in the order of 5.6. */
+export const ASPECT_KEYS = [
+  "stone",
+  "water",
+  "flame",
+  "air",
+  "light",
+  "shade",
+  "growth",
+  "life",
+  "order",
+  "change",
+  "craft",
+  "dream",
+] as const;
+const knows = (entry: string) => ({ research: `research.${entry}` }) as const;
 
 /** Names follow the id. */
 function aspect<const Key extends string>(
@@ -469,6 +488,65 @@ export const aspectryTileEntities = [
     sprite: "te.grafting_bench.idle@desk",
     tags: ["magic", "research_desk"],
   }),
+  // The Alembic (5.6, D-256): one item at a time to its aspects as phials, over a fire.
+  defineTileEntity({
+    id: "te.alembic",
+    name: "te.alembic.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 1.5,
+      tool: "pickaxe",
+      minTier: 0,
+      drops: one("item.alembic"),
+      requiresEmpty: true,
+    },
+    components: [
+      {
+        kind: "processor",
+        station: "station.alembic",
+        auto: { inSlots: 1, outSlots: 4 },
+        needsHeat: 1,
+        distills: true,
+        sides: true,
+      },
+      { kind: "light", value: 2, color: "petal", when: "working" },
+    ],
+    sprite: "te.kiln.idle@alembic",
+    looks: { working: "te.kiln.working@alembic" },
+    tags: ["magic"],
+  }),
+  // A jar keeps up to 256 phials of one aspect (5.6).
+  defineTileEntity({
+    id: "te.aspect_jar",
+    name: "te.aspect_jar.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 0.5,
+      tool: "any",
+      minTier: 0,
+      drops: one("item.aspect_jar"),
+      requiresEmpty: true,
+    },
+    components: [
+      { kind: "jar", capacity: balance.alembic.jar },
+      { kind: "light", value: 1, color: "sky" },
+    ],
+    sprite: "te.crucible.empty@jar",
+    tags: ["magic", "jar"],
+  }),
+  // A candle near the altar steadies an infusion (5.6, Stabilizers).
+  defineTileEntity({
+    id: "te.candle",
+    name: "te.candle.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: { hardness: 0.1, tool: "any", minTier: 0, drops: one("item.candle") },
+    components: [{ kind: "candle" }, { kind: "light", value: 3, color: "warm" }],
+    sprite: "te.torch.idle@candle",
+    tags: ["magic", "candle"],
+  }),
 ] as const;
 
 export const aspectryItems = [
@@ -496,6 +574,29 @@ export const aspectryItems = [
     instanceSchema: "note",
     use: { kind: "note" },
   }),
+  defineItem({ ...basic("item.alembic", "te.kiln.idle@alembic", ["magic"]), places: "te.alembic" }),
+  defineItem({
+    ...basic("item.aspect_jar", "te.crucible.empty@jar", ["magic"]),
+    places: "te.aspect_jar",
+  }),
+  defineItem({ ...basic("item.candle", "te.torch.idle@candle", ["magic"]), places: "te.candle" }),
+  // A phial of each aspect, what the Alembic makes and an infusion spends (5.6).
+  ...ASPECT_KEYS.map((key) =>
+    defineItem({
+      ...basic(`item.phial_${key}`, `item.poison_flask@phial${key}`, ["magic", "phial"]),
+      maxStack: 64,
+      aspects: [{ aspect: `aspect.${key}`, amount: 1 }],
+    }),
+  ),
+  // Thaumium (5.6): an iron ingot infused with Craft and Change.
+  defineItem({
+    ...basic("item.thaumium_ingot", "item.ingot@thaumium", ["magic", "ingot"]),
+    aspects: [
+      { aspect: "aspect.craft", amount: 4 },
+      { aspect: "aspect.change", amount: 4 },
+      { aspect: "aspect.stone", amount: 2 },
+    ],
+  }),
 ] as const;
 
 const input = (item: string, count = 1) => ({ ref: { item }, count });
@@ -505,6 +606,7 @@ const workbench = <const Id extends string>(
   from: readonly (readonly [string, number])[],
   makes: string,
   count = 1,
+  requires: Condition = AFTER_GALE,
 ) =>
   defineRecipe({
     id,
@@ -512,7 +614,7 @@ const workbench = <const Id extends string>(
     inputs: from.map(([item, n]) => input(item, n)),
     outputs: [{ item: makes, count }],
     timeSec: 3,
-    requires: AFTER_GALE,
+    requires,
   });
 
 export const aspectryRecipes = [
@@ -545,4 +647,84 @@ export const aspectryRecipes = [
     "item.ink",
     2,
   ),
+  workbench(
+    "recipe.alembic",
+    [
+      ["item.glass", 4],
+      ["item.copper_ingot", 2],
+      ["item.bottle", 2],
+    ],
+    "item.alembic",
+    1,
+    knows("first_steps"),
+  ),
+  workbench(
+    "recipe.aspect_jar",
+    [
+      ["item.glass", 3],
+      ["item.heartwood_planks", 1],
+    ],
+    "item.aspect_jar",
+    1,
+    knows("first_steps"),
+  ),
+  workbench(
+    "recipe.candle",
+    [
+      ["item.glow_moss", 1],
+      ["item.linen", 1],
+    ],
+    "item.candle",
+    2,
+    knows("stabilizers"),
+  ),
+] as const;
+
+const ALTAR = "station.ritual_altar";
+const aspectAmounts = (list: readonly (readonly [string, number])[]) =>
+  list.map(([key, amount]) => ({ aspect: `aspect.${key}`, amount }));
+
+/**
+ * Aspectry's rituals on the shared circle (5.6, D-237, D-256): the Alembic
+ * times its distilling with a recipe of its own, and an infusion takes its
+ * phials from the jars near the altar.
+ */
+export const infusionRecipes = [
+  defineRecipe({
+    id: "recipe.distill",
+    station: "station.alembic",
+    inputs: [],
+    outputs: [],
+    timeSec: balance.alembic.sec,
+    distill: true,
+    requires: knows("first_steps"),
+  }),
+  defineRecipe({
+    id: "recipe.ritual_thaumium",
+    station: ALTAR,
+    inputs: [input("item.iron_ingot", 1)],
+    outputs: [{ item: "item.thaumium_ingot", count: 1 }],
+    timeSec: 10,
+    xp: { skill: "skill.arcana", amount: balance.ritual.infusionXp },
+    requires: knows("thaumium"),
+    ritual: {
+      phials: aspectAmounts([
+        ["craft", 4],
+        ["change", 4],
+      ]),
+      instability: 2,
+    },
+  }),
+  // The Rite of Mending (5.5): every tool in the bag of whoever begins it is whole again.
+  defineRecipe({
+    id: "recipe.ritual_mending",
+    station: ALTAR,
+    inputs: [],
+    outputs: [],
+    timeSec: 15,
+    nectar: 8_000,
+    xp: { skill: "skill.arcana", amount: balance.ritual.xp },
+    requires: knows("mending"),
+    ritual: { effect: "mending", phials: aspectAmounts([["order", 8]]) },
+  }),
 ] as const;

@@ -4,6 +4,15 @@ import { setWeather } from "./days";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { showerAt } from "./growing";
 import { addStack } from "./inventory";
+import {
+  infusionXp,
+  instabilityOf,
+  mendTools,
+  phialsLacking,
+  takePhials,
+  takeSteady,
+  wobble,
+} from "./infusion";
 import { drawNectar, nectarHeld } from "./nectar";
 import { addXp, conditionHolds, itemMatcher, reaches } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
@@ -132,6 +141,8 @@ export function lacksOf(draft: Draft, zone: ZoneDraft, altar: Cell, recipe: Reci
       }
     }
   }
+  // An infusion's phials wait in the jars near the altar (5.6).
+  for (const phial of phialsLacking(draft, zone, altar, recipe)) lacks.push(phial);
   if (ritual?.effect === "gentle_rain") {
     if ((draft.daily[`rite:${recipe.id}`] ?? 0) > 0) lacks.push("once_a_day");
     if (hourNow(draft) >= draft.balance.ritual.rainUntilHour) lacks.push("too_late");
@@ -219,6 +230,10 @@ export function beginRitual(
   if (recipe.ritual.effect === "gentle_rain") {
     draft.daily = { ...draft.daily, [`rite:${recipe.id}`]: 1 };
   }
+  takePhials(draft, zone, cell, recipe);
+  // An infusion's instability is set as it begins; Steady hands makes it 0 (5.6).
+  const wild = instabilityOf(draft, zone, cell, pedestals, recipe, player);
+  const instability = wild > 0 && takeSteady(draft, player) ? 0 : wild;
   const now = altarAt(zone, cell)?.entity ?? altar.entity;
   zone.putEntity({
     ...now,
@@ -230,6 +245,7 @@ export function beginRitual(
         pedestals: used,
         paused: false,
         by: player.profileId,
+        ...(recipe.ritual.instability !== undefined ? { instability } : {}),
       },
     },
   });
@@ -261,15 +277,18 @@ export function riteEvent(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     const entity = zone.entity(at.x, at.y, at.z);
     return entity !== undefined && componentOf(zone.entityDef(entity), "pedestal") !== undefined;
   });
-  const left = whole ? rite.left - SEC : rite.left;
+  // A wild infusion may wobble while it runs; a longer one adds to what is left.
+  const extra = whole ? wobble(draft, zone, cell, rite.pedestals, rite.instability ?? 0) : 0;
+  const left = whole ? rite.left - SEC + extra : rite.left;
   if (whole && left <= 0) {
-    finishRitual(draft, zone, cell, rite.recipe, rite.by);
+    finishRitual(draft, zone, cell, rite.recipe, rite.by, rite.instability);
     return;
   }
   if (whole !== !rite.paused || left !== rite.left) {
+    const now = zone.entity(cell.x, cell.y, cell.z) ?? altar.entity;
     zone.putEntity({
-      ...altar.entity,
-      state: { ...altar.entity.state, ritual: { ...rite, left, paused: !whole } },
+      ...now,
+      state: { ...now.state, ritual: { ...rite, left, paused: !whole } },
     });
   }
   zone.schedule({ atTick: draft.tick + SEC, key: riteKey(cell), kind: "rite", ...cell });
@@ -281,6 +300,7 @@ function finishRitual(
   cell: Cell,
   recipeId: string,
   by: string | null,
+  instability: number | undefined,
 ): void {
   const recipe = draft.lookups.recipe(recipeId);
   const entity = zone.entity(cell.x, cell.y, cell.z);
@@ -300,19 +320,26 @@ function finishRitual(
   }
   zone.putEntity({ ...entity, state: { ...state, container: { slots } } });
   zone.spawnDrops(spilled, cell.x + 0.5, cell.y + 0.5, 2 * cell.z + 2);
-  if (recipe?.ritual?.effect) doEffect(draft, zone, cell, recipe.ritual.effect);
+  if (recipe?.ritual?.effect) doEffect(draft, zone, cell, recipe.ritual.effect, by);
   draft.count("rituals", recipeId);
+  if (instability !== undefined) draft.count("infusions", recipeId);
   if (by) addXp(draft, by, recipe?.xp, 1, "ritual");
+  if (by && instability !== undefined) infusionXp(draft, by, instability);
 }
 
 function doEffect(
   draft: Draft,
   zone: ZoneDraft,
   cell: Cell,
-  effect: "blossoming" | "gentle_rain" | "seasons",
+  effect: "blossoming" | "gentle_rain" | "seasons" | "mending",
+  by: string | null,
 ): void {
   const rules = draft.balance.ritual;
   switch (effect) {
+    case "mending":
+      // Every tool in the bag of whoever began it is whole again (5.5).
+      if (by) mendTools(draft, by);
+      return;
     case "blossoming": {
       // Every crop and flower within reach grows a stage, as bone meal does.
       const near: Cell[] = [];

@@ -821,7 +821,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       ) {
         report("schema", `${path}.station`, `does not fit the slots of "${te.id}"`);
       }
-      if (recipe.inputs.length === 0 && !recipe.fluidIn) {
+      if (recipe.inputs.length === 0 && !recipe.fluidIn && !recipe.distill) {
         report("schema", `${path}.inputs`, "a recipe with no inputs must take a fluid");
       }
       // A machine rolls a loot table into its output slots (v0.5, an auto-sieve), but
@@ -2306,6 +2306,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       zoneTemplates,
       caravans,
       starter,
+      aspectsByTag: raw.aspectsByTag ?? {},
+      ...(raw.aspectsById ? { aspectsById: raw.aspectsById } : {}),
     });
     for (const id of reach.unreachableItems) {
       report("unreachable", `items[${id}]`, "cannot be obtained from the starter island");

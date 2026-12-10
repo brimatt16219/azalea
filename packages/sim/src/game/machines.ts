@@ -34,6 +34,7 @@ import { addXp, conditionHolds, itemMatcher, workSpeedOf } from "./skills";
 import { onSpark, solveAllSpark, solveSparkAround } from "./spark";
 import { refreshNectar } from "./nectar";
 import { logicControls } from "./signals";
+import { distillable, distilled } from "./infusion";
 import { onTorque, solveAllTorque, solveTorqueAround } from "./torque";
 import type { Cell, GameReject, MachineSlotRef, Player } from "./state";
 
@@ -125,7 +126,11 @@ export function heatAt(draft: Draft, zone: ZoneDraft, cell: Cell): number {
 }
 
 /** The first recipe of a machine's station that what it holds can make, with its slots afterwards. */
-function fit(draft: Draft, machine: Machine): { recipe: RecipeDef; slots: Slots } | undefined {
+function fit(
+  draft: Draft,
+  machine: Machine,
+): { recipe: RecipeDef; slots: Slots; distilling?: string } | undefined {
+  if (machine.processor.distills) return fitDistill(draft, machine);
   const tankDef = componentOf(machine.def, "tank");
   const tank = machine.entity.state.tank ?? EMPTY_TANK;
   for (const recipe of draft.lookups.recipesAt(machine.processor.station)) {
@@ -156,6 +161,35 @@ function fit(draft: Draft, machine: Machine): { recipe: RecipeDef; slots: Slots 
     return { recipe, slots };
   }
   return undefined;
+}
+
+/**
+ * An Alembic (v0.7, 5.6, D-256): the first thing in its input that carries
+ * aspects goes in, one at a time, under its station's one recipe, if the
+ * phials it makes have room.
+ */
+function fitDistill(
+  draft: Draft,
+  machine: Machine,
+): { recipe: RecipeDef; slots: Slots; distilling: string } | undefined {
+  const recipe = draft.lookups.recipesAt(machine.processor.station).find((one) => one.distill);
+  if (!recipe) return undefined;
+  for (const [slot, stack] of machine.state.in.entries()) {
+    if (!stack || !distillable(draft, stack.item)) continue;
+    const made = distilled(draft, stack.item);
+    if (addStacks(machine.state.out, made, draft.lookups.item).left.length > 0) continue;
+    const taken = takeFromSlot(machine.state.in, slot, 1);
+    if (taken) return { recipe, slots: taken.slots, distilling: stack.item };
+  }
+  return undefined;
+}
+
+function withoutDistilling<T extends { readonly distilling?: string }>(
+  state: T,
+): Omit<T, "distilling"> {
+  const { distilling, ...rest } = state;
+  void distilling;
+  return rest;
 }
 
 const starsOf = (stars: Stars | undefined) => (stars === undefined ? {} : { stars });
@@ -314,9 +348,10 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
       processor: {
-        ...withoutBonus(withoutStars(machine.state)),
+        ...withoutDistilling(withoutBonus(withoutStars(machine.state))),
         in: found.slots,
         recipe: found.recipe.id,
+        ...(found.distilling ? { distilling: found.distilling } : {}),
         doneAtTick,
         ...starsOf(carriedStars(draft, found.recipe, machine.state.in)),
         ...mutatedBonus(found.recipe, machine.state.in),
@@ -353,13 +388,16 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   let out: Slots = machine.state.out;
   let tank = machine.entity.state.tank;
   if (recipe) {
-    const made = [
-      ...withBonus(
-        withStars(draft, craftOutputs(draft, recipe, 1, true), machine.state.stars),
-        machine.state.bonus ?? 0,
-      ),
-      ...(recipe.loot ? zone.roll(recipe.loot, recipe.id) : []),
-    ];
+    const distilling = machine.state.distilling;
+    const made = distilling
+      ? distilled(draft, distilling)
+      : [
+          ...withBonus(
+            withStars(draft, craftOutputs(draft, recipe, 1, true), machine.state.stars),
+            machine.state.bonus ?? 0,
+          ),
+          ...(recipe.loot ? zone.roll(recipe.loot, recipe.id) : []),
+        ];
     const added = addStacks(out, made, draft.lookups.item);
     out = added.slots;
     // Room was kept for it when it began. Should that ever fail, nothing is lost.
@@ -407,7 +445,7 @@ export function processDone(draft: Draft, zone: ZoneDraft, cell: Cell): void {
       ...machine.entity.state,
       ...(tank ? { tank } : {}),
       processor: {
-        ...withoutStars(machine.state),
+        ...withoutDistilling(withoutStars(machine.state)),
         out,
         recipe: null,
         doneAtTick: null,
@@ -436,6 +474,8 @@ export function machineTakes(draft: Draft, machine: Machine, item: string): bool
 function takes(draft: Draft, machine: Machine, item: string): boolean {
   // A Foundry takes anything that melts (6.2).
   if (componentOf(machine.def, "foundry")) return draft.lookups.item(item)?.melts !== undefined;
+  // An Alembic takes anything with aspects that is not already a phial (v0.7, 5.6).
+  if (machine.processor.distills) return distillable(draft, item);
   return draft.lookups
     .recipesAt(machine.processor.station)
     .some((recipe) => recipe.inputs.some((input) => itemMatcher(draft, input.ref)(item)));
