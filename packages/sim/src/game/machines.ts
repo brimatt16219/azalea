@@ -1,4 +1,5 @@
 import { districtBonus } from "./districts";
+import { APIARY_TAG, beeOf, wakeApiary } from "./bees";
 import { settleFluidsAround } from "./fluids";
 import type {
   ComponentDef,
@@ -994,6 +995,14 @@ export function refreshMachines(draft: Draft): void {
       const entity = completeTileEntity(def, listed);
       if (entity !== listed) zone.putEntity(entity, "container");
       const { x, y, z } = entity;
+      // A queen in an apiary with no cycle on the queue takes up her work (v0.8, 5.3). A
+      // princess and a drone wait for a hand, as they would in play.
+      if (
+        def.tags.includes(APIARY_TAG) &&
+        beeOf(entity.state.container?.slots[0])?.role === "queen"
+      ) {
+        wakeApiary(draft, zone, { x, y, z });
+      }
       const { processor, generator } = entity.state;
       // A machine on Torque waiting for its share has no finish yet: the networks set it below.
       if (

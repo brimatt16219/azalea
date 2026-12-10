@@ -91,10 +91,25 @@ function pointsAround(draft: Draft, zone: ZoneDraft, banner: Cell, kind: Distric
   return points;
 }
 
+/** Where every villager lives, as one string, kept per villagers record. */
+const homesKept = new WeakMap<Draft["villagers"], string>();
+
+/** Homes, not the villagers: a villager's steps at work must not cost a recount either. */
+function homesOf(villagers: Draft["villagers"]): string {
+  let homes = homesKept.get(villagers);
+  if (homes === undefined) {
+    homes = Object.values(villagers)
+      .map((one) => (one.home ? `${one.home.x},${one.home.y}` : ""))
+      .join(";");
+    homesKept.set(villagers, homes);
+  }
+  return homes;
+}
+
 /** Every district of a zone, formed or not. */
 export function districtsOf(draft: Draft, zone: ZoneDraft): readonly District[] {
   // What stands, never what a piece holds: a machine's work must not cost a recount (14).
-  const key = [zone.entityShapes, zone.grid, draft.villagers];
+  const key = [zone.districtPieces, zone.districtBlocks, homesOf(draft.villagers)];
   const kept = zone.districtsKept;
   if (kept && kept.key.every((one, i) => one === key[i])) return kept.list as District[];
   const list = banners(zone).map((banner) => {
