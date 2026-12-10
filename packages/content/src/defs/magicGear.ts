@@ -137,11 +137,11 @@ export const magicGearTileEntities = [
 
 /** The two accessories made with magic (5.11). */
 const accessories = [
-  // The Phial Sling (row 11) draws from it; until then it keeps a shot or a throw at home.
+  // The Phial Sling draws from it: at home its phials come from the jars near the wearer (D-268).
   defineItem({
     ...basic("item.phial_belt", "item.feather_sash@phial", ["accessory", "magic"]),
     maxStack: 1,
-    accessory: { effects: [{ stat: "thrifty", op: "add", value: balance.gear.phialBelt }] },
+    accessory: { effects: [{ stat: "phialDraw", op: "add", value: balance.gear.phialBelt }] },
   }),
   defineItem({
     ...basic("item.ring_of_the_garden", "item.thistle_ring@garden", ["accessory", "magic"]),

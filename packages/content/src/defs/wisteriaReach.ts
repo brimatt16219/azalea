@@ -1936,7 +1936,7 @@ export const reachRooms = [
     doors: [{ side: "w", at: 5, lock: "clear" }],
     chests: [{ at: [11, 8], items: [{ item: "item.satchel_fine", count: 1 }], afterPuzzle: true }],
     puzzle: { kind: "brew", recipe: "recipe.brew_potion_waking" },
-    captive: { villager: "villager.wick", at: [9, 6] },
+    captive: { villager: "villager.wick", at: [9, 6], jar: true },
   }),
   defineRoom({
     id: "room.dis_stairs",

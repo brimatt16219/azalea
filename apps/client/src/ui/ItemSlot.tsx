@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { gearLines, isEnchanted, rarityFrame, shimmers } from "./gear";
 import { isGiant, qualityOf, stackLabel, stackSprite, twinkles } from "./quality";
+import { aspectName, aspectSprite } from "./research";
 import { Sprite, useAtlas } from "./sprites";
 
 /** The name of an item, for labels and the line under the bag. */
@@ -68,7 +69,12 @@ export function ItemSlot({
   const worn = stack ? condition(stack) : null;
   const charges = stack?.inst && "charges" in stack.inst ? stack.inst.charges : null;
   // Found gear says its rarity, enchants, quirks and sockets (11.1, D-263).
-  const lines = stack ? gearLines(stack) : [];
+  // The Phial Sling shows the aspect it is loaded with (v0.7, 5.10, D-268).
+  const loaded = stack?.inst && "loaded" in stack.inst ? stack.inst.loaded : null;
+  const lines = [
+    ...(stack ? gearLines(stack) : []),
+    ...(loaded ? [t("ui.phial.loaded", { aspect: aspectName(loaded) })] : []),
+  ];
   const named = stack ? [stackLabel(stack, quality), ...lines].join(", ") : "";
   const label = stack
     ? t("ui.hud.slotHolding", { slot: index, count: stack.count, name: named })
@@ -136,6 +142,9 @@ export function ItemSlot({
       {worn === 0 && <Sprite id="ui.tool_worn" scale={scale} className="absolute" />}
       {chosen && <Sprite id="ui.hotbar_highlight" scale={scale} className="absolute" />}
       {badge && <Sprite id={badge} scale={1} className="absolute top-1 left-1" />}
+      {loaded && (
+        <Sprite id={aspectSprite(loaded)} scale={1} className="absolute top-0.5 right-0.5" />
+      )}
       {worn !== null && worn > 0 && worn < 1 && (
         <span className="absolute inset-x-2 bottom-1.5 h-[3px] bg-ink-1">
           <span

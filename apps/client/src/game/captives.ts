@@ -13,6 +13,8 @@ export interface CaptiveSpot {
   /** The middle of their cell, in world tiles. */
   readonly x: number;
   readonly y: number;
+  /** Under a glass bell jar (Wick). */
+  readonly jar: boolean;
 }
 
 export function captiveSpots(view: DungeonView | null, flags: readonly string[]): CaptiveSpot[] {
@@ -23,7 +25,12 @@ export function captiveSpots(view: DungeonView | null, flags: readonly string[])
     const captive = placed.def.captive;
     if (!captive || flags.includes(`freed.${captive.villager}`)) continue;
     const [rx, ry] = captive.at ?? [Math.floor(placed.w / 2), Math.floor(placed.h / 2)];
-    out.push({ villager: captive.villager, x: placed.x + rx + 0.5, y: placed.y + ry + 0.5 });
+    out.push({
+      villager: captive.villager,
+      x: placed.x + rx + 0.5,
+      y: placed.y + ry + 0.5,
+      jar: captive.jar === true,
+    });
   }
   return out;
 }

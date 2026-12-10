@@ -10,6 +10,14 @@ describe("trapped villagers on screen (D-152)", () => {
     expect(captiveSpots(view, ["freed.villager.fennick"])).toEqual([]);
   });
 
+  test("Wick dozes under his bell jar in the Distillery (v0.7, 5.9), Fennick under none", () => {
+    const study = { dungeon: "dungeon.reach_study" } as Parameters<typeof captiveSpots>[0];
+    expect(captiveSpots(study, [])).toEqual([
+      expect.objectContaining({ villager: "villager.wick", jar: true }),
+    ]);
+    expect(captiveSpots(view, [])[0]?.jar).toBe(false);
+  });
+
   test("no dungeon, nobody to draw", () => {
     expect(captiveSpots(null, [])).toEqual([]);
   });

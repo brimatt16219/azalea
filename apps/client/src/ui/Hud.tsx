@@ -21,6 +21,7 @@ import { Dawn, SkyClock, SleepLine } from "./DayScreens";
 import { ItemSlot, itemName } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
+import { aspectSprite } from "./research";
 import { Wallet } from "./Wallet";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
@@ -264,6 +265,24 @@ function BossBar() {
       >
         <div className="h-full bg-warm-2" style={{ width: `${share}%` }} />
       </div>
+      {boss.strands && (
+        <div
+          className="flex items-center justify-center gap-1"
+          aria-label={t("ui.boss.strands", {
+            left: boss.strands.filter((one) => !one.undone).length,
+          })}
+          role="img"
+        >
+          {boss.strands.map((strand, i) => (
+            <Sprite
+              key={i}
+              id={aspectSprite(strand.aspect)}
+              scale={1}
+              className={strand.undone ? "opacity-30" : ""}
+            />
+          ))}
+        </div>
+      )}
       {boss.shield && (
         <span className="text-center text-sm">
           {boss.shield.cut >= boss.shield.down

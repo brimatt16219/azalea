@@ -540,6 +540,18 @@ export const aspectryTileEntities = [
     sprite: "te.crucible.empty@jar",
     tags: ["magic", "jar"],
   }),
+  // A lamp the Phial Sling leaves where a shot of Light lands at home (5.10, D-268): it
+  // lights until 6:00, gives nothing and breaks at a touch, so it never stands in a build's way.
+  defineTileEntity({
+    id: "te.phial_lamp",
+    name: "te.phial_lamp.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: { hardness: 0, tool: "any", minTier: 0, drops: { rolls: [] } },
+    components: [{ kind: "light", value: balance.phialSling.lampLight, color: "glow" }],
+    sprite: "te.light_crystal.idle@phiallamp",
+    tags: ["magic", "light"],
+  }),
   // A candle near the altar steadies an infusion (5.6, Stabilizers).
   defineTileEntity({
     id: "te.candle",

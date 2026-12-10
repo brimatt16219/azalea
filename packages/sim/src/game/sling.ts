@@ -13,6 +13,8 @@ import {
   shootLock,
 } from "./dungeons";
 import { chargeMachine } from "./spark";
+import { createTileEntity } from "../world/tileEntities";
+import type { TileEntityDef } from "@azalea/content";
 import { growCrop, pick, showerAt } from "./growing";
 import { statOf } from "./skills";
 import type { GameReject, Player, SlingHit } from "./state";
@@ -72,6 +74,14 @@ export function slingShot(
   let ty = body.y;
   let hit: SlingHit = null;
   let puzzleCell: { x: number; y: number } | undefined;
+  // The last open cell the shot passed: where a shot of Light at home lands (D-268).
+  let open: { x: number; y: number } | undefined = zone.isEmpty(
+    Math.floor(body.x),
+    Math.floor(body.y),
+    ground + 1,
+  )
+    ? { x: Math.floor(body.x), y: Math.floor(body.y) }
+    : undefined;
 
   for (let travelled = STEP; travelled <= use.range && hit === null; travelled += STEP) {
     tx = body.x + dx * travelled;
@@ -173,10 +183,16 @@ export function slingShot(
     // A wall, or something standing, stops the seed. A gap does not.
     if (zone.blockDef(x, y, ground + 1)?.solid) break;
     if (entity && zone.entityDef(entity)?.blocksMovement && !entity.state.door?.open) break;
+    if (zone.isEmpty(x, y, ground + 1)) open = { x, y };
+  }
+  // At home a shot of Light leaves a lamp where it lands, until 6:00 (5.10, D-268).
+  if (aspect === "aspect.light" && !zone.dungeon && hit === null && open) {
+    zone.putEntity(createTileEntity(LAMP_DEF(draft), open.x, open.y, ground + 1));
+    hit = "lamp";
   }
 
   // At home a phial shot that did something spends a phial (5.10).
-  if (aspect && !zone.dungeon && hit !== null) spendPhial(draft, player.profileId, aspect);
+  if (aspect && !zone.dungeon && hit !== null) spendPhial(draft, player.profileId, zone, aspect);
   draft.out.push({
     type: "slung",
     zoneId: zone.id,
@@ -261,18 +277,62 @@ function loadedAspect(
   const inst = held?.inst;
   const loaded = inst && "loaded" in inst ? inst.loaded : undefined;
   if (zone.dungeon) return loaded;
-  const phials = player.inventory.flatMap((one) =>
-    one && draft.lookups.item(one.item)?.tags.includes("phial") ? [one.item] : [],
-  );
+  // With the phial belt worn, the jars near the character count as the bag (D-268).
+  const phials = [
+    ...player.inventory.flatMap((one) =>
+      one && draft.lookups.item(one.item)?.tags.includes("phial") ? [one.item] : [],
+    ),
+    ...beltJars(draft, player, zone).map((jar) => phialOf(jar.aspect)),
+  ];
   if (loaded) return phials.includes(phialOf(loaded)) ? loaded : undefined;
   const first = draft.lookups.aspects.find((one) => phials.includes(phialOf(one.id)));
   return first?.id;
 }
 
-/** Takes one phial of an aspect from the bag, unless a Thrifty roll spares it. */
-function spendPhial(draft: Draft, profileId: string, aspect: string): void {
+/**
+ * The jars the phial belt reaches (D-268): at home, holding phials, within its
+ * `phialDraw` of the character on any layer, nearest first. None without it.
+ */
+export function beltJars(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+): { x: number; y: number; z: number; aspect: string }[] {
+  const reach = statOf(draft, player, ["phialDraw"]).add;
+  if (reach <= 0 || zone.dungeon) return [];
+  const { x, y } = player.body;
+  const found: { x: number; y: number; z: number; aspect: string; far: number }[] = [];
+  for (const entity of zone.tileEntities.values()) {
+    const jar = entity.state.jar;
+    if (!jar || jar.count <= 0) continue;
+    const far = Math.hypot(entity.x + 0.5 - x, entity.y + 0.5 - y);
+    if (far <= reach)
+      found.push({ x: entity.x, y: entity.y, z: entity.z, aspect: jar.aspect, far });
+  }
+  return found
+    .sort((a, b) => a.far - b.far || a.y - b.y || a.x - b.x || a.z - b.z)
+    .map(({ far, ...jar }) => {
+      void far;
+      return jar;
+    });
+}
+
+/**
+ * Takes one phial of an aspect, unless a Thrifty roll spares it: from the
+ * nearest jar the phial belt reaches, else from the bag (D-268).
+ */
+function spendPhial(draft: Draft, profileId: string, zone: ZoneDraft, aspect: string): void {
   const player = draft.player(profileId);
   if (!player || thriftySpares(draft, player)) return;
+  const jarAt = beltJars(draft, player, zone).find((one) => one.aspect === aspect);
+  const jar = jarAt ? zone.entity(jarAt.x, jarAt.y, jarAt.z) : undefined;
+  if (jar?.state.jar) {
+    zone.putEntity({
+      ...jar,
+      state: { ...jar.state, jar: { ...jar.state.jar, count: jar.state.jar.count - 1 } },
+    });
+    return;
+  }
   const slot = player.inventory.findIndex((one) => one?.item === phialOf(aspect));
   const taken = slot >= 0 ? takeFromSlot(player.inventory, slot, 1) : undefined;
   if (!taken) return;
@@ -343,4 +403,22 @@ export function loadFromJar(
   draft.setPlayer({ ...player, inventory });
   draft.out.push({ type: "inventory", profileId: player.profileId });
   return undefined;
+}
+
+/** The lamp a shot of Light leaves at home (D-268). */
+const LAMP = "te.phial_lamp";
+function LAMP_DEF(draft: Draft): TileEntityDef {
+  const def = draft.lookups.tileEntityDef(LAMP);
+  if (!def) throw new Error(`${LAMP} is not in content`);
+  return def;
+}
+
+/** At 6:00 every lamp a shot of Light left goes out (5.10, D-268). */
+export function lampsMorning(draft: Draft): void {
+  for (const zoneId of draft.liveZoneIds()) {
+    const zone = draft.zone(zoneId);
+    if (!zone || zone.dungeon) continue;
+    const lamps = [...zone.tileEntities.values()].filter((one) => one.def === LAMP);
+    for (const lamp of lamps) zone.removeEntity(lamp.x, lamp.y, lamp.z);
+  }
 }

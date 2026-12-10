@@ -3193,6 +3193,7 @@ export const SPRITES = {
   "te.light_crystal.idle@bloomdoor": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.light_crystal.idle@bloomdoorlit": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.light_crystal.idle@lit": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
+  "te.light_crystal.idle@phiallamp": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.lightning_rod.idle": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.lightning_rod.idle@pylon": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },
   "te.lightning_rod.idle@pylon_off": { atlas: "atlas", size: [16, 16], anchor: [8, 16], frames: 1, frameMs: 0 },

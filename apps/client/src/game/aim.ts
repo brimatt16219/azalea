@@ -918,7 +918,8 @@ function useTarget(
       }
       // A dungeon piece or a link (v0.4, 6.9): what it does depends on its role.
       const piece = def.components.find((one) => one.kind === "fixture");
-      if (piece?.kind === "fixture") {
+      // A brew room's cauldron is a cauldron like any other: it opens, or takes a stir (D-265).
+      if (piece?.kind === "fixture" && piece.role !== "brew") {
         const look = state.fixture?.look ?? null;
         switch (piece.role) {
           case "link":
@@ -957,6 +958,20 @@ function useTarget(
               ? interact("activate", { key: "ui.prompt.plate" })
               : null;
           }
+          case "aspect_lock":
+            // A phial in hand opens a lock of its aspect; the host says when it is not (5.10).
+            return look !== "open" && held && lookups.item(held.item)?.tags.includes("phial")
+              ? interact("activate", { key: "ui.prompt.openLock" })
+              : null;
+          case "jar_source":
+            // A well loads the Phial Sling in hand, or gives an empty hand a phial (5.10).
+            if (item?.use?.kind === "sling" && item.use.phial) {
+              return interact("activate", { key: "ui.prompt.loadSling" });
+            }
+            return held ? null : interact("activate", { key: "ui.prompt.drawPhial" });
+          case "reagent":
+            // A shelf gives one of its reagent, every time (5.10).
+            return interact("activate", { key: "ui.prompt.reagent" });
           default:
             // Bells, sockets, vents and pods answer the Sling, brambles a weapon.
             return null;

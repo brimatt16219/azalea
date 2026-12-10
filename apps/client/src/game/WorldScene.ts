@@ -2,6 +2,7 @@ import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
 import { HOME_ZONE, balance, content, en, type ItemDef, type StringKey } from "@azalea/content";
 import {
+  CREATURE_ACTIONS,
   FACINGS,
   PLAYER_ACTIONS,
   codeOf,
@@ -195,6 +196,8 @@ import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers
 import { buildCells } from "./buildCells";
 import { patternGhost } from "./patternGhost";
 import { captiveSpots } from "./captives";
+import { parseStrands, pieceMarks, type PieceMark } from "./reachLooks";
+import type { CreatureMoment } from "./creatures";
 import { buriedSpots, digCell } from "./treasure";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
 import { azaleaLook, isAzalea } from "./azalea";
@@ -382,6 +385,13 @@ function beltStep(facing: string | undefined): readonly [number, number] {
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
 const GLINT = "fx.glint";
+/** A page of the Bookwyrm's shelves, until the page particle of 10.4 is drawn (D-268). */
+const PAGE_MOTE = "fx.glint@ash";
+/** How often the bells a boss hides in rustle, and how far from it. */
+const BELL_RUSTLE_MS = 1100;
+const BELL_RUSTLE_TILES = 16;
+/** The layer a dungeon's pieces stand on (D-109). */
+const PIECE_Z = 9;
 /** The glider drawn over a body that glides (D-195, D-197), a little above the head. */
 const GLIDER = "item.glider";
 const GLIDER_LIFT_PX = 30;
@@ -561,8 +571,19 @@ export class WorldScene extends Phaser.Scene {
   private marks: Phaser.GameObjects.Graphics | null = null;
   private captives = new Map<
     string,
-    { view: CharacterView; look: ReturnType<typeof villagerLook>; x: number; y: number }
+    {
+      view: CharacterView;
+      look: ReturnType<typeof villagerLook>;
+      x: number;
+      y: number;
+      /** The glass bell jar drawn over them (Wick), until a drawing stands in (D-268). */
+      jar: Phaser.GameObjects.Graphics | null;
+    }
   >();
+  /** The aspect or reagent over each lock, well and shelf of the Reach (D-268). */
+  private reachMarks: { mark: PieceMark; image: Phaser.GameObjects.Image }[] = [];
+  /** When the bells a boss hides in last rustled. */
+  private rustledAtMs = -1e9;
   private self: { view: CharacterView; latest: SyncedPlayer } | null = null;
   private prediction: Prediction | null = null;
   /** The same prediction as the world has it: where our body really is (issue #233). */
@@ -855,6 +876,7 @@ export class WorldScene extends Phaser.Scene {
       ATLAS,
       (x, y) => this.groundPoint(x, y),
       (px, py, radiusPx) => this.landed(px, py, radiusPx),
+      (moment, x, y) => this.reachMoment(moment, x, y),
     );
     this.creatures = creatures;
     this.cleanups.push(() => {
@@ -871,6 +893,11 @@ export class WorldScene extends Phaser.Scene {
     });
     this.syncBeams();
     this.syncCaptives();
+    this.syncReachMarks();
+    this.cleanups.push(() => {
+      for (const one of this.reachMarks) one.image.destroy();
+      this.reachMarks = [];
+    });
     const wireLayer = this.add.graphics().setDepth(1e6 - 2);
     this.wireLayer = wireLayer;
     this.cleanups.push(() => {
@@ -1054,6 +1081,8 @@ export class WorldScene extends Phaser.Scene {
     this.tellHeads();
     this.drawVillagers(timeMs);
     this.drawCaptives(timeMs);
+    this.drawReachMarks(timeMs);
+    this.rustleBells(timeMs);
     this.creatures?.draw(this.time.now, timeMs);
     this.critters?.draw(this.time.now, timeMs);
     this.carts?.draw(this.trackNow(), this.time.now);
@@ -1288,6 +1317,7 @@ export class WorldScene extends Phaser.Scene {
         this.slung(change.shot);
         return;
       case "dungeon":
+        if (this.reachMarks.length === 0) this.syncReachMarks();
         this.creatures?.showCalm(
           calmSpots(this.link.mirror.dungeon).map((spot) => this.pointInView(spot)),
         );
@@ -2510,20 +2540,23 @@ export class WorldScene extends Phaser.Scene {
         look: villagerLook(spot.villager),
         x: spot.x,
         y: spot.y,
+        jar: spot.jar ? this.add.graphics() : null,
       });
     }
     for (const [id, captive] of this.captives) {
       if (seen.has(id)) continue;
       captive.view.destroy();
+      captive.jar?.destroy();
       this.captives.delete(id);
     }
   }
 
   private drawCaptives(timeMs: number): void {
-    for (const { view, look, x, y } of this.captives.values()) {
+    for (const { view, look, x, y, jar } of this.captives.values()) {
       // Feet on a dungeon floor (D-109).
       const h = 18;
       const { px, py } = this.snap(worldToPixel(x, y, h));
+      if (jar) this.drawBellJar(jar, px, py, entityDepth(y, h) + 0.01, timeMs);
       view.tuck(frameAt("ui.mark.zzz", timeMs));
       view.draw(
         characterPose(look, 0, codeOf(PLAYER_ACTIONS, "idle"), timeMs),
@@ -2535,6 +2568,109 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * A glass bell jar over a dozing captive (Wick, 5.9): an outline in the sky
+   * ramp with a faint pane and a glint that slides down it, until the drawing
+   * of spec 17 stands in. With less motion asked for, the glint holds still.
+   */
+  private drawBellJar(
+    jar: Phaser.GameObjects.Graphics,
+    px: number,
+    py: number,
+    depth: number,
+    timeMs: number,
+  ): void {
+    const half = 9;
+    const top = py - 30;
+    jar.clear().setDepth(depth);
+    jar.fillStyle(numColor("sky_3"), 0.18).fillRect(px - half, top + 4, 2 * half, py - top - 4);
+    jar
+      .fillRect(px - half + 2, top + 2, 2 * half - 4, 2)
+      .fillRect(px - half + 4, top, 2 * half - 8, 2);
+    jar.lineStyle(1, numColor("sky_4"), 0.75);
+    jar.strokeRect(px - half + 0.5, top + 4.5, 2 * half - 1, py - top - 5);
+    jar.lineBetween(px - half + 2, top + 2.5, px + half - 2, top + 2.5);
+    jar.lineBetween(px - half + 4, top + 0.5, px + half - 4, top + 0.5);
+    // The knob on top, and a base of wood.
+    jar.fillStyle(numColor("sky_4"), 0.9).fillRect(px - 1, top - 2, 2, 2);
+    jar.fillStyle(numColor("wood_3"), 1).fillRect(px - half - 1, py - 1, 2 * half + 2, 2);
+    const slide = swayAllowed() ? ((timeMs / 60) % 40) - 8 : 6;
+    if (slide >= 0 && slide < py - top - 8) {
+      jar.fillStyle(numColor("glow_3"), 0.8).fillRect(px - half + 3, top + 5 + slide, 1, 3);
+    }
+  }
+
+  /** The marks over the Reach's locks, wells and shelves, made once a zone (D-268). */
+  private syncReachMarks(): void {
+    for (const one of this.reachMarks) one.image.destroy();
+    this.reachMarks = [];
+    const textures = this.textures.get(ATLAS);
+    for (const mark of pieceMarks(this.rawLink.mirror.dungeon)) {
+      if (!textures.has(mark.sprite)) continue;
+      const image = this.add.image(0, 0, ATLAS, mark.sprite).setOrigin(0.5, 1);
+      this.reachMarks.push({ mark, image });
+    }
+  }
+
+  /**
+   * Each lock and well shows the aspect it asks for or gives, each shelf what
+   * it gives, bobbing a pixel over the piece; an open lock lets its mark go.
+   */
+  private drawReachMarks(timeMs: number): void {
+    const { tileEntities } = this.rawLink.mirror;
+    for (const { mark, image } of this.reachMarks) {
+      const piece = tileEntities.get(cellKey(mark.x, mark.y, PIECE_Z));
+      const open = mark.kind === "lock" && piece?.state.fixture?.look === "open";
+      const [x, y] = this.cellInView([mark.x, mark.y]);
+      const at = this.groundPoint(x + 0.5, y + 0.5);
+      const bob = swayAllowed() ? Math.round(Math.sin(timeMs / 420 + mark.x + mark.y)) : 0;
+      image
+        .setVisible(piece !== undefined && !open)
+        .setPosition(Math.round(at.px), Math.round(at.py - TILE - LAYER - 2 + bob))
+        .setAlpha(0.9)
+        .setDepth(at.depth + 0.02);
+    }
+  }
+
+  /**
+   * While a boss hides in its bells (the Bookwyrm, 5.9), the bells near it
+   * rustle a page now and then, so a player sees where to ring (D-268).
+   */
+  private rustleBells(timeMs: number): void {
+    const boss = this.creatures?.boss();
+    if (!boss || CREATURE_ACTIONS[boss.action] !== "hidden") return;
+    if (lookups.creature(boss.def)?.hides?.in !== "bell") return;
+    if (timeMs - this.rustledAtMs < BELL_RUSTLE_MS) return;
+    this.rustledAtMs = timeMs;
+    for (const entity of this.link.mirror.tileEntities.values()) {
+      const role = lookups
+        .tileEntityDef(entity.def)
+        ?.components.find((one) => one.kind === "fixture");
+      if (role?.kind !== "fixture" || role.role !== "bell") continue;
+      if (Math.hypot(entity.x + 0.5 - boss.x, entity.y + 0.5 - boss.y) > BELL_RUSTLE_TILES)
+        continue;
+      const at = this.groundPoint(entity.x + 0.5, entity.y + 0.5);
+      this.riseFrom(PAGE_MOTE, at.px + ((entity.x * 7) % 5) - 2, at.py - TILE, 0.4, 1100);
+    }
+  }
+
+  /**
+   * A boss of the Reach comes out of hiding, or is unravelled: the shockwave
+   * and a ring of pages or of aspect glints, until `fx.bookwyrm_rise` and
+   * `fx.unravel` are baked (D-268).
+   */
+  private reachMoment(moment: CreatureMoment, x: number, y: number): void {
+    const at = this.groundPoint(x, y);
+    this.playEffect("fx.shock", at.px, at.py)?.setScale(burstScale(moment === "out" ? 1.5 : 2));
+    const seed = Math.round(this.frameAtMs);
+    if (moment === "out") {
+      this.particleRing(PAGE_MOTE, at.px, at.py - TILE, seed, 45);
+      return;
+    }
+    this.particleRing(GLINT, at.px, at.py - TILE, seed, 55);
+    this.particleRing(NECTAR_MOTE, at.px, at.py - TILE, seed + 1, 35);
+  }
+
   /** A seed flies from a sling (or a glint from the Ember Lantern) to where it stopped (5.12). */
   /**
    * The boss of the fight, with how many of the pieces that shield it are cut
@@ -2544,7 +2680,15 @@ export class WorldScene extends Phaser.Scene {
     const boss = this.creatures?.boss();
     if (!boss) return null;
     const shield = lookups.creature(boss.def)?.shield;
-    if (!shield) return { id: boss.id, def: boss.def, health: boss.health };
+    const strands = parseStrands(boss.strands);
+    if (!shield) {
+      return {
+        id: boss.id,
+        def: boss.def,
+        health: boss.health,
+        ...(strands.length > 0 ? { strands } : {}),
+      };
+    }
     let cut = 0;
     for (const entity of this.link.mirror.tileEntities.values()) {
       const def = lookups.tileEntityDef(entity.def);
@@ -2565,19 +2709,31 @@ export class WorldScene extends Phaser.Scene {
     const own = use?.kind === "sling" ? use.shot : undefined;
     // The Charge Glove throws a spark (D-224), and what it powers flashes.
     const charge = use?.kind === "sling" && use.charge === true;
+    // A phial flies as its aspect's own phial (v0.7, 5.10).
+    const phial = shot.tool === "phial" && shot.aspect ? aspectSprite(shot.aspect) : undefined;
     const sprite =
       shot.tool === "lantern"
         ? GLINT
-        : own && this.textures.get(ATLAS).has(firstFrame(own))
-          ? own
-          : charge
-            ? BOLT
-            : SEED_SPRITE;
+        : phial && this.textures.get(ATLAS).has(firstFrame(phial))
+          ? phial
+          : own && this.textures.get(ATLAS).has(firstFrame(own))
+            ? own
+            : charge
+              ? BOLT
+              : SEED_SPRITE;
     const sparked =
       shot.hit === "powered" ||
       shot.hit === "pylon" ||
       shot.hit === "stunned" ||
-      shot.hit === "machine";
+      shot.hit === "machine" ||
+      // A phial bursts on what it opens, unravels or cracks (v0.7, 5.10).
+      shot.hit === "lock" ||
+      shot.hit === "strand" ||
+      shot.hit === "cracked" ||
+      shot.hit === "lamp";
+    if (shot.hit === "lamp" && shot.profileId === this.self?.latest.profileId) {
+      this.emit("world:toast", { key: "ui.phial.lamp", vars: {} });
+    }
     // Our own glove at home lends a machine Spark for a little while (D-224): say so.
     if (shot.hit === "machine" && shot.profileId === this.self?.latest.profileId) {
       this.emit("world:toast", { key: "ui.glove.machine", vars: {} });
@@ -3085,7 +3241,8 @@ export class WorldScene extends Phaser.Scene {
           y: entity.y,
           z: entity.z,
           ...light,
-          ...(nectarNodeOf(def) ? { breathe: true } : {}),
+          // A magic piece breathes its light (10.1): every Nectar piece, and the Reach's pieces too.
+          ...(nectarNodeOf(def) || def?.tags.includes("magic") ? { breathe: true } : {}),
         });
       }
     }

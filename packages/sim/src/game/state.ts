@@ -746,6 +746,8 @@ export type SlingHit =
   | "cracked"
   | "grew"
   | "watered"
+  // A shot of Light at home left a lamp (D-268).
+  | "lamp"
   | null;
 
 export interface DungeonState {

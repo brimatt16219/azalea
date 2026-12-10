@@ -13,6 +13,8 @@ export interface BossView {
   def: string;
   health: number;
   shield?: { cut: number; down: number };
+  /** Its strands, an undone one marked (the Unraveled, v0.7, 5.10). */
+  strands?: { aspect: string; undone: boolean }[];
 }
 
 export interface Head {

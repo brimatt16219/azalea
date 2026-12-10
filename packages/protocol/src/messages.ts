@@ -2373,6 +2373,7 @@ export const serverMessages = {
         "cracked",
         "grew",
         "watered",
+        "lamp",
       ])
       .nullable(),
   }),
