@@ -113,6 +113,16 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   thorn: { seq: 21, x: 3, y: 4, z: 9 },
   charm: { seq: 22, op: "use", slot: 1, x: 3, y: 4, z: 9 },
   rite: { seq: 23, x: 3, y: 4, z: 9, start: true },
+  trace: {
+    seq: 24,
+    constellation: "constellation.plough",
+    pairs: [
+      [0, 1],
+      [1, 2],
+    ],
+  },
+  attune: { seq: 25, x: 3, y: 4, z: 9, constellation: "constellation.plough" },
+  perk: { seq: 26, perk: "constellation.plough:0" },
   jobGive: { seq: 21, villager: "villager.fern", slot: 3 },
   banner: { seq: 22, x: 4, y: 5, z: 9, kind: "farm" },
   workshopSign: { seq: 23, x: 4, y: 5, z: 9, kind: "bakery" },
@@ -143,9 +153,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 94 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 97 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(94);
+    expect(types).toHaveLength(97);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -642,6 +652,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   mastery: { cooks: { "cook.jam_tart": 10 }, signatures: {} },
   vitality: { stored: 1200, cap: 5000, heartsGiven: 1 },
   charms: { slots: [{ item: "item.charm_water", count: 1 }, null], on: [false, false] },
+  stars: {
+    traced: ["constellation.plough"],
+    attuned: "constellation.plough",
+    xp: 1200,
+    perks: ["constellation.plough:0"],
+  },
   rites: {
     list: [{ zoneId: "home", x: 3, y: 4, z: 9, rite: "rite.plenty", by: "p1", paused: false }],
   },
@@ -1125,8 +1141,11 @@ describe("refusal reasons (7.4)", () => {
       "no_vitality",
       "min_hearts",
       "rite_incomplete",
+      "not_night",
+      "not_up",
+      "wrong_trace",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(97);
+    expect(RejectReasonSchema.options).toHaveLength(100);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1163,8 +1182,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 119", () => {
-  expect(PROTOCOL_VERSION).toBe(119);
+test("the protocol is at version 120", () => {
+  expect(PROTOCOL_VERSION).toBe(120);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

@@ -39,6 +39,7 @@ import {
   type PetState,
   type CallingsState,
   type ResearchState,
+  type StarsState,
   type Wind,
 } from "@azalea/sim";
 
@@ -313,6 +314,8 @@ export interface CharacterV3 {
   readonly heartsGiven?: number;
   /** v0.9: the charm pouch's charms (5.2). Absent is no pouch. Charms come back off. */
   readonly charms?: { readonly slots: readonly (ItemStack | null)[] };
+  /** v0.9: constellations traced, the one attuned to, star XP and perks (5.3). Absent is none. */
+  readonly stars?: StarsState;
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */

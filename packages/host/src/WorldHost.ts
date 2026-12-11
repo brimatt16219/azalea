@@ -13,6 +13,8 @@ import {
   type ItemId,
   type WeatherId,
   type AspectId,
+  constellationDef,
+  perkOf,
 } from "@azalea/content";
 import {
   CREATURE_ACTIONS,
@@ -541,6 +543,17 @@ function ritesView(game: GameState) {
       by: one.by,
       paused: one.paused,
     })),
+  };
+}
+
+/** A character's stargazing as they are told of it (v0.9, 5.3). */
+function starsView(player: Player) {
+  const stars = player.stars ?? { traced: [], xp: 0, perks: [] };
+  return {
+    traced: [...stars.traced],
+    ...(stars.attuned ? { attuned: stars.attuned } : {}),
+    xp: stars.xp,
+    perks: [...stars.perks],
   };
 }
 
@@ -1340,6 +1353,12 @@ export class WorldHost {
           payload: charmsView(joined),
         });
       }
+      if (joined.stars) {
+        this.options.transport.send(request.sessionId, {
+          type: "stars",
+          payload: starsView(joined),
+        });
+      }
     }
     // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
     this.options.transport.send(request.sessionId, {
@@ -1548,6 +1567,19 @@ export class WorldHost {
             },
           }
         : {}),
+      // Stargazing (v0.9, 5.3): a constellation or perk no longer in the game is left out.
+      ...(saved.stars
+        ? {
+            stars: {
+              traced: saved.stars.traced.filter((id) => constellationDef(id)),
+              ...(saved.stars.attuned && constellationDef(saved.stars.attuned)
+                ? { attuned: saved.stars.attuned }
+                : {}),
+              xp: saved.stars.xp,
+              perks: saved.stars.perks.filter((id) => perkOf(id)?.web === saved.stars?.attuned),
+            },
+          }
+        : {}),
     };
   }
 
@@ -1603,6 +1635,7 @@ export class WorldHost {
       ...(player.vitality ? { vitality: player.vitality } : {}),
       ...(player.heartsGiven ? { heartsGiven: player.heartsGiven } : {}),
       ...(player.charms ? { charms: { slots: player.charms.slots } } : {}),
+      ...(player.stars ? { stars: player.stars } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -1756,6 +1789,7 @@ export class WorldHost {
     const masteryChanged = new Set<string>();
     const vitalityChanged = new Set<string>();
     const charmsChanged = new Set<string>();
+    const starsChanged = new Set<string>();
     let ritesChanged = false;
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
@@ -2207,6 +2241,9 @@ export class WorldHost {
           break;
         case "charms":
           charmsChanged.add(event.profileId);
+          break;
+        case "stars":
+          starsChanged.add(event.profileId);
           break;
         case "rites":
           ritesChanged = true;
@@ -2784,6 +2821,11 @@ export class WorldHost {
       });
     }
     if (ritesChanged) this.broadcast({ type: "rites", payload: ritesView(this.game) });
+    for (const profileId of starsChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), { type: "stars", payload: starsView(player) });
+    }
     for (const profileId of charmsChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3269,6 +3311,21 @@ export class WorldHost {
       case "rite": {
         const { seq, x, y, z, start } = message.payload;
         act({ type: "rite", profileId, x, y, z, start }, seq);
+        return;
+      }
+      case "trace": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "trace", profileId, ...rest }, seq);
+        return;
+      }
+      case "attune": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "attune", profileId, ...rest }, seq);
+        return;
+      }
+      case "perk": {
+        const { seq, perk } = message.payload;
+        act({ type: "perk", profileId, perk }, seq);
         return;
       }
       case "charm": {

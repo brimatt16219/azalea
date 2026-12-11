@@ -2,6 +2,7 @@ import { CODEX_SECTIONS, museum, type CodexSection } from "@azalea/content";
 import { codexPercent } from "./codex";
 import { attunedEffect } from "./genetics";
 import { gearEffects } from "./gear";
+import { earnStarXp, perkStarEffects } from "./stars";
 import type { Condition, ItemRef, MaterialDef, ModifierDef, SeasonDef } from "@azalea/content";
 import { callingXpForSkill, perkEffects } from "./callings";
 import { heartsOf } from "./friendship";
@@ -46,6 +47,8 @@ export function addXp(
   const gained = (xp?.amount ?? 0) * times;
   if (!xp || !player || gained <= 0 || !draft.lookups.skill(xp.skill)) return;
   callingXpForSkill(draft, profileId, xp.skill, gained, source);
+  // A tenth of it to the web of the constellation attuned to (v0.9, 5.3).
+  earnStarXp(draft, profileId, gained);
   addSkillXp(draft, profileId, xp.skill, gained);
 }
 
@@ -221,6 +224,8 @@ export function statOf(
   effects.push(...perkEffects(draft.lookups, player.callings));
   // Armor worn and the enchants of what is worn or in hand (v0.7, 5.7, 5.8).
   effects.push(...gearEffects(draft, player));
+  // The perks of the web attuned to (v0.9, 5.3).
+  effects.push(...perkStarEffects(player));
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;

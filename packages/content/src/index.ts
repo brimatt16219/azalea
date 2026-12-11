@@ -69,6 +69,18 @@ export {
   type ConstellationDef,
   type SkyTonight,
 } from "./defs/nightSky";
+export {
+  STAR_WEBS,
+  checkTrace,
+  constellationDef,
+  perkId,
+  perkOf,
+  perkOpen,
+  starEffects,
+  starLevel,
+  tracePatch,
+  type StarEffect,
+} from "./defs/stargazing";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

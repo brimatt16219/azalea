@@ -815,6 +815,12 @@ export const StatIdSchema = z.enum([
   "phialDraw",
   /** How skittish bugs are, a world stat (v0.8, 5.10): a museum bug set. */
   "bugSkittish",
+  // v0.9 Stargazing keystones (5.3): a crop planted a stage in, a forged star, the first hit
+  // of a fight ignored, and build strokes laid from afar half again as long.
+  "plantStage",
+  "forgeStar",
+  "firstGuard",
+  "strokeCells",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 

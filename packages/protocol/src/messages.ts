@@ -195,6 +195,10 @@ export const RejectReasonSchema = z.enum([
   "no_vitality",
   "min_hearts",
   "rite_incomplete",
+  // v0.9 Stargazing
+  "not_night",
+  "not_up",
+  "wrong_trace",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -531,6 +535,21 @@ export const CharmsSchema = z.strictObject({
 });
 
 export type Charms = z.infer<typeof CharmsSchema>;
+
+const ConstellationIdSchema = z
+  .string()
+  .regex(/^constellation\.[a-z_]+$/)
+  .max(48);
+
+/** A character's stargazing (v0.9, 5.3): traced, attuned, star XP and perks taken. */
+export const StarsSchema = z.strictObject({
+  traced: z.array(ConstellationIdSchema).max(32),
+  attuned: ConstellationIdSchema.optional(),
+  xp: z.number().min(0),
+  perks: z.array(z.string().min(1).max(64)).max(16),
+});
+
+export type Stars = z.infer<typeof StarsSchema>;
 
 /** The lasting rites that stand, each round its Master Stone (v0.9, 5.2). */
 export const RitesSchema = z.strictObject({
@@ -1882,6 +1901,24 @@ export const clientMessages = {
   thorn: z.strictObject({ seq, ...CellSchema.shape }),
   /** A Master Stone begins its rite, or ends it (v0.9, 5.2). */
   rite: z.strictObject({ seq, ...CellSchema.shape, start: z.boolean() }),
+  /**
+   * A constellation traced, as the pairs of its stars joined: with the Looking
+   * Glass carried, or at an observatory's telescope at the cell (v0.9, 5.3).
+   */
+  trace: z.strictObject({
+    seq,
+    constellation: ConstellationIdSchema,
+    pairs: z
+      .array(z.tuple([z.number().int().min(0).max(63), z.number().int().min(0).max(63)]))
+      .max(32),
+    x: CellSchema.shape.x.optional(),
+    y: CellSchema.shape.y.optional(),
+    z: CellSchema.shape.z.optional(),
+  }),
+  /** Attuned at an attunement altar to a bright constellation traced (v0.9, 5.3). */
+  attune: z.strictObject({ seq, ...CellSchema.shape, constellation: ConstellationIdSchema }),
+  /** A perk of the web taken (v0.9, 5.3). */
+  perk: z.strictObject({ seq, perk: z.string().min(1).max(64) }),
   /** A charm into the pouch or out, on or off, or used at a cell (v0.9, 5.2). */
   charm: z.strictObject({
     seq,
@@ -2052,6 +2089,9 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   thorn: "action",
   charm: "action",
   rite: "action",
+  trace: "action",
+  attune: "action",
+  perk: "action",
   jobGive: "action",
   banner: "action",
   workshopSign: "action",
@@ -2767,6 +2807,8 @@ export const serverMessages = {
   vitality: VitalitySchema,
   charms: CharmsSchema,
   rites: RitesSchema,
+  /** Our stargazing, to us alone, when it changes (v0.9, 5.3). */
+  stars: StarsSchema,
   /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
   districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
