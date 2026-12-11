@@ -15271,5 +15271,125 @@
       1,
       1
     ]
+  },
+  "fx.machine.done_heat": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_torque": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_spark": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_liquid": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_magic": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_cook": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.done_plain": {
+    "anchor": [
+      7,
+      18
+    ]
+  },
+  "fx.machine.spin": {
+    "anchor": [
+      4,
+      2
+    ]
+  },
+  "fx.machine.sparks": {
+    "anchor": [
+      6,
+      6
+    ]
+  },
+  "fx.machine.steam": {
+    "anchor": [
+      4,
+      18
+    ]
+  },
+  "fx.machine.bubble": {
+    "anchor": [
+      4,
+      6
+    ]
+  },
+  "fx.event.quest": {
+    "anchor": [
+      16,
+      22
+    ]
+  },
+  "fx.event.festival": {
+    "anchor": [
+      16,
+      22
+    ]
+  },
+  "fx.event.minigame": {
+    "anchor": [
+      16,
+      22
+    ]
+  },
+  "fx.event.boon": {
+    "anchor": [
+      16,
+      22
+    ]
+  },
+  "fx.event.wake": {
+    "anchor": [
+      16,
+      22
+    ]
+  },
+  "fx.event.levelup": {
+    "anchor": [
+      12,
+      38
+    ]
+  },
+  "fx.event.wave": {
+    "anchor": [
+      30,
+      12
+    ]
+  },
+  "fx.event.voyage": {
+    "anchor": [
+      26,
+      10
+    ]
+  },
+  "fx.player.down": {
+    "anchor": [
+      10,
+      20
+    ]
   }
 }

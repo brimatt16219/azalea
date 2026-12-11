@@ -1,6 +1,8 @@
 import {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,
+  EVENT_SPRITES,
+  MACHINE_FAMILIES,
   GROUND_FAMILIES,
   content,
   effectFor,
@@ -13,7 +15,11 @@ import {
   ambientOf,
   ambientPicks,
   breakSprite,
+  eventSprite,
   frosty,
+  isWorking,
+  machineDoneSprite,
+  machineWorkSprite,
   hashCell,
   placeSprite,
   snowing,
@@ -110,4 +116,40 @@ test("frost lies on clear autumn and winter nights, and winter rain is snow", ()
   expect(frosty("season.summer", false, true)).toBe(false);
   expect(snowing("season.winter", true)).toBe(true);
   expect(snowing("season.spring", true)).toBe(false);
+});
+
+test("368: every machine family and moment of play has its effect in the atlas", () => {
+  for (const family of MACHINE_FAMILIES) {
+    const sprite = effectFor(`machine:done_${family}`)?.sprite;
+    expect(SPRITES[sprite as keyof typeof SPRITES], family).toBeDefined();
+  }
+  for (const event of Object.keys(EVENT_SPRITES) as (keyof typeof EVENT_SPRITES)[]) {
+    const sprite = eventSprite(event);
+    expect(sprite, event).not.toBeNull();
+    expect(SPRITES[sprite as keyof typeof SPRITES], event).toBeDefined();
+  }
+});
+
+test("a machine finishes and works in its family's look", () => {
+  expect(machineDoneSprite("te.furnace")).toBe("fx.machine.done_heat");
+  expect(machineDoneSprite("te.crusher")).toBe("fx.machine.done_torque");
+  expect(machineDoneSprite("te.pulverizer")).toBe("fx.machine.done_spark");
+  expect(machineDoneSprite("te.keg")).toBe("fx.machine.done_liquid");
+  expect(machineDoneSprite("te.alembic")).toBe("fx.machine.done_magic");
+  expect(machineDoneSprite("te.workbench")).toBe("fx.machine.done_plain");
+  expect(machineWorkSprite("te.crusher")).toBe("fx.machine.spin");
+  expect(machineWorkSprite("te.workbench")).toBeNull();
+  const cooking = content.tileEntities.find((one) =>
+    one.components?.some((component) => component.kind === "cooking"),
+  );
+  expect(cooking && machineDoneSprite(cooking.id)).toBe("fx.machine.done_cook");
+});
+
+test("a piece is at work while its processor, Foundry or pot says so", () => {
+  expect(isWorking(undefined)).toBe(false);
+  expect(isWorking({ processor: { working: true } })).toBe(true);
+  expect(isWorking({ processor: { working: false } })).toBe(false);
+  expect(isWorking({ foundry: { working: true } })).toBe(true);
+  expect(isWorking({ cooking: { doneAtTick: 400 } })).toBe(true);
+  expect(isWorking({ cooking: { doneAtTick: null } })).toBe(false);
 });
