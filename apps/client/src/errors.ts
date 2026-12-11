@@ -114,6 +114,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   enchant_full: "refuse.enchantFull",
   no_socket: "refuse.noSocket",
   museum_has: "refuse.museumHas",
+  no_vitality: "refuse.noVitality",
+  min_hearts: "refuse.minHearts",
   left: "error.generic",
   lost: "error.offline",
 };

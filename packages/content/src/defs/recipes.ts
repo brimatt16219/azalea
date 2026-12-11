@@ -5,6 +5,7 @@ import { museumRecipes } from "./museum";
 import { bugRecipes } from "./bugs";
 import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
+import { heartcraftRecipes } from "./heartcraft";
 import { resourceRecipes } from "./resourceCrops";
 import { geneticsRecipes } from "./genetics";
 import { magicGearRecipes } from "./magicGear";
@@ -952,6 +953,22 @@ export const recipes = [
   }),
   trade("hollis", "vial_golden", { out: ["item.vial_golden", 1], pels: 400, perDay: 1, hearts: 4 }),
   trade("hollis", "vial_giant", { out: ["item.vial_giant", 1], pels: 400, perDay: 1, hearts: 4 }),
+  // Rowan, the heartwright (v0.9, 5.7): runes, the Font's pieces and the Thorn Charm.
+  trade("rowan", "heart_rune_blank", { out: ["item.heart_rune_blank", 2], pels: 60, perDay: 8 }),
+  trade("rowan", "thorn_charm", { out: ["item.thorn_charm", 1], pels: 80, perDay: 1 }),
+  trade("rowan", "sap_tap", { out: ["item.sap_tap", 1], pels: 150, perDay: 2 }),
+  trade("rowan", "hearth_totem", {
+    out: ["item.hearth_totem", 1],
+    pels: 400,
+    perDay: 1,
+    hearts: 2,
+  }),
+  trade("rowan", "sapwood_pillar", {
+    out: ["item.sapwood_pillar", 4],
+    pels: 200,
+    perDay: 2,
+    hearts: 2,
+  }),
   // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
   trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
   trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),
@@ -1000,6 +1017,7 @@ export const recipes = [
   ...geneticsRecipes,
   ...resourceRecipes,
   ...beeRecipes,
+  ...heartcraftRecipes,
   ...artisanRecipes,
   ...districtRecipes,
   ...workshopRecipes,

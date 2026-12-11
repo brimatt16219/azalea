@@ -519,6 +519,16 @@ function callingsView(game: GameState, player: Player) {
 }
 
 /** A character's research as they are told of it (v0.7, 5.6). */
+/** A character's Vitality as they are told of it (v0.9, 5.2). */
+function vitalityView(player: Player) {
+  const orb = player.vitality?.orb ?? 0;
+  return {
+    stored: Math.floor(player.vitality?.stored ?? 0),
+    cap: orb > 0 ? (balance.orbs[orb - 1] ?? 0) : 0,
+    heartsGiven: player.heartsGiven ?? 0,
+  };
+}
+
 /** A character's cooking mastery as they are told of it (v0.8, 5.6). */
 function masteryView(player: Player) {
   const known = ([id]: [string, unknown]) => LOOKUPS.cookRecipe(id) !== undefined;
@@ -806,6 +816,10 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
         : {}),
       // A museum display's thing (v0.8, 5.10).
       ...(entity.state.display ? { display: { item: entity.state.display.item as ItemId } } : {}),
+      // A Vitality Font (v0.9, 5.2).
+      ...(entity.state.font
+        ? { font: { vt: Math.floor(entity.state.font.vt), tier: entity.state.font.tier } }
+        : {}),
       // An aspect jar (v0.7, 5.6).
       ...(entity.state.jar && entity.state.jar.count > 0
         ? { jar: { aspect: entity.state.jar.aspect as AspectId, count: entity.state.jar.count } }
@@ -1278,6 +1292,13 @@ export class WorldHost {
       type: "museum",
       payload: { items: [...(this.game.museum ?? [])], sets: [] },
     });
+    // Heartcraft's Vitality (v0.9, 5.2).
+    if (joined) {
+      this.options.transport.send(request.sessionId, {
+        type: "vitality",
+        payload: vitalityView(joined),
+      });
+    }
     // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
     this.options.transport.send(request.sessionId, {
       type: "ghosts",
@@ -1472,6 +1493,8 @@ export class WorldHost {
       ...(saved.mastery ? { mastery: saved.mastery } : {}),
       ...(saved.signatures ? { signatures: saved.signatures } : {}),
       ...(saved.codex?.length ? { codex: saved.codex } : {}),
+      ...(saved.vitality ? { vitality: saved.vitality } : {}),
+      ...(saved.heartsGiven ? { heartsGiven: saved.heartsGiven, heartBackAt: 0 } : {}),
     };
   }
 
@@ -1524,6 +1547,8 @@ export class WorldHost {
       ...(player.mastery ? { mastery: player.mastery } : {}),
       ...(player.signatures ? { signatures: player.signatures } : {}),
       ...(player.codex?.length ? { codex: player.codex } : {}),
+      ...(player.vitality ? { vitality: player.vitality } : {}),
+      ...(player.heartsGiven ? { heartsGiven: player.heartsGiven } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -1675,6 +1700,7 @@ export class WorldHost {
     /** Characters whose research changed (v0.7, 5.6). */
     const researchChanged = new Set<string>();
     const masteryChanged = new Set<string>();
+    const vitalityChanged = new Set<string>();
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
@@ -2119,6 +2145,9 @@ export class WorldHost {
             type: "compass",
             payload: { target: event.target },
           });
+          break;
+        case "vitality":
+          vitalityChanged.add(event.profileId);
           break;
         case "mastery":
           masteryChanged.add(event.profileId);
@@ -2684,6 +2713,14 @@ export class WorldHost {
         this.broadcast({ type: "districts", payload: { list } });
       }
     }
+    for (const profileId of vitalityChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), {
+        type: "vitality",
+        payload: vitalityView(player),
+      });
+    }
     for (const profileId of masteryChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3154,6 +3191,11 @@ export class WorldHost {
       case "banner": {
         const { seq, ...rest } = message.payload;
         act({ type: "banner", profileId, ...rest }, seq);
+        return;
+      }
+      case "thorn": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "thorn", profileId, ...rest }, seq);
         return;
       }
       case "signature": {

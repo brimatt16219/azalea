@@ -1,3 +1,4 @@
+import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
 import { bugsTick } from "./bugs";
 import { hiveEvent, scoopHive } from "./bees";
 import { sticksEvent } from "./genetics";
@@ -364,6 +365,10 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return hiveEvent(draft, zone, cell);
     case "sticks":
       return sticksEvent(draft, zone, cell);
+    case "vitality":
+      return vitalityHour(draft, zone, cell);
+    case "font":
+      return fontPour(draft, zone, cell);
     case "belt":
       return beltStep(draft, zone, cell);
     case "funnel":
@@ -723,6 +728,8 @@ export function runTick(draft: Draft): void {
   // A feeding card eats from the backpack below half health (v0.6, call 45).
   feedFromBackpack(draft, (player, slot) => eat(draft, player, slot));
   mendBloomsteel(draft);
+  // Given hearts grow back (v0.9, 5.2).
+  heartsTick(draft);
   ridersTick(draft);
   cartsTick(draft);
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).

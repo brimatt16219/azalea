@@ -525,6 +525,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
           for (const entry of component.table?.entries ?? []) add(haveItems, entry.item);
         }
         if (component.kind === "tank" && component.rain) add(fluids, component.rain.fluid);
+        // A sap tap beside the Heartwood Tree drips sap into its tank (v0.9, 5.2).
+        if (component.kind === "sapTap" && worldBlocks.has("block.heartwood_log")) {
+          add(fluids, "fluid.sap");
+        }
         // A Purifying Daisy turns the blocks beside it (D-248).
         if (component.kind === "purifier") {
           for (const turn of component.turns) {

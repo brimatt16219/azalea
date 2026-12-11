@@ -84,6 +84,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       // The Archivist comes with the museum (v0.8, 5.14).
       "villager.archivist",
       "villager.brie",
+      // v0.9 Heartcraft (5.7).
+      "villager.rowan",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -136,6 +138,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
               "buds",
               "hives_scooped",
               "artisan_goods",
+              "vitality_given",
             ].includes(o.count),
         ) ||
         villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed.")) ||
@@ -467,8 +470,8 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
     // And Juniper's reading of a brew, Quill's hint and Wick's note in Canopy (v0.7, 5.2, 5.6, D-267).
     // Sorrel's reading of a crop and the Archivist's appraisal in v0.8 (5.14).
-    // And Hollis's keeping of a seed (v0.8, 5.14).
-    expect(new Set(at(3)).size).toBe(20);
+    // And Hollis's keeping of a seed (v0.8, 5.14), and Rowan's reading of a Font (v0.9, 5.7).
+    expect(new Set(at(3)).size).toBe(21);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

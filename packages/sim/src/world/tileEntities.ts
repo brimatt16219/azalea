@@ -41,6 +41,8 @@ export type ItemInstance = (
   | { readonly bee: BeeInstance }
   /** An animal lifted back into its basket, as it was (v0.8, D-313). */
   | { readonly animal: CarriedAnimal }
+  /** A Vitality orb: the character it is bound to (v0.9, 5.2). */
+  | { readonly orb: string }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -497,6 +499,12 @@ export interface TileEntityState {
     /** An infusion's instability, worked out as it began (v0.7, 5.6, D-256). */
     readonly instability?: number;
   };
+  /**
+   * A Vitality Font (v0.9, 5.2, D-350): the Vitality in its tank, its tier
+   * as last read from its rings, and the tick of its last craft, from which
+   * charging runes bank.
+   */
+  readonly font?: { readonly vt: number; readonly tier: number; readonly lastCraft?: number };
   /** An aspect jar (v0.7, 5.6, D-256): the aspect it keeps and how many phials. */
   readonly jar?: { readonly aspect: string; readonly count: number };
   /** A museum display's one thing (v0.8, 5.10): its item id, also in the world's museum list. */

@@ -1029,6 +1029,11 @@ export const RecipeDefSchema = z
      */
     nectar: count.optional(),
     /**
+     * Vitality taken from the Font it is made at, which must stand at this
+     * tier or higher (v0.9, 5.2). Runes change the time and the cost.
+     */
+    font: z.strictObject({ vt: count, tier: z.number().int().min(1).max(5) }).optional(),
+    /**
      * A cauldron brew (v0.7, 5.4, D-252): its first input is the base, the
      * rest the reagents in their slots' order, stirred this many times. A
      * bottled brew takes `balance.brewing.bottles` empty bottles; a
@@ -1237,6 +1242,16 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   }),
   /** Warms the processors within `balance.machines.heatRange` cells. */
   z.strictObject({ kind: z.literal("heat"), value: count }),
+  /**
+   * A Vitality Font (v0.9, 5.2, D-350): its station's recipes cost the
+   * Vitality in its own tank, its tier is read from the rings of runes round
+   * it, and an orb in its slot pours into its binder's Wellspring.
+   */
+  z.strictObject({ kind: z.literal("font") }),
+  /** A sap tap (5.2): sap into its own tank each game hour, set beside the Heartwood Tree. */
+  z.strictObject({ kind: z.literal("sapTap") }),
+  /** A Hearth Totem (5.2): Vitality into the Font beside it each game hour, by animals and pets near. */
+  z.strictObject({ kind: z.literal("totem") }),
   /**
    * Rolls its loot into the `container` of the same tile entity every
    * `everySec`, and stops while that is full (a stone spring).
@@ -2075,6 +2090,10 @@ export const COUNTER_KINDS = [
   "wires",
   /** Spark-seconds stored into capacitors, the most at once (v0.6, 5.1). */
   "spark_stored",
+  /** Vitality given as hearts at a Font (v0.9, 5.2). */
+  "vitality_given",
+  /** The highest tier a Font has stood at (5.2). */
+  "font_tier",
   "crafted",
   "harvested",
   "grown",
@@ -2415,6 +2434,8 @@ export const VillagerDefSchema = z.strictObject({
   role: StringKeySchema,
   /** Checked each morning like a quest's objectives: all of them must hold. */
   arrival: z.array(ObjectiveSchema).min(1),
+  /** Rescued from a dungeon (D-152): counted outside the villager cap (D-319). */
+  rescued: z.literal(true).optional(),
   /** A hair style and an outfit of the character guide, by name. */
   look: z.strictObject({ hair: word, outfit: word }),
   lines: z.strictObject({
@@ -3460,6 +3481,8 @@ export const SERVICE_KINDS = [
   "read_stack",
   /** Hollis keeps a planted crop's line with an Heirloom Charm from the bag (v0.8, 5.14). */
   "keep_seed",
+  /** Rowan reads a Font: its tier and how many cells the next tier still lacks (v0.9, 5.7). */
+  "read_font",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

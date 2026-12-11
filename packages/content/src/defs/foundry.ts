@@ -2,6 +2,7 @@ import { bigWorksPatterns } from "./bigWorks";
 import { balance } from "../balance";
 import { defineBlock, defineFluid, defineItem, defineRecipe, defineTileEntity } from "../define";
 import type { PatternDef } from "../schema";
+import { heartcraftPatterns } from "./heartcraft";
 import { METALS, PART_MB, moltenOf } from "./forge";
 
 /**
@@ -307,6 +308,7 @@ export const patterns: readonly PatternDef[] = [
     atLeast: [{ tileEntity: "te.foundry_drain", count: 1 }],
   },
   ...bigWorksPatterns,
+  ...heartcraftPatterns,
 ];
 
 // Recipes

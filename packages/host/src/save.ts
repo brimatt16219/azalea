@@ -306,6 +306,9 @@ export interface CharacterV3 {
   readonly signatures?: Readonly<Record<string, string>>;
   /** v0.8: the codex entries found (5.10). Absent is none. */
   readonly codex?: readonly string[];
+  /** v0.9: the Wellspring and hearts still growing back (5.2). Absent is none. */
+  readonly vitality?: { readonly stored: number; readonly orb: number };
+  readonly heartsGiven?: number;
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */

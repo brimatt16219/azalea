@@ -1907,6 +1907,53 @@ export const balance = {
   },
   /** Crop genetics (v0.8, 5.1, D-276). */
   /** Bees (v0.8, 5.3, D-275, D-292). */
+  /** Heartcraft's Vitality (v0.9, 5.2, 5.13, D-350). */
+  vitality: {
+    /** A heart given at a Font gives this much, and costs this much health. */
+    heart: 200,
+    heartHealth: 20,
+    /** A given heart grows back this often (real seconds), never in a zone that fights. */
+    heartBackSec: 60,
+    /** Never given below this many hearts. */
+    minHearts: 2,
+    /** The Thorn Charm reaches a Font this far away. */
+    thornTiles: 4,
+    /** A sap tap drips this much an hour into its tank, which holds a bucket (D-350). */
+    tap: 20,
+    tapMax: 1000,
+    /** At most this many taps drip on one tree. */
+    taps: 4,
+    /** The Hearth Totem: per barn animal within its reach, times affection over 100. */
+    totem: 1,
+    totemTiles: 8,
+    /** And this much for each pet resting within this many tiles. */
+    totemPet: 2,
+    totemPetTiles: 2,
+    /** An orb in the Font pours this much a second into its binder's Wellspring. */
+    pourRate: 100,
+    /** The sacrifice rune and the gratitude rune each add this much. */
+    sacrifice: 0.1,
+    gratitude: 0.1,
+  },
+  /** The Vitality Font (5.2): its tank by tier, and what each marked rune does. */
+  font: {
+    tanks: [10_000, 25_000, 60_000, 150_000, 400_000] as readonly number[],
+    runes: {
+      speed: 0.2,
+      capacity: 0.2,
+      efficiency: 0.1,
+      /** The most a cost may come down by, however many efficiency runes. */
+      efficiencyMax: 0.5,
+      /** Banked a second while idle, up to `chargingMax` a rune. */
+      charging: 10,
+      chargingMax: 1000,
+      orb: 0.05,
+      /** More poured a second into the Wellspring (D-350: no pipe carries Vitality). */
+      flow: 20,
+    },
+  },
+  /** The Wellspring's cap set by an orb of each tier (5.2). */
+  orbs: [5_000, 25_000, 150_000, 1_000_000, 5_000_000] as readonly number[],
   bees: {
     /** Seconds of one queen's cycle at normal speed. */
     cycleSec: 30,

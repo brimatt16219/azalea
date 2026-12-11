@@ -1,5 +1,6 @@
 import { defineFluid } from "../define";
 import { foundryFluids } from "./foundry";
+import { heartcraftFluids } from "./heartcraft";
 import { sparkMachineFluids } from "./sparkMachines";
 
 /**
@@ -21,4 +22,5 @@ export const fluids = [
   }),
   ...foundryFluids,
   ...sparkMachineFluids,
+  ...heartcraftFluids,
 ] as const;

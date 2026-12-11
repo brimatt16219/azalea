@@ -169,8 +169,9 @@ describe("v0.7 stage B content, Florabinding", () => {
     // With the cauldron and the press of stage C (5.4), the altar and the pedestal (5.5),
     // the Research Desk (5.6), the Alembic, the aspect jar and the candle (row 7b),
     // the lectern and the essence shelf (row 9a), the hungry chest and the warded door (row 9d),
-    // the ten pieces of Wisteria Reach (row 11a) and the phial lamp (row 12a).
-    expect(magic.length).toBe(44);
+    // the ten pieces of Wisteria Reach (row 11a) and the phial lamp (row 12a),
+    // and v0.9's Font and Hearth Totem (5.2).
+    expect(magic.length).toBe(46);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");

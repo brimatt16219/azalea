@@ -101,7 +101,8 @@ export function villagerCap(draft: Draft): number {
 
 /** How many villagers live here. */
 export function villagersHere(draft: Draft): number {
-  return Object.keys(draft.villagers).length;
+  // Rescued villagers live outside the cap (D-319).
+  return Object.keys(draft.villagers).filter((id) => !draft.lookups.villager(id)?.rescued).length;
 }
 
 function home(draft: Draft): ZoneDraft | undefined {

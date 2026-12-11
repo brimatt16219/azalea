@@ -1,3 +1,4 @@
+import { refreshFont } from "./heartcraft";
 import type { ComponentDef, PatternDef, TileEntityDef } from "@azalea/content";
 import {
   completeTileEntity,
@@ -168,13 +169,28 @@ function reachOf(pattern: PatternDef): number {
   return reach;
 }
 
+/** How far a Font's rings reach: the corners of its 9 by 9 and the caps on its pillars. */
+const FONT_REACH = 4;
+
 /** Looks again at every multiblock near a cell that changed in this step. */
 export function checkForming(draft: Draft): void {
   for (const zone of draft.touchedZones()) {
     if (zone.reshaped.length === 0) continue;
     const changed = zone.reshaped.splice(0);
     for (const entity of [...zone.tileEntities.values()]) {
-      const controller = componentOf(zone.entityDef(entity), "multiblockController");
+      const def = zone.entityDef(entity);
+      // A Vitality Font reads its own rings (v0.9, 5.2).
+      if (componentOf(def, "font")) {
+        const near = changed.some(
+          (cell) =>
+            Math.abs(cell.x - entity.x) <= FONT_REACH &&
+            Math.abs(cell.y - entity.y) <= FONT_REACH &&
+            Math.abs(cell.z - entity.z) <= FONT_REACH,
+        );
+        if (near) refreshFont(draft, zone, entity);
+        continue;
+      }
+      const controller = componentOf(def, "multiblockController");
       if (!controller) continue;
       const pattern = draft.lookups.pattern(controller.pattern);
       const range = Math.max(draft.balance.foundry.formRange, pattern ? reachOf(pattern) : 0);
