@@ -43,7 +43,7 @@ export const arkCreatures = [
     attacks: [{ kind: "roll", windupSec: 0.9, cooldownSec: 3, range: 4, damage: 9, count: 1 }],
     drops: drop("item.fiber", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.shellbug@gladebeetle",
+    sprite: "creature.glade_beetle",
     tags: ["ark"],
   }),
   defineCreature({
@@ -58,7 +58,7 @@ export const arkCreatures = [
     light: 3,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(5),
-    sprite: "creature.firefly@lampmoth",
+    sprite: "creature.lamp_moth",
     tags: ["ark", "light"],
   }),
   defineCreature({
@@ -72,7 +72,7 @@ export const arkCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.8, cooldownSec: 2.4, range: 3, damage: 10 }],
     drops: drop("item.leaves", 0.5),
     xp: COMBAT(6),
-    sprite: "creature.puffbun@brambleboar",
+    sprite: "creature.bramble_boar",
     tags: ["ark"],
   }),
   defineCreature({
@@ -86,7 +86,7 @@ export const arkCreatures = [
     attacks: [{ kind: "shot", windupSec: 0.9, cooldownSec: 2.6, range: 5, damage: 7 }],
     drops: drop("item.clay", 0.4),
     xp: COMBAT(5),
-    sprite: "creature.pollen_puff@newt",
+    sprite: "creature.pond_newt",
     tags: ["ark"],
   }),
   defineCreature({
@@ -100,7 +100,7 @@ export const arkCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.6, cooldownSec: 2, range: 2.5, damage: 7 }],
     drops: drop("item.honey", 0.25),
     xp: COMBAT(5),
-    sprite: "creature.firefly@workerbee",
+    sprite: "creature.worker_bee",
     tags: ["ark", "bee"],
   }),
   defineCreature({
@@ -123,7 +123,7 @@ export const arkCreatures = [
     ],
     drops: drop("item.beeswax", 0.3),
     xp: COMBAT(6),
-    sprite: "creature.firefly@wasp",
+    sprite: "creature.hive_wasp",
     tags: ["ark", "bee"],
   }),
   defineCreature({
@@ -147,7 +147,7 @@ export const arkCreatures = [
     ],
     drops: drop("item.fiber", 0.5),
     xp: COMBAT(6),
-    sprite: "creature.thistle_imp@vine",
+    sprite: "creature.vine_creeper",
     tags: ["ark"],
   }),
   defineCreature({
@@ -161,7 +161,7 @@ export const arkCreatures = [
     attacks: [{ kind: "bump", windupSec: 0.6, cooldownSec: 2, range: 1.2, damage: 8 }],
     drops: drop("item.turnip_seeds", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.shellbug@drawermite",
+    sprite: "creature.drawer_mite",
     tags: ["ark"],
   }),
   defineCreature({
@@ -175,7 +175,7 @@ export const arkCreatures = [
     attacks: [{ kind: "fan", windupSec: 0.9, cooldownSec: 2.8, range: 5, damage: 8, count: 3 }],
     drops: drop("item.flax_seeds", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.shellbug@seedbeetle",
+    sprite: "creature.seed_beetle",
     tags: ["ark"],
   }),
   defineCreature({
@@ -199,7 +199,7 @@ export const arkCreatures = [
     ],
     drops: drop("item.beeswax", 0.5),
     xp: COMBAT(6),
-    sprite: "creature.pollen_puff@waxgrub",
+    sprite: "creature.wax_grub",
     tags: ["ark"],
   }),
   defineCreature({
@@ -213,7 +213,7 @@ export const arkCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.7, cooldownSec: 2.2, range: 3, damage: 10 }],
     drops: drop("item.honey", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.firefly@droneguard",
+    sprite: "creature.drone_guard",
     tags: ["ark", "bee"],
   }),
   // The three champions (5.15): each leads a camp and gives its rare drop once a character.
@@ -232,7 +232,7 @@ export const arkCreatures = [
     drops: drop("item.arkwood", 1),
     champion: { gives: [{ item: "item.thornback_tusk", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.puffbun@thornback",
+    sprite: "creature.thornback_boar",
     tags: ["ark", "champion"],
   }),
   defineCreature({
@@ -266,7 +266,7 @@ export const arkCreatures = [
     drops: drop("item.royal_jelly", 1),
     champion: { gives: [{ item: "item.matron_stinger", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.firefly@waspmatron",
+    sprite: "creature.wasp_matron",
     tags: ["ark", "champion"],
   }),
   defineCreature({
@@ -284,7 +284,7 @@ export const arkCreatures = [
     drops: drop("item.green_glass", 1),
     champion: { gives: [{ item: "item.mosshorn_bow", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.rime_stag_king@mosshorn",
+    sprite: "creature.mosshorn",
     tags: ["ark", "champion"],
   }),
   // The Seed Vaults' mini-boss (5.15): an old harvester of the vaults, woken grumpy.
@@ -331,7 +331,7 @@ export const arkCreatures = [
       stays: false,
     },
     xp: COMBAT(40),
-    sprite: "creature.old_mossback@seedwarden",
+    sprite: "creature.seed_warden",
     tags: ["ark", "mini_boss"],
   }),
   // The Keeper of the Royal Comb (5.15, call 23): not a Keystone Keeper. Her
@@ -441,37 +441,10 @@ export const arkCreatures = [
       stays: true,
     },
     xp: COMBAT(120),
-    sprite: "creature.squall_matron@hivemother",
+    sprite: "creature.hive_mother",
     tags: ["ark", "keeper"],
   }),
 ] as const;
-
-/** Things of the Ark that are a look of something already drawn (a ramp swap, D-083). */
-const LOOKS: Partial<Record<string, string>> = {
-  arkwood: "item.heartwood_log@arkwood",
-  arkwood_planks: "item.heartwood_planks@arkwood",
-  green_glass: "item.glass@greenglass",
-  royal_jelly: "item.honey@royaljelly",
-  relic_ship_bell: "item.lantern@shipbell",
-  relic_lantern_glass: "item.glass_lens@lanternglass",
-  relic_queens_crown: "item.thistle_ring@crown",
-  relic_tenders_compass: "item.chart@compass",
-  ark_map: "item.burrow_map@ark",
-  bellows: "item.seed_sling@bellows",
-  royal_comb: "item.great_puffbun_trophy@royalcomb",
-  tenders_seed_packet: "item.chart@seedpacket",
-  beekeepers_veil: "item.feather_sash@veil",
-  gardeners_gloves: "item.captains_sash@gloves",
-  honey_ring: "item.thistle_ring@honey",
-  bloom_charm: "item.puff_charm@bloom",
-  thornback_tusk: "item.twig_blade@tusk",
-  matron_stinger: "item.thistle_knives@stinger",
-  mosshorn_bow: "item.gale_longbow@mosshorn",
-  pollen_staff: "item.sprout_staff@pollen",
-  comb_shield: "item.bloom_staff@comb",
-  waxen_rapier: "item.ivy_stiletto@wax",
-  drone_darts: "item.wind_kunai@drone",
-};
 
 const item = <const Name extends string>(name: Name, tags: string[], maxStack = 99) =>
   defineItem({
@@ -479,7 +452,7 @@ const item = <const Name extends string>(name: Name, tags: string[], maxStack = 
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags,
   });
 
@@ -489,7 +462,7 @@ const weaponItem = <const Name extends string>(name: Name) =>
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["weapon", "canopy_weapon"] as string[],
     weapon: `weapon.${name}`,
     instanceSchema: "weapon",
@@ -504,7 +477,7 @@ const accessory = <const Name extends string>(
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["accessory"] as string[],
     accessory: { effects },
   });
@@ -528,7 +501,7 @@ export const arkItems = [
     name: "item.bellows.name",
     description: "item.bellows.desc",
     maxStack: 1,
-    sprite: "item.seed_sling@bellows",
+    sprite: "item.bellows",
     tags: ["tool", "dungeon_item"] as string[],
     use: { kind: "sling", range: 9, pad: "block.leaf_pad", bellows: true },
   }),
@@ -625,59 +598,47 @@ export const arkBlocks = [
   // The deck (10.2): old planks of the Tender's ship, drawn in Dotquill, three looks.
   dungeonBlock("ark_deck", { top: "block.ark_deck.top", front: "block.ark_deck.front" }, 3),
   dungeonBlock("ark_hull", {
-    top: "block.heartwood_log.top@hull",
-    front: "block.heartwood_planks.front@hull",
+    top: "block.ark_hull.top",
+    front: "block.ark_hull.front",
   }),
   // The three rings' ground: overgrown soil, the meadow's clover and the glade's moss.
-  dungeonBlock(
-    "ark_soil",
-    { top: "block.grass.top@arksoil", front: "block.grass.front@arksoil" },
-    3,
-  ),
-  dungeonBlock(
-    "ark_meadow",
-    { top: "block.grass.top@arkmeadow", front: "block.grass.front@arkmeadow" },
-    3,
-  ),
-  dungeonBlock(
-    "ark_glade",
-    { top: "block.grass.top@arkglade", front: "block.grass.front@arkglade" },
-    3,
-  ),
+  dungeonBlock("ark_soil", { top: "block.ark_soil.top", front: "block.ark_soil.front" }, 3),
+  dungeonBlock("ark_meadow", { top: "block.ark_meadow.top", front: "block.ark_meadow.front" }, 3),
+  dungeonBlock("ark_glade", { top: "block.ark_glade.top", front: "block.ark_glade.front" }, 3),
   // The greenhouse's glass beds and the meadow's brambles.
   dungeonBlock("green_glass_bed", {
-    top: "block.vault_floor.top@greenglass",
-    front: "block.glass.front@greenglass",
+    top: "block.green_glass_bed.top",
+    front: "block.green_glass_bed.front",
   }),
   dungeonBlock("ark_bramble", {
-    top: "block.standing_stone.top@arkbramble",
-    front: "block.standing_stone.front@arkbramble",
+    top: "block.ark_bramble.top",
+    front: "block.ark_bramble.front",
   }),
   // The Seed Vaults: a floor of old boards and walls of seed drawers (drawn in Dotquill).
   dungeonBlock("seed_vault_floor", {
-    top: "block.vault_floor.top@seedvault",
-    front: "block.heartwood_planks.front@seedvault",
+    top: "block.seed_vault_floor.top",
+    front: "block.seed_vault_floor.front",
   }),
   dungeonBlock("seed_drawer_wall", {
-    top: "block.vault_wall.top@seeddrawer",
+    top: "block.seed_drawer_wall.top",
     front: "block.seed_drawer_wall.front",
   }),
   // The Hive Halls and the Royal Comb: waxen comb (drawn in Dotquill), the court a richer gold.
   dungeonBlock("comb_floor", {
     top: "block.comb_floor.top",
-    front: "block.vault_wall.front@comb",
+    front: "block.comb_wall.front",
   }),
   dungeonBlock("comb_wall", {
-    top: "block.vault_wall.top@comb",
-    front: "block.vault_wall.front@comb",
+    top: "block.comb_wall.top",
+    front: "block.comb_wall.front",
   }),
   dungeonBlock("royal_comb_floor", {
-    top: "block.comb_floor.top@royal",
-    front: "block.vault_wall.front@royal",
+    top: "block.royal_comb_floor.top",
+    front: "block.royal_comb_wall.front",
   }),
   dungeonBlock("royal_comb_wall", {
-    top: "block.vault_wall.top@royal",
-    front: "block.vault_wall.front@royal",
+    top: "block.royal_comb_wall.top",
+    front: "block.royal_comb_wall.front",
   }),
   // Arkwood (5.15): logs grown through the deck, an axe takes them.
   defineBlock({
@@ -690,8 +651,8 @@ export const arkBlocks = [
     xp: { skill: "skill.foraging", amount: 6 },
     sprite: "block.arkwood",
     faces: {
-      top: "block.heartwood_log.top@arkwood",
-      front: "block.heartwood_log.front@arkwood",
+      top: "block.arkwood.top",
+      front: "block.arkwood.front",
     },
     tags: ["wood", "log"],
   }),
@@ -704,8 +665,8 @@ export const arkBlocks = [
     drops: one("item.arkwood_planks"),
     sprite: "block.arkwood_planks",
     faces: {
-      top: "block.heartwood_planks.top@arkwood",
-      front: "block.heartwood_planks.front@arkwood",
+      top: "block.arkwood_planks.top",
+      front: "block.arkwood_planks.front",
     },
     tags: ["wood"],
   }),
@@ -717,7 +678,7 @@ export const arkBlocks = [
     tool: "any",
     drops: one("item.green_glass"),
     sprite: "block.green_glass",
-    faces: { top: "block.glass.top@greenglass", front: "block.glass.front@greenglass" },
+    faces: { top: "block.green_glass.top", front: "block.green_glass.front" },
     clear: true,
     tags: ["glass"],
   }),
@@ -731,8 +692,8 @@ export const arkBlocks = [
     drops: { rolls: [] },
     sprite: "block.cracked_drawer",
     faces: {
-      top: "block.cracked_burrow.top@drawer",
-      front: "block.cracked_burrow.front@drawer",
+      top: "block.cracked_drawer.top",
+      front: "block.cracked_drawer.front",
     },
     tags: ["dungeon", "cracked"],
   }),
@@ -760,17 +721,17 @@ const piece = (
 
 export const arkPieces = [
   // A cross lock (5.15): a seed drawer sealed with a flower, open to its species' pollen.
-  piece("cross_lock", "cross_lock", true, "te.gust_door.idle@crosslock", {
-    open: "te.gust_door.open@crosslock",
+  piece("cross_lock", "cross_lock", true, "te.cross_lock.idle", {
+    open: "te.cross_lock.open",
   }),
   // A pollen bloom: loads the Bellows with its species.
-  piece("pollen_bloom", "pollen_source", true, "te.birdbath.idle@pollen"),
+  piece("pollen_bloom", "pollen_source", true, "te.pollen_bloom"),
   // A honey door: a seal of old wax, soft to honey in hand. It takes nothing.
-  piece("honey_door", "honey_door", true, "te.gust_door.idle@honey", {
-    open: "te.gust_door.open@honey",
+  piece("honey_door", "honey_door", true, "te.honey_door.idle", {
+    open: "te.honey_door.open",
   }),
   // A honey tap: one honey a character.
-  piece("honey_tap", "honey_tap", true, "te.pantry.idle@honeytap", {}, [
+  piece("honey_tap", "honey_tap", true, "te.honey_tap", {}, [
     { kind: "light", value: 1, color: "glow" },
   ]),
   // The Hive Mother's comb wards (5.15): smoke quiets one for 12 s.
@@ -778,38 +739,38 @@ export const arkPieces = [
     "comb_ward",
     "comb_ward",
     true,
-    "te.lightning_rod.idle@combward",
+    "te.comb_ward.idle",
     {
-      off: "te.lightning_rod.idle@combwardoff",
+      off: "te.comb_ward.off",
     },
     [{ kind: "light", value: 2, color: "glow" }],
   ),
   // A smoker by her door: loads the Bellows with smoke.
-  piece("ark_smoker", "smoker", true, "te.pot.idle@smoker", {}, [
+  piece("ark_smoker", "smoker", true, "te.ark_smoker", {}, [
     { kind: "light", value: 2, color: "warm" },
   ]),
   // Hollis's crop sticks (5.15): the parents set in them, the cross sprouts in seconds.
-  piece("ark_sticks", "cross", true, "te.crop_sticks.idle@ark", {
-    growing: "te.crop_sticks.idle@arkgrowing",
-    sprouted: "te.crop_sticks.idle@arksprouted",
+  piece("ark_sticks", "cross", true, "te.ark_sticks.idle", {
+    growing: "te.ark_sticks.growing",
+    sprouted: "te.ark_sticks.sprouted",
   }),
   // A shelf of seeds for the room's cross: it gives one at a time and never runs out.
-  piece("seed_shelf", "reagent", true, "te.pantry.idle@seedshelf"),
+  piece("seed_shelf", "reagent", true, "te.seed_shelf"),
   // The bee path (5.15, D-184): a hive sends its bees south, a trellis turns them,
   // a bloom crystal they reach lights.
-  piece("ark_hive", "beam", true, "te.sun_window.idle@arkhive"),
-  piece("ark_trellis", "statue", true, "te.turning_statue.idle@trellis", {
-    e: "te.turning_statue.e@trellis",
-    s: "te.turning_statue.s@trellis",
-    w: "te.turning_statue.w@trellis",
+  piece("ark_hive", "beam", true, "te.ark_hive"),
+  piece("ark_trellis", "statue", true, "te.ark_trellis.idle", {
+    e: "te.ark_trellis.e",
+    s: "te.ark_trellis.s",
+    w: "te.ark_trellis.w",
   }),
   piece(
     "bloom_crystal",
     "crystal",
     true,
-    "te.light_crystal.idle@bloomcrystal",
+    "te.bloom_crystal.idle",
     {
-      lit: "te.light_crystal.idle@bloomcrystallit",
+      lit: "te.bloom_crystal.lit",
     },
     [{ kind: "light", value: 2, color: "glow" }],
   ),
@@ -2559,7 +2520,7 @@ export const arkMural = defineMural({
     "mural.overgrown_ark.4",
     "mural.overgrown_ark.5",
   ],
-  sprite: "ui.mural.rootcellar@ark",
+  sprite: "ui.mural.overgrown_ark",
 });
 
 const at = (name: string, cell: [number, number]) => ({ room: `room.${name}`, at: cell }) as const;
