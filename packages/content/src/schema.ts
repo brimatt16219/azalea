@@ -1064,6 +1064,8 @@ export const RecipeDefSchema = z
      * tier or higher (v0.9, 5.2). Runes change the time and the cost.
      */
     font: z.strictObject({ vt: count, tier: z.number().int().min(1).max(5) }).optional(),
+    /** Starlight taken from the starlight altar it is made at (v0.9, 5.3). */
+    starlight: count.optional(),
     /**
      * A cauldron brew (v0.7, 5.4, D-252): its first input is the base, the
      * rest the reagents in their slots' order, stirred this many times. A

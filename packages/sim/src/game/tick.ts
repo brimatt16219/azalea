@@ -3,6 +3,7 @@ import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
+import { starlightHour } from "./starlight";
 import { bugsTick } from "./bugs";
 import { hiveEvent, scoopHive } from "./bees";
 import { sticksEvent } from "./genetics";
@@ -371,6 +372,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return sticksEvent(draft, zone, cell);
     case "vitality":
       return vitalityHour(draft, zone, cell);
+    case "starlight":
+      return starlightHour(draft, zone, cell);
     case "phantom":
       return phantomEvent(draft, zone, cell);
     case "font":

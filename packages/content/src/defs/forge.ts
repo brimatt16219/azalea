@@ -178,6 +178,21 @@ export const materials = [
     repair: "item.sapsteel_ingot",
     variant: "sapsteel",
   }),
+  // Starmetal (v0.9, 5.3): iron ore under a beam of Starlight at night.
+  defineMaterial({
+    id: "material.starmetal",
+    name: "material.starmetal.name",
+    tier: 7,
+    head: { speed: 8.8, durability: 2200 },
+    handle: { durabilityMul: 1.4 },
+    binding: { durability: 320 },
+    trait: {
+      name: "trait.starborn.name",
+      effects: [{ stat: "breakSpeed", op: "mul", value: 1.05 }],
+    },
+    repair: "item.starmetal_ingot",
+    variant: "starmetal",
+  }),
   defineMaterial({
     id: "material.livingwood",
     name: "material.livingwood.name",

@@ -749,7 +749,7 @@ export function nectarEvent(draft: Draft, zone: ZoneDraft, cell: Cell, key: stri
 // Binding (6.2)
 
 /** True when nothing solid stands on the straight line between two pieces, at their height. */
-function clearLine(zone: ZoneDraft, a: Cell, b: Cell): boolean {
+export function clearLine(zone: ZoneDraft, a: Cell, b: Cell): boolean {
   const from = { x: a.x + 0.5, y: a.y + 0.5, z: a.z + 0.5 };
   const to = { x: b.x + 0.5, y: b.y + 0.5, z: b.z + 0.5 };
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) * 4);

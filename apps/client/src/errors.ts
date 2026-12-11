@@ -120,6 +120,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   not_night: "refuse.notNight",
   not_up: "refuse.notUp",
   wrong_trace: "refuse.wrongTrace",
+  no_starlight: "refuse.noStarlight",
   left: "error.generic",
   lost: "error.offline",
 };

@@ -288,6 +288,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       r.id.startsWith("recipe.forge_bloomsteel_") ||
       // Sapsteel's parts too (v0.9, D-353).
       r.id.startsWith("recipe.forge_sapsteel_") ||
+      // And starmetal's (D-356).
+      r.id.startsWith("recipe.forge_starmetal_") ||
       // And the bloomsteel blade (D-261).
       r.id === "recipe.bloomsteel_blade";
     const armorItem = (id: string) =>
@@ -333,7 +335,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
     // Five heads, a sickle blade and a hook of each material, a can body, and two fittings of five.
     // Bloomsteel adds its seven and a binding, livingwood a handle (v0.7, D-248),
     // and thaumium and sapsteel their seven and a binding each (D-261, D-353).
-    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2 + 7 + 2 + 8 + 8);
+    // Starmetal adds its seven and a binding (D-356).
+    expect(parts).toHaveLength(7 * 7 + 1 + 5 * 2 + 7 + 2 + 8 + 8 + 8);
     for (const material of materials) {
       // Livingwood is a handle only.
       if (material.id === "material.livingwood") continue;

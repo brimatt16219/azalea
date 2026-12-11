@@ -199,6 +199,7 @@ export const RejectReasonSchema = z.enum([
   "not_night",
   "not_up",
   "wrong_trace",
+  "no_starlight",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -419,6 +420,15 @@ const plainInstances = [
   z.strictObject({ orb: id }),
   // v0.9 (5.2, D-353): what a sapsteel piece has learned, and any enchants on it.
   z.strictObject({ living: LivingSchema, gear: GearSchema.optional() }),
+  // v0.9 (5.3): a crystal's stats, and the dim constellation it is attuned to.
+  z.strictObject({
+    crystal: z.strictObject({
+      size: z.number().int().min(1).max(12),
+      purity: z.number().int().min(1).max(12),
+      collectivity: z.number().int().min(1).max(12),
+      constellation: z.string().max(48).optional(),
+    }),
+  }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -1331,6 +1341,8 @@ export const PublicTileEntitySchema = z.strictObject({
         lacks: z.number().int().min(0).optional(),
       })
       .optional(),
+    /** A starlight altar's or a lightwell's Starlight, whole (v0.9, 5.3). */
+    starlight: z.number().int().min(0).optional(),
     /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */
     jar: z
       .strictObject({
@@ -1919,6 +1931,14 @@ export const clientMessages = {
   attune: z.strictObject({ seq, ...CellSchema.shape, constellation: ConstellationIdSchema }),
   /** A perk of the web taken (v0.9, 5.3). */
   perk: z.strictObject({ seq, perk: z.string().min(1).max(64) }),
+  /** A crystal from the bag cut at a grindstone, or merged with another at the starlight altar (v0.9, 5.3). */
+  crystal: z.strictObject({
+    seq,
+    ...CellSchema.shape,
+    op: z.enum(["cut", "merge"]),
+    slot: z.number().int().min(0).max(63),
+    other: z.number().int().min(0).max(63).optional(),
+  }),
   /** A charm into the pouch or out, on or off, or used at a cell (v0.9, 5.2). */
   charm: z.strictObject({
     seq,
@@ -2092,6 +2112,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   trace: "action",
   attune: "action",
   perk: "action",
+  crystal: "action",
   jobGive: "action",
   banner: "action",
   workshopSign: "action",

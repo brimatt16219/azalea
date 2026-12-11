@@ -23,4 +23,11 @@ export const fluids = [
   ...foundryFluids,
   ...sparkMachineFluids,
   ...heartcraftFluids,
+  // Liquid starlight, made in a lightwell by night (v0.9, 5.3).
+  defineFluid({
+    id: "fluid.liquid_starlight",
+    name: "fluid.liquid_starlight.name",
+    sprite: "ui.fluid.water@starlight",
+    gauge: "sky-3",
+  }),
 ] as const;

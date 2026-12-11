@@ -2085,6 +2085,35 @@ export const balance = {
     /** The Shield's keystone: a hit after this long with none ignores it. */
     guardSec: 10,
   },
+  /** Starlight (v0.9, 5.3): what a collector gathers and where it goes. */
+  starlight: {
+    /** A collector gives its crystal's collectivity times this, a second, by night. */
+    collect: 2,
+    /** A layer above the ground's (9) adds this much, up to `heightMax` times. */
+    heightStep: 0.1,
+    heightMax: 1.6,
+    winter: 2,
+    shower: 3,
+    /** Collectors this close to each other share what they gather. */
+    share: 3,
+    /** A lens or a collector aims this far, on a clear straight line. */
+    lensSpan: 16,
+    /** The most lenses a beam passes before it is lost. */
+    maxHops: 16,
+    /** What the starlight altar and a lightwell hold. */
+    altarCap: 20000,
+    wellCap: 4000,
+    /** A lightwell makes this much liquid starlight a night hour, its catalyst lasting `catalystNights`. */
+    wellMb: 100,
+    wellTankMb: 4000,
+    catalystNights: 4,
+  },
+  crystals: {
+    /** A crystal found rolls each stat from 1 to `found`. */
+    found: 4,
+    max: 10,
+    celestialMax: 12,
+  },
   fx: {
     max: 48,
     /** On low lighting. */

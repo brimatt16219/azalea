@@ -64,6 +64,7 @@ export {
 export {
   CONSTELLATIONS,
   moonPhase,
+  seasonOfSkyDay,
   skyTonight,
   type ConstellationClass,
   type ConstellationDef,
@@ -81,6 +82,7 @@ export {
   tracePatch,
   type StarEffect,
 } from "./defs/stargazing";
+export { CRYSTAL_STATS, lensLoss, mergeCrystals, type CrystalStats } from "./defs/starlight";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

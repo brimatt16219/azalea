@@ -863,6 +863,12 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
             },
           }
         : {}),
+      // A starlight store's Starlight (v0.9, 5.3).
+      ...(entity.state.starlight &&
+      entity.def !== "te.collector_crystal" &&
+      entity.def !== "te.star_lens"
+        ? { starlight: Math.floor(entity.state.starlight.stored) }
+        : {}),
       // An aspect jar (v0.7, 5.6).
       ...(entity.state.jar && entity.state.jar.count > 0
         ? { jar: { aspect: entity.state.jar.aspect as AspectId, count: entity.state.jar.count } }
@@ -3326,6 +3332,11 @@ export class WorldHost {
       case "perk": {
         const { seq, perk } = message.payload;
         act({ type: "perk", profileId, perk }, seq);
+        return;
+      }
+      case "crystal": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "crystal", profileId, ...rest }, seq);
         return;
       }
       case "charm": {
