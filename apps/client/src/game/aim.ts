@@ -316,6 +316,10 @@ export type UseAction =
   | { kind: "eddy"; cell: Cell }
   /** A Calling Stone (v0.7, 11.1): its screen lists the callings to choose from. */
   | { kind: "callingStone"; cell: Cell }
+  /** The observatory's telescope, the attunement altar and the grindstone (v0.9, 11.1). */
+  | { kind: "stargaze"; cell: Cell }
+  | { kind: "starAltar"; cell: Cell }
+  | { kind: "grindstone"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell }
   /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
@@ -783,6 +787,11 @@ function useTarget(
     const bound = wandTarget(world, lookups, actor, pick, reach);
     if (bound) return bound;
   }
+  // The linking wand aims a collector or a lens along a beam (v0.9, 5.3, D-251).
+  if (item?.id === LINKING_WAND) {
+    const aimed = beamTarget(world, lookups, actor, pick, reach);
+    if (aimed) return aimed;
+  }
   // The Engineer's wrench turns a piece that faces, or a block that turns (v0.7, D-245).
   if (item?.use?.kind === "calling_tool" && item.use.tool === "wrench") {
     const turned = wrenchTarget(world, lookups, pick, reach);
@@ -828,6 +837,31 @@ function useTarget(
           ...at,
           reject: reach(cell),
           prompt: { key: "ui.prompt.desk" },
+        };
+      }
+      // Stargazing (v0.9, 11.1): a formed telescope traces, a formed altar attunes, a grindstone cuts.
+      if (def.id === "te.brass_telescope" && entity.state.formed) {
+        return {
+          action: { kind: "stargaze" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.telescope" },
+        };
+      }
+      if (def.id === "te.attunement_altar" && entity.state.formed) {
+        return {
+          action: { kind: "starAltar" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.starAltar" },
+        };
+      }
+      if (def.id === "te.grindstone") {
+        return {
+          action: { kind: "grindstone" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.grindstone" },
         };
       }
       // A Calling Stone (v0.7, 11.1) opens the callings.
@@ -2040,4 +2074,77 @@ export function signalSettings(
   if (signal.reads === "weather") return ["weather"];
   if (signal.acts === "note") return ["note"];
   return [];
+}
+
+const LINKING_WAND = "item.linking_wand";
+/** How far a collector or a lens aims (balance.starlight.lensSpan). */
+export const BEAM_SPAN = balance.starlight.lensSpan;
+
+/** Whether a piece sends a beam (a collector or a lens), or takes one (a lens or a store). */
+export function beamRole(
+  lookups: GameLookups,
+  def: string | undefined,
+): "sends" | "store" | undefined {
+  const tags = def ? lookups.tileEntityDef(def)?.tags : undefined;
+  if (!tags) return undefined;
+  if (tags.includes("starlight_collector") || tags.includes("starlight_lens")) return "sends";
+  if (tags.includes("starlight_store")) return "store";
+  return undefined;
+}
+
+/**
+ * The linking wand (v0.9, 5.3): the first press picks a collector or a
+ * lens, the next aims it at a lens, a store or iron ore within its span, or
+ * frees it when aimed at what it already aims at. The host checks the line.
+ */
+function beamTarget(
+  world: AimWorld,
+  lookups: GameLookups,
+  actor: Actor,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const at = (cell: Cell) => world.tileEntities.get(cellKey(cell.x, cell.y, cell.z));
+  const above: Cell = { x: pick.x, y: pick.y, z: pick.z + 1 };
+  const own: Cell = { x: pick.x, y: pick.y, z: pick.z };
+  const from = actor.bindFrom ?? null;
+  const roleAt = (cell: Cell) => beamRole(lookups, at(cell)?.def);
+  if (!from) {
+    const cell =
+      pick.kind === "top" && roleAt(above) === "sends"
+        ? above
+        : roleAt(own) === "sends"
+          ? own
+          : null;
+    if (!cell) return null;
+    return {
+      action: { kind: "bind", from: null, cell },
+      ...drawnAt(cell, true),
+      reject: reach(cell),
+      prompt: { key: "ui.prompt.beamFrom" },
+    };
+  }
+  const ore = (cell: Cell) =>
+    lookups.blockTable.idOf(blockAt(world.grid, cell.x, cell.y, cell.z)) === "block.iron_ore";
+  const cell = pick.kind === "top" && roleAt(above) ? above : roleAt(own) || ore(own) ? own : null;
+  if (!cell) return null;
+  if (from.x === cell.x && from.y === cell.y && from.z === cell.z) {
+    return {
+      action: { kind: "bind", from, cell },
+      ...drawnAt(cell, true),
+      reject: null,
+      prompt: { key: "ui.prompt.bindCancel" },
+    };
+  }
+  const bound = at(from)?.state.bound;
+  const freeing =
+    bound !== undefined && bound.x === cell.x && bound.y === cell.y && bound.z === cell.z;
+  const far = Math.hypot(cell.x - from.x, cell.y - from.y, cell.z - from.z) > BEAM_SPAN;
+  return {
+    action: { kind: "bind", from, cell },
+    ...drawnAt(cell, true),
+    reject: far && !freeing ? "too_far" : actor.busy ? "busy" : reach(from),
+    prompt: { key: freeing ? "ui.prompt.beamFree" : "ui.prompt.beamTo" },
+  };
 }

@@ -148,6 +148,8 @@ import {
   type Pick,
   type Prompt,
   type Target,
+  BEAM_SPAN,
+  beamRole,
 } from "./aim";
 import { CUT_COLUMNS, CUT_ROWS, cutOf, cutawayAt, type Cutaway } from "./cutaway";
 import { CharacterView, TUCK_RISE } from "./CharacterView";
@@ -314,6 +316,9 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:helm",
   "world:masterStone",
   "world:callingStone",
+  "world:stargaze",
+  "world:starAltar",
+  "world:grindstone",
   "world:desk",
   "world:railStation",
   "world:blueprintBox",
@@ -2187,6 +2192,7 @@ export class WorldScene extends Phaser.Scene {
         this.strokeWire(graphics, sagPoints(at, to, tiles), numColor(tone), 0.6);
       }
     }
+    this.drawBeams(graphics);
     // Districts (v0.8, 5.8): in build mode or with the overlay on, each banner's radius,
     // brighter by its level, and faint while it has not formed.
     if (this.overlay || this.hub.build().on) {
@@ -2213,10 +2219,44 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Starlight's beams (v0.9, 5.3, 11.1): each collector and lens to what it
+   * is aimed at, a sky line that brightens by night; with the linking wand
+   * after a piece, its span as a ring and the beam as it would be.
+   */
+  private drawBeams(graphics: Phaser.GameObjects.Graphics): void {
+    const { mirror } = this.link;
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    const hour = (balance.time.dayStartHour + sky.minute / 60) % 24;
+    const night = hour >= 18 || hour < 4;
+    for (const entity of mirror.tileEntities.values()) {
+      const to = entity.state.bound;
+      if (!to || beamRole(lookups, entity.def) !== "sends") continue;
+      const a = this.nectarPoint(entity);
+      const b = this.nectarPoint(to);
+      graphics.lineStyle(night ? 2 : 1, numColor(night ? "sky_4" : "sky_2"), night ? 0.7 : 0.35);
+      graphics.lineBetween(a.x, a.y, b.x, b.y);
+    }
+    const from = this.bindFrom;
+    const held = mirror.inventory[mirror.selected];
+    if (!from || held?.item !== "item.linking_wand") return;
+    const at = this.nectarPoint(from);
+    graphics.lineStyle(1, numColor("sky_3"), 0.7);
+    graphics.strokeCircle(at.x, at.y, BEAM_SPAN * TILE);
+    const aim = this.target?.use;
+    if (aim?.action.kind === "bind" && aim.action.from) {
+      const to = this.nectarPoint(aim.action.cell);
+      graphics.lineStyle(1, numColor(aim.reject ? "petal_2" : "sky_4"), 0.8);
+      graphics.lineBetween(at.x, at.y, to.x, to.y);
+    }
+  }
+
   /** Whether the Tending Wand is in hand (v0.7, 6.2). */
   private holdsWand(): boolean {
     const held = this.link.mirror.inventory[this.link.mirror.selected];
-    return held ? lookups.item(held.item)?.use?.kind === "wand" : false;
+    if (!held) return false;
+    // The linking wand picks a collector or a lens the same way (v0.9, 5.3).
+    return held.item === "item.linking_wand" || lookups.item(held.item)?.use?.kind === "wand";
   }
 
   /** The zone's Nectar pieces and bindings, worked out once per change of its tile entities. */
@@ -5833,6 +5873,15 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "callingStone":
         this.emit("world:callingStone", { cell: use.action.cell });
+        return;
+      case "stargaze":
+        this.emit("world:stargaze", { cell: use.action.cell });
+        return;
+      case "starAltar":
+        this.emit("world:starAltar", { cell: use.action.cell });
+        return;
+      case "grindstone":
+        this.emit("world:grindstone", { cell: use.action.cell });
         return;
       case "desk":
         this.deskAt = use.action.cell;

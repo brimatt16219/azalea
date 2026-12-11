@@ -6,6 +6,7 @@ import { Button } from "./controls";
 import { windName } from "./days";
 import { helmHeadings, windOfSky, type HeadingBlock } from "./helm";
 import { Sheet } from "./Sheet";
+import { Tonight } from "./StarScreens";
 
 const frame = "px-frame bg-sky-4 [--frame:var(--color-wood-4)]";
 
@@ -47,6 +48,10 @@ export function ChartScreen() {
   return (
     <Sheet title={t("ui.chart.title")} onClose={leave}>
       <ChartMap entries={entries} />
+      {/* Tonight's sky (v0.9, 11.1): what is up and when the next shower falls. */}
+      <div className="mt-2">
+        <Tonight day={day} />
+      </div>
       {sky.voyage && (
         <p className="mt-2 text-sm font-bold">
           {t("ui.helm.sailing", {

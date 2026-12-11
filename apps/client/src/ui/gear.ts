@@ -96,6 +96,29 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
     }
     return lines;
   }
+  // A crystal's stats and the dim constellation it is attuned to (v0.9, 5.3).
+  if (stack.inst && "crystal" in stack.inst) {
+    const crystal = stack.inst.crystal;
+    lines.push(
+      t("ui.crystal.stats", {
+        size: crystal.size,
+        purity: crystal.purity,
+        collectivity: crystal.collectivity,
+      }),
+    );
+    if (crystal.constellation) {
+      lines.push(
+        t("ui.crystal.attuned", {
+          name: named(`${crystal.constellation}.name`, crystal.constellation),
+        }),
+      );
+    }
+    return lines;
+  }
+  // A star chart: the constellation copied onto it (v0.9, 5.7).
+  if (stack.inst && "chart" in stack.inst) {
+    return [t("ui.starChart.of", { name: named(`${stack.inst.chart}.name`, stack.inst.chart) })];
+  }
   // A signature dish (v0.8, 5.6) and a prepped ingredient (call 33).
   if (stack.inst && "dish" in stack.inst && stack.inst.dish.signature) {
     lines.push(t("ui.dish.signature", { name: stack.inst.dish.signature }));

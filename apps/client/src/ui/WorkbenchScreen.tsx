@@ -19,6 +19,7 @@ const MENDS = new Set(["station.workbench", "station.anvil"]);
 /** The workbench (11.4): its recipes with counts, and a row to mend each worn tool in the bag. */
 export function WorkbenchScreen() {
   const panel = usePlay((state) => state.panel);
+  const open = usePlay((state) => state.open);
   const station = panel?.kind === "workbench" ? panel.station : "station.workbench";
   const inventory = usePlay((state) => state.inventory);
   const repair = usePlay((state) => state.repair);
@@ -43,6 +44,15 @@ export function WorkbenchScreen() {
     <Sheet title={titleOf(station)} onClose={close} wallet={sellsFor(station)}>
       {station === "station.tool_bench" && <ToolBench />}
       {station === "station.font" && panel?.kind === "workbench" && <FontPanel cell={panel.cell} />}
+      {/* The starlight altar also merges crystals (v0.9, 5.3). */}
+      {station === "station.starlight_altar" && panel?.kind === "workbench" && panel.cell && (
+        <Button
+          className="mt-2"
+          onClick={() => panel.cell && open({ kind: "crystals", cell: panel.cell, op: "merge" })}
+        >
+          {t("ui.station.crystals")}
+        </Button>
+      )}
       {/* The anvil forges and mends (11.1). Reworking comes with the hammer minigame (stage D). */}
       {anvil && (
         <div role="group" className="mb-3 flex gap-2">

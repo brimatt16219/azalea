@@ -7,6 +7,7 @@ import type {
   Research,
   Mastery,
   Vitality,
+  Stars,
   Charms,
   Rites,
   DistrictView,
@@ -187,6 +188,8 @@ export type MirrorChange =
   | { kind: "mastery" }
   /** Our Wellspring, our charm pouch or the island's rites changed (v0.9, 5.2). */
   | { kind: "vitality" }
+  /** What we traced, attuned to and took of the web (v0.9, 5.3). */
+  | { kind: "stars" }
   | { kind: "charms" }
   | { kind: "rites" }
   /** Home's districts changed (v0.8, 5.8). */
@@ -388,6 +391,8 @@ export interface WorldMirror {
   readonly mastery: Mastery;
   /** Our Wellspring and the hearts we gave still growing back (v0.9, 5.2). */
   readonly vitality: Vitality;
+  /** Our constellations traced, attunement, star XP and perks (v0.9, 5.3). */
+  readonly stars: Stars;
   /** Our charm pouch (v0.9, 5.2): empty until a pouch is used. */
   readonly charms: Charms;
   /** The lasting rites standing in the world (v0.9, 5.2). */
@@ -504,6 +509,7 @@ export function createWorldMirror(): WorldMirror {
   let research: Research = { points: {}, known: [], scanned: [] };
   let mastery: Mastery = { cooks: {}, signatures: {} };
   let vitality: Vitality = { stored: 0, cap: 0, heartsGiven: 0 };
+  let stars: Stars = { traced: [], xp: 0, perks: [] };
   let charms: Charms = { slots: [], on: [] };
   let rites: Rites["list"] = [];
   let districts: readonly DistrictView[] = [];
@@ -1042,6 +1048,10 @@ export function createWorldMirror(): WorldMirror {
         vitality = message.payload;
         emit({ kind: "vitality" });
         return;
+      case "stars":
+        stars = message.payload;
+        emit({ kind: "stars" });
+        return;
       case "charms":
         charms = message.payload;
         emit({ kind: "charms" });
@@ -1335,6 +1345,9 @@ export function createWorldMirror(): WorldMirror {
     },
     get vitality() {
       return vitality;
+    },
+    get stars() {
+      return stars;
     },
     get charms() {
       return charms;
