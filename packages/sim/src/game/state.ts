@@ -1119,6 +1119,8 @@ export interface Player {
   readonly stars?: StarsState;
   /** v0.9: the tick of the last hit taken, for the Shield's keystone (5.3). Never saved. */
   readonly guardAt?: number;
+  /** A Shield mantle's charges left, and the tick they were last counted (never saved, D-357). */
+  readonly charges?: { readonly n: number; readonly at: number };
 }
 
 /** A character's stargazing (v0.9, 5.3, D-355). */
@@ -1661,9 +1663,10 @@ export type GameAction =
   | ({
       readonly type: "crystal";
       readonly profileId: string;
-      readonly op: "cut" | "merge";
+      readonly op: "cut" | "merge" | "attune";
       readonly slot: number;
       readonly other?: number | undefined;
+      readonly constellation?: string | undefined;
     } & Cell)
   /** A charm into the pouch or out, on or off, or used, at a cell for some (v0.9, 5.2). */
   | {

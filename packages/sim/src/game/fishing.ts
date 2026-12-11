@@ -1,3 +1,4 @@
+import { nightRitualAt } from "./starlight";
 import { districtBonus } from "./districts";
 import { derbyCaught } from "./festivals";
 import { fishOfDayBonus } from "./services";
@@ -212,7 +213,10 @@ export function cast(draft: Draft, listed: Player, zone: ZoneDraft, cell: Cell):
   );
   const [low, high] = rules.biteSec;
   // A harbor district at the line's spot bites sooner (v0.8, 5.8).
-  const harbor = 1 - districtBonus(draft, zone, "harbor", cell);
+  const harbor =
+    (1 - districtBonus(draft, zone, "harbor", cell)) *
+    // The Tide's night ritual (v0.9, D-357).
+    (nightRitualAt(draft, zone, cell, "tide") ? draft.balance.nightRituals.tide : 1);
   const sec =
     (low + draft.rng.next() * (high - low)) * factorOf(draft, player, "fishingBite") * harbor;
   const fishing: FishingState = {

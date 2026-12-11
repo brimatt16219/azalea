@@ -1098,6 +1098,17 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
         return;
       }
+      if (def.kind === "tonights_sky") {
+        const [shower, ...up] = items;
+        const names = up.map((id) => en[`${id}.name` as StringKey] ?? id);
+        addToast({
+          key: names.length > 0 ? "ui.toast.tonights_sky" : "ui.toast.tonights_sky_none",
+          vars: { up: names.join(", "), shower: shower ?? "?" },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
       if (def.kind === "read_font") {
         const [tier, lacks] = items;
         addToast({

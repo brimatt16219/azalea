@@ -2107,6 +2107,23 @@ export const balance = {
     wellMb: 100,
     wellTankMb: 4000,
     catalystNights: 4,
+    /** A mantle infused at the altar (9c). */
+    mantle: 2000,
+    /** A ritual pedestal projects 4 plus its crystal's collectivity, fed within the last hour. */
+    ritualRadius: 4,
+    /** Liquid starlight a celestial crystal takes from a lightwell. */
+    celestialMb: 1000,
+    /** A mantle of the Shield's charge comes back after this long. */
+    chargeSec: 20,
+  },
+  /** What each night ritual does within its pedestal's reach (5.3). */
+  nightRituals: {
+    herdStar: 0.2,
+    kiln: 1.25,
+    tide: 0.8,
+    lodePiece: 0.05,
+    hourglass: 1.1,
+    bloom: 1.25,
   },
   crystals: {
     /** A crystal found rolls each stat from 1 to `found`. */

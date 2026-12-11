@@ -282,6 +282,14 @@ export const chainSteps = [
       items: { "item.tender_heart_letter": 1 },
     },
   ]),
+  // Astra's chapter is the night sky (v0.9, 5.7): what the Tender watched for.
+  ...chain("astra", [
+    { hearts: 0, objectives: [counted("traced", 3)], items: { "item.star_chart": 2 } },
+    { hearts: 2, objectives: [counted("beams", 2)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("crystal", 5)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's star map, the sky as it was before it broke.
+    { hearts: 4, objectives: [counted("night_rituals", 1)], items: { "item.tender_star_map": 1 } },
+  ]),
   // Brie's chapter is the cellar (v0.8, 5.14): good things made slowly.
   ...chain("brie", [
     { hearts: 0, objectives: [counted("artisan_goods", 15)], items: { "item.hoop": 4 } },

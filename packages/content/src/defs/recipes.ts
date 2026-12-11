@@ -7,6 +7,7 @@ import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { heartcraftRecipes } from "./heartcraft";
 import { stargazingRecipes } from "./stargazing";
+import { nightSkyRecipes } from "./nightRituals";
 import { starlightRecipes } from "./starlight";
 import { charmRecipes } from "./charms";
 import { riteRecipes } from "./rites";
@@ -985,6 +986,23 @@ export const recipes = [
     perDay: 1,
     hearts: 3,
   }),
+  // Astra, the astronomer (v0.9, 5.7): the Starlight pieces, star charts and, at 6 hearts, a shifting star.
+  trade("astra", "linking_wand", { out: ["item.linking_wand", 1], pels: 200, perDay: 1 }),
+  trade("astra", "star_lens", { out: ["item.star_lens", 2], pels: 160, perDay: 4 }),
+  trade("astra", "collector_crystal", { out: ["item.collector_crystal", 1], pels: 240, perDay: 2 }),
+  trade("astra", "star_chart", { out: ["item.star_chart", 1], pels: 40, perDay: 3 }),
+  trade("astra", "ritual_pedestal", {
+    out: ["item.ritual_pedestal", 1],
+    pels: 600,
+    perDay: 1,
+    hearts: 3,
+  }),
+  trade("astra", "shifting_star", {
+    out: ["item.shifting_star", 1],
+    pels: 800,
+    perDay: 1,
+    hearts: 6,
+  }),
   // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
   trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
   trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),
@@ -1036,6 +1054,7 @@ export const recipes = [
   ...heartcraftRecipes,
   ...stargazingRecipes,
   ...starlightRecipes,
+  ...nightSkyRecipes,
   ...charmRecipes,
   ...riteRecipes,
   ...artisanRecipes,

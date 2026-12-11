@@ -1672,10 +1672,13 @@ function hitPlayer(
     (player.guardAt === undefined ||
       draft.tick >= player.guardAt + ticks(draft.balance.stars.guardSec)) &&
     statOf(draft, player, ["firstGuard"]).add >= 1;
-  const warded = firstHit ? { amount: 0 } : wardTakes(draft, player, landed);
+  // The Shield's mantle stops a whole hit with a charge, back over a minute (v0.9, D-357).
+  const charge = !firstHit && landed > 0 ? mantleCharge(draft, player) : undefined;
+  const warded = firstHit || charge ? { amount: 0 } : wardTakes(draft, player, landed);
   const amount = warded.amount;
   let next: Player = {
     guardAt: draft.tick,
+    ...(charge ? { charges: charge } : {}),
     // Living armor learns a tough hide from hits taken (v0.9, 5.2).
     ...(amount > 0 ? learn(draft, player, "tough", 1) : player),
     health: Math.max(0, player.health - amount),
@@ -2130,6 +2133,15 @@ function soothe(draft: Draft, zone: ZoneDraft): void {
       for (const stack of foundGear(draft, player, zone.roll(def.drops, creature.def), seed)) {
         zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
       }
+      // The Echo's mantle rolls a creature's drops once more, once a day (v0.9, D-357).
+      const echo = `echo:${player.profileId}`;
+      if ((draft.daily[echo] ?? 0) === 0 && statOf(draft, player, ["echoDrop"]).add >= 1) {
+        draft.daily = { ...draft.daily, [echo]: 1 };
+        const again = `${seed}:echo`;
+        for (const stack of foundGear(draft, player, zone.roll(def.drops, creature.def), again)) {
+          zone.spawnDrop(stack, creature.x, creature.y, creature.h, undefined, player.profileId);
+        }
+      }
       // A champion's rare drop comes once to each character (5.6, D-176).
       if (def.champion && !draft.counters[`champion:${creature.def}:${player.profileId}`]) {
         draft.count("champion", `${creature.def}:${player.profileId}`);
@@ -2561,4 +2573,20 @@ function regenTick(draft: Draft, zone: ZoneDraft): void {
     draft.setPlayer({ ...player, health: Math.min(max, player.health + regen) });
     draft.out.push({ type: "vitals", profileId: player.profileId });
   }
+}
+
+/**
+ * A Shield mantle's charges (v0.9, D-357): up to its `wardCharges`, one
+ * back every `starlight.chargeSec`. Returns the charges left after one is
+ * spent, or nothing when there is none to spend.
+ */
+function mantleCharge(draft: Draft, player: Player): Player["charges"] {
+  const most = Math.floor(statOf(draft, player, ["wardCharges"]).add);
+  if (most <= 0) return undefined;
+  const every = ticks(draft.balance.starlight.chargeSec);
+  const was = player.charges ?? { n: most, at: draft.tick };
+  const back = Math.floor((draft.tick - was.at) / every);
+  const now = Math.min(most, was.n + back);
+  if (now <= 0) return undefined;
+  return { n: now - 1, at: now === most ? draft.tick : was.at + back * every };
 }

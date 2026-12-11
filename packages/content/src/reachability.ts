@@ -599,6 +599,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       // A faint constellation traced at an observatory gives a shifting star (v0.9, 5.3).
       if (id === "item.brass_telescope" && haveItems.has("item.starstone")) {
         add(haveItems, "item.shifting_star");
+        // A faint constellation traced there leaves stardust (v0.9, D-357).
+        add(haveItems, "item.stardust");
       }
       // Iron ore under a beam of Starlight at night turns to starmetal ore (v0.9, 5.3).
       if (
@@ -607,6 +609,15 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         haveItems.has("item.iron_chunk")
       ) {
         add(haveItems, "item.starmetal_ore");
+      }
+      // A lightwell on starmetal ore turns a rock crystal celestial with stardust (v0.9, D-357).
+      if (
+        id === "item.lightwell" &&
+        haveItems.has("item.starmetal_ore") &&
+        haveItems.has("item.stardust") &&
+        haveItems.has("item.rock_crystal")
+      ) {
+        add(haveItems, "item.celestial_crystal");
       }
       if (item.charges) add(haveItems, item.charges.emptyItem);
       if (item.holds) add(fluids, item.holds);

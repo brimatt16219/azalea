@@ -224,8 +224,11 @@ export function statOf(
   effects.push(...perkEffects(draft.lookups, player.callings));
   // Armor worn and the enchants of what is worn or in hand (v0.7, 5.7, 5.8).
   effects.push(...gearEffects(draft, player));
-  // The perks of the web attuned to (v0.9, 5.3).
-  effects.push(...perkStarEffects(player));
+  // The perks of the web attuned to (v0.9, 5.3), half again with the Crown's mantle (D-357).
+  const boost = effects
+    .filter((one) => one.stat === "perkBoost")
+    .reduce((sum, one) => sum + (one.op === "add" ? one.value : 0), 0);
+  effects.push(...perkStarEffects(player, boost));
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
     if (!stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;
@@ -351,6 +354,10 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
   // An entry of the character's Field Journal (v0.7, 5.6).
   if ("research" in condition) {
     return player?.research?.known.includes(condition.research) ?? false;
+  }
+  // A constellation the character has traced (v0.9, 5.3).
+  if ("traced" in condition) {
+    return player?.stars?.traced.includes(condition.traced) ?? false;
   }
   return false;
 }

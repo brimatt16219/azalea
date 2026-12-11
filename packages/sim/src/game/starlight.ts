@@ -1,4 +1,12 @@
-import { lensLoss, mergeCrystals, seasonOfSkyDay, skyTonight } from "@azalea/content";
+import {
+  constellationDef,
+  lensLoss,
+  mergeCrystals,
+  NIGHT_RITUALS,
+  seasonOfSkyDay,
+  skyTonight,
+  type NightRitual,
+} from "@azalea/content";
 import type { CrystalInstance, ItemStack, TileEntity } from "../world/tileEntities";
 import { addStack, takeFromSlot } from "./inventory";
 import { clearLine } from "./nectar";
@@ -25,6 +33,10 @@ const LIGHTWELL = "lightwell";
 const IRON_ORE = "block.iron_ore";
 const STARMETAL_ORE = "block.starmetal_ore";
 const LINKING_WAND = "item.linking_wand";
+const PEDESTAL = "ritual_pedestal";
+const CELESTIAL = "item.celestial_crystal";
+const STARDUST = "item.stardust";
+const STARMETAL = "block.starmetal_ore";
 
 const plain: CrystalInstance = { size: 1, purity: 1, collectivity: 1 };
 
@@ -167,15 +179,16 @@ function fillStore(draft: Draft, zone: ZoneDraft, entity: TileEntity, amount: nu
   const stored = Math.min(capOf(draft, zone, entity), state.stored + amount);
   let next: TileEntity = {
     ...entity,
-    state: { ...entity.state, starlight: { ...state, stored } },
+    state: { ...entity.state, starlight: { ...state, stored, fedAt: draft.tick } },
   };
-  if (tagged(zone, entity, LIGHTWELL) && amount > 0) next = workWell(draft, next);
+  if (tagged(zone, entity, LIGHTWELL) && amount > 0) next = workWell(draft, zone, next);
+  if (tagged(zone, entity, PEDESTAL) && amount > 0) pedestalFed(draft, next);
   zone.putEntity(next);
 }
 
-function workWell(draft: Draft, entity: TileEntity): TileEntity {
+function workWell(draft: Draft, zone: ZoneDraft, start: TileEntity): TileEntity {
+  const entity = celestialWell(draft, zone, start);
   const rules = draft.balance.starlight;
-  const max = draft.balance.crystals.max;
   const day = draft.clock.day;
   const state = entity.state.starlight ?? { stored: 0 };
   const slots = [...(entity.state.container?.slots ?? [null, null])];
@@ -184,7 +197,7 @@ function workWell(draft: Draft, entity: TileEntity): TileEntity {
   const growing = slots[0];
   if (isCrystal(draft, growing) && state.grewDay !== day) {
     const crystal = crystalOf(growing);
-    if (crystal.size < max) {
+    if (crystal.size < maxOf(draft, growing)) {
       slots[0] = { ...growing, inst: { crystal: { ...crystal, size: crystal.size + 1 } } };
     }
     starlight = { ...starlight, grewDay: day };
@@ -291,7 +304,7 @@ export function cutCrystal(
   const stack = player.inventory[slot];
   if (!isCrystal(draft, stack)) return "wrong_target";
   const crystal = crystalOf(stack);
-  if (crystal.size <= 1 || crystal.purity >= draft.balance.crystals.max) return "not_allowed";
+  if (crystal.size <= 1 || crystal.purity >= maxOf(draft, stack)) return "not_allowed";
   const cut = { ...crystal, size: crystal.size - 1, purity: crystal.purity + 1 };
   return swapOne(draft, player, slot, { item: stack.item, count: 1, inst: { crystal: cut } });
 }
@@ -315,14 +328,17 @@ export function mergeCrystal(
   const b = player.inventory[other];
   if (!isCrystal(draft, a) || !isCrystal(draft, b)) return "wrong_target";
   if (slot === other && a.count < 2) return "missing_items";
-  const merged = mergeCrystals(crystalOf(a), crystalOf(b), draft.balance.crystals.max);
+  // A celestial crystal keeps its top of 12, and lifts what it is merged with (D-357).
+  const top = Math.max(maxOf(draft, a), maxOf(draft, b));
+  const merged = mergeCrystals(crystalOf(a), crystalOf(b), top);
+  const item = top > draft.balance.crystals.max ? CELESTIAL : a.item;
   const first = takeFromSlot(player.inventory, slot, 1);
   if (!first) return "missing_items";
   const second = takeFromSlot(first.slots, other, 1);
   if (!second) return "missing_items";
   const added = addStack(
     second.slots,
-    { item: a.item, count: 1, inst: { crystal: merged } },
+    { item, count: 1, inst: { crystal: merged } },
     draft.lookups.item,
   );
   if (added.left > 0) return "inventory_full";
@@ -340,5 +356,162 @@ function swapOne(draft: Draft, player: Player, slot: number, made: ItemStack): O
   draft.setPlayer({ ...player, inventory: added.slots });
   draft.out.push({ type: "inventory", profileId: player.profileId });
   draft.count("crystal", "cut");
+  return undefined;
+}
+
+/** The top a crystal's stats reach: 12 for a celestial one (5.3). */
+function maxOf(draft: Draft, stack: ItemStack): number {
+  return stack.item === CELESTIAL
+    ? draft.balance.crystals.celestialMax
+    : draft.balance.crystals.max;
+}
+
+/**
+ * A lightwell standing on starmetal ore, with stardust as its catalyst and
+ * liquid starlight in its tank, turns the rock crystal in its pool celestial
+ * (5.3, D-357): its stats kept, their top 12.
+ */
+function celestialWell(draft: Draft, zone: ZoneDraft, entity: TileEntity): TileEntity {
+  const slots = entity.state.container?.slots ?? [];
+  const crystal = slots[0];
+  const dust = slots[1];
+  const tank = entity.state.tank;
+  const need = draft.balance.starlight.celestialMb;
+  if (!crystal || crystal.item !== "item.rock_crystal" || dust?.item !== STARDUST) return entity;
+  if (zone.blockId(entity.x, entity.y, entity.z - 1) !== STARMETAL) return entity;
+  if (!tank || tank.fluid !== "fluid.liquid_starlight" || tank.mb < need) return entity;
+  const taken = takeFromSlot([...slots], 1, 1);
+  const next = [...(taken?.slots ?? slots)];
+  next[0] = { item: CELESTIAL, count: 1, inst: { crystal: crystalOf(crystal) } };
+  draft.count("crystal", "celestial");
+  return {
+    ...entity,
+    state: {
+      ...entity.state,
+      container: { slots: next },
+      tank: { fluid: tank.mb - need > 0 ? tank.fluid : null, mb: tank.mb - need },
+    },
+  };
+}
+
+/**
+ * Attunes a crystal from the bag to a dim constellation at a formed
+ * attunement altar in reach (5.3, D-357), by night, while it is up and once
+ * the character has traced it. The crystal then works that constellation's
+ * night ritual on a ritual pedestal.
+ */
+export function attuneCrystal(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  slot: number,
+  constellation: string,
+): Outcome {
+  const altar = zone.entity(cell.x, cell.y, cell.z);
+  if (altar?.def !== "te.attunement_altar" || !altar.state.formed) return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  if (constellationDef(constellation)?.class !== "dim") return "wrong_target";
+  if (!isNight(draft)) return "not_night";
+  if (!player.stars?.traced.includes(constellation)) return "locked";
+  if (!skyTonight(draft.clock.day).up.includes(constellation)) return "not_up";
+  const stack = player.inventory[slot];
+  if (!isCrystal(draft, stack)) return "wrong_target";
+  const crystal = crystalOf(stack);
+  if (crystal.constellation === constellation) return "already_claimed";
+  const made = { item: stack.item, count: 1, inst: { crystal: { ...crystal, constellation } } };
+  const outcome = swapOne(draft, player, slot, made);
+  if (!outcome) draft.count("crystal", "attuned");
+  return outcome;
+}
+
+interface Pedestal {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly ritual: NightRitual;
+  readonly radius: number;
+  readonly fedAt: number;
+}
+
+const pedestalCache = new WeakMap<ZoneDraft, readonly Pedestal[]>();
+
+/** The ritual pedestals of a zone with an attuned crystal, read once a step. */
+function pedestalsOf(draft: Draft, zone: ZoneDraft): readonly Pedestal[] {
+  const kept = pedestalCache.get(zone);
+  if (kept) return kept;
+  const found: Pedestal[] = [];
+  for (const entity of zone.tileEntities.values()) {
+    if (entity.def !== "te.ritual_pedestal") continue;
+    const stack = entity.state.container?.slots[0];
+    const constellation = crystalOf(stack).constellation;
+    const ritual = constellation
+      ? (NIGHT_RITUALS as Record<string, NightRitual | undefined>)[constellation]
+      : undefined;
+    const fedAt = entity.state.starlight?.fedAt;
+    if (!stack || !ritual || fedAt === undefined) continue;
+    found.push({
+      x: entity.x,
+      y: entity.y,
+      z: entity.z,
+      ritual,
+      radius: draft.balance.starlight.ritualRadius + crystalOf(stack).collectivity,
+      fedAt,
+    });
+  }
+  pedestalCache.set(zone, found);
+  return found;
+}
+
+/**
+ * Whether a night ritual works at a cell (5.3, D-357): a ritual pedestal
+ * within its reach holds a crystal attuned to that dim constellation and was
+ * fed by a beam within the last hour, by night, with the constellation up.
+ * `lastNight` reads the night that just ended, for the morning's products.
+ */
+export function nightRitualAt(
+  draft: Draft,
+  zone: ZoneDraft,
+  at: Cell,
+  ritual: NightRitual,
+  lastNight = false,
+): boolean {
+  const pedestals = pedestalsOf(draft, zone);
+  if (pedestals.length === 0) return false;
+  const hour = draft.balance.time.ticksPerHour;
+  if (!lastNight && !isNight(draft)) return false;
+  const day = lastNight ? draft.clock.day - 1 : draft.clock.day;
+  const window = lastNight ? hour * 4 : hour + 20;
+  const up = skyTonight(day).up;
+  for (const one of pedestals) {
+    if (one.ritual !== ritual || draft.tick - one.fedAt > window) continue;
+    const constellation = Object.entries(NIGHT_RITUALS).find(([, r]) => r === ritual)?.[0];
+    if (!constellation || !up.includes(constellation)) continue;
+    if (Math.hypot(one.x - at.x, one.y - at.y) <= one.radius) return true;
+  }
+  return false;
+}
+
+/** A pedestal fed by night with its constellation up counts a night ritual. */
+function pedestalFed(draft: Draft, entity: TileEntity): void {
+  const constellation = crystalOf(entity.state.container?.slots[0]).constellation;
+  if (!constellation || !(constellation in NIGHT_RITUALS)) return;
+  if (!skyTonight(draft.clock.day).up.includes(constellation)) return;
+  draft.count("night_rituals", constellation);
+}
+
+/**
+ * Reads a star chart from the bag (5.3, D-357): the constellation Astra
+ * copied onto it is traced for the reader, and the chart is kept.
+ */
+export function readStarChart(draft: Draft, player: Player, slot: number): Outcome {
+  const stack = player.inventory[slot];
+  const chart = stack?.inst && "chart" in stack.inst ? stack.inst.chart : undefined;
+  if (stack?.item !== "item.star_chart" || !chart) return "wrong_target";
+  const stars = player.stars ?? { traced: [], xp: 0, perks: [] };
+  if (stars.traced.includes(chart)) return "already_known";
+  draft.setPlayer({ ...player, stars: { ...stars, traced: [...stars.traced, chart] } });
+  draft.out.push({ type: "stars", profileId: player.profileId });
+  draft.count("traced", chart);
   return undefined;
 }

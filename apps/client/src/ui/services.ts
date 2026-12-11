@@ -95,6 +95,9 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   // Rowan reads a Font picked in the world (v0.9, 5.7).
   read_font: "field",
   reset_living: "living",
+  // Astra reads tonight's sky, and copies the constellation attuned to or first traced (v0.9, 5.7).
+  tonights_sky: "ask",
+  copy_constellation: "ask",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

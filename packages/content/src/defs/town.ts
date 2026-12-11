@@ -641,6 +641,9 @@ export const services = [
   service("hollis", "keep_seed", 3, 40, 2),
   service("rowan", "read_font", 3, 0, 3),
   service("rowan", "reset_living", 2, 0, 1),
+  // Astra reads tonight's sky and copies a traced constellation onto a star chart (v0.9, 5.7).
+  service("astra", "tonights_sky", 0, 0, 5),
+  service("astra", "copy_constellation", 3, 30, 2),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

@@ -83,6 +83,7 @@ export {
   type StarEffect,
 } from "./defs/stargazing";
 export { CRYSTAL_STATS, lensLoss, mergeCrystals, type CrystalStats } from "./defs/starlight";
+export { NIGHT_RITUALS, type NightRitual } from "./defs/nightRituals";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

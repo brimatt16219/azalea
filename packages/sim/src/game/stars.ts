@@ -23,6 +23,7 @@ type Outcome = GameReject | undefined;
 
 const LOOKING_GLASS = "item.looking_glass";
 const SHIFTING_STAR = "item.shifting_star";
+const STARDUST = "item.stardust";
 
 const empty: StarsState = { traced: [], xp: 0, perks: [] };
 const starsOf = (player: Player): StarsState => player.stars ?? empty;
@@ -69,8 +70,19 @@ export function trace(
   if (!skyTonight(draft.clock.day).up.includes(constellation)) return "not_up";
   if (!checkTrace(constellation, pairs)) return "wrong_trace";
   const stars = starsOf(player);
+  // A faint constellation leaves stardust in the glass, once a night (v0.9, D-357).
+  if (def.class === "faint") {
+    const key = `stardust:${player.profileId}:${constellation}`;
+    if ((draft.daily[key] ?? 0) === 0) {
+      draft.daily = { ...draft.daily, [key]: 1 };
+      draft.give(player.profileId, draft.stacksOf(STARDUST, 1));
+    }
+  }
   if (stars.traced.includes(constellation)) return undefined;
-  const next = setStars(draft, player, { ...stars, traced: [...stars.traced, constellation] });
+  const next = setStars(draft, draft.player(player.profileId) ?? player, {
+    ...stars,
+    traced: [...stars.traced, constellation],
+  });
   draft.count("traced", constellation);
   if (def.class === "faint") draft.give(next.profileId, draft.stacksOf(SHIFTING_STAR, 1));
   return undefined;
@@ -144,7 +156,13 @@ export function earnStarXp(draft: Draft, profileId: string, gained: number): voi
 }
 
 /** What a character's perks give, for `statOf`. */
-export function perkStarEffects(player: Player): readonly StarEffect[] {
+export function perkStarEffects(player: Player, boost = 0): readonly StarEffect[] {
   const perks = player.stars?.perks;
-  return perks && perks.length > 0 ? starEffects(perks) : [];
+  if (!perks || perks.length === 0) return [];
+  const effects = starEffects(perks);
+  if (boost <= 0) return effects;
+  return effects.map((one) => ({
+    ...one,
+    value: one.op === "add" ? one.value * (1 + boost) : 1 + (one.value - 1) * (1 + boost),
+  }));
 }

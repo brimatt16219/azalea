@@ -2,6 +2,7 @@ import { livingEarn } from "./living";
 import { riteAction } from "./rites";
 import { attune as attuneStars, takePerk, trace } from "./stars";
 import {
+  attuneCrystal,
   bindBeam,
   cutCrystal,
   drawStarlight,
@@ -1871,6 +1872,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         : bindSpreader(draft, player, zone, action.from, action.to);
     case "crystal": {
       const at = { x: action.x, y: action.y, z: action.z };
+      if (action.op === "attune") {
+        return attuneCrystal(draft, player, zone, at, action.slot, action.constellation ?? "");
+      }
       return action.op === "cut"
         ? cutCrystal(draft, player, zone, at, action.slot)
         : mergeCrystal(draft, player, zone, at, action.slot, action.other ?? action.slot);
