@@ -303,6 +303,10 @@ export const SET_PIECES = [
   "district_formed",
   "museum_set",
   "hive_mother_calm",
+  // Heartcraft (v0.9, 10.4).
+  "font_tier",
+  "vitality_give",
+  "rite_begin",
 ] as const;
 
 export const EFFECTS: readonly EffectDef[] = [

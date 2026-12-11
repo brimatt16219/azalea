@@ -94,10 +94,15 @@ describe("hearts (5.2, acceptance 372)", () => {
     expect(giveHeart(w)).toBe("min_hearts");
   });
 
-  test("only with the charm in hand and within its reach", () => {
+  test("only with the charm carried and within its reach", () => {
     const w = world();
-    w.patch("a", { selected: 1 });
+    const bag = w.player("a").inventory;
+    w.patch("a", {
+      inventory: bag.map((stack) => (stack?.item === "item.thorn_charm" ? null : stack)),
+    });
     expect(giveHeart(w)).toBe("missing");
+    w.patch("a", { inventory: bag, selected: 1 });
+    expect(giveHeart(w)).not.toBe("missing");
     w.patch("a", { selected: 0, body: { ...w.player("a").body, x: FONT.x - 6 } });
     expect(giveHeart(w)).toBe("too_far");
   });

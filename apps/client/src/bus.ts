@@ -141,6 +141,8 @@ export interface GameEvents extends Record<string, unknown> {
   /** The player used a game table (6.13). The UI opens its board. */
   "world:draughts": { cell: Cell };
   "world:helm": { cell: Cell };
+  /** A Master Stone used: its rite as its stones stand (v0.9, 11.1). */
+  "world:masterStone": { cell: Cell; standing: string | null; near: string; missing: number };
   /** The blueprint tool picked a box (v0.6, 11.1). The UI asks for its height and name. */
   "world:blueprintBox": { from: Cell; to: Cell };
   /** A blueprint in hand set down with its bottom's middle at a cell, turned by `rotation`. */

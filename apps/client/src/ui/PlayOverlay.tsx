@@ -1,3 +1,4 @@
+import { RiteScreen } from "./RiteScreen";
 import { ProbeScreen, SignalScreen } from "./SignalScreen";
 import { DuctScreen } from "./DuctScreen";
 import { BlueprintSaveScreen, BlueprintsScreen } from "./BlueprintScreens";
@@ -83,6 +84,8 @@ export function PlayOverlay() {
       return <ChartScreen />;
     case "helm":
       return <HelmScreen />;
+    case "rite":
+      return <RiteScreen />;
     case "draughts":
       return <DraughtsScreen />;
     case "eddy":

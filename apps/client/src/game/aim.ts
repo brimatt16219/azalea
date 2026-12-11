@@ -296,6 +296,8 @@ export type UseAction =
   | { kind: "draughts"; cell: Cell }
   /** Opens the Helm, to sail home to another region (5.11). */
   | { kind: "helm"; cell: Cell }
+  /** A Master Stone, to see its rite and begin or end it (v0.9, 11.1). */
+  | { kind: "masterStone"; cell: Cell }
   /** A station on home's rails, to name it (v0.6, 11.1). */
   | { kind: "railStation"; cell: Cell }
   /** Casts a fishing line into water or off the island's edge (6.8). */
@@ -956,6 +958,15 @@ function useTarget(
           ...at,
           reject: reach(cell),
           prompt: { key: "ui.prompt.station" },
+        };
+      }
+      // A Master Stone (v0.9, 5.2): its panel says which rite its stones make.
+      if (componentOf(def, "masterStone")) {
+        return {
+          action: { kind: "masterStone" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.masterStone" },
         };
       }
       // The Helm (5.11): its screen sets home's heading.

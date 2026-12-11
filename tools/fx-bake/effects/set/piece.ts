@@ -124,6 +124,16 @@ const EMBLEMS: Record<string, Emblem> = {
     p.px(x + 3, y, C[2] as number);
     p.px(x - 3, y - 1, L[2] as number);
   },
+  // A heart given at the Font (v0.9, 10.4).
+  heart: (p, x, y, C, L) => {
+    p.rect(x - 3, y - 2, 3, 2, C[3] as number);
+    p.rect(x + 1, y - 2, 3, 2, C[3] as number);
+    p.rect(x - 4, y - 1, 9, 2, C[3] as number);
+    p.rect(x - 3, y + 1, 7, 1, C[2] as number);
+    p.rect(x - 2, y + 2, 5, 1, C[2] as number);
+    p.px(x, y + 3, C[2] as number);
+    p.px(x - 2, y - 2, L[2] as number);
+  },
   eye: (p, x, y, C, L) => {
     p.line(x - 4, y, x + 4, y, C[2] as number);
     p.rect(x - 2, y - 1, 5, 3, C[3] as number);

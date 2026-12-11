@@ -217,6 +217,7 @@ import { swayAt } from "./wind";
 import { villagerAt, villagerCell, villagerDef, villagerLook } from "./villagers";
 import { buildCells } from "./buildCells";
 import { patternGhost } from "./patternGhost";
+import { riteStatus, stoneOf } from "./rites";
 import { captiveSpots } from "./captives";
 import {
   AIR_MOTES,
@@ -311,6 +312,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:workshop",
   "world:draughts",
   "world:helm",
+  "world:masterStone",
   "world:callingStone",
   "world:desk",
   "world:railStation",
@@ -721,7 +723,12 @@ export class WorldScene extends Phaser.Scene {
   /** Each machine or station's last known work: true while working (row 4). */
   private readonly machineWork = new Map<string, boolean>();
   /** An apiary's queen and a workshop's ledger as last seen, for their set pieces (row 6). */
-  private readonly pieceMarks = new Map<string, { queen: boolean; ledger: boolean }>();
+  private readonly pieceMarks = new Map<
+    string,
+    { queen: boolean; ledger: boolean; tier: number; vt: number }
+  >();
+  /** The rites under way we know of, by their stone (v0.9, 10.4). */
+  private ritesKnown: Set<string> | null = null;
   /** The Eddy's wave and boons held as last seen, to tell a new wave or boon. */
   private eddySeen: { wave: number; picked: number } | null = null;
   /** Whether we were on a voyage when last told. */
@@ -1425,6 +1432,9 @@ export class WorldScene extends Phaser.Scene {
         this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
         return;
       }
+      case "rites":
+        this.riteMoments();
+        return;
       case "research": {
         const before = this.researchSeen;
         const after = this.link.mirror.research;
@@ -3873,17 +3883,47 @@ export class WorldScene extends Phaser.Scene {
     def: ReturnType<typeof lookups.tileEntityDef>,
   ) {
     const state = entity?.state;
-    if (!entity || !state || (!state.workshop && !def?.tags?.includes("apiary"))) {
+    if (!entity || !state || (!state.workshop && !state.font && !def?.tags?.includes("apiary"))) {
       this.pieceMarks.delete(key);
       return;
     }
-    const now = { queen: state.hive !== undefined, ledger: state.workshop?.ledger !== undefined };
+    const now = {
+      queen: state.hive !== undefined,
+      ledger: state.workshop?.ledger !== undefined,
+      tier: state.font?.tier ?? 0,
+      vt: state.font?.vt ?? 0,
+    };
     const before = this.pieceMarks.get(key);
     this.pieceMarks.set(key, now);
     if (!before) return;
     const at = this.nectarPoint(entity);
     if (now.queen && !before.queen) this.setPiece("fx.queen_crowned", at.x, at.y);
     if (now.ledger && !before.ledger) this.setPiece("fx.workshop_open", at.x, at.y);
+    // A Font's ring standing, and a heart or a bucket of sap given to it (v0.9, 10.4).
+    if (now.tier > before.tier) this.setPiece("fx.font_tier", at.x, at.y);
+    else if (now.vt - before.vt >= balance.vitality.heart) {
+      this.setPiece("fx.vitality_give", at.x, at.y);
+    }
+  }
+
+  /** A rite begun at its Master Stone (v0.9, 10.4); the rites we knew at a join are no news. */
+  private riteMoments(): void {
+    const now = new Set(
+      this.link.mirror.rites
+        .filter((one) => one.zoneId === this.link.mirror.zoneId)
+        .map((one) => cellKey(one.x, one.y, one.z)),
+    );
+    const before = this.ritesKnown;
+    this.ritesKnown = now;
+    this.patternGhostsDrawn = null;
+    if (!before) return;
+    for (const key of now) {
+      if (before.has(key)) continue;
+      const entity = this.link.mirror.tileEntities.get(key);
+      if (!entity) continue;
+      const at = this.nectarPoint(entity);
+      this.setPiece("fx.rite_begin", at.x, at.y);
+    }
   }
 
   private playEffect(
@@ -5755,6 +5795,16 @@ export class WorldScene extends Phaser.Scene {
       case "helm":
         this.emit("world:helm", { cell: use.action.cell });
         return;
+      case "masterStone": {
+        const status = this.riteAt(use.action.cell);
+        this.emit("world:masterStone", {
+          cell: use.action.cell,
+          standing: status.standing?.id ?? null,
+          near: status.near.id,
+          missing: status.missing.length,
+        });
+        return;
+      }
       case "railStation":
         this.emit("world:railStation", { cell: use.action.cell });
         return;
@@ -6038,6 +6088,14 @@ export class WorldScene extends Phaser.Scene {
     this.showMarks(this.buildCellMarks, cells, "ui.build.mark", 1e6 - 3);
   }
 
+  /** A Master Stone's rite as its stones stand, read in the view (rites look the same each way). */
+  private riteAt(cell: Cell) {
+    const { mirror } = this.link;
+    return riteStatus(cell, (x, y, z) =>
+      stoneOf(lookups.blockTable.defOf(blockAt(mirror.grid, x, y, z))?.tags),
+    );
+  }
+
   /**
    * A multiblock that does not stand yet shows the cells it still needs, in
    * the turn that stands most nearly, while we are within `PATTERN_TILES` of
@@ -6074,6 +6132,21 @@ export class WorldScene extends Phaser.Scene {
         const [x, y] = this.cellInView([cell.x, cell.y]);
         cells.push({ x, y, z: cell.z });
       }
+    }
+    // A Master Stone with no rite under way shows the stones its nearest rite lacks (D-354).
+    const view = self ? { x: self.x, y: self.y } : null;
+    const running = new Set(this.link.mirror.rites.map((one) => `${one.x},${one.y},${one.z}`));
+    for (const entity of view ? this.link.mirror.tileEntities.values() : []) {
+      if (
+        !view ||
+        !lookups.tileEntityDef(entity.def)?.components.some((c) => c.kind === "masterStone")
+      ) {
+        continue;
+      }
+      if (Math.hypot(entity.x + 0.5 - view.x, entity.y + 0.5 - view.y) > PATTERN_TILES) continue;
+      if (running.has(`${entity.x},${entity.y},${entity.z}`)) continue;
+      for (const stone of this.riteAt(entity).missing)
+        cells.push({ x: stone.x, y: stone.y, z: stone.z });
     }
     this.showMarks(this.patternGhostMarks, cells, "ui.build.mark@ghost", 1e6 - 3);
   }

@@ -47,6 +47,9 @@ import type {
   Callings,
   Research,
   Mastery,
+  Vitality,
+  Charms,
+  Rites,
   DistrictView,
   PublicTileEntity,
 } from "@azalea/protocol";
@@ -208,6 +211,8 @@ export type PlayPanel =
   | { kind: "chart"; boat: boolean }
   /** The Helm (D-192): where home is, its voyage, and a heading to set. */
   | { kind: "helm"; cell: Cell }
+  /** A Master Stone (v0.9, 11.1): its rite as its stones stood when it was used. */
+  | { kind: "rite"; cell: Cell; standing: string | null; near: string; missing: number }
   /** A Calling Stone (v0.7, 11.1): the eight callings, and Choose. */
   | { kind: "callingStone"; cell: Cell }
   /** A station on home's rails, to name it (v0.6, 11.1). */
@@ -496,6 +501,12 @@ export interface PlayState {
   openServices(): void;
   /** Uses a service with what it needs (5.17). */
   useService(service: string, use?: ServiceExtra): void;
+  /** A heart given at a Font with the Thorn Charm carried (v0.9, 5.2). */
+  giveHeart(cell: { x: number; y: number; z: number }): void;
+  /** Begins or ends the rite of a Master Stone (v0.9, 5.2). */
+  rite(cell: { x: number; y: number; z: number }, start: boolean): void;
+  /** A charm into the pouch, out, on, off or used (v0.9, 5.2). */
+  charm(op: "put" | "take" | "on" | "off" | "use", slot: number, from?: number): void;
   /** Starts picking the cell a service needs in the world (the screen closes), or stops with null. */
   pickForService(pick: ServicePick | null): void;
   /** Starts moving a project's site with Linden's service, or stops with null. */
@@ -557,6 +568,10 @@ export interface PlayState {
   ritual(cell: Cell, ritual?: string): void;
   /** Our cooking mastery (v0.8, 5.6). */
   mastery: Mastery;
+  /** Our Wellspring, charm pouch and the island's rites (v0.9, 5.2). */
+  vitality: Vitality;
+  charms: Charms;
+  rites: Rites["list"];
   /** Names a recipe mastered at three stars; an empty name clears it (5.6). */
   signature(recipe: string, name: string): void;
   /** Home's districts (v0.8, 5.8). */
@@ -917,6 +932,9 @@ const rest = {
   pieceState: null,
   research: { points: {}, known: [], scanned: [] },
   mastery: { cooks: {}, signatures: {} },
+  vitality: { stored: 0, cap: 0, heartsGiven: 0 },
+  charms: { slots: [], on: [] },
+  rites: [],
   districts: [],
   puzzle: null,
   hints: {},
@@ -1345,7 +1363,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
     const syncPiece = () => {
       const { panel } = get();
       const cell =
-        panel?.kind === "altar"
+        panel?.kind === "altar" || panel?.kind === "workbench"
           ? panel.cell
           : panel?.kind === "cauldron"
             ? link?.mirror.container
@@ -1509,6 +1527,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           callings: mirror.callings,
           research: mirror.research,
           mastery: mirror.mastery,
+          vitality: mirror.vitality,
+          charms: mirror.charms,
+          rites: mirror.rites,
           districts: mirror.districts,
           puzzle: mirror.researchPuzzle,
           plots: Object.fromEntries(mirror.plots),
@@ -1539,6 +1560,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   callings: mirror.callings,
                   research: mirror.research,
                   mastery: mirror.mastery,
+                  vitality: mirror.vitality,
+                  charms: mirror.charms,
+                  rites: mirror.rites,
                   districts: mirror.districts,
                   puzzle: null,
                   petOpen: false,
@@ -1612,6 +1636,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "vitality":
+                set({ vitality: mirror.vitality });
+                break;
+              case "charms":
+                set({ charms: mirror.charms });
+                break;
+              case "rites":
+                set({ rites: mirror.rites });
+                break;
               case "mastery": {
                 const before = get().mastery;
                 const after = mirror.mastery;
@@ -2505,6 +2538,8 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         set({ panel });
         if (panel.kind === "duct" || panel.kind === "signal") syncCards();
         syncStationNectar();
+        // A station's own state for its screen (the Font's tank, v0.9 11.1).
+        syncPiece();
         if (panel.kind === "draughts") set({ draughts: readDraughts() });
         if (panel.kind === "helm" && link) {
           // The Helm asks the host how much sail home has (D-192).
@@ -2607,6 +2642,22 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         const { panel } = get();
         if (panel?.kind !== "talk") return;
         set({ panel: { kind: "services", villager: panel.talk.villager } });
+      },
+      rite(cell, start) {
+        if (!link) return;
+        link.send({ type: "rite", payload: { seq: link.nextSeq(), ...cell, start } });
+      },
+      giveHeart(cell) {
+        if (!link) return;
+        link.send({ type: "thorn", payload: { seq: link.nextSeq(), ...cell } });
+      },
+      charm(op, slot, from) {
+        if (!link) return;
+        // A charm used from the pouch acts on the ground we face (the host finds it).
+        link.send({
+          type: "charm",
+          payload: { seq: link.nextSeq(), op, slot, ...(from !== undefined ? { from } : {}) },
+        });
       },
       useService(service, use = {}) {
         if (!link) return;
