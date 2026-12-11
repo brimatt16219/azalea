@@ -1361,6 +1361,8 @@ export const PublicTileEntitySchema = z.strictObject({
         lacks: z.number().int().min(0).optional(),
       })
       .optional(),
+    /** A spell turret's timer in seconds, 0 for its signal alone (v0.9, 5.4). */
+    turret: z.number().int().min(0).max(60).optional(),
     /** A starlight altar's or a lightwell's Starlight, whole (v0.9, 5.3). */
     starlight: z.number().int().min(0).optional(),
     /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */

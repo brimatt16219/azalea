@@ -833,6 +833,30 @@ export const DEV_KITS: readonly DevKit[] = [
     hour: 20,
   },
   {
+    id: "spells",
+    label: "Canopy: Spellweaving",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // The Scribe's Table, glyphs to learn, holders, a turret and a pool (v0.9, 5.4).
+    quests: [],
+    items: [
+      { item: "item.scribes_table", count: 1 },
+      { item: "item.glyph_touch", count: 1 },
+      { item: "item.glyph_projectile", count: 1 },
+      { item: "item.glyph_harvest", count: 1 },
+      { item: "item.glyph_break", count: 1 },
+      { item: "item.glyph_light", count: 1 },
+      { item: "item.glyph_harm", count: 1 },
+      { item: "item.glyph_area", count: 1 },
+      { item: "item.glyph_amplify", count: 1 },
+      { item: "item.spellbook_apprentice", count: 1 },
+      { item: "item.focus_apprentice", count: 1 },
+      { item: "item.spell_parchment", count: 2 },
+      { item: "item.spell_turret", count: 1 },
+      { item: "item.stone_pool", count: 1 },
+      { item: "item.lever", count: 1 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

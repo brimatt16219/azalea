@@ -6,6 +6,7 @@ import {
   livingLevel,
   livingSpent,
 } from "@azalea/content";
+import { spellLines } from "./spells";
 import type { GearRarity, StringKey } from "@azalea/content";
 import type { GearSchema, ItemStack } from "@azalea/protocol";
 import type { z } from "zod";
@@ -115,6 +116,8 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
     }
     return lines;
   }
+  // A focus, a spellbook or a parchment: the spell inscribed on it (v0.9, 5.4).
+  if (stack.inst && "spell" in stack.inst) return spellLines(stack.inst.spell);
   // A star chart: the constellation copied onto it (v0.9, 5.7).
   if (stack.inst && "chart" in stack.inst) {
     return [t("ui.starChart.of", { name: named(`${stack.inst.chart}.name`, stack.inst.chart) })];
