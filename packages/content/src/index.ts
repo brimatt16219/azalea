@@ -20,6 +20,7 @@ export {
   EFFECT_ELEMENTS,
   EFFECT_HOOKS,
   EFFECT_KINDS,
+  attackElement,
   effectFor,
   effectSprite,
   type EffectDef,

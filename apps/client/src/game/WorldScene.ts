@@ -154,8 +154,8 @@ import {
   STILL_MS,
   effectCap,
   effectMode,
-  hitElement,
-  hookSprite,
+  castSprite,
+  hitSprite,
   overCap,
   stillFrame,
 } from "./effectPlayer";
@@ -251,6 +251,7 @@ import {
 import { predictionToView, viewLink } from "./viewLink";
 import { onViewTurn, setViewTurn, viewTurn } from "../settings";
 import { VoyageLayer } from "./voyage";
+import { StatusLoops } from "./statusLoops";
 import {
   LAYER,
   TILE,
@@ -601,6 +602,8 @@ export class WorldScene extends Phaser.Scene {
     string,
     { images: Phaser.GameObjects.Image[]; lastDriftMs: number }
   >();
+  /** Each status's loop on the players who hold it (D-337). */
+  private statusLoops: StatusLoops | null = null;
   private villagers = new Map<string, VillagerView>();
   /** Fennick's mark at home for us today (D-186), from his dig service. */
   private homeDig: [number, number] | null = null;
@@ -897,6 +900,7 @@ export class WorldScene extends Phaser.Scene {
     this.others = new Map();
     this.gliders = new Map();
     this.statusMarks = new Map();
+    this.statusLoops = new StatusLoops(this, ATLAS, () => !swayAllowed());
     this.movers = new Map();
     this.bases = new Set();
     this.glueMarks = [];
@@ -3807,6 +3811,22 @@ export class WorldScene extends Phaser.Scene {
       const from = this.groundPoint(x, y);
       const who = { profileId: message.payload.profileId, villager: message.payload.villager };
       this.showWeapon(who, weapon, tx - x, ty - y, from);
+      // Where the attack leaves, its cast in its element (D-337): power laid
+      // on the ground shows where it lands, the rest at the fighter.
+      const cast = def ? castSprite(def, attack) : null;
+      if (cast && pattern) {
+        const grounded = pattern === "zone" || pattern === "strike";
+        const at = grounded ? this.groundPoint(tx, ty) : from;
+        const onFeet = grounded || ["aura", "summon", "heal", "shield"].includes(pattern);
+        this.playEffect(
+          cast,
+          at.px,
+          onFeet ? at.py : at.py - TILE / 2,
+          undefined,
+          undefined,
+          at.depth,
+        );
+      }
       const lasting = pattern ? lastingLook(pattern) : null;
       if (lasting && def) this.showLasting(lasting, who, def.attacks[attack], tx, ty, from);
       if (kind === "slash") {
@@ -3852,17 +3872,18 @@ export class WorldScene extends Phaser.Scene {
     }
     if (message.type === "hit") {
       const { x, y, amount, heal, from: source } = message.payload;
-      if (amount <= 0) return;
-      if (source) {
+      if (source && amount > 0) {
         this.summonShot(source, x, y);
         return;
       }
       const { px, py, depth } = this.groundPoint(x, y);
-      // A heal rises green from whoever it reached (issue #181), a hit sparks.
-      const spark = heal
-        ? HEAL
-        : (hookSprite("hit:*", hitElement(message.payload)) ?? "fx.hit_spark");
-      this.playEffect(spark, px, py - TILE / 2, undefined, undefined, depth);
+      // A heal rises green from the feet of whoever it reached (issue #181),
+      // a blow takes its weapon's look in its element (D-337), a shield's
+      // block flashes on the guard.
+      const spark = hitSprite(message.payload, (id) => lookups.weapon(id)) ?? (heal ? HEAL : null);
+      if (spark) {
+        this.playEffect(spark, px, heal ? py : py - TILE / 2, undefined, undefined, depth);
+      }
     }
   }
 
@@ -3875,6 +3896,8 @@ export class WorldScene extends Phaser.Scene {
     const still = !swayAllowed();
     const seen = new Set<string>();
     const mark = (key: string, view: CharacterView, statuses: readonly string[]) => {
+      // Each status's loop on the body (D-337).
+      this.statusLoops?.draw(key, statuses, view.feet(), timeMs);
       const icons = statuses
         .map((id) => lookups.status(id)?.icon)
         .filter((icon): icon is string => !!icon && this.textures.get(ATLAS).has(icon));
@@ -3923,6 +3946,10 @@ export class WorldScene extends Phaser.Scene {
     if (this.self) mark(this.link.sessionId, this.self.view, this.self.latest.statuses ?? []);
     for (const [sessionId, other] of this.others)
       mark(sessionId, other.view, other.latest.statuses ?? []);
+    const holders = new Set<string>();
+    if (this.self) holders.add(this.link.sessionId);
+    for (const sessionId of this.others.keys()) holders.add(sessionId);
+    this.statusLoops?.sweep(holders);
     for (const [key, marks] of this.statusMarks) {
       if (seen.has(key)) continue;
       for (const image of marks.images) image.destroy();

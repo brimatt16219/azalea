@@ -184,7 +184,14 @@ describe("weapons (154)", () => {
     world.tick(1);
     // Twig blade: 1 x the sword's 12, no defense, no crit.
     expect(hitsOn(world.events, id)).toEqual([
-      expect.objectContaining({ amount: 12, crit: false, heal: false }),
+      expect.objectContaining({
+        amount: 12,
+        crit: false,
+        heal: false,
+        // The weapon and attack that landed it, for its look (D-337).
+        weapon: "weapon.twig_blade",
+        attack: 0,
+      }),
     ]);
     expect(world.events).toContainEqual(
       expect.objectContaining({ type: "fired", profileId: "a", weapon: "weapon.twig_blade" }),

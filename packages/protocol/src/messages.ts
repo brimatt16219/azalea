@@ -2423,6 +2423,9 @@ export const serverMessages = {
     y: coord,
     /** Where what hit stands, for a summon that shoots (issue #242). */
     from: z.strictObject({ x: coord, y: coord }).optional(),
+    /** The weapon and attack that landed it, for its look (D-337). */
+    weapon: WeaponIdSchema.optional(),
+    attack: z.number().int().min(0).max(7).optional(),
   }),
   /** A creature winds up: where it will land, how wide, and the tick it lands on. */
   telegraph: z.strictObject({
