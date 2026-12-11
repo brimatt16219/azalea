@@ -26,7 +26,7 @@ export function gearOf(stack: ItemStack | null | undefined): Gear | undefined {
 /** The frame a rarity draws round a slot: none for common or none rolled (D-263). */
 export function rarityFrame(stack: ItemStack | null | undefined): string | undefined {
   const rarity = gearOf(stack)?.rarity;
-  return rarity && rarity !== "common" ? `ui.hotbar_highlight@${rarity}` : undefined;
+  return rarity && rarity !== "common" ? `ui.rarity.${rarity}` : undefined;
 }
 
 /** Only a wondrous find shimmers (10.4). */

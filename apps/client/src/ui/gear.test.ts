@@ -26,8 +26,8 @@ describe("gear in the bag and the Fight tab (v0.7, 11.1)", () => {
   test("a rarity draws its frame, and only a wondrous find shimmers", () => {
     expect(rarityFrame(blade({ rarity: "common" }))).toBeUndefined();
     expect(rarityFrame(blade({}))).toBeUndefined();
-    expect(rarityFrame(blade({ rarity: "fine" }))).toBe("ui.hotbar_highlight@fine");
-    expect(rarityFrame(blade({ rarity: "wondrous" }))).toBe("ui.hotbar_highlight@wondrous");
+    expect(rarityFrame(blade({ rarity: "fine" }))).toBe("ui.rarity.fine");
+    expect(rarityFrame(blade({ rarity: "wondrous" }))).toBe("ui.rarity.wondrous");
     expect(shimmers(blade({ rarity: "rare" }))).toBe(false);
     expect(shimmers(blade({ rarity: "wondrous" }))).toBe(true);
   });

@@ -2595,7 +2595,7 @@ export const quests = [
     canopy("aspectry", "the_lens_of_inquiry", {
       objectives: [have("item.lens_of_inquiry")],
       items: { "item.paper": 6 },
-      icon: "item.glass_lens@inquiry",
+      icon: "item.lens_of_inquiry",
     }),
   ),
   defineQuest(
@@ -2603,7 +2603,7 @@ export const quests = [
       needs: ["the_lens_of_inquiry"],
       objectives: [{ count: "scanned", atLeast: 10 }],
       items: { "item.ink": 4 },
-      icon: "item.glass_lens@inquiry",
+      icon: "item.lens_of_inquiry",
     }),
   ),
   defineQuest(
@@ -2611,7 +2611,7 @@ export const quests = [
       needs: ["ten_things_scanned"],
       objectives: [{ count: "researched", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "te.grafting_bench.idle@desk",
+      icon: "te.research_desk",
     }),
   ),
   defineQuest(
@@ -2619,7 +2619,7 @@ export const quests = [
       needs: ["an_entry_researched"],
       objectives: [{ count: "notes_copied", atLeast: 1 }],
       items: { "item.paper": 8 },
-      icon: "item.chart@note",
+      icon: "item.shared_note",
     }),
   ),
   // Row 7b (D-256): the Alembic, a jar of phials, an infusion and thaumium.
@@ -2628,7 +2628,7 @@ export const quests = [
       needs: ["an_entry_researched"],
       objectives: [standing("te.alembic")],
       items: { "item.bottle": 8 },
-      icon: "te.kiln.idle@alembic",
+      icon: "te.alembic.idle",
     }),
   ),
   defineQuest(
@@ -2636,7 +2636,7 @@ export const quests = [
       needs: ["the_alembic"],
       objectives: [{ count: "jarred", atLeast: 16 }],
       items: { "item.candle": 3 },
-      icon: "te.crucible.empty@jar",
+      icon: "te.aspect_jar",
     }),
   ),
   defineQuest(
@@ -2652,7 +2652,7 @@ export const quests = [
       needs: ["an_infusion"],
       objectives: [have("item.thaumium_ingot")],
       items: { "item.iron_ingot": 4 },
-      icon: "item.ingot@thaumium",
+      icon: "item.thaumium_ingot",
     }),
   ),
   // Row 9a (D-259): travel boots, the Enchanting Lectern and an enchant.
@@ -2661,7 +2661,7 @@ export const quests = [
       needs: ["thaumium"],
       objectives: [have("item.travel_boots")],
       items: { "item.phial_air": 8 },
-      icon: "item.cloud_boots@thaumium",
+      icon: "item.travel_boots",
     }),
   ),
   // Row 9c (D-261): a tool of thaumium.
@@ -2678,7 +2678,7 @@ export const quests = [
       needs: ["an_entry_researched"],
       objectives: [standing("te.enchanting_lectern")],
       items: { "item.bookshelf": 2 },
-      icon: "te.menu_board.idle@lectern",
+      icon: "te.lectern.idle",
     }),
   ),
   defineQuest(
@@ -2686,7 +2686,7 @@ export const quests = [
       needs: ["the_enchanting_lectern"],
       objectives: [{ count: "enchants", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.cloud_boots@iron",
+      icon: "item.armor_boots",
     }),
   ),
   // Row 13 (D-270): the chapter's capstone, the Thaum Core with the Unraveled soothed.
@@ -2699,7 +2699,7 @@ export const quests = [
         { count: "soothed:creature.unraveled", atLeast: 1 },
       ],
       items: { "item.satchel_rare": 2 },
-      icon: "item.ember_crystal@thaumcore",
+      icon: "item.thaum_core",
       guide: ["recipe.ritual_thaum_core", "item.loose_thread", "item.tenders_ink"],
     }),
   ),
@@ -2711,7 +2711,7 @@ export const quests = [
         needs: ["heart_of_the_storm", "the_ore_line", "the_verdant_conclave", "the_thaum_core"],
         objectives: [{ count: "buds", atLeast: 1 }],
         items: { "item.satchel_radiant": 1 },
-        icon: "te.azalea.petal3@bud",
+        icon: "te.azalea.petal3_bud",
       }),
       ["bud.1"],
     ),

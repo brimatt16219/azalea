@@ -2338,7 +2338,7 @@ const GARDEN: Pick<RoomDef, "look"> = {
   look: {
     air: "petals",
     decor: {
-      sprites: ["item.linen@paper", "crop.bluebell.bloom@moonbell", "te.magic_flower.feeding_fern"],
+      sprites: ["item.paper", "crop.bluebell.bloom@moonbell", "te.magic_flower.feeding_fern"],
       density: 0.06,
     },
   },
@@ -2367,9 +2367,9 @@ const SPIRE: Pick<RoomDef, "ground" | "look"> = {
     decor: {
       sprites: [
         "item.ember_crystal@spire",
-        "item.ember_crystal@amethyst",
-        "item.ember_crystal@sapphire",
-        "item.ember_crystal@opal",
+        "item.gem@amethyst",
+        "item.gem@sapphire",
+        "item.gem@opal",
       ],
       density: 0.06,
     },
@@ -2409,7 +2409,7 @@ function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
   }
   if (name.startsWith("arc_")) {
     return {
-      look: { dim: 0.25, air: "pages", decor: { sprites: ["item.linen@paper"], density: 0.05 } },
+      look: { dim: 0.25, air: "pages", decor: { sprites: ["item.paper"], density: 0.05 } },
     };
   }
   // Every room of the island names a decor set (test 334): bottles and spilt
