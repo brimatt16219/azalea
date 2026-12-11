@@ -142,6 +142,26 @@ const AMBIENTS: readonly (readonly [string, string, string[]?])[] = [
   ["bubble", "bubble"],
 ];
 
+/** Each machine family's finish puff, in its ramp. */
+const MACHINE_DONE: readonly (readonly [string, string[]])[] = [
+  ["heat", ["warm_2", "warm_3", "stone_3", "stone_4", "warm_5"]],
+  ["torque", rampOf("wood")],
+  ["spark", ["sky_2", "sky_3", "sky_4", "glow_2", "glow_3"]],
+  ["liquid", rampOf("water")],
+  ["magic", rampOf("petal")],
+  ["cook", ["stone_3", "stone_4", "stone_5", "warm_4", "glow_3"]],
+  ["plain", rampOf("stone")],
+];
+
+/** Each celebration burst, in its colors. */
+const EVENT_BURSTS: readonly (readonly [string, string[]])[] = [
+  ["quest", ["grass_3", "grass_4", "glow_2", "glow_3", "grass_5"]],
+  ["festival", ["petal_2", "petal_3", "petal_4", "glow_3", "petal_5"]],
+  ["minigame", ["warm_2", "warm_3", "warm_4", "glow_3", "warm_5"]],
+  ["boon", ["sky_2", "sky_3", "sky_4", "glow_3", "petal_5"]],
+  ["wake", ["glow_1", "glow_2", "glow_3", "sky_4", "sky_4"]],
+];
+
 const OURS: EffectSpec[] = [
   // Hits (row 0 and 1), in the metal ramp for the element looks.
   ours("fx.hit.spark", "hit/spark", { colors: METAL }),
@@ -204,6 +224,28 @@ const OURS: EffectSpec[] = [
   ...["splash", "settle", "frost", "puddle", "flake"].map((name) =>
     ours(`fx.weather.${name}`, `weather/${name}`, { fps: 10, lightK: 0.2 }),
   ),
+  // Machines and events (row 4).
+  ...MACHINE_DONE.map(([family, palette]) =>
+    ours(`fx.machine.done_${family}`, "machine/puff", { colors: { palette } }),
+  ),
+  ours("fx.machine.spin", "machine/spin", { fps: 10, lightK: 0.25 }),
+  ours("fx.machine.sparks", "machine/sparks", { fps: 10, lightK: 0.35 }),
+  ours("fx.machine.steam", "machine/steam", { fps: 10, lightK: 0.2 }),
+  ours("fx.machine.bubble", "ambient/bubble", {
+    fps: 10,
+    lightK: 0.2,
+    colors: { palette: rampOf("water") },
+  }),
+  ...EVENT_BURSTS.map(([name, palette]) =>
+    ours(`fx.event.${name}`, "event/burst", { colors: { palette } }),
+  ),
+  ours("fx.event.levelup", "event/rise", { lightK: 0.35 }),
+  ours("fx.event.wave", "event/ring", {
+    lightK: 0.3,
+    colors: { palette: ["sky_1", "sky_2", "sky_3", "sky_4", "sky_4"] },
+  }),
+  ours("fx.event.voyage", "event/cloud", { lightK: 0.2 }),
+  ours("fx.player.down", "player/down", { lightK: 0.3 }),
 ];
 
 export const EFFECTS: readonly EffectSpec[] = [

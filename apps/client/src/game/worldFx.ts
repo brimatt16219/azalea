@@ -3,7 +3,9 @@ import {
   blockFamily,
   effectFor,
   groundFamily,
+  machineFamily,
   type BlockAmbient,
+  type EventEffect,
 } from "@azalea/content";
 import { lookups } from "../net/WorldMirror";
 
@@ -147,4 +149,39 @@ export function snowing(season: string | undefined, raining: boolean): boolean {
 /** Water dripping over an edge with nothing in front of it. */
 export function dripSprite(): string | null {
   return effectFor("ambient:drip")?.sprite ?? null;
+}
+
+/** A piece's work as the client sees it: a machine or a Foundry working, a dish on the heat. */
+export interface WorkState {
+  processor?: { working?: boolean } | null;
+  foundry?: { working?: boolean } | null;
+  cooking?: { doneAtTick: number | null } | null;
+}
+
+/** True while a piece is at work. */
+export function isWorking(state: WorkState | undefined): boolean {
+  return (
+    state?.processor?.working === true ||
+    state?.foundry?.working === true ||
+    (state?.cooking !== undefined && state.cooking !== null && state.cooking.doneAtTick !== null)
+  );
+}
+
+const pieceOf = (def: string) => lookups.tileEntityDef(def);
+
+/** The puff a machine or station gives as a job finishes, in its family's ramp (row 4). */
+export function machineDoneSprite(def: string): string | null {
+  const piece = pieceOf(def);
+  return piece ? (effectFor(`machine:done_${machineFamily(piece)}`)?.sprite ?? null) : null;
+}
+
+/** What a machine or station shows now and then while it works, or nothing. */
+export function machineWorkSprite(def: string): string | null {
+  const piece = pieceOf(def);
+  return piece ? (effectFor(`machine:work_${machineFamily(piece)}`)?.sprite ?? null) : null;
+}
+
+/** A moment of play's effect. */
+export function eventSprite(event: EventEffect): string | null {
+  return effectFor(`event:${event}`)?.sprite ?? null;
 }

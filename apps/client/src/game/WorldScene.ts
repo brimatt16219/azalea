@@ -7,6 +7,7 @@ import {
   content,
   en,
   type IslandDef,
+  type EventEffect,
   type ItemDef,
   type StringKey,
 } from "@azalea/content";
@@ -258,7 +259,12 @@ import {
   ambientPicks,
   breakSprite,
   dripSprite,
+  eventSprite,
   frosty,
+  isWorking,
+  machineDoneSprite,
+  machineWorkSprite,
+  type WorkState,
   hashCell,
   placeSprite,
   snowing,
@@ -445,6 +451,13 @@ const WEATHER_MARKS_MAX = 60;
 const NIGHT_DARKNESS = 0.3;
 /** Snow falls at this share of the rain's speed. */
 const SNOW_SLOW = 0.3;
+/** Machines at work show their loop every this many ambient slots. */
+const MACHINE_EVERY_SLOTS = 3;
+/** The most working machines that show their loop at once. */
+const MACHINE_WORK_MAX = 10;
+/** The components of a piece that works on jobs. */
+const isWorkPiece = (component: { kind: string }): boolean =>
+  component.kind === "processor" || component.kind === "foundry" || component.kind === "cooking";
 const GLINT = "fx.glint";
 /** A page of the Bookwyrm's shelves, until the page particle of 10.4 is drawn (D-268). */
 const PAGE_MOTE = "fx.glint@ash";
@@ -700,6 +713,12 @@ export class WorldScene extends Phaser.Scene {
   private readonly steps = new StepTracker();
   /** The slot of time the last ambient effects were picked in. */
   private ambientSlot = -1;
+  /** Each machine or station's last known work: true while working (row 4). */
+  private readonly machineWork = new Map<string, boolean>();
+  /** The Eddy's wave and boons held as last seen, to tell a new wave or boon. */
+  private eddySeen: { wave: number; picked: number } | null = null;
+  /** Whether we were on a voyage when last told. */
+  private voyageSeen = false;
   /** Puddles and frost on tops, reused frame to frame (call 46). */
   private weatherMarks: Phaser.GameObjects.Image[] = [];
   private driftPieces: Phaser.GameObjects.Image[] = [];
@@ -1331,6 +1350,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private onMirrorChange(change: MirrorChange): void {
+    this.eventMoments(change);
     switch (change.kind) {
       case "chunk":
         this.rebuildChunk(change.cx, change.cy);
@@ -1435,6 +1455,12 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "fight": {
         this.fightEffect(change.message);
+        // Going down and getting up again (row 4), wherever that player stands.
+        if (change.message.type === "down" || change.message.type === "revived") {
+          const at = this.heads.get(change.message.payload.profileId);
+          const sprite = eventSprite(change.message.type === "down" ? "down" : "wake");
+          if (at && sprite) this.playEffect(sprite, at.px, at.py);
+        }
         const puffAt = this.creatures?.fight(
           change.message,
           this.time.now,
@@ -1465,6 +1491,9 @@ export class WorldScene extends Phaser.Scene {
         }
         return;
       case "event":
+        if (change.event.kind === "levelUp") this.selfEvent("levelup");
+        if (change.event.kind === "questDone") this.selfEvent("quest");
+        if (change.event.kind === "respawn") this.selfEvent("wake");
         if (change.event.kind === "ritual") this.ritual(change.event.data);
         if (change.event.kind === "wobble") this.wobbled(change.event.data);
         if (change.event.kind === "bloom") this.bloomed();
@@ -1505,6 +1534,26 @@ export class WorldScene extends Phaser.Scene {
     const key = cellKey(x, y, z);
     const entity = this.link.mirror.tileEntities.get(key);
     const def = entity ? lookups.tileEntityDef(entity.def) : undefined;
+    // A machine, a Foundry or a pot finishing a job (row 4): its family's puff.
+    const working = isWorking(entity?.state as WorkState | undefined);
+    const workedBefore = this.machineWork.get(key);
+    if (entity && working) this.machineWork.set(key, true);
+    else if (entity && (workedBefore !== undefined || def?.components?.some(isWorkPiece)))
+      this.machineWork.set(key, false);
+    else this.machineWork.delete(key);
+    if (entity && workedBefore === true && !working) {
+      const sprite = machineDoneSprite(entity.def);
+      const at = this.nectarPoint(entity);
+      if (sprite)
+        this.playEffect(
+          sprite,
+          at.x,
+          at.y,
+          undefined,
+          undefined,
+          effectDepth(entity.y + 0.5, 2 * (entity.z + 1)) + 0.001,
+        );
+    }
     // A cauldron stirred or settled, a ritual begun or done (10.3, 10.4).
     if (entity && (componentOf(def, "cauldron") || componentOf(def, "altar"))) {
       const before = this.pieceStates.get(key);
@@ -4278,6 +4327,7 @@ export class WorldScene extends Phaser.Scene {
     if (slot === this.ambientSlot) return;
     this.ambientSlot = slot;
     const view = this.tileView();
+    if (slot % MACHINE_EVERY_SLOTS === 0) this.machinesAtWork(view);
     const area = (view.x1 - view.x0 + 1) * (view.y1 - view.y0 + 1);
     const low = lightingLevel() === "low";
     const count = Math.max(1, Math.round((area / AMBIENT_AREA) * (low ? 0.5 : 1)));
@@ -4305,6 +4355,80 @@ export class WorldScene extends Phaser.Scene {
         undefined,
         effectDepth(pick.y + 0.5, 2 * (top.z + 1)) + 0.0005,
       );
+    }
+  }
+
+  /** Machines at work in view show their loop now and then (row 4), a few at a time. */
+  private machinesAtWork(view: TileView): void {
+    let shown = 0;
+    for (const [key, working] of this.machineWork) {
+      if (!working || shown >= MACHINE_WORK_MAX) continue;
+      const entity = this.link.mirror.tileEntities.get(key);
+      if (!entity) continue;
+      if (entity.x < view.x0 || entity.x > view.x1 || entity.y < view.y0 || entity.y > view.y1)
+        continue;
+      const sprite = machineWorkSprite(entity.def);
+      if (!sprite) continue;
+      const at = this.nectarPoint(entity);
+      this.playEffect(
+        sprite,
+        at.x,
+        at.y,
+        undefined,
+        undefined,
+        effectDepth(entity.y + 0.5, 2 * (entity.z + 1)) + 0.001,
+      );
+      shown++;
+    }
+  }
+
+  /** A moment of play at our own feet (row 4). */
+  private selfEvent(event: EventEffect): void {
+    const body = this.prediction?.body;
+    const sprite = eventSprite(event);
+    if (!body || !sprite) return;
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    const ground = event === "wave" || event === "voyage" || event === "landed";
+    this.playEffect(
+      sprite,
+      px,
+      py,
+      undefined,
+      undefined,
+      ground ? effectDepth(body.y, body.h) - 0.001 : undefined,
+    );
+  }
+
+  /** Moments read from the mirror's views changing: festivals, minigames, the Eddy, voyages (row 4). */
+  private eventMoments(change: MirrorChange): void {
+    const { mirror } = this.link;
+    switch (change.kind) {
+      case "festivalResult":
+        this.selfEvent("festival");
+        return;
+      case "minigame":
+        if (mirror.minigame?.state === "done") this.selfEvent("minigame");
+        return;
+      case "eddy": {
+        const eddy = mirror.eddy;
+        const seen = this.eddySeen;
+        this.eddySeen = eddy ? { wave: eddy.wave, picked: eddy.picked.length } : null;
+        if (!eddy || !seen) return;
+        if (eddy.wave > seen.wave) this.selfEvent("wave");
+        if (eddy.picked.length > seen.picked) this.selfEvent("boon");
+        return;
+      }
+      case "voyage": {
+        const sailing = mirror.voyage !== null;
+        if (sailing && !this.voyageSeen) this.selfEvent("voyage");
+        this.voyageSeen = sailing;
+        return;
+      }
+      case "landed":
+        this.selfEvent("landed");
+        return;
+      default:
+        return;
     }
   }
 

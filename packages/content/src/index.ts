@@ -18,6 +18,11 @@ export { DISPLAYS } from "./defs/museum";
 export {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,
+  EVENT_SPRITES,
+  MACHINE_FAMILIES,
+  machineFamily,
+  type EventEffect,
+  type MachineFamily,
   GROUND_FAMILIES,
   blockAmbient,
   blockFamily,

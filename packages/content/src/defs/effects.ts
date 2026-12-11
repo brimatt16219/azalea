@@ -133,6 +133,63 @@ export const BLOCK_AMBIENTS = [
 ] as const;
 export type BlockAmbient = (typeof BLOCK_AMBIENTS)[number];
 
+/** The families a machine finishes and works as (5.1). */
+export const MACHINE_FAMILIES = [
+  "heat",
+  "torque",
+  "spark",
+  "liquid",
+  "magic",
+  "cook",
+  "plain",
+] as const;
+export type MachineFamily = (typeof MACHINE_FAMILIES)[number];
+
+/** What each family shows now and then while it works; a plain machine shows nothing. */
+const MACHINE_WORK: Readonly<Partial<Record<MachineFamily, string>>> = {
+  heat: "fx.ambient.smoke",
+  torque: "fx.machine.spin",
+  spark: "fx.machine.sparks",
+  liquid: "fx.machine.bubble",
+  magic: "fx.ambient.sparkle",
+  cook: "fx.machine.steam",
+};
+
+/** The moments of play that have an effect, and its sprite. */
+export const EVENT_SPRITES = {
+  levelup: "fx.event.levelup",
+  quest: "fx.event.quest",
+  festival: "fx.event.festival",
+  minigame: "fx.event.minigame",
+  wave: "fx.event.wave",
+  boon: "fx.event.boon",
+  voyage: "fx.event.voyage",
+  landed: "fx.event.voyage",
+  down: "fx.player.down",
+  wake: "fx.event.wake",
+} as const;
+export type EventEffect = keyof typeof EVENT_SPRITES;
+
+/** A piece's components and tags, as much of a tile entity as its family needs. */
+interface PieceLike {
+  id: string;
+  tags?: readonly string[];
+  components?: readonly { kind: string }[];
+}
+
+/** The family a machine or station finishes and works as, read from its tags and components. */
+export function machineFamily(piece: PieceLike): MachineFamily {
+  const tags = piece.tags ?? [];
+  const kinds = (piece.components ?? []).map((one) => one.kind);
+  if (kinds.includes("cooking") || tags.includes("kitchen")) return "cook";
+  if (tags.includes("magic")) return "magic";
+  if (tags.includes("spark")) return "spark";
+  if (kinds.includes("tank") || tags.includes("artisan")) return "liquid";
+  if (tags.includes("torque")) return "torque";
+  if (kinds.includes("light") || kinds.includes("foundry")) return "heat";
+  return "plain";
+}
+
 /** What a block is, read from its tags, its tool and its name, so a new block needs nothing here. */
 interface BlockLike {
   id: string;
@@ -331,6 +388,31 @@ export const EFFECTS: readonly EffectDef[] = [
     kind: "once",
     layer: "front",
     on: [`ambient:${ambient}`],
+  })),
+  // Machines (row 4): a puff as a job finishes, and a loop now and then while one works.
+  ...MACHINE_FAMILIES.map((family): EffectDef => ({
+    id: `effect.machine_done_${family}`,
+    sprite: `fx.machine.done_${family}`,
+    kind: "once",
+    layer: "front",
+    on: [`machine:done_${family}`],
+  })),
+  ...(Object.entries(MACHINE_WORK) as [MachineFamily, string][]).map(
+    ([family, sprite]): EffectDef => ({
+      id: `effect.machine_work_${family}`,
+      sprite,
+      kind: "once",
+      layer: "front",
+      on: [`machine:work_${family}`],
+    }),
+  ),
+  // Events (row 4): the moments of play.
+  ...(Object.entries(EVENT_SPRITES) as [string, string][]).map(([event, sprite]): EffectDef => ({
+    id: `effect.event_${event}`,
+    sprite,
+    kind: "once",
+    layer: event === "wave" || event === "voyage" || event === "landed" ? "back" : "front",
+    on: [`event:${event}`],
   })),
   // Weather on blocks (call 46, D-335): drawing only.
   ...["splash", "settle", "frost", "puddle", "flake"].map((what): EffectDef => ({
