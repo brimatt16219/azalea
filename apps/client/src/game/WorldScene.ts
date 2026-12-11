@@ -490,6 +490,8 @@ interface EffectView {
   still?: string;
   /** A show that lasts: it stays on its last frame until then (a pod's rainbow). */
   untilMs?: number;
+  /** Goes round its frames until `untilMs`, rather than resting on its last: a bee (row 6). */
+  loops?: boolean;
   /** A particle that flies: where it began and how fast, in pixels a second. */
   fly?: { px: number; py: number; vx: number; vy: number };
   /** A drop of a sprinkler's spray: from the head to the middle of a tile it waters. */
@@ -717,6 +719,8 @@ export class WorldScene extends Phaser.Scene {
   private tonight: ({ day: number } & SkyTonight) | null = null;
   /** Each machine or station's last known work: true while working (row 4). */
   private readonly machineWork = new Map<string, boolean>();
+  /** An apiary's queen and a workshop's ledger as last seen, for their set pieces (row 6). */
+  private readonly pieceMarks = new Map<string, { queen: boolean; ledger: boolean }>();
   /** The Eddy's wave and boons held as last seen, to tell a new wave or boon. */
   private eddySeen: { wave: number; picked: number } | null = null;
   /** Whether we were on a voyage when last told. */
@@ -1410,11 +1414,12 @@ export class WorldScene extends Phaser.Scene {
         return;
 
       case "enchanted": {
-        // Until `fx.enchant_take` is baked: a shockwave and a ring of glints at the lectern (D-264).
+        // The enchant taken at the lectern (v0.7, 10.3).
         const lectern = this.link.mirror.container;
         if (!lectern) return;
         const px = (lectern.x + 0.5) * TILE;
         const py = topPy(lectern.y, lectern.z);
+        if (this.setPiece("fx.enchant_take", px, py)) return;
         this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
         this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
         return;
@@ -1542,6 +1547,7 @@ export class WorldScene extends Phaser.Scene {
     else if (entity && (workedBefore !== undefined || def?.components?.some(isWorkPiece)))
       this.machineWork.set(key, false);
     else this.machineWork.delete(key);
+    this.pieceMark(key, entity, def);
     if (entity && workedBefore === true && !working) {
       const sprite = machineDoneSprite(entity.def);
       const at = this.nectarPoint(entity);
@@ -1751,8 +1757,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * An entry of the Field Journal learned (10.3): until `fx.research_solved` is
-   * baked, a shockwave over the desk with a ring of glints in its place.
+   * An entry of the Field Journal learned (10.3): `fx.research_solved` over
+   * the desk.
    */
   private researchSolved(): void {
     const desk = this.deskAt;
@@ -1763,14 +1769,14 @@ export class WorldScene extends Phaser.Scene {
         ? worldToPixel(body.x, body.y, body.h)
         : { px: 0, py: 0 };
     if (!desk && !body) return;
+    if (this.setPiece("fx.research_solved", px, py)) return;
     this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
     this.particleRing(GLINT, px, py - TILE / 2, Math.round(this.frameAtMs), 50);
   }
 
   /**
-   * Canopy's bud opened (v0.7, 6.10): the Azalea shows it. Until `fx.bud_open`
-   * is baked, a shockwave at the Azalea with a ring of glints and a ring of
-   * petal motes stands in, and the sky lights up a little, as for a petal.
+   * Canopy's bud opened (v0.7, 6.10): the Azalea shows it, `fx.bud_open`
+   * plays there, and the sky lights up a little, as for a petal.
    */
   private budOpened(): void {
     this.syncAzaleas();
@@ -1779,6 +1785,7 @@ export class WorldScene extends Phaser.Scene {
       if (!def || !isAzalea(def)) continue;
       const px = (entity.x + 0.5) * TILE;
       const py = topPy(entity.y, entity.z);
+      if (this.setPiece("fx.bud_open", px, py)) continue;
       this.playEffect("fx.shock", px, py)?.setScale(burstScale(2));
       const seed = Math.round(this.frameAtMs);
       this.particleRing(GLINT, px, py - TILE / 2, seed, 60);
@@ -2310,11 +2317,12 @@ export class WorldScene extends Phaser.Scene {
     return mote;
   }
 
-  /** A pool that brims over: the shockwave and a ring of petal glints, until `fx.nectar_bloom` is baked. */
+  /** A pool that brims over: `fx.nectar_bloom` (v0.7, 10.3). */
   private poolBrims(piece: NectarPiece): void {
     const at = this.nectarPoint(piece.cell);
-    this.playEffect("fx.shock", at.x, at.y);
     this.emit("world:toast", { key: "ui.nectar.full", vars: {} });
+    if (this.setPiece("fx.nectar_bloom", at.x, at.y)) return;
+    this.playEffect("fx.shock", at.x, at.y);
     if (!swayAllowed() || !this.textures.get(ATLAS).has(`${NECTAR_MOTE}#0`)) return;
     for (const { vx, vy } of callingRing(piece.cell.x * 31 + piece.cell.y, 40)) {
       const image = this.add.image(at.x, at.y, ATLAS, `${NECTAR_MOTE}#0`).setDepth(1e6 - 2);
@@ -2358,8 +2366,8 @@ export class WorldScene extends Phaser.Scene {
    * A cauldron's or an altar's moment (10.3, 10.4, D-254): a swirl on each
    * stir, a burst of glints when a brew settles into a recipe and a grey puff
    * when it comes out cloudy, a ring of light rising when a ritual begins and
-   * a shockwave when it ends. The set pieces `fx.brew_done` and
-   * `fx.ritual_rise` stand in as engine particles until they are baked.
+   * a set piece when it ends: `fx.brew_done`, `fx.ritual_rise` and, for an
+   * infusion, `fx.infusion_done` (v0.7, 10.3).
    */
   private pieceMoment(entity: PublicTileEntity, moment: PieceMoment): void {
     const at = this.nectarPoint(entity);
@@ -2375,6 +2383,7 @@ export class WorldScene extends Phaser.Scene {
         this.particleRing(BUBBLE, at.x, at.y, seed, 16 + moment.stirs * 4);
         return;
       case "brewed":
+        if (this.setPiece("fx.brew_done", at.x, at.y)) return;
         this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(1.5));
         this.particleRing(GLINT, at.x, at.y, seed, 48);
         this.particleRing(BUBBLE, at.x, at.y, seed + 7, 28);
@@ -2384,24 +2393,30 @@ export class WorldScene extends Phaser.Scene {
         this.particleRing(GREY_MOTE, at.x, at.y, seed, 20);
         return;
       case "ritualBegun":
-        this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(3));
-        this.particleRing(NECTAR_MOTE, at.x, at.y, seed, 40);
-        this.particleRing(NECTAR_MOTE, at.x, at.y, seed + 11, 72);
+        if (!this.setPiece("fx.ritual_rise", at.x, at.y)) {
+          this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(3));
+          this.particleRing(NECTAR_MOTE, at.x, at.y, seed, 40);
+          this.particleRing(NECTAR_MOTE, at.x, at.y, seed + 11, 72);
+        }
         if (seen)
           this.emit("world:toast", {
             key: "ui.toast.ritualBegun",
             vars: { name: ritualName(moment.recipe) },
           });
         return;
-      case "ritualDone":
-        this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(2));
-        this.particleRing(GLINT, at.x, at.y, seed, 56);
+      case "ritualDone": {
+        const infusion = lookups.recipe(moment.recipe)?.ritual?.phials !== undefined;
+        if (!this.setPiece(infusion ? "fx.infusion_done" : "fx.ritual_rise", at.x, at.y)) {
+          this.playEffect("fx.shock", at.x, at.y)?.setScale(burstScale(2));
+          this.particleRing(GLINT, at.x, at.y, seed, 56);
+        }
         if (seen)
           this.emit("world:toast", {
             key: "ui.toast.ritualDone",
             vars: { name: ritualName(moment.recipe) },
           });
         return;
+      }
     }
   }
 
@@ -2583,7 +2598,7 @@ export class WorldScene extends Phaser.Scene {
       // Bees circle an apiary whose queen is at work (v0.8, 10.4).
       const bees = entity.state.hive?.working === true;
       const spark = bees
-        ? { sprite: "fx.glint", motion: "circle" as const }
+        ? { sprite: "fx.bee", motion: "circle" as const }
         : brushed
           ? { sprite: NECTAR_MOTE, motion: "rise" as const }
           : flowerSparkOf(def);
@@ -2623,6 +2638,7 @@ export class WorldScene extends Phaser.Scene {
         sprite: spark.sprite,
         startMs,
         untilMs: startMs + lifeMs,
+        loops: bees,
         move: (age) => {
           if (age >= lifeMs) return null;
           const t = age / lifeMs;
@@ -2975,9 +2991,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * A boss of the Reach comes out of hiding, or is unravelled: the shockwave
-   * and a ring of pages or of aspect glints, until `fx.bookwyrm_rise` and
-   * `fx.unravel` are baked (D-268).
+   * A boss of the Reach comes out of hiding, or is unravelled:
+   * `fx.bookwyrm_rise` and `fx.unravel` (v0.7, 10.3). Other bosses that hide
+   * keep the shockwave and a ring of pages.
    */
   private reachMoment(moment: CreatureMoment, x: number, y: number, def = ""): void {
     const at = this.groundPoint(x, y);
@@ -2992,6 +3008,9 @@ export class WorldScene extends Phaser.Scene {
       if (sprite) this.playEffect(sprite, at.px, at.py, undefined, undefined, at.depth + 0.001);
       return;
     }
+    const piece =
+      moment === "out" ? (def === "creature.bookwyrm" ? "fx.bookwyrm_rise" : "") : "fx.unravel";
+    if (piece && this.setPiece(piece, at.px, at.py)) return;
     this.playEffect("fx.shock", at.px, at.py)?.setScale(burstScale(moment === "out" ? 1.5 : 2));
     const seed = Math.round(this.frameAtMs);
     if (moment === "out") {
@@ -3808,13 +3827,22 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * A cross sprouted or a district formed (v0.8, 10.3): until `fx.species_bred`
-   * and `fx.district_formed` are baked, a shockwave over the cell with a ring of
-   * glints, petal for a cross and glow for a district, stands in.
+   * A cross sprouted, a district formed or a museum set completed (v0.8,
+   * 10.3): its set piece over the cell, or at our feet for a museum set.
    */
-  private moment({ x, y, z, ring }: { x: number; y: number; z: number; ring: "petal" | "glow" }) {
-    const px = (x + 0.5) * TILE;
-    const py = topPy(y, z);
+  private moment({ x, y, z, ring }: GameEvents["world:moment"]) {
+    const body = this.prediction?.body;
+    const feet = body ? worldToPixel(body.x, body.y, body.h) : null;
+    const px = ring === "museum" ? (feet?.px ?? 0) : (x + 0.5) * TILE;
+    const py = ring === "museum" ? (feet?.py ?? 0) : topPy(y, z);
+    if (ring === "museum" && !feet) return;
+    const piece =
+      ring === "petal"
+        ? "fx.species_bred"
+        : ring === "glow"
+          ? "fx.district_formed"
+          : "fx.museum_set";
+    if (this.setPiece(piece, px, py)) return;
     this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
     const glint = ring === "petal" ? "fx.glint@nectar" : GLINT;
     this.particleRing(glint, px, py - TILE / 2, Math.round(this.frameAtMs), 40);
@@ -3824,6 +3852,37 @@ export class WorldScene extends Phaser.Scene {
     if (!this.link) return;
     const { px, py, depth } = this.groundPoint(x, y);
     this.playEffect("fx.puff", px, py, undefined, undefined, depth);
+  }
+
+  /**
+   * Plays an owed set piece (v0.9 row 6) standing on a point, with its foot
+   * on the ground there. False when it is not in the atlas, so a caller can
+   * fall back to what stood in before.
+   */
+  private setPiece(sprite: string, px: number, py: number): boolean {
+    if (!this.textures.get(ATLAS).has(`${sprite}#0`)) return false;
+    this.playEffect(sprite, px, py);
+    return true;
+  }
+
+  /** A queen crowned in an apiary, or a workshop's first ledger written (v0.8, 10.3). */
+  private pieceMark(
+    key: string,
+    entity: PublicTileEntity | undefined,
+    def: ReturnType<typeof lookups.tileEntityDef>,
+  ) {
+    const state = entity?.state;
+    if (!entity || !state || (!state.workshop && !def?.tags?.includes("apiary"))) {
+      this.pieceMarks.delete(key);
+      return;
+    }
+    const now = { queen: state.hive !== undefined, ledger: state.workshop?.ledger !== undefined };
+    const before = this.pieceMarks.get(key);
+    this.pieceMarks.set(key, now);
+    if (!before) return;
+    const at = this.nectarPoint(entity);
+    if (now.queen && !before.queen) this.setPiece("fx.queen_crowned", at.x, at.y);
+    if (now.ledger && !before.ledger) this.setPiece("fx.workshop_open", at.x, at.y);
   }
 
   private playEffect(
@@ -4504,6 +4563,15 @@ export class WorldScene extends Phaser.Scene {
       moment.kind === "awaken" ||
       moment.kind === "capstone" ||
       (moment.kind === "rankUp" && moment.rank >= balance.callings.maxRank);
+    // A calling taken up and a capstone used have their own set pieces (v0.7, 10.3).
+    const key = moment.calling.replace("calling.", "");
+    const piece =
+      moment.kind === "awaken"
+        ? `fx.calling_awaken_${key}`
+        : moment.kind === "capstone"
+          ? `fx.capstone_burst_${key}`
+          : "";
+    if (piece && this.setPiece(piece, px, py)) return;
     if (moment.kind !== "ready") {
       this.playEffect("fx.shock", px, py - TILE / 2)?.setScale(burstScale(big ? 2 : 1));
     }
@@ -4815,7 +4883,9 @@ export class WorldScene extends Phaser.Scene {
             : null
           : effect.untilMs !== undefined
             ? timeMs < effect.untilMs
-              ? (effectFrame(effect.sprite, age) ?? lastFrame(effect.sprite))
+              ? effect.loops
+                ? loopFrame(effect.sprite, age)
+                : (effectFrame(effect.sprite, age) ?? lastFrame(effect.sprite))
               : null
             : effect.hold === undefined
               ? effectFrame(effect.sprite, age)

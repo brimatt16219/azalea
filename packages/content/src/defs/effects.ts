@@ -39,6 +39,7 @@ export const EFFECT_HOOKS = [
   "machine",
   "event",
   "sky",
+  "set",
 ] as const;
 export type EffectHook = (typeof EFFECT_HOOKS)[number];
 
@@ -269,6 +270,41 @@ const status = (name: string): EffectDef => ({
   on: [`status:status.${name}`],
 });
 
+/** The callings a set piece is baked for, by the end of their id (v0.7 10.3). */
+export const CALLING_KEYS = [
+  "engineer",
+  "florist",
+  "arcanist",
+  "heartwright",
+  "rancher",
+  "chef",
+  "wayfarer",
+  "mason",
+] as const;
+
+/**
+ * The set pieces owed since v0.7 and v0.8 (their 10.3, section 17 of v0.7),
+ * baked in v0.9 row 6: each plays as `fx.<name>` on `set:<name>`.
+ */
+export const SET_PIECES = [
+  ...CALLING_KEYS.flatMap((key) => [`calling_awaken_${key}`, `capstone_burst_${key}`]),
+  "nectar_bloom",
+  "brew_done",
+  "ritual_rise",
+  "infusion_done",
+  "enchant_take",
+  "research_solved",
+  "bookwyrm_rise",
+  "unravel",
+  "bud_open",
+  "species_bred",
+  "queen_crowned",
+  "workshop_open",
+  "district_formed",
+  "museum_set",
+  "hive_mother_calm",
+] as const;
+
 export const EFFECTS: readonly EffectDef[] = [
   // Hits (rows 0 and 1): a look per weapon class, a spark for anything else.
   elemental("effect.hit_spark", "fx.hit.spark", ["hit:*"]),
@@ -421,6 +457,32 @@ export const EFFECTS: readonly EffectDef[] = [
     kind: what === "frost" || what === "puddle" || what === "flake" ? "loop" : "once",
     layer: what === "flake" ? "front" : "back",
     on: [`weather:${what}`],
+  })),
+  // The night sky (row 5): the moon's phases as frames, shooting stars and the aurora.
+  { id: "effect.sky_moon", sprite: "fx.sky.moon", kind: "loop", layer: "back", on: ["sky:moon"] },
+  {
+    id: "effect.sky_meteor",
+    sprite: "fx.sky.meteor",
+    kind: "once",
+    layer: "back",
+    on: ["sky:meteor"],
+  },
+  {
+    id: "effect.sky_aurora",
+    sprite: "fx.sky.aurora",
+    kind: "loop",
+    layer: "back",
+    on: ["sky:aurora"],
+  },
+  // A bee over a working hive (v0.8, 10.4).
+  { id: "effect.bee", sprite: "fx.bee", kind: "loop", layer: "front", on: ["machine:bee"] },
+  // The owed set pieces (row 6).
+  ...SET_PIECES.map((name): EffectDef => ({
+    id: `effect.set_${name}`,
+    sprite: `fx.${name}`,
+    kind: "once",
+    layer: "front",
+    on: [`set:${name}`],
   })),
 ];
 
