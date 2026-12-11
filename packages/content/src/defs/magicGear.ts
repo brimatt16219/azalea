@@ -41,55 +41,88 @@ const TOOLS = [...HEADS, "sickle", "rod"] as const;
 const FORGED = { hasQuality: true, instanceSchema: "quality" } as const;
 const HAMMERED = { minigame: "hammer", quality: true } as const;
 
-const thaumiumItems = [
-  ...HEADS.map((kind) =>
+/** A tier 7 metal's parts and tools, each tool on a livingwood handle (5.6; sapsteel, v0.9 5.2). */
+export function metalTools(metal: string, tags: readonly string[]) {
+  const material = `material.${metal}`;
+  return [
+    ...HEADS.map((kind) =>
+      defineItem({
+        ...basic(`item.${metal}_${kind}_head`, `item.part.${kind}_head@${metal}`, ["part"]),
+        maxStack: 16,
+        part: { slot: "head", kind, material },
+        ...FORGED,
+      }),
+    ),
     defineItem({
-      ...basic(`item.thaumium_${kind}_head`, `item.part.${kind}_head@thaumium`, ["part"]),
+      ...basic(`item.${metal}_sickle_blade`, `item.part.sickle_blade@${metal}`, ["part"]),
       maxStack: 16,
-      part: { slot: "head", kind, material: "material.thaumium" },
+      part: { slot: "head", kind: "sickle", material },
       ...FORGED,
     }),
-  ),
-  defineItem({
-    ...basic("item.thaumium_sickle_blade", "item.part.sickle_blade@thaumium", ["part"]),
-    maxStack: 16,
-    part: { slot: "head", kind: "sickle", material: "material.thaumium" },
-    ...FORGED,
-  }),
-  defineItem({
-    ...basic("item.thaumium_hook", "item.part.hook@thaumium", ["part"]),
-    maxStack: 16,
-    part: { slot: "head", kind: "rod", material: "material.thaumium" },
-    ...FORGED,
-  }),
-  defineItem({
-    ...basic("item.thaumium_binding", "item.part.binding@thaumium", ["part"]),
-    maxStack: 16,
-    part: { slot: "binding", material: "material.thaumium" },
-  }),
-  ...TOOLS.map((kind) =>
     defineItem({
-      ...basic(`item.thaumium_${kind}`, `item.stone_${kind}@thaumium`, [
-        "tool",
-        "tool_thaumium",
-        "magic",
-        ...(kind === "rod" ? ["fishing_rod"] : []),
-      ]),
-      maxStack: 1,
-      tool: {
-        kind,
-        parts: {
-          head: "material.thaumium",
-          handle: "material.livingwood",
-          binding: "material.thaumium",
+      ...basic(`item.${metal}_hook`, `item.part.hook@${metal}`, ["part"]),
+      maxStack: 16,
+      part: { slot: "head", kind: "rod", material },
+      ...FORGED,
+    }),
+    defineItem({
+      ...basic(`item.${metal}_binding`, `item.part.binding@${metal}`, ["part"]),
+      maxStack: 16,
+      part: { slot: "binding", material },
+    }),
+    ...TOOLS.map((kind) =>
+      defineItem({
+        ...basic(`item.${metal}_${kind}`, `item.stone_${kind}@${metal}`, [
+          "tool",
+          `tool_${metal}`,
+          ...tags,
+          ...(kind === "rod" ? ["fishing_rod"] : []),
+        ]),
+        maxStack: 1,
+        tool: {
+          kind,
+          parts: { head: material, handle: "material.livingwood", binding: material },
         },
-      },
-      instanceSchema: "tool",
-      ...(kind === "hoe" ? { use: { kind: "till" } } : {}),
-      ...(kind === "sickle" ? { use: { kind: "cut" } } : {}),
-    } as const),
-  ),
-];
+        instanceSchema: "tool",
+        ...(kind === "hoe" ? { use: { kind: "till" } } : {}),
+        ...(kind === "sickle" ? { use: { kind: "cut" } } : {}),
+      } as const),
+    ),
+  ];
+}
+
+/** A tier 7 metal's parts, hammered at the anvil from its ingots. */
+export function metalToolRecipes(metal: string, requires: Condition) {
+  return [
+    ...[
+      ...HEADS.map((kind) => [`${kind}_head`, balance.forge.headIngots] as const),
+      ["sickle_blade", balance.forge.bladeIngots] as const,
+      ["hook", 1] as const,
+    ].map(([part, ingots]) =>
+      defineRecipe({
+        id: `recipe.forge_${metal}_${part}`,
+        station: "station.anvil",
+        inputs: [input(`item.${metal}_ingot`, ingots)],
+        outputs: output(`item.${metal}_${part}`),
+        timeSec: 3,
+        requires,
+        xp: SMITHING(8),
+        ...HAMMERED,
+      }),
+    ),
+    defineRecipe({
+      id: `recipe.forge_${metal}_binding`,
+      station: "station.anvil",
+      inputs: [input(`item.${metal}_ingot`, 1)],
+      outputs: output(`item.${metal}_binding`),
+      timeSec: 3,
+      requires,
+      xp: SMITHING(8),
+    }),
+  ];
+}
+
+const thaumiumItems = metalTools("thaumium", ["magic"]);
 
 /**
  * Two pieces of Aspectry (5.6, row 9d, D-262): a chest that takes the drops
@@ -165,31 +198,7 @@ export const magicGearItems = [
 
 export const magicGearRecipes = [
   // Thaumium's parts, hammered at the anvil once its tools are researched.
-  ...[
-    ...HEADS.map((kind) => [`${kind}_head`, balance.forge.headIngots] as const),
-    ["sickle_blade", balance.forge.bladeIngots] as const,
-    ["hook", 1] as const,
-  ].map(([part, ingots]) =>
-    defineRecipe({
-      id: `recipe.forge_thaumium_${part}`,
-      station: "station.anvil",
-      inputs: [input("item.thaumium_ingot", ingots)],
-      outputs: output(`item.thaumium_${part}`),
-      timeSec: 3,
-      requires: knows("thaumium_tools"),
-      xp: SMITHING(8),
-      ...HAMMERED,
-    }),
-  ),
-  defineRecipe({
-    id: "recipe.forge_thaumium_binding",
-    station: "station.anvil",
-    inputs: [input("item.thaumium_ingot", 1)],
-    outputs: output("item.thaumium_binding"),
-    timeSec: 3,
-    requires: knows("thaumium_tools"),
-    xp: SMITHING(8),
-  }),
+  ...metalToolRecipes("thaumium", knows("thaumium_tools")),
   // The hungry chest and the warded door (5.6, D-262).
   defineRecipe({
     id: "recipe.hungry_chest",

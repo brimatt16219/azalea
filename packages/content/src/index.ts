@@ -17,6 +17,14 @@ export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
 export { ORBS, RUNE_KINDS, TABLETS, orbItem, orbTier, type RuneKind } from "./defs/heartcraft";
 export {
+  LIVING_TRAITS,
+  livingEffects,
+  livingLevel,
+  livingSpent,
+  type LivingPoints,
+  type LivingTrait,
+} from "./defs/living";
+export {
   RITES,
   RITE_STONES,
   riteDef,

@@ -1908,6 +1908,23 @@ export const balance = {
   /** Crop genetics (v0.8, 5.1, D-276). */
   /** Bees (v0.8, 5.3, D-275, D-292). */
   /** Heartcraft's Vitality (v0.9, 5.2, 5.13, D-350). */
+  /** Living armor (v0.9, 5.2, D-353): sapsteel pieces that learn from their wearer. */
+  living: {
+    /** Points a piece holds in all its traits. */
+    budget: 30,
+    /** Points each level of a trait costs, levels 1 to 5. */
+    costs: [2, 4, 6, 8, 10],
+    /** How much of its verb earns a point: about one a play hour of doing it. */
+    per: { quick: 2000, green: 40, steady: 40, deep: 100, tough: 30, keen: 100 },
+    /** Each level: move, crop yield chance and craft speed in parts, defense and attack. */
+    quickMove: 0.02,
+    greenYield: 0.02,
+    steadyCraft: 0.03,
+    toughDefense: 1,
+    keenAttack: 0.02,
+    /** Deep pockets: a magnet tile more at these levels. */
+    deepAt: [3, 5],
+  },
   /** Heartcraft's charms (v0.9, 5.2, D-351). */
   charms: {
     /** Slots in a charm pouch. */

@@ -162,6 +162,22 @@ export const materials = [
     repair: "item.thaumium_ingot",
     variant: "thaumium",
   }),
+  // Sapsteel (v0.9, 5.2, D-353): iron infused with imbued tablets at the circle.
+  defineMaterial({
+    id: "material.sapsteel",
+    name: "material.sapsteel.name",
+    tier: 7,
+    head: { speed: 8, durability: 1800 },
+    handle: { durabilityMul: 1.4 },
+    binding: { durability: 300 },
+    trait: {
+      name: "trait.lively.name",
+      // Heals out of a fight in a zone that fights, by the Dew pendant's rule.
+      effects: [{ stat: "regen", op: "add", value: 1 }],
+    },
+    repair: "item.sapsteel_ingot",
+    variant: "sapsteel",
+  }),
   defineMaterial({
     id: "material.livingwood",
     name: "material.livingwood.name",

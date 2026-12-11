@@ -1,3 +1,4 @@
+import { forgetTraits } from "./living";
 import { readFont } from "./heartcraft";
 import { setFirstLine } from "./workshops";
 import { activeAllele, beeTraits } from "@azalea/content";
@@ -238,6 +239,17 @@ function runService(
       return keepSeed(draft, player, zone, use);
     case "read_font":
       return readFont(draft, zone, use.cell, tell);
+    case "reset_living": {
+      // Rowan coaxes a living piece to forget its traits (v0.9, 5.2).
+      const found = heldThing(player, use);
+      if (!found) return "wrong_target";
+      const [stack, put] = found;
+      const fresh = forgetTraits(stack);
+      if (!fresh) return "missing_items";
+      draft.setPlayer(put(fresh));
+      draft.out.push({ type: "inventory", profileId: player.profileId });
+      return undefined;
+    }
     case "read_bee": {
       // Clover reads the bee in hand and tells its active genes (v0.8, 5.14).
       const bee = beeOf(player.inventory[player.selected]);
@@ -477,6 +489,12 @@ function heldThing(
     if (!stack) return undefined;
     const index = use.weaponSlot;
     return [stack, (next) => ({ ...player, weapons: withSlot(player.weapons, index, next) })];
+  }
+  if (use.armorSlot !== undefined) {
+    const stack = player.armor[use.armorSlot];
+    if (!stack) return undefined;
+    const index = use.armorSlot;
+    return [stack, (next) => ({ ...player, armor: withSlot(player.armor, index, next) })];
   }
   if (use.slot === undefined) return undefined;
   const stack = player.inventory[use.slot];

@@ -1,3 +1,4 @@
+import { livingEarn } from "./living";
 import { riteAction } from "./rites";
 import { bridgeStep, charmAction } from "./charms";
 import {
@@ -1043,6 +1044,8 @@ export function deliverCraft(
   const bound = recipe.font ? bindOrbs(stacks, profileId) : stacks;
   draft.give(profileId, bound);
   for (const stack of bound) draft.count("crafted", stack.item, stack.count);
+  // Living armor learns steady hands from things made (v0.9, 5.2).
+  livingEarn(draft, profileId, "steady", count);
   addXp(
     draft,
     profileId,
@@ -1294,6 +1297,7 @@ function toolBuild(
   if (added.left > 0) return "inventory_full";
   setInventory(draft, player, added.slots);
   draft.count("crafted", item.id, 1);
+  livingEarn(draft, player.profileId, "steady", 1);
   return undefined;
 }
 
@@ -1627,6 +1631,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
           : zone.view;
       const body = stepMovement(mover.body, action.input, view, config);
       draft.setPlayer({ ...mover, aim, attacking, body });
+      // Living armor learns quick feet from tiles walked (v0.9, 5.2).
+      const walked = Math.hypot(body.x - mover.body.x, body.y - mover.body.y);
+      if (walked > 0 && walked < 2) livingEarn(draft, mover.profileId, "quick", walked);
       // A glide that lands lifts the player on the wind a moment (the Squall Matron, D-195).
       if (mover.body.glide && !body.glide) landGlide(draft, mover.profileId);
       // Each roll counts for the Almanac (the Adventure chapter).

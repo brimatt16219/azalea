@@ -1,3 +1,4 @@
+import { livingEarn } from "./living";
 import { plentyMul } from "./rites";
 import { districtBonus } from "./districts";
 import type { LootTable, SpeciesDef } from "@azalea/content";
@@ -353,6 +354,8 @@ export function reap(
   }
   draft.give(profileId, markSeeds(draft, stacks, loot.source, genome));
   draft.count("harvested", loot.source);
+  // Living armor learns a green thumb from crops harvested (v0.9, 5.2).
+  if (species?.kind === "crop") livingEarn(draft, profileId, "green", 1);
   draft.see("harvested", loot.source);
   if (species?.kind === "crop" || flower) {
     addXp(draft, profileId, species.xp, 1, flower ? "flower" : undefined);

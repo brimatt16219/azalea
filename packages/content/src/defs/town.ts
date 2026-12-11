@@ -640,6 +640,7 @@ export const services = [
   service("hollis", "read_stack", 0, 0, 5),
   service("hollis", "keep_seed", 3, 40, 2),
   service("rowan", "read_font", 3, 0, 3),
+  service("rowan", "reset_living", 2, 0, 1),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

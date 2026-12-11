@@ -1,4 +1,4 @@
-import { balance, museum } from "@azalea/content";
+import { balance, livingEffects, livingLevel, livingSpent, museum } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { BIG_LAWN, house, stacks, World, type House } from "../testing/game";
 import { fishOfDay, seedsInSeason } from "./services";
@@ -8,12 +8,14 @@ import { Draft } from "./draft";
 import type { ItemStack } from "../world/tileEntities";
 import type { GameEvent, Villager } from "./state";
 import { VILLAGER_MOOD } from "./villagers";
+import { livingEarn } from "./living";
 
 /** Villagers' services and Tally (docs/25-milestone-v0.4-spec.md, 5.17, 5.18, 6.4a; acceptance 200 and 203). */
 
 const HEART = balance.villagers.pointsPerHeart;
 const PER_HOUR = balance.time.ticksPerHour;
 const ODETTE = "villager.odette";
+const ROWAN = "villager.rowan";
 const TALLY = "villager.tally";
 const FLOWER = "item.daisy";
 /** Villagers stand at (2, 0), and players join beside them. */
@@ -586,5 +588,71 @@ describe("the Wandering Archivist (v0.8, 5.14)", () => {
     const told = world.events.find((one) => one.type === "service");
     expect(told?.type === "service" && told.items).toEqual([set.id, set.items[0]]);
     expect(serve(townWith([ARCHIVIST], 2), "service.archivist.appraise_set")).toBe("few_hearts");
+  });
+});
+
+describe("living armor (v0.9, 5.2, acceptance 377)", () => {
+  const top = (living?: Record<string, number>): ItemStack => ({
+    item: "item.sapsteel_top",
+    count: 1,
+    ...(living ? { inst: { living } } : {}),
+  });
+  const pointsWorn = (world: World) => {
+    const inst = world.player("ada").armor[1]?.inst;
+    return inst && "living" in inst ? inst.living : {};
+  };
+
+  test("377: a worn piece gains points by its verbs, slowly, and levels give their effects", () => {
+    const world = townWith([], 0);
+    world.patch("ada", { armor: [null, top(), null] });
+    const per = balance.living.per;
+    const draft = new Draft(world.state, world.ctx, world.state.tick);
+    // Not quite a point of crops: nothing lands on the piece yet.
+    livingEarn(draft, "ada", "green", per.green - 1);
+    expect(draft.player("ada")?.armor[1]?.inst).toBeUndefined();
+    livingEarn(draft, "ada", "green", 1);
+    livingEarn(draft, "ada", "tough", per.tough * 6);
+    world.state = draft.finish();
+    expect(pointsWorn(world)).toEqual({ green: 1, tough: 6 });
+    // 2 then 4 points: level 2 of tough hide, worth its defense.
+    expect(livingLevel(6)).toBe(2);
+    expect(livingEffects({ tough: 6 })).toEqual([
+      { stat: "defense", op: "add", value: 2 * balance.living.toughDefense },
+    ]);
+    // Nothing is learned without a living piece on.
+    world.patch("ada", { armor: [null, null, null] });
+    const bare = new Draft(world.state, world.ctx, world.state.tick);
+    livingEarn(bare, "ada", "keen", per.keen * 3);
+    expect(bare.player("ada")?.livingToward?.keen).toBeUndefined();
+  });
+
+  test("377: a piece holds its budget, and walking teaches quick feet", () => {
+    const world = townWith([], 0);
+    world.patch("ada", { armor: [null, top({ keen: balance.living.budget - 1 }), null] });
+    const draft = new Draft(world.state, world.ctx, world.state.tick);
+    livingEarn(draft, "ada", "quick", balance.living.per.quick * 5);
+    world.state = draft.finish();
+    expect(pointsWorn(world)).toEqual({ keen: balance.living.budget - 1, quick: 1 });
+    expect(livingSpent(pointsWorn(world))).toBe(balance.living.budget);
+    // Walking counts tiles toward quick feet.
+    world.patch("ada", { armor: [null, top(), null], livingToward: {} });
+    world.walk("ada", 1, 0, 20);
+    expect(world.player("ada").livingToward?.quick ?? 0).toBeGreaterThan(0);
+  });
+
+  test("377: Rowan resets a piece for free once a day, worn or in the bag", () => {
+    const world = townWith([ROWAN], 3, [top({ tough: 6 })]);
+    world.patch("ada", { armor: [null, top({ quick: 2 }), null] });
+    expect(serve(world, "service.rowan.reset_living", { armorSlot: 1 })).toBeUndefined();
+    expect(world.player("ada").armor[1]).toEqual(top());
+    expect(world.player("ada").pels).toBe(5000);
+    // Once a day.
+    expect(serve(world, "service.rowan.reset_living", { slot: 0 })).not.toBeUndefined();
+    expect(world.player("ada").inventory[0]).toEqual(top({ tough: 6 }));
+  });
+
+  test("a piece with nothing learned is refused, and the day's use is kept", () => {
+    const world = townWith([ROWAN], 3, [top()]);
+    expect(serve(world, "service.rowan.reset_living", { slot: 0 })).toBe("missing_items");
   });
 });

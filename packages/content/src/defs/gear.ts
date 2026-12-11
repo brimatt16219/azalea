@@ -103,6 +103,8 @@ const ARMOR = [
     defense: [3, 5, 3],
     research: "thaumium_armor",
   },
+  // Living armor (v0.9, 5.2, D-353): it learns from its wearer.
+  { material: "sapsteel", from: "item.sapsteel_ingot", defense: [3, 5, 3], tags: ["living"] },
 ] as const satisfies readonly {
   material: string;
   from: string;
@@ -110,6 +112,7 @@ const ARMOR = [
   station?: string;
   effects?: readonly Effect[];
   research?: string;
+  tags?: readonly string[];
 }[];
 
 const SLOTS: readonly Slot[] = ["hat", "top", "boots"];
@@ -142,7 +145,11 @@ const armorItems = ARMOR.flatMap((one) =>
       effects.push({ stat: "moveSpeed", op: "mul", value: 1 + balance.armor.travelBoots });
     }
     return defineItem({
-      ...basic(id, armorSprite(id, one.material, slot), ["armor", `armor_${slot}`]),
+      ...basic(id, armorSprite(id, one.material, slot), [
+        "armor",
+        `armor_${slot}`,
+        ...("tags" in one ? one.tags : []),
+      ]),
       maxStack: 1,
       armor: {
         slot,

@@ -4,6 +4,7 @@ import type {
   CookNeed,
   ItemRef,
   JobKind,
+  LivingTrait,
   Offer,
   Placement as HexPlacement,
   Puzzle,
@@ -321,6 +322,8 @@ export interface ServiceUse {
   readonly service: string;
   readonly slot?: number | undefined;
   readonly weaponSlot?: number | undefined;
+  /** A worn armor slot: hat, top or boots (Rowan's reset, v0.9, 5.2). */
+  readonly armorSlot?: number | undefined;
   readonly cell?: Cell | undefined;
   readonly item?: string | undefined;
   readonly plot?:
@@ -1095,6 +1098,11 @@ export interface Player {
   readonly vitality?: { readonly stored: number; readonly orb: number };
   /** v0.9: hearts given at a Font still growing back, and the tick the next comes back (5.2). */
   readonly heartsGiven?: number;
+  /**
+   * What a character has done toward their living armor's next points, by
+   * trait (v0.9, 5.2, D-353). Never saved: a whole point is kept on the piece.
+   */
+  readonly livingToward?: Readonly<Partial<Record<LivingTrait, number>>>;
   readonly heartBackAt?: number;
   /** v0.9: the charm pouch, its charms and which are on (5.2). Saved. Absent is no pouch. */
   readonly charms?: {

@@ -51,7 +51,9 @@ export type ServiceAsk =
   /** Gear with an enchant, then the enchant (Wick lifts it onto a page, D-267). */
   | "enchanted"
   /** A workshop sign on the island, then one of its lines (Brie's set a ledger, v0.8, 5.7). */
-  | "ledger";
+  | "ledger"
+  /** A living piece worn or in the bag that has learned something (Rowan's reset, v0.9, 5.2). */
+  | "living";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -92,6 +94,7 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   keep_seed: "field",
   // Rowan reads a Font picked in the world (v0.9, 5.7).
   read_font: "field",
+  reset_living: "living",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

@@ -1,3 +1,4 @@
+import { livingEarn } from "./living";
 import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
@@ -664,6 +665,8 @@ function drops(draft: Draft, zone: ZoneDraft): void {
         : added.slots;
       draft.setPlayer({ ...nearest, inventory });
       draft.out.push({ type: "inventory", profileId: nearest.profileId });
+      // Living armor learns deep pockets from things picked up (v0.9, 5.2).
+      livingEarn(draft, nearest.profileId, "deep", drop.stack.count);
       draft.out.push({
         type: "pickup",
         profileId: nearest.profileId,
