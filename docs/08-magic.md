@@ -49,8 +49,8 @@ Seven schools. Each is a branch chapter (some paired) with its own resource, str
 ## Golemcraft and familiars
 
 - **Golems** are built from a body material (clay, wood, copper, iron, livingstone, thaumium) and a **Core** that sets the job: carry (move items between marked containers), harvest, plant, chop, mine a stone spring, feed animals, craft at a station, guard (dungeons and raids only), build from a blueprint.
-- Markers define work areas and filters. Golems are visible little workers with simple pathing and a home point. Caps per world scale with Blooms.
-- **Familiars** are bonded spirits summoned through Stargazing or Spellweaving: one active per character, each granting a passive modifier and a small trick (owl reveals map, fox finds buried items, moth lights the dark, otter improves fishing).
+- Markers define work areas and filters. Golems are visible little workers with simple pathing and a home point (a bench). Their core picks Nectar, Vitality or Starlight to run on, and with none they rest (D-329). Caps per world: 8 in Canopy, 16 after the second bud, 24 after the third.
+- **Familiars** are echoes of a creature kind a character has soothed many times, bound in a ritual on the circle (D-330): one active per character, each granting a passive modifier and a small trick (owl reveals map, fox finds buried items, moth lights the dark, otter improves fishing).
 - Golems and familiars use the same AI engine as creatures and pets.
 
 ## Heartcraft (cozy reskin of Blood Magic)
@@ -77,7 +77,7 @@ Seven schools. Each is a branch chapter (some paired) with its own resource, str
 
 - Spells are composed at the Scribe's Table from **glyphs**: one **form** (Touch, Projectile, Self, Underfoot, Orbit, Rune trap), then **effects** (Break, Place, Harvest, Grow, Ignite, Freeze, Pull, Push, Light, Heal, Harm, Blink, Leap, Gust, Exchange), each followed by optional **augments** (Amplify, Dampen, Area, Pierce, Extend, Split, Delay, Fortune, Sensitive).
 - Glyphs are unlocked by crafting them (each needs items from different systems) and by research.
-- Cost is the sum of glyph costs, paid in Nectar from the caster's personal reserve (regenerates, raised by gear and Arcana). Foci tiers cap spell length at 3, 6 and 10 glyphs.
+- Cost is the sum of glyph costs, paid from the caster's own reserve, **Aether** (refills by itself, raised by each glyph learned, gear and Arcana, D-327). Foci and spellbooks cap spell length at 3, 6 and 10 glyphs. A combat spell fights from a weapon slot in a focus; a utility spell is cast from a held spellbook (D-327).
 - `SpellInstance = { name, color, form, steps: {effect, augments[]}[] }` stored on spellbooks, staffs and enchanted tools (Spell Turrets and runes cast them automatically).
 - All world-changing effects go through the same action validation as tools (reach, permissions, tier).
 - Utility first: most glyphs are for farming, building and movement. Combat glyphs are a subset.
