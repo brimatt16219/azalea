@@ -1979,6 +1979,17 @@ export const balance = {
     },
   },
   /** Effects on screen (D-316, docs/30 4): at most this many alive at once. */
+  /** The night sky (v0.9, 5.3, D-325): Stargazing adds its own numbers here in row 9. */
+  stars: {
+    /** The moon's phases, one a day. */
+    moonPhases: 8,
+    /** A star shower falls one night in this many, */
+    showerChance: 9,
+    /** and one in this many in winter. */
+    winterShower: 5,
+    /** Of a bright constellation's 14 nights in its seasons, this many it is not up. */
+    brightOffNights: 2,
+  },
   fx: {
     max: 48,
     /** On low lighting. */

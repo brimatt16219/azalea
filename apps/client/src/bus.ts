@@ -1,6 +1,7 @@
 import type { StringKey } from "@azalea/content";
 import type { Cell, Prompt } from "./game/aim";
 import type { PhotoFilter, PhotoFrame } from "./game/photo";
+import type { SkyNow } from "./game/nightSky";
 
 /** A player's head on the screen, with what floats over it (issues #172, #183). */
 /**
@@ -111,6 +112,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:morning": Record<string, never>;
   /** The color of the hour over the world (0xffffff by day) and how many lights glow in view. */
   "world:light": { ambient: number; lights: number };
+  /** The sky behind the world (v0.9 row 5): the hour, tonight's sky and the camera; null with no world. */
+  "world:sky": SkyNow | null;
   /** A brew was drunk or a splash tonic thrown from the bag (v0.7, 5.4, D-258). */
   "ui:brewUsed": { splash: boolean };
   /** The UI chose a community project to place, or stopped placing one (5.6). */

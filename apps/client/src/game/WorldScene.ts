@@ -4,11 +4,13 @@ import {
   BUGS,
   HOME_ZONE,
   balance,
+  skyTonight,
   content,
   en,
   type IslandDef,
   type EventEffect,
   type ItemDef,
+  type SkyTonight,
   type StringKey,
 } from "@azalea/content";
 import {
@@ -61,7 +63,6 @@ import {
 } from "../net/WorldMirror";
 import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { seasonOfDay } from "../ui/days";
-import { skyBands } from "./sky";
 import { placeOfZone, regionOfZone } from "../ui/chart";
 import { CreatureLayer } from "./creatures";
 import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
@@ -473,7 +474,6 @@ const SPRAY_DROP = "fx.spray_drop";
 /** The drift floats behind the island, so it only shows over the open sky. */
 const DRIFT_DEPTH = -1e7;
 /** The sky's bands lie behind everything, the drift included (call 35). */
-const SKY_DEPTH = DRIFT_DEPTH - 1;
 /** Rain comes and goes over this long. */
 const RAIN_FADE_MS = 1500;
 /** A drop that goes this close to someone was picked up, not lost. */
@@ -713,6 +713,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly steps = new StepTracker();
   /** The slot of time the last ambient effects were picked in. */
   private ambientSlot = -1;
+  /** Tonight's sky, worked out once a day (row 5). */
+  private tonight: ({ day: number } & SkyTonight) | null = null;
   /** Each machine or station's last known work: true while working (row 4). */
   private readonly machineWork = new Map<string, boolean>();
   /** The Eddy's wave and boons held as last seen, to tell a new wave or boon. */
@@ -722,7 +724,6 @@ export class WorldScene extends Phaser.Scene {
   /** Puddles and frost on tops, reused frame to frame (call 46). */
   private weatherMarks: Phaser.GameObjects.Image[] = [];
   private driftPieces: Phaser.GameObjects.Image[] = [];
-  private skyLayer: Phaser.GameObjects.Graphics | null = null;
   /** A plot that just rose: block changes inside it for a moment are its new ground. */
   private riseWindow: { x0: number; y0: number; x1: number; y1: number; untilMs: number } | null =
     null;
@@ -1103,6 +1104,7 @@ export class WorldScene extends Phaser.Scene {
     this.lightBlend.active = false;
     // The sky goes back to day when the world is put away.
     this.cleanups.push(() => this.emit("world:light", { ambient: 0xffffff, lights: 0 }));
+    this.cleanups.push(() => this.emit("world:sky", null));
     this.cleanups.push(onLightingLevel(() => this.reshade()));
     this.cleanups.push(onViewTurn((turn) => this.onTurn(turn)));
     this.cleanups.push(this.hub.onAction((action) => this.onAction(action)));
@@ -1115,7 +1117,6 @@ export class WorldScene extends Phaser.Scene {
       this.rainSplashes = [];
       this.rainShare = 0;
       this.driftPieces = [];
-      this.skyLayer = null;
       this.riseWindow = null;
       this.risingCells.clear();
     });
@@ -4629,20 +4630,27 @@ export class WorldScene extends Phaser.Scene {
         ? (content.islands as readonly IslandDef[]).find((one) => one.id === place.id)
         : undefined;
     const ramp = island?.sky ?? content.regions.find((one) => one.id === region)?.sky ?? "sky";
-    const bands = skyBands(mirror.blooms, ramp);
-    if (bands.length === 0) {
-      this.skyLayer?.setVisible(false);
-      return;
-    }
-    const layer = (this.skyLayer ??= this.add.graphics().setDepth(SKY_DEPTH));
-    const view = this.viewRect();
-    layer.setVisible(true).clear();
-    for (const band of bands) {
-      const top = Math.floor(view.top + band.from * view.height);
-      const bottom = Math.ceil(view.top + band.to * view.height);
-      layer.fillStyle(numColor(band.color));
-      layer.fillRect(Math.floor(view.left), top, Math.ceil(view.width) + 1, bottom - top);
-    }
+    this.tellSky(ramp, mirror.blooms);
+  }
+
+  /** Tells the backdrop the hour, tonight's sky and where the camera is (row 5). */
+  private tellSky(ramp: string, blooms: number): void {
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    if (this.tonight?.day !== sky.day) this.tonight = { day: sky.day, ...skyTonight(sky.day) };
+    const camera = this.cameras.main;
+    this.emit("world:sky", {
+      hour: balance.time.dayStartHour + sky.minute / 60,
+      day: sky.day,
+      ramp,
+      blooms,
+      raining: lookups.weather(sky.weather)?.wetsFarmland === true,
+      winter: this.seasonNow() === "season.winter",
+      up: this.tonight.up,
+      phase: this.tonight.phase,
+      shower: this.tonight.shower,
+      scrollX: camera.scrollX,
+      scrollY: camera.scrollY,
+    });
   }
 
   /**

@@ -246,6 +246,10 @@ const OURS: EffectSpec[] = [
   }),
   ours("fx.event.voyage", "event/cloud", { lightK: 0.2 }),
   ours("fx.player.down", "player/down", { lightK: 0.3 }),
+  // The night sky (row 5): the moon's eight phases as frames, a shooting star and the winter aurora.
+  ours("fx.sky.moon", "sky/moon", { fps: 10, lightK: 0, dither: false }),
+  ours("fx.sky.meteor", "sky/meteor", { fps: 15, lightK: 0.3 }),
+  ours("fx.sky.aurora", "sky/aurora", { fps: 8, lightK: 0, dither: false }),
 ];
 
 export const EFFECTS: readonly EffectSpec[] = [
