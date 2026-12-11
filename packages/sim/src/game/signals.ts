@@ -1,4 +1,5 @@
 import { isStation, sendOn } from "./rails";
+import { castTurret } from "./spells";
 import type { ComponentDef, Facing, TileEntityDef } from "@azalea/content";
 import type { TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -391,6 +392,10 @@ function act(
         zone.putEntity({ ...now, state: { ...now.state, played: (now.state.played ?? 0) + 1 } });
         draft.count("notes", actuator.def);
       }
+      return;
+    case "spell":
+      // A spell turret casts on a rising signal (v0.9, 5.4).
+      if (rose) castTurret(draft, zone, at);
       return;
     case "handle":
       if (!rose) return;

@@ -3386,6 +3386,11 @@ export class WorldHost {
         act({ type: "spell", profileId, ...rest }, seq);
         return;
       }
+      case "turretSet": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "turretSet", profileId, ...rest }, seq);
+        return;
+      }
       case "perk": {
         const { seq, perk } = message.payload;
         act({ type: "perk", profileId, perk }, seq);

@@ -2134,6 +2134,20 @@ export const balance = {
     regen: 2,
     regenNear: 4,
     poolTiles: 6,
+    /** How far a Projectile flies and a Blink goes, and how far a Leap hops. */
+    projectileTiles: 8,
+    blinkTiles: 8,
+    leapTiles: 3,
+    /** The pickaxe tier a Break of each holder tier breaks as (copper, iron, skysilver). */
+    breakTiers: [3, 4, 5],
+    /** Heal heals this, Grow grows a crop once a day. */
+    heal: 20,
+    /** A turret pays this much Nectar for each Aether, from a pool within `poolTiles`. */
+    turretNectar: 2,
+    turretMinSec: 2,
+    turretMaxSec: 60,
+    /** A rune trap casts every few seconds for a game hour. */
+    runeEverySec: 10,
   },
   /** What each night ritual does within its pedestal's reach (5.3). */
   nightRituals: {

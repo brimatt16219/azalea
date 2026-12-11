@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import { HOME, World, stacks } from "../testing/game";
 import type { GameContent } from "./lookups";
 import type { ItemStack } from "../world/tileEntities";
+import { ticks } from "./draft";
 
 /**
  * Spellweaving, its first part (docs/30-milestone-v0.9-spec.md 5.4 and 6.4,
@@ -190,5 +191,127 @@ describe("learning glyphs and composing (test 389)", () => {
       .inventory.findIndex((one) => one?.item === "item.spellbook_apprentice");
     expect(w.act("a", { type: "spell", ...TABLE, op: "inscribe", index: 0, slot })).toBeUndefined();
     expect(w.player("a").inventory[slot]?.inst).toEqual({ spell: pick });
+  });
+});
+
+const book = (inscribed: Spell, tier = "apprentice"): ItemStack => ({
+  item: `item.spellbook_${tier}`,
+  count: 1,
+  inst: { spell: inscribed },
+});
+
+describe("a spellbook cast as a tool (test 387)", () => {
+  const box = (block: string, x: number, y: number, z = 8) =>
+    ({ block, from: [x, y, z], to: [x, y, z] }) as const;
+  function caster(inscribed: Spell, more: ItemStack[] = [], boxes: ReturnType<typeof box>[] = []) {
+    const w = World.of([FIELD, ...boxes]);
+    w.join("a", 0.5, 0.5, [book(inscribed), ...more]);
+    w.patch("a", { selected: 0, spells: { aether: 200, max: 200, glyphs: [], kept: [] } });
+    return w;
+  }
+  const cast = (w: World, x: number, y: number, z = 8) =>
+    w.act("a", { type: "interact", verb: "cast", x, y, z });
+
+  test("Break breaks as a pickaxe of its tier, in reach, and never what a tool could not", () => {
+    const w = caster(
+      spell("touch", ["break"]),
+      [],
+      [
+        box("block.iron_ore", 1, 0),
+        box("block.skysilver_ore", 0, 1),
+        box("block.bedrock_root", 1, 1),
+      ],
+    );
+    expect(cast(w, 1, 0)).toBeUndefined();
+    expect(w.block(1, 0, 8)).toBeUndefined();
+    expect(w.zone.drops.some((drop) => drop.stack.item.includes("iron"))).toBe(true);
+    // Skysilver wants an iron pickaxe: it breaks, and gives nothing, as a weaker pickaxe would.
+    const drops = w.zone.drops.length;
+    expect(cast(w, 0, 1)).toBeUndefined();
+    expect(w.zone.drops.length).toBe(drops);
+    // Bedrock is broken by nothing.
+    expect(cast(w, 1, 1)).toBe("wrong_target");
+    expect(w.block(1, 1, 8)).toBe("block.bedrock_root");
+    // Out of reach, refused, and the Aether is not taken.
+    const aether = w.player("a").spells?.aether;
+    expect(cast(w, 9, 9)).toBe("too_far");
+    expect(w.player("a").spells?.aether).toBe(aether);
+  });
+
+  test("Place lays the first block of the bag in an empty cell and replaces nothing", () => {
+    const w = caster(spell("touch", ["place"]), stacks("item.cobblestone", 4), [
+      box("block.heartwood_planks", 2, 0, 9),
+      box("block.heartwood_planks", 2, 0, 10),
+    ]);
+    expect(cast(w, 1, 0)).toBeUndefined();
+    expect(w.block(1, 0, 9)).toBe("block.cobblestone");
+    // The cell over a block that has one is full: nothing is replaced.
+    expect(cast(w, 2, 0, 9)).toBe("wrong_target");
+    expect(w.block(2, 0, 10)).toBe("block.heartwood_planks");
+  });
+
+  test("Exchange swaps a block as the trowel does, and a book with too little Aether rests", () => {
+    const w = caster(spell("touch", ["exchange"]), stacks("item.cobblestone", 2), [
+      box("block.dirt", 1, 0),
+    ]);
+    expect(cast(w, 1, 0)).toBeUndefined();
+    expect(w.block(1, 0, 8)).toBe("block.cobblestone");
+    expect(w.has("a", "item.dirt")).toBeGreaterThan(0);
+    w.patch("a", { spells: { aether: 0, max: 200, glyphs: [], kept: [] } });
+    expect(cast(w, 0, 1)).toBe("no_aether");
+  });
+});
+
+describe("a spell turret (test 388)", () => {
+  const TURRET = { x: 2, y: 2, z: Z };
+  const parchment = (inscribed: Spell): ItemStack => ({
+    item: "item.spell_parchment",
+    count: 1,
+    inst: { spell: inscribed },
+  });
+  function turret() {
+    const w = World.of(
+      [FIELD],
+      [
+        { def: "te.spell_turret", at: [TURRET.x, TURRET.y, Z] },
+        { def: "te.lever", at: [1, 2, Z] },
+        { def: "te.stone_pool", at: [5, 2, Z] },
+      ],
+    );
+    // The turret faces east, onto the cell (3, 2), where a ripe-free row of ground waits for a lamp.
+    w.setState(TURRET.x, TURRET.y, Z, {
+      facing: "e",
+      container: { slots: [parchment(spell("touch", ["light"]))] },
+    });
+    w.setState(5, 2, Z, { store: { stored: 1000, rate: 0 } });
+    w.step({ type: "refresh" });
+    w.join("a", 1.5, 3.5);
+    return w;
+  }
+  const lamp = (w: World) => w.entity(3, 2, Z)?.def === "te.phial_lamp";
+
+  test("it casts on a rising signal, paying 2 Nectar an Aether from the pool", () => {
+    const w = turret();
+    w.tick(ticks(2));
+    expect(lamp(w)).toBe(false);
+    expect(w.act("a", { type: "interact", verb: "toggle", x: 1, y: 2, z: Z })).toBeUndefined();
+    w.tick(ticks(2));
+    expect(lamp(w)).toBe(true);
+    const cost = (5 + 20) * balance.spells.turretNectar;
+    expect(w.state.counters["spells_cast:turret"]).toBe(1);
+    expect(w.entity(5, 2, Z)?.state.store?.stored ?? 0).toBeLessThanOrEqual(1000 - cost + 1e-6);
+  });
+
+  test("and on its timer, with nothing cast when the pool is dry", () => {
+    const w = turret();
+    expect(w.act("a", { type: "turretSet", ...TURRET, every: 5 })).toBeUndefined();
+    w.tick(ticks(6));
+    expect(lamp(w)).toBe(true);
+    w.setState(5, 2, Z, { store: { stored: 0, rate: 0 } });
+    w.step({ type: "refresh" });
+    w.setState(3, 2, Z, {});
+    const cast = w.state.counters["spells_cast:turret"];
+    w.tick(ticks(6));
+    expect(w.state.counters["spells_cast:turret"]).toBe(cast);
   });
 });
