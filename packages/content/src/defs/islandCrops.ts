@@ -165,6 +165,7 @@ const CROPS = {
     seeds: [1, 2, 1],
     base: "bean",
     look: "skyrice",
+    drawn: true,
     food: { group: "veg", flavors: { savory: 1, fresh: 1 }, heal: 10 },
   },
   tea_leaf: {
@@ -176,6 +177,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "bean",
     look: "tealeaf",
+    drawn: true,
     food: { group: "veg", flavors: { fresh: 2 }, heal: 6 },
   },
   cocoa: {
@@ -187,6 +189,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "pepper",
     look: "cocoa",
+    drawn: true,
     food: { group: "fruit", flavors: { sweet: 2, earthy: 1 }, heal: 12 },
   },
   vanilla: {
@@ -198,6 +201,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "bean",
     look: "vanilla",
+    drawn: true,
     food: { group: "veg", flavors: { sweet: 2 }, heal: 8 },
   },
   olive: {
@@ -209,6 +213,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "strawberry",
     look: "olive",
+    drawn: true,
     food: { group: "fruit", flavors: { savory: 2, fresh: 1 }, heal: 10 },
   },
 } as const satisfies Record<string, IslandCrop>;
