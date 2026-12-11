@@ -351,7 +351,7 @@ const FISH = {
     rarity: "common",
     difficulty: 2,
     island: "island.wisteria_reach",
-    sprite: "item.fish@lilackoi",
+    sprite: "item.lilac_koi",
     flavors: { fresh: 2, sweet: 1 },
   },
   ink_eel: {
@@ -361,7 +361,7 @@ const FISH = {
     rarity: "uncommon",
     difficulty: 3,
     island: "island.wisteria_reach",
-    sprite: "item.fish_long@inkeel",
+    sprite: "item.ink_eel",
     flavors: { savory: 2, earthy: 1 },
   },
   prism_trout: {
@@ -371,7 +371,7 @@ const FISH = {
     rarity: "rare",
     difficulty: 4,
     island: "island.wisteria_reach",
-    sprite: "item.fish@prismtrout",
+    sprite: "item.prism_trout",
     flavors: { fresh: 3 },
   },
   // Each outer region's own sky fish (5.11): home must sail there, or a boat must land there.

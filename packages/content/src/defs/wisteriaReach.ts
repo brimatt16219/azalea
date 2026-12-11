@@ -43,7 +43,7 @@ export const reachCreatures = [
     attacks: [{ kind: "shot", windupSec: 0.8, cooldownSec: 2.4, range: 6, damage: 7 }],
     drops: drop("item.paper", 0.3),
     xp: COMBAT(5),
-    sprite: "creature.firefly@papermoth",
+    sprite: "creature.papermoth",
     tags: ["reach"],
   }),
   defineCreature({
@@ -68,7 +68,7 @@ export const reachCreatures = [
     light: 2,
     drops: drop("item.ink", 0.3),
     xp: COMBAT(6),
-    sprite: "creature.pollen_puff@inkling",
+    sprite: "creature.inkling",
     tags: ["reach"],
   }),
   defineCreature({
@@ -82,7 +82,7 @@ export const reachCreatures = [
     attacks: [{ kind: "fan", windupSec: 0.9, cooldownSec: 2.6, range: 5, damage: 8, count: 3 }],
     drops: drop("item.fiber", 0.5),
     xp: COMBAT(6),
-    sprite: "creature.thistle_imp@bramble",
+    sprite: "creature.bramble",
     tags: ["reach"],
   }),
   defineCreature({
@@ -96,7 +96,7 @@ export const reachCreatures = [
     attacks: [{ kind: "leap", windupSec: 0.8, cooldownSec: 2.4, range: 4, damage: 9, radius: 1.2 }],
     drops: drop("item.glow_moss", 0.3),
     xp: COMBAT(5),
-    sprite: "creature.puffbun@toadstool",
+    sprite: "creature.toadstool",
     tags: ["reach"],
   }),
   // Armored unless a Phial Sling shot hits it (5.9); the rule comes with the sling (row 11b).
@@ -111,7 +111,7 @@ export const reachCreatures = [
     attacks: [{ kind: "bump", windupSec: 0.7, cooldownSec: 2, range: 1.3, damage: 10 }],
     drops: drop("item.pebble", 0.4),
     xp: COMBAT(7),
-    sprite: "creature.shellbug@crystal",
+    sprite: "creature.crystal_mite",
     // Armored, unless a Phial Sling shot has just cracked it open (5.9).
     armor: { mul: 0.25, unlessDizzy: true },
     shotDizzySec: 4,
@@ -130,7 +130,7 @@ export const reachCreatures = [
     light: 2,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(6),
-    sprite: "creature.gust_sprite@thread",
+    sprite: "creature.thread_wisp",
     // It shows an aspect, and a shot of it soothes it at once (5.9).
     strands: { count: 1, soothes: true },
     tags: ["reach", "aspect"],
@@ -157,7 +157,7 @@ export const reachCreatures = [
     ],
     drops: drop("item.glass", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.snapdragon@owl",
+    sprite: "creature.mirror_owl",
     tags: ["reach"],
   }),
   defineCreature({
@@ -172,7 +172,7 @@ export const reachCreatures = [
     light: 4,
     drops: drop("item.glow_moss", 0.4),
     xp: COMBAT(5),
-    sprite: "creature.kitten@fox",
+    sprite: "creature.lantern_fox",
     tags: ["reach", "light"],
   }),
   // The three champions (5.9): each leads a camp and gives its rare drop once a character.
@@ -199,7 +199,7 @@ export const reachCreatures = [
     drops: drop("item.ink", 1),
     champion: { gives: [{ item: "item.inkmothers_quill", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.firefly@inkmother",
+    sprite: "creature.inkmother",
     tags: ["reach", "champion"],
   }),
   defineCreature({
@@ -230,7 +230,7 @@ export const reachCreatures = [
       ],
     },
     xp: COMBAT(15),
-    sprite: "creature.thistle_imp@thornking",
+    sprite: "creature.thornking",
     tags: ["reach", "champion"],
   }),
   defineCreature({
@@ -248,7 +248,7 @@ export const reachCreatures = [
     drops: drop("item.tenders_ink", 1),
     champion: { gives: [{ item: "item.geode_staff", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.shellbug@shardback",
+    sprite: "creature.shardback",
     tags: ["reach", "champion"],
   }),
   // The Archive's mini-boss (5.9): a dragon of loose pages that hides in its shelves.
@@ -312,7 +312,7 @@ export const reachCreatures = [
       stays: false,
     },
     xp: COMBAT(40),
-    sprite: "creature.old_prickle@bookwyrm",
+    sprite: "creature.bookwyrm",
     tags: ["reach", "mini_boss"],
   }),
   // The Keeper of the Knot (call 27): a tangle of escaped aspects. Its
@@ -388,30 +388,30 @@ export const reachCreatures = [
       stays: true,
     },
     xp: COMBAT(120),
-    sprite: "creature.mycelial_mother@unraveled",
+    sprite: "creature.unraveled",
     tags: ["reach", "keeper"],
   }),
 ] as const;
 
 /** Things of the Reach that are a look of something already drawn (a ramp swap, D-083). */
 const LOOKS: Partial<Record<string, string>> = {
-  tenders_ink: "item.poison_flask@tendersink",
-  relic_pressed_flower: "item.daisy@pressed",
-  relic_cracked_lens: "item.glass_lens@cracked",
-  relic_seed_catalogue: "item.chart@catalogue",
-  relic_lidless_jar: "item.clay_pot@lidless",
-  wisteria_map: "item.burrow_map@wisteria",
-  phial_sling: "item.seed_sling@phial",
-  unraveled_trophy: "item.great_puffbun_trophy@unraveled",
-  loose_thread: "item.silk@loose",
-  moonmoth_brooch: "item.puff_charm@moonmoth",
-  briar_band: "item.thistle_ring@briar",
-  spire_shard: "item.ember_crystal@spire",
-  inkmothers_quill: "item.thistle_knives@quill",
-  thornkings_briar: "item.twig_blade@briar",
-  geode_staff: "item.sprout_staff@geode",
-  book_of_petals: "item.book_of_breezes@petals",
-  loose_thread_whip: "item.gale_cutlass@whip",
+  tenders_ink: "item.tenders_ink",
+  relic_pressed_flower: "item.pressed_flower",
+  relic_cracked_lens: "item.cracked_lens",
+  relic_seed_catalogue: "item.tender_catalogue",
+  relic_lidless_jar: "item.lidless_jar",
+  wisteria_map: "item.wisteria_map",
+  phial_sling: "item.phial_sling",
+  unraveled_trophy: "item.unraveled_trophy",
+  loose_thread: "item.loose_thread",
+  moonmoth_brooch: "item.moonmoth_brooch",
+  briar_band: "item.briar_band",
+  spire_shard: "item.spire_shard",
+  inkmothers_quill: "item.inkmother_quill",
+  thornkings_briar: "item.thornking_briar",
+  geode_staff: "item.geode_staff",
+  book_of_petals: "item.book_of_petals",
+  loose_thread_whip: "item.thread_whip",
 };
 
 const item = <const Name extends string>(name: Name, tags: string[], maxStack = 99) =>
@@ -465,7 +465,7 @@ export const reachItems = [
     name: "item.phial_sling.name",
     description: "item.phial_sling.desc",
     maxStack: 1,
-    sprite: "item.seed_sling@phial",
+    sprite: "item.phial_sling",
     tags: ["tool", "dungeon_item"] as string[],
     use: { kind: "sling", range: 9, pad: "block.leaf_pad", phial: true },
   }),
@@ -544,46 +544,42 @@ export const reachBlocks = [
   // The surface: a lawn of fallen wisteria over pale stone, and walls of the spire's rock.
   // The garden's lawn, the fairy wood's moonmoss and the spire's geode floor are drawn
   // for the Reach, four looks each (10.2, D-242, test 334).
-  dungeonBlock("reach_turf", { top: "block.reach_turf.top", front: "block.grass.front@reach" }, 4),
-  dungeonBlock("reach_moss", { top: "block.reach_moss.top", front: "block.grass.front@hollow" }, 4),
-  dungeonBlock(
-    "reach_geode",
-    { top: "block.reach_geode.top", front: "block.standing_stone.front@reach" },
-    4,
-  ),
+  dungeonBlock("reach_turf", { top: "block.reach_turf.top", front: "block.reach_turf.front" }, 4),
+  dungeonBlock("reach_moss", { top: "block.reach_moss.top", front: "block.reach_moss.front" }, 4),
+  dungeonBlock("reach_geode", { top: "block.reach_geode.top", front: "block.reach_rock.front" }, 4),
   dungeonBlock("reach_rock", {
-    top: "block.standing_stone.top@reach",
-    front: "block.standing_stone.front@reach",
+    top: "block.reach_rock.top",
+    front: "block.reach_rock.front",
   }),
   // The Hedge Maze's hedges.
   dungeonBlock("reach_hedge", {
-    top: "block.standing_stone.top@hedge",
-    front: "block.standing_stone.front@hedge",
+    top: "block.reach_hedge.top",
+    front: "block.reach_hedge.front",
   }),
   // The Archive of Petals, the Distillery and the Knot.
   dungeonBlock("petals_floor", {
-    top: "block.vault_floor.top@archive",
-    front: "block.heartwood_planks.front@archive",
+    top: "block.petals_floor.top",
+    front: "block.petals_floor.front",
   }),
   dungeonBlock("petals_wall", {
-    top: "block.vault_wall.top@archive",
-    front: "block.vault_wall.front@archive",
+    top: "block.petals_wall.top",
+    front: "block.petals_wall.front",
   }),
   dungeonBlock("distillery_floor", {
-    top: "block.vault_floor.top@distillery",
-    front: "block.heartwood_planks.front@distillery",
+    top: "block.distillery_floor.top",
+    front: "block.distillery_floor.front",
   }),
   dungeonBlock("distillery_wall", {
-    top: "block.vault_wall.top@distillery",
-    front: "block.vault_wall.front@distillery",
+    top: "block.distillery_wall.top",
+    front: "block.distillery_wall.front",
   }),
   dungeonBlock("knot_floor", {
-    top: "block.vault_floor.top@knot",
-    front: "block.heartwood_planks.front@knot",
+    top: "block.knot_floor.top",
+    front: "block.knot_floor.front",
   }),
   dungeonBlock("knot_wall", {
-    top: "block.vault_wall.top@knot",
-    front: "block.vault_wall.front@knot",
+    top: "block.knot_wall.top",
+    front: "block.knot_wall.front",
   }),
   // Wisteria wood (5.9): livingwood grown wild, a head start before the Purifying Daisy.
   defineBlock({
@@ -599,8 +595,8 @@ export const reachBlocks = [
     xp: { skill: "skill.foraging", amount: 4 },
     sprite: "block.wisteria_log",
     faces: {
-      top: "block.heartwood_log.top@wisteria",
-      front: "block.heartwood_log.front@wisteria",
+      top: "block.wisteria_log.top",
+      front: "block.wisteria_log.front",
     },
     tags: ["wood", "log"],
   }),
@@ -628,7 +624,7 @@ export const reachBlocks = [
     xp: { skill: "skill.mining", amount: 10 },
     sprite: "block.geode",
     light: { value: 1, color: "sky" },
-    faces: { top: "block.copper_ore.top@geode", front: "block.copper_ore.front@geode" },
+    faces: { top: "block.geode.top", front: "block.geode.front" },
     tags: ["stone", "ore"],
   }),
   // The Tender's ink (5.9), the Bloom's material: a seam the Tender drew from.
@@ -645,8 +641,8 @@ export const reachBlocks = [
     xp: { skill: "skill.mining", amount: 8 },
     sprite: "block.tenders_ink_ore",
     faces: {
-      top: "block.copper_ore.top@tendersink",
-      front: "block.copper_ore.front@tendersink",
+      top: "block.tenders_ink_ore.top",
+      front: "block.tenders_ink_ore.front",
     },
     tags: ["stone", "ore"],
   }),
@@ -666,8 +662,8 @@ export const reachBlocks = [
     // Every glowing block of the Reach declares a light (10.1, test 334).
     light: { value: 2, color: "glow" },
     faces: {
-      top: "block.meadow_turf.top@glowmoss",
-      front: "block.grass.front@glowmoss",
+      top: "block.glow_moss_patch.top",
+      front: "block.glow_moss_patch.front",
     },
     tags: ["foraging"],
   }),
@@ -684,8 +680,8 @@ export const reachBlocks = [
     drops: { rolls: [] },
     sprite: "block.cracked_shelf",
     faces: {
-      top: "block.cracked_burrow.top@shelf",
-      front: "block.cracked_burrow.front@shelf",
+      top: "block.cracked_shelf.top",
+      front: "block.cracked_shelf.front",
     },
     tags: ["dungeon", "cracked"],
   }),
@@ -720,13 +716,13 @@ const piece = (
 
 export const reachPieces = [
   // An aspect lock (5.10): a door of woven light that opens to its aspect.
-  piece("aspect_lock", "aspect_lock", true, "te.gust_door.idle@aspectlock", {
-    open: "te.gust_door.open@aspectlock",
+  piece("aspect_lock", "aspect_lock", true, "te.aspect_lock.idle", {
+    open: "te.aspect_lock.open",
   }),
   // An aspect well (5.10): loads the Phial Sling, or gives one phial to an empty hand.
-  piece("aspect_well", "jar_source", true, "te.birdbath.idle@aspectwell"),
+  piece("aspect_well", "jar_source", true, "te.aspect_well"),
   // A shelf of reagents for the room's brew: it gives one at a time and never runs out.
-  piece("reagent_shelf", "reagent", true, "te.pantry.idle@reagent"),
+  piece("reagent_shelf", "reagent", true, "te.reagent_shelf"),
   // A brew room's cauldron (5.10): a cauldron like any other, but part of the map.
   piece("reach_cauldron", "brew", true, "te.cauldron.idle", {}, [
     { kind: "container", slots: 7 },
@@ -735,24 +731,24 @@ export const reachPieces = [
   ]),
   // The Nectar beam (5.9, D-184): a well flower throws Nectar south, a turning
   // spreader sends it on the way it faces, and a bloom door it reaches opens.
-  piece("well_flower", "beam", true, "te.sun_window.idle@wellflower"),
-  piece("turn_spreader", "statue", true, "te.turning_statue.idle@spreader", {
-    e: "te.turning_statue.e@spreader",
-    s: "te.turning_statue.s@spreader",
-    w: "te.turning_statue.w@spreader",
+  piece("well_flower", "beam", true, "te.well_flower"),
+  piece("turn_spreader", "statue", true, "te.turning_spreader.idle", {
+    e: "te.turning_spreader.e",
+    s: "te.turning_spreader.s",
+    w: "te.turning_spreader.w",
   }),
-  piece("bloom_door", "crystal", true, "te.light_crystal.idle@bloomdoor", {
-    lit: "te.light_crystal.idle@bloomdoorlit",
+  piece("bloom_door", "crystal", true, "te.bloom_door.idle", {
+    lit: "te.bloom_door.lit",
   }),
   // A crystal that rings (the Shard Fields) and a shelf with a bell (the Bookwyrm's hall).
-  piece("crystal_bell", "bell", true, "te.bellflower.idle@crystal", {
-    rung: "te.bellflower.rung@crystal",
+  piece("crystal_bell", "bell", true, "te.crystal_bell.idle", {
+    rung: "te.crystal_bell.rung",
   }),
-  piece("shelf_bell", "bell", true, "te.bellflower.idle@shelf", {
-    rung: "te.bellflower.rung@shelf",
+  piece("shelf_bell", "bell", true, "te.shelf_bell.idle", {
+    rung: "te.shelf_bell.rung",
   }),
   // A fairy ring of the Hedge Maze: stepped into, it carries you to its pair.
-  piece("fairy_ring", "link", false, "te.burrow_hole.idle@fairyring"),
+  piece("fairy_ring", "link", false, "te.fairy_ring"),
 ] as const;
 
 /** What the characters of Wisteria Reach's rows stand for (D-108). */
@@ -2338,7 +2334,7 @@ const GARDEN: Pick<RoomDef, "look"> = {
   look: {
     air: "petals",
     decor: {
-      sprites: ["item.paper", "crop.bluebell.bloom@moonbell", "te.magic_flower.feeding_fern"],
+      sprites: ["item.paper", "crop.moonbell.bloom", "te.magic_flower.feeding_fern"],
       density: 0.06,
     },
   },
@@ -2351,7 +2347,7 @@ const WOOD: Pick<RoomDef, "ground" | "look"> = {
     air: "fireflies",
     decor: {
       sprites: [
-        "crop.poppy.bloom@shadowcap",
+        "crop.shadowcap.bloom",
         "te.magic_flower.lantern_lily",
         "te.magic_flower.feeding_fern",
       ],
@@ -2365,12 +2361,7 @@ const SPIRE: Pick<RoomDef, "ground" | "look"> = {
   look: {
     air: "glints",
     decor: {
-      sprites: [
-        "item.ember_crystal@spire",
-        "item.gem@amethyst",
-        "item.gem@sapphire",
-        "item.gem@opal",
-      ],
+      sprites: ["item.spire_shard", "item.gem@amethyst", "item.gem@sapphire", "item.gem@opal"],
       density: 0.06,
     },
   },
@@ -2428,7 +2419,7 @@ function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
   }
   const dim = name === "knot_unraveled" ? 0.3 : name === "knot_door" ? 0.4 : 0.5;
   return {
-    look: { dim, air: "threads", decor: { sprites: ["item.silk@loose"], density: 0.05 } },
+    look: { dim, air: "threads", decor: { sprites: ["item.loose_thread"], density: 0.05 } },
   };
 }
 
@@ -2444,7 +2435,7 @@ export const reachMural = defineMural({
     "mural.wisteria_reach.4",
     "mural.wisteria_reach.5",
   ],
-  sprite: "ui.mural.rootcellar@reach",
+  sprite: "ui.mural.tenders_study",
 });
 
 const at = (name: string, cell: [number, number]) => ({ room: `room.${name}`, at: cell }) as const;

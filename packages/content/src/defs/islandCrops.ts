@@ -33,6 +33,8 @@ interface IslandCrop {
   /** The crop drawn under it, and the look its ripe stage and its produce take. */
   base: "pepper" | "pumpkin" | "bean" | "strawberry";
   look: string;
+  /** Drawn for itself (v0.9 row 6e): its produce, seeds and ripe stage are its own sprites. */
+  drawn?: true;
   food: { group: "veg" | "fruit"; flavors: Record<string, number>; heal: number };
   /** Home crops it is also bred from (v0.8, 5.1). */
   crosses?: readonly Cross[];
@@ -138,6 +140,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "strawberry",
     look: "inkberry",
+    drawn: true,
     food: { group: "fruit", flavors: { sweet: 2, earthy: 1 }, heal: 14 },
   },
   // Its prism pea: pods that catch the light in every color.
@@ -150,6 +153,7 @@ const CROPS = {
     seeds: [1, 1, 0.5],
     base: "bean",
     look: "prismpea",
+    drawn: true,
     food: { group: "veg", flavors: { fresh: 2, sweet: 1 }, heal: 10 },
   },
   // The Overgrown Ark's five (v0.8, 5.15): the Tender's kitchen garden, gone wild on deck.
@@ -218,6 +222,8 @@ interface IslandFlower {
   rarity: (typeof RARITIES)[number];
   base: "daisy" | "bluebell" | "poppy";
   look: string;
+  /** Drawn for itself (v0.9 row 6e): its item, seeds and bloom are its own sprites. */
+  drawn?: true;
   /** Home flowers it is also bred from (v0.8, 5.1). */
   crosses?: readonly Cross[];
 }
@@ -280,6 +286,7 @@ const FLOWERS = {
     rarity: "uncommon",
     base: "bluebell",
     look: "moonbell",
+    drawn: true,
   },
   shadowcap: {
     region: "region.home_skies",
@@ -287,6 +294,7 @@ const FLOWERS = {
     rarity: "uncommon",
     base: "poppy",
     look: "shadowcap",
+    drawn: true,
   },
   arcanum: {
     region: "region.home_skies",
@@ -294,6 +302,7 @@ const FLOWERS = {
     rarity: "rare",
     base: "daisy",
     look: "arcanum",
+    drawn: true,
   },
 } as const satisfies Record<string, IslandFlower>;
 
@@ -363,7 +372,7 @@ const items = [
         id: `item.${name}`,
         name: `item.${name}.name`,
         description: `item.${name}.desc`,
-        sprite: `item.${crop.base}@${crop.look}`,
+        sprite: crop.drawn ? `item.${name}` : `item.${crop.base}@${crop.look}`,
         maxStack: 64,
         tags:
           crop.food.group === "fruit" ? tagged("plant", "crop", "fruit") : tagged("plant", "crop"),
@@ -374,7 +383,7 @@ const items = [
         id: `item.${name}_seeds`,
         name: `item.${name}_seeds.name`,
         description: `item.${name}_seeds.desc`,
-        sprite: `item.turnip_seeds@${crop.look}`,
+        sprite: crop.drawn ? `item.${name}_seeds` : `item.turnip_seeds@${crop.look}`,
         maxStack: 64,
         tags: tagged("plant", "seed"),
         places: `te.crop_${name}`,
@@ -388,7 +397,7 @@ const items = [
         id: `item.${name}`,
         name: `item.${name}.name`,
         description: `item.${name}.desc`,
-        sprite: `item.${flower.base}@${flower.look}`,
+        sprite: flower.drawn ? `item.${name}` : `item.${flower.base}@${flower.look}`,
         maxStack: 64,
         tags: tagged("plant", "flower"),
         hasQuality: true,
@@ -398,7 +407,7 @@ const items = [
         id: `item.${name}_seeds`,
         name: `item.${name}_seeds.name`,
         description: `item.${name}_seeds.desc`,
-        sprite: `item.${flower.base}_seeds@${flower.look}`,
+        sprite: flower.drawn ? `item.${name}_seeds` : `item.${flower.base}_seeds@${flower.look}`,
         maxStack: 64,
         tags: tagged("plant", "seed"),
         places: `te.flower_${name}`,
@@ -424,7 +433,7 @@ const entities = [
       looks: {
         stage2: `crop.${crop.base}.stage2`,
         stage3: `crop.${crop.base}.stage3`,
-        stage4: `crop.${crop.base}.stage4@${crop.look}`,
+        stage4: crop.drawn ? `crop.${name}.stage4` : `crop.${crop.base}.stage4@${crop.look}`,
         thirsty: "te.thirsty_mark",
       },
       tags: tagged("plant", "crop"),
@@ -441,7 +450,9 @@ const entities = [
       breakable: { ...plant, drops: { rolls: [roll(`item.${name}_seeds`, 1, 1)] } },
       components: [{ kind: "growable", species: `species.${name}` }],
       sprite: `crop.${flower.base}.sprout`,
-      looks: { bloom: `crop.${flower.base}.bloom@${flower.look}` },
+      looks: {
+        bloom: flower.drawn ? `crop.${name}.bloom` : `crop.${flower.base}.bloom@${flower.look}`,
+      },
       tags: tagged("plant", "decor"),
     });
   }),
