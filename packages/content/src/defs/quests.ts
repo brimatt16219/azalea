@@ -2929,7 +2929,7 @@ export const quests = [
       needs: ["the_first_bud"],
       objectives: [standing("te.keg")],
       items: { "item.hoop": 2 },
-      icon: "te.rain_barrel.empty@keg",
+      icon: "te.keg",
     }),
   ),
   defineQuest(
@@ -2937,7 +2937,7 @@ export const quests = [
       needs: ["a_keg"],
       objectives: [{ count: "aged", atLeast: 1 }],
       items: { "item.satchel_common": 1 },
-      icon: "item.poison_flask@wine",
+      icon: "item.wine",
     }),
   ),
   defineQuest(
@@ -2945,7 +2945,7 @@ export const quests = [
       needs: ["the_first_bud"],
       objectives: [standing("te.grill")],
       items: { "item.satchel_common": 1 },
-      icon: "te.skillet.idle@grill",
+      icon: "te.grill.idle",
     }),
   ),
   defineQuest(
@@ -2953,7 +2953,7 @@ export const quests = [
       needs: ["a_new_station"],
       objectives: [{ count: "mastery_stars", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.butter@cheese",
+      icon: "item.cheese",
     }),
   ),
   defineQuest(
@@ -2961,7 +2961,7 @@ export const quests = [
       needs: ["a_mastery_star"],
       objectives: [{ count: "signatures", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.butter@cheese",
+      icon: "item.cheese",
     }),
   ),
   defineQuest(

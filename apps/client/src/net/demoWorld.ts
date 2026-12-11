@@ -5,7 +5,9 @@ import {
   PLAYER_ACTIONS,
   PROTOCOL_VERSION,
   codeOf,
+  CREATURE_ACTIONS,
   type ClientMessage,
+  type ServerMessage,
   type PublicTileEntity,
 } from "@azalea/protocol";
 import {
@@ -21,7 +23,7 @@ import {
   type Body,
   type MoveInput,
 } from "@azalea/sim";
-import { FIRST_SKY, type SyncedPlayer } from "./GameConnection";
+import { FIRST_SKY, type SyncedCreature, type SyncedPlayer } from "./GameConnection";
 import { createSeq, createSnapshotFeed, type WorldLink } from "./WorldLink";
 import { createWorldMirror, lookups } from "./WorldMirror";
 
@@ -125,7 +127,7 @@ export interface DemoWorld {
  * Only for looking at the renderer (the /dev/terrain page). It speaks the
  * same messages as a real session, so the scene cannot tell the difference.
  */
-export function createDemoWorld(): DemoWorld {
+export function createDemoWorld(options: { busy?: boolean } = {}): DemoWorld {
   const config = moveConfig(balance);
   const mirror = createWorldMirror();
   const feed = createSnapshotFeed();
@@ -227,6 +229,7 @@ export function createDemoWorld(): DemoWorld {
   }
 
   const standing = 2 * GROUND + 2;
+  const fight = createBusyFight(standing);
   let self: Body = bodyAt(24.5, 24.5, standing);
   let selfSeq = 0;
   let selfFacing: (typeof FACINGS)[number] = "down";
@@ -325,8 +328,9 @@ export function createDemoWorld(): DemoWorld {
       ],
       // A neighbor standing about, so villagers can be seen without a Blooming.
       villagers: [{ id: "villager.fern", x: 23.5, y: 25.5, h: standing, facing: 0, action: 0 }],
-      creatures: [],
+      creatures: options.busy ? fight.creatures(tick) : [],
     });
+    if (options.busy) for (const message of fight.messages(tick)) mirror.apply(message);
   };
   patch();
   const timer = setInterval(patch, PATCH_MS);
@@ -380,4 +384,155 @@ export function createDemoWorld(): DemoWorld {
     },
     stop: () => clearInterval(timer),
   };
+}
+
+/** Weapons fired in turn by the busy fight, one of each class and most patterns (D-337). */
+const BUSY_WEAPONS = [
+  "weapon.twig_blade",
+  "weapon.thistle_knives",
+  "weapon.gale_longbow",
+  "weapon.sprout_staff",
+  "weapon.bloom_staff",
+  "weapon.book_of_breezes",
+  "weapon.storm_crossbow",
+  "weapon.healing_parasol",
+] as const;
+
+/** Creatures of the busy fight: a ring of ordinary ones round a boss, each with a status. */
+const BUSY_CREATURES = [
+  "creature.puffbun",
+  "creature.shellbug",
+  "creature.thistle_imp",
+  "creature.pollen_puff",
+  "creature.firefly",
+  "creature.snapdragon",
+  "creature.gust_sprite",
+  "creature.moss_mite",
+  "creature.root_nibbler",
+  "creature.sporeling",
+  "creature.glowmoth",
+  "creature.inkling",
+] as const;
+
+const BUSY_WINDUPS = ["ring", "shot", "slam", "wingbeat"] as const;
+
+const BUSY_STATUSES = [
+  "status.slowed",
+  "status.singed",
+  "status.poisoned",
+  "status.shocked",
+  "status.dizzy",
+  "status.chilled",
+] as const;
+
+/**
+ * A fight that never ends, for the draw-call check (v0.9 test 371): twelve
+ * creatures and a Keeper round us, with a weapon firing, hits landing and a
+ * wind-up every few patches, so every effect kind is on screen at once.
+ */
+function createBusyFight(standing: number) {
+  const known = (id: string) => lookups.creature(id) !== undefined;
+  const ring = BUSY_CREATURES.filter(known);
+  const boss = known("creature.mycelial_mother") ? "creature.mycelial_mother" : null;
+  const spot = (i: number, of: number, radius: number) => {
+    const angle = (i / of) * Math.PI * 2;
+    return { x: 24.5 + Math.cos(angle) * radius, y: 24.5 + Math.sin(angle) * radius };
+  };
+  const creatures = (tick: number): SyncedCreature[] => [
+    ...ring.map((def, i) => {
+      const at = spot(i + tick / 40, ring.length, 4);
+      const status = BUSY_STATUSES[i % BUSY_STATUSES.length] ?? "status.slowed";
+      return {
+        id: String(i + 1),
+        def,
+        x: at.x,
+        y: at.y,
+        h: standing,
+        facing: i % 4,
+        action: codeOf(CREATURE_ACTIONS, i % 3 === 0 ? "windup" : "walk"),
+        health: 255 - ((tick * 3 + i * 20) % 200),
+        statuses: [status],
+        statusEnds: [tick + 200],
+      };
+    }),
+    ...(boss
+      ? [
+          {
+            id: "99",
+            def: boss,
+            x: 24.5,
+            y: 19.5,
+            h: standing,
+            facing: 0,
+            action: codeOf(CREATURE_ACTIONS, "idle"),
+            health: 128,
+            statuses: ["status.shocked"],
+            statusEnds: [tick + 200],
+          },
+        ]
+      : []),
+  ];
+  const messages = (tick: number): ServerMessage[] => {
+    const out: ServerMessage[] = [];
+    const n = tick / 2;
+    const weapon = BUSY_WEAPONS[n % BUSY_WEAPONS.length] ?? "weapon.twig_blade";
+    const def = lookups.weapon(weapon);
+    if (!def || ring.length === 0) return out;
+    const target = n % ring.length;
+    const at = spot(target + tick / 40, ring.length, 4);
+    for (let attack = 0; attack < def.attacks.length; attack++) {
+      out.push({
+        type: "fired",
+        payload: {
+          profileId: SELF,
+          villager: null,
+          weapon,
+          attack,
+          x: 24.5,
+          y: 24.5,
+          tx: at.x,
+          ty: at.y,
+        },
+      });
+    }
+    out.push({
+      type: "hit",
+      payload: {
+        target: { kind: "creature", id: target + 1 },
+        amount: 3 + (n % 7),
+        crit: n % 5 === 0,
+        heal: false,
+        x: at.x,
+        y: at.y,
+        weapon,
+        attack: 0,
+      },
+    });
+    out.push({
+      type: "hit",
+      payload: {
+        target: { kind: "player", profileId: SELF },
+        amount: n % 4 === 0 ? 0 : 2,
+        crit: false,
+        heal: n % 6 === 0,
+        x: 24.5,
+        y: 24.5,
+      },
+    });
+    if (n % 3 === 0) {
+      out.push({
+        type: "telegraph",
+        payload: {
+          creature: target + 1,
+          attack: BUSY_WINDUPS[(n / 3) % BUSY_WINDUPS.length] ?? "ring",
+          x: at.x,
+          y: at.y,
+          radius: 1.5,
+          landsAtTick: tick + 16,
+        },
+      });
+    }
+    return out;
+  };
+  return { creatures, messages };
 }

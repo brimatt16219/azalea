@@ -32,43 +32,35 @@ const STATIONS = {
   skillet: { sec: cooking.skilletSec, heat: true, plain: "plain_fry" },
   oven: { sec: cooking.ovenSec, heat: true, plain: "plain_bake" },
   mixing_bowl: { sec: cooking.bowlSec, heat: false, plain: "plain_salad" },
-  // v0.8 (5.6): five more stations, ramp swaps of the first four.
+  // v0.8 (5.6): five more stations.
   grill: {
     sec: cooking.grillSec,
     heat: true,
     plain: "grilled_plate",
-    sprite: "te.skillet.idle@grill",
   },
   smokehouse: {
     sec: cooking.smokeSec,
     heat: true,
     plain: "smoked_bites",
-    sprite: "te.oven.idle@smoke",
   },
   steamer: {
     sec: cooking.steamSec,
     heat: true,
     plain: "steamed_bun",
-    sprite: "te.pot.idle@steamer",
   },
   dessert_bench: {
     sec: cooking.dessertSec,
     heat: false,
     plain: "plain_sweet",
-    sprite: "te.counter.idle@dessert",
   },
   drink_bar: {
     sec: cooking.barSec,
     heat: false,
     plain: "house_tea",
-    sprite: "te.counter.idle@bar",
   },
-} as const satisfies Record<string, { sec: number; heat: boolean; plain: string; sprite?: string }>;
-/** A station's drawing: its own, or the ramp swap it names (v0.8). */
-const stationSprite = (name: CookStation): string => {
-  const station = STATIONS[name];
-  return "sprite" in station ? station.sprite : `te.${name}.idle`;
-};
+} as const satisfies Record<string, { sec: number; heat: boolean; plain: string }>;
+/** A station's drawing (v0.9 row 6g: the v0.8 stations are drawn too). */
+const stationSprite = (name: CookStation): string => `te.${name}.idle`;
 export type CookStation = keyof typeof STATIONS;
 const STATION_NAMES = Object.keys(STATIONS) as CookStation[];
 
@@ -715,7 +707,7 @@ export const kitchenTileEntities = [
     blocksMovement: true,
     breakable: { hardness: 1, tool: "any", minTier: 0, drops: one("item.cutting_board") },
     components: [],
-    sprite: "te.counter.idle@board",
+    sprite: "te.cutting_board",
     tags: tagged("cutting_board"),
   }),
   piece("pantry", "te.pantry.idle", [{ kind: "container", slots: 18 }]),
@@ -777,7 +769,7 @@ export const kitchenItems = [
     }),
   ),
   defineItem({
-    ...simple("cutting_board", "te.counter.idle@board", []),
+    ...simple("cutting_board", "te.cutting_board", []),
     places: "te.cutting_board",
   }),
   defineItem({
