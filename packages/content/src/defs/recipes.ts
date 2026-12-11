@@ -8,6 +8,7 @@ import { beeRecipes } from "./bees";
 import { heartcraftRecipes } from "./heartcraft";
 import { stargazingRecipes } from "./stargazing";
 import { nightSkyRecipes } from "./nightRituals";
+import { spellRecipes } from "./spells";
 import { starlightRecipes } from "./starlight";
 import { charmRecipes } from "./charms";
 import { riteRecipes } from "./rites";
@@ -1003,6 +1004,17 @@ export const recipes = [
     perDay: 1,
     hearts: 6,
   }),
+  // Sable, the spellwright (v0.9, 5.7): the first five scrolls, parchments, foci and books.
+  ...["touch", "projectile", "self", "harvest", "light"].map((name) =>
+    trade("sable", `glyph_${name}`, { out: [`item.glyph_${name}`, 1], pels: 150, perDay: 1 }),
+  ),
+  trade("sable", "spell_parchment", { out: ["item.spell_parchment", 2], pels: 60, perDay: 4 }),
+  trade("sable", "focus_apprentice", { out: ["item.focus_apprentice", 1], pels: 400, perDay: 1 }),
+  trade("sable", "spellbook_apprentice", {
+    out: ["item.spellbook_apprentice", 1],
+    pels: 400,
+    perDay: 1,
+  }),
   // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
   trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
   trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),
@@ -1055,6 +1067,7 @@ export const recipes = [
   ...stargazingRecipes,
   ...starlightRecipes,
   ...nightSkyRecipes,
+  ...spellRecipes,
   ...charmRecipes,
   ...riteRecipes,
   ...artisanRecipes,

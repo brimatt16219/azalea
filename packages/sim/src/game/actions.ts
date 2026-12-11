@@ -1,4 +1,5 @@
 import { livingEarn } from "./living";
+import { spellAction } from "./spells";
 import { riteAction } from "./rites";
 import { attune as attuneStars, takePerk, trace } from "./stars";
 import {
@@ -1772,6 +1773,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return adoptPet(draft, player, action.slot, action.pet);
     case "thorn":
       return thorn(draft, player, zone, action);
+    case "spell": {
+      const { type, profileId, x, y, z, ...op } = action;
+      void type;
+      void profileId;
+      return spellAction(draft, player, zone, { x, y, z }, op);
+    }
     case "charm":
       return charmAction(draft, player, action);
     case "trace":

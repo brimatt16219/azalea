@@ -84,6 +84,28 @@ export {
 } from "./defs/stargazing";
 export { CRYSTAL_STATS, lensLoss, mergeCrystals, type CrystalStats } from "./defs/starlight";
 export { NIGHT_RITUALS, type NightRitual } from "./defs/nightRituals";
+export {
+  GLYPHS,
+  STARTER_GLYPHS,
+  SPELL_COLORS,
+  SPELL_TIERS,
+  SpellSchema,
+  effectScale,
+  glyphDef,
+  glyphOfScroll,
+  glyphsOf,
+  holderCapacity,
+  holderTier,
+  spellAttack,
+  spellCost,
+  spellLength,
+  spellProblem,
+  type GlyphDef,
+  type GlyphId,
+  type GlyphKind,
+  type Spell,
+  type SpellTier,
+} from "./defs/spells";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

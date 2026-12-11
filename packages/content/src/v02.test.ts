@@ -775,7 +775,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         AFTER_BLOOM_ITEMS.has(id) ||
         roostRecipes.some((one) => one.id === id) ||
         // Arkwood comes from the Overgrown Ark (v0.8, 5.15).
-        id === "recipe.arkwood_planks"
+        id === "recipe.arkwood_planks" ||
+        // Spellweaving waits for the third Blooming's Scribe's Table (v0.9, 5.4).
+        /glyph_|focus_|spellbook_|spell_parchment|scribes_table|tender_grimoire/.test(id)
       );
     };
     const notTrades = noFire.unreachableRecipes.filter(

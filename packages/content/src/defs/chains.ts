@@ -290,6 +290,14 @@ export const chainSteps = [
     // The last step ends on the Tender's star map, the sky as it was before it broke.
     { hearts: 4, objectives: [counted("night_rituals", 1)], items: { "item.tender_star_map": 1 } },
   ]),
+  // Sable's chapter is the craft of spells (v0.9, 5.7): what the Tender wrote down.
+  ...chain("sable", [
+    { hearts: 0, objectives: [counted("glyphs", 6)], items: { "item.spell_parchment": 2 } },
+    { hearts: 2, objectives: [counted("spells_cast", 20)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("glyphs", 15)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the Tender's grimoire page, the spell that held the sky.
+    { hearts: 4, objectives: [counted("glyphs", 24)], items: { "item.tender_grimoire": 1 } },
+  ]),
   // Brie's chapter is the cellar (v0.8, 5.14): good things made slowly.
   ...chain("brie", [
     { hearts: 0, objectives: [counted("artisan_goods", 15)], items: { "item.hoop": 4 } },

@@ -271,6 +271,9 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
                 ].includes(one.ref.item),
             ) ||
             r.station === "station.eddy_shrine" ||
+            // Spellweaving waits for the Scribe's Table of the third Blooming (v0.9, 5.4).
+            r.station === "station.scribes_table" ||
+            r.id === "recipe.scribes_table" ||
             r.id === "recipe.butter" ||
             // Resource crops wait for Sorrel's base seeds, after the third Blooming (v0.8, 5.2).
             r.id.startsWith("recipe.infuse_") ||

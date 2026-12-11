@@ -88,6 +88,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.rowan",
       // v0.9 Stargazing (5.7).
       "villager.astra",
+      // v0.9 Spellweaving (5.7).
+      "villager.sable",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -142,6 +144,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
               "artisan_goods",
               "vitality_given",
               "traced",
+              "glyphs",
             ].includes(o.count),
         ) ||
         villager.arrival.some((o) => "flag" in o && o.flag.startsWith("freed.")) ||

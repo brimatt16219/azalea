@@ -121,6 +121,8 @@ const END: Record<ConnectionEnd, StringKey> = {
   not_up: "refuse.notUp",
   wrong_trace: "refuse.wrongTrace",
   no_starlight: "refuse.noStarlight",
+  too_long: "refuse.tooLong",
+  no_aether: "refuse.noAether",
   left: "error.generic",
   lost: "error.offline",
 };

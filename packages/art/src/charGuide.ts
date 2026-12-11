@@ -41,7 +41,8 @@ export const CHAR_GUIDE = {
     "archivist",
     "hollis",
     "rowan",
-    "astra"
+    "astra",
+    "sable"
   ],
   "hairStyles": [
     "tuft",

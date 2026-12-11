@@ -1,6 +1,6 @@
 import type { DraughtsGame } from "../game/draughts";
 import type { ScheduledEvent } from "../game/state";
-import type { BeeGenes, Facing, LivingPoints, TileEntityDef } from "@azalea/content";
+import type { BeeGenes, Facing, LivingPoints, Spell, TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
 /**
@@ -49,6 +49,8 @@ export type ItemInstance = (
   | { readonly crystal: CrystalInstance }
   /** A star chart: the constellation Astra copied onto it (v0.9, 5.7). */
   | { readonly chart: string }
+  /** v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment. */
+  | { readonly spell: Spell }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;

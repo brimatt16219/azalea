@@ -2143,6 +2143,8 @@ export const COUNTER_KINDS = [
   "rites",
   /** Stargazing (v0.9, 5.3): constellations traced and attuned, perks taken, crystals worked, night rituals. */
   "traced",
+  "glyphs",
+  "spells_cast",
   "perks",
   "crystal",
   "beams",

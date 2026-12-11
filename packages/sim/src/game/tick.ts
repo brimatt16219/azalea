@@ -2,6 +2,8 @@ import { livingEarn } from "./living";
 import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
+import { aetherTick } from "./spells";
+import { isNight } from "./skills";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
 import { starlightHour } from "./starlight";
 import { bugsTick } from "./bugs";
@@ -760,6 +762,8 @@ export function runTick(draft: Draft): void {
   heartsTick(draft);
   // Charms drain while on (v0.9, 6.2).
   charmsTick(draft);
+  // Aether comes back (v0.9, 5.4).
+  aetherTick(draft, isNight(draft));
   // Lasting rites at work (v0.9, 5.2).
   ritesTick(draft);
   ridersTick(draft);

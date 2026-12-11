@@ -14,6 +14,8 @@ import {
   type WeatherId,
   type AspectId,
   constellationDef,
+  glyphDef,
+  glyphsOf,
   perkOf,
 } from "@azalea/content";
 import {
@@ -558,6 +560,19 @@ function starsView(player: Player) {
 }
 
 /** A character's charm pouch as they are told of it (v0.9, 5.2). */
+function spellsView(player: Player) {
+  const spells = player.spells ?? { aether: 0, max: 0, glyphs: [], kept: [] };
+  return {
+    aether: Math.floor(spells.aether),
+    max: spells.max,
+    glyphs: [...spells.glyphs],
+    kept: spells.kept.map((spell) => ({
+      ...spell,
+      effects: spell.effects.map((one) => ({ ...one, augments: [...one.augments] })),
+    })),
+  };
+}
+
 function charmsView(player: Player) {
   return {
     slots: [...(player.charms?.slots ?? [])],
@@ -1353,6 +1368,12 @@ export class WorldHost {
         type: "vitality",
         payload: vitalityView(joined),
       });
+      if (joined.spells) {
+        this.options.transport.send(request.sessionId, {
+          type: "spells",
+          payload: spellsView(joined),
+        });
+      }
       if (joined.charms) {
         this.options.transport.send(request.sessionId, {
           type: "charms",
@@ -1573,6 +1594,19 @@ export class WorldHost {
             },
           }
         : {}),
+      // Spellweaving (v0.9, 5.4): a glyph no longer in the game is left out; the reserve is worked out again.
+      ...(saved.spells
+        ? {
+            spells: {
+              aether: saved.spells.aether,
+              max: saved.spells.aether,
+              glyphs: saved.spells.glyphs.filter((id) => glyphDef(id)),
+              kept: saved.spells.kept.filter(
+                (spell) => !glyphsOf(spell).some((id) => !glyphDef(id)),
+              ),
+            },
+          }
+        : {}),
       // Stargazing (v0.9, 5.3): a constellation or perk no longer in the game is left out.
       ...(saved.stars
         ? {
@@ -1642,6 +1676,15 @@ export class WorldHost {
       ...(player.heartsGiven ? { heartsGiven: player.heartsGiven } : {}),
       ...(player.charms ? { charms: { slots: player.charms.slots } } : {}),
       ...(player.stars ? { stars: player.stars } : {}),
+      ...(player.spells
+        ? {
+            spells: {
+              aether: player.spells.aether,
+              glyphs: player.spells.glyphs,
+              kept: player.spells.kept,
+            },
+          }
+        : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -1796,6 +1839,7 @@ export class WorldHost {
     const vitalityChanged = new Set<string>();
     const charmsChanged = new Set<string>();
     const starsChanged = new Set<string>();
+    const spellsChanged = new Set<string>();
     let ritesChanged = false;
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
@@ -2247,6 +2291,9 @@ export class WorldHost {
           break;
         case "charms":
           charmsChanged.add(event.profileId);
+          break;
+        case "spells":
+          spellsChanged.add(event.profileId);
           break;
         case "stars":
           starsChanged.add(event.profileId);
@@ -2832,6 +2879,11 @@ export class WorldHost {
       if (!player) continue;
       this.send(this.sessionOf.get(profileId), { type: "stars", payload: starsView(player) });
     }
+    for (const profileId of spellsChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), { type: "spells", payload: spellsView(player) });
+    }
     for (const profileId of charmsChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3327,6 +3379,11 @@ export class WorldHost {
       case "attune": {
         const { seq, ...rest } = message.payload;
         act({ type: "attune", profileId, ...rest }, seq);
+        return;
+      }
+      case "spell": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "spell", profileId, ...rest }, seq);
         return;
       }
       case "perk": {

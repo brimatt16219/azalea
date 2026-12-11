@@ -1,4 +1,5 @@
 import { readStarChart } from "./starlight";
+import { learnGlyph } from "./spells";
 import { takePouch } from "./charms";
 import { readNote } from "./research";
 import { ringBell } from "./ranch";
@@ -7,7 +8,13 @@ import { wearBackpack } from "./storage";
 import { lanternShot } from "./lantern";
 import { slingShot } from "./sling";
 import { readMap } from "./treasure";
-import { HOME_ZONE, type ChainStepDef, type Objective, type QuestDef } from "@azalea/content";
+import {
+  HOME_ZONE,
+  glyphOfScroll,
+  type ChainStepDef,
+  type Objective,
+  type QuestDef,
+} from "@azalea/content";
 import { forEachBlock } from "../world/grid";
 import { addStacks, countWhere, takeFromSlot } from "./inventory";
 import { ticks, type Draft, type ZoneDraft } from "./draft";
@@ -463,6 +470,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (use?.kind === "brew") return useBrew(draft, player, slot);
   // A star chart teaches the constellation copied onto it (v0.9, D-357).
   if (held?.item === "item.star_chart") return readStarChart(draft, player, slot);
+  // A glyph scroll is read and its glyph learned (v0.9, 5.4).
+  if (held && glyphOfScroll(held.item)) return learnGlyph(draft, player, slot);
   const zone = draft.zone(player.zoneId);
   // The Seed Sling fires (5.12).
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);
