@@ -79,13 +79,12 @@ export const wildflowerSpecies = WILDFLOWER_NAMES.map((name) => {
 });
 
 const wildflowerItems = WILDFLOWER_NAMES.flatMap((name) => {
-  const flower: Wildflower = WILDFLOWERS[name];
   return [
     defineItem({
       id: `item.${name}`,
       name: `item.${name}.name`,
       description: `item.${name}.desc`,
-      sprite: `item.${flower.base}@${name}`,
+      sprite: `item.${name}`,
       maxStack: 99,
       tags: tagged("plant", "flower"),
       hasQuality: true,
@@ -95,7 +94,7 @@ const wildflowerItems = WILDFLOWER_NAMES.flatMap((name) => {
       id: `item.${name}_seeds`,
       name: `item.${name}_seeds.name`,
       description: `item.${name}_seeds.desc`,
-      sprite: `item.${flower.base}_seeds@${name}`,
+      sprite: `item.${name}_seeds`,
       maxStack: 99,
       tags: tagged("plant", "seed"),
       places: `te.flower_${name}`,
@@ -116,7 +115,7 @@ const wildflowerEntities = WILDFLOWER_NAMES.map((name) => {
     breakable: { ...plant, drops: { rolls: [roll(`item.${name}_seeds`, 1, 1)] } },
     components: [{ kind: "growable", species: `species.${name}` }],
     sprite: `crop.${flower.base}.sprout`,
-    looks: { bloom: `crop.${flower.base}.bloom@${name}` },
+    looks: { bloom: `crop.${name}.bloom` },
     tags: tagged("plant", "decor"),
   });
 });
@@ -429,7 +428,7 @@ const pieceEntities = [
       { kind: "processor", station: "station.apothecary" },
       { kind: "light", value: 2, color: "petal" },
     ],
-    sprite: "te.birdbath.idle@apothecary",
+    sprite: "te.petal_apothecary",
     tags: ["magic"],
   }),
   ...SPREADERS.map((metal) =>
@@ -443,7 +442,7 @@ const pieceEntities = [
         node("conduit", { rate: n.spreader[metal].rate, span: n.spreader[metal].span }),
         { kind: "light", value: 2, color: "petal" },
       ],
-      sprite: `te.garden_lantern.idle@${metal === "copper" ? "spreader" : "bloomspreader"}`,
+      sprite: `te.spreader${metal === "copper" ? "" : "@bloomsteel"}`,
       tags: ["magic", "spreader"],
     }),
   ),
@@ -458,7 +457,7 @@ const pieceEntities = [
       { kind: "processor", station: "station.nectar_pool" },
       { kind: "light", value: 2, color: "sky" },
     ],
-    sprite: "te.fountain.idle@pool",
+    sprite: "te.nectar_pool",
     tags: ["magic", "pool"],
   }),
   defineTileEntity({
@@ -472,7 +471,7 @@ const pieceEntities = [
       { kind: "processor", station: "station.nectar_pool" },
       { kind: "light", value: 3, color: "sky" },
     ],
-    sprite: "te.fountain.idle@livingpool",
+    sprite: "te.nectar_pool@living",
     tags: ["magic", "pool"],
   }),
   defineTileEntity({
@@ -485,18 +484,18 @@ const pieceEntities = [
       { kind: "processor", station: "station.runic_table" },
       { kind: "light", value: 2, color: "glow" },
     ],
-    sprite: "te.grafting_bench.idle@runic",
+    sprite: "te.runic_table",
     tags: ["magic"],
   }),
 ] as const;
 
 const PIECES: readonly (readonly [string, string])[] = [
-  ["petal_apothecary", "te.birdbath.idle@apothecary"],
-  ["copper_spreader", "te.garden_lantern.idle@spreader"],
-  ["bloomsteel_spreader", "te.garden_lantern.idle@bloomspreader"],
-  ["stone_pool", "te.fountain.idle@pool"],
-  ["living_pool", "te.fountain.idle@livingpool"],
-  ["runic_table", "te.grafting_bench.idle@runic"],
+  ["petal_apothecary", "te.petal_apothecary"],
+  ["copper_spreader", "te.spreader"],
+  ["bloomsteel_spreader", "te.spreader@bloomsteel"],
+  ["stone_pool", "te.nectar_pool"],
+  ["living_pool", "te.nectar_pool@living"],
+  ["runic_table", "te.runic_table"],
 ];
 
 /** The eight runes (5.3), inputs of rituals and of the lectern's high enchants. */
@@ -559,9 +558,10 @@ export const florabindingBlocks = [
     tool: "axe",
     drops: one("item.livingwood"),
     sprite: "block.livingwood",
+    topVariants: 3,
     faces: {
-      top: "block.heartwood_log.top@livingwood",
-      front: "block.heartwood_log.front@livingwood",
+      top: "block.livingwood.top",
+      front: "block.livingwood.front",
     },
     tags: ["wood", "living"],
   }),
@@ -573,9 +573,10 @@ export const florabindingBlocks = [
     tool: "axe",
     drops: one("item.livingwood_planks"),
     sprite: "block.livingwood_planks",
+    topVariants: 3,
     faces: {
-      top: "block.heartwood_planks.top@livingwood",
-      front: "block.heartwood_planks.front@livingwood",
+      top: "block.livingwood_planks.top",
+      front: "block.livingwood_planks.front",
     },
     tags: ["wood", "living"],
   }),
@@ -587,9 +588,10 @@ export const florabindingBlocks = [
     tool: "pickaxe",
     drops: one("item.livingstone"),
     sprite: "block.livingstone",
+    topVariants: 3,
     faces: {
-      top: "block.cobblestone.top@livingstone",
-      front: "block.cobblestone.front@livingstone",
+      top: "block.livingstone.top",
+      front: "block.livingstone.front",
     },
     tags: ["stone", "living"],
   }),
@@ -601,9 +603,10 @@ export const florabindingBlocks = [
     tool: "pickaxe",
     drops: one("item.livingstone_bricks"),
     sprite: "block.livingstone_bricks",
+    topVariants: 3,
     faces: {
-      top: "block.bricks.top@livingstone",
-      front: "block.bricks.front@livingstone",
+      top: "block.livingstone_bricks.top",
+      front: "block.livingstone_bricks.front",
     },
     tags: ["stone", "living"],
   }),
@@ -617,9 +620,10 @@ export const florabindingBlocks = [
     tool: "axe",
     drops: one("item.livingwood_slab"),
     sprite: "block.livingwood_slab",
+    topVariants: 3,
     faces: {
-      top: "block.heartwood_planks.top@livingwood",
-      front: "block.plank_slab.front@livingwood",
+      top: "block.livingwood_planks.top",
+      front: "block.livingwood_slab.front",
     },
     tags: ["wood", "living"],
   }),
@@ -633,9 +637,10 @@ export const florabindingBlocks = [
     tool: "axe",
     drops: one("item.livingwood_stairs"),
     sprite: "block.livingwood_stairs",
+    topVariants: 3,
     faces: {
-      top: "block.heartwood_planks.top@livingwood",
-      front: "block.heartwood_planks.front@livingwood",
+      top: "block.livingwood_planks.top",
+      front: "block.livingwood_planks.front",
     },
     tags: ["wood", "living"],
   }),
@@ -648,9 +653,10 @@ export const florabindingBlocks = [
     tool: "pickaxe",
     drops: one("item.livingstone_slab"),
     sprite: "block.livingstone_slab",
+    topVariants: 3,
     faces: {
-      top: "block.cobblestone.top@livingstone",
-      front: "block.cobble_slab.front@livingstone",
+      top: "block.livingstone.top",
+      front: "block.livingstone_slab.front",
     },
     tags: ["stone", "living"],
   }),
@@ -664,9 +670,10 @@ export const florabindingBlocks = [
     tool: "pickaxe",
     drops: one("item.livingstone_stairs"),
     sprite: "block.livingstone_stairs",
+    topVariants: 3,
     faces: {
-      top: "block.cobblestone.top@livingstone",
-      front: "block.cobblestone.front@livingstone",
+      top: "block.livingstone.top",
+      front: "block.livingstone.front",
     },
     tags: ["stone", "living"],
   }),
@@ -759,35 +766,35 @@ export const florabindingItems = [
     defineItem({ ...basic(`item.${name}`, sprite, ["magic"]), places: `te.${name}` }),
   ),
   defineItem({
-    ...basic("item.tending_wand", "item.bloom_staff@wand", ["magic", "wand"]),
+    ...basic("item.tending_wand", "item.tending_wand", ["magic", "wand"]),
     maxStack: 1,
     use: { kind: "wand" },
   }),
   ...RUNES.map((rune) =>
-    defineItem(basic(`item.rune_${rune}`, `item.ember_crystal@rune${rune}`, ["rune", "magic"])),
+    defineItem(basic(`item.rune_${rune}`, `item.rune@${rune}`, ["rune", "magic"])),
   ),
   defineItem({
-    ...basic("item.livingwood", "item.heartwood_log@livingwood", ["wood", "living"]),
+    ...basic("item.livingwood", "item.livingwood", ["wood", "living"]),
     places: "block.livingwood",
   }),
   defineItem({
-    ...basic("item.livingwood_planks", "item.heartwood_planks@livingwood", ["wood", "living"]),
+    ...basic("item.livingwood_planks", "item.livingwood_planks", ["wood", "living"]),
     places: "block.livingwood_planks",
   }),
   defineItem({
-    ...basic("item.livingstone", "item.cobblestone@livingstone", ["stone", "living"]),
+    ...basic("item.livingstone", "item.livingstone", ["stone", "living"]),
     places: "block.livingstone",
   }),
   defineItem({
-    ...basic("item.livingstone_bricks", "item.bricks@livingstone", ["stone", "living"]),
+    ...basic("item.livingstone_bricks", "item.livingstone_bricks", ["stone", "living"]),
     places: "block.livingstone_bricks",
   }),
   ...(
     [
-      ["livingwood_slab", "item.plank_slab@livingwood", "wood"],
-      ["livingwood_stairs", "item.plank_stairs@livingwood", "wood"],
-      ["livingstone_slab", "item.cobble_slab@livingstone", "stone"],
-      ["livingstone_stairs", "item.cobble_stairs@livingstone", "stone"],
+      ["livingwood_slab", "item.livingwood_slab", "wood"],
+      ["livingwood_stairs", "item.livingwood_stairs", "wood"],
+      ["livingstone_slab", "item.livingstone_slab", "stone"],
+      ["livingstone_stairs", "item.livingstone_stairs", "stone"],
     ] as const
   ).map(([name, sprite, tag]) =>
     defineItem({ ...basic(`item.${name}`, sprite, [tag, "living"]), places: `block.${name}` }),
@@ -798,7 +805,7 @@ export const florabindingItems = [
   defineItem(basic("item.nectar_copper", "item.ingot@nectarcopper", ["ingot", "magic"])),
   // Juniper's keepsake (5.2, D-101): the Tender's book of pressed flowers.
   defineItem({
-    ...basic("item.tender_herbarium", "item.chart@herbarium", ["keepsake"]),
+    ...basic("item.tender_herbarium", "item.herbarium", ["keepsake"]),
     maxStack: 1,
     sellPrice: balance.economy.prices.keepsake,
   }),

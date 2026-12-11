@@ -350,8 +350,8 @@ export function breathAt(timeMs: number, cell: Cell): number {
 const keyOf = (cell: Cell) => `${cell.x},${cell.y},${cell.z}`;
 
 /** The engine glints of Florabinding (10.4), ramp swaps of `fx.glint` (D-251). */
-export const NECTAR_MOTE = "fx.glint@nectar";
-export const GREY_MOTE = "fx.glint@ash";
+export const NECTAR_MOTE = "fx.mote.petal";
+export const GREY_MOTE = "fx.mote.fleck";
 
 /**
  * The small effect a flower at work gives off (10.4): sun sparks rising
@@ -368,13 +368,13 @@ export function flowerSparkOf(
   switch (node.drive) {
     case "day":
     case "fuel":
-      return { sprite: "fx.glint@sun", motion: "rise" };
+      return { sprite: "fx.mote.sun", motion: "rise" };
     case "night":
       return { sprite: "fx.glint", motion: "circle" };
     case "rain":
-      return { sprite: "fx.glint@dew", motion: "fall" };
+      return { sprite: "fx.mote.drop", motion: "fall" };
     case "wind":
-      return { sprite: "fx.glint@chime", motion: "drift" };
+      return { sprite: "fx.mote.chime", motion: "drift" };
     case "thunder":
       return { sprite: "fx.glint", motion: "rise" };
     default:
