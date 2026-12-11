@@ -564,7 +564,7 @@ export const aspectryTileEntities = [
     blocksMovement: false,
     breakable: { hardness: 0, tool: "any", minTier: 0, drops: { rolls: [] } },
     components: [{ kind: "light", value: balance.phialSling.lampLight, color: "glow" }],
-    sprite: "te.light_crystal.idle@phiallamp",
+    sprite: "te.phial_lamp",
     tags: ["magic", "light"],
   }),
   // A candle near the altar steadies an infusion (5.6, Stabilizers).

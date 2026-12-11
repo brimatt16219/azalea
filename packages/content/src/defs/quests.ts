@@ -2136,7 +2136,7 @@ export const quests = [
       needs: ["the_study_garden"],
       objectives: [{ count: "landmark:island.wisteria_reach", atLeast: 5 }],
       items: { "item.tenders_ink": 2 },
-      icon: "te.light_crystal.idle@bloomdoorlit",
+      icon: "te.bloom_door.lit",
     }),
   ),
   defineQuest(
@@ -2148,7 +2148,7 @@ export const quests = [
         { count: "camp:room.reach_shardback_camp", atLeast: 1 },
       ],
       items: { "item.satchel_fine": 1 },
-      icon: "item.thistle_knives@quill",
+      icon: "item.inkmother_quill",
     }),
   ),
   defineQuest(
@@ -2156,7 +2156,7 @@ export const quests = [
       needs: ["reach_landmarks"],
       objectives: [{ count: "relic:island.wisteria_reach", atLeast: 4 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.glass_lens@cracked",
+      icon: "item.cracked_lens",
     }),
   ),
   defineQuest(
@@ -2172,7 +2172,7 @@ export const quests = [
       needs: ["into_the_archive"],
       objectives: [{ count: "soothed:creature.bookwyrm", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.seed_sling@phial",
+      icon: "item.phial_sling",
     }),
   ),
   defineQuest(
@@ -2180,7 +2180,7 @@ export const quests = [
       needs: ["into_the_archive"],
       objectives: [{ count: "mapFound:dungeon.reach_study", atLeast: 1 }],
       items: { "item.ink": 4 },
-      icon: "item.burrow_map@wisteria",
+      icon: "item.wisteria_map",
     }),
   ),
   defineQuest(
@@ -2197,7 +2197,7 @@ export const quests = [
       needs: ["the_bookwyrm"],
       objectives: [{ count: "soothed:creature.unraveled", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "item.great_puffbun_trophy@unraveled",
+      icon: "item.unraveled_trophy",
     }),
   ),
   // The Overgrown Ark chapter (v0.8, 5.17): the Tender's greenhouse ship, found and tended.

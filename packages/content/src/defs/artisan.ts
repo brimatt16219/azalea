@@ -159,7 +159,7 @@ export const artisanItems = [
     id: "item.tender_catalogue",
     name: "item.tender_catalogue.name",
     description: "item.tender_catalogue.desc",
-    sprite: "item.chart@catalogue",
+    sprite: "item.tender_catalogue",
     maxStack: 1,
     tags: tagged("keepsake"),
     sellPrice: balance.economy.prices.keepsake,
