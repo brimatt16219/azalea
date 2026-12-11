@@ -275,8 +275,8 @@ export const skyTileEntities = [
     footprint: [1, 1],
     blocksMovement: true,
     components: [{ kind: "callingStone" }],
-    sprite: "te.waystone.idle@calling",
-    looks: { awake: "te.waystone.awake@calling" },
+    sprite: "te.calling_stone.idle",
+    looks: { awake: "te.calling_stone.awake" },
     tags: ["sky"],
   }),
 ] as const;

@@ -2338,11 +2338,7 @@ const GARDEN: Pick<RoomDef, "look"> = {
   look: {
     air: "petals",
     decor: {
-      sprites: [
-        "item.linen@paper",
-        "crop.bluebell.bloom@moonbell",
-        "crop.clover.bloom@feedingfern",
-      ],
+      sprites: ["item.linen@paper", "crop.bluebell.bloom@moonbell", "te.magic_flower.feeding_fern"],
       density: 0.06,
     },
   },
@@ -2356,8 +2352,8 @@ const WOOD: Pick<RoomDef, "ground" | "look"> = {
     decor: {
       sprites: [
         "crop.poppy.bloom@shadowcap",
-        "crop.bluebell.bloom@lanternlily",
-        "crop.clover.bloom@feedingfern",
+        "te.magic_flower.lantern_lily",
+        "te.magic_flower.feeding_fern",
       ],
       density: 0.08,
     },

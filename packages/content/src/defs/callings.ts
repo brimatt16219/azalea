@@ -31,18 +31,18 @@ function tool<const Id extends string>(
 }
 
 export const callingTools = [
-  defineItem(tool("item.wrench", "item.stone_hammer@wrench", "wrench")),
-  defineItem(tool("item.pollen_brush", "item.wood_shovel@pollen_brush", "brush")),
+  defineItem(tool("item.wrench", "item.wrench", "wrench")),
+  defineItem(tool("item.pollen_brush", "item.pollen_brush", "brush")),
   // The Arcanist's lens scans at twice the reach of the Lens of Inquiry (5.1, 5.6).
   defineItem({
-    ...tool("item.scrying_lens", "item.glass_lens@scrying"),
+    ...tool("item.scrying_lens", "item.scrying_lens"),
     use: { kind: "lens", reach: balance.research.scryingReach },
   }),
-  defineItem(tool("item.font_key", "item.lantern@font_key")),
-  defineItem(tool("item.shepherds_bell", "item.lantern@bell", "bell")),
-  defineItem(tool("item.chefs_knife", "item.stone_sickle@knife", "knife")),
-  defineItem(tool("item.compass", "item.glass_lens@compass", "compass")),
-  defineItem(tool("item.trowel", "item.stone_shovel@trowel", "trowel")),
+  defineItem(tool("item.font_key", "item.font_key")),
+  defineItem(tool("item.shepherds_bell", "item.shepherds_bell", "bell")),
+  defineItem(tool("item.chefs_knife", "item.chefs_knife", "knife")),
+  defineItem(tool("item.compass", "item.compass", "compass")),
+  defineItem(tool("item.trowel", "item.trowel", "trowel")),
 ] as const;
 
 /** Names and texts follow the id. */
@@ -70,7 +70,7 @@ const capstone = <const Kind extends string>(kind: Kind) => ({
 export const callings = [
   defineCalling({
     ...calling("engineer"),
-    icon: "ui.skill.engineering@calling",
+    icon: "ui.calling.engineer",
     xp: [{ skill: "skill.engineering" }],
     tool: "item.wrench",
     perks: [
@@ -86,7 +86,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("florist"),
-    icon: "ui.skill.farming@calling",
+    icon: "ui.calling.florist",
     xp: [
       { skill: "skill.farming", source: "flower" },
       { skill: "skill.arcana", source: "florabinding" },
@@ -105,7 +105,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("arcanist"),
-    icon: "ui.skill.exploration@arcanist",
+    icon: "ui.calling.arcanist",
     xp: [
       { skill: "skill.arcana", source: "aspectry" },
       { skill: "skill.arcana", source: "enchanting" },
@@ -124,7 +124,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("heartwright"),
-    icon: "ui.skill.friendship@heartwright",
+    icon: "ui.calling.heartwright",
     xp: [{ skill: "skill.friendship" }, { skill: "skill.arcana", source: "ritual" }],
     tool: "item.font_key",
     perks: [
@@ -140,7 +140,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("rancher"),
-    icon: "ui.skill.husbandry@calling",
+    icon: "ui.calling.rancher",
     xp: [{ skill: "skill.husbandry" }],
     tool: "item.shepherds_bell",
     perks: [
@@ -156,7 +156,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("chef"),
-    icon: "ui.skill.cooking@calling",
+    icon: "ui.calling.chef",
     xp: [{ skill: "skill.cooking" }],
     tool: "item.chefs_knife",
     perks: [
@@ -172,7 +172,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("wayfarer"),
-    icon: "ui.skill.exploration@wayfarer",
+    icon: "ui.calling.wayfarer",
     xp: [{ skill: "skill.exploration" }, { skill: "skill.combat" }],
     tool: "item.compass",
     perks: [
@@ -188,7 +188,7 @@ export const callings = [
   }),
   defineCalling({
     ...calling("mason"),
-    icon: "ui.skill.mining@calling",
+    icon: "ui.calling.mason",
     xp: [],
     placedAtHome: true,
     tool: "item.trowel",

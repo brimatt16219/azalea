@@ -3458,11 +3458,6 @@
         "stone_4": "sky_3",
         "stone_5": "sky_4"
       },
-      "trowel": {
-        "stone_3": "metal_3",
-        "stone_4": "metal_4",
-        "stone_5": "metal_5"
-      },
       "bloomsteel": {
         "stone_1": "leaf_1",
         "stone_3": "leaf_3",
@@ -3567,27 +3562,6 @@
         "stone_4": "sky_3",
         "stone_5": "sky_4"
       },
-      "wrench": {
-        "stone_1": "metal_1",
-        "stone_2": "metal_2",
-        "stone_3": "metal_3",
-        "stone_4": "metal_4",
-        "stone_5": "metal_5"
-      },
-      "arc": {
-        "stone_1": "sky_1",
-        "stone_2": "sky_2",
-        "stone_3": "sky_3",
-        "stone_4": "sky_4",
-        "stone_5": "sky_4"
-      },
-      "mallet": {
-        "stone_1": "wood_1",
-        "stone_2": "wood_2",
-        "stone_3": "wood_3",
-        "stone_4": "wood_4",
-        "stone_5": "wood_5"
-      },
       "bloomsteel": {
         "stone_1": "leaf_1",
         "stone_2": "leaf_2",
@@ -3654,13 +3628,6 @@
         "stone_3": "sky_2",
         "stone_4": "sky_3",
         "stone_5": "sky_4"
-      },
-      "knife": {
-        "stone_1": "metal_1",
-        "stone_2": "metal_2",
-        "stone_3": "metal_3",
-        "stone_4": "metal_4",
-        "stone_5": "metal_5"
       },
       "bloomsteel": {
         "stone_1": "leaf_1",
@@ -7637,16 +7604,6 @@
         "glow_2": "warm_3",
         "glow_3": "warm_4"
       },
-      "font_key": {
-        "glow_1": "petal_3",
-        "glow_2": "petal_4",
-        "glow_3": "petal_5"
-      },
-      "bell": {
-        "glow_1": "warm_3",
-        "glow_2": "warm_4",
-        "glow_3": "warm_5"
-      },
       "shipbell": {
         "glow_1": "warm_1",
         "glow_2": "warm_3",
@@ -7845,13 +7802,6 @@
         "wood_1": "stone_1",
         "wood_3": "stone_2",
         "wood_4": "stone_3"
-      },
-      "herding": {
-        "leaf_2": "wood_2",
-        "leaf_3": "wood_3",
-        "wood_1": "soil_1",
-        "wood_3": "soil_3",
-        "wood_4": "soil_4"
       }
     }
   },
@@ -9189,16 +9139,6 @@
         "leaf_3": "warm_3",
         "leaf_4": "warm_4"
       },
-      "crook": {
-        "petal_1": "wood_1",
-        "petal_2": "wood_2",
-        "petal_3": "wood_3",
-        "petal_4": "wood_4",
-        "petal_5": "wood_5",
-        "leaf_1": "grass_1",
-        "leaf_3": "grass_3",
-        "leaf_4": "grass_4"
-      },
       "wand": {
         "wood_1": "soil_1",
         "wood_3": "leaf_2",
@@ -9411,18 +9351,6 @@
         "sky_4": "glow_2",
         "water_2": "warm_2",
         "water_3": "warm_3"
-      },
-      "scrying": {
-        "sky_1": "petal_1",
-        "sky_2": "petal_2",
-        "sky_3": "petal_3",
-        "sky_4": "petal_4"
-      },
-      "compass": {
-        "metal_1": "wood_1",
-        "metal_2": "wood_2",
-        "metal_3": "wood_3",
-        "metal_4": "wood_4"
       },
       "inquiry": {
         "metal_1": "petal_1",
@@ -10478,27 +10406,6 @@
         "water_2": "sky_2",
         "water_3": "sky_4"
       },
-      "nightshadelily": {
-        "water_1": "petal_1",
-        "water_2": "petal_2",
-        "water_3": "petal_3"
-      },
-      "raindrinker": {
-        "water_1": "water_2",
-        "water_2": "sky_1",
-        "water_3": "sky_3"
-      },
-      "wateringlotus": {
-        "water_2": "water_3",
-        "water_3": "water_4",
-        "leaf_1": "leaf_2",
-        "leaf_3": "leaf_4"
-      },
-      "lanternlily": {
-        "water_1": "glow_1",
-        "water_2": "glow_2",
-        "water_3": "glow_3"
-      },
       "moonbell": {
         "water_1": "sky_1",
         "water_2": "sky_2",
@@ -10557,17 +10464,6 @@
         "glow_1": "sky_4",
         "glow_2": "metal_5"
       },
-      "harvestdaisy": {
-        "metal_2": "wood_4",
-        "metal_4": "wood_5",
-        "metal_5": "glow_1",
-        "glow_1": "warm_3"
-      },
-      "purifyingdaisy": {
-        "metal_2": "petal_4",
-        "metal_4": "petal_5",
-        "glow_1": "sky_3"
-      },
       "arcanum": {
         "metal_2": "petal_2",
         "metal_4": "petal_4",
@@ -10613,18 +10509,6 @@
         "warm_1": "ink_1",
         "warm_2": "petal_1",
         "warm_3": "petal_2"
-      },
-      "emberpetal": {
-        "warm_1": "warm_3",
-        "warm_2": "warm_4",
-        "warm_3": "warm_5",
-        "ink_1": "warm_1",
-        "ink_2": "glow_1"
-      },
-      "tillertulip": {
-        "warm_1": "wood_2",
-        "warm_2": "wood_4",
-        "warm_3": "glow_1"
       },
       "shadowcap": {
         "warm_1": "petal_1",
@@ -11121,15 +11005,6 @@
         "sky_1": "stone_1",
         "sky_2": "stone_2",
         "sky_3": "stone_3"
-      }
-    }
-  },
-  "te.waystone.idle": {
-    "variants": {
-      "calling": {
-        "stone_3": "grass_3",
-        "stone_4": "grass_4",
-        "stone_5": "grass_5"
       }
     }
   },
@@ -12680,18 +12555,6 @@
         "sky_3": "warm_3",
         "water_1": "soil_1"
       },
-      "spanner": {
-        "sky_1": "stone_1",
-        "sky_2": "stone_2",
-        "sky_3": "stone_3",
-        "water_1": "warm_1"
-      },
-      "saber": {
-        "sky_1": "petal_2",
-        "sky_2": "petal_3",
-        "sky_3": "petal_4",
-        "water_1": "wood_1"
-      },
       "thorn": {
         "sky_1": "leaf_1",
         "sky_2": "leaf_2",
@@ -12739,14 +12602,6 @@
         "sky_1": "glow_1",
         "sky_2": "glow_2",
         "sky_4": "glow_3"
-      },
-      "compass": {
-        "sky_1": "warm_1",
-        "sky_2": "warm_2",
-        "sky_4": "warm_4",
-        "wood_1": "soil_1",
-        "wood_3": "soil_3",
-        "wood_4": "soil_4"
       },
       "kindred": {
         "sky_1": "petal_1",
@@ -12806,94 +12661,6 @@
       }
     }
   },
-  "item.wood_shovel": {
-    "variants": {
-      "pollen_brush": {
-        "wood_3": "petal_3",
-        "wood_4": "petal_4",
-        "wood_5": "petal_5"
-      }
-    }
-  },
-  "ui.skill.engineering": {
-    "variants": {
-      "calling": {
-        "metal_3": "warm_3",
-        "metal_4": "warm_4",
-        "metal_5": "warm_5"
-      }
-    }
-  },
-  "ui.skill.farming": {
-    "variants": {
-      "calling": {
-        "leaf_1": "grass_2",
-        "leaf_2": "grass_3",
-        "leaf_3": "grass_4",
-        "leaf_4": "grass_5"
-      }
-    }
-  },
-  "ui.skill.exploration": {
-    "variants": {
-      "arcanist": {
-        "sky_2": "petal_2",
-        "sky_3": "petal_3"
-      },
-      "wayfarer": {
-        "sky_2": "water_2",
-        "sky_3": "water_3"
-      }
-    }
-  },
-  "ui.skill.friendship": {
-    "variants": {
-      "heartwright": {
-        "petal_4": "warm_4",
-        "petal_5": "warm_5"
-      },
-      "arcana": {
-        "petal_4": "sky_3",
-        "petal_5": "sky_4"
-      }
-    }
-  },
-  "ui.skill.husbandry": {
-    "variants": {
-      "calling": {
-        "wood_4": "grass_4",
-        "wood_5": "grass_5"
-      }
-    }
-  },
-  "ui.skill.cooking": {
-    "variants": {
-      "calling": {
-        "warm_3": "petal_3",
-        "warm_4": "petal_4",
-        "warm_5": "petal_5"
-      }
-    }
-  },
-  "ui.skill.mining": {
-    "variants": {
-      "calling": {
-        "wood_1": "metal_1",
-        "wood_2": "metal_2",
-        "wood_3": "metal_3",
-        "wood_4": "metal_4"
-      }
-    }
-  },
-  "te.waystone.awake": {
-    "variants": {
-      "calling": {
-        "stone_3": "grass_3",
-        "stone_4": "grass_4",
-        "stone_5": "grass_5"
-      }
-    }
-  },
   "crop.buttercup.bloom": {
     "variants": {
       "stormwort": {
@@ -12902,12 +12669,6 @@
         "glow_3": "stone_5",
         "warm_3": "ink_2",
         "warm_4": "stone_2"
-      },
-      "dayblossom": {
-        "glow_1": "glow_2",
-        "glow_2": "glow_3",
-        "warm_3": "petal_3",
-        "warm_4": "petal_4"
       }
     }
   },
@@ -12916,50 +12677,6 @@
       "stormwort": {
         "glow_1": "stone_3",
         "glow_2": "stone_4"
-      }
-    }
-  },
-  "crop.clover.bloom": {
-    "variants": {
-      "windchimeiris": {
-        "petal_1": "water_1",
-        "petal_2": "sky_1",
-        "petal_3": "sky_2",
-        "petal_4": "sky_3"
-      },
-      "sweettooth": {
-        "petal_1": "petal_2",
-        "petal_2": "petal_3",
-        "petal_3": "petal_4",
-        "petal_4": "petal_5"
-      },
-      "growthhyacinth": {
-        "petal_1": "grass_2",
-        "petal_2": "grass_3",
-        "petal_3": "grass_4",
-        "petal_4": "glow_2"
-      },
-      "feedingfern": {
-        "petal_1": "soil_2",
-        "petal_2": "soil_3",
-        "petal_3": "skin_4",
-        "petal_4": "skin_5"
-      }
-    }
-  },
-  "crop.marigold.bloom": {
-    "variants": {
-      "thunderbell": {
-        "warm_1": "ink_1",
-        "warm_3": "stone_3",
-        "warm_4": "sky_3",
-        "warm_5": "glow_3"
-      },
-      "magnetmarigold": {
-        "warm_1": "petal_1",
-        "warm_3": "petal_3",
-        "warm_4": "metal_3",
-        "warm_5": "metal_5"
       }
     }
   },

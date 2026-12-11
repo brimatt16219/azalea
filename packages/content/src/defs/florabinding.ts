@@ -387,9 +387,8 @@ const MAGIC_FLOWERS = {
 type MagicFlowerName = keyof typeof MAGIC_FLOWERS;
 export const MAGIC_FLOWER_NAMES = Object.keys(MAGIC_FLOWERS) as MagicFlowerName[];
 
-/** A magic flower's look: its wildflower's bloom, recolored. */
-const flowerLook = (name: MagicFlowerName) =>
-  `crop.${MAGIC_FLOWERS[name].base}.bloom@${name.replaceAll("_", "")}`;
+/** A magic flower's look: its own drawing, its heart breathing over two frames (v0.9 row 6). */
+const flowerLook = (name: MagicFlowerName) => `te.magic_flower.${name}`;
 
 const magicFlowerEntities = MAGIC_FLOWER_NAMES.map((name) => {
   const flower: MagicFlower = MAGIC_FLOWERS[name];
