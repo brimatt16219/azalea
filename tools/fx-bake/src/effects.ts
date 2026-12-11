@@ -162,6 +162,37 @@ const EVENT_BURSTS: readonly (readonly [string, string[]])[] = [
   ["wake", ["glow_1", "glow_2", "glow_3", "sky_4", "sky_4"]],
 ];
 
+/** The calling set pieces (v0.7 10.3), one bake per calling in its own colors and motif. */
+const CALLING_LOOKS: readonly (readonly [string, string, string])[] = [
+  ["engineer", "metal", "sparks"],
+  ["florist", "petal", "petals"],
+  ["arcanist", "water", "runes"],
+  ["heartwright", "warm", "stars"],
+  ["rancher", "grass", "leaves"],
+  ["chef", "wood", "bubbles"],
+  ["wayfarer", "sky", "stars"],
+  ["mason", "stone", "sparks"],
+];
+
+/** The other owed set pieces (v0.7 and v0.8 10.3): ramp, motif, emblem, pillar. */
+const SET_PIECES: readonly (readonly [string, string, string, string, number])[] = [
+  ["nectar_bloom", "petal", "petals", "none", 1],
+  ["brew_done", "water", "bubbles", "pot", 0],
+  ["ritual_rise", "glow", "runes", "none", 1],
+  ["infusion_done", "petal", "runes", "none", 1],
+  ["enchant_take", "water", "runes", "book", 0],
+  ["research_solved", "sky", "pages", "book", 0],
+  ["bookwyrm_rise", "wood", "pages", "none", 0],
+  ["unravel", "petal", "threads", "none", 1],
+  ["bud_open", "petal", "petals", "sprout", 1],
+  ["species_bred", "leaf", "leaves", "sprout", 0],
+  ["queen_crowned", "glow", "bees", "crown", 0],
+  ["workshop_open", "warm", "sparks", "key", 0],
+  ["district_formed", "glow", "stars", "banner", 1],
+  ["museum_set", "glow", "stars", "eye", 0],
+  ["hive_mother_calm", "wood", "bees", "crown", 1],
+];
+
 const OURS: EffectSpec[] = [
   // Hits (row 0 and 1), in the metal ramp for the element looks.
   ours("fx.hit.spark", "hit/spark", { colors: METAL }),
@@ -250,6 +281,31 @@ const OURS: EffectSpec[] = [
   ours("fx.sky.moon", "sky/moon", { fps: 10, lightK: 0, dither: false }),
   ours("fx.sky.meteor", "sky/meteor", { fps: 15, lightK: 0.3 }),
   ours("fx.sky.aurora", "sky/aurora", { fps: 8, lightK: 0, dither: false }),
+  // A bee for working hives (v0.8, 10.4).
+  ours("fx.bee", "creature/bee", { fps: 10, lightK: 0, dither: false }),
+  // The owed set pieces (v0.9 row 6).
+  ...CALLING_LOOKS.flatMap(([calling, ramp, motif]) => [
+    ours(`fx.calling_awaken_${calling}`, "set/piece", {
+      fps: 10,
+      lightK: 0.4,
+      options: { motif, emblem: "none", pillar: 1 },
+      colors: { palette: rampOf(ramp) },
+    }),
+    ours(`fx.capstone_burst_${calling}`, "set/piece", {
+      fps: 10,
+      lightK: 0.4,
+      options: { motif, emblem: "none", pillar: 0, seed: 62 },
+      colors: { palette: rampOf(ramp) },
+    }),
+  ]),
+  ...SET_PIECES.map(([id, ramp, motif, emblem, pillar]) =>
+    ours(`fx.${id}`, "set/piece", {
+      fps: 10,
+      lightK: 0.4,
+      options: { motif, emblem, pillar },
+      colors: { palette: rampOf(ramp) },
+    }),
+  ),
 ];
 
 export const EFFECTS: readonly EffectSpec[] = [

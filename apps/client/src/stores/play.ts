@@ -2019,6 +2019,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "museum": {
                 set({ museum: mirror.museum });
                 for (const id of change.sets) {
+                  gameBus.emit("world:moment", { x: 0, y: 0, z: 0, ring: "museum" });
                   const found = museum.sets.find((one) => one.id === id);
                   get().toast("ui.toast.museumSet", {
                     name: found ? en[found.name as StringKey] : id,

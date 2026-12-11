@@ -19,6 +19,8 @@ export {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,
   EVENT_SPRITES,
+  CALLING_KEYS,
+  SET_PIECES,
   MACHINE_FAMILIES,
   machineFamily,
   type EventEffect,

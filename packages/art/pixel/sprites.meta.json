@@ -15409,5 +15409,197 @@
       62,
       0
     ]
+  },
+  "fx.calling_awaken_engineer": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_engineer": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_florist": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_florist": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_arcanist": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_arcanist": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_heartwright": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_heartwright": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_rancher": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_rancher": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_chef": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_chef": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_wayfarer": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_wayfarer": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.calling_awaken_mason": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.capstone_burst_mason": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.nectar_bloom": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.brew_done": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.ritual_rise": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.infusion_done": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.enchant_take": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.research_solved": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.bookwyrm_rise": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.unravel": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.bud_open": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.species_bred": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.queen_crowned": {
+    "anchor": [
+      26,
+      49
+    ]
+  },
+  "fx.workshop_open": {
+    "anchor": [
+      26,
+      50
+    ]
+  },
+  "fx.district_formed": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.museum_set": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.hive_mother_calm": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.bee": {
+    "anchor": [
+      2,
+      2
+    ]
   }
 }
