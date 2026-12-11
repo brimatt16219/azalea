@@ -2,7 +2,7 @@ import { CHAR_GUIDE, SPRITES, type SpriteId } from "@azalea/art";
 import { mutationLook, type TileEntityDef } from "@azalea/content";
 import { FACINGS, PLAYER_ACTIONS, fromCode, type PublicTileEntity } from "@azalea/protocol";
 
-const isSprite = (id: string): id is SpriteId => Object.hasOwn(SPRITES, id);
+export const isSprite = (id: string): id is SpriteId => Object.hasOwn(SPRITES, id);
 
 /** Over anything that naps for want of food (6.4). */
 export const NAP_MARK = "ui.mark.zzz";

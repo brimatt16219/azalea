@@ -212,3 +212,29 @@ export function setMinimapSize(next: MinimapSize): void {
 export function onMinimapSize(listener: (size: MinimapSize) => void): () => void {
   return minimapSizeSetting.on(listener);
 }
+
+/**
+ * How much of the effects play (D-316, docs/30 11.2): all of them, reduced
+ * (loops stand on their first frame and one-shots show a still), or off.
+ * Kept on this device, beside lighting.
+ */
+export const EFFECTS_LEVELS = ["full", "reduced", "off"] as const;
+export type EffectsLevel = (typeof EFFECTS_LEVELS)[number];
+
+const effectsSetting = deviceSetting<EffectsLevel>(
+  "azalea.effects",
+  "full",
+  (stored) => EFFECTS_LEVELS.find((level) => level === stored) ?? null,
+);
+
+export function effectsLevel(): EffectsLevel {
+  return effectsSetting.get();
+}
+
+export function setEffectsLevel(next: EffectsLevel): void {
+  effectsSetting.set(next, next);
+}
+
+export function onEffectsLevel(listener: (level: EffectsLevel) => void): () => void {
+  return effectsSetting.on(listener);
+}

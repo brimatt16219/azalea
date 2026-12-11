@@ -10,8 +10,22 @@ export const PIXELFX_COMMIT = "5294518ce7c72e48b6100a744596e0acf57f2826";
 export interface EffectSpec {
   /** Our sprite id. It is written to packages/art/pixel/<id with "/" for ".">.pixel.json. */
   id: string;
-  /** The pixelfx effect, as "category/name". */
-  source: string;
+  /** A stock pixelfx effect, as "category/name". */
+  source?: string;
+  /**
+   * One of our own effect files (D-317), as "category/name" under
+   * tools/fx-bake/effects, drawn at our scale on pixelfx's core.
+   */
+  effect?: string;
+  /** Handed to the effect beside its colors (a radius, a count, a seed). */
+  options?: Record<string, unknown>;
+  /**
+   * How much of pixelfx's light to keep, 0 to 1. A small effect wants a
+   * little of the halo; the game's own light map does the rest. 1 by default.
+   */
+  lightK?: number;
+  /** Fainter pixels kept on a checkerboard rather than dropped. */
+  dither?: boolean;
   /** Frames a second. pixelfx draws at 30. A pixel art effect reads well at 10 to 12. */
   fps: number;
   /** Only this much of the effect, in seconds from its start. Left out for all of it. */
@@ -28,7 +42,27 @@ export interface EffectSpec {
  * burst is four tiles wide and its rain fills the screen for 240 frames.
  * Small effects are engine particles instead.
  */
+/**
+ * Our own effects (D-317). Each is drawn once in the metal ramp with a white
+ * glow; the "element" look set in looks.json recolors it per element.
+ */
+const OURS: EffectSpec[] = [
+  {
+    id: "fx.hit.spark",
+    effect: "hit/spark",
+    fps: 12,
+    alphaCut: 0.5,
+    lightK: 0.35,
+    dither: true,
+    colors: {
+      palette: ["metal_2", "metal_3", "metal_4", "metal_5", "glow_3"],
+      sparks: ["glow_3", "metal_5", "metal_4", "metal_3"],
+    },
+  },
+];
+
 export const EFFECTS: readonly EffectSpec[] = [
+  ...OURS,
   {
     id: "fx.bloom_burst",
     source: "nature/healing-bloom",

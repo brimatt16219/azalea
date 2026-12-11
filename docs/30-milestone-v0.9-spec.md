@@ -198,7 +198,7 @@ A tile entity may keep:
 ### 5.1 Light and Life
 
 **How an effect is made.**
-1. Write a file in `tools/fx-bake/effects/<category>/<name>.js` in pixelfx's form (simulated or pure), drawn for a 16 x 24 character on 16 pixel tiles. Most hit effects fit 24 to 32 pixels, block effects 16 to 24, set pieces 64 to 128.
+1. Write a file in `tools/fx-bake/effects/<category>/<name>.ts` in pixelfx's form (simulated or pure, handed the pinned core by `make(core)`), drawn for a 16 x 24 character on 16 pixel tiles. Most hit effects fit 24 to 32 pixels, block effects 16 to 24, set pieces 64 to 128.
 2. Bake it at 10 to 12 fps. Every pixel is snapped to the locked palette, alpha is cut to solid (D-048), and the anchor is written to `sprites.meta.json`.
 3. Hit and status effects are drawn in one neutral ramp and recolored per element by look sets, so one drawing serves every material.
 4. The owner reviews effects in the gallery (`/dev/sprites`) and in play before a row merges.

@@ -14773,5 +14773,14 @@
         "wood_4": "petal_4"
       }
     }
+  },
+  "fx.hit.spark": {
+    "looks": [
+      "element"
+    ],
+    "anchor": [
+      7,
+      7
+    ]
   }
 }

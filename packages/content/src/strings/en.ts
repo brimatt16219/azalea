@@ -524,6 +524,10 @@ export const en = {
   "ui.menu.lighting": "Lighting",
   "ui.menu.lighting.full": "Full",
   "ui.menu.lighting.low": "Low",
+  "ui.menu.effects": "Effects",
+  "ui.menu.effects.full": "Full",
+  "ui.menu.effects.reduced": "Reduced",
+  "ui.menu.effects.off": "Off",
   "ui.menu.minimap": "Minimap",
   "ui.menu.minimap.hint":
     "Friends and villagers show as faces, and big creatures as a crest or a star.",

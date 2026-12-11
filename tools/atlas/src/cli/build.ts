@@ -1,61 +1,96 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { blit, createImage, writePng } from "../image";
-import { pack } from "../pack";
+import { packPages } from "../pack";
 import { artDir, atlasOutDir, clientGeneratedDir, loadProject, reportProblems } from "../project";
-import { frameNames, renderFrame, type ResolvedSprite } from "../sprite";
+import { categoryOf, frameNames, renderFrame, type ResolvedSprite } from "../sprite";
 
-/** The name of the one atlas page: `atlas.png` and `atlas.json`. */
+/** The world's page group: tiles, items, characters, creatures and the UI. */
 const ATLAS_PAGE = "atlas";
+/** Effects go on pages of their own (D-318), so the world's page stays one batch. */
+const FX_PAGE = "fx";
+/** No more pages than this in all (D-318, acceptance 370). */
+const MAX_PAGES = 4;
+
+const groupOf = (id: string): string => (categoryOf(id) === "fx" ? FX_PAGE : ATLAS_PAGE);
 
 const project = loadProject();
 if (!reportProblems("art:build", project.errors)) {
   rmSync(atlasOutDir, { recursive: true, force: true });
   mkdirSync(atlasOutDir, { recursive: true });
 
-  // One page for everything (D-043). Terrain, characters and items then draw in
-  // one batch, also on phones, where a batch holds a single texture.
-  const byCategory = new Map<string, ResolvedSprite[]>([[ATLAS_PAGE, project.sprites]]);
+  // The world's sprites on the first page (D-043), effects on their own pages.
+  // Every page is one source of the one texture the client builds, and a batch
+  // holds several textures, so a page adds no draw call by being apart.
+  const groups = new Map<string, ResolvedSprite[]>();
+  for (const sprite of project.sprites) {
+    const group = groupOf(sprite.id);
+    groups.set(group, [...(groups.get(group) ?? []), sprite]);
+  }
+  const pageOf = new Map<string, string>();
+  const pageNames: string[] = [];
 
-  for (const [category, sprites] of byCategory) {
+  for (const [group, sprites] of [...groups].sort(([a], [b]) =>
+    a === ATLAS_PAGE ? -1 : b === ATLAS_PAGE ? 1 : a.localeCompare(b),
+  )) {
     const images = sprites.flatMap((sprite) =>
       frameNames(sprite).map((name, frame) => ({
         name,
+        sprite: sprite.id,
         image: renderFrame(sprite, frame, project.palette),
       })),
     );
-    const packed = pack(images.map(({ name, image }) => ({ name, ...sizeOf(image) })));
-    const page = createImage(packed.width, packed.height);
-    const frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }> = {};
-    for (const placement of packed.placements) {
-      const image = images.find((i) => i.name === placement.name)?.image;
-      if (!image) continue;
-      blit(page, image, placement.x, placement.y);
-      frames[placement.name] = {
-        frame: { x: placement.x, y: placement.y, w: placement.width, h: placement.height },
-      };
+    const byName = new Map(images.map((i) => [i.name, i]));
+    const pages = packPages(
+      group,
+      images.map(({ name, image }) => ({ name, ...sizeOf(image) })),
+    );
+    for (const packed of pages) {
+      pageNames.push(packed.name);
+      const page = createImage(packed.width, packed.height);
+      const frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }> = {};
+      for (const placement of packed.placements) {
+        const entry = byName.get(placement.name);
+        if (!entry) continue;
+        blit(page, entry.image, placement.x, placement.y);
+        frames[placement.name] = {
+          frame: { x: placement.x, y: placement.y, w: placement.width, h: placement.height },
+        };
+        const before = pageOf.get(entry.sprite);
+        if (before !== undefined && before !== packed.name) {
+          throw new Error(`${entry.sprite}: its frames were split across two atlas pages`);
+        }
+        pageOf.set(entry.sprite, packed.name);
+      }
+      writePng(join(atlasOutDir, `${packed.name}.png`), page);
+      const sortedFrames = Object.fromEntries(
+        Object.entries(frames).sort(([a], [b]) => a.localeCompare(b)),
+      );
+      writeFileSync(
+        join(atlasOutDir, `${packed.name}.json`),
+        JSON.stringify(
+          {
+            frames: sortedFrames,
+            meta: {
+              image: `${packed.name}.png`,
+              size: { w: packed.width, h: packed.height },
+              scale: 1,
+            },
+          },
+          null,
+          2,
+        ) + "\n",
+      );
     }
-    writePng(join(atlasOutDir, `${category}.png`), page);
-    const sortedFrames = Object.fromEntries(
-      Object.entries(frames).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    writeFileSync(
-      join(atlasOutDir, `${category}.json`),
-      JSON.stringify(
-        {
-          frames: sortedFrames,
-          meta: { image: `${category}.png`, size: { w: packed.width, h: packed.height }, scale: 1 },
-        },
-        null,
-        2,
-      ) + "\n",
-    );
+  }
+  if (pageNames.length > MAX_PAGES) {
+    throw new Error(`the atlas needs ${pageNames.length} pages, more than ${MAX_PAGES} (D-318)`);
   }
 
   const entries = project.sprites.map((sprite) => {
     const { size, anchor, frameMs } = sprite.source;
     const meta =
-      `atlas: "${ATLAS_PAGE}", size: [${size.join(", ")}], ` +
+      `atlas: "${pageOf.get(sprite.id) ?? ATLAS_PAGE}", size: [${size.join(", ")}], ` +
       `anchor: [${anchor.join(", ")}], frames: ${sprite.frames.length}, frameMs: ${frameMs}`;
     return `  "${sprite.id}": { ${meta} },`;
   });
@@ -77,6 +112,9 @@ if (!reportProblems("art:build", project.errors)) {
       "} as const satisfies Record<string, SpriteMeta>;",
       "",
       "export type SpriteId = keyof typeof SPRITES;",
+      "",
+      "/** Every atlas page, the world's first (D-318). */",
+      `export const ATLAS_PAGES = ${JSON.stringify(pageNames)} as const;`,
       "",
     ].join("\n"),
   );
@@ -113,7 +151,7 @@ if (!reportProblems("art:build", project.errors)) {
   );
 
   console.log(
-    `art:build wrote ${byCategory.size} atlas page(s) with ${project.sprites.length} sprite(s).`,
+    `art:build wrote ${pageNames.length} atlas page(s) with ${project.sprites.length} sprite(s).`,
   );
 }
 

@@ -10,19 +10,25 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { anchorOf, bake, dropEmptyTail, flattenPalette, toDotquill } from "./bake";
-import { EFFECTS, PIXELFX_COMMIT } from "./effects";
+import { anchorOf, bake, composite, dropEmptyTail, flattenPalette, toDotquill } from "./bake";
+import { EFFECTS, PIXELFX_COMMIT, type EffectSpec } from "./effects";
+import type { Core, EffectModule } from "./pixelfx";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const pixelDir = join(repoRoot, "packages/art/pixel");
 
 /** The part of pixelfx's own tool library this uses (tools/lib/fxlib.mjs). */
+interface LoadedFx {
+  id: string;
+  mod: unknown;
+  meta: { origin: readonly [number, number]; name?: string };
+}
 interface FxLib {
-  loadEffect(id: string): Promise<{ meta: { origin: [number, number]; name?: string } }>;
+  loadEffect(id: string): Promise<LoadedFx>;
   renderFrames(
-    fx: unknown,
+    fx: LoadedFx,
     opts: { fps: number; bg: "none"; actor: false; options: Record<string, unknown> },
-  ): { w: number; h: number; n: number; frames: { clear: Uint8ClampedArray }[] };
+  ): { w: number; h: number; n: number; frames: { raw: Uint32Array; light: Uint32Array }[] };
 }
 
 const dir = resolve(process.argv[2] ?? process.env["PIXELFX_DIR"] ?? join(repoRoot, "../pixelfx"));
@@ -53,34 +59,93 @@ const hexOf = (name: string): string => {
 };
 
 const fxlib = (await import(pathToFileURL(lib).href)) as FxLib;
+const core = (await import(pathToFileURL(join(dir, "src/core/index.js")).href)) as Core;
+const effectsDir = join(repoRoot, "tools/fx-bake/effects");
 const metaPath = join(pixelDir, "sprites.meta.json");
 const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, { anchor?: number[] }>;
 
+/** A list of palette names becomes hex; anything else is handed on as it is. */
+const toHex = (value: unknown): unknown =>
+  Array.isArray(value) &&
+  value.every((v) => typeof v === "string" && palette.some((c) => c.name === v))
+    ? (value as string[]).map(hexOf)
+    : value;
+
+/** One of our own effect files, made into the shape pixelfx's tools load. */
+async function loadOurs(id: string): Promise<LoadedFx> {
+  const file = join(effectsDir, `${id}.ts`);
+  if (!existsSync(file)) throw new Error(`no effect file ${file}`);
+  const module = (await import(pathToFileURL(file).href)) as EffectModule;
+  const impl = module.make(core);
+  const fxMeta = {
+    fps: 30,
+    bg: "none",
+    tags: [],
+    ...module.meta,
+    size: [...module.meta.size],
+    origin: [module.meta.origin[0], module.meta.origin[1]] as const,
+    options: Object.fromEntries(
+      Object.entries(module.meta.options).map(([key, value]) => [key, toHex(value)]),
+    ),
+  };
+  return { id, mod: { ...impl, meta: fxMeta }, meta: fxMeta as LoadedFx["meta"] };
+}
+
+/** Every palette index of the ramps a spec names, so a glow stays in its own ramps. */
+function allowedOf(spec: EffectSpec, extra: readonly unknown[]): number[] {
+  const names = new Set<string>();
+  const take = (value: unknown) => {
+    if (Array.isArray(value)) for (const v of value) if (typeof v === "string") names.add(v);
+  };
+  for (const list of Object.values(spec.colors)) take(list);
+  for (const value of extra) take(value);
+  const ramps = new Set([...names].map((name) => name.slice(0, name.lastIndexOf("_"))));
+  return palette.flatMap((color, i) =>
+    ramps.has(color.name.slice(0, color.name.lastIndexOf("_"))) ? [i] : [],
+  );
+}
+
+const only = process.argv.slice(3);
 for (const spec of EFFECTS) {
-  const fx = await fxlib.loadEffect(spec.source);
+  if (only.length > 0 && !only.some((prefix) => spec.id.startsWith(prefix))) continue;
+  const fx = spec.effect ? await loadOurs(spec.effect) : await fxlib.loadEffect(spec.source ?? "");
+  const given = { ...(spec.options ?? {}), ...spec.colors };
   const options = Object.fromEntries(
-    Object.entries(spec.colors).map(([key, names]) => [key, names.map(hexOf)]),
+    Object.entries(given).map(([key, value]) => [key, toHex(value)]),
   );
   const rendered = fxlib.renderFrames(fx, { fps: spec.fps, bg: "none", actor: false, options });
   const keep =
     spec.seconds === undefined
       ? rendered.n
       : Math.min(rendered.n, Math.ceil(spec.seconds * spec.fps));
+  const ownDefaults = spec.effect
+    ? Object.values((fx.mod as { meta: { options: Record<string, unknown> } }).meta.options)
+    : [];
+  const allowed = spec.effect
+    ? allowedOf(spec, [...ownDefaults, ...Object.values(spec.options ?? {})])
+    : undefined;
+  const lightK = spec.lightK ?? 1;
   const baked = dropEmptyTail(
     bake(
       {
         width: rendered.w,
         height: rendered.h,
-        frames: rendered.frames.slice(0, keep).map((frame) => frame.clear),
+        frames: rendered.frames
+          .slice(0, keep)
+          .map((frame) => composite(frame.raw, frame.light, lightK)),
       },
       palette,
       spec.alphaCut,
+      { ...(allowed ? { allowed } : {}), ...(spec.dither ? { dither: true } : {}) },
     ),
   );
   const file = join(pixelDir, `${spec.id.replaceAll(".", "/")}.pixel.json`);
   mkdirSync(dirname(file), { recursive: true });
+  const from = spec.effect
+    ? `our effect ${spec.effect} (tools/fx-bake/effects) on the pixelfx core`
+    : `pixelfx ${spec.source ?? ""}`;
   const notes =
-    `Baked by tools/fx-bake from pixelfx ${spec.source} (MIT, github.com/patch-gg/pixelfx, ` +
+    `Baked by tools/fx-bake from ${from} (pixelfx is MIT, github.com/patch-gg/pixelfx, ` +
     `commit ${PIXELFX_COMMIT.slice(0, 12)}). Do not edit by hand: change effects.ts and bake again.`;
   writeFileSync(
     file,
@@ -89,7 +154,7 @@ for (const spec of EFFECTS) {
   meta[spec.id] = { ...meta[spec.id], anchor: anchorOf(baked, fx.meta.origin) };
   const area = baked.width * baked.height * baked.frames.length;
   console.log(
-    `${spec.id}: ${baked.frames.length} frames of ${baked.width}x${baked.height} (${area} px) from ${spec.source}`,
+    `${spec.id}: ${baked.frames.length} frames of ${baked.width}x${baked.height} (${area} px) from ${spec.effect ?? spec.source ?? ""}`,
   );
 }
 writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`);

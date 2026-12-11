@@ -149,7 +149,16 @@ import {
 import { CUT_COLUMNS, CUT_ROWS, cutOf, cutawayAt, type Cutaway } from "./cutaway";
 import { CharacterView, TUCK_RISE } from "./CharacterView";
 import { FIRST_SKY } from "../net/GameConnection";
-import { lightingLevel, onLightingLevel } from "../settings";
+import { effectsLevel, lightingLevel, onLightingLevel } from "../settings";
+import {
+  STILL_MS,
+  effectCap,
+  effectMode,
+  hitElement,
+  hookSprite,
+  overCap,
+  stillFrame,
+} from "./effectPlayer";
 import {
   LIGHT_COLORS,
   ambientAt,
@@ -435,6 +444,8 @@ interface EffectView {
   startMs: number;
   /** Dev only: stay on this frame for a while, to be looked at. */
   hold?: number;
+  /** With less motion or reduced effects: this one frame until `untilMs` (D-316). */
+  still?: string;
   /** A show that lasts: it stays on its last frame until then (a pod's rainbow). */
   untilMs?: number;
   /** A particle that flies: where it began and how fast, in pixels a second. */
@@ -469,6 +480,8 @@ interface EffectView {
 }
 
 const HOLD_MS = 4000;
+/** Effect images kept for reuse at most. */
+const EFFECT_POOL = 64;
 /** How far from a shielded boss its pieces are counted, in tiles (the Overseer's pylons). */
 const SHIELD_TILES = 16;
 /** How near a multiblock's controller its missing cells show, in tiles (D-223). */
@@ -642,6 +655,8 @@ export class WorldScene extends Phaser.Scene {
   /** A little glow on each flame, over its edges (11.2). */
   private halos: Phaser.GameObjects.Image[] = [];
   private effects: EffectView[] = [];
+  /** Effect images let go, kept to be used again (D-316). */
+  private effectPool: Phaser.GameObjects.Image[] = [];
   /** Summons standing now, so a hit from one opens it up (issue #242). */
   private summons: { x: number; y: number; shot: string; firedMs: number; untilMs: number }[] = [];
   /** When the last puff of our roll's dust was made. */
@@ -1038,6 +1053,7 @@ export class WorldScene extends Phaser.Scene {
     this.cleanups.push(() => this.emit("world:aim", { aim: null }));
     this.cleanups.push(() => {
       this.effects = [];
+      this.effectPool = [];
       this.rainDrops = [];
       this.rainSplashes = [];
       this.rainShare = 0;
@@ -3712,11 +3728,32 @@ export class WorldScene extends Phaser.Scene {
     /** Its place in the drawing order: over everything when left out. */
     depth = 1e6 - 2,
   ): Phaser.GameObjects.Image | null {
+    // The effects setting and less motion (D-316): off plays nothing, still
+    // shows the effect's brightest frame for a moment.
+    const mode = effectMode(effectsLevel(), !swayAllowed());
+    if (mode === "none" && hold === undefined) return null;
     const first = effectFrame(sprite, 0);
     if (!first || !this.textures.get(ATLAS).has(first)) return null;
+    // At most fx.max alive: the oldest one-shots make way.
+    const gone = new Set(
+      overCap(
+        this.effects.map((effect) => ({
+          startMs: effect.startMs,
+          keep: Boolean(effect.move ?? effect.shot ?? effect.hold !== undefined),
+        })),
+        effectCap(lightingLevel()),
+      ),
+    );
+    if (gone.size > 0) {
+      this.effects = this.effects.filter((effect, index) => {
+        if (!gone.has(index)) return true;
+        this.releaseEffectImage(effect.image);
+        return false;
+      });
+    }
     const origin = spriteOrigin(sprite);
-    const image = this.add
-      .image(Math.round(px), Math.round(py), ATLAS, first)
+    const still = mode === "still" && hold === undefined ? stillFrame(sprite) : undefined;
+    const image = this.effectImage(Math.round(px), Math.round(py), still ?? first)
       .setOrigin(origin.x, origin.y)
       .setDepth(depth);
     this.effects.push({
@@ -3724,9 +3761,36 @@ export class WorldScene extends Phaser.Scene {
       sprite,
       startMs: this.frameAtMs,
       ...(hold === undefined ? {} : { hold }),
-      ...(lastsMs === undefined ? {} : { untilMs: this.frameAtMs + lastsMs }),
+      ...(still === undefined ? {} : { still }),
+      ...(lastsMs === undefined && still === undefined
+        ? {}
+        : { untilMs: this.frameAtMs + (lastsMs ?? STILL_MS) }),
     });
     return image;
+  }
+
+  /** An image for an effect, from the pool when one is free (D-316). */
+  private effectImage(px: number, py: number, frame: string): Phaser.GameObjects.Image {
+    const pooled = this.effectPool.pop();
+    if (!pooled) return this.add.image(px, py, ATLAS, frame);
+    return pooled
+      .setTexture(ATLAS, frame)
+      .setPosition(px, py)
+      .setRotation(0)
+      .setScale(1)
+      .setAlpha(1)
+      .setFlip(false, false)
+      .setVisible(true)
+      .setActive(true);
+  }
+
+  /** Puts an effect's image back in the pool, or lets it go when the pool is full. */
+  private releaseEffectImage(image: Phaser.GameObjects.Image): void {
+    if (this.effectPool.length >= EFFECT_POOL) {
+      image.destroy();
+      return;
+    }
+    this.effectPool.push(image.setVisible(false).setActive(false));
   }
 
   /**
@@ -3795,7 +3859,10 @@ export class WorldScene extends Phaser.Scene {
       }
       const { px, py, depth } = this.groundPoint(x, y);
       // A heal rises green from whoever it reached (issue #181), a hit sparks.
-      this.playEffect(heal ? HEAL : "fx.hit_spark", px, py - TILE / 2, undefined, undefined, depth);
+      const spark = heal
+        ? HEAL
+        : (hookSprite("hit:*", hitElement(message.payload)) ?? "fx.hit_spark");
+      this.playEffect(spark, px, py - TILE / 2, undefined, undefined, depth);
     }
   }
 
@@ -4318,7 +4385,7 @@ export class WorldScene extends Phaser.Scene {
         const { tx, ty, flightMs, over } = effect.shot;
         const share = flightMs > 0 ? Math.min(1, age / flightMs) : 1;
         if (share >= 1) {
-          effect.image.destroy();
+          this.releaseEffectImage(effect.image);
           landed.push({
             px: tx,
             py: ty + TILE / 2,
@@ -4342,24 +4409,28 @@ export class WorldScene extends Phaser.Scene {
         return true;
       }
       const frame =
-        effect.untilMs !== undefined
-          ? timeMs < effect.untilMs
-            ? (effectFrame(effect.sprite, age) ?? lastFrame(effect.sprite))
+        effect.still !== undefined
+          ? timeMs < (effect.untilMs ?? 0)
+            ? effect.still
             : null
-          : effect.hold === undefined
-            ? effectFrame(effect.sprite, age)
-            : age < HOLD_MS
-              ? `${effect.sprite}#${effect.hold}`
-              : null;
+          : effect.untilMs !== undefined
+            ? timeMs < effect.untilMs
+              ? (effectFrame(effect.sprite, age) ?? lastFrame(effect.sprite))
+              : null
+            : effect.hold === undefined
+              ? effectFrame(effect.sprite, age)
+              : age < HOLD_MS
+                ? `${effect.sprite}#${effect.hold}`
+                : null;
       if (!frame) {
-        effect.image.destroy();
+        this.releaseEffectImage(effect.image);
         return false;
       }
       if (effect.image.frame.name !== frame) effect.image.setFrame(frame);
       if (effect.move) {
         const at = effect.move(age);
         if (!at) {
-          effect.image.destroy();
+          this.releaseEffectImage(effect.image);
           return false;
         }
         effect.image.setPosition(Math.round(at.px), Math.round(at.py));
@@ -4376,7 +4447,7 @@ export class WorldScene extends Phaser.Scene {
         // It lands with a little splash: the same particle, now a rain splash.
         if (share >= 1) {
           if (!this.textures.get(ATLAS).has(`${RAIN_SPLASH}#0`)) {
-            effect.image.destroy();
+            this.releaseEffectImage(effect.image);
             return false;
           }
           const origin = spriteOrigin(RAIN_SPLASH);

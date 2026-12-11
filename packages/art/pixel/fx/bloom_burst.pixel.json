@@ -3834,5 +3834,5 @@
     }
   ],
   "tags": [],
-  "notes": "Baked by tools/fx-bake from pixelfx nature/healing-bloom (MIT, github.com/patch-gg/pixelfx, commit 5294518ce7c7). Do not edit by hand: change effects.ts and bake again."
+  "notes": "Baked by tools/fx-bake from pixelfx nature/healing-bloom (pixelfx is MIT, github.com/patch-gg/pixelfx, commit 5294518ce7c7). Do not edit by hand: change effects.ts and bake again."
 }

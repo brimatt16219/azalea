@@ -1978,4 +1978,12 @@ export const balance = {
       zephyr: { stat: "voyageSpeed", op: "mul", value: 1.05 },
     },
   },
+  /** Effects on screen (D-316, docs/30 4): at most this many alive at once. */
+  fx: {
+    max: 48,
+    /** On low lighting. */
+    maxLow: 24,
+    /** With less motion asked for, a one-shot shows one still frame this long (seconds). */
+    stillSec: 0.3,
+  },
 } as const;

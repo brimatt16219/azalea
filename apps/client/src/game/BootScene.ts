@@ -1,7 +1,7 @@
 import { numColor } from "@azalea/art";
 import Phaser from "phaser";
 import { gameBus } from "../bus";
-import { ATLAS, ATLAS_DATA, ATLAS_IMAGE } from "./atlas";
+import { ATLAS, ATLAS_PAGE_NAMES, ATLAS_URL, pageDataKey, pageImageKey } from "./atlas";
 
 /** Size of one backdrop pixel on screen. Whole numbers only, like every sprite. */
 const PIXEL = 4;
@@ -49,7 +49,11 @@ export class BootScene extends Phaser.Scene {
     });
     this.layout();
     // After the sky is up, so a slow network never leaves the screen blank.
-    this.load.atlas(ATLAS, ATLAS_IMAGE, ATLAS_DATA);
+    for (const page of ATLAS_PAGE_NAMES) {
+      this.load.image(pageImageKey(page), `${ATLAS_URL}/${page}.png`);
+      this.load.json(pageDataKey(page), `${ATLAS_URL}/${page}.json`);
+    }
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.joinPages());
     this.load.start();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -60,6 +64,29 @@ export class BootScene extends Phaser.Scene {
     gameBus.emit("game:ready", {
       renderer: this.game.renderer.type === Phaser.WEBGL ? "webgl" : "canvas",
     });
+  }
+
+  /**
+   * Joins the loaded pages into the one atlas texture (D-318). Each page
+   * becomes a source of it, so every frame keeps its name and the pages'
+   * own textures are let go.
+   */
+  private joinPages(): void {
+    if (this.textures.exists(ATLAS)) return;
+    const images: HTMLImageElement[] = [];
+    const data: object[] = [];
+    for (const page of ATLAS_PAGE_NAMES) {
+      const key = pageImageKey(page);
+      const json = this.cache.json.get(pageDataKey(page)) as object | undefined;
+      if (!this.textures.exists(key) || !json) return;
+      images.push(this.textures.get(key).getSourceImage() as HTMLImageElement);
+      data.push(json);
+    }
+    this.textures.addAtlasJSONHash(ATLAS, images, data);
+    for (const page of ATLAS_PAGE_NAMES) {
+      this.textures.remove(pageImageKey(page));
+      this.cache.json.remove(pageDataKey(page));
+    }
   }
 
   override update(_time: number, deltaMs: number): void {

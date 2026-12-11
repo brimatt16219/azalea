@@ -1,4 +1,5 @@
 import { BUGS } from "./defs/bugs";
+import { EFFECT_HOOKS, EFFECT_KINDS, type EffectDef } from "./defs/effects";
 import { CODEX_SECTIONS, MUSEUM_WINGS } from "./collections";
 import type { z } from "zod";
 import { balance } from "./balance";
@@ -112,6 +113,8 @@ import {
   type WeaponDef,
   type WeatherDef,
   type ZoneTemplateDef,
+  ATTACK_PATTERNS,
+  WEAPON_CLASSES,
 } from "./schema";
 
 export type ContentIssueCode =
@@ -159,6 +162,8 @@ export interface RawContent {
   chainSteps?: readonly unknown[];
   weapons?: readonly unknown[];
   statuses?: readonly unknown[];
+  /** Effects (D-317). Drawing only, so a content set may leave them out. */
+  effects?: readonly EffectDef[];
   creatures?: readonly unknown[];
   rooms?: readonly unknown[];
   dungeons?: readonly unknown[];
@@ -2468,6 +2473,46 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
     settled.add(id);
   };
   for (const quest of quests) visit(quest.id, []);
+
+  // Effects (D-317): a baked sprite for each, a look for each element it
+  // names, and hooks of a known kind naming something that exists.
+  const effectIds = new Set<string>();
+  const effectHooks = new Map<string, string>();
+  for (const effect of raw.effects ?? []) {
+    const path = `effects[${effect.id}]`;
+    if (!/^effect\.[a-z0-9_]+$/.test(effect.id))
+      report("schema", path, "an effect id is effect.<name>");
+    if (effectIds.has(effect.id)) report("duplicate_id", path, "this id is defined more than once");
+    effectIds.add(effect.id);
+    if (!(EFFECT_KINDS as readonly string[]).includes(effect.kind)) {
+      report("schema", `${path}.kind`, `"${effect.kind}" is not an effect kind`);
+    }
+    checkSprite(`${path}.sprite`, effect.sprite);
+    for (const look of effect.looks ?? []) checkSprite(`${path}.looks`, `${effect.sprite}@${look}`);
+    if (effect.on.length === 0)
+      report("schema", `${path}.on`, "an effect plays on at least one hook");
+    effect.on.forEach((hook, i) => {
+      const at = `${path}.on[${i}]`;
+      const [kind, what] = hook.split(":");
+      if (!kind || !what || !(EFFECT_HOOKS as readonly string[]).includes(kind)) {
+        report("schema", at, `"${hook}" is not a hook (kind:what)`);
+        return;
+      }
+      const other = effectHooks.get(hook);
+      if (other) report("duplicate_id", at, `"${hook}" is already ${other}'s`);
+      effectHooks.set(hook, effect.id);
+      if (what === "*") return;
+      const known =
+        kind === "status"
+          ? statusIds.has(what)
+          : kind === "pattern"
+            ? (ATTACK_PATTERNS as readonly string[]).includes(what)
+            : kind === "hit" || kind === "crit"
+              ? (WEAPON_CLASSES as readonly string[]).includes(what) || what === "creature"
+              : true;
+      if (!known) report("dangling_ref", at, `"${what}" is not a ${kind} an effect can show`);
+    });
+  }
 
   const starter = raw.starter ?? { blocks: [], tileEntities: [], items: [] };
   starter.blocks.forEach((id, i) => checkPlaceable(`starter.blocks[${i}]`, id));

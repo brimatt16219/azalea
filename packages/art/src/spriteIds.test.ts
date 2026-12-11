@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vitest";
 import { CHAR_GUIDE } from "./charGuide";
-import { SPRITES } from "./spriteIds";
+import { ATLAS_PAGES, SPRITES } from "./spriteIds";
 
 interface Source {
   id: string;
@@ -84,4 +84,16 @@ test("the generated sprite list matches the sprite sources (run pnpm art:build i
       .map((anim) => `${source.id.slice(0, cut)}.${anim}`);
   });
   expect(Object.keys(SPRITES).sort()).toEqual(expected.sort());
+});
+
+// Test 370 (D-318): the atlas is at most 4 pages of 2048 x 2048, and every
+// sprite names a page that exists.
+test("the atlas holds at most 4 pages, and every sprite is on one of them", () => {
+  expect(ATLAS_PAGES.length).toBeGreaterThanOrEqual(1);
+  expect(ATLAS_PAGES.length).toBeLessThanOrEqual(4);
+  const pages = new Set<string>(ATLAS_PAGES);
+  for (const [id, sprite] of Object.entries(SPRITES)) {
+    if (!pages.has(sprite.atlas))
+      throw new Error(`${id} is on page ${sprite.atlas}, which is not built`);
+  }
 });
